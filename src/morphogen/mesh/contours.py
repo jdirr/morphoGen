@@ -171,8 +171,9 @@ def section_layers(micro):
     thickness of the coating, or the union shrunk by that of the shells and the union), or
     the difference of unions (the hollow fibres of :mod:`~morphogen.models.fibers`: the
     lumens, phase 0 inside them, then the fibres; the union of those removed, then the
-    first); a union of unions (a :class:`~morphogen.models.combination.Combined` union) is
-    one; None for another structure."""
+    first, their contours crossing where those removed cut the first); a union of unions (a
+    :class:`~morphogen.models.combination.Combined` union) is one; None for another
+    structure."""
     from morphogen.mesh.triangles import _grown
     from morphogen.models.combination import Combined
     from morphogen.models.nested import CoatedStructure
@@ -1259,6 +1260,74 @@ def _grazing(body: Body, loop: np.ndarray, corners: list[int], lower, upper, tol
     return loop, [c + int(np.searchsorted(edges, c)) for c in corners]
 
 
+def _layer_crossings(bodies: list[Body], level: list[int], loops, tol: float):
+    """Where the contours of bodies of different layers cross (a union removed from another
+    that cuts it): for each contour of ``loops`` (``(body, loop, ...)``), its crossings as
+    ``(edge, fraction, point, key)``, the point on both surfaces by Newton's method on the
+    two distances from the crossing of the chords, the key shared by the two contours; None
+    where it does not converge (two contours tangent)."""
+    found: list[list[tuple[int, float, np.ndarray, int]]] = [[] for _ in loops]
+    boxes = [(loop.min(axis=0), loop.max(axis=0)) for _, loop, *_ in loops]
+    key = 0
+    for i, j in itertools.combinations(range(len(loops)), 2):
+        bi, bj = loops[i][0], loops[j][0]
+        (lo_i, hi_i), (lo_j, hi_j) = boxes[i], boxes[j]
+        if level[bi] == level[bj] or np.any(lo_i > hi_j) or np.any(lo_j > hi_i):
+            continue
+        a, c = loops[i][1], loops[j][1]
+        da, dc = np.roll(a, -1, axis=0) - a, np.roll(c, -1, axis=0) - c
+        reach = 0.5 * float(np.linalg.norm(da, axis=1).max() + np.linalg.norm(dc, axis=1).max())
+        near = cKDTree(c + 0.5 * dc).query_ball_point(a + 0.5 * da, reach)
+        pairs = np.array([(e, f) for e, fs in enumerate(near) for f in fs], dtype=np.int64)
+        if not len(pairs):
+            continue
+        e, f = pairs[:, 0], pairs[:, 1]
+        cross = da[e, 0] * dc[f, 1] - da[e, 1] * dc[f, 0]
+        w = c[f] - a[e]
+        safe = np.where(np.abs(cross) > 1e-300, cross, 1.0)
+        s = (w[:, 0] * dc[f, 1] - w[:, 1] * dc[f, 0]) / safe
+        t = (w[:, 0] * da[e, 1] - w[:, 1] * da[e, 0]) / safe
+        hit = (np.abs(cross) > 1e-300) & (s >= 0.0) & (s < 1.0) & (t >= 0.0) & (t < 1.0)
+        points: list[np.ndarray] = []  # (the chords of a shallow crossing cross it thrice)
+        for e_k, f_k, s_k in zip(e[hit].tolist(), f[hit].tolist(), s[hit].tolist(), strict=True):
+            x = (a[e_k] + s_k * da[e_k])[None]
+            for _ in range(4 * NEWTON_STEPS):
+                (vi, gi), (vj, gj) = (bodies[bi].distance(x, gradient=True),
+                                      bodies[bj].distance(x, gradient=True))  # fmt: skip
+                if max(abs(float(vi[0])), abs(float(vj[0]))) <= 1e-3 * tol:
+                    break
+                jacobian = np.array([gi[0], gj[0]])
+                if abs(float(np.linalg.det(jacobian))) < 1e-9:
+                    return None
+                x = x - np.linalg.solve(jacobian, np.array([vi[0], vj[0]]))[None]
+            off = max(abs(float(bodies[k].distance(x)[0])) for k in (bi, bj))
+            if off > tol:
+                return None
+            if any(float(np.linalg.norm(x[0] - y)) <= 1e3 * tol for y in points):
+                continue
+            points.append(x[0])
+            for loop_k, edge, at in ((i, e_k, a), (j, f_k, c)):
+                p, q = at[edge], at[(edge + 1) % len(at)]
+                along = float((x[0] - p) @ (q - p)) / max(float((q - p) @ (q - p)), 1e-300)
+                found[loop_k].append((edge, min(max(along, 0.0), 1.0), x[0], key))
+            key += 1
+    return found
+
+
+def _with_crossings(loop: np.ndarray, corners: list[int], crossings):
+    """A contour with the points of its crossings with others among its vertices
+    (:func:`_layer_crossings`), its corners' indices among the new vertices, and the indices
+    of the crossings with their keys."""
+    if not crossings:
+        return loop, corners, {}
+    crossings = sorted(crossings, key=lambda c: (c[0], c[1]))
+    edges = np.array([c[0] for c in crossings])
+    loop = np.insert(loop, edges + 1, [c[2] for c in crossings], axis=0)
+    shifted = [c + int(np.searchsorted(edges, c)) for c in corners]
+    shared = {int(e) + 1 + k: c[3] for k, (e, c) in enumerate(zip(edges, crossings, strict=True))}
+    return loop, shifted, shared
+
+
 def _line_crossings(body: Body, loop: np.ndarray, lower, upper, tol: float):
     """Where a contour crosses the lines of the sides of the rectangle, along it: ``(edge,
     fraction, axis, side, t)``, the edge of the contour and the fraction of it, ``t`` along
@@ -1381,6 +1450,7 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     pieces: list[tuple[int, np.ndarray, tuple | None, tuple | None, float]] = []
     crosses: list[set] = [set() for _ in bodies]
     sharp: list[np.ndarray] = []
+    traced_all = []
     for b, body in enumerate(bodies):
         traced = _traced(body)
         if traced is None:
@@ -1390,53 +1460,95 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             if perimeter < 3.0 * floor:
                 continue  # a contour within the least size: a hole or the tip of a cap
             loop, corners = _grazing(body, loop, corners, lower, upper, tol)
-            loops.append((b, loop, corners))
-            found = _line_crossings(body, loop, lower, upper, tol)
-            if found is None:
-                return None
-            for line in {(axis, side) for *_, axis, side, _ in found}:
-                ts = np.sort([t for *_, axis, side, t in found if (axis, side) == line])
-                if len(ts) > 1 and float(np.diff(ts).min()) < 1e-2 * floor:
-                    return None  # a contour tangent to a side, within a hundredth of the least size
-            sharp += [loop[k] for k, angle in zip(corners, angles, strict=True)
-                      if angle > CORNER_ANGLE]  # fmt: skip
-            for *_, axis, side, t in found:
-                if lower[1 - axis] - tol <= t <= upper[1 - axis] + tol:
-                    crosses[b].add((axis, side))
-            # the crossings in turn along their edges as their points on the surface (those of
-            # the chord, near a corner of the box, may come in the other order)
-            marks = []
-            for e, _, axis, side, t in found:
-                x = _point(axis, side, t, lower, upper)
-                along = _along(loop, e, x)
-                marks.append((e, min(max(along, 0.0), 1.0), ("side", (axis, side, t)), x, along))
-            # (a corner where the contour crosses a side: the crossing, a node of the side)
-            crossed = [m[3] for m in marks]
-            marks += [(k, 0.0, ("corner", ((len(loops), k), loop[k])), loop[k], 0.0)
-                      for k in corners
-                      if all(np.linalg.norm(loop[k] - x) > 1e3 * tol for x in crossed)]  # fmt: skip
-            if not marks:
-                if np.all(loop[0] > lower + tol) and np.all(loop[0] < upper - tol):
-                    pieces.append((b, np.vstack([loop, loop[:1]]), None, None, perimeter))
+            traced_all.append((b, loop, list(corners), list(angles), perimeter))
+    # the contours of bodies of different layers that cross (a union removed that cuts the
+    # first): their points on both surfaces, corners of both, shared
+    met = _layer_crossings(bodies, level, traced_all, tol)
+    if met is None:
+        return None
+    crossing = any(met)
+    for b, loop, corners, angles, perimeter in traced_all:
+        body = bodies[b]
+        loop, corners, shared = _with_crossings(loop, corners, met.pop(0))
+        sharp += [loop[k] for k in shared]
+        loops.append((b, loop, corners))
+        found = _line_crossings(body, loop, lower, upper, tol)
+        if found is None:
+            return None
+        for line in {(axis, side) for *_, axis, side, _ in found}:
+            ts = np.sort([t for *_, axis, side, t in found if (axis, side) == line])
+            if len(ts) > 1 and float(np.diff(ts).min()) < 1e-2 * floor:
+                return None  # a contour tangent to a side, within a hundredth of the least size
+        sharp += [loop[k] for k, angle in zip(corners, angles, strict=True)
+                  if angle > CORNER_ANGLE]  # fmt: skip
+        for *_, axis, side, t in found:
+            if lower[1 - axis] - tol <= t <= upper[1 - axis] + tol:
+                crosses[b].add((axis, side))
+        # the crossings in turn along their edges as their points on the surface (those of
+        # the chord, near a corner of the box, may come in the other order)
+        marks = []
+        for e, _, axis, side, t in found:
+            x = _point(axis, side, t, lower, upper)
+            along = _along(loop, e, x)
+            marks.append((e, min(max(along, 0.0), 1.0), ("side", (axis, side, t)), x, along))
+        # (a corner where the contour crosses a side: the crossing, a node of the side)
+        crossed = [m[3] for m in marks]
+        marks += [(k, 0.0, ("corner", ((len(loops), k), loop[k])), loop[k], 0.0)
+                  for k in corners
+                  if all(np.linalg.norm(loop[k] - x) > 1e3 * tol for x in crossed)]  # fmt: skip
+        marks += [(k, 0.0, ("corner", (("met", key), loop[k])), loop[k], 0.0)
+                  for k, key in shared.items()
+                  if all(np.linalg.norm(loop[k] - x) > 1e3 * tol for x in crossed)]  # fmt: skip
+        if not marks:
+            if np.all(loop[0] > lower + tol) and np.all(loop[0] < upper - tol):
+                pieces.append((b, np.vstack([loop, loop[:1]]), None, None, perimeter))
+            continue
+        marks.sort(key=lambda m: (m[0], m[4]))
+        n = len(loop)
+        for m0, m1 in zip(marks, [*marks[1:], marks[0]], strict=True):
+            start, stop = m0[0] + m0[1], m1[0] + m1[1]
+            if stop < start or m1 is m0:  # (around the end of the contour, or all of it)
+                stop += n
+            inner = [i % n for i in range(int(np.floor(start)) + 1, int(np.ceil(stop)))]
+            path = np.vstack([m0[3], loop[inner], m1[3]])
+            step = np.linalg.norm(np.diff(path, axis=0), axis=1)
+            if step.sum() <= 1e3 * tol:
                 continue
-            marks.sort(key=lambda m: (m[0], m[4]))
-            n = len(loop)
-            for m0, m1 in zip(marks, [*marks[1:], marks[0]], strict=True):
-                start, stop = m0[0] + m0[1], m1[0] + m1[1]
-                if stop < start or m1 is m0:  # (around the end of the contour, or all of it)
-                    stop += n
-                inner = [i % n for i in range(int(np.floor(start)) + 1, int(np.ceil(stop)))]
-                path = np.vstack([m0[3], loop[inner], m1[3]])
-                step = np.linalg.norm(np.diff(path, axis=0), axis=1)
-                if step.sum() <= 1e3 * tol:
-                    continue
-                cum = np.concatenate([[0.0], np.cumsum(step)])
-                k = int(np.searchsorted(cum, 0.5 * cum[-1]))
-                k = min(max(k, 1), len(path) - 1)
-                w = (0.5 * cum[-1] - cum[k - 1]) / max(step[k - 1], 1e-300)
-                middle = path[k - 1] + w * (path[k] - path[k - 1])
-                if np.all(middle > lower + tol) and np.all(middle < upper - tol):
-                    pieces.append((b, path, m0[2], m1[2], perimeter))
+            cum = np.concatenate([[0.0], np.cumsum(step)])
+            k = int(np.searchsorted(cum, 0.5 * cum[-1]))
+            k = min(max(k, 1), len(path) - 1)
+            w = (0.5 * cum[-1] - cum[k - 1]) / max(step[k - 1], 1e-300)
+            middle = path[k - 1] + w * (path[k] - path[k - 1])
+            if np.all(middle > lower + tol) and np.all(middle < upper - tol):
+                pieces.append((b, path, m0[2], m1[2], perimeter))
+    if crossing:  # (the pieces between two parts of one phase left out: those of a union
+        # removed outside the first, and those of the first inside it)
+
+        def phases_at(points: np.ndarray) -> np.ndarray:
+            innermost = np.full(len(points), len(unions))
+            for body, k_level in zip(bodies, level, strict=True):
+                lo, hi = body.bounds
+                near = np.flatnonzero(np.all((points >= lo) & (points <= hi), axis=1))
+                if len(near):
+                    inside = near[body.distance(points[near]) < 0.0]
+                    innermost[inside] = np.minimum(innermost[inside], k_level)
+            return np.asarray(bands, dtype=np.int64)[innermost]
+
+        kept = []
+        for piece in pieces:
+            b, path = piece[0], piece[1]
+            step = np.linalg.norm(np.diff(path, axis=0), axis=1)
+            cum = np.concatenate([[0.0], np.cumsum(step)])
+            k = min(max(int(np.searchsorted(cum, 0.5 * cum[-1])), 1), len(path) - 1)
+            w = (0.5 * cum[-1] - cum[k - 1]) / max(step[k - 1], 1e-300)
+            middle = bodies[b].onto((path[k - 1] + w * (path[k] - path[k - 1]))[None])
+            normal = bodies[b].distance(middle, gradient=True)[1][0]
+            normal = normal / max(float(np.linalg.norm(normal)), 1e-300)
+            sides = phases_at(np.vstack([middle + 1e-3 * floor * normal,
+                                         middle - 1e-3 * floor * normal]))  # fmt: skip
+            if sides[0] != sides[1]:
+                kept.append(piece)
+        pieces = kept
     # 2. the sizes: along the contours, from the gaps to the other bodies and to the sides
     #    that they do not cross, and from their curvatures; along the sides, from the gaps
     #    to the bodies that do not cross them

@@ -303,8 +303,12 @@
 * The exact contours of combinations of unions of spheres and segments: a union of unions
   (`combination`, `operation: union`) is one union, its capsules those of all (spheres and
   Boolean cylinders within 9·10⁻⁷ of a count), and the difference of a union and of
-  several, the union of those removed within the first, where they lie within it (they fell
-  to the level sets). A body whose capsules leave a gap narrower than the grid sixteen times
+  several, the union of those removed within the first (they fell to the level sets): where
+  those removed cut the contour of the first, the crossings of the contours of the two
+  layers are corners of both, by Newton's method on the two distances, and the pieces
+  between two parts of one phase are left out — a disc bitten by another within 4.1·10⁻⁸ of
+  its closed form at the size 0.0125, Boolean cylinders bitten by spheres within 2.4·10⁻⁶ of
+  a count. A body whose capsules leave a gap narrower than the grid sixteen times
   as fine is traced on one sixty-four times as fine (`mesh.contours.TRACE_REFINEMENTS`:
   three), where it fell to the level sets (two cylinders 4·10⁻⁵ apart, within 5.6·10⁻⁶ of a
   count). Where the two distances of the corner of two capsules do not meet by Newton's

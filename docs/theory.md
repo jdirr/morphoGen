@@ -14207,8 +14207,16 @@ capsules those of all: spheres and Boolean cylinders together within 9·10⁻⁷
 a grid of 4000² points, and, two of its cylinders 4·10⁻⁵ apart, traced on the grid
 sixty-four times as fine, within 5.6·10⁻⁶. The difference of a union and of several (the operation
 `difference`) is meshed as the union of those removed within the first, the phases 0, 1, 0
-from the innermost: exactly where they lie within it, as lumens; where they cut its
-contour, the contours of the two layers cross, and the section is left to the level sets.
+from the innermost: where they lie within it, as lumens, and where they cut its contour,
+the contours of the two layers crossing — their crossings found where the chords of the two
+cross, by Newton's method on the two distances, are corners of both, shared, and of the
+pieces between them those between two parts of one phase are left out (those of the
+removed outside the first, those of the first inside them). A disc of radius 0.2 bitten by
+one of 0.1 whose centre is 0.15 away has the area of the first less their lens within
+4.8·10⁻⁶, 3.6·10⁻⁷ and 4.1·10⁻⁸ at the sizes 0.05, 0.025 and 0.0125; Boolean cylinders
+bitten by spheres, within 2.4·10⁻⁶ of a count. Where the chords of a contour miss a second
+crossing with another, at a shallow angle by a narrow neck of the first, the edges cross,
+and the section is left to the level sets.
 
 The angle of a corner is that of the normals of the two contours in the plane, those of
 the surfaces of the capsules projected onto it and normalized: unnormalized, the normals

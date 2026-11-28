@@ -107,6 +107,25 @@ def _counted_bodies(bodies, n: int) -> float:
     return float(inside.mean())
 
 
+def _counted_union_of(micro, n: int) -> float:
+    """The fraction of the box in the first union of a difference and in one of those
+    removed from it, counted at the centres of the cells of an ``n`` x ``n`` grid."""
+    g = (np.arange(n) + 0.5) / n
+    first = np.zeros((n, n), dtype=bool)
+    removed = np.zeros((n, n), dtype=bool)
+    for out, unions in ((first, [micro.parts[0]]), (removed, micro.parts[1:])):
+        for union in unions:
+            for body in section_bodies(union):
+                lo, hi = body.bounds
+                i = np.arange(max(int(lo[0] * n), 0), min(int(np.ceil(hi[0] * n)) + 1, n))
+                j = np.arange(max(int(lo[1] * n), 0), min(int(np.ceil(hi[1] * n)) + 1, n))
+                if len(i) and len(j):
+                    gx, gy = np.meshgrid(g[i], g[j], indexing="ij")
+                    d = body.distance(np.column_stack([gx.ravel(), gy.ravel()]))
+                    out[np.ix_(i, j)] |= d.reshape(gx.shape) < 0.0
+    return float((first & removed).mean())
+
+
 def _straight(xy: list, radii: list) -> PrimitiveUnion:
     """Straight fibres along z through a thin periodic box: their sections discs."""
     xy = np.asarray(xy, dtype=float)
@@ -516,8 +535,11 @@ def test_contours_of_unions_of_unions():
     meshed by its contours within 1e-5 of a count (left to the level sets), and, two of
     its cylinders 4e-5 apart, traced on the grid sixty-four times as fine; the difference
     of a union and of several: the union of those removed, then the first, the phases 0, 1,
-    0; spheres that cut the cylinders from which they are removed, their contours crossing,
-    left to the level sets."""
+    0, the contours of spheres that cut the cylinders from which they are removed crossing
+    theirs, their crossings corners of both, the pieces between two parts of one phase
+    left out (they were left to the level sets): within 1e-5 of a count; a disc bitten by
+    another, the area of the first less their lens within 1e-5, 1e-6 and 1e-7 at the sizes
+    0.05, 0.025 and 0.0125."""
     from morphogen.models.base import model_from_config
     from morphogen.models.combination import Combined
 
@@ -536,11 +558,20 @@ def test_contours_of_unions_of_unions():
     small = {"type": "hardcore_spheres", "radius": 0.05, "volume_fraction": 0.05}
     holes = model_from_config({"type": "combination", "operation": "difference",
                                "models": [cylinders, spheres, small]})  # fmt: skip
-    holes = holes.generate(BOX, seed=1)
+    holes = holes.generate(BOX, seed=2)
     (removed, first), bands = section_layers(holes)
     assert bands == [0, 1, 0] and first is holes.parts[0]
     assert isinstance(removed, Combined) and removed.parts == holes.parts[1:]
-    assert contour_mesh(holes, size=0.05) is None
+    mesh = plane_mesh(holes, size=0.05, order=2)
+    assert mesh.metadata["mesher"] == "exact contours (mmg2d)" and mesh.matching_sides()
+    walls = _counted(holes.parts[0], 4000) - _counted_union_of(holes, 4000)
+    assert mesh.phase_fractions()[1] == pytest.approx(walls, abs=1e-5)
+    first, bite = _straight([[0.5, 0.5]], [0.2]), _straight([[0.65, 0.5]], [0.1])
+    bitten = Combined(first.domain, "difference", [first, bite])
+    exact = np.pi * 0.04 - _lens(0.2, 0.1, 0.15)
+    for size, within in ((0.05, 1e-5), (0.025, 1e-6), (0.0125, 1e-7)):
+        mesh = contour_mesh(bitten, size=size, order=2)
+        assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=within)
 
 
 @needs_mmg2d
