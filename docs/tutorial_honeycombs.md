@@ -102,7 +102,30 @@ print(np.round(np.diag(k), 3), round(phi * 200.0, 3))  # [10.191 10.191 19.5] 19
 print(round(k[0, 0] / (phi * 200.0 / 2), 3))  # 1.045
 ```
 
-## 5. The density
+## 5. The shears along the prisms
+
+The core of a sandwich carries the shear of its skins along its prisms. Under a shear along
+them, the displacement along the prisms $w$ is the only unknown, and it solves the equation
+of the temperature, $\nabla \cdot (G_s \nabla w) = 0$ in the walls, free on the lumens:
+the shear moduli along the prisms are the conductivity of walls of conductivity $G_s$, to
+round-off. The walls shear in their own planes, without bending, as Kelvin's two bounds
+have it, which coincide for regular hexagons, $G_{13} = G_{23} = \frac{1}{\sqrt{3}}
+\frac{t}{l} G_s$ (Gibson and Ashby):
+
+```python
+shear = 70.0 / (2 * (1 + 0.33))  # the shear modulus of aluminium
+print(round(c["G31"] / shear, 6), round(k[0, 0] / 200.0, 6))  # 0.050955 0.050955
+print(round(c["G23"] / c["G31"], 4), round(t / l / np.sqrt(3), 4))  # 1.0 0.05
+kubc = out["stiffness.kubc"]
+print(round(kubc["G31"] / c["G31"], 3), round(kubc["G23"] / c["G23"], 3))  # 1.004 1.013
+```
+
+They are 1.9 % above the bounds, the nodes again, and 44 times stiffer than the shear
+across the prisms, $G_{12}$. Walls that shear in their planes do not see the conditions on
+the window much: the kinematic ones stiffen them by 0.4 and 1.3 %, where they stiffen the
+bending walls three times.
+
+## 6. The density
 
 The transverse modulus of bending walls follows the cube of their thickness, and so of the
 density, as long as they are thin; their Poisson's ratio tends to one:
@@ -123,7 +146,7 @@ for wall in (0.02, 0.05, 0.1):
 $E_1 / (E_s \rho^3)$ is nearly constant, 1.68 for the plates of Gibson and Ashby
 ($\rho = \frac{2}{\sqrt{3}} t/l$), a little more as the nodes grow with the walls.
 
-## 6. Random honeycombs
+## 7. Random honeycombs
 
 The cells of a Voronoi honeycomb are those of random germs a least distance apart
 (`regularity`), their walls of the same thickness. Meshed the same way, exactly, its
@@ -144,7 +167,7 @@ A window of 42 cells is small: another realization gives 2.26, its irregular cel
 stretching some of their walls, and the mean over realizations is a study of its own
 ([tutorial of the RVE](tutorial_rve.md)).
 
-## 7. Files for other codes
+## 8. Files for other codes
 
 The walls of the honeycomb, its lumens left out, are written as plane elements, CPE6 in
 plane strain for Abaqus and CalculiX, with their material, and the periodic equations that

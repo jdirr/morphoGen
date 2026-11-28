@@ -611,6 +611,11 @@ def test_honeycombs_tutorial_snippets(tmp_path, monkeypatch):
     k = ns["k"]
     assert k[2, 2] == pytest.approx(phi * 200.0, rel=1e-12)
     assert 1.0 < k[0, 0] / (phi * 100.0) < 1.1
+    shear = 70.0 / (2 * 1.33)  # the shears along the prisms: the conduction of the walls
+    assert c["G31"] / shear == pytest.approx(k[0, 0] / 200.0, rel=1e-9)
+    assert c["G23"] / shear == pytest.approx(k[1, 1] / 200.0, rel=1e-9)
+    assert c["G31"] / shear == pytest.approx(ns["t"] / ns["l"] / np.sqrt(3), rel=0.03)
+    assert 1.0 < ns["kubc"]["G31"] / c["G31"] < 1.01 < ns["kubc"]["G23"] / c["G23"] < 1.02
     assert ns["foam"].domain.periodic and ns["m"].metadata["mesher"] == "exact cells (mmg2d)"
     assert ns["s"]["E2"] == pytest.approx(ns["s"]["E1"], rel=0.02)
     assert (tmp_path / "honeycomb.inp").read_text().count("*SOLID SECTION") == 1

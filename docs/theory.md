@@ -14347,7 +14347,15 @@ round-off (13.3 = 0.19·70 GPa); across them it is isotropic as its hexagonal sy
 it (its moduli $E_1$ and $E_2$ within 2·10⁻⁴), $E_1/E_s = 0.0129$ for walls of a sixth of
 their length, within 2.1 % of the beams of Gibson and Ashby in bending,
 $4/\sqrt{3}\,(t/l)^3$, of the modulus of plates in plane strain, $E_s/(1 - \nu^2)$: the
-walls of long prisms bend as plates. The template `honeycomb_plane` (aluminium, walls of
+walls of long prisms bend as plates. Under the shears along its prisms the displacement
+along them $w$ is the only unknown (the phases isotropic), and it solves the equation of
+the temperature, $\nabla \cdot (G_s \nabla w) = 0$ in the walls, free on the lumens:
+its shear moduli $G_{31}$ and $G_{23}$ are the conductivity of walls of conductivity
+$G_s$, to round-off. Its walls shear in their planes, without bending, as Kelvin's two
+bounds have it, which coincide for regular hexagons at $(t/l)\,G_s/\sqrt{3}$ (Gibson &
+Ashby 1997): the elements are 3.8 % above them for walls of a sixth of their length, the
+nodes (1.9 % for walls half as thick), the kinematic conditions 0.9 and 2.6 % stiffer
+only. The template `honeycomb_plane` (aluminium, walls of
 0.05 in cells of 1): its axial modulus and conductivity 0.0975 of aluminium's, its
 transverse modulus 1.7·10⁻³ of it, within 2.4 % of the plates in bending for these thinner
 walls ($t/l = 0.087$), its shear modulus a fourth of it, as for a Poisson's ratio near one;

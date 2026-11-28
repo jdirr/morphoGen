@@ -271,8 +271,9 @@
   honeycomb of aluminium meshed by its exact lumens, its axial modulus and conductivity the
   fraction of the walls of aluminium's to round-off, isotropic across its prisms within
   2.4 % of the plates of Gibson and Ashby, its Poisson's ratio near one, three times stiffer
-  under kinematic conditions, its transverse modulus as the cube of its density, a random
-  honeycomb and the files of Abaqus; its snippets run by the tests, its figure written by
+  under kinematic conditions, its shears along the prisms (those of a sandwich core) the
+  conduction of its walls to round-off, within 1.9 % of Kelvin's bounds, its transverse
+  modulus as the cube of its density, a random honeycomb and the files of Abaqus; its snippets run by the tests, its figure written by
   `docs/tutorials/make_figures.py`.
 * Exact meshes of honeycombs in their plane (`mesh.cells`: `cell_lumens`, `cells_mesh`, and
   `plane_mesh` for the model `honeycomb`, which fell to the level sets): the lumen of each
@@ -284,7 +285,10 @@
   4.6·10⁻⁶ of counts on grids of 4000² points, and a hexagonal honeycomb of a solid its
   axial modulus and conductivity the fraction of the walls of the solid's to round-off,
   isotropic in its plane within 2·10⁻⁴, within 2.1 % of the bending beams of Gibson and
-  Ashby of the modulus of plates in plane strain (the walls of long prisms).
+  Ashby of the modulus of plates in plane strain (the walls of long prisms), its shears
+  along its prisms $G_{31} = G_{23}$ the conductivity of walls of the solid's shear modulus
+  to round-off (the displacement along the prisms solves the equation of the temperature),
+  3.8 % above Kelvin's bounds $(t/l)/\sqrt{3}$, which coincide for regular hexagons.
   Softwood without rays too, the lumens of its radial files rectangles, within 1.7·10⁻⁶ of
   counts on a turned lattice; the vertices of the lumens within a 16th of the least size of
   a side moved onto it (the slivers that a side cuts thinner than the elements left out).

@@ -1322,7 +1322,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.202 | 2026-11-28 | The exact contours of the coatings and shells of flat caps (FR-E18, §3.11) |
 | 1.203 | 2026-11-28 | The exact contours of hollow fibres less their lumens and of curved fibres; the contours that graze the sides (FR-E18, §3.11) |
 | 1.204 | 2026-11-28 | The exact meshes of honeycombs in their plane; the lattices of struts, unions of unions and differences by their contours (FR-E18, §3.11) |
-| 1.205 | 2026-11-28 | The tutorial of honeycombs in their plane; the crossings of layers found by the distances of the bodies (FR-E18, §3.11) |
+| 1.205 | 2026-11-28 | The tutorial of honeycombs in their plane, their shears along the prisms; the crossings of layers found by the distances of the bodies (FR-E18, §3.11) |
 
 ## 14. References
 

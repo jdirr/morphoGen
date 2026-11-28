@@ -10,9 +10,13 @@
 # 2.3 (t/l)^3 (l the side of the hexagons), of the modulus of plates in plane strain,
 # E / (1 - nu^2) (the walls of long prisms), sixty times below its axial one, its shear
 # modulus a fourth of it; kinematic conditions on the walls that the window cuts make it
-# three times stiffer. The stiffness, the shear modulus and the conductivity under periodic
-# and kinematic conditions (static ones cannot hold the empty lumens), and the figures of
-# the mesh and of the von Mises stress of the shear.
+# three times stiffer. Along the prisms its shears G31 = G23, 0.051 of aluminium's shear
+# modulus, are the conductivity of walls of that conductivity (the displacement along the
+# prisms solves the equation of the temperature), within 1.9 % of Kelvin's bounds
+# (t/l) / sqrt(3), which coincide for regular hexagons: the walls shear in their planes.
+# The stiffness, the shear modulus and the conductivity under periodic and kinematic
+# conditions (static ones cannot hold the empty lumens), and the figures of the mesh and
+# of the von Mises stress of the shear.
 model:
   type: honeycomb
   arrangement: hexagonal
