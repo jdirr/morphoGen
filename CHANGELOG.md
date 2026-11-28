@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* Interface: the tool *Plate stiffness* of the tab Mechanics (Linear elasticity): the
+  stiffness of Kirchhoff and Love of a morphology of the workspace as a periodic plate,
+  skins stacked over its section (a sandwich over a honeycomb, rods or fibres along z) or
+  the morphology meshed in space as its cell; the tables of `A`, `B`, `D`, of its membrane
+  and bending moduli and, with expansions, of the free plate under a change of
+  temperature, the section drawn.
+* Hygromorph plates: `plate_stiffness(..., swelling=True)` takes the swelling of the
+  materials per unit content of an absorbed species for their expansion, the strains and
+  curvatures of the free plate per unit content (`eigenstrain`): printed bilayers whose
+  swelling layer is patterned curve more across their stripes than along them, the
+  pattern turned swapping their curvatures (`tests/test_plates.py`).
 * The tutorial *Periodic plates* (`docs/tutorial_plates.md`): plies of carbon and epoxy from
   their fibres (the composite cylinders) stacked into laminates over a rectangle of the
   plane (`rectangle_mesh`, the angles of the plies as `orientations` of `plate_cell`), the

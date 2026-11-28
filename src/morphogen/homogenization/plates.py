@@ -224,7 +224,8 @@ def _constants(compliance: np.ndarray, h: float) -> dict:
 
 def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
                     reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
-                    maxiter: int | None = None, integration: str = "full") -> dict:  # fmt: skip
+                    maxiter: int | None = None, integration: str = "full",
+                    swelling: bool = False) -> dict:  # fmt: skip
     """The stiffness of a plate periodic in its plane from the mesh of its cell through its
     whole thickness (normal to ``z``; see the module).
 
@@ -236,8 +237,16 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     ``thickness``, ``reference`` (the ``z`` of the reference plane) and ``area`` (of the
     cell); when a phase expands, ``thermal_resultants`` (``N^T``, ``M^T`` of a unit change of
     temperature, the plate held flat), and the ``thermal_strains`` and
-    ``thermal_curvatures`` of the free plate per unit change of temperature."""
+    ``thermal_curvatures`` of the free plate per unit change of temperature. ``swelling``:
+    those of a unit content of an absorbed species instead, the materials swelling by their
+    ``swelling`` (:func:`~morphogen.homogenization.poroelastic.swelling_materials`): the
+    strains and curvatures of hygromorphs per unit content (``eigenstrain``: ``"swelling"``
+    or ``"expansion"``)."""
     start = time.perf_counter()
+    if swelling:
+        from morphogen.homogenization.poroelastic import swelling_materials
+
+        materials = swelling_materials(materials)
     problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
                            maxiter=maxiter, integration=integration)  # fmt: skip
     abd = problem.stiffness()
@@ -255,6 +264,7 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     if thermal is not None:
         free = -compliance @ thermal
         out["thermal_resultants"] = thermal
+        out["eigenstrain"] = "swelling" if swelling else "expansion"
         out["thermal_strains"], out["thermal_curvatures"] = free[:3], free[3:]
     out["unknowns"] = int(problem.unit_displacements().shape[0])
     out["seconds"] = time.perf_counter() - start

@@ -14625,7 +14625,10 @@ those of the periodic conditions of §11 along $x$ and $y$ only
 other face. With $u_i$ the displacement of the generalized strain $i$, the stiffness is
 $u_i \cdot K u_j / |\omega|$ and the thermal resultants $-u_i \cdot f / |\omega|$ ($K$ the
 stiffness of the mesh, $f$ the forces of a unit change of temperature, $|\omega|$ the area of
-the cell): Levin's relation for plates (§26), without another solution. A plate of
+the cell): Levin's relation for plates (§26), without another solution; with
+`swelling=True` the swelling of the materials per unit content of an absorbed species
+takes the place of their expansion, for the hygromorphs of §40 with patterned layers. A
+plate of
 homogeneous layers has a fluctuation along $z$ only, quadratic in each layer: on a mesh whose
 faces follow the layers its ten-node tetrahedra give the stiffness of the classical theory of
 laminates, $A = \sum_k Q_k (z_k - z_{k-1})$, $B$ and $D$ the moments of the reduced
@@ -14664,7 +14667,13 @@ coupled, the free plate twisting as it cools. The hygromorph multilayers of
 `coupling.plates` (§40), the theory of laminates in closed form, under a uniform
 concentration — a layer that swells by 0.02 along $x$ and 0.005 along $y$ over one that does
 not —: their stiffness, the strains of their bottom face and their curvatures to
-round-off. A random laminate meshed in space by the conforming mesher (its interfaces,
+round-off. Printed hygromorphs: a passive layer under a layer of stripes, one of two
+swelling and five times softer (a hydrogel in a stiff polymer), curves 3.4 times more
+across its stripes, along which they act in series, than along them, where the stiff
+stripes hold the soft ones, and the pattern turned swaps its curvatures; of one
+stiffness, the stripes curve it as their mean swelling, alike in all directions (Levin's
+relation: the effective eigenstrain of a uniform stiffness is the mean of the local ones).
+A random laminate meshed in space by the conforming mesher (its interfaces,
 planes, exact in the level set), its stack shifted at random: the stiffness of the theory
 of laminates to 2·10⁻¹⁵, $B$ nonzero, the free plate curving; run as configured, meshed
 in space, its row isotropic in its plane. The bottom face as the reference plane, by the

@@ -1194,6 +1194,56 @@ def test_linear_tensors_of_a_section(tmp_path):
     assert out["values"]["triangles"] > 10
 
 
+@pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
+def test_the_stiffness_of_plates(tmp_path):
+    """The stiffness of a plate: skins of 0.05 stacked over the exact section of a square
+    honeycomb (walls of 0.2 in cells of 1), the section drawn; the plate as symmetric as its
+    core within the asymmetry of its mesh (A11 = A22 and nothing coupling the shear within
+    1e-4, B nothing to 1e-3), of one material with empty
+    cells, expanding freely by its expansion without curving; a laminate meshed in space,
+    the stiffness of the plate of its mesh; the form checked."""
+    from morphogen.homogenization.plates import plate_stiffness
+
+    session = api.Session(tmp_path)
+    model = model_from_config({"type": "honeycomb", "cell_size": 1.0, "wall_thickness": 0.2,
+                               "arrangement": "square"})  # fmt: skip
+    micro = model.generate(Domain(size=(2.0, 2.0, 1.0), periodic=True), seed=1)
+    key, _ = session.folder()
+    session.add(key, "morphology", "square honeycomb", micro=micro, seed=1,
+                model=model.to_config(), domain={"size": [2.0, 2.0, 1.0], "periodic": True},
+                phases={"0": "void", "1": "walls"})  # fmt: skip
+    params = {"source": key, "materials": {"0": "void", "1": {"young": 70.0, "poisson": 0.33}},
+              "expansions": [0.0, 2e-5], "cell": "stacked", "skins": [0.05, 0.05],
+              "divisions": 1, "element_size": 0.25}  # fmt: skip
+    out = _run(session, "plate", params)
+    v = out["values"]
+    assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
+    assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
+    assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9
+    assert v["thickness"] == pytest.approx(1.1) and v["triangles"] > 10
+    titles = [t["title"] for t in out["tables"]]
+    assert titles[0].startswith("A:") and "the mesh of the section" in [
+        f["title"] for f in out["figures"]]  # fmt: skip
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key2, _ = session.folder()
+    session.add(key2, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "phase 0", "1": "phase 1"})  # fmt: skip
+    elastic = {"0": {"young": 10.0, "poisson": 0.3}, "1": {"young": 40.0, "poisson": 0.2}}
+    out = _run(session, "plate", {"source": key2, "materials": elastic, "cell": "space",
+                                  "element_size": 0.25})  # fmt: skip
+    mesh = conforming_mesh(laminate, **MeshSpec(size=0.25, order=2).kwargs(set()))
+    direct = plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3),
+                                    1: Material(young=40.0, poisson=0.2)})  # fmt: skip
+    assert out["values"]["D11"] == pytest.approx(direct["D"][0, 0], rel=1e-9)
+    assert abs(out["values"]["B11"]) > 1e-3 * out["values"]["A11"]  # (unsymmetric)
+    bad = {**params, "expansions": [1e-5]}
+    assert "one per phase" in _error(session, "plate", bad)
+    bad = {**params, "skin_phase": 0}
+    assert "not a void" in _error(session, "plate", bad)
+
+
 def test_linear_tensors_by_extended_finite_elements(tmp_path):
     """The linear tensors on a regular grid cut by the level set (XFEM): no mesh, the
     interfaces where the model puts them. The moduli stand between the bounds of the

@@ -330,6 +330,46 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     assert v["thickness"] == pytest.approx(1.6)
 
 
+def _stripes(axis: int) -> TriMesh:
+    """A square of the plane cut by stripes 0.25 wide, every other one of phase 1, running
+    across ``axis`` (axis 0: stripes along y)."""
+    from morphogen.mesh.triangles import rectangle_mesh
+
+    base = rectangle_mesh(shape=(8, 8))
+    centres = base.nodes[base.elements].mean(axis=1)
+    phase = ((centres[:, axis] % 0.5) < 0.25).astype(int)
+    return TriMesh(base.nodes, base.elements, phase, base.lower, base.upper,
+                   periodic=True).quadratic()  # fmt: skip
+
+
+def test_patterned_hygromorph_bilayers():
+    """Printed hygromorphs: a passive layer of 0.1 under a layer of stripes 0.25 wide, one of
+    two swelling by 0.01 per unit content and five times softer (a hydrogel in a stiff
+    polymer): the plate curves 3.4 times more across the stripes, along which they act in
+    series, than along them, where the stiff stripes hold the soft ones; the pattern turned
+    by 90 degrees swaps the curvatures. Of one stiffness, the stripes curve it as their mean
+    swelling, alike in all directions (Levin). Without a material that swells, refused."""
+    soft = {0: Material(young=1.0, poisson=0.3), 1: Material(young=0.2, poisson=0.3, swelling=0.01)}
+    bends = []
+    for axis in (0, 1):
+        cell = plate_cell(_stripes(axis), [0.0, 0.1, 0.2], phases=[0, None])
+        out = plate_stiffness(cell, soft, swelling=True)
+        assert out["eigenstrain"] == "swelling"
+        bends.append(out["thermal_curvatures"])
+    across, along = bends[0][0], bends[0][1]
+    assert across > 3.0 * along > 0.0
+    assert bends[1][1] == pytest.approx(across, rel=2e-3)
+    assert bends[1][0] == pytest.approx(along, rel=1e-6)
+    alike = {0: soft[0], 1: Material(young=1.0, poisson=0.3, swelling=0.01)}
+    cell = plate_cell(_stripes(0), [0.0, 0.1, 0.2], phases=[0, None])
+    striped = plate_stiffness(cell, alike, swelling=True)["thermal_curvatures"]
+    whole = plate_cell(_stripes(0), [0.0, 0.1, 0.2], phases=[0, 1])
+    uniform = plate_stiffness(whole, alike, swelling=True)["thermal_curvatures"]
+    assert striped[:2] == pytest.approx(0.5 * uniform[:2], rel=1e-9)
+    with pytest.raises(ValueError, match="no material swells"):
+        plate_stiffness(cell, {0: soft[0], 1: Material(young=1.0, poisson=0.3)}, swelling=True)
+
+
 def test_one_material_with_holes_expands_freely():
     """A plate of one material with holes (a box of tetrahedra less the elements of a
     column), its faces along z free: under a change of temperature it stretches by its

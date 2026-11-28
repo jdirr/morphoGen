@@ -1820,7 +1820,7 @@ morphogen.homogenization.plates.PlateProblem.unit_displacements(self)
 morphogen.homogenization.plates.plate_cell(plane, heights, phases=None, orientations=None)
 morphogen.homogenization.plates.plate_displacements(nodes, lower, upper, reference=None)
 morphogen.homogenization.plates.plate_entries(result)
-morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, integration='full')
+morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, integration='full', swelling=False)
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES
 morphogen.homogenization.poroelastic.poroelastic_tensors(sample, materials, bc='periodic', *, fluid_bulk=None, **options)

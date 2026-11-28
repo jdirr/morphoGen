@@ -128,7 +128,11 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   along z in generalized plane strain, the mesh drawn; for misaligned fibres, the axial
   modulus, conductivity and expansion of the ply from the section turned along the
   segments of its fibres: Voigt, the layers and Reuss) or
-  by extended finite elements (XFEM) on a grid cut by the level set; the stiffness of a fibre network, an open foam or a
+  by extended finite elements (XFEM) on a grid cut by the level set; the stiffness of a
+  plate periodic in its plane (Kirchhoff and Love: its matrices A, B and D, its membrane
+  and bending moduli, the strains and curvatures of the free plate under a change of
+  temperature), skins stacked over the section of the morphology (a sandwich over a
+  honeycomb) or the morphology meshed in space as its cell; the stiffness of a fibre network, an open foam or a
   random lattice of the workspace as the frame of beams of its framework (Eulerâ€“Bernoulli
   or Timoshenko beams, rigid joints, the modulus and Poisson's ratio of the fibres): its
   stiffness and compliance, engineering constants and directional Young's modulus, the energy of

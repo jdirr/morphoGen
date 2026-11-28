@@ -3556,6 +3556,203 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     return out
 
 
+# -- the stiffness of periodic plates -------------------------------------------------------
+
+
+@tool(
+    "plate",
+    "mechanics",
+    "Plate stiffness",
+    "The stiffness of a plate periodic in its plane, of Kirchhoff and Love: its membrane, "
+    "coupling and bending matrices A, B and D, and its membrane and bending moduli, from the "
+    "finite elements of its cell through its thickness, periodic along its plane, its faces "
+    "free — skins stacked over the section of the morphology, the core with the phases of "
+    "the section (a sandwich over a honeycomb, rods or fibres along z), or the morphology "
+    "meshed in space as the cell of a plate of its height (a lattice cut by the faces of its "
+    "plate). With the thermal expansions of its phases, the strains and curvatures of the "
+    "free plate under a change of temperature (bimetals, laminates that warp).",
+    [
+        Field("source", "item", label="morphology", required=True),
+        Field(
+            "materials",
+            "materials",
+            of="source",
+            doc="isotropic elastic constants of the phases, or voids",
+        ),
+        Field(
+            "expansions",
+            "floats",
+            label="thermal expansions of the phases",
+            doc="one per phase, in the order of the materials (blank: none)",
+        ),
+        BEHAVIOURS_FIELD,
+        Field(
+            "cell",
+            "choice",
+            "stacked",
+            label="cell of the plate",
+            choices=(
+                ("stacked", "skins stacked over its section, the core with its phases"),
+                ("space", "the morphology meshed in space: the cell of a plate of its height"),
+            ),
+        ),
+        Field(
+            "skins",
+            "floats",
+            [0.05, 0.05],
+            label="thicknesses of the skins",
+            unit="length",
+            when={"cell": "stacked"},
+            doc="the lower and the upper skin (0: none)",
+        ),
+        Field(
+            "skin_phase",
+            "int",
+            label="phase of the skins",
+            when={"cell": "stacked"},
+            doc="blank: the first phase that is not a void",
+        ),
+        Field(
+            "core",
+            "float",
+            label="height of the core",
+            unit="length",
+            when={"cell": "stacked"},
+            doc="blank: the height of the domain",
+        ),
+        Field(
+            "divisions",
+            "int",
+            2,
+            label="layers of elements across the core",
+            when={"cell": "stacked"},
+        ),
+        Field(
+            "z",
+            "float",
+            label="height of the section",
+            unit="length",
+            when={"cell": "stacked"},
+            doc="of the plane of the section (blank: the middle of the domain)",
+        ),
+        Field(
+            "element_size",
+            "float",
+            unit="length",
+            doc="largest edge of the elements (blank: 1/16 of the edge of the section, 1/8 of "
+            "that of the domain in space)",
+        ),
+        Field(
+            "order",
+            "choice",
+            "2",
+            label="elements",
+            choices=(
+                ("2", "quadratic: 10-node tetrahedra (exact for layers)"),
+                ("1", "linear: 4-node tetrahedra (fast; stiff in bending)"),
+            ),
+        ),
+    ],
+    order=7,
+    menu="Linear elasticity",
+)
+def plate(p: dict, ctx) -> dict:
+    from morphogen.config import MeshSpec
+    from morphogen.homogenization.materials import materials_from_config
+    from morphogen.homogenization.plates import plate_cell, plate_entries, plate_stiffness
+
+    source = p["source"]
+    micro = source["micro"]
+    elastic = _elastic(source, p.get("materials"))
+    expansions = p.get("expansions") or []
+    if expansions and len(expansions) != len(elastic):
+        raise ValueError(f"thermal expansions of the phases: one per phase ({len(elastic)})")
+    configs: dict = {}
+    for index, (k, m) in enumerate(elastic.items()):
+        spec = "void" if m == "void" else dict(m)
+        if expansions and spec != "void":
+            spec["expansion"] = expansions[index]
+        configs[k] = spec
+    configs.update(_extra(p))
+    materials = materials_from_config(configs)
+    order = int(p["order"])
+    values: dict = {}
+    if p["cell"] == "stacked":
+        from morphogen.mesh.triangles import plane_mesh
+        from morphogen.viz.figures import mesh_figure
+
+        edge = float(np.max(micro.domain.lengths[:2]))
+        size = p.get("element_size") or edge / 16
+        if not edge / 400 <= size <= edge:
+            raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
+        skins = [float(t) for t in (p.get("skins") or [0.0, 0.0])]
+        if len(skins) != 2 or min(skins) < 0.0:
+            raise ValueError("thicknesses of the skins: the lower and the upper one, 0 or more")
+        phase = p.get("skin_phase")
+        if phase is None:
+            phase = next((k for k, m in materials.items() if not m.void), None)
+        if phase is None or phase not in materials or materials[phase].void:
+            raise ValueError("phase of the skins: a phase of the morphology that is not a void")
+        core = float(p.get("core") or micro.domain.lengths[2])
+        divisions = int(p.get("divisions") or 2)
+        if not core > 0.0 or not 1 <= divisions <= 16:
+            raise ValueError("the core: a positive height, from 1 to 16 layers of elements")
+        options = MeshSpec(size=size, order=order).plane_kwargs(set())  # (the skins cover all)
+        if p.get("z") is not None:
+            options["z"] = float(p["z"])
+        ctx.progress(0.05, "mesh of the section")
+        section = plane_mesh(micro, **options)
+        title = f"the section, {section.metadata.get('mesher', 'triangles')}"
+        ctx.figure(mesh_figure(section, title=title), "section", "the mesh of the section")
+        z0 = float(micro.domain.lower[2])
+        heights, phases = [z0], []
+        if skins[0] > 0.0:
+            heights.append(z0 + skins[0])
+            phases.append(int(phase))
+        base = heights[-1]
+        heights += [base + core * (k + 1) / divisions for k in range(divisions)]
+        phases += [None] * divisions
+        if skins[1] > 0.0:
+            heights.append(heights[-1] + skins[1])
+            phases.append(int(phase))
+        cell = plate_cell(section, heights, phases)
+        values["triangles"] = section.n_elements
+    else:
+        from morphogen.mesh.conforming import conforming_mesh
+
+        edge = float(np.max(micro.domain.lengths))
+        size = p.get("element_size") or edge / 8
+        if not edge / 200 <= size <= edge:
+            raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
+        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phase is meshed
+        ctx.progress(0.05, "conforming mesh")
+        cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids))
+    values.update({"elements": cell.n_elements, "nodes": cell.n_nodes})
+    ctx.progress(0.3, "solving")
+    result = plate_stiffness(cell, materials)
+    labels = ("1", "2", "6")
+    titles = {"A": "A: the membrane forces of the membrane strains",
+              "B": "B: the membrane forces of the curvatures (the moments of the membrane "
+                   "strains: its transpose)",
+              "D": "D: the bending moments of the curvatures"}  # fmt: skip
+    for key, title in titles.items():
+        m = np.asarray(result[key], dtype=float)
+        rows = [{"": a, **{b: float(m[i, j]) for j, b in enumerate(labels)}}
+                for i, a in enumerate(labels)]  # fmt: skip
+        ctx.table(rows, key, title)
+    rows = [{"": part, **{k: float(v) for k, v in result[part].items()}}
+            for part in ("membrane", "bending")]  # fmt: skip
+    ctx.table(rows, "moduli", "the moduli of the homogeneous plates of the same compliances")
+    if "thermal_strains" in result:
+        rows = [{"": name, **{c: float(v) for c, v in zip(labels, result[key], strict=True)}}
+                for name, key in (("membrane strains", "thermal_strains"),
+                                  ("curvatures", "thermal_curvatures"))]  # fmt: skip
+        ctx.table(rows, "free_plate", "the free plate per unit change of temperature "
+                  "(engineering shears 6)")  # fmt: skip
+    values.update(plate_entries(result))
+    return {"values": values}
+
+
 def _elasticity_tables(ctx, material: dict, of: str) -> None:
     """The tables of the elasticity of a behaviour (its configuration): its stiffness and
     compliance (``elasticity_stiffness.csv``, ``elasticity_compliance.csv``), none for a
