@@ -14208,15 +14208,23 @@ a grid of 4000² points, and, two of its cylinders 4·10⁻⁵ apart, traced on 
 sixty-four times as fine, within 5.6·10⁻⁶. The difference of a union and of several (the operation
 `difference`) is meshed as the union of those removed within the first, the phases 0, 1, 0
 from the innermost: where they lie within it, as lumens, and where they cut its contour,
-the contours of the two layers crossing — their crossings found where the chords of the two
-cross, by Newton's method on the two distances, are corners of both, shared, and of the
-pieces between them those between two parts of one phase are left out (those of the
-removed outside the first, those of the first inside them). A disc of radius 0.2 bitten by
-one of 0.1 whose centre is 0.15 away has the area of the first less their lens within
-4.8·10⁻⁶, 3.6·10⁻⁷ and 4.1·10⁻⁸ at the sizes 0.05, 0.025 and 0.0125; Boolean cylinders
-bitten by spheres, within 2.4·10⁻⁶ of a count. Where the chords of a contour miss a second
-crossing with another, at a shallow angle by a narrow neck of the first, the edges cross,
-and the section is left to the level sets.
+the contours of the two layers crossing. A crossing lies between two vertices of a contour
+on either side of the surface of the other body — the chords of the two may miss it,
+within their bulges, as they did by a narrow neck of a network —: Newton's method on the
+two distances from the crossing of the chord gives the point on both surfaces, a corner of
+both contours, shared, on the edge of the other nearest to it; two crossings between two
+vertices, a lens thinner than the bulge of the chords, have the point of the arc farthest
+across the other surface among the vertices first (`_dips`, as for the lines of the
+sides). Of the pieces between the crossings, those between two parts of one phase are left
+out (those of the removed outside the first, those of the first inside them), and the gaps
+between two bodies that cross grade no sizes, nil at their crossings, where no thin part
+is left: they took the elements to a thousandth of the least size there, which `mmg2d`
+could not mesh. A disc of radius 0.2 bitten by one of 0.1 whose centre is 0.15 away has
+the area of the first less their lens within 4.8·10⁻⁶, 3.7·10⁻⁷ and 4.1·10⁻⁸ at the sizes
+0.05, 0.025 and 0.0125, its elements' angles above 23°; bitten by a sliver 10⁻⁵ deep (its
+crossings 2.3·10⁻³ apart, between two vertices of each trace, at 1°), within 3·10⁻⁸ at the
+size 0.0125, a fourth of the lens, its angles above 19°; Boolean cylinders bitten by
+spheres, within 1.1·10⁻⁶ of counts on grids of 8000² points.
 
 The angle of a corner is that of the normals of the two contours in the plane, those of
 the surfaces of the capsules projected onto it and normalized: unnormalized, the normals

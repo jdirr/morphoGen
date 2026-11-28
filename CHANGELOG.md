@@ -307,8 +307,13 @@
   those removed cut the contour of the first, the crossings of the contours of the two
   layers are corners of both, by Newton's method on the two distances, and the pieces
   between two parts of one phase are left out — a disc bitten by another within 4.1·10⁻⁸ of
-  its closed form at the size 0.0125, Boolean cylinders bitten by spheres within 2.4·10⁻⁶ of
-  a count. A body whose capsules leave a gap narrower than the grid sixteen times
+  its closed form at the size 0.0125, Boolean cylinders bitten by spheres within 1.1·10⁻⁶ of
+  counts. The crossings are found between two vertices of a contour on either side of the
+  other body's surface, which the chords of the two may miss within their bulges (a narrow
+  neck of a network), and a lens thinner than the bulges has the point of the arc farthest
+  across among the vertices first (a disc bitten by a sliver 10⁻⁵ deep within 3·10⁻⁸);
+  two bodies that cross grade no sizes by their gap, nil at their crossings (the elements
+  fell to a thousandth of the least size there, a name taken twice: `mmg2d` failed). A body whose capsules leave a gap narrower than the grid sixteen times
   as fine is traced on one sixty-four times as fine (`mesh.contours.TRACE_REFINEMENTS`:
   three), where it fell to the level sets (two cylinders 4·10⁻⁵ apart, within 5.6·10⁻⁶ of a
   count). Where the two distances of the corner of two capsules do not meet by Newton's

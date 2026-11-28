@@ -537,9 +537,14 @@ def test_contours_of_unions_of_unions():
     of a union and of several: the union of those removed, then the first, the phases 0, 1,
     0, the contours of spheres that cut the cylinders from which they are removed crossing
     theirs, their crossings corners of both, the pieces between two parts of one phase
-    left out (they were left to the level sets): within 1e-5 of a count; a disc bitten by
-    another, the area of the first less their lens within 1e-5, 1e-6 and 1e-7 at the sizes
-    0.05, 0.025 and 0.0125."""
+    left out (they were left to the level sets): within 1e-5 of a count, in a dense network
+    whose contour passes by a crossing again, the second crossing between two vertices of
+    each contour on either side of the other's surface, which the chords missed; a disc
+    bitten by another, the area of the first less their lens within 1e-5, 1e-6 and 1e-7 at
+    the sizes 0.05, 0.025 and 0.0125; bitten by a sliver 1e-5 deep, its crossings between
+    two vertices of each trace, within 1e-7, a sixth of the lens, the elements unrefined at
+    its crossings (the gaps between the two bodies, nil there, took the elements to a
+    thousandth of the least size: mmg2d failed)."""
     from morphogen.models.base import model_from_config
     from morphogen.models.combination import Combined
 
@@ -558,20 +563,28 @@ def test_contours_of_unions_of_unions():
     small = {"type": "hardcore_spheres", "radius": 0.05, "volume_fraction": 0.05}
     holes = model_from_config({"type": "combination", "operation": "difference",
                                "models": [cylinders, spheres, small]})  # fmt: skip
-    holes = holes.generate(BOX, seed=2)
-    (removed, first), bands = section_layers(holes)
-    assert bands == [0, 1, 0] and first is holes.parts[0]
-    assert isinstance(removed, Combined) and removed.parts == holes.parts[1:]
-    mesh = plane_mesh(holes, size=0.05, order=2)
-    assert mesh.metadata["mesher"] == "exact contours (mmg2d)" and mesh.matching_sides()
-    walls = _counted(holes.parts[0], 4000) - _counted_union_of(holes, 4000)
-    assert mesh.phase_fractions()[1] == pytest.approx(walls, abs=1e-5)
+    for seed in (1, 2):
+        cut = holes.generate(BOX, seed=seed)
+        (removed, first), bands = section_layers(cut)
+        assert bands == [0, 1, 0] and first is cut.parts[0]
+        assert isinstance(removed, Combined) and removed.parts == cut.parts[1:]
+        mesh = plane_mesh(cut, size=0.05, order=2)
+        assert mesh.metadata["mesher"] == "exact contours (mmg2d)" and mesh.matching_sides()
+        walls = _counted(cut.parts[0], 4000) - _counted_union_of(cut, 4000)
+        assert mesh.phase_fractions()[1] == pytest.approx(walls, abs=1e-5)
     first, bite = _straight([[0.5, 0.5]], [0.2]), _straight([[0.65, 0.5]], [0.1])
     bitten = Combined(first.domain, "difference", [first, bite])
     exact = np.pi * 0.04 - _lens(0.2, 0.1, 0.15)
     for size, within in ((0.05, 1e-5), (0.025, 1e-6), (0.0125, 1e-7)):
         mesh = contour_mesh(bitten, size=size, order=2)
         assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=within)
+    distance = 0.3 - 1e-5  # (the sliver)
+    centre = [0.5 + distance * np.cos(0.7), 0.5 + distance * np.sin(0.7)]
+    bitten = Combined(first.domain, "difference", [first, _straight([centre], [0.1])])
+    exact = np.pi * 0.04 - _lens(0.2, 0.1, distance)
+    mesh = contour_mesh(bitten, size=0.0125, order=2)
+    assert mesh.phase_fractions()[1] == pytest.approx(exact, rel=1e-7)
+    assert mesh.min_angles().min() > 10.0
 
 
 @needs_mmg2d

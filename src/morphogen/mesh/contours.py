@@ -1260,37 +1260,87 @@ def _grazing(body: Body, loop: np.ndarray, corners: list[int], lower, upper, tol
     return loop, [c + int(np.searchsorted(edges, c)) for c in corners]
 
 
+def _dips(body: Body, loop: np.ndarray, corners: list[int], other: Body, tol: float):
+    """A closed contour with the points of its arcs across the surface of a body of another
+    layer that its chords miss, and its corners' indices among its new vertices: between two
+    vertices on the same side of that surface, nearer to it than their chord is long, the
+    point of the arc (onto the capsule or the face of both ends) farthest across it (golden
+    sections over the chord), where it is across — two contours that cross twice between two
+    vertices, a lens between them thinner than the bulge of the chords (:func:`_grazing`
+    for the lines of the sides)."""
+    following = np.roll(loop, -1, axis=0)
+    chord = np.linalg.norm(following - loop, axis=1)
+    u = other.distance(loop)
+    v = np.roll(u, -1)
+    edges = np.flatnonzero(((u < 0.0) == (v < 0.0)) & (np.minimum(np.abs(u), np.abs(v)) < chord))
+    if not len(edges):
+        return loop, corners
+    start, run = loop[edges], following[edges] - loop[edges]
+    sign = np.where(u[edges] >= 0.0, 1.0, -1.0)  # (the side of the vertices)
+    if len(body.radii) == 1:
+        own = np.zeros(len(edges), dtype=int)
+    else:
+        a, b = body.owners(start), body.owners(start + run)
+        own = np.where(a == b, a, -1)
+    face = np.full(len(edges), -1)
+    if body.capped:
+        a, b = body.faces(start), body.faces(start + run)
+        face = np.where(a == b, a, -1)
+    rows = np.arange(len(edges))
+
+    def across(t: np.ndarray):
+        """How far the arc over the chords at ``t`` along them is on the side of their
+        vertices of the surface of the other body (negative: across it), and its points."""
+        k = rows if t.ndim == 1 else np.repeat(rows, t.shape[1])
+        p = body.onto(start[k] + t.reshape(-1)[:, None] * run[k], own[k], face[k])
+        return (sign[k] * other.distance(p)).reshape(t.shape), p
+
+    s = np.linspace(0.0, 1.0, 17)[1:-1]
+    d, _ = across(np.tile(s, (len(edges), 1)))
+    k = d.argmin(axis=1)
+    lo = np.where(k > 0, s[np.maximum(k - 1, 0)], 0.0)
+    hi = np.where(k + 1 < len(s), s[np.minimum(k + 1, len(s) - 1)], 1.0)
+    golden = 0.5 * (np.sqrt(5.0) - 1.0)
+    for _ in range(30):
+        c, f = hi - golden * (hi - lo), lo + golden * (hi - lo)
+        left = across(c)[0] < across(f)[0]
+        hi, lo = np.where(left, f, hi), np.where(left, lo, c)
+    depth, points = across(0.5 * (lo + hi))
+    deep = np.flatnonzero(depth < -tol)
+    if not len(deep):
+        return loop, corners
+    where = edges[deep]
+    loop = np.insert(loop, where + 1, points[deep], axis=0)
+    return loop, [c + int(np.searchsorted(where, c)) for c in corners]
+
+
 def _layer_crossings(bodies: list[Body], level: list[int], loops, tol: float):
     """Where the contours of bodies of different layers cross (a union removed from another
     that cuts it): for each contour of ``loops`` (``(body, loop, ...)``), its crossings as
-    ``(edge, fraction, point, key)``, the point on both surfaces by Newton's method on the
-    two distances from the crossing of the chords, the key shared by the two contours; None
-    where it does not converge (two contours tangent)."""
+    ``(edge, fraction, point, key)``, the key shared by the two contours. A crossing lies
+    between two vertices of one contour on either side of the surface of the other body
+    (the chords of the two may miss it, within their bulges; two between two vertices are
+    vertices of their own, :func:`_dips`): Newton's method on the two distances from the
+    crossing of its chord, the point on both surfaces, on the edge of the other contour
+    nearest to it. None where it does not converge (two contours tangent)."""
     found: list[list[tuple[int, float, np.ndarray, int]]] = [[] for _ in loops]
-    boxes = [(loop.min(axis=0), loop.max(axis=0)) for _, loop, *_ in loops]
     key = 0
-    for i, j in itertools.combinations(range(len(loops)), 2):
+    points: list[np.ndarray] = []  # (each crossing once, from either contour)
+    for i, j in itertools.permutations(range(len(loops)), 2):
         bi, bj = loops[i][0], loops[j][0]
-        (lo_i, hi_i), (lo_j, hi_j) = boxes[i], boxes[j]
-        if level[bi] == level[bj] or np.any(lo_i > hi_j) or np.any(lo_j > hi_i):
-            continue
         a, c = loops[i][1], loops[j][1]
-        da, dc = np.roll(a, -1, axis=0) - a, np.roll(c, -1, axis=0) - c
-        reach = 0.5 * float(np.linalg.norm(da, axis=1).max() + np.linalg.norm(dc, axis=1).max())
-        near = cKDTree(c + 0.5 * dc).query_ball_point(a + 0.5 * da, reach)
-        pairs = np.array([(e, f) for e, fs in enumerate(near) for f in fs], dtype=np.int64)
-        if not len(pairs):
+        if level[bi] == level[bj]:
             continue
-        e, f = pairs[:, 0], pairs[:, 1]
-        cross = da[e, 0] * dc[f, 1] - da[e, 1] * dc[f, 0]
-        w = c[f] - a[e]
-        safe = np.where(np.abs(cross) > 1e-300, cross, 1.0)
-        s = (w[:, 0] * dc[f, 1] - w[:, 1] * dc[f, 0]) / safe
-        t = (w[:, 0] * da[e, 1] - w[:, 1] * da[e, 0]) / safe
-        hit = (np.abs(cross) > 1e-300) & (s >= 0.0) & (s < 1.0) & (t >= 0.0) & (t < 1.0)
-        points: list[np.ndarray] = []  # (the chords of a shallow crossing cross it thrice)
-        for e_k, f_k, s_k in zip(e[hit].tolist(), f[hit].tolist(), s[hit].tolist(), strict=True):
-            x = (a[e_k] + s_k * da[e_k])[None]
+        if np.any(a.min(axis=0) > c.max(axis=0)) or np.any(c.min(axis=0) > a.max(axis=0)):
+            continue
+        u = bodies[bj].distance(a)
+        v = np.roll(u, -1)
+        da = np.roll(a, -1, axis=0) - a
+        dc = np.roll(c, -1, axis=0) - c
+        bulge = float(np.max(np.einsum("ij,ij->i", dc, dc))) / 8.0 / max(
+            float(bodies[bj].radii.min()), 1e-300)  # fmt: skip
+        for e in np.flatnonzero((u < 0.0) != (v < 0.0)).tolist():
+            x = (a[e] + u[e] / (u[e] - v[e]) * da[e])[None]
             for _ in range(4 * NEWTON_STEPS):
                 (vi, gi), (vj, gj) = (bodies[bi].distance(x, gradient=True),
                                       bodies[bj].distance(x, gradient=True))  # fmt: skip
@@ -1300,16 +1350,22 @@ def _layer_crossings(bodies: list[Body], level: list[int], loops, tol: float):
                 if abs(float(np.linalg.det(jacobian))) < 1e-9:
                     return None
                 x = x - np.linalg.solve(jacobian, np.array([vi[0], vj[0]]))[None]
-            off = max(abs(float(bodies[k].distance(x)[0])) for k in (bi, bj))
-            if off > tol:
+            if max(abs(float(bodies[k].distance(x)[0])) for k in (bi, bj)) > tol:
                 return None
-            if any(float(np.linalg.norm(x[0] - y)) <= 1e3 * tol for y in points):
+            x = x[0]
+            # the edge of the other contour nearest to it (else a contour of the other body)
+            t = np.clip(np.einsum("ij,ij->i", x - c, dc) / np.maximum(
+                np.einsum("ij,ij->i", dc, dc), 1e-300), 0.0, 1.0)  # fmt: skip
+            gaps = np.linalg.norm(c + t[:, None] * dc - x, axis=1)
+            f = int(np.argmin(gaps))
+            if gaps[f] > 2.0 * bulge + 1e3 * tol:
                 continue
-            points.append(x[0])
-            for loop_k, edge, at in ((i, e_k, a), (j, f_k, c)):
-                p, q = at[edge], at[(edge + 1) % len(at)]
-                along = float((x[0] - p) @ (q - p)) / max(float((q - p) @ (q - p)), 1e-300)
-                found[loop_k].append((edge, min(max(along, 0.0), 1.0), x[0], key))
+            if any(float(np.linalg.norm(x - y)) <= 1e3 * tol for y in points):
+                continue
+            points.append(x)
+            along = float((x - a[e]) @ da[e]) / max(float(da[e] @ da[e]), 1e-300)
+            found[i].append((e, min(max(along, 0.0), 1.0), x, key))
+            found[j].append((f, float(t[f]), x, key))
             key += 1
     return found
 
@@ -1462,11 +1518,31 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
             loop, corners = _grazing(body, loop, corners, lower, upper, tol)
             traced_all.append((b, loop, list(corners), list(angles), perimeter))
     # the contours of bodies of different layers that cross (a union removed that cuts the
-    # first): their points on both surfaces, corners of both, shared
+    # first): their arcs across the other's surface that the chords miss among their
+    # vertices, then their points on both surfaces, corners of both, shared
+    for i, j in itertools.combinations(range(len(traced_all)), 2):
+        bi, bj = traced_all[i][0], traced_all[j][0]
+        if level[bi] == level[bj]:
+            continue
+        reach = max(float(np.linalg.norm(np.diff(traced_all[k][1], axis=0), axis=1).max())
+                    for k in (i, j))  # fmt: skip
+        lo_i, hi_i = traced_all[i][1].min(axis=0) - reach, traced_all[i][1].max(axis=0) + reach
+        lo_j, hi_j = traced_all[j][1].min(axis=0), traced_all[j][1].max(axis=0)
+        if np.any(lo_i > hi_j) or np.any(lo_j > hi_i):
+            continue
+        for k, other in ((i, bj), (j, bi)):
+            b, loop, corners, angles, perimeter = traced_all[k]
+            loop, corners = _dips(bodies[b], loop, corners, bodies[other], tol)
+            traced_all[k] = (b, loop, corners, angles, perimeter)
     met = _layer_crossings(bodies, level, traced_all, tol)
     if met is None:
         return None
     crossing = any(met)
+    meeting: dict[int, set[int]] = {}  # (the bodies of each crossing, by its key)
+    for (b, *_), found in zip(traced_all, met, strict=True):
+        for *_, key in found:
+            meeting.setdefault(key, set()).add(b)
+    met_bodies = {(a, b) for pair in meeting.values() for a in pair for b in pair if a != b}
     for b, loop, corners, angles, perimeter in traced_all:
         body = bodies[b]
         loop, corners, shared = _with_crossings(loop, corners, met.pop(0))
@@ -1562,7 +1638,9 @@ def contour_mesh(micro, *, size: float, min_size: float | None = None,
     for b, loop, corners in loops:
         gap = np.full(len(loop), np.inf)
         for o in tree.query_ball_point(centres[b], extents[b] + reach):
-            if o != b:  # (inside the body of another layer: across a coating)
+            # (inside the body of another layer: across a coating; not a body that it
+            # crosses, whose contour it meets at a corner, no gap)
+            if o != b and (b, o) not in met_bodies:
                 gap = np.minimum(gap, np.abs(bodies[o].distance(loop)))
         same = [other for c, other, _ in loops if c == b and other is not loop]
         if same:  # the other contours of the body (its vertices: within a cell)
