@@ -11,6 +11,7 @@ sandwich panel with a honeycomb core."""
 from __future__ import annotations
 
 import csv
+import itertools
 
 import numpy as np
 import pytest
@@ -209,6 +210,83 @@ def test_the_hygromorph_multilayers_are_laminates():
     assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
     assert out["thermal_strains"] == pytest.approx(strains, abs=1e-12)
     assert out["thermal_curvatures"] == pytest.approx(curvatures, abs=1e-12)
+
+
+def _has_mmg() -> bool:
+    from morphogen.mesh.conforming import has_mmg
+
+    return has_mmg()
+
+
+needs_mmg = pytest.mark.skipif(not _has_mmg(), reason="MMG (pymmg) is not installed")
+
+
+def _random_laminate():
+    """Layers of 0.3 (phase 1) and 0.5 (phase 0) along z in a periodic box 1.6 high, their
+    stack shifted at random: an unsymmetric laminate."""
+    from morphogen.domain import Domain
+    from morphogen.models.base import model_from_config
+
+    model = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5,
+                               "axis": 2})  # fmt: skip
+    return model.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+
+
+_LAYERS = {0: Material(young=10.0, poisson=0.3, expansion=1e-5),
+           1: Material(young=40.0, poisson=0.2, expansion=4e-5)}  # fmt: skip
+
+
+@needs_mmg
+def test_a_laminate_meshed_in_space():
+    """A random laminate meshed in space by the conforming mesher (its interfaces, planes,
+    exact in the level set): the stiffness and the thermal resultants of the theory of
+    laminates of its layers about the middle of the box, B nonzero, the free plate
+    curving."""
+    from morphogen.mesh.conforming import conforming_mesh
+
+    micro = _random_laminate()
+    out = plate_stiffness(conforming_mesh(micro, size=0.25, order=2, phases="all"), _LAYERS)
+    edges = sorted({0.0, 1.6, *micro.starts.tolist(), *micro.ends.tolist()})
+    layers = []
+    for a, b in itertools.pairwise(edges):
+        inside = any(s <= 0.5 * (a + b) < e for s, e in zip(micro.starts, micro.ends, strict=True))
+        young, poisson, alpha = (40.0, 0.2, 4e-5) if inside else (10.0, 0.3, 1e-5)
+        layers.append((a - 0.8, b - 0.8, _q(young, poisson), np.array([alpha, alpha, 0.0])))
+    abd, thermal = _laminate(layers)
+    assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
+    assert out["thermal_resultants"] == pytest.approx(thermal, abs=1e-9 * np.abs(thermal).max())
+    assert np.abs(out["B"]).max() > 0.01 * np.abs(out["A"]).max()
+
+
+@needs_mmg
+def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
+    """The same laminate run as configured, meshed in space (tetrahedra: ``mesh.plane`` left
+    to its default): its row has its stiffness isotropic in its plane, as its layers are
+    (A66 = (A11 - A12) / 2, nothing couples the shear, B and D alike), and the free plate
+    curving alike along x and y."""
+    from morphogen.pipeline import run
+
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [1.0, 1.0, 1.6], "periodic": True}, "seed": 3,
+            "mesh": {"size": 0.25},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_stiffness"],
+                               "materials": {0: {"young": 10.0, "poisson": 0.3, "expansion": 1e-5},
+                                             1: {"young": 40.0, "poisson": 0.2,
+                                                 "expansion": 4e-5}}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
+         if k.startswith("plate_stiffness.periodic.")}  # fmt: skip
+    for m in "ABD":
+        scale = abs(v[f"{m}11"])
+        assert v[f"{m}22"] == pytest.approx(v[f"{m}11"], rel=1e-9)
+        assert v[f"{m}66"] == pytest.approx((v[f"{m}11"] - v[f"{m}12"]) / 2, rel=1e-9)
+        assert abs(v[f"{m}16"]) < 1e-9 * scale
+    assert v["kappa2"] == pytest.approx(v["kappa1"], rel=1e-9) and abs(v["kappa1"]) > 1e-7
+    assert v["thickness"] == pytest.approx(1.6)
 
 
 def test_one_material_with_holes_expands_freely():

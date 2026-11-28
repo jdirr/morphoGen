@@ -14664,8 +14664,11 @@ coupled, the free plate twisting as it cools. The hygromorph multilayers of
 `coupling.plates` (§40), the theory of laminates in closed form, under a uniform
 concentration — a layer that swells by 0.02 along $x$ and 0.005 along $y$ over one that does
 not —: their stiffness, the strains of their bottom face and their curvatures to
-round-off. The bottom face as the reference plane, by the theorem of parallel axes to
-round-off. A plate of one material with holes through it
+round-off. A random laminate meshed in space by the conforming mesher (its interfaces,
+planes, exact in the level set), its stack shifted at random: the stiffness of the theory
+of laminates to 2·10⁻¹⁵, $B$ nonzero, the free plate curving; run as configured, meshed
+in space, its row isotropic in its plane. The bottom face as the reference plane, by the
+theorem of parallel axes to round-off. A plate of one material with holes through it
 expands freely by its expansion and does not curve, its stresses zero (the theorem of
 uniform thermal strains, §60). A sandwich panel run as configured, skins of aluminium 0.05
 thick over a hexagonal honeycomb core 1 high (walls of 0.1 in cells of 1; 82 000 nodes in

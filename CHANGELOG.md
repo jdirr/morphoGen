@@ -16,7 +16,8 @@
   `bending.E1`, `NT1`, `MT1`, `alpha1`, `kappa1` ...). Verified against the classical theory
   of laminates to round-off — a homogeneous plate on a distorted mesh, bimetals of different
   Poisson's ratios and the curvature of Timoshenko's bimetallic strip, an unsymmetric
-  laminate of turned orthotropic plies, the hygromorph multilayers of `coupling.plates` —,
+  laminate of turned orthotropic plies, the hygromorph multilayers of `coupling.plates`, a
+  random laminate meshed in space by the conforming mesher —,
   the theorem of parallel axes, the free expansion of one material with holes and the
   isotropy of a sandwich panel over a hexagonal honeycomb core (theory §122). The template
   `sandwich_plate` (that panel, its card in the gallery). Tested in `tests/test_plates.py`;
