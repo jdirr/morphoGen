@@ -25,7 +25,8 @@ in the notation of laminates (components 11, 22, 12 and the engineering shears `
 cell symmetric about its reference plane, symmetric for a laminate, any 3 x 3 matrix for
 other cells. A change of temperature ``dT`` adds the thermal resultants ``dT (N^T, M^T)``;
 a free plate stretches and bends by ``-dT [[A, B], [B^T, D]]^-1 (N^T, M^T)`` — the
-curvature of a bimetallic strip (Timoshenko).
+curvature of a bimetallic strip (Timoshenko). The swelling of phases that absorb a species
+(moisture, a solvent) does the same per unit content: the curvatures of hygromorphs.
 
 **Method.** The loads of the six unit generalized strains are those of their displacements
 (quadratic, interpolated exactly by 10-node tetrahedra), the fluctuations periodic along
@@ -51,8 +52,8 @@ import time
 
 import numpy as np
 
-from morphogen.homogenization.fe import FEElasticProblem
-from morphogen.homogenization.materials import Material
+from morphogen.homogenization.fe import GAUSS, FEElasticProblem, _thermal_forces
+from morphogen.homogenization.materials import Material, material_table
 from morphogen.mesh.tetra import TetMesh
 
 __all__ = [
@@ -138,13 +139,33 @@ class PlateProblem(FEElasticProblem):
         abd = u.T @ (self._stiffness() @ u) / self.area
         return 0.5 * (abd + abd.T)
 
+    def _resultants(self, table) -> np.ndarray | None:
+        """The resultants of the plate held flat (6) under the eigenstrains of a material
+        table (those of its unit change), or None without any."""
+        if self.empty or table.eigen is None or not np.any(table.eigen):
+            return None
+        m = self.mesh
+        gp, gw = GAUSS[m.order]
+        forces, _ = _thermal_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(table.mat),
+                                    table.matrices, table.eigen, gp, gw)  # fmt: skip
+        return -(self.unit_displacements().T @ forces) / self.area
+
     def thermal_resultants(self) -> np.ndarray | None:
         """The resultants ``(N^T, M^T)`` of a unit change of temperature of the plate held
         flat (6), or None when no phase expands."""
-        if self.empty or self.table.eigen is None or not np.any(self.table.eigen):
+        return None if self.empty else self._resultants(self.table)
+
+    def swelling_resultants(self, materials: dict[int, Material]) -> np.ndarray | None:
+        """The resultants of a unit content of an absorbed species, the plate held flat (6),
+        each material swelling by its ``swelling``; None when none swells."""
+        if self.empty or not any(m.swelling is not None for m in materials.values()):
             return None
-        forces, _ = self._thermal_forces()
-        return -(self.unit_displacements().T @ forces) / self.area
+        from morphogen.homogenization.poroelastic import swelling_materials
+
+        m = self.mesh
+        table = material_table(m.phase, swelling_materials(materials), self.physics,
+                               grains=m.cell, orientations=m.orientations)  # fmt: skip
+        return self._resultants(table)
 
 
 def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:
@@ -224,8 +245,7 @@ def _constants(compliance: np.ndarray, h: float) -> dict:
 
 def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
                     reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
-                    maxiter: int | None = None, integration: str = "full",
-                    swelling: bool = False) -> dict:  # fmt: skip
+                    maxiter: int | None = None, integration: str = "full") -> dict:  # fmt: skip
     """The stiffness of a plate periodic in its plane from the mesh of its cell through its
     whole thickness (normal to ``z``; see the module).
 
@@ -237,16 +257,11 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     ``thickness``, ``reference`` (the ``z`` of the reference plane) and ``area`` (of the
     cell); when a phase expands, ``thermal_resultants`` (``N^T``, ``M^T`` of a unit change of
     temperature, the plate held flat), and the ``thermal_strains`` and
-    ``thermal_curvatures`` of the free plate per unit change of temperature. ``swelling``:
-    those of a unit content of an absorbed species instead, the materials swelling by their
-    ``swelling`` (:func:`~morphogen.homogenization.poroelastic.swelling_materials`): the
-    strains and curvatures of hygromorphs per unit content (``eigenstrain``: ``"swelling"``
-    or ``"expansion"``)."""
+    ``thermal_curvatures`` of the free plate per unit change of temperature; when a phase
+    swells (``Material(swelling=...)``), the same of a unit content of an absorbed species,
+    ``swelling_resultants``, ``swelling_strains`` and ``swelling_curvatures`` (hygromorphs:
+    moisture, a solvent), the unit solutions shared."""
     start = time.perf_counter()
-    if swelling:
-        from morphogen.homogenization.poroelastic import swelling_materials
-
-        materials = swelling_materials(materials)
     problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
                            maxiter=maxiter, integration=integration)  # fmt: skip
     abd = problem.stiffness()
@@ -264,8 +279,12 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     if thermal is not None:
         free = -compliance @ thermal
         out["thermal_resultants"] = thermal
-        out["eigenstrain"] = "swelling" if swelling else "expansion"
         out["thermal_strains"], out["thermal_curvatures"] = free[:3], free[3:]
+    swelling = problem.swelling_resultants(materials)
+    if swelling is not None:
+        free = -compliance @ swelling
+        out["swelling_resultants"] = swelling
+        out["swelling_strains"], out["swelling_curvatures"] = free[:3], free[3:]
     out["unknowns"] = int(problem.unit_displacements().shape[0])
     out["seconds"] = time.perf_counter() - start
     return out
@@ -281,7 +300,9 @@ def plate_entries(result: dict) -> dict[str, float]:
     (``B16``: the membrane force ``N11`` of a unit twist ``2 K12``), those of ``D``, the
     moduli ``membrane.E1``... and ``bending.E1``..., and with a phase that expands
     ``NT1``... and ``MT1``... (the thermal resultants), ``alpha1``... (the membrane strains
-    of the free plate) and ``kappa1``... (its curvatures) per unit change of temperature."""
+    of the free plate) and ``kappa1``... (its curvatures) per unit change of temperature,
+    and with a phase that swells ``swelling.N1``..., ``swelling.M1``..., ``swelling.beta1``...
+    and ``swelling.kappa1``... per unit content."""
     out: dict[str, float] = {}
     for name in ("A", "D"):
         m = np.asarray(result[name], dtype=float)
@@ -292,7 +313,10 @@ def plate_entries(result: dict) -> dict[str, float]:
     for part in ("membrane", "bending"):
         out.update({f"{part}.{k}": float(v) for k, v in result.get(part, {}).items()})
     for key, prefix in (("thermal_resultants", ("NT", "MT")), ("thermal_strains", ("alpha",)),
-                        ("thermal_curvatures", ("kappa",))):  # fmt: skip
+                        ("thermal_curvatures", ("kappa",)),
+                        ("swelling_resultants", ("swelling.N", "swelling.M")),
+                        ("swelling_strains", ("swelling.beta",)),
+                        ("swelling_curvatures", ("swelling.kappa",))):  # fmt: skip
         if key in result:
             values = np.asarray(result[key], dtype=float).reshape(-1, 3)
             for row, name in zip(values, prefix, strict=True):

@@ -348,26 +348,63 @@ def test_patterned_hygromorph_bilayers():
     polymer): the plate curves 3.4 times more across the stripes, along which they act in
     series, than along them, where the stiff stripes hold the soft ones; the pattern turned
     by 90 degrees swaps the curvatures. Of one stiffness, the stripes curve it as their mean
-    swelling, alike in all directions (Levin). Without a material that swells, refused."""
+    swelling, alike in all directions (Levin). The unit solutions shared with the thermal
+    resultants, given when a material expands; none of swelling when none swells."""
     soft = {0: Material(young=1.0, poisson=0.3), 1: Material(young=0.2, poisson=0.3, swelling=0.01)}
     bends = []
     for axis in (0, 1):
         cell = plate_cell(_stripes(axis), [0.0, 0.1, 0.2], phases=[0, None])
-        out = plate_stiffness(cell, soft, swelling=True)
-        assert out["eigenstrain"] == "swelling"
-        bends.append(out["thermal_curvatures"])
+        out = plate_stiffness(cell, soft)
+        assert "thermal_curvatures" not in out
+        bends.append(out["swelling_curvatures"])
     across, along = bends[0][0], bends[0][1]
     assert across > 3.0 * along > 0.0
     assert bends[1][1] == pytest.approx(across, rel=2e-3)
     assert bends[1][0] == pytest.approx(along, rel=1e-6)
     alike = {0: soft[0], 1: Material(young=1.0, poisson=0.3, swelling=0.01)}
     cell = plate_cell(_stripes(0), [0.0, 0.1, 0.2], phases=[0, None])
-    striped = plate_stiffness(cell, alike, swelling=True)["thermal_curvatures"]
+    striped = plate_stiffness(cell, alike)["swelling_curvatures"]
     whole = plate_cell(_stripes(0), [0.0, 0.1, 0.2], phases=[0, 1])
-    uniform = plate_stiffness(whole, alike, swelling=True)["thermal_curvatures"]
+    uniform = plate_stiffness(whole, alike)["swelling_curvatures"]
     assert striped[:2] == pytest.approx(0.5 * uniform[:2], rel=1e-9)
-    with pytest.raises(ValueError, match="no material swells"):
-        plate_stiffness(cell, {0: soft[0], 1: Material(young=1.0, poisson=0.3)}, swelling=True)
+    both = {
+        0: Material(young=1.0, poisson=0.3, expansion=1e-5),
+        1: Material(young=0.2, poisson=0.3, expansion=1e-5, swelling=0.01),
+    }
+    out = plate_stiffness(cell, both)
+    assert out["thermal_curvatures"] == pytest.approx([0.0, 0.0, 0.0], abs=1e-12)  # (alike)
+    assert out["swelling_curvatures"] == pytest.approx(bends[0], rel=1e-9)
+    entries = plate_entries(out)
+    assert entries["swelling.kappa1"] == pytest.approx(bends[0][0], rel=1e-9)
+    assert "swelling_resultants" not in plate_stiffness(cell, {0: soft[0], 1: both[0]})
+
+
+@pytest.mark.slow
+def test_the_template_of_a_printed_hygromorph(tmp_path):
+    """The template ``hygromorph_bilayer`` run as written, its outputs aside: a passive layer
+    of PLA under a layer of stripes along y, every other one of a softer polymer that swells.
+    Per unit content of moisture the free plate curls across its stripes (kappa1), 3.7 times
+    more than along them, without twisting; it stretches more across them too (the soft
+    stripes in series)."""
+    from importlib import resources
+
+    import yaml
+
+    from morphogen.pipeline import run
+
+    text = (resources.files("morphogen") / "templates" / "hygromorph_bilayer.yaml").read_text()
+    data = yaml.safe_load(text)
+    data["outputs"] = {"directory": str(tmp_path / "out"), "name": "hygromorph"}
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
+         if k.startswith("plate_stiffness.periodic.")}  # fmt: skip
+    across, along = v["swelling.kappa1"], v["swelling.kappa2"]
+    assert 3.4 < across / along < 4.0 and along > 0.0
+    assert abs(v["swelling.kappa6"]) < 1e-4 * across
+    assert v["swelling.beta1"] > 3.0 * v["swelling.beta2"] > 0.0
+    assert v["thickness"] == pytest.approx(0.4) and "alpha1" not in v
 
 
 def test_one_material_with_holes_expands_freely():

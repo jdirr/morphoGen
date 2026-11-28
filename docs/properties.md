@@ -185,9 +185,10 @@ print(plate["A"], plate["D"], plate["bending"]["E1"])  # B: nothing but round-of
 print(plate["thermal_curvatures"])  # a bimetal curves; one material with holes does not
 ```
 
-`swelling=True` takes the swelling of the materials (`Material(swelling=...)`) for their
-expansion: the strains and curvatures of hygromorphs per unit content, whose layers may
-be patterned (a layer of stripes that swell bends the plate across them).
+When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
+plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
+whose layers may be patterned (a layer of soft stripes that swell bends the plate across
+them).
 
 `homogenize(cell, materials, properties=["plate_stiffness"])` gives the same under
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the

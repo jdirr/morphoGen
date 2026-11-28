@@ -2550,6 +2550,32 @@ morphogen run homogenization_poroelastic.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-hygromorph-bilayer
+
+```{image} _static/gallery/hygromorph_bilayer.png
+:alt: hygromorph_bilayer
+:loading: lazy
+```
+
+**`hygromorph_bilayer`** — A printed hygromorph: a passive layer of PLA under a layer of stripes of a soft polymer that swells, solved as a periodic plate — its curvatures per unit content of moisture, across the stripes 3.7 times those along them.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template hygromorph_bilayer -o hygromorph_bilayer.yaml
+morphogen run hygromorph_bilayer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hygromorph_bilayer.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-xfem
 
 ```{image} _static/gallery/homogenization_xfem.png

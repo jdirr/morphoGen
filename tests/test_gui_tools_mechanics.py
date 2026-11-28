@@ -77,7 +77,8 @@ def test_catalog():
     tab = next(t for t in catalog["tabs"] if t["name"] == "mechanics")
     assert tab["order"] == 40
     names = [t["name"] for t in catalog["tools"] if t["tab"] == "mechanics"]
-    assert names == ["path", "macroscopic_law", "ntfa", "point", "identify", "tensors", "frame"]
+    tools_of_the_tab = ["path", "macroscopic_law", "ntfa", "point", "identify", "tensors"]
+    assert names == [*tools_of_the_tab, "plate", "frame"]
     path = next(t for t in catalog["tools"] if t["name"] == "path")
     fields = {f["name"]: f for f in path["fields"]}
     assert fields["materials"]["of"] == "source" and fields["source"]["required"]
@@ -1199,9 +1200,9 @@ def test_the_stiffness_of_plates(tmp_path):
     """The stiffness of a plate: skins of 0.05 stacked over the exact section of a square
     honeycomb (walls of 0.2 in cells of 1), the section drawn; the plate as symmetric as its
     core within the asymmetry of its mesh (A11 = A22 and nothing coupling the shear within
-    1e-4, B nothing to 1e-3), of one material with empty
-    cells, expanding freely by its expansion without curving; a laminate meshed in space,
-    the stiffness of the plate of its mesh; the form checked."""
+    1e-4, B nothing to 1e-3); of one material with empty cells, it expands and swells freely
+    without curving; a laminate meshed in space, the stiffness of the plate of its mesh; the
+    form checked."""
     from morphogen.homogenization.plates import plate_stiffness
 
     session = api.Session(tmp_path)
@@ -1213,13 +1214,16 @@ def test_the_stiffness_of_plates(tmp_path):
                 model=model.to_config(), domain={"size": [2.0, 2.0, 1.0], "periodic": True},
                 phases={"0": "void", "1": "walls"})  # fmt: skip
     params = {"source": key, "materials": {"0": "void", "1": {"young": 70.0, "poisson": 0.33}},
-              "expansions": [0.0, 2e-5], "cell": "stacked", "skins": [0.05, 0.05],
+              "expansions": [0.0, 2e-5], "swellings": [0.0, 0.01], "cell": "stacked",
+              "skins": [0.05, 0.05],
               "divisions": 1, "element_size": 0.25}  # fmt: skip
     out = _run(session, "plate", params)
     v = out["values"]
     assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
     assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
     assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9
+    assert v["swelling.beta1"] == pytest.approx(0.01, rel=1e-6)
+    assert abs(v["swelling.kappa1"]) < 1e-7
     assert v["thickness"] == pytest.approx(1.1) and v["triangles"] > 10
     titles = [t["title"] for t in out["tables"]]
     assert titles[0].startswith("A:") and "the mesh of the section" in [

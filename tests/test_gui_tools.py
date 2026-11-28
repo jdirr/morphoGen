@@ -430,7 +430,7 @@ def test_menus_of_the_tabs():
     assert menu("mechanics") == {
         "Loading paths": ["path", "macroscopic_law", "ntfa"],
         "Behaviours of materials": ["point", "identify"],
-        "Linear elasticity": ["tensors", "frame"],
+        "Linear elasticity": ["tensors", "plate", "frame"],
     }
     assert menu("statistics") == {
         "Morphology": ["measures", "curves", "stereology", "percolation"],

@@ -14625,10 +14625,10 @@ those of the periodic conditions of §11 along $x$ and $y$ only
 other face. With $u_i$ the displacement of the generalized strain $i$, the stiffness is
 $u_i \cdot K u_j / |\omega|$ and the thermal resultants $-u_i \cdot f / |\omega|$ ($K$ the
 stiffness of the mesh, $f$ the forces of a unit change of temperature, $|\omega|$ the area of
-the cell): Levin's relation for plates (§26), without another solution; with
-`swelling=True` the swelling of the materials per unit content of an absorbed species
-takes the place of their expansion, for the hygromorphs of §40 with patterned layers. A
-plate of
+the cell): Levin's relation for plates (§26), without another solution; those of a unit
+content of an absorbed species likewise, from the swelling of the materials that swell
+(`swelling_resultants`, `swelling_strains`, `swelling_curvatures`): the hygromorphs of
+§40, with patterned layers. A plate of
 homogeneous layers has a fluctuation along $z$ only, quadratic in each layer: on a mesh whose
 faces follow the layers its ten-node tetrahedra give the stiffness of the classical theory of
 laminates, $A = \sum_k Q_k (z_k - z_{k-1})$, $B$ and $D$ the moments of the reduced
@@ -14673,6 +14673,11 @@ across its stripes, along which they act in series, than along them, where the s
 stripes hold the soft ones, and the pattern turned swaps its curvatures; of one
 stiffness, the stripes curve it as their mean swelling, alike in all directions (Levin's
 relation: the effective eigenstrain of a uniform stiffness is the mean of the local ones).
+The template `hygromorph_bilayer` (its card in the gallery) is such a bilayer, printed: PLA
+under stripes of a polymer five times softer that swells by 1 % per unit content, run as
+configured (the stripes of the laminate model along $x$, the layers by `mesh.plate`): it
+curls across its stripes 3.7 times more than along them (0.023 against 0.0063 per
+millimetre and unit content).
 A random laminate meshed in space by the conforming mesher (its interfaces,
 planes, exact in the level set), its stack shifted at random: the stiffness of the theory
 of laminates to 2·10⁻¹⁵, $B$ nonzero, the free plate curving; run as configured, meshed

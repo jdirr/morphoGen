@@ -8,11 +8,14 @@
   the morphology meshed in space as its cell; the tables of `A`, `B`, `D`, of its membrane
   and bending moduli and, with expansions, of the free plate under a change of
   temperature, the section drawn.
-* Hygromorph plates: `plate_stiffness(..., swelling=True)` takes the swelling of the
-  materials per unit content of an absorbed species for their expansion, the strains and
-  curvatures of the free plate per unit content (`eigenstrain`): printed bilayers whose
-  swelling layer is patterned curve more across their stripes than along them, the
-  pattern turned swapping their curvatures (`tests/test_plates.py`).
+* Hygromorph plates: with materials that swell, `plate_stiffness` gives the resultants and
+  the strains and curvatures of the free plate per unit content of the absorbed species
+  too (`swelling_resultants`, `swelling_strains`, `swelling_curvatures`; in the runs
+  `swelling.N1` ... `swelling.kappa1`), from the unit solutions of its stiffness: printed
+  bilayers whose swelling layer is patterned curve more across their stripes than along
+  them, the pattern turned swapping their curvatures (`tests/test_plates.py`). The template
+  `hygromorph_bilayer` (a printed bilayer of PLA under stripes of a soft polymer that swells,
+  its card in the gallery): it curls across its stripes 3.7 times more than along them.
 * The tutorial *Periodic plates* (`docs/tutorial_plates.md`): plies of carbon and epoxy from
   their fibres (the composite cylinders) stacked into laminates over a rectangle of the
   plane (`rectangle_mesh`, the angles of the plies as `orientations` of `plate_cell`), the

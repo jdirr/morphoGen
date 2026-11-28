@@ -514,6 +514,10 @@ FAMILIES = [
             ("homogenization_poroelastic", "The poroelastic law of a porous solid: drained "
              "stiffness, tensor and modulus of Biot, undrained response with water in the "
              "pores."),
+            ("hygromorph_bilayer", "A printed hygromorph: a passive layer of PLA under a layer "
+             "of stripes of a soft polymer that swells, solved as a periodic plate — its "
+             "curvatures per unit content of moisture, across the stripes 3.7 times those "
+             "along them."),
             ("homogenization_xfem", "Extended finite elements: a regular grid cut by the "
              "level set of the spheres, elastic and thermal properties without a mesher."),
             ("homogenization_acoustic_foam", "The flow and the sound in an open-cell foam: "

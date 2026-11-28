@@ -3569,8 +3569,9 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "free — skins stacked over the section of the morphology, the core with the phases of "
     "the section (a sandwich over a honeycomb, rods or fibres along z), or the morphology "
     "meshed in space as the cell of a plate of its height (a lattice cut by the faces of its "
-    "plate). With the thermal expansions of its phases, the strains and curvatures of the "
-    "free plate under a change of temperature (bimetals, laminates that warp).",
+    "plate). With the thermal expansions or the swellings of its phases, the strains and "
+    "curvatures of the free plate under a change of temperature or a unit content of an "
+    "absorbed species (bimetals, laminates that warp, hygromorphs).",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -3584,6 +3585,13 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "floats",
             label="thermal expansions of the phases",
             doc="one per phase, in the order of the materials (blank: none)",
+        ),
+        Field(
+            "swellings",
+            "floats",
+            label="swellings of the phases",
+            doc="the strains of a unit content of an absorbed species (moisture), one per phase "
+            "(blank: none): the curvatures of hygromorphs",
         ),
         BEHAVIOURS_FIELD,
         Field(
@@ -3664,14 +3672,18 @@ def plate(p: dict, ctx) -> dict:
     source = p["source"]
     micro = source["micro"]
     elastic = _elastic(source, p.get("materials"))
-    expansions = p.get("expansions") or []
-    if expansions and len(expansions) != len(elastic):
-        raise ValueError(f"thermal expansions of the phases: one per phase ({len(elastic)})")
+    expansions, swellings = p.get("expansions") or [], p.get("swellings") or []
+    for name, given in (("thermal expansions", expansions), ("swellings", swellings)):
+        if given and len(given) != len(elastic):
+            raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
     configs: dict = {}
     for index, (k, m) in enumerate(elastic.items()):
         spec = "void" if m == "void" else dict(m)
-        if expansions and spec != "void":
-            spec["expansion"] = expansions[index]
+        if spec != "void":
+            if expansions:
+                spec["expansion"] = expansions[index]
+            if swellings and swellings[index]:
+                spec["swelling"] = swellings[index]
         configs[k] = spec
     configs.update(_extra(p))
     materials = materials_from_config(configs)
@@ -3749,6 +3761,12 @@ def plate(p: dict, ctx) -> dict:
                                   ("curvatures", "thermal_curvatures"))]  # fmt: skip
         ctx.table(rows, "free_plate", "the free plate per unit change of temperature "
                   "(engineering shears 6)")  # fmt: skip
+    if "swelling_strains" in result:
+        rows = [{"": name, **{c: float(v) for c, v in zip(labels, result[key], strict=True)}}
+                for name, key in (("membrane strains", "swelling_strains"),
+                                  ("curvatures", "swelling_curvatures"))]  # fmt: skip
+        ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
+                  "species (engineering shears 6)")  # fmt: skip
     values.update(plate_entries(result))
     return {"values": values}
 
