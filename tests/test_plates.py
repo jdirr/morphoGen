@@ -433,6 +433,38 @@ def test_a_thin_plate_with_holes_is_in_plane_stress():
     assert 1.1 < plate["D"][0, 0] * 12 / h**2 / plate["A"][0, 0] < 1.3
 
 
+@pytest.mark.slow
+def test_the_bending_of_a_plate_with_holes_is_the_stretching_of_its_dual():
+    """The duality of the plane: moments in equilibrium are turned compatible strains and
+    curvatures turned stresses in equilibrium, so that a thin plate with holes bends as the
+    plane stretches with rigid inclusions in their place, of the modulus 1 / D_p and
+    Poisson's ratio -nu (the plate law M = D_p ((1 - nu) K + nu tr K I) turned):
+    D = Q^-1 S' Q', S' the compliance of the dual plane by the solver of the plane, the holes
+    of 0.3 in a periodic square of 2 (21 %). The plate approaches it at the first order of
+    its thickness, the boundary layers of the free edges of the holes: within 7.3e-3 and
+    3.6e-3 at h = 0.05 and 0.025."""
+    import morphogen as mg
+    from morphogen.models.base import model_from_config
+
+    model = model_from_config({"type": "long_fibers", "radius": 0.3, "volume_fraction": 0.2,
+                               "min_gap": 0.1})  # fmt: skip
+    micro = model.generate(mg.Domain(size=(2.0, 2.0, 2.0), periodic=True), seed=2)
+    plane = mg.mesh.plane_mesh(micro, size=0.04, order=2)
+    e, nu = 1.0, 0.3
+    turned = Material(young=(1 - 2 * nu) / (1 - nu) ** 2, poisson=-nu / (1 - nu))  # (-nu)
+    out = homogenize(plane, {0: turned, 1: Material(young=1e6, poisson=0.3)},
+                     properties=["stiffness"], plane="strain")  # fmt: skip
+    p = [0, 1, 5]
+    compliance = np.linalg.inv(out["stiffness.periodic"]["tensor"][np.ix_(p, p)])
+    q = np.array([[0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, -0.5]])  # (Q^-1 and Q')
+    gaps, holes = [], {0: Material(young=e, poisson=nu), 1: Material(void=True)}
+    for h in (0.05, 0.025):
+        dual = q @ (e * h**3 / (12 * (1 - nu**2)) * compliance) @ q
+        plate = plate_stiffness(plate_cell(plane, [0.0, h]), holes)
+        gaps.append(np.abs(plate["D"] - dual).max() / np.abs(dual).max())
+    assert gaps[0] < 1e-2 and gaps[1] < 5e-3 and 0.4 < gaps[1] / gaps[0] < 0.6
+
+
 def test_one_material_with_holes_expands_freely():
     """A plate of one material with holes (a box of tetrahedra less the elements of a
     column), its faces along z free: under a change of temperature it stretches by its

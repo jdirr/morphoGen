@@ -39,7 +39,8 @@
   Poisson's ratios and the curvature of Timoshenko's bimetallic strip, an unsymmetric
   laminate of turned orthotropic plies, the hygromorph multilayers of `coupling.plates`, a
   random laminate meshed in space by the conforming mesher —, plane stress for a thin plate
-  with holes (the solver of the plane on the same triangles),
+  with holes (the solver of the plane on the same triangles) and its bending, that of the
+  dual plane with rigid inclusions in the holes, Poisson's ratio reversed,
   the theorem of parallel axes, the free expansion of one material with holes and the
   isotropy of a sandwich panel over a hexagonal honeycomb core (theory §122). The template
   `sandwich_plate` (that panel, its card in the gallery). Tested in `tests/test_plates.py`;

@@ -14682,8 +14682,16 @@ A thin plate with round holes through it (the sections of long fibres, 21 %) is 
 stress: its membrane stiffness $A/h$ is that of the solver of the plane on the same
 triangles — plane stress of $(E, \nu)$ is plane strain of $(E(1+2\nu)/(1+\nu)^2,
 \nu/(1+\nu))$, the same law of the plane — within 2.2·10⁻⁵, 1.1·10⁻⁵ and 7.9·10⁻⁶ for the
-thicknesses 0.1, 0.05 and 0.025 of the plate; its bending stiffness is 1.2 times that
-of its membrane scaled by $h^2/12$, the free edges of the holes bending otherwise.
+thicknesses 0.1, 0.05 and 0.025 of the plate. Its bending is not its membrane scaled by
+$h^2/12$ (1.2 times stiffer) but that of its dual: in the plane, moments in equilibrium
+are turned compatible strains ($\mathrm{div}\,\mathrm{div}\, M = \mathrm{inc}(R^T M R)$,
+$R$ the quarter turn) and curvatures turned stresses in equilibrium, so that the law of
+the plate $M = D_p((1-\nu)K + \nu\,\mathrm{tr}K\,I)$ becomes that of a plane of modulus
+$1/D_p$ and Poisson's ratio $-\nu$, and the free edges of the holes the edges of rigid
+inclusions (Milton 2002): its $D$ is the compliance of that plane turned,
+$Q^{-1} S' Q'$, by the solver of the plane, within 7.3·10⁻³ and 3.6·10⁻³ for the
+thicknesses 0.05 and 0.025 — the first order of the thickness, the boundary layers of
+the free edges of the holes.
 A random laminate meshed in space by the conforming mesher (its interfaces,
 planes, exact in the level set), its stack shifted at random: the stiffness of the theory
 of laminates to 2·10⁻¹⁵, $B$ nonzero, the free plate curving; run as configured, meshed
