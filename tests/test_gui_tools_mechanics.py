@@ -1201,8 +1201,9 @@ def test_the_stiffness_of_plates(tmp_path):
     honeycomb (walls of 0.2 in cells of 1), the section drawn; the plate as symmetric as its
     core within the asymmetry of its mesh (A11 = A22 and nothing coupling the shear within
     1e-4, B nothing to 1e-3); of one material with empty cells, it expands and swells freely
-    without curving; a laminate meshed in space, the stiffness of the plate of its mesh; the
-    form checked."""
+    without curving; a laminate meshed in space, the stiffness of the plate of its mesh, and
+    with conductivities its conductance (the layers in parallel along it, in series across
+    it); the form checked."""
     from morphogen.homogenization.plates import plate_stiffness
 
     session = api.Session(tmp_path)
@@ -1236,7 +1237,12 @@ def test_the_stiffness_of_plates(tmp_path):
                 phases={"0": "phase 0", "1": "phase 1"})  # fmt: skip
     elastic = {"0": {"young": 10.0, "poisson": 0.3}, "1": {"young": 40.0, "poisson": 0.2}}
     out = _run(session, "plate", {"source": key2, "materials": elastic, "cell": "space",
-                                  "element_size": 0.25})  # fmt: skip
+                                  "element_size": 0.25, "conductivities": [1.0, 5.0]})  # fmt: skip
+    assert out["values"]["conduction.R"] == pytest.approx(1.0 / 1.0 + 0.6 / 5.0, rel=1e-9)
+    assert out["values"]["conduction.K11"] == pytest.approx(1.0 * 1.0 + 0.6 * 5.0, rel=1e-9)
+    titles = [t["title"] for t in out["tables"]]
+    assert any(t.startswith("the sheet conductance") for t in titles)
+    assert any(t.startswith("the conductance of the plate across") for t in titles)
     mesh = conforming_mesh(laminate, **MeshSpec(size=0.25, order=2).kwargs(set()))
     direct = plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3),
                                     1: Material(young=40.0, poisson=0.2)})  # fmt: skip

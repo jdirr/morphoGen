@@ -1534,6 +1534,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.flow import ENTRIES
 
         return ENTRIES
+    if prop == "plate_conductance":
+        from morphogen.homogenization.plates import CONDUCTANCE_ENTRIES
+
+        return CONDUCTANCE_ENTRIES
     if PHYSICS[prop] == "plate":
         from morphogen.homogenization.plates import plate_entry_names
 
@@ -2277,22 +2281,22 @@ def _check_method(
             "voxel images (method: fft, periodic conditions), the permeability on the "
             "conforming meshes too (method: fe)"
         )
-    if "plate_stiffness" in homog.properties:
+    for prop in (p for p in homog.properties if PHYSICS[p] == "plate"):
         if homog.method != "fe":
             raise ConfigError(
-                "homogenization.properties: 'plate_stiffness' is solved by the finite elements "
-                "of the cell of the plate (method: fe, a 'mesh' section)"
+                f"homogenization.properties: '{prop}' is solved by the finite elements of the "
+                "cell of the plate (method: fe, a 'mesh' section)"
             )
         if plane:
             raise ConfigError(
-                "homogenization.properties: 'plate_stiffness' needs the tetrahedra of the cell "
-                "of the plate through its thickness: its layers over the mesh of the plane "
+                f"homogenization.properties: '{prop}' needs the tetrahedra of the cell of the "
+                "plate through its thickness: its layers over the mesh of the plane "
                 "(mesh.plate) or a mesh of the box in space (mesh.plane: false)"
             )
         if "periodic" not in homog.boundary_conditions:
             raise ConfigError(
-                "homogenization.properties: 'plate_stiffness' is computed under periodic "
-                "conditions (the cell periodic in its plane, its faces along z free)"
+                f"homogenization.properties: '{prop}' is computed under periodic conditions "
+                "(the cell periodic in its plane)"
             )
     if homog.fracture is not None and homog.method != "fft":
         raise ConfigError(

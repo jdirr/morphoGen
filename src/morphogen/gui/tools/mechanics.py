@@ -3571,7 +3571,9 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "meshed in space as the cell of a plate of its height (a lattice cut by the faces of its "
     "plate). With the thermal expansions or the swellings of its phases, the strains and "
     "curvatures of the free plate under a change of temperature or a unit content of an "
-    "absorbed species (bimetals, laminates that warp, hygromorphs).",
+    "absorbed species (bimetals, laminates that warp, hygromorphs); with their "
+    "conductivities, its conductance in its plane and across it (thermal vias, insulating "
+    "panels).",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -3592,6 +3594,13 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             label="swellings of the phases",
             doc="the strains of a unit content of an absorbed species (moisture), one per phase "
             "(blank: none): the curvatures of hygromorphs",
+        ),
+        Field(
+            "conductivities",
+            "floats",
+            label="conductivities of the phases",
+            doc="one per phase (blank: none): the conductance of the plate in its plane (its "
+            "faces insulated) and across it (its faces at given temperatures)",
         ),
         BEHAVIOURS_FIELD,
         Field(
@@ -3673,7 +3682,9 @@ def plate(p: dict, ctx) -> dict:
     micro = source["micro"]
     elastic = _elastic(source, p.get("materials"))
     expansions, swellings = p.get("expansions") or [], p.get("swellings") or []
-    for name, given in (("thermal expansions", expansions), ("swellings", swellings)):
+    conductivities = p.get("conductivities") or []
+    for name, given in (("thermal expansions", expansions), ("swellings", swellings),
+                        ("conductivities", conductivities)):  # fmt: skip
         if given and len(given) != len(elastic):
             raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
     configs: dict = {}
@@ -3684,6 +3695,8 @@ def plate(p: dict, ctx) -> dict:
                 spec["expansion"] = expansions[index]
             if swellings and swellings[index]:
                 spec["swelling"] = swellings[index]
+            if conductivities:
+                spec["conductivity"] = conductivities[index]
         configs[k] = spec
     configs.update(_extra(p))
     materials = materials_from_config(configs)
@@ -3768,6 +3781,22 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
                   "species (engineering shears 6)")  # fmt: skip
     values.update(plate_entries(result))
+    if conductivities:
+        from morphogen.homogenization.plates import conductance_entries, plate_conductance
+
+        ctx.progress(0.8, "conduction")
+        conduction = plate_conductance(cell, materials)
+        sheet = np.asarray(conduction["sheet"])
+        rows = [{"": a, **{b: float(sheet[i, j]) for j, b in enumerate(("1", "2"))}}
+                for i, a in enumerate(("1", "2"))]  # fmt: skip
+        ctx.table(rows, "sheet_conductance", "the sheet conductance of the plate in its plane "
+                  "(its faces insulated: conductivity times length)")  # fmt: skip
+        rows = [{"G: conductance per unit area": float(conduction["across"]),
+                 "k33 = G h": float(conduction["conductivity_across"]),
+                 "R = 1 / G": float(conduction["resistance"])}]  # fmt: skip
+        ctx.table(rows, "conductance_across", "the conductance of the plate across it (its "
+                  "faces at given temperatures)")  # fmt: skip
+        values.update({f"conduction.{k}": v for k, v in conductance_entries(conduction).items()})
     return {"values": values}
 
 

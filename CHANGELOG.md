@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* The conductance of periodic plates (`homogenization.plates`: `plate_conductance`,
+  `PlateConduction`; heat, or any transport phenomenon with `physics`): along the plane,
+  its faces insulated, the sheet conductance (2 x 2) and the mean conductivity along it;
+  across it, its faces at given potentials, the conductance per unit area, the conductivity
+  across and the resistance (the fluctuation periodic along the plane and zero on the
+  faces). The property `plate_conductance` of `homogenize` and of the runs (`K11` ... `G`,
+  `k33`, `R`; RVE properties of the ensemble studies), and the conductivities of the
+  phases in the tool *Plate stiffness* of the interface. Exact for layers (`sum k_i h_i`,
+  `sum h_i / k_i`) and stripes; thermal vias through a board their fractions in parallel
+  across it, and along it the conductivity of the section by the solver of the plane
+  (`tests/test_plates.py`).
 * RVE studies of plates: the entries of `plate_stiffness` are RVE properties of the
   ensemble studies (`rve.properties: [plate_stiffness.A11, plate_stiffness.bending_E1]`),
   under periodic conditions; the windows of a plate whose thickness `mesh.plate` fixes are

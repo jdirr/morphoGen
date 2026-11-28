@@ -14717,6 +14717,27 @@ or three Bunge angles for the tows of the composite cylinders, their fibres alon
 third axis); the tutorial *Periodic plates* goes from the fibres to the laminates, the
 bimetal and the panel.
 
+**Conduction.** The same cell carries the transport phenomena of a scalar potential
+(`plate_conductance`; heat by default, any other of `TRANSPORT` with `physics`). Along the
+plane, its faces insulated, the gradients $g_\alpha$ of the potential give the fluxes through
+a unit width, $q_\alpha = K_{\alpha\beta} g_\beta$: the sheet conductance $K$ (a conductivity
+times a length), from the potentials $u_\alpha = x_\alpha + w_\alpha$, the fluctuation
+periodic along the plane, $K_{\alpha\beta} = u_\alpha \cdot \mathsf{L} u_\beta / |\omega|$
+($\mathsf{L}$ the matrix of the conduction of the mesh), and the mean
+conductivity along the plane $K/h$. Across it, its faces at the potentials 0 and 1, the
+fluctuation zero on them and periodic along the plane: the conductance per unit area
+$G = u \cdot \mathsf{L} u / |\omega|$ of $u = (z - z_0)/h + w$, the conductivity across $G h$ and the
+resistance $1/G$. Layers have $K = \sum k_i h_i$ and $1/G = \sum h_i/k_i$ to round-off, on
+linear and ten-node tetrahedra (the potential is linear in each layer); stripes through the
+plate the series of their widths across them, their parallel along them and across the
+plate; rods through it — thermal vias, copper (400) in an insulating board (0.3), 21 % —
+the parallel of their fractions across it to round-off (the rods invariant across the
+plate, its faces isothermal), and along it the conductivity of the section by the solver of
+the plane times $h$, within 10⁻⁴ (the prisms over its curved triangles cut into tetrahedra
+whose inner diagonals are straight). In the runs `plate_conductance` gives `K11`, `K12`,
+`K22`, `k11`... (along the plane), `G`, `k33` and `R` (across), and the tool *Plate
+stiffness* of the interface its tables with the conductivities of the phases.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:

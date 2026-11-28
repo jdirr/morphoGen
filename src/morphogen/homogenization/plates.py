@@ -52,15 +52,25 @@ import time
 
 import numpy as np
 
-from morphogen.homogenization.fe import GAUSS, FEElasticProblem, _thermal_forces
+from morphogen.homogenization.fe import (
+    GAUSS,
+    FEElasticProblem,
+    FEThermalProblem,
+    _thermal_forces,
+    periodic_map,
+)
 from morphogen.homogenization.materials import Material, material_table
 from morphogen.mesh.tetra import TetMesh
 
 __all__ = [
+    "CONDUCTANCE_ENTRIES",
     "GENERALIZED",
     "LAMINATE",
+    "PlateConduction",
     "PlateProblem",
+    "conductance_entries",
     "plate_cell",
+    "plate_conductance",
     "plate_displacements",
     "plate_entries",
     "plate_entry_names",
@@ -167,6 +177,115 @@ class PlateProblem(FEElasticProblem):
         table = material_table(m.phase, swelling_materials(materials), self.physics,
                                grains=m.cell, orientations=m.orientations)  # fmt: skip
         return self._resultants(table)
+
+
+class PlateConduction(FEThermalProblem):
+    """The cell of a plate normal to ``z`` for a transport phenomenon (heat, or ``physics``
+    any other of :data:`~morphogen.homogenization.materials.TRANSPORT`), periodic along
+    ``x`` and ``y``: its faces along ``z`` insulated under the gradients of its plane (its
+    sheet conductance), or at the potentials 0 and 1 across it, the fluctuation zero on them
+    (its conductance across). The phases that do not conduct are left out as pores."""
+
+    def __init__(self, mesh: TetMesh, materials: dict[int, Material], *,
+                 physics: str = "thermal", solver: str = "auto", tol: float = 1e-8,
+                 maxiter: int | None = None, regularization: float = 1e-12) -> None:  # fmt: skip
+        if not isinstance(mesh, TetMesh):
+            raise TypeError("the cell of a plate is a TetMesh (see morphogen.mesh.conforming)")
+        if mesh.whole:
+            raise ValueError("whole periodic cells are periodic along the three axes: mesh "
+                             "the cell of the plate in its box (cells='box')")  # fmt: skip
+        super().__init__(mesh, materials, "periodic", solver=solver, tol=tol, maxiter=maxiter,
+                         regularization=regularization, physics=physics)  # fmt: skip
+        self.lower = np.asarray(mesh.lower, dtype=float)
+        self.upper = np.asarray(mesh.upper, dtype=float)
+        size = self.upper - self.lower
+        self.thickness = float(size[2])
+        self.area = float(size[0] * size[1])
+
+    def _reduction(self, key):
+        if key[0] != "plate_across":
+            return super()._reduction(key)
+        t, masters, _ = periodic_map(self.mesh, (0, 1))
+        faces = np.union1d(self.mesh.face_nodes(2, 0), self.mesh.face_nodes(2, 1))
+        keep = np.flatnonzero(~np.isin(masters, faces))  # (the potentials of the faces held)
+        return t[:, keep].tocsr(), masters[keep]
+
+    def _reduce(self, key, k, t, rep):
+        if key[0] == "plate_across":
+            return self._regularized((t.T @ k @ t).tocsr())
+        return super()._reduce(key, k, t, rep)
+
+    def sheet(self) -> np.ndarray:
+        """The sheet conductance (2 x 2): the potential's gradients along ``x`` and ``y`` to
+        the flux through a unit width of the plate, its faces insulated."""
+        if self.empty:
+            return np.zeros((2, 2))
+        k = self._stiffness()
+        x = self.mesh.nodes - 0.5 * (self.lower + self.upper)
+        columns = []
+        for axis in (0, 1):
+            lift = x[:, axis].copy()
+            w, _ = self._solve(("plate",), -(k @ lift))
+            columns.append(lift + w)
+        u = np.stack(columns, axis=1)
+        sheet = u.T @ (k @ u) / self.area
+        return 0.5 * (sheet + sheet.T)
+
+    def across(self) -> float:
+        """The conductance across per unit area: the flux of a unit difference of potential
+        between the faces of the plate."""
+        if self.empty:
+            return 0.0
+        k = self._stiffness()
+        lift = (self.mesh.nodes[:, 2] - self.lower[2]) / self.thickness
+        w, _ = self._solve(("plate_across",), -(k @ lift))
+        u = lift + w
+        return float(u @ (k @ u) / self.area)
+
+
+def plate_conductance(mesh: TetMesh, materials: dict[int, Material], *,
+                      physics: str = "thermal", solver: str = "auto", tol: float = 1e-8,
+                      maxiter: int | None = None) -> dict:  # fmt: skip
+    """The conductance of a plate periodic in its plane from the mesh of its cell through its
+    whole thickness (normal to ``z``; heat, or ``physics`` another transport phenomenon,
+    with the coefficients of the materials for it).
+
+    Returns ``sheet`` (2 x 2: its sheet conductance, faces insulated: a conductivity times
+    a length), ``in_plane`` (its mean conductivity along its plane, ``sheet / h``),
+    ``across`` (its conductance across per unit area, faces at given potentials: a
+    conductivity over a length), ``conductivity_across`` (``across h``), ``resistance``
+    (``1 / across``), ``thickness``, ``area`` and ``physics``. Layers have the sheet
+    conductance ``sum k_i h_i`` and the resistance ``sum h_i / k_i``; rods through the
+    plate, as thermal vias, the conductivity across of their volume fractions."""
+    start = time.perf_counter()
+    problem = PlateConduction(mesh, materials, physics=physics, solver=solver, tol=tol,
+                              maxiter=maxiter)  # fmt: skip
+    sheet, across = problem.sheet(), problem.across()
+    h = problem.thickness
+    return {"sheet": sheet, "in_plane": sheet / h, "across": across,
+            "conductivity_across": across * h,
+            "resistance": 1.0 / across if across > 0 else float("inf"),
+            "thickness": h, "area": problem.area, "physics": problem.physics,
+            "seconds": time.perf_counter() - start}  # fmt: skip
+
+
+def conductance_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the conductance of a plate (:func:`plate_conductance`):
+    ``K11, K12, K22`` (its sheet conductance), ``k11, k12, k22`` (its conductivity along its
+    plane), ``G`` (its conductance across per unit area), ``k33`` (its conductivity across)
+    and ``R`` (its resistance across)."""
+    out: dict[str, float] = {}
+    for name, key in (("K", "sheet"), ("k", "in_plane")):
+        m = np.asarray(result[key], dtype=float)
+        out.update({f"{name}{i + 1}{j + 1}": float(m[i, j]) for i in range(2) for j in range(i, 2)})
+    for name, key in (("G", "across"), ("k33", "conductivity_across"), ("R", "resistance"),
+                      ("thickness", "thickness")):  # fmt: skip
+        out[name] = float(result[key])
+    return out
+
+
+#: the entries of the conductance of a plate
+CONDUCTANCE_ENTRIES = ("K11", "K12", "K22", "k11", "k12", "k22", "G", "k33", "R", "thickness")
 
 
 def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:

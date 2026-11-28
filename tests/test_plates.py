@@ -23,6 +23,7 @@ from morphogen.homogenization.fe import periodic_map
 from morphogen.homogenization.plates import (
     GENERALIZED,
     plate_cell,
+    plate_conductance,
     plate_displacements,
     plate_entries,
     plate_stiffness,
@@ -311,10 +312,11 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
             "domain": {"size": [1.0, 1.0, 1.6], "periodic": True}, "seed": 3,
             "mesh": {"size": 0.25},
             "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
-                               "properties": ["plate_stiffness"],
-                               "materials": {0: {"young": 10.0, "poisson": 0.3, "expansion": 1e-5},
+                               "properties": ["plate_stiffness", "plate_conductance"],
+                               "materials": {0: {"young": 10.0, "poisson": 0.3, "expansion": 1e-5,
+                                                 "conductivity": 1.0},
                                              1: {"young": 40.0, "poisson": 0.2,
-                                                 "expansion": 4e-5}}},
+                                                 "expansion": 4e-5, "conductivity": 5.0}}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
     with open(tmp_path / "out" / "results.csv", newline="") as stream:
@@ -328,6 +330,11 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
         assert abs(v[f"{m}16"]) < 1e-9 * scale
     assert v["kappa2"] == pytest.approx(v["kappa1"], rel=1e-9) and abs(v["kappa1"]) > 1e-7
     assert v["thickness"] == pytest.approx(1.6)
+    c = {k.removeprefix("plate_conductance.periodic."): x for k, x in row.items()
+         if k.startswith("plate_conductance.periodic.")}  # fmt: skip
+    assert c["K11"] == pytest.approx(0.6 * 5.0 + 1.0 * 1.0, rel=1e-9)  # (two layers of 0.3)
+    assert c["R"] == pytest.approx(0.6 / 5.0 + 1.0 / 1.0, rel=1e-9)
+    assert abs(c["K12"]) < 1e-9 * c["K11"]
 
 
 def _stripes(axis: int) -> TriMesh:
@@ -463,6 +470,54 @@ def test_the_bending_of_a_plate_with_holes_is_the_stretching_of_its_dual():
         plate = plate_stiffness(plate_cell(plane, [0.0, h]), holes)
         gaps.append(np.abs(plate["D"] - dual).max() / np.abs(dual).max())
     assert gaps[0] < 1e-2 and gaps[1] < 5e-3 and 0.4 < gaps[1] / gaps[0] < 0.6
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_the_conductance_of_layers_and_stripes(order):
+    """The conductance of plates of layers, exact on both elements: along z (layers of 0.2
+    and 0.4, conductivities 1 and 5), the sheet conductance sum k_i h_i and the resistance
+    sum h_i / k_i; across the plane (stripes along y through a plate of 0.3), the series of
+    the stripes along x, their parallel along y and across."""
+    from morphogen.homogenization.plates import CONDUCTANCE_ENTRIES, conductance_entries
+
+    mats = {0: Material(young=1.0, poisson=0.3, conductivity=1.0),
+            1: Material(young=1.0, poisson=0.3, conductivity=5.0)}  # fmt: skip
+    mesh = box_mesh((3, 3, 6), upper=(1.0, 1.0, 0.6), order=order,
+                    phase=lambda c: (c[:, 2] > 0.2).astype(int))  # fmt: skip
+    out = plate_conductance(mesh, mats)
+    assert out["sheet"] == pytest.approx(np.eye(2) * (0.2 + 5.0 * 0.4), abs=1e-12)
+    assert out["resistance"] == pytest.approx(0.2 / 1.0 + 0.4 / 5.0, rel=1e-12)
+    assert out["conductivity_across"] == pytest.approx(0.6 / 0.28, rel=1e-12)
+    assert tuple(conductance_entries(out)) == CONDUCTANCE_ENTRIES
+    striped = plate_cell(_stripes(0) if order == 2 else _stripes(0).linear(), [0.0, 0.3])
+    out = plate_conductance(striped, mats)
+    assert out["sheet"][0, 0] == pytest.approx(0.3 / (0.5 / 1.0 + 0.5 / 5.0), rel=1e-12)
+    assert out["sheet"][1, 1] == pytest.approx(0.3 * 3.0, rel=1e-12)
+    assert out["across"] == pytest.approx(3.0 / 0.3, rel=1e-12)
+
+
+def test_thermal_vias():
+    """Copper rods through an insulating board (the sections of long fibres, 21 %, of 400
+    against 0.3): across, the parallel of their fractions to round-off (the rods invariant
+    across the plate, its faces isothermal); along it, the conductivity of the section by the
+    solver of the plane within 1e-4 (the prisms over its curved triangles cut into
+    tetrahedra); ``plate_conductance`` in ``homogenize``."""
+    import morphogen as mg
+    from morphogen.models.base import model_from_config
+
+    model = model_from_config({"type": "long_fibers", "radius": 0.3, "volume_fraction": 0.2,
+                               "min_gap": 0.1})  # fmt: skip
+    micro = model.generate(mg.Domain(size=(2.0, 2.0, 2.0), periodic=True), seed=2)
+    plane = mg.mesh.plane_mesh(micro, size=0.1, order=2)
+    f = plane.phase_fractions()
+    vias = {0: Material(young=1.0, poisson=0.3, conductivity=0.3),
+            1: Material(young=1.0, poisson=0.3, conductivity=400.0)}  # fmt: skip
+    cell = plate_cell(plane, [0.0, 0.2])
+    out = homogenize(cell, vias, properties=["plate_conductance"])["plate_conductance.periodic"]
+    assert out["conductivity_across"] == pytest.approx(f[0] * 0.3 + f[1] * 400.0, rel=1e-10)
+    section = homogenize(plane, vias, properties=["conductivity_tensor"])
+    k = section["conductivity_tensor.periodic"]["tensor"][:2, :2]
+    assert out["in_plane"] == pytest.approx(k, rel=1e-4)
 
 
 def test_one_material_with_holes_expands_freely():

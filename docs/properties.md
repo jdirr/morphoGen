@@ -185,6 +185,11 @@ print(plate["A"], plate["D"], plate["bending"]["E1"])  # B: nothing but round-of
 print(plate["thermal_curvatures"])  # a bimetal curves; one material with holes does not
 ```
 
+`plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
+conductance along its plane, its faces insulated, and its conductance across it, its faces
+at given temperatures (thermal vias through a board, the insulation of a panel; any
+transport phenomenon with `physics`).
+
 When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
 plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
 whose layers may be patterned (a layer of soft stripes that swell bends the plate across
