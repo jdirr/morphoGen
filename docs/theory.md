@@ -14678,6 +14678,12 @@ under stripes of a polymer five times softer that swells by 1 % per unit content
 configured (the stripes of the laminate model along $x$, the layers by `mesh.plate`): it
 curls across its stripes 3.7 times more than along them (0.023 against 0.0063 per
 millimetre and unit content).
+A thin plate with round holes through it (the sections of long fibres, 21 %) is in plane
+stress: its membrane stiffness $A/h$ is that of the solver of the plane on the same
+triangles — plane stress of $(E, \nu)$ is plane strain of $(E(1+2\nu)/(1+\nu)^2,
+\nu/(1+\nu))$, the same law of the plane — within 2.2·10⁻⁵, 1.1·10⁻⁵ and 7.9·10⁻⁶ for the
+thicknesses 0.1, 0.05 and 0.025 of the plate; its bending stiffness is 1.2 times that
+of its membrane scaled by $h^2/12$, the free edges of the holes bending otherwise.
 A random laminate meshed in space by the conforming mesher (its interfaces,
 planes, exact in the level set), its stack shifted at random: the stiffness of the theory
 of laminates to 2·10⁻¹⁵, $B$ nonzero, the free plate curving; run as configured, meshed

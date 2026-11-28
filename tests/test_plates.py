@@ -407,6 +407,32 @@ def test_the_template_of_a_printed_hygromorph(tmp_path):
     assert v["thickness"] == pytest.approx(0.4) and "alpha1" not in v
 
 
+def test_a_thin_plate_with_holes_is_in_plane_stress():
+    """A plate 0.05 thick with round holes through it (the sections of long fibres, 21 %,
+    in a periodic square of 2): its membrane stiffness A / h that of plane stress in its
+    plane within 3e-5, by the solver of the plane on the same triangles — plane stress of
+    (E, nu) being plane strain of (E (1 + 2 nu) / (1 + nu)^2, nu / (1 + nu)), the same law
+    of the plane. Its bending stiffness is not that of its membrane scaled by h^2 / 12: the
+    free edges of the holes bend otherwise (1.19 times stiffer here)."""
+    import morphogen as mg
+    from morphogen.models.base import model_from_config
+
+    model = model_from_config({"type": "long_fibers", "radius": 0.3, "volume_fraction": 0.2,
+                               "min_gap": 0.1})  # fmt: skip
+    micro = model.generate(mg.Domain(size=(2.0, 2.0, 2.0), periodic=True), seed=2)
+    plane = mg.mesh.plane_mesh(micro, size=0.08, order=2)
+    e, nu, h = 1.0, 0.3, 0.05
+    strain = Material(young=e * (1 + 2 * nu) / (1 + nu) ** 2, poisson=nu / (1 + nu))
+    out = homogenize(plane, {0: strain, 1: Material(void=True)}, properties=["stiffness"],
+                     plane="strain")  # fmt: skip
+    p = [0, 1, 5]
+    stress = out["stiffness.periodic"]["tensor"][np.ix_(p, p)]
+    plate = plate_stiffness(plate_cell(plane, [0.0, h]),
+                            {0: Material(young=e, poisson=nu), 1: Material(void=True)})  # fmt: skip
+    assert plate["A"] / h == pytest.approx(stress, abs=3e-5 * np.abs(stress).max())
+    assert 1.1 < plate["D"][0, 0] * 12 / h**2 / plate["A"][0, 0] < 1.3
+
+
 def test_one_material_with_holes_expands_freely():
     """A plate of one material with holes (a box of tetrahedra less the elements of a
     column), its faces along z free: under a change of temperature it stretches by its
