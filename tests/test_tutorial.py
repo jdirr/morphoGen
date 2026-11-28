@@ -631,7 +631,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     laminate coupled (B11 = -B22) that cools into a saddle, and two plies [0/angle] that
     twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
     curvature; a sandwich panel over a honeycomb core isotropic in its plane, stiffer than its
-    skins alone, expanding freely without curving."""
+    skins alone, expanding freely without curving; a printed hygromorph curling across its
+    stripes."""
     ns = _run(PLATES, tmp_path, monkeypatch)
     out = ns["out"]
     assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
@@ -651,3 +652,5 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert bends[0] == pytest.approx(0.0, abs=1e-12) and abs(bends[-1, 2]) < 1e-12
     assert 30.0 <= ns["angles"][np.argmax(bends[:, 2])] <= 45.0
     assert (tmp_path / "plates_warping.png").is_file()
+    kappa = ns["kappa"]  # the printed hygromorph: across its stripes
+    assert 3.4 < kappa[0] / kappa[1] < 4.0 and abs(kappa[2]) < 1e-4 * kappa[0]

@@ -5,10 +5,11 @@ panel over a honeycomb core — is solved on the cell of one period through its 
 thickness, periodic along its plane, its faces free. Its finite elements give its stiffness
 of Kirchhoff and Love: the membrane forces and the bending moments of its membrane strains
 and curvatures, the matrices $A$, $B$ and $D$, and the strains and curvatures of the free
-plate under a change of temperature ([theory](theory.md) §122). This tutorial builds plies
-from their fibres, stacks them into laminates, bends a bimetal and a sandwich panel, and
-meets at each step what is known in advance: the classical theory of laminates, exact for
-layers, Timoshenko's bimetallic strip, and the symmetry of a hexagonal core.
+plate under a change of temperature or of moisture ([theory](theory.md) §122). This
+tutorial builds plies from their fibres, stacks them into laminates, bends a bimetal and a
+sandwich panel, curls a printed hygromorph, and meets at each step what is known in
+advance: the classical theory of laminates, exact for layers, Timoshenko's bimetallic strip,
+the symmetry of a hexagonal core, and the mean swelling of stripes of one stiffness.
 
 The snippets follow each other in one session and take about forty seconds in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
@@ -146,6 +147,7 @@ its thickness, the exact walls and empty cells of the core meshed in its plane
 skins whole, the core with the phases of the plane:
 
 ```python
+from morphogen.models.base import model_from_config
 from morphogen.models.honeycomb import Honeycomb
 
 box = mg.Domain(size=(2.0, 2 * np.sqrt(3), 1.0), periodic=True)  # two by two periods
@@ -177,13 +179,43 @@ the skins hold the walls of the core, which stretch with them instead of bending
 material with empty cells, it expands freely by the expansion of aluminium and does not
 curve.
 
-## 6. Runs
+## 6. A printed hygromorph
 
-The template `sandwich_plate` runs this panel: `mesh.plate` stacks the layers of its cell
+A hygromorph curls as it takes up moisture: here a passive layer of PLA 0.2 mm thick under
+an active layer printed in stripes 0.5 mm wide, every other one of a polymer five times
+softer that swells by 1 % per unit content (`swelling=0.01`). The stripes are the layers of
+a laminate model stacked along $x$, meshed in the plane; the cell stacks the passive layer
+whole and the active one with the stripes. With a material that swells, the free plate's
+strains and curvatures per unit content come with its stiffness:
+
+```python
+stripes = model_from_config({"type": "random_laminate", "axis": 0, "thickness": 0.5,
+                             "spacing": 0.5})  # regular stripes along y
+pattern = stripes.generate(mg.Domain(size=(1.0, 1.0, 0.4), periodic=True), seed=1)
+printed = mg.mesh.plane_mesh(pattern, size=0.1, order=2)
+bilayer = plate_cell(printed, [0.0, 0.2, 0.3, 0.4], phases=[0, None, None])
+pla = Material(young=3.5, poisson=0.35)
+active = Material(young=0.7, poisson=0.4, swelling=0.01)
+hygromorph = plate_stiffness(bilayer, {0: pla, 1: active})
+kappa = hygromorph["swelling_curvatures"]
+print(np.round(kappa, 4) + 0.0, round(kappa[0] / kappa[1], 2))  # [0.0231 0.0063 0.] 3.66
+```
+
+It curls across its stripes, 3.7 times more than along them, without twisting: across, the
+soft stripes swell in series with the stiff ones; along them, the stiff stripes hold the soft
+ones back. Of the same stiffness, the stripes would curve it alike in all directions, as
+their mean swelling does (Levin's relation).
+
+## 7. Runs
+
+The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do
-(`plate_stiffness.periodic.A11` ... `D66`, `membrane.E1`, `bending.E1`, `kappa1` ...):
+(`plate_stiffness.periodic.A11` ... `D66`, `membrane.E1`, `bending.E1`, `kappa1` ...). The
+template `hygromorph_bilayer` runs the printed hygromorph (`swelling.kappa1` ...):
 
 ```bash
 morphogen template sandwich_plate -o sandwich.yaml
 morphogen run sandwich.yaml
+morphogen template hygromorph_bilayer -o hygromorph.yaml
+morphogen run hygromorph.yaml
 ```

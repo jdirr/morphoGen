@@ -183,8 +183,8 @@ the window, the density, random honeycombs and the files of Abaqus.
 **[Periodic plates](tutorial_plates.md)** — plates solved on their cells through their
 thickness, their stiffness of Kirchhoff and Love: plies from their fibres stacked into
 laminates, exactly those of the classical theory, an unsymmetric laminate that warps as it
-cools, Timoshenko's bimetal, and a sandwich panel over a honeycomb core, isotropic in its
-plane and stiffer than its skins alone.
+cools, Timoshenko's bimetal, a sandwich panel over a honeycomb core, isotropic in its plane
+and stiffer than its skins alone, and a printed hygromorph that curls across its stripes.
 
 *About forty seconds.*
 :::
