@@ -29,7 +29,7 @@ FIGURES = DOCS / "_static" / "tutorial"
 PAGES = ("tutorial", "tutorial_rubber", "tutorial_geometry", "tutorial_rve", "tutorial_iga",
          "tutorial_contact", "tutorial_fracture", "tutorial_texture",
          "tutorial_morphology", "tutorial_plane", "tutorial_fibres",
-         "tutorial_honeycombs")  # fmt: skip
+         "tutorial_honeycombs", "tutorial_plates")  # fmt: skip
 #: Largest number of colours of a figure
 COLOURS = 96
 

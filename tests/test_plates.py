@@ -170,6 +170,47 @@ def test_an_unsymmetric_laminate_of_turned_plies():
     assert np.abs(out["thermal_curvatures"][2]) > 0.1 * np.abs(out["thermal_curvatures"][:2]).max()
 
 
+def test_laminates_stacked_over_a_rectangle():
+    """The laminate [0/45/-30/90] stacked over the rectangle of the plane (``rectangle_mesh``)
+    with the angles of its plies (``orientations``): the stiffness of the theory of laminates
+    to round-off. A symmetric cross-ply [0/90]s of tows of carbon fibres in epoxy (the
+    composite cylinders, their fibres along their third axis: Bunge's angles (90 + angle, 90,
+    0)): B nothing, balanced (A11 = A22, D11 > D22: the outer plies along x), the layers
+    without an orientation turned by none."""
+    from morphogen.homogenization.unidirectional import composite_cylinders
+    from morphogen.mesh.triangles import rectangle_mesh
+
+    h, angles = 0.8, (0.0, 45.0, -30.0, 90.0)
+    heights = np.linspace(0.0, h, len(angles) + 1)
+    plane = rectangle_mesh(upper=(1.0, 1.0), shape=(3, 3), order=2)
+    cell = plate_cell(plane, heights, orientations=angles)
+    ply = _ply()
+    out = plate_stiffness(cell, {0: ply})
+    p, n = [0, 1, 5], [2, 3, 4]
+    layers = []
+    for k, a in enumerate(angles):
+        c = ply.matrix("elastic", np.array([[a, 0.0, 0.0]]))[0]
+        q = c[np.ix_(p, p)] - c[np.ix_(p, n)] @ np.linalg.solve(c[np.ix_(n, n)], c[np.ix_(n, p)])
+        layers.append((heights[k] - h / 2, heights[k + 1] - h / 2, q, np.zeros(3)))
+    abd, _ = _laminate(layers)
+    assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
+    tow = composite_cylinders(Material(young=230.0, poisson=0.2),
+                              Material(young=3.5, poisson=0.35), 0.6).material()  # fmt: skip
+    cross = plate_cell(
+        plane,
+        [0.0, 0.2, 0.6, 0.8],
+        phases=[1, 1, 1],
+        orientations=[(90.0, 90.0, 0.0), (180.0, 90.0, 0.0), (90.0, 90.0, 0.0)],
+    )
+    plate = plate_stiffness(cross, {1: tow})
+    scale = np.abs(plate["tensor"]).max()
+    assert np.abs(plate["B"]).max() < 1e-12 * scale
+    assert plate["A"][1, 1] == pytest.approx(plate["A"][0, 0], rel=1e-12)
+    assert plate["D"][0, 0] > 2.0 * plate["D"][1, 1]
+    with pytest.raises(ValueError, match="one per layer"):
+        plate_cell(plane, heights, orientations=[0.0])
+
+
 def test_the_reference_plane():
     """The bottom face as the reference plane of the bimetal, s = -h/2 from the middle:
     A' = A, B' = B - s A, D' = D - 2 s B + s^2 A (the theorem of parallel axes), and the

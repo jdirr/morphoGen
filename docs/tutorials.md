@@ -176,6 +176,20 @@ the window, the density, random honeycombs and the files of Abaqus.
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/plates_warping.png
+:alt: the curvatures of two plies cooled after their cure against the angle of the upper ply
+```
+
+**[Periodic plates](tutorial_plates.md)** — plates solved on their cells through their
+thickness, their stiffness of Kirchhoff and Love: plies from their fibres stacked into
+laminates, exactly those of the classical theory, an unsymmetric laminate that warps as it
+cools, Timoshenko's bimetal, and a sandwich panel over a honeycomb core, isotropic in its
+plane and stiffer than its skins alone.
+
+*About forty seconds.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -210,5 +224,6 @@ tutorial_morphology
 tutorial_plane
 tutorial_fibres
 tutorial_honeycombs
+tutorial_plates
 tutorial_interface
 ```

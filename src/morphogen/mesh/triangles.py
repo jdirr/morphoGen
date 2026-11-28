@@ -523,6 +523,20 @@ def background_triangulation(shape, lower, upper):
     return nodes, tri, np.concatenate(edges), np.concatenate(refs)
 
 
+def rectangle_mesh(lower=(0.0, 0.0), upper=(1.0, 1.0), shape=(4, 4), *, phase: int = 0,
+                   order: int = 1, periodic: bool = True) -> TriMesh:  # fmt: skip
+    """The rectangle ``lower``-``upper`` cut into ``shape`` squares of two triangles each
+    (:func:`background_triangulation`), all of the phase ``phase``, its opposite sides
+    matching: the plane of homogeneous layers — the cells of laminates
+    (:func:`~morphogen.homogenization.plates.plate_cell`)."""
+    if order not in (1, 2):
+        raise ValueError("order: 1 (three-node triangles) or 2 (six-node)")
+    nodes, tri, _, _ = background_triangulation(shape, lower, upper)
+    mesh = TriMesh(nodes, tri, np.full(len(tri), int(phase)), lower, upper, periodic=periodic,
+                   metadata={"mesher": "rectangle"})  # fmt: skip
+    return mesh.quadratic() if order == 2 else mesh
+
+
 def plane_level_set(micro, spacing: float, z: float, phase: int | None = None):
     """The values of the level-set function of the phase 1 (or of the implicit function of
     ``phase``) at the nodes of a grid of the rectangle of the box in the plane ``z``:
@@ -2077,4 +2091,4 @@ __all__ = ["REF_PHASE", "SIDE_REFS", "TRI6_EDGES", "TRI6_NODES", "TRI_GAUSS", "T
            "disc_mesh", "disc_sections", "edge_deviations", "exact_section", "jacobian_ratios",
            "lattice_map", "lattice_mesh",
            "planar_pieces", "planar_tessellation", "plane_level_set", "plane_mesh",
-           "section_mesh", "section_weights", "tessellation_mesh"]  # fmt: skip
+           "rectangle_mesh", "section_mesh", "section_weights", "tessellation_mesh"]  # fmt: skip

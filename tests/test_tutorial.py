@@ -2,7 +2,7 @@
 docs/tutorial_rubber.md, docs/tutorial_geometry.md, docs/tutorial_iga.md,
 docs/tutorial_contact.md, docs/tutorial_fracture.md, docs/tutorial_texture.md,
 docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md,
-docs/tutorial_honeycombs.md) stay correct:
+docs/tutorial_honeycombs.md, docs/tutorial_plates.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes; the
 configuration of the
 first runs with ``morphogen run``; each of their ``morphogen`` commands is one that the
@@ -34,6 +34,7 @@ MORPHOLOGY = DOCS / "tutorial_morphology.md"
 PLANE = DOCS / "tutorial_plane.md"
 FIBRES = DOCS / "tutorial_fibres.md"
 HONEYCOMBS = DOCS / "tutorial_honeycombs.md"
+PLATES = DOCS / "tutorial_plates.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -139,6 +140,7 @@ PAGES = {
     PLANE: SMALLER_PLANE,
     FIBRES: SMALLER_FIBRES,
     HONEYCOMBS: {},
+    PLATES: {},
     CONTACT: SMALLER_CONTACT,
     FRACTURE: {},
     TEXTURE: SMALLER_TEXTURE,
@@ -620,3 +622,32 @@ def test_honeycombs_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["s"]["E2"] == pytest.approx(ns["s"]["E1"], rel=0.02)
     assert (tmp_path / "honeycomb.inp").read_text().count("*SOLID SECTION") == 1
     assert (tmp_path / "honeycomb_mesh.png").is_file()
+
+
+@pytest.mark.slow
+def test_plates_tutorial_snippets(tmp_path, monkeypatch):
+    """Periodic plates: a ply from its fibres (the composite cylinders); a cross-ply
+    laminate symmetric and balanced, its A that of the theory of laminates; an unsymmetric
+    laminate coupled (B11 = -B22) that cools into a saddle, and two plies [0/angle] that
+    twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
+    curvature; a sandwich panel over a honeycomb core isotropic in its plane, stiffer than its
+    skins alone, expanding freely without curving."""
+    ns = _run(PLATES, tmp_path, monkeypatch)
+    out = ns["out"]
+    assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
+    assert out["A"][1, 1] == pytest.approx(out["A"][0, 0], rel=1e-12)
+    assert out["A"][0, 0] == pytest.approx(0.25 * (ns["q11"] + ns["q22"]), rel=1e-10)
+    b = ns["warp"]["B"]
+    assert b[1, 1] == pytest.approx(-b[0, 0], rel=1e-10) and abs(b[0, 0]) > 0.5
+    kappa = ns["warp"]["thermal_curvatures"]
+    assert kappa[1] == pytest.approx(-kappa[0], rel=1e-10)
+    assert ns["bimetal"]["thermal_curvatures"][0] == pytest.approx(ns["timoshenko"], rel=1e-10)
+    a = ns["a"]
+    assert a[2, 2] == pytest.approx((a[0, 0] - a[0, 1]) / 2, rel=1e-3)
+    assert 1.4 < a[0, 0] / (0.1 * ns["q"]) < 1.8 and 1.1 < ns["d"][0, 0] / ns["skins"] < 1.4
+    assert ns["free"] == pytest.approx([1.0, 1.0, 0.0], abs=1e-6) and ns["flat"]
+    bends = ns["bends"]  # [0/angle]: a saddle, twisted between 0 and 90 degrees
+    assert bends[:, 1] == pytest.approx(-bends[:, 0], abs=1e-12)
+    assert bends[0] == pytest.approx(0.0, abs=1e-12) and abs(bends[-1, 2]) < 1e-12
+    assert 30.0 <= ns["angles"][np.argmax(bends[:, 2])] <= 45.0
+    assert (tmp_path / "plates_warping.png").is_file()

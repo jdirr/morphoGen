@@ -1,0 +1,189 @@
+# Tutorial: periodic plates
+
+A plate whose structure repeats in its plane — a laminate, a bimetallic strip, a sandwich
+panel over a honeycomb core — is solved on the cell of one period through its whole
+thickness, periodic along its plane, its faces free. Its finite elements give its stiffness
+of Kirchhoff and Love: the membrane forces and the bending moments of its membrane strains
+and curvatures, the matrices $A$, $B$ and $D$, and the strains and curvatures of the free
+plate under a change of temperature ([theory](theory.md) §122). This tutorial builds plies
+from their fibres, stacks them into laminates, bends a bimetal and a sandwich panel, and
+meets at each step what is known in advance: the classical theory of laminates, exact for
+layers, Timoshenko's bimetallic strip, and the symmetry of a hexagonal core.
+
+The snippets follow each other in one session and take about forty seconds in all. Lengths
+are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
+
+## 1. A ply from its fibres
+
+The plies are tows of carbon fibres in epoxy: Hashin's composite cylinders give their
+stiffness and expansions from those of their fibres and matrix, a transversely isotropic
+material whose fibres run along its third axis:
+
+```python
+import numpy as np
+
+import morphogen as mg
+from morphogen.homogenization import Material, plate_cell, plate_stiffness
+from morphogen.homogenization.unidirectional import composite_cylinders
+from morphogen.mesh.triangles import rectangle_mesh
+
+fibre = Material(young=230.0, poisson=0.2, expansion=-0.5e-6)  # carbon (GPa, 1/K)
+epoxy = Material(young=3.5, poisson=0.35, expansion=60e-6)
+tow = composite_cylinders(fibre, epoxy, 0.6)  # 60 % of fibres
+c = tow.constants()
+print(round(c["young_axial"], 1), round(c["young_transverse"], 2), round(c["shear_axial"], 2))
+# 139.4 14.08 4.94
+ply = tow.material()  # its fibres along its third axis
+```
+
+## 2. A cross-ply laminate
+
+A laminate has no structure in its plane: its cell is a square of the plane, two triangles
+by two, stacked into its plies, each turned by its orientation — Bunge's angles
+$(90°, 90°, 0)$ put the fibres along $x$, $(180°, 90°, 0)$ along $y$. The cross-ply
+$[0/90]_s$ of plies of 0.125 mm:
+
+```python
+plane = rectangle_mesh(shape=(2, 2), order=2)  # a square of the plane, its sides matching
+along, across = (90.0, 90.0, 0.0), (180.0, 90.0, 0.0)  # the fibres along x, along y
+cross = plate_cell(plane, [0.0, 0.125, 0.375, 0.5], orientations=[along, across, along])
+out = plate_stiffness(cross, {0: ply})
+print(np.round(out["A"], 2))  # A11 = A22 = 38.62, A12 = 1.78, A66 = 2.47 (GPa mm)
+print(np.abs(out["B"]).max() < 1e-12)  # True: symmetric, stretching and bending apart
+membrane, bending = out["membrane"], out["bending"]
+print(round(membrane["E1"], 2), round(bending["E1"], 1), round(bending["E2"], 1))
+# 77.08 124.1 29.8
+```
+
+The classical theory of laminates is the exact solution of a plate of layers: in each ply
+the plane stress of its reduced stiffness $Q$, $A = \sum_k Q_k h_k$. Half of the thickness
+has its fibres along $x$, half along $y$:
+
+```python
+el, et, nu = c["young_axial"], c["young_transverse"], c["poisson_axial"]
+q11, q22 = el / (1 - nu**2 * et / el), et / (1 - nu**2 * et / el)  # the reduced stiffness
+print(round(0.25 * (q11 + q22), 4), round(out["A"][0, 0], 4))  # 38.6221 38.6221
+```
+
+Its membrane moduli are the same along $x$ and $y$; its bending modulus is four times
+stiffer along $x$, the direction of the fibres of its outer plies.
+
+## 3. An unsymmetric laminate warps as it cools
+
+The laminate $[0/90]$ is not symmetric about its middle: $B$ couples its stretching and its
+bending. Cured at 180 °C and cooled to 30 °C, its plies, which shrink differently along and
+across their fibres, curve it:
+
+```python
+unsym = plate_cell(plane, [0.0, 0.125, 0.25], orientations=[along, across])
+warp = plate_stiffness(unsym, {0: ply})
+print(np.round(warp["B"], 3))  # B11 = -B22 = -0.986 GPa mm^2
+print(np.round(-150.0 * warp["thermal_curvatures"], 4) + 0.0)  # [-0.0161  0.0161  0.]: a saddle
+```
+
+The linear theory gives a saddle of radii 62 mm; the large deflections of so thin a plate
+make it a cylinder (Hyer 1981), beyond the small strains of the plates of Kirchhoff and
+Love. As the upper ply turns from the lower one, the saddle grows and the plate twists, most
+near 37°:
+
+```python
+from matplotlib.figure import Figure
+
+angles = np.arange(0.0, 91.0, 7.5)
+bends = []
+for angle in angles:  # the upper ply turned by angle from the lower one
+    pair = plate_cell(plane, [0.0, 0.125, 0.25], orientations=[along, (90.0 + angle, 90.0, 0.0)])
+    bends.append(-150.0 * plate_stiffness(pair, {0: ply})["thermal_curvatures"])
+bends = np.array(bends)
+fig = Figure(figsize=(5.6, 3.2), layout="constrained")
+ax = fig.subplots()
+names = (r"$\kappa_{11}$", r"$\kappa_{22}$", r"$2\kappa_{12}$")
+for k, (colour, mark) in enumerate(zip(("#257de0", "#f47230", "#00b894"), "os^", strict=True)):
+    ax.plot(angles, bends[:, k], color=colour, marker=mark, ms=5, lw=1.5, label=names[k])
+for k, x, dy in ((0, 91.5, 0.0), (1, 91.5, 0.0), (2, 37.5, 0.0016)):  # labels by the curves
+    y = np.interp(x if x < 90 else 90.0, angles, bends[:, k]) + dy
+    ax.text(x, y, names[k], ha="left" if x > 90 else "center", va="center", color="#191919")
+ax.axhline(0.0, color="#b0b0b0", lw=0.8)
+ax.grid(color="#e6e6e6", lw=0.6)
+ax.spines[["top", "right"]].set_visible(False)
+ax.set(xlim=(0, 100), xlabel="angle of the upper ply (°)", ylabel="curvature (1/mm)",
+       title="Two plies [0/θ] cooled by 150 K")
+ax.legend(loc="lower left", frameon=False)
+fig.savefig("plates_warping.png", dpi=110)
+```
+
+```{image} _static/tutorial/plates_warping.png
+:alt: the curvatures of two plies [0/θ] cooled by 150 K against the angle of the upper ply
+:class: tutorial-figure
+```
+
+The plies, of one material, shrink alike on average: the plate never curves as a dome, but
+as a saddle ($\kappa_{22} = -\kappa_{11}$), twisted between 0° and 90°.
+
+## 4. A bimetallic strip
+
+Two layers of 0.5 mm, steel under brass, both of Poisson's ratio 0.3: heated, the free strip
+curves as Timoshenko's bimetal has it (1925), $6\,\Delta\alpha\,(1+m)^2 / \big(h\,(3(1+m)^2 +
+(1+mn)(m^2 + 1/(mn)))\big)$, $m$ the ratio of the thicknesses and $n$ that of the moduli:
+
+```python
+steel = Material(young=200.0, poisson=0.3, expansion=12e-6)
+brass = Material(young=100.0, poisson=0.3, expansion=19e-6)
+strip = plate_cell(plane, [0.0, 0.5, 1.0], phases=[0, 1])  # one phase in each layer
+bimetal = plate_stiffness(strip, {0: steel, 1: brass})
+m, n, h = 1.0, 2.0, 1.0
+shape = 3 * (1 + m) ** 2 + (1 + m * n) * (m**2 + 1 / (m * n))
+timoshenko = 6 * 7e-6 * (1 + m) ** 2 / (h * shape)
+print(f"{bimetal['thermal_curvatures'][0]:.10e} {timoshenko:.10e}")  # the same, per K and mm
+```
+
+## 5. A sandwich panel
+
+Skins of aluminium 0.05 mm thick over a hexagonal honeycomb core of aluminium 1 mm high
+(walls of 0.1 mm in cells of 1 mm): the cell of the panel is the period of the core through
+its thickness, the exact walls and empty cells of the core meshed in its plane
+([tutorial of honeycombs](tutorial_honeycombs.md)), and the layers stacked over them — the
+skins whole, the core with the phases of the plane:
+
+```python
+from morphogen.models.honeycomb import Honeycomb
+
+box = mg.Domain(size=(2.0, 2 * np.sqrt(3), 1.0), periodic=True)  # two by two periods
+core = Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement="hexagonal")
+section = mg.mesh.plane_mesh(core.generate(box, seed=1), size=0.2, order=2)
+panel = plate_cell(section, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
+aluminium = Material(young=70.0, poisson=0.33, expansion=23e-6)
+sandwich = plate_stiffness(panel, {0: Material(void=True), 1: aluminium})
+a, d = sandwich["A"], sandwich["D"]
+print(round(a[2, 2] / ((a[0, 0] - a[0, 1]) / 2), 3), round(a[1, 1] / a[0, 0], 3))  # 1.0 1.0
+```
+
+The hexagonal symmetry of the core makes the panel isotropic in its plane:
+$A_{66} = (A_{11} - A_{12})/2$ and $A_{22} = A_{11}$, as for a homogeneous plate. Its skins
+alone, at a distance $d = 1.05$ mm from each other, would give $A_{11} = 2 t Q_{11}$ and
+$D_{11} = Q_{11}(t d^2/2 + 2 t^3/12)$:
+
+```python
+q = 70.0 / (1 - 0.33**2)
+skins = q * (0.05 * 1.05**2 / 2 + 2 * 0.05**3 / 12)
+print(round(a[0, 0] / (0.1 * q), 2), round(d[0, 0] / skins, 2))  # 1.6 1.23
+free = sandwich["thermal_strains"] / 23e-6
+flat = np.abs(sandwich["thermal_curvatures"]).max() < 1e-12
+print(np.round(free, 6) + 0.0, flat)  # [1. 1. 0.] True
+```
+
+The panel is 1.6 times stiffer in its plane and 1.2 times in bending than its skins alone:
+the skins hold the walls of the core, which stretch with them instead of bending. Of one
+material with empty cells, it expands freely by the expansion of aluminium and does not
+curve.
+
+## 6. Runs
+
+The template `sandwich_plate` runs this panel: `mesh.plate` stacks the layers of its cell
+over the mesh of the plane, and the row of its results names the stiffness as laminates do
+(`plate_stiffness.periodic.A11` ... `D66`, `membrane.E1`, `bending.E1`, `kappa1` ...):
+
+```bash
+morphogen template sandwich_plate -o sandwich.yaml
+morphogen run sandwich.yaml
+```

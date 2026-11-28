@@ -14680,7 +14680,11 @@ across the core, 1.60 and 1.23 with two): the skins hold the walls of the core, 
 stretch with them instead of bending; of one material with empty cells, it expands freely
 by the expansion of aluminium (to 10⁻⁹, the tolerance of the solver) and does not curve.
 It is the template `sandwich_plate` (its card in the gallery), which the slow tests run as
-written.
+written. The cells of laminates are stacked over a rectangle of the plane (`rectangle_mesh`,
+two triangles per square), their plies turned by their `orientations` (an angle about $z$,
+or three Bunge angles for the tows of the composite cylinders, their fibres along their
+third axis); the tutorial *Periodic plates* goes from the fibres to the laminates, the
+bimetal and the panel.
 
 ## References
 

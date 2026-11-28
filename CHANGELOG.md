@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* The tutorial *Periodic plates* (`docs/tutorial_plates.md`): plies of carbon and epoxy from
+  their fibres (the composite cylinders) stacked into laminates over a rectangle of the
+  plane (`rectangle_mesh`, the angles of the plies as `orientations` of `plate_cell`), the
+  cross-ply [0/90]s exactly that of the classical theory, the unsymmetric [0/90] that
+  cools into a saddle after its cure and the twist of two plies [0/θ] (its figure, written
+  by `docs/tutorials/make_figures.py`), Timoshenko's bimetal, and a sandwich panel over a
+  honeycomb core; its snippets run by the tests.
 * Periodic plates (`homogenization.plates`): the stiffness of Kirchhoff and Love of a plate
   periodic in its plane — `A`, `B` and `D`, its membrane and bending moduli, and with phases
   that expand its thermal resultants and the strains and curvatures of the free plate — from

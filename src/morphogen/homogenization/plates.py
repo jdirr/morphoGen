@@ -147,16 +147,20 @@ class PlateProblem(FEElasticProblem):
         return -(self.unit_displacements().T @ forces) / self.area
 
 
-def plate_cell(plane, heights, phases=None) -> TetMesh:
+def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:
     """The cell of a plate stacked over a mesh of its plane (a
     :class:`~morphogen.mesh.triangles.TriMesh`): the prisms over its triangles between the
     increasing levels ``heights`` along ``z`` (:meth:`~morphogen.mesh.triangles.TriMesh.
     extruded`), each layer of the phases of the plane or of one phase, ``phases[k]`` that of
     the layer ``k`` (None: those of the plane) — the skins of a sandwich over the cells of
     its core, the layers of a laminate, a plate with holes through it, a layer of a pattern
-    on another. Ten-node tetrahedra over six-node triangles, curved over their curved
-    edges; the faces of all the layers follow each other, so that their interfaces are
-    those of the elements."""
+    on another. ``orientations``: those of the crystals of each layer (its plies), None
+    (those of the grains of the plane), an angle about ``z`` in degrees (Bunge's angles
+    ``(angle, 0, 0)``: a ply whose fibres are its first axis, turned by ``angle``) or three
+    Bunge angles (``(90 + angle, 90, 0)``: a tow whose fibres are its third axis, such as
+    those of :func:`~morphogen.homogenization.unidirectional.composite_cylinders`). Ten-node
+    tetrahedra over six-node triangles, curved over their curved edges; the faces of all
+    the layers follow each other, so that their interfaces are those of the elements."""
     from morphogen.mesh.triangles import TriMesh
 
     if not isinstance(plane, TriMesh):
@@ -173,6 +177,27 @@ def plate_cell(plane, heights, phases=None) -> TetMesh:
         for k, value in enumerate(phases):
             if value is not None:
                 phase[k * per : (k + 1) * per] = int(value)
+    cell, euler = mesh.cell, mesh.orientations
+    if orientations is not None:
+        orientations = list(orientations)
+        if len(orientations) != layers:
+            raise ValueError(f"orientations: one per layer ({layers}), got {len(orientations)}")
+        per = 3 * lin.n_elements
+        angles = [] if euler is None else [tuple(map(float, e)) for e in euler]
+        if cell is None:  # the layers without orientations: the axes of the box
+            cell, angles = np.zeros(len(phase), dtype=np.int64), [(0.0, 0.0, 0.0)]
+        cell = cell.copy()
+        for k, value in enumerate(orientations):
+            if value is None:
+                continue
+            e = np.atleast_1d(np.asarray(value, dtype=float))
+            if e.size == 1:
+                e = np.array([e[0], 0.0, 0.0])
+            if e.size != 3:
+                raise ValueError("orientations: an angle about z, or three Bunge angles")
+            cell[k * per : (k + 1) * per] = len(angles)
+            angles.append(tuple(map(float, e)))
+        euler = np.asarray(angles, dtype=float)
     meta = {
         **mesh.metadata,
         "plate_cell": {
@@ -181,8 +206,8 @@ def plate_cell(plane, heights, phases=None) -> TetMesh:
         },
     }
     mesh = TetMesh(mesh.nodes, mesh.elements, phase, mesh.lower, mesh.upper,
-                   periodic=mesh.periodic, metadata=meta, cell=mesh.cell,
-                   orientations=mesh.orientations)  # fmt: skip
+                   periodic=mesh.periodic, metadata=meta, cell=cell,
+                   orientations=euler)  # fmt: skip
     if plane.order == 1:
         return mesh
     mesh = mesh.quadratic()
