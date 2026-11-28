@@ -14588,6 +14588,95 @@ and within 10⁻³ of $K$ = 7.442 at 0.216, the lattice Boltzmann method on 40³
 3 % of the elements; `homogenize` of a conforming mesh (periodic conditions; `acoustic` left to the
 voxels) and a run with `method: fe` (`auto` keeps the voxels for the flows of space).
 
+## 122. Periodic plates: their stiffness of Kirchhoff and Love (`homogenization.plates`)
+
+**The cell.** A plate periodic in its plane — a sandwich panel over a honeycomb core, a
+laminate, a plate with holes through it, a pattern of one material on a layer of another, a
+lattice cut by the faces of its plate — has for its cell the box of one period of its plane
+through its whole thickness $h$, its faces along $z$ free. Under the membrane strains
+$E_{\alpha\beta}$ and the curvatures $K_{\alpha\beta}$ of its reference plane $z = z_r$ (its
+middle, unless given), its displacement is
+
+$$u_\alpha = \big(E_{\alpha\beta} + (z - z_r) K_{\alpha\beta}\big)\,x_\beta + w_\alpha, \qquad
+u_3 = -\tfrac12 K_{\alpha\beta}\,x_\alpha x_\beta + w_3,$$
+
+the fluctuation $w$ periodic along $x$ and $y$ only. The strain of the first part is
+$E + (z - z_r) K$ in the plane and nothing across it, that of Kirchhoff and Love; the
+fluctuation gives the plate the strains across it that its structure lets it take, its
+faces free (Caillerie 1984; Kohn & Vogelius 1984; Lewiński & Telega 2000). Its resultants
+per unit area, $N_{\alpha\beta} = h\langle\sigma_{\alpha\beta}\rangle$ and
+$M_{\alpha\beta} = h\langle (z - z_r)\,\sigma_{\alpha\beta}\rangle$ (the means over the cell,
+its pores included), follow them linearly,
+
+$$\begin{pmatrix} N \\ M \end{pmatrix} = \begin{pmatrix} A & B \\ B^T & D \end{pmatrix}
+\begin{pmatrix} E \\ K \end{pmatrix},$$
+
+in the notation of laminates (11, 22, 12, the engineering shears $2E_{12}$ and $2K_{12}$):
+symmetric and positive, $B$ zero for a cell symmetric about its reference plane, symmetric
+for a laminate, any matrix for other cells. A change of temperature $\Delta T$ adds the
+thermal resultants $\Delta T\,(N^T, M^T)$, and the free plate stretches and bends by
+$-\Delta T\,[ABD]^{-1}(N^T, M^T)$. The reference plane moved by $s$ moves the stiffness as
+the theorem of parallel axes has it: $A' = A$, $B' = B - sA$, $D' = D - 2sB + s^2 A$.
+
+**The elements.** The loads of the six unit generalized strains are those of their
+displacements, quadratic, which ten-node tetrahedra interpolate exactly; the fluctuations
+those of the periodic conditions of §11 along $x$ and $y$ only
+(`periodic_map(mesh, axes=(0, 1))`), the nodes of the faces along $z$ tied to none of the
+other face. With $u_i$ the displacement of the generalized strain $i$, the stiffness is
+$u_i \cdot K u_j / |\omega|$ and the thermal resultants $-u_i \cdot f / |\omega|$ ($K$ the
+stiffness of the mesh, $f$ the forces of a unit change of temperature, $|\omega|$ the area of
+the cell): Levin's relation for plates (§26), without another solution. A plate of
+homogeneous layers has a fluctuation along $z$ only, quadratic in each layer: on a mesh whose
+faces follow the layers its ten-node tetrahedra give the stiffness of the classical theory of
+laminates, $A = \sum_k Q_k (z_k - z_{k-1})$, $B$ and $D$ the moments of the reduced
+stiffnesses $Q_k = C_{pp} - C_{pn} C_{nn}^{-1} C_{np}$ of its layers ($p$: 11, 22, 12; $n$:
+33, 23, 31), to round-off. The cell of a plate over a mesh of its plane (`plate_cell`): the
+prisms over its triangles between levels along $z$ (`TriMesh.extruded(heights=...)`), each
+layer of the phases of the plane or of one phase — the skins of a sandwich over the cells
+of its core (the lumens meshed with the walls, so that the skins cover them), the layers of
+a laminate —, the faces of all the layers following each other. In a run, `mesh.plate`
+gives its layers from the lower face of the box (`thickness`, `divisions`: the layers of
+elements across it, `phase`: one for the whole layer), `homogenization.properties` the
+property `plate_stiffness`, under periodic conditions; a mesh of the box in space
+(`mesh.plane: false`) is the cell of a plate of its thickness. The results are named as
+those of laminates: `A11`, `A12`, `A16`, `A22`, `A26`, `A66`, the nine of `B`, those of
+`D`, the moduli `membrane.E1`... and `bending.E1`... of the homogeneous plates of the same
+compliances, the thermal resultants `NT1`... and `MT1`..., the membrane strains `alpha1`...
+and the curvatures `kappa1`... of the free plate per kelvin. The stiffness is that of
+Kirchhoff and Love: of plates thin compared to the wavelengths of their loads, rigid in
+transverse shear; the shear of the core of a thick sandwich (Reissner and Mindlin, the
+bending gradient of Lebée & Sab 2011) is not computed, but the shears of a honeycomb along
+its prisms are (§119).
+
+**Checked** (`tests/test_plates.py`). A homogeneous plate of thickness 0.8, its nodes moved
+at random: $A = hQ$ on linear and ten-node tetrahedra and $D = h^3 Q / 12$ on the latter to
+round-off (its contraction across it is quadratic in $z$), its moduli those of its
+material; the linear tetrahedra are stiff in bending (by a fifth, four layers across).
+Bimetals on meshes whose nodes are moved in their plane: layers of 0.4 of moduli 10 and 30,
+expanding by 10⁻⁵ and 3·10⁻⁵ per kelvin, of Poisson's ratios 0.3 and 0.3, or 0.2 and 0.4,
+have the stiffness and the thermal resultants of the theory of laminates to round-off, and
+with equal ratios the curvature of Timoshenko's bimetallic strip (1925),
+$6\,\Delta\alpha\,(1+m)^2 / \big(h\,(3(1+m)^2 + (1+mn)(m^2 + 1/(mn)))\big)$ = 3.4615·10⁻⁵
+per kelvin ($m$ the ratio of the thicknesses, $n$ that of the moduli). The unsymmetric
+laminate [0/45/−30/90] of plies of carbon and epoxy turned about $z$ (the orientations of
+the grains of the mesh), to 8·10⁻¹⁶: its $B$ full, stretching, bending and twisting
+coupled, the free plate twisting as it cools. The hygromorph multilayers of
+`coupling.plates` (§40), the theory of laminates in closed form, under a uniform
+concentration — a layer that swells by 0.02 along $x$ and 0.005 along $y$ over one that does
+not —: their stiffness, the strains of their bottom face and their curvatures to
+round-off. The bottom face as the reference plane, by the theorem of parallel axes to
+round-off. A plate of one material with holes through it
+expands freely by its expansion and does not curve, its stresses zero (the theorem of
+uniform thermal strains, §60). A sandwich panel run as configured, skins of aluminium 0.05
+thick over a hexagonal honeycomb core 1 high (walls of 0.1 in cells of 1; 82 000 nodes in
+30 s): isotropic in its plane as the hexagonal symmetry of its core has it,
+$A_{66} = (A_{11} - A_{12})/2$ and $D_{66}$ likewise within 10⁻⁴; $B$ only the asymmetry of
+the cuts of its prisms (3·10⁻⁴ of $hA$); its membrane stiffness 1.6 times and its bending
+stiffness 1.2 times those of its skins alone (1.58 and 1.22 with four layers of elements
+across the core, 1.60 and 1.23 with two): the skins hold the walls of the core, which
+stretch with them instead of bending; of one material with empty cells, it expands freely
+by the expansion of aluminium (to 10⁻⁹, the tolerance of the solver) and does not curve.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -15613,3 +15702,12 @@ See [specification.md](specification.md#14-references). In addition:
 * Brezzi, F., Fortin, M. (1991). *Mixed and Hybrid Finite Element Methods*. Springer.
 * Elman, H. C., Silvester, D. J., Wathen, A. J. (2005). *Finite Elements and Fast Iterative
   Solvers, with Applications in Incompressible Fluid Dynamics*. Oxford University Press.
+* Caillerie, D. (1984). Thin elastic and periodic plates. *Math. Methods Appl. Sci.* 6,
+  159–191.
+* Kohn, R. V., Vogelius, M. (1984). A new model for thin plates with rapidly varying
+  thickness. *Int. J. Solids Struct.* 20, 333–350.
+* Lewiński, T., Telega, J. J. (2000). *Plates, Laminates and Shells: Asymptotic Analysis and
+  Homogenization*. World Scientific.
+* Lebée, A., Sab, K. (2011). A bending-gradient model for thick plates. Part I: theory.
+  *Int. J. Solids Struct.* 48, 2878–2888.
+* Timoshenko, S. (1925). Analysis of bi-metal thermostats. *J. Opt. Soc. Am.* 11, 233–255.

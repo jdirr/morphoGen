@@ -9,7 +9,9 @@ Two solvers, chosen by the representation of the sample:
 * extended finite elements on a regular grid cut by the level set of the morphology
   (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs;
 * finite elements of the plane on triangular meshes of the structures invariant across it
-  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions.
+  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions;
+* finite elements of the cell of a plate periodic in its plane, through its thickness
+  (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love.
 
 All solve linear elasticity (with thermal expansion) and the transport phenomena of a
 scalar potential: heat and electrical conduction, dielectrics, magnetostatics and
@@ -124,6 +126,7 @@ from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.plane_flow import plane_permeability
+from morphogen.homogenization.plates import plate_cell, plate_stiffness
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
 from morphogen.homogenization.xfem import (
     LevelSetSample,
@@ -205,6 +208,8 @@ __all__ = [
     "path_fatigue",
     "permeability_tensor",
     "plane_permeability",
+    "plate_cell",
+    "plate_stiffness",
     "poroelastic_tensors",
     "post_bifurcation",
     "scalar_band_structure",

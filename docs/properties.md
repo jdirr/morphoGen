@@ -164,6 +164,32 @@ columnar grains of seeds of the plane in their plane, `plane: true` the section 
 structure at `mesh.z`, and `homogenization.plane` chooses the hypothesis;
 `morphogen homogenize` takes `--plane` and `--z`.
 
+## Periodic plates
+
+A plate periodic in its plane — a sandwich panel over a honeycomb core, a laminate, a plate
+with holes, a lattice cut by its faces — is solved on the cell of one period through its
+whole thickness, its faces along z free: its stiffness of Kirchhoff and Love, the matrices
+`A`, `B` and `D` of its resultants under its membrane strains and curvatures, and the
+strains and curvatures of the free plate under a change of temperature
+([theory](theory.md) §122). The classical theory of laminates is its exact case:
+
+```python
+from morphogen.homogenization import Material, plate_cell, plate_stiffness
+
+# a sandwich: skins of aluminium over the exact honeycomb core of the mesh of the plane
+core = mg.mesh.plane_mesh(honeycomb, size=0.2, order=2)  # the walls and the lumens
+cell = plate_cell(core, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
+plate = plate_stiffness(cell, {0: Material(void=True),
+                               1: Material(young=70.0, poisson=0.33, expansion=23e-6)})
+print(plate["A"], plate["D"], plate["bending"]["E1"])  # B: nothing but round-off here
+print(plate["thermal_curvatures"])  # a bimetal curves; one material with holes does not
+```
+
+`homogenize(cell, materials, properties=["plate_stiffness"])` gives the same under
+`"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
+mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
+`membrane.E1`, `bending.E1`, `kappa1` ...).
+
 ## Macroscopic loadings and thermal expansion
 
 Loadings prescribe any mix of macroscopic strain and stress components (uniaxial stress,

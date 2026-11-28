@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+* Periodic plates (`homogenization.plates`): the stiffness of Kirchhoff and Love of a plate
+  periodic in its plane — `A`, `B` and `D`, its membrane and bending moduli, and with phases
+  that expand its thermal resultants and the strains and curvatures of the free plate — from
+  the ten-node tetrahedra of its cell through its thickness, the fluctuations periodic along
+  its plane (`periodic_map(mesh, axes=(0, 1))`), its faces free; any reference plane. The
+  cells of plates stacked over the meshes of the plane (`plate_cell`, and
+  `TriMesh.extruded(heights=...)`): the skins of a sandwich over the exact cells of a
+  honeycomb core, the layers of a laminate, a plate with holes. `plate_stiffness` in
+  `homogenize` (periodic conditions, a tetrahedral mesh) and in the runs: `mesh.plate`
+  stacks the layers of the cell over the mesh of the plane (`thickness`, `divisions`,
+  `phase`), the results named as those of laminates (`A11` ... `D66`, `membrane.E1`,
+  `bending.E1`, `NT1`, `MT1`, `alpha1`, `kappa1` ...). Verified against the classical theory
+  of laminates to round-off — a homogeneous plate on a distorted mesh, bimetals of different
+  Poisson's ratios and the curvature of Timoshenko's bimetallic strip, an unsymmetric
+  laminate of turned orthotropic plies, the hygromorph multilayers of `coupling.plates` —,
+  the theorem of parallel axes, the free expansion of one material with holes and the
+  isotropy of a sandwich panel over a hexagonal honeycomb core (theory §122). Tested in
+  `tests/test_plates.py`; the module in the public interface.
 * The models as editors show them: the decorators `register` and `register_kind` typed as
   returning the class they are given, where the type of `Model` made editors that follow
   it (Spyder 6, through Jedi 0.20) show `Model()` and its documentation for every model,

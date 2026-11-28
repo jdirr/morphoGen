@@ -388,25 +388,32 @@ class TriMesh:
                        self.thickness)  # fmt: skip
 
     def extruded(self, thickness: float | None = None, z0: float | None = None,
-                 layers: int = 1):  # fmt: skip
+                 layers: int = 1, heights=None):  # fmt: skip
         """Layers of tetrahedra of the total thickness ``thickness`` (default
-        :attr:`thickness`) from ``z0`` (default :attr:`z` minus half of it): each prism over a
-        triangle cut into three tetrahedra along the diagonals that start at the least node of
-        each of its sides (the cuts of neighbouring prisms then match), a
-        :class:`~morphogen.mesh.tetra.TetMesh` of the box of that thickness, periodic as this
-        mesh, its faces ``z`` matching. With uniform fields across the layers (plane strain,
+        :attr:`thickness`) from ``z0`` (default :attr:`z` minus half of it), or between the
+        increasing levels ``heights`` along ``z``: each prism over a triangle cut into three
+        tetrahedra along the diagonals that start at the least node of each of its sides (the
+        cuts of neighbouring prisms then match), a :class:`~morphogen.mesh.tetra.TetMesh` of
+        the box of that thickness, periodic as this mesh, its faces ``z`` matching, its
+        elements layer after layer. With uniform fields across the layers (plane strain,
         periodic along z), its linear finite elements are those of this mesh."""
         from morphogen.mesh.tetra import TetMesh
 
         lin = self.linear()
-        t = float(self.thickness if thickness is None else thickness)
-        base = float(self.z - 0.5 * t if z0 is None else z0)
-        layers = int(layers)
-        if layers < 1:
-            raise ValueError("layers: one at least")
         n = lin.n_nodes
-        heights = base + t * np.arange(layers + 1) / layers
-        heights[-1] = base + t
+        if heights is not None:
+            heights = np.asarray(heights, dtype=float).reshape(-1)
+            if heights.size < 2 or np.any(np.diff(heights) <= 0):
+                raise ValueError("heights: two levels at least, increasing")
+            base, t, layers = float(heights[0]), float(heights[-1] - heights[0]), heights.size - 1
+        else:
+            t = float(self.thickness if thickness is None else thickness)
+            base = float(self.z - 0.5 * t if z0 is None else z0)
+            layers = int(layers)
+            if layers < 1:
+                raise ValueError("layers: one at least")
+            heights = base + t * np.arange(layers + 1) / layers
+            heights[-1] = base + t
         nodes = np.vstack([np.column_stack([lin.nodes, np.full(n, h)]) for h in heights])
         # the prism (a, b, c) below, (a', b', c') above (a < b < c): cut from the least node
         a, b, c = np.sort(lin.elements, axis=1).T

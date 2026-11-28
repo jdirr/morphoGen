@@ -1,0 +1,367 @@
+"""Periodic plates (``morphogen.homogenization.plates``): the stiffness of Kirchhoff and Love
+from the cell of a plate through its thickness, periodic in its plane, its faces free. On
+10-node tetrahedra whose faces follow the layers, plates of homogeneous layers have the
+stiffness of the classical theory of laminates to round-off — a homogeneous plate, bimetals
+(and the curvature of Timoshenko's bimetallic strip), an unsymmetric laminate of turned
+orthotropic plies —; the reference plane moves the stiffness as the theorem of parallel axes
+has it; a plate of one material with holes expands freely without curving; the cells
+stacked over meshes of the plane, the property of ``homogenize``, the configurations, and a
+sandwich panel with a honeycomb core."""
+
+from __future__ import annotations
+
+import csv
+
+import numpy as np
+import pytest
+
+from helpers import box_mesh
+from morphogen.config import ConfigError, load_config
+from morphogen.homogenization import Material, homogenize
+from morphogen.homogenization.fe import periodic_map
+from morphogen.homogenization.plates import (
+    GENERALIZED,
+    plate_cell,
+    plate_displacements,
+    plate_entries,
+    plate_stiffness,
+)
+from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import TriMesh
+
+
+def _q(young: float, poisson: float) -> np.ndarray:
+    """The reduced stiffness of an isotropic layer in plane stress (11, 22, 12)."""
+    return (
+        young
+        / (1 - poisson**2)
+        * np.array([[1, poisson, 0], [poisson, 1, 0], [0, 0, (1 - poisson) / 2]])
+    )
+
+
+def _laminate(layers):
+    """The classical theory of laminates: ``layers`` of ``(z0, z1, Q, alpha)`` (alpha the
+    membrane strains of a unit change of temperature, engineering shear) about the reference
+    plane; returns the 6 x 6 stiffness and the thermal resultants of the plate held flat."""
+    a, b, d = (np.zeros((3, 3)) for _ in range(3))
+    nt, mt = np.zeros(3), np.zeros(3)
+    for z0, z1, q, alpha in layers:
+        a += q * (z1 - z0)
+        b += q * (z1**2 - z0**2) / 2
+        d += q * (z1**3 - z0**3) / 3
+        nt -= q @ alpha * (z1 - z0)
+        mt -= q @ alpha * (z1**2 - z0**2) / 2
+    return np.block([[a, b], [b, d]]), np.concatenate([nt, mt])
+
+
+def _flat_layers(n, h, phase, shake=0.2, seed=3) -> TetMesh:
+    """A mesh of the box 1 x 1 x h whose interior nodes are moved in the plane only (the
+    planes of the nodes, the interfaces of the layers, stay plane): ten-node tetrahedra."""
+    base = box_mesh(n, upper=(1.0, 1.0, h), phase=phase)
+    nodes = base.nodes.copy()
+    inner = np.all((nodes[:, :2] > 1e-9) & (nodes[:, :2] < 1 - 1e-9), axis=1)
+    rng = np.random.default_rng(seed)
+    nodes[inner, :2] += shake / n[0] * rng.uniform(-1, 1, (int(inner.sum()), 2))
+    return TetMesh(nodes, base.elements, base.phase, base.lower, base.upper, periodic=True)
+
+
+def test_the_displacements_of_the_generalized_strains():
+    """The six displacements: strains E + (z - zr) K in the plane, nothing across it."""
+    nodes = np.random.default_rng(0).uniform(0, 1, (5, 3))
+    u = plate_displacements(nodes, (0, 0, 0), (1, 1, 1))
+    assert u.shape == (6, 5, 3) and GENERALIZED[3] == "K11"
+    x, y, z = nodes[:, 0] - 0.5, nodes[:, 1] - 0.5, nodes[:, 2] - 0.5
+    assert u[3, :, 0] == pytest.approx(z * x) and u[3, :, 2] == pytest.approx(-0.5 * x * x)
+    assert u[5, :, 2] == pytest.approx(-0.5 * x * y)  # (2 K12 = 1)
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_a_homogeneous_plate(order):
+    """A homogeneous plate of thickness h, its nodes moved at random: A = h Q to round-off
+    on both elements (the membrane strains are uniform), B = 0, and D = h^3 Q / 12 to
+    round-off on 10-node tetrahedra (the fluctuation, the contraction across the plate, is
+    quadratic in z); its membrane and bending moduli are those of its material. The linear
+    tetrahedra are stiff in bending (a fifth on four layers)."""
+    h = 0.8
+    mesh = box_mesh((4, 4, 4), upper=(1.0, 1.3, h), order=order, perturb=0.2)
+    out = plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3)})
+    q = _q(10.0, 0.3)
+    assert out["A"] == pytest.approx(h * q, abs=1e-12 * h * q.max())
+    assert np.abs(out["B"]).max() < 1e-12 * h**2 * q.max()
+    assert out["thickness"] == pytest.approx(h) and out["reference"] == pytest.approx(h / 2)
+    assert out["membrane"]["E1"] == pytest.approx(10.0, rel=1e-12)
+    assert out["membrane"]["nu12"] == pytest.approx(0.3, rel=1e-12)
+    if order == 2:
+        assert out["D"] == pytest.approx(h**3 / 12 * q, abs=1e-12 * h**3 * q.max())
+        assert out["bending"]["E1"] == pytest.approx(10.0, rel=1e-12)
+        assert out["bending"]["G12"] == pytest.approx(10.0 / 2.6, rel=1e-12)
+    else:
+        assert 1.1 < out["bending"]["E1"] / 10.0 < 1.4
+    assert "thermal_resultants" not in out
+
+
+@pytest.mark.parametrize("nu", [(0.3, 0.3), (0.2, 0.4)])
+def test_bimetals(nu):
+    """Two layers of 0.4 of moduli 10 and 30, expanding by 1e-5 and 3e-5 per kelvin, on a
+    mesh moved in its plane: their stiffness and thermal resultants those of the theory of
+    laminates to round-off, B nonzero; with equal Poisson's ratios the free plate curves as
+    Timoshenko's bimetallic strip, 6 (a2 - a1)(1 + m)^2 / (h (3 (1 + m)^2 + (1 + m n)
+    (m^2 + 1 / (m n)))), m the ratio of the thicknesses and n that of the moduli."""
+    h, (nu1, nu2) = 0.8, nu
+    mats = {0: Material(young=10.0, poisson=nu1, expansion=1e-5),
+            1: Material(young=30.0, poisson=nu2, expansion=3e-5)}  # fmt: skip
+    mesh = _flat_layers((3, 3, 8), h, lambda c: (c[:, 2] > 0.4).astype(int)).quadratic()
+    out = plate_stiffness(mesh, mats)
+    abd, thermal = _laminate([(-0.4, 0.0, _q(10.0, nu1), np.array([1e-5, 1e-5, 0])),
+                              (0.0, 0.4, _q(30.0, nu2), np.array([3e-5, 3e-5, 0]))])  # fmt: skip
+    assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
+    assert np.abs(out["B"]).max() > 0.1 * np.abs(out["D"]).max()
+    assert out["thermal_resultants"] == pytest.approx(thermal, abs=1e-12 * np.abs(thermal).max())
+    free = -np.linalg.solve(abd, thermal)
+    assert out["thermal_curvatures"] == pytest.approx(free[3:], rel=1e-10)
+    if nu1 == nu2:
+        m, n = 1.0, 10.0 / 30.0
+        shape = 3 * (1 + m) ** 2 + (1 + m * n) * (m**2 + 1 / (m * n))
+        bimetal = 6 * 2e-5 * (1 + m) ** 2 / (h * shape)
+        assert out["thermal_curvatures"][:2] == pytest.approx([bimetal, bimetal], rel=1e-10)
+        assert out["thermal_curvatures"][2] == pytest.approx(0.0, abs=1e-12 * bimetal)
+
+
+def _ply() -> Material:
+    """A unidirectional ply of carbon and epoxy, its fibres along its first axis (GPa)."""
+    e1, e2, g12, nu12, nu23 = 181.0, 10.3, 7.17, 0.28, 0.4
+    s = np.zeros((6, 6))
+    s[0, 0], s[1, 1], s[2, 2] = 1 / e1, 1 / e2, 1 / e2
+    s[0, 1] = s[1, 0] = s[0, 2] = s[2, 0] = -nu12 / e1
+    s[1, 2] = s[2, 1] = -nu23 / e2
+    s[3, 3], s[4, 4], s[5, 5] = 2 * (1 + nu23) / e2, 1 / g12, 1 / g12
+    return Material.anisotropic(np.linalg.inv(s), expansion=(-0.5e-6, 30e-6, 30e-6))
+
+
+def test_an_unsymmetric_laminate_of_turned_plies():
+    """The laminate [0/45/-30/90] of plies of carbon and epoxy turned about z (the grains
+    of the mesh, their orientations): its stiffness, B full (stretching, bending and
+    twisting coupled), and its thermal resultants those of the theory of laminates to
+    round-off, the reduced stiffness of each ply C_pp - C_pn C_nn^-1 C_np (p: 11, 22, 12;
+    n: 33, 23, 31) of its stiffness turned; the free plate twists."""
+    h, angles = 0.8, (0.0, 45.0, -30.0, 90.0)
+    bounds = np.linspace(0.0, h, len(angles) + 1)
+    ply = _ply()
+    flat = _flat_layers((3, 3, 8), h, None, seed=5)
+    centres = flat.nodes[flat.elements].mean(axis=1)
+    which = np.clip(np.searchsorted(bounds, centres[:, 2]) - 1, 0, len(angles) - 1)
+    euler = np.array([[a, 0.0, 0.0] for a in angles])
+    mesh = TetMesh(flat.nodes, flat.elements, flat.phase, flat.lower, flat.upper, periodic=True,
+                   cell=which, orientations=euler).quadratic()  # fmt: skip
+    out = plate_stiffness(mesh, {0: ply})
+    p, n = [0, 1, 5], [2, 3, 4]
+    layers = []
+    for k in range(len(angles)):
+        c = ply.matrix("elastic", euler[k : k + 1])[0]
+        q = c[np.ix_(p, p)] - c[np.ix_(p, n)] @ np.linalg.solve(c[np.ix_(n, n)], c[np.ix_(n, p)])
+        a = ply.expansion_tensor(euler[k : k + 1]).reshape(3, 3)
+        layers.append((bounds[k] - h / 2, bounds[k + 1] - h / 2, q,
+                       np.array([a[0, 0], a[1, 1], 2 * a[0, 1]])))  # fmt: skip
+    abd, thermal = _laminate(layers)
+    assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
+    assert np.abs(out["B"][:, 2]).max() > 1e-3 * np.abs(abd).max()  # (twisting coupled)
+    assert out["thermal_resultants"] == pytest.approx(thermal, abs=1e-12 * np.abs(thermal).max())
+    assert np.abs(out["thermal_curvatures"][2]) > 0.1 * np.abs(out["thermal_curvatures"][:2]).max()
+
+
+def test_the_reference_plane():
+    """The bottom face as the reference plane of the bimetal, s = -h/2 from the middle:
+    A' = A, B' = B - s A, D' = D - 2 s B + s^2 A (the theorem of parallel axes), and the
+    same free plate."""
+    mats = {0: Material(young=10.0, poisson=0.25, expansion=1e-5),
+            1: Material(young=30.0, poisson=0.35, expansion=2e-5)}  # fmt: skip
+    mesh = box_mesh((3, 3, 6), upper=(1.0, 1.0, 0.6), order=2,
+                    phase=lambda c: (c[:, 2] > 0.2).astype(int))  # fmt: skip
+    middle = plate_stiffness(mesh, mats)
+    bottom = plate_stiffness(mesh, mats, reference=0.0)
+    a, b, d, s = middle["A"], middle["B"], middle["D"], -0.3
+    scale = np.abs(middle["tensor"]).max()
+    assert bottom["A"] == pytest.approx(a, abs=1e-12 * scale)
+    assert bottom["B"] == pytest.approx(b - s * a, abs=1e-12 * scale)
+    assert bottom["D"] == pytest.approx(d - 2 * s * b + s**2 * a, abs=1e-12 * scale)
+    shifted = middle["thermal_strains"] + s * middle["thermal_curvatures"]  # (E' = E + s K)
+    assert bottom["thermal_strains"] == pytest.approx(shifted, rel=1e-9)
+
+
+def test_the_hygromorph_multilayers_are_laminates():
+    """The hygromorph multilayers of ``coupling.plates`` (the classical theory of laminates
+    in closed form) under a uniform concentration: a layer of 0.3 that swells by 0.02 along
+    x and 0.005 along y under one of 0.5 that does not, its stiffness, the strains of its
+    bottom face and its curvatures those of the elements of its cell, the swelling as an
+    expansion, to round-off."""
+    from morphogen.coupling.plates import Layer, Multilayer
+
+    multi = Multilayer([Layer(thickness=0.3, young=10.0, poisson=0.3, beta_x=0.02, beta_y=0.005),
+                        Layer(thickness=0.5, young=30.0, poisson=0.35)])  # fmt: skip
+    strains, curvatures = multi.deformation(np.ones(len(multi.z)), full=True)
+    mats = {0: Material(young=10.0, poisson=0.3, expansion=(0.02, 0.005, 0.0)),
+            1: Material(young=30.0, poisson=0.35, expansion=0.0)}  # fmt: skip
+    mesh = box_mesh((3, 3, 8), upper=(1.0, 1.0, 0.8), order=2,
+                    phase=lambda c: (c[:, 2] > 0.3).astype(int))  # fmt: skip
+    out = plate_stiffness(mesh, mats, reference=0.0)  # (the bottom face, as the multilayers)
+    a, b, d = multi.stiffness()
+    abd = np.block([[a, b], [b, d]])
+    assert out["tensor"] == pytest.approx(abd, abs=1e-12 * np.abs(abd).max())
+    assert out["thermal_strains"] == pytest.approx(strains, abs=1e-12)
+    assert out["thermal_curvatures"] == pytest.approx(curvatures, abs=1e-12)
+
+
+def test_one_material_with_holes_expands_freely():
+    """A plate of one material with holes (a box of tetrahedra less the elements of a
+    column), its faces along z free: under a change of temperature it stretches by its
+    expansion and does not curve, its stresses zero, whatever its stiffness."""
+    hole = lambda c: (np.hypot(c[:, 0] - 0.5, c[:, 1] - 0.5) < 0.3).astype(int)  # noqa: E731
+    mesh = box_mesh((6, 6, 3), upper=(1.0, 1.0, 0.4), order=2, phase=hole)
+    out = plate_stiffness(mesh, {0: Material(young=5.0, poisson=0.3, expansion=2e-5),
+                                 1: Material(void=True)})  # fmt: skip
+    assert out["thermal_strains"] == pytest.approx([2e-5, 2e-5, 0.0], abs=1e-12)
+    assert out["thermal_curvatures"] == pytest.approx([0.0, 0.0, 0.0], abs=1e-12)
+    assert out["A"][0, 0] < 0.4 * _q(5.0, 0.3)[0, 0]  # (the holes soften it)
+
+
+def test_the_faces_along_z_are_free():
+    """The map of fluctuations periodic along x and y only: no node of the top face is tied
+    to the bottom one (those of its edges at x = 1 or y = 1 to their images across x and y
+    only), as they are under periodic conditions along the three axes; the axes are
+    checked."""
+    mesh = box_mesh((3, 3, 2), upper=(1.0, 1.0, 0.5))
+    top = mesh.face_nodes(2, 1)
+    for axes, tied in (((0, 1), False), ((0, 1, 2), True)):
+        t, masters, counts = periodic_map(mesh, axes=axes)
+        heights = mesh.nodes[masters[t[top].tocoo().col], 2]
+        assert bool(np.any(heights < 0.25)) == tied and counts["free"] == 0
+    with pytest.raises(ValueError, match="axes among"):
+        periodic_map(mesh, axes=(0, 3))
+
+
+def _plane() -> TriMesh:
+    """A square honeycomb meshed exactly in its plane (cells of 1, walls of 0.2: phase 1,
+    the lumens phase 0) in a periodic box of two cells by two."""
+    from morphogen.domain import Domain
+    from morphogen.mesh.triangles import plane_mesh
+    from morphogen.models.base import model_from_config
+
+    model = model_from_config({"type": "honeycomb", "cell_size": 1.0, "wall_thickness": 0.2,
+                               "arrangement": "square"})  # fmt: skip
+    return plane_mesh(model.generate(Domain(size=(2.0, 2.0, 1.0), periodic=True), seed=1),
+                      size=0.25, order=2)  # fmt: skip
+
+
+def test_cells_stacked_over_the_plane():
+    """The cell of a plate over a mesh of its plane: its layers between the levels, those of
+    one phase whole, the others with the phases of the plane; ten-node tetrahedra, their
+    volumes those of the layers; the phases checked."""
+    plane = _plane()
+    fraction = plane.phase_fractions()[1]
+    cell = plate_cell(plane, [0.0, 0.1, 0.5, 0.6], phases=[0, None, 0])
+    assert cell.order == 2 and cell.periodic and cell.lower[2] == 0.0 and cell.upper[2] == 0.6
+    assert cell.phase_fractions()[1] == pytest.approx(fraction * 0.4 / 0.6, rel=1e-9)
+    assert cell.metadata["plate_cell"]["phases"] == [0, None, 0]
+    assert np.abs(cell.volumes()).sum() == pytest.approx(4.0 * 0.6, rel=1e-12)
+    with pytest.raises(ValueError, match="one per layer"):
+        plate_cell(plane, [0.0, 0.1, 0.2], phases=[0])
+    with pytest.raises(ValueError, match="increasing"):
+        plate_cell(plane, [0.0, 0.0, 0.2])
+
+
+def test_the_property_of_homogenize():
+    """``plate_stiffness`` among the properties of ``homogenize``: the result of
+    ``plate_stiffness``, under periodic conditions; the meshes of the plane and the other
+    conditions refused; the entries named as those of laminates."""
+    mesh = box_mesh((3, 3, 3), upper=(1.0, 1.0, 0.3), order=2,
+                    phase=lambda c: (c[:, 2] > 0.1).astype(int))  # fmt: skip
+    mats = {0: Material(young=10.0, poisson=0.3), 1: Material(young=20.0, poisson=0.3)}
+    out = homogenize(mesh, mats, properties=["plate_stiffness", "stiffness"])
+    assert out["plate_stiffness.periodic"]["tensor"] == pytest.approx(
+        plate_stiffness(mesh, mats)["tensor"], rel=1e-9)  # fmt: skip
+    assert "stiffness.periodic" in out
+    entries = plate_entries(out["plate_stiffness.periodic"])
+    assert entries["A11"] == pytest.approx(out["plate_stiffness.periodic"]["A"][0, 0])
+    assert entries["B61"] == pytest.approx(out["plate_stiffness.periodic"]["B"][2, 0])
+    assert {"A16", "D66", "membrane.E1", "bending.nu12", "thickness"} <= set(entries)
+    with pytest.raises(ValueError, match="periodic conditions"):
+        homogenize(mesh, mats, bcs=["kubc"], properties=["plate_stiffness"])
+    with pytest.raises(ValueError, match="not by the finite elements of the plane"):
+        homogenize(_plane(), {0: mats[0], 1: mats[1]}, properties=["plate_stiffness"])
+
+
+_SANDWICH = """
+model: {type: honeycomb, arrangement: hexagonal, cell_size: 1.0, wall_thickness: 0.1}
+domain: {size: [2.0, 3.4641016151377544, 1.0], periodic: true}
+seed: 1
+mesh:
+  size: 0.2
+  plate:
+    - {thickness: 0.05, phase: 1}
+    - {thickness: 1.0, divisions: 2}
+    - {thickness: 0.05, phase: 1}
+homogenization:
+  method: fe
+  materials:
+    0: void
+    1: {young: 70.0, poisson: 0.33, expansion: 2.3e-5}
+  boundary_conditions: [periodic]
+  properties: [plate_stiffness]
+"""
+
+
+def test_the_configurations_of_plates(tmp_path):
+    """``mesh.plate``: the layers of the cell over the mesh of the plane, their levels from
+    the lower face of the box; ``plate_stiffness`` by the finite elements of the tetrahedra
+    of a cell, under periodic conditions."""
+    import yaml
+
+    data = yaml.safe_load(_SANDWICH)
+    cfg = load_config(data, base_dir=tmp_path)
+    heights, phases = cfg.mesh.plate_layers(0.0)
+    assert heights == pytest.approx([0.0, 0.05, 0.55, 1.05, 1.1]) and phases == [1, None, None, 1]
+    assert cfg.mesh.order == 2 and cfg.homogenization.method == "fe"
+
+    def refused(change, match):
+        bad = yaml.safe_load(_SANDWICH)
+        change(bad)
+        with pytest.raises(ConfigError, match=match):
+            load_config(bad, base_dir=tmp_path)
+
+    refused(lambda d: d["mesh"].update(plane=False), "mesh.plate")
+    refused(lambda d: d["mesh"].update(plate=[{"thickness": -1.0}]), "thickness")
+    refused(lambda d: d["mesh"].update(plate=[{"thickness": 1.0, "phase": "skin"}]), "phase")
+    refused(lambda d: d["mesh"].update(plate=[{"thickness": 1.0, "layers": 2}]), "layers")
+    refused(lambda d: d["mesh"].pop("plate") and d["mesh"].update(plane=True), "tetrahedra")
+    refused(lambda d: d["homogenization"].update(boundary_conditions=["kubc"]), "periodic")
+    refused(lambda d: d["homogenization"].update(method="fft"), "finite elements")
+
+
+@pytest.mark.slow
+def test_a_sandwich_panel_with_a_honeycomb_core(tmp_path):
+    """A sandwich panel run as configured: skins of aluminium 0.05 thick over a hexagonal
+    honeycomb core 1 high (walls of 0.1 in cells of 1). Isotropic in its plane as its core's
+    hexagonal symmetry has it (A66 = (A11 - A12) / 2, D66 likewise, within 1e-3); its
+    stiffness above that of its skins alone, which the walls of the core stretch with
+    (membrane, 1.6 times; bending, 1.2 times); B nothing but the asymmetry of the cuts of the
+    prisms; one material with empty cells: it expands freely by the expansion of aluminium,
+    without curving."""
+    import yaml
+
+    from morphogen.pipeline import run
+
+    data = yaml.safe_load(_SANDWICH)
+    data["outputs"] = {"directory": str(tmp_path / "out"), "name": "sandwich"}
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
+         if k.startswith("plate_stiffness.periodic.")}  # fmt: skip
+    q = _q(70.0, 0.33)
+    skins_a, skins_d = 0.1 * q[0, 0], q[0, 0] * (0.05 * 1.05**2 / 2 + 2 * 0.05**3 / 12)
+    assert v["A22"] == pytest.approx(v["A11"], rel=1e-3)
+    assert v["A66"] == pytest.approx((v["A11"] - v["A12"]) / 2, rel=1e-3)
+    assert v["D66"] == pytest.approx((v["D11"] - v["D12"]) / 2, rel=1e-3)
+    assert 1.4 < v["A11"] / skins_a < 1.8 and 1.1 < v["D11"] / skins_d < 1.4
+    assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
+    assert v["alpha1"] == pytest.approx(2.3e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9

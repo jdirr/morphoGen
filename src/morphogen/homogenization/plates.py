@@ -1,0 +1,267 @@
+"""Periodic plates: the stiffness of a plate whose structure is periodic in its plane, by the
+finite elements of its cell through its whole thickness (Kirchhoff–Love homogenization).
+
+A plate normal to ``z``, periodic along ``x`` and ``y``, its cell ``Y = ω × (z0, z1)``
+through its whole thickness ``h``: under the membrane strains ``E`` and the curvatures ``K``
+of its reference plane ``z = zr`` (its middle, unless given), the displacement is
+
+    u_a = (E_ab + (z - zr) K_ab) x_b + w_a,   u_3 = -1/2 K_ab x_a x_b + w_3,
+
+the fluctuation ``w`` periodic along ``x`` and ``y``, the faces ``z0`` and ``z1`` free. The
+strain of the first part is ``E + (z - zr) K`` in the plane and nothing across it: the
+strain of Kirchhoff and Love. The resultants per unit area of the plate,
+
+    N_ab = h <s_ab>,   M_ab = h <(z - zr) s_ab>
+
+(``<.>`` the mean over the cell, the pores included), follow the generalized strains
+linearly,
+
+    [N]   [A    B] [E]
+    [M] = [B^T  D] [K],
+
+in the notation of laminates (components 11, 22, 12 and the engineering shears ``2 E12``,
+``2 K12``): the stiffness of the plate, symmetric and positive, its energy per unit area
+``1/2 (E.A.E + 2 E.B.K + K.D.K)``. ``B`` couples the stretching and the bending: zero for a
+cell symmetric about its reference plane, symmetric for a laminate, any 3 x 3 matrix for
+other cells. A change of temperature ``dT`` adds the thermal resultants ``dT (N^T, M^T)``;
+a free plate stretches and bends by ``-dT [[A, B], [B^T, D]]^-1 (N^T, M^T)`` — the
+curvature of a bimetallic strip (Timoshenko).
+
+**Method.** The loads of the six unit generalized strains are those of their displacements
+(quadratic, interpolated exactly by 10-node tetrahedra), the fluctuations periodic along
+``x`` and ``y`` (:func:`~morphogen.homogenization.fe.periodic_map` with ``axes=(0, 1)``),
+the faces along ``z`` left free. With ``u_i`` the displacement of the generalized strain
+``i``, the stiffness is ``u_i.K.u_j / |w|`` and the thermal resultants ``-u_i.f / |w|``,
+``K`` the stiffness of the mesh, ``f`` the forces of a unit change of temperature and
+``|w|`` the area of the cell (the thermal resultants as Levin's formula has them, without
+another solution). A plate of homogeneous layers, a laminate, has a fluctuation along ``z``
+only, quadratic in each layer: on a mesh whose faces follow the layers the 10-node
+tetrahedra give the stiffness of the classical theory of laminates (``A = sum Q_k h_k``,
+``B`` and ``D`` the moments of the reduced stiffnesses ``Q_k`` of the layers) to round-off.
+
+References: D. Caillerie, Math. Methods Appl. Sci. 6 (1984) 159; R. V. Kohn, M. Vogelius,
+Int. J. Solids Struct. 20 (1984) 333; T. Lewinski, J. J. Telega, Plates, Laminates and
+Shells: Asymptotic Analysis and Homogenization (2000); A. Lebee, K. Sab, Int. J. Solids
+Struct. 48 (2011) 2878; S. Timoshenko, J. Opt. Soc. Am. 11 (1925) 233.
+"""
+
+from __future__ import annotations
+
+import time
+
+import numpy as np
+
+from morphogen.homogenization.fe import FEElasticProblem
+from morphogen.homogenization.materials import Material
+from morphogen.mesh.tetra import TetMesh
+
+__all__ = [
+    "GENERALIZED",
+    "LAMINATE",
+    "PlateProblem",
+    "plate_cell",
+    "plate_displacements",
+    "plate_entries",
+    "plate_stiffness",
+]
+
+#: the generalized strains of a plate: membrane strains and curvatures (engineering shears)
+GENERALIZED = ("E11", "E22", "E12", "K11", "K22", "K12")
+
+
+def plate_displacements(nodes, lower, upper, reference: float | None = None) -> np.ndarray:
+    """The displacements of the six unit generalized strains of a plate normal to ``z``
+    (:data:`GENERALIZED`: ``E11``, ``E22``, ``2 E12``, ``K11``, ``K22``, ``2 K12``) at
+    ``nodes``, the in-plane coordinates from the centre of the box ``lower``-``upper`` and
+    ``z`` from the reference plane (its middle by default): ``(6, n, 3)``."""
+    nodes = np.asarray(nodes, dtype=float).reshape(-1, 3)
+    lower, upper = np.asarray(lower, dtype=float), np.asarray(upper, dtype=float)
+    zr = 0.5 * (lower[2] + upper[2]) if reference is None else float(reference)
+    x = nodes[:, 0] - 0.5 * (lower[0] + upper[0])
+    y = nodes[:, 1] - 0.5 * (lower[1] + upper[1])
+    z = nodes[:, 2] - zr
+    out = np.zeros((6, len(nodes), 3))
+    out[0, :, 0] = x
+    out[1, :, 1] = y
+    out[2, :, 0], out[2, :, 1] = 0.5 * y, 0.5 * x
+    out[3, :, 0], out[3, :, 2] = z * x, -0.5 * x * x
+    out[4, :, 1], out[4, :, 2] = z * y, -0.5 * y * y
+    out[5, :, 0], out[5, :, 1], out[5, :, 2] = 0.5 * z * y, 0.5 * z * x, -0.5 * x * y
+    return out
+
+
+class PlateProblem(FEElasticProblem):
+    """The cell of a plate normal to ``z`` on a tetrahedral mesh of its box: periodic along
+    ``x`` and ``y``, free on its faces along ``z`` (see the module). The void phases and the
+    parts of the box left out of the mesh are holes or the empty cells of a core."""
+
+    def __init__(self, mesh: TetMesh, materials: dict[int, Material], *,
+                 reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
+                 maxiter: int | None = None, regularization: float = 1e-12,
+                 integration: str = "full") -> None:  # fmt: skip
+        if not isinstance(mesh, TetMesh):
+            raise TypeError("the cell of a plate is a TetMesh (see morphogen.mesh.conforming)")
+        if mesh.whole:
+            raise ValueError("whole periodic cells are periodic along the three axes: mesh "
+                             "the cell of the plate in its box (cells='box')")  # fmt: skip
+        super().__init__(mesh, materials, "periodic", solver=solver, tol=tol, maxiter=maxiter,
+                         regularization=regularization, integration=integration)  # fmt: skip
+        self.lower = np.asarray(mesh.lower, dtype=float)
+        self.upper = np.asarray(mesh.upper, dtype=float)
+        size = self.upper - self.lower
+        self.thickness = float(size[2])
+        self.area = float(size[0] * size[1])
+        middle = 0.5 * (self.lower[2] + self.upper[2])
+        self.reference = middle if reference is None else float(reference)
+        self._displacements = None
+
+    def unit_displacements(self) -> np.ndarray:
+        """The displacements of the six unit generalized strains, ``(3 n, 6)`` (the
+        columns in the order of :data:`GENERALIZED`)."""
+        if self._displacements is None:
+            k = self._stiffness()
+            columns, self.infos = [], []
+            lifts = plate_displacements(self.mesh.nodes, self.lower, self.upper, self.reference)
+            for lift in lifts:
+                u = lift.ravel()
+                w, info = self._solve(("plate",), -(k @ u))
+                columns.append(u + w)
+                self.infos.append(info)
+            self._displacements = np.stack(columns, axis=1)
+        return self._displacements
+
+    def stiffness(self) -> np.ndarray:
+        """The stiffness ``[[A, B], [B^T, D]]`` of the plate (6 x 6)."""
+        if self.empty:
+            return np.zeros((6, 6))
+        u = self.unit_displacements()
+        abd = u.T @ (self._stiffness() @ u) / self.area
+        return 0.5 * (abd + abd.T)
+
+    def thermal_resultants(self) -> np.ndarray | None:
+        """The resultants ``(N^T, M^T)`` of a unit change of temperature of the plate held
+        flat (6), or None when no phase expands."""
+        if self.empty or self.table.eigen is None or not np.any(self.table.eigen):
+            return None
+        forces, _ = self._thermal_forces()
+        return -(self.unit_displacements().T @ forces) / self.area
+
+
+def plate_cell(plane, heights, phases=None) -> TetMesh:
+    """The cell of a plate stacked over a mesh of its plane (a
+    :class:`~morphogen.mesh.triangles.TriMesh`): the prisms over its triangles between the
+    increasing levels ``heights`` along ``z`` (:meth:`~morphogen.mesh.triangles.TriMesh.
+    extruded`), each layer of the phases of the plane or of one phase, ``phases[k]`` that of
+    the layer ``k`` (None: those of the plane) — the skins of a sandwich over the cells of
+    its core, the layers of a laminate, a plate with holes through it, a layer of a pattern
+    on another. Ten-node tetrahedra over six-node triangles, curved over their curved
+    edges; the faces of all the layers follow each other, so that their interfaces are
+    those of the elements."""
+    from morphogen.mesh.triangles import TriMesh
+
+    if not isinstance(plane, TriMesh):
+        raise TypeError("plate_cell: a mesh of the plane (TriMesh)")
+    lin = plane.linear()
+    mesh = lin.extruded(heights=heights)
+    layers = len(np.asarray(heights).reshape(-1)) - 1
+    phase = mesh.phase.copy()
+    if phases is not None:
+        phases = list(phases)
+        if len(phases) != layers:
+            raise ValueError(f"phases: one per layer ({layers}), got {len(phases)}")
+        per = 3 * lin.n_elements  # (the elements of the layers one after the other)
+        for k, value in enumerate(phases):
+            if value is not None:
+                phase[k * per : (k + 1) * per] = int(value)
+    meta = {
+        **mesh.metadata,
+        "plate_cell": {
+            "heights": [float(h) for h in np.asarray(heights).reshape(-1)],
+            "phases": None if phases is None else [None if v is None else int(v) for v in phases],
+        },
+    }
+    mesh = TetMesh(mesh.nodes, mesh.elements, phase, mesh.lower, mesh.upper,
+                   periodic=mesh.periodic, metadata=meta, cell=mesh.cell,
+                   orientations=mesh.orientations)  # fmt: skip
+    if plane.order == 1:
+        return mesh
+    mesh = mesh.quadratic()
+    return plane._curved_layer(mesh, lin.n_nodes) if plane.curved else mesh
+
+
+def _constants(compliance: np.ndarray, h: float) -> dict:
+    """The engineering moduli of a block of the compliance of a plate, membrane (``h``) or
+    bending (``h^3 / 12``): those of the homogeneous plate of the same stiffness."""
+    c = np.asarray(compliance, dtype=float)
+    return {"E1": 1.0 / (h * c[0, 0]), "E2": 1.0 / (h * c[1, 1]), "G12": 1.0 / (h * c[2, 2]),
+            "nu12": -c[0, 1] / c[0, 0], "nu21": -c[0, 1] / c[1, 1]}  # fmt: skip
+
+
+def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
+                    reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
+                    maxiter: int | None = None, integration: str = "full") -> dict:  # fmt: skip
+    """The stiffness of a plate periodic in its plane from the mesh of its cell through its
+    whole thickness (normal to ``z``; see the module).
+
+    Returns ``A``, ``B`` and ``D`` (3 x 3, the notation of laminates: 11, 22, 12 with the
+    engineering shears), ``tensor`` (the 6 x 6 ``[[A, B], [B^T, D]]``), its ``compliance``,
+    ``membrane`` and ``bending`` (the moduli ``E1``, ``E2``, ``G12``, ``nu12``, ``nu21`` of
+    the homogeneous plate of the thickness ``h`` with the same membrane compliance, the
+    curvatures free, or the same bending compliance, the membrane strains free),
+    ``thickness``, ``reference`` (the ``z`` of the reference plane) and ``area`` (of the
+    cell); when a phase expands, ``thermal_resultants`` (``N^T``, ``M^T`` of a unit change of
+    temperature, the plate held flat), and the ``thermal_strains`` and
+    ``thermal_curvatures`` of the free plate per unit change of temperature."""
+    start = time.perf_counter()
+    problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
+                           maxiter=maxiter, integration=integration)  # fmt: skip
+    abd = problem.stiffness()
+    h = problem.thickness
+    out = {"A": abd[:3, :3].copy(), "B": abd[:3, 3:].copy(), "D": abd[3:, 3:].copy(),
+           "tensor": abd, "thickness": h, "reference": problem.reference,
+           "area": problem.area, "generalized": GENERALIZED}  # fmt: skip
+    if problem.empty:
+        return out
+    compliance = np.linalg.inv(abd)
+    out["compliance"] = compliance
+    out["membrane"] = _constants(compliance[:3, :3], h)
+    out["bending"] = _constants(compliance[3:, 3:], h**3 / 12.0)
+    thermal = problem.thermal_resultants()
+    if thermal is not None:
+        free = -compliance @ thermal
+        out["thermal_resultants"] = thermal
+        out["thermal_strains"], out["thermal_curvatures"] = free[:3], free[3:]
+    out["unknowns"] = int(problem.unit_displacements().shape[0])
+    out["seconds"] = time.perf_counter() - start
+    return out
+
+
+#: the indices of the components of a plate in the notation of laminates
+LAMINATE = ("1", "2", "6")
+
+
+def plate_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the stiffness of a plate (:func:`plate_stiffness`) by their
+    names in the notation of laminates: ``A11, A12, A16, A22, A26, A66``, the nine of ``B``
+    (``B16``: the membrane force ``N11`` of a unit twist ``2 K12``), those of ``D``, the
+    moduli ``membrane.E1``... and ``bending.E1``..., and with a phase that expands
+    ``NT1``... and ``MT1``... (the thermal resultants), ``alpha1``... (the membrane strains
+    of the free plate) and ``kappa1``... (its curvatures) per unit change of temperature."""
+    out: dict[str, float] = {}
+    for name in ("A", "D"):
+        m = np.asarray(result[name], dtype=float)
+        out.update({f"{name}{LAMINATE[i]}{LAMINATE[j]}": float(m[i, j])
+                    for i in range(3) for j in range(i, 3)})  # fmt: skip
+    b = np.asarray(result["B"], dtype=float)
+    out.update({f"B{LAMINATE[i]}{LAMINATE[j]}": float(b[i, j]) for i in range(3) for j in range(3)})
+    for part in ("membrane", "bending"):
+        out.update({f"{part}.{k}": float(v) for k, v in result.get(part, {}).items()})
+    for key, prefix in (("thermal_resultants", ("NT", "MT")), ("thermal_strains", ("alpha",)),
+                        ("thermal_curvatures", ("kappa",))):  # fmt: skip
+        if key in result:
+            values = np.asarray(result[key], dtype=float).reshape(-1, 3)
+            for row, name in zip(values, prefix, strict=True):
+                out.update({f"{name}{c}": float(v) for c, v in zip(LAMINATE, row, strict=True)})
+    for key in ("thickness", "reference"):
+        out[key] = float(result[key])
+    return out

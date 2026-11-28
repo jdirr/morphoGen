@@ -103,6 +103,10 @@ HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
 #: equivalent fluid of a rigid porous frame (:mod:`morphogen.homogenization.acoustics`)
 FLOW = ("hydraulic_permeability", "acoustic")
+#: The stiffness of a plate periodic in its plane, from the tetrahedral mesh of its cell
+#: through its thickness, its faces along z free (:mod:`morphogen.homogenization.plates`:
+#: the matrices A, B and D of Kirchhoff and Love), under periodic conditions
+PLATES = ("plate_stiffness",)
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -122,6 +126,7 @@ PHYSICS = {
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
     **dict.fromkeys(FLOW, "flow"),
+    **dict.fromkeys(PLATES, "plate"),
 }
 
 
@@ -677,6 +682,13 @@ def homogenize(
     followed on its layer of tetrahedra in space (:meth:`~morphogen.mesh.triangles.TriMesh.
     layer`), periodic across it: in generalized plane strain, under periodic conditions.
 
+    ``plate_stiffness`` (:data:`PLATES`; a tetrahedral mesh of the cell of a plate through
+    its thickness, periodic conditions): the stiffness of the plate periodic in its plane,
+    its faces along ``z`` free — the matrices ``A``, ``B`` and ``D`` of its resultants under
+    its membrane strains and curvatures (:mod:`morphogen.homogenization.plates`), its
+    membrane and bending moduli, and with phases that expand its thermal resultants and the
+    strains and curvatures of the free plate per unit change of temperature.
+
     ``ntfa`` (voxel images): the ``paths`` are followed by a reduced model instead
     (:mod:`morphogen.homogenization.ntfa`), trained on the paths of ``ntfa["training"]``
     with ``ntfa["modes"]`` modes per plastic phase (default 6): ``"<name>.ntfa"`` ->
@@ -717,6 +729,13 @@ def homogenize(
                              "and subc")  # fmt: skip
     elif plane is not None:
         raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    if set(PLATES) & set(props):
+        if not isinstance(sample, TetMesh):
+            raise ValueError("plate_stiffness: the cell of a plate is a tetrahedral mesh of its "
+                             "box (TetMesh), its faces along z free")  # fmt: skip
+        if "periodic" not in bc_names:
+            raise ValueError("plate_stiffness: the cell of a plate is periodic in its plane "
+                             "(periodic conditions)")  # fmt: skip
     if (isinstance(sample, TetMesh) and set(PLANE_FLOW) & set(props)
             and "periodic" not in bc_names):  # fmt: skip
         raise ValueError("hydraulic_permeability: the flow through the pores of a mesh, under "
@@ -802,6 +821,13 @@ def homogenize(
             checkpoint()
             for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
                 out[f"{prop}.{bc}"] = res
+        if bc == "periodic" and set(PLATES) & set(props):
+            from morphogen.homogenization.plates import plate_stiffness
+
+            checkpoint()
+            out[f"plate_stiffness.{bc}"] = plate_stiffness(
+                sample, materials, solver=solver, tol=tol, maxiter=maxiter,
+                integration=integration or "full")  # fmt: skip
         for name, loading in named.items():
             checkpoint()
             if bc == "mixed" and not loading.strain_controlled.all():

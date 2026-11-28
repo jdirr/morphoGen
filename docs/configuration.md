@@ -50,6 +50,11 @@ mesh:                  # conforming tetrahedral meshes (MMG), FE solver
                        # auto: triangles for those tessellations and for the orientation
                        # maps (ebsd: two triangles per pixel), tetrahedra otherwise
   z: null              # plane: the height of the sections (default: the middle of the box)
+  plate:               # the cell of a plate stacked over the mesh of the plane (theory
+    - {thickness: 0.05, phase: 1}    # §122): its layers from the lower face of the box,
+    - {thickness: 1.0, divisions: 4} # each of one phase (the skins of a sandwich) or of
+    - {thickness: 0.05, phase: 1}    # those of the plane (its core), `divisions` layers
+                       # of elements across it; with the property plate_stiffness
 outputs:
   directory: out/run   # relative to the configuration file
   name: sample         # file stem
@@ -151,7 +156,11 @@ homogenization:        # apparent properties of every realization
                # (fft): dynamic_stiffness, complex_conductivity, refractive_index; flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
-               # pores meshed with the solid; auto on the meshes of the plane)
+               # pores meshed with the solid; auto on the meshes of the plane); plates
+               # (fe, periodic: the cell of mesh.plate, or the box meshed in space, its
+               # faces along z free): plate_stiffness, its A, B, D (A11 ... D66) and
+               # membrane and bending moduli, and with expansion its NT, MT, alpha and
+               # kappa (the strains and curvatures of the free plate per kelvin)
   frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)

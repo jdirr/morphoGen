@@ -75,7 +75,7 @@ from morphogen.config import (
 )
 from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
-from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC
+from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, PLATES
 from morphogen.homogenization.beremin import path_beremin
 from morphogen.homogenization.core import VOIGT_NAMES
 from morphogen.homogenization.coupled import coupled_entries
@@ -376,9 +376,13 @@ def _homogenize(
                 named = coupled_entries(res)
             elif prop in HARMONIC or prop in FLOW:  # their scalar entries, by name
                 named = {}
+            elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
+                from morphogen.homogenization.plates import plate_entries
+
+                named = plate_entries(res)
             elif prop not in ("thermal_expansion", "swelling"):  # theirs are named A.., B..
                 named = matrix_entries(res["tensor"], "C")
-            if "compliance" in res:  # of the stiffness: S = C^-1, in the same notation
+            if "compliance" in res and prop not in PLATES:  # of the stiffness: S = C^-1
                 named.update(matrix_entries(res["compliance"], "S"))
             named.update({n: v for n, v in res.items() if isinstance(v, float)})
             values.update({f"{key}.{k}": v for k, v in named.items()})
@@ -407,7 +411,12 @@ def _conforming_mesh(micro: Microstructure, cfg: RunConfig) -> tuple[TetMesh | T
     if homog is not None and "hydraulic_permeability" in homog.properties:
         porous = set()  # the flow through the pores: meshed with the solid
     started = time.perf_counter()
-    if cfg.mesh.on_plane(micro):
+    if cfg.mesh.plate is not None:  # the cell of a plate: its layers over all the phases
+        from morphogen.homogenization.plates import plate_cell
+
+        heights, phases = cfg.mesh.plate_layers(float(micro.domain.lower[2]))
+        mesh = plate_cell(plane_mesh(micro, **cfg.mesh.plane_kwargs(set())), heights, phases)
+    elif cfg.mesh.on_plane(micro):
         mesh = plane_mesh(micro, **cfg.mesh.plane_kwargs(porous))
     else:
         mesh = conforming_mesh(micro, **cfg.mesh.kwargs(porous))

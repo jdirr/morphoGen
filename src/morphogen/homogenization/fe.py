@@ -934,8 +934,10 @@ class Reduction:
         return reduced
 
 
-def periodic_map(mesh: TetMesh) -> tuple[sp.csr_matrix, np.ndarray, dict]:
-    """Matrix T (nodes x masters) with ``w = T w_masters`` for periodic fluctuations.
+def periodic_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarray, dict]:
+    """Matrix T (nodes x masters) with ``w = T w_masters`` for periodic fluctuations
+    (periodic along ``axes``: those of the plane of a plate, the faces normal to the third
+    left free).
 
     Nodes of the upper faces are slaves. A slave with an image node on the lower face
     takes its value; the others are interpolated in the lower face element containing
@@ -950,6 +952,12 @@ def periodic_map(mesh: TetMesh) -> tuple[sp.csr_matrix, np.ndarray, dict]:
     periodic cells: the translates of a node take its value.
     """
     n = mesh.n_nodes
+    axes = tuple(sorted({int(a) for a in axes}))
+    if not axes or not set(axes) <= {0, 1, 2}:
+        raise ValueError(f"periodic_map: axes among 0, 1 and 2, got {axes}")
+    if mesh.whole and axes != (0, 1, 2):
+        raise ValueError("whole periodic cells are periodic along the three axes: mesh the "
+                         "cell in its box (cells='box')")  # fmt: skip
     if mesh.whole:  # translates of the nodes of the boundary: their first node
         slave, master, _ = mesh.periodic_links()
         target = np.arange(n)
@@ -966,7 +974,7 @@ def periodic_map(mesh: TetMesh) -> tuple[sp.csr_matrix, np.ndarray, dict]:
     outside = 0
     n_matched = 0
     n_interpolated = 0
-    for axis in range(3):
+    for axis in axes:
         upper = mesh.face_nodes(axis, 1)
         faces = mesh.boundary_faces(axis, 0)
         if upper.size == 0:
@@ -1033,7 +1041,7 @@ def periodic_map(mesh: TetMesh) -> tuple[sp.csr_matrix, np.ndarray, dict]:
         cols.append(masters.ravel())
         vals.append(w.ravel())
     if freed.any():  # the free nodes at the place of others modulo the periods (diagonally)
-        joined = _free_classes(mesh, np.flatnonzero(freed), slave_of)
+        joined = _free_classes(mesh, np.flatnonzero(freed), slave_of, axes)
         for node, master in joined:
             rows.append(np.array([node]))
             cols.append(np.array([master]))
@@ -1067,17 +1075,22 @@ def periodic_map(mesh: TetMesh) -> tuple[sp.csr_matrix, np.ndarray, dict]:
     return t, masters, {**counts, "free": n_free}
 
 
-def _free_classes(mesh: TetMesh, loose: np.ndarray, slave_of: np.ndarray) -> list:
+def _free_classes(mesh: TetMesh, loose: np.ndarray, slave_of: np.ndarray,
+                  axes=(0, 1, 2)) -> list:  # fmt: skip
     """The free nodes of the upper faces (``loose``) at the place of other nodes modulo the
     periods of the box (their images through an edge or a corner, along a diagonal): one
     master for each class of them, the node of the class that is a master already, else its
-    first free node; returns the pairs (free node, its master) of the others."""
+    first free node; returns the pairs (free node, its master) of the others (the periods
+    of ``axes`` only)."""
     size = np.asarray(mesh.size, dtype=float)
     tol = 1e-7 * float(size.max())
     on = mesh.boundary_nodes()
-    wrapped = np.mod(mesh.nodes[on] - mesh.lower, size)
-    wrapped[np.abs(wrapped - size) <= tol] = 0.0
-    tree = cKDTree(wrapped, boxsize=size)
+    wrapped = mesh.nodes[on] - mesh.lower
+    periods = np.array([a in axes for a in range(3)])
+    wrapped[:, periods] = np.mod(wrapped[:, periods], size[periods])
+    wrapped[(np.abs(wrapped - size) <= tol) & periods] = 0.0
+    wrapped[:, ~periods] += size[~periods]  # the other axes do not wrap (a longer box)
+    tree = cKDTree(wrapped, boxsize=np.where(periods, size, 4.0 * size))
     index = np.full(mesh.n_nodes, -1)
     index[on] = np.arange(on.size)
     free = set(int(p) for p in loose)
@@ -1324,8 +1337,10 @@ class _FEProblem(MacroscopicLoadings):
         dof that each reduced unknown represents."""
         nd = self.nd
         n = self.mesh.n_nodes
-        if key[0] == "periodic":
-            t_nodes, masters, counts = periodic_map(self.mesh)
+        if key[0] in ("periodic", "plate"):  # (a plate: periodic along x and y only)
+            t_nodes, masters, counts = periodic_map(
+                self.mesh, (0, 1) if key[0] == "plate" else (0, 1, 2)
+            )
             if counts["interpolated"]:
                 log.warning(
                     "periodic conditions on non-matching faces: %d of %d nodes interpolated "
@@ -1349,7 +1364,8 @@ class _FEProblem(MacroscopicLoadings):
 
     def _reduce(self, key, k, t, rep) -> sp.csr_matrix:
         """Reduced matrix ``T^T K T`` (regularized for porous media)."""
-        reduced = (t.T @ k @ t).tocsr() if key[0] == "periodic" else k[rep][:, rep].tocsr()
+        periodic = key[0] in ("periodic", "plate")
+        reduced = (t.T @ k @ t).tocsr() if periodic else k[rep][:, rep].tocsr()
         return self._regularized(reduced)
 
     def _regularized(self, reduced: sp.csr_matrix) -> sp.csr_matrix:

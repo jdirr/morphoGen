@@ -111,7 +111,11 @@ class MeshSpec:
     (:func:`morphogen.mesh.triangles.plane_mesh`: the exact columnar grains of a
     tessellation whose germs lie in one plane, the section of any other structure at the
     height ``z``, by default the middle of the box); None (``auto``): for those
-    tessellations."""
+    tessellations. ``plate``: the cell of a plate stacked over the mesh of the plane
+    (:func:`morphogen.homogenization.plates.plate_cell`), its layers from the lower face of
+    the box, each ``(thickness, divisions, phase)``: its thickness, the layers of elements
+    across it and its phase, or None for the phases of the plane (the skins of a sandwich
+    over its core: the plane meshed with all its phases)."""
 
     size: float
     min_size: float | None = None
@@ -128,6 +132,17 @@ class MeshSpec:
     method: str = "auto"
     plane: bool | None = None
     z: float | None = None
+    plate: tuple | None = None
+
+    def plate_layers(self, z0: float = 0.0) -> tuple[list[float], list[int | None]]:
+        """The levels of the layers of elements of the cell of a plate from ``z0`` and the
+        phase of each (None: those of the plane)."""
+        heights, phases = [float(z0)], []
+        for thickness, divisions, phase in self.plate or ():
+            start = heights[-1]
+            heights.extend(start + thickness * (k + 1) / divisions for k in range(divisions))
+            phases.extend([phase] * divisions)
+        return heights, phases
 
     def on_plane(self, micro) -> bool:
         """Whether the mesh of a realization is a mesh of the plane: asked (``plane``), or
@@ -690,6 +705,7 @@ def _mesh(data) -> MeshSpec:
         "method",
         "plane",
         "z",
+        "plate",
     }
     _check_keys("mesh", data, allowed, {"size"})
     sharp_edges = data.get("sharp_edges")
@@ -758,6 +774,12 @@ def _mesh(data) -> MeshSpec:
             z = float(z)
         except (TypeError, ValueError):
             raise ConfigError("mesh.z: the height of the plane of the sections") from None
+    plate = data.get("plate")
+    if plate is not None:
+        if plane is False:
+            raise ConfigError("mesh.plate: the cell of a plate stacked over the mesh of its plane "
+                              "(mesh.plane: true or auto)")  # fmt: skip
+        plate = _plate_layers(plate)
     return MeshSpec(
         size=_positive_float("mesh.size", data["size"]),
         min_size=_positive_float("mesh.min_size", data.get("min_size"), optional=True),
@@ -774,7 +796,30 @@ def _mesh(data) -> MeshSpec:
         method=method,
         plane=plane,
         z=z,
+        plate=plate,
     )
+
+
+def _plate_layers(value) -> tuple:
+    """The layers of ``mesh.plate``: ``(thickness, divisions, phase)`` each."""
+    if not isinstance(value, (list, tuple)) or not value:
+        raise ConfigError("mesh.plate: a list of layers {thickness, divisions, phase}, from the "
+                          "lower face of the plate")  # fmt: skip
+    layers = []
+    for k, layer in enumerate(value):
+        where = f"mesh.plate[{k}]"
+        if not isinstance(layer, dict):
+            raise ConfigError(f"{where}: a mapping {{thickness, divisions, phase}}")
+        _check_keys(where, layer, {"thickness", "divisions", "phase"}, {"thickness"})
+        thickness = _positive_float(f"{where}.thickness", layer["thickness"])
+        divisions = _positive_int(f"{where}.divisions", layer.get("divisions", 1))
+        phase = layer.get("phase")
+        if phase is not None and (isinstance(phase, bool) or not isinstance(phase, int)
+                                  or phase < 0):  # fmt: skip
+            raise ConfigError(f"{where}.phase: a phase (a non-negative integer), or none for "
+                              "those of the plane")  # fmt: skip
+        layers.append((thickness, divisions, phase))
+    return tuple(layers)
 
 
 def _outputs(data, base: Path) -> OutputSpec:
@@ -1216,7 +1261,9 @@ def _misaligned(value, properties) -> bool:
 def _meshes_of_the_plane(mesh: MeshSpec | None, model) -> bool:
     """Whether the meshes of a run are those of the plane: asked, or by default for the
     models whose realizations are columnar grains (the seeds of the plane, the orientation
-    maps)."""
+    maps); not the cells of plates stacked over them (``mesh.plate``: tetrahedra)."""
+    if mesh is not None and mesh.plate is not None:
+        return False
     if mesh is not None and mesh.plane is not None:
         return bool(mesh.plane)
     from morphogen.models.ebsd import EBSD
@@ -2224,6 +2271,23 @@ def _check_method(
             "voxel images (method: fft, periodic conditions), the permeability on the "
             "conforming meshes too (method: fe)"
         )
+    if "plate_stiffness" in homog.properties:
+        if homog.method != "fe":
+            raise ConfigError(
+                "homogenization.properties: 'plate_stiffness' is solved by the finite elements "
+                "of the cell of the plate (method: fe, a 'mesh' section)"
+            )
+        if plane:
+            raise ConfigError(
+                "homogenization.properties: 'plate_stiffness' needs the tetrahedra of the cell "
+                "of the plate through its thickness: its layers over the mesh of the plane "
+                "(mesh.plate) or a mesh of the box in space (mesh.plane: false)"
+            )
+        if "periodic" not in homog.boundary_conditions:
+            raise ConfigError(
+                "homogenization.properties: 'plate_stiffness' is computed under periodic "
+                "conditions (the cell periodic in its plane, its faces along z free)"
+            )
     if homog.fracture is not None and homog.method != "fft":
         raise ConfigError(
             "homogenization.fracture: the phase-field method runs on voxel images (method: "
@@ -2448,7 +2512,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             "homogenization.misaligned: the stiffness of the sections of the plane (method: "
             "fe, a 'mesh' section, mesh.plane: true), the fibres along z"
         )
-    if mesh is not None and mesh.plane:
+    if mesh is not None and mesh.plane and mesh.plate is None:
         _check_plane(mesh, homog, outputs, viz)
     if (homog is not None and homog.method == "fe" and "hydraulic_permeability" in homog.properties
             and "periodic" not in homog.boundary_conditions):  # fmt: skip

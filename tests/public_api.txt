@@ -341,10 +341,11 @@ morphogen.config.HomogenizationSpec.series(self)
 morphogen.config.HomogenizationSpec.tensors(self)
 morphogen.config.HomogenizationSpec.void_phases
 morphogen.config.MESH_FORMATS
-morphogen.config.MeshSpec(size, min_size=None, hausdorff=None, gradation=2.0, background=None, order=None, curved=None, sharp_edges=None, phases='auto', grains=None, min_feature=None, cells='whole', method='auto', plane=None, z=None)
+morphogen.config.MeshSpec(size, min_size=None, hausdorff=None, gradation=2.0, background=None, order=None, curved=None, sharp_edges=None, phases='auto', grains=None, min_feature=None, cells='whole', method='auto', plane=None, z=None, plate=None)
 morphogen.config.MeshSpec.kwargs(self, porous=False)
 morphogen.config.MeshSpec.on_plane(self, micro)
 morphogen.config.MeshSpec.plane_kwargs(self, porous=False)
+morphogen.config.MeshSpec.plate_layers(self, z0=0.0)
 morphogen.config.NONLINEAR_OPTIONS
 morphogen.config.OPENFOAM_OPTIONS
 morphogen.config.OutputSpec(directory=Path('morphogen_output'), name='sample', geometry=<factory>, image=<factory>, labels=<factory>, level_set=<factory>, mesh=<factory>, mesh_phases=None, conforming_mesh=<factory>, periodic_pairs=False, periodic_equations=False, surface=<factory>, damask=False, neper=False, database=None, amitex=None, code_aster=None, openfoam=None, tables=<factory>)
@@ -1163,6 +1164,8 @@ morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: permeability_tensor
 morphogen.homogenization: plane_permeability
+morphogen.homogenization: plate_cell
+morphogen.homogenization: plate_stiffness
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
 morphogen.homogenization: scalar_band_structure
@@ -1214,6 +1217,7 @@ morphogen.homogenization.apparent.INTERFACE_OPTIONS
 morphogen.homogenization.apparent.PHYSICS
 morphogen.homogenization.apparent.PLANE_FLOW
 morphogen.homogenization.apparent.PLANE_PROPERTIES
+morphogen.homogenization.apparent.PLATES
 morphogen.homogenization.apparent.PROPERTIES
 morphogen.homogenization.apparent.Response(name, bc, solution)
 morphogen.homogenization.apparent.Response.components(self)
@@ -1478,7 +1482,7 @@ morphogen.homogenization.fe.integration_of(value)
 morphogen.homogenization.fe.linear_interpolation(mesh)
 morphogen.homogenization.fe.nearly_incompressible(materials, phases, limit=0.49)
 morphogen.homogenization.fe.node_pattern(elements, n_nodes)
-morphogen.homogenization.fe.periodic_map(mesh)
+morphogen.homogenization.fe.periodic_map(mesh, axes=(0, 1, 2))
 morphogen.homogenization.fenicsx.DIRECT_LIMIT
 morphogen.homogenization.fenicsx.FenicsxElasticProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
 morphogen.homogenization.fenicsx.FenicsxThermalProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
@@ -1807,6 +1811,16 @@ morphogen.homogenization.plane.PlaneElasticProblem(mesh, materials, bc='periodic
 morphogen.homogenization.plane.PlaneThermalProblem(mesh, materials, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None)
 morphogen.homogenization.plane_flow.plane_permeability(mesh, materials=None, *, pores=None, viscosity=1.0, fields=False)
 morphogen.homogenization.plane_flow.pore_phases(mesh, materials=None, pores=None)
+morphogen.homogenization.plates.GENERALIZED
+morphogen.homogenization.plates.LAMINATE
+morphogen.homogenization.plates.PlateProblem(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
+morphogen.homogenization.plates.PlateProblem.stiffness(self)
+morphogen.homogenization.plates.PlateProblem.thermal_resultants(self)
+morphogen.homogenization.plates.PlateProblem.unit_displacements(self)
+morphogen.homogenization.plates.plate_cell(plane, heights, phases=None)
+morphogen.homogenization.plates.plate_displacements(nodes, lower, upper, reference=None)
+morphogen.homogenization.plates.plate_entries(result)
+morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, integration='full')
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES
 morphogen.homogenization.poroelastic.poroelastic_tensors(sample, materials, bc='periodic', *, fluid_bulk=None, **options)
@@ -3127,7 +3141,7 @@ morphogen.mesh.triangles.TriMesh.box_area(self)
 morphogen.mesh.triangles.TriMesh.curved
 morphogen.mesh.triangles.TriMesh.deviations(self)
 morphogen.mesh.triangles.TriMesh.edges(self)
-morphogen.mesh.triangles.TriMesh.extruded(self, thickness=None, z0=None, layers=1)
+morphogen.mesh.triangles.TriMesh.extruded(self, thickness=None, z0=None, layers=1, heights=None)
 morphogen.mesh.triangles.TriMesh.layer(self)
 morphogen.mesh.triangles.TriMesh.linear(self)
 morphogen.mesh.triangles.TriMesh.matching_sides(self)
