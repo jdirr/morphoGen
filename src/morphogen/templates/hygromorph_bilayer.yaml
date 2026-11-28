@@ -5,7 +5,7 @@
 # two layers over the mesh of the plane (mesh.plate): the passive one whole, the active one
 # with the stripes of the plane. The plate is periodic in its plane, its faces free: its
 # stiffness of Kirchhoff and Love, and the strains and curvatures of the free plate per
-# unit content of moisture (swelling.beta1 ..., swelling.kappa1 ...). It curls across its
+# unit content of moisture (swelling_beta1 ..., swelling_kappa1 ...). It curls across its
 # stripes, 3.7 times more than along them (kappa1 = 0.023 / mm against kappa2 = 0.0063):
 # across, the soft stripes swell in series with the stiff ones; along them, the stiff
 # stripes hold them. Of the same stiffness, the stripes would curve it alike in all

@@ -1222,8 +1222,8 @@ def test_the_stiffness_of_plates(tmp_path):
     assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
     assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
     assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9
-    assert v["swelling.beta1"] == pytest.approx(0.01, rel=1e-6)
-    assert abs(v["swelling.kappa1"]) < 1e-7
+    assert v["swelling_beta1"] == pytest.approx(0.01, rel=1e-6)
+    assert abs(v["swelling_kappa1"]) < 1e-7
     assert v["thickness"] == pytest.approx(1.1) and v["triangles"] > 10
     titles = [t["title"] for t in out["tables"]]
     assert titles[0].startswith("A:") and "the mesh of the section" in [

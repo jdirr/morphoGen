@@ -1821,6 +1821,7 @@ morphogen.homogenization.plates.PlateProblem.unit_displacements(self)
 morphogen.homogenization.plates.plate_cell(plane, heights, phases=None, orientations=None)
 morphogen.homogenization.plates.plate_displacements(nodes, lower, upper, reference=None)
 morphogen.homogenization.plates.plate_entries(result)
+morphogen.homogenization.plates.plate_entry_names(thermal=False, swelling=False)
 morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, integration='full')
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES
@@ -4481,7 +4482,7 @@ morphogen.parallel.submit(scheduler, array_script, merge_script)
 morphogen.parallel.task_items(all_items, task_id, n_tasks)
 morphogen.parallel.threads_per_job(jobs, threads=None)
 morphogen.parallel.write_record(outdir, item, record)
-morphogen.pipeline.build_report(rows, spec, properties=None, theory=None, *, fe_rows=None, count=None, bound_values=None, group_by=None)
+morphogen.pipeline.build_report(rows, spec, properties=None, theory=None, *, fe_rows=None, count=None, bound_values=None, group_by=None, plate=False)
 morphogen.pipeline.collect_homogenization(paths)
 morphogen.pipeline.collect_results(paths, stem='results')
 morphogen.pipeline.read_path_texture(path)
@@ -4590,7 +4591,7 @@ morphogen.rve.scaling.SizeStatistics(volume, n, mean, variance, dimension=3, til
 morphogen.rve.scaling.SizeStatistics.edges(self)
 morphogen.rve.scaling.SizeStatistics.relative_error(self)
 morphogen.rve.scaling.SizeStatistics.rows(self)
-morphogen.rve.scaling.ensemble_statistics(volumes, values)
+morphogen.rve.scaling.ensemble_statistics(volumes, values, dimension=3)
 morphogen.rve.scaling.fit_scaling_law(volumes, variances, *, gamma=None, volume_range=None, weights=None)
 morphogen.rve.scaling.fit_statistics(stats, *, gamma=None, volume_range=None)
 morphogen.rve.scaling.point_variance(fraction, z1=1.0, z0=0.0)
@@ -4600,7 +4601,7 @@ morphogen.rve.scaling.rve_volume_classic(point_var, integral_range, eps_rel, mea
 morphogen.rve.scaling.window_statistics(image, window_sizes, *, phase=1, spacing=None, shifts=1, periodic=None)
 morphogen.rve.study.CONDUCTIVITY_NOTATION
 morphogen.rve.study.META_COLUMNS
-morphogen.rve.study.Series(property, bc, volume, value, response=None)
+morphogen.rve.study.Series(property, bc, volume, value, response=None, dimension=3)
 morphogen.rve.study.Series.key
 morphogen.rve.study.Series.mean_response(self, volume)
 morphogen.rve.study.Series.statistics(self)

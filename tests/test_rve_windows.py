@@ -569,6 +569,7 @@ def test_rve_tool_with_shifted_tilings(tmp_path):
     mean C of the largest windows titled with its tilings."""
     from morphogen.gui import tools
 
+    tools.catalog()  # the tools registered, whatever the tests run before
     fields = {f["name"]: f for f in tools.TOOLS["rve"].to_dict()["fields"]}
     assert fields["shifts"]["default"] == 1 and fields["shifts"]["when"] == {"method": ["windows"]}
     session, key = _tool_workspace(tmp_path)

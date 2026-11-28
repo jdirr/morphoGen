@@ -375,7 +375,7 @@ def test_patterned_hygromorph_bilayers():
     assert out["thermal_curvatures"] == pytest.approx([0.0, 0.0, 0.0], abs=1e-12)  # (alike)
     assert out["swelling_curvatures"] == pytest.approx(bends[0], rel=1e-9)
     entries = plate_entries(out)
-    assert entries["swelling.kappa1"] == pytest.approx(bends[0][0], rel=1e-9)
+    assert entries["swelling_kappa1"] == pytest.approx(bends[0][0], rel=1e-9)
     assert "swelling_resultants" not in plate_stiffness(cell, {0: soft[0], 1: both[0]})
 
 
@@ -400,10 +400,10 @@ def test_the_template_of_a_printed_hygromorph(tmp_path):
         row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
     v = {k.removeprefix("plate_stiffness.periodic."): x for k, x in row.items()
          if k.startswith("plate_stiffness.periodic.")}  # fmt: skip
-    across, along = v["swelling.kappa1"], v["swelling.kappa2"]
+    across, along = v["swelling_kappa1"], v["swelling_kappa2"]
     assert 3.4 < across / along < 4.0 and along > 0.0
-    assert abs(v["swelling.kappa6"]) < 1e-4 * across
-    assert v["swelling.beta1"] > 3.0 * v["swelling.beta2"] > 0.0
+    assert abs(v["swelling_kappa6"]) < 1e-4 * across
+    assert v["swelling_beta1"] > 3.0 * v["swelling_beta2"] > 0.0
     assert v["thickness"] == pytest.approx(0.4) and "alpha1" not in v
 
 
@@ -537,7 +537,7 @@ def test_the_property_of_homogenize():
     entries = plate_entries(out["plate_stiffness.periodic"])
     assert entries["A11"] == pytest.approx(out["plate_stiffness.periodic"]["A"][0, 0])
     assert entries["B61"] == pytest.approx(out["plate_stiffness.periodic"]["B"][2, 0])
-    assert {"A16", "D66", "membrane.E1", "bending.nu12", "thickness"} <= set(entries)
+    assert {"A16", "D66", "membrane_E1", "bending_nu12", "thickness"} <= set(entries)
     with pytest.raises(ValueError, match="periodic conditions"):
         homogenize(mesh, mats, bcs=["kubc"], properties=["plate_stiffness"])
     with pytest.raises(ValueError, match="not by the finite elements of the plane"):
@@ -576,6 +576,42 @@ def test_the_configurations_of_plates(tmp_path):
     refused(lambda d: d["mesh"].pop("plate") and d["mesh"].update(plane=True), "tetrahedra")
     refused(lambda d: d["homogenization"].update(boundary_conditions=["kubc"]), "periodic")
     refused(lambda d: d["homogenization"].update(method="fft"), "finite elements")
+
+
+def test_an_rve_study_of_plates(tmp_path):
+    """An ensemble study of a plate 0.1 thick with random round holes (the sections of long
+    fibres), its windows of 2 and 3 across: the entries of its stiffness among the RVE
+    properties (A11, its bending modulus), their statistics by the areas of the windows (the
+    plate's thickness fixed: dimension 2, the edges their roots); an unknown entry and other
+    conditions than the periodic ones refused."""
+    import json
+
+    from morphogen import pipeline
+
+    data = {"model": {"type": "long_fibers", "radius": 0.3, "volume_fraction": 0.2,
+                      "min_gap": 0.1},
+            "domain": {"periodic": True}, "seed": 3,
+            "mesh": {"size": 0.2, "plate": [{"thickness": 0.1}]},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "materials": {0: {"young": 1.0, "poisson": 0.3}, 1: "void"},
+                               "properties": ["plate_stiffness"]},
+            "rve": {"sizes": [2, 3], "realizations": [2, 2], "bootstrap": 0,
+                    "properties": ["plate_stiffness.A11", "plate_stiffness.bending_E1"]},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "holes"}}  # fmt: skip
+    config = load_config(data, base_dir=tmp_path)
+    assert config.rve.properties == ["plate_stiffness.A11", "plate_stiffness.bending_E1"]
+    outdir = pipeline.run(config)
+    report = json.loads((outdir / "rve_report.json").read_text(encoding="utf-8"))
+    study = report["properties"]["plate_stiffness.A11.periodic"]
+    assert [v["volume"] for v in study["statistics"]] == [4.0, 9.0]
+    assert [v["edge"] for v in study["statistics"]] == pytest.approx([2.0, 3.0])
+    assert study["dimension"] == 2 and [v["n"] for v in study["statistics"]] == [2, 2]
+    assert 0.0 < study["mean"] < 0.1 * 1.0 / (1 - 0.3**2)  # (below the plate without holes)
+    for bad, match in (("plate_stiffness.Z11", "unknown result"),
+                       ("plate_stiffness.A11.kubc", "periodic conditions")):  # fmt: skip
+        data["rve"]["properties"] = [bad]
+        with pytest.raises(ConfigError, match=match):
+            load_config(data, base_dir=tmp_path)
 
 
 @pytest.mark.slow

@@ -268,7 +268,9 @@ rve:                   # turns the run into an RVE study
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,
                # dynamic_stiffness.shear_loss_1, poroelastic.biot_coefficient,
-               # hydraulic_permeability.mean, acoustic.tortuosity;
+               # hydraulic_permeability.mean, acoustic.tortuosity, plate_stiffness.A11
+               # (plate_stiffness.bending_E1, .swelling_kappa1 ...: the windows of a
+               # plate of mesh.plate by their areas);
                # stiffness (or stiffness.<bc>): the mean C and S = C^-1 per size, and
                # conductivity_tensor; windows: volume_fraction and these tensors (by FFT)
   relative_errors: [0.01, 0.05]

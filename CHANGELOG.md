@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* RVE studies of plates: the entries of `plate_stiffness` are RVE properties of the
+  ensemble studies (`rve.properties: [plate_stiffness.A11, plate_stiffness.bending_E1]`),
+  under periodic conditions; the windows of a plate whose thickness `mesh.plate` fixes are
+  measured by their areas, the statistics in dimension 2 (`Series.dimension`,
+  `ensemble_statistics(..., dimension)`). The entries of the moduli and of the swelling are
+  named without dots (`membrane_E1`, `bending_nu12`, `swelling_kappa1` ...; their list:
+  `plate_entry_names`).
 * Interface: the tool *Plate stiffness* of the tab Mechanics (Linear elasticity): the
   stiffness of Kirchhoff and Love of a morphology of the workspace as a periodic plate,
   skins stacked over its section (a sandwich over a honeycomb, rods or fibres along z) or
@@ -11,7 +18,7 @@
 * Hygromorph plates: with materials that swell, `plate_stiffness` gives the resultants and
   the strains and curvatures of the free plate per unit content of the absorbed species
   too (`swelling_resultants`, `swelling_strains`, `swelling_curvatures`; in the runs
-  `swelling.N1` ... `swelling.kappa1`), from the unit solutions of its stiffness: printed
+  `swelling_N1` ... `swelling_kappa1`), from the unit solutions of its stiffness: printed
   bilayers whose swelling layer is patterned curve more across their stripes than along
   them, the pattern turned swapping their curvatures (`tests/test_plates.py`). The template
   `hygromorph_bilayer` (a printed bilayer of PLA under stripes of a soft polymer that swells,
@@ -34,8 +41,8 @@
   honeycomb core, the layers of a laminate, a plate with holes. `plate_stiffness` in
   `homogenize` (periodic conditions, a tetrahedral mesh) and in the runs: `mesh.plate`
   stacks the layers of the cell over the mesh of the plane (`thickness`, `divisions`,
-  `phase`), the results named as those of laminates (`A11` ... `D66`, `membrane.E1`,
-  `bending.E1`, `NT1`, `MT1`, `alpha1`, `kappa1` ...). Verified against the classical theory
+  `phase`), the results named as those of laminates (`A11` ... `D66`, `membrane_E1`,
+  `bending_E1`, `NT1`, `MT1`, `alpha1`, `kappa1` ...). Verified against the classical theory
   of laminates to round-off — a homogeneous plate on a distorted mesh, bimetals of different
   Poisson's ratios and the curvature of Timoshenko's bimetallic strip, an unsymmetric
   laminate of turned orthotropic plies, the hygromorph multilayers of `coupling.plates`, a

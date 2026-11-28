@@ -14643,9 +14643,12 @@ elements across it, `phase`: one for the whole layer), `homogenization.propertie
 property `plate_stiffness`, under periodic conditions; a mesh of the box in space
 (`mesh.plane: false`) is the cell of a plate of its thickness. The results are named as
 those of laminates: `A11`, `A12`, `A16`, `A22`, `A26`, `A66`, the nine of `B`, those of
-`D`, the moduli `membrane.E1`... and `bending.E1`... of the homogeneous plates of the same
+`D`, the moduli `membrane_E1`... and `bending_E1`... of the homogeneous plates of the same
 compliances, the thermal resultants `NT1`... and `MT1`..., the membrane strains `alpha1`...
-and the curvatures `kappa1`... of the free plate per kelvin. The stiffness is that of
+and the curvatures `kappa1`... of the free plate per kelvin (`swelling_beta1`... and
+`swelling_kappa1`... per unit content), each an RVE property of the ensemble studies
+(`plate_stiffness.A11`...: the windows of a plate of a fixed thickness, their volumes
+the areas of their squares, the statistics in dimension 2). The stiffness is that of
 Kirchhoff and Love: of plates thin compared to the wavelengths of their loads, rigid in
 transverse shear; the shear of the core of a thick sandwich (Reissner and Mindlin, the
 bending gradient of Lebée & Sab 2011) is not computed, but the shears of a honeycomb along

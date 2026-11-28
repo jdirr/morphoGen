@@ -63,6 +63,7 @@ __all__ = [
     "plate_cell",
     "plate_displacements",
     "plate_entries",
+    "plate_entry_names",
     "plate_stiffness",
 ]
 
@@ -294,15 +295,30 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
 LAMINATE = ("1", "2", "6")
 
 
+def plate_entry_names(thermal: bool = False, swelling: bool = False) -> tuple[str, ...]:
+    """The names of the scalar entries of :func:`plate_entries`: those of the stiffness and
+    of the moduli, and those of a change of temperature (``thermal``) and of a unit content
+    of an absorbed species (``swelling``) when the phases expand or swell."""
+    out = [f"{m}{LAMINATE[i]}{LAMINATE[j]}" for m in "AD" for i in range(3) for j in range(i, 3)]
+    out += [f"B{a}{b}" for a in LAMINATE for b in LAMINATE]
+    out += [f"{part}_{k}" for part in ("membrane", "bending")
+            for k in ("E1", "E2", "G12", "nu12", "nu21")]  # fmt: skip
+    swells = ("swelling_N", "swelling_M", "swelling_beta", "swelling_kappa")
+    for wanted, prefixes in ((thermal, ("NT", "MT", "alpha", "kappa")), (swelling, swells)):
+        if wanted:
+            out += [f"{p}{c}" for p in prefixes for c in LAMINATE]
+    return (*out, "thickness", "reference")
+
+
 def plate_entries(result: dict) -> dict[str, float]:
     """The scalar entries of the stiffness of a plate (:func:`plate_stiffness`) by their
     names in the notation of laminates: ``A11, A12, A16, A22, A26, A66``, the nine of ``B``
     (``B16``: the membrane force ``N11`` of a unit twist ``2 K12``), those of ``D``, the
-    moduli ``membrane.E1``... and ``bending.E1``..., and with a phase that expands
+    moduli ``membrane_E1``... and ``bending_E1``..., and with a phase that expands
     ``NT1``... and ``MT1``... (the thermal resultants), ``alpha1``... (the membrane strains
     of the free plate) and ``kappa1``... (its curvatures) per unit change of temperature,
-    and with a phase that swells ``swelling.N1``..., ``swelling.M1``..., ``swelling.beta1``...
-    and ``swelling.kappa1``... per unit content."""
+    and with a phase that swells ``swelling_N1``..., ``swelling_M1``..., ``swelling_beta1``...
+    and ``swelling_kappa1``... per unit content."""
     out: dict[str, float] = {}
     for name in ("A", "D"):
         m = np.asarray(result[name], dtype=float)
@@ -311,12 +327,12 @@ def plate_entries(result: dict) -> dict[str, float]:
     b = np.asarray(result["B"], dtype=float)
     out.update({f"B{LAMINATE[i]}{LAMINATE[j]}": float(b[i, j]) for i in range(3) for j in range(3)})
     for part in ("membrane", "bending"):
-        out.update({f"{part}.{k}": float(v) for k, v in result.get(part, {}).items()})
+        out.update({f"{part}_{k}": float(v) for k, v in result.get(part, {}).items()})
     for key, prefix in (("thermal_resultants", ("NT", "MT")), ("thermal_strains", ("alpha",)),
                         ("thermal_curvatures", ("kappa",)),
-                        ("swelling_resultants", ("swelling.N", "swelling.M")),
-                        ("swelling_strains", ("swelling.beta",)),
-                        ("swelling_curvatures", ("swelling.kappa",))):  # fmt: skip
+                        ("swelling_resultants", ("swelling_N", "swelling_M")),
+                        ("swelling_strains", ("swelling_beta",)),
+                        ("swelling_curvatures", ("swelling_kappa",))):  # fmt: skip
         if key in result:
             values = np.asarray(result[key], dtype=float).reshape(-1, 3)
             for row, name in zip(values, prefix, strict=True):

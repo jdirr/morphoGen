@@ -102,8 +102,9 @@ class SizeStatistics:
         return rows
 
 
-def ensemble_statistics(volumes, values) -> SizeStatistics:
-    """Group values by volume: mean and unbiased variance per size."""
+def ensemble_statistics(volumes, values, dimension: int = 3) -> SizeStatistics:
+    """Group values by volume: mean and unbiased variance per size (``dimension`` 2: the
+    volumes are areas, those of plates or of the plane)."""
     v = np.asarray(volumes, dtype=float)
     z = np.asarray(values, dtype=float)
     if v.shape != z.shape:
@@ -116,7 +117,7 @@ def ensemble_statistics(volumes, values) -> SizeStatistics:
     var = np.array(
         [z[v == s].var(ddof=1) if c > 1 else np.nan for s, c in zip(sizes, n, strict=True)]
     )
-    return SizeStatistics(sizes, n, mean, var)
+    return SizeStatistics(sizes, n, mean, var, dimension=int(dimension))
 
 
 @dataclass(frozen=True)

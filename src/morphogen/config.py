@@ -1512,10 +1512,10 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 
 
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
-    """The properties computed whose results are named scalars: the strong couplings and
-    the harmonic properties."""
+    """The properties computed whose results are named scalars: the strong couplings, the
+    harmonic properties and the stiffness of plates."""
     named = ("thermal_expansion", "swelling", "poroelastic")
-    families = ("coupled", "harmonic", "flow")
+    families = ("coupled", "harmonic", "flow", "plate")
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
 
 
@@ -1534,6 +1534,12 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.flow import ENTRIES
 
         return ENTRIES
+    if PHYSICS[prop] == "plate":
+        from morphogen.homogenization.plates import plate_entry_names
+
+        materials = homog.materials.values()
+        expands = any(m.expansion is not None for m in materials)
+        return plate_entry_names(expands, any(m.swelling is not None for m in materials))
     if prop == "acoustic":
         from morphogen.homogenization.acoustics import PARAMETERS
 

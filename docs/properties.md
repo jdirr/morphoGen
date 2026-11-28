@@ -193,7 +193,7 @@ them).
 `homogenize(cell, materials, properties=["plate_stiffness"])` gives the same under
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
 mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
-`membrane.E1`, `bending.E1`, `kappa1` ...).
+`membrane_E1`, `bending_E1`, `kappa1` ...).
 
 ## Macroscopic loadings and thermal expansion
 

@@ -1029,12 +1029,15 @@ def build_report(
     count=None,
     bound_values: dict | None = None,
     group_by: str | None = None,
+    plate: bool = False,
 ) -> rve.StudyReport:
     """RVE report of results tables (wide ``rows``; long ``fe_rows`` from homogenization),
     with the mean stiffness and compliance per volume of each boundary condition whose
     stiffness the rows hold (:func:`morphogen.rve.tensors_from_rows`; the conductivity
     tensor likewise): all of them when ``properties`` is None, else those it names
-    (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...)."""
+    (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``plate``: the
+    windows are those of plates of a fixed thickness (``mesh.plate``), their volumes the
+    areas of their squares (the statistics in dimension 2)."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
     wanted = list(properties) if properties is not None else None
@@ -1077,6 +1080,9 @@ def build_report(
             series += [s for s in wide if s.key not in fe_names]
     if not series and not tensors:
         raise ValueError(f"no series to analyse for the properties {wanted}")
+    if plate:  # the windows of plates of a fixed thickness: areas
+        for one in series:
+            one.dimension = 2
     return rve.analyze_study(
         series, options, count=count, bounds=bound_values, theory=theory, tensors=tensors
     )
@@ -1097,6 +1103,7 @@ def write_report(
         fe_rows=fe_rows,
         count=_counter(cfg.model) if cfg is not None else None,
         bound_values=_bounds(rows, cfg.homogenization if cfg is not None else None),
+        plate=cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None,
     )
     rve_report.write(report, outdir)
     return report
