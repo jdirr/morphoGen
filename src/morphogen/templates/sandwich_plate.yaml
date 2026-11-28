@@ -1,0 +1,41 @@
+# A sandwich panel: skins of aluminium 0.05 mm thick over a hexagonal honeycomb core of
+# aluminium 1 mm high (cells of 1 mm between opposite walls, walls of 0.1 mm), solved as a
+# plate periodic in its plane. Its cell is the period of the core through the whole
+# thickness of the panel: the exact cells of the honeycomb meshed in its plane, the
+# lumens with the walls, and the layers of the cell stacked over them (mesh.plate), the
+# skins whole, the core with the walls and the empty cells of the plane. The fluctuations
+# are periodic along the plane, the faces free: the stiffness of Kirchhoff and Love of the
+# panel, A (membrane), B (coupling) and D (bending), named as those of laminates (A11 ...
+# D66), and its membrane and bending moduli. The panel is isotropic in its plane, as the
+# hexagonal symmetry of its core has it (A66 = (A11 - A12) / 2); symmetric about its
+# middle, B is nothing but round-off; its membrane and bending stiffnesses are 1.6 and 1.2
+# times those of its skins alone: the skins hold the walls of the core, which stretch with
+# them instead of bending. Of one material with empty cells, it expands freely by the
+# expansion of aluminium and does not curve (alpha1 = 2.3e-5, kappa1 = 0).
+model:
+  type: honeycomb
+  arrangement: hexagonal
+  cell_size: 1.0              # mm, between opposite walls
+  wall_thickness: 0.1
+domain:
+  size: [2.0, 3.4641016151377544, 1.0]   # two by two periods: whole cells (2 by 2 sqrt 3)
+  periodic: true
+seed: 1
+mesh:
+  size: 0.2                   # in the plane, graded across the walls (three elements)
+  order: 2
+  plate:                      # the cell of the panel, from its lower face up
+    - {thickness: 0.05, phase: 1}         # the lower skin
+    - {thickness: 1.0, divisions: 2}      # the core: the walls and the empty cells
+    - {thickness: 0.05, phase: 1}         # the upper skin
+homogenization:
+  method: fe
+  materials:
+    0: void                                                      # the cells of the core
+    1: {young: 70.0, poisson: 0.33, expansion: 2.3e-5}   # aluminium (GPa, 1/K)
+  boundary_conditions: [periodic]   # the cell periodic in its plane, its faces free
+  properties: [plate_stiffness]
+outputs:
+  directory: out/sandwich_plate
+  name: sandwich
+  conforming_mesh: [vtu]

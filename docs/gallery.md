@@ -1111,6 +1111,32 @@ morphogen run honeycomb_plane.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-sandwich-plate
+
+```{image} _static/gallery/sandwich_plate.png
+:alt: sandwich_plate
+:loading: lazy
+```
+
+**`sandwich_plate`** — A sandwich panel: skins of aluminium over the exact cells of a hexagonal honeycomb core, the cell of the panel through its thickness solved as a periodic plate — its stiffness of Kirchhoff and Love (A, B, D), isotropic in its plane, stiffer than its skins alone as the walls of the core stretch with them.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template sandwich_plate -o sandwich_plate.yaml
+morphogen run sandwich_plate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sandwich_plate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-scale-rich-network
 
 ```{image} _static/gallery/scale_rich_network.png

@@ -14676,6 +14676,8 @@ stiffness 1.2 times those of its skins alone (1.58 and 1.22 with four layers of 
 across the core, 1.60 and 1.23 with two): the skins hold the walls of the core, which
 stretch with them instead of bending; of one material with empty cells, it expands freely
 by the expansion of aluminium (to 10⁻⁹, the tolerance of the solver) and does not curve.
+It is the template `sandwich_plate` (its card in the gallery), which the slow tests run as
+written.
 
 ## References
 

@@ -296,6 +296,11 @@ FAMILIES = [
              "and conductivity in space by the finite elements of the plane, the axial ones "
              "the fraction of the walls of aluminium's, the transverse ones near the beams "
              "of Gibson and Ashby."),
+            ("sandwich_plate", "A sandwich panel: skins of aluminium over the exact cells "
+             "of a hexagonal honeycomb core, the cell of the panel through its thickness "
+             "solved as a periodic plate — its stiffness of Kirchhoff and Love (A, B, D), "
+             "isotropic in its plane, stiffer than its skins alone as the walls of the core "
+             "stretch with them."),
             ("scale_rich_network", "A scale-rich network: 500 ligaments of power-law "
              "thicknesses grown until they meet, at 40 % relative density (Both et al. "
              "2026)."),

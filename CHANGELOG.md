@@ -18,8 +18,9 @@
   Poisson's ratios and the curvature of Timoshenko's bimetallic strip, an unsymmetric
   laminate of turned orthotropic plies, the hygromorph multilayers of `coupling.plates` —,
   the theorem of parallel axes, the free expansion of one material with holes and the
-  isotropy of a sandwich panel over a hexagonal honeycomb core (theory §122). Tested in
-  `tests/test_plates.py`; the module in the public interface.
+  isotropy of a sandwich panel over a hexagonal honeycomb core (theory §122). The template
+  `sandwich_plate` (that panel, its card in the gallery). Tested in `tests/test_plates.py`;
+  the module in the public interface.
 * The models as editors show them: the decorators `register` and `register_kind` typed as
   returning the class they are given, where the type of `Model` made editors that follow
   it (Spyder 6, through Jedi 0.20) show `Model()` and its documentation for every model,

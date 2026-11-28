@@ -290,40 +290,27 @@ def test_the_property_of_homogenize():
         homogenize(_plane(), {0: mats[0], 1: mats[1]}, properties=["plate_stiffness"])
 
 
-_SANDWICH = """
-model: {type: honeycomb, arrangement: hexagonal, cell_size: 1.0, wall_thickness: 0.1}
-domain: {size: [2.0, 3.4641016151377544, 1.0], periodic: true}
-seed: 1
-mesh:
-  size: 0.2
-  plate:
-    - {thickness: 0.05, phase: 1}
-    - {thickness: 1.0, divisions: 2}
-    - {thickness: 0.05, phase: 1}
-homogenization:
-  method: fe
-  materials:
-    0: void
-    1: {young: 70.0, poisson: 0.33, expansion: 2.3e-5}
-  boundary_conditions: [periodic]
-  properties: [plate_stiffness]
-"""
+def _template() -> dict:
+    """The template ``sandwich_plate``: a sandwich panel over a honeycomb core."""
+    from importlib import resources
+
+    import yaml
+
+    text = (resources.files("morphogen") / "templates" / "sandwich_plate.yaml").read_text()
+    return yaml.safe_load(text)
 
 
 def test_the_configurations_of_plates(tmp_path):
     """``mesh.plate``: the layers of the cell over the mesh of the plane, their levels from
     the lower face of the box; ``plate_stiffness`` by the finite elements of the tetrahedra
     of a cell, under periodic conditions."""
-    import yaml
-
-    data = yaml.safe_load(_SANDWICH)
-    cfg = load_config(data, base_dir=tmp_path)
+    cfg = load_config(_template(), base_dir=tmp_path)
     heights, phases = cfg.mesh.plate_layers(0.0)
     assert heights == pytest.approx([0.0, 0.05, 0.55, 1.05, 1.1]) and phases == [1, None, None, 1]
     assert cfg.mesh.order == 2 and cfg.homogenization.method == "fe"
 
     def refused(change, match):
-        bad = yaml.safe_load(_SANDWICH)
+        bad = _template()
         change(bad)
         with pytest.raises(ConfigError, match=match):
             load_config(bad, base_dir=tmp_path)
@@ -339,18 +326,16 @@ def test_the_configurations_of_plates(tmp_path):
 
 @pytest.mark.slow
 def test_a_sandwich_panel_with_a_honeycomb_core(tmp_path):
-    """A sandwich panel run as configured: skins of aluminium 0.05 thick over a hexagonal
-    honeycomb core 1 high (walls of 0.1 in cells of 1). Isotropic in its plane as its core's
-    hexagonal symmetry has it (A66 = (A11 - A12) / 2, D66 likewise, within 1e-3); its
-    stiffness above that of its skins alone, which the walls of the core stretch with
-    (membrane, 1.6 times; bending, 1.2 times); B nothing but the asymmetry of the cuts of the
-    prisms; one material with empty cells: it expands freely by the expansion of aluminium,
-    without curving."""
-    import yaml
-
+    """The template ``sandwich_plate`` run as written, its outputs aside: skins of aluminium
+    0.05 thick over a hexagonal honeycomb core 1 high (walls of 0.1 in cells of 1).
+    Isotropic in its plane as its core's hexagonal symmetry has it (A66 = (A11 - A12) / 2,
+    D66 likewise, within 1e-3); its stiffness above that of its skins alone, which the walls
+    of the core stretch with (membrane, 1.6 times; bending, 1.2 times); B nothing but the
+    asymmetry of the cuts of the prisms; one material with empty cells: it expands freely by
+    the expansion of aluminium, without curving."""
     from morphogen.pipeline import run
 
-    data = yaml.safe_load(_SANDWICH)
+    data = _template()
     data["outputs"] = {"directory": str(tmp_path / "out"), "name": "sandwich"}
     run(load_config(data, base_dir=tmp_path))
     with open(tmp_path / "out" / "results.csv", newline="") as stream:
