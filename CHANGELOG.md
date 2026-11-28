@@ -267,6 +267,13 @@
   of the union less it, its caps moved out and its rims round; the cores of shells, shrunk,
   the caps moved in and the rims sharp. Boolean cylinders coated and hollowed within
   4.6·10⁻⁶ of counts.
+* The tutorial *Honeycombs in their plane* (`docs/tutorial_honeycombs.md`): a hexagonal
+  honeycomb of aluminium meshed by its exact lumens, its axial modulus and conductivity the
+  fraction of the walls of aluminium's to round-off, isotropic across its prisms within
+  2.4 % of the plates of Gibson and Ashby, its Poisson's ratio near one, three times stiffer
+  under kinematic conditions, its transverse modulus as the cube of its density, a random
+  honeycomb and the files of Abaqus; its snippets run by the tests, its figure written by
+  `docs/tutorials/make_figures.py`.
 * Exact meshes of honeycombs in their plane (`mesh.cells`: `cell_lumens`, `cells_mesh`, and
   `plane_mesh` for the model `honeycomb`, which fell to the level sets): the lumen of each
   prismatic cell its Voronoi polygon offset inward by half its wall, an exact convex

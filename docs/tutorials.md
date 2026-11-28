@@ -162,6 +162,20 @@ Abaqus.
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/honeycomb_mesh.png
+:alt: the triangles of the walls and the lumens of a hexagonal honeycomb
+```
+
+**[Honeycombs in their plane](tutorial_honeycombs.md)** — a hexagonal honeycomb of
+aluminium meshed by its exact lumens, its stiffness and conductivity in space by the finite
+elements of its plane: along its prisms the fraction of the walls of aluminium's, to
+round-off; across them isotropic, beside the beams of Gibson and Ashby; the conditions on
+the window, the density, random honeycombs and the files of Abaqus.
+
+*About twenty seconds.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -195,5 +209,6 @@ tutorial_texture
 tutorial_morphology
 tutorial_plane
 tutorial_fibres
+tutorial_honeycombs
 tutorial_interface
 ```

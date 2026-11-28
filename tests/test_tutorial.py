@@ -1,7 +1,8 @@
 """The tutorials of the documentation (docs/tutorial.md, docs/tutorial_rve.md,
 docs/tutorial_rubber.md, docs/tutorial_geometry.md, docs/tutorial_iga.md,
 docs/tutorial_contact.md, docs/tutorial_fracture.md, docs/tutorial_texture.md,
-docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md) stay correct:
+docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md,
+docs/tutorial_honeycombs.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes; the
 configuration of the
 first runs with ``morphogen run``; each of their ``morphogen`` commands is one that the
@@ -32,6 +33,7 @@ TEXTURE = DOCS / "tutorial_texture.md"
 MORPHOLOGY = DOCS / "tutorial_morphology.md"
 PLANE = DOCS / "tutorial_plane.md"
 FIBRES = DOCS / "tutorial_fibres.md"
+HONEYCOMBS = DOCS / "tutorial_honeycombs.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -136,6 +138,7 @@ SMALLER_FIBRES = {
 PAGES = {
     PLANE: SMALLER_PLANE,
     FIBRES: SMALLER_FIBRES,
+    HONEYCOMBS: {},
     CONTACT: SMALLER_CONTACT,
     FRACTURE: {},
     TEXTURE: SMALLER_TEXTURE,
@@ -586,3 +589,29 @@ def test_fibres_tutorial_snippets(tmp_path, monkeypatch):
     assert straight > e3["voigt"] > e3["layers"] >= e3["reuss"] * (1 - 1e-9)
     assert (tmp_path / "ply.inp").read_text().count("*SOLID SECTION") == 2
     assert (tmp_path / "fibres_section.png").is_file()
+
+
+@pytest.mark.slow
+def test_honeycombs_tutorial_snippets(tmp_path, monkeypatch):
+    """Honeycombs in their plane: a hexagonal honeycomb meshed by its exact lumens, its walls
+    1 - (1 - t/d)^2 to round-off; its axial modulus and conductivity the fraction of the
+    walls of aluminium's to round-off; isotropic in its plane, within 5 % of the plates of
+    Gibson and Ashby, its Poisson's ratio near one; the kinematic conditions stiffer; its
+    transverse conductivity near half the axial one; its modulus as the cube of its density,
+    its Poisson's ratio toward one as its walls thin; a random honeycomb by its exact lumens,
+    isotropic; the walls written as plane elements of Abaqus."""
+    ns = _run(HONEYCOMBS, tmp_path, monkeypatch)
+    mesh, phi, c = ns["mesh"], ns["phi"], ns["c"]
+    assert mesh.metadata["mesher"] == "exact cells (mmg2d)" and mesh.matching_sides()
+    assert phi == pytest.approx(1 - (1 - 0.05) ** 2, abs=1e-12)
+    assert c["E3"] == pytest.approx(phi * 70.0, rel=1e-12)
+    assert c["E1"] == pytest.approx(c["E2"], rel=1e-3) and 0.9 < c["nu12"] < 1.0
+    assert c["E1"] == pytest.approx(ns["plates"], rel=0.05)
+    assert ns["out"]["stiffness.kubc"]["E1"] > 2.0 * c["E1"]
+    k = ns["k"]
+    assert k[2, 2] == pytest.approx(phi * 200.0, rel=1e-12)
+    assert 1.0 < k[0, 0] / (phi * 100.0) < 1.1
+    assert ns["foam"].domain.periodic and ns["m"].metadata["mesher"] == "exact cells (mmg2d)"
+    assert ns["s"]["E2"] == pytest.approx(ns["s"]["E1"], rel=0.02)
+    assert (tmp_path / "honeycomb.inp").read_text().count("*SOLID SECTION") == 1
+    assert (tmp_path / "honeycomb_mesh.png").is_file()
