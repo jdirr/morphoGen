@@ -28,6 +28,11 @@ the [change log](changelog.md) says how.
   other modules) and the functions behind the commands (`morphogen.cli`).
 * The digits of the numerical results beyond the tolerances of their tests: a fix or a
   better algorithm may change them in a `MINOR` version; the change log says which.
+* The values of the [library of materials](library.md): its names stay, but a value
+  corrected against its sources, or a better source, may change in a `MINOR` version (the
+  change log says which); a run records the values it took from the library in its
+  manifest (`run.json`, `library`), and a study that needs them fixed writes them in its
+  configuration (`morphogen materials NAME --config`).
 
 ## Changes of the public interface
 

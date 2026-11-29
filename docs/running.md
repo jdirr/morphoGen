@@ -55,6 +55,10 @@ morphogen frame-stiffness foam.yaml --beams timoshenko --rigid-joints 0.33 \
 morphogen frame-stiffness foam.yaml --softening bending --replicas 40 --cv 0.1 0.2 0.3 \
     --table replicas.csv --figure replicas.png   # Ban's replicas against s CV^2 and v CV^2
 morphogen view out/tpms/gyroid_0000.vti --surface       # 3D figure (matplotlib)
+morphogen materials                       # the library of materials (docs/library.md)
+morphogen materials epoxy e_glass --config --units GPa   # their block for a configuration
+morphogen homogenize spheres.vti --material 0=epoxy 1=e_glass --units GPa \
+    --property bulk_modulus conductivity thermal_expansion   # phases of the library
 morphogen homogenize cell.json --voxels 64 --material 0=void 1=young:1,poisson:0.3 \
     --property stiffness --loading "tension: S11=1" --loading "E11=0.01 S22=0"
 morphogen homogenize foam.vti --material 0=void 1=young:1,poisson:0.3 \

@@ -69,7 +69,8 @@ Elastic, thermal, electrical, dielectric, magnetic and diffusive properties, the
 and strong couplings, thermo-chemo-elastic fields in time, harmonic regimes, waves, flow
 and sound: an FFT solver on voxels (CPU or GPU), finite elements on conforming meshes — in
 space, or in the plane of the structures that do not vary along an axis —, extended finite
-elements.
+elements. The phases take their materials from a [library](library.md) of metals,
+crystals, ceramics, polymers, fibres and fluids, by their names.
 ::::
 
 ::::{container} card
@@ -210,6 +211,7 @@ Overview <guide>
 models
 geometry
 measures
+Library of materials <library>
 properties
 Guide to the physics <physics>
 behaviours

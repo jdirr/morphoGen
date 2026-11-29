@@ -14,6 +14,10 @@ Typical use::
     materials = {0: mg.homogenization.Material(young=1.0, poisson=0.3),
                  1: mg.homogenization.Material(young=10.0, poisson=0.3)}
     results = mg.homogenization.homogenize(mesh, materials, bcs=["kubc", "periodic"])
+
+    # or the materials of the library of materials, by their names (moduli in GPa)
+    materials = {0: mg.library.material("epoxy", "GPa"),
+                 1: mg.library.material("e_glass", "GPa")}
 """
 
 from morphogen import (
@@ -23,6 +27,7 @@ from morphogen import (
     distributions,
     homogenization,
     io,
+    library,
     mesh,
     models,
     morphology,
@@ -50,6 +55,7 @@ __all__ = [
     "get_model",
     "homogenization",
     "io",
+    "library",
     "list_models",
     "mesh",
     "model_from_config",

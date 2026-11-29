@@ -1,0 +1,42 @@
+# The fluids of the library of materials of morphoGen (docs/library.md): the fluids that
+# fill pores, at 20 °C and atmospheric pressure. They carry no stress: their materials hold
+# their transport coefficients, and the gases give the acoustics of porous media their
+# Fluid (Entry.fluid).
+materials:
+  air:
+    title: air (dry)
+    category: fluid
+    description: dry air at 20 °C and 101.325 kPa
+    temperature: 20 °C
+    density: 1.204 kg/m^3
+    viscosity: 1.81e-5 Pa s
+    conductivity: 0.0256 W/(m K)
+    specific_heat: 1005 J/(kg K)
+    heat_ratio: 1.4
+    prandtl: 0.71
+    pressure: 101325 Pa
+    sound_speed: 343.2 m/s
+    permittivity: 1.00055
+    refractive_index: 1.00027
+    sources: [crc]
+    note: >-
+      the air of the acoustics of morphoGen (homogenization.acoustics.AIR); the
+      conductivity is that of its viscosity, specific heat and Prandtl number.
+
+  water:
+    title: water (liquid)
+    category: fluid
+    description: pure liquid water at 20 °C and 101.325 kPa
+    temperature: 20 °C
+    density: 998.21 kg/m^3
+    viscosity: 1.0016 mPa s
+    conductivity: 0.5984 W/(m K)
+    specific_heat: 4181.8 J/(kg K)
+    sound_speed: 1482.3 m/s
+    permittivity: 80.1
+    refractive_index: 1.333
+    melting_point: 273.15 K
+    sources: [iapws, crc]
+    note: >-
+      the values of the formulations of IAPWS at 20 °C; the refractive index at 589 nm
+      (CRC). Its electrical conductivity is that of its ions.

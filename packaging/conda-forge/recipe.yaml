@@ -69,6 +69,7 @@ tests:
         - morphogen.io
         - morphogen.laser
         - morphogen.learning
+        - morphogen.library
         - morphogen.mesh
         - morphogen.micromorphic
         - morphogen.models

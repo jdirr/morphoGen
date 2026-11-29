@@ -107,6 +107,13 @@ homogenization:        # apparent properties of every realization
   materials:           # one per phase: void, {young, poisson, conductivity}, {bulk, shear}
     0: void            # or crystals: {cubic: [C11, C12, C44]}, {hexagonal: [C11, C12,
     1: {young: 210000.0, poisson: 0.3, conductivity: 100.0}   # C13, C33, C44]},
+                       # or a material of the library of materials by its name (e.g.
+                       # 2: epoxy; docs/library.md), {library: NAME, behaviour: NAME,
+                       # isotropic: true, and values of its own that replace its}; with
+                       # units: SI | GPa | 'MPa mm' | {stress: MPa, ...} (the units in
+                       # which the library gives its values: required when phases of the
+                       # library meet values written by hand) and libraries: [FILE, ...]
+                       # (materials of one's own, relative to this file)
                        # {stiffness: 6 x 6}, conductivity: k | [k_a, k_c] | 3 x 3;
                        # tows: {unidirectional: {fibre, matrix, fibre_fraction}}
                        # paths: plasticity: {...}, crystal_plasticity: {families,
@@ -190,7 +197,8 @@ homogenization:        # apparent properties of every realization
     {length_unit: mm, modulus_unit: GPa, density_unit: 1.0, loss: 0.01, limit: 78}
                        # of the moduli (Pa ... GPa or pascals) and of the densities (kg/m^3),
                        # the loss factor (or [bending, shear]), the largest angle of the
-                       # diffuse field (degrees)
+                       # diffuse field (degrees); the moduli and densities by default in
+                       # the units of materials.units, when the materials give them
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered
@@ -368,7 +376,7 @@ template `laser_corrugated` is the reference case of the thesis with its optimiz
 | `morphogen status DIR [--json]` | realizations done and missing in a run directory |
 | `morphogen submit CONFIG --scheduler slurm\|pbs\|torque\|sge\|oar\|lsf --tasks N [-j J] [--threads T] [--time T] [--memory M] [--queue Q] [--account A] [--setup LINE...] [--submit]` | job array and merging job scripts for a cluster, submitted with `--submit` (the merging job waits for the array) |
 | `morphogen fit RESULTS... [--property P] [--group-by C] [--volume-column C] [--eps E...] [--n N...] [--gamma G] [--bootstrap B] [--weights n] [-o DIR]` | statistical RVE analysis of CSV tables (morphoGen results directories, or external FE/FFT results) |
-| `morphogen homogenize SAMPLE --material P=... [--bc ...] [--property ...] [--size H --order O --min-feature F] [--voxels N] [--device cpu\|gpu\|auto] [--fields DIR] [--save-mesh FILE] [--json]` | apparent properties of a geometry (`.json`: meshed, by default a light mesh of the shortest edge of its domain over 10, or voxelized with `--voxels` for the FFT solver), a tetrahedral mesh (`.vtu`, `.mesh`: FE) or an image (FFT, on the CPU or an NVIDIA GPU); crystals as `P=cubic:C11/C12/C44` or `hexagonal:...`; a stiffness printed with its compliance S = C^-1, their notation and its engineering constants (in the JSON: `tensor`, `compliance`, `notation`) |
+| `morphogen homogenize SAMPLE --material P=... [--units U] [--material-library FILE] [--bc ...] [--property ...] [--size H --order O --min-feature F] [--voxels N] [--device cpu\|gpu\|auto] [--fields DIR] [--save-mesh FILE] [--json]` | apparent properties of a geometry (`.json`: meshed, by default a light mesh of the shortest edge of its domain over 10, or voxelized with `--voxels` for the FFT solver), a tetrahedral mesh (`.vtu`, `.mesh`: FE) or an image (FFT, on the CPU or an NVIDIA GPU); the materials of the library by their names (`P=epoxy`, `P=epoxy,young:3.0`, their values in `--units`); crystals as `P=cubic:C11/C12/C44` or `hexagonal:...`; a stiffness printed with its compliance S = C^-1, their notation and its engineering constants (in the JSON: `tensor`, `compliance`, `notation`) |
 | `morphogen homogenize ... [--path [NAME:]PATH ...] [--paths FILE] [--finite] [--contact [MU]] [--interfaces KEY:VALUE,...] [--curves DIR]` | loading paths followed with the nonlinear behaviours of the materials (their curves as `.csv`); in finite strains; with the contact of the walls of the pores of a mesh (friction `MU`); with the interfaces of the phases of a mesh that debond (`normal_strength:30,mode_I:0.05,friction:0.3,viscosity:0.02`; `law:exponential,strength:..,energy:..`; `law:contact`; `faces:phases\|grains\|0-1+0-2`) |
 | `morphogen analyze IMAGE [--array A] [--measure M...] [--json]` | measurements on an image file |
 | `morphogen analyze GEOMETRY.json [--measure exact_...] [--seed S] [--json]` | the measures of the implicit geometry of a realization (exact_fraction, exact_surface, exact_chords, exact_minkowski, exact_grains), beside the theory of its model (`theory_*`) |
@@ -393,6 +401,7 @@ template `laser_corrugated` is the reference case of the thesis with its optimiz
 | `morphogen ashby [--db FILE] [--x KEY] [--y KEY] [--by KEY] [--where COND...] [--guides N...] [--theme light\|dark] [-o CHART] [--table CSV]` | normalized Ashby chart of the records |
 | `morphogen run CONFIG --db FILE` | also record the run in a database (`outputs.database`) |
 | `morphogen models [NAME] [--json]` | list the models / describe their parameters |
+| `morphogen materials [NAME ...] [--category C] [--search TEXT] [--units U] [--properties P ...] [--config [--phases P ...]] [--chart FILE [--x X] [--y Y]] [--library FILE] [--json]` | the library of materials: its table, the values, sources and notes of the materials named, their block `materials` for a configuration, an Ashby chart (docs/library.md) |
 | `morphogen template [NAME] [-o FILE]` | example configurations |
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell |

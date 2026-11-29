@@ -1,0 +1,83 @@
+# The fibres of the library of materials of morphoGen (docs/library.md): glass fibres
+# (isotropic) and carbon fibres (transversely isotropic about their axis, the axis 3 of
+# their material: the tows of woven textiles turn it along their paths), at room
+# temperature.
+materials:
+  e_glass:
+    title: E-glass fibre
+    category: fibre
+    description: alumino-borosilicate glass fibre of general use (Silenka 1200 tex)
+    aliases: [eglass, e_glass_fibre, glass_fibre]
+    temperature: 20 °C
+    young: 74 GPa
+    poisson: 0.2
+    density: 2550 kg/m^3
+    conductivity: 1.3 W/(m K)
+    expansion: 4.9 ppm/K
+    tensile_strength: 2150 MPa
+    compressive_strength: 1450 MPa
+    sources: [soden_1998, typical]
+    note: >-
+      the elastic constants, expansion and strengths of Soden et al.; the density and
+      conductivity typical of E-glass.
+
+  s2_glass:
+    title: S-2 glass fibre
+    category: fibre
+    description: magnesium aluminosilicate glass fibre of high strength
+    aliases: [s_glass, s2glass]
+    temperature: 23 °C
+    young: 86.9 GPa
+    poisson: 0.22
+    density: 2460 kg/m^3
+    expansion: 1.6 ppm/K
+    tensile_strength: 4890 MPa
+    elongation: 5.7 %
+    sources: [agy_s2, typical]
+    note: the values of its producer for the pristine fibre; Poisson's ratio typical.
+
+  carbon_t300:
+    title: carbon fibre T300
+    category: fibre
+    description: >-
+      PAN-based carbon fibre of standard modulus, transversely isotropic about
+      its axis (the axis 3)
+    aliases: [t300, torayca_t300]
+    temperature: 20 °C
+    transversely_isotropic:
+      axial_young: 230 GPa
+      transverse_young: 15 GPa
+      axial_poisson: 0.2
+      axial_shear: 15 GPa
+      transverse_shear: 7 GPa
+    density: 1760 kg/m^3
+    expansion: 12 -0.7 ppm/K
+    tensile_strength: 3530 MPa
+    elongation: 1.5 %
+    sources: [soden_1998, toray_t300]
+    note: >-
+      the elastic constants and the expansions (transverse, axial) of Soden et al.;
+      the density, the tensile strength and the elongation of its producer.
+
+  carbon_as4:
+    title: carbon fibre AS4
+    category: fibre
+    description: >-
+      PAN-based carbon fibre of standard modulus, transversely isotropic about
+      its axis (the axis 3)
+    aliases: [as4, hextow_as4]
+    temperature: 20 °C
+    transversely_isotropic:
+      axial_young: 225 GPa
+      transverse_young: 15 GPa
+      axial_poisson: 0.2
+      axial_shear: 15 GPa
+      transverse_shear: 7 GPa
+    density: 1790 kg/m^3
+    expansion: 15 -0.5 ppm/K
+    tensile_strength: 3350 MPa
+    compressive_strength: 2500 MPa
+    sources: [soden_1998, hexcel_as4]
+    note: >-
+      the elastic constants, the expansions (transverse, axial) and the strengths of
+      Soden et al.; the density of its producer.

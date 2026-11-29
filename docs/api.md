@@ -13,7 +13,8 @@ to the next is the subject of [](stability.md).
 
 `import morphogen as mg` gives the domains and images (`mg.Domain`, `mg.VoxelImage`),
 the models (`mg.models`, `mg.model_from_config`, `mg.list_models`), `mg.export` and the
-packages used most (`mg.analysis`, `mg.mesh`, `mg.io`, `mg.homogenization`, `mg.rve`...);
+packages used most (`mg.analysis`, `mg.mesh`, `mg.io`, `mg.library`, `mg.homogenization`,
+`mg.rve`...);
 the others are imported by name (`from morphogen import fracture`). The packages follow
 the steps of a study:
 
@@ -32,7 +33,8 @@ the steps of a study:
 | | [`morphogen.analysis`](api/morphogen.analysis.rst) | the morphological measures of images, percolation, stereology |
 | | [`morphogen.theory`](api/morphogen.theory.rst) | the closed forms of stochastic geometry used by the models |
 | | [`morphogen.texture`](api/morphogen.texture.rst) | crystallographic textures and orientation maps |
-| Compute | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
+| Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
+| | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
 | | [`morphogen.fracture`](api/morphogen.fracture.rst) | cohesive zones, cracks and their growth, the phase field |
 | | [`morphogen.contact`](api/morphogen.contact.rst) | contact, self-contact and friction of the surfaces of a mesh |
 | | [`morphogen.micromorphic`](api/morphogen.micromorphic.rst) | micromorphic continua: the microfoam model, micromorphic damage |

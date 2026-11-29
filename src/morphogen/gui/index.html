@@ -1327,10 +1327,47 @@ function simSource() {
   if (it.info && it.info["level set"] === false) $("sim-method").value = "fft";
   $("sim-materials").innerHTML = Object.entries(phases).map(([k, name], i) => `
     <div class="row mat" data-phase="${esc(k)}">
-      <div><label title="${esc(name)}">${esc(k)}: ${esc(name)} <small>E</small></label><input data-e value="${i === 0 ? 1 : 20}"></div>
+      <div><label title="${esc(name)}">${esc(k)}: ${esc(name)} <small>library</small></label><select data-lib>${libraryOptions()}</select></div>
+      <div><label><small>E</small></label><input data-e value="${i === 0 ? 1 : 20}"></div>
       <div><label><small>Poisson ν</small></label><input data-nu value="0.3"></div>
       <div><label>&nbsp;</label><label><input type="checkbox" data-void ${name === "void" ? "checked" : ""}>void</label></div>
-    </div>`).join("");
+    </div>`).join("") + libraryNote();
+  libraryRows($("sim-materials"));
+}
+function libraryNote(unit) {  // the materials of the library in the editors of the phases: their moduli in the unit of the field
+  const u = esc(unit || "GPa");
+  return `<p class="muted"><small>A material of the library gives its moduli in ${u} and its other values (density, conductivity, expansion...) in SI units: the moduli typed for the other phases are in ${u} then.</small></p>`;
+}
+function modulusScale(unit) {  // the moduli of the library (GPa) in the unit of a field
+  return {GPa: 1, MPa: 1e3, kPa: 1e6, Pa: 1e9}[unit || "GPa"] || 1;
+}
+function libraryOptions() {  // the materials of the library that the editors offer, by category
+  const groups = {};
+  for (const m of (CATALOG && CATALOG.library) || []) (groups[m.category] = groups[m.category] || []).push(m);
+  return '<option value="">own values</option>' + Object.entries(groups).map(([c, ms]) =>
+    `<optgroup label="${esc(c)}">${ms.map((m) => `<option value="${esc(m.name)}">${esc(m.title)}</option>`).join("")}</optgroup>`).join("");
+}
+function libraryRows(el, unit) {  // a material of the library chosen for a phase: its E (in the unit of the field) and ν shown, fixed
+  const scale = modulusScale(unit);
+  for (const row of el.querySelectorAll(".mat")) {
+    const sel = row.querySelector("[data-lib]");
+    if (!sel) continue;
+    sel.onchange = () => {
+      const m = ((CATALOG && CATALOG.library) || []).find((x) => x.name === sel.value);
+      for (const [key, value] of [["[data-e]", m && m.young * scale], ["[data-nu]", m && m.poisson]]) {
+        const input = row.querySelector(key);
+        if (m) input.value = Number(Number(value).toPrecision(4));
+        input.disabled = !!m;
+      }
+      if (m) row.querySelector("[data-void]").checked = false;
+    };
+  }
+}
+function materialOf(row) {  // the material of a phase of an editor: a void, a material of the library, E and ν
+  if (row.querySelector("[data-void]").checked) return "void";
+  const lib = row.querySelector("[data-lib]");
+  if (lib && lib.value) return {library: lib.value};
+  return {young: Number(row.querySelector("[data-e]").value), poisson: Number(row.querySelector("[data-nu]").value)};
 }
 $("sim-source").onchange = simSource;
 function media(list) {  // the files of a result shown in the page; images given as data URLs as they are
@@ -1354,10 +1391,7 @@ $("sim-go").onclick = () => busy($("sim-go"), async () => {
   const key = $("sim-source").value;
   if (!key) { out.innerHTML = '<p class="error">Generate a morphology first (tab 1).</p>'; return; }
   const materials = {};
-  for (const row of document.querySelectorAll("#sim-materials .mat")) {
-    materials[row.dataset.phase] = row.querySelector("[data-void]").checked ? "void" :
-      {young: Number(row.querySelector("[data-e]").value), poisson: Number(row.querySelector("[data-nu]").value)};
-  }
+  for (const row of document.querySelectorAll("#sim-materials .mat")) materials[row.dataset.phase] = materialOf(row);
   out.innerHTML = '<p class="muted">Starting…</p>';
   try {
     const {job} = await api("/api/simulate", {
@@ -1667,10 +1701,7 @@ function readField(el, f) {
   if (f.kind === "choices" || f.kind === "items") return [...el.querySelectorAll("input:checked")].map((c) => c.value);
   if (f.kind === "materials") {
     const m = {};
-    for (const row of el.querySelectorAll(".mat")) {
-      m[row.dataset.phase] = row.querySelector("[data-void]").checked ? "void" :
-        {young: Number(row.querySelector("[data-e]").value), poisson: Number(row.querySelector("[data-nu]").value)};
-    }
+    for (const row of el.querySelectorAll(".mat")) m[row.dataset.phase] = materialOf(row);
     return Object.keys(m).length ? m : null;
   }
   return el.value.trim();
@@ -1688,13 +1719,13 @@ function toolVisibility(tab) {
   for (const f of tool.fields) {
     const wrap = $("toolform-" + tab).querySelector(`.field[data-name="${f.name}"]`);
     wrap.hidden = !(!f.when || Object.entries(f.when).every(([k, vs]) => vs.map(String).includes(String(values[k]))));
-    if (f.kind === "materials") materialsEditor(document.getElementById(`tool-${tool.name}-${f.name}`), values[f.of], f.default);
+    if (f.kind === "materials") materialsEditor(document.getElementById(`tool-${tool.name}-${f.name}`), values[f.of], f.default, f.unit);
   }
   for (const box of $("toolform-" + tab).querySelectorAll(".fgroup")) {  // no box left empty
     box.hidden = [...box.querySelectorAll(".field")].every((w) => w.hidden);
   }
 }
-function materialsEditor(el, key, given) {  // given: the material of the phases that are not voids
+function materialsEditor(el, key, given, unit) {  // given: the material of the phases that are not voids; unit: of its moduli
   const it = item(key);
   if (!it) { el.innerHTML = "<p class=\"muted\">Choose the item first.</p>"; el.dataset.key = ""; return; }
   if (el.dataset.key === key) return;
@@ -1704,10 +1735,12 @@ function materialsEditor(el, key, given) {  // given: the material of the phases
   const poisson = given && given.poisson !== undefined ? given.poisson : 0.3;
   el.innerHTML = Object.entries(phases).map(([k, name], i) => `
     <div class="row mat" data-phase="${esc(k)}">
-      <div><label>${esc(k)}: ${esc(name)} <small>E</small></label><input data-e value="${young(i)}"></div>
+      <div><label>${esc(k)}: ${esc(name)} <small>library</small></label><select data-lib>${libraryOptions()}</select></div>
+      <div><label><small>E</small></label><input data-e value="${young(i)}"></div>
       <div><label><small>Poisson ν</small></label><input data-nu value="${poisson}"></div>
       <div><label>&nbsp;</label><label><input type="checkbox" data-void ${name === "void" ? "checked" : ""}>void</label></div>
-    </div>`).join("");
+    </div>`).join("") + libraryNote(unit);
+  libraryRows(el, unit);
 }
 function fillToolItems(tab) {  // the items each field takes: their kinds, with the traits it needs
   for (const sel of $("toolform-" + tab).querySelectorAll("select[data-items]")) {

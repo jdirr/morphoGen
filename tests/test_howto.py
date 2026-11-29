@@ -55,6 +55,9 @@ def test_recipes_run(tmp_path, monkeypatch):
     assert response["S11"] == pytest.approx(1.0) and abs(response["S22"]) < 1e-9
     limits = ns["limits"]
     assert limits["reuss"] <= limits["hs_lower"] <= limits["hs_upper"] <= limits["voigt"]
+    # the materials of the library: glass spheres in epoxy expand between the two
+    alpha = ns["expansion"]["thermal_expansion.periodic"]["tensor"][0, 0]
+    assert 4.9e-6 < alpha < 58e-6 and ns["glass"].name == "e_glass"
     assert ns["point"].stress[5, 0] > 100.0 > 0.0 > ns["point"].stress[10, 0]
     assert ns["large"].finite and ns["large"].log_strain[-1, 0] == pytest.approx(np.log(1.5))
     broken = ns["broken"]

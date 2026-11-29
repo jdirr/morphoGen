@@ -1015,11 +1015,19 @@ def _section(request: dict):
     return {"axis": axis, "fraction": _number(request, "section_fraction", 0.5, 0.0, 1.0)}
 
 
-def _materials(request: dict) -> dict:
+def _materials(request: dict, unit: str = "GPa") -> dict:
+    """The materials of the phases of an editor of the page: a void, a material of the
+    library of materials (``{"library": name}``: its mapping, its moduli in ``unit``, GPa
+    by default, and its other values in SI units), or Young's modulus and Poisson's
+    ratio."""
     materials = {}
     for key, spec in (request.get("materials") or {}).items():
         if spec in ("void", None) or (isinstance(spec, dict) and spec.get("void")):
             materials[int(key)] = "void"
+        elif isinstance(spec, dict) and spec.get("library"):
+            from morphogen.gui.tools.materials import editor_material
+
+            materials[int(key)] = editor_material(str(spec["library"]), unit)
         else:
             materials[int(key)] = {"young": float(spec["young"]), "poisson": float(spec["poisson"])}
     return materials

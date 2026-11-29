@@ -1822,18 +1822,21 @@ class WovenTextile(Model):
                 )
         return 0.5 * lam2 * total
 
-    def tow_material(self, fibre, matrix, *, transverse_shear: str = "gscs"):
+    def tow_material(self, fibre, matrix, *, transverse_shear: str = "gscs", units=None):
         """The material of the tows, aligned ``fibre`` in ``matrix`` at the fraction
         ``fibre_fraction_in_yarns`` (:func:`~morphogen.homogenization.unidirectional.
         composite_cylinders`): transversely isotropic, its axis 3 along the fibres, as the
-        orientations of the segments of the yarns turn it."""
+        orientations of the segments of the yarns turn it. The fibre and the matrix may be
+        materials of the library of materials by their names (``"carbon_as4"``,
+        ``"epoxy_3501_6"``), their values in ``units`` (:class:`morphogen.library.Units`;
+        SI by default)."""
         from morphogen.homogenization.materials import Material
         from morphogen.homogenization.unidirectional import composite_cylinders
 
         if self.fibre_fraction_in_yarns is None:
             raise ValueError("tow_material: give the fibre_fraction_in_yarns of the model")
         return composite_cylinders(
-            Material.from_config(fibre), Material.from_config(matrix),
+            Material.from_config(fibre, units=units), Material.from_config(matrix, units=units),
             self.fibre_fraction_in_yarns, transverse_shear=transverse_shear,
         ).material()  # fmt: skip
 
