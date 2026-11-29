@@ -70,9 +70,10 @@ class Field:
     """A field of the form of a tool: ``kind`` among :data:`KINDS` (``choice`` and
     ``choices`` among ``choices``; ``item`` an item of the workspace of the ``items``
     kinds, ``none`` the choice of none when it is optional, ``items`` several of them;
-    ``materials`` the elastic constants of the phases of the item of the field ``of``, its
-    ``default`` the ``young`` and ``poisson`` that the editor gives the phases that are not
-    voids;
+    ``materials`` the elastic constants of the phases of the item of the field ``of`` (or
+    their materials of the library of materials, their moduli in the ``unit`` of the field,
+    GPa by default), its ``default`` the ``young`` and ``poisson`` that the editor gives the
+    phases that are not voids;
     ``needs``: the traits the item must have, see :data:`morphogen.gui.api.TRAITS`), shown
     only when the fields of ``when`` have one of the values given; ``group`` the box of the
     form that holds it (folded until opened if ``fold``), set by the ``groups`` of
@@ -197,7 +198,7 @@ class Field:
         if kind == "materials":
             from morphogen.gui.api import _materials
 
-            return _materials({"materials": value})
+            return _materials({"materials": value}, unit=self.unit or "GPa")
         return str(value)
 
 
@@ -307,12 +308,16 @@ def menus(tab: str) -> list[tuple[str, list[Tool]]]:
 
 def catalog() -> dict:
     """The tabs (by their order) and the tools of the interface, those of a tab as its
-    menu lists them (:func:`menus`: each with the heading ``menu`` it stands under)."""
+    menu lists them (:func:`menus`: each with the heading ``menu`` it stands under), and
+    the materials of the library that the editors of the materials of the phases offer
+    (:func:`morphogen.gui.tools.materials.editor_entries`)."""
     _load()
+    from morphogen.gui.tools.materials import editor_entries
+
     tabs = sorted(TABS.values(), key=lambda t: t["order"])
     tools = [t for tab in tabs for _, listed in menus(tab["name"]) for t in listed]
     tools += sorted((t for t in TOOLS.values() if t.tab not in TABS), key=lambda t: t.order)
-    return {"tabs": tabs, "tools": [t.to_dict() for t in tools]}
+    return {"tabs": tabs, "tools": [t.to_dict() for t in tools], "library": editor_entries()}
 
 
 class Context:

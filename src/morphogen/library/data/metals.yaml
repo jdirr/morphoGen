@@ -1,0 +1,381 @@
+# The metals and alloys of the library of materials of morphoGen (docs/library.md):
+# polycrystals without texture, isotropic, at room temperature. Each value is written with
+# its unit; the sources are the keys of sources.yaml.
+materials:
+  aluminium:
+    title: aluminium (pure, annealed)
+    category: metal
+    description: high-purity aluminium, annealed polycrystal
+    aliases: [al]
+    temperature: 20 °C
+    young: 70.6 GPa
+    poisson: 0.345
+    density: 2700 kg/m^3
+    conductivity: 237 W/(m K)
+    expansion: 23.1 ppm/K
+    specific_heat: 897 J/(kg K)
+    electrical_conductivity: 37.7 MS/m
+    melting_point: 933.47 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the annealed polycrystal (Kaye and Laby); the other values
+      those of the element (CRC).
+
+  copper:
+    title: copper (pure, annealed)
+    category: metal
+    description: high-purity copper, annealed polycrystal
+    aliases: [cu]
+    temperature: 20 °C
+    young: 129.8 GPa
+    poisson: 0.343
+    density: 8960 kg/m^3
+    conductivity: 401 W/(m K)
+    expansion: 16.5 ppm/K
+    specific_heat: 385 J/(kg K)
+    electrical_conductivity: 59.6 MS/m
+    melting_point: 1357.77 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the annealed polycrystal (Kaye and Laby); the other values
+      those of the element (CRC).
+
+  iron:
+    title: iron (pure, alpha)
+    category: metal
+    description: high-purity alpha iron (ferrite), annealed polycrystal
+    aliases: [fe]
+    temperature: 20 °C
+    young: 211.4 GPa
+    poisson: 0.293
+    density: 7874 kg/m^3
+    conductivity: 80.4 W/(m K)
+    expansion: 11.8 ppm/K
+    specific_heat: 449 J/(kg K)
+    electrical_conductivity: 10.4 MS/m
+    melting_point: 1811 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the annealed polycrystal (Kaye and Laby); the other values
+      those of the element (CRC). Ferromagnetic; its permeability depends on the field.
+
+  nickel:
+    title: nickel (pure, annealed)
+    category: metal
+    description: high-purity nickel, annealed polycrystal
+    aliases: [ni]
+    temperature: 20 °C
+    young: 199.5 GPa
+    poisson: 0.312
+    density: 8908 kg/m^3
+    conductivity: 90.9 W/(m K)
+    expansion: 13.4 ppm/K
+    specific_heat: 444 J/(kg K)
+    electrical_conductivity: 14.4 MS/m
+    melting_point: 1728 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the demagnetized polycrystal (Kaye and Laby), some 10 %
+      below those of nickel magnetized to saturation (the Delta E effect), which the Hill
+      average of its single crystal gives; the other values those of the element (CRC).
+
+  tungsten:
+    title: tungsten (pure)
+    category: metal
+    description: high-purity tungsten, polycrystal
+    aliases: [w]
+    temperature: 20 °C
+    young: 411.0 GPa
+    poisson: 0.280
+    density: 19250 kg/m^3
+    conductivity: 173 W/(m K)
+    expansion: 4.5 ppm/K
+    specific_heat: 132 J/(kg K)
+    electrical_conductivity: 18.9 MS/m
+    melting_point: 3695 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the polycrystal (Kaye and Laby; tungsten is nearly
+      isotropic, its crystal too); the other values those of the element (CRC).
+
+  magnesium:
+    title: magnesium (pure)
+    category: metal
+    description: high-purity magnesium, polycrystal without texture
+    aliases: [mg]
+    temperature: 20 °C
+    young: 44.7 GPa
+    poisson: 0.291
+    density: 1738 kg/m^3
+    conductivity: 156 W/(m K)
+    expansion: 24.8 ppm/K
+    specific_heat: 1023 J/(kg K)
+    electrical_conductivity: 22.8 MS/m
+    melting_point: 923 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the polycrystal (Kaye and Laby); the other values those of
+      the element (CRC).
+
+  silver:
+    title: silver (pure, annealed)
+    category: metal
+    description: high-purity silver, annealed polycrystal
+    aliases: [ag]
+    temperature: 20 °C
+    young: 82.7 GPa
+    poisson: 0.367
+    density: 10490 kg/m^3
+    conductivity: 429 W/(m K)
+    expansion: 18.9 ppm/K
+    specific_heat: 235 J/(kg K)
+    electrical_conductivity: 63.0 MS/m
+    melting_point: 1234.93 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the annealed polycrystal (Kaye and Laby); the other values
+      those of the element (CRC).
+
+  gold:
+    title: gold (pure)
+    category: metal
+    description: >-
+      high-purity gold, polycrystal without texture (the ligaments of
+      nanoporous gold)
+    aliases: [au]
+    temperature: 20 °C
+    young: 78.4 GPa
+    poisson: 0.424
+    density: 19300 kg/m^3
+    conductivity: 318 W/(m K)
+    expansion: 14.2 ppm/K
+    specific_heat: 129 J/(kg K)
+    electrical_conductivity: 45.2 MS/m
+    melting_point: 1337.33 K
+    sources: [simmons_wang_1971, neighbours_alers_1958, crc]
+    note: >-
+      the elastic moduli of the Hill average of the single crystal of Neighbours and
+      Alers; the other values those of the element (CRC).
+
+  aluminium_6061_t6:
+    title: aluminium alloy 6061-T6
+    category: metal
+    description: wrought Al-Mg-Si alloy, solution heat-treated and artificially aged
+    aliases: [al_6061_t6, aa6061_t6, "6061_t6"]
+    temperature: 20 °C
+    young: 68.9 GPa
+    poisson: 0.33
+    density: 2700 kg/m^3
+    conductivity: 167 W/(m K)
+    expansion: 23.6 ppm/K
+    specific_heat: 896 J/(kg K)
+    electrical_conductivity: 43 %IACS
+    yield_strength: 276 MPa
+    tensile_strength: 310 MPa
+    elongation: 12 %
+    toughness: 29 MPa m^1/2
+    melting_point: 582 °C
+    sources: [asm_2]
+    note: >-
+      typical values of the wrought alloy; its expansion is the mean between 20 and
+      100 °C, its melting point the solidus.
+
+  aluminium_7075_t6:
+    title: aluminium alloy 7075-T6
+    category: metal
+    description: wrought Al-Zn-Mg-Cu alloy, solution heat-treated and artificially aged
+    aliases: [al_7075_t6, aa7075_t6, "7075_t6"]
+    temperature: 20 °C
+    young: 71.7 GPa
+    poisson: 0.33
+    density: 2810 kg/m^3
+    conductivity: 130 W/(m K)
+    expansion: 23.4 ppm/K
+    specific_heat: 960 J/(kg K)
+    electrical_conductivity: 33 %IACS
+    yield_strength: 503 MPa
+    tensile_strength: 572 MPa
+    elongation: 11 %
+    melting_point: 477 °C
+    sources: [asm_2]
+    note: >-
+      typical values of the wrought alloy; its expansion is the mean between 20 and
+      100 °C, its melting point the solidus.
+
+  aluminium_2024_t3:
+    title: aluminium alloy 2024-T3
+    category: metal
+    description: >-
+      wrought Al-Cu-Mg alloy, solution heat-treated, cold worked and naturally
+      aged
+    aliases: [al_2024_t3, aa2024_t3, "2024_t3"]
+    temperature: 20 °C
+    young: 73.1 GPa
+    poisson: 0.33
+    density: 2780 kg/m^3
+    conductivity: 121 W/(m K)
+    expansion: 23.2 ppm/K
+    specific_heat: 875 J/(kg K)
+    electrical_conductivity: 30 %IACS
+    yield_strength: 345 MPa
+    tensile_strength: 483 MPa
+    elongation: 18 %
+    melting_point: 502 °C
+    sources: [asm_2]
+    note: >-
+      typical values of the wrought alloy; its expansion is the mean between 20 and
+      100 °C, its melting point the solidus.
+
+  steel_s235:
+    title: structural steel S235
+    category: metal
+    description: non-alloy structural steel (EN 10025-2), hot rolled
+    aliases: [s235, s235jr]
+    temperature: 20 °C
+    young: 210 GPa
+    poisson: 0.3
+    density: 7850 kg/m^3
+    conductivity: 53.3 W/(m K)
+    expansion: 12 ppm/K
+    specific_heat: 440 J/(kg K)
+    yield_strength: 235 MPa
+    tensile_strength: 360 MPa
+    elongation: 26 %
+    sources: [en_1993, en_10025]
+    note: >-
+      the elastic constants, density and expansion of the design of steel structures
+      (EN 1993-1-1), the conductivity and specific heat at 20 °C (EN 1993-1-2); the
+      strengths and elongation are the minimum values of the standard (the upper yield
+      strength, the lower end of the tensile strength).
+
+  steel_s355:
+    title: structural steel S355
+    category: metal
+    description: non-alloy structural steel (EN 10025-2), hot rolled
+    aliases: [s355, s355jr]
+    temperature: 20 °C
+    young: 210 GPa
+    poisson: 0.3
+    density: 7850 kg/m^3
+    conductivity: 53.3 W/(m K)
+    expansion: 12 ppm/K
+    specific_heat: 440 J/(kg K)
+    yield_strength: 355 MPa
+    tensile_strength: 470 MPa
+    elongation: 22 %
+    sources: [en_1993, en_10025]
+    note: >-
+      the elastic constants, density and expansion of the design of steel structures
+      (EN 1993-1-1), the conductivity and specific heat at 20 °C (EN 1993-1-2); the
+      strengths and elongation are the minimum values of the standard (the upper yield
+      strength, the lower end of the tensile strength).
+
+  stainless_304:
+    title: austenitic stainless steel 304 (annealed)
+    category: metal
+    description: 18Cr-8Ni austenitic stainless steel (UNS S30400, 1.4301), annealed
+    aliases: [aisi_304, ss304, x5crni18_10]
+    temperature: 20 °C
+    young: 193 GPa
+    poisson: 0.29
+    density: 8000 kg/m^3
+    conductivity: 16.2 W/(m K)
+    expansion: 17.3 ppm/K
+    specific_heat: 500 J/(kg K)
+    electrical_conductivity: 1.39 MS/m
+    yield_strength: 205 MPa
+    tensile_strength: 515 MPa
+    elongation: 40 %
+    sources: [asm_1, astm_a240]
+    note: >-
+      typical physical values (ASM; the conductivity at 100 °C, the expansion the mean
+      between 0 and 100 °C); the strengths and elongation are the minimum values of ASTM
+      A240.
+
+  stainless_316l:
+    title: austenitic stainless steel 316L (annealed)
+    category: metal
+    description: >-
+      17Cr-12Ni-2.5Mo austenitic stainless steel of low carbon (UNS S31603,
+      1.4404), annealed
+    aliases: [aisi_316l, ss316l, x2crnimo17_12_2]
+    temperature: 20 °C
+    young: 193 GPa
+    poisson: 0.30
+    density: 8000 kg/m^3
+    conductivity: 16.3 W/(m K)
+    expansion: 15.9 ppm/K
+    specific_heat: 500 J/(kg K)
+    electrical_conductivity: 1.35 MS/m
+    yield_strength: 170 MPa
+    tensile_strength: 485 MPa
+    elongation: 40 %
+    sources: [asm_1, astm_a240]
+    note: >-
+      typical physical values (ASM; the conductivity at 100 °C, the expansion the mean
+      between 0 and 100 °C); the strengths and elongation are the minimum values of ASTM
+      A240.
+
+  titanium_ti6al4v:
+    title: titanium alloy Ti-6Al-4V (grade 5, annealed)
+    category: metal
+    description: alpha-beta titanium alloy, mill annealed
+    aliases: [ti6al4v, ti_6al_4v, ti64, titanium_grade_5]
+    temperature: 20 °C
+    young: 113.8 GPa
+    poisson: 0.342
+    density: 4430 kg/m^3
+    conductivity: 6.7 W/(m K)
+    expansion: 8.6 ppm/K
+    specific_heat: 526.3 J/(kg K)
+    electrical_conductivity: 0.562 MS/m
+    yield_strength: 880 MPa
+    tensile_strength: 950 MPa
+    elongation: 14 %
+    toughness: 75 MPa m^1/2
+    melting_point: 1604 °C
+    sources: [asm_2]
+    note: >-
+      typical values of the annealed alloy; its expansion is the mean between 20 and
+      100 °C, its melting point the solidus.
+
+  inconel_718:
+    title: nickel alloy Inconel 718 (aged)
+    category: metal
+    description: precipitation-hardened nickel-chromium superalloy (UNS N07718, 2.4668)
+    aliases: [in718, alloy_718, inconel718]
+    temperature: 20 °C
+    young: 200 GPa
+    poisson: 0.294
+    density: 8190 kg/m^3
+    conductivity: 11.4 W/(m K)
+    expansion: 13.0 ppm/K
+    specific_heat: 435 J/(kg K)
+    electrical_conductivity: 0.80 MS/m
+    melting_point: 1260 °C
+    sources: [asm_1]
+    note: >-
+      typical values of the aged alloy (the data of its producer, Special Metals); its
+      expansion is the mean between 21 and 93 °C, its melting point the solidus.
+
+  magnesium_az31b:
+    title: magnesium alloy AZ31B-H24
+    category: metal
+    description: wrought Mg-Al-Zn alloy, strain hardened and partially annealed sheet
+    aliases: [az31b, az31]
+    temperature: 20 °C
+    young: 45 GPa
+    poisson: 0.35
+    density: 1770 kg/m^3
+    conductivity: 96 W/(m K)
+    expansion: 26.0 ppm/K
+    specific_heat: 1000 J/(kg K)
+    electrical_conductivity: 10.9 MS/m
+    yield_strength: 220 MPa
+    tensile_strength: 290 MPa
+    elongation: 15 %
+    melting_point: 566 °C
+    sources: [asm_2]
+    note: >-
+      typical values of the sheet (its texture makes the rolled sheet anisotropic);
+      its expansion is the mean between 20 and 100 °C, its melting point the solidus.

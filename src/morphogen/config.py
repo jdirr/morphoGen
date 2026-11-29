@@ -32,6 +32,7 @@ from morphogen.homogenization.materials import Material, materials_from_config
 from morphogen.homogenization.paths import LoadingPath, PathQuantity
 from morphogen.homogenization.solvers import SOLVERS
 from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
+from morphogen.library import materials_record
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
 
@@ -448,6 +449,10 @@ class HomogenizationSpec:
     #: morphogen.homogenization.plates.panel_sound (its units, its loss, the limit of its
     #: diffuse field in radians)
     sound: dict | None = None
+    #: the materials of the library of materials of the phases (morphogen.library), for
+    #: the record of the run: for each phase that takes one, its name, the units of its
+    #: values and the material it gave
+    library: dict = field(default_factory=dict)
 
     @property
     def porous(self) -> bool:
@@ -917,6 +922,13 @@ def _mfront_paths(materials, base: Path):
         return materials
     out = {}
     for key, spec in materials.items():
+        if key == "libraries":  # files of materials of one's own (morphogen.library)
+            files = [spec] if isinstance(spec, str) else list(spec or [])
+            out[key] = [f if Path(str(f)).is_absolute() else str(base / str(f)) for f in files]
+            continue
+        if key == "units":
+            out[key] = spec
+            continue
         zm = spec.get("zmat") if isinstance(spec, dict) else None
         if zm is not None:  # Z-mat files relative to the configuration
             zm = {"file": zm} if isinstance(zm, str) else dict(zm)
@@ -1057,8 +1069,10 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     try:
         raw = data["materials"] if base is None else _mfront_paths(data["materials"], base)
         materials = materials_from_config(raw)
+        record = materials_record(raw)
     except ValueError as exc:
         raise ConfigError(f"homogenization.{exc}") from None
+    units = raw.get("units") if isinstance(raw, dict) else None
     bcs_raw = data.get("boundary_conditions", ["periodic"])
     bcs_raw = [bcs_raw] if isinstance(bcs_raw, str) else list(bcs_raw)
     bcs = []
@@ -1259,7 +1273,8 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         beremin=_beremin(data.get("beremin"), paths),
         plane=_plane_hypothesis(data.get("plane")),
         misaligned=_misaligned(data.get("misaligned", False), props),
-        sound=_sound(data.get("sound"), props, materials),
+        sound=_sound(data.get("sound"), props, materials, units),
+        library=record,
         **spectra,
     )
 
@@ -1285,13 +1300,14 @@ def _unit(name: str, value, units: dict) -> float:
     return out
 
 
-def _sound(value, properties, materials) -> dict | None:
+def _sound(value, properties, materials, units=None) -> dict | None:
     """``homogenization.sound``: the units and the options of the sound of the panel of the
     property 'plate_sound' (``length_unit``: m, mm, um or the metres of the unit of the
     lengths, default mm; ``modulus_unit``: Pa, kPa, MPa, GPa or the pascals of that of the
-    moduli, default GPa; ``density_unit``: the kg/m^3 of that of the densities, default 1;
-    ``loss``: the loss factor or two, bending and shear, default 0.01; ``limit``: the
-    largest angle of the diffuse field from the normal, in degrees, default 78)."""
+    moduli, default GPa, or the stresses of the ``units`` of the materials; ``density_unit``:
+    the kg/m^3 of that of the densities, default 1, or that of the ``units`` of the
+    materials; ``loss``: the loss factor or two, bending and shear, default 0.01; ``limit``:
+    the largest angle of the diffuse field from the normal, in degrees, default 78)."""
     if "plate_sound" not in properties:
         if value is not None:
             raise ConfigError("homogenization.sound: that of the property 'plate_sound'")
@@ -1311,9 +1327,15 @@ def _sound(value, properties, materials) -> dict | None:
     limit = float(data.get("limit", 78.0))
     if not 0.0 < limit <= 90.0:
         raise ConfigError("homogenization.sound.limit: an angle in (0, 90] degrees")
+    stress, density = "GPa", 1.0
+    if units is not None:  # those of the values of the library of materials
+        from morphogen.library import Units
+
+        chosen = Units.parse(units)
+        stress, density = chosen.factor("stress"), chosen.factor("density")
     return {"unit": _unit("length_unit", data.get("length_unit", "mm"), LENGTH_UNITS),
-            "stress_unit": _unit("modulus_unit", data.get("modulus_unit", "GPa"), STRESS_UNITS),
-            "density_unit": _unit("density_unit", data.get("density_unit", 1.0), {}),
+            "stress_unit": _unit("modulus_unit", data.get("modulus_unit", stress), STRESS_UNITS),
+            "density_unit": _unit("density_unit", data.get("density_unit", density), {}),
             "loss": float(loss[0]) if loss.size == 1 else (float(loss[0]), float(loss[1])),
             "limit": float(np.radians(limit))}  # fmt: skip
 

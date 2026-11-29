@@ -1,0 +1,116 @@
+# The ceramics and glasses of the library of materials of morphoGen (docs/library.md):
+# dense polycrystals and glasses, isotropic, at room temperature.
+materials:
+  alumina:
+    title: alumina (sintered alpha-Al2O3)
+    category: ceramic
+    description: dense sintered alpha-alumina (corundum), 99.9 %
+    aliases: [al2o3, aluminium_oxide, corundum]
+    temperature: 20 °C
+    young: 416 GPa
+    poisson: 0.231
+    density: 3984 kg/m^3
+    conductivity: 33 W/(m K)
+    expansion: 4.6 ppm/K
+    specific_heat: 755 J/(kg K)
+    permittivity: 9.8
+    flexural_strength: 380 MPa
+    toughness: 3.5 MPa m^1/2
+    sources: [munro_alumina, typical]
+    note: >-
+      the evaluated values of Munro at 20 °C (the expansion is that at 20 °C, its mean
+      to 1000 °C some 8 ppm/K); the permittivity, typical of dense alumina at 1 MHz.
+
+  silicon_carbide:
+    title: silicon carbide (sintered alpha-SiC)
+    category: ceramic
+    description: dense sintered alpha silicon carbide
+    aliases: [sic]
+    temperature: 20 °C
+    young: 415 GPa
+    poisson: 0.160
+    density: 3160 kg/m^3
+    conductivity: 114 W/(m K)
+    expansion: 2.2 ppm/K
+    specific_heat: 715 J/(kg K)
+    flexural_strength: 359 MPa
+    toughness: 3.1 MPa m^1/2
+    sources: [munro_sic]
+    note: the evaluated values of Munro at 20 °C (the expansion is that at 20 °C).
+
+  zirconia_3y:
+    title: zirconia 3Y-TZP
+    category: ceramic
+    description: tetragonal zirconia polycrystal stabilized by 3 mol % yttria, dense
+    aliases: [3y_tzp, y_tzp, zro2]
+    temperature: 20 °C
+    young: 210 GPa
+    poisson: 0.30
+    density: 6050 kg/m^3
+    conductivity: 2.0 W/(m K)
+    expansion: 11 ppm/K
+    sources: [piconi_1999, typical]
+    note: >-
+      Young's modulus, conductivity and expansion of Piconi and Maccauro; Poisson's
+      ratio and density typical of dense 3Y-TZP. Its toughness (7 to 10 MPa m^1/2) and
+      strength depend on its transformation toughening, its grain size and its surface.
+
+  soda_lime_glass:
+    title: soda-lime silicate glass
+    category: glass
+    description: float glass of buildings and containers
+    aliases: [float_glass, window_glass, soda_lime]
+    temperature: 20 °C
+    young: 70 GPa
+    poisson: 0.2
+    density: 2500 kg/m^3
+    conductivity: 1.0 W/(m K)
+    expansion: 9 ppm/K
+    specific_heat: 720 J/(kg K)
+    refractive_index: 1.52
+    flexural_strength: 45 MPa
+    toughness: 0.75 MPa m^1/2
+    sources: [en_572, typical]
+    note: >-
+      the values of the standard of the glass of buildings (EN 572-1; the expansion is
+      the mean between 20 and 300 °C, the flexural strength the characteristic strength of
+      annealed glass); the refractive index at 589 nm and the toughness typical.
+
+  fused_silica:
+    title: fused silica
+    category: glass
+    description: vitreous silica (SiO2) of high purity
+    aliases: [silica_glass, vitreous_silica, quartz_glass]
+    temperature: 25 °C
+    young: 72.7 GPa
+    poisson: 0.16
+    density: 2201 kg/m^3
+    conductivity: 1.38 W/(m K)
+    expansion: 0.52 ppm/K
+    specific_heat: 770 J/(kg K)
+    permittivity: 3.8
+    refractive_index: 1.4585
+    sources: [corning_7980]
+    note: >-
+      the values of Corning 7980 (the expansion between 5 and 35 °C, the refractive
+      index at 589.3 nm).
+
+  borosilicate_glass:
+    title: borosilicate glass
+    category: glass
+    description: borosilicate glass of low expansion (Borofloat 33, of the kind of Pyrex)
+    aliases: [borofloat_33, pyrex, borosilicate]
+    temperature: 20 °C
+    young: 64 GPa
+    poisson: 0.20
+    density: 2230 kg/m^3
+    conductivity: 1.2 W/(m K)
+    expansion: 3.25 ppm/K
+    specific_heat: 830 J/(kg K)
+    permittivity: 4.6
+    refractive_index: 1.4714
+    sources: [schott_borofloat]
+    note: >-
+      the values of SCHOTT Borofloat 33 (the conductivity at 90 °C, the expansion the
+      mean between 20 and 300 °C, the permittivity at 1 MHz, the refractive index at
+      587.6 nm).

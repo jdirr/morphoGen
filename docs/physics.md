@@ -46,7 +46,8 @@ elements follow the interfaces without a mesher (§8 compares them).
 ## 2. Conventions
 
 * **Units**: none are imposed; use one consistent system. The examples of this page are in
-  SI units (Pa, W/(m K), S/m, F/m, m²/s).
+  SI units (Pa, W/(m K), S/m, F/m, m²/s). The [library of materials](library.md) gives its
+  materials in the units of a study (`library.material("epoxy", "GPa")`).
 * **Tensors**: stresses and strains use the Voigt order `11 22 33 23 31 12`, the strains
   with engineering shears (`gamma_23 = 2 eps_23`); a stiffness is a 6 x 6 matrix in that
   order. Second-order tensors (conductivities, expansions) are 3 x 3.

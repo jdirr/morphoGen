@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+* The library of materials (`morphogen.library`, docs/library.md, theory.md §126): 57
+  constituent materials whose properties the computations use — 18 metals and alloys (pure
+  aluminium, copper, iron, nickel, tungsten, magnesium, silver and gold; the aluminium
+  alloys 6061-T6, 7075-T6 and 2024-T3, the structural steels S235 and S355, the stainless
+  steels 304 and 316L, Ti-6Al-4V, Inconel 718, AZ31B), 15 single crystals (cubic: Al, Cu,
+  Ni, Fe, W, Ag, Au, Si, diamond; hexagonal: Ti, Mg, Zr, Co, hydroxyapatite, ice), alumina,
+  silicon carbide and 3Y-TZP zirconia, soda-lime, fused silica and borosilicate glasses, 10
+  polymers (two epoxies, PP, HDPE, PMMA, PC, PS, PLA, ABS, PTFE), natural rubber (with the
+  Ogden law of Treloar's rubber) and PDMS, the fibres E-glass, S-2 glass, T300 and AS4
+  (transversely isotropic about their axis), air and water. Each gives its elastic
+  constants, density, thermal conductivity, expansion and specific heat, electrical
+  conductivity, permittivity, permeability, refractive index, strengths, toughness and
+  temperatures where its sources do, each value written with its unit in the files, the
+  temperature of the values, the sources (handbooks, standards, the papers of the crystals,
+  the evaluations of Munro, the constituents of the World-Wide Failure Exercise, the data
+  of producers and of IAPWS) and a note on what the values are. A phase takes a material of
+  the library by its name: `library.material("epoxy", "GPa")` in Python; `materials:
+  {units: GPa, 0: epoxy, 1: {library: e_glass, young: 72.0}}` in configurations (also
+  `behaviour`, `isotropic`: a crystal as its Hill average, the fibres and matrix of
+  `unidirectional` tows, `libraries`: files of one's own); `--material 0=epoxy 1=e_glass
+  --units GPa` on the command line; the editors of the materials of the phases in the
+  interface. The units of a study are chosen kind by kind (`SI`, `GPa`, `MPa mm`, a
+  mapping; the toughness, fracture energy, viscosity and diffusivity follow the stresses,
+  lengths and times; the permittivity relative or absolute), and required where the
+  library meets values written by hand; the run records the materials of the library it
+  took and their values in its manifest. The entries derive the isotropic moduli of
+  crystals (Hill) and of fibres (along their axis), the fracture energy of the toughness,
+  the heat capacity and the thermal diffusivity; air gives the acoustics its `Fluid`.
+  Checked: the Hill averages of the crystals against the polycrystals of the same metals
+  within 2 % (nickel 10 % softer, the Delta E effect), the fibres against their
+  engineering constants to round-off, air against `AIR`, water's bulk modulus and Prandtl
+  number (`tests/test_library.py`).
+* `morphogen materials`: the table of the library (`--category`, `--search`, `--units`,
+  `--properties`), the values, sources and notes of the materials named, their block
+  `materials` for a configuration (`--config`), JSON, an Ashby chart of the library
+  (`--chart`, a family per category); `--units` and `--material-library` on the commands
+  that take `--material`.
+* The interface: the tab *Materials* (*Library of materials*: its materials side by side
+  and on an Ashby chart; *A material of the library*: its values, sources, stiffness and
+  configuration), and the editors of the materials of the phases of every tab give a phase
+  a material of the library by its name (its moduli in GPa, or in the unit of the moduli of
+  the editor, its other values in SI units);
+  the tools *Linear tensors* and *Plate stiffness* take the expansions, conductivities and
+  densities of the phases from them when their fields are blank.
+* The other modules take the materials of the library: explicit dynamics in the consistent
+  system of its run (`dynamics.explicit_materials(..., units=...)`, `library_units`: Mg mm s
+  by default, MPa and Mg/mm³; the files of `morphogen radioss export --materials` and its
+  `--units`), the tows of woven textiles (`WovenTextile.tow_material(fibre, matrix,
+  units=...)`), the editors of the interface in the unit of their moduli (*Explicit
+  dynamics*: MPa, and the densities of the library).
+* A recipe of the how-to: the materials of the phases from the library (run by the tests).
+* The public interface: the package `morphogen.library` (`mg.library`);
+  `Material.from_config` and `materials_from_config` take the `units` of the values of the
+  library and the `library` itself (keywords); `HomogenizationSpec.library`, the record of
+  the materials of the library of a run.
+* The sound of panels (`homogenization.sound`) takes its units of the moduli and of the
+  densities from the `units` of the materials, when they give them.
 * The tests of the reconstruction by gradient descent robust to the rounding of the platforms
   (`tests/test_gradient_reconstruction.py`, [docs/theory.md](docs/theory.md) §114): a single
   descent of L-BFGS-B on its non-convex energy ends in the minimum that the rounding of the

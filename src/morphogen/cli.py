@@ -515,7 +515,9 @@ def cmd_fit(args) -> int:
 
 def _material_spec(args) -> dict:
     """The materials of the phases of ``--materials`` (a file; the sources of MFront
-    behaviours relative to it) and ``--material`` (on the command line)."""
+    behaviours and the files of materials relative to it) and ``--material`` (on the
+    command line), with the ``--units`` of the values of the library of materials and the
+    files of materials of ``--library``."""
     spec = {}
     if args.materials:
         loaded = yaml.safe_load(Path(args.materials).read_text(encoding="utf-8"))
@@ -524,9 +526,33 @@ def _material_spec(args) -> dict:
     for text in args.material or []:
         phase, value = _parse_material(text)
         spec[phase] = value
-    if not spec:
+    if not [k for k in spec if k not in ("units", "libraries")]:
         raise ValueError("give the materials of the phases (--material or --materials)")
+    if getattr(args, "units", None):
+        if "units" in spec:
+            raise ValueError("--units: the file of --materials gives its units already")
+        spec["units"] = args.units
+    if getattr(args, "material_library", None):
+        given = spec.get("libraries") or []
+        spec["libraries"] = [*([given] if isinstance(given, str) else given),
+                             *args.material_library]  # fmt: skip
     return spec
+
+
+def _library_arguments(p) -> None:
+    """The options of the library of materials of a command that takes ``--material``."""
+    p.add_argument(
+        "--units",
+        help="the units in which the library of materials gives the values of the materials "
+        "named (SI by default; GPa: the moduli in GPa, the rest in SI; 'MPa mm': the stresses "
+        "in MPa and the lengths in mm), those of the values given by hand",
+    )
+    p.add_argument(
+        "--material-library",
+        action="append",
+        help="a file (or folder) of materials of one's own added to the library of materials "
+        "(repeatable)",
+    )
 
 
 def cmd_mfront(args) -> int:
@@ -565,22 +591,36 @@ def _apparent_properties() -> tuple[str, ...]:
 
 
 def _parse_material(text: str):
-    """``PHASE=void`` or ``PHASE=key:value,key:value`` (young, poisson, bulk, shear,
-    conductivity, expansion, density, electrical_conductivity, permittivity, permeability,
-    diffusivity; crystals: ``cubic:c11/c12/c44``, ``hexagonal:c11/c12/c13/c33/c44``,
-    conductivities ``k1/k2/k3``)."""
+    """``PHASE=void``, ``PHASE=NAME`` (a material of the library of materials),
+    ``PHASE=NAME,key:value,...`` (one with values of its own) or ``PHASE=key:value,...``
+    (young, poisson, bulk, shear, conductivity, expansion, density,
+    electrical_conductivity, permittivity, permeability, diffusivity; crystals:
+    ``cubic:c11/c12/c44``, ``hexagonal:c11/c12/c13/c33/c44``, conductivities
+    ``k1/k2/k3``)."""
     phase, sep, spec = text.partition("=")
     if not sep:
-        raise ValueError(f"--material {text!r}: expected PHASE=void or PHASE=young:...,poisson:...")
+        raise ValueError(
+            f"--material {text!r}: expected PHASE=void, PHASE=NAME (of the library) or "
+            "PHASE=young:...,poisson:..."
+        )
     spec = spec.strip()
     if spec.lower() == "void":
         return phase.strip(), "void"
-    values = {}
-    for item in spec.split(","):
+    items = [item for item in spec.split(",") if item.strip()]
+    name = None
+    if items and ":" not in items[0]:  # a material of the library
+        name = items.pop(0).strip()
+        if not items:
+            return phase.strip(), name
+    values = {} if name is None else {"library": name}
+    for item in items:
         key, sep, value = item.partition(":")
         if not sep:
-            raise ValueError(f"--material {text!r}: items are key:value")
-        numbers = [float(v) for v in value.split("/")]
+            raise ValueError(f"--material {text!r}: items are key:value (after the name)")
+        try:
+            numbers = [float(v) for v in value.split("/")]
+        except ValueError:
+            raise ValueError(f"--material {text!r}: {key.strip()}: numbers") from None
         values[key.strip()] = numbers[0] if len(numbers) == 1 else numbers
     return phase.strip(), values
 
@@ -2597,7 +2637,7 @@ def cmd_radioss(args) -> int:
             raise ValueError("--materials: a YAML/JSON file of the materials of the phases")
         spec = yaml.safe_load(Path(args.materials).read_text(encoding="utf-8"))
         spec = spec.get("materials", spec) if isinstance(spec, dict) else spec
-        materials = dynamics.explicit_materials(spec, density=args.density)
+        materials = dynamics.explicit_materials(spec, density=args.density, units=args.units)
         mesh, names, stem = _radioss_mesh(args, materials)
         loading = _radioss_loading(args)
         target = Path(args.output or f"{Path(args.source).stem}_openradioss")
@@ -2677,6 +2717,91 @@ def cmd_models(args) -> int:
         default = "required" if p["required"] else f"default {p['default']!r}"
         unit = f" [{p['unit']}]" if p["unit"] else ""
         print(f"  {p['name']} ({p['kind']}{unit}, {default}): {p['doc']}")
+    return 0
+
+
+def _number(value) -> str:
+    """A value of the library for a table: four significant digits, a tensor its values."""
+    if value is None:
+        return "-"
+    if isinstance(value, tuple):
+        return " ".join(_number(v) for v in value)
+    return f"{value:.4g}"
+
+
+def cmd_materials(args) -> int:
+    from morphogen import library as lib
+
+    library = lib.resolve_library(args.library or None)
+    units = lib.Units.parse(args.units)
+    if args.chart:
+        path = library.ashby(args.chart, args.x, args.y, units=units,
+                             categories=args.category and [args.category])  # fmt: skip
+        print(f"chart written to {path}")
+        return 0
+    if args.names:
+        entries = [library[n] for n in args.names]
+    else:
+        entries = library.search(args.search, category=args.category)
+        if not entries:
+            raise ValueError("no material of the library matches (morphogen materials lists them)")
+    if args.config:
+        phases = args.phases or list(range(len(entries)))
+        if len(phases) != len(entries):
+            raise ValueError("--phases: one phase for each material named")
+        block = {"units": units.to_config()}
+        for phase, e in zip(phases, entries, strict=True):
+            block[int(phase)] = e.config(units)
+        text = yaml.safe_dump({"materials": block}, sort_keys=False, allow_unicode=True)
+        names = ", ".join(f"{p}: {e.name}" for p, e in zip(phases, entries, strict=True))
+        sys.stdout.write(f"# the materials of the library of morphoGen {__version__} ({names})\n")
+        sys.stdout.write(text)
+        return 0
+    if args.json:
+        if args.names:
+            out = [{"name": e.name, "title": e.title, "category": e.category,
+                    "units": units.to_config(), "values": e.rows(units), "sources": [
+                        {"key": k, "reference": library.reference(k)} for k in e.sources],
+                    "note": e.note, "material": e.config(units)} for e in entries]  # fmt: skip
+        else:
+            out = library.table(entries, args.properties, units)
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    if args.names:
+        for e in entries:
+            at = f", at {e.temperature - 273.15:.4g} °C" if e.temperature else ""
+            print(f"{e.name}: {e.title} ({e.category}){at}")
+            if e.description:
+                print(f"  {e.description}")
+            if e.aliases:
+                print(f"  also: {', '.join(e.aliases)}")
+            rows = e.rows(units)
+            width = max(len(r["property"]) for r in rows)
+            for r in rows:
+                print(f"  {r['property']:<{width}s}  {_number(r['value']):>14s} {r['unit']:<12s} "
+                      f"{r['description']}")  # fmt: skip
+            if e.behaviours:
+                print(f"  behaviours: {', '.join(e.behaviours)} (behaviour: NAME)")
+            print("  sources:")
+            for k in e.sources:
+                print(f"    [{k}] {library.reference(k)}")
+            if e.note:
+                print(f"  note: {e.note}")
+            print()
+        print(f"units: {units.describe()}")
+        return 0
+    rows = library.table(entries, args.properties, units)
+    heads = ["name", "category", *args.properties]
+    names = {p: f"{p} ({lib.unit_name(p, units)})" if lib.unit_name(p, units) else p
+             for p in args.properties}  # fmt: skip
+    cells = [[r["name"], r["category"], *(_number(r[p]) for p in args.properties)] for r in rows]
+    widths = [max(len(names.get(h, h)), *(len(c[i]) for c in cells)) for i, h in enumerate(heads)]
+    print("  ".join(names.get(h, h).ljust(w) for h, w in zip(heads, widths, strict=True)))
+    for c in cells:
+        print("  ".join(v.ljust(w) for v, w in zip(c, widths, strict=True)))
+    print(f"\n{len(rows)} materials; units: {units.describe()} (the crystals by the Hill average "
+          "of their orientations, the fibres along their axis; morphogen materials NAME: all "
+          "the values of a material and their sources)")  # fmt: skip
     return 0
 
 
@@ -2785,6 +2910,7 @@ def build_parser() -> argparse.ArgumentParser:
     )  # fmt: skip
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument("--voxels", type=int, help="voxels along the longest edge of a geometry")
     p.add_argument("--array", help="array of the image file")
     p.add_argument("--loading", nargs="+", help="named macroscopic loadings ('tension: S11=1')")
@@ -2828,6 +2954,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument("--size", type=float, help="element size of the conforming mesh (.json)")
     p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
     p.add_argument(
@@ -2956,6 +3083,7 @@ def build_parser() -> argparse.ArgumentParser:
     )  # fmt: skip
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument("--kinematics", choices=("small", "finite"), default="small",
                    help="finite: Hencky elasticity and von Mises plasticity in the "
                    "logarithmic strain space, crystals by morphoGen's kernel")  # fmt: skip
@@ -3205,7 +3333,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--material",
         nargs="+",
-        help="PHASE=void or PHASE=young:E,poisson:nu[,conductivity:k] (or bulk:k,shear:mu; "
+        help="PHASE=void, PHASE=NAME (a material of the library: morphogen materials), "
+        "PHASE=NAME,young:E (one with values of its own) or PHASE=young:E,poisson:nu"
+        "[,conductivity:k] (or bulk:k,shear:mu; "
         "crystals: cubic:C11/C12/C44, hexagonal:C11/C12/C13/C33/C44; thermal expansion "
         "expansion:a, density:rho; the other transport coefficients electrical_conductivity:s, "
         "permittivity:e, permeability:m, diffusivity:d, each one value or k1/k2/k3)",
@@ -3215,6 +3345,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="YAML/JSON file mapping phases to materials (with their plasticity or crystal "
         "plasticity, if any)",
     )
+    _library_arguments(p)
     p.add_argument(
         "--bc",
         nargs="+",
@@ -3289,6 +3420,7 @@ def build_parser() -> argparse.ArgumentParser:
         )  # fmt: skip
         p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
         p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+        _library_arguments(p)
         p.add_argument("--axis", type=int, choices=(0, 1, 2), default=2,
                        help="the axis of the test (default 2: z)")  # fmt: skip
         p.add_argument("--friction", type=float, default=0.0,
@@ -3365,6 +3497,7 @@ def build_parser() -> argparse.ArgumentParser:
         "electromagnetic)",
     )
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument(
         "--waves",
         choices=("elastic", "acoustic", "shear", "tm", "te", "electromagnetic"),
@@ -4057,6 +4190,44 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", nargs="?")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_models)
+
+    p = sub.add_parser(
+        "materials",
+        help="the library of materials: its materials and their values, a material's values "
+        "and sources, a block of materials for a configuration, an Ashby chart",
+    )
+    p.add_argument("names", nargs="*", help="materials of the library (omit to list them)")
+    p.add_argument("--category", help="the materials of one category (metal, polymer...)")
+    p.add_argument("--search", help="the materials whose names or descriptions hold this text")
+    p.add_argument(
+        "--units",
+        help="the units of the values (SI by default; GPa: the moduli in GPa; 'MPa mm'...)",
+    )
+    p.add_argument(
+        "--properties",
+        nargs="+",
+        default=["density", "young", "poisson", "conductivity", "expansion"],
+        help="the values of the table (density, young, poisson, conductivity, expansion, "
+        "specific_heat, electrical_conductivity, permittivity, refractive_index, "
+        "yield_strength, tensile_strength, toughness...)",
+    )
+    p.add_argument(
+        "--config",
+        action="store_true",
+        help="the materials named as the block 'materials' of a configuration (YAML), their "
+        "values in the units",
+    )
+    p.add_argument("--phases", nargs="+", type=int, help="--config: the phase of each material")
+    p.add_argument("--chart", help="an Ashby chart of the library in this file (.png, .svg, .pdf)")
+    p.add_argument("--x", default="density", help="--chart: the value along x (density)")
+    p.add_argument("--y", default="young", help="--chart: the value along y (young)")
+    p.add_argument(
+        "--library",
+        action="append",
+        help="a file (or folder) of materials of one's own added to the library (repeatable)",
+    )
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_materials)
 
     p = sub.add_parser("template", help="print an example configuration")
     p.add_argument("name", nargs="?", help="template name (omit to list them)")

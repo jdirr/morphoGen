@@ -74,7 +74,8 @@ and the formulas in [theory.md](theory.md).
 
 ```
 src/morphogen/
-  __init__.py        public API (Domain, Grid, VoxelImage, models, analysis, io, mesh, rve)
+  __init__.py        public API (Domain, Grid, VoxelImage, models, analysis, io, library,
+                     mesh, rve)
   domain.py          Domain (box, periodicity, unit), Grid (voxel grid conventions)
   image.py           VoxelImage (array + spacing + origin + periodicity + metadata)
   seeding.py         reproducible seeds (SeedSequence derivation)
@@ -483,7 +484,10 @@ src/morphogen/
                      couplings (diffusion, oxidation of a plate and of a morphology,
                      hygromorph multilayers), interop (AMITEX_FFTP, Abaqus, mesh and image formats,
                      MFront, Z-set files read and written), compare (the curves of
-                     several runs on one figure)
+                     several runs on one figure), materials (the library of materials:
+                     its table and Ashby chart, a material's values, sources and
+                     configuration; the materials of the library that the editors of
+                     the phases offer, in the catalog)
   analysis/          measurements on images
     basic.py           volume and phase fractions
     surface.py         Crofton specific surface (3 or 13 directions)
@@ -939,6 +943,20 @@ src/morphogen/
                        phase as its rigid bodies (Bullet), the packing read back
     alloys.py          an alloy from a tool of alloy design (its phases, fractions, radii,
                        moduli), its scales as configurations, their effective elasticity
+  library/           the library of materials (docs/library.md)
+    units.py           the units of its values: the values of its files with their units
+                       (quantity), the units of a study, kind by kind, the products of
+                       kinds, the relative permittivity and permeability (Units)
+    entries.py         its materials (Entry: elastic constants, isotropic, of crystals or
+                       of fibres about their axis; properties in SI units; behaviours;
+                       sources, notes) and the library (Library: lookups by names and
+                       aliases, search, tables, Ashby charts, files of the users and the
+                       variable MORPHOGEN_LIBRARY); the Material of an entry in the units
+                       of a study, with values of its own
+    __init__.py        the materials of the configurations that name entries, the units
+                       they need when they meet values written by hand, their record
+    data/              its files: metals, crystals, ceramics, polymers, fibres, fluids,
+                       and the sources they cite
   config.py          configuration schema and validation
   pipeline.py        batches, RVE studies, reports
   results.py         database of the configurations tested and their results (SQLite),
@@ -1402,6 +1420,7 @@ style.
 | `test_delaunay_network.py` | the periodic Delaunay triangulation against that of all the images (2-D, 3-D), Euler's E = 3V on the torus; the coordination 2 + 48π²/35 and the mean fibre length of Poisson-Delaunay graphs (in space and in the plane, 32/(9π) λ^(-1/2)), hard-core points (lower coordination, more even fibres, least distance); the fibres as struts (a solved fraction, the framework, JSON round trips, planar networks, windows, errors); the template and the form of the interface |
 | `test_lattices.py` | rotated lattices (struts along the turned axes, fraction), graded lattices (interpolated radii, mean and local fractions), their errors |
 | `test_plate_lattices.py` | plate lattices: the families of closest-packed planes; the exact density and specific surface of each family against their closed forms, of mixtures against the points of the implicit function; the solved thicknesses and the isotropic ratios (that of Berger et al. 2017); the convex pieces partitioning the box (volumes, convexity, phases, points and voxels) in periodic and non-periodic boxes, shifted, turned and graded lattices; the signed distance outside the plates; the plane stress of a membrane, the membrane stiffness of each family, the Hashin–Shtrikman bounds and the design map of isotropic mixtures; anisotropic lattices; the exact mesh of a periodic cell, the finite elements of the isotropic cubic and octet plates |
+| `test_library.py` | the library of materials: the values of its files with their units (decimal arithmetic, °C, %IACS, the relative permittivity) and the units of a study (shorthands, kinds, products of kinds, round trips through configurations); every material giving its Material in SI units and in GPa, its sources known; the Hill averages of the single crystals against the polycrystals of the same metals (2 %; nickel 10 % softer, the Delta E effect), the fibres against their engineering constants, air against morphoGen's AIR, water's bulk modulus and Prandtl number; the derived values (fracture energy, heat capacity, diffusivity); the materials of configurations (names, changes, behaviours, Hill averages, tows of library fibres, the units required, the record of a run); the files of the users (Library.load, extended, libraries, MORPHOGEN_LIBRARY, their errors, a plasticity in their units); `morphogen materials` and `--material 0=NAME --units`; the tab Materials and the editors of the interface (Node) |
 | `test_public_api.py` | the public interface (`morphogen._public`) against the list kept in `public_api.txt`: names of the `__all__` of the packages, functions with their parameters (names, kinds, defaults, without annotations), classes with their public methods and properties, data; the writing of the parameters |
 | `test_long_fibres.py` | long fibres along an axis: straight fibres along the axis, closed across the period, as many as the fraction; wavy fibres without overlap (every pair of segments within reach, nearest periodic images, Ericson's closest points), with or without a gap, waving together or each on its own; the realized fraction against the exact volume of the chains and the voxels; the RMS angle exact before the corrections and near it after; the covariances of the waviness along and across the fibres; `secant_mean` against quadratures and its series; lognormal radii; the arrays (spacing, nearest neighbours, exact fraction, largest fractions with a gap); windows, the axes x and y, the theory, round trips, errors |
 | `test_textile.py` | woven textiles: the interlacing matrices of the 2D weaves; the half cosines and their arc lengths against quadratures, the rounded rises of binders; the areas of the sections by Monte Carlo; the crossings, crimp and fractions of a plain weave; the partition of interpenetrating yarns; the orthogonal weave (exact fractions, the crimp of its binders) and the angle interlocks; periodicity, windows, stacking axes, shifted plies; the functions of the phases at points and on grids; polydisperse yarns; round trips; the FFT stiffness of tows turned along their paths against the same tows in the axes of the sample; the conforming mesh of the exact geometry (the route, matching periodic faces, the volume of each phase within the Hausdorff distance times the area of its interfaces, a label of its phase and the orientation of its segment per element), the finite elements of oriented tows against the same tows in the axes of the sample (10⁻⁸) and against the FFT solver (6 %) |

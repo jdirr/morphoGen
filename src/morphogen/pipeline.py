@@ -831,6 +831,8 @@ def _manifest(cfg: RunConfig, outdir: Path, extra: dict) -> Path:
     homog = cfg.homogenization
     if homog is not None and "stiffness" in homog.properties:  # of its columns C.., S..
         data["stiffness_notation"] = NOTATION
+    if homog is not None and homog.library:  # the materials of the library and their values
+        data["library"] = homog.library
     if cfg.outputs.database is not None:
         data["database"] = str(Path(cfg.outputs.database).resolve())
     path = outdir / "run.json"

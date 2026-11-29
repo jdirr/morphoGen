@@ -798,8 +798,15 @@ class Material:
         return out
 
     @classmethod
-    def from_config(cls, spec) -> Material:
-        """``"void"``, or a mapping with young/poisson or bulk/shear (isotropic), or
+    def from_config(cls, spec, *, units=None, library=None) -> Material:
+        """``"void"``; the name of a material of the library of materials
+        (:mod:`morphogen.library`), or a mapping of its name (``library``), of one of its
+        behaviours (``behaviour``), of ``isotropic`` (a crystal as its Hill average) and of
+        values of its own that replace the library's (:func:`morphogen.library.
+        from_reference`), its values in ``units`` (SI by default; ``"GPa"``, ``"MPa mm"``...:
+        :class:`morphogen.library.Units`) and taken from ``library`` (the library of
+        morphoGen by default, or a :class:`~morphogen.library.Library`, or files added to
+        it); or a mapping with young/poisson or bulk/shear (isotropic), or
         ``cubic: [c11, c12, c44]``, ``hexagonal: [c11, c12, c13, c33, c44]`` or
         ``stiffness: 6 x 6`` (crystals); and/or ``conductivity`` (one value, three
         principal values or a 3 x 3 tensor, in the axes of the crystal); and
@@ -822,6 +829,10 @@ class Material:
         a ``density``."""
         if isinstance(spec, Material):
             return spec
+        from morphogen import library as lib
+
+        if lib.is_reference(spec):
+            return lib.from_reference(spec, units, library)
         if isinstance(spec, dict) and "unidirectional" in spec:
             import dataclasses
 
@@ -842,8 +853,8 @@ class Material:
                     "transverse_shear: gscs, lower or upper)"
                 )
             tow = composite_cylinders(
-                cls.from_config(options["fibre"]),
-                cls.from_config(options["matrix"]),
+                cls.from_config(options["fibre"], units=units, library=library),
+                cls.from_config(options["matrix"], units=units, library=library),
                 float(options["fibre_fraction"]),
                 transverse_shear=str(options.get("transverse_shear", "gscs")),
             ).material()
@@ -990,18 +1001,41 @@ def any_oriented(materials: dict[int, Material]) -> bool:
     return any(not m.void and any(m.oriented(p) for p in PHYSICS) for m in materials.values())
 
 
-def materials_from_config(spec) -> dict[int, Material]:
-    """Phase -> material mapping from a configuration mapping (keys may be strings)."""
-    if not isinstance(spec, dict) or not spec:
+def materials_from_config(spec, *, units=None, library=None) -> dict[int, Material]:
+    """Phase -> material mapping from a configuration mapping (keys may be strings): each
+    material as :meth:`Material.from_config` reads it, the materials of the library
+    (:mod:`morphogen.library`) by their names. Besides the phases, the mapping may give
+    ``units``, the units in which the library gives its values (or the argument
+    ``units``; SI by default, see :class:`morphogen.library.Units`), and ``libraries``,
+    files of materials added to the library (or the argument ``library``). When phases
+    take values of the library and phases write values of their own, the units must be
+    given (the library cannot know those of the values written)."""
+    from morphogen import library as lib
+
+    phases, options = lib.split_options(spec)
+    if not isinstance(phases, dict) or not phases:
         raise ValueError("materials: expected a mapping phase -> material")
+    if units is not None and "units" in options:
+        raise ValueError("materials.units: given twice (in the mapping and as an argument)")
+    try:
+        chosen = lib.Units.parse(units if units is not None else options.get("units"))
+        found = lib.options_library(options, library)
+    except ValueError as exc:
+        raise ValueError(f"materials.{exc}" if str(exc).startswith(("units", "library"))
+                         else f"materials: {exc}") from None  # fmt: skip
     out = {}
-    for key, value in spec.items():
+    for key in phases:
         try:
-            phase = int(key)
+            int(key)
         except (TypeError, ValueError):
-            raise ValueError(f"materials: phase keys must be integers, got {key!r}") from None
+            raise ValueError(
+                f"materials: phase keys must be integers (or units, libraries), got {key!r}"
+            ) from None
+    lib.check_units(phases, units is not None or "units" in options)
+    for key, value in phases.items():
+        phase = int(key)
         try:
-            out[phase] = Material.from_config(value)
+            out[phase] = Material.from_config(value, units=chosen, library=found)
         except ValueError as exc:
             raise ValueError(f"materials[{phase}]: {exc}") from None
     return out

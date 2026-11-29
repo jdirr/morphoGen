@@ -24,8 +24,8 @@ the workspace holds items not saved.
 The forms of every model open filled with its example configuration (its template: parameters and domain), so that
 any model runs as it opens. Its menus follow the work in four sections, each with its
 tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies),
-**Characterize** (Statistics), **Simulate** (Linear homogenization, Mechanics, Learning,
-Fracture, Contact, Nonlocal damage, Stability, Physics, Couplings, Explicit
+**Characterize** (Statistics), **Simulate** (Linear homogenization, Materials, Mechanics,
+Learning, Fracture, Contact, Nonlocal damage, Stability, Physics, Couplings, Explicit
 dynamics) and **Export & compare**
 (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
@@ -104,6 +104,18 @@ The workspace is saved to a folder and opened again in another session (**Save�
 * **Simulate**: a morphology of the workspace, its conforming mesh of its level set
   (finite elements) or its voxels (FFT, on an NVIDIA GPU when there is one), the
   materials of its phases, the apparent shear or bulk modulus with its fields;
+* **Materials**: the library of materials of morphoGen (the [library](library.md): metals
+  and alloys, single crystals, ceramics and glasses, polymers and elastomers, fibres and
+  fluids) — its materials side by side in the units chosen and on an Ashby chart of two of
+  their values, a family per category (*Library of materials*); the values of one of them
+  with what each is, the references they come from and its note, the stiffness of a
+  crystal or of a fibre in its axes, and its block of a configuration (*A material of the
+  library*). The editors of the materials of the phases, in every tab, give a phase a
+  material of the library by its name (those of isotropic elasticity): its moduli in GPa —
+  those typed for the other phases are then in GPa —, its density, conductivity,
+  expansion and other values in SI units, which the tools take (*Linear tensors* the
+  expansions and conductivities of the phases, *Plate stiffness* their densities,
+  conductivities and expansions, when their fields leave them blank);
 * **Mechanics**: loading paths of a morphology (elastic, von Mises elasto-viscoplastic,
   Méric–Cailletaud crystal plasticity, GTN, Rousselier and elliptic porous plasticity,
   viscoelasticity by Prony series, hyperelastic energies, isotropic damage with a

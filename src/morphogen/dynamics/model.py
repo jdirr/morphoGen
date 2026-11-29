@@ -304,10 +304,14 @@ class ExplicitMaterial:
         return out
 
     @classmethod
-    def from_config(cls, spec, *, density: float | None = None) -> ExplicitMaterial | None:
+    def from_config(
+        cls, spec, *, density: float | None = None, units=None
+    ) -> ExplicitMaterial | None:
         """A material from its configuration: the keys of morphoGen's materials
         (:meth:`~morphogen.homogenization.Material.from_config`: ``young`` and ``poisson``
-        or ``bulk`` and ``shear``, ``density``, ``plasticity``), ``johnson_cook``
+        or ``bulk`` and ``shear``, ``density``, ``plasticity``; or a material of the library
+        of materials by its name, its values in ``units``, the :class:`UnitSystem` of the
+        run, Mg mm s by default: :func:`library_units`), ``johnson_cook``
         (:meth:`JohnsonCook.from_config`) and ``failure_strain``; ``"void"`` (or a void
         material) gives None. ``density``: the density of a material that gives none.
         Its thermal properties are not used."""
@@ -321,7 +325,7 @@ class ExplicitMaterial:
             for key in ("johnson_cook", "failure_strain"):
                 if key in spec:
                     extra[key] = spec.pop(key)
-        material = Material.from_config(spec)
+        material = Material.from_config(spec, units=library_units(units))
         if material.void:
             if extra:
                 raise ValueError("a void has no plastic law nor failure")
@@ -339,9 +343,25 @@ class ExplicitMaterial:
         return cls(material.young, material.poisson, rho, plasticity=material.plasticity, **extra)
 
 
-def explicit_materials(spec, *, density: float | None = None) -> dict[int, ExplicitMaterial | None]:
+def library_units(units=None):
+    """The units in which the library of materials (:mod:`morphogen.library`) gives its
+    values to an explicit dynamic simulation: those of the stresses, densities, lengths
+    and times of its consistent :class:`UnitSystem` (or of its names; Mg mm s by default:
+    MPa and Mg/mm³)."""
+    from morphogen.library import Units
+
+    system = UnitSystem.parse(units)  # the SI values of its units, rid of their round-off
+    kinds = ("stress", "density", "length", "time")
+    return Units.parse({k: float(f"{system.si(k):.14g}") for k in kinds})
+
+
+def explicit_materials(
+    spec, *, density: float | None = None, units=None
+) -> dict[int, ExplicitMaterial | None]:
     """The material of each phase (None for the voids) from a mapping phase -> material
-    (:meth:`ExplicitMaterial.from_config`; the phases may be strings)."""
+    (:meth:`ExplicitMaterial.from_config`; the phases may be strings), the materials of the
+    library of materials in ``units``, the :class:`UnitSystem` of the run (Mg mm s by
+    default)."""
     if not isinstance(spec, dict) or not spec:
         raise ValueError("materials: a mapping phase -> material")
     out: dict[int, ExplicitMaterial | None] = {}
@@ -351,7 +371,7 @@ def explicit_materials(spec, *, density: float | None = None) -> dict[int, Expli
         except (TypeError, ValueError):
             raise ValueError(f"materials: phases are integers, got {key!r}") from None
         try:
-            out[phase] = ExplicitMaterial.from_config(value, density=density)
+            out[phase] = ExplicitMaterial.from_config(value, density=density, units=units)
         except ValueError as exc:
             raise ValueError(f"materials[{phase}]: {exc}") from None
     return out

@@ -100,9 +100,17 @@ FIELDS = [
         "materials",
         of="source",
         default={"young": 70000, "poisson": 0.33},
-        doc="Young's moduli in MPa (an aluminium: 70000, a steel: 210000)",
+        unit="MPa",
+        doc="Young's moduli in MPa (an aluminium: 70000, a steel: 210000), or the materials "
+        "of the library",
     ),
-    Field("density", "float", 2700.0, unit="kg/m³", doc="of the solid phases"),
+    Field(
+        "density",
+        "float",
+        2700.0,
+        unit="kg/m³",
+        doc="of the solid phases (those of the library: their own)",
+    ),
     Field(
         "yield_stress",
         "float",
@@ -208,8 +216,9 @@ FIELDS = [
 
 def _materials(p: dict, item: dict) -> dict:
     """The materials of the phases in Mg, mm, s: the moduli of the form (MPa), the
-    density (kg/m³ in Mg/mm³), the plasticity and failure of the solid phases, then the
-    materials of the JSON field and the behaviour of the workspace."""
+    density (kg/m³ in Mg/mm³; those of the materials of the library, their own), the
+    plasticity and failure of the solid phases, then the materials of the JSON field and
+    the behaviour of the workspace."""
     density = float(p["density"]) * 1e-12
     if density <= 0:
         raise ValueError("density: > 0 kg/m³")
@@ -225,10 +234,11 @@ def _materials(p: dict, item: dict) -> dict:
         if spec == "void":
             out[q] = "void"
             continue
+        own = spec.get("density")  # a material of the library: its density in kg/m³
         material = {
             "young": float(spec["young"]),
             "poisson": float(spec["poisson"]),
-            "density": density,
+            "density": density if own is None else float(own) * 1e-12,
         }
         if p.get("yield_stress"):
             material["plasticity"] = {

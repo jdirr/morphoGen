@@ -1,0 +1,223 @@
+# The polymers and elastomers of the library of materials of morphoGen
+# (docs/library.md): isotropic, at room temperature. Their moduli depend on the time of the
+# loading and on the temperature (viscoelasticity): these are those of quasi-static
+# tests at 20 to 25 °C, below the glass transition of the glassy polymers.
+materials:
+  epoxy:
+    title: epoxy (LY556/HT907/DY063)
+    category: polymer
+    description: >-
+      cured epoxy resin, the matrix of the glass-fibre laminates of the
+      World-Wide Failure Exercise
+    aliases: [epoxy_ly556]
+    temperature: 20 °C
+    young: 3.35 GPa
+    poisson: 0.35
+    density: 1200 kg/m^3
+    conductivity: 0.20 W/(m K)
+    expansion: 58 ppm/K
+    tensile_strength: 80 MPa
+    compressive_strength: 120 MPa
+    elongation: 5 %
+    sources: [soden_1998, typical]
+    note: >-
+      the elastic constants, expansion, strengths and elongation of Soden et al.; the
+      density and conductivity typical of cured epoxies.
+
+  epoxy_3501_6:
+    title: epoxy 3501-6
+    category: polymer
+    description: cured epoxy resin of aerospace prepregs, the matrix of AS4/3501-6
+    aliases: [hercules_3501_6]
+    temperature: 20 °C
+    young: 4.2 GPa
+    poisson: 0.34
+    density: 1270 kg/m^3
+    expansion: 45 ppm/K
+    tensile_strength: 69 MPa
+    compressive_strength: 250 MPa
+    elongation: 1.7 %
+    sources: [soden_1998, typical]
+    note: >-
+      the elastic constants, expansion, strengths and elongation of Soden et al.; the
+      density typical of the cured resin.
+
+  polypropylene:
+    title: polypropylene (homopolymer)
+    category: polymer
+    description: isotactic polypropylene, semicrystalline
+    aliases: [pp]
+    temperature: 20 °C
+    young: 1.5 GPa
+    poisson: 0.42
+    density: 905 kg/m^3
+    conductivity: 0.22 W/(m K)
+    expansion: 100 ppm/K
+    specific_heat: 1900 J/(kg K)
+    permittivity: 2.2
+    refractive_index: 1.49
+    melting_point: 165 °C
+    sources: [typical]
+    note: typical values of the homopolymer.
+
+  polyethylene_hd:
+    title: high-density polyethylene
+    category: polymer
+    description: high-density polyethylene, semicrystalline
+    aliases: [hdpe, pe_hd]
+    temperature: 20 °C
+    young: 1.0 GPa
+    poisson: 0.42
+    density: 955 kg/m^3
+    conductivity: 0.45 W/(m K)
+    expansion: 120 ppm/K
+    specific_heat: 1900 J/(kg K)
+    permittivity: 2.3
+    refractive_index: 1.54
+    melting_point: 130 °C
+    sources: [typical]
+    note: typical values of the polymer.
+
+  pmma:
+    title: poly(methyl methacrylate)
+    category: polymer
+    description: PMMA, acrylic glass, amorphous
+    aliases: [acrylic, plexiglas, perspex]
+    temperature: 20 °C
+    young: 3.0 GPa
+    poisson: 0.37
+    density: 1180 kg/m^3
+    conductivity: 0.19 W/(m K)
+    expansion: 70 ppm/K
+    specific_heat: 1470 J/(kg K)
+    refractive_index: 1.4905
+    glass_transition: 105 °C
+    sources: [typical]
+    note: typical values of the cast polymer; the refractive index at 589 nm.
+
+  polycarbonate:
+    title: polycarbonate (bisphenol A)
+    category: polymer
+    description: bisphenol A polycarbonate, amorphous
+    aliases: [pc]
+    temperature: 20 °C
+    young: 2.35 GPa
+    poisson: 0.37
+    density: 1200 kg/m^3
+    conductivity: 0.20 W/(m K)
+    expansion: 68 ppm/K
+    specific_heat: 1200 J/(kg K)
+    permittivity: 2.9
+    refractive_index: 1.585
+    glass_transition: 147 °C
+    sources: [typical]
+    note: typical values of the polymer; the refractive index at 589 nm.
+
+  polystyrene:
+    title: polystyrene (general purpose)
+    category: polymer
+    description: atactic polystyrene, amorphous (the spheres of colloidal crystals)
+    aliases: [ps]
+    temperature: 20 °C
+    young: 3.2 GPa
+    poisson: 0.34
+    density: 1050 kg/m^3
+    conductivity: 0.13 W/(m K)
+    expansion: 70 ppm/K
+    specific_heat: 1300 J/(kg K)
+    permittivity: 2.55
+    refractive_index: 1.59
+    glass_transition: 100 °C
+    sources: [typical]
+    note: typical values of the polymer; the refractive index at 589 nm.
+
+  pla:
+    title: poly(lactic acid)
+    category: polymer
+    description: PLA, the polymer of printed lattices (fused filament)
+    aliases: [polylactide, polylactic_acid]
+    temperature: 20 °C
+    young: 3.5 GPa
+    poisson: 0.36
+    density: 1240 kg/m^3
+    conductivity: 0.13 W/(m K)
+    glass_transition: 60 °C
+    sources: [typical]
+    note: typical values of the bulk polymer; printed parts are porous and anisotropic.
+
+  abs:
+    title: acrylonitrile butadiene styrene
+    category: polymer
+    description: ABS, amorphous
+    aliases: [acrylonitrile_butadiene_styrene]
+    temperature: 20 °C
+    young: 2.3 GPa
+    poisson: 0.35
+    density: 1050 kg/m^3
+    conductivity: 0.17 W/(m K)
+    expansion: 90 ppm/K
+    glass_transition: 105 °C
+    sources: [typical]
+    note: typical values of the bulk polymer; printed parts are porous and anisotropic.
+
+  ptfe:
+    title: polytetrafluoroethylene
+    category: polymer
+    description: PTFE (Teflon), semicrystalline
+    aliases: [teflon]
+    temperature: 20 °C
+    young: 0.5 GPa
+    poisson: 0.46
+    density: 2170 kg/m^3
+    conductivity: 0.25 W/(m K)
+    expansion: 120 ppm/K
+    specific_heat: 1000 J/(kg K)
+    permittivity: 2.1
+    refractive_index: 1.35
+    melting_point: 327 °C
+    sources: [typical]
+    note: typical values of the sintered polymer.
+
+  natural_rubber:
+    title: natural rubber (vulcanized)
+    category: elastomer
+    description: vulcanized natural rubber, unfilled (Treloar's rubber)
+    aliases: [nr, rubber]
+    temperature: 20 °C
+    bulk: 2 GPa
+    shear: 0.4143195 MPa
+    density: 930 kg/m^3
+    conductivity: 0.15 W/(m K)
+    expansion: 220 ppm/K
+    specific_heat: 1900 J/(kg K)
+    hyperelasticity:
+      model: ogden
+      terms: [[0.6178 MPa, 1.3], [0.001177 MPa, 5.0], [-0.009807 MPa, -2.0]]
+      bulk: 2 GPa
+    sources: [ogden_1972, typical]
+    note: >-
+      the shear modulus is that of the law of Ogden fitted to the tests of Treloar in
+      simple tension, pure shear and equibiaxial tension up to stretches of 7 (its three
+      terms of 6.3, 0.012 and -0.1 kgf/cm^2, behaviour hyperelasticity); the bulk modulus,
+      density and thermal values typical of rubbers. The near incompressibility slows the
+      solvers; a smaller bulk modulus (a hundred times the shear) is often enough.
+
+  pdms_sylgard_184:
+    title: silicone elastomer PDMS (Sylgard 184)
+    category: elastomer
+    description: polydimethylsiloxane, base and curing agent 10 to 1
+    aliases: [pdms, sylgard_184, silicone]
+    temperature: 25 °C
+    young: 1.32 MPa
+    poisson: 0.49
+    density: 1030 kg/m^3
+    conductivity: 0.27 W/(m K)
+    expansion: 340 ppm/K
+    permittivity: 2.72
+    tensile_strength: 6.7 MPa
+    sources: [johnston_2014, dow_sylgard, typical]
+    note: >-
+      Young's modulus of the elastomer cured at 25 °C (Johnston et al.; 2.97 MPa cured
+      at 200 °C); its density, conductivity, expansion, permittivity (100 Hz) and strength
+      those of its producer; Poisson's ratio typical of the nearly incompressible
+      elastomer.

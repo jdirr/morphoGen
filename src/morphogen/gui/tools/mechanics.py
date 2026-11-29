@@ -3372,9 +3372,12 @@ def linear_tensors(p: dict, ctx) -> dict:
     ):
         if given and len(given) != len(elastic):
             raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
-    if "thermal_expansion" in wanted and not p.get("expansions"):
+    # the materials of the library of the editor give theirs (morphogen.library)
+    library = {key: all(m == "void" or key in m for m in elastic.values())
+               for key in ("expansion", "conductivity")}  # fmt: skip
+    if "thermal_expansion" in wanted and not (p.get("expansions") or library["expansion"]):
         raise ValueError("thermal expansions of the phases: one per phase (the thermal expansion)")
-    if "conductivity_tensor" in wanted and not p.get("conductivities"):
+    if "conductivity_tensor" in wanted and not (p.get("conductivities") or library["conductivity"]):
         raise ValueError("conductivities of the phases: one per phase (the conductivity tensor)")
     crystal = p["crystal"]
     phase = p.get("crystal_phase") if crystal != "none" else None
@@ -3770,6 +3773,10 @@ def plate(p: dict, ctx) -> dict:
         configs[k] = spec
     configs.update(_extra(p))
     materials = materials_from_config(configs)
+    # the conductivities and expansions of the form, or of the materials of the library
+    solid = [m for m in materials.values() if not m.void]
+    conducts = bool(conductivities) or (bool(solid) and all(m.thermal for m in solid))
+    expands = bool(expansions and any(expansions)) or any(m.expands for m in solid)
     order = int(p["order"])
     values: dict = {}
     faces = None  # the bending of the skins about their own middles (thick faces)
@@ -3880,7 +3887,7 @@ def plate(p: dict, ctx) -> dict:
                   "shear stiffness (F = 5/6 G h), and the share of the warping in the "
                   "compliance of the bending gradient")  # fmt: skip
         values.update({f"shear.{k}": v for k, v in shear_entries(result).items()})
-    if conductivities:
+    if conducts:
         from morphogen.homogenization.plates import conductance_entries, plate_conductance
 
         ctx.progress(0.8, "conduction")
@@ -3896,7 +3903,7 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "conductance_across", "the conductance of the plate across it (its "
                   "faces at given temperatures)")  # fmt: skip
         values.update({f"conduction.{k}": v for k, v in conductance_entries(conduction).items()})
-        if expansions and any(expansions):
+        if expands:
             from morphogen.homogenization.plates import bowing_entries, plate_bowing
 
             ctx.progress(0.85, "bowing")

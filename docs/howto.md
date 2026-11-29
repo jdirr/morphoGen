@@ -180,6 +180,26 @@ out = homogenize(image, conducting, properties=["conductivity", "permittivity_te
 print(out["conductivity.periodic"].value, out["permittivity_tensor.periodic"]["tensor"][0, 0])
 ```
 
+### ... take the materials of the phases from a library?
+
+The [library of materials](library.md) gives the phases its metals, crystals, ceramics,
+polymers, fibres and fluids by their names, with their elastic constants, density,
+conductivity, expansion and the other values of the computations, in the units chosen:
+
+```python
+from morphogen import library
+
+print(library.names("fibre"))  # carbon_as4, carbon_t300, e_glass, s2_glass
+glass_epoxy = {0: library.material("epoxy", "GPa"), 1: library.material("e_glass", "GPa")}
+expansion = homogenize(image, glass_epoxy, properties=["thermal_expansion"])
+print(expansion["thermal_expansion.periodic"]["tensor"][0, 0])  # 1/K, between 4.9e-6 and 58e-6
+glass = library.entry("e_glass")  # its values, their sources and its note
+print(glass.value("tensile_strength", "MPa"), glass.sources, glass.note)
+```
+
+In a configuration, `materials: {units: GPa, 0: epoxy, 1: e_glass}`; on the command line,
+`--material 0=epoxy 1=e_glass --units GPa`; `morphogen materials` lists the library.
+
 ### ... know between which bounds a property must lie?
 
 ```python

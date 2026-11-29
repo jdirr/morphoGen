@@ -1,0 +1,239 @@
+# The single crystals of the library of materials of morphoGen (docs/library.md): their
+# elastic constants in the axes of the crystal (Voigt order 11 22 33 23 31 12; hexagonal
+# crystals with their axis c along the axis 3), at room temperature. The grains of a
+# polycrystal turn them by their orientations. The second-order tensors of cubic crystals
+# (conductivity, expansion) are isotropic.
+materials:
+  aluminium_crystal:
+    title: aluminium (single crystal)
+    category: crystal
+    description: face-centred cubic aluminium
+    aliases: [al_crystal]
+    temperature: 20 °C
+    cubic: 107.3 60.9 28.3 GPa
+    density: 2700 kg/m^3
+    conductivity: 237 W/(m K)
+    expansion: 23.1 ppm/K
+    specific_heat: 897 J/(kg K)
+    electrical_conductivity: 37.7 MS/m
+    sources: [simmons_wang_1971, crc]
+    note: >-
+      the elastic constants at room temperature compiled by Simmons and Wang; the
+      other values those of the element (CRC).
+
+  copper_crystal:
+    title: copper (single crystal)
+    category: crystal
+    description: face-centred cubic copper
+    aliases: [cu_crystal]
+    temperature: 20 °C
+    cubic: 168.4 121.4 75.4 GPa
+    density: 8960 kg/m^3
+    conductivity: 401 W/(m K)
+    expansion: 16.5 ppm/K
+    specific_heat: 385 J/(kg K)
+    electrical_conductivity: 59.6 MS/m
+    sources: [overton_1955, crc]
+    note: >-
+      the elastic constants at 300 K (Overton and Gaffney); the other values those of
+      the element (CRC).
+
+  nickel_crystal:
+    title: nickel (single crystal)
+    category: crystal
+    description: face-centred cubic nickel
+    aliases: [ni_crystal]
+    temperature: 20 °C
+    cubic: 246.5 147.3 124.7 GPa
+    density: 8908 kg/m^3
+    conductivity: 90.9 W/(m K)
+    expansion: 13.4 ppm/K
+    specific_heat: 444 J/(kg K)
+    electrical_conductivity: 14.4 MS/m
+    sources: [simmons_wang_1971, crc]
+    note: >-
+      the elastic constants at room temperature compiled by Simmons and Wang (of the
+      crystal magnetized to saturation: the Delta E effect makes the demagnetized
+      polycrystal some 10 % softer than their average); the other values those of the
+      element (CRC).
+
+  iron_crystal:
+    title: iron (single crystal, alpha)
+    category: crystal
+    description: body-centred cubic alpha iron (ferrite)
+    aliases: [fe_crystal, ferrite_crystal]
+    temperature: 20 °C
+    cubic: 231.4 134.7 116.4 GPa
+    density: 7874 kg/m^3
+    conductivity: 80.4 W/(m K)
+    expansion: 11.8 ppm/K
+    specific_heat: 449 J/(kg K)
+    electrical_conductivity: 10.4 MS/m
+    sources: [rayne_1961, crc]
+    note: >-
+      the elastic constants at 300 K (Rayne and Chandrasekhar); the other values those
+      of the element (CRC).
+
+  tungsten_crystal:
+    title: tungsten (single crystal)
+    category: crystal
+    description: body-centred cubic tungsten, nearly isotropic
+    aliases: [w_crystal]
+    temperature: 20 °C
+    cubic: 522.4 204.4 160.6 GPa
+    density: 19250 kg/m^3
+    conductivity: 173 W/(m K)
+    expansion: 4.5 ppm/K
+    specific_heat: 132 J/(kg K)
+    electrical_conductivity: 18.9 MS/m
+    sources: [featherston_1963, crc]
+    note: >-
+      the elastic constants at room temperature (Featherston and Neighbours); the other
+      values those of the element (CRC).
+
+  silver_crystal:
+    title: silver (single crystal)
+    category: crystal
+    description: face-centred cubic silver
+    aliases: [ag_crystal]
+    temperature: 20 °C
+    cubic: 124.0 93.4 46.1 GPa
+    density: 10490 kg/m^3
+    conductivity: 429 W/(m K)
+    expansion: 18.9 ppm/K
+    specific_heat: 235 J/(kg K)
+    electrical_conductivity: 63.0 MS/m
+    sources: [neighbours_alers_1958, crc]
+    note: >-
+      the elastic constants at room temperature (Neighbours and Alers); the other
+      values those of the element (CRC).
+
+  gold_crystal:
+    title: gold (single crystal)
+    category: crystal
+    description: face-centred cubic gold
+    aliases: [au_crystal]
+    temperature: 20 °C
+    cubic: 192.3 163.1 42.0 GPa
+    density: 19300 kg/m^3
+    conductivity: 318 W/(m K)
+    expansion: 14.2 ppm/K
+    specific_heat: 129 J/(kg K)
+    electrical_conductivity: 45.2 MS/m
+    sources: [neighbours_alers_1958, crc]
+    note: >-
+      the elastic constants at room temperature (Neighbours and Alers); the other
+      values those of the element (CRC).
+
+  silicon_crystal:
+    title: silicon (single crystal)
+    category: crystal
+    description: diamond cubic silicon, undoped
+    aliases: [si_crystal, silicon]
+    temperature: 25 °C
+    cubic: 165.7 63.9 79.6 GPa
+    density: 2329 kg/m^3
+    conductivity: 148 W/(m K)
+    expansion: 2.6 ppm/K
+    specific_heat: 712 J/(kg K)
+    permittivity: 11.7
+    sources: [hopcroft_2010, crc]
+    note: >-
+      the elastic constants of Hall (1967) that Hopcroft et al. recommend; the other
+      values those of the element (CRC). Its electrical conductivity is that of its
+      doping.
+
+  diamond:
+    title: diamond (single crystal)
+    category: crystal
+    description: cubic carbon, type IIa
+    aliases: [diamond_crystal]
+    temperature: 25 °C
+    cubic: 1079 124 578 GPa
+    density: 3515 kg/m^3
+    conductivity: 2200 W/(m K)
+    expansion: 1.0 ppm/K
+    specific_heat: 509 J/(kg K)
+    permittivity: 5.7
+    refractive_index: 2.417
+    sources: [mcskimin_1972, crc]
+    note: >-
+      the elastic constants at room temperature (McSkimin and Andreatch); the
+      conductivity is that of the purest crystals (type IIa), the refractive index at
+      589 nm (CRC).
+
+  titanium_crystal:
+    title: titanium (single crystal, alpha)
+    category: crystal
+    description: hexagonal close-packed alpha titanium, its axis c along the axis 3
+    aliases: [ti_crystal, alpha_titanium_crystal]
+    temperature: 25 °C
+    hexagonal: 162.4 92.0 69.0 180.7 46.7 GPa
+    density: 4506 kg/m^3
+    sources: [fisher_renken_1964]
+    note: >-
+      the elastic constants C11, C12, C13, C33, C44 at room temperature (Fisher and
+      Renken).
+
+  magnesium_crystal:
+    title: magnesium (single crystal)
+    category: crystal
+    description: hexagonal close-packed magnesium, its axis c along the axis 3
+    aliases: [mg_crystal]
+    temperature: 25 °C
+    hexagonal: 59.4 25.6 21.4 61.6 16.4 GPa
+    density: 1738 kg/m^3
+    sources: [slutsky_garland_1957]
+    note: the elastic constants C11, C12, C13, C33, C44 at 300 K (Slutsky and Garland).
+
+  zirconium_crystal:
+    title: zirconium (single crystal, alpha)
+    category: crystal
+    description: hexagonal close-packed alpha zirconium, its axis c along the axis 3
+    aliases: [zr_crystal]
+    temperature: 25 °C
+    hexagonal: 143.4 72.8 65.3 164.8 32.0 GPa
+    density: 6506 kg/m^3
+    sources: [fisher_renken_1964]
+    note: >-
+      the elastic constants C11, C12, C13, C33, C44 at room temperature (Fisher and
+      Renken).
+
+  cobalt_crystal:
+    title: cobalt (single crystal)
+    category: crystal
+    description: hexagonal close-packed cobalt, its axis c along the axis 3
+    aliases: [co_crystal]
+    temperature: 25 °C
+    hexagonal: 307.1 165.0 102.7 358.1 75.5 GPa
+    density: 8900 kg/m^3
+    sources: [mcskimin_1955]
+    note: the elastic constants C11, C12, C13, C33, C44 at room temperature (McSkimin).
+
+  hydroxyapatite_crystal:
+    title: hydroxyapatite (single crystal)
+    category: crystal
+    description: >-
+      hexagonal calcium phosphate Ca10(PO4)6(OH)2, the mineral of bone and
+      teeth, its axis c along the axis 3
+    aliases: [ha_crystal, hydroxyapatite]
+    temperature: 25 °C
+    hexagonal: 137 42.5 54.9 172 39.6 GPa
+    density: 3160 kg/m^3
+    sources: [katz_1971]
+    note: >-
+      the elastic constants C11, C12, C13, C33, C44 that Katz and Ukraincik estimated
+      from those of fluorapatite.
+
+  ice_crystal:
+    title: ice Ih (single crystal)
+    category: crystal
+    description: hexagonal ice, its axis c along the axis 3
+    aliases: [ice]
+    temperature: -16 °C
+    hexagonal: 13.93 7.08 5.77 15.01 3.01 GPa
+    density: 917 kg/m^3
+    sources: [gammon_1983]
+    note: >-
+      the elastic constants C11, C12, C13, C33, C44 at -16 °C by Brillouin spectroscopy
+      (Gammon et al.).

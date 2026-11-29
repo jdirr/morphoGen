@@ -23,6 +23,13 @@ homogenization
   the phases and their arrangement, by solving a problem on a volume of the
   microstructure.
 
+library of materials
+  The constituent materials that morphoGen holds by their names — metals and alloys,
+  single crystals, ceramics and glasses, polymers and elastomers, fibres, fluids — with
+  their properties and the references they come from, which the phases of a study take in
+  Python, in configurations, on the command line and in the interface, in the units of the
+  study ([the library of materials](library.md)).
+
 representative volume element
   A volume large enough for the mean of an apparent property over `n` realizations to
   lie within a relative error `ε` of the effective one (RVE; Kanit et al. 2003). It is

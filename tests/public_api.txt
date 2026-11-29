@@ -10,6 +10,7 @@ morphogen: export
 morphogen: get_model
 morphogen: homogenization
 morphogen: io
+morphogen: library
 morphogen: list_models
 morphogen: mesh
 morphogen: model_from_config
@@ -334,7 +335,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -786,7 +787,7 @@ morphogen.dynamics.model.ExplicitLoading.speed(self, lengths)
 morphogen.dynamics.model.ExplicitLoading.to_config(self)
 morphogen.dynamics.model.ExplicitLoading.velocity_function(self, end_time, points=11)
 morphogen.dynamics.model.ExplicitMaterial(young, poisson, density, plasticity=None, johnson_cook=None, failure_strain=None)
-morphogen.dynamics.model.ExplicitMaterial.from_config(cls, spec, *, density=None)
+morphogen.dynamics.model.ExplicitMaterial.from_config(cls, spec, *, density=None, units=None)
 morphogen.dynamics.model.ExplicitMaterial.law
 morphogen.dynamics.model.ExplicitMaterial.rates(self)
 morphogen.dynamics.model.ExplicitMaterial.to_config(self)
@@ -810,8 +811,9 @@ morphogen.dynamics.model.UnitSystem.to_si(self, value, quantity)
 morphogen.dynamics.model.UnitSystem.unit(self, quantity)
 morphogen.dynamics.model.critical_time_step(mesh, materials, *, scale=0.9)
 morphogen.dynamics.model.element_lengths(mesh)
-morphogen.dynamics.model.explicit_materials(spec, *, density=None)
+morphogen.dynamics.model.explicit_materials(spec, *, density=None, units=None)
 morphogen.dynamics.model.explicit_mesh(micro, materials, *, mesh='voxels', resolution=24, element_size=None, order=1)
+morphogen.dynamics.model.library_units(units=None)
 morphogen.dynamics.openradioss.ASSETS
 morphogen.dynamics.openradioss.ENVIRONMENT
 morphogen.dynamics.openradioss.GITHUB_API
@@ -1666,7 +1668,7 @@ morphogen.homogenization.materials.Material.cubic(cls, c11, c12, c44, *, conduct
 morphogen.homogenization.materials.Material.elastic
 morphogen.homogenization.materials.Material.expands
 morphogen.homogenization.materials.Material.expansion_tensor(self, euler=None)
-morphogen.homogenization.materials.Material.from_config(cls, spec)
+morphogen.homogenization.materials.Material.from_config(cls, spec, *, units=None, library=None)
 morphogen.homogenization.materials.Material.from_moduli(cls, bulk, shear, conductivity=None, *, expansion=None)
 morphogen.homogenization.materials.Material.has(self, physics)
 morphogen.homogenization.materials.Material.hexagonal(cls, c11, c12, c13, c33, c44, *, conductivity=None, expansion=None)
@@ -1693,7 +1695,7 @@ morphogen.homogenization.materials.bulk_shear(young, poisson)
 morphogen.homogenization.materials.isotropic_matrix(lam, mu)
 morphogen.homogenization.materials.lame(young, poisson)
 morphogen.homogenization.materials.material_table(phase, materials, physics, *, grains=None, orientations=None)
-morphogen.homogenization.materials.materials_from_config(spec)
+morphogen.homogenization.materials.materials_from_config(spec, *, units=None, library=None)
 morphogen.homogenization.materials.reuss_average(d)
 morphogen.homogenization.materials.rotate_conductivity(k, euler)
 morphogen.homogenization.materials.rotate_stiffness(d, euler)
@@ -3021,6 +3023,93 @@ morphogen.learning.training.rotated(data, rng, points=False)
 morphogen.learning.training.rotations(n, rng)
 morphogen.learning.training.train(model, data, validation=None, *, epochs=200, batch=32, learning_rate=0.01, final=0.1, patience=None, clip=1.0, rotate=False, seed=0, callback=None)
 morphogen.learning.training.voigt_rotations(rot)
+morphogen.library: BEHAVIOURS
+morphogen.library: DATA
+morphogen.library: DERIVED
+morphogen.library: ELASTIC
+morphogen.library: ENVIRONMENT
+morphogen.library: KINDS
+morphogen.library: PROPERTIES
+morphogen.library: TRANSVERSE
+morphogen.library: Entry
+morphogen.library: Library
+morphogen.library: Units
+morphogen.library: default_library
+morphogen.library: entry
+morphogen.library: key_of
+morphogen.library: material
+morphogen.library: materials_record
+morphogen.library: names
+morphogen.library: quantity
+morphogen.library: resolve_library
+morphogen.library: search
+morphogen.library: unit_name
+morphogen.library.OPTIONS
+morphogen.library.VOID_NAMES
+morphogen.library.check_units(phases, units_given)
+morphogen.library.entry(name, library=None)
+morphogen.library.from_reference(spec, units=None, library=None)
+morphogen.library.is_reference(spec)
+morphogen.library.material(name, units=None, *, behaviour=None, isotropic=False, library=None, **changes)
+morphogen.library.materials_record(spec, units=None, library=None)
+morphogen.library.names(category=None, library=None)
+morphogen.library.options_library(options, library=None)
+morphogen.library.search(text=None, *, category=None, has=(), library=None)
+morphogen.library.split_options(spec)
+morphogen.library.entries.BEHAVIOURS
+morphogen.library.entries.DERIVED
+morphogen.library.entries.DESCRIPTIVE
+morphogen.library.entries.ELASTIC
+morphogen.library.entries.ENVIRONMENT
+morphogen.library.entries.Entry(name, title, category, sources, elasticity=None, values=<factory>, behaviours=<factory>, description='', aliases=(), temperature=None, note='', origin='')
+morphogen.library.entries.Entry.config(self, units=None, *, behaviour=None, isotropic=False)
+morphogen.library.entries.Entry.elastic
+morphogen.library.entries.Entry.fluid(self)
+morphogen.library.entries.Entry.from_mapping(cls, name, data, origin='')
+morphogen.library.entries.Entry.has(self, name)
+morphogen.library.entries.Entry.isotropic
+morphogen.library.entries.Entry.material(self, units=None, *, behaviour=None, isotropic=False, **changes)
+morphogen.library.entries.Entry.moduli(self, average='hill')
+morphogen.library.entries.Entry.rows(self, units=None)
+morphogen.library.entries.Entry.symmetry
+morphogen.library.entries.Entry.unit(self, name, units=None)
+morphogen.library.entries.Entry.value(self, name, units=None, *, average='hill')
+morphogen.library.entries.Library(entries=(), sources=None)
+morphogen.library.entries.Library.ashby(self, path, x='density', y='young', *, units=None, categories=None, theme='light', title=None)
+morphogen.library.entries.Library.categories
+morphogen.library.entries.Library.extended(self, *paths)
+morphogen.library.entries.Library.get(self, name, default=None)
+morphogen.library.entries.Library.load(cls, *paths)
+morphogen.library.entries.Library.material(self, name, units=None, *, behaviour=None, isotropic=False, **changes)
+morphogen.library.entries.Library.names(self, category=None)
+morphogen.library.entries.Library.reference(self, key)
+morphogen.library.entries.Library.search(self, text=None, *, category=None, has=())
+morphogen.library.entries.Library.table(self, entries=None, properties=('density', 'young', 'poisson', 'conductivity', 'expansion'), units=None)
+morphogen.library.entries.MATERIAL
+morphogen.library.entries.PROPERTIES
+morphogen.library.entries.TENSORS
+morphogen.library.entries.TRANSVERSE
+morphogen.library.entries.default_library()
+morphogen.library.entries.key_of(name)
+morphogen.library.entries.resolve_library(library=None, paths=())
+morphogen.library.entries.unit_name(name, units=None)
+morphogen.library.units.DERIVED
+morphogen.library.units.IACS
+morphogen.library.units.KINDS
+morphogen.library.units.RELATIVE
+morphogen.library.units.SYSTEMS
+morphogen.library.units.Units(chosen=())
+morphogen.library.units.Units.convert(self, value, kind)
+morphogen.library.units.Units.describe(self)
+morphogen.library.units.Units.factor(self, kind)
+morphogen.library.units.Units.name(self, kind)
+morphogen.library.units.Units.parse(cls, value=None)
+morphogen.library.units.Units.si
+morphogen.library.units.Units.to_config(self)
+morphogen.library.units.VACUUM_PERMEABILITY
+morphogen.library.units.VACUUM_PERMITTIVITY
+morphogen.library.units.quantity(value, kind)
+morphogen.library.units.unit_value(unit, kind)
 morphogen.mesh: HEX_CORNERS
 morphogen.mesh: HEX_FACES
 morphogen.mesh: ImplicitBody
@@ -4237,7 +4326,7 @@ morphogen.models.textile.WovenTextile.sizes(self)
 morphogen.models.textile.WovenTextile.spacings
 morphogen.models.textile.WovenTextile.theory(self, domain=None)
 morphogen.models.textile.WovenTextile.thickness(self)
-morphogen.models.textile.WovenTextile.tow_material(self, fibre, matrix, *, transverse_shear='gscs')
+morphogen.models.textile.WovenTextile.tow_material(self, fibre, matrix, *, transverse_shear='gscs', units=None)
 morphogen.models.textile.WovenTextile.varies
 morphogen.models.textile.Yarn(family, phase, nodes, normals, binormals, period, half_width, half_thickness, crimp=0.0, widths=None, thicknesses=None)
 morphogen.models.textile.Yarn.closed
