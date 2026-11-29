@@ -3859,8 +3859,8 @@ def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:
     """The plate as a perforated panel over a cavity of air ``cavity`` deep, from the flows
     through its holes (:func:`~morphogen.homogenization.plates.panel_parameters`,
     :func:`~morphogen.homogenization.acoustics.perforated_panel`): the table of its
-    parameters, the figure of its absorption at normal incidence across the band, and the
-    values of its peak."""
+    parameters, the figure of its absorption across the band, at normal incidence and in a
+    diffuse field over a partitioned cavity, and the values of their peaks."""
     from matplotlib.figure import Figure
 
     from morphogen.homogenization.acoustics import AIR, perforated_panel
@@ -3872,6 +3872,7 @@ def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:
     params = panel_parameters(flow, ideal, unit=metres)
     band = np.geomspace(50.0, 10000.0, 160)
     panel = perforated_panel(band, cavity=cavity * metres, **params)
+    diffuse = perforated_panel(band, cavity=cavity * metres, incidence="diffuse", **params)
     alpha = panel["absorption"]
     peak = int(np.argmax(alpha))
     row = {"porosity": params["porosity"],
@@ -3882,7 +3883,9 @@ def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:
               "units)")  # fmt: skip
     fig = Figure(figsize=(5.6, 3.4), layout="constrained")
     ax = fig.subplots()
-    ax.plot(band, alpha, color="#257de0", lw=1.8)
+    ax.plot(band, alpha, color="#257de0", lw=1.8, label="normal incidence")
+    ax.plot(band, diffuse["absorption"], color="#f47230", lw=1.8, ls="--",
+            label="diffuse field (partitioned cavity)")  # fmt: skip
     ax.plot(band[peak], alpha[peak], "o", color="#257de0", ms=6)
     ax.annotate(f"{alpha[peak]:.2f} at {band[peak]:.0f} Hz", (band[peak], alpha[peak]),
                 xytext=(8, 6), textcoords="offset points", color="#191919")  # fmt: skip
@@ -3891,10 +3894,12 @@ def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:
     ax.spines[["top", "right"]].set_visible(False)
     ax.set(xlim=(band[0], band[-1]), ylim=(0.0, 1.1), yticks=np.linspace(0.0, 1.0, 6),
            xlabel="frequency (Hz)", ylabel="absorption",
-           title=f"over {cavity:g} {unit or 'mm'} of air, at normal incidence")  # fmt: skip
+           title=f"over {cavity:g} {unit or 'mm'} of air")  # fmt: skip
+    ax.legend(loc="upper left", frameon=False)
     ctx.figure(fig, "absorption", "the absorption of the panel over its cavity")
     return {"panel.peak_absorption": float(alpha[peak]),
-            "panel.peak_frequency": float(band[peak])}  # fmt: skip
+            "panel.peak_frequency": float(band[peak]),
+            "panel.peak_diffuse": float(diffuse["absorption"].max())}  # fmt: skip
 
 
 def _elasticity_tables(ctx, material: dict, of: str) -> None:

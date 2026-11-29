@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Perforated panels at oblique incidence and in a diffuse field (`perforated_panel`,
+  `maa_panel`: `incidence`, `partitioned`, `limit`): the cavity partitioned (locally
+  reacting) or open (crossed obliquely, its resonance rising as `1 / cos θ`), Paris'
+  average; the tool *Plate stiffness* draws the diffuse field beside the normal incidence.
 * The tool *Plate stiffness* of the interface: with the permeance and the inertance of the
   holes, the plate as a perforated panel over a cavity of air (its depth, the unit of
   length of the morphology): the parameters of its equivalent fluid and its absorption

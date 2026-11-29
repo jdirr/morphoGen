@@ -432,6 +432,39 @@ def equivalent_fluid(
     }
 
 
+def _over_cavity(surface_of, f, cavity, incidence, partitioned: bool, limit,
+                 fluid: Fluid) -> dict:  # fmt: skip
+    """The absorption of a panel over a cavity of the fluid ``cavity`` deep on a rigid
+    wall (None: on the wall), ``surface_of(behind)`` the surface impedance of the panel
+    over the impedance ``behind`` it, its holes carrying the sound across it whatever the
+    angle. At the angle ``theta`` the cavity is ``-i Z0 cot(k0 D)`` partitioned (locally
+    reacting: a honeycomb behind the panel), ``-i (Z0 / cos theta) cot(k0 D cos theta)``
+    open (the wave crossing it obliquely); the panel reflects ``(Z cos theta - Z0) / (Z cos
+    theta + Z0)``. ``incidence``: an angle or ``"diffuse"`` (Paris' average up to
+    ``limit``)."""
+    omega = 2.0 * np.pi * f
+    k0, z0 = omega / fluid.sound_speed, fluid.impedance
+
+    def surface(theta):
+        if cavity is None:
+            return surface_of(np.full(f.shape, np.inf + 0j))
+        c = 1.0 if partitioned else np.cos(theta)
+        return surface_of(-1j * z0 / (c * np.tan(k0 * cavity * c)))
+
+    def reflection(theta):
+        z = surface(theta) * np.cos(theta)
+        return (z - z0) / (z + z0)
+
+    if isinstance(incidence, str):
+        mean, angles, values = _diffuse(lambda theta: 1.0 - np.abs(reflection(theta)) ** 2,
+                                        incidence, limit)  # fmt: skip
+        return {"frequencies": f, "absorption": mean, "angles": angles,
+                "absorption_by_angle": values}  # fmt: skip
+    theta = _angle(incidence)
+    return {"frequencies": f, "absorption": 1.0 - np.abs(reflection(theta)) ** 2,
+            "surface_impedance": surface(theta), "reflection": reflection(theta)}  # fmt: skip
+
+
 def perforated_panel(
     frequencies,
     *,
@@ -442,24 +475,34 @@ def perforated_panel(
     viscous_length: float,
     thermal_length: float | None = None,
     cavity: float | None = None,
+    incidence=0.0,
+    partitioned: bool = True,
+    limit: float | None = None,
     fluid: Fluid = AIR,
 ) -> dict:
-    """The sound absorption at normal incidence of a perforated panel (a micro-perforated
-    panel, a perforated facing) ``thickness`` thick over a cavity of the fluid ``cavity``
-    deep on a rigid wall (None: the panel on the wall), the panel a layer of the equivalent
-    fluid of its holes (Atalla & Sgard 2007; :func:`equivalent_fluid`, SI units): its
-    ``porosity`` the open area, its ``permeability`` that of the layer of its static flow
-    resistance (``k0 = eta P t``, ``P`` its permeance for the viscosity ``eta``: the ends of
-    the holes included), its ``tortuosity`` that of its inertance (``phi l / t``, ``l`` the
-    length of its potential flow: the ends of the holes included), its ``viscous_length``
-    and ``thermal_length`` those of its holes (``2 A / P`` of their sections, by default the
+    """The sound absorption of a perforated panel (a micro-perforated panel, a perforated
+    facing) ``thickness`` thick over a cavity of the fluid ``cavity`` deep on a rigid wall
+    (None: the panel on the wall), the panel a layer of the equivalent fluid of its holes
+    (Atalla & Sgard 2007; :func:`equivalent_fluid`, SI units): its ``porosity`` the open
+    area, its ``permeability`` that of the layer of its static flow resistance (``k0 = eta
+    P t``, ``P`` its permeance for the viscosity ``eta``: the ends of the holes included),
+    its ``tortuosity`` that of its inertance (``phi l / t``, ``l`` the length of its
+    potential flow: the ends of the holes included), its ``viscous_length`` and
+    ``thermal_length`` those of its holes (``2 A / P`` of their sections, by default the
     same) — :func:`~morphogen.homogenization.plates.panel_parameters` gives them from the
-    flows through its cell. The layer's transfer matrix carries the impedance of the cavity,
-    ``-i Z0 cot(k0 D)``, to its face: the ``surface_impedance``, the ``reflection`` and the
-    ``absorption``; the ``transfer_impedance`` of the panel, ``i omega rho t`` (the drop of
-    pressure across it over the mean velocity through it, the fluid of its holes
-    incompressible), tends to its static resistance ``eta / P`` at low frequencies and to
-    the reactance ``i omega rho0 l`` of its inertance at high ones."""
+    flows through its cell. The layer's transfer matrix carries the impedance of the cavity
+    to its face (its holes carry the sound across it, whatever the angle): the
+    ``surface_impedance``, the ``reflection`` and the ``absorption``; the
+    ``transfer_impedance`` of the panel, ``i omega rho t`` (the drop of pressure across it
+    over the mean velocity through it, the fluid of its holes incompressible), tends to its
+    static resistance ``eta / P`` at low frequencies and to the reactance ``i omega rho0 l``
+    of its inertance at high ones.
+
+    ``incidence``: the angle of the plane wave from the normal (radians), or ``"diffuse"``
+    (Paris' average over the angles up to ``limit``, with the ``angles`` and the
+    ``absorption_by_angle``); ``partitioned``: the cavity divided into cells that the wave
+    does not cross along the panel (a honeycomb behind it: locally reacting, ``-i Z0
+    cot(k0 D)`` at any angle), or open (``-i (Z0 / cos theta) cot(k0 D cos theta)``)."""
     if not thickness > 0.0:
         raise ValueError("thickness: positive")
     if cavity is not None and not cavity > 0.0:
@@ -472,35 +515,33 @@ def perforated_panel(
     omega = 2.0 * np.pi * f
     k, zc = medium["wavenumber"], medium["impedance"]
     kt = k * thickness
-    if cavity is None:
-        behind = np.full(f.shape, np.inf + 0j)
-        surface = -1j * zc / np.tan(kt)
-    else:
-        behind = -1j * fluid.impedance / np.tan(omega / fluid.sound_speed * cavity)
-        surface = (np.cos(kt) * behind + 1j * zc * np.sin(kt)) / (
+
+    def surface_of(behind):
+        if np.all(np.isinf(behind)):
+            return -1j * zc / np.tan(kt)
+        return (np.cos(kt) * behind + 1j * zc * np.sin(kt)) / (
             1j * np.sin(kt) / zc * behind + np.cos(kt))  # fmt: skip
-    reflection = (surface - fluid.impedance) / (surface + fluid.impedance)
-    return {
-        "frequencies": f,
-        "absorption": 1.0 - np.abs(reflection) ** 2,
-        "surface_impedance": surface,
-        "transfer_impedance": 1j * omega * medium["density"] * thickness,
-        "reflection": reflection,
-    }
+
+    out = _over_cavity(surface_of, f, None if cavity is None else float(cavity), incidence,
+                       partitioned, limit, fluid)  # fmt: skip
+    out["transfer_impedance"] = 1j * omega * medium["density"] * thickness
+    return out
 
 
 def maa_panel(frequencies, *, thickness: float, diameter: float, porosity: float,
-              cavity: float, fluid: Fluid = AIR) -> dict:  # fmt: skip
+              cavity: float, incidence=0.0, partitioned: bool = True,
+              limit: float | None = None, fluid: Fluid = AIR) -> dict:  # fmt: skip
     """Maa's micro-perforated panel (1998): round holes of ``diameter`` through a panel
     ``thickness`` thick, ``porosity`` open, over a cavity ``cavity`` deep (SI units). The
     exact oscillating flow in a tube (Crandall) and Maa's end corrections: with
     ``x = d sqrt(omega rho0 / (4 eta))``, the transfer impedance ``Z / (rho0 c) = r + i
     omega m``, ``r = 32 eta t / (phi rho0 c d^2) (sqrt(1 + x^2 / 32) + sqrt(2) x d / (32
     t))`` and ``omega m = omega t / (phi c) (1 + 1 / sqrt(9 + x^2 / 2) + 0.85 d / t)``; the
-    ``absorption`` with the cavity at normal incidence. A reference of
-    :func:`perforated_panel`, whose ends of the holes are those of their exact flows: at
-    low frequencies Maa's resistance lacks the resistance of the ends (Sampson's), and its
-    reactance takes 0.85 d for both ends (Rayleigh's thin hole: pi d / 4)."""
+    ``absorption`` with the cavity, at the ``incidence`` and ``partitioned`` or not as in
+    :func:`perforated_panel`. A reference of :func:`perforated_panel`, whose ends of the
+    holes are those of their exact flows: at low frequencies Maa's resistance lacks the
+    resistance of the ends (Sampson's), and its reactance takes 0.85 d for both ends
+    (Rayleigh's thin hole: pi d / 4)."""
     f = _hertz(frequencies)
     omega = 2.0 * np.pi * f
     eta, rho0, c = fluid.viscosity, fluid.density, fluid.sound_speed
@@ -510,12 +551,12 @@ def maa_panel(frequencies, *, thickness: float, diameter: float, porosity: float
                                                    + np.sqrt(2.0) * x * d / (32.0 * t))  # fmt: skip
     m = omega * t / (phi * c) * (1.0 + 1.0 / np.sqrt(9.0 + x**2 / 2.0) + 0.85 * d / t)
     transfer = fluid.impedance * (r + 1j * m)
-    behind = -1j * fluid.impedance / np.tan(omega / c * float(cavity))
-    surface = transfer + behind
-    reflection = (surface - fluid.impedance) / (surface + fluid.impedance)
-    return {"frequencies": f, "absorption": 1.0 - np.abs(reflection) ** 2,
-            "surface_impedance": surface, "transfer_impedance": transfer,
-            "reflection": reflection}  # fmt: skip
+    if not float(cavity) > 0.0:
+        raise ValueError("cavity: a positive depth")
+    out = _over_cavity(lambda behind: transfer + behind, f, float(cavity), incidence,
+                       partitioned, limit, fluid)  # fmt: skip
+    out["transfer_impedance"] = transfer
+    return out
 
 
 def pore_response(frequencies, shape: str, size: float, *, fluid: Fluid = AIR) -> dict:

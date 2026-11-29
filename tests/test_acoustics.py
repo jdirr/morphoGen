@@ -206,6 +206,38 @@ def test_a_micro_perforated_panel():
         perforated_panel(f, cavity=-1.0, **params)
 
 
+def test_a_micro_perforated_panel_at_oblique_incidence():
+    """The same panel at an angle: over a partitioned cavity (locally reacting), the
+    absorption of its normal surface impedance seen at the angle, ``1 - |(Z cos t - Z0) /
+    (Z cos t + Z0)|^2``, its peak lower at the same frequency; over an open cavity, crossed
+    obliquely, its resonance rising as the cavity shortens to ``D cos t`` (1.44 and 2.08
+    times higher at 45 and 60 degrees, the mass of the holes unchanged: within 5 % of ``1 /
+    cos t``); in a diffuse field (Paris), between the least and the largest absorption of
+    its angles, its peak that of Maa's model within 0.02."""
+    d, t, phi, depth = 0.4e-3, 0.4e-3, 0.01, 0.05
+    params = {"thickness": t, "porosity": phi, "permeability": phi * (d / 2) ** 2 / 8,
+              "tortuosity": 1 + 0.85 * d / t, "viscous_length": d / 2}  # fmt: skip
+    f = np.arange(100.0, 2500.0, 5.0)
+    normal = perforated_panel(f, cavity=depth, **params)
+    at = perforated_panel(f, cavity=depth, incidence=np.pi / 4, **params)
+    z = normal["surface_impedance"] * np.cos(np.pi / 4) / AIR.impedance
+    assert at["absorption"] == pytest.approx(1 - np.abs((z - 1) / (z + 1)) ** 2, rel=1e-12)
+    assert at["absorption"].max() < normal["absorption"].max()
+    peak = f[np.argmax(normal["absorption"])]
+    for angle in (np.pi / 4, np.pi / 3):
+        crossed = perforated_panel(f, cavity=depth, incidence=angle, partitioned=False, **params)
+        rise = f[np.argmax(crossed["absorption"])] / peak
+        assert rise == pytest.approx(1 / np.cos(angle), rel=0.05)
+    diffuse = perforated_panel(f, cavity=depth, incidence="diffuse", **params)
+    by_angle = diffuse["absorption_by_angle"]
+    assert np.all(by_angle.min(axis=0) <= diffuse["absorption"] + 1e-12)
+    assert np.all(diffuse["absorption"] <= by_angle.max(axis=0) + 1e-12)
+    maa = maa_panel(f, thickness=t, diameter=d, porosity=phi, cavity=depth, incidence="diffuse")
+    assert diffuse["absorption"].max() == pytest.approx(maa["absorption"].max(), abs=0.02)
+    with pytest.raises(ValueError, match="incidence"):
+        perforated_panel(f, cavity=depth, incidence=2.0, **params)
+
+
 def test_absorption_at_oblique_incidence_and_in_a_diffuse_field():
     """A wave at an angle is refracted in the layer: a layer of air itself on a wall has
     the impedance ``-i Z0 cot(k0 d cos θ) / cos θ`` and absorbs nothing; a frame so

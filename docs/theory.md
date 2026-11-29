@@ -8335,7 +8335,15 @@ of 0.4 mm through 0.4 mm, 1 % open over 50 mm of air, is Maa's within 0.01 (0.87
 at 725 and 775 Hz. With the parameters of the flows through its cell, its resistance at rest
 is $0.55\rho_0 c_0$ (Sampson's ends included: Maa's 0.35 lacks them) and its reactance within
 2 % of Maa's from 100 Hz to 4 kHz (ends of 0.70 $r$ each: the lattice and the short holes),
-its peak 0.93 at 800 Hz.
+its peak 0.93 at 800 Hz. At an angle $\theta$ the holes carry the sound across the panel
+whatever its direction, so that its transfer matrix does not change; the cavity behind is
+$-iZ_0\cot(k_0 D)$ partitioned (a honeycomb behind the panel: locally reacting) and
+$-i(Z_0/\cos\theta)\cot(k_0 D\cos\theta)$ open, crossed obliquely, and the panel reflects
+$(Z\cos\theta - Z_0)/(Z\cos\theta + Z_0)$; the diffuse field is Paris' average over the angles.
+The resonance over an open cavity rises as it shortens to $D\cos\theta$ (1.44 and 2.08 times
+higher at 45° and 60° for the panel above: $1/\cos\theta$ within 5 %, the mass of the holes
+unchanged), and in a diffuse field over a partitioned cavity the panel absorbs 0.70 at its
+peak (Maa's: 0.70).
 
 ## 69. Electromagnetic Bloch waves of three-dimensional crystals (`homogenization.photonic`)
 
