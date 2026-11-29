@@ -633,11 +633,12 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     laminate symmetric and balanced, its A that of the theory of laminates; an unsymmetric
     laminate coupled (B11 = -B22) that cools into a saddle, and two plies [0/angle] that
     twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
-    curvature; a sandwich panel over a honeycomb core isotropic in its plane, stiffer than its
-    skins alone, expanding freely without curving, isotropic in shear too, 11 % below its
-    core sheared between rigid skins (Kelsey and Allen), barely warped; a printed hygromorph
-    curling across its stripes; thermal vias; a sieve against Sampson's hole and its tube in
-    series; a micro-perforated panel against Maa's model."""
+    curvature, bowed by a difference of temperature between its faces; a sandwich panel
+    over a honeycomb core isotropic in its plane, stiffer than its skins alone, expanding
+    freely without curving, isotropic in shear too, 11 % below its core sheared between
+    rigid skins (Kelsey and Allen), barely warped; a printed hygromorph curling across its
+    stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
+    micro-perforated panel against Maa's model."""
     ns = _run(PLATES, tmp_path, monkeypatch)
     out = ns["out"]
     assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
@@ -648,6 +649,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     kappa = ns["warp"]["thermal_curvatures"]
     assert kappa[1] == pytest.approx(-kappa[0], rel=1e-10)
     assert ns["bimetal"]["thermal_curvatures"][0] == pytest.approx(ns["timoshenko"], rel=1e-10)
+    assert ns["alone"]["curvatures"][0] == pytest.approx(12e-6, rel=1e-10)  # alpha / h
+    assert ns["bow"]["curvatures"][0] / 12e-6 == pytest.approx(1.3589, rel=1e-4)
     a = ns["a"]
     assert a[2, 2] == pytest.approx((a[0, 0] - a[0, 1]) / 2, rel=1e-3)
     assert 1.4 < a[0, 0] / (0.1 * ns["q"]) < 1.8 and 1.1 < ns["d"][0, 0] / ns["skins"] < 1.4

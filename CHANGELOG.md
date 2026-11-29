@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* The bowing of periodic plates under a difference of temperature between their faces
+  (`homogenization.plates.plate_bowing`; the property `plate_bowing` of the runs, the tool
+  *Plate stiffness* with the conductivities and the expansions of the phases): the
+  temperature of the conduction across the cell, per unit difference, expands its phases,
+  and Levin's relation gives the resultants of the plate held flat and the strains and
+  curvatures of the free plate; with `physics="diffusion"`, the content of an absorbed
+  species between a humid face and a dry one swells them. A homogeneous plate curves by
+  `alpha / h`, a laminate as the theory of laminates has it for the temperature of its
+  layers in series, to round-off.
 * The sections of homogenized plates for the shells of structures
   (`morphogen.io.write_abaqus_section`, `read_abaqus_section`; `outputs.shell_section` in
   the runs): the stiffness of a periodic plate as Abaqus' `*SHELL GENERAL SECTION` given

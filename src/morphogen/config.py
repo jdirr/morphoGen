@@ -1562,6 +1562,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import SHEAR_ENTRIES
 
         return SHEAR_ENTRIES
+    if prop == "plate_bowing":
+        from morphogen.homogenization.plates import BOWING_ENTRIES
+
+        return BOWING_ENTRIES
     if prop == "plate_permeance":
         from morphogen.homogenization.plates import PERMEANCE_ENTRIES
 
@@ -2330,6 +2334,16 @@ def _check_method(
                 f"homogenization.properties: '{prop}' is computed under periodic conditions "
                 "(the cell periodic in its plane)"
             )
+        if prop == "plate_bowing":
+            solid = [m for m in homog.materials.values() if not m.void]
+            conduct = all(m.conductivity is not None or m.conductivities is not None
+                          for m in solid)  # fmt: skip
+            if not conduct or not any(m.expansion is not None for m in solid):
+                raise ConfigError(
+                    "homogenization.properties: 'plate_bowing': the temperature across the "
+                    "plate (the conductivity of each solid phase) expands its phases (the "
+                    "expansion of some)"
+                )
         if prop in ("plate_permeance", "plate_inertance"):
             if mesh is None or mesh.plate is None:
                 raise ConfigError(

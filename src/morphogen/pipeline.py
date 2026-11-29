@@ -378,6 +378,7 @@ def _homogenize(
                 named = {}
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
                 from morphogen.homogenization.plates import (
+                    bowing_entries,
                     conductance_entries,
                     inertance_entries,
                     permeance_entries,
@@ -388,6 +389,7 @@ def _homogenize(
                 entries_of = {"plate_stiffness": plate_entries,
                               "plate_shear": shear_entries,
                               "plate_conductance": conductance_entries,
+                              "plate_bowing": bowing_entries,
                               "plate_permeance": permeance_entries,
                               "plate_inertance": inertance_entries}[prop]  # fmt: skip
                 named = entries_of(res)

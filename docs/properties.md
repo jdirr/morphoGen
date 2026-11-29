@@ -201,7 +201,12 @@ shells of a structure in Abaqus (`*SHELL GENERAL SECTION` of its stiffness, and
 `plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
 conductance along its plane, its faces insulated, and its conductance across it, its faces
 at given temperatures (thermal vias through a board, the insulation of a panel; any
-transport phenomenon with `physics`).
+transport phenomenon with `physics`). `plate_bowing(cell, materials)` gives the bowing of
+the plate under a unit difference of temperature between its faces, their mean unchanged:
+the temperature of the conduction across it expands its phases, and the free plate
+stretches and curves (`strains`, `curvatures`; `alpha / h` for a homogeneous plate); with
+`physics="diffusion"`, under a difference of the content of an absorbed species, its phases
+swelling (a humid face and a dry one).
 
 `plate_permeance(cell, materials)` gives the flux of a fluid through its holes — its void
 phases, through its layers of the plane — for a unit drop of pressure across it: the
@@ -227,7 +232,8 @@ them).
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
 mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
 `membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_shear` `F11`, `F12`, `F22`,
-`G13`, `G23` and `warping`, those of `plate_permeance` `permeance`,
+`G13`, `G23` and `warping`, those of `plate_bowing` `N1`..., `M1`..., `alpha1`...,
+`kappa1`... and `G`, those of `plate_permeance` `permeance`,
 `resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,
 `conductivity`, `tortuosity` and `end_correction`.
 

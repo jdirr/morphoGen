@@ -1208,7 +1208,8 @@ def test_the_stiffness_of_plates(tmp_path):
     shells to download; a laminate meshed in space, the
     stiffness of the plate of its mesh, and
     with conductivities its conductance (the layers in parallel along it, in series across
-    it); the form checked; without skins, the permeance of the lumens of the honeycomb,
+    it) and with expansions its bowing (isotropic, the warm face its convex one); the form
+    checked; without skins, the permeance of the lumens of the honeycomb,
     below that of their ducts alone (the flow converging into them and spreading out), and
     the absorption of the honeycomb as a panel over a cavity."""
     from morphogen.homogenization.plates import plate_stiffness
@@ -1253,8 +1254,12 @@ def test_the_stiffness_of_plates(tmp_path):
                 phases={"0": "phase 0", "1": "phase 1"})  # fmt: skip
     elastic = {"0": {"young": 10.0, "poisson": 0.3}, "1": {"young": 40.0, "poisson": 0.2}}
     out = _run(session, "plate", {"source": key2, "materials": elastic, "cell": "space",
-                                  "element_size": 0.25, "conductivities": [1.0, 5.0]})  # fmt: skip
+                                  "element_size": 0.25, "conductivities": [1.0, 5.0],
+                                  "expansions": [1e-5, 4e-5]})  # fmt: skip
     assert out["values"]["conduction.R"] == pytest.approx(1.0 / 1.0 + 0.6 / 5.0, rel=1e-9)
+    bow = {k.removeprefix("bowing."): v for k, v in out["values"].items() if k.startswith("bow")}
+    assert bow["kappa2"] == pytest.approx(bow["kappa1"], rel=1e-9) and bow["kappa1"] > 0.0
+    assert bow["G"] == pytest.approx(1.0 / out["values"]["conduction.R"], rel=1e-9)
     assert out["values"]["conduction.K11"] == pytest.approx(1.0 * 1.0 + 0.6 * 5.0, rel=1e-9)
     titles = [t["title"] for t in out["tables"]]
     assert any(t.startswith("the sheet conductance") for t in titles)

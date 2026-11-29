@@ -107,9 +107,10 @@ FLOW = ("hydraulic_permeability", "acoustic")
 #: through its thickness (:mod:`morphogen.homogenization.plates`), under periodic
 #: conditions: its stiffness (the matrices A, B and D of Kirchhoff and Love, its faces free),
 #: its transverse shear (the bending gradient of Lebee and Sab), its conductance (in its
-#: plane, its faces insulated, and across it), and the permeance and the inertance of its holes
-PLATES = ("plate_stiffness", "plate_shear", "plate_conductance", "plate_permeance",
-          "plate_inertance")  # fmt: skip
+#: plane, its faces insulated, and across it), its bowing under a difference of temperature
+#: between its faces, and the permeance and the inertance of its holes
+PLATES = ("plate_stiffness", "plate_shear", "plate_conductance", "plate_bowing",
+          "plate_permeance", "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -696,7 +697,10 @@ def homogenize(
     Reissner and Mindlin and the share of the warping (the stiffness with it, solved once
     for both); ``plate_conductance``: the conductance of the plate (heat, the
     conductivities of the materials), in its plane (its faces insulated) and across it (its
-    faces at given temperatures); ``plate_permeance``: the flux of a fluid through the holes
+    faces at given temperatures); ``plate_bowing``: the strains and curvatures of the free
+    plate under a unit difference of temperature between its faces, from the temperature of
+    the conduction across it (the conductivities and the expansions of the materials);
+    ``plate_permeance``: the flux of a fluid through the holes
     of the plate (its void phases) for a unit drop of pressure across it, from the cell of
     the plate stacked over a mesh of its plane
     (:func:`~morphogen.homogenization.plates.plate_cell`);
@@ -857,6 +861,12 @@ def homogenize(
             checkpoint()
             out[f"plate_conductance.{bc}"] = plate_conductance(
                 sample, materials, solver=solver, tol=tol, maxiter=maxiter)  # fmt: skip
+        if bc == "periodic" and "plate_bowing" in props:
+            from morphogen.homogenization.plates import plate_bowing
+
+            checkpoint()
+            out[f"plate_bowing.{bc}"] = plate_bowing(sample, materials, solver=solver, tol=tol,
+                                                     maxiter=maxiter)  # fmt: skip
         if bc == "periodic" and "plate_permeance" in props:
             from morphogen.homogenization.plates import plate_permeance
 

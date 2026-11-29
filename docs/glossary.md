@@ -173,9 +173,15 @@ periodic plate
   A plate whose structure repeats in its plane — a laminate, a sandwich panel, a
   perforated sheet — solved on the cell of one period through its whole thickness, its
   faces free: its stiffness of Kirchhoff and Love (the matrices A, B and D), its
-  {term}`transverse shear`, its conductance, and with holes through it their
-  {term}`permeance` and {term}`inertance` ([tutorial](tutorial_plates.md);
+  {term}`transverse shear`, its conductance and its {term}`bowing`, and with holes
+  through it their {term}`permeance` and {term}`inertance` ([tutorial](tutorial_plates.md);
   [theory notes](theory.md), §122).
+
+bowing
+  The curvature of a plate whose faces are not at the same temperature (or the same
+  humidity): the temperature that varies across it expands it more on its warm side — the
+  sun on one side of a panel, the warm side of a circuit board, the humid side of a wooden
+  panel ([theory notes](theory.md), §122).
 
 transverse shear
   The shear of a plate across its thickness under the shear forces, the gradients of its

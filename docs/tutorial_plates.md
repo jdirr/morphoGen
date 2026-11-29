@@ -6,14 +6,14 @@ thickness, periodic along its plane, its faces free. Its finite elements give it
 of Kirchhoff and Love: the membrane forces and the bending moments of its membrane strains
 and curvatures, the matrices $A$, $B$ and $D$, and the strains and curvatures of the free
 plate under a change of temperature or of moisture, and its conductance
-([theory](theory.md) §122), and its transverse shear (§123). This tutorial builds plies from
-their fibres, stacks them into laminates, bends a bimetal, bends and shears a sandwich
-panel, curls a printed hygromorph, conducts heat through a board, passes a fluid through a
-sieve, absorbs sound with a micro-perforated panel, and meets at each step what is known in
-advance: the classical theory of laminates, exact for layers, Timoshenko's bimetallic strip,
-the symmetry of a hexagonal core and Kelsey's shear modulus of its walls, the mean swelling
-of stripes of one stiffness, the parallel of rods across a plate, Sampson's hole and Maa's
-panel.
+([theory](theory.md) §122), and its transverse shear (§123). This tutorial builds plies
+from their fibres, stacks them into laminates, bends and bows a bimetal, bends and shears a
+sandwich panel, curls a printed hygromorph, conducts heat through a board, passes a fluid
+through a sieve, absorbs sound with a micro-perforated panel, and meets at each step what
+is known in advance: the classical theory of laminates, exact for layers, Timoshenko's
+bimetallic strip, the symmetry of a hexagonal core and Kelsey's shear modulus of its walls,
+the mean swelling of stripes of one stiffness, the parallel of rods across a plate,
+Sampson's hole and Maa's panel.
 
 The snippets follow each other in one session and take about a minute in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
@@ -136,8 +136,8 @@ curves as Timoshenko's bimetal has it (1925), $6\,\Delta\alpha\,(1+m)^2 / \big(h
 (1+mn)(m^2 + 1/(mn)))\big)$, $m$ the ratio of the thicknesses and $n$ that of the moduli:
 
 ```python
-steel = Material(young=200.0, poisson=0.3, expansion=12e-6)
-brass = Material(young=100.0, poisson=0.3, expansion=19e-6)
+steel = Material(young=200.0, poisson=0.3, expansion=12e-6, conductivity=50.0)
+brass = Material(young=100.0, poisson=0.3, expansion=19e-6, conductivity=110.0)
 strip = plate_cell(plane, [0.0, 0.5, 1.0], phases=[0, 1])  # one phase in each layer
 bimetal = plate_stiffness(strip, {0: steel, 1: brass})
 m, n, h = 1.0, 2.0, 1.0
@@ -145,6 +145,23 @@ shape = 3 * (1 + m) ** 2 + (1 + m * n) * (m**2 + 1 / (m * n))
 timoshenko = 6 * 7e-6 * (1 + m) ** 2 / (h * shape)
 print(f"{bimetal['thermal_curvatures'][0]:.10e} {timoshenko:.10e}")  # the same, per K and mm
 ```
+
+A temperature that differs between the faces bows the strip too (`plate_bowing`): its
+upper face a kelvin warmer than its lower one, their mean unchanged, the conduction across
+the strip (steel 50 W/m/K, brass 110) gives the temperature of each point, which expands
+it:
+
+```python
+from morphogen.homogenization.plates import plate_bowing
+
+bow = plate_bowing(strip, {0: steel, 1: brass})
+alone = plate_bowing(strip, {0: steel, 1: steel})  # a strip of steel: alpha / h
+print(f"{bow['curvatures'][0]:.4e} {alone['curvatures'][0]:.4e}")  # 1.6307e-05 1.2000e-05
+```
+
+A strip of steel alone curves by $\alpha/h$; the bimetal 1.36 times as much, the brass, on
+the warm side, expanding more. Turned over, it curves the same way by as much: the brass,
+then on the cold side, contracts more.
 
 ## 5. A sandwich panel
 

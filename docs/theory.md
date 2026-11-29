@@ -14774,6 +14774,30 @@ whose inner diagonals are straight). In the runs `plate_conductance` gives `K11`
 `K22`, `k11`... (along the plane), `G`, `k33` and `R` (across), and the tool *Plate
 stiffness* of the interface its tables with the conductivities of the phases.
 
+**Bowing.** A temperature that differs between the faces of the plate bows it: the sun on
+one side of a panel, a board warmer on the side of its components. The potential of the
+conductance across, less one half, is the temperature of each point per unit difference
+between the faces, their mean unchanged ($T = u - \tfrac12$: $-\tfrac12$ on the lower face,
+$+\tfrac12$ on the upper one, the warmer); its thermal strains $\alpha T$ load the cell of the
+plate held flat, and Levin's relation gives its resultants per unit difference,
+$(N^\Delta, M^\Delta)_i = -u_i\cdot f(T)/|\omega|$ ($f(T)$ the forces of the eigenstrains
+$\alpha T$, integrated with the temperature at the points of the elements by the rule of
+degree 3), and the free plate stretches and curves by $-[ABD]^{-1}(N^\Delta, M^\Delta)$
+(`plate_bowing`). With `physics="diffusion"`, the content of an absorbed species across the
+plate between a humid face and a dry one swells its phases: the cupping of a panel, a
+hygromorph in a gradient. A homogeneous plate curves by $\alpha/h$ without stretching, to
+round-off, whatever its conductivity; a laminate has the temperature of its layers in
+series, linear in each, its drop in each as its resistance $h_i/k_i$, and the bowing of the
+theory of laminates for it, to round-off, its curvatures the same about any reference
+plane. The sandwich of the template, all aluminium, its cells empty: its core holds the
+difference, its walls conducting through a fifth of its area (its conductance across 4.6 %
+below its skins and walls in series, the heat spreading between them), and it bows as
+sandwich panels do (Allen 1969), by $\alpha\,\Delta T_s/d$, $\Delta T_s$ the difference of the
+mean temperatures of its skins and $d$ the distance between them, within 0.07 %,
+isotropic, without stretching. In the runs `plate_bowing` gives `N1`... and `M1`... (the plate held flat), `alpha1`...
+and `kappa1`... (the free plate), `G` and `thickness`, with the conductivities and the
+expansions of the materials; the tool *Plate stiffness* its table when both are given.
+
 **Permeance.** A plate with holes through it — a sieve, a filter, a membrane, a perforated
 panel — passes a fluid across it: the permeance $P = Q/(A\,\Delta p)$, the flux through a
 unit area for a unit drop of pressure across the plate (`plate_permeance`). The plate of the

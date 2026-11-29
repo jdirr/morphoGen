@@ -94,11 +94,13 @@ from morphogen.homogenization.fe import (
     _thermal_forces,
     periodic_map,
 )
-from morphogen.homogenization.materials import Material, material_table
+from morphogen.homogenization.materials import TRANSPORT, Material, material_table
 from morphogen.mesh.tetra import _CUBIC_RULE, TetMesh
 
 __all__ = [
     "BENDING_GRADIENT",
+    "BOWING",
+    "BOWING_ENTRIES",
     "CONDUCTANCE_ENTRIES",
     "GENERALIZED",
     "INERTANCE_ENTRIES",
@@ -108,10 +110,12 @@ __all__ = [
     "SHEAR_KEYS",
     "PlateConduction",
     "PlateProblem",
+    "bowing_entries",
     "conductance_entries",
     "inertance_entries",
     "panel_parameters",
     "permeance_entries",
+    "plate_bowing",
     "plate_cell",
     "plate_conductance",
     "plate_displacements",
@@ -216,6 +220,43 @@ def _gradient_forces(nodes, elements, order, mat, matrices, moments, gp, gw):
     return out, mass
 
 
+@njit(cache=True)
+def _field_forces(nodes, elements, order, mat, matrices, eigen, field, gp, gw):
+    """The nodal forces of the eigenstrains ``eigen[mat_e]`` times a nodal field (the
+    temperature of each point), ``sum_e int B^T D eigen T dV``."""
+    n_el, nn = elements.shape
+    out = np.zeros(3 * nodes.shape[0])
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    shape = np.empty(nn)
+    sig = np.empty(6)
+    for e in range(n_el):
+        if mat[e] < 0:
+            continue
+        a = eigen[mat[e]]
+        if a[0] == 0.0 and a[1] == 0.0 and a[2] == 0.0 and a[3] == 0.0 and a[4] == 0.0:
+            if a[5] == 0.0:
+                continue
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        _product(matrices[mat[e]], a, sig)
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _shape_values(order, gp[g], shape)
+            t = 0.0
+            for b in range(nn):
+                t += shape[b] * field[elements[e, b]]
+            w *= t
+            for b in range(nn):
+                k = elements[e, b]
+                gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
+                out[3 * k] += w * (gx * sig[0] + gz * sig[4] + gy * sig[5])
+                out[3 * k + 1] += w * (gy * sig[1] + gz * sig[3] + gx * sig[5])
+                out[3 * k + 2] += w * (gz * sig[2] + gy * sig[3] + gx * sig[4])
+    return out
+
+
 class PlateProblem(FEElasticProblem):
     """The cell of a plate normal to ``z`` on a tetrahedral mesh of its box: periodic along
     ``x`` and ``y``, free on its faces along ``z`` (see the module). The void phases and the
@@ -309,6 +350,24 @@ class PlateProblem(FEElasticProblem):
                                     table.matrices, table.eigen, gp, gw)  # fmt: skip
         return -(self.unit_displacements().T @ forces) / self.area
 
+    def field_resultants(self, field: np.ndarray, table=None) -> np.ndarray:
+        """The resultants of the plate held flat (6) under the eigenstrains of a material
+        table (by default those of a unit change of temperature) times a nodal ``field``
+        of the mesh of the problem (the temperature of each point), Levin's relation."""
+        if self.empty:
+            return np.zeros(6)
+        table = self.table if table is None else table
+        m = self.mesh
+        if table.eigen is None or not np.any(table.eigen):
+            return np.zeros(6)
+        field = np.ascontiguousarray(field, dtype=float)
+        if field.shape != (m.n_nodes,):
+            raise ValueError(f"the field: one value per node of the plate ({m.n_nodes})")
+        gp, gw = _CUBIC_RULE  # (exact for a quadratic field on straight 10-node elements)
+        forces = _field_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(table.mat),
+                               table.matrices, table.eigen, field, gp, gw)  # fmt: skip
+        return -(self.unit_displacements().T @ forces) / self.area
+
     def thermal_resultants(self) -> np.ndarray | None:
         """The resultants ``(N^T, M^T)`` of a unit change of temperature of the plate held
         flat (6), or None when no phase expands."""
@@ -349,6 +408,7 @@ class PlateConduction(FEThermalProblem):
         size = self.upper - self.lower
         self.thickness = float(size[2])
         self.area = float(size[0] * size[1])
+        self._across = None
 
     def _reduction(self, key):
         if key[0] != "plate_across":
@@ -379,16 +439,23 @@ class PlateConduction(FEThermalProblem):
         sheet = u.T @ (k @ u) / self.area
         return 0.5 * (sheet + sheet.T)
 
+    def across_field(self) -> np.ndarray:
+        """The potential of a unit difference between the faces of the plate, 0 on its
+        lower face and 1 on its upper one, at the nodes of its mesh."""
+        if self._across is None:
+            k = self._stiffness()
+            lift = (self.mesh.nodes[:, 2] - self.lower[2]) / self.thickness
+            w, _ = self._solve(("plate_across",), -(k @ lift))
+            self._across = lift + w
+        return self._across
+
     def across(self) -> float:
         """The conductance across per unit area: the flux of a unit difference of potential
         between the faces of the plate."""
         if self.empty:
             return 0.0
-        k = self._stiffness()
-        lift = (self.mesh.nodes[:, 2] - self.lower[2]) / self.thickness
-        w, _ = self._solve(("plate_across",), -(k @ lift))
-        u = lift + w
-        return float(u @ (k @ u) / self.area)
+        u = self.across_field()
+        return float(u @ (self._stiffness() @ u) / self.area)
 
 
 def plate_conductance(mesh: TetMesh, materials: dict[int, Material], *,
@@ -433,6 +500,75 @@ def conductance_entries(result: dict) -> dict[str, float]:
 
 
 #: the entries of the conductance of a plate
+#: the scalar entries of the bowing of a plate (:func:`bowing_entries`)
+BOWING_ENTRIES = (*(f"{p}{c}" for p in ("N", "M", "alpha", "kappa") for c in ("1", "2", "6")),
+                  "G", "thickness")  # fmt: skip
+#: the transport phenomena that bow a plate, and the eigenstrains of their potential
+BOWING = {"thermal": "expansion", "diffusion": "swelling"}
+
+
+def plate_bowing(mesh: TetMesh, materials: dict[int, Material], *, physics: str = "thermal",
+                 reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
+                 maxiter: int | None = None) -> dict:  # fmt: skip
+    """The bowing of a plate periodic in its plane under a unit difference of temperature
+    between its faces, their mean unchanged (the upper face the warmer): the temperature of
+    the conduction across the cell (:meth:`PlateConduction.across_field`, its faces at
+    -1/2 and +1/2, the conductivities of the materials) expands its phases, and Levin's
+    relation on the cell of the plate held flat gives its resultants. With ``physics=
+    "diffusion"``, the content of an absorbed species across the plate (the diffusivities;
+    a humid face and a dry one) swells its phases (``Material(swelling=...)``): the cupping
+    of panels, hygromorphs in a gradient.
+
+    Returns ``resultants`` (``N`` and ``M`` of the plate held flat per unit difference, 6),
+    ``strains`` and ``curvatures`` (3 each, engineering shears: those of the free plate per
+    unit difference), ``conductance`` (across, per unit area), ``thickness``,
+    ``reference`` and ``physics``. A homogeneous plate curves by ``alpha / h`` without
+    stretching; a laminate has the temperature of its layers in series."""
+    if physics not in BOWING:
+        raise ValueError(f"physics: one of {list(BOWING)} (the temperature or the content of an "
+                         "absorbed species across the plate)")  # fmt: skip
+    from scipy.spatial import cKDTree
+
+    start = time.perf_counter()
+    conduction = PlateConduction(mesh, materials, physics=physics, solver=solver, tol=tol,
+                                 maxiter=maxiter)  # fmt: skip
+    problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
+                           maxiter=maxiter)  # fmt: skip
+    out = {"thickness": problem.thickness, "reference": problem.reference, "physics": physics}
+    if problem.empty or conduction.empty:
+        raise ValueError("the bowing of a plate: its phases carry it and conduct across it")
+    potential = conduction.across_field() - 0.5  # (the faces at -1/2 and +1/2)
+    m = problem.mesh
+    distance, index = cKDTree(conduction.mesh.nodes).query(m.nodes)
+    if distance.max() > 1e-9 * float(np.max(m.upper - m.lower)):
+        raise ValueError("the phases that carry the plate conduct across it too (their "
+                         f"{TRANSPORT[physics]}: not zero)")  # fmt: skip
+    table = None
+    if physics == "diffusion":
+        from morphogen.homogenization.poroelastic import swelling_materials
+
+        table = material_table(m.phase, swelling_materials(materials), problem.physics,
+                               grains=m.cell, orientations=m.orientations)  # fmt: skip
+    resultants = problem.field_resultants(potential[index], table)
+    free = -np.linalg.solve(problem.stiffness(), resultants)
+    out.update({"resultants": resultants, "strains": free[:3], "curvatures": free[3:],
+                "conductance": conduction.across(),
+                "seconds": time.perf_counter() - start})  # fmt: skip
+    return out
+
+
+def bowing_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the bowing of a plate (:func:`plate_bowing`) per unit
+    difference between its faces: ``N1``, ``N2``, ``N6`` and ``M1``... (the plate held
+    flat), ``alpha1``... and ``kappa1``... (the strains and curvatures of the free plate,
+    engineering shears 6), ``G`` (its conductance across) and ``thickness``."""
+    values = np.concatenate([result["resultants"], result["strains"], result["curvatures"]])
+    out = dict(zip(BOWING_ENTRIES[:12], (float(v) for v in values), strict=True))
+    out["G"] = float(result["conductance"])
+    out["thickness"] = float(result["thickness"])
+    return out
+
+
 CONDUCTANCE_ENTRIES = ("K11", "K12", "K22", "k11", "k12", "k22", "G", "k33", "R", "thickness")
 
 

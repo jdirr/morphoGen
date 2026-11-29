@@ -1814,6 +1814,8 @@ morphogen.homogenization.plane.PlaneThermalProblem(mesh, materials, bc='periodic
 morphogen.homogenization.plane_flow.plane_permeability(mesh, materials=None, *, pores=None, viscosity=1.0, fields=False)
 morphogen.homogenization.plane_flow.pore_phases(mesh, materials=None, pores=None)
 morphogen.homogenization.plates.BENDING_GRADIENT
+morphogen.homogenization.plates.BOWING
+morphogen.homogenization.plates.BOWING_ENTRIES
 morphogen.homogenization.plates.CONDUCTANCE_ENTRIES
 morphogen.homogenization.plates.GENERALIZED
 morphogen.homogenization.plates.INERTANCE_ENTRIES
@@ -1821,9 +1823,11 @@ morphogen.homogenization.plates.LAMINATE
 morphogen.homogenization.plates.PERMEANCE_ENTRIES
 morphogen.homogenization.plates.PlateConduction(mesh, materials, *, physics='thermal', solver='auto', tol=1e-08, maxiter=None, regularization=1e-12)
 morphogen.homogenization.plates.PlateConduction.across(self)
+morphogen.homogenization.plates.PlateConduction.across_field(self)
 morphogen.homogenization.plates.PlateConduction.sheet(self)
 morphogen.homogenization.plates.PlateProblem(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, integration='full')
 morphogen.homogenization.plates.PlateProblem.bending_gradient(self)
+morphogen.homogenization.plates.PlateProblem.field_resultants(self, field, table=None)
 morphogen.homogenization.plates.PlateProblem.gradient_displacements(self)
 morphogen.homogenization.plates.PlateProblem.stiffness(self)
 morphogen.homogenization.plates.PlateProblem.swelling_resultants(self, materials)
@@ -1831,10 +1835,12 @@ morphogen.homogenization.plates.PlateProblem.thermal_resultants(self)
 morphogen.homogenization.plates.PlateProblem.unit_displacements(self)
 morphogen.homogenization.plates.SHEAR_ENTRIES
 morphogen.homogenization.plates.SHEAR_KEYS
+morphogen.homogenization.plates.bowing_entries(result)
 morphogen.homogenization.plates.conductance_entries(result)
 morphogen.homogenization.plates.inertance_entries(result)
 morphogen.homogenization.plates.panel_parameters(permeance, inertance, *, unit=1.0)
 morphogen.homogenization.plates.permeance_entries(result)
+morphogen.homogenization.plates.plate_bowing(mesh, materials, *, physics='thermal', reference=None, solver='auto', tol=1e-08, maxiter=None)
 morphogen.homogenization.plates.plate_cell(plane, heights, phases=None, orientations=None)
 morphogen.homogenization.plates.plate_conductance(mesh, materials, *, physics='thermal', solver='auto', tol=1e-08, maxiter=None)
 morphogen.homogenization.plates.plate_displacements(nodes, lower, upper, reference=None)

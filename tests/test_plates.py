@@ -22,6 +22,8 @@ from morphogen.homogenization import Material, homogenize
 from morphogen.homogenization.fe import periodic_map
 from morphogen.homogenization.plates import (
     GENERALIZED,
+    bowing_entries,
+    plate_bowing,
     plate_cell,
     plate_conductance,
     plate_displacements,
@@ -366,6 +368,98 @@ def test_the_transverse_shear_of_an_unsymmetric_laminate_of_turned_plies():
     assert out["warping"] == pytest.approx(0.0992, abs=1e-3)
 
 
+def _bowing(layers):
+    """The bowing of a laminate by its closed form: ``layers`` of ``(z0, z1, Q, alpha, k)``
+    about the middle (isotropic expansions and conductivities); the temperature of the
+    conduction in series across them, the faces at -1/2 and +1/2, linear in each layer (its
+    drop as its resistance ``(z1 - z0) / k``), loads the layers as a change of temperature:
+    the resultants of the plate held flat and the strains and curvatures of the free plate."""
+    abd, _ = _laminate([(z0, z1, q, np.zeros(3)) for z0, z1, q, _, _ in layers])
+    flux = 1.0 / sum((z1 - z0) / k for z0, z1, _, _, k in layers)
+    x, w = np.polynomial.legendre.leggauss(3)
+    resultants, t0 = np.zeros(6), -0.5
+    for z0, z1, q, alpha, k in layers:
+        for z, wz in zip(0.5 * (z0 + z1 + (z1 - z0) * x), 0.5 * (z1 - z0) * w, strict=True):
+            stress = q @ np.array([alpha, alpha, 0.0]) * (t0 + flux * (z - z0) / k)
+            resultants -= wz * np.concatenate([stress, z * stress])
+        t0 += flux * (z1 - z0) / k
+    return resultants, -np.linalg.solve(abd, resultants)
+
+
+def test_the_bowing_of_a_homogeneous_plate():
+    """A unit difference of temperature between the faces of a homogeneous plate, their mean
+    unchanged, its nodes moved at random: its temperature linear across it, the free plate
+    curves by alpha / h without stretching, to round-off, whatever its conductivity (its
+    conductance across k / h); a plate of one swelling material between a humid face and a
+    dry one (``physics="diffusion"``) by its swelling over h. Transport phenomena that bow
+    nothing refused."""
+    h = 0.8
+    mesh = box_mesh((3, 3, 4), upper=(1.0, 1.3, h), order=2, perturb=0.2)
+    hot = {0: Material(young=10.0, poisson=0.3, expansion=1e-5, conductivity=2.0)}
+    out = plate_bowing(mesh, hot)
+    assert out["curvatures"] == pytest.approx([1e-5 / h, 1e-5 / h, 0.0], abs=1e-12 * 1e-5)
+    assert np.abs(out["strains"]).max() < 1e-12 * 1e-5
+    assert out["conductance"] == pytest.approx(2.0 / h, rel=1e-12)
+    wet = {0: Material(young=10.0, poisson=0.3, swelling=0.02, diffusivity=3.0)}
+    out = plate_bowing(mesh, wet, physics="diffusion")
+    assert out["curvatures"] == pytest.approx([0.02 / h, 0.02 / h, 0.0], abs=1e-12 * 0.02)
+    assert bowing_entries(out)["kappa1"] == pytest.approx(0.02 / h, rel=1e-12)
+    with pytest.raises(ValueError, match="physics"):
+        plate_bowing(mesh, hot, physics="electrical")
+
+
+@pytest.mark.parametrize("reference", [None, 0.3])
+def test_the_bowing_of_bimetals(reference):
+    """Layers of 0.4 of moduli 10 and 30, Poisson's ratios 0.25 and 0.35, expanding by 1e-5
+    and 3e-5 per kelvin, of conductivities 1 and 4, the upper face a kelvin warmer than the
+    lower one: the temperature in series across them, linear in each, and the resultants
+    and the bowing of the theory of laminates for it, to round-off; the curvatures the same
+    about any reference plane, the strains those of the plane; the conductance across that
+    of the layers in series."""
+    h = 0.8
+    mesh = _flat_layers((3, 3, 8), h, lambda c: (c[:, 2] > 0.4).astype(int)).quadratic()
+    mats = {0: Material(young=10.0, poisson=0.25, expansion=1e-5, conductivity=1.0),
+            1: Material(young=30.0, poisson=0.35, expansion=3e-5, conductivity=4.0)}  # fmt: skip
+    out = plate_bowing(mesh, mats, reference=reference)
+    resultants, free = _bowing([(-0.4, 0.0, _q(10.0, 0.25), 1e-5, 1.0),
+                                (0.0, 0.4, _q(30.0, 0.35), 3e-5, 4.0)])  # fmt: skip
+    assert out["curvatures"] == pytest.approx(free[3:], abs=1e-12 * np.abs(free[3:]).max())
+    shift = 0.0 if reference is None else reference - h / 2  # (the strains of the plane)
+    strains = free[:3] + shift * free[3:]
+    assert out["strains"] == pytest.approx(strains, abs=1e-12 * np.abs(free[3:]).max())
+    if reference is None:
+        assert out["resultants"] == pytest.approx(resultants, abs=1e-12 * np.abs(resultants).max())
+    assert out["conductance"] == pytest.approx(1.0 / (0.4 / 1.0 + 0.4 / 4.0), rel=1e-12)
+
+
+@pytest.mark.slow
+def test_the_bowing_of_a_sandwich_panel():
+    """The sandwich of the template (skins of 0.05 over a hexagonal honeycomb 1 high, walls
+    of 0.1, 1 apart), all aluminium, its cells empty, a kelvin between its faces: its core
+    holds the difference (its walls conduct through a fifth of its area: the conductance
+    across 5 % below the skins and the walls in series, the spreading of the heat between
+    them aside), its skins nearly at the temperatures of the faces; it bows as sandwich
+    panels do, by alpha dT / d, dT the difference of the mean temperatures of its skins and
+    d the distance between them (Allen), within 1e-3, isotropic, without stretching."""
+    from morphogen.domain import Domain
+    from morphogen.mesh.triangles import plane_mesh
+    from morphogen.models.honeycomb import Honeycomb
+
+    core = Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement="hexagonal")
+    box = Domain(size=(2.0, 2 * np.sqrt(3), 1.0), periodic=True)
+    section = plane_mesh(core.generate(box, seed=1), size=0.2, order=2)
+    panel = plate_cell(section, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
+    aluminium = Material(young=70.0, poisson=0.33, expansion=2.3e-5, conductivity=1.0)
+    out = plate_bowing(panel, {0: Material(void=True), 1: aluminium})
+    walls = 1 - 0.9**2  # (the fraction of the walls of regular hexagons)
+    series = 2 * 0.05 + 1.0 / walls  # (the resistance of the skins and the walls)
+    assert 0.94 < out["conductance"] * series < 0.97
+    skins = 1.0 - 0.05 / series  # the difference of the mean temperatures of the skins
+    assert out["curvatures"][0] == pytest.approx(2.3e-5 * skins / 1.05, rel=1e-3)
+    assert out["curvatures"][1] == pytest.approx(out["curvatures"][0], rel=1e-4)
+    assert np.abs(out["strains"]).max() < 1e-4 * out["curvatures"][0]
+
+
 def _has_mmg() -> bool:
     from morphogen.mesh.conforming import has_mmg
 
@@ -418,7 +512,9 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     to its default): its row has its stiffness isotropic in its plane, as its layers are
     (A66 = (A11 - A12) / 2, nothing couples the shear, B and D alike), and the free plate
     curving alike along x and y; its transverse shear (``plate_shear``, the same solutions)
-    isotropic too, its layers of different Poisson's ratios warping it a little."""
+    isotropic too, its layers of different Poisson's ratios warping it a little; its bowing
+    under a difference of temperature between its faces (``plate_bowing``) isotropic, its
+    conductance across that of its layers in series."""
     from morphogen.pipeline import run
 
     data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
@@ -426,7 +522,7 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
             "mesh": {"size": 0.25},
             "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
                                "properties": ["plate_stiffness", "plate_shear",
-                                              "plate_conductance"],
+                                              "plate_conductance", "plate_bowing"],
                                "materials": {0: {"young": 10.0, "poisson": 0.3, "expansion": 1e-5,
                                                  "conductivity": 1.0},
                                              1: {"young": 40.0, "poisson": 0.2,
@@ -454,6 +550,10 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     assert s["F22"] == pytest.approx(s["F11"], rel=1e-3) and abs(s["F12"]) < 1e-3 * s["F11"]
     assert 0.0 < s["warping"] < 0.1 and s["G13"] == pytest.approx(s["F11"] / (5 / 6 * 1.6))
     assert "plate_stiffness.periodic.warping" not in row
+    b = {k.removeprefix("plate_bowing.periodic."): x for k, x in row.items()
+         if k.startswith("plate_bowing.periodic.")}  # fmt: skip
+    assert b["kappa2"] == pytest.approx(b["kappa1"], rel=1e-9) and abs(b["kappa6"]) < 1e-12
+    assert b["G"] == pytest.approx(1.0 / c["R"], rel=1e-9) and b["kappa1"] != 0.0
 
 
 def test_a_run_of_a_sieve(tmp_path):

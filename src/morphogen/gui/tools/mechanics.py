@@ -3575,8 +3575,9 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "stiffness, by the gradient of the bending moment (thick plates, sandwich panels), and "
     "the plate as the section of the shells of a structure in Abaqus (section.inp); with "
     "their conductivities, its conductance in its plane and across it (thermal vias, "
-    "insulating panels); with holes through it, its permeance (sieves, filters, perforated "
-    "panels).",
+    "insulating panels) and, with their expansions, its bowing under a difference of "
+    "temperature between its faces; with holes through it, its permeance (sieves, filters, "
+    "perforated panels).",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -3603,7 +3604,9 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "floats",
             label="conductivities of the phases",
             doc="one per phase (blank: none): the conductance of the plate in its plane (its "
-            "faces insulated) and across it (its faces at given temperatures)",
+            "faces insulated) and across it (its faces at given temperatures); with the "
+            "thermal expansions, its bowing under a difference of temperature between its "
+            "faces",
         ),
         Field(
             "shear",
@@ -3858,6 +3861,18 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "conductance_across", "the conductance of the plate across it (its "
                   "faces at given temperatures)")  # fmt: skip
         values.update({f"conduction.{k}": v for k, v in conductance_entries(conduction).items()})
+        if expansions and any(expansions):
+            from morphogen.homogenization.plates import bowing_entries, plate_bowing
+
+            ctx.progress(0.85, "bowing")
+            bow = plate_bowing(cell, materials)
+            rows = [{"": name, **{c: float(v) for c, v in zip(labels, bow[key], strict=True)}}
+                    for name, key in (("membrane strains", "strains"),
+                                      ("curvatures", "curvatures"))]  # fmt: skip
+            ctx.table(rows, "bowing", "the free plate per unit difference of temperature "
+                      "between its faces, their mean unchanged, the upper one the warmer "
+                      "(engineering shears 6)")  # fmt: skip
+            values.update({f"bowing.{k}": v for k, v in bowing_entries(bow).items()})
     if p.get("permeance") and p["cell"] == "stacked":
         from morphogen.homogenization.plates import permeance_entries, plate_permeance
 
