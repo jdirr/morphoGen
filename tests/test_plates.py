@@ -809,6 +809,21 @@ def test_staggered_screens():
     assert 1.0 < resistance["aligned", 0.02] < 1.5  # (the holes facing each other)
 
 
+def test_the_flow_along_a_core_between_its_skins():
+    """The flow along the plane through the core of a sandwich, between its skins: the
+    cell of the plate is a periodic mesh of its box, whose permeability gives it; an empty
+    core 0.2 high between skins of 0.05 is the channel of Poiseuille, ``k11 = h^3 / (12
+    H)`` per unit volume of the cell, to round-off, and nothing crosses the skins."""
+    from morphogen.homogenization.mesh_flow import mesh_permeability
+    from morphogen.mesh.triangles import rectangle_mesh
+
+    plane = rectangle_mesh(shape=(4, 4), phase=1, order=2)  # the fluid of the core
+    cell = plate_cell(plane, [0.0, 0.05, 0.15, 0.25, 0.3], [0, None, None, 0])
+    flow = mesh_permeability(cell, HOLES)
+    assert flow["k11"] == pytest.approx(0.2**3 / (12 * 0.3), rel=1e-10)
+    assert flow["k22"] == pytest.approx(flow["k11"], rel=1e-10) and abs(flow["k33"]) < 1e-15
+
+
 def test_the_plane_under_the_cell_of_a_plate():
     """The plane recovered from the cell of a plate stacked over it: its nodes, triangles,
     phases and curved edges those of the plane, under a skin of one phase too."""
