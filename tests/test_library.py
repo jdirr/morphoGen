@@ -433,10 +433,9 @@ def test_interface(tmp_path):
     of the materials of the phases, which give a phase a material of the library by its
     name (its moduli in GPa); the linear tensors of a morphology whose phases take theirs,
     their expansions and conductivities from the library."""
-    from tests.test_gui_tools import _run, _workspace
-
     from morphogen.gui import tools
     from morphogen.gui.api import _materials
+    from test_gui_tools import _run, _workspace
 
     catalog = tools.catalog()
     offered = {m["name"]: m for m in catalog["library"]}
@@ -478,9 +477,8 @@ def test_editors_of_the_page():
     Node): the materials of the library offered by category, and the material of a phase,
     a void, a material of the library by its name, or Young's modulus and Poisson's
     ratio."""
-    from tests.test_viz_gui import _page_functions
-
     from morphogen.gui import tools
+    from test_viz_gui import _page_functions
 
     script = _page_functions("esc", "libraryOptions", "materialOf")
     script += """
