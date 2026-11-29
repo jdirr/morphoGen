@@ -313,6 +313,11 @@ def test_a_run_records_its_materials_of_the_library(tmp_path):
         0: "pmma", 1: {"young": 70.0, "poisson": 0.2}}}}  # fmt: skip
     with pytest.raises(ConfigError, match="give their units"):
         load_config(bad)
+    # the tows of fibres and matrices of the library are recorded too
+    tow = {"fibre": "carbon_as4", "matrix": {"library": "epoxy_3501_6"}, "fibre_fraction": 0.6}
+    record = lib.materials_record({"units": "GPa", 0: {"unidirectional": tow}, 1: "void"})
+    assert record["0"]["name"] == {"fibre": "carbon_as4", "matrix": "epoxy_3501_6"}
+    assert "hexagonal" in record["0"]["material"] and list(record) == ["0"]
     # the sound of panels takes the units of the materials of the library
     from morphogen.config import _sound
 

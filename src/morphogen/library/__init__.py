@@ -206,10 +206,17 @@ def check_units(phases: dict, units_given: bool) -> None:
         )
 
 
+def _name(spec) -> str:
+    return spec if isinstance(spec, str) else spec["library"]
+
+
 def materials_record(spec, units=None, library=None) -> dict:
     """The materials of the library in a mapping of materials, for the record of a run:
-    for each phase that takes one, its name, the units and the values it was given (a
+    for each phase that takes one (or a tow of fibres and a matrix of the library), its
+    name (or those of its fibre and matrix), the units and the values it was given (a
     mapping of the configurations)."""
+    from morphogen.homogenization.materials import Material
+
     phases, options = split_options(spec)
     if not isinstance(phases, dict):
         return {}
@@ -217,11 +224,16 @@ def materials_record(spec, units=None, library=None) -> dict:
     lib = resolve_library(library, _paths(options.get("libraries")))
     out = {}
     for key, value in phases.items():
-        if not is_reference(value):
+        if not _uses_library(value):
             continue
-        name = value if isinstance(value, str) else value["library"]
-        material = from_reference(value, units, lib)
-        out[str(key)] = {"name": lib[name].name, "units": units.to_config(),
+        if is_reference(value):
+            name = lib[_name(value)].name
+        else:  # a tow: the materials of the library of its fibre and matrix
+            tow = value["unidirectional"]
+            name = {part: lib[_name(tow[part])].name for part in ("fibre", "matrix")
+                    if is_reference(tow.get(part))}  # fmt: skip
+        material = Material.from_config(value, units=units, library=lib)
+        out[str(key)] = {"name": name, "units": units.to_config(),
                          "material": material.to_config()}  # fmt: skip
     return out
 
