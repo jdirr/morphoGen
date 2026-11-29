@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* The example `examples/sandwich_panel_sound.py`: from a honeycomb core to the sound a
+  sandwich panel lets through — panels of cores 1, 2 and 4 mm high homogenized with their
+  transverse shear and their mass, their transmission loss in a diffuse field, their
+  critical frequencies and their `Rw`, with the panels rigid in shear beside them.
 * The weighted sound reduction index of ISO 717-1 (`acoustics.band_loss` in the bands of
   a third of an octave, `weighted_reduction`: `Rw` and the reference curve moved); the
   tool *Plate stiffness* gives, with the densities of the phases and the units of the
