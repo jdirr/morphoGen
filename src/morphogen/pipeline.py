@@ -382,9 +382,11 @@ def _homogenize(
                     inertance_entries,
                     permeance_entries,
                     plate_entries,
+                    shear_entries,
                 )
 
                 entries_of = {"plate_stiffness": plate_entries,
+                              "plate_shear": shear_entries,
                               "plate_conductance": conductance_entries,
                               "plate_permeance": permeance_entries,
                               "plate_inertance": inertance_entries}[prop]  # fmt: skip

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* The transverse shear of periodic plates (`plate_stiffness(..., shear=True)`; the property
+  `plate_shear` of the runs, the tool *Plate stiffness*): the theory of the bending gradient
+  of Lebée and Sab, the stresses of the moments that vary along the plate balanced on its
+  cell (six more solutions of the same matrix) — the compliance of the gradient of the
+  bending moment (6 x 6), the shear stiffness of Reissner and Mindlin (`F11`, `F12`, `F22`:
+  the transverse shear stiffness of shell sections), the moduli of the homogeneous plate of
+  the same and the share of the warping. Against Reissner's `5/6 G h` within 3·10⁻⁵ and the
+  closed form of laminates (bimetals, an unsymmetric laminate of turned plies of carbon and
+  epoxy: all 21 terms within 3·10⁻⁵), the error falling as the fourth power of the size of
+  the elements.
 * The example `examples/perforated_panel.py`: from a perforated sheet to the sound it
   absorbs — the flows through the holes of a micro-perforated panel, its absorption over
   cavities of 25 to 100 mm (the resonance tuned from 1.2 kHz to 500 Hz), against Maa's model.

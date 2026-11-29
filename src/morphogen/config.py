@@ -1553,6 +1553,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import CONDUCTANCE_ENTRIES
 
         return CONDUCTANCE_ENTRIES
+    if prop == "plate_shear":
+        from morphogen.homogenization.plates import SHEAR_ENTRIES
+
+        return SHEAR_ENTRIES
     if prop == "plate_permeance":
         from morphogen.homogenization.plates import PERMEANCE_ENTRIES
 

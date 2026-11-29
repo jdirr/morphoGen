@@ -3571,9 +3571,11 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "meshed in space as the cell of a plate of its height (a lattice cut by the faces of its "
     "plate). With the thermal expansions or the swellings of its phases, the strains and "
     "curvatures of the free plate under a change of temperature or a unit content of an "
-    "absorbed species (bimetals, laminates that warp, hygromorphs); with their "
-    "conductivities, its conductance in its plane and across it (thermal vias, insulating "
-    "panels); with holes through it, its permeance (sieves, filters, perforated panels).",
+    "absorbed species (bimetals, laminates that warp, hygromorphs); its transverse shear "
+    "stiffness, by the gradient of the bending moment (thick plates, sandwich panels); with "
+    "their conductivities, its conductance in its plane and across it (thermal vias, "
+    "insulating panels); with holes through it, its permeance (sieves, filters, perforated "
+    "panels).",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -3601,6 +3603,16 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             label="conductivities of the phases",
             doc="one per phase (blank: none): the conductance of the plate in its plane (its "
             "faces insulated) and across it (its faces at given temperatures)",
+        ),
+        Field(
+            "shear",
+            "bool",
+            False,
+            label="transverse shear",
+            doc="the shear stiffness of Reissner and Mindlin (Q = F gamma) by the theory of the "
+            "gradient of the bending moment of Lebée and Sab: the stresses of the moments that "
+            "vary along the plate balanced on its cell (six more solutions), and the share of "
+            "the warping that the shear forces leave out",
         ),
         BEHAVIOURS_FIELD,
         Field(
@@ -3783,7 +3795,7 @@ def plate(p: dict, ctx) -> dict:
         cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids))
     values.update({"elements": cell.n_elements, "nodes": cell.n_nodes})
     ctx.progress(0.3, "solving")
-    result = plate_stiffness(cell, materials)
+    result = plate_stiffness(cell, materials, shear=bool(p.get("shear")))
     labels = ("1", "2", "6")
     titles = {"A": "A: the membrane forces of the membrane strains",
               "B": "B: the membrane forces of the curvatures (the moments of the membrane "
@@ -3810,6 +3822,20 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
                   "species (engineering shears 6)")  # fmt: skip
     values.update(plate_entries(result))
+    if "shear_stiffness" in result:
+        from morphogen.homogenization.plates import shear_entries
+
+        shear = np.asarray(result["shear_stiffness"], dtype=float)
+        rows = [{"": a, **{b: float(shear[i, j]) for j, b in enumerate(("1", "2"))}}
+                for i, a in enumerate(("1", "2"))]  # fmt: skip
+        ctx.table(rows, "shear", "F: the shear forces of the shear strains (Reissner and "
+                  "Mindlin, Q = F gamma)")  # fmt: skip
+        rows = [{**{k: float(v) for k, v in result["shear_moduli"].items()},
+                 "warping": float(result["warping"])}]  # fmt: skip
+        ctx.table(rows, "shear_moduli", "the shear moduli of the homogeneous plate of the same "
+                  "shear stiffness (F = 5/6 G h), and the share of the warping in the "
+                  "compliance of the bending gradient")  # fmt: skip
+        values.update({f"shear.{k}": v for k, v in shear_entries(result).items()})
     if conductivities:
         from morphogen.homogenization.plates import conductance_entries, plate_conductance
 

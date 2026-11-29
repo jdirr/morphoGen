@@ -256,6 +256,116 @@ def test_the_hygromorph_multilayers_are_laminates():
     assert out["thermal_curvatures"] == pytest.approx(curvatures, abs=1e-12)
 
 
+def _bending_gradient(layers) -> np.ndarray:
+    """The compliance of the bending gradient of a laminate by its closed form (Lebee and Sab
+    2011, part I eq. 42): ``layers`` of ``(z0, z1, Q, S)`` about the middle, ``Q`` the reduced
+    stiffness (11, 22, 12) and ``S`` the compliance of the transverse shears ``(2 e13,
+    2 e23)`` of each layer. The gradient along ``c`` of the unit moment ``ab`` loads each
+    layer with the column ``c`` of the plane stresses of that moment; the shear stresses
+    balance it across the thickness from the free lower face, and the compliance is their
+    energy, ``int s.S.s dz``."""
+    a, b, d = (np.zeros((3, 3)) for _ in range(3))
+    for z0, z1, q, _ in layers:
+        a += q * (z1 - z0)
+        b += q * (z1**2 - z0**2) / 2
+        d += q * (z1**3 - z0**3) / 3
+    c = np.linalg.inv(np.block([[a, b], [b, d]]))
+    x, w = np.polynomial.legendre.leggauss(5)
+    f, shear = np.zeros((6, 6)), np.zeros((2, 6))  # (s13, s23 of the six gradients)
+    for z0, z1, q, s in layers:
+        # the loads f0 + z f1 of the plane stresses (q c[:3, 3:] + z q c[3:, 3:]) of the moments
+        f0, f1 = (np.block([[m[0], m[2]], [m[2], m[1]]]) for m in (q @ c[:3, 3:], q @ c[3:, 3:]))
+        for z, wz in zip(0.5 * (z0 + z1 + (z1 - z0) * x), 0.5 * (z1 - z0) * w, strict=True):
+            local = shear - f0 * (z - z0) - f1 * (z * z - z0 * z0) / 2
+            f += wz * local.T @ s @ local
+        shear = shear - f0 * (z1 - z0) - f1 * (z1**2 - z0**2) / 2
+    assert np.abs(shear).max() < 1e-9 * np.abs(f0).max()  # (the upper face free: N = 0)
+    return f
+
+
+#: the gradients of the shear forces of Reissner and Mindlin, R = 2/3 i.Q (6 x 2)
+_REISSNER = np.array([[2, 0], [0, 0], [0, 1], [0, 0], [0, 2], [1, 0]]) / 3.0
+
+
+def test_the_transverse_shear_of_a_homogeneous_plate():
+    """Reissner: the shear stresses of a homogeneous plate are parabolic across it and its
+    shear stiffness is 5/6 G h. On 10-node tetrahedra, the nodes moved at random, 8 layers
+    of elements across the plate give it within 1e-4 (the error falls as the fourth power of
+    their size); the compliance of its bending gradient is that of the shear forces alone,
+    6 / (5 G h) (Q1^2 + Q2^2), ``Q1 = R111 + R122`` and ``Q2 = R121 + R222`` (no warping),
+    whatever its reference plane."""
+    h, g = 0.8, 10.0 / 2.6
+    mesh = box_mesh((3, 3, 8), upper=(1.0, 1.3, h), order=2, perturb=0.2)
+    material = {0: Material(young=10.0, poisson=0.3)}
+    out = plate_stiffness(mesh, material, shear=True)
+    assert out["shear_stiffness"] == pytest.approx(5 / 6 * g * h * np.eye(2), abs=1e-4 * g * h)
+    assert out["shear_moduli"]["G13"] == pytest.approx(g, rel=1e-4)
+    forces = np.array([[1, 0, 0, 0, 0, 1], [0, 0, 1, 0, 1, 0]])
+    reissner = 6 / (5 * g * h) * forces.T @ forces
+    assert out["bending_gradient"] == pytest.approx(reissner, abs=1e-4 * reissner.max())
+    assert out["warping"] < 1e-12
+    moved = plate_stiffness(mesh, material, shear=True, reference=0.1)
+    scale = np.abs(out["bending_gradient"]).max()
+    assert moved["bending_gradient"] == pytest.approx(out["bending_gradient"], abs=1e-10 * scale)
+    assert "bending_gradient" not in plate_stiffness(mesh, material)  # (on demand)
+
+
+@pytest.mark.parametrize("nu", [(0.3, 0.3), (0.2, 0.4)])
+def test_the_transverse_shear_of_bimetals(nu):
+    """Two layers of 0.4 of moduli 10 and 30, their faces followed by 8 layers of elements
+    each: the compliance of their bending gradient that of the closed form of laminates
+    within 1e-5, and their shear stiffness its part of the shear forces. Of equal Poisson's
+    ratios, the plate is one of Reissner and Mindlin (no warping, Lebee and Sab part II);
+    of different ones, the warping weighs 2 % of the compliance."""
+    h, (nu1, nu2) = 0.8, nu
+    mats = {0: Material(young=10.0, poisson=nu1), 1: Material(young=30.0, poisson=nu2)}
+    mesh = _flat_layers((3, 3, 16), h, lambda c: (c[:, 2] > 0.4).astype(int)).quadratic()
+    out = plate_stiffness(mesh, mats, shear=True)
+    shear = [2 * (1 + nu1) / 10.0 * np.eye(2), 2 * (1 + nu2) / 30.0 * np.eye(2)]
+    f = _bending_gradient([(-0.4, 0.0, _q(10.0, nu1), shear[0]),
+                           (0.0, 0.4, _q(30.0, nu2), shear[1])])  # fmt: skip
+    assert out["bending_gradient"] == pytest.approx(f, abs=1e-5 * np.abs(f).max())
+    stiffness = np.linalg.inv(_REISSNER.T @ f @ _REISSNER)
+    assert out["shear_stiffness"] == pytest.approx(stiffness, abs=1e-5 * stiffness.max())
+    if nu1 == nu2:
+        assert out["warping"] < 1e-9
+    else:
+        assert out["warping"] == pytest.approx(0.019364, rel=1e-3)
+
+
+def test_the_transverse_shear_of_an_unsymmetric_laminate_of_turned_plies():
+    """The laminate [0/45/-30/90] of plies of carbon and epoxy turned about z: the compliance
+    of its bending gradient, all its 21 terms coupled, that of the closed form of laminates,
+    within 1e-4 on 4 layers of elements per ply, its error falling as the fourth power of
+    their size; its shear stiffness anisotropic (F12 nonzero) and its warping a tenth of
+    its compliance."""
+    h, angles = 0.8, (0.0, 45.0, -30.0, 90.0)
+    bounds = np.linspace(0.0, h, len(angles) + 1)
+    ply, euler = _ply(), np.array([[a, 0.0, 0.0] for a in angles])
+    p, n = [0, 1, 5], [2, 3, 4]
+    layers = []
+    for k in range(len(angles)):
+        c = ply.matrix("elastic", euler[k : k + 1])[0]
+        q = c[np.ix_(p, p)] - c[np.ix_(p, n)] @ np.linalg.solve(c[np.ix_(n, n)], c[np.ix_(n, p)])
+        shear = np.linalg.inv(c)[np.ix_([4, 3], [4, 3])]  # (2 e13, 2 e23)
+        layers.append((bounds[k] - h / 2, bounds[k + 1] - h / 2, q, shear))
+    f = _bending_gradient(layers)
+    errors = []
+    for divisions in (8, 16):
+        flat = _flat_layers((3, 3, divisions), h, None, seed=5)
+        centres = flat.nodes[flat.elements].mean(axis=1)
+        which = np.clip(np.searchsorted(bounds, centres[:, 2]) - 1, 0, len(angles) - 1)
+        mesh = TetMesh(flat.nodes, flat.elements, flat.phase, flat.lower, flat.upper,
+                       periodic=True, cell=which, orientations=euler).quadratic()  # fmt: skip
+        out = plate_stiffness(mesh, {0: ply}, shear=True)
+        errors.append(np.abs(out["bending_gradient"] - f).max() / np.abs(f).max())
+    assert errors[1] < 1e-4 and 10 < errors[0] / errors[1] < 25
+    stiffness = np.linalg.inv(_REISSNER.T @ f @ _REISSNER)
+    assert out["shear_stiffness"] == pytest.approx(stiffness, rel=1e-4)
+    assert abs(stiffness[0, 1]) > 0.02 * stiffness[0, 0]
+    assert out["warping"] == pytest.approx(0.0992, abs=1e-3)
+
+
 def _has_mmg() -> bool:
     from morphogen.mesh.conforming import has_mmg
 
@@ -307,14 +417,16 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     """The same laminate run as configured, meshed in space (tetrahedra: ``mesh.plane`` left
     to its default): its row has its stiffness isotropic in its plane, as its layers are
     (A66 = (A11 - A12) / 2, nothing couples the shear, B and D alike), and the free plate
-    curving alike along x and y."""
+    curving alike along x and y; its transverse shear (``plate_shear``, the same solutions)
+    isotropic too, its layers of different Poisson's ratios warping it a little."""
     from morphogen.pipeline import run
 
     data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
             "domain": {"size": [1.0, 1.0, 1.6], "periodic": True}, "seed": 3,
             "mesh": {"size": 0.25},
             "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
-                               "properties": ["plate_stiffness", "plate_conductance"],
+                               "properties": ["plate_stiffness", "plate_shear",
+                                              "plate_conductance"],
                                "materials": {0: {"young": 10.0, "poisson": 0.3, "expansion": 1e-5,
                                                  "conductivity": 1.0},
                                              1: {"young": 40.0, "poisson": 0.2,
@@ -337,6 +449,11 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     assert c["K11"] == pytest.approx(0.6 * 5.0 + 1.0 * 1.0, rel=1e-9)  # (two layers of 0.3)
     assert c["R"] == pytest.approx(0.6 / 5.0 + 1.0 / 1.0, rel=1e-9)
     assert abs(c["K12"]) < 1e-9 * c["K11"]
+    s = {k.removeprefix("plate_shear.periodic."): x for k, x in row.items()
+         if k.startswith("plate_shear.periodic.")}  # fmt: skip
+    assert s["F22"] == pytest.approx(s["F11"], rel=1e-3) and abs(s["F12"]) < 1e-3 * s["F11"]
+    assert 0.0 < s["warping"] < 0.1 and s["G13"] == pytest.approx(s["F11"] / (5 / 6 * 1.6))
+    assert "plate_stiffness.periodic.warping" not in row
 
 
 def test_a_run_of_a_sieve(tmp_path):
@@ -1074,7 +1191,9 @@ def test_a_sandwich_panel_with_a_honeycomb_core(tmp_path):
     D66 likewise, within 1e-3); its stiffness above that of its skins alone, which the walls
     of the core stretch with (membrane, 1.6 times; bending, 1.2 times); B nothing but the
     asymmetry of the cuts of the prisms; one material with empty cells: it expands freely by
-    the expansion of aluminium, without curving."""
+    the expansion of aluminium, without curving. Its transverse shear (``plate_shear``)
+    isotropic too, 11 % below the core sheared alone between rigid skins (Allen's G d^2 / c,
+    the walls of the regular hexagons shearing as Kelsey's t / s G), barely warped."""
     from morphogen.pipeline import run
 
     data = _template()
@@ -1092,3 +1211,8 @@ def test_a_sandwich_panel_with_a_honeycomb_core(tmp_path):
     assert 1.4 < v["A11"] / skins_a < 1.8 and 1.1 < v["D11"] / skins_d < 1.4
     assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
     assert v["alpha1"] == pytest.approx(2.3e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9
+    s = {k.removeprefix("plate_shear.periodic."): x for k, x in row.items()
+         if k.startswith("plate_shear.periodic.")}  # fmt: skip
+    allen = 0.1 * 70.0 / 2.66 * 1.05**2 / 1.0
+    assert s["F22"] == pytest.approx(s["F11"], rel=1e-3) and abs(s["F12"]) < 1e-3 * s["F11"]
+    assert 0.85 < s["F11"] / allen < 0.93 and s["warping"] < 0.01

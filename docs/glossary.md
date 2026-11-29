@@ -173,8 +173,16 @@ periodic plate
   A plate whose structure repeats in its plane — a laminate, a sandwich panel, a
   perforated sheet — solved on the cell of one period through its whole thickness, its
   faces free: its stiffness of Kirchhoff and Love (the matrices A, B and D), its
-  conductance, and with holes through it their {term}`permeance` and {term}`inertance`
-  ([tutorial](tutorial_plates.md); [theory notes](theory.md), §122).
+  {term}`transverse shear`, its conductance, and with holes through it their
+  {term}`permeance` and {term}`inertance` ([tutorial](tutorial_plates.md);
+  [theory notes](theory.md), §122).
+
+transverse shear
+  The shear of a plate across its thickness under the shear forces, the gradients of its
+  bending moments: the stiffness `F` of Reissner and Mindlin (`Q = F γ`, `5/6 G h` for a
+  homogeneous plate), from the theory of the bending gradient of Lebée and Sab, which
+  balances on the cell the stresses of moments that vary along the plate; what the shear
+  forces leave out of it is the warping of the plate ([theory notes](theory.md), §123).
 
 permeance
   The flux of a fluid through a unit area of a plate with holes for a unit drop of

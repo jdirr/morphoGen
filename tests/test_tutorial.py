@@ -634,9 +634,10 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     laminate coupled (B11 = -B22) that cools into a saddle, and two plies [0/angle] that
     twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
     curvature; a sandwich panel over a honeycomb core isotropic in its plane, stiffer than its
-    skins alone, expanding freely without curving; a printed hygromorph curling across its
-    stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
-    micro-perforated panel against Maa's model."""
+    skins alone, expanding freely without curving, isotropic in shear too, 11 % below its
+    core sheared between rigid skins (Kelsey and Allen), barely warped; a printed hygromorph
+    curling across its stripes; thermal vias; a sieve against Sampson's hole and its tube in
+    series; a micro-perforated panel against Maa's model."""
     ns = _run(PLATES, tmp_path, monkeypatch)
     out = ns["out"]
     assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
@@ -651,6 +652,9 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert a[2, 2] == pytest.approx((a[0, 0] - a[0, 1]) / 2, rel=1e-3)
     assert 1.4 < a[0, 0] / (0.1 * ns["q"]) < 1.8 and 1.1 < ns["d"][0, 0] / ns["skins"] < 1.4
     assert ns["free"] == pytest.approx([1.0, 1.0, 0.0], abs=1e-6) and ns["flat"]
+    shear = ns["shear"] / ns["allen"]  # the sandwich panel in transverse shear
+    assert shear[1, 1] == pytest.approx(shear[0, 0], rel=1e-3) and abs(shear[0, 1]) < 1e-3
+    assert 0.85 < shear[0, 0] < 0.93 and ns["sandwich"]["warping"] < 0.01
     bends = ns["bends"]  # [0/angle]: a saddle, twisted between 0 and 90 degrees
     assert bends[:, 1] == pytest.approx(-bends[:, 0], abs=1e-12)
     assert bends[0] == pytest.approx(0.0, abs=1e-12) and abs(bends[-1, 2]) < 1e-12

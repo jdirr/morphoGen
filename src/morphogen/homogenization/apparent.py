@@ -105,9 +105,11 @@ HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
 FLOW = ("hydraulic_permeability", "acoustic")
 #: The properties of a plate periodic in its plane, from the tetrahedral mesh of its cell
 #: through its thickness (:mod:`morphogen.homogenization.plates`), under periodic
-#: conditions: its stiffness (the matrices A, B and D of Kirchhoff and Love, its faces free)
-#: and its conductance (in its plane, its faces insulated, and across it)
-PLATES = ("plate_stiffness", "plate_conductance", "plate_permeance", "plate_inertance")
+#: conditions: its stiffness (the matrices A, B and D of Kirchhoff and Love, its faces free),
+#: its transverse shear (the bending gradient of Lebee and Sab), its conductance (in its
+#: plane, its faces insulated, and across it), and the permeance and the inertance of its holes
+PLATES = ("plate_stiffness", "plate_shear", "plate_conductance", "plate_permeance",
+          "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -689,11 +691,15 @@ def homogenize(
     its membrane strains and curvatures (:mod:`morphogen.homogenization.plates`), its
     membrane and bending moduli, and with phases that expand its thermal resultants and the
     strains and curvatures of the free plate per unit change of temperature;
-    ``plate_conductance``: the conductance of the plate (heat, the conductivities of the
-    materials), in its plane (its faces insulated) and across it (its faces at given
-    temperatures); ``plate_permeance``: the flux of a fluid through the holes of the plate
-    (its void phases) for a unit drop of pressure across it, from the cell of the plate
-    stacked over a mesh of its plane (:func:`~morphogen.homogenization.plates.plate_cell`);
+    ``plate_shear``: its transverse shear, by the theory of the bending gradient of Lebee and
+    Sab — the compliance of the gradient of the bending moment, the shear stiffness of
+    Reissner and Mindlin and the share of the warping (the stiffness with it, solved once
+    for both); ``plate_conductance``: the conductance of the plate (heat, the
+    conductivities of the materials), in its plane (its faces insulated) and across it (its
+    faces at given temperatures); ``plate_permeance``: the flux of a fluid through the holes
+    of the plate (its void phases) for a unit drop of pressure across it, from the cell of
+    the plate stacked over a mesh of its plane
+    (:func:`~morphogen.homogenization.plates.plate_cell`);
     ``plate_inertance``: the potential flow through the same holes (the mass of the fluid
     that sound drives through them, over its density).
 
@@ -832,13 +838,19 @@ def homogenize(
             checkpoint()
             for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
                 out[f"{prop}.{bc}"] = res
-        if bc == "periodic" and "plate_stiffness" in props:
-            from morphogen.homogenization.plates import plate_stiffness
+        plates = [p for p in ("plate_stiffness", "plate_shear") if p in props]
+        if bc == "periodic" and plates:
+            from morphogen.homogenization.plates import SHEAR_KEYS, plate_stiffness
 
             checkpoint()
-            out[f"plate_stiffness.{bc}"] = plate_stiffness(
-                sample, materials, solver=solver, tol=tol, maxiter=maxiter,
-                integration=integration or "full")  # fmt: skip
+            shear = "plate_shear" in plates
+            res = plate_stiffness(sample, materials, shear=shear, solver=solver, tol=tol,
+                                  maxiter=maxiter, integration=integration or "full")  # fmt: skip
+            if shear:
+                out[f"plate_shear.{bc}"] = res
+            if "plate_stiffness" in plates:  # the same solutions, without the shear
+                out[f"plate_stiffness.{bc}"] = {k: v for k, v in res.items()
+                                                if k not in SHEAR_KEYS}  # fmt: skip
         if bc == "periodic" and "plate_conductance" in props:
             from morphogen.homogenization.plates import plate_conductance
 

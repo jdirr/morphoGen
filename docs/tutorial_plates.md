@@ -6,13 +6,14 @@ thickness, periodic along its plane, its faces free. Its finite elements give it
 of Kirchhoff and Love: the membrane forces and the bending moments of its membrane strains
 and curvatures, the matrices $A$, $B$ and $D$, and the strains and curvatures of the free
 plate under a change of temperature or of moisture, and its conductance
-([theory](theory.md) §122). This tutorial builds plies from their fibres, stacks them into
-laminates, bends a bimetal and a sandwich panel, curls a printed hygromorph, conducts heat
-through a board, passes a fluid through a sieve, absorbs sound with a micro-perforated
-panel, and meets at each step what is known in advance: the classical theory of laminates,
-exact for layers, Timoshenko's bimetallic strip, the symmetry of a hexagonal core, the mean
-swelling of stripes of one stiffness, the parallel of rods across a plate, Sampson's hole
-and Maa's panel.
+([theory](theory.md) §122), and its transverse shear (§123). This tutorial builds plies from
+their fibres, stacks them into laminates, bends a bimetal, bends and shears a sandwich
+panel, curls a printed hygromorph, conducts heat through a board, passes a fluid through a
+sieve, absorbs sound with a micro-perforated panel, and meets at each step what is known in
+advance: the classical theory of laminates, exact for layers, Timoshenko's bimetallic strip,
+the symmetry of a hexagonal core and Kelsey's shear modulus of its walls, the mean swelling
+of stripes of one stiffness, the parallel of rods across a plate, Sampson's hole and Maa's
+panel.
 
 The snippets follow each other in one session and take about a minute in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
@@ -162,7 +163,7 @@ core = Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement="hexagonal")
 section = mg.mesh.plane_mesh(core.generate(box, seed=1), size=0.2, order=2)
 panel = plate_cell(section, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
 aluminium = Material(young=70.0, poisson=0.33, expansion=23e-6)
-sandwich = plate_stiffness(panel, {0: Material(void=True), 1: aluminium})
+sandwich = plate_stiffness(panel, {0: Material(void=True), 1: aluminium}, shear=True)
 a, d = sandwich["A"], sandwich["D"]
 print(round(a[2, 2] / ((a[0, 0] - a[0, 1]) / 2), 3), round(a[1, 1] / a[0, 0], 3))  # 1.0 1.0
 ```
@@ -185,6 +186,29 @@ The panel is 1.6 times stiffer in its plane and 1.2 times in bending than its sk
 the skins hold the walls of the core, which stretch with them instead of bending. Of one
 material with empty cells, it expands freely by the expansion of aluminium and does not
 curve.
+
+A thick panel also shears across its core. With `shear=True` the cell balances, besides,
+the stresses of moments that vary along the plate (the bending gradient of Lebée and Sab,
+[theory](theory.md) §123): six more solutions of the same matrix give the shear stiffness
+of Reissner and Mindlin, $Q = F\gamma$. The walls of a regular hexagonal core, $t$ thick
+and $s$ apart, shear as a material of modulus $G_c = (t/s)\,G$ (Kelsey's two bounds meet
+for it), and the core sheared alone between rigid skins gives the panel $F = G_c d^2/c$
+(Allen), $c$ its height:
+
+```python
+shear = sandwich["shear_stiffness"]
+allen = 0.1 * 70.0 / 2.66 * 1.05**2 / 1.0  # (t / s) G d^2 / c
+print(np.round(shear / allen, 2) + 0.0, round(sandwich["warping"], 3))
+# [[0.89 0.  ] [0.   0.89]] 0.006
+```
+
+Isotropic in shear as in its plane, the panel is 11 % softer than its core sheared between
+rigid skins: its skins, half as thick as the walls, follow the walls instead of holding
+them. Skins of 0.2 mm, twice as thick as the walls, give $G_c d^2/c$ within 0.2 %, and
+skins of 0.5 mm 7 % more, sheared themselves (Lebée and Sab find the shear stiffness of
+sandwich panels the closer to the upper bound of Kelsey the thicker their skins). The
+warping, the part of the compliance that the shear forces leave out, is 0.6 %: the panel
+is a plate of Reissner and Mindlin.
 
 ## 6. A printed hygromorph
 
@@ -375,7 +399,8 @@ Maa's oscillating tube lacks below a few hundred hertz; the panel of the cell ab
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do
-(`plate_stiffness.periodic.A11` ... `D66`, `membrane_E1`, `bending_E1`, `kappa1` ...). The
+(`plate_stiffness.periodic.A11` ... `D66`, `membrane_E1`, `bending_E1`, `kappa1` ...) and its
+transverse shear (`plate_shear.periodic.F11`, `F12`, `F22`, `G13`, `G23`, `warping`). The
 template `hygromorph_bilayer` runs the printed hygromorph (`swelling_kappa1` ...), and the
 template `perforated_panel` the micro-perforated panel: its stiffness, the permeance of its
 holes (`plate_permeance.periodic.permeance`, `resistance`) and their inertance

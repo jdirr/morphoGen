@@ -1201,7 +1201,10 @@ def test_the_stiffness_of_plates(tmp_path):
     honeycomb (walls of 0.2 in cells of 1), the section drawn; the plate as symmetric as its
     core within the asymmetry of its mesh (A11 = A22 and nothing coupling the shear within
     1e-4, B nothing to 1e-3); of one material with empty cells, it expands and swells freely
-    without curving; a laminate meshed in space, the stiffness of the plate of its mesh, and
+    without curving; its transverse shear isotropic as its square core (F11 = F22, nothing
+    coupling them), near that of sandwich panels, G d^2 / c, of the shear modulus of Kelsey
+    of the core, the walls along the shear (t / l G); a laminate meshed in space, the
+    stiffness of the plate of its mesh, and
     with conductivities its conductance (the layers in parallel along it, in series across
     it); the form checked; without skins, the permeance of the lumens of the honeycomb,
     below that of their ducts alone (the flow converging into them and spreading out), and
@@ -1218,10 +1221,15 @@ def test_the_stiffness_of_plates(tmp_path):
                 phases={"0": "void", "1": "walls"})  # fmt: skip
     params = {"source": key, "materials": {"0": "void", "1": {"young": 70.0, "poisson": 0.33}},
               "expansions": [0.0, 2e-5], "swellings": [0.0, 0.01], "cell": "stacked",
-              "skins": [0.05, 0.05],
+              "skins": [0.05, 0.05], "shear": True,
               "divisions": 1, "element_size": 0.25}  # fmt: skip
     out = _run(session, "plate", params)
     v = out["values"]
+    sandwich = 0.2 * 70.0 / 2.66 * 1.05**2 / 1.0  # (the core of walls of 0.2 in cells of 1)
+    assert v["shear.F22"] == pytest.approx(v["shear.F11"], rel=1e-3)
+    assert abs(v["shear.F12"]) < 1e-3 * v["shear.F11"]
+    assert 0.7 * sandwich < v["shear.F11"] < 1.1 * sandwich and 0.0 <= v["shear.warping"] < 0.1
+    assert any(t["title"].startswith("F: the shear forces") for t in out["tables"])
     assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
     assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
     assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9

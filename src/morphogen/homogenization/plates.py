@@ -44,6 +44,35 @@ References: D. Caillerie, Math. Methods Appl. Sci. 6 (1984) 159; R. V. Kohn, M. 
 Int. J. Solids Struct. 20 (1984) 333; T. Lewinski, J. J. Telega, Plates, Laminates and
 Shells: Asymptotic Analysis and Homogenization (2000); A. Lebee, K. Sab, Int. J. Solids
 Struct. 48 (2011) 2878; S. Timoshenko, J. Opt. Soc. Am. 11 (1925) 233.
+
+**Transverse shear** (``plate_stiffness(..., shear=True)``): the theory of the gradient of
+the bending moment of Lebee and Sab, its static unknowns the six components of
+``R_abc = M_ab,c`` (:data:`BENDING_GRADIENT`), of which the shear forces are
+``Q_a = M_ab,b``. A moment that varies along the plane, ``M = R.y``, leaves its stress
+``s^(M)(y) : M(y)`` (that of Kirchhoff and Love for the moment of the point) out of
+equilibrium by the body force ``f_i = s^(M)_icba R_abc``: the columns of the stresses of
+the unit moments, that the shear stress balances. For each unit gradient, the cell solves
+
+    div s^(R) + f = 0,   s^(R) = C : grad^s u^(R),   u^(R) periodic along x and y,
+
+its faces free; the compliance of the bending gradient is the energy of these stresses per
+unit area of the cell, ``f = u_i.K.u_j / |w|`` (the energy ``1/2 R.f.R``: a 6 x 6 matrix in
+the six gradients ``M11,1 M22,1 M12,1 M11,2 M22,2 M12,2``; Lebee and Sab's Voigt form has
+``sqrt 2`` on the third and sixth). Reissner and Mindlin keep its part of the shear forces,
+the gradients ``R = 2/3 i.Q``: their shear compliance, its inverse the shear stiffness ``F``
+(``Q = F gamma``: Abaqus' transverse shear stiffness ``K11, K12, K22`` of a general shell
+section), ``5/6 G h`` for a homogeneous plate (Reissner). The rest, the gradients that the
+shear forces leave out, self-balanced (warping), weighs ``||f - f^RM|| / ||f||`` in the
+compliance (``warping``): zero for homogeneous plates and laminates of plies of equal
+Poisson's ratios, the plate is then one of Reissner and Mindlin; a few per cent for most
+others. The loads are integrated exactly on straight 10-node tetrahedra, whose stresses are
+linear; a laminate's compliance follows its closed form (Lebee and Sab 2011, Part I eq. 42)
+as the fourth power of the size of the elements across its layers.
+
+References (transverse shear): E. Reissner, J. Appl. Mech. 12 (1945) A69; A. Lebee, K. Sab,
+Int. J. Solids Struct. 48 (2011) 2878 and 2889 (parts I and II); A. Lebee, K. Sab, Int. J.
+Solids Struct. 49 (2012) 2778 (periodic plates); A. Cecchi, K. Sab, Int. J. Solids Struct.
+44 (2007) 6055; S. Kelsey, R. A. Gellatly, B. W. Clark, Aircr. Eng. 30 (1958) 294.
 """
 
 from __future__ import annotations
@@ -51,23 +80,32 @@ from __future__ import annotations
 import time
 
 import numpy as np
+from numba import njit
 
 from morphogen.homogenization.fe import (
+    EDGES,
     GAUSS,
     FEElasticProblem,
     FEThermalProblem,
+    _geometry,
+    _point_gradients,
+    _product,
+    _strain_of,
     _thermal_forces,
     periodic_map,
 )
 from morphogen.homogenization.materials import Material, material_table
-from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.tetra import _CUBIC_RULE, TetMesh
 
 __all__ = [
+    "BENDING_GRADIENT",
     "CONDUCTANCE_ENTRIES",
     "GENERALIZED",
     "INERTANCE_ENTRIES",
     "LAMINATE",
     "PERMEANCE_ENTRIES",
+    "SHEAR_ENTRIES",
+    "SHEAR_KEYS",
     "PlateConduction",
     "PlateProblem",
     "conductance_entries",
@@ -83,10 +121,19 @@ __all__ = [
     "plate_permeance",
     "plate_plane",
     "plate_stiffness",
+    "shear_entries",
 ]
 
 #: the generalized strains of a plate: membrane strains and curvatures (engineering shears)
 GENERALIZED = ("E11", "E22", "E12", "K11", "K22", "K12")
+#: the gradients of the bending moment, ``R_abc = M_ab,c`` (Lebee and Sab's order): those
+#: along x, then those along y
+BENDING_GRADIENT = ("R111", "R221", "R121", "R112", "R222", "R122")
+#: the gradients of the part of Reissner and Mindlin of the shear forces, ``R = 2/3 i.Q``
+#: (6 x 2): ``R111 = 2/3 Q1``, ``R121 = 1/3 Q2``, ``R222 = 2/3 Q2``, ``R122 = 1/3 Q1``
+_SHEAR_FORCES = np.array([[2, 0], [0, 0], [0, 1], [0, 0], [0, 2], [1, 0]]) / 3.0
+#: the Voigt form of Lebee and Sab (an orthonormal basis of the third-order tensors)
+_MANDEL = np.array([1.0, 1.0, np.sqrt(2.0), 1.0, 1.0, np.sqrt(2.0)])
 
 
 def plate_displacements(nodes, lower, upper, reference: float | None = None) -> np.ndarray:
@@ -108,6 +155,65 @@ def plate_displacements(nodes, lower, upper, reference: float | None = None) -> 
     out[4, :, 1], out[4, :, 2] = z * y, -0.5 * y * y
     out[5, :, 0], out[5, :, 1], out[5, :, 2] = 0.5 * z * y, 0.5 * z * x, -0.5 * x * y
     return out
+
+
+@njit(cache=True, inline="always")
+def _shape_values(order, bary, out):
+    """The shape functions of an element at a point of barycentric coordinates."""
+    if order == 1:
+        for a in range(4):
+            out[a] = bary[a]
+        return
+    for a in range(4):
+        out[a] = bary[a] * (2.0 * bary[a] - 1.0)
+    for k in range(6):
+        out[4 + k] = 4.0 * bary[EDGES[k, 0]] * bary[EDGES[k, 1]]
+
+
+@njit(cache=True)
+def _gradient_forces(nodes, elements, order, mat, matrices, moments, gp, gw):
+    """The nodal forces of the six unit gradients of the bending moment (``3 n x 6``, in the
+    order of :data:`BENDING_GRADIENT`) from the displacements of the three unit moments
+    ``moments`` (``3 n x 3``: M11, M22, M12): the gradient along ``c`` of the moment ``ab``
+    loads the cell with the column ``c`` of the stress of the unit moment ``ab``. Returns them
+    with the integrals of the shape functions (``n``)."""
+    n_el, nn = elements.shape
+    out = np.zeros((moments.shape[0], 6))
+    mass = np.zeros(nodes.shape[0])
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    shape = np.empty(nn)
+    eps = np.empty(6)
+    sig = np.empty((3, 6))
+    column = np.zeros(moments.shape[0])
+    for e in range(n_el):
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        dm = matrices[mat[e]]
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _shape_values(order, gp[g], shape)
+            for v in range(3):
+                for a in range(nn):
+                    k = elements[e, a]
+                    for d in range(3):
+                        column[3 * k + d] = moments[3 * k + d, v]
+                _strain_of(grad, elements, e, column, eps)
+                _product(dm, eps, sig[v])
+            for a in range(nn):
+                k = elements[e, a]
+                wa = w * shape[a]
+                mass[k] += wa
+                for v in range(3):
+                    s = sig[v]  # (11, 22, 33, 23, 13, 12)
+                    out[3 * k, v] += wa * s[0]  # along x: s11, s12, s13
+                    out[3 * k + 1, v] += wa * s[5]
+                    out[3 * k + 2, v] += wa * s[4]
+                    out[3 * k, 3 + v] += wa * s[5]  # along y: s12, s22, s23
+                    out[3 * k + 1, 3 + v] += wa * s[1]
+                    out[3 * k + 2, 3 + v] += wa * s[3]
+    return out, mass
 
 
 class PlateProblem(FEElasticProblem):
@@ -134,6 +240,7 @@ class PlateProblem(FEElasticProblem):
         middle = 0.5 * (self.lower[2] + self.upper[2])
         self.reference = middle if reference is None else float(reference)
         self._displacements = None
+        self._gradients = None
 
     def unit_displacements(self) -> np.ndarray:
         """The displacements of the six unit generalized strains, ``(3 n, 6)`` (the
@@ -157,6 +264,39 @@ class PlateProblem(FEElasticProblem):
         u = self.unit_displacements()
         abd = u.T @ (self._stiffness() @ u) / self.area
         return 0.5 * (abd + abd.T)
+
+    def gradient_displacements(self) -> np.ndarray:
+        """The displacements of the six unit gradients of the bending moment,
+        ``(3 n, 6)`` (:data:`BENDING_GRADIENT`), periodic along ``x`` and ``y``: those that
+        balance the body forces of the stresses of the unit moments (see the module)."""
+        if self._gradients is None:
+            u = self.unit_displacements()
+            compliance = np.linalg.inv(self.stiffness())
+            moments = np.ascontiguousarray(u @ compliance[:, 3:])  # N = 0, M unit
+            m = self.mesh
+            gp, gw = _CUBIC_RULE  # exact for the stresses (linear) times the shapes
+            forces, mass = _gradient_forces(m.nodes, m.elements, m.order, self.mat,
+                                            self.table.matrices, moments, gp, gw)  # fmt: skip
+            # without resultant (the unit moments stretch nothing and shear no section):
+            # the round-off of the solutions of the moments taken out
+            total = forces.reshape(-1, 3, 6).sum(axis=0)
+            forces -= (mass[:, None, None] * total[None] / mass.sum()).reshape(-1, 6)
+            columns = []
+            for j in range(6):
+                w, info = self._solve(("plate",), forces[:, j])
+                columns.append(w)
+                self.infos.append(info)
+            self._gradients = np.stack(columns, axis=1)
+        return self._gradients
+
+    def bending_gradient(self) -> np.ndarray:
+        """The compliance of the bending gradient (6 x 6, :data:`BENDING_GRADIENT`): the
+        energy of the stresses of its unit gradients per unit area of the cell."""
+        if self.empty:
+            return np.zeros((6, 6))
+        u = self.gradient_displacements()
+        f = u.T @ (self._stiffness() @ u) / self.area
+        return 0.5 * (f + f.T)
 
     def _resultants(self, table) -> np.ndarray | None:
         """The resultants of the plate held flat (6) under the eigenstrains of a material
@@ -692,9 +832,36 @@ def _constants(compliance: np.ndarray, h: float) -> dict:
             "nu12": -c[0, 1] / c[0, 0], "nu21": -c[0, 1] / c[1, 1]}  # fmt: skip
 
 
+#: the forces of the shear of the gradients, ``Q = i.R`` (2 x 6): ``Q1 = R111 + R122``,
+#: ``Q2 = R121 + R222``
+_FORCES = np.array([[1, 0, 0, 0, 0, 1], [0, 0, 1, 0, 1, 0]], dtype=float)
+#: the results of the transverse shear of a plate (:func:`plate_stiffness` with ``shear``)
+SHEAR_KEYS = ("bending_gradient", "shear_compliance", "shear_stiffness", "warping",
+              "shear_moduli")  # fmt: skip
+
+
+def _shear(compliance: np.ndarray, h: float) -> dict:
+    """The transverse shear of a plate of thickness ``h`` from the compliance of its bending
+    gradient (:meth:`PlateProblem.bending_gradient`): the compliance and the stiffness of
+    Reissner and Mindlin (its part of the shear forces), the share of the warping in the
+    compliance, and the shear moduli of the homogeneous plate of the same stiffness."""
+    f = np.asarray(compliance, dtype=float)
+    shear_compliance = _SHEAR_FORCES.T @ f @ _SHEAR_FORCES
+    stiffness = np.linalg.inv(shear_compliance)
+    tensor = f / np.outer(_MANDEL, _MANDEL)  # Lebee and Sab's Voigt form
+    project = (_MANDEL[:, None] * (_SHEAR_FORCES @ _FORCES)) / _MANDEL[None, :]
+    total = np.linalg.norm(tensor)
+    warping = np.linalg.norm(tensor - project @ tensor @ project.T) / total if total else 0.0
+    return {"bending_gradient": f, "shear_compliance": shear_compliance,
+            "shear_stiffness": stiffness, "warping": float(warping),
+            "shear_moduli": {"G13": 1.2 * stiffness[0, 0] / h,
+                             "G23": 1.2 * stiffness[1, 1] / h}}  # fmt: skip
+
+
 def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
-                    reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
-                    maxiter: int | None = None, integration: str = "full") -> dict:  # fmt: skip
+                    reference: float | None = None, shear: bool = False, solver: str = "auto",
+                    tol: float = 1e-8, maxiter: int | None = None,
+                    integration: str = "full") -> dict:  # fmt: skip
     """The stiffness of a plate periodic in its plane from the mesh of its cell through its
     whole thickness (normal to ``z``; see the module).
 
@@ -709,7 +876,19 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     ``thermal_curvatures`` of the free plate per unit change of temperature; when a phase
     swells (``Material(swelling=...)``), the same of a unit content of an absorbed species,
     ``swelling_resultants``, ``swelling_strains`` and ``swelling_curvatures`` (hygromorphs:
-    moisture, a solvent), the unit solutions shared."""
+    moisture, a solvent), the unit solutions shared.
+
+    With ``shear``, its transverse shear by the theory of the bending gradient of Lebee and
+    Sab (see the module; six more solutions of the cell, of the same matrix):
+    ``bending_gradient``, the compliance of the gradient of the bending moment (6 x 6, in
+    the order of :data:`BENDING_GRADIENT`, the energy per unit area ``1/2 R.f.R``);
+    ``shear_compliance`` and ``shear_stiffness``, those of Reissner and Mindlin (2 x 2:
+    ``Q = F gamma``, ``Q`` the shear forces per unit length, ``gamma`` the shear strains
+    ``2 e13`` and ``2 e23`` of the plate), ``5/6 G h`` for a homogeneous plate;
+    ``shear_moduli``, ``G13`` and ``G23`` of the homogeneous plate of the thickness ``h``
+    with the same shear stiffness (``F / (5/6 h)``); and ``warping``, the share of the
+    compliance that the shear forces leave out (Lebee and Sab's distance between the plate
+    of the bending gradient and that of Reissner and Mindlin, 0 to 1)."""
     start = time.perf_counter()
     problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
                            maxiter=maxiter, integration=integration)  # fmt: skip
@@ -718,7 +897,10 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     out = {"A": abd[:3, :3].copy(), "B": abd[:3, 3:].copy(), "D": abd[3:, 3:].copy(),
            "tensor": abd, "thickness": h, "reference": problem.reference,
            "area": problem.area, "generalized": GENERALIZED}  # fmt: skip
-    if problem.empty:
+    if problem.empty:  # (nothing carries a load: no stiffness, no shear)
+        if shear:
+            out.update({"bending_gradient": np.zeros((6, 6)), "shear_stiffness": np.zeros((2, 2)),
+                        "warping": 0.0, "shear_moduli": {"G13": 0.0, "G23": 0.0}})  # fmt: skip
         return out
     compliance = np.linalg.inv(abd)
     out["compliance"] = compliance
@@ -734,6 +916,8 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
         free = -compliance @ swelling
         out["swelling_resultants"] = swelling
         out["swelling_strains"], out["swelling_curvatures"] = free[:3], free[3:]
+    if shear:
+        out.update(_shear(problem.bending_gradient(), h))
     out["unknowns"] = int(problem.unit_displacements().shape[0])
     out["seconds"] = time.perf_counter() - start
     return out
@@ -741,6 +925,22 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
 
 #: the indices of the components of a plate in the notation of laminates
 LAMINATE = ("1", "2", "6")
+#: the scalar entries of the transverse shear of a plate (:func:`shear_entries`)
+SHEAR_ENTRIES = ("F11", "F12", "F22", "G13", "G23", "warping", "thickness")
+
+
+def shear_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the transverse shear of a plate (:func:`plate_stiffness` with
+    ``shear``): ``F11``, ``F12`` and ``F22``, its shear stiffness of Reissner and Mindlin
+    (``Q1 = F11 gamma1 + F12 gamma2``; Abaqus' ``K11``, ``K12``, ``K22``), ``G13`` and
+    ``G23``, the shear moduli of the homogeneous plate of the same thickness and stiffness,
+    ``warping`` (see :func:`plate_stiffness`) and ``thickness``."""
+    f = np.asarray(result["shear_stiffness"], dtype=float)
+    out = {"F11": float(f[0, 0]), "F12": float(f[0, 1]), "F22": float(f[1, 1])}
+    out.update({k: float(v) for k, v in result["shear_moduli"].items()})
+    out["warping"] = float(result["warping"])
+    out["thickness"] = float(result["thickness"])
+    return out
 
 
 def plate_entry_names(thermal: bool = False, swelling: bool = False) -> tuple[str, ...]:

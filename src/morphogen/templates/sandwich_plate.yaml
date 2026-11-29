@@ -11,7 +11,11 @@
 # middle, B is nothing but round-off; its membrane and bending stiffnesses are 1.6 and 1.2
 # times those of its skins alone: the skins hold the walls of the core, which stretch with
 # them instead of bending. Of one material with empty cells, it expands freely by the
-# expansion of aluminium and does not curve (alpha1 = 2.3e-5, kappa1 = 0).
+# expansion of aluminium and does not curve (alpha1 = 2.3e-5, kappa1 = 0). Its transverse
+# shear (plate_shear: the bending gradient of Lebee and Sab, on the same solutions) is
+# isotropic too, F11 = F22 = 2.6 GPa mm, 11 % below its core sheared alone between rigid
+# skins (G d^2 / c, the walls t thick and s apart shearing as G = t / s G of aluminium:
+# Kelsey), and barely warped (0.6 %): the panel is a plate of Reissner and Mindlin.
 model:
   type: honeycomb
   arrangement: hexagonal
@@ -34,7 +38,7 @@ homogenization:
     0: void                                                      # the cells of the core
     1: {young: 70.0, poisson: 0.33, expansion: 2.3e-5}   # aluminium (GPa, 1/K)
   boundary_conditions: [periodic]   # the cell periodic in its plane, its faces free
-  properties: [plate_stiffness]
+  properties: [plate_stiffness, plate_shear]
 outputs:
   directory: out/sandwich_plate
   name: sandwich

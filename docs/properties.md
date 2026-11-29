@@ -186,6 +186,15 @@ print(plate["A"], plate["D"], plate["bending"]["E1"])  # B: nothing but round-of
 print(plate["thermal_curvatures"])  # a bimetal curves; one material with holes does not
 ```
 
+`plate_stiffness(cell, materials, shear=True)` gives its transverse shear too, by the
+theory of the bending gradient of Lebée and Sab ([theory](theory.md) §123): the moments
+that vary along the plate leave the stresses of their unit values out of balance, and the
+stresses that balance them on the cell make the compliance of the gradient of the bending
+moment (`bending_gradient`, 6 x 6), of which the shear forces keep the stiffness of
+Reissner and Mindlin (`shear_stiffness`, `Q = F gamma`: `5/6 G h` for a homogeneous plate,
+the transverse shear stiffness of a shell section) and the rest the warping (`warping`, its
+share of the compliance: zero for homogeneous plates, a few percent for most laminates).
+
 `plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
 conductance along its plane, its faces insulated, and its conductance across it, its faces
 at given temperatures (thermal vias through a board, the insulation of a panel; any
@@ -214,7 +223,8 @@ them).
 `homogenize(cell, materials, properties=["plate_stiffness"])` gives the same under
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
 mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
-`membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_permeance` `permeance`,
+`membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_shear` `F11`, `F12`, `F22`,
+`G13`, `G23` and `warping`, those of `plate_permeance` `permeance`,
 `resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,
 `conductivity`, `tortuosity` and `end_correction`.
 

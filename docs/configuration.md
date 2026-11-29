@@ -163,6 +163,9 @@ homogenization:        # apparent properties of every realization
                # faces along z free): plate_stiffness, its A, B, D (A11 ... D66) and
                # membrane and bending moduli, and with expansion its NT, MT, alpha and
                # kappa (the strains and curvatures of the free plate per kelvin);
+               # plate_shear (the same solutions, six more): F11, F12, F22 (the shear
+               # stiffness of Reissner and Mindlin by the bending gradient of Lebee and
+               # Sab), G13, G23 (the moduli of the homogeneous plate of the same), warping;
                # plate_conductance (the conductivities): K11 ... (along the plane, the
                # faces insulated), G, k33, R (across, the faces at given temperatures);
                # plate_permeance (mesh.plate, the holes its void phases): permeance (a

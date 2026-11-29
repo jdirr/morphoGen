@@ -300,7 +300,8 @@ FAMILIES = [
              "of a hexagonal honeycomb core, the cell of the panel through its thickness "
              "solved as a periodic plate — its stiffness of Kirchhoff and Love (A, B, D), "
              "isotropic in its plane, stiffer than its skins alone as the walls of the core "
-             "stretch with them."),
+             "stretch with them, and its transverse shear by the bending gradient of Lebée "
+             "and Sab."),
             ("scale_rich_network", "A scale-rich network: 500 ligaments of power-law "
              "thicknesses grown until they meet, at 40 % relative density (Both et al. "
              "2026)."),
