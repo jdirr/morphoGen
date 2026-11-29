@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* The stiffness and the bowing of a plate share the six solutions of its cell
+  (`plate_stiffness(..., problem=...)`, `plate_bowing(..., problem=...)`: a `PlateProblem`
+  solved once), in the runs and the tool *Plate stiffness* too.
 * The sound transmission of panels (`homogenization.acoustics.panel_transmission`): an
   infinite panel between two half-spaces of a fluid, Mindlin's plate (its bending, its
   transverse shear and its rotary inertia; anisotropic, the membrane forces of an

@@ -843,13 +843,19 @@ def homogenize(
             for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
                 out[f"{prop}.{bc}"] = res
         plates = [p for p in ("plate_stiffness", "plate_shear") if p in props]
+        plate_problem = None  # (the solutions of the plate, shared with its bowing)
+        if bc == "periodic" and (plates or "plate_bowing" in props):
+            from morphogen.homogenization.plates import PlateProblem
+
+            plate_problem = PlateProblem(sample, materials, solver=solver, tol=tol,
+                                         maxiter=maxiter,
+                                         integration=integration or "full")  # fmt: skip
         if bc == "periodic" and plates:
             from morphogen.homogenization.plates import SHEAR_KEYS, plate_stiffness
 
             checkpoint()
             shear = "plate_shear" in plates
-            res = plate_stiffness(sample, materials, shear=shear, solver=solver, tol=tol,
-                                  maxiter=maxiter, integration=integration or "full")  # fmt: skip
+            res = plate_stiffness(sample, materials, shear=shear, problem=plate_problem)
             if shear:
                 out[f"plate_shear.{bc}"] = res
             if "plate_stiffness" in plates:  # the same solutions, without the shear
@@ -866,7 +872,8 @@ def homogenize(
 
             checkpoint()
             out[f"plate_bowing.{bc}"] = plate_bowing(sample, materials, solver=solver, tol=tol,
-                                                     maxiter=maxiter)  # fmt: skip
+                                                     maxiter=maxiter,
+                                                     problem=plate_problem)  # fmt: skip
         if bc == "periodic" and "plate_permeance" in props:
             from morphogen.homogenization.plates import plate_permeance
 

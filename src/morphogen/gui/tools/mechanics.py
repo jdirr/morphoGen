@@ -3799,7 +3799,10 @@ def plate(p: dict, ctx) -> dict:
         cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids))
     values.update({"elements": cell.n_elements, "nodes": cell.n_nodes})
     ctx.progress(0.3, "solving")
-    result = plate_stiffness(cell, materials, shear=bool(p.get("shear")))
+    from morphogen.homogenization.plates import PlateProblem
+
+    solved = PlateProblem(cell, materials)  # (its solutions shared with the bowing)
+    result = plate_stiffness(cell, materials, shear=bool(p.get("shear")), problem=solved)
     labels = ("1", "2", "6")
     titles = {"A": "A: the membrane forces of the membrane strains",
               "B": "B: the membrane forces of the curvatures (the moments of the membrane "
@@ -3865,7 +3868,7 @@ def plate(p: dict, ctx) -> dict:
             from morphogen.homogenization.plates import bowing_entries, plate_bowing
 
             ctx.progress(0.85, "bowing")
-            bow = plate_bowing(cell, materials)
+            bow = plate_bowing(cell, materials, problem=solved)
             rows = [{"": name, **{c: float(v) for c, v in zip(labels, bow[key], strict=True)}}
                     for name, key in (("membrane strains", "strains"),
                                       ("curvatures", "curvatures"))]  # fmt: skip

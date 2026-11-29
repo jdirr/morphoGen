@@ -22,6 +22,7 @@ from morphogen.homogenization import Material, homogenize
 from morphogen.homogenization.fe import periodic_map
 from morphogen.homogenization.plates import (
     GENERALIZED,
+    PlateProblem,
     bowing_entries,
     plate_bowing,
     plate_cell,
@@ -431,6 +432,11 @@ def test_the_bowing_of_bimetals(reference):
     if reference is None:
         assert out["resultants"] == pytest.approx(resultants, abs=1e-12 * np.abs(resultants).max())
     assert out["conductance"] == pytest.approx(1.0 / (0.4 / 1.0 + 0.4 / 4.0), rel=1e-12)
+    problem = PlateProblem(mesh, mats, reference=reference)  # the solutions shared
+    plate_stiffness(mesh, mats, problem=problem)
+    shared = plate_bowing(mesh, mats, problem=problem)
+    assert len(problem.infos) == 6  # (the six of the stiffness only)
+    assert shared["curvatures"] == pytest.approx(out["curvatures"], rel=1e-12)
 
 
 @pytest.mark.slow

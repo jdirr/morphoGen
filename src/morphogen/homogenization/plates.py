@@ -554,7 +554,8 @@ BOWING = {"thermal": "expansion", "diffusion": "swelling"}
 
 def plate_bowing(mesh: TetMesh, materials: dict[int, Material], *, physics: str = "thermal",
                  reference: float | None = None, solver: str = "auto", tol: float = 1e-8,
-                 maxiter: int | None = None) -> dict:  # fmt: skip
+                 maxiter: int | None = None,
+                 problem: PlateProblem | None = None) -> dict:  # fmt: skip
     """The bowing of a plate periodic in its plane under a unit difference of temperature
     between its faces, their mean unchanged (the upper face the warmer): the temperature of
     the conduction across the cell (:meth:`PlateConduction.across_field`, its faces at
@@ -568,7 +569,9 @@ def plate_bowing(mesh: TetMesh, materials: dict[int, Material], *, physics: str 
     ``strains`` and ``curvatures`` (3 each, engineering shears: those of the free plate per
     unit difference), ``conductance`` (across, per unit area), ``thickness``,
     ``reference`` and ``physics``. A homogeneous plate curves by ``alpha / h`` without
-    stretching; a laminate has the temperature of its layers in series."""
+    stretching; a laminate has the temperature of its layers in series. ``problem``: a
+    :class:`PlateProblem` of the same mesh and materials whose solutions are taken (those
+    of :func:`plate_stiffness`); by default a new one."""
     if physics not in BOWING:
         raise ValueError(f"physics: one of {list(BOWING)} (the temperature or the content of an "
                          "absorbed species across the plate)")  # fmt: skip
@@ -577,8 +580,9 @@ def plate_bowing(mesh: TetMesh, materials: dict[int, Material], *, physics: str 
     start = time.perf_counter()
     conduction = PlateConduction(mesh, materials, physics=physics, solver=solver, tol=tol,
                                  maxiter=maxiter)  # fmt: skip
-    problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
-                           maxiter=maxiter)  # fmt: skip
+    if problem is None:
+        problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
+                               maxiter=maxiter)  # fmt: skip
     out = {"thickness": problem.thickness, "reference": problem.reference, "physics": physics}
     if problem.empty or conduction.empty:
         raise ValueError("the bowing of a plate: its phases carry it and conduct across it")
@@ -1068,8 +1072,8 @@ def _shear(compliance: np.ndarray, h: float) -> dict:
 
 def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
                     reference: float | None = None, shear: bool = False, solver: str = "auto",
-                    tol: float = 1e-8, maxiter: int | None = None,
-                    integration: str = "full") -> dict:  # fmt: skip
+                    tol: float = 1e-8, maxiter: int | None = None, integration: str = "full",
+                    problem: PlateProblem | None = None) -> dict:  # fmt: skip
     """The stiffness of a plate periodic in its plane from the mesh of its cell through its
     whole thickness (normal to ``z``; see the module).
 
@@ -1099,10 +1103,14 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     ``shear_moduli``, ``G13`` and ``G23`` of the homogeneous plate of the thickness ``h``
     with the same shear stiffness (``F / (5/6 h)``); and ``warping``, the share of the
     compliance that the shear forces leave out (Lebee and Sab's distance between the plate
-    of the bending gradient and that of Reissner and Mindlin, 0 to 1)."""
+    of the bending gradient and that of Reissner and Mindlin, 0 to 1).
+
+    ``problem``: a :class:`PlateProblem` of the same mesh and materials whose solutions the
+    stiffness takes (and keeps, for :func:`plate_bowing`); by default a new one."""
     start = time.perf_counter()
-    problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
-                           maxiter=maxiter, integration=integration)  # fmt: skip
+    if problem is None:
+        problem = PlateProblem(mesh, materials, reference=reference, solver=solver, tol=tol,
+                               maxiter=maxiter, integration=integration)  # fmt: skip
     abd = problem.stiffness()
     h = problem.thickness
     out = {"A": abd[:3, :3].copy(), "B": abd[:3, 3:].copy(), "D": abd[3:, 3:].copy(),
