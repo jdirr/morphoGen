@@ -134,9 +134,9 @@ class MeshSpec:
     z: float | None = None
     plate: tuple | None = None
 
-    def plate_layers(self, z0: float = 0.0) -> tuple[list[float], list[int | None]]:
+    def plate_layers(self, z0: float = 0.0) -> tuple[list[float], list]:
         """The levels of the layers of elements of the cell of a plate from ``z0`` and the
-        phase of each (None: those of the plane)."""
+        phase of each (None: those of the plane; a map of the phases of the plane)."""
         heights, phases = [float(z0)], []
         for thickness, divisions, phase in self.plate or ():
             start = heights[-1]
@@ -800,8 +800,13 @@ def _mesh(data) -> MeshSpec:
     )
 
 
+def _phase_number(value) -> bool:
+    return not isinstance(value, bool) and isinstance(value, int) and value >= 0
+
+
 def _plate_layers(value) -> tuple:
-    """The layers of ``mesh.plate``: ``(thickness, divisions, phase)`` each."""
+    """The layers of ``mesh.plate``: ``(thickness, divisions, phase)`` each, the phase None
+    (those of the plane), a phase, or a map of the phases of the plane (``map``)."""
     if not isinstance(value, (list, tuple)) or not value:
         raise ConfigError("mesh.plate: a list of layers {thickness, divisions, phase}, from the "
                           "lower face of the plate")  # fmt: skip
@@ -810,14 +815,24 @@ def _plate_layers(value) -> tuple:
         where = f"mesh.plate[{k}]"
         if not isinstance(layer, dict):
             raise ConfigError(f"{where}: a mapping {{thickness, divisions, phase}}")
-        _check_keys(where, layer, {"thickness", "divisions", "phase"}, {"thickness"})
+        _check_keys(where, layer, {"thickness", "divisions", "phase", "map"}, {"thickness"})
         thickness = _positive_float(f"{where}.thickness", layer["thickness"])
         divisions = _positive_int(f"{where}.divisions", layer.get("divisions", 1))
         phase = layer.get("phase")
-        if phase is not None and (isinstance(phase, bool) or not isinstance(phase, int)
-                                  or phase < 0):  # fmt: skip
+        if phase is not None and not _phase_number(phase):
             raise ConfigError(f"{where}.phase: a phase (a non-negative integer), or none for "
                               "those of the plane")  # fmt: skip
+        mapping = layer.get("map")
+        if mapping is not None:
+            if phase is not None:
+                raise ConfigError(f"{where}: a phase or a map of the phases of the plane, not "
+                                  "both")  # fmt: skip
+            if not isinstance(mapping, dict) or not mapping or not all(
+                    _phase_number(a) and _phase_number(b) for a, b in mapping.items()):  # fmt: skip
+                raise ConfigError(f"{where}.map: the phases of the plane mapped to others in "
+                                  "this layer ({plane phase: phase}, non-negative "
+                                  "integers)")  # fmt: skip
+            phase = {int(a): int(b) for a, b in mapping.items()}
         layers.append((thickness, divisions, phase))
     return tuple(layers)
 
@@ -2319,7 +2334,9 @@ def _check_method(
                 )
             _, phases = mesh.plate_layers(0.0)
             for k, phase in enumerate(phases):
-                material = homog.materials.get(phase) if phase is not None else None
+                if phase is None or isinstance(phase, dict):
+                    continue  # (the phases of the plane: their holes known with the mesh)
+                material = homog.materials.get(phase)
                 if material is not None and not material.void:
                     raise ConfigError(
                         f"mesh.plate: the layer {k} of the solid phase {phase} stops the flow "

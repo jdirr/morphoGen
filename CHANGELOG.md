@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+* The example `examples/perforated_panel.py`: from a perforated sheet to the sound it
+  absorbs — the flows through the holes of a micro-perforated panel, its absorption over
+  cavities of 25 to 100 mm (the resonance tuned from 1.2 kHz to 500 Hz), against Maa's model.
 * The layers of the cells of plates may map the phases of the plane (`plate_cell`: a map
   `{plane phase: phase}` or the phases of the triangles, per layer): cells of a core filled
   in a layer, inverted patterns, screens whose holes are staggered. The permeance and the
   inertance read the phases of each layer from the elements of the cell: staggered screens
-  far apart are in series as aligned ones, close together the fluid runs along the gap.
+  far apart are in series as aligned ones, close together the fluid runs along the gap. In
+  a configuration, a layer of `mesh.plate` maps the phases of the plane with `map`.
 * A recipe of the how-to: the stiffness of a plate and the flow through a perforated sheet
   (`plate_cell`, `plate_stiffness`, `plate_permeance`), run by the tests.
 * An RVE study of the permeance of a random sieve (`tests/test_plates.py`, slow): its

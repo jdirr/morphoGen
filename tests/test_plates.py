@@ -945,8 +945,9 @@ def _template() -> dict:
 
 def test_the_configurations_of_plates(tmp_path):
     """``mesh.plate``: the layers of the cell over the mesh of the plane, their levels from
-    the lower face of the box; ``plate_stiffness`` by the finite elements of the tetrahedra
-    of a cell, under periodic conditions."""
+    the lower face of the box, a layer that maps the phases of the plane (``map``);
+    ``plate_stiffness`` by the finite elements of the tetrahedra of a cell, under periodic
+    conditions."""
     cfg = load_config(_template(), base_dir=tmp_path)
     heights, phases = cfg.mesh.plate_layers(0.0)
     assert heights == pytest.approx([0.0, 0.05, 0.55, 1.05, 1.1]) and phases == [1, None, None, 1]
@@ -962,6 +963,12 @@ def test_the_configurations_of_plates(tmp_path):
     refused(lambda d: d["mesh"].update(plate=[{"thickness": -1.0}]), "thickness")
     refused(lambda d: d["mesh"].update(plate=[{"thickness": 1.0, "phase": "skin"}]), "phase")
     refused(lambda d: d["mesh"].update(plate=[{"thickness": 1.0, "layers": 2}]), "layers")
+    filled = _template()  # the cells of the core filled with its walls' phase, below
+    filled["mesh"]["plate"].insert(1, {"thickness": 0.1, "map": {0: 1}})
+    heights, phases = load_config(filled, base_dir=tmp_path).mesh.plate_layers(0.0)
+    assert phases == [1, {0: 1}, None, None, 1] and heights[2] == pytest.approx(0.15)
+    refused(lambda d: d["mesh"]["plate"][1].update(map={0: 1}, phase=1), "not both")
+    refused(lambda d: d["mesh"]["plate"][1].update(map={0: -1}), "map")
     refused(lambda d: d["mesh"].pop("plate") and d["mesh"].update(plane=True), "tetrahedra")
     refused(lambda d: d["homogenization"].update(boundary_conditions=["kubc"]), "periodic")
     refused(lambda d: d["homogenization"].update(method="fft"), "finite elements")

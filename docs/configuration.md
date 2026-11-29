@@ -54,7 +54,9 @@ mesh:                  # conforming tetrahedral meshes (MMG), FE solver
     - {thickness: 0.05, phase: 1}    # §122): its layers from the lower face of the box,
     - {thickness: 1.0, divisions: 4} # each of one phase (the skins of a sandwich) or of
     - {thickness: 0.05, phase: 1}    # those of the plane (its core), `divisions` layers
-                       # of elements across it; with the property plate_stiffness
+                       # of elements across it; with the property plate_stiffness; or a
+                       # map of the phases of the plane, {thickness: 0.1, map: {0: 1}}
+                       # (the cells of the core filled with phase 1 in that layer)
 outputs:
   directory: out/run   # relative to the configuration file
   name: sample         # file stem
