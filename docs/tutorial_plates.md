@@ -301,6 +301,41 @@ print(np.round(mpp["absorption"], 2))  # [0.13 0.57 0.93 0.54 0.22]
 print(np.round(maa["absorption"], 2))  # [0.09 0.48 0.87 0.47 0.18]
 ```
 
+Across the band, from the same flows:
+
+```python
+from matplotlib.figure import Figure
+
+band = np.geomspace(100.0, 3000.0, 80)  # the resonance of the panel with its cavity
+curves = {"from the flows through its cell":
+          perforated_panel(band, cavity=0.05, **panel_parameters(*flows, unit=1e-3)),
+          "Maa (1998)": maa_panel(band, thickness=0.4e-3, diameter=0.4e-3, porosity=0.01,
+                                  cavity=0.05)}
+fig = Figure(figsize=(5.6, 3.2), layout="constrained")
+ax = fig.subplots()
+for (name, curve), colour, mark in zip(curves.items(), ("#257de0", "#f47230"), "os",
+                                       strict=True):
+    alpha = curve["absorption"]
+    ax.plot(band, alpha, color=colour, marker=mark, ms=5, markevery=6, lw=1.5,
+            label=f"{name}: {alpha.max():.2f} at its peak")
+ax.set_xscale("log")
+ax.set_xticks([100, 200, 500, 1000, 2000, 3000], labels=["100", "200", "500", "1000", "2000",
+                                                         "3000"])
+ax.minorticks_off()
+ax.grid(color="#e6e6e6", lw=0.6)
+ax.spines[["top", "right"]].set_visible(False)
+ax.set(xlim=(100, 3000), ylim=(0, 1.2), yticks=np.linspace(0.0, 1.0, 6),
+       xlabel="frequency (Hz)", ylabel="absorption",
+       title="Holes of 0.4 mm, 1 % open, over 50 mm of air")
+ax.legend(loc="upper left", frameon=False)
+fig.savefig("plates_panel.png", dpi=110)
+```
+
+```{image} _static/tutorial/plates_panel.png
+:alt: the absorption of a micro-perforated panel against the frequency, from the flows through its cell and by Maa's model
+:class: tutorial-figure
+```
+
 The two agree on the mass of the holes, within 2 % across the band: ends of 0.70 radius each,
 where Maa takes 0.85 (that of a long flanged pipe, 0.82, less the pull of the neighbouring
 holes and of the other end). They differ on the resistance: at rest the flow converges into

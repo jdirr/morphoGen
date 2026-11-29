@@ -3648,11 +3648,12 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "permeance",
             "bool",
             False,
-            label="permeance of the holes",
+            label="permeance and inertance of the holes",
             when={"cell": "stacked"},
             doc="the flux of a fluid through the holes of the plate (its void phases, through "
             "the core: no skins) for a unit drop of pressure across it and a unit viscosity, "
-            "from the flow through the plate between layers of fluid",
+            "from the flow through the plate between layers of fluid; and the mass of the fluid "
+            "that sound drives through them over its density, from their potential flow",
         ),
         Field(
             "z",
@@ -3818,6 +3819,15 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "permeance", "the permeance of the plate (a unit viscosity: divide by "
                   "that of the fluid)")  # fmt: skip
         values.update({f"permeance.{k}": v for k, v in permeance_entries(flow).items()})
+        from morphogen.homogenization.plates import inertance_entries, plate_inertance
+
+        ideal = plate_inertance(cell, materials)
+        rows = [{"l: length (mass per unit area over density)": float(ideal["length"]),
+                 "tortuosity": float(ideal["tortuosity"]),
+                 "end correction": float(ideal["end_correction"])}]  # fmt: skip
+        ctx.table(rows, "inertance", "the inertance of the holes (their potential flow: the "
+                  "mass that sound drives through them)")  # fmt: skip
+        values.update({f"inertance.{k}": v for k, v in inertance_entries(ideal).items()})
     return {"values": values}
 
 

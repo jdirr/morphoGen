@@ -1258,6 +1258,7 @@ def test_the_stiffness_of_plates(tmp_path):
     duct = 0.0351442537 * 0.8**4 / 1.0  # (their flow alone, Poiseuille, per cell of 1)
     assert 0.6 * duct < v["permeance.permeance"] < duct
     assert v["permeance.open_area"] == pytest.approx(0.64, rel=1e-6)
+    assert 1.0 < v["inertance.tortuosity"] < 1.5 and v["inertance.end_correction"] > 0.0
     assert "stops the flow" in _error(session, "plate", {**sieve, "skins": [0.05, 0.0]})
 
 

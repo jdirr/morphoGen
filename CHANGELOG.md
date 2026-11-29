@@ -11,8 +11,10 @@
   Micro-perforated panels (`homogenization.acoustics.perforated_panel`, `maa_panel`;
   `plates.panel_parameters`): the panel a layer of the equivalent fluid of its holes, its
   permeability and tortuosity those of the flows through its cell, over a cavity of air;
-  against Maa's model. The layers of elements across long holes grow to half their viscous
-  length.
+  against Maa's model, in the tutorial of plates with its figure. The layers of elements
+  across long holes grow to half their viscous length. The inertance is the property `plate_inertance` of `homogenize`, of the runs
+  (`length`, `conductivity`, `tortuosity`, `end_correction`) and of their RVE studies, and a
+  table of the tool *Plate stiffness* with the permeance.
 * The permeance of perforated plates (`homogenization.plates.plate_permeance`): the flux
   of a fluid through a unit area of a plate with holes for a unit drop of pressure across
   it, from the creeping flow through the stack of the plate between layers of fluid, its

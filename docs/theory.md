@@ -14825,7 +14825,9 @@ extrapolated plates give 2.105, 0.6 % above. Through a plate 1 thick, each end o
 holes is that of a flanged pipe, 0.8216 $r$ (Norris and Sheng 1989), less the lattice, $S
 \varphi L/(2\pi)$: 0.0794, and the stack gives 0.0798 (0.6 %). The layers of elements across
 long holes grow to half their viscous length $2A/P$ (half the radius of round ones), where
-the flow is that of their tubes.
+the flow is that of their tubes. In the runs `plate_inertance` gives `length`,
+`conductivity`, `tortuosity` and `end_correction`, with the same conditions as the
+permeance, and the tool *Plate stiffness* its table with that of the permeance.
 
 ## References
 

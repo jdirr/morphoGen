@@ -164,7 +164,9 @@ homogenization:        # apparent properties of every realization
                # plate_conductance (the conductivities): K11 ... (along the plane, the
                # faces insulated), G, k33, R (across, the faces at given temperatures);
                # plate_permeance (mesh.plate, the holes its void phases): permeance (a
-               # unit viscosity), resistance (1 / permeance), open_area, thickness
+               # unit viscosity), resistance (1 / permeance), open_area, thickness;
+               # plate_inertance (the same): length (the mass of the potential flow per
+               # unit area over the density), conductivity, tortuosity, end_correction
   frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)

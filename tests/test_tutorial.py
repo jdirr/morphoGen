@@ -665,3 +665,4 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     mpp, maa = ns["mpp"]["absorption"], ns["maa"]["absorption"]  # a micro-perforated panel
     assert np.argmax(mpp) == np.argmax(maa) == 2 and 0.85 < maa[2] < mpp[2] < 0.97
     assert 0.6 < ns["flows"][1]["end_correction"] / 0.2 < 0.8
+    assert (tmp_path / "plates_panel.png").is_file()

@@ -212,7 +212,8 @@ them).
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
 mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
 `membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_permeance` `permeance`,
-`resistance`, `open_area` and `thickness`.
+`resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,
+`conductivity`, `tortuosity` and `end_correction`.
 
 ## Macroscopic loadings and thermal expansion
 

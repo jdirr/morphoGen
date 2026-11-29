@@ -342,8 +342,9 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
 def test_a_run_of_a_sieve(tmp_path):
     """A plate 0.05 thick with a random round hole through it (the section of a long fibre
     of 0.15, 7 %) run as configured (``mesh.plate``): its row has the permeance of
-    ``plate_permeance`` on the cell of the same plane, its resistance the reciprocal, its
-    open area the fraction of the hole, and an RVE study may name its entries."""
+    ``plate_permeance`` and the inertance of ``plate_inertance`` on the cell of the same
+    plane, its resistance the reciprocal, its open area the fraction of the hole, and an RVE
+    study may name their entries."""
     import morphogen as mg
     from morphogen.pipeline import run
     from morphogen.seeding import derive_seed
@@ -353,7 +354,8 @@ def test_a_run_of_a_sieve(tmp_path):
             "mesh": {"size": 0.3, "order": 2, "plate": [{"thickness": 0.05}]},
             "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
                                "materials": {0: {"young": 1.0, "poisson": 0.3}, 1: "void"},
-                               "properties": ["plate_permeance"], "tolerance": 1e-6},
+                               "properties": ["plate_permeance", "plate_inertance"],
+                               "tolerance": 1e-6},
             "outputs": {"directory": str(tmp_path / "out"), "name": "sieve"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
     with open(tmp_path / "out" / "results.csv", newline="") as stream:
@@ -368,6 +370,11 @@ def test_a_run_of_a_sieve(tmp_path):
     assert v["resistance"] == pytest.approx(1.0 / v["permeance"], rel=1e-9)
     assert v["open_area"] == pytest.approx(plane.phase_fractions()[1], rel=1e-9)
     assert v["thickness"] == pytest.approx(0.05, rel=1e-12)
+    w = {k.removeprefix("plate_inertance.periodic."): x for k, x in row.items()
+         if k.startswith("plate_inertance.periodic.")}  # fmt: skip
+    ideal = plate_inertance(plate_cell(plane, [0.0, 0.05]), HOLES, tol=1e-6)
+    assert w["length"] == pytest.approx(ideal["length"], rel=1e-6)
+    assert w["tortuosity"] > 1.0 and w["end_correction"] > 0.0
     study = {**data, "domain": {"periodic": True},
              "rve": {"sizes": [1], "realizations": [2],
                      "properties": ["plate_permeance.permeance"]}}  # fmt: skip
