@@ -26,6 +26,7 @@ from morphogen.homogenization.plates import (
     plate_conductance,
     plate_displacements,
     plate_entries,
+    plate_inertance,
     plate_permeance,
     plate_stiffness,
 )
@@ -338,6 +339,41 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     assert abs(c["K12"]) < 1e-9 * c["K11"]
 
 
+def test_a_run_of_a_sieve(tmp_path):
+    """A plate 0.05 thick with a random round hole through it (the section of a long fibre
+    of 0.15, 7 %) run as configured (``mesh.plate``): its row has the permeance of
+    ``plate_permeance`` on the cell of the same plane, its resistance the reciprocal, its
+    open area the fraction of the hole, and an RVE study may name its entries."""
+    import morphogen as mg
+    from morphogen.pipeline import run
+    from morphogen.seeding import derive_seed
+
+    model = {"type": "long_fibers", "radius": 0.15, "volume_fraction": 0.07, "min_gap": 0.1}
+    data = {"model": model, "domain": {"size": [1.0, 1.0, 1.0], "periodic": True}, "seed": 2,
+            "mesh": {"size": 0.3, "order": 2, "plate": [{"thickness": 0.05}]},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "materials": {0: {"young": 1.0, "poisson": 0.3}, 1: "void"},
+                               "properties": ["plate_permeance"], "tolerance": 1e-6},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "sieve"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    v = {k.removeprefix("plate_permeance.periodic."): x for k, x in row.items()
+         if k.startswith("plate_permeance.periodic.")}  # fmt: skip
+    config = load_config(data, base_dir=tmp_path)  # its realization, meshed as the run does
+    micro = config.model.generate(config.domain, derive_seed(config.seed, 0))
+    plane = mg.mesh.plane_mesh(micro, **config.mesh.plane_kwargs(set()))
+    direct = plate_permeance(plate_cell(plane, [0.0, 0.05]), HOLES)
+    assert v["permeance"] == pytest.approx(direct["permeance"], rel=1e-6)
+    assert v["resistance"] == pytest.approx(1.0 / v["permeance"], rel=1e-9)
+    assert v["open_area"] == pytest.approx(plane.phase_fractions()[1], rel=1e-9)
+    assert v["thickness"] == pytest.approx(0.05, rel=1e-12)
+    study = {**data, "domain": {"periodic": True},
+             "rve": {"sizes": [1], "realizations": [2],
+                     "properties": ["plate_permeance.permeance"]}}  # fmt: skip
+    assert load_config(study, base_dir=tmp_path).rve.properties == ["plate_permeance.permeance"]
+
+
 def _stripes(axis: int) -> TriMesh:
     """A square of the plane cut by stripes 0.25 wide, every other one of phase 1, running
     across ``axis`` (axis 0: stripes along y)."""
@@ -536,6 +572,22 @@ def _sieve(size: float) -> TriMesh:
     return disc_mesh(rod, size=size, order=2)
 
 
+def _sieve_banded(size: float, band: float) -> TriMesh:
+    """The plane of the sieve of :func:`_sieve`, the edge of its hole refined by bands
+    ``band`` wide on both sides of it (circles of the same phases)."""
+    import morphogen as mg
+    from morphogen.mesh.triangles import disc_mesh
+    from morphogen.models.union import PrimitiveUnion
+    from morphogen.primitives import Segments
+
+    box = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+    rod = PrimitiveUnion(box, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
+                                                np.array([[0.5, 0.5, 1.2]]),
+                                                np.array([0.15])))  # fmt: skip
+    discs = (np.array([[0.5, 0.5]]), np.array([[0.15 - band, 0.15, 0.15 + band]]), [1, 1, 0, 0])
+    return disc_mesh(rod, discs=discs, size=size, order=2)
+
+
 def _dagan(r: float, t: float) -> float:
     """The flux of a hole of radius r through a plate t thick for a unit drop of pressure
     (viscosity 1): Sampson's hole and the Poiseuille flow of its tube in series."""
@@ -552,20 +604,116 @@ def test_the_permeance_of_a_sieve():
     within 2 % (0.9 % above it; the exact flow through one hole, by an axisymmetric
     computation, is 0.5 % above it, the holes of the array drawing a little more), on the
     stack of the plate between layers of fluid half the cell thick, its layers of elements
-    graded toward the faces of the plate from the size at the edge of the hole."""
+    graded toward the faces of the plate from the size at the edge of the hole; the plane
+    recovered from the cell of the plate, its layers merged."""
     plane = _sieve(0.15)
-    out = plate_permeance(plane, 0.02, HOLES)
+    cell = plate_cell(plane, [0.0, 0.01, 0.02])
+    out = plate_permeance(cell, HOLES)
     assert out["permeance"] == pytest.approx(_dagan(0.15, 0.02), rel=0.02)
+    assert out["resistance"] == pytest.approx(1.0 / out["permeance"], rel=1e-12)
     assert out["open_area"] == pytest.approx(np.pi * 0.15**2, rel=1e-4)
+    assert out["thickness"] == pytest.approx(0.02, rel=1e-12)
     assert out["fluid"] == 0.5 and out["period"] == pytest.approx(1.02, rel=1e-12)
     assert out["permeance"] == pytest.approx(out["k33"] / out["period"], rel=1e-12)
     assert out["layers"]["plate"] == 2 and out["layers"]["fluid"] >= 4
     with pytest.raises(ValueError, match="no holes"):
-        plate_permeance(plane, 0.02, {0: HOLES[0], 1: HOLES[0]})
-    with pytest.raises(TypeError, match="TriMesh"):
-        plate_permeance(plate_cell(plane, [0.0, 0.02]), 0.02, HOLES)
+        plate_permeance(cell, {0: HOLES[0], 1: HOLES[0]})
+    with pytest.raises(TypeError, match="plate_cell"):
+        plate_permeance(box_mesh((2, 2, 2), upper=(1.0, 1.0, 0.1)), HOLES)
+    with pytest.raises(ValueError, match="solid phase 0 stops"):
+        plate_permeance(plate_cell(plane, [0.0, 0.02, 0.03], [None, 0]), HOLES)
     with pytest.raises(ValueError, match="ratio"):
-        plate_permeance(plane, 0.02, HOLES, ratio=0.5)
+        plate_permeance(cell, HOLES, ratio=0.5)
+
+
+def _grating(fraction: float, first: float, ratio: float = 1.3) -> TriMesh:
+    """A grating of slits (phase 1) of the open ``fraction`` of a period of 1 along x,
+    a strip 0.1 wide along y, its triangles graded toward the edges of the slit from
+    ``first``."""
+
+    def ladder(length):
+        out = []
+        while sum(out) < length - 1e-12:
+            out.append(first * ratio ** len(out))
+        return np.asarray(out) * length / sum(out)
+
+    a, b = 0.5 - fraction / 2, 0.5 + fraction / 2
+    wall, half = ladder(a)[::-1], ladder(fraction / 2)
+    xs = np.concatenate([[0.0], np.cumsum(np.concatenate([wall, half, half[::-1], wall[::-1]]))])
+    xs[-1] = 1.0
+    ys = np.linspace(0.0, 0.1, 3)
+    nodes = np.array([(x, y) for x in xs for y in ys])
+    idx = np.arange(len(nodes)).reshape(len(xs), len(ys))
+    tri = np.array([t for i in range(len(xs) - 1) for j in range(len(ys) - 1)
+                    for t in ((idx[i, j], idx[i + 1, j], idx[i + 1, j + 1]),
+                              (idx[i, j], idx[i + 1, j + 1], idx[i, j + 1]))])  # fmt: skip
+    middle = nodes[tri].mean(axis=1)[:, 0]
+    phase = ((middle > a) & (middle < b)).astype(int)
+    return TriMesh(nodes, tri, phase, np.zeros(2), np.array([1.0, 0.1]),
+                   periodic=True).quadratic()  # fmt: skip
+
+
+def test_the_inertance_of_a_grating_of_slits():
+    """The potential flow through a grating of slits a quarter of the period wide in a thin
+    plate, its walls insulating: the length of the column of fluid at the mean velocity of
+    the same kinetic energy that of the conformal map, ``(2 L / pi) ln(1 / sin(pi phi /
+    2))`` (the excess of the potential across a grating of strips), within 5e-4 —
+    extrapolated from plates 0.01, 0.005 and 0.0025 thick as ``l0 + t / phi + a t ln t + b
+    t`` (the corners of the edges of the slits); its tortuosity and end corrections."""
+    plane = _grating(0.25, 0.0025)
+    thick = np.array([0.01, 0.005, 0.0025])
+    lengths = []
+    for t in thick:
+        out = plate_inertance(plate_cell(plane, [0.0, t]), HOLES, fluid=1.0, step=t / 4)
+        lengths.append(out["length"])
+        assert out["tortuosity"] == pytest.approx(0.25 * out["length"] / t, rel=1e-12)
+        assert out["end_correction"] == pytest.approx((0.25 * out["length"] - t) / 2, rel=1e-12)
+        assert out["conductivity"] == pytest.approx(1.0 / out["length"], rel=1e-12)
+    basis = np.column_stack([np.ones(3), thick * np.log(thick), thick])
+    l0 = np.linalg.solve(basis, np.asarray(lengths) - thick / 0.25)[0]
+    assert l0 == pytest.approx(2 / np.pi * np.log(1 / np.sin(np.pi * 0.125)), rel=5e-4)
+    with pytest.raises(ValueError, match="no holes"):
+        plate_inertance(plate_cell(plane, [0.0, 0.01]), {0: HOLES[0], 1: HOLES[0]})
+
+
+@pytest.mark.slow
+def test_the_inertance_of_round_holes():
+    """Round holes of 0.15 in a square array of 1, their edges refined by bands of 0.01:
+    through a thin plate (extrapolated from 0.02 to 0.0025 thick), the length of their
+    potential flow that of Rayleigh's conductivity 2 r of a hole less the interaction of the
+    array, ``L^2 / (2 r) + S L / pi`` (``S = 4 zeta(1/2) beta(1/2) = -3.9003``, the sum of
+    ``1 / r`` over the square lattice: 37 % below Rayleigh's alone), within 1 % (0.6 %
+    above, the next order of ``r / L``); through a plate 1 thick, the end correction of
+    each end of a long hole that of a flanged pipe, 0.8216 r (Norris and Sheng), less the
+    lattice, ``S phi L / (2 pi)``, within 1 % (0.6 %)."""
+    plane = _sieve_banded(0.1, 0.01)
+    thick = np.array([0.01, 0.005, 0.0025])
+    lengths = [plate_inertance(plate_cell(plane, [0.0, t]), HOLES)["length"] for t in thick]
+    phi = np.pi * 0.15**2
+    basis = np.column_stack([np.ones(3), thick * np.log(thick), thick])
+    l0 = np.linalg.solve(basis, np.asarray(lengths) - thick / phi)[0]
+    lattice = 4 * -1.4603545088095868 * 0.6676914571896092
+    assert l0 == pytest.approx(1 / (2 * 0.15) + lattice / np.pi, rel=0.01)
+    long = plate_inertance(plate_cell(plane, [0.0, 1.0]), HOLES)
+    flanged = 0.8216 * 0.15 + lattice * phi / (2 * np.pi)
+    assert long["end_correction"] == pytest.approx(flanged, rel=0.01)
+
+
+def test_the_plane_under_the_cell_of_a_plate():
+    """The plane recovered from the cell of a plate stacked over it: its nodes, triangles,
+    phases and curved edges those of the plane, under a skin of one phase too."""
+    from morphogen.homogenization.plates import plate_plane
+
+    plane = _sieve(0.15)
+    for heights, phases in (([0.0, 0.1, 0.3], None), ([0.0, 0.05, 0.2], [0, None])):
+        back = plate_plane(plate_cell(plane, heights, phases))
+        assert back.order == 2 and back.curved
+        assert back.n_elements == plane.n_elements
+        assert back.phase_fractions() == pytest.approx(plane.phase_fractions(), rel=1e-12)
+        mine, theirs = (np.lexsort(np.round(m.nodes, 12).T) for m in (back, plane))
+        assert back.nodes[mine] == pytest.approx(plane.nodes[theirs], abs=1e-12)
+    with pytest.raises(ValueError, match="plate_cell"):
+        plate_plane(box_mesh((2, 2, 2)))
 
 
 @pytest.mark.slow
@@ -574,16 +722,26 @@ def test_the_permeance_of_perforated_plates():
     permeance within 3.5 % of Sampson and Poiseuille in series (2.9, 2.1 and 1.0 % above
     them; the exact flow through one hole 0.9, 0.6 and 0.2 % above them — the singular
     flow at the edges of the hole, on these triangles), decreasing with the thickness toward
-    that of the tube; a fluid twice as viscous passes half as much."""
+    that of the tube; a fluid twice as viscous passes half as much. Two screens 0.02 thick
+    a gap of 1 apart, wider than the holes are apart: in series, each its own resistance,
+    within 1e-5; their holes facing each other with no gap: one plate 0.04 thick."""
     plane = _sieve(0.1)
     values = []
     for t in (0.1, 0.3, 1.0):
-        out = plate_permeance(plane, t, HOLES)
+        out = plate_permeance(plate_cell(plane, [0.0, t]), HOLES)
         assert out["permeance"] == pytest.approx(_dagan(0.15, t), rel=0.035)
         values.append(out["permeance"])
     assert values[0] > values[1] > values[2]
-    thick = plate_permeance(plane, 0.3, HOLES, viscosity=2.0)
-    assert thick["permeance"] == pytest.approx(values[1] / 2.0, rel=1e-6)
+    thick = plate_permeance(plate_cell(plane, [0.0, 0.3]), HOLES, viscosity=2.0)
+    assert thick["permeance"] == pytest.approx(values[1] / 2.0, rel=1e-4)  # (MINRES to 1e-6)
+    assert thick["resistance"] == pytest.approx(1.0 / values[1], rel=1e-4)
+    one = plate_permeance(plate_cell(plane, [0.0, 0.02]), HOLES)["resistance"]
+    two = plate_permeance(plate_cell(plane, [0.0, 0.02, 1.02, 1.04], [None, 1, None]), HOLES)
+    assert two["resistance"] == pytest.approx(2.0 * one, rel=1e-4)
+    assert two["thickness"] == pytest.approx(1.04, rel=1e-12)
+    joined = plate_permeance(plate_cell(plane, [0.0, 0.02, 0.04]), HOLES)["resistance"]
+    alone = plate_permeance(plate_cell(plane, [0.0, 0.04]), HOLES)["resistance"]
+    assert joined == pytest.approx(alone, rel=1e-12)
 
 
 def test_one_material_with_holes_expands_freely():
@@ -697,6 +855,17 @@ def test_the_configurations_of_plates(tmp_path):
     refused(lambda d: d["mesh"].pop("plate") and d["mesh"].update(plane=True), "tetrahedra")
     refused(lambda d: d["homogenization"].update(boundary_conditions=["kubc"]), "periodic")
     refused(lambda d: d["homogenization"].update(method="fft"), "finite elements")
+
+    def permeance(d, *changes):
+        d["homogenization"]["properties"] = ["plate_permeance"]
+        for change in changes:
+            change(d)
+
+    refused(lambda d: permeance(d), "solid phase 1 stops the flow")  # (the skins)
+    refused(lambda d: permeance(d, lambda e: e["mesh"].pop("plate"),
+                                lambda e: e["mesh"].update(plane=False)), "mesh.plate")  # fmt: skip
+    refused(lambda d: permeance(d, lambda e: e["homogenization"]["materials"].update(
+        {0: {"young": 1.0, "poisson": 0.3}})), "void phases")  # fmt: skip
 
 
 def test_an_rve_study_of_plates(tmp_path):

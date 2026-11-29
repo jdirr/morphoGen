@@ -8,12 +8,13 @@ and curvatures, the matrices $A$, $B$ and $D$, and the strains and curvatures of
 plate under a change of temperature or of moisture, and its conductance
 ([theory](theory.md) §122). This tutorial builds plies from their fibres, stacks them into
 laminates, bends a bimetal and a sandwich panel, curls a printed hygromorph, conducts heat
-through a board, passes a fluid through a sieve, and meets at each step what is known in
-advance: the classical theory of laminates, exact for layers, Timoshenko's bimetallic
-strip, the symmetry of a hexagonal core, the mean swelling of stripes of one stiffness, the
-parallel of rods across a plate, and Sampson's hole.
+through a board, passes a fluid through a sieve, absorbs sound with a micro-perforated
+panel, and meets at each step what is known in advance: the classical theory of laminates,
+exact for layers, Timoshenko's bimetallic strip, the symmetry of a hexagonal core, the mean
+swelling of stripes of one stiffness, the parallel of rods across a plate, Sampson's hole
+and Maa's panel.
 
-The snippets follow each other in one session and take about a minute in all. Lengths
+The snippets follow each other in one session and take about two minutes in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
 
 ## 1. A ply from its fibres
@@ -241,8 +242,9 @@ and raise it by a quarter only.
 
 A plate with holes through it passes a fluid across it: its permeance, the flux through a
 unit area for a unit drop of pressure across it, comes from the creeping flow through the
-plate stacked between two layers of fluid (`plate_permeance`). A steel screen 0.3 mm thick,
-pierced by holes 0.3 mm across every millimetre (7 % open), for a unit viscosity:
+plate stacked between two layers of fluid (`plate_permeance`, on the cell of the plate). A
+steel screen 0.3 mm thick, pierced by holes 0.3 mm across every millimetre (7 % open), for
+a unit viscosity:
 
 ```python
 from morphogen.homogenization.plates import plate_permeance
@@ -254,7 +256,7 @@ rod = PrimitiveUnion(cell, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
                                              np.array([[0.5, 0.5, 1.2]]), np.array([0.15])))
 screen = mg.mesh.plane_mesh(rod, size=0.15, order=2)  # the hole, its circle exact
 steel = {0: Material(young=200.0, poisson=0.3), 1: Material(void=True)}
-sieve = plate_permeance(screen, 0.3, steel)
+sieve = plate_permeance(plate_cell(screen, [0.0, 0.3]), steel)  # its cell, as for its stiffness
 r, t = 0.15, 0.3
 dagan = 1 / (3 / r**3 + 8 * t / (np.pi * r**4))  # Sampson's hole, then its tube
 print(f"{sieve['permeance']:.3e} {dagan:.3e}")  # 4.257e-04 4.170e-04
@@ -267,7 +269,46 @@ through one hole passes 0.6 % more, the rest is the flow at the sharp edges of t
 singular, where the layers of elements are the thinnest; a plane refined at the edges of
 the holes brings it closer ([theory](theory.md) §122).
 
-## 9. Runs
+## 9. A micro-perforated panel
+
+Holes far smaller than the wavelength, a percent of the area, over a cavity of air: a
+micro-perforated panel absorbs sound without fibres, the viscous friction in its holes
+matched to the impedance of the air at the resonance of the panel with its cavity. Its
+holes are seen by two static flows through the cell: the creeping flow of its permeance,
+the resistance at low frequencies, and the potential flow of its inertance
+(`plate_inertance`), the mass of the fluid it moves at high ones. `panel_parameters` makes of
+them a layer of an equivalent fluid (Atalla and Sgard), whose absorption over the cavity
+comes from `perforated_panel`. Holes of 0.4 mm through a panel 0.4 mm thick, 1 % open, over
+50 mm of air (the cell in mm, the panel in metres: `unit`):
+
+```python
+from morphogen.homogenization.acoustics import maa_panel, perforated_panel
+from morphogen.homogenization.plates import panel_parameters, plate_inertance
+from morphogen.mesh.triangles import disc_mesh
+
+side = float(np.sqrt(np.pi * 0.2**2 / 0.01))  # 1 % open
+box = mg.Domain(size=(side, side, 1.0), periodic=True)
+hole = PrimitiveUnion(box, segments=Segments(np.array([[side / 2, side / 2, -0.2]]),
+                                             np.array([[side / 2, side / 2, 1.2]]),
+                                             np.array([0.2])))
+mpp_cell = plate_cell(disc_mesh(hole, size=1.0, order=2), [0.0, 0.4])
+flows = plate_permeance(mpp_cell, steel), plate_inertance(mpp_cell, steel)
+print(round(flows[1]["end_correction"] / 0.2, 2))  # 0.7: each end of a hole, in radii
+hz = np.array([250.0, 500.0, 800.0, 1250.0, 2000.0])
+mpp = perforated_panel(hz, cavity=0.05, **panel_parameters(*flows, unit=1e-3))
+maa = maa_panel(hz, thickness=0.4e-3, diameter=0.4e-3, porosity=0.01, cavity=0.05)
+print(np.round(mpp["absorption"], 2))  # [0.13 0.57 0.93 0.54 0.22]
+print(np.round(maa["absorption"], 2))  # [0.09 0.48 0.87 0.47 0.18]
+```
+
+The two agree on the mass of the holes, within 2 % across the band: ends of 0.70 radius each,
+where Maa takes 0.85 (that of a long flanged pipe, 0.82, less the pull of the neighbouring
+holes and of the other end). They differ on the resistance: at rest the flow converges into
+the holes and spreads out of them (Sampson's resistance, 38 % of the whole here), which
+Maa's oscillating tube lacks below a few hundred hertz; the panel of the cell absorbs more,
+0.93 at its resonance against 0.87.
+
+## 10. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do

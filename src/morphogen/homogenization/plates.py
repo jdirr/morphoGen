@@ -65,16 +65,23 @@ from morphogen.mesh.tetra import TetMesh
 __all__ = [
     "CONDUCTANCE_ENTRIES",
     "GENERALIZED",
+    "INERTANCE_ENTRIES",
     "LAMINATE",
+    "PERMEANCE_ENTRIES",
     "PlateConduction",
     "PlateProblem",
     "conductance_entries",
+    "inertance_entries",
+    "panel_parameters",
+    "permeance_entries",
     "plate_cell",
     "plate_conductance",
     "plate_displacements",
     "plate_entries",
     "plate_entry_names",
+    "plate_inertance",
     "plate_permeance",
+    "plate_plane",
     "plate_stiffness",
 ]
 
@@ -315,73 +322,263 @@ def _hole_sizes(plane, voids) -> tuple[float, float]:
     voids_on = np.bincount(inverse, weights=void[owner].astype(float), minlength=len(keys))
     edge = (counts == 2) & (voids_on == 1.0)  # a void triangle on one side, a solid on the other
     length = np.linalg.norm(lin.nodes[keys[:, 0]] - lin.nodes[keys[:, 1]], axis=1)
-    inside = np.isin(inverse, np.flatnonzero(voids_on > 0))
-    within = float(np.median(length[np.unique(inverse[inside & void[owner]])]))
+    within = float(np.median(length[np.unique(inverse[void[owner]])]))
     return (float(np.median(length[edge])) if edge.any() else within), within
 
 
-def plate_permeance(plane, thickness: float, materials: dict[int, Material], *,
+def _hole_perimeter(plane, voids) -> float:
+    """The length of the edges of the holes (the sides between a triangle of a void phase
+    of ``voids`` and one of a solid phase; curved, through their middle nodes) per unit
+    area of the plane."""
+    tri = np.asarray(plane.elements)
+    void = np.isin(plane.phase, voids)
+    middles = (3, 4, 5) if plane.order == 2 else (None, None, None)
+    pairs = [(a, b, m) for (a, b), m in zip(((0, 1), (1, 2), (2, 0)), middles, strict=True)]
+    ends = np.concatenate([np.sort(tri[:, [a, b]], axis=1) for a, b, _ in pairs])
+    owner = np.tile(np.arange(len(tri)), 3)
+    keys, inverse, counts = np.unique(ends, axis=0, return_inverse=True, return_counts=True)
+    inverse = inverse.reshape(-1)
+    voids_on = np.bincount(inverse, weights=void[owner].astype(float), minlength=len(keys))
+    wall = ((counts == 2) & (voids_on == 1.0))[inverse] & void[owner]  # once, on its void side
+    xy = plane.nodes
+    total = 0.0
+    for k, (a, b, m) in enumerate(pairs):
+        rows = wall[k * len(tri) : (k + 1) * len(tri)]
+        chords = [(a, b)] if m is None else [(a, m), (m, b)]  # (curved: through the middle)
+        for i, j in chords:
+            total += float(np.linalg.norm(xy[tri[rows, i]] - xy[tri[rows, j]], axis=1).sum())
+    area = float(np.prod(np.asarray(plane.upper) - np.asarray(plane.lower)))
+    return float(total) / area
+
+
+def plate_plane(mesh: TetMesh):
+    """The mesh of the plane under the cell of a plate stacked over it
+    (:func:`plate_cell`): the lower faces of the elements of its first layer of the phases
+    of the plane (of its first layer, if each is of one phase), their phases and grains
+    those of the elements; six-node triangles under ten-node tetrahedra, curved as they
+    are."""
+    from morphogen.mesh.triangles import TriMesh
+
+    meta = mesh.metadata.get("plate_cell")
+    if meta is None:
+        raise ValueError("plate_plane: the cell of a plate stacked over a mesh of its plane "
+                         "(plate_cell)")  # fmt: skip
+    heights = list(meta["heights"])
+    layers = len(heights) - 1
+    phases = meta.get("phases") or [None] * layers
+    k = next((i for i, value in enumerate(phases) if value is None), 0)
+    per = mesh.n_elements // layers  # (three tetrahedra per prism, layer after layer)
+    first = np.arange(k * per, (k + 1) * per, 3)  # the first of each prism: its face 012 below
+    corners = [0, 1, 2, 4, 5, 6] if mesh.order == 2 else [0, 1, 2]  # (the edges 01, 12, 02)
+    elements = mesh.elements[first][:, corners]
+    used, inverse = np.unique(elements, return_inverse=True)
+    return TriMesh(mesh.nodes[used, :2], inverse.reshape(elements.shape), mesh.phase[first],
+                   mesh.lower[:2], mesh.upper[:2], periodic=mesh.periodic,
+                   cell=None if mesh.cell is None else mesh.cell[first],
+                   orientations=mesh.orientations, z=float(heights[k]),
+                   thickness=float(heights[k + 1] - heights[k]))  # fmt: skip
+
+
+def _stack(mesh: TetMesh) -> list[tuple[float, int | None]]:
+    """The layers of the cell of a plate (:func:`plate_cell`), their thicknesses and their
+    phases (None: those of the plane), the neighbouring layers of elements of the same
+    phases merged."""
+    meta = mesh.metadata["plate_cell"]
+    heights = np.asarray(meta["heights"], dtype=float)
+    phases = meta.get("phases") or [None] * (len(heights) - 1)
+    out: list[list] = []
+    for k, value in enumerate(phases):
+        if out and out[-1][1] == value:
+            out[-1][0] += heights[k + 1] - heights[k]
+        else:
+            out.append([heights[k + 1] - heights[k], value])
+    return [(float(t), value) for t, value in out]
+
+
+def _fluid_stack(mesh: TetMesh, materials: dict[int, Material], fluid, step, ratio,
+                 name: str) -> dict:  # fmt: skip
+    """The stack of the plate of the cell ``mesh`` between two layers of fluid ``fluid``
+    thick (by default half the longest side of the cell), periodic along ``z``, its layers
+    of elements ``step`` thick at the faces of its layers (by default the sides of the
+    triangles at the edges of the holes), each ``ratio`` times thicker away from them: the
+    flows through the holes of :func:`plate_permeance` and :func:`plate_inertance`."""
+    if not isinstance(mesh, TetMesh) or "plate_cell" not in mesh.metadata:
+        raise TypeError(f"{name}: the cell of a plate stacked over a mesh of its plane "
+                        "(plate_cell)")  # fmt: skip
+    plane = plate_plane(mesh)
+    voids = [int(p) for p in np.unique(plane.phase) if materials[int(p)].void]
+    if not voids:
+        raise ValueError(f"{name}: the plate has no holes (no void phase in its plane)")
+    layers = _stack(mesh)
+    for _, value in layers:
+        if value is not None and not materials[int(value)].void:
+            raise ValueError(f"{name}: a layer of the solid phase {value} stops the flow (the "
+                             "layers: of the plane, or of a void phase)")  # fmt: skip
+    side = float(np.max(np.asarray(plane.upper) - np.asarray(plane.lower)))
+    f = 0.5 * side if fluid is None else float(fluid)
+    if not f > 0.0:
+        raise ValueError(f"{name}: layers of fluid of a positive thickness")
+    if not ratio >= 1.0:
+        raise ValueError(f"{name}: a ratio of the layers of at least 1")
+    at_edges, within = _hole_sizes(plane, voids)
+    first = at_edges if step is None else float(step)
+    if not first > 0.0:
+        raise ValueError(f"{name}: a positive step")
+    open_area = float(sum(plane.phase_fractions().get(p, 0.0) for p in voids))
+    perimeter = _hole_perimeter(plane, voids)
+    # across the screens, up to the size of the triangles in the holes, or half their
+    # viscous length 2 A / P (the radius of round ones) in long holes, where the flow is
+    # that of their tubes
+    cap = max(within, first, open_area / perimeter if perimeter > 0.0 else 0.0)
+    fluid_phase = voids[0]
+    steps, phases = [], []
+    for t, value in layers:  # each layer finer toward its faces
+        half = _ladder(0.5 * t, first, ratio, cap=cap if value is None else np.inf)
+        steps.append(np.concatenate([half, half[::-1]]))
+        phases += [fluid_phase if value is not None else None] * (2 * len(half))
+    across = np.concatenate(steps)
+    out = _ladder(f, first, ratio)  # (finer toward the plate)
+    heights = np.concatenate([[0.0], np.cumsum(np.concatenate([out[::-1], across, out]))])
+    phases = [fluid_phase] * len(out) + phases + [fluid_phase] * len(out)
+    return {"cell": plate_cell(plane, heights, phases), "plane": plane, "voids": voids,
+            "period": float(heights[-1]), "fluid": f,
+            "thickness": float(sum(t for t, _ in layers)),
+            "open_area": open_area, "perimeter": perimeter,
+            "layers": {"plate": len(across), "fluid": len(out)}, "step": first}  # fmt: skip
+
+
+def _stack_entries(stack: dict) -> dict:
+    """The description of a stack of :func:`_fluid_stack` in the results."""
+    keys = ("period", "fluid", "thickness", "open_area", "perimeter", "layers", "step")
+    return {k: stack[k] for k in keys}
+
+
+PERMEANCE_ENTRIES = ("permeance", "resistance", "open_area", "thickness")
+
+
+def permeance_entries(result: dict) -> dict[str, float]:
+    """The scalar results of :func:`plate_permeance` (:data:`PERMEANCE_ENTRIES`): the
+    permeance for its viscosity, the resistance of the plate (``1 / (viscosity P)``, a
+    reciprocal length, of the plate alone whatever the fluid), the open area and the
+    thickness."""
+    return {name: float(result[name]) for name in PERMEANCE_ENTRIES}
+
+
+def plate_permeance(mesh: TetMesh, materials: dict[int, Material], *,
                     fluid: float | None = None, step: float | None = None,
                     ratio: float = 1.5, viscosity: float = 1.0, solver: str = "auto",
-                    tol: float = 1e-8) -> dict:  # fmt: skip
+                    tol: float = 1e-6) -> dict:  # fmt: skip
     """The permeance of a plate with holes through it (a sieve, a filter, a membrane, a
     perforated panel): the flux of a fluid of viscosity ``viscosity`` through a unit area
     of the plate for a unit difference of pressure across it, ``P = Q / (A dp)``.
 
-    The plate of the mesh of its plane (``plane``: a
-    :class:`~morphogen.mesh.triangles.TriMesh`, its holes its void phases, of the
-    ``materials``) and ``thickness`` thick lies between two layers of fluid ``fluid`` thick
-    (by default half the longest side of the cell), stacked periodically along ``z``: the Stokes
-    flow of a unit force along ``z`` (:func:`~morphogen.homogenization.mesh_flow.
-    mesh_permeability`) gives the permeability ``k33`` of the stack, whose period
-    ``H = thickness + 2 fluid`` loses its pressure across the plate alone once the fluid has
-    room to converge toward the holes and spread from them: ``P = k33 / (viscosity H)``.
-    The flow is singular at the edges of the holes, where the faces of the plate meet their
-    walls: the layers of elements are ``step`` thick at the faces (by default the length of
-    the sides of the triangles at the edges of the holes), each ``ratio`` times thicker
-    than the one before away from them, across the plate up to the size of the triangles
-    in the holes, and across the fluid.
+    The plate is the cell of a plate stacked over a mesh of its plane (``mesh``:
+    :func:`plate_cell`), its holes the void phases of the ``materials``: its layers of the
+    plane (screens) and of a void phase (gaps of fluid between them; a layer of a solid
+    phase would stop the flow) lie between two layers of fluid ``fluid`` thick (by default
+    half the longest side of the cell), stacked periodically along ``z``. The Stokes flow
+    of a unit force along ``z`` (:func:`~morphogen.homogenization.mesh_flow.
+    mesh_permeability`) gives the permeability ``k33`` of the stack, whose period ``H`` loses
+    its pressure across the plate alone once the fluid has room to converge toward the
+    holes and spread from them: ``P = k33 / (viscosity H)``. The flow is singular at the
+    edges of the holes, where the faces of the layers meet their walls: the layers of
+    elements are ``step`` thick at the faces of the layers (by default the length of the
+    sides of the triangles at the edges of the holes), each ``ratio`` times thicker than the
+    one before away from them, across the screens up to the size of the triangles in the
+    holes or half their viscous length ``2 A / P`` (half the radius of round ones: in long
+    holes, the flow of their tubes), and across the fluid. ``tol``: the relative residual of
+    MINRES (the permeance within a few 1e-4 of its limit at 1e-6, against the percent of
+    its discretization).
 
-    Returns ``permeance``, the ``tensor`` and ``k33`` of the stack, its ``period``,
-    ``fluid``, ``thickness``, ``open_area`` (the fraction of the plane in the holes), the
-    ``layers`` of elements (``plate``, ``fluid``: on each side) and the ``unknowns`` of the
-    flow. A single hole of radius ``r`` in a thin plate passes
+    Returns ``permeance``, ``resistance`` (``1 / (viscosity P)``, of the plate whatever the
+    fluid), the ``tensor`` and ``k33`` of the stack, its ``period``, ``fluid``,
+    ``thickness``, ``open_area`` (the fraction of the plane in the holes), the ``layers``
+    of elements (``plate``, ``fluid``: on each side), the ``step`` and the ``unknowns`` of
+    the flow. A single hole of radius ``r`` in a thin plate passes
     ``Q = dp r^3 / (3 viscosity)`` (Sampson); a hole through a thicker one adds the
     resistance of its tube (Dagan, Weinbaum and Pfeffer)."""
     from morphogen.homogenization.mesh_flow import mesh_permeability
-    from morphogen.mesh.triangles import TriMesh
 
-    if not isinstance(plane, TriMesh):
-        raise TypeError("plate_permeance: the mesh of the plane of the plate (TriMesh)")
-    voids = [int(p) for p in np.unique(plane.phase) if materials[int(p)].void]
-    if not voids:
-        raise ValueError("plate_permeance: the plate has no holes (no void phase in its plane)")
-    t = float(thickness)
-    side = float(np.max(np.asarray(plane.upper) - np.asarray(plane.lower)))
-    f = 0.5 * side if fluid is None else float(fluid)
-    if not (t > 0.0 and f > 0.0):
-        raise ValueError("plate_permeance: a positive thickness and layers of fluid")
-    if not ratio >= 1.0:
-        raise ValueError("plate_permeance: a ratio of the layers of at least 1")
-    at_edges, within = _hole_sizes(plane, voids)
-    first = at_edges if step is None else float(step)
-    if not first > 0.0:
-        raise ValueError("plate_permeance: a positive step")
-    half = _ladder(0.5 * t, first, ratio, cap=max(within, first))
-    across = np.concatenate([half, half[::-1]])  # (finer toward both faces)
-    out = _ladder(f, first, ratio)  # (finer toward the plate)
-    heights = np.concatenate([[0.0], np.cumsum(np.concatenate([out[::-1], across, out]))])
-    fluid_phase = voids[0]
-    phases = [fluid_phase] * len(out) + [None] * len(across) + [fluid_phase] * len(out)
-    cell = plate_cell(plane, heights, phases)
-    flow = mesh_permeability(cell, materials, viscosity=viscosity, solver=solver, tol=tol)
-    period = float(heights[-1])
+    stack = _fluid_stack(mesh, materials, fluid, step, ratio, "plate_permeance")
+    flow = mesh_permeability(stack["cell"], materials, viscosity=viscosity, solver=solver,
+                             tol=tol)  # fmt: skip
     k33 = float(flow["tensor"][2, 2])
-    open_area = float(sum(plane.phase_fractions().get(p, 0.0) for p in voids))
-    return {"permeance": k33 / (viscosity * period), "k33": k33, "tensor": flow["tensor"],
-            "period": period, "fluid": f, "thickness": t, "open_area": open_area,
-            "layers": {"plate": len(across), "fluid": len(out)}, "step": first,
+    permeance = k33 / (viscosity * stack["period"])
+    return {"permeance": permeance, "resistance": 1.0 / (viscosity * permeance), "k33": k33,
+            "tensor": flow["tensor"], **_stack_entries(stack),
             "unknowns": flow.get("unknowns"), "seconds": flow.get("time_s")}  # fmt: skip
+
+
+INERTANCE_ENTRIES = ("length", "conductivity", "tortuosity", "end_correction", "open_area",
+                     "thickness")  # fmt: skip
+
+
+def inertance_entries(result: dict) -> dict[str, float]:
+    """The scalar results of :func:`plate_inertance` (:data:`INERTANCE_ENTRIES`)."""
+    return {name: float(result[name]) for name in INERTANCE_ENTRIES}
+
+
+def plate_inertance(mesh: TetMesh, materials: dict[int, Material], *,
+                    fluid: float | None = None, step: float | None = None,
+                    ratio: float = 1.5, solver: str = "auto",
+                    tol: float = 1e-8) -> dict:  # fmt: skip
+    """The inertance of the holes of a plate: the potential flow of an ideal fluid through
+    them, which sound drives once the viscous layers are thin against the holes (perforated
+    panels, the mass of their transfer impedance), on the stack of :func:`plate_permeance`
+    (the cell of the plate ``mesh`` between two layers of fluid, its layers of elements
+    graded toward the faces of its layers).
+
+    The velocity is the gradient of a potential, harmonic in the fluid, its flux zero
+    through the walls: the conduction of the fluid between insulating walls. With ``k33``
+    the conductivity of the stack for a unit one of the fluid and ``H`` its period, the
+    ``length`` ``H / k33 - 2 fluid`` is that of the column of fluid at the mean velocity
+    across the plate of the same kinetic energy, beyond the layers of fluid: a fluid of
+    density ``rho`` moves the mass ``rho length`` per unit area of the plate (the reactance
+    ``omega rho length`` of its transfer impedance). Returns ``length``, ``conductivity``
+    (its reciprocal: Rayleigh's conductivity of the openings per unit area, ``2 r`` for a
+    round hole in a thin plate), ``tortuosity`` (``open_area length / thickness``: that of
+    the plate as a layer of an equivalent fluid) and ``end_correction`` (``(open_area length
+    - thickness) / 2``: the length a straight hole gains at each of its ends, ``0.82 r`` for
+    a long round hole alone), with ``k33``, ``tensor`` (along ``z``) and the stack as
+    :func:`plate_permeance` does."""
+    from morphogen.homogenization.core import Loading
+    from morphogen.homogenization.fe import FEThermalProblem
+
+    start = time.perf_counter()
+    stack = _fluid_stack(mesh, materials, fluid, step, ratio, "plate_inertance")
+    ideal = {p: Material(young=1.0, poisson=0.3, conductivity=1.0) if m.void
+             else Material(void=True) for p, m in materials.items()}  # fmt: skip
+    problem = FEThermalProblem(stack["cell"], ideal, bc="periodic", solver=solver, tol=tol)
+    flux = problem.solve(Loading.gradient([0.0, 0.0, 1.0], physics="thermal")).stress
+    k33 = -float(np.asarray(flux)[2])
+    length = stack["period"] / k33 - 2.0 * stack["fluid"]
+    phi, t = stack["open_area"], stack["thickness"]
+    return {"length": length, "conductivity": 1.0 / length, "tortuosity": phi * length / t,
+            "end_correction": 0.5 * (phi * length - t), "k33": k33,
+            "tensor": -np.asarray(flux, dtype=float), **_stack_entries(stack),
+            "unknowns": int(stack["cell"].n_nodes),
+            "seconds": time.perf_counter() - start}  # fmt: skip
+
+
+def panel_parameters(permeance: dict, inertance: dict, *, unit: float = 1.0) -> dict:
+    """The parameters of a perforated plate as a layer of the equivalent fluid of its holes
+    (:func:`~morphogen.homogenization.acoustics.perforated_panel`), in SI units, from the
+    flows through its cell (:func:`plate_permeance`, :func:`plate_inertance`; ``unit``: the
+    metres of a unit of length of the cell): ``thickness``, ``porosity`` (its open area),
+    ``permeability`` (``t / resistance``: the static flow resistance of the layer that of
+    the plate, the ends of its holes included), ``tortuosity`` (``phi l / t``: its
+    inertance, the ends included) and ``viscous_length`` and ``thermal_length`` (``2 A /
+    P``, ``A`` and ``P`` the area and the perimeter of the sections of its holes: their
+    radius for round ones)."""
+    unit = float(unit)
+    if not unit > 0.0:
+        raise ValueError("unit: positive (metres per unit of length)")
+    t = float(permeance["thickness"])
+    length = 2.0 * float(permeance["open_area"]) / float(permeance["perimeter"])
+    return {"thickness": t * unit, "porosity": float(permeance["open_area"]),
+            "permeability": t / float(permeance["resistance"]) * unit**2,
+            "tortuosity": max(float(inertance["tortuosity"]), 1.0),
+            "viscous_length": length * unit, "thermal_length": length * unit}  # fmt: skip
 
 
 def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:

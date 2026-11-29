@@ -2,11 +2,27 @@
 
 ## Unreleased
 
+* The inertance of perforated plates (`homogenization.plates.plate_inertance`): the potential
+  flow through their holes on the stack of their permeance, its length (the mass per unit
+  area of the fluid it moves over its density), its tortuosity and the end corrections of
+  the holes. A grating of slits against the conformal map within 5·10⁻⁵ (extrapolated to a
+  thin plate); round holes in a square array against Rayleigh's conductivity less the sum of
+  the lattice (0.6 %), and long ones against the end correction of a flanged pipe (0.6 %).
+  Micro-perforated panels (`homogenization.acoustics.perforated_panel`, `maa_panel`;
+  `plates.panel_parameters`): the panel a layer of the equivalent fluid of its holes, its
+  permeability and tortuosity those of the flows through its cell, over a cavity of air;
+  against Maa's model. The layers of elements across long holes grow to half their viscous
+  length.
 * The permeance of perforated plates (`homogenization.plates.plate_permeance`): the flux
   of a fluid through a unit area of a plate with holes for a unit drop of pressure across
   it, from the creeping flow through the stack of the plate between layers of fluid, its
   layers of elements graded toward the faces of the plate from the size at the edges of
-  the holes, where the flow is singular. A round hole of 0.15 in a periodic square of 1:
+  the holes, where the flow is singular. It takes the cell of the plate, as its stiffness
+  does: `plate_plane` gives back the mesh of the plane under it, and its layers may be
+  screens of the plane and gaps of fluid between them (screens in series). It is the
+  property `plate_permeance` of `homogenize`, of the runs (`mesh.plate`, the holes the void
+  phases: `permeance`, `resistance`, `open_area`, `thickness`) and of their RVE studies,
+  and a table of the tool *Plate stiffness* of the interface. A round hole of 0.15 in a periodic square of 1:
   within 0.9 to 2.9 % of Sampson's hole and its tube of Poiseuille in series (Dagan,
   Weinbaum and Pfeffer) for plates 0.02 to 1 thick, that sum itself 0.45 to 0.9 % above
   the exact resistance of one hole by an axisymmetric computation (`tests/test_plates.py`;

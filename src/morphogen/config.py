@@ -1538,6 +1538,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import CONDUCTANCE_ENTRIES
 
         return CONDUCTANCE_ENTRIES
+    if prop == "plate_permeance":
+        from morphogen.homogenization.plates import PERMEANCE_ENTRIES
+
+        return PERMEANCE_ENTRIES
     if PHYSICS[prop] == "plate":
         from morphogen.homogenization.plates import plate_entry_names
 
@@ -2298,6 +2302,26 @@ def _check_method(
                 f"homogenization.properties: '{prop}' is computed under periodic conditions "
                 "(the cell periodic in its plane)"
             )
+        if prop == "plate_permeance":
+            if mesh is None or mesh.plate is None:
+                raise ConfigError(
+                    "homogenization.properties: 'plate_permeance' is the flow through the "
+                    "holes of the cell of a plate stacked over the mesh of its plane "
+                    "(mesh.plate)"
+                )
+            if not any(m.void for m in homog.materials.values()):
+                raise ConfigError(
+                    "homogenization.properties: 'plate_permeance': the holes of the plate are "
+                    "its void phases (homogenization.materials: void: true)"
+                )
+            _, phases = mesh.plate_layers(0.0)
+            for k, phase in enumerate(phases):
+                material = homog.materials.get(phase) if phase is not None else None
+                if material is not None and not material.void:
+                    raise ConfigError(
+                        f"mesh.plate: the layer {k} of the solid phase {phase} stops the flow "
+                        "of 'plate_permeance' (its layers: of the plane, or of a void phase)"
+                    )
     if homog.fracture is not None and homog.method != "fft":
         raise ConfigError(
             "homogenization.fracture: the phase-field method runs on voxel images (method: "

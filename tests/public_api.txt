@@ -1185,6 +1185,8 @@ morphogen.homogenization.acoustics.absorption(frequencies, thickness, *, inciden
 morphogen.homogenization.acoustics.acoustic_parameters(image, materials=None, *, pores=None, tol=1e-05, thermal=True, **flow_options)
 morphogen.homogenization.acoustics.along_axis(parameters, axis=None)
 morphogen.homogenization.acoustics.equivalent_fluid(frequencies, *, porosity, permeability, tortuosity, viscous_length, thermal_length, thermal_permeability=None, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
+morphogen.homogenization.acoustics.maa_panel(frequencies, *, thickness, diameter, porosity, cavity, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
+morphogen.homogenization.acoustics.perforated_panel(frequencies, *, thickness, porosity, permeability, tortuosity, viscous_length, thermal_length=None, cavity=None, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
 morphogen.homogenization.acoustics.pore_response(frequencies, shape, size, *, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
 morphogen.homogenization.acoustics.surface_absorption(impedance, incidence=0.0, *, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0), limit=None)
 morphogen.homogenization.acoustics.thermal_permeability(image, materials=None, *, pores=None, tol=1e-08, maxiter=None)
@@ -1813,7 +1815,9 @@ morphogen.homogenization.plane_flow.plane_permeability(mesh, materials=None, *, 
 morphogen.homogenization.plane_flow.pore_phases(mesh, materials=None, pores=None)
 morphogen.homogenization.plates.CONDUCTANCE_ENTRIES
 morphogen.homogenization.plates.GENERALIZED
+morphogen.homogenization.plates.INERTANCE_ENTRIES
 morphogen.homogenization.plates.LAMINATE
+morphogen.homogenization.plates.PERMEANCE_ENTRIES
 morphogen.homogenization.plates.PlateConduction(mesh, materials, *, physics='thermal', solver='auto', tol=1e-08, maxiter=None, regularization=1e-12)
 morphogen.homogenization.plates.PlateConduction.across(self)
 morphogen.homogenization.plates.PlateConduction.sheet(self)
@@ -1823,12 +1827,17 @@ morphogen.homogenization.plates.PlateProblem.swelling_resultants(self, materials
 morphogen.homogenization.plates.PlateProblem.thermal_resultants(self)
 morphogen.homogenization.plates.PlateProblem.unit_displacements(self)
 morphogen.homogenization.plates.conductance_entries(result)
+morphogen.homogenization.plates.inertance_entries(result)
+morphogen.homogenization.plates.panel_parameters(permeance, inertance, *, unit=1.0)
+morphogen.homogenization.plates.permeance_entries(result)
 morphogen.homogenization.plates.plate_cell(plane, heights, phases=None, orientations=None)
 morphogen.homogenization.plates.plate_conductance(mesh, materials, *, physics='thermal', solver='auto', tol=1e-08, maxiter=None)
 morphogen.homogenization.plates.plate_displacements(nodes, lower, upper, reference=None)
 morphogen.homogenization.plates.plate_entries(result)
 morphogen.homogenization.plates.plate_entry_names(thermal=False, swelling=False)
-morphogen.homogenization.plates.plate_permeance(plane, thickness, materials, *, fluid=None, step=None, ratio=1.5, viscosity=1.0, solver='auto', tol=1e-08)
+morphogen.homogenization.plates.plate_inertance(mesh, materials, *, fluid=None, step=None, ratio=1.5, solver='auto', tol=1e-08)
+morphogen.homogenization.plates.plate_permeance(mesh, materials, *, fluid=None, step=None, ratio=1.5, viscosity=1.0, solver='auto', tol=1e-06)
+morphogen.homogenization.plates.plate_plane(mesh)
 morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, solver='auto', tol=1e-08, maxiter=None, integration='full')
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES

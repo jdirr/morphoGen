@@ -28,6 +28,8 @@ from morphogen.homogenization.acoustics import (
     PARAMETERS,
     Fluid,
     along_axis,
+    maa_panel,
+    perforated_panel,
     pore_response,
     thermal_permeability,
 )
@@ -168,6 +170,40 @@ def test_the_equivalent_fluid_against_exact_pores(shape, size, factor, tolerance
     assert high["density"][0] == pytest.approx(AIR.density, rel=1e-3)
     assert high["bulk_modulus"][0] == pytest.approx(AIR.heat_ratio * AIR.pressure, rel=1e-3)
     assert high["wavenumber"][0].real == pytest.approx(2 * np.pi * 1e10 / AIR.sound_speed, rel=1e-3)
+
+
+def test_a_micro_perforated_panel():
+    """A micro-perforated panel (holes of 0.4 mm through 0.4 mm, 1 % open) over 50 mm of
+    air, as a layer of the equivalent fluid of its holes: its transfer impedance its static
+    resistance ``eta t / k0`` at low frequencies and the reactance of its tortuosity
+    ``omega rho0 alpha t / phi`` at high ones; on the wall, the layer of its equivalent
+    fluid; with the parameters of straight round holes and Maa's ends (``k0 = phi r^2 / 8``,
+    ``alpha = 1 + 0.85 d / t``, ``Lambda = r``), its first peak of absorption that of Maa's
+    model within 0.02, at a frequency within 10 % (725 and 775 Hz: the two models of the
+    oscillating flow in the holes)."""
+    d, t, phi, depth = 0.4e-3, 0.4e-3, 0.01, 0.05
+    r = d / 2
+    params = {"thickness": t, "porosity": phi, "permeability": phi * r**2 / 8,
+              "tortuosity": 1 + 0.85 * d / t, "viscous_length": r}  # fmt: skip
+    low = perforated_panel([0.01], cavity=depth, **params)["transfer_impedance"][0]
+    assert low.real == pytest.approx(AIR.viscosity * t / params["permeability"], rel=1e-6)
+    high = perforated_panel([1e8], cavity=depth, **params)["transfer_impedance"][0]
+    omega = 2 * np.pi * 1e8
+    assert high.imag / omega == pytest.approx(AIR.density * params["tortuosity"] * t / phi,
+                                              rel=2e-3)  # fmt: skip
+    f = np.arange(100.0, 1500.0, 5.0)
+    wall = perforated_panel(f, **params)
+    medium = equivalent_fluid(f, porosity=phi, permeability=params["permeability"],
+                              tortuosity=params["tortuosity"], viscous_length=r,
+                              thermal_length=r)  # fmt: skip
+    layer = -1j * medium["impedance"] / np.tan(medium["wavenumber"] * t)
+    assert wall["surface_impedance"] == pytest.approx(layer, rel=1e-12)
+    panel = perforated_panel(f, cavity=depth, **params)["absorption"]
+    maa = maa_panel(f, thickness=t, diameter=d, porosity=phi, cavity=depth)["absorption"]
+    assert panel.max() == pytest.approx(maa.max(), abs=0.02) and 0.8 < maa.max() < 0.95
+    assert f[np.argmax(panel)] == pytest.approx(f[np.argmax(maa)], rel=0.1)
+    with pytest.raises(ValueError, match="cavity"):
+        perforated_panel(f, cavity=-1.0, **params)
 
 
 def test_absorption_at_oblique_incidence_and_in_a_diffuse_field():

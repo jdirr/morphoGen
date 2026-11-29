@@ -185,9 +185,10 @@ thickness, their stiffness of Kirchhoff and Love: plies from their fibres stacke
 laminates, exactly those of the classical theory, an unsymmetric laminate that warps as it
 cools, Timoshenko's bimetal, a sandwich panel over a honeycomb core, isotropic in its plane
 and stiffer than its skins alone, a printed hygromorph that curls across its stripes, the
-thermal vias of a circuit board and a sieve, against Sampson's hole.
+thermal vias of a circuit board, a sieve against Sampson's hole and a micro-perforated panel
+against Maa's.
 
-*About a minute.*
+*About two minutes.*
 :::
 
 :::{container} gallery-card

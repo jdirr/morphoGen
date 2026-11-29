@@ -635,7 +635,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
     curvature; a sandwich panel over a honeycomb core isotropic in its plane, stiffer than its
     skins alone, expanding freely without curving; a printed hygromorph curling across its
-    stripes; thermal vias; a sieve against Sampson's hole and its tube in series."""
+    stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
+    micro-perforated panel against Maa's model."""
     ns = _run(PLATES, tmp_path, monkeypatch)
     out = ns["out"]
     assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
@@ -661,3 +662,6 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert heat["conductivity_across"] == pytest.approx(f * 400 + (1 - f) * 0.3, rel=1e-10)
     assert 0.3 < heat["in_plane"][0, 0] < 0.5
     assert ns["sieve"]["permeance"] == pytest.approx(ns["dagan"], rel=0.04)  # a sieve
+    mpp, maa = ns["mpp"]["absorption"], ns["maa"]["absorption"]  # a micro-perforated panel
+    assert np.argmax(mpp) == np.argmax(maa) == 2 and 0.85 < maa[2] < mpp[2] < 0.97
+    assert 0.6 < ns["flows"][1]["end_correction"] / 0.2 < 0.8

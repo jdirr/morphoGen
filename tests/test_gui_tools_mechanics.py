@@ -1203,7 +1203,8 @@ def test_the_stiffness_of_plates(tmp_path):
     1e-4, B nothing to 1e-3); of one material with empty cells, it expands and swells freely
     without curving; a laminate meshed in space, the stiffness of the plate of its mesh, and
     with conductivities its conductance (the layers in parallel along it, in series across
-    it); the form checked."""
+    it); the form checked; without skins, the permeance of the lumens of the honeycomb,
+    below that of their ducts alone (the flow converging into them and spreading out)."""
     from morphogen.homogenization.plates import plate_stiffness
 
     session = api.Session(tmp_path)
@@ -1252,6 +1253,12 @@ def test_the_stiffness_of_plates(tmp_path):
     assert "one per phase" in _error(session, "plate", bad)
     bad = {**params, "skin_phase": 0}
     assert "not a void" in _error(session, "plate", bad)
+    sieve = {**params, "skins": [0.0, 0.0], "expansions": [], "swellings": [], "permeance": True}
+    v = _run(session, "plate", sieve)["values"]  # the square lumens: ducts 0.8 wide, 1 long
+    duct = 0.0351442537 * 0.8**4 / 1.0  # (their flow alone, Poiseuille, per cell of 1)
+    assert 0.6 * duct < v["permeance.permeance"] < duct
+    assert v["permeance.open_area"] == pytest.approx(0.64, rel=1e-6)
+    assert "stops the flow" in _error(session, "plate", {**sieve, "skins": [0.05, 0.0]})
 
 
 def test_linear_tensors_by_extended_finite_elements(tmp_path):

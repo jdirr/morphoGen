@@ -190,6 +190,19 @@ conductance along its plane, its faces insulated, and its conductance across it,
 at given temperatures (thermal vias through a board, the insulation of a panel; any
 transport phenomenon with `physics`).
 
+`plate_permeance(cell, materials)` gives the flux of a fluid through its holes — its void
+phases, through its layers of the plane — for a unit drop of pressure across it: the
+permeance of a sieve, a filter or a perforated panel, from the creeping flow through the
+plate stacked between layers of fluid, its elements graded toward the edges of the holes
+(within a few percent of Sampson's hole and its tube in series). Its layers may be screens
+of the plane and gaps of a void phase between them (screens in series); `plate_plane(cell)`
+gives back the mesh of the plane under the cell. `plate_inertance(cell, materials)` gives the
+potential flow through the same holes, which sound drives once the viscous layers are thin:
+its length, the mass per unit area of the fluid it moves over the density (the tortuosity
+and the end corrections of the holes). `panel_parameters` turns both into the parameters of
+the plate as a layer of an equivalent fluid, and `homogenization.acoustics.perforated_panel`
+gives the absorption of a micro-perforated panel over a cavity (`maa_panel`: Maa's model).
+
 When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
 plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
 whose layers may be patterned (a layer of soft stripes that swell bends the plate across
@@ -198,7 +211,8 @@ them).
 `homogenize(cell, materials, properties=["plate_stiffness"])` gives the same under
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
 mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
-`membrane_E1`, `bending_E1`, `kappa1` ...).
+`membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_permeance` `permeance`,
+`resistance`, `open_area` and `thickness`.
 
 ## Macroscopic loadings and thermal expansion
 
@@ -258,7 +272,8 @@ dynamic, with their couplings:
   the parameters of the equivalent fluid of a rigid frame (`acoustic`:
   tortuosity, viscous and thermal characteristic lengths, thermal permeability) and the
   sound absorption of a layer (`homogenization.absorption`, the model of Johnson,
-  Champoux, Allard and Lafarge).
+  Champoux, Allard and Lafarge) and of a perforated panel over a cavity
+  (`homogenization.acoustics.perforated_panel`).
 
 Every transport phenomenon of a scalar potential has its coefficient and its properties;
 couplings and harmonic regimes are properties too:

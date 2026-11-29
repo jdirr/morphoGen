@@ -132,7 +132,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   plate periodic in its plane (Kirchhoff and Love: its matrices A, B and D, its membrane
   and bending moduli, the strains and curvatures of the free plate under a change of
   temperature), skins stacked over the section of the morphology (a sandwich over a
-  honeycomb) or the morphology meshed in space as its cell; the stiffness of a fibre network, an open foam or a
+  honeycomb) or the morphology meshed in space as its cell, its conductance along and across
+  it, and the permeance of its holes (a sieve, a perforated panel); the stiffness of a fibre network, an open foam or a
   random lattice of the workspace as the frame of beams of its framework (Eulerâ€“Bernoulli
   or Timoshenko beams, rigid joints, the modulus and Poisson's ratio of the fibres): its
   stiffness and compliance, engineering constants and directional Young's modulus, the energy of

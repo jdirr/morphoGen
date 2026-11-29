@@ -162,7 +162,9 @@ homogenization:        # apparent properties of every realization
                # membrane and bending moduli, and with expansion its NT, MT, alpha and
                # kappa (the strains and curvatures of the free plate per kelvin);
                # plate_conductance (the conductivities): K11 ... (along the plane, the
-               # faces insulated), G, k33, R (across, the faces at given temperatures)
+               # faces insulated), G, k33, R (across, the faces at given temperatures);
+               # plate_permeance (mesh.plate, the holes its void phases): permeance (a
+               # unit viscosity), resistance (1 / permeance), open_area, thickness
   frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)

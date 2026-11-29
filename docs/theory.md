@@ -8316,6 +8316,27 @@ space of the equivalent fluid. An open-cell foam of 8 % of solid and cells of 0.
 (60³ voxels, 26 s) gives a resistivity of 9.4 kPa s/m², a tortuosity of 1.05 and
 `Λ'/Λ` = 2.1.
 
+**Perforated panels.** A perforated panel — a micro-perforated panel over a cavity, a
+perforated facing — is a thin layer of the equivalent fluid of its holes (Atalla & Sgard
+2007; `perforated_panel`): its porosity the open area, its permeability that of the
+layer of its static flow resistance, $k_0 = \eta P t$, and its tortuosity that of its
+inertance, $\varphi \ell / t$ — both from the flows through the cell of the plate
+(`plate_permeance`, `plate_inertance`, §122; `panel_parameters` gives the parameters in SI
+units, with the viscous and thermal lengths $2A/P$ of the sections of its holes). The ends of
+the holes are thus those of their exact flows, Sampson's resistance at rest and the
+inertance of the potential flow, where Maa's model (1998; `maa_panel`) takes the oscillating
+flow in a tube (Crandall) with ends of $0.85d$ for the mass and $\sqrt{2}\,x\,d/(32t)$ for the
+resistance, which vanishes at rest. The transfer matrix of the layer carries the impedance
+of the cavity, $-iZ_0\cot(k_0 D)$, to its face; its transfer impedance $i\omega\rho t$ tends
+to $\eta/P$ at low frequencies (to 10⁻⁶) and to $i\omega\rho_0\ell$ at high ones (to 2·10⁻³ at
+10⁸ Hz). With the parameters of straight holes and Maa's ends ($k_0 = \varphi r^2/8$,
+$\alpha_\infty = 1 + 0.85d/t$, $\Lambda = r$), the first peak of absorption of a panel of holes
+of 0.4 mm through 0.4 mm, 1 % open over 50 mm of air, is Maa's within 0.01 (0.877 and 0.870)
+at 725 and 775 Hz. With the parameters of the flows through its cell, its resistance at rest
+is $0.55\rho_0 c_0$ (Sampson's ends included: Maa's 0.35 lacks them) and its reactance within
+2 % of Maa's from 100 Hz to 4 kHz (ends of 0.70 $r$ each: the lattice and the short holes),
+its peak 0.93 at 800 Hz.
+
 ## 69. Electromagnetic Bloch waves of three-dimensional crystals (`homogenization.photonic`)
 
 In a periodic medium of permittivity `ε(x)` and permeability `μ(x)` without sources, a
@@ -14769,7 +14790,42 @@ plate 0.02 thick, 2.9, 2.1 and 1.0 % above it for 0.1, 0.3 and 1 (2/3 to 6.7 rad
 the triangles of a plane meshed at 0.1 (40 000 unknowns, 15 to 20 s each); of the array, the
 holes drawing a little more than one alone, and of the singular edges, which a plane refined
 at them brings closer (1.6 % above the sum at $t/r = 2/3$ with bands of 0.02 about the edge:
-0.7 % above the single hole).
+0.7 % above the single hole). The permeance is computed on the cell of the plate, as its
+stiffness: the cell gives back the mesh of its plane (`plate_plane`: the lower faces of the
+elements of its first layer of the phases of the plane) and its layers, screens of the plane
+and gaps of a void phase between them (a layer of a solid phase would stop the flow), each
+layer of elements finer toward the faces of the layers. Two screens 0.02 thick a gap of 1
+apart, wider than the holes are apart, are in series, each of its own resistance (within
+10⁻⁵); facing each other with no gap, they are one plate 0.04 thick, to round-off. In the
+runs `plate_permeance` gives `permeance` (for a unit viscosity), `resistance` ($1/(\mu P)$,
+of the plate whatever the fluid), `open_area` and `thickness` (`mesh.plate`, the holes the
+void phases), and the tool *Plate stiffness* of the interface its table.
+
+**Inertance.** Sound drives the fluid of the holes back and forth; once the viscous layers
+are thin against the holes, its flow is potential, the velocity the gradient of a harmonic
+potential whose flux is zero through the walls: the conduction of the fluid between
+insulating walls, on the same stack (`plate_inertance`). With $k_{33}$ the conductivity of
+the stack for a unit one of the fluid, the length $\ell = H/k_{33} - 2f$ is that of the
+column of fluid at the mean velocity across the plate of the same kinetic energy: a fluid
+of density $\rho_0$ moves the mass $\rho_0 \ell$ per unit area, the reactance $\omega \rho_0
+\ell$ of the transfer impedance of a perforated panel. Its reciprocal is Rayleigh's
+conductivity of the openings per unit area ($2r$ for a round hole in a thin plate), the
+tortuosity of the plate as a layer of an equivalent fluid $\alpha_\infty = \varphi\ell/t$,
+and the end correction $(\varphi\ell - t)/2$ the length a straight hole gains at each end.
+A grating of slits a quarter of the period $L$ wide in a thin plate: the conformal map gives
+$\ell = (2L/\pi)\ln(1/\sin(\pi\varphi/2))$ (the excess of the potential across a grating of
+strips); the plates 0.01, 0.005 and 0.0025 thick, extrapolated as $\ell_0 + t/\varphi + a\,t\ln
+t + b\,t$ (the corners of the edges of the slits), give it within 5·10⁻⁵ (2·10⁻⁴ on the
+triangles of the test). Round holes of radius $r$ in a square array of period $L$, a thin
+plate: each hole is a source on one side and a sink on the other, Rayleigh's $2r$ for its
+own flow, and the others add the potential $Q\,S/(2\pi L)$ on each side, $S = \sum' 1/|n| =
+4\zeta(1/2)\beta(1/2) = -3.9003$ the regularized sum over the square lattice, so that $\ell =
+L^2/(2r) + S L/\pi + O(r^2/L)$: for $r = 0.15$, 2.092, 37 % below Rayleigh's alone; the
+extrapolated plates give 2.105, 0.6 % above. Through a plate 1 thick, each end of the long
+holes is that of a flanged pipe, 0.8216 $r$ (Norris and Sheng 1989), less the lattice, $S
+\varphi L/(2\pi)$: 0.0794, and the stack gives 0.0798 (0.6 %). The layers of elements across
+long holes grow to half their viscous length $2A/P$ (half the radius of round ones), where
+the flow is that of their tubes.
 
 ## References
 
@@ -14781,6 +14837,8 @@ See [specification.md](specification.md#14-references). In addition:
   model. *Int. J. Numer. Methods Eng.* 68, 542–582.
 * Aravas, N. (1987). On the numerical integration of a class of pressure-dependent
   plasticity models. *Int. J. Numer. Methods Eng.* 24, 1395–1416.
+* Atalla, N., Sgard, F. (2007). Modeling of perforated plates and screens using rigid frame
+  porous models. *J. Sound Vib.* 303, 195–208.
 * Besson, J., Cailletaud, G., Chaboche, J.-L., Forest, S. (2010). *Non-linear Mechanics of
   Materials*. Springer.
 * Chu, C. C., Needleman, A. (1980). Void nucleation effects in biaxially stretched sheets.
@@ -14791,6 +14849,10 @@ See [specification.md](specification.md#14-references). In addition:
   I. Micromechanics calibration. *Int. J. Fract.* 89, 355–373.
 * Gurson, A. L. (1977). Continuum theory of ductile rupture by void nucleation and growth:
   Part I. *J. Eng. Mater. Technol.* 99, 2–15.
+* Maa, D.-Y. (1998). Potential of microperforated panel absorber. *J. Acoust. Soc. Am.*
+  104, 2861–2866.
+* Norris, A. N., Sheng, I. C. (1989). Acoustic radiation from a circular pipe with an
+  infinite flange. *J. Sound Vib.* 135, 85–93.
 * Patel, N. M. (2007). *Crashworthiness design using topology optimization*. PhD
   thesis, University of Notre Dame.
 * Pijaudier-Cabot, G., Bažant, Z. P. (1987). Nonlocal damage theory. *J. Eng. Mech.*

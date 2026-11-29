@@ -377,9 +377,15 @@ def _homogenize(
             elif prop in HARMONIC or prop in FLOW:  # their scalar entries, by name
                 named = {}
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
-                from morphogen.homogenization.plates import conductance_entries, plate_entries
+                from morphogen.homogenization.plates import (
+                    conductance_entries,
+                    permeance_entries,
+                    plate_entries,
+                )
 
-                entries_of = plate_entries if prop == "plate_stiffness" else conductance_entries
+                entries_of = {"plate_stiffness": plate_entries,
+                              "plate_conductance": conductance_entries,
+                              "plate_permeance": permeance_entries}[prop]  # fmt: skip
                 named = entries_of(res)
             elif prop not in ("thermal_expansion", "swelling"):  # theirs are named A.., B..
                 named = matrix_entries(res["tensor"], "C")

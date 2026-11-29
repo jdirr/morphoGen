@@ -3573,7 +3573,7 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "curvatures of the free plate under a change of temperature or a unit content of an "
     "absorbed species (bimetals, laminates that warp, hygromorphs); with their "
     "conductivities, its conductance in its plane and across it (thermal vias, insulating "
-    "panels).",
+    "panels); with holes through it, its permeance (sieves, filters, perforated panels).",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -3643,6 +3643,16 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             2,
             label="layers of elements across the core",
             when={"cell": "stacked"},
+        ),
+        Field(
+            "permeance",
+            "bool",
+            False,
+            label="permeance of the holes",
+            when={"cell": "stacked"},
+            doc="the flux of a fluid through the holes of the plate (its void phases, through "
+            "the core: no skins) for a unit drop of pressure across it and a unit viscosity, "
+            "from the flow through the plate between layers of fluid",
         ),
         Field(
             "z",
@@ -3797,6 +3807,17 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "conductance_across", "the conductance of the plate across it (its "
                   "faces at given temperatures)")  # fmt: skip
         values.update({f"conduction.{k}": v for k, v in conductance_entries(conduction).items()})
+    if p.get("permeance") and p["cell"] == "stacked":
+        from morphogen.homogenization.plates import permeance_entries, plate_permeance
+
+        ctx.progress(0.9, "flow through the holes")
+        flow = plate_permeance(cell, materials)
+        rows = [{"P: flux per unit area and drop of pressure": float(flow["permeance"]),
+                 "R = 1 / P": float(flow["resistance"]),
+                 "open area": float(flow["open_area"])}]  # fmt: skip
+        ctx.table(rows, "permeance", "the permeance of the plate (a unit viscosity: divide by "
+                  "that of the fluid)")  # fmt: skip
+        values.update({f"permeance.{k}": v for k, v in permeance_entries(flow).items()})
     return {"values": values}
 
 

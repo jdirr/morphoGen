@@ -107,7 +107,7 @@ FLOW = ("hydraulic_permeability", "acoustic")
 #: through its thickness (:mod:`morphogen.homogenization.plates`), under periodic
 #: conditions: its stiffness (the matrices A, B and D of Kirchhoff and Love, its faces free)
 #: and its conductance (in its plane, its faces insulated, and across it)
-PLATES = ("plate_stiffness", "plate_conductance")
+PLATES = ("plate_stiffness", "plate_conductance", "plate_permeance")
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -691,7 +691,9 @@ def homogenize(
     strains and curvatures of the free plate per unit change of temperature;
     ``plate_conductance``: the conductance of the plate (heat, the conductivities of the
     materials), in its plane (its faces insulated) and across it (its faces at given
-    temperatures).
+    temperatures); ``plate_permeance``: the flux of a fluid through the holes of the plate
+    (its void phases) for a unit drop of pressure across it, from the cell of the plate
+    stacked over a mesh of its plane (:func:`~morphogen.homogenization.plates.plate_cell`).
 
     ``ntfa`` (voxel images): the ``paths`` are followed by a reduced model instead
     (:mod:`morphogen.homogenization.ntfa`), trained on the paths of ``ntfa["training"]``
@@ -740,6 +742,9 @@ def homogenize(
         if "periodic" not in bc_names:
             raise ValueError(f"{prop}: the cell of a plate is periodic in its plane "
                              "(periodic conditions)")  # fmt: skip
+        if prop == "plate_permeance" and "plate_cell" not in sample.metadata:
+            raise ValueError("plate_permeance: the cell of a plate stacked over a mesh of its "
+                             "plane (plate_cell), whose holes go through it")  # fmt: skip
     if (isinstance(sample, TetMesh) and set(PLANE_FLOW) & set(props)
             and "periodic" not in bc_names):  # fmt: skip
         raise ValueError("hydraulic_permeability: the flow through the pores of a mesh, under "
@@ -838,6 +843,13 @@ def homogenize(
             checkpoint()
             out[f"plate_conductance.{bc}"] = plate_conductance(
                 sample, materials, solver=solver, tol=tol, maxiter=maxiter)  # fmt: skip
+        if bc == "periodic" and "plate_permeance" in props:
+            from morphogen.homogenization.plates import plate_permeance
+
+            checkpoint()
+            method = solver if solver in ("direct", "minres") else "auto"
+            out[f"plate_permeance.{bc}"] = plate_permeance(sample, materials, solver=method,
+                                                           tol=tol)  # fmt: skip
         for name, loading in named.items():
             checkpoint()
             if bc == "mixed" and not loading.strain_controlled.all():
