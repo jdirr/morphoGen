@@ -557,6 +557,13 @@ def _stiffness(value, shape: int, name: str) -> np.ndarray:
     return 0.5 * (m + m.T)
 
 
+def _isotropic(d) -> bool:
+    """Whether a bending stiffness (3 x 3) is that of an isotropic plate."""
+    return bool(np.allclose(d[0, 0], d[1, 1]) and np.allclose(d[0, 2], 0.0)
+                and np.allclose(d[1, 2], 0.0)
+                and np.allclose(d[2, 2], 0.5 * (d[0, 0] - d[0, 1])))  # fmt: skip
+
+
 def _plate_frame(bending, shear, membrane, coupling, phi: float):
     """The bending stiffness (3 x 3) and the transverse shear stiffness (2 x 2, or None)
     of a plate in the axes of a wave along ``phi``, the membrane forces of the wave
@@ -576,17 +583,21 @@ def _plate_frame(bending, shear, membrane, coupling, phi: float):
     return d, q @ shear @ q.T
 
 
-def _dynamic_stiffness(k, omega, mass, inertia, d, f):
+def _dynamic_stiffness(k, omega, mass, inertia, d, f, faces=None):
     """The pressure per unit deflection, ``p / w``, of a plate (bending ``d``, transverse
     shear ``f``: Mindlin, or None: Kirchhoff) under a wave of wavenumber ``k`` along its
     first axis at the angular frequency ``omega``, its rotations solved (arrays of the
-    same shape)."""
+    same shape); ``faces``: the part of ``d`` that the faces bend about their own middles,
+    which the shear does not soften (their rotation the slope of the panel)."""
     if f is None:  # Kirchhoff: the rotation is the slope (Rayleigh's rotary inertia)
         return d[0, 0] * k**4 - omega**2 * inertia * k**2 - omega**2 * mass
+    own = 0.0
+    if faces is not None:
+        own, d = faces[0, 0] * k**4, d - faces
     j = 1j * k
     w2i = omega**2 * inertia
     system = np.zeros((*np.shape(k), 3, 3), dtype=complex)
-    system[..., 0, 0] = -(k**2) * f[0, 0] + omega**2 * mass
+    system[..., 0, 0] = -(k**2) * f[0, 0] + omega**2 * mass - own
     system[..., 0, 1] = -j * f[0, 0]
     system[..., 0, 2] = -j * f[0, 1]
     system[..., 1, 0] = j * f[0, 0]
@@ -648,7 +659,7 @@ def _refined(values, cosines, weights, low: float, n: int, at) -> np.ndarray:
 
 
 def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia: float = 0.0,
-                       membrane=None, coupling=None, loss: float = 0.01, incidence=0.0,
+                       membrane=None, coupling=None, faces=None, loss=0.01, incidence=0.0,
                        azimuth: float = 0.0, limit: float | None = None, points: int = 1000,
                        fluid: Fluid = AIR) -> dict:  # fmt: skip
     """The sound transmission of an infinite panel — a plate, a laminate, a sandwich panel
@@ -659,7 +670,12 @@ def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia
     plate of Kirchhoff), its rotary ``inertia`` per unit area (the second moment of its
     mass about its middle), and for an unsymmetric panel its ``membrane`` and ``coupling``
     stiffnesses ``A`` and ``B`` (the membrane forces of the wave condensed out); its
-    ``loss`` factor on its stiffnesses.
+    ``loss`` factor on its stiffnesses (or two: on its bending and on its shear, a stiff
+    sheet and a damping core). ``faces``: the part of ``D`` that the faces of a sandwich
+    bend about their own middles (thick faces: ``2 E t^3 / (12 (1 - nu^2))`` for two faces
+    ``t`` thick), in parallel with the rest, which the shear of the core softens: the
+    panel bends as its faces alone once its core shears freely (the panes of a laminated
+    glass decoupled by their interlayer).
 
     A plane wave at the angle ``theta`` from the normal, along the direction ``azimuth`` of
     the plane, drives the panel at the trace wavenumber ``k = k0 sin theta``: its rotations
@@ -684,13 +700,16 @@ def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia
         raise ValueError("mass: positive (per unit area)")
     if not inertia >= 0.0:
         raise ValueError("inertia: zero or positive")
-    if not loss >= 0.0:
-        raise ValueError("loss: zero or positive")
     if (membrane is None) != (coupling is None):
         raise ValueError("membrane and coupling: both (an unsymmetric panel), or neither")
-    damping = 1.0 + 1j * float(loss)
+    given = np.asarray(loss, dtype=float).ravel()
+    if given.size not in (1, 2) or not np.all(given >= 0.0):
+        raise ValueError("loss: a factor, or two (bending, shear), zero or positive")
+    losses = np.broadcast_to(given, (2,))
+    bend_damping, shear_damping = 1.0 + 1j * losses[0], 1.0 + 1j * losses[1]
     d0 = _stiffness(bending, 3, "bending")
     f0 = None if shear is None else _stiffness(shear, 2, "shear")
+    e0 = None if faces is None else _stiffness(faces, 3, "faces")
     a0 = None if membrane is None else _stiffness(membrane, 3, "membrane")
     b0 = None if coupling is None else np.asarray(coupling, dtype=float)
     if b0 is not None and b0.shape != (3, 3):
@@ -702,20 +721,19 @@ def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia
         """The transmission at the angles ``theta`` (a scalar, the angles of all the
         frequencies, or an array of angles per frequency) along the direction ``phi``."""
         d, q = _plate_frame(d0, f0, a0, b0, phi)
-        d, q = d * damping, None if q is None else q * damping
+        e = None if e0 is None else _plate_frame(e0, None, None, None, phi)[0] * bend_damping
+        d, q = d * bend_damping, None if q is None else q * shear_damping
         theta = np.asarray(theta, dtype=float)
         if theta.ndim == 1:
             theta = np.broadcast_to(theta, (f.size, theta.size))
         k = k0[:, None] * np.sin(theta) if theta.ndim else k0 * np.sin(theta)
         om = omega[:, None] if theta.ndim else omega
-        z = _dynamic_stiffness(k, om, float(mass), float(inertia), d, q) / (1j * om)
+        z = _dynamic_stiffness(k, om, float(mass), float(inertia), d, q, e) / (1j * om)
         return 1.0 / np.abs(1.0 + z * np.cos(theta) / (2.0 * z0)) ** 2
 
-    isotropic = (np.allclose(d0[0, 0], d0[1, 1]) and np.allclose(d0[0, 2], 0.0)
-                 and np.allclose(d0[1, 2], 0.0)
+    isotropic = (_isotropic(d0) and (e0 is None or _isotropic(e0)) and b0 is None
                  and (f0 is None or (np.allclose(f0[0, 0], f0[1, 1])
-                                     and np.allclose(f0[0, 1], 0.0)))
-                 and b0 is None and np.allclose(d0[2, 2], 0.5 * (d0[0, 0] - d0[0, 1])))  # fmt: skip
+                                     and np.allclose(f0[0, 1], 0.0))))  # fmt: skip
     out: dict = {"frequencies": f}
     if isinstance(incidence, str):
         if incidence != "diffuse":

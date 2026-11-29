@@ -560,3 +560,37 @@ def test_the_weighted_sound_reduction_index():
     assert (mass[3:] - mass[:-3])[::3] == pytest.approx(np.full(5, 6.02), abs=0.05)
     with pytest.raises(ValueError, match="16"):
         weighted_reduction(np.zeros(15))
+
+
+def test_the_sound_transmission_of_a_sandwich_with_thick_faces():
+    """Thick faces bend about their own middles in parallel with the sandwich that the shear
+    of its core softens (Allen): ``S = Df k^4 + F k^2 (D0 k^2 - omega^2 I) / (D0 k^2 + F -
+    omega^2 I)``, ``D0 = D - Df``, to round-off, with a loss on the bending and another on
+    the shear; a core rigid in shear makes it the plate of the whole ``D``, a core that
+    shears freely the faces alone (laminated glass: two panes decoupled by their
+    interlayer coincide at the critical frequency of their own bending)."""
+    f = np.geomspace(50.0, 20000.0, 120)
+    m, d, faces, shear, inertia = 16.0, 1900.0, 480.0, 1e5, 2e-4
+    eb, es = 0.005, 0.4
+    db, fb, eb_ = d * (1 + 1j * eb), shear * (1 + 1j * es), faces * (1 + 1j * eb)
+    for theta in (0.4, 1.1):
+        out = panel_transmission(f, mass=m, bending=d, shear=shear, inertia=inertia,
+                                 faces=faces, loss=(eb, es), incidence=theta)  # fmt: skip
+
+        def allen(k, w):
+            d0 = db - eb_
+            return eb_ * k**4 + k**2 * fb * (k**2 * d0 - w**2 * inertia) / (
+                k**2 * d0 + fb - w**2 * inertia)  # fmt: skip
+
+        assert out["transmission"] == pytest.approx(_tau(f, theta, m, allen), rel=1e-10)
+    theta = 1.0
+    rigid = panel_transmission(f, mass=m, bending=d, shear=1e15, faces=faces, loss=eb,
+                               incidence=theta)  # fmt: skip
+    plate = panel_transmission(f, mass=m, bending=d, loss=eb, incidence=theta)
+    assert rigid["transmission"] == pytest.approx(plate["transmission"], rel=1e-5)
+    free = panel_transmission(f, mass=m, bending=d, shear=1e-9, faces=faces, loss=eb,
+                              incidence=theta)  # fmt: skip
+    alone = panel_transmission(f, mass=m, bending=faces, loss=eb, incidence=theta)
+    assert free["transmission"] == pytest.approx(alone["transmission"], rel=1e-6)
+    with pytest.raises(ValueError, match="loss"):
+        panel_transmission(f, mass=m, bending=d, loss=(0.01, 0.02, 0.03))

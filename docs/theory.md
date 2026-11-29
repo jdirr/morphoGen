@@ -15018,7 +15018,12 @@ $$\tau(\theta, \varphi) = \Big|1 + \frac{Z\cos\theta}{2\rho_0 c_0}\Big|^{-2}, \q
 
 (`panel_transmission`; Cremer 1942; Fahy & Gardonio 2007). An isotropic panel has $S = F k^2
 (D k^2 - \omega^2 I)/(D k^2 + F - \omega^2 I) - \omega^2 m$: its bending and its shear in
-series; rigid in shear (`shear=None`), Kirchhoff's $D k^4 - \omega^2 I k^2 - \omega^2 m$. At
+series; rigid in shear (`shear=None`), Kirchhoff's $D k^4 - \omega^2 I k^2 - \omega^2 m$. The
+thick faces of a sandwich bend about their own middles in parallel with the rest, which the
+shear of the core softens (Allen 1969): with $D_f$ their part of $D$ (`faces`), $S = D_f k^4
++ F k^2 (D_0 k^2 - \omega^2 I)/(D_0 k^2 + F - \omega^2 I) - \omega^2 m$, $D_0 = D - D_f$ — the
+panes of a laminated glass, decoupled by their interlayer, bend alone once it shears
+freely; and `loss` may damp the bending and the shear apart (a stiff sheet, a damping core). At
 normal incidence the mass law, $\tau = 1/(1 + a^2)$, $a = \omega m/(2\rho_0 c_0)$. The waves of
 bending along the panel coincide with the trace of the sound above the critical frequency
 $c_0^2/(2\pi)\sqrt{m/D}$, at $\sin^2\theta = f_c/f$, where only the damping holds the sound
@@ -15061,7 +15066,11 @@ above the mass law of a panel lighter by $F/c_0^2$ at every angle, a hundred tim
 the transmission of a plate of the same bending at the plate's coincidence; an
 orthotropic panel bending along $\varphi$ by $D_{11}c^4 + 2(D_{12} + 2D_{66})c^2s^2 +
 D_{22}s^4$ to round-off, turned by a quarter of a turn as before; an unsymmetric panel,
-$D_{11} - B_{11}^2/A_{11}$ along $x$. The mass moments of a homogeneous plate ($\rho h$,
+$D_{11} - B_{11}^2/A_{11}$ along $x$; thick faces as Allen's sandwich to round-off, their
+two limits the plate of the whole $D$ (a core rigid in shear) and the faces alone (a core
+that shears freely). A laminated glass of the recipes of the how-to (3 mm, 0.76 mm of PVB,
+3 mm, the glass and the PVB damped apart) has $R_w = 34$ dB, a pane of 6.76 mm 30 dB, its
+coincidence dip in the band of 2 kHz. The mass moments of a homogeneous plate ($\rho h$,
 $\rho h^3/12$) and of a bimetal, to round-off (`tests/test_plates.py`).
 
 ## References

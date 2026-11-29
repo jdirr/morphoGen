@@ -279,6 +279,41 @@ sieve = plate_permeance(screen, perforated)
 print(sieve["permeance"], sieve["resistance"])  # through the hole: Sampson's, then its tube
 ```
 
+### ... know how much sound a panel lets through?
+
+A panel between two rooms holds the sound back by its mass (the mass law) until its waves
+of bending coincide with the sound along it; its plate gives its mass (from the densities
+of its materials), its bending and its transverse shear, and `panel_transmission` the
+transmission loss of the infinite panel, `band_loss` and `weighted_reduction` its weighted
+sound reduction index `Rw` ([theory](theory.md) §124). A laminated glass, two panes of
+3 mm bonded by 0.76 mm of PVB, soft and damping: its interlayer shears, its panes bend about
+their own middles (`faces`), and its coincidence leaves the bands of `Rw`:
+
+```python
+from morphogen.homogenization.acoustics import band_loss, panel_transmission, weighted_reduction
+from morphogen.homogenization.plates import transmission_parameters
+from morphogen.mesh.triangles import rectangle_mesh
+
+square = rectangle_mesh(shape=(2, 2), order=2)  # a laminate: a square of the plane, stacked
+levels = np.concatenate([np.linspace(0.0, 3.0, 5), np.linspace(3.0, 3.76, 5)[1:],
+                         np.linspace(3.76, 6.76, 5)[1:]])  # fmt: skip
+pane = plate_cell(square, levels, phases=[0] * 4 + [1] * 4 + [0] * 4)  # glass, PVB, glass
+layers = {0: Material(young=70.0, poisson=0.22, density=2500.0),  # GPa, kg/m^3
+          1: Material(young=0.01, poisson=0.45, density=1070.0)}  # fmt: skip
+si = transmission_parameters(plate_stiffness(pane, layers, shear=True), unit=1e-3,
+                             stress_unit=1e9)  # fmt: skip
+panes = 2 * 70e9 / (1 - 0.22**2) * 0.003**3 / 12  # the panes about their own middles (N m)
+
+
+def heard(f):  # a diffuse field to 78°, the glass and the PVB damped apart
+    return panel_transmission(f, **si, faces=panes, loss=(0.005, 0.5), incidence="diffuse",
+                              limit=np.radians(78))["transmission"]  # fmt: skip
+
+
+rw, _ = weighted_reduction(band_loss(heard))
+print(round(si["mass"], 1), rw)  # 15.8 kg/m², Rw = 34 dB (one pane of 6.76 mm: 30 dB)
+```
+
 ### ... choose between voxels, a conforming mesh and extended finite elements?
 
 The FFT solver on voxels for speed and large volumes (periodic conditions; on an NVIDIA

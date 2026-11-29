@@ -76,6 +76,9 @@ def test_recipes_run(tmp_path, monkeypatch):
     assert 0.75 * plain < ns["plate"]["A"][0, 0] < 0.9 * plain
     hole = 1.0 / (3.0 / 0.15**3 + 8.0 * 0.3 / (np.pi * 0.15**4))
     assert ns["sieve"]["permeance"] == pytest.approx(hole, rel=0.04)
+    # a laminated glass: its mass, and its Rw that of acoustic laminated glasses
+    assert ns["si"]["mass"] == pytest.approx(2.5 * 6.0 + 1.07 * 0.76, rel=1e-9)
+    assert 32.0 <= ns["rw"] <= 36.0
     assert ns["scene"].kinds == {"sphere": len(ns["micro"].spheres)}
     # the clusters of the spheres, whole but the one that winds around the periodic box
     assert len(ns["bodies"]) == 4 and [p.whole for p in ns["bodies"]].count(False) == 1

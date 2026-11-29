@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.223 |
+| Version | 1.224 |
 | Date | 2026-11-27 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -1344,6 +1344,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.221 | 2026-11-29 | The bowing of periodic plates under a difference of temperature or of humidity between their faces (FR-H39, FR-I4, §3.11) |
 | 1.222 | 2026-11-29 | The sound transmission of panels from their homogenized plates (FR-H39, §3.8, §3.11) |
 | 1.223 | 2026-11-29 | The weighted sound reduction index of panels, and their sound in the tool *Plate stiffness* (FR-H39, FR-I4, §3.11) |
+| 1.224 | 2026-11-29 | The thick faces of sandwich panels in their sound transmission, and a laminated glass (FR-H39, §3.11) |
 
 ## 14. References
 
