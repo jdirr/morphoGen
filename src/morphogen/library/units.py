@@ -213,7 +213,7 @@ class Units:
     templates of morphoGen write them), several units of different kinds separated by
     spaces (``"MPa mm"``: the stresses in MPa and the lengths in mm), or a mapping of
     kinds to units (``{stress: MPa, length: mm, density: g/cm^3, permittivity: F/m}``; a
-    unit may also be the positive SI value of the unit, ``{conductivity: 1.0e-3}``)."""
+    unit may also be the positive SI value of the unit, ``{conductivity: 1.0e3}``: W/(mm K))."""
 
     chosen: tuple[tuple[str, str, float], ...] = ()
 
@@ -229,9 +229,9 @@ class Units:
             if not (math.isfinite(value) and value > 0.0):
                 raise ValueError(f"units: a positive SI value of the unit of {kind}")
         order = list(KINDS)
-        object.__setattr__(
-            self, "chosen", tuple(sorted(self.chosen, key=lambda c: order.index(c[0])))
-        )
+        # the SI units of the kinds that are not products of others are the default ones
+        chosen = [c for c in self.chosen if c[2] != 1.0 or c[0] in DERIVED or c[0] in RELATIVE]
+        object.__setattr__(self, "chosen", tuple(sorted(chosen, key=lambda c: order.index(c[0]))))
 
     @classmethod
     def parse(cls, value=None) -> Units:
@@ -269,8 +269,11 @@ class Units:
                 raise ValueError(f"units: unknown kind {kind!r}; known: {', '.join(KINDS)}")
             if isinstance(unit, bool):
                 raise ValueError(f"units.{kind}: a unit or the positive SI value of one")
-            if isinstance(unit, (int, float)):
-                chosen.append((kind, f"{float(unit):g} {KINDS[kind][0]}", float(unit)))
+            if isinstance(unit, (int, float)):  # named when a unit of the kind has that value
+                value = float(unit)
+                names = [n for n, v in KINDS[kind][1].items() if n and math.isclose(v, value)]
+                name = names[0] if names and kind not in RELATIVE else f"{value:g} {KINDS[kind][0]}"
+                chosen.append((kind, name, value))
                 continue
             name = _LOOKUP.get(kind, {}).get(_canonical(str(unit)))
             if name is None:

@@ -142,7 +142,7 @@ kind by kind (`morphogen.library.Units`):
 | `SI` (the default) | Pa, kg/m³, W/(m K), 1/K, J/(kg K), S/m, the relative permittivity and permeability |
 | `GPa` | the moduli and stresses in GPa, the rest in SI units (as the templates of morphoGen write them) |
 | `MPa mm` | the stresses in MPa and the lengths in mm: the toughnesses in MPa mm^1/2, the fracture energies in MPa mm (N/mm), as the phase field of fracture takes them with a morphology in mm |
-| `{stress: MPa, density: g/cm^3, permittivity: F/m}` | a unit for each kind named, the others in SI units; a unit may be the SI value of the unit (`{conductivity: 1.0e-3}`: W/(mm K)) |
+| `{stress: MPa, density: g/cm^3, permittivity: F/m}` | a unit for each kind named, the others in SI units; a unit may be the SI value of the unit (`{conductivity: 1.0e3}`: W/(mm K), a thousand W/(m K)) |
 
 The kinds that are products of others follow them: the toughness is a stress times the
 square root of a length, the fracture energy a stress times a length, the viscosity a
