@@ -14938,7 +14938,13 @@ $6\times 6$ compliance), `shear_compliance`, `shear_stiffness` ($F$, $2\times 2$
 `plate_stiffness`, the same solutions), under the conditions of §122, gives the entries
 `F11`, `F12`, `F22`, `G13`, `G23`, `warping` and `thickness`, RVE properties of the ensemble
 studies as those of the stiffness; the tool *Plate stiffness* of the interface its tables
-(`shear`).
+(`shear`). The plate goes to the shells of a structure as their section
+(`io.write_abaqus_section`, `outputs.shell_section`): Abaqus' `*SHELL GENERAL SECTION`
+given by the 21 terms of $[ABD]$ (the upper triangle by columns, the section forces $N_{11},
+N_{22}, N_{12}, M_{11}, M_{22}, M_{12}$ of the strains $e_{11}, e_{22}, \gamma_{12},
+\kappa_{11}, \kappa_{22}, \kappa_{12}$, the twist in engineering form as morphoGen's) and
+`*TRANSVERSE SHEAR STIFFNESS` $K_{11} = F_{11}$, $K_{22} = F_{22}$, $K_{12} = F_{12}$, which
+the shells that shear need of a section given by its stiffness.
 
 **Checked** (`tests/test_plates.py`). A homogeneous plate 0.8 thick, its nodes moved at
 random, 8 layers of ten-node tetrahedra across: $F = \tfrac56 Gh$ within 3·10⁻⁵ (5·10⁻⁴ on 4

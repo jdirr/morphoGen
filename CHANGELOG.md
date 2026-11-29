@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* The sections of homogenized plates for the shells of structures
+  (`morphogen.io.write_abaqus_section`, `read_abaqus_section`; `outputs.shell_section` in
+  the runs): the stiffness of a periodic plate as Abaqus' `*SHELL GENERAL SECTION` given
+  by its 21 terms, and its transverse shear as `*TRANSVERSE SHEAR STIFFNESS`, a file to
+  include in an input.
 * The transverse shear of periodic plates (`plate_stiffness(..., shear=True)`; the property
   `plate_shear` of the runs, the tool *Plate stiffness*): the theory of the bending gradient
   of Lebée and Sab, the stresses of the moments that vary along the plate balanced on its

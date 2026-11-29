@@ -400,7 +400,10 @@ Maa's oscillating tube lacks below a few hundred hertz; the panel of the cell ab
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do
 (`plate_stiffness.periodic.A11` ... `D66`, `membrane_E1`, `bending_E1`, `kappa1` ...) and its
-transverse shear (`plate_shear.periodic.F11`, `F12`, `F22`, `G13`, `G23`, `warping`). The
+transverse shear (`plate_shear.periodic.F11`, `F12`, `F22`, `G13`, `G23`, `warping`); with
+`outputs.shell_section: true` it writes the panel as the section of the shells of a
+structure in Abaqus (`sandwich_0000_section.inp`: `*SHELL GENERAL SECTION` and
+`*TRANSVERSE SHEAR STIFFNESS`). The
 template `hygromorph_bilayer` runs the printed hygromorph (`swelling_kappa1` ...), and the
 template `perforated_panel` the micro-perforated panel: its stiffness, the permeance of its
 holes (`plate_permeance.periodic.permeance`, `resistance`) and their inertance

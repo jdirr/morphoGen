@@ -3572,7 +3572,8 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "plate). With the thermal expansions or the swellings of its phases, the strains and "
     "curvatures of the free plate under a change of temperature or a unit content of an "
     "absorbed species (bimetals, laminates that warp, hygromorphs); its transverse shear "
-    "stiffness, by the gradient of the bending moment (thick plates, sandwich panels); with "
+    "stiffness, by the gradient of the bending moment (thick plates, sandwich panels), and "
+    "the plate as the section of the shells of a structure in Abaqus (section.inp); with "
     "their conductivities, its conductance in its plane and across it (thermal vias, "
     "insulating panels); with holes through it, its permeance (sieves, filters, perforated "
     "panels).",
@@ -3822,6 +3823,11 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
                   "species (engineering shears 6)")  # fmt: skip
     values.update(plate_entries(result))
+    from morphogen.io.shells import write_abaqus_section
+
+    # the plate as the section of the shells of a structure, to download
+    write_abaqus_section(ctx.path("section.inp"), result,
+                         comment="the plate of the tool Plate stiffness of morphoGen")  # fmt: skip
     if "shear_stiffness" in result:
         from morphogen.homogenization.plates import shear_entries
 

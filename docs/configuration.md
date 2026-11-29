@@ -88,6 +88,10 @@ outputs:
   surface: [stl]
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
+  shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
+                       # shells, <name>_<index>_section.inp (needs plate_stiffness or
+                       # plate_shear): *SHELL GENERAL SECTION of its A, B, D, and with
+                       # plate_shear *TRANSVERSE SHEAR STIFFNESS of its F
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
                        # on the voxels; on the implicit geometry itself, without voxels:
                        # exact_fraction, exact_surface (with the deviations of their

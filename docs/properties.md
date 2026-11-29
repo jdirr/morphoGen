@@ -194,6 +194,9 @@ moment (`bending_gradient`, 6 x 6), of which the shear forces keep the stiffness
 Reissner and Mindlin (`shear_stiffness`, `Q = F gamma`: `5/6 G h` for a homogeneous plate,
 the transverse shear stiffness of a shell section) and the rest the warping (`warping`, its
 share of the compliance: zero for homogeneous plates, a few percent for most laminates).
+`morphogen.io.write_abaqus_section(path, plate)` writes the plate as the section of the
+shells of a structure in Abaqus (`*SHELL GENERAL SECTION` of its stiffness, and
+`*TRANSVERSE SHEAR STIFFNESS` of its shear; `outputs.shell_section` in a run).
 
 `plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
 conductance along its plane, its faces insulated, and its conductance across it, its faces

@@ -229,6 +229,9 @@ class OutputSpec:
     #: the tables of the run (results, homogenization, curves of the loading paths) in
     #: these formats too, besides .csv
     tables: list[str] = field(default_factory=list)
+    #: the section of the homogenized plate of each realization for Abaqus (its stiffness,
+    #: with plate_shear its transverse shear: morphogen.io.write_abaqus_section)
+    shell_section: bool = False
 
     @property
     def needs_voxels(self) -> bool:
@@ -857,6 +860,7 @@ def _outputs(data, base: Path) -> OutputSpec:
         "code_aster",
         "openfoam",
         "tables",
+        "shell_section",
     }
     _check_keys("outputs", data, allowed)
     mesh = data.get("mesh")
@@ -896,6 +900,7 @@ def _outputs(data, base: Path) -> OutputSpec:
         tables=[
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
         ],
+        shell_section=bool(data.get("shell_section", False)),
     )
 
 
@@ -2552,6 +2557,12 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             raise ConfigError("visualization: the realizations of batches and ensemble studies")
     if outputs.conforming_mesh and mesh is None:
         raise ConfigError("outputs.conforming_mesh: give the 'mesh' section (element size...)")
+    plates = {"plate_stiffness", "plate_shear"} & set(homog.properties if homog else ())
+    if outputs.shell_section and not plates:
+        raise ConfigError(
+            "outputs.shell_section: the section of a homogenized plate "
+            "(homogenization.properties: plate_stiffness or plate_shear)"
+        )
     if (
         homog is not None
         and homog.plane is not None

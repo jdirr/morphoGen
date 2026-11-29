@@ -27,6 +27,12 @@ writer from the object and the suffix of the file.
   pairs and the walls) and its cases of the flow through the pores and of the diffusion
   through a phase, read back (`morphogen openfoam export|read`, `outputs.openfoam`;
   [OpenFOAM](#openfoam)).
+* The sections of homogenized plates for the codes of structures: the stiffness of a
+  periodic plate (A, B, D; [Periodic plates](properties.md#periodic-plates)) as Abaqus'
+  `*SHELL GENERAL SECTION` given by its 21 terms, and its transverse shear (the bending
+  gradient) as `*TRANSVERSE SHEAR STIFFNESS`, a file to include in an input
+  (`io.write_abaqus_section`, read back by `io.read_abaqus_section`;
+  `outputs.shell_section`).
 * Polycrystals for other codes: DAMASK grids and material files, Neper seeds,
   weights and orientations.
 * Runs of AMITEX_FFTP (the FFT solver of the CEA, MPI-parallel): material and zone

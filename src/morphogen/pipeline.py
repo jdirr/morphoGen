@@ -578,11 +578,25 @@ def _process(
         values.update(fe_values)
         if fibres is not None:
             values.update(_misaligned(results, *fibres, stem))
+        if out.shell_section:
+            _write_section(results, outdir, stem)
     if viz is not None:
         from morphogen.viz.workflow import visualize
 
         visualize(viz, stem, outdir, image=image, labels=labels, mesh=mesh, results=results)
     return values, fe_rows
+
+
+def _write_section(results: dict, outdir: Path, stem: str) -> None:
+    """The section of the homogenized plate of a realization for Abaqus
+    (``outputs.shell_section``, ``<stem>_section.inp``): its stiffness, and its transverse
+    shear with ``plate_shear``."""
+    res = results.get("plate_shear.periodic") or results.get("plate_stiffness.periodic")
+    if not res or "tensor" not in res:
+        return
+    written = io.write_abaqus_section(outdir / f"{stem}_section.inp", res, elset="PLATE",
+                                      comment=f"the plate of {stem}")  # fmt: skip
+    log.info("the section of the plate for Abaqus: %s", written.name)
 
 
 def _misaligned(results: dict, directions, volumes, stem: str) -> dict:

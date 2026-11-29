@@ -348,7 +348,7 @@ morphogen.config.MeshSpec.plane_kwargs(self, porous=False)
 morphogen.config.MeshSpec.plate_layers(self, z0=0.0)
 morphogen.config.NONLINEAR_OPTIONS
 morphogen.config.OPENFOAM_OPTIONS
-morphogen.config.OutputSpec(directory=Path('morphogen_output'), name='sample', geometry=<factory>, image=<factory>, labels=<factory>, level_set=<factory>, mesh=<factory>, mesh_phases=None, conforming_mesh=<factory>, periodic_pairs=False, periodic_equations=False, surface=<factory>, damask=False, neper=False, database=None, amitex=None, code_aster=None, openfoam=None, tables=<factory>)
+morphogen.config.OutputSpec(directory=Path('morphogen_output'), name='sample', geometry=<factory>, image=<factory>, labels=<factory>, level_set=<factory>, mesh=<factory>, mesh_phases=None, conforming_mesh=<factory>, periodic_pairs=False, periodic_equations=False, surface=<factory>, damask=False, neper=False, database=None, amitex=None, code_aster=None, openfoam=None, tables=<factory>, shell_section=False)
 morphogen.config.OutputSpec.needs_voxels
 morphogen.config.RVESpec(method='ensemble', sizes=<factory>, realizations=<factory>, size=None, window_sizes=<factory>, properties=<factory>, relative_errors=<factory>, n_realizations=<factory>, gamma=None, min_volume=None, max_volume=None, bootstrap=1000, weights='none', shifts=1)
 morphogen.config.RunConfig(model, domain, seed=None, realizations=1, voxels=None, mesh=None, outputs=<factory>, analysis=<factory>, rve=None, homogenization=None, diffusion=None, visualization=None, threads=None, source=<factory>)
@@ -2180,6 +2180,7 @@ morphogen.io: GEOMETRY_FORMATS
 morphogen.io: IMAGE_FORMATS
 morphogen.io: MESH_FORMATS
 morphogen.io: EBSDMap
+morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
 morphogen.io: aster_executable
 morphogen.io: export
@@ -2189,6 +2190,7 @@ morphogen.io: mfront_source
 morphogen.io: openfoam_found
 morphogen.io: particles
 morphogen.io: polymesh
+morphogen.io: read_abaqus_section
 morphogen.io: read_amitex
 morphogen.io: read_amitex_materials
 morphogen.io: read_amitex_run
@@ -2221,6 +2223,7 @@ morphogen.io: save_image
 morphogen.io: save_mesh
 morphogen.io: save_microstructure
 morphogen.io: voxelize_to_file
+morphogen.io: write_abaqus_section
 morphogen.io: write_amitex
 morphogen.io: write_amitex_field
 morphogen.io: write_amitex_loading
@@ -2454,6 +2457,9 @@ morphogen.io.radioss.read_radioss_listing(path)
 morphogen.io.radioss.read_radioss_th(path)
 morphogen.io.radioss.run_name(text)
 morphogen.io.radioss.write_radioss(directory, mesh, materials, loading, *, name='morphogen', units=None, frames=50, history=1000, time_step=None, length_scale=1.0, phase_names=None, title='')
+morphogen.io.shells.abaqus_section(result, *, elset='PLATE', comment=None)
+morphogen.io.shells.read_abaqus_section(path)
+morphogen.io.shells.write_abaqus_section(path, result, *, elset='PLATE', comment=None)
 morphogen.io.solvers.euler_to_quaternion(euler)
 morphogen.io.solvers.periodic_images(mesh)
 morphogen.io.solvers.write_damask(stem, grains, orientations, grain_phases=None, *, phase_names=None, materials=None)

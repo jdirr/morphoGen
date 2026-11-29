@@ -895,6 +895,9 @@ src/morphogen/
     xdmf.py            XDMF images (raw binary data), chunked voxelization to files
     solvers.py         periodic constraint equations (Abaqus/CalculiX), DAMASK grids
                        and material files, Neper seeds, FEniCSx XDMF meshes
+    shells.py          the sections of homogenized plates for the shells of structures:
+                       Abaqus' *SHELL GENERAL SECTION of their stiffness and
+                       *TRANSVERSE SHEAR STIFFNESS of their shear, read back
     amitex.py          AMITEX_FFTP runs of an image (material and zone fields, material,
                        loading and algorithm files, MPI script, manifest; the nonlinear
                        materials as MFront laws of the umat interface; in finite
@@ -1313,6 +1316,7 @@ style.
 | `test_crystals.py` | rotations of stiffness and conductivity, cubic and hexagonal crystals, orientation averages and bounds, FE and FFT polycrystals |
 | `test_parallel.py` | runs in processes, split and merged, resumed and under MPI give the same results; records and status; job scripts of the six schedulers; submission chaining the merging job |
 | `test_amitex.py` | AMITEX inputs: ten-line VTK headers, big-endian fields and zone files, an independent reader (VTK), the laws and constants, the stiffness of every crystal voxel rebuilt from the exported axes against morphoGen's, loadings, paths and finite strains, the errors (plasticity, temperature, non-orthotropic crystals); the runs of finite strains (Small_Perturbations, nine components, every phase an MFront law, its function and coefficients, the elasticity of the nonlinear phases, the errors, the results read in finite strains); results of the cell, materials and zones in morphoGen's orders, numbers written by Fortran, finite strains, the apparent stiffness; `outputs.amitex` and `morphogen amitex` |
+| `test_shell_sections.py` | the sections of homogenized plates for Abaqus: the order of the 21 terms of a general section (the upper triangle by columns), the stiffness and the transverse shear of a bimetal read back to round-off, a section of a material left aside, the section of each realization of a run (`outputs.shell_section`) and its refusal without a plate |
 | `test_exports.py` | periodic equations against affine fields, FEniCSx XDMF tags, DAMASK quaternions and files, Neper files, XDMF images and chunked voxelization, outputs of runs; the materials of Abaqus inputs of tetrahedra and voxels (sections per grain with their orientations, per phase without; in finite strains MFront laws, no orientation, the axes of the grains in *INITIAL CONDITIONS, the brick's expanding laws refused, a porous kernel's taken), of the outputs of runs (the 21 anisotropic constants in Abaqus's order, expansion and the initial temperature of the nodes, density, voids, MFront laws) and, with CalculiX (ccx), the stresses of an isotropic and a turned anisotropic grain under a homogeneous strain, also expanding and heated from the initial 293.15 K of the input, against morphoGen's |
 | `test_morphology.py` | chords of Boolean models, Euler characteristics of known shapes, granulometry and local thickness, geometric tortuosity, registered measures |
 | `test_combination.py` | set operations against their components, theory of unions, model errors, grain-boundary distances against brute force, inclusions in a polycrystal homogenized with its crystals |

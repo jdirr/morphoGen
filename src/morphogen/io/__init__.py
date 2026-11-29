@@ -25,6 +25,9 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
                (:mod:`morphogen.io.openfoam`)
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
                maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`)
+Sections       the stiffness of a homogenized periodic plate as the section of its shells
+               (Abaqus' ``*SHELL GENERAL SECTION`` and ``*TRANSVERSE SHEAR STIFFNESS``;
+               :mod:`morphogen.io.shells`)
 Particles      one phase without its matrix, for the discrete element method: a closed
                surface per particle (``.stl``, ``.obj``, ``.vtu``), tables, LAMMPS /
                LIGGGHTS data files and YADE columns of the spheres
@@ -94,6 +97,7 @@ from morphogen.io.openfoam import (
     write_polymesh,
 )
 from morphogen.io.radioss import read_radioss_listing, read_radioss_th, write_radioss
+from morphogen.io.shells import abaqus_section, read_abaqus_section, write_abaqus_section
 from morphogen.io.solvers import (
     write_damask,
     write_fenicsx,
@@ -227,6 +231,7 @@ __all__ = [
     "IMAGE_FORMATS",
     "MESH_FORMATS",
     "EBSDMap",
+    "abaqus_section",
     "amitex_stiffness",
     "aster_executable",
     "export",
@@ -236,6 +241,7 @@ __all__ = [
     "openfoam_found",
     "particles",
     "polymesh",
+    "read_abaqus_section",
     "read_amitex",
     "read_amitex_materials",
     "read_amitex_run",
@@ -268,6 +274,7 @@ __all__ = [
     "save_mesh",
     "save_microstructure",
     "voxelize_to_file",
+    "write_abaqus_section",
     "write_amitex",
     "write_amitex_field",
     "write_amitex_loading",

@@ -16,6 +16,7 @@ from morphogen.domain import Domain
 from morphogen.gui import api, tools
 from morphogen.gui.tools import ToolJob, mechanics
 from morphogen.homogenization import Material, NTFAModel, homogenize
+from morphogen.io import read_abaqus_section
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.models.base import model_from_config
 from morphogen.seeding import derive_seed
@@ -1203,7 +1204,8 @@ def test_the_stiffness_of_plates(tmp_path):
     1e-4, B nothing to 1e-3); of one material with empty cells, it expands and swells freely
     without curving; its transverse shear isotropic as its square core (F11 = F22, nothing
     coupling them), near that of sandwich panels, G d^2 / c, of the shear modulus of Kelsey
-    of the core, the walls along the shear (t / l G); a laminate meshed in space, the
+    of the core, the walls along the shear (t / l G), and the plate as a section of Abaqus'
+    shells to download; a laminate meshed in space, the
     stiffness of the plate of its mesh, and
     with conductivities its conductance (the layers in parallel along it, in series across
     it); the form checked; without skins, the permeance of the lumens of the honeycomb,
@@ -1230,6 +1232,10 @@ def test_the_stiffness_of_plates(tmp_path):
     assert abs(v["shear.F12"]) < 1e-3 * v["shear.F11"]
     assert 0.7 * sandwich < v["shear.F11"] < 1.1 * sandwich and 0.0 <= v["shear.warping"] < 0.1
     assert any(t["title"].startswith("F: the shear forces") for t in out["tables"])
+    entry = next(f for f in out["files"] if f["name"] == "section.inp")
+    section = read_abaqus_section(session.file(entry["url"].split("/")[2], "section.inp"))
+    section = section["PLATE"]  # the plate for the shells of a structure in Abaqus
+    assert section["shear_stiffness"][0, 0] == pytest.approx(v["shear.F11"], rel=1e-12)
     assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
     assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
     assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9
