@@ -22,6 +22,8 @@
 ``gaussian_excursion``       Excursion set of a Gaussian random field
 ``tpms``                     Gyroid, Schwarz P/D, Neovius sheet or network lattices
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
+``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
+                             {111} planes (cubic, bcc, fcc) and their isotropic mixtures
 ``cellular_automaton``       Two-phase structure grown by a cellular automaton from noise
 ``activator_inhibitor``      Turing-like patterns of Young's activator-inhibitor automaton
 ``reaction_diffusion``       Turing patterns of the Gray-Scott reaction-diffusion system
@@ -133,6 +135,7 @@ from morphogen.models.nested import (
 )
 from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
+from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
@@ -199,6 +202,8 @@ __all__ = [
     "OsteonStructure",
     "Osteons",
     "PenetrableSpheres",
+    "PlateLattice",
+    "PlateLatticeStructure",
     "PoissonFibers",
     "PrimitiveUnion",
     "PrismaticCells",

@@ -35,22 +35,23 @@ The effective properties of a heterogeneous material follow from its microstruct
 through a representative volume element (RVE): a volume large enough for its apparent
 properties to stand for the material, and small enough to be computed. morphoGen is a
 Python package that covers the whole chain of such a study. It generates virtual
-microstructures from 46 models: those of mathematical morphology and stochastic geometry
+microstructures from 47 models: those of mathematical morphology and stochastic geometry
 (Boolean models, straight, curved and cross-linked fibres, dead leaves, tessellations,
 Gaussian fields, packings), most of them anisotropic as well; architected and
-bio-inspired geometries (minimal surfaces, lattices, foams, scale-rich networks, nacre,
-bone); cellular automata on periodic and quasi-periodic tilings, growth processes and
-polycrystals, textured after measured orientation maps. It measures them, percolation
-included, against the closed forms of their models where they exist, meshes them from
-the exact functions of their phases, and computes their apparent elastic, transport,
-coupled and nonlinear responses, fracture and contact included, by finite elements on
-conforming meshes or by FFT on voxel images, on the CPU or an NVIDIA GPU, and their
-response to impacts by explicit dynamics with OpenRadioss. It estimates the size of their RVE with the statistical method of @Kanit2003 and
-@Dirrenberger2014, identifies their macroscopic law (von Mises, Hill [@Hill1948] or
-Gurson [@Tvergaard1981]) or learns one from their responses, and writes microstructures,
-meshes and behaviours for other codes (Z-set, MFront, AMITEX_FFTP, Abaqus, FEniCSx,
-Neper, DAMASK, OpenRadioss). It runs from Python, configuration files or a graphical
-interface, in the web browser or as a stand-alone application.
+bio-inspired geometries (minimal surfaces, strut and plate lattices, foams, scale-rich
+networks, nacre, bone); cellular automata on periodic and quasi-periodic tilings, growth
+processes and polycrystals, textured after measured orientation maps. It measures them,
+percolation included, against the closed forms of their models where they exist, meshes
+them from the exact functions of their phases, and computes their apparent elastic,
+transport, coupled and nonlinear responses, fracture and contact included, by finite
+elements on conforming meshes or by FFT on voxel images, on the CPU or an NVIDIA GPU, and
+their response to impacts by explicit dynamics with OpenRadioss. It estimates the size of
+their RVE with the statistical method of @Kanit2003 and @Dirrenberger2014, identifies
+their macroscopic law (von Mises, Hill [@Hill1948] or Gurson [@Tvergaard1981]) or learns
+one from their responses, and writes microstructures, meshes and behaviours for other
+codes (Z-set, MFront, AMITEX_FFTP, Abaqus, FEniCSx, Neper, DAMASK, OpenRadioss). It runs
+from Python, configuration files or a graphical interface, in the web browser or as a
+stand-alone application.
 
 # Statement of need
 

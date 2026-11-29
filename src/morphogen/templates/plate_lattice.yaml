@@ -1,0 +1,29 @@
+# A plate lattice at 10 % relative density: the cubic {100} plates and the octet {111}
+# plates of Berger, Wadley & McMeeking (Nature 543, 533, 2017), the octet plates 3 sqrt(3)/8
+# as thick as the cubic ones, the ratio of an isotropic stiffness at low density, which
+# reaches the upper Hashin-Shtrikman bounds. Its stiffness tensor by finite elements on the
+# exact mesh of its plates (convex pieces: sharp junctions at any thickness).
+model:
+  type: plate_lattice
+  cell: cubic+fcc              # cubic | bcc | fcc, or mixtures: cubic+bcc, cubic+bcc+fcc...
+  cell_size: 1.0
+  volume_fraction: 0.1         # exact (or plate_thickness: one value, or one per family)
+  isotropic: true              # cubic+bcc, cubic+fcc: the thicknesses of an isotropic stiffness
+  offset: [0.5, 0.5, 0.5]      # the centres of the cubic cells at the corners of the box
+domain:
+  size: 1.0                    # one cell (a whole number of cells when periodic)
+  periodic: true
+mesh:
+  size: 0.2                    # the convex pieces of the plates, one element through them
+  order: 2                     # 10-node tetrahedra
+homogenization:
+  materials:
+    0: void
+    1: {young: 110000.0, poisson: 0.34}   # Ti-6Al-4V (MPa)
+  boundary_conditions: [periodic]
+  properties: [stiffness, bulk_modulus, shear_modulus]
+outputs:
+  directory: out/plate_lattice
+  name: plates
+  geometry: [json]             # the families of planes and the thicknesses of the plates
+  conforming_mesh: [vtu]

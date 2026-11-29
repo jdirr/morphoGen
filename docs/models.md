@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 46 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 47 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -73,6 +73,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `tpms` | Gyroid, Schwarz P, Schwarz D and Neovius, sheet or network |
 | `strut_lattice` | Cubic, BCC, FCC, octet, Kelvin, diamond and pyrochlore lattices, with solid or hollow struts; rotated and functionally graded lattices (non-periodic samples); their sections meshed in the plane by their exact contours |
+| `plate_lattice` | Plate lattices: closed cells walled by plates on the closest-packed planes of the cubic lattices, the {100} (`cubic`), {110} (`bcc`) and {111} (`fcc`, the octet plates) planes and their mixtures (Berger et al. 2017; Tancogne-Dejean et al. 2018), of a thickness or an exact relative density, in the ratio of an isotropic stiffness at low density (`isotropic`, which reaches the Hashin–Shtrikman bounds); turned, shifted and graded; the exact density and specific surface, the stiffness of the membranes at low density, exact meshes of their convex pieces ([below](#plate-lattices)) |
 | `random_lattice` | Strut lattices with missing struts and displaced nodes, with their rigidity (Maxwell–Calladine); their sections meshed in the plane by their exact contours |
 | `hierarchical_lattice` | Hierarchical lattices of (hollow) tubes: frames of generation G of regular octahedra (Rayneau-Kirkhope, Mao & Farr 2012); their sections meshed in the plane by their exact contours |
 | `fractal_sponge` | Menger sponge, Vicsek fractal, Cantor dust and any iterated function system on a cubic grid |
@@ -295,6 +296,56 @@ homogenization:
         fibre_fraction: 0.6
 ```
 
+## Plate lattices
+
+The plates of `plate_lattice` lie on the closest-packed planes of the cubic lattices,
+through the nodes of the cubic cell: the {100} planes of the simple cubic lattice
+(`cubic`: the faces of cubic cells), the {110} planes of the bcc lattice (`bcc`) and the
+{111} planes of the fcc lattice (`fcc`: the faces of the tetrahedra and octahedra of the
+octet truss, the octet plates of Berger et al. 2017), alone or mixed (`cubic+fcc`,
+`cubic+bcc`, `cubic+bcc+fcc`...). Every plate is an infinite slab about its plane, the
+plates cross at their junctions and wall closed cells; at low density they carry the load
+as membranes, the stiffest isotropic architectures there are (Tancogne-Dejean et al.
+2018):
+
+```python
+# the cubic and octet plates of Berger et al. (2017) at 10 %, in the ratio of thickness of
+# an isotropic stiffness at low density (the octet plates 3 sqrt(3) / 8 as thick)
+plates = mg.models.PlateLattice(cell="cubic+fcc", volume_fraction=0.1, isotropic=True)
+print(plates.thicknesses)  # (0.01385, 0.00899): solved from the exact density
+print(plates.theory())  # exact density and specific surface, first-order density
+cell = plates.generate(mg.Domain.cube(1.0, periodic=True))
+c = plates.membrane_stiffness(young=110e3, poisson=0.34)  # 6 x 6, Voigt (low density)
+
+from morphogen.homogenization.postprocess import anisotropy
+
+print(anisotropy(c)["zener_ratio"])  # 1: isotropic, at the upper Hashin-Shtrikman bounds
+
+# the stiffness of the cell by finite elements on the exact mesh of its plates
+from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.mesh import conforming_mesh
+
+mesh = conforming_mesh(cell, size=0.2, phases="solid", order=2)  # its convex pieces
+out = homogenize(mesh, {0: VOID, 1: Material(young=110e3, poisson=0.34)}, properties=["stiffness"])
+# one family, a thickness, a list of thicknesses (with volume_fraction: their ratios); a
+# shifted, turned or graded lattice (non-periodic samples)
+cubic = mg.models.PlateLattice(cell="cubic", plate_thickness=0.05)
+mixed = mg.models.PlateLattice(
+    cell="cubic+bcc+fcc", plate_thickness=[2, 1, 1], volume_fraction=0.15
+)
+graded = mg.models.PlateLattice(
+    cell="fcc",
+    thickness_gradient=[0.01, 0.05],
+    gradient_axis=2,
+    rotation=[45, 0, 0],
+    offset=[0.5, 0.5, 0.5],
+)
+```
+
+The theory notes (§125) give the closed forms of the density, the stiffness of each family
+and the design map of the isotropic mixtures (`12 f_cubic = 3 f_bcc + 8 f_fcc` for the
+volume fractions of the families, whatever Poisson's ratio).
+
 ## Scale-rich networks
 
 The networks of Both et al. (2026) grow ligaments one after another, each thinner than
@@ -369,7 +420,8 @@ to 0.35), `contact_fibers` (the same drawn into contact, Keilmann et al. 2026),
 orthogonal carbon/epoxy composite, its tows turned along their paths, its stiffness by
 finite elements on the conforming mesh of its exact geometry), `cross_linked_fibers` (entangled carbon fibres bonded by epoxy, Chatti et al.),
 `delaunay_network` (a fibre network on the edges of a Delaunay triangulation, Ban et
-al.), `graded_lattice` (an octet lattice graded and turned, with its STL surface for
+al.), `plate_lattice` (the isotropic cubic and octet plates of Berger et al. at 10 %, its
+stiffness by finite elements on the exact mesh of its plates), `graded_lattice` (an octet lattice graded and turned, with its STL surface for
 additive manufacturing), `microgen` (a sheet of Schoen's I-WP surface built by
 Microgen, 3MAH). Dead leaves and Torquato's models: `sequential_dead_leaves`,
 `transparent_dead_leaves`, `dense_packing`, `penetrable_spheres`, `reconstruction`,

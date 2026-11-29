@@ -10,6 +10,7 @@ Generation and voxelization at 256³ voxels (16.8 M voxels), 4-core container,
 | poisson_fibers | 322 fibres | 0.13 s |
 | hardcore_spheres | 1 934 spheres, p = 0.3 | 0.14 s |
 | strut_lattice | octet, 3 300 struts | 0.18 s |
+| plate_lattice | isotropic cubic and octet plates, 125 cells | 0.6 s |
 | tpms | sheet gyroid, 125 cells | 0.39 s |
 | gaussian_excursion | 59 756 Fourier modes | 1.9 s |
 | voronoi / laguerre | 5 000 cells | 5.0 s / 6.3 s |

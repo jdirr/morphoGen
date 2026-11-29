@@ -194,8 +194,8 @@ MODEL_FAMILIES = {
         "level_set_foam", "honeycomb",
     ),
     "Lattices and TPMS": (
-        "strut_lattice", "random_lattice", "hierarchical_lattice", "scale_rich_network", "tpms",
-        "fractal_sponge", "microgen",
+        "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
+        "scale_rich_network", "tpms", "fractal_sponge", "microgen",
     ),
     "Bio-inspired": ("nacre", "bouligand", "osteons"),
     "Growth and patterns": (
