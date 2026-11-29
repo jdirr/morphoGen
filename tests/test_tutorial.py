@@ -636,7 +636,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     curvature, bowed by a difference of temperature between its faces; a sandwich panel
     over a honeycomb core isotropic in its plane, stiffer than its skins alone, expanding
     freely without curving, isotropic in shear too, 11 % below its core sheared between
-    rigid skins (Kelsey and Allen), barely warped; a printed hygromorph curling across its
+    rigid skins (Kelsey and Allen), barely warped, and the sound it lets through (its mass,
+    the mass law, its coincidence); a printed hygromorph curling across its
     stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
     micro-perforated panel against Maa's model."""
     ns = _run(PLATES, tmp_path, monkeypatch)
@@ -658,6 +659,10 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     shear = ns["shear"] / ns["allen"]  # the sandwich panel in transverse shear
     assert shear[1, 1] == pytest.approx(shear[0, 0], rel=1e-3) and abs(shear[0, 1]) < 1e-3
     assert 0.85 < shear[0, 0] < 0.93 and ns["sandwich"]["warping"] < 0.01
+    walls = 1 - 0.9**2  # the sound it lets through: its mass, the mass law, its coincidence
+    assert ns["si"]["mass"] == pytest.approx(2.7 * (0.1 + walls), rel=2e-3)
+    loss = ns["sound"]["loss"]
+    assert loss[1] - loss[0] > 9.0 and loss[3] < loss[2]  # (10 kHz: past the critical)
     bends = ns["bends"]  # [0/angle]: a saddle, twisted between 0 and 90 degrees
     assert bends[:, 1] == pytest.approx(-bends[:, 0], abs=1e-12)
     assert bends[0] == pytest.approx(0.0, abs=1e-12) and abs(bends[-1, 2]) < 1e-12

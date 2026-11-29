@@ -31,6 +31,7 @@ from morphogen.homogenization.plates import (
     plate_inertance,
     plate_permeance,
     plate_stiffness,
+    transmission_parameters,
 )
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh
@@ -458,6 +459,38 @@ def test_the_bowing_of_a_sandwich_panel():
     assert out["curvatures"][0] == pytest.approx(2.3e-5 * skins / 1.05, rel=1e-3)
     assert out["curvatures"][1] == pytest.approx(out["curvatures"][0], rel=1e-4)
     assert np.abs(out["strains"]).max() < 1e-4 * out["curvatures"][0]
+
+
+def test_the_mass_of_plates():
+    """The mass of a plate per unit area and its moments about its reference plane from the
+    densities of its materials, to round-off: a homogeneous plate 0.8 thick, its nodes moved
+    at random, rho h, its first moment about a plane 0.1 above its lower face and its
+    rotary inertia rho h^3 / 12 about its middle; a bimetal the sum over its layers; none
+    without densities; the arguments of the transmission of the panel in SI units (mm,
+    GPa and g/cm^3: D in N m), the membrane stiffness and the coupling of the unsymmetric
+    bimetal with them."""
+    h = 0.8
+    mesh = box_mesh((3, 3, 4), upper=(1.0, 1.3, h), order=2, perturb=0.2)
+    out = plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3, density=2.5)},
+                          reference=0.1)  # fmt: skip
+    first = 2.5 * (h**2 / 2 - 0.1 * h)
+    assert out["mass_moments"][:2] == pytest.approx([2.5 * h, first], rel=1e-12)
+    assert out["rotary_inertia"] == pytest.approx(2.5 * h**3 / 12, rel=1e-12)
+    assert "mass" not in plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3)})
+    mesh = _flat_layers((3, 3, 8), h, lambda c: (c[:, 2] > 0.4).astype(int)).quadratic()
+    mats = {0: Material(young=10.0, poisson=0.3, density=1.0),
+            1: Material(young=30.0, poisson=0.3, density=3.0)}  # fmt: skip
+    out = plate_stiffness(mesh, mats, shear=True)
+    assert out["mass"] == pytest.approx(0.4 * 1.0 + 0.4 * 3.0, rel=1e-12)
+    assert out["rotary_inertia"] == pytest.approx((1.0 + 3.0) * 0.4**3 / 3, rel=1e-12)
+    si = transmission_parameters(out, unit=1e-3, stress_unit=1e9, density_unit=1e3)
+    assert si["mass"] == pytest.approx(1.6, rel=1e-12)  # (kg/m^2)
+    assert si["bending"] == pytest.approx(out["D"], rel=1e-12)  # (GPa mm^3 = N m)
+    assert si["shear"] == pytest.approx(out["shear_stiffness"] * 1e6, rel=1e-12)
+    assert si["coupling"] == pytest.approx(out["B"] * 1e3, rel=1e-12)
+    light = {0: Material(young=1.0, poisson=0.3), 1: Material(young=3.0, poisson=0.3)}
+    with pytest.raises(ValueError, match="densities"):
+        transmission_parameters(plate_stiffness(mesh, light))
 
 
 def _has_mmg() -> bool:

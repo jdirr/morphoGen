@@ -196,7 +196,20 @@ the transverse shear stiffness of a shell section) and the rest the warping (`wa
 share of the compliance: zero for homogeneous plates, a few percent for most laminates).
 `morphogen.io.write_abaqus_section(path, plate)` writes the plate as the section of the
 shells of a structure in Abaqus (`*SHELL GENERAL SECTION` of its stiffness, and
-`*TRANSVERSE SHEAR STIFFNESS` of its shear; `outputs.shell_section` in a run).
+`*TRANSVERSE SHEAR STIFFNESS` of its shear; `outputs.shell_section` in a run). With the
+densities of its materials, the plate has its mass per unit area and its rotary inertia
+(`mass`, `rotary_inertia`), and `homogenization.acoustics.panel_transmission` gives the
+sound it lets through as a panel ([theory](theory.md) §124: the mass law, the coincidence
+of its bending waves with the sound, the shear of a sandwich panel):
+
+```python
+from morphogen.homogenization.acoustics import panel_transmission
+from morphogen.homogenization.plates import transmission_parameters
+
+panel = plate_stiffness(cell, materials, shear=True)  # densities in kg/m^3, mm and GPa
+si = transmission_parameters(panel, unit=1e-3, stress_unit=1e9)
+tl = panel_transmission(frequencies, **si, loss=0.01, incidence="diffuse")["loss"]  # dB
+```
 
 `plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
 conductance along its plane, its faces insulated, and its conductance across it, its faces

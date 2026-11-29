@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* The sound transmission of panels (`homogenization.acoustics.panel_transmission`): an
+  infinite panel between two half-spaces of a fluid, Mindlin's plate (its bending, its
+  transverse shear and its rotary inertia; anisotropic, the membrane forces of an
+  unsymmetric panel condensed out), at oblique incidence along any direction of its plane
+  and in a diffuse field (Paris' average, the grazing angles and the narrow coincidences
+  resolved): the transmission loss, the mass law, the coincidence and the critical
+  frequencies, the shear waves of sandwich panels. The plates give their mass per unit
+  area and its moments from the densities of their materials (`plate_stiffness`: `mass`,
+  `mass_moments`, `rotary_inertia`), and `plates.transmission_parameters` the arguments of
+  the transmission in SI units from a homogenized plate.
 * The bowing of periodic plates under a difference of temperature between their faces
   (`homogenization.plates.plate_bowing`; the property `plate_bowing` of the runs, the tool
   *Plate stiffness* with the conductivities and the expansions of the phases): the

@@ -179,7 +179,7 @@ box = mg.Domain(size=(2.0, 2 * np.sqrt(3), 1.0), periodic=True)  # two by two pe
 core = Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement="hexagonal")
 section = mg.mesh.plane_mesh(core.generate(box, seed=1), size=0.2, order=2)
 panel = plate_cell(section, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
-aluminium = Material(young=70.0, poisson=0.33, expansion=23e-6)
+aluminium = Material(young=70.0, poisson=0.33, expansion=23e-6, density=2700.0)  # kg/m^3
 sandwich = plate_stiffness(panel, {0: Material(void=True), 1: aluminium}, shear=True)
 a, d = sandwich["A"], sandwich["D"]
 print(round(a[2, 2] / ((a[0, 0] - a[0, 1]) / 2), 3), round(a[1, 1] / a[0, 0], 3))  # 1.0 1.0
@@ -226,6 +226,28 @@ skins of 0.5 mm 7 % more, sheared themselves (Lebée and Sab find the shear stif
 sandwich panels the closer to the upper bound of Kelsey the thicker their skins). The
 warping, the part of the compliance that the shear forces leave out, is 0.6 %: the panel
 is a plate of Reissner and Mindlin.
+
+The same panel holds sound back. With the density of aluminium, the plate has its mass
+per unit area and its rotary inertia, and `panel_transmission` lets a sound field hit the
+panel from all directions (a diffuse field, up to 78° from the normal), Mindlin's plate of
+its bending, its shear and its inertia between two half-spaces of air ([theory](theory.md)
+§124); `transmission_parameters` gives its parameters in SI units:
+
+```python
+from morphogen.homogenization.acoustics import panel_transmission
+from morphogen.homogenization.plates import transmission_parameters
+
+si = transmission_parameters(sandwich, unit=1e-3, stress_unit=1e9)  # mm, GPa: N m
+band = np.array([100.0, 1000.0, 5000.0, 10000.0])
+sound = panel_transmission(band, **si, loss=0.01, incidence="diffuse", limit=np.radians(78))
+print(round(si["mass"], 3), np.round(sound["critical"], -2), np.round(sound["loss"], 1))
+# 0.783 [10200. 10200.] [ 0.7 11.  23.1 20.2]
+```
+
+The panel weighs 0.78 kg/m²: light, it lets low sounds through, then gains 6 dB per
+doubling of the frequency (the mass law) until its waves of bending, faster at higher
+frequencies, catch up with the trace of the sound along it: above its critical frequency,
+10.2 kHz, they coincide and let more through.
 
 ## 6. A printed hygromorph
 

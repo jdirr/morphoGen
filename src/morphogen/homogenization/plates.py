@@ -126,6 +126,7 @@ __all__ = [
     "plate_plane",
     "plate_stiffness",
     "shear_entries",
+    "transmission_parameters",
 ]
 
 #: the generalized strains of a plate: membrane strains and curvatures (engineering shears)
@@ -257,6 +258,33 @@ def _field_forces(nodes, elements, order, mat, matrices, eigen, field, gp, gw):
     return out
 
 
+@njit(cache=True)
+def _mass_moments(nodes, elements, order, density, reference, gp, gw):
+    """The integrals of ``rho``, ``rho (z - zr)`` and ``rho (z - zr)^2`` over the
+    elements (``density`` per element)."""
+    n_el, nn = elements.shape
+    out = np.zeros(3)
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    shape = np.empty(nn)
+    for e in range(n_el):
+        if density[e] == 0.0:
+            continue
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad) * density[e]
+            _shape_values(order, gp[g], shape)
+            z = -reference
+            for a in range(nn):
+                z += shape[a] * nodes[elements[e, a], 2]
+            out[0] += w
+            out[1] += w * z
+            out[2] += w * z * z
+    return out
+
+
 class PlateProblem(FEElasticProblem):
     """The cell of a plate normal to ``z`` on a tetrahedral mesh of its box: periodic along
     ``x`` and ``y``, free on its faces along ``z`` (see the module). The void phases and the
@@ -367,6 +395,23 @@ class PlateProblem(FEElasticProblem):
         forces = _field_forces(m.nodes, m.elements, m.order, np.ascontiguousarray(table.mat),
                                table.matrices, table.eigen, field, gp, gw)  # fmt: skip
         return -(self.unit_displacements().T @ forces) / self.area
+
+    def mass_moments(self, materials: dict[int, Material]) -> np.ndarray | None:
+        """The mass of the plate per unit area and its first and second moments about the
+        reference plane (3: ``int rho``, ``int rho (z - zr)``, ``int rho (z - zr)^2`` over
+        the cell, per unit area), from the densities of the materials; None when a phase
+        that carries the plate has none."""
+        if self.empty:
+            return None
+        m = self.mesh
+        phases = np.unique(m.phase)
+        if any(materials[int(p)].density is None for p in phases):
+            return None
+        lookup = {int(p): float(materials[int(p)].density) for p in phases}
+        density = np.array([lookup[int(p)] for p in m.phase], dtype=float)
+        gp, gw = _CUBIC_RULE  # (exact for (z - zr)^2 on straight elements)
+        return _mass_moments(m.nodes, m.elements, m.order, density, self.reference, gp,
+                             gw) / self.area  # fmt: skip
 
     def thermal_resultants(self) -> np.ndarray | None:
         """The resultants ``(N^T, M^T)`` of a unit change of temperature of the plate held
@@ -873,6 +918,33 @@ def panel_parameters(permeance: dict, inertance: dict, *, unit: float = 1.0) -> 
             "viscous_length": length * unit, "thermal_length": length * unit}  # fmt: skip
 
 
+def transmission_parameters(stiffness: dict, *, unit: float = 1.0, stress_unit: float = 1.0,
+                            density_unit: float = 1.0) -> dict:  # fmt: skip
+    """The arguments of :func:`~morphogen.homogenization.acoustics.panel_transmission` (SI
+    units) from the stiffness of a plate (:func:`plate_stiffness`, with ``shear`` for its
+    transverse shear, its materials with densities for its mass), ``unit`` the metres of
+    its unit of length, ``stress_unit`` the pascals of its moduli and ``density_unit`` the
+    kilograms per cubic metre of its densities (millimetres and gigapascals: 1e-3 and
+    1e9; then ``D`` in GPa mm^3 is in N m): ``mass`` (kg/m^2), ``bending`` (N m),
+    ``shear`` (N/m), ``inertia`` (kg, about the middle of the plate) and, for an
+    unsymmetric plate (``B`` beyond a thousandth of ``h A``), ``membrane`` (N/m) and
+    ``coupling`` (N)."""
+    if "mass" not in stiffness:
+        raise ValueError("the mass of the plate: the densities of its materials")
+    h = float(stiffness["thickness"])
+    out = {"mass": float(stiffness["mass"]) * density_unit * unit,
+           "bending": np.asarray(stiffness["D"], dtype=float) * stress_unit * unit**3,
+           "inertia": float(stiffness["rotary_inertia"]) * density_unit * unit**3}  # fmt: skip
+    if "shear_stiffness" in stiffness:
+        out["shear"] = np.asarray(stiffness["shear_stiffness"], dtype=float) * stress_unit * unit
+    b = np.asarray(stiffness["B"], dtype=float)
+    a = np.asarray(stiffness["A"], dtype=float)
+    if np.abs(b).max() > 1e-3 * np.abs(a).max() * h:  # (beyond the asymmetry of a mesh)
+        out["membrane"] = a * stress_unit * unit
+        out["coupling"] = b * stress_unit * unit**2
+    return out
+
+
 def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:
     """The cell of a plate stacked over a mesh of its plane (a
     :class:`~morphogen.mesh.triangles.TriMesh`): the prisms over its triangles between the
@@ -1012,7 +1084,10 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
     ``thermal_curvatures`` of the free plate per unit change of temperature; when a phase
     swells (``Material(swelling=...)``), the same of a unit content of an absorbed species,
     ``swelling_resultants``, ``swelling_strains`` and ``swelling_curvatures`` (hygromorphs:
-    moisture, a solvent), the unit solutions shared.
+    moisture, a solvent), the unit solutions shared. When the materials have densities,
+    ``mass`` (per unit area) and ``mass_moments`` (``int rho``, ``int rho (z - zr)`` and
+    ``int rho (z - zr)^2`` per unit area: the mass, its first moment and the rotary
+    inertia about the reference plane) and ``rotary_inertia`` (about the middle).
 
     With ``shear``, its transverse shear by the theory of the bending gradient of Lebee and
     Sab (see the module; six more solutions of the cell, of the same matrix):
@@ -1054,6 +1129,11 @@ def plate_stiffness(mesh: TetMesh, materials: dict[int, Material], *,
         out["swelling_strains"], out["swelling_curvatures"] = free[:3], free[3:]
     if shear:
         out.update(_shear(problem.bending_gradient(), h))
+    moments = problem.mass_moments(materials)
+    if moments is not None:
+        out["mass"], out["mass_moments"] = float(moments[0]), moments
+        s = problem.reference - 0.5 * (problem.lower[2] + problem.upper[2])  # (zr - middle)
+        out["rotary_inertia"] = float(moments[2] + 2.0 * s * moments[1] + s * s * moments[0])
     out["unknowns"] = int(problem.unit_displacements().shape[0])
     out["seconds"] = time.perf_counter() - start
     return out

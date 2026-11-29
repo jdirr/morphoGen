@@ -29,6 +29,7 @@ from morphogen.homogenization.acoustics import (
     Fluid,
     along_axis,
     maa_panel,
+    panel_transmission,
     perforated_panel,
     pore_response,
     thermal_permeability,
@@ -407,3 +408,131 @@ def test_acoustics_in_homogenize_and_configurations(tmp_path, capsys):
     assert cli.main([*args, "--json"]) == 0
     loaded = json.loads(capsys.readouterr().out)
     assert loaded["acoustic.periodic"]["tortuosity3"] == 1.0
+
+
+def _tau(f, theta, mass, stiffness):
+    """The transmission of an infinite panel at the angle ``theta`` from its pressure per
+    unit deflection ``stiffness(k, omega)`` (the mass outside): ``1 / |1 + Z cos(theta) /
+    (2 rho0 c0)|^2``, ``Z = (S - omega^2 m) / (i omega)``."""
+    omega = 2 * np.pi * np.asarray(f, dtype=float)
+    k = omega / AIR.sound_speed * np.sin(theta)
+    z = (stiffness(k, omega) - omega**2 * mass) / (1j * omega)
+    return 1.0 / np.abs(1.0 + z * np.cos(theta) / (2.0 * AIR.impedance)) ** 2
+
+
+def test_the_sound_transmission_of_a_plate():
+    """An infinite plate between two half-spaces of air: at normal incidence the mass law,
+    10 log10(1 + (omega m / (2 rho0 c0))^2), whatever its stiffness; in a diffuse field a
+    limp plate transmits ln(1 + a^2) / a^2, a = omega m / (2 rho0 c0) (Paris' average, the
+    grazing angles resolved), within 1e-4; at the coincidence of its bending waves with the
+    trace of the sound, f = c0^2 / (2 pi sin^2 theta) sqrt(m / D), only its damping holds
+    the sound back, 1 / (1 + eta omega m cos(theta) / (2 rho0 c0))^2 (Cremer), and its
+    critical frequency is c0^2 / (2 pi) sqrt(m / D); its diffuse transmission that of an
+    adaptive quadrature within 0.02 dB, the narrow coincidences of a plate little damped
+    refined."""
+    from scipy.integrate import quad
+
+    f = np.geomspace(50.0, 20000.0, 120)
+    omega, z0 = 2 * np.pi * f, AIR.impedance
+    m, d, eta = 10.0, 500.0, 0.01
+    out = panel_transmission(f, mass=m, bending=d, loss=eta)
+    assert out["loss"] == pytest.approx(10 * np.log10(1 + (omega * m / (2 * z0)) ** 2), abs=1e-10)
+    limp = panel_transmission(f, mass=m, bending=1e-20, loss=0.0, incidence="diffuse")
+    a2 = (omega * m / (2 * z0)) ** 2
+    assert limp["transmission"] == pytest.approx(np.log(1 + a2) / a2, rel=1e-4)
+    critical = AIR.sound_speed**2 / (2 * np.pi) * np.sqrt(m / d)
+    assert out["critical"] == pytest.approx([critical, critical], rel=1e-12)
+    theta = np.pi / 4
+    fc = critical / np.sin(theta) ** 2
+    at = panel_transmission([fc], mass=m, bending=d, loss=eta, incidence=theta)
+    cremer = 1 / (1 + eta * 2 * np.pi * fc * m * np.cos(theta) / (2 * z0)) ** 2
+    assert at["transmission"][0] == pytest.approx(cremer, rel=1e-10)
+    for loss in (0.01, 0.001):
+        heard = np.array([0.5, 1.1, 1.5, 3.0, 6.0]) * critical
+        diffuse = panel_transmission(heard, mass=m, bending=d, loss=loss, incidence="diffuse",
+                                     limit=np.radians(78))  # fmt: skip
+        for fi, tl in zip(heard, diffuse["loss"], strict=True):
+
+            def plate(k, w, loss=loss):
+                return d * (1 + 1j * loss) * k**4
+
+            def paris(t, fi=fi, plate=plate):
+                return _tau(fi, t, m, plate) * np.sin(2 * t)
+
+            breaks = [np.arcsin(np.sqrt(critical / fi))] if fi > critical else None
+            mean = quad(paris, 0.0, np.radians(78), points=breaks, limit=400, epsrel=1e-10)[0]
+            assert tl == pytest.approx(-10 * np.log10(mean / np.sin(np.radians(78)) ** 2),
+                                       abs=0.02)  # fmt: skip
+
+
+def test_the_sound_transmission_of_a_panel_soft_in_shear():
+    """Mindlin's plate, its rotations solved: an isotropic panel under a wave of
+    wavenumber k bends and shears in series, F k^2 (D k^2 - omega^2 I) / (D k^2 + F - omega^2
+    I) (its rotary inertia I), to round-off; rigid in bending, it is a membrane tensioned
+    by F, whose waves of speed sqrt(F / m), slower than sound, coincide with none (Kurtze
+    and Watters): the panel then stays above the mass law of a lighter panel at every
+    angle, where a plate of the same bending stiffness lets the sound through."""
+    f = np.geomspace(50.0, 20000.0, 120)
+    m, d, shear, inertia, eta = 10.0, 500.0, 2e5, 1e-4, 0.01
+    dc, fc = d * (1 + 1j * eta), shear * (1 + 1j * eta)
+    for theta in (0.3, 1.0):
+        out = panel_transmission(f, mass=m, bending=d, shear=shear, inertia=inertia,
+                                 loss=eta, incidence=theta)  # fmt: skip
+        mindlin = lambda k, w: (k**2 * fc * (k**2 * dc - w**2 * inertia)  # noqa: E731
+                                / (k**2 * dc + fc - w**2 * inertia))  # fmt: skip
+        assert out["transmission"] == pytest.approx(_tau(f, theta, m, mindlin), rel=1e-10)
+    slow = 0.25 * m * AIR.sound_speed**2  # (shear waves at half the speed of sound)
+    for theta in (0.5, 1.2):
+        membrane = panel_transmission(f, mass=m, bending=1e12, shear=slow, loss=eta,
+                                      incidence=theta)  # fmt: skip
+        tension = lambda k, w: slow * (1 + 1j * eta) * k**2  # noqa: E731
+        assert membrane["transmission"] == pytest.approx(_tau(f, theta, m, tension), rel=1e-6)
+        lighter = _tau(f, theta, 0.75 * m, lambda k, w: 0.0 * k)  # (m - F / c0^2)
+        assert np.all(membrane["transmission"] <= lighter * (1 + 1e-6))
+        coincidence = [AIR.sound_speed**2 / (2 * np.pi * np.sin(theta) ** 2) * np.sqrt(m / d)]
+        plate = panel_transmission(coincidence, mass=m, bending=d, loss=eta, incidence=theta)
+        held = panel_transmission(coincidence, mass=m, bending=1e12, shear=slow, loss=eta,
+                                  incidence=theta)  # fmt: skip
+        assert plate["transmission"][0] > 100 * held["transmission"][0]
+
+
+def test_the_sound_transmission_of_anisotropic_panels():
+    """An orthotropic panel bends along x by D11 and along the direction phi by D11 c^4 +
+    2 (D12 + 2 D66) c^2 s^2 + D22 s^4 (Kirchhoff), to round-off; turned by a quarter of a
+    turn, its stiffnesses swapped, it transmits along the direction turned as before, its
+    two critical frequencies swapped; an unsymmetric panel condenses its membrane forces
+    out of the wave (D11 - B11^2 / A11 along x for isotropic layers); a diffuse field
+    averages the directions of the plane too."""
+    f = np.geomspace(50.0, 20000.0, 60)
+    m, eta, theta = 10.0, 0.01, 0.9
+    d = np.array([[800.0, 60.0, 0.0], [60.0, 200.0, 0.0], [0.0, 0.0, 90.0]])
+    along_x = panel_transmission(f, mass=m, bending=d, loss=eta, incidence=theta)
+    plate = lambda k, w, b=d[0, 0]: b * (1 + 1j * eta) * k**4  # noqa: E731
+    assert along_x["transmission"] == pytest.approx(_tau(f, theta, m, plate), rel=1e-10)
+    phi = 0.6
+    c, s = np.cos(phi), np.sin(phi)
+    bend = d[0, 0] * c**4 + 2 * (d[0, 1] + 2 * d[2, 2]) * c**2 * s**2 + d[1, 1] * s**4
+    oblique = panel_transmission(f, mass=m, bending=d, loss=eta, incidence=theta, azimuth=phi)
+    plate = lambda k, w: bend * (1 + 1j * eta) * k**4  # noqa: E731
+    assert oblique["transmission"] == pytest.approx(_tau(f, theta, m, plate), rel=1e-10)
+    swapped = d[np.ix_([1, 0, 2], [1, 0, 2])]
+    shear = np.array([[3e5, 0.0], [0.0, 1e5]])
+    one = panel_transmission(f, mass=m, bending=d, shear=shear, loss=eta, incidence=0.7,
+                             azimuth=0.3)  # fmt: skip
+    two = panel_transmission(f, mass=m, bending=swapped, shear=shear[::-1, ::-1], loss=eta,
+                             incidence=0.7, azimuth=0.3 + np.pi / 2)  # fmt: skip
+    assert two["transmission"] == pytest.approx(one["transmission"], rel=1e-10)
+    assert two["critical"] == pytest.approx(one["critical"][::-1], rel=1e-12)
+    a = 3.0e5 * np.array([[1.0, 0.3, 0.0], [0.3, 1.0, 0.0], [0.0, 0.0, 0.35]])
+    b = 40.0 * np.array([[1.0, 0.3, 0.0], [0.3, 1.0, 0.0], [0.0, 0.0, 0.35]])
+    coupled = panel_transmission(f, mass=m, bending=d, membrane=a, coupling=b, loss=eta,
+                                 incidence=theta)  # fmt: skip
+    reduced = d[0, 0] - b[0, 0] ** 2 / a[0, 0]
+    plate = lambda k, w: reduced * (1 + 1j * eta) * k**4  # noqa: E731
+    assert coupled["transmission"] == pytest.approx(_tau(f, theta, m, plate), rel=1e-10)
+    diffuse = panel_transmission(f, mass=m, bending=d, shear=shear, loss=eta,
+                                 incidence="diffuse", limit=np.radians(78))  # fmt: skip
+    assert diffuse["transmission_by_angle"].shape == (f.size, diffuse["angles"].size)
+    assert np.all(np.diff(diffuse["loss"][:20]) > 0)  # (the mass law, below coincidence)
+    with pytest.raises(ValueError, match="both"):
+        panel_transmission(f, mass=m, bending=d, membrane=a)

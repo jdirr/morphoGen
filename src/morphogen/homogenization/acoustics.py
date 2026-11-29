@@ -80,6 +80,7 @@ __all__ = [
     "along_axis",
     "equivalent_fluid",
     "maa_panel",
+    "panel_transmission",
     "perforated_panel",
     "pore_response",
     "thermal_permeability",
@@ -525,6 +526,224 @@ def perforated_panel(
     out = _over_cavity(surface_of, f, None if cavity is None else float(cavity), incidence,
                        partitioned, limit, fluid)  # fmt: skip
     out["transfer_impedance"] = 1j * omega * medium["density"] * thickness
+    return out
+
+
+def _rotation(phi: float) -> np.ndarray:
+    """The matrix of the components (11, 22, 12; engineering shear) of the strains of the
+    plane in the axes turned by ``phi`` (radians), ``e' = R e``."""
+    c, s = np.cos(phi), np.sin(phi)
+    return np.array([[c * c, s * s, c * s], [s * s, c * c, -c * s],
+                     [-2.0 * c * s, 2.0 * c * s, c * c - s * s]])  # fmt: skip
+
+
+def _stiffness(value, shape: int, name: str) -> np.ndarray:
+    """An isotropic scalar or a matrix of the plane (``shape`` 3: bending, 11, 22, 12 with
+    the engineering twist; 2: transverse shear)."""
+    m = np.asarray(value, dtype=float)
+    if m.ndim == 0:
+        if not m > 0.0:
+            raise ValueError(f"{name}: positive")
+        if shape == 2:
+            return float(m) * np.eye(2)
+        nu = 0.0  # (the twist of an isotropic plate: D66 = (D11 - D12) / 2)
+        return float(m) * np.array([[1.0, nu, 0.0], [nu, 1.0, 0.0], [0.0, 0.0, 0.5 * (1 - nu)]])
+    if m.shape != (shape, shape) or not np.all(np.isfinite(m)):
+        raise ValueError(f"{name}: a scalar or a {shape} x {shape} matrix")
+    return 0.5 * (m + m.T)
+
+
+def _plate_frame(bending, shear, membrane, coupling, phi: float):
+    """The bending stiffness (3 x 3) and the transverse shear stiffness (2 x 2, or None)
+    of a plate in the axes of a wave along ``phi``, the membrane forces of the wave
+    condensed out of a plate whose stretching and bending are coupled (``N_nn = N_nt =
+    0``, ``e_tt = 0``: an infinite plate under a cylindrical wave)."""
+    r = _rotation(phi)
+    t = np.linalg.inv(r)  # (stresses: N' = t^T N)
+    d = t.T @ bending @ t
+    if coupling is not None:
+        a, b = t.T @ membrane @ t, t.T @ coupling @ t
+        free = [0, 2]  # (N_nn and N_nt zero, the strain e_tt zero)
+        d = d - b[free].T @ np.linalg.solve(a[np.ix_(free, free)], b[free])
+    if shear is None:
+        return d, None
+    c, s = np.cos(phi), np.sin(phi)
+    q = np.array([[c, s], [-s, c]])
+    return d, q @ shear @ q.T
+
+
+def _dynamic_stiffness(k, omega, mass, inertia, d, f):
+    """The pressure per unit deflection, ``p / w``, of a plate (bending ``d``, transverse
+    shear ``f``: Mindlin, or None: Kirchhoff) under a wave of wavenumber ``k`` along its
+    first axis at the angular frequency ``omega``, its rotations solved (arrays of the
+    same shape)."""
+    if f is None:  # Kirchhoff: the rotation is the slope (Rayleigh's rotary inertia)
+        return d[0, 0] * k**4 - omega**2 * inertia * k**2 - omega**2 * mass
+    j = 1j * k
+    w2i = omega**2 * inertia
+    system = np.zeros((*np.shape(k), 3, 3), dtype=complex)
+    system[..., 0, 0] = -(k**2) * f[0, 0] + omega**2 * mass
+    system[..., 0, 1] = -j * f[0, 0]
+    system[..., 0, 2] = -j * f[0, 1]
+    system[..., 1, 0] = j * f[0, 0]
+    system[..., 1, 1] = -(k**2) * d[0, 0] - f[0, 0] + w2i
+    system[..., 1, 2] = -(k**2) * d[0, 2] - f[0, 1]
+    system[..., 2, 0] = j * f[1, 0]
+    system[..., 2, 1] = -(k**2) * d[2, 0] - f[1, 0]
+    system[..., 2, 2] = -(k**2) * d[2, 2] - f[1, 1] + w2i
+    rhs = np.zeros((*np.shape(k), 3, 1), dtype=complex)
+    rhs[..., 0, 0] = -1.0  # (a unit pressure)
+    w = np.linalg.solve(system, rhs)[..., 0, 0]
+    return 1.0 / w
+
+
+def _paris_nodes(low: float, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """The nodes and the weights of Paris' average in ``v = cos^2 theta`` over ``[low, 1]``
+    (``low`` the square of the cosine of the limit; weights summing to one): ``n``
+    midpoints from 0.01 (or ``low``) to 1, and down to ``1e-14`` nodes geometric in ``v``
+    (the trapezoids of ``ln v``), where a heavy panel lets most of the sound through at
+    grazing incidence."""
+    if n < 16:
+        raise ValueError("points: 16 or more")
+    grazing = 1e-2
+    start = max(low, grazing)
+    nodes = start + (1.0 - start) * (np.arange(n) + 0.5) / n
+    weights = np.full(n, (1.0 - start) / n)
+    if low < grazing:
+        logs = np.linspace(np.log(max(low, 1e-14)), np.log(grazing), 200)
+        step = logs[1] - logs[0]
+        tail = np.exp(logs)
+        trapezoids = np.full(logs.size, step)
+        trapezoids[[0, -1]] *= 0.5
+        nodes = np.concatenate([tail, nodes])
+        weights = np.concatenate([trapezoids * tail, weights])
+    return nodes, weights / (1.0 - low)
+
+
+def _refined(values, cosines, weights, low: float, n: int, at) -> np.ndarray:
+    """Paris' average of the transmission ``values`` (frequencies x nodes of
+    :func:`_paris_nodes`, the last ``n`` of them uniform), the five cells around the peak
+    of each frequency (a coincidence, narrower than the cells when the panel is little
+    damped) integrated again by 64 points of Gauss and Legendre (``at``: the transmission
+    at angles per frequency)."""
+    total = values @ weights
+    uniform = np.arange(cosines.size - n, cosines.size)
+    start, step = cosines[uniform[0]], cosines[uniform[1]] - cosines[uniform[0]]
+    peak = np.argmax(values[:, uniform], axis=1)
+    first, last = np.maximum(peak - 2, 0), np.minimum(peak + 2, uniform.size - 1)
+    cells = first[:, None] + np.arange(5)[None, :]
+    inside = cells <= last[:, None]
+    picked = uniform[np.minimum(cells, uniform.size - 1)]
+    rows = np.arange(values.shape[0])[:, None]
+    coarse = np.where(inside, values[rows, picked] * weights[picked], 0.0).sum(axis=1)
+    a, b = start + (first - 0.5) * step, start + (last + 0.5) * step  # (the edges of the cells)
+    nodes, w = np.polynomial.legendre.leggauss(64)
+    v = 0.5 * (a + b)[:, None] + 0.5 * (b - a)[:, None] * nodes[None, :]
+    fine = at(np.arccos(np.sqrt(np.clip(v, 0.0, 1.0)))) @ w * 0.5 * (b - a) / (1.0 - low)
+    return total - coarse + fine
+
+
+def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia: float = 0.0,
+                       membrane=None, coupling=None, loss: float = 0.01, incidence=0.0,
+                       azimuth: float = 0.0, limit: float | None = None, points: int = 1000,
+                       fluid: Fluid = AIR) -> dict:  # fmt: skip
+    """The sound transmission of an infinite panel — a plate, a laminate, a sandwich panel
+    — between two half-spaces of the fluid (SI units): its ``mass`` per unit area, its
+    ``bending`` stiffness ``D`` (a scalar, or the 3 x 3 matrix of the theory of laminates:
+    11, 22, 12, the engineering twist), its transverse ``shear`` stiffness ``F`` of
+    Reissner and Mindlin (a scalar or 2 x 2, ``Q = F gamma``; None: rigid in shear, the
+    plate of Kirchhoff), its rotary ``inertia`` per unit area (the second moment of its
+    mass about its middle), and for an unsymmetric panel its ``membrane`` and ``coupling``
+    stiffnesses ``A`` and ``B`` (the membrane forces of the wave condensed out); its
+    ``loss`` factor on its stiffnesses.
+
+    A plane wave at the angle ``theta`` from the normal, along the direction ``azimuth`` of
+    the plane, drives the panel at the trace wavenumber ``k = k0 sin theta``: its rotations
+    solved (Mindlin's plate: the bending, the shear and the rotary inertia), the pressure
+    per unit deflection ``S(k, omega)`` gives its impedance ``Z = S / (i omega)`` and the
+    transmission ``tau = 1 / |1 + Z cos theta / (2 rho0 c0)|^2``, its ``loss`` the
+    transmission loss ``-10 log10 tau`` (dB). At normal incidence the mass law; the waves
+    of bending along the panel coincide with the trace of the sound above the critical
+    frequency ``c0^2 / (2 pi) sqrt(m / D)`` (``critical``, along x and y), where the panel
+    lets the sound through (Cremer); a panel soft in shear bends its waves into shear waves
+    of speed ``sqrt(F / m)``, which coincide with no sound slower than them (Kurtze and
+    Watters' panels).
+
+    ``incidence``: the angle from the normal (radians), or ``"diffuse"``: Paris' average
+    over the angles up to ``limit`` (by default all; 78 degrees, the field incidence, is
+    common) and, for an anisotropic panel, over the directions of the plane: ``points``
+    angles uniform in ``cos^2 theta`` (the narrow coincidences resolved), and 200 more
+    geometric toward grazing incidence, where a heavy panel lets the most sound through
+    (the random incidence mass law, ``ln(1 + a^2) / a^2``, ``a = omega m / (2 rho0 c0)``)."""
+    f = _hertz(frequencies)
+    if not mass > 0.0:
+        raise ValueError("mass: positive (per unit area)")
+    if not inertia >= 0.0:
+        raise ValueError("inertia: zero or positive")
+    if not loss >= 0.0:
+        raise ValueError("loss: zero or positive")
+    if (membrane is None) != (coupling is None):
+        raise ValueError("membrane and coupling: both (an unsymmetric panel), or neither")
+    damping = 1.0 + 1j * float(loss)
+    d0 = _stiffness(bending, 3, "bending")
+    f0 = None if shear is None else _stiffness(shear, 2, "shear")
+    a0 = None if membrane is None else _stiffness(membrane, 3, "membrane")
+    b0 = None if coupling is None else np.asarray(coupling, dtype=float)
+    if b0 is not None and b0.shape != (3, 3):
+        raise ValueError("coupling: a 3 x 3 matrix")
+    omega = 2.0 * np.pi * f
+    k0, z0 = omega / fluid.sound_speed, fluid.impedance
+
+    def tau(theta, phi):
+        """The transmission at the angles ``theta`` (a scalar, the angles of all the
+        frequencies, or an array of angles per frequency) along the direction ``phi``."""
+        d, q = _plate_frame(d0, f0, a0, b0, phi)
+        d, q = d * damping, None if q is None else q * damping
+        theta = np.asarray(theta, dtype=float)
+        if theta.ndim == 1:
+            theta = np.broadcast_to(theta, (f.size, theta.size))
+        k = k0[:, None] * np.sin(theta) if theta.ndim else k0 * np.sin(theta)
+        om = omega[:, None] if theta.ndim else omega
+        z = _dynamic_stiffness(k, om, float(mass), float(inertia), d, q) / (1j * om)
+        return 1.0 / np.abs(1.0 + z * np.cos(theta) / (2.0 * z0)) ** 2
+
+    isotropic = (np.allclose(d0[0, 0], d0[1, 1]) and np.allclose(d0[0, 2], 0.0)
+                 and np.allclose(d0[1, 2], 0.0)
+                 and (f0 is None or (np.allclose(f0[0, 0], f0[1, 1])
+                                     and np.allclose(f0[0, 1], 0.0)))
+                 and b0 is None and np.allclose(d0[2, 2], 0.5 * (d0[0, 0] - d0[0, 1])))  # fmt: skip
+    out: dict = {"frequencies": f}
+    if isinstance(incidence, str):
+        if incidence != "diffuse":
+            raise ValueError("incidence: an angle from the normal (radians), or 'diffuse'")
+        top = 0.5 * np.pi if limit is None else float(limit)
+        if not 0.0 < top <= 0.5 * np.pi:
+            raise ValueError("limit: an angle in (0, π/2]")
+        low = float(np.cos(top) ** 2)
+        cosines, weights_v = _paris_nodes(low, int(points))
+        theta = np.arccos(np.sqrt(cosines))
+        if isotropic:
+            phis, weights = np.array([0.0]), np.array([1.0])
+        else:  # the directions of the plane (a half-turn: the other half its mirror)
+            nodes, w = np.polynomial.legendre.leggauss(16)
+            phis, weights = 0.5 * np.pi * (nodes + 1.0), w / w.sum()
+        by_angle, mean = np.zeros((f.size, theta.size)), np.zeros(f.size)
+        for phi, wt in zip(phis, weights, strict=True):
+            values = tau(theta, phi)
+            by_angle += wt * values
+            mean += wt * _refined(values, cosines, weights_v, low, int(points),
+                                  lambda t, phi=phi: tau(t, phi))  # fmt: skip
+
+        out.update({"transmission": mean, "angles": theta, "transmission_by_angle": by_angle})
+    else:
+        theta = _angle(incidence)
+        out["transmission"] = tau(theta, float(azimuth))
+    out["loss"] = -10.0 * np.log10(out["transmission"])
+    crit = []
+    for phi in (0.0, 0.5 * np.pi):
+        d, _ = _plate_frame(d0, None, a0, b0, phi)
+        crit.append(fluid.sound_speed**2 / (2.0 * np.pi) * np.sqrt(mass / d[0, 0]))
+    out["critical"] = np.array(crit)
     return out
 
 
