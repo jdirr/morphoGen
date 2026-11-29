@@ -14541,7 +14541,13 @@ chords), and along them against the series of Drummond & Tahir
 closed pores of the array of fibres taken as the pores, a fluid at rest across the plane
 (10⁻⁷ of the flow along $z$) and the pipes of Hagen and Poiseuille along it,
 $k_{33} = c\,a^2/8$, within 7.5·10⁻⁵, 6.1·10⁻⁶ and 3.7·10⁻⁷ at the sizes 0.1, 0.05 and
-0.025 (1.7·10⁻⁵, 1.7·10⁻⁶ and 7.5·10⁻⁸ on the level sets); a random bed of twelve fibres of
+0.025 (1.7·10⁻⁵, 1.7·10⁻⁶ and 7.5·10⁻⁸ on the level sets); the lumens of honeycombs, closed
+across the plane, ducts along it (§119): square ducts of 0.9 within 2.3·10⁻⁵ and 7.8·10⁻⁶ of
+the series of the flow in a square duct, $k_{33} = c\,a^4/d^2$,
+$c = (1 - \frac{192}{\pi^5}\sum_{n\ \mathrm{odd}} \tanh(n\pi/2)/n^5)/12 = 0.0351443$, at
+the sizes 0.1 and 0.05, and the hexagonal ones of the tutorial of honeycombs within
+6·10⁻⁵ of $\varphi D_h^2/(2\,\mathrm{Po})$ with the Poiseuille number 15.054 of Shah and
+London (given to five figures), converged to 4·10⁻⁶; a random bed of twelve fibres of
 radius 0.1 at 0.38 (gaps of 0.02), converged to 10⁻⁴ at the size 0.0125 ($k_{11}$
 3.0598·10⁻⁴, $k_{22}$ 9.43·10⁻⁵, $k_{33}$ 3.4986·10⁻³ on its level sets, its discs within
 7·10⁻⁴),
@@ -14738,6 +14744,33 @@ whose inner diagonals are straight). In the runs `plate_conductance` gives `K11`
 `K22`, `k11`... (along the plane), `G`, `k33` and `R` (across), and the tool *Plate
 stiffness* of the interface its tables with the conductivities of the phases.
 
+**Permeance.** A plate with holes through it — a sieve, a filter, a membrane, a perforated
+panel — passes a fluid across it: the permeance $P = Q/(A\,\Delta p)$, the flux through a
+unit area for a unit drop of pressure across the plate (`plate_permeance`). The plate of the
+mesh of its plane, its holes its void phases, lies between two layers of fluid (half the
+longest side of the cell each, by default), stacked periodically along $z$: the creeping
+flow of a unit force along $z$ on the elements of Taylor and Hood (§121) gives the
+permeability $k_{33}$ of the stack, whose period $H = t + 2f$ loses all its pressure across
+the plate — the flow uniform away from it, the disturbance of the holes decaying as
+$e^{-2\pi z/L}$ —, so that $P = k_{33}/(\mu H)$. The flow is singular at the edges of the
+holes, where the faces of the plate meet their walls (the corners of 270° of the fluid):
+the layers of elements at the faces are as thick as the sides of the triangles at the
+edges of the holes, each 1.5 times thicker than the one before away from them, across the
+plate up to the size of the triangles in the holes, and across the fluid. A single round
+hole of radius $r$ in a thin plate passes $Q = \Delta p\, r^3/(3\mu)$ (Sampson 1891); through
+a plate $t$ thick, its tube adds the resistance of Poiseuille in series,
+$\Delta p = \mu Q\,(3/r^3 + 8t/(\pi r^4))$, which Dagan, Weinbaum and Pfeffer (1982) found
+close to their exact series: an axisymmetric computation of the flow through one hole
+(Taylor and Hood on triangles graded toward its edges, the half-spaces truncated at 30
+radii) gives Sampson's 3 to 10⁻⁴ for thin plates, the total end correction 2.954 of long
+tubes, and a resistance 0.45 to 0.9 % below that sum for $t/r$ between 0.13 and 2. A hole
+of 0.15 in a periodic square of 1 (7 % open): the permeance 0.9 % above that sum for a
+plate 0.02 thick, 2.9, 2.1 and 1.0 % above it for 0.1, 0.3 and 1 (2/3 to 6.7 radii), with
+the triangles of a plane meshed at 0.1 (40 000 unknowns, 15 to 20 s each); of the array, the
+holes drawing a little more than one alone, and of the singular edges, which a plane refined
+at them brings closer (1.6 % above the sum at $t/r = 2/3$ with bands of 0.02 about the edge:
+0.7 % above the single hole).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -14752,6 +14785,8 @@ See [specification.md](specification.md#14-references). In addition:
   Materials*. Springer.
 * Chu, C. C., Needleman, A. (1980). Void nucleation effects in biaxially stretched sheets.
   *J. Eng. Mater. Technol.* 102, 249–256.
+* Dagan, Z., Weinbaum, S., Pfeffer, R. (1982). An infinite-series solution for the creeping
+  motion through an orifice of finite length. *J. Fluid Mech.* 115, 505–523.
 * Faleskog, J., Gao, X., Shih, C. F. (1998). Cell model for nonlinear fracture analysis –
   I. Micromechanics calibration. *Int. J. Fract.* 89, 355–373.
 * Gurson, A. L. (1977). Continuum theory of ductile rupture by void nucleation and growth:
@@ -14762,6 +14797,8 @@ See [specification.md](specification.md#14-references). In addition:
   113, 1512–1533.
 * Rousselier, G. (1987). Ductile fracture models and their potential in local approach of
   fracture. *Nucl. Eng. Des.* 105, 97–111.
+* Sampson, R. A. (1891). On Stokes's current function. *Phil. Trans. R. Soc. Lond. A* 182,
+  449–518.
 * Tvergaard, V. (1981). Influence of voids on shear band instabilities under plane strain
   conditions. *Int. J. Fract.* 17, 389–407.
 * Tvergaard, V., Needleman, A. (1984). Analysis of the cup-cone fracture in a round

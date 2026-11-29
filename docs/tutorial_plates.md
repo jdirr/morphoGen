@@ -5,13 +5,15 @@ panel over a honeycomb core — is solved on the cell of one period through its 
 thickness, periodic along its plane, its faces free. Its finite elements give its stiffness
 of Kirchhoff and Love: the membrane forces and the bending moments of its membrane strains
 and curvatures, the matrices $A$, $B$ and $D$, and the strains and curvatures of the free
-plate under a change of temperature or of moisture ([theory](theory.md) §122). This
-tutorial builds plies from their fibres, stacks them into laminates, bends a bimetal and a
-sandwich panel, curls a printed hygromorph, and meets at each step what is known in
-advance: the classical theory of laminates, exact for layers, Timoshenko's bimetallic strip,
-the symmetry of a hexagonal core, and the mean swelling of stripes of one stiffness.
+plate under a change of temperature or of moisture, and its conductance
+([theory](theory.md) §122). This tutorial builds plies from their fibres, stacks them into
+laminates, bends a bimetal and a sandwich panel, curls a printed hygromorph, conducts heat
+through a board, passes a fluid through a sieve, and meets at each step what is known in
+advance: the classical theory of laminates, exact for layers, Timoshenko's bimetallic
+strip, the symmetry of a hexagonal core, the mean swelling of stripes of one stiffness, the
+parallel of rods across a plate, and Sampson's hole.
 
-The snippets follow each other in one session and take about forty seconds in all. Lengths
+The snippets follow each other in one session and take about a minute in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
 
 ## 1. A ply from its fibres
@@ -206,7 +208,66 @@ soft stripes swell in series with the stiff ones; along them, the stiff stripes 
 ones back. Of the same stiffness, the stripes would curve it alike in all directions, as
 their mean swelling does (Levin's relation).
 
-## 7. Runs
+## 7. Thermal vias
+
+A circuit board conducts heat badly across: copper vias through it carry the heat of its
+components. The conductance of a plate comes from the same cell (`plate_conductance`): along
+its plane, its faces insulated, and across it, its faces at given temperatures. Vias of
+0.3 mm at random through a board of FR-4 1.6 mm thick (lengths in mm, conductivities in
+W/m/K):
+
+```python
+from morphogen.homogenization.plates import plate_conductance
+
+rods = model_from_config({"type": "long_fibers", "radius": 0.15, "volume_fraction": 0.1,
+                          "min_gap": 0.2})  # the vias, along z
+holes = rods.generate(mg.Domain(size=(2.0, 2.0, 2.0), periodic=True), seed=2)
+vias = mg.mesh.plane_mesh(holes, size=0.1, order=2)
+board = plate_cell(vias, [0.0, 1.6])
+fr4 = Material(young=20.0, poisson=0.15, conductivity=0.3)
+copper = Material(young=120.0, poisson=0.34, conductivity=400.0)
+heat = plate_conductance(board, {0: fr4, 1: copper})
+f = vias.phase_fractions()[1]
+print(round(heat["conductivity_across"], 2), round(f * 400 + (1 - f) * 0.3, 2))  # 42.68 42.68
+print(np.round(np.diag(heat["in_plane"]), 3))  # [0.373 0.371]
+```
+
+Across the board the vias conduct side by side: its conductivity across is the mean of the
+conductivities over its area, exactly (the vias do not vary across it, and its faces are
+isothermal); 10.6 % of copper make it 140 times that of FR-4. Along it, they stand apart,
+and raise it by a quarter only.
+
+## 8. A sieve
+
+A plate with holes through it passes a fluid across it: its permeance, the flux through a
+unit area for a unit drop of pressure across it, comes from the creeping flow through the
+plate stacked between two layers of fluid (`plate_permeance`). A steel screen 0.3 mm thick,
+pierced by holes 0.3 mm across every millimetre (7 % open), for a unit viscosity:
+
+```python
+from morphogen.homogenization.plates import plate_permeance
+from morphogen.models.union import PrimitiveUnion
+from morphogen.primitives import Segments
+
+cell = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+rod = PrimitiveUnion(cell, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
+                                             np.array([[0.5, 0.5, 1.2]]), np.array([0.15])))
+screen = mg.mesh.plane_mesh(rod, size=0.15, order=2)  # the hole, its circle exact
+steel = {0: Material(young=200.0, poisson=0.3), 1: Material(void=True)}
+sieve = plate_permeance(screen, 0.3, steel)
+r, t = 0.15, 0.3
+dagan = 1 / (3 / r**3 + 8 * t / (np.pi * r**4))  # Sampson's hole, then its tube
+print(f"{sieve['permeance']:.3e} {dagan:.3e}")  # 4.257e-04 4.170e-04
+```
+
+A hole through a thin plate passes $Q = \Delta p\, r^3 / (3\mu)$ (Sampson); through a
+thicker one, its tube adds the resistance of Poiseuille in series, a sum close to the exact
+flow (Dagan, Weinbaum and Pfeffer). The screen passes 2 % more than that sum: the exact flow
+through one hole passes 0.6 % more, the rest is the flow at the sharp edges of the hole,
+singular, where the layers of elements are the thinnest; a plane refined at the edges of
+the holes brings it closer ([theory](theory.md) §122).
+
+## 9. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do

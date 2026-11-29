@@ -120,6 +120,27 @@ def test_closed_pores_and_pipes():
 
 
 @needs_mmg2d
+def test_the_ducts_of_a_honeycomb():
+    """The lumens of a square honeycomb (cells of 1, walls of 0.1) are square ducts of 0.9,
+    closed across the plane: along them the series of the flow in a square duct,
+    k33 = c a^4 / d^2, c = (1 - 192 / pi^5 sum tanh(n pi / 2) / n^5) / 12 = 0.0351443 (n
+    odd), within 3e-5 at the size 0.1 and 1e-5 at 0.05; across them nothing."""
+    from morphogen.models.honeycomb import Honeycomb
+
+    micro = Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement="square").generate(
+        mg.Domain(size=(2.0, 2.0, 1.0), periodic=True), seed=1)  # fmt: skip
+    odd = np.arange(1, 400, 2)
+    c = (1.0 - 192.0 / np.pi**5 * np.sum(np.tanh(odd * np.pi / 2) / odd**5)) / 12.0
+    ducts = c * 0.9**4
+    for size, within in ((0.1, 3e-5), (0.05, 1e-5)):
+        mesh = plane_mesh(micro, size=size, order=2)
+        out = plane_permeability(mesh, {0: Material(void=True),
+                                        1: Material(young=1.0, poisson=0.3)})  # fmt: skip
+        assert out["k33"] == pytest.approx(ducts, rel=within)
+        assert np.abs(out["tensor"][:2, :2]).max() < 1e-12 * ducts
+
+
+@needs_mmg2d
 def test_homogenize_the_flow_of_the_plane():
     """``homogenize`` of a mesh of the plane: the permeability under periodic conditions
     beside the stiffness under every condition (the pores left out of its elastic problems);

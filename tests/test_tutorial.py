@@ -619,6 +619,9 @@ def test_honeycombs_tutorial_snippets(tmp_path, monkeypatch):
     assert c["G31"] / shear == pytest.approx(ns["t"] / ns["l"] / np.sqrt(3), rel=0.03)
     assert 1.0 < ns["kubc"]["G31"] / c["G31"] < 1.01 < ns["kubc"]["G23"] / c["G23"] < 1.02
     assert ns["foam"].domain.periodic and ns["m"].metadata["mesher"] == "exact cells (mmg2d)"
+    kf = ns["kf"]  # the flow along the channels: Poiseuille's in hexagonal ducts
+    assert kf[2, 2] == pytest.approx(ns["ducts"], rel=1e-4)
+    assert np.abs(kf[:2, :2]).max() < 1e-15
     assert ns["s"]["E2"] == pytest.approx(ns["s"]["E1"], rel=0.02)
     assert (tmp_path / "honeycomb.inp").read_text().count("*SOLID SECTION") == 1
     assert (tmp_path / "honeycomb_mesh.png").is_file()
@@ -632,7 +635,7 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
     curvature; a sandwich panel over a honeycomb core isotropic in its plane, stiffer than its
     skins alone, expanding freely without curving; a printed hygromorph curling across its
-    stripes."""
+    stripes; thermal vias; a sieve against Sampson's hole and its tube in series."""
     ns = _run(PLATES, tmp_path, monkeypatch)
     out = ns["out"]
     assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
@@ -654,3 +657,7 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert (tmp_path / "plates_warping.png").is_file()
     kappa = ns["kappa"]  # the printed hygromorph: across its stripes
     assert 3.4 < kappa[0] / kappa[1] < 4.0 and abs(kappa[2]) < 1e-4 * kappa[0]
+    heat, f = ns["heat"], ns["f"]  # thermal vias: in parallel across the board
+    assert heat["conductivity_across"] == pytest.approx(f * 400 + (1 - f) * 0.3, rel=1e-10)
+    assert 0.3 < heat["in_plane"][0, 0] < 0.5
+    assert ns["sieve"]["permeance"] == pytest.approx(ns["dagan"], rel=0.04)  # a sieve

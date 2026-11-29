@@ -74,6 +74,7 @@ __all__ = [
     "plate_displacements",
     "plate_entries",
     "plate_entry_names",
+    "plate_permeance",
     "plate_stiffness",
 ]
 
@@ -286,6 +287,101 @@ def conductance_entries(result: dict) -> dict[str, float]:
 
 #: the entries of the conductance of a plate
 CONDUCTANCE_ENTRIES = ("K11", "K12", "K22", "k11", "k12", "k22", "G", "k33", "R", "thickness")
+
+
+def _ladder(length: float, first: float, ratio: float, cap: float = np.inf) -> np.ndarray:
+    """The thicknesses of layers filling ``length``, from ``first``, each ``ratio`` times
+    the one before up to ``cap`` (a last one thinner than half the one before merged into
+    it), scaled to fill ``length`` exactly."""
+    steps: list[float] = []
+    while sum(steps) < length * (1.0 - 1e-12):
+        steps.append(min(first * ratio ** len(steps), cap))
+    out = np.asarray(steps)
+    if len(out) > 1 and out[-1] < 0.5 * out[-2]:
+        out = np.concatenate([out[:-2], [out[-2] + out[-1]]])
+    return out * (length / out.sum())
+
+
+def _hole_sizes(plane, voids) -> tuple[float, float]:
+    """The median length of the sides of the triangles at the edges of the holes (the
+    void phases ``voids``), and of those of the triangles in them."""
+    lin = plane.linear()
+    tri = np.asarray(lin.elements)
+    void = np.isin(lin.phase, voids)
+    sides = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
+    owner = np.tile(np.arange(len(tri)), 3)
+    keys, inverse, counts = np.unique(sides, axis=0, return_inverse=True, return_counts=True)
+    inverse = inverse.reshape(-1)
+    voids_on = np.bincount(inverse, weights=void[owner].astype(float), minlength=len(keys))
+    edge = (counts == 2) & (voids_on == 1.0)  # a void triangle on one side, a solid on the other
+    length = np.linalg.norm(lin.nodes[keys[:, 0]] - lin.nodes[keys[:, 1]], axis=1)
+    inside = np.isin(inverse, np.flatnonzero(voids_on > 0))
+    within = float(np.median(length[np.unique(inverse[inside & void[owner]])]))
+    return (float(np.median(length[edge])) if edge.any() else within), within
+
+
+def plate_permeance(plane, thickness: float, materials: dict[int, Material], *,
+                    fluid: float | None = None, step: float | None = None,
+                    ratio: float = 1.5, viscosity: float = 1.0, solver: str = "auto",
+                    tol: float = 1e-8) -> dict:  # fmt: skip
+    """The permeance of a plate with holes through it (a sieve, a filter, a membrane, a
+    perforated panel): the flux of a fluid of viscosity ``viscosity`` through a unit area
+    of the plate for a unit difference of pressure across it, ``P = Q / (A dp)``.
+
+    The plate of the mesh of its plane (``plane``: a
+    :class:`~morphogen.mesh.triangles.TriMesh`, its holes its void phases, of the
+    ``materials``) and ``thickness`` thick lies between two layers of fluid ``fluid`` thick
+    (by default half the longest side of the cell), stacked periodically along ``z``: the Stokes
+    flow of a unit force along ``z`` (:func:`~morphogen.homogenization.mesh_flow.
+    mesh_permeability`) gives the permeability ``k33`` of the stack, whose period
+    ``H = thickness + 2 fluid`` loses its pressure across the plate alone once the fluid has
+    room to converge toward the holes and spread from them: ``P = k33 / (viscosity H)``.
+    The flow is singular at the edges of the holes, where the faces of the plate meet their
+    walls: the layers of elements are ``step`` thick at the faces (by default the length of
+    the sides of the triangles at the edges of the holes), each ``ratio`` times thicker
+    than the one before away from them, across the plate up to the size of the triangles
+    in the holes, and across the fluid.
+
+    Returns ``permeance``, the ``tensor`` and ``k33`` of the stack, its ``period``,
+    ``fluid``, ``thickness``, ``open_area`` (the fraction of the plane in the holes), the
+    ``layers`` of elements (``plate``, ``fluid``: on each side) and the ``unknowns`` of the
+    flow. A single hole of radius ``r`` in a thin plate passes
+    ``Q = dp r^3 / (3 viscosity)`` (Sampson); a hole through a thicker one adds the
+    resistance of its tube (Dagan, Weinbaum and Pfeffer)."""
+    from morphogen.homogenization.mesh_flow import mesh_permeability
+    from morphogen.mesh.triangles import TriMesh
+
+    if not isinstance(plane, TriMesh):
+        raise TypeError("plate_permeance: the mesh of the plane of the plate (TriMesh)")
+    voids = [int(p) for p in np.unique(plane.phase) if materials[int(p)].void]
+    if not voids:
+        raise ValueError("plate_permeance: the plate has no holes (no void phase in its plane)")
+    t = float(thickness)
+    side = float(np.max(np.asarray(plane.upper) - np.asarray(plane.lower)))
+    f = 0.5 * side if fluid is None else float(fluid)
+    if not (t > 0.0 and f > 0.0):
+        raise ValueError("plate_permeance: a positive thickness and layers of fluid")
+    if not ratio >= 1.0:
+        raise ValueError("plate_permeance: a ratio of the layers of at least 1")
+    at_edges, within = _hole_sizes(plane, voids)
+    first = at_edges if step is None else float(step)
+    if not first > 0.0:
+        raise ValueError("plate_permeance: a positive step")
+    half = _ladder(0.5 * t, first, ratio, cap=max(within, first))
+    across = np.concatenate([half, half[::-1]])  # (finer toward both faces)
+    out = _ladder(f, first, ratio)  # (finer toward the plate)
+    heights = np.concatenate([[0.0], np.cumsum(np.concatenate([out[::-1], across, out]))])
+    fluid_phase = voids[0]
+    phases = [fluid_phase] * len(out) + [None] * len(across) + [fluid_phase] * len(out)
+    cell = plate_cell(plane, heights, phases)
+    flow = mesh_permeability(cell, materials, viscosity=viscosity, solver=solver, tol=tol)
+    period = float(heights[-1])
+    k33 = float(flow["tensor"][2, 2])
+    open_area = float(sum(plane.phase_fractions().get(p, 0.0) for p in voids))
+    return {"permeance": k33 / (viscosity * period), "k33": k33, "tensor": flow["tensor"],
+            "period": period, "fluid": f, "thickness": t, "open_area": open_area,
+            "layers": {"plate": len(across), "fluid": len(out)}, "step": first,
+            "unknowns": flow.get("unknowns"), "seconds": flow.get("time_s")}  # fmt: skip
 
 
 def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:

@@ -5,8 +5,8 @@ finite elements of the plane give its stiffness and conductivity in space, in ge
 plane strain. This tutorial meshes a hexagonal honeycomb of aluminium exactly — its
 lumens the cells offset inward by half their walls —, computes its stiffness and
 conductivity along and across its prisms, sets them beside the beams of Gibson and Ashby,
-follows its modulus with its density, and meshes random honeycombs and their files for
-other codes. Each step meets what is known in advance: along the prisms the uniform strain
+follows its modulus with its density, meshes random honeycombs, lets a fluid creep along
+their channels, and writes their files for other codes. Each step meets what is known in advance: along the prisms the uniform strain
 is the field; across them a hexagonal honeycomb is isotropic, its walls bending.
 
 The snippets follow each other in one session and take about twenty seconds in all.
@@ -167,7 +167,26 @@ A window of 42 cells is small: another realization gives 2.26, its irregular cel
 stretching some of their walls, and the mean over realizations is a study of its own
 ([tutorial of the RVE](tutorial_rve.md)).
 
-## 8. Files for other codes
+## 8. The flow along the channels
+
+The lumens are channels — those of a monolith, of an exchanger: a fluid creeps along them,
+the flow of Poiseuille in each duct, and not across them, which the walls close. Along the
+prisms the permeability is that of the ducts, $\varphi D_h^2 / (2\,\mathrm{Po})$, $D_h$ their
+hydraulic diameter (here the lumens across, $d - t$) and Po the Poiseuille number of a
+regular hexagon, 15.054 (Shah and London):
+
+```python
+fluid = homogenize(mesh, materials, properties=["hydraulic_permeability"])
+kf = fluid["hydraulic_permeability.periodic"]["tensor"]
+lumens = mesh.phase_fractions()[0]
+ducts = lumens * (d - t) ** 2 / (2 * 15.054)
+print(f"{kf[2, 2]:.6f} {ducts:.6f}", np.abs(kf[:2, :2]).max() < 1e-15)  # 0.027051 0.027053 True
+```
+
+The elements are within 6·10⁻⁵ of the Poiseuille number, which Shah and London give to
+five figures; those of square ducts, within 10⁻⁵ of its exact series.
+
+## 9. Files for other codes
 
 The walls of the honeycomb, its lumens left out, are written as plane elements, CPE6 in
 plane strain for Abaqus and CalculiX, with their material, and the periodic equations that

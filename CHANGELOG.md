@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+* The permeance of perforated plates (`homogenization.plates.plate_permeance`): the flux
+  of a fluid through a unit area of a plate with holes for a unit drop of pressure across
+  it, from the creeping flow through the stack of the plate between layers of fluid, its
+  layers of elements graded toward the faces of the plate from the size at the edges of
+  the holes, where the flow is singular. A round hole of 0.15 in a periodic square of 1:
+  within 0.9 to 2.9 % of Sampson's hole and its tube of Poiseuille in series (Dagan,
+  Weinbaum and Pfeffer) for plates 0.02 to 1 thick, that sum itself 0.45 to 0.9 % above
+  the exact resistance of one hole by an axisymmetric computation (`tests/test_plates.py`;
+  the thicker plates in the slow tests).
+* The flow along the channels of honeycombs: a section of the tutorial *Honeycombs in their
+  plane* (the lumens as hexagonal ducts, within 6·10⁻⁵ of the Poiseuille number of Shah
+  and London, nothing across the plane), and a test of the square ducts of a honeycomb
+  against the exact series of the flow in a square duct (`tests/test_plane_flow.py`).
 * The conductance of periodic plates (`homogenization.plates`: `plate_conductance`,
   `PlateConduction`; heat, or any transport phenomenon with `physics`): along the plane,
   its faces insulated, the sheet conductance (2 x 2) and the mean conductivity along it;
@@ -40,8 +53,8 @@
   cross-ply [0/90]s exactly that of the classical theory, the unsymmetric [0/90] that
   cools into a saddle after its cure and the twist of two plies [0/θ] (its figure, written
   by `docs/tutorials/make_figures.py`), Timoshenko's bimetal, a sandwich panel over a
-  honeycomb core and a printed hygromorph curling across its stripes; its snippets run by
-  the tests.
+  honeycomb core, a printed hygromorph curling across its stripes and the thermal vias of a
+  board (their conductances along and across it); its snippets run by the tests.
 * Periodic plates (`homogenization.plates`): the stiffness of Kirchhoff and Love of a plate
   periodic in its plane — `A`, `B` and `D`, its membrane and bending moduli, and with phases
   that expand its thermal resultants and the strains and curvatures of the free plate — from

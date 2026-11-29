@@ -26,6 +26,7 @@ from morphogen.homogenization.plates import (
     plate_conductance,
     plate_displacements,
     plate_entries,
+    plate_permeance,
     plate_stiffness,
 )
 from morphogen.mesh.tetra import TetMesh
@@ -518,6 +519,71 @@ def test_thermal_vias():
     section = homogenize(plane, vias, properties=["conductivity_tensor"])
     k = section["conductivity_tensor.periodic"]["tensor"][:2, :2]
     assert out["in_plane"] == pytest.approx(k, rel=1e-4)
+
+
+def _sieve(size: float) -> TriMesh:
+    """The plane of a sieve: a round hole of radius 0.15 (phase 1) in a periodic unit
+    square (7 % open), its circle meshed exactly."""
+    import morphogen as mg
+    from morphogen.mesh.triangles import disc_mesh
+    from morphogen.models.union import PrimitiveUnion
+    from morphogen.primitives import Segments
+
+    box = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+    rod = PrimitiveUnion(box, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
+                                                np.array([[0.5, 0.5, 1.2]]),
+                                                np.array([0.15])))  # fmt: skip
+    return disc_mesh(rod, size=size, order=2)
+
+
+def _dagan(r: float, t: float) -> float:
+    """The flux of a hole of radius r through a plate t thick for a unit drop of pressure
+    (viscosity 1): Sampson's hole and the Poiseuille flow of its tube in series."""
+    return 1.0 / (3.0 / r**3 + 8.0 * t / (np.pi * r**4))
+
+
+HOLES = {0: Material(young=1.0, poisson=0.3), 1: Material(void=True)}
+
+
+def test_the_permeance_of_a_sieve():
+    """A round hole of 0.15 through a plate 0.02 thick, in a periodic square of 1: the
+    permeance, the flux through a unit area for a unit drop of pressure across the plate,
+    that of Sampson's hole and of its short tube in series (Dagan, Weinbaum and Pfeffer)
+    within 2 % (0.9 % above it; the exact flow through one hole, by an axisymmetric
+    computation, is 0.5 % above it, the holes of the array drawing a little more), on the
+    stack of the plate between layers of fluid half the cell thick, its layers of elements
+    graded toward the faces of the plate from the size at the edge of the hole."""
+    plane = _sieve(0.15)
+    out = plate_permeance(plane, 0.02, HOLES)
+    assert out["permeance"] == pytest.approx(_dagan(0.15, 0.02), rel=0.02)
+    assert out["open_area"] == pytest.approx(np.pi * 0.15**2, rel=1e-4)
+    assert out["fluid"] == 0.5 and out["period"] == pytest.approx(1.02, rel=1e-12)
+    assert out["permeance"] == pytest.approx(out["k33"] / out["period"], rel=1e-12)
+    assert out["layers"]["plate"] == 2 and out["layers"]["fluid"] >= 4
+    with pytest.raises(ValueError, match="no holes"):
+        plate_permeance(plane, 0.02, {0: HOLES[0], 1: HOLES[0]})
+    with pytest.raises(TypeError, match="TriMesh"):
+        plate_permeance(plate_cell(plane, [0.0, 0.02]), 0.02, HOLES)
+    with pytest.raises(ValueError, match="ratio"):
+        plate_permeance(plane, 0.02, HOLES, ratio=0.5)
+
+
+@pytest.mark.slow
+def test_the_permeance_of_perforated_plates():
+    """The hole a tube of 2/3, 2 and 6.7 radii (plates 0.1, 0.3 and 1 thick): the
+    permeance within 3.5 % of Sampson and Poiseuille in series (2.9, 2.1 and 1.0 % above
+    them; the exact flow through one hole 0.9, 0.6 and 0.2 % above them — the singular
+    flow at the edges of the hole, on these triangles), decreasing with the thickness toward
+    that of the tube; a fluid twice as viscous passes half as much."""
+    plane = _sieve(0.1)
+    values = []
+    for t in (0.1, 0.3, 1.0):
+        out = plate_permeance(plane, t, HOLES)
+        assert out["permeance"] == pytest.approx(_dagan(0.15, t), rel=0.035)
+        values.append(out["permeance"])
+    assert values[0] > values[1] > values[2]
+    thick = plate_permeance(plane, 0.3, HOLES, viscosity=2.0)
+    assert thick["permeance"] == pytest.approx(values[1] / 2.0, rel=1e-6)
 
 
 def test_one_material_with_holes_expands_freely():
