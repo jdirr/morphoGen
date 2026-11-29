@@ -253,6 +253,30 @@ ply = misaligned_stiffness(straight["tensor"], *fibre_directions(wavy))
 print(straight["E3"], [engineering_constants(ply[k])["E3"] for k in ("voigt", "layers", "reuss")])
 ```
 
+### ... compute the stiffness of a plate, or the flow through a perforated sheet?
+
+A plate periodic in its plane is solved on its cell through its thickness, its faces free:
+`plate_cell` stacks layers over the mesh of its plane. The cell gives its stiffness of
+Kirchhoff and Love, its conductance and, with holes through it, their permeance (the flux
+through a unit area for a unit drop of pressure and a unit viscosity) and their inertance
+(the [tutorial of plates](tutorial_plates.md)):
+
+```python
+from morphogen.homogenization.plates import plate_cell, plate_permeance, plate_stiffness
+from morphogen.models.union import PrimitiveUnion
+from morphogen.primitives import Segments
+
+box = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+hole = PrimitiveUnion(box, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
+                                             np.array([[0.5, 0.5, 1.2]]), np.array([0.15])))
+screen = plate_cell(mg.mesh.plane_mesh(hole, size=0.15, order=2), [0.0, 0.3])
+perforated = {0: Material(young=200.0, poisson=0.3), 1: Material(void=True)}
+plate = plate_stiffness(screen, perforated)
+print(plate["A"][0, 0], plate["D"][0, 0])  # the membrane and bending stiffness
+sieve = plate_permeance(screen, perforated)
+print(sieve["permeance"], sieve["resistance"])  # through the hole: Sampson's, then its tube
+```
+
 ### ... choose between voxels, a conforming mesh and extended finite elements?
 
 The FFT solver on voxels for speed and large volumes (periodic conditions; on an NVIDIA

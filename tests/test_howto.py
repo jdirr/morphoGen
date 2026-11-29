@@ -70,6 +70,12 @@ def test_recipes_run(tmp_path, monkeypatch):
     e3 = {k: ns["engineering_constants"](c)["E3"] for k, c in ns["ply"].items()}
     assert ns["ply_mesh"].metadata["mesher"] == "exact contours (mmg2d)"
     assert ns["straight"]["E3"] > e3["voigt"] > e3["layers"] >= e3["reuss"] * (1 - 1e-9)
+    # the perforated sheet (7 % open): softer than the plain one, near 1 - 3 phi of dilute
+    # holes; the hole of Sampson and its tube
+    plain = 200.0 * 0.3 / (1 - 0.3**2)
+    assert 0.75 * plain < ns["plate"]["A"][0, 0] < 0.9 * plain
+    hole = 1.0 / (3.0 / 0.15**3 + 8.0 * 0.3 / (np.pi * 0.15**4))
+    assert ns["sieve"]["permeance"] == pytest.approx(hole, rel=0.04)
     assert ns["scene"].kinds == {"sphere": len(ns["micro"].spheres)}
     # the clusters of the spheres, whole but the one that winds around the periodic box
     assert len(ns["bodies"]) == 4 and [p.whole for p in ns["bodies"]].count(False) == 1
