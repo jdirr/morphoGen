@@ -955,6 +955,36 @@ def test_an_rve_study_of_plates(tmp_path):
 
 
 @pytest.mark.slow
+def test_an_rve_study_of_a_random_sieve(tmp_path):
+    """An ensemble study of the permeance of a plate 0.1 thick with random round holes of
+    0.2 (the sections of long fibres, 15 %, many across the periodic sides of the windows),
+    its windows of 2 and 3 across: the statistics of ``plate_permeance.permeance`` by the
+    areas of the windows (dimension 2), its mean above the sum of the holes alone, Sampson's
+    and Poiseuille's in series (the holes of the array draw more), within a factor 1.5."""
+    import json
+
+    from morphogen import pipeline
+
+    data = {"model": {"type": "long_fibers", "radius": 0.2, "volume_fraction": 0.15,
+                      "min_gap": 0.1},
+            "domain": {"periodic": True}, "seed": 5,
+            "mesh": {"size": 0.25, "order": 2, "plate": [{"thickness": 0.1}]},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "materials": {0: {"young": 1.0, "poisson": 0.3}, 1: "void"},
+                               "properties": ["plate_permeance"], "tolerance": 1e-6},
+            "rve": {"sizes": [2, 3], "realizations": [2, 2], "bootstrap": 0,
+                    "properties": ["plate_permeance.permeance"]},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "sieve"}}  # fmt: skip
+    outdir = pipeline.run(load_config(data, base_dir=tmp_path))
+    report = json.loads((outdir / "rve_report.json").read_text(encoding="utf-8"))
+    study = report["properties"]["plate_permeance.permeance.periodic"]
+    assert [v["volume"] for v in study["statistics"]] == [4.0, 9.0]
+    assert study["dimension"] == 2 and [v["n"] for v in study["statistics"]] == [2, 2]
+    alone = 0.15 / (np.pi * 0.2**2) * _dagan(0.2, 0.1)  # the holes per unit area, each alone
+    assert alone < study["mean"] < 1.5 * alone
+
+
+@pytest.mark.slow
 def test_a_sandwich_panel_with_a_honeycomb_core(tmp_path):
     """The template ``sandwich_plate`` run as written, its outputs aside: skins of aluminium
     0.05 thick over a hexagonal honeycomb core 1 high (walls of 0.1 in cells of 1).

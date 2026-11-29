@@ -14808,7 +14808,11 @@ apart, wider than the holes are apart, are in series, each of its own resistance
 10⁻⁵); facing each other with no gap, they are one plate 0.04 thick, to round-off. In the
 runs `plate_permeance` gives `permeance` (for a unit viscosity), `resistance` ($1/(\mu P)$,
 of the plate whatever the fluid), `open_area` and `thickness` (`mesh.plate`, the holes the
-void phases), and the tool *Plate stiffness* of the interface its table.
+void phases), and the tool *Plate stiffness* of the interface its table. An ensemble study
+of a random sieve — holes of 0.2 through a plate 0.1 thick, 15 % open, many across the
+periodic sides of its windows of 2 and 3 — gives its statistics by the areas of the
+windows, the permeance 9 % above the sum of its holes alone (the holes of the array drawing
+more, as the lattice of the inertance below shows for the potential flow).
 
 **Inertance.** Sound drives the fluid of the holes back and forth; once the viscous layers
 are thin against the holes, its flow is potential, the velocity the gradient of a harmonic

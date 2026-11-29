@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* An RVE study of the permeance of a random sieve (`tests/test_plates.py`, slow): its
+  windows of growing area, the permeance 9 % above the sum of its holes alone.
 * Perforated panels at oblique incidence and in a diffuse field (`perforated_panel`,
   `maa_panel`: `incidence`, `partitioned`, `limit`): the cavity partitioned (locally
   reacting) or open (crossed obliquely, its resonance rising as `1 / cos θ`), Paris'
