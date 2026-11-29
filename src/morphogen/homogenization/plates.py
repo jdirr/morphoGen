@@ -491,7 +491,7 @@ def plate_permeance(mesh: TetMesh, materials: dict[int, Material], *,
     its discretization).
 
     Returns ``permeance``, ``resistance`` (``1 / (viscosity P)``, of the plate whatever the
-    fluid), the ``tensor`` and ``k33`` of the stack, its ``period``, ``fluid``,
+    fluid), the ``k33`` of the stack (the flow along ``z`` alone), its ``period``, ``fluid``,
     ``thickness``, ``open_area`` (the fraction of the plane in the holes), the ``layers``
     of elements (``plate``, ``fluid``: on each side), the ``step`` and the ``unknowns`` of
     the flow. A single hole of radius ``r`` in a thin plate passes
@@ -501,12 +501,12 @@ def plate_permeance(mesh: TetMesh, materials: dict[int, Material], *,
 
     stack = _fluid_stack(mesh, materials, fluid, step, ratio, "plate_permeance")
     flow = mesh_permeability(stack["cell"], materials, viscosity=viscosity, solver=solver,
-                             tol=tol)  # fmt: skip
+                             tol=tol, axes=(2,))  # fmt: skip
     k33 = float(flow["tensor"][2, 2])
     permeance = k33 / (viscosity * stack["period"])
     return {"permeance": permeance, "resistance": 1.0 / (viscosity * permeance), "k33": k33,
-            "tensor": flow["tensor"], **_stack_entries(stack),
-            "unknowns": flow.get("unknowns"), "seconds": flow.get("time_s")}  # fmt: skip
+            **_stack_entries(stack), "unknowns": flow.get("unknowns"),
+            "seconds": flow.get("time_s")}  # fmt: skip
 
 
 INERTANCE_ENTRIES = ("length", "conductivity", "tortuosity", "end_correction", "open_area",

@@ -69,6 +69,20 @@ def test_catalog_and_forms(tmp_path):
         ToolJob({"tool": "nothing"}, session)
 
 
+def test_conditions_of_the_fields_name_fields_before_them():
+    """A field shown only when others have some values is read after them: its condition
+    names fields of the form before it (a condition on a later field would hide it
+    always, its value left out of the run)."""
+    tools.catalog()
+    later = []
+    for name, tool in tools.TOOLS.items():
+        seen: set[str] = set()
+        for field in tool.fields:
+            later += [(name, field.name, key) for key in (field.when or {}) if key not in seen]
+            seen.add(field.name)
+    assert later == []
+
+
 def test_items_with_the_traits_the_tools_need(tmp_path):
     """The forms take the items that have the traits their fields need: an RVE study the
     realization of a model, a polycrystal crack a tessellation; the page is told them."""

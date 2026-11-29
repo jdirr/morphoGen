@@ -44,7 +44,8 @@ def _sphere(fraction: float):
 def test_channel_of_poiseuille_in_space():
     """The channel of the plane between y = 0.3 and 0.7 on its layer of ten-node
     tetrahedra: the parabola of Poiseuille, ``k = H^3 / 12 L`` along x and along z, nothing
-    across, to round-off, by the factorization and by MINRES (preconditioned)."""
+    across, to round-off, by the factorization and by MINRES (preconditioned); the force
+    along x alone, its column of the tensor."""
     layer = _plane(10, lambda c: np.abs(c[:, 1] - 0.5) < 0.2).layer()
     exact = 0.4**3 / 12.0
     for solver in ("direct", "minres"):
@@ -54,6 +55,12 @@ def test_channel_of_poiseuille_in_space():
         assert out["k33"] == pytest.approx(exact, rel=1e-10)
         assert abs(out["k22"]) < 1e-8 * exact and abs(out["k12"]) < 1e-8 * exact
     assert out["iterations"] > 0 and out["porosity"] == pytest.approx(0.4)
+    for solver in ("direct", "minres"):  # the force along x alone: its column of the tensor
+        alone = mesh_permeability(layer, PORES, solver=solver, tol=1e-12, axes=0)
+        assert alone["k11"] == pytest.approx(exact, rel=1e-10)
+        assert np.isnan(alone["tensor"][:, 1:]).all() and np.isnan(alone["k33"])
+    with pytest.raises(ValueError, match="axes"):
+        mesh_permeability(layer, PORES, axes=[3])
 
 
 def test_square_duct_as_on_the_plane():

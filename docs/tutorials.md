@@ -188,7 +188,7 @@ and stiffer than its skins alone, a printed hygromorph that curls across its str
 thermal vias of a circuit board, a sieve against Sampson's hole and a micro-perforated panel
 against Maa's.
 
-*About two minutes.*
+*About a minute.*
 :::
 
 :::{container} gallery-card

@@ -148,12 +148,15 @@ def mesh_permeability(
     tol: float = 1e-8,
     maxiter: int | None = None,
     fields: bool = False,
+    axes=(0, 1, 2),
 ) -> dict:
     """The permeability tensor of the pores of a periodic conforming mesh (see the
     module): the flows of the fluid of viscosity ``viscosity`` for the unit forces along
-    ``x``, ``y`` and ``z`` (the tensor does not depend on it). ``solver``: ``"auto"`` (a
-    factorization up to :data:`DIRECT_LIMIT` unknowns, MINRES beyond), ``"direct"`` or
-    ``"minres"`` (to the relative residual ``tol``).
+    ``x``, ``y`` and ``z`` (the tensor does not depend on it); ``axes``: those of the forces
+    (the columns of the tensor; the others are NaN, and the tensor is symmetrized only with
+    the three). ``solver``: ``"auto"`` (a factorization up to :data:`DIRECT_LIMIT`
+    unknowns, MINRES beyond), ``"direct"`` or ``"minres"`` (to the relative residual
+    ``tol``).
 
     Returns ``"tensor"`` (3 x 3, in the squared unit of the coordinates; symmetrized), its
     entries ``k11`` ... ``k12``, ``"mean"`` (the mean of its diagonal), the
@@ -165,6 +168,9 @@ def mesh_permeability(
         raise TypeError("the flow of a conforming mesh needs a TetMesh (morphogen.mesh.tetra)")
     if solver not in ("auto", "direct", "minres"):
         raise ValueError("solver: 'auto', 'direct' or 'minres'")
+    axes = tuple(sorted({int(a) for a in np.atleast_1d(axes)}))
+    if not axes or not set(axes) <= {0, 1, 2}:
+        raise ValueError("axes: some of 0, 1 and 2 (x, y and z)")
     t0 = time.perf_counter()
     phases = pore_phases(mesh, materials, pores)
     box = float(np.prod(mesh.size))
@@ -235,9 +241,9 @@ def mesh_permeability(
     viscous = sp.kron(eta * lap, sp.identity(3), format="csr")
     system = sp.bmat([[viscous, -div.T], [-div, None]], format="csc")
     size = system.shape[0]
-    rhs = np.zeros((size, 3))
-    for c in range(3):
-        rhs[c : 3 * nv : 3, c] = load
+    rhs = np.zeros((size, len(axes)))
+    for j, c in enumerate(axes):
+        rhs[c : 3 * nv : 3, j] = load
     method = solver if solver != "auto" else ("direct" if size <= DIRECT_LIMIT else "minres")
     iterations = 0
     if method == "direct":
@@ -257,28 +263,30 @@ def mesh_permeability(
             return out
 
         preconditioner = spla.LinearOperator((size, size), matvec=precondition)
-        solution = np.empty((size, 3))
+        solution = np.empty((size, len(axes)))
         counts = [0]
 
         def count(_):
             counts[0] += 1
 
-        for c in range(3):
-            x, info = spla.minres(system.tocsr(), rhs[:, c], M=preconditioner, rtol=tol,
+        matrix = system.tocsr()
+        for j, c in enumerate(axes):
+            x, info = spla.minres(matrix, rhs[:, j], M=preconditioner, rtol=tol,
                                   maxiter=maxiter or 10 * size, callback=count)  # fmt: skip
             if info > 0:
                 log.warning("MINRES: the flow along %s did not reach the tolerance in %d "
                             "iterations", "xyz"[c], info)  # fmt: skip
-            solution[:, c] = x
+            solution[:, j] = x
         iterations = counts[0]
-    tensor = np.zeros((3, 3))
+    tensor = np.full((3, 3), np.nan)
     velocities = np.zeros((3, n, 3))
     on = velocity_of >= 0
-    for c in range(3):
-        v = solution[: 3 * nv, c].reshape(nv, 3)
+    for j, c in enumerate(axes):
+        v = solution[: 3 * nv, j].reshape(nv, 3)
         tensor[:, c] = eta * (load @ v) / box
         velocities[c, on] = v[velocity_of[on]]
-    tensor = 0.5 * (tensor + tensor.T)
+    if len(axes) == 3:
+        tensor = 0.5 * (tensor + tensor.T)
     out = {
         "tensor": tensor,
         "mean": float(np.trace(tensor) / 3.0),

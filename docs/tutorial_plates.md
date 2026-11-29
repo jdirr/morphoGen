@@ -14,7 +14,7 @@ exact for layers, Timoshenko's bimetallic strip, the symmetry of a hexagonal cor
 swelling of stripes of one stiffness, the parallel of rods across a plate, Sampson's hole
 and Maa's panel.
 
-The snippets follow each other in one session and take about two minutes in all. Lengths
+The snippets follow each other in one session and take about a minute in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
 
 ## 1. A ply from its fibres

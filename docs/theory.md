@@ -14602,7 +14602,8 @@ viscous block of each component, and the inverse of the lumped mass matrix of th
 over the viscosity, to which the Schur complement of the Stokes problem is spectrally
 equivalent (Elman, Silvester & Wathen 2005): about a hundred iterations per force whatever
 the mesh — 27 516, 62 411 and 131 829 unknowns in 9, 22 and 34 s, to the relative residual
-10⁻⁸.
+10⁻⁸. Each force is a solve of its own: `axes` keeps those whose columns of the tensor are
+wanted (the permeance of plates, §122, the force along $z$ alone).
 
 **Checked** (`tests/test_mesh_flow.py`): the channel of the plane on its layer of
 tetrahedra (`TriMesh.layer`), the permeability of Poiseuille along it and along $z$ to
@@ -14787,7 +14788,7 @@ radii) gives Sampson's 3 to 10⁻⁴ for thin plates, the total end correction 2
 tubes, and a resistance 0.45 to 0.9 % below that sum for $t/r$ between 0.13 and 2. A hole
 of 0.15 in a periodic square of 1 (7 % open): the permeance 0.9 % above that sum for a
 plate 0.02 thick, 2.9, 2.1 and 1.0 % above it for 0.1, 0.3 and 1 (2/3 to 6.7 radii), with
-the triangles of a plane meshed at 0.1 (40 000 unknowns, 15 to 20 s each); of the array, the
+the triangles of a plane meshed at 0.1 (40 000 unknowns, 3 s each, the flow along $z$ alone); of the array, the
 holes drawing a little more than one alone, and of the singular edges, which a plane refined
 at them brings closer (1.6 % above the sum at $t/r = 2/3$ with bands of 0.02 about the edge:
 0.7 % above the single hole). The permeance is computed on the cell of the plate, as its

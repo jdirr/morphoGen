@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* The flow through the pores of a conforming mesh may solve some of the three forces only
+  (`mesh_permeability(axes=...)`: the columns of the tensor): the permeance of plates
+  solves the flow along z alone, three to five times faster (the sieve of 40 000 unknowns
+  in 3 s, the micro-perforated panel of the template in 7 s).
+* The interface: a test holds every condition of a field of a tool to fields before it in
+  its form (a condition on a later field would leave the field out of the run).
 * The template `perforated_panel` (its card in the gallery): a micro-perforated panel of
   steel, holes of 0.4 mm through 0.4 mm, 1 % open, solved as a periodic plate — its
   stiffness, the permeance and the inertance of its holes, the parameters of the panel as a
