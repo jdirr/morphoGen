@@ -15054,7 +15054,10 @@ sum of its excess over the loss stays within 32 dB, $R_w$ its value at 500 Hz
 3 dB $R_w = 57$). The tool *Plate stiffness* of the interface, with the densities of the
 phases and the units of the lengths and of the moduli, gives the mass of the plate, its
 critical frequency, its $R_w$ in a diffuse field up to 78° and the figure of its
-transmission loss with the reference curve.
+transmission loss with the reference curve; in the runs the property `plate_sound`
+(`plates.panel_sound`, the units and the losses in `homogenization.sound`) gives `mass`,
+`critical1`, `critical2`, `Rw` and the losses `TL100` ... `TL3150` of the bands, RVE
+properties of the ensemble studies (the $R_w$ of random cores).
 
 **Checked** (`tests/test_acoustics.py`). The mass law at normal incidence to round-off; the
 random incidence mass law of a limp panel within 10⁻⁴; Cremer's transmission at the

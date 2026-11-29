@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* The sound of panels in the runs: the property `plate_sound` (`plates.panel_sound`,
+  `sound_entries`; `homogenization.sound`: the units of the lengths, moduli and
+  densities, the loss, the limit of the diffuse field) gives the mass of the plate, its
+  critical frequencies, its `Rw` and its losses in the bands of a third of an octave,
+  with its transverse shear; refused without the densities of its materials.
 * Thick faces and two losses in the sound transmission of panels
   (`panel_transmission(..., faces=..., loss=(bending, shear))`): the faces of a sandwich
   bend about their own middles in parallel with the rest, which the shear of the core

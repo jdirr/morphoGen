@@ -170,6 +170,9 @@ homogenization:        # apparent properties of every realization
                # plate_shear (the same solutions, six more): F11, F12, F22 (the shear
                # stiffness of Reissner and Mindlin by the bending gradient of Lebee and
                # Sab), G13, G23 (the moduli of the homogeneous plate of the same), warping;
+               # plate_sound (the densities; homogenization.sound): mass (kg/m^2),
+               # critical1, critical2 (Hz), Rw and TL100 ... TL3150 (dB) of the plate as
+               # a panel between two rooms, its transverse shear with it;
                # plate_bowing (the conductivities and the expansions): N1 ... M6 (the
                # plate held flat), alpha1 ... kappa6 (the free plate) per unit difference
                # of temperature between its faces, G (its conductance across);
@@ -183,6 +186,11 @@ homogenization:        # apparent properties of every realization
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)
+  sound:                     # plate_sound: the units of the lengths (m, mm, um or metres),
+    {length_unit: mm, modulus_unit: GPa, density_unit: 1.0, loss: 0.01, limit: 78}
+                       # of the moduli (Pa ... GPa or pascals) and of the densities (kg/m^3),
+                       # the loss factor (or [bending, shear]), the largest angle of the
+                       # diffuse field (degrees)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

@@ -553,7 +553,9 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
     curving alike along x and y; its transverse shear (``plate_shear``, the same solutions)
     isotropic too, its layers of different Poisson's ratios warping it a little; its bowing
     under a difference of temperature between its faces (``plate_bowing``) isotropic, its
-    conductance across that of its layers in series."""
+    conductance across that of its layers in series; the sound it lets through as a panel
+    (``plate_sound``: its mass in kg/m^2 from densities in g/cm^3, the mass law, its Rw),
+    refused without the densities."""
     from morphogen.pipeline import run
 
     data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
@@ -561,11 +563,15 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
             "mesh": {"size": 0.25},
             "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
                                "properties": ["plate_stiffness", "plate_shear",
-                                              "plate_conductance", "plate_bowing"],
+                                              "plate_conductance", "plate_bowing",
+                                              "plate_sound"],
+                               "sound": {"length_unit": "mm", "modulus_unit": "GPa",
+                                         "density_unit": 1000.0, "loss": [0.01, 0.1]},
                                "materials": {0: {"young": 10.0, "poisson": 0.3, "expansion": 1e-5,
-                                                 "conductivity": 1.0},
+                                                 "conductivity": 1.0, "density": 1.0},
                                              1: {"young": 40.0, "poisson": 0.2,
-                                                 "expansion": 4e-5, "conductivity": 5.0}}},
+                                                 "expansion": 4e-5, "conductivity": 5.0,
+                                                 "density": 3.0}}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
     run(load_config(data, base_dir=tmp_path))
     with open(tmp_path / "out" / "results.csv", newline="") as stream:
@@ -593,6 +599,15 @@ def test_a_run_of_a_laminate_meshed_in_space(tmp_path):
          if k.startswith("plate_bowing.periodic.")}  # fmt: skip
     assert b["kappa2"] == pytest.approx(b["kappa1"], rel=1e-9) and abs(b["kappa6"]) < 1e-12
     assert b["G"] == pytest.approx(1.0 / c["R"], rel=1e-9) and b["kappa1"] != 0.0
+    a = {k.removeprefix("plate_sound.periodic."): x for k, x in row.items()
+         if k.startswith("plate_sound.periodic.")}  # fmt: skip
+    assert a["mass"] == pytest.approx(3.0 * 0.6 + 1.0 * 1.0, rel=1e-9)  # (kg/m^2: g/cm^3 mm)
+    assert a["critical2"] == pytest.approx(a["critical1"], rel=1e-6) and 10.0 < a["Rw"] < 60.0
+    assert a["TL100"] < a["TL400"]  # (the mass law)
+    del data["homogenization"]["sound"]
+    data["homogenization"]["materials"][1].pop("density")
+    with pytest.raises(ConfigError, match="density"):
+        load_config(data, base_dir=tmp_path)
 
 
 def test_a_run_of_a_sieve(tmp_path):

@@ -108,12 +108,15 @@ __all__ = [
     "PERMEANCE_ENTRIES",
     "SHEAR_ENTRIES",
     "SHEAR_KEYS",
+    "SOUND_BANDS",
+    "SOUND_ENTRIES",
     "PlateConduction",
     "PlateProblem",
     "bowing_entries",
     "conductance_entries",
     "inertance_entries",
     "panel_parameters",
+    "panel_sound",
     "permeance_entries",
     "plate_bowing",
     "plate_cell",
@@ -126,6 +129,7 @@ __all__ = [
     "plate_plane",
     "plate_stiffness",
     "shear_entries",
+    "sound_entries",
     "transmission_parameters",
 ]
 
@@ -946,6 +950,56 @@ def transmission_parameters(stiffness: dict, *, unit: float = 1.0, stress_unit: 
     if np.abs(b).max() > 1e-3 * np.abs(a).max() * h:  # (beyond the asymmetry of a mesh)
         out["membrane"] = a * stress_unit * unit
         out["coupling"] = b * stress_unit * unit**2
+    return out
+
+
+#: the nominal centres of the bands of a third of an octave of ISO 717-1 (Hz)
+SOUND_BANDS = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000,
+               2500, 3150)  # fmt: skip
+#: the scalar entries of the sound of a panel (:func:`sound_entries`)
+SOUND_ENTRIES = ("mass", "critical1", "critical2", "Rw", *(f"TL{b}" for b in SOUND_BANDS))
+
+
+def panel_sound(stiffness: dict, *, unit: float = 1.0, stress_unit: float = 1.0,
+                density_unit: float = 1.0, loss=0.01, limit: float | None = None,
+                faces=None) -> dict:  # fmt: skip
+    """The plate as a panel between two rooms, from its stiffness (:func:`plate_stiffness`
+    with the densities of its materials, and ``shear`` for its transverse shear; the units
+    of :func:`transmission_parameters`): its transmission loss in a diffuse field up to
+    ``limit`` (radians; by default 78 degrees, the field incidence) in the bands of a
+    third of an octave from 100 Hz to 3150 Hz
+    (:func:`~morphogen.homogenization.acoustics.band_loss`), its weighted sound reduction
+    index ``Rw`` (ISO 717-1) and its critical frequencies along x and y; ``loss``: its loss
+    factor (or two: bending, shear); ``faces``: the bending of its faces about their own
+    middles (N m: thick faces, with the shear). Returns ``mass`` (kg/m^2), ``inertia``,
+    ``critical`` (Hz), ``bands`` (dB), ``Rw``, ``reference`` (the reference curve moved)
+    and ``parameters`` (those of the transmission)."""
+    from morphogen.homogenization.acoustics import (
+        band_loss,
+        panel_transmission,
+        weighted_reduction,
+    )
+
+    si = transmission_parameters(stiffness, unit=unit, stress_unit=stress_unit,
+                                 density_unit=density_unit)  # fmt: skip
+    if faces is not None and "shear" in si:
+        si["faces"] = faces
+    top = np.radians(78.0) if limit is None else float(limit)
+    field = {"loss": loss, "incidence": "diffuse", "limit": top}
+    bands = band_loss(lambda f: panel_transmission(f, **si, **field)["transmission"])
+    rw, curve = weighted_reduction(bands)
+    critical = panel_transmission([1000.0], **si)["critical"]
+    return {"mass": si["mass"], "inertia": si["inertia"], "critical": critical,
+            "bands": bands, "Rw": rw, "reference": curve, "parameters": si}  # fmt: skip
+
+
+def sound_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the sound of a panel (:func:`panel_sound`): ``mass``
+    (kg/m^2), ``critical1`` and ``critical2`` (its critical frequencies along x and y,
+    Hz), ``Rw`` and ``TL100`` ... ``TL3150`` (its transmission loss in the bands, dB)."""
+    out = {"mass": float(result["mass"]), "critical1": float(result["critical"][0]),
+           "critical2": float(result["critical"][1]), "Rw": float(result["Rw"])}  # fmt: skip
+    out.update({f"TL{b}": float(v) for b, v in zip(SOUND_BANDS, result["bands"], strict=True)})
     return out
 
 

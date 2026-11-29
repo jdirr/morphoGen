@@ -109,8 +109,8 @@ FLOW = ("hydraulic_permeability", "acoustic")
 #: its transverse shear (the bending gradient of Lebee and Sab), its conductance (in its
 #: plane, its faces insulated, and across it), its bowing under a difference of temperature
 #: between its faces, and the permeance and the inertance of its holes
-PLATES = ("plate_stiffness", "plate_shear", "plate_conductance", "plate_bowing",
-          "plate_permeance", "plate_inertance")  # fmt: skip
+PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_conductance",
+          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -563,6 +563,7 @@ def homogenize(
     fluid_bulk_modulus: float | None = None,
     integration: str | None = None,
     plane: str | None = None,
+    sound: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -695,7 +696,11 @@ def homogenize(
     ``plate_shear``: its transverse shear, by the theory of the bending gradient of Lebee and
     Sab — the compliance of the gradient of the bending moment, the shear stiffness of
     Reissner and Mindlin and the share of the warping (the stiffness with it, solved once
-    for both); ``plate_conductance``: the conductance of the plate (heat, the
+    for both); ``plate_sound``: the plate as a panel between two rooms, its mass, its
+    critical frequencies, its transmission loss in the bands of a third of an octave and
+    its weighted sound reduction index (the densities of the materials; ``sound``: the
+    options of :func:`~morphogen.homogenization.plates.panel_sound`, its units among
+    them); ``plate_conductance``: the conductance of the plate (heat, the
     conductivities of the materials), in its plane (its faces insulated) and across it (its
     faces at given temperatures); ``plate_bowing``: the strains and curvatures of the free
     plate under a unit difference of temperature between its faces, from the temperature of
@@ -842,7 +847,7 @@ def homogenize(
             checkpoint()
             for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
                 out[f"{prop}.{bc}"] = res
-        plates = [p for p in ("plate_stiffness", "plate_shear") if p in props]
+        plates = [p for p in ("plate_stiffness", "plate_shear", "plate_sound") if p in props]
         plate_problem = None  # (the solutions of the plate, shared with its bowing)
         if bc == "periodic" and (plates or "plate_bowing" in props):
             from morphogen.homogenization.plates import PlateProblem
@@ -854,10 +859,14 @@ def homogenize(
             from morphogen.homogenization.plates import SHEAR_KEYS, plate_stiffness
 
             checkpoint()
-            shear = "plate_shear" in plates
+            shear = "plate_shear" in plates or "plate_sound" in plates
             res = plate_stiffness(sample, materials, shear=shear, problem=plate_problem)
-            if shear:
+            if "plate_shear" in plates:
                 out[f"plate_shear.{bc}"] = res
+            if "plate_sound" in plates:
+                from morphogen.homogenization.plates import panel_sound
+
+                out[f"plate_sound.{bc}"] = panel_sound(res, **(sound or {}))
             if "plate_stiffness" in plates:  # the same solutions, without the shear
                 out[f"plate_stiffness.{bc}"] = {k: v for k, v in res.items()
                                                 if k not in SHEAR_KEYS}  # fmt: skip

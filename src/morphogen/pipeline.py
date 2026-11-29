@@ -384,10 +384,12 @@ def _homogenize(
                     permeance_entries,
                     plate_entries,
                     shear_entries,
+                    sound_entries,
                 )
 
                 entries_of = {"plate_stiffness": plate_entries,
                               "plate_shear": shear_entries,
+                              "plate_sound": sound_entries,
                               "plate_conductance": conductance_entries,
                               "plate_bowing": bowing_entries,
                               "plate_permeance": permeance_entries,

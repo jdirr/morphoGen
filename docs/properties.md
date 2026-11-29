@@ -213,7 +213,9 @@ tl = panel_transmission(frequencies, **si, loss=0.01, incidence="diffuse")["loss
 
 `acoustics.band_loss` averages it over the bands of a third of an octave from 100 Hz to
 3150 Hz and `acoustics.weighted_reduction` rates the panel by its weighted sound reduction
-index `Rw` (ISO 717-1).
+index `Rw` (ISO 717-1); `plates.panel_sound` does both from the plate, and in a
+configuration the property `plate_sound` (`homogenization.sound`: the units) gives `mass`,
+`critical1`, `critical2`, `Rw` and `TL100` ... `TL3150`, RVE properties as the others.
 
 `plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
 conductance along its plane, its faces insulated, and its conductance across it, its faces

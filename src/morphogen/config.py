@@ -444,6 +444,10 @@ class HomogenizationSpec:
     #: average of layers of Backus (morphogen.homogenization.unidirectional:
     #: misaligned_stiffness, misaligned_conductivity, misaligned_expansion)
     misaligned: bool = False
+    #: the plate as a panel between two rooms (the property 'plate_sound'): the options of
+    #: morphogen.homogenization.plates.panel_sound (its units, its loss, the limit of its
+    #: diffuse field in radians)
+    sound: dict | None = None
 
     @property
     def porous(self) -> bool:
@@ -494,6 +498,7 @@ class HomogenizationSpec:
             "fracture": self.fracture,
             "fluid_bulk_modulus": self.fluid_bulk_modulus,
             "integration": self.integration,
+            "sound": self.sound,
         }
 
 
@@ -1039,6 +1044,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "beremin",
         "plane",
         "misaligned",
+        "sound",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -1253,8 +1259,63 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         beremin=_beremin(data.get("beremin"), paths),
         plane=_plane_hypothesis(data.get("plane")),
         misaligned=_misaligned(data.get("misaligned", False), props),
+        sound=_sound(data.get("sound"), props, materials),
         **spectra,
     )
+
+
+#: the metres of the units of length and the pascals of the units of the moduli of the
+#: sound of panels (homogenization.sound)
+LENGTH_UNITS = {"m": 1.0, "mm": 1e-3, "um": 1e-6}
+STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
+
+
+def _unit(name: str, value, units: dict) -> float:
+    """A unit by its name among ``units`` or as the positive number of its SI unit."""
+    if isinstance(value, str):
+        if value not in units:
+            raise ConfigError(f"homogenization.sound.{name}: one of {list(units)}, or a number")
+        return units[value]
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        out = -1.0
+    if not out > 0.0:
+        raise ConfigError(f"homogenization.sound.{name}: one of {list(units)}, or a number")
+    return out
+
+
+def _sound(value, properties, materials) -> dict | None:
+    """``homogenization.sound``: the units and the options of the sound of the panel of the
+    property 'plate_sound' (``length_unit``: m, mm, um or the metres of the unit of the
+    lengths, default mm; ``modulus_unit``: Pa, kPa, MPa, GPa or the pascals of that of the
+    moduli, default GPa; ``density_unit``: the kg/m^3 of that of the densities, default 1;
+    ``loss``: the loss factor or two, bending and shear, default 0.01; ``limit``: the
+    largest angle of the diffuse field from the normal, in degrees, default 78)."""
+    if "plate_sound" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.sound: that of the property 'plate_sound'")
+        return None
+    solid = [m for m in materials.values() if not m.void]
+    if any(m.density is None for m in solid):
+        raise ConfigError(
+            "homogenization.properties: 'plate_sound' needs the mass of the plate (the "
+            "density of each solid phase)"
+        )
+    data = dict(value or {})
+    _check_keys("homogenization.sound", data,
+                {"length_unit", "modulus_unit", "density_unit", "loss", "limit"})  # fmt: skip
+    loss = np.atleast_1d(np.asarray(data.get("loss", 0.01), dtype=float))
+    if loss.size not in (1, 2) or not np.all(loss >= 0.0):
+        raise ConfigError("homogenization.sound.loss: a factor, or two (bending, shear)")
+    limit = float(data.get("limit", 78.0))
+    if not 0.0 < limit <= 90.0:
+        raise ConfigError("homogenization.sound.limit: an angle in (0, 90] degrees")
+    return {"unit": _unit("length_unit", data.get("length_unit", "mm"), LENGTH_UNITS),
+            "stress_unit": _unit("modulus_unit", data.get("modulus_unit", "GPa"), STRESS_UNITS),
+            "density_unit": _unit("density_unit", data.get("density_unit", 1.0), {}),
+            "loss": float(loss[0]) if loss.size == 1 else (float(loss[0]), float(loss[1])),
+            "limit": float(np.radians(limit))}  # fmt: skip
 
 
 def _misaligned(value, properties) -> bool:
@@ -1566,6 +1627,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import BOWING_ENTRIES
 
         return BOWING_ENTRIES
+    if prop == "plate_sound":
+        from morphogen.homogenization.plates import SOUND_ENTRIES
+
+        return SOUND_ENTRIES
     if prop == "plate_permeance":
         from morphogen.homogenization.plates import PERMEANCE_ENTRIES
 

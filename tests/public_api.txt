@@ -334,12 +334,13 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
 morphogen.config.HomogenizationSpec.tensors(self)
 morphogen.config.HomogenizationSpec.void_phases
+morphogen.config.LENGTH_UNITS
 morphogen.config.MESH_FORMATS
 morphogen.config.MeshSpec(size, min_size=None, hausdorff=None, gradation=2.0, background=None, order=None, curved=None, sharp_edges=None, phases='auto', grains=None, min_feature=None, cells='whole', method='auto', plane=None, z=None, plate=None)
 morphogen.config.MeshSpec.kwargs(self, porous=False)
@@ -352,6 +353,7 @@ morphogen.config.OutputSpec(directory=Path('morphogen_output'), name='sample', g
 morphogen.config.OutputSpec.needs_voxels
 morphogen.config.RVESpec(method='ensemble', sizes=<factory>, realizations=<factory>, size=None, window_sizes=<factory>, properties=<factory>, relative_errors=<factory>, n_realizations=<factory>, gamma=None, min_volume=None, max_volume=None, bootstrap=1000, weights='none', shifts=1)
 morphogen.config.RunConfig(model, domain, seed=None, realizations=1, voxels=None, mesh=None, outputs=<factory>, analysis=<factory>, rve=None, homogenization=None, diffusion=None, visualization=None, threads=None, source=<factory>)
+morphogen.config.STRESS_UNITS
 morphogen.config.SURFACE_FORMATS
 morphogen.config.TABLE_FORMATS
 morphogen.config.VIDEO_FORMATS
@@ -1234,7 +1236,7 @@ morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fiel
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
 morphogen.homogenization.apparent.bulk_isotropy(tensor)
 morphogen.homogenization.apparent.conductivity_tensor(problem)
-morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, plane=None)
+morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None)
 morphogen.homogenization.apparent.isotropic_projection(stiffness)
 morphogen.homogenization.apparent.isotropy_errors(stiffness)
 morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None)
@@ -1839,10 +1841,13 @@ morphogen.homogenization.plates.PlateProblem.thermal_resultants(self)
 morphogen.homogenization.plates.PlateProblem.unit_displacements(self)
 morphogen.homogenization.plates.SHEAR_ENTRIES
 morphogen.homogenization.plates.SHEAR_KEYS
+morphogen.homogenization.plates.SOUND_BANDS
+morphogen.homogenization.plates.SOUND_ENTRIES
 morphogen.homogenization.plates.bowing_entries(result)
 morphogen.homogenization.plates.conductance_entries(result)
 morphogen.homogenization.plates.inertance_entries(result)
 morphogen.homogenization.plates.panel_parameters(permeance, inertance, *, unit=1.0)
+morphogen.homogenization.plates.panel_sound(stiffness, *, unit=1.0, stress_unit=1.0, density_unit=1.0, loss=0.01, limit=None, faces=None)
 morphogen.homogenization.plates.permeance_entries(result)
 morphogen.homogenization.plates.plate_bowing(mesh, materials, *, physics='thermal', reference=None, solver='auto', tol=1e-08, maxiter=None, problem=None)
 morphogen.homogenization.plates.plate_cell(plane, heights, phases=None, orientations=None)
@@ -1855,6 +1860,7 @@ morphogen.homogenization.plates.plate_permeance(mesh, materials, *, fluid=None, 
 morphogen.homogenization.plates.plate_plane(mesh)
 morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, shear=False, solver='auto', tol=1e-08, maxiter=None, integration='full', problem=None)
 morphogen.homogenization.plates.shear_entries(result)
+morphogen.homogenization.plates.sound_entries(result)
 morphogen.homogenization.plates.transmission_parameters(stiffness, *, unit=1.0, stress_unit=1.0, density_unit=1.0)
 morphogen.homogenization.poroelastic.POROELASTIC_ENTRIES
 morphogen.homogenization.poroelastic.UNDRAINED_ENTRIES
