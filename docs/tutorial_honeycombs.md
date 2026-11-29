@@ -55,8 +55,9 @@ hexagonal symmetry has it:
 ```python
 aluminium = Material(young=70.0, poisson=0.33, conductivity=200.0)  # GPa, W/m/K
 materials = {0: Material(void=True), 1: aluminium}
-out = homogenize(mesh, materials, bcs=["periodic", "kubc"],
-                 properties=["stiffness", "conductivity_tensor"])
+out = homogenize(
+    mesh, materials, bcs=["periodic", "kubc"], properties=["stiffness", "conductivity_tensor"]
+)
 c = out["stiffness.periodic"]
 print(round(c["E3"], 6), round(phi * 70.0, 6))  # 6.825 6.825
 print(round(c["E1"], 4), round(c["E2"], 4), round(c["nu12"], 3))  # 0.1206 0.1206 0.967
@@ -136,8 +137,13 @@ for wall in (0.02, 0.05, 0.1):
     m = mg.mesh.plane_mesh(thin.generate(box, seed=1), size=0.1, order=2)
     s = homogenize(m, materials, properties=["stiffness"])["stiffness.periodic"]
     rho = m.phase_fractions()[1]
-    print(wall, round(rho, 4), f"{s['E1'] / 70.0:.3e}", round(s["E1"] / 70.0 / rho**3, 2),
-          round(s["nu12"], 3))
+    print(
+        wall,
+        round(rho, 4),
+        f"{s['E1'] / 70.0:.3e}",
+        round(s["E1"] / 70.0 / rho**3, 2),
+        round(s["nu12"], 3),
+    )
 # 0.02 0.0396 1.095e-04 1.76 0.995
 # 0.05 0.0975 1.723e-03 1.86 0.967
 # 0.1 0.19 1.329e-02 1.94 0.876

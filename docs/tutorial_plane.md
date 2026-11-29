@@ -28,8 +28,13 @@ from morphogen.distributions import LogNormal
 from morphogen.homogenization import Material, homogenize
 from morphogen.models.seeded import SeededLaguerre
 
-model = SeededLaguerre(dimension=2, diameter=LogNormal(0.12, 0.03), aspect_ratio=2.5,
-                       orientation="aligned", crystal_orientations=True)
+model = SeededLaguerre(
+    dimension=2,
+    diameter=LogNormal(0.12, 0.03),
+    aspect_ratio=2.5,
+    orientation="aligned",
+    crystal_orientations=True,
+)
 sheet = model.generate(mg.Domain(size=(1.0, 1.0, 0.05), periodic=True), seed=1)
 print(sheet.n_grains)  # 90 grains, elongated along x as their seeds
 
@@ -130,8 +135,9 @@ periodic: the kinematic and the static conditions bound its stiffness:
 ```python
 from morphogen.models.ebsd import EBSD
 
-window = EBSD(file="ebsd_map.ctf").generate(mg.Domain(size=(16.0, 12.0, 0.5), periodic=False),
-                                            seed=1)
+window = EBSD(file="ebsd_map.ctf").generate(
+    mg.Domain(size=(16.0, 12.0, 0.5), periodic=False), seed=1
+)
 pixels = mg.mesh.plane_mesh(window, size=0.5)
 print(pixels.n_elements, len(np.unique(pixels.cell)))  # 1536 20: 32 x 24 points, 20 grains
 nickel = {1: Material.cubic(246.5, 147.3, 124.7)}
@@ -155,9 +161,12 @@ two = SeededLaguerre(dimension=2, diameter=0.2, phase_fractions=[0.7, 0.3]).gene
     mg.Domain(size=(1.0, 1.0, 0.05), periodic=True), seed=3
 )
 grains_of_two = mg.mesh.plane_mesh(two, size=0.1, order=2)
-materials = {0: Material(young=70e3, poisson=0.3, plasticity=Plasticity(yield_stress=100.0,
-                                                                        hardening=500.0)),
-             1: Material(young=400e3, poisson=0.25)}
+materials = {
+    0: Material(
+        young=70e3, poisson=0.3, plasticity=Plasticity(yield_stress=100.0, hardening=500.0)
+    ),
+    1: Material(young=400e3, poisson=0.25),
+}
 pull = LoadingPath.from_spec({"times": [0, 1], "increments": 5, "strain": {"11": 0.01}})
 path = homogenize(grains_of_two, materials, properties=[], paths={"pull": pull})
 print(round(path["pull.periodic"].components()["S11"], 1))  # 150.4 MPa at 1 % of strain

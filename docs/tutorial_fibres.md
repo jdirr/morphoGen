@@ -56,8 +56,12 @@ fibres, isotropic here, in epoxy:
 epoxy = Material(young=3.5, poisson=0.35, conductivity=0.2)  # GPa, W/m/K
 carbon = Material(young=230.0, poisson=0.2, conductivity=10.0)
 materials = {0: epoxy, 1: carbon}
-out = homogenize(mesh, materials, bcs=["kubc", "periodic", "subc"],
-                 properties=["stiffness", "conductivity_tensor"])
+out = homogenize(
+    mesh,
+    materials,
+    bcs=["kubc", "periodic", "subc"],
+    properties=["stiffness", "conductivity_tensor"],
+)
 for bc in ("kubc", "periodic", "subc"):
     c = out[f"stiffness.{bc}"]
     print(bc, round(c["E3"], 2), round(c["E1"], 2), round(c["E2"], 2))
@@ -82,6 +86,7 @@ stress (Hill 1964). The elements hold the uniform fields, and give it to round-o
 def lame(m):
     lam = m.young * m.poisson / ((1 + m.poisson) * (1 - 2 * m.poisson))
     return lam, lam + m.young / (2 * (1 + m.poisson))  # lambda, k
+
 
 (lm, km), (lf, kf) = lame(epoxy), lame(carbon)
 b = 1.0
@@ -153,8 +158,9 @@ own distance function, so that no gap between two fibres closes, however narrow
 
 ```python
 long_box = mg.Domain(size=(50.0, 50.0, 200.0), periodic=True)  # long enough to wave
-wavy = LongFibers(radius=3.5, volume_fraction=0.55, arrangement="random", min_gap=0.2,
-                  misalignment=3.0).generate(long_box, seed=1)
+wavy = LongFibers(
+    radius=3.5, volume_fraction=0.55, arrangement="random", min_gap=0.2, misalignment=3.0
+).generate(long_box, seed=1)
 print(round(wavy.summary()["misalignment_rms"], 2))  # 3.04 degrees
 section = mg.mesh.plane_mesh(wavy, size=1.0, order=2)
 print(section.metadata["mesher"], section.metadata["bodies"])  # exact contours (mmg2d) 46

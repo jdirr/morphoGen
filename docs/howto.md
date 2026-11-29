@@ -267,8 +267,10 @@ from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Segments
 
 box = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
-hole = PrimitiveUnion(box, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
-                                             np.array([[0.5, 0.5, 1.2]]), np.array([0.15])))
+hole = PrimitiveUnion(
+    box,
+    segments=Segments(np.array([[0.5, 0.5, -0.2]]), np.array([[0.5, 0.5, 1.2]]), np.array([0.15])),
+)
 screen = plate_cell(mg.mesh.plane_mesh(hole, size=0.15, order=2), [0.0, 0.3])
 perforated = {0: Material(young=200.0, poisson=0.3), 1: Material(void=True)}
 plate = plate_stiffness(screen, perforated)

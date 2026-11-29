@@ -179,8 +179,9 @@ from morphogen.homogenization import Material, plate_cell, plate_stiffness
 # a sandwich: skins of aluminium over the exact honeycomb core of the mesh of the plane
 core = mg.mesh.plane_mesh(honeycomb, size=0.2, order=2)  # the walls and the lumens
 cell = plate_cell(core, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
-plate = plate_stiffness(cell, {0: Material(void=True),
-                               1: Material(young=70.0, poisson=0.33, expansion=23e-6)})
+plate = plate_stiffness(
+    cell, {0: Material(void=True), 1: Material(young=70.0, poisson=0.33, expansion=23e-6)}
+)
 print(plate["A"], plate["D"], plate["bending"]["E1"])  # B: nothing but round-off here
 print(plate["thermal_curvatures"])  # a bimetal curves; one material with holes does not
 ```

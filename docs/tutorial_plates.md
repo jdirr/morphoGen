@@ -110,8 +110,12 @@ for k, x, dy in ((0, 91.5, 0.0), (1, 91.5, 0.0), (2, 37.5, 0.0016)):  # labels b
 ax.axhline(0.0, color="#b0b0b0", lw=0.8)
 ax.grid(color="#e6e6e6", lw=0.6)
 ax.spines[["top", "right"]].set_visible(False)
-ax.set(xlim=(0, 100), xlabel="angle of the upper ply (°)", ylabel="curvature (1/mm)",
-       title="Two plies [0/θ] cooled by 150 K")
+ax.set(
+    xlim=(0, 100),
+    xlabel="angle of the upper ply (°)",
+    ylabel="curvature (1/mm)",
+    title="Two plies [0/θ] cooled by 150 K",
+)
 ax.legend(loc="lower left", frameon=False)
 fig.savefig("plates_warping.png", dpi=110)
 ```
@@ -192,8 +196,9 @@ whole and the active one with the stripes. With a material that swells, the free
 strains and curvatures per unit content come with its stiffness:
 
 ```python
-stripes = model_from_config({"type": "random_laminate", "axis": 0, "thickness": 0.5,
-                             "spacing": 0.5})  # regular stripes along y
+stripes = model_from_config(
+    {"type": "random_laminate", "axis": 0, "thickness": 0.5, "spacing": 0.5}
+)  # regular stripes along y
 pattern = stripes.generate(mg.Domain(size=(1.0, 1.0, 0.4), periodic=True), seed=1)
 printed = mg.mesh.plane_mesh(pattern, size=0.1, order=2)
 bilayer = plate_cell(printed, [0.0, 0.2, 0.3, 0.4], phases=[0, None, None])
@@ -220,8 +225,9 @@ W/m/K):
 ```python
 from morphogen.homogenization.plates import plate_conductance
 
-rods = model_from_config({"type": "long_fibers", "radius": 0.15, "volume_fraction": 0.1,
-                          "min_gap": 0.2})  # the vias, along z
+rods = model_from_config(
+    {"type": "long_fibers", "radius": 0.15, "volume_fraction": 0.1, "min_gap": 0.2}
+)  # the vias, along z
 holes = rods.generate(mg.Domain(size=(2.0, 2.0, 2.0), periodic=True), seed=2)
 vias = mg.mesh.plane_mesh(holes, size=0.1, order=2)
 board = plate_cell(vias, [0.0, 1.6])
@@ -252,8 +258,10 @@ from morphogen.models.union import PrimitiveUnion
 from morphogen.primitives import Segments
 
 cell = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
-rod = PrimitiveUnion(cell, segments=Segments(np.array([[0.5, 0.5, -0.2]]),
-                                             np.array([[0.5, 0.5, 1.2]]), np.array([0.15])))
+rod = PrimitiveUnion(
+    cell,
+    segments=Segments(np.array([[0.5, 0.5, -0.2]]), np.array([[0.5, 0.5, 1.2]]), np.array([0.15])),
+)
 screen = mg.mesh.plane_mesh(rod, size=0.15, order=2)  # the hole, its circle exact
 steel = {0: Material(young=200.0, poisson=0.3), 1: Material(void=True)}
 sieve = plate_permeance(plate_cell(screen, [0.0, 0.3]), steel)  # its cell, as for its stiffness
@@ -288,9 +296,14 @@ from morphogen.mesh.triangles import disc_mesh
 
 side = float(np.sqrt(np.pi * 0.2**2 / 0.01))  # 1 % open
 box = mg.Domain(size=(side, side, 1.0), periodic=True)
-hole = PrimitiveUnion(box, segments=Segments(np.array([[side / 2, side / 2, -0.2]]),
-                                             np.array([[side / 2, side / 2, 1.2]]),
-                                             np.array([0.2])))
+hole = PrimitiveUnion(
+    box,
+    segments=Segments(
+        np.array([[side / 2, side / 2, -0.2]]),
+        np.array([[side / 2, side / 2, 1.2]]),
+        np.array([0.2]),
+    ),
+)
 mpp_cell = plate_cell(disc_mesh(hole, size=1.0, order=2), [0.0, 0.4])
 flows = plate_permeance(mpp_cell, steel), plate_inertance(mpp_cell, steel)
 print(round(flows[1]["end_correction"] / 0.2, 2))  # 0.7: each end of a hole, in radii
@@ -307,26 +320,41 @@ Across the band, from the same flows:
 from matplotlib.figure import Figure
 
 band = np.geomspace(100.0, 3000.0, 80)  # the resonance of the panel with its cavity
-curves = {"from the flows through its cell":
-          perforated_panel(band, cavity=0.05, **panel_parameters(*flows, unit=1e-3)),
-          "Maa (1998)": maa_panel(band, thickness=0.4e-3, diameter=0.4e-3, porosity=0.01,
-                                  cavity=0.05)}
+curves = {
+    "from the flows through its cell": perforated_panel(
+        band, cavity=0.05, **panel_parameters(*flows, unit=1e-3)
+    ),
+    "Maa (1998)": maa_panel(band, thickness=0.4e-3, diameter=0.4e-3, porosity=0.01, cavity=0.05),
+}
 fig = Figure(figsize=(5.6, 3.2), layout="constrained")
 ax = fig.subplots()
-for (name, curve), colour, mark in zip(curves.items(), ("#257de0", "#f47230"), "os",
-                                       strict=True):
+for (name, curve), colour, mark in zip(curves.items(), ("#257de0", "#f47230"), "os", strict=True):
     alpha = curve["absorption"]
-    ax.plot(band, alpha, color=colour, marker=mark, ms=5, markevery=6, lw=1.5,
-            label=f"{name}: {alpha.max():.2f} at its peak")
+    ax.plot(
+        band,
+        alpha,
+        color=colour,
+        marker=mark,
+        ms=5,
+        markevery=6,
+        lw=1.5,
+        label=f"{name}: {alpha.max():.2f} at its peak",
+    )
 ax.set_xscale("log")
-ax.set_xticks([100, 200, 500, 1000, 2000, 3000], labels=["100", "200", "500", "1000", "2000",
-                                                         "3000"])
+ax.set_xticks(
+    [100, 200, 500, 1000, 2000, 3000], labels=["100", "200", "500", "1000", "2000", "3000"]
+)
 ax.minorticks_off()
 ax.grid(color="#e6e6e6", lw=0.6)
 ax.spines[["top", "right"]].set_visible(False)
-ax.set(xlim=(100, 3000), ylim=(0, 1.2), yticks=np.linspace(0.0, 1.0, 6),
-       xlabel="frequency (Hz)", ylabel="absorption",
-       title="Holes of 0.4 mm, 1 % open, over 50 mm of air")
+ax.set(
+    xlim=(100, 3000),
+    ylim=(0, 1.2),
+    yticks=np.linspace(0.0, 1.0, 6),
+    xlabel="frequency (Hz)",
+    ylabel="absorption",
+    title="Holes of 0.4 mm, 1 % open, over 50 mm of air",
+)
 ax.legend(loc="upper left", frameon=False)
 fig.savefig("plates_panel.png", dpi=110)
 ```
