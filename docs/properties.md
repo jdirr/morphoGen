@@ -211,6 +211,10 @@ si = transmission_parameters(panel, unit=1e-3, stress_unit=1e9)
 tl = panel_transmission(frequencies, **si, loss=0.01, incidence="diffuse")["loss"]  # dB
 ```
 
+`acoustics.band_loss` averages it over the bands of a third of an octave from 100 Hz to
+3150 Hz and `acoustics.weighted_reduction` rates the panel by its weighted sound reduction
+index `Rw` (ISO 717-1).
+
 `plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
 conductance along its plane, its faces insulated, and its conductance across it, its faces
 at given temperatures (thermal vias through a board, the insulation of a panel; any

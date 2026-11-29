@@ -3609,6 +3609,30 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "faces",
         ),
         Field(
+            "densities",
+            "floats",
+            label="densities of the phases",
+            doc="one per phase (blank: none), in kg/m³: the mass of the plate per unit area and "
+            "its rotary inertia, and with them the sound that the plate lets through as a "
+            "panel between two rooms (its transmission loss and its weighted sound reduction "
+            "index Rw)",
+        ),
+        Field(
+            "modulus_unit",
+            "choice",
+            "GPa",
+            label="unit of the moduli",
+            choices=(("GPa", "gigapascal"), ("MPa", "megapascal"), ("Pa", "pascal")),
+            doc="for the sound transmission of the panel (SI units)",
+        ),
+        Field(
+            "loss_factor",
+            "float",
+            0.01,
+            label="loss factor of the panel",
+            doc="the damping of its bending and of its shear, for its sound transmission",
+        ),
+        Field(
             "shear",
             "bool",
             False,
@@ -3686,7 +3710,6 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "mm",
             label="unit of length of the morphology",
             choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
-            when={"permeance": True},
             doc="for the acoustics of the panel (air at 20 °C, in SI units)",
         ),
         Field(
@@ -3727,9 +3750,9 @@ def plate(p: dict, ctx) -> dict:
     micro = source["micro"]
     elastic = _elastic(source, p.get("materials"))
     expansions, swellings = p.get("expansions") or [], p.get("swellings") or []
-    conductivities = p.get("conductivities") or []
+    conductivities, densities = p.get("conductivities") or [], p.get("densities") or []
     for name, given in (("thermal expansions", expansions), ("swellings", swellings),
-                        ("conductivities", conductivities)):  # fmt: skip
+                        ("conductivities", conductivities), ("densities", densities)):  # fmt: skip
         if given and len(given) != len(elastic):
             raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
     configs: dict = {}
@@ -3742,6 +3765,8 @@ def plate(p: dict, ctx) -> dict:
                 spec["swelling"] = swellings[index]
             if conductivities:
                 spec["conductivity"] = conductivities[index]
+            if densities:
+                spec["density"] = densities[index]
         configs[k] = spec
     configs.update(_extra(p))
     materials = materials_from_config(configs)
@@ -3829,6 +3854,9 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
                   "species (engineering shears 6)")  # fmt: skip
     values.update(plate_entries(result))
+    if "mass" in result:
+        values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
+                             float(p.get("loss_factor") or 0.0)))  # fmt: skip
     from morphogen.io.shells import write_abaqus_section
 
     # the plate as the section of the shells of a structure, to download
@@ -3903,6 +3931,59 @@ def plate(p: dict, ctx) -> dict:
 
 #: The metres of the units of length of the acoustics of panels
 METRES = {"mm": 1e-3, "um": 1e-6, "m": 1.0}
+#: The pascals of the units of the moduli
+PASCALS = {"GPa": 1e9, "MPa": 1e6, "Pa": 1.0}
+
+
+def _sound(ctx, result: dict, unit, moduli, loss: float) -> dict:
+    """The plate as a panel between two rooms (:func:`~morphogen.homogenization.plates.
+    transmission_parameters`, :func:`~morphogen.homogenization.acoustics.
+    panel_transmission`): the table of its mass, its critical frequencies and its weighted
+    sound reduction index (ISO 717-1, its losses in the bands of a third of an octave
+    from 100 Hz to 3150 Hz in a diffuse field up to 78°), the figure of its transmission
+    loss at normal incidence and in a diffuse field, and their values."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.acoustics import (
+        THIRD_OCTAVES,
+        band_loss,
+        panel_transmission,
+        weighted_reduction,
+    )
+    from morphogen.homogenization.plates import transmission_parameters
+
+    if not loss >= 0.0:
+        raise ValueError("loss factor of the panel: zero or positive")
+    si = transmission_parameters(result, unit=METRES[unit or "mm"],
+                                 stress_unit=PASCALS[moduli or "GPa"])  # fmt: skip
+    field = {"loss": loss, "incidence": "diffuse", "limit": np.radians(78.0)}
+    band = np.geomspace(50.0, 20000.0, 160)
+    normal = panel_transmission(band, **si, loss=loss)
+    diffuse = panel_transmission(band, **si, **field)
+    bands = band_loss(lambda f: panel_transmission(f, **si, **field)["transmission"])
+    rw, curve = weighted_reduction(bands)
+    critical = float(np.min(diffuse["critical"]))
+    ctx.table([{"mass (kg/m²)": si["mass"], "rotary inertia (kg)": si["inertia"],
+                "critical frequency (Hz)": critical, "Rw (dB)": rw,
+                "shear": "Mindlin" if "shear" in si else "Kirchhoff (rigid in shear)"}],
+              "sound", "the plate as a panel between two rooms (SI units)")  # fmt: skip
+    fig = Figure(figsize=(5.6, 3.4), layout="constrained")
+    ax = fig.subplots()
+    ax.plot(band, normal["loss"], color="#257de0", lw=1.8, label="normal incidence")
+    ax.plot(band, diffuse["loss"], color="#f47230", lw=1.8, ls="--",
+            label="diffuse field (to 78°)")  # fmt: skip
+    ax.plot(THIRD_OCTAVES, curve, color="#7f7f7f", lw=1.0, drawstyle="steps-mid",
+            label=f"ISO 717-1 reference: Rw = {rw:.0f} dB")  # fmt: skip
+    ax.axvline(critical, color="#191919", lw=0.8, ls=":")
+    ax.annotate("critical", (critical, ax.get_ylim()[0]), xytext=(3, 4),
+                textcoords="offset points", color="#191919")  # fmt: skip
+    ax.set_xscale("log")
+    ax.grid(color="#e6e6e6", lw=0.6)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set(xlim=(band[0], band[-1]), xlabel="frequency (Hz)", ylabel="transmission loss (dB)")
+    ax.legend(loc="upper left", frameon=False)
+    ctx.figure(fig, "sound", "the sound transmission loss of the panel")
+    return {"sound.mass": si["mass"], "sound.critical": critical, "sound.Rw": rw}
 
 
 def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:

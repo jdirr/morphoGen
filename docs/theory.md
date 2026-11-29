@@ -15040,6 +15040,17 @@ turns them into the arguments of `panel_transmission` in SI units (`unit`, `stre
 `density_unit`: millimetres and gigapascals, `1e-3` and `1e9`; $D$ in GPa mm³ is then in
 N m), the membrane stiffness and the coupling of an unsymmetric plate with them.
 
+**A single number.** The weighted sound reduction index $R_w$ of ISO 717-1 rates a panel
+between two rooms: its transmission loss in the 16 bands of a third of an octave from 100 Hz
+to 3150 Hz (`band_loss`: the transmission, not the decibels, averaged over seven
+frequencies across each band), the reference curve moved by steps of 1 dB as high as the
+sum of its excess over the loss stays within 32 dB, $R_w$ its value at 500 Hz
+(`weighted_reduction`; a flat loss of 30 dB has $R_w = 30$, the reference curve raised by
+3 dB $R_w = 57$). The tool *Plate stiffness* of the interface, with the densities of the
+phases and the units of the lengths and of the moduli, gives the mass of the plate, its
+critical frequency, its $R_w$ in a diffuse field up to 78° and the figure of its
+transmission loss with the reference curve.
+
 **Checked** (`tests/test_acoustics.py`). The mass law at normal incidence to round-off; the
 random incidence mass law of a limp panel within 10⁻⁴; Cremer's transmission at the
 coincidence, and the critical frequency; the diffuse transmission of a plate against an

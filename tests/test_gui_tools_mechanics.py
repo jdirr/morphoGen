@@ -16,6 +16,7 @@ from morphogen.domain import Domain
 from morphogen.gui import api, tools
 from morphogen.gui.tools import ToolJob, mechanics
 from morphogen.homogenization import Material, NTFAModel, homogenize
+from morphogen.homogenization.acoustics import band_loss, panel_transmission, weighted_reduction
 from morphogen.io import read_abaqus_section
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.models.base import model_from_config
@@ -1205,7 +1206,8 @@ def test_the_stiffness_of_plates(tmp_path):
     without curving; its transverse shear isotropic as its square core (F11 = F22, nothing
     coupling them), near that of sandwich panels, G d^2 / c, of the shear modulus of Kelsey
     of the core, the walls along the shear (t / l G), and the plate as a section of Abaqus'
-    shells to download; a laminate meshed in space, the
+    shells to download, with densities its mass and the sound it lets through as a panel
+    (its transmission loss, its Rw); a laminate meshed in space, the
     stiffness of the plate of its mesh, and
     with conductivities its conductance (the layers in parallel along it, in series across
     it) and with expansions its bowing (isotropic, the warm face its convex one); the form
@@ -1224,7 +1226,7 @@ def test_the_stiffness_of_plates(tmp_path):
                 phases={"0": "void", "1": "walls"})  # fmt: skip
     params = {"source": key, "materials": {"0": "void", "1": {"young": 70.0, "poisson": 0.33}},
               "expansions": [0.0, 2e-5], "swellings": [0.0, 0.01], "cell": "stacked",
-              "skins": [0.05, 0.05], "shear": True,
+              "skins": [0.05, 0.05], "shear": True, "densities": [0.0, 2700.0],
               "divisions": 1, "element_size": 0.25}  # fmt: skip
     out = _run(session, "plate", params)
     v = out["values"]
@@ -1237,6 +1239,14 @@ def test_the_stiffness_of_plates(tmp_path):
     section = read_abaqus_section(session.file(entry["url"].split("/")[2], "section.inp"))
     section = section["PLATE"]  # the plate for the shells of a structure in Abaqus
     assert section["shear_stiffness"][0, 0] == pytest.approx(v["shear.F11"], rel=1e-12)
+    walls = 1 - 0.8**2  # the panel between two rooms: its mass (kg/m^2), its Rw
+    assert v["sound.mass"] == pytest.approx(2.7 * (0.1 + walls), rel=2e-3)
+    limp = band_loss(lambda f: panel_transmission(  # (a limp panel of its mass)
+        f, mass=v["sound.mass"], bending=1e-20, incidence="diffuse", limit=np.radians(78)
+    )["transmission"])  # fmt: skip
+    assert weighted_reduction(limp)[0] - 3.0 <= v["sound.Rw"] <= weighted_reduction(limp)[0]
+    assert v["sound.critical"] > 3150.0  # (above the bands of Rw)
+    assert "the sound transmission loss of the panel" in [f["title"] for f in out["figures"]]
     assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
     assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
     assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9

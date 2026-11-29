@@ -26,13 +26,17 @@ from morphogen.homogenization import (
 from morphogen.homogenization.acoustics import (
     AIR,
     PARAMETERS,
+    REFERENCE_CURVE,
+    THIRD_OCTAVES,
     Fluid,
     along_axis,
+    band_loss,
     maa_panel,
     panel_transmission,
     perforated_panel,
     pore_response,
     thermal_permeability,
+    weighted_reduction,
 )
 
 SOLID = Material(young=1.0, poisson=0.3)
@@ -536,3 +540,23 @@ def test_the_sound_transmission_of_anisotropic_panels():
     assert np.all(np.diff(diffuse["loss"][:20]) > 0)  # (the mass law, below coincidence)
     with pytest.raises(ValueError, match="both"):
         panel_transmission(f, mass=m, bending=d, membrane=a)
+
+
+def test_the_weighted_sound_reduction_index():
+    """ISO 717-1: the reference curve moved by steps of 1 dB as high as the sum of its
+    excess over the loss in the 16 bands of a third of an octave from 100 Hz to 3150 Hz
+    stays within 32 dB, Rw its value at 500 Hz: a flat loss of 30 dB has Rw = 30 (the curve
+    26 dB above it in all at 22 dB down, 35 at 21); the reference curve itself raised by
+    3 dB has Rw = 57 (2 dB more of excess in each band, 32 in all); the bands average the
+    transmission over their sixths of an octave on each side (a flat transmission its own
+    loss), and the mass law gains 6 dB per octave in them."""
+    rw, curve = weighted_reduction(np.full(16, 30.0))
+    assert rw == 30.0 and curve[7] == 30.0
+    assert weighted_reduction(REFERENCE_CURVE + 3.0)[0] == 57.0
+    assert THIRD_OCTAVES[7] == pytest.approx(501.187, rel=1e-6) and THIRD_OCTAVES.size == 16
+    assert band_loss(lambda f: np.full(f.shape, 1e-3)) == pytest.approx(np.full(16, 30.0))
+    mass = band_loss(lambda f: panel_transmission(f, mass=50.0, bending=1e-20,
+                                                  loss=0.0)["transmission"])  # fmt: skip
+    assert (mass[3:] - mass[:-3])[::3] == pytest.approx(np.full(5, 6.02), abs=0.05)
+    with pytest.raises(ValueError, match="16"):
+        weighted_reduction(np.zeros(15))

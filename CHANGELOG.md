@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* The weighted sound reduction index of ISO 717-1 (`acoustics.band_loss` in the bands of
+  a third of an octave, `weighted_reduction`: `Rw` and the reference curve moved); the
+  tool *Plate stiffness* gives, with the densities of the phases and the units of the
+  moduli and lengths, the mass of the plate, the sound it lets through as a panel between
+  two rooms (the figure of its transmission loss at normal incidence and in a diffuse
+  field, with the reference curve), its critical frequency and its `Rw`.
 * The stiffness and the bowing of a plate share the six solutions of its cell
   (`plate_stiffness(..., problem=...)`, `plate_bowing(..., problem=...)`: a `PlateProblem`
   solved once), in the runs and the tool *Plate stiffness* too.

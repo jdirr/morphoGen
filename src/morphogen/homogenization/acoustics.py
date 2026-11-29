@@ -74,16 +74,20 @@ from morphogen.stopping import checkpoint
 __all__ = [
     "AIR",
     "PARAMETERS",
+    "REFERENCE_CURVE",
+    "THIRD_OCTAVES",
     "Fluid",
     "absorption",
     "acoustic_parameters",
     "along_axis",
+    "band_loss",
     "equivalent_fluid",
     "maa_panel",
     "panel_transmission",
     "perforated_panel",
     "pore_response",
     "thermal_permeability",
+    "weighted_reduction",
 ]
 
 #: The scalar results of :func:`acoustic_parameters` (columns of the tables of results
@@ -745,6 +749,42 @@ def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia
         crit.append(fluid.sound_speed**2 / (2.0 * np.pi) * np.sqrt(mass / d[0, 0]))
     out["critical"] = np.array(crit)
     return out
+
+
+#: The centres of the one-third octave bands of ISO 717-1, 100 Hz to 3150 Hz (exact:
+#: ``1000 * 10^(n / 10)``)
+THIRD_OCTAVES = 1000.0 * 10.0 ** (np.arange(-10, 6) / 10.0)
+#: The reference values of the airborne sound insulation of ISO 717-1 in those bands (dB)
+REFERENCE_CURVE = np.array([33, 36, 39, 42, 45, 48, 51, 52, 53, 54, 55, 56, 56, 56, 56, 56],
+                           dtype=float)  # fmt: skip
+
+
+def band_loss(transmission_at, *, points: int = 7) -> np.ndarray:
+    """The transmission loss in the one-third octave bands of :data:`THIRD_OCTAVES` (dB):
+    the transmission ``transmission_at(frequencies)`` (an array per array of frequencies)
+    averaged over each band, ``points`` frequencies spread over its sixth of an octave on
+    each side of its centre (the energy, not the decibels, averaged)."""
+    if points < 1:
+        raise ValueError("points: 1 or more")
+    offsets = 2.0 ** ((np.arange(points) + 0.5) / points / 3.0 - 1.0 / 6.0)
+    f = (THIRD_OCTAVES[:, None] * offsets[None, :]).ravel()
+    tau = np.asarray(transmission_at(f), dtype=float).reshape(THIRD_OCTAVES.size, points)
+    return -10.0 * np.log10(tau.mean(axis=1))
+
+
+def weighted_reduction(loss) -> tuple[float, np.ndarray]:
+    """The weighted sound reduction index ``Rw`` of ISO 717-1 from the transmission loss in
+    the 16 one-third octave bands from 100 Hz to 3150 Hz (:func:`band_loss`): the
+    reference curve moved by steps of 1 dB as high as the sum of its excess over the loss
+    stays within 32 dB; ``Rw`` is its value at 500 Hz. Returns it with the curve moved."""
+    loss = np.asarray(loss, dtype=float)
+    if loss.shape != REFERENCE_CURVE.shape:
+        raise ValueError("loss: the 16 one-third octave bands from 100 Hz to 3150 Hz")
+    shift = np.floor(loss.min() - REFERENCE_CURVE.max()) - 1.0  # (no excess at all)
+    while np.maximum(REFERENCE_CURVE + shift + 1.0 - loss, 0.0).sum() <= 32.0:
+        shift += 1.0
+    curve = REFERENCE_CURVE + shift
+    return float(curve[7]), curve
 
 
 def maa_panel(frequencies, *, thickness: float, diameter: float, porosity: float,

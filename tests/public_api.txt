@@ -1184,6 +1184,7 @@ morphogen.homogenization.acoustics.PARAMETERS
 morphogen.homogenization.acoustics.absorption(frequencies, thickness, *, incidence=0.0, transverse=None, limit=None, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0), **parameters)
 morphogen.homogenization.acoustics.acoustic_parameters(image, materials=None, *, pores=None, tol=1e-05, thermal=True, **flow_options)
 morphogen.homogenization.acoustics.along_axis(parameters, axis=None)
+morphogen.homogenization.acoustics.band_loss(transmission_at, *, points=7)
 morphogen.homogenization.acoustics.equivalent_fluid(frequencies, *, porosity, permeability, tortuosity, viscous_length, thermal_length, thermal_permeability=None, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
 morphogen.homogenization.acoustics.maa_panel(frequencies, *, thickness, diameter, porosity, cavity, incidence=0.0, partitioned=True, limit=None, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
 morphogen.homogenization.acoustics.panel_transmission(frequencies, *, mass, bending, shear=None, inertia=0.0, membrane=None, coupling=None, loss=0.01, incidence=0.0, azimuth=0.0, limit=None, points=1000, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
@@ -1191,6 +1192,7 @@ morphogen.homogenization.acoustics.perforated_panel(frequencies, *, thickness, p
 morphogen.homogenization.acoustics.pore_response(frequencies, shape, size, *, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0))
 morphogen.homogenization.acoustics.surface_absorption(impedance, incidence=0.0, *, fluid=Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0), limit=None)
 morphogen.homogenization.acoustics.thermal_permeability(image, materials=None, *, pores=None, tol=1e-08, maxiter=None)
+morphogen.homogenization.acoustics.weighted_reduction(loss)
 morphogen.homogenization.amg.COLOURED
 morphogen.homogenization.amg.NodeBlocks(matrix, dofs)
 morphogen.homogenization.amg.NodeBlocks.of(cls, matrix, dofs)
