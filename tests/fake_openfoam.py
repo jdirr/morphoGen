@@ -131,7 +131,7 @@ def solve(case) -> dict:
                 vals.append(coef)
                 rhs[owner[f]] += coef * value
                 boundary_value[f] = (coef, value)
-        elif kind == "cyclic" and name < p["neighbourPatch"]:
+        elif kind == "cyclic" and name < p["neighbourPatch"] and size:  # (a pair of faces)
             other = data["patches"][p["neighbourPatch"]]
             o_start = int(other["startFace"])
             # the translation from the faces, as OpenFOAM computes it without a transform

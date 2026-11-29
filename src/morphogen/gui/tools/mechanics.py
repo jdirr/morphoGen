@@ -3656,6 +3656,24 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "that sound drives through them over its density, from their potential flow",
         ),
         Field(
+            "cavity",
+            "float",
+            label="depth of a cavity of air behind",
+            unit="length",
+            when={"permeance": True},
+            doc="the plate a perforated panel over a cavity of air on a rigid wall: its "
+            "absorption across the band (blank: none)",
+        ),
+        Field(
+            "length_unit",
+            "choice",
+            "mm",
+            label="unit of length of the morphology",
+            choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
+            when={"permeance": True},
+            doc="for the acoustics of the panel (air at 20 °C, in SI units)",
+        ),
+        Field(
             "z",
             "float",
             label="height of the section",
@@ -3828,7 +3846,55 @@ def plate(p: dict, ctx) -> dict:
         ctx.table(rows, "inertance", "the inertance of the holes (their potential flow: the "
                   "mass that sound drives through them)")  # fmt: skip
         values.update({f"inertance.{k}": v for k, v in inertance_entries(ideal).items()})
+        if p.get("cavity") is not None:
+            values.update(_panel(ctx, flow, ideal, float(p["cavity"]), p.get("length_unit")))
     return {"values": values}
+
+
+#: The metres of the units of length of the acoustics of panels
+METRES = {"mm": 1e-3, "um": 1e-6, "m": 1.0}
+
+
+def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:
+    """The plate as a perforated panel over a cavity of air ``cavity`` deep, from the flows
+    through its holes (:func:`~morphogen.homogenization.plates.panel_parameters`,
+    :func:`~morphogen.homogenization.acoustics.perforated_panel`): the table of its
+    parameters, the figure of its absorption at normal incidence across the band, and the
+    values of its peak."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.acoustics import AIR, perforated_panel
+    from morphogen.homogenization.plates import panel_parameters
+
+    if not cavity > 0.0:
+        raise ValueError("depth of the cavity: positive")
+    metres = METRES[unit or "mm"]
+    params = panel_parameters(flow, ideal, unit=metres)
+    band = np.geomspace(50.0, 10000.0, 160)
+    panel = perforated_panel(band, cavity=cavity * metres, **params)
+    alpha = panel["absorption"]
+    peak = int(np.argmax(alpha))
+    row = {"porosity": params["porosity"],
+           "resistivity (Pa s/m²)": AIR.viscosity / params["permeability"],
+           "tortuosity": params["tortuosity"], "viscous length (m)": params["viscous_length"],
+           "thickness (m)": params["thickness"]}  # fmt: skip
+    ctx.table([row], "panel", "the panel as a layer of the equivalent fluid of its holes (SI "
+              "units)")  # fmt: skip
+    fig = Figure(figsize=(5.6, 3.4), layout="constrained")
+    ax = fig.subplots()
+    ax.plot(band, alpha, color="#257de0", lw=1.8)
+    ax.plot(band[peak], alpha[peak], "o", color="#257de0", ms=6)
+    ax.annotate(f"{alpha[peak]:.2f} at {band[peak]:.0f} Hz", (band[peak], alpha[peak]),
+                xytext=(8, 6), textcoords="offset points", color="#191919")  # fmt: skip
+    ax.set_xscale("log")
+    ax.grid(color="#e6e6e6", lw=0.6)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set(xlim=(band[0], band[-1]), ylim=(0.0, 1.1), yticks=np.linspace(0.0, 1.0, 6),
+           xlabel="frequency (Hz)", ylabel="absorption",
+           title=f"over {cavity:g} {unit or 'mm'} of air, at normal incidence")  # fmt: skip
+    ctx.figure(fig, "absorption", "the absorption of the panel over its cavity")
+    return {"panel.peak_absorption": float(alpha[peak]),
+            "panel.peak_frequency": float(band[peak])}  # fmt: skip
 
 
 def _elasticity_tables(ctx, material: dict, of: str) -> None:

@@ -1204,7 +1204,8 @@ def test_the_stiffness_of_plates(tmp_path):
     without curving; a laminate meshed in space, the stiffness of the plate of its mesh, and
     with conductivities its conductance (the layers in parallel along it, in series across
     it); the form checked; without skins, the permeance of the lumens of the honeycomb,
-    below that of their ducts alone (the flow converging into them and spreading out)."""
+    below that of their ducts alone (the flow converging into them and spreading out), and
+    the absorption of the honeycomb as a panel over a cavity."""
     from morphogen.homogenization.plates import plate_stiffness
 
     session = api.Session(tmp_path)
@@ -1253,13 +1254,18 @@ def test_the_stiffness_of_plates(tmp_path):
     assert "one per phase" in _error(session, "plate", bad)
     bad = {**params, "skin_phase": 0}
     assert "not a void" in _error(session, "plate", bad)
-    sieve = {**params, "skins": [0.0, 0.0], "expansions": [], "swellings": [], "permeance": True}
-    v = _run(session, "plate", sieve)["values"]  # the square lumens: ducts 0.8 wide, 1 long
+    sieve = {**params, "skins": [0.0, 0.0], "expansions": [], "swellings": [], "permeance": True,
+             "cavity": 50.0}  # fmt: skip
+    out = _run(session, "plate", sieve)
+    v = out["values"]  # the square lumens: ducts 0.8 wide, 1 long
+    assert 0.0 <= v["panel.peak_absorption"] <= 1.0 and 50.0 <= v["panel.peak_frequency"] <= 1e4
+    assert "the absorption of the panel over its cavity" in [f["title"] for f in out["figures"]]
     duct = 0.0351442537 * 0.8**4 / 1.0  # (their flow alone, Poiseuille, per cell of 1)
     assert 0.6 * duct < v["permeance.permeance"] < duct
     assert v["permeance.open_area"] == pytest.approx(0.64, rel=1e-6)
     assert 1.0 < v["inertance.tortuosity"] < 1.5 and v["inertance.end_correction"] > 0.0
     assert "stops the flow" in _error(session, "plate", {**sieve, "skins": [0.05, 0.0]})
+    assert "positive" in _error(session, "plate", {**sieve, "cavity": -1.0})
 
 
 def test_linear_tensors_by_extended_finite_elements(tmp_path):

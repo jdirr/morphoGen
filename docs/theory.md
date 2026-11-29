@@ -14828,7 +14828,8 @@ holes is that of a flanged pipe, 0.8216 $r$ (Norris and Sheng 1989), less the la
 long holes grow to half their viscous length $2A/P$ (half the radius of round ones), where
 the flow is that of their tubes. In the runs `plate_inertance` gives `length`,
 `conductivity`, `tortuosity` and `end_correction`, with the same conditions as the
-permeance, and the tool *Plate stiffness* its table with that of the permeance. The
+permeance, and the tool *Plate stiffness* its table with that of the permeance and, over a
+cavity of air, the absorption of the plate as a panel (§68). The
 template `perforated_panel` (its card in the gallery) is a micro-perforated panel of steel,
 holes of 0.4 mm through 0.4 mm, 1 % open: its membrane stiffness 2.8 % below that of the
 sheet (the dilute holes of plane stress, $1 - 3\varphi$), the permeance of its holes 1.8 %

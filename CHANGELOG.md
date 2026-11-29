@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* The tool *Plate stiffness* of the interface: with the permeance and the inertance of the
+  holes, the plate as a perforated panel over a cavity of air (its depth, the unit of
+  length of the morphology): the parameters of its equivalent fluid and its absorption
+  across the band, with its peak.
 * The flow through the pores of a conforming mesh may solve some of the three forces only
   (`mesh_permeability(axes=...)`: the columns of the tensor): the permeance of plates
   solves the flow along z alone, three to five times faster (the sieve of 40 000 unknowns
