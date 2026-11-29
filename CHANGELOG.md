@@ -6,7 +6,8 @@
   (`panel_transmission(..., faces=..., loss=(bending, shear))`): the faces of a sandwich
   bend about their own middles in parallel with the rest, which the shear of the core
   softens (Allen); a recipe of the how-to rates a laminated glass (`Rw` 34 dB, a pane of
-  the same thickness 30 dB).
+  the same thickness 30 dB). The tool *Plate stiffness* gives the skins of a stacked cell
+  as the thick faces of its panel.
 * The example `examples/sandwich_panel_sound.py`: from a honeycomb core to the sound a
   sandwich panel lets through — panels of cores 1, 2 and 4 mm high homogenized with their
   transverse shear and their mass, their transmission loss in a diffuse field, their

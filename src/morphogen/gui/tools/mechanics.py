@@ -3772,6 +3772,7 @@ def plate(p: dict, ctx) -> dict:
     materials = materials_from_config(configs)
     order = int(p["order"])
     values: dict = {}
+    faces = None  # the bending of the skins about their own middles (thick faces)
     if p["cell"] == "stacked":
         from morphogen.mesh.triangles import plane_mesh
         from morphogen.viz.figures import mesh_figure
@@ -3788,6 +3789,9 @@ def plate(p: dict, ctx) -> dict:
             phase = next((k for k, m in materials.items() if not m.void), None)
         if phase is None or phase not in materials or materials[phase].void:
             raise ValueError("phase of the skins: a phase of the morphology that is not a void")
+        skin = materials[phase]
+        if skin.young is not None and skin.poisson is not None and max(skins) > 0.0:
+            faces = sum(skin.young * t**3 / (12.0 * (1.0 - skin.poisson**2)) for t in skins)
         core = float(p.get("core") or micro.domain.lengths[2])
         divisions = int(p.get("divisions") or 2)
         if not core > 0.0 or not 1 <= divisions <= 16:
@@ -3856,7 +3860,7 @@ def plate(p: dict, ctx) -> dict:
     values.update(plate_entries(result))
     if "mass" in result:
         values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
-                             float(p.get("loss_factor") or 0.0)))  # fmt: skip
+                             float(p.get("loss_factor") or 0.0), faces))  # fmt: skip
     from morphogen.io.shells import write_abaqus_section
 
     # the plate as the section of the shells of a structure, to download
@@ -3935,13 +3939,15 @@ METRES = {"mm": 1e-3, "um": 1e-6, "m": 1.0}
 PASCALS = {"GPa": 1e9, "MPa": 1e6, "Pa": 1.0}
 
 
-def _sound(ctx, result: dict, unit, moduli, loss: float) -> dict:
+def _sound(ctx, result: dict, unit, moduli, loss: float, faces=None) -> dict:
     """The plate as a panel between two rooms (:func:`~morphogen.homogenization.plates.
     transmission_parameters`, :func:`~morphogen.homogenization.acoustics.
     panel_transmission`): the table of its mass, its critical frequencies and its weighted
     sound reduction index (ISO 717-1, its losses in the bands of a third of an octave
     from 100 Hz to 3150 Hz in a diffuse field up to 78°), the figure of its transmission
-    loss at normal incidence and in a diffuse field, and their values."""
+    loss at normal incidence and in a diffuse field, and their values; ``faces``: the
+    bending of its skins about their own middles (in the units of the moduli and lengths),
+    in parallel with the rest when its shear is known."""
     from matplotlib.figure import Figure
 
     from morphogen.homogenization.acoustics import (
@@ -3954,8 +3960,10 @@ def _sound(ctx, result: dict, unit, moduli, loss: float) -> dict:
 
     if not loss >= 0.0:
         raise ValueError("loss factor of the panel: zero or positive")
-    si = transmission_parameters(result, unit=METRES[unit or "mm"],
-                                 stress_unit=PASCALS[moduli or "GPa"])  # fmt: skip
+    metres, pascals = METRES[unit or "mm"], PASCALS[moduli or "GPa"]
+    si = transmission_parameters(result, unit=metres, stress_unit=pascals)
+    if faces is not None and "shear" in si:
+        si["faces"] = float(faces) * pascals * metres**3
     field = {"loss": loss, "incidence": "diffuse", "limit": np.radians(78.0)}
     band = np.geomspace(50.0, 20000.0, 160)
     normal = panel_transmission(band, **si, loss=loss)
@@ -3965,7 +3973,8 @@ def _sound(ctx, result: dict, unit, moduli, loss: float) -> dict:
     critical = float(np.min(diffuse["critical"]))
     ctx.table([{"mass (kg/m²)": si["mass"], "rotary inertia (kg)": si["inertia"],
                 "critical frequency (Hz)": critical, "Rw (dB)": rw,
-                "shear": "Mindlin" if "shear" in si else "Kirchhoff (rigid in shear)"}],
+                "shear": ("Mindlin, thick faces" if "faces" in si else "Mindlin")
+                if "shear" in si else "Kirchhoff (rigid in shear)"}],
               "sound", "the plate as a panel between two rooms (SI units)")  # fmt: skip
     fig = Figure(figsize=(5.6, 3.4), layout="constrained")
     ax = fig.subplots()
