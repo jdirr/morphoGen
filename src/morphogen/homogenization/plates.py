@@ -309,12 +309,12 @@ def _ladder(length: float, first: float, ratio: float, cap: float = np.inf) -> n
     return out * (length / out.sum())
 
 
-def _hole_sizes(plane, voids) -> tuple[float, float]:
+def _hole_sizes(plane, void: np.ndarray) -> tuple[float, float]:
     """The median length of the sides of the triangles at the edges of the holes (the
-    void phases ``voids``), and of those of the triangles in them."""
+    triangles of ``void``), and of those of the triangles in them."""
     lin = plane.linear()
     tri = np.asarray(lin.elements)
-    void = np.isin(lin.phase, voids)
+    void = np.asarray(void, dtype=bool)
     sides = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
     owner = np.tile(np.arange(len(tri)), 3)
     keys, inverse, counts = np.unique(sides, axis=0, return_inverse=True, return_counts=True)
@@ -326,12 +326,18 @@ def _hole_sizes(plane, voids) -> tuple[float, float]:
     return (float(np.median(length[edge])) if edge.any() else within), within
 
 
-def _hole_perimeter(plane, voids) -> float:
-    """The length of the edges of the holes (the sides between a triangle of a void phase
-    of ``voids`` and one of a solid phase; curved, through their middle nodes) per unit
-    area of the plane."""
+def _open_area(plane, void: np.ndarray) -> float:
+    """The fraction of the plane in the triangles of ``void`` (curved as they are)."""
+    areas = np.abs(plane.areas())
+    return float(areas[np.asarray(void, dtype=bool)].sum() / areas.sum())
+
+
+def _hole_perimeter(plane, void: np.ndarray) -> float:
+    """The length of the edges of the holes (the sides between a triangle of ``void`` and
+    one of a solid phase; curved, through their middle nodes) per unit area of the
+    plane."""
     tri = np.asarray(plane.elements)
-    void = np.isin(plane.phase, voids)
+    void = np.asarray(void, dtype=bool)
     middles = (3, 4, 5) if plane.order == 2 else (None, None, None)
     pairs = [(a, b, m) for (a, b), m in zip(((0, 1), (1, 2), (2, 0)), middles, strict=True)]
     ends = np.concatenate([np.sort(tri[:, [a, b]], axis=1) for a, b, _ in pairs])
@@ -366,7 +372,7 @@ def plate_plane(mesh: TetMesh):
     heights = list(meta["heights"])
     layers = len(heights) - 1
     phases = meta.get("phases") or [None] * layers
-    k = next((i for i, value in enumerate(phases) if value is None), 0)
+    k = next((i for i, value in enumerate(phases) if value is None), 0)  # (else: as in layer 0)
     per = mesh.n_elements // layers  # (three tetrahedra per prism, layer after layer)
     first = np.arange(k * per, (k + 1) * per, 3)  # the first of each prism: its face 012 below
     corners = [0, 1, 2, 4, 5, 6] if mesh.order == 2 else [0, 1, 2]  # (the edges 01, 12, 02)
@@ -379,20 +385,21 @@ def plate_plane(mesh: TetMesh):
                    thickness=float(heights[k + 1] - heights[k]))  # fmt: skip
 
 
-def _stack(mesh: TetMesh) -> list[tuple[float, int | None]]:
-    """The layers of the cell of a plate (:func:`plate_cell`), their thicknesses and their
-    phases (None: those of the plane), the neighbouring layers of elements of the same
-    phases merged."""
-    meta = mesh.metadata["plate_cell"]
-    heights = np.asarray(meta["heights"], dtype=float)
-    phases = meta.get("phases") or [None] * (len(heights) - 1)
+def _stack(mesh: TetMesh) -> list[tuple[float, np.ndarray]]:
+    """The layers of the cell of a plate (:func:`plate_cell`), their thicknesses and the
+    phases of the triangles of the plane in each (read from its elements, the first of each
+    prism), the neighbouring layers of elements of the same phases merged."""
+    heights = np.asarray(mesh.metadata["plate_cell"]["heights"], dtype=float)
+    layers = len(heights) - 1
+    per = mesh.n_elements // layers
     out: list[list] = []
-    for k, value in enumerate(phases):
-        if out and out[-1][1] == value:
+    for k in range(layers):
+        phases = np.asarray(mesh.phase[k * per : (k + 1) * per : 3], dtype=np.int64)
+        if out and np.array_equal(out[-1][1], phases):
             out[-1][0] += heights[k + 1] - heights[k]
         else:
-            out.append([heights[k + 1] - heights[k], value])
-    return [(float(t), value) for t, value in out]
+            out.append([heights[k + 1] - heights[k], phases])
+    return [(float(t), phases) for t, phases in out]
 
 
 def _fluid_stack(mesh: TetMesh, materials: dict[int, Material], fluid, step, ratio,
@@ -406,42 +413,51 @@ def _fluid_stack(mesh: TetMesh, materials: dict[int, Material], fluid, step, rat
         raise TypeError(f"{name}: the cell of a plate stacked over a mesh of its plane "
                         "(plate_cell)")  # fmt: skip
     plane = plate_plane(mesh)
-    voids = [int(p) for p in np.unique(plane.phase) if materials[int(p)].void]
-    if not voids:
-        raise ValueError(f"{name}: the plate has no holes (no void phase in its plane)")
+    void_phases = {int(q) for q in np.unique(mesh.phase) if materials[int(q)].void}
+    if not void_phases:
+        raise ValueError(f"{name}: the plate has no holes (no void phase)")
     layers = _stack(mesh)
-    for _, value in layers:
-        if value is not None and not materials[int(value)].void:
-            raise ValueError(f"{name}: a layer of the solid phase {value} stops the flow (the "
-                             "layers: of the plane, or of a void phase)")  # fmt: skip
+    screens = []  # the masks of the holes of the layers that are not all fluid
+    for k, (_, phases) in enumerate(layers):
+        void = np.isin(phases, list(void_phases))
+        if not void.any():
+            solid = sorted({int(q) for q in phases})
+            raise ValueError(f"{name}: the layer {k} of the solid phases {solid} stops the "
+                             "flow (the layers: with holes, or of a void phase)")  # fmt: skip
+        if not void.all():
+            screens.append(void)
+    if not screens:
+        raise ValueError(f"{name}: the plate has no holes (its layers all fluid)")
     side = float(np.max(np.asarray(plane.upper) - np.asarray(plane.lower)))
     f = 0.5 * side if fluid is None else float(fluid)
     if not f > 0.0:
         raise ValueError(f"{name}: layers of fluid of a positive thickness")
     if not ratio >= 1.0:
         raise ValueError(f"{name}: a ratio of the layers of at least 1")
-    at_edges, within = _hole_sizes(plane, voids)
+    sizes = [_hole_sizes(plane, void) for void in screens]
+    at_edges, within = min(a for a, _ in sizes), min(w for _, w in sizes)
     first = at_edges if step is None else float(step)
     if not first > 0.0:
         raise ValueError(f"{name}: a positive step")
-    open_area = float(sum(plane.phase_fractions().get(p, 0.0) for p in voids))
-    perimeter = _hole_perimeter(plane, voids)
+    open_area = _open_area(plane, screens[0])
+    perimeter = _hole_perimeter(plane, screens[0])
     # across the screens, up to the size of the triangles in the holes, or half their
     # viscous length 2 A / P (the radius of round ones) in long holes, where the flow is
     # that of their tubes
     cap = max(within, first, open_area / perimeter if perimeter > 0.0 else 0.0)
-    fluid_phase = voids[0]
-    steps, phases = [], []
-    for t, value in layers:  # each layer finer toward its faces
-        half = _ladder(0.5 * t, first, ratio, cap=cap if value is None else np.inf)
+    fluid_phase = min(void_phases)
+    steps, phases_of = [], []
+    for t, phases in layers:  # each layer finer toward its faces
+        gap = bool(np.isin(phases, list(void_phases)).all())
+        half = _ladder(0.5 * t, first, ratio, cap=np.inf if gap else cap)
         steps.append(np.concatenate([half, half[::-1]]))
-        phases += [fluid_phase if value is not None else None] * (2 * len(half))
+        phases_of += [fluid_phase if gap else phases] * (2 * len(half))
     across = np.concatenate(steps)
     out = _ladder(f, first, ratio)  # (finer toward the plate)
     heights = np.concatenate([[0.0], np.cumsum(np.concatenate([out[::-1], across, out]))])
-    phases = [fluid_phase] * len(out) + phases + [fluid_phase] * len(out)
-    return {"cell": plate_cell(plane, heights, phases), "plane": plane, "voids": voids,
-            "period": float(heights[-1]), "fluid": f,
+    phases_of = [fluid_phase] * len(out) + phases_of + [fluid_phase] * len(out)
+    return {"cell": plate_cell(plane, heights, phases_of), "plane": plane,
+            "voids": sorted(void_phases), "period": float(heights[-1]), "fluid": f,
             "thickness": float(sum(t for t, _ in layers)),
             "open_area": open_area, "perimeter": perimeter,
             "layers": {"plate": len(across), "fluid": len(out)}, "step": first}  # fmt: skip
@@ -588,11 +604,14 @@ def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:
     extruded`), each layer of the phases of the plane or of one phase, ``phases[k]`` that of
     the layer ``k`` (None: those of the plane) — the skins of a sandwich over the cells of
     its core, the layers of a laminate, a plate with holes through it, a layer of a pattern
-    on another. ``orientations``: those of the crystals of each layer (its plies), None
-    (those of the grains of the plane), an angle about ``z`` in degrees (Bunge's angles
-    ``(angle, 0, 0)``: a ply whose fibres are its first axis, turned by ``angle``) or three
-    Bunge angles (``(90 + angle, 90, 0)``: a tow whose fibres are its third axis, such as
-    those of :func:`~morphogen.homogenization.unidirectional.composite_cylinders`). Ten-node
+    on another; or a map of the phases of the plane (``{plane phase: phase}``, the others
+    kept: the cells of a core filled in a layer, screens whose holes are staggered, a pattern
+    inverted), or the phases of its triangles (an array). ``orientations``: those of the
+    crystals of each layer (its plies), None (those of the grains of the plane), an angle
+    about ``z`` in degrees (Bunge's angles ``(angle, 0, 0)``: a ply whose fibres are its
+    first axis, turned by ``angle``) or three Bunge angles (``(90 + angle, 90, 0)``: a tow
+    whose fibres are its third axis, such as those of
+    :func:`~morphogen.homogenization.unidirectional.composite_cylinders`). Ten-node
     tetrahedra over six-node triangles, curved over their curved edges; the faces of all
     the layers follow each other, so that their interfaces are those of the elements."""
     from morphogen.mesh.triangles import TriMesh
@@ -603,14 +622,31 @@ def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:
     mesh = lin.extruded(heights=heights)
     layers = len(np.asarray(heights).reshape(-1)) - 1
     phase = mesh.phase.copy()
+    stored = None
     if phases is not None:
         phases = list(phases)
         if len(phases) != layers:
             raise ValueError(f"phases: one per layer ({layers}), got {len(phases)}")
         per = 3 * lin.n_elements  # (the elements of the layers one after the other)
+        stored = []
         for k, value in enumerate(phases):
-            if value is not None:
-                phase[k * per : (k + 1) * per] = int(value)
+            block = slice(k * per, (k + 1) * per)
+            if value is None:
+                stored.append(None)
+            elif isinstance(value, dict):  # a map of the phases of the plane
+                mapping = {int(a): int(b) for a, b in value.items()}
+                phase[block] = [mapping.get(int(q), int(q)) for q in phase[block]]
+                stored.append({"map": sorted([a, b] for a, b in mapping.items())})
+            elif np.ndim(value) == 1:  # the phases of the triangles
+                values = np.asarray(value, dtype=np.int64)
+                if len(values) != lin.n_elements:
+                    raise ValueError(f"phases[{k}]: one per triangle of the plane "
+                                     f"({lin.n_elements}), got {len(values)}")  # fmt: skip
+                phase[block] = np.repeat(values, 3)  # (three tetrahedra per prism)
+                stored.append({"triangles": True})
+            else:
+                phase[block] = int(value)
+                stored.append(int(value))
     cell, euler = mesh.cell, mesh.orientations
     if orientations is not None:
         orientations = list(orientations)
@@ -636,7 +672,7 @@ def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:
         **mesh.metadata,
         "plate_cell": {
             "heights": [float(h) for h in np.asarray(heights).reshape(-1)],
-            "phases": None if phases is None else [None if v is None else int(v) for v in phases],
+            "phases": stored,
         },
     }
     mesh = TetMesh(mesh.nodes, mesh.elements, phase, mesh.lower, mesh.upper,

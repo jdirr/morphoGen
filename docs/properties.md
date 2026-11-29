@@ -196,8 +196,10 @@ phases, through its layers of the plane — for a unit drop of pressure across i
 permeance of a sieve, a filter or a perforated panel, from the creeping flow through the
 plate stacked between layers of fluid, its elements graded toward the edges of the holes
 (within a few percent of Sampson's hole and its tube in series). Its layers may be screens
-of the plane and gaps of a void phase between them (screens in series); `plate_plane(cell)`
-gives back the mesh of the plane under the cell. `plate_inertance(cell, materials)` gives the
+of the plane and gaps of a void phase between them (screens in series), and a layer may map
+the phases of the plane (`plate_cell(plane, heights, [None, {1: 0}])`: the holes of phase 1
+filled in the second layer; screens whose holes are staggered); `plate_plane(cell)` gives
+back the mesh of the plane under the cell. `plate_inertance(cell, materials)` gives the
 potential flow through the same holes, which sound drives once the viscous layers are thin:
 its length, the mass per unit area of the fluid it moves over the density (the tortuosity
 and the end corrections of the holes). `panel_parameters` turns both into the parameters of

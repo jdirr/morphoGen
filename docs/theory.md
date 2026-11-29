@@ -14801,11 +14801,20 @@ holes drawing a little more than one alone, and of the singular edges, which a p
 at them brings closer (1.6 % above the sum at $t/r = 2/3$ with bands of 0.02 about the edge:
 0.7 % above the single hole). The permeance is computed on the cell of the plate, as its
 stiffness: the cell gives back the mesh of its plane (`plate_plane`: the lower faces of the
-elements of its first layer of the phases of the plane) and its layers, screens of the plane
-and gaps of a void phase between them (a layer of a solid phase would stop the flow), each
-layer of elements finer toward the faces of the layers. Two screens 0.02 thick a gap of 1
-apart, wider than the holes are apart, are in series, each of its own resistance (within
-10⁻⁵); facing each other with no gap, they are one plate 0.04 thick, to round-off. In the
+elements of its first layer of the phases of the plane) and its layers, the phases of the
+triangles in each read from its elements: screens and gaps of a void phase between them (a
+layer without holes would stop the flow), each layer of elements finer toward the faces of
+the layers. The phases of a layer of a cell may map those of the plane (`plate_cell`:
+`{plane phase: phase}`, or the phases of its triangles): the cells of a core filled in a
+layer, screens whose holes are staggered. Two screens 0.02 thick a gap of 1 apart, wider
+than the holes are apart, are in series, each of its own resistance (within 10⁻⁵ for
+aligned holes); the disturbances of their holes decay across the gap as $e^{-2\pi g/L}$, in
+phase for aligned holes and out of phase for staggered ones (the hole of one at the corner
+of the cell of the other): half as far, +3 % against −4 % of the sum. Facing each other
+with no gap, aligned, they are one plate 0.04 thick, to round-off; staggered and 0.02 apart,
+the fluid runs along the gap from the holes of one to those of the other, 240 times the
+resistance of one screen and 200 times that of aligned ones (Hele-Shaw's flow in the gap).
+In the
 runs `plate_permeance` gives `permeance` (for a unit viscosity), `resistance` ($1/(\mu P)$,
 of the plate whatever the fluid), `open_area` and `thickness` (`mesh.plate`, the holes the
 void phases), and the tool *Plate stiffness* of the interface its table. An ensemble study

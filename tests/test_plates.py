@@ -670,7 +670,7 @@ def test_the_permeance_of_a_sieve():
         plate_permeance(cell, {0: HOLES[0], 1: HOLES[0]})
     with pytest.raises(TypeError, match="plate_cell"):
         plate_permeance(box_mesh((2, 2, 2), upper=(1.0, 1.0, 0.1)), HOLES)
-    with pytest.raises(ValueError, match="solid phase 0 stops"):
+    with pytest.raises(ValueError, match=r"layer 1 of the solid phases \[0\] stops"):
         plate_permeance(plate_cell(plane, [0.0, 0.02, 0.03], [None, 0]), HOLES)
     with pytest.raises(ValueError, match="ratio"):
         plate_permeance(cell, HOLES, ratio=0.5)
@@ -747,6 +747,66 @@ def test_the_inertance_of_round_holes():
     long = plate_inertance(plate_cell(plane, [0.0, 1.0]), HOLES)
     flanged = 0.8216 * 0.15 + lattice * phi / (2 * np.pi)
     assert long["end_correction"] == pytest.approx(flanged, rel=0.01)
+
+
+def test_layers_that_map_the_phases_of_the_plane():
+    """The phases of a layer of a cell mapped from those of the plane: the identity map is
+    the plane, a map of every phase to one is that phase, the phases of the triangles given
+    as an array likewise (the stiffness of a sieve to round-off each time); the holes
+    filled with the solid in a layer stop the flow; a map recorded with the cell."""
+    plane = _sieve(0.15)
+    stiff = {0: HOLES[0], 1: HOLES[1]}
+    base = plate_stiffness(plate_cell(plane, [0.0, 0.1, 0.2]), stiff)["D"]
+    same = plate_stiffness(plate_cell(plane, [0.0, 0.1, 0.2], [None, {1: 1}]), stiff)["D"]
+    assert same == pytest.approx(base, rel=1e-12)
+    one = plate_stiffness(plate_cell(plane, [0.0, 0.1, 0.2], [None, 0]), stiff)["D"]
+    mapped = plate_stiffness(plate_cell(plane, [0.0, 0.1, 0.2], [None, {1: 0}]), stiff)["D"]
+    solid = np.zeros(plane.n_elements, dtype=int)  # the phases of the triangles, all 0
+    given = plate_stiffness(plate_cell(plane, [0.0, 0.1, 0.2], [None, solid]), stiff)["D"]
+    assert mapped == pytest.approx(one, rel=1e-12) and given == pytest.approx(one, rel=1e-12)
+    cell = plate_cell(plane, [0.0, 0.1, 0.2], [None, {1: 0}])
+    assert cell.metadata["plate_cell"]["phases"] == [None, {"map": [[1, 0]]}]
+    with pytest.raises(ValueError, match="layer 1 of the solid phases"):
+        plate_permeance(cell, HOLES)
+    with pytest.raises(ValueError, match="one per triangle"):
+        plate_cell(plane, [0.0, 0.1], [np.zeros(3, dtype=int)])
+
+
+@pytest.mark.slow
+def test_staggered_screens():
+    """Two screens whose holes are staggered (the hole of one at the corner of the cell of
+    the other: the phases of the triangles of each layer given), 0.02 thick: a gap of 1
+    apart, wider than the holes are apart, they are in series, each of its own resistance,
+    as aligned ones (within 1 %: the disturbances of the holes decay across the gap as
+    exp(-2 pi g), out of phase for staggered holes, +3 % against -4 % for aligned ones half
+    as far); 0.02 apart, the fluid must run along the gap from the holes of one to those of
+    the other: 240 times the resistance of one screen, 200 times that of aligned ones."""
+    import morphogen as mg
+    from morphogen.mesh.triangles import disc_mesh
+    from morphogen.models.union import PrimitiveUnion
+    from morphogen.primitives import Segments
+
+    box = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+    ends = np.array([[0.5, 0.5], [0.0, 0.0]])
+    rods = PrimitiveUnion(box, segments=Segments(np.column_stack([ends, np.full(2, -0.2)]),
+                                                 np.column_stack([ends, np.full(2, 1.2)]),
+                                                 np.full(2, 0.15)))  # fmt: skip
+    plane = disc_mesh(rods, size=0.1, order=2)  # two holes: the middle, the corner
+    middle = np.hypot(*(plane.nodes[plane.elements[:, :3]].mean(axis=1) - 0.5).T) < 0.25
+    first = np.where(middle, plane.phase, 0)  # the hole of the middle alone
+    second = np.where(middle, 0, plane.phase)  # that of the corner alone
+    holes = {0: HOLES[0], 1: HOLES[1]}
+    one = plate_permeance(plate_cell(plane, [0.0, 0.02], [first]), holes)["resistance"]
+    resistance = {}
+    for gap in (1.0, 0.02):
+        heights = [0.0, 0.02, 0.02 + gap, 0.04 + gap]
+        for name, other in (("staggered", second), ("aligned", first)):
+            out = plate_permeance(plate_cell(plane, heights, [first, 1, other]), holes)
+            resistance[name, gap] = out["resistance"] / one
+    assert resistance["staggered", 1.0] == pytest.approx(2.0, rel=0.01)
+    assert resistance["aligned", 1.0] == pytest.approx(2.0, rel=0.01)
+    assert resistance["staggered", 0.02] > 100.0 * resistance["aligned", 0.02]
+    assert 1.0 < resistance["aligned", 0.02] < 1.5  # (the holes facing each other)
 
 
 def test_the_plane_under_the_cell_of_a_plate():
