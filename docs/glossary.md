@@ -169,6 +169,25 @@ tortuosity
   geometric tortuosity), or how much the phase slows a diffusion through it (from the
   effective diffusivity).
 
+periodic plate
+  A plate whose structure repeats in its plane — a laminate, a sandwich panel, a
+  perforated sheet — solved on the cell of one period through its whole thickness, its
+  faces free: its stiffness of Kirchhoff and Love (the matrices A, B and D), its
+  conductance, and with holes through it their {term}`permeance` and {term}`inertance`
+  ([tutorial](tutorial_plates.md); [theory notes](theory.md), §122).
+
+permeance
+  The flux of a fluid through a unit area of a plate with holes for a unit drop of
+  pressure across it, `P = Q / (A Δp)`: its creeping flow through the holes, Sampson's
+  converging and spreading at their ends included (a sieve, a filter, a membrane; the
+  resistance of a perforated panel at low frequencies).
+
+inertance
+  The mass per unit area of the fluid that sound drives through the holes of a plate,
+  over its density: the length of the column of fluid of the same kinetic energy, from
+  their potential flow — the reactance of a perforated panel at high frequencies, the
+  ends of its holes included (Rayleigh's conductivity of a hole).
+
 Boolean model
   Grains placed at the points of a Poisson process, free to overlap; their union is the
   phase 1. Its volume fraction, covariance and integral range are closed forms
