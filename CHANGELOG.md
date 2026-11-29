@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* The tests of the reconstruction by gradient descent robust to the rounding of the platforms
+  (`tests/test_gradient_reconstruction.py`, [docs/theory.md](docs/theory.md) §114): a single
+  descent of L-BFGS-B on its non-convex energy ends in the minimum that the rounding of the
+  platform chooses (the FFT and BLAS kernels), the seed of the Debye medium on 48² cells at
+  0.47 % of the variance on Linux, 0.52 % on Windows and 0.72 % on Ubuntu with Python 3.12,
+  and 0.44 to 0.92 % over 20 seeds and 20 perturbations of its initial field by 1e-13; the
+  thresholds of 0.5 % and 1 %, which half of these descents passed, are now 1.2 % and 0.5 %
+  for the Debye media on 48² and 24³, and for the pores of the sections of spheres 1 % (the
+  covariance alone), 1.5 % and 2 % (the covariance and the lineal paths with them). The first
+  run of the CI on the code of this line (Windows and macOS included) found them failing.
 * Plate lattices (`plate_lattice`, [docs/theory.md](docs/theory.md) §125): closed cells
   walled by plates on the closest-packed planes of the cubic lattices (Tancogne-Dejean et
   al. 2018), the {100} planes (`cubic`: the faces of cubic cells), the {110} planes (`bcc`:

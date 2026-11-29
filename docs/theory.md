@@ -13525,7 +13525,9 @@ specific surface ($S_V = -4 S_2'(0)$ in 3D, $-\pi S_2'(0)$ in 2D), not the conne
 pores of plane sections of a Boolean model of spheres (radius 4 cells, 30 % of grains,
 96² cells) rebuilt from their exact covariance alone match it within 0.32 % of $v$, and
 miss their lineal path by 7.1 % ($L(16)$ 0.22 for 0.240); with the lineal paths among the
-targets, both within 0.5 % (0.48 % and 0.44 %); for a radius of 6 cells on 160², 6.9 %
+targets, both within 0.5 % (0.48 % and 0.44 %; 0.62 % and 1.21 % for the same seed on
+Windows: a descent ends in the minimum that the rounding of the platform chooses, below);
+for a radius of 6 cells on 160², 6.9 %
 without and 0.30 % with them, $L(24)$ 0.2402 for 0.2401. In 3D (48³ cells), 6.5 % without
 and 2.0 % with them ($L(12)$ 0.292 and 0.317 for 0.314), the covariance within 0.27 % and
 0.67 % (35 s and 133 s for 2000 iterations).
@@ -13533,9 +13535,14 @@ and 2.0 % with them ($L(12)$ 0.292 and 0.317 for 0.314), the covariance within 0
 Checked (`tests/test_gradient_reconstruction.py`): on a field of 0 and 1 the two-point
 probability equals the covariance map of §38 and the lineal paths its lineal-path
 function, exactly; every term of the gradient, cells at the bound 0 included, against
-centred differences within $10^{-5}$; a Debye medium (§38) within 0.47 % of $v$ on 48²
-cells (0.4 s) and 0.21 % on 24³ (3.7 s, 2000 iterations); the pores of sections of spheres
-as above; a volume of 24³ cells from a section of 128² of a Boolean model of spheres
+centred differences within $10^{-5}$; a Debye medium (§38) within 1.2 % of $v$ on 48²
+cells (0.4 s) and 0.5 % on 24³ (0.21 %, 3.7 s, 2000 iterations); the pores of sections of
+spheres as above, within 1.5 % and 2 % with the lineal paths. These thresholds cover the
+spread of a single descent: L-BFGS-B on a non-convex energy ends in a minimum that the
+rounding of the platform chooses (the FFT and BLAS kernels), so that the seed of the Debye
+medium on 48² gives 0.47 % on Linux, 0.52 % on Windows and 0.72 % on Ubuntu with Python 3.12,
+and 0.44 to 0.92 % over 20 seeds and 20 perturbations of its initial field by $10^{-13}$
+(median 0.50 %); a volume of 24³ cells from a section of 128² of a Boolean model of spheres
 (radius 3 cells): the planes within 0.43 %, and the lags off them within 3.5 % of the exact
 3D covariance (on 40³ from a section of 192², radius 4: 0.50 % and 2.4 %) — closer than a
 realization of the model itself on 40³ (18 %: its fluctuation); the model with
