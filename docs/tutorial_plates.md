@@ -348,11 +348,17 @@ Maa's oscillating tube lacks below a few hundred hertz; the panel of the cell ab
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do
 (`plate_stiffness.periodic.A11` ... `D66`, `membrane_E1`, `bending_E1`, `kappa1` ...). The
-template `hygromorph_bilayer` runs the printed hygromorph (`swelling_kappa1` ...):
+template `hygromorph_bilayer` runs the printed hygromorph (`swelling_kappa1` ...), and the
+template `perforated_panel` the micro-perforated panel: its stiffness, the permeance of its
+holes (`plate_permeance.periodic.permeance`, `resistance`) and their inertance
+(`plate_inertance.periodic.length`, `tortuosity`, `end_correction`), whose values
+`panel_parameters` takes as the dictionaries of the flows:
 
 ```bash
 morphogen template sandwich_plate -o sandwich.yaml
 morphogen run sandwich.yaml
 morphogen template hygromorph_bilayer -o hygromorph.yaml
 morphogen run hygromorph.yaml
+morphogen template perforated_panel -o panel.yaml
+morphogen run panel.yaml
 ```

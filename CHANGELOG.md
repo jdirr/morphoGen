@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* The template `perforated_panel` (its card in the gallery): a micro-perforated panel of
+  steel, holes of 0.4 mm through 0.4 mm, 1 % open, solved as a periodic plate — its
+  stiffness, the permeance and the inertance of its holes, the parameters of the panel as a
+  layer of an equivalent fluid; run as written by the slow tests.
 * The inertance of perforated plates (`homogenization.plates.plate_inertance`): the potential
   flow through their holes on the stack of their permeance, its length (the mass per unit
   area of the fluid it moves over its density), its tortuosity and the end corrections of

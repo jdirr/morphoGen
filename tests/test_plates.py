@@ -458,6 +458,49 @@ def test_the_template_of_a_printed_hygromorph(tmp_path):
     assert v["thickness"] == pytest.approx(0.4) and "alpha1" not in v
 
 
+@pytest.mark.slow
+def test_the_template_of_a_micro_perforated_panel(tmp_path):
+    """The template ``perforated_panel`` run as written, its outputs aside: holes of 0.4 mm
+    through a steel sheet 0.4 mm thick, 1 % open. Its membrane stiffness that of the sheet
+    softened by its holes by a few percent; the permeance of its holes within 3 % of
+    Sampson's hole and its tube in series, their inertance with ends of 0.6 to 0.8 radius
+    each; their parameters, read from its row, make the panel over 50 mm of air absorb
+    most at its resonance, near the frequency of Maa's model (within 10 %)."""
+    from importlib import resources
+
+    import yaml
+
+    from morphogen.homogenization.acoustics import maa_panel, perforated_panel
+    from morphogen.homogenization.plates import panel_parameters
+    from morphogen.pipeline import run
+
+    text = (resources.files("morphogen") / "templates" / "perforated_panel.yaml").read_text()
+    data = yaml.safe_load(text)
+    data["outputs"] = {"directory": str(tmp_path / "out"), "name": "panel"}
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+
+    def part(prop):
+        return {k.removeprefix(f"{prop}.periodic."): x for k, x in row.items()
+                if k.startswith(f"{prop}.periodic.")}  # fmt: skip
+
+    stiffness, flow, ideal = (part(p) for p in ("plate_stiffness", "plate_permeance",
+                                                "plate_inertance"))  # fmt: skip
+    sheet = 200.0 * 0.4 / (1 - 0.3**2)
+    assert 0.94 < stiffness["A11"] / sheet < 0.995
+    r, t, area = 0.2, 0.4, 3.5449**2
+    assert flow["permeance"] == pytest.approx(_dagan(r, t) / area, rel=0.03)
+    assert 0.6 < ideal["end_correction"] / r < 0.8
+    assert flow["open_area"] == pytest.approx(0.01, rel=1e-3)
+    hz = np.arange(300.0, 1500.0, 5.0)
+    panel = perforated_panel(hz, cavity=0.05, **panel_parameters(flow, ideal, unit=1e-3))
+    maa = maa_panel(hz, thickness=0.4e-3, diameter=0.4e-3, porosity=0.01, cavity=0.05)
+    assert 0.85 < panel["absorption"].max() < 0.99
+    assert hz[np.argmax(panel["absorption"])] == pytest.approx(hz[np.argmax(maa["absorption"])],
+                                                               rel=0.1)  # fmt: skip
+
+
 def test_a_thin_plate_with_holes_is_in_plane_stress():
     """A plate 0.05 thick with round holes through it (the sections of long fibres, 21 %,
     in a periodic square of 2): its membrane stiffness A / h that of plane stress in its

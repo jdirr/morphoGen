@@ -2623,6 +2623,32 @@ morphogen run homogenization_acoustic_foam.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-perforated-panel
+
+```{image} _static/gallery/perforated_panel.png
+:alt: perforated_panel
+:loading: lazy
+```
+
+**`perforated_panel`** — A micro-perforated panel: holes of 0.4 mm through a steel sheet 0.4 mm thick, 1 % open, solved as a periodic plate — its stiffness, the permeance of its holes (their creeping flow) and their inertance (their potential flow), the parameters of the panel as a layer of an equivalent fluid over a cavity of air.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template perforated_panel -o perforated_panel.yaml
+morphogen run perforated_panel.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/perforated_panel.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## RVE studies
