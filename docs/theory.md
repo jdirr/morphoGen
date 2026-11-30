@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
-| Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling |
+| Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
 
@@ -15601,6 +15601,74 @@ loading of its buckling, those of its cell (`tests/test_gui_tools_mechanics.py`)
 command `bands --plate --forces`, and `--temperature` with `--held`, its flexural wave
 softened.
 
+## 132. Panels of homogenized plates (`homogenization.panels`)
+
+**The method.** A rectangle $a \times b$ of the homogenized plate — its stiffness
+$[[A, B], [B^T, D]]$ (§122), its transverse shear $F$ (§123), the moments of its mass and
+its thermal resultants — has its edges $x = 0$, $y = 0$, $x = a$, $y = b$ each simply
+supported (S), clamped (C) or free (F). Its fields — the deflection $w$; with the shear
+its rotations $\theta_1$, $\theta_2$ (Reissner and Mindlin; without, Kirchhoff and Love's
+$\theta = -\nabla w$); and for an unsymmetric plate, its coupling $B$ or the first moment
+of its mass not zero, its displacements $u_1$, $u_2$ in its plane — are sums of products of
+Legendre polynomials $P_i(2x/a - 1)\,P_j(2y/b - 1)$ times $x^p (a - x)^q y^r (b - y)^s$,
+the powers holding the essential conditions of its edges: $w$ zero on S and C (and its
+slope on C for Kirchhoff and Love), both rotations on C and the tangential one on S (the
+hard simple support), the displacements of the plane on the supported edges of a panel
+held in its plane; the moments of its free and simply supported edges are natural. The
+energy of the generalized strains of §127, integrated by Gauss and Legendre, gives the
+stiffness $K$ of this space (the method of Ritz); uniform membrane forces $N$ the geometric
+stiffness $\int \nabla w \cdot N \nabla w$; the mass, its first moment and its rotary
+inertia the matrix $M$. Its buckling is $-K_G\varphi = \mu K\varphi$, $\lambda = 1/\mu$
+(`panel_buckling`), its vibrations $(K + K_G)\varphi = \omega^2 M\varphi$, prestressed or
+not (`panel_frequencies`), its deflection under a uniform pressure $Kc = f$
+(`panel_deflection`). A panel free in its plane has its rigid motions there, which its
+stiffness, its geometric stiffness and a pressure do not see: they are left out of the
+space, orthogonally to the mass for its vibrations (so that its modes are those of the
+panel). Its buckling and its deflection need supports that hold it: a clamped edge, or two
+simply supported.
+
+**The prestress.** Uniform: the membrane forces given, applied along edges that move in
+the plane, or those of the panel held in its plane by all its edges (S or C) under a
+change of temperature or of content (§130: $N = R_N - BD^{-1}R_M$). The bending that the
+thermal moments of an unsymmetric plate would cause before it buckles is left out.
+
+**The interface and the runs.** The tool *Plate stiffness*, option *panel of the plate*
+(its edges $a$ and $b$, and the letters of its four edges): its buckling under the loading
+of the local buckling (without it, a unit compression $N_{11}$), its natural frequencies in
+hertz (with the densities) and its deflection per unit pressure, with the figures of its
+first modes. In `homogenize`, the runs and the RVE studies, the property `plate_panel`
+(`homogenization.panel`: `size`, `edges`, `forces`, `temperature`, `content`, `held`,
+`modes`) gives `buckling`, `buckling2`..., `omega1`... and `deflection`.
+
+**Checked** (`tests/test_panels.py`). A thin square ($h/a = 0.01$), Kirchhoff and Love:
+under a compression $N_{11}$, $k = N a^2/\pi^2 D$ = 4 simply supported to $10^{-8}$ and
+10.07 clamped; under a shear 9.34 and 14.64 (Timoshenko and Gere's 14.71 an upper bound of
+few terms); under an equibiaxial compression 2 and 5.31 (Timoshenko and Gere 1961); its
+frequencies simply supported those of the waves of its plate at $(\pi/a, \pi/a)$, its rotary
+inertia with them, to $10^{-8}$, clamped $\lambda^2 = \omega a^2\sqrt{m/D}$ = 35.985 and as a
+cantilever 3.471 and 8.507 (Leissa 1969; his 3.4917, of few terms, an upper bound); its
+deflection under a uniform pressure 0.00406235 and 0.00126532 $q a^4/D$ (Timoshenko and
+Woinowsky-Krieger 1959) to $10^{-4}$, the largest at the centre; under half its buckling
+load, the $\omega^2$ of its first mode halved to $10^{-8}$. A thick rectangle ($1 \times
+1.5$, $h = 0.1$) of Reissner and Mindlin, simply supported: its three lowest load factors
+and four lowest frequencies Navier's, those of the global buckling and of the flexural waves
+of its homogenized plate at $(m\pi/a, n\pi/b)$ (§128, §127), within $10^{-5}$. Heated and
+held: simply supported, Kirchhoff's critical change of temperature $\pi^2h^2/(6(1 + \nu)\alpha
+a^2)$ to $10^{-10}$; clamped, that of its equibiaxial compression; its swelling as its
+expansion. A sandwich (faces 250 times stiffer than its core): long and simply supported,
+its buckling the lowest of Navier's modes, two half waves along the compression (its shear
+in series with its bending softening the shorter waves more; Kirchhoff and Love's plate 1.6
+times as strong), to $10^{-6}$; short, simply supported or clamped, its load tends to the
+shear stiffness $F$ of its core from above, within 0.5 % (the shear crimping, whatever its
+supports). The same plate described about its lower face ($B$ and the first moment of its
+mass not zero, its displacements in its plane among its fields): its panels those
+described about its middle, simply supported to $10^{-6}$, with free edges within 2 × 10⁻⁴
+(converging with the order: its displacements in its plane one degree short of the
+rotations that they carry). A run of a sandwich over foam (`plate_panel`, a clamped square):
+its row the panel of the plate whose stiffness and shear the same row records, to $10^{-6}$.
+The tool *Plate stiffness*: the panel of a sandwich, that of its homogenized plate
+(`tests/test_gui_tools_mechanics.py`).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -16686,3 +16754,6 @@ See [specification.md](specification.md#14-references). In addition:
   by springboards. *Appl. Phys. Lett.* 103, 111901.
 * Thornton, E. A. (1993). Thermal buckling of plates and shells. *Appl. Mech. Rev.* 46,
   485–506.
+* Timoshenko, S. P., Woinowsky-Krieger, S. (1959). *Theory of Plates and Shells*, 2nd ed.
+  McGraw-Hill.
+* Leissa, A. W. (1969). *Vibration of Plates*. NASA SP-160.

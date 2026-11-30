@@ -187,6 +187,9 @@ homogenization:        # apparent properties of every realization
                # factor at each corner of its path) and local (the lowest local minimum
                # of the lowest band, the global buckling rising from zero at G left out;
                # under a change of temperature alone, the critical changes over it);
+               # plate_panel (homogenization.panel, the shear of the plate with it):
+               # buckling, buckling2... (the load factors of the panel), omega1... (its
+               # angular frequencies, with the densities), deflection (per unit pressure);
                # plate_bowing (the conductivities and the expansions): N1 ... M6 (the
                # plate held flat), alpha1 ... kappa6 (the free plate) per unit difference
                # of temperature between its faces, G (its conductance across);
@@ -217,6 +220,11 @@ homogenization:        # apparent properties of every realization
                        # swellings of the phases), the plate held in its plane (its edges
                        # fixed) or flat, the forces then zero unless given:
                        # {temperature: 1.0, held: plane}; held: plane | flat | [N11, ...]
+  panel:                     # plate_panel: its edges a and b, those x = 0, y = 0, x = a,
+    {size: [200.0, 200.0], edges: SSSS, modes: 3}   # y = b (S simply supported, C
+                       # clamped, F free; a C, or two S), the loading of its buckling
+                       # (forces, by default [-1, 0, 0]; or temperature / content with
+                       # held: plane, all its edges S or C) and its modes (1 to 12)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

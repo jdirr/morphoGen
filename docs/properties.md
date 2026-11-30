@@ -257,7 +257,11 @@ global buckling of the homogenized plate, its bending and its transverse shear i
 held in its plane between edges that do not move (`temperature=`, `content=`,
 `held="plane"`), the plate buckles under the membrane forces of its expansions, its cell
 under the stresses of their mismatch too: the factors are then the critical changes of
-temperature or of content.
+temperature or of content. A rectangle of the homogenized plate, its edges simply
+supported, clamped or free, is a panel (module `homogenization.panels`, the method of
+Ritz): `panel_buckling` gives its buckling under membrane forces or held and heated,
+`panel_frequencies` its natural frequencies, prestressed or not, and `panel_deflection`
+its deflection under a uniform pressure.
 
 When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
 plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
@@ -273,7 +277,9 @@ mesh of the plane, and the results are named as those of laminates (`A11` ... `D
 `plate_buckling` the lowest load factor at each corner of the path `G`, `X`, `M` and the
 lowest local minimum `local` (`homogenization.buckling`: the membrane forces, by default a
 unit compression along x, or the changes of temperature and of content and the holds, the
-path, its points and the modes), those of
+path, its points and the modes), those of `plate_panel` the load factors of a panel
+`buckling`..., its angular frequencies `omega1`... and its deflection per unit pressure
+`deflection` (`homogenization.panel`: its size, its edges, its loading), those of
 `plate_bowing` `N1`..., `M1`..., `alpha1`...,
 `kappa1`... and `G`, those of `plate_permeance` `permeance`,
 `resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,

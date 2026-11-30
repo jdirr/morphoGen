@@ -456,6 +456,9 @@ class HomogenizationSpec:
     #: its changes of temperature and of content, its holds, and the path, points and modes
     #: of morphogen.homogenization.plate_buckling
     buckling: dict | None = None
+    #: a panel of the plate (the property 'plate_panel'): its size and edges, the loading of
+    #: its buckling and its modes (morphogen.homogenization.panels.panel_result)
+    panel: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -513,6 +516,7 @@ class HomogenizationSpec:
             "sound": self.sound,
             "strength": self.strength,
             "buckling": self.buckling,
+            "panel": self.panel,
         }
 
 
@@ -1068,6 +1072,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "sound",
         "strength",
         "buckling",
+        "panel",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -1287,6 +1292,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         sound=_sound(data.get("sound"), props, materials, units),
         strength=_strength(data.get("strength"), props, materials),
         buckling=_buckling(data.get("buckling"), props, materials),
+        panel=_panel(data.get("panel"), props, materials),
         library=record,
         **spectra,
     )
@@ -1382,6 +1388,78 @@ def _buckling(value, properties, materials) -> dict | None:
         raise ConfigError("homogenization.buckling: points from 1 to 24, modes from 1 to 12")
     return {"forces": forces.tolist(), "path": path, "points": points, "modes": modes,
             **changes, "held": held}  # fmt: skip
+
+
+def _panel(value, properties, materials) -> dict | None:
+    """``homogenization.panel``: the rectangular panel of the property 'plate_panel', its
+    ``size`` (its edges a and b), its ``edges`` (four letters among S, C, F of the edges x =
+    0, y = 0, x = a, y = b; default SSSS, held against its rigid motions), the loading of its
+    buckling (``forces`` N11, N22, N12, by default a unit compression N11; or the changes of
+    ``temperature`` and of ``content`` of the panel ``held: plane`` by its edges) and its
+    ``modes`` (1 to 12, default 3)."""
+    from morphogen.homogenization.panels import supports
+
+    if "plate_panel" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.panel: that of the property 'plate_panel'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.panel", data, {"size", "edges", "forces", "temperature",
+                                               "content", "held", "modes"})  # fmt: skip
+    try:
+        size = np.asarray(data.get("size"), dtype=float).reshape(-1)
+    except (TypeError, ValueError):
+        size = np.empty(0)
+    if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
+        raise ConfigError("homogenization.panel.size: the edges a and b of the panel, positive")
+    edges = str(data.get("edges", "SSSS")).upper()
+    if len(edges) != 4 or any(c not in "SCF" for c in edges):
+        raise ConfigError("homogenization.panel.edges: four letters among S, C, F (the edges "
+                          "x = 0, y = 0, x = a, y = b)")  # fmt: skip
+    if not supports(edges):
+        raise ConfigError("homogenization.panel.edges: supports that hold the panel (a clamped "
+                          "edge, or two simply supported)")  # fmt: skip
+    out = {"size": size.tolist(), "edges": edges}
+    for key, attribute in (("temperature", "expands"), ("content", "swelling")):
+        if data.get(key) is None:
+            continue
+        try:
+            change = float(data[key])
+        except (TypeError, ValueError):
+            change = float("nan")
+        if not np.isfinite(change) or change == 0.0:
+            raise ConfigError(f"homogenization.panel.{key}: a change (a number, not zero)")
+        solid = [m for m in materials.values() if not m.void]
+        if not any(m.expands if key == "temperature" else m.swelling is not None for m in solid):
+            raise ConfigError(f"homogenization.panel.{key}: no phase {attribute}")
+        out[key] = change
+    held = data.get("held")
+    if held is not None:
+        if held != "plane" or "F" in edges:
+            raise ConfigError("homogenization.panel.held: plane, the panel held by all its edges "
+                              "(S or C)")  # fmt: skip
+        if "temperature" not in out and "content" not in out:
+            raise ConfigError("homogenization.panel.held: with a change of temperature or of "
+                              "content")  # fmt: skip
+        out["held"] = held
+    if data.get("forces") is not None:
+        try:
+            forces = np.asarray(data["forces"], dtype=float).reshape(-1)
+        except (TypeError, ValueError):
+            forces = np.empty(0)
+        if forces.size != 3 or not np.all(np.isfinite(forces)):
+            raise ConfigError("homogenization.panel.forces: N11, N22 and N12")
+        if held is not None and np.any(forces):
+            raise ConfigError("homogenization.panel.forces: zero for a panel held in its plane")
+        out["forces"] = forces.tolist()
+    try:
+        modes = int(data.get("modes", 3))
+    except (TypeError, ValueError):
+        modes = 0
+    if not 1 <= modes <= 12:
+        raise ConfigError("homogenization.panel.modes: from 1 to 12")
+    out["modes"] = modes
+    return out
 
 
 def _strength(value, properties, materials) -> dict | None:
@@ -1776,6 +1854,11 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import SOUND_ENTRIES
 
         return SOUND_ENTRIES
+    if prop == "plate_panel":
+        from morphogen.homogenization.panels import panel_entry_names
+
+        dense = all(m.void or m.density is not None for m in homog.materials.values())
+        return panel_entry_names((homog.panel or {}).get("modes", 3), frequencies=dense)
     if prop == "plate_buckling":
         from morphogen.homogenization.plate_buckling import buckling_entry_names
 

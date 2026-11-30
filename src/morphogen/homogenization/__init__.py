@@ -125,6 +125,7 @@ from morphogen.homogenization.materials import VOID, Material, materials_from_co
 from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.nonlinear import KINEMATICS, NonlinearFEProblem, simulate_point
 from morphogen.homogenization.ntfa import NTFAModel, train_ntfa
+from morphogen.homogenization.panels import panel_buckling, panel_deflection, panel_frequencies
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
@@ -218,6 +219,9 @@ __all__ = [
     "make_problem",
     "materials_from_config",
     "mesh_permeability",
+    "panel_buckling",
+    "panel_deflection",
+    "panel_frequencies",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",

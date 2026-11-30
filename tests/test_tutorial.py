@@ -645,7 +645,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     its gap along x and its waves at long wavelengths those of its homogenized plate; a
     sandwich over foam, its global buckling (Allen), the wrinkling of its faces and its
     elastic limits, and heated between fixed edges the critical changes of temperature of
-    the buckling of square panels and of the wrinkling."""
+    the buckling of square panels and of the wrinkling; the square panels of the
+    homogenized plate, simply supported or clamped, compressed and heated."""
     from morphogen.homogenization.plates import plate_waves
 
     ns = _run(PLATES, tmp_path, monkeypatch)
@@ -703,3 +704,5 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["warming"] == pytest.approx([223.9, 191.3, 130.6], abs=0.1)  # (kelvins)
     assert ns["ripple"].fun == pytest.approx(194.5, abs=0.1)
     assert ns["heated"]["thermal_resultants"][0] == pytest.approx(-2.494e-3, rel=1e-3)
+    assert ns["pressed"] == pytest.approx([0.649, 0.648, 0.610], abs=2e-3)  # (clamped squares)
+    assert ns["warmed"] == pytest.approx([243.7, 226.7, 185.9], abs=0.1)

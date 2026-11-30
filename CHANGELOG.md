@@ -13,6 +13,24 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
+* Panels of homogenized plates (`homogenization.panels`, theory.md §132): a rectangle of the
+  homogenized plate, its edges simply supported, clamped or free (`edges="SSSS"`, those of
+  x = 0, y = 0, x = a, y = b), by the method of Ritz in Legendre polynomials (Kirchhoff and
+  Love, or Reissner and Mindlin with the transverse shear; the displacements of the plane of
+  an unsymmetric plate): its buckling under uniform membrane forces, or held in its plane
+  by its edges and heated or swollen (`panel_buckling`), its natural frequencies, prestressed
+  or not (`panel_frequencies`), its deflection under a uniform pressure
+  (`panel_deflection`), with the shapes of the modes. Checked against Timoshenko and
+  Gere's coefficients (4 and 10.07 in compression, 9.34 and 14.64 in shear, 2 and 5.31
+  biaxial), Leissa's frequencies (35.985 clamped, 3.471 as a cantilever), Timoshenko and
+  Woinowsky-Krieger's deflections (0.00406 and 0.00126532 q a⁴ / D), Navier's solutions of a
+  thick plate of Reissner and Mindlin (1e-5), a heated square (1e-10), a sandwich (its shear
+  crimping) and the same plate described about another reference plane. The tool *Plate
+  stiffness*: *panel of the plate* (its buckling, its frequencies in hertz and its
+  deflection, the figures of its first modes); the property `plate_panel` of
+  `homogenize`, the runs and the RVE studies (`homogenization.panel`: `size`, `edges`, the
+  loading, `modes`; the entries `buckling`..., `omega1`... and `deflection`); the tutorial
+  of plates (the square panels of a sandwich over foam).
 * The waves of prestressed plates (theory.md §131): `plate_band_structure`,
   `laminate_waves` and `plate_waves` take the loading of the buckling (`resultants=`,
   `temperature=`, `content=`, `held=`), the geometric stiffness of the prestress added to

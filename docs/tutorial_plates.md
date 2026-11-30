@@ -592,6 +592,27 @@ the shear of the foam (Kirchhoff and Love's plate) the panel of 200 mm would hol
 as under a compression, the shear of the core governs. A swelling does the same:
 `content=` with the `swelling` of the materials (moisture, a solvent).
 
+Held on all their edges, panels hold more than the wide plates above. The panels of the
+homogenized plate (`panel_buckling`, [theory](theory.md) §132: rectangles whose edges are
+simply supported, clamped or free) give squares of these spans, simply supported or
+clamped, compressed and heated:
+
+```python
+from morphogen.homogenization.panels import panel_buckling
+
+for edges in ("SSSS", "CCCC"):  # squares, simply supported or clamped
+    pressed = [panel_buckling(panel, (s, s), edges, squeeze).values[0] for s in spans]
+    warmed = [panel_buckling(heated, (s, s), edges, **hold).values[0] for s in spans]
+    print(edges, np.round(pressed, 2), np.round(warmed, 1))
+# SSSS [0.65 0.65 0.58] [223.9 191.3 130.6]
+# CCCC [0.65 0.65 0.61] [243.7 226.7 185.9]
+```
+
+Compressed, the shear of the foam caps the squares of 200 and 300 mm near its shear
+stiffness, 0.65 MN/m, whatever their supports: their faces wrinkle first, under 0.48 MN/m.
+Heated, the square of 300 mm buckles as a whole at 191 K simply supported; clamped, it would
+hold 227 K, and its faces wrinkle first, at 195 K.
+
 ## 12. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell

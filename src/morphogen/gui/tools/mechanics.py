@@ -3859,6 +3859,33 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             ),
             when={"strength": True},
         ),
+        Field(
+            "panel",
+            "bool",
+            False,
+            label="panel of the plate",
+            doc="a rectangular panel of the homogenized plate (with the transverse shear: "
+            "Reissner and Mindlin), its edges simply supported, clamped or free: its buckling "
+            "under the loading of the local buckling (without it, a unit compression N11), its "
+            "natural frequencies (with the densities) and its deflection under a uniform "
+            "pressure",
+        ),
+        Field(
+            "panel_size",
+            "floats",
+            [100.0, 100.0],
+            label="edges a and b of the panel",
+            when={"panel": True},
+            doc="along x and y, in the unit of the morphology",
+        ),
+        Field(
+            "panel_edges",
+            "str",
+            "SSSS",
+            label="edges x = 0, y = 0, x = a, y = b",
+            when={"panel": True},
+            doc="S simply supported, C clamped, F free (CFFF: a cantilever along x)",
+        ),
     ],
     order=7,
     menu="Linear elasticity",
@@ -3867,6 +3894,7 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
         ("Cell of the plate", "cell"),
         ("Shear, sound and flow", "shear"),
         ("Waves, buckling and elastic limits", "waves", True),
+        ("Panel of the plate", "panel", True),
     ),
 )
 def plate(p: dict, ctx) -> dict:
@@ -4029,6 +4057,20 @@ def plate(p: dict, ctx) -> dict:
         values.update(_waves(ctx, cell, materials, result, p.get("length_unit"),
                              p.get("modulus_unit"), int(p.get("wave_bands") or 8),
                              int(p.get("wave_points") or 4), prestress))  # fmt: skip
+    if p.get("panel"):
+        loading: dict = {"resultants": [-1.0, 0.0, 0.0]}
+        if p.get("buckling"):
+            held = p.get("buckling_held") or "free"
+            if held == "flat":
+                raise ValueError("panel of the plate: held in its plane by its edges, not flat")
+            loading = {"resultants": [0.0, 0.0, 0.0] if held != "free"
+                       else p.get("buckling_forces") or [-1.0, 0.0, 0.0],
+                       "temperature": float(p.get("buckling_temperature") or 0.0) or None,
+                       "content": float(p.get("buckling_content") or 0.0) or None,
+                       "held": None if held == "free" else held}  # fmt: skip
+        values.update(_plate_panel(ctx, result, p.get("panel_size") or [100.0, 100.0],
+                                   p.get("panel_edges") or "SSSS", loading,
+                                   p.get("length_unit"), p.get("modulus_unit")))  # fmt: skip
     from morphogen.io.shells import write_abaqus_section
 
     # the plate as the section of the shells of a structure, to download
@@ -4276,6 +4318,54 @@ def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: in
         out["buckling.local"] = minima[0][0]
     out.update({f"buckling.{name}": float(v) for name, v in zip(("N11", "N22", "N12"), sums[:3],
                                                                  strict=True)})  # fmt: skip
+    return out
+
+
+def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, moduli) -> dict:
+    """A rectangular panel of the homogenized plate (:mod:`~morphogen.homogenization.
+    panels`): its buckling under the ``loading`` (``resultants``, ``temperature``,
+    ``content``, ``held``), its natural frequencies in hertz (with the mass of the plate)
+    and its deflection under a unit pressure (in the unit of the morphology per that of the
+    moduli): the figure of its first modes, the table of its values, and their values."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.panels import (
+        panel_buckling,
+        panel_deflection,
+        panel_frequencies,
+    )
+
+    size = [float(v) for v in size]
+    if len(size) != 2 or min(size) <= 0.0:
+        raise ValueError("edges of the panel: a and b, positive")
+    ctx.progress(0.92, "the panel of the plate")
+    buckling = panel_buckling(result, size, edges, modes=3, **loading)
+    deflection = panel_deflection(result, size, edges, 1.0)
+    out = {f"panel.buckling{'' if i == 0 else i + 1}": float(v)
+           for i, v in enumerate(buckling.values)}  # fmt: skip
+    out["panel.deflection"] = deflection.max
+    rows = [{"": "load factors of the buckling",
+             **{f"mode {i + 1}": float(v) for i, v in enumerate(buckling.values)}},
+            {"": "largest deflection per unit pressure", "mode 1": deflection.max}]  # fmt: skip
+    shapes = [(buckling, "the first mode of its buckling")]
+    if "mass" in result:
+        hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / METRES[unit or "mm"]) / (2.0 * np.pi)
+        vibrations = panel_frequencies(result, size, edges, modes=4)
+        out.update({f"panel.f{i + 1}": float(v) * hertz
+                    for i, v in enumerate(vibrations.values)})  # fmt: skip
+        rows.insert(1, {"": "natural frequencies (Hz)",
+                        **{f"mode {i + 1}": float(v) * hertz
+                           for i, v in enumerate(vibrations.values)}})  # fmt: skip
+        shapes.append((vibrations, "its first mode of vibration"))
+    fig = Figure(figsize=(4.0 * len(shapes) + 1.0, 3.8), layout="constrained")
+    for ax, (modes, title) in zip(np.atleast_1d(fig.subplots(1, len(shapes))), shapes,
+                                  strict=True):  # fmt: skip
+        ax.contourf(modes.x, modes.y, modes.shapes[0], levels=21, cmap="RdBu_r")
+        ax.set_aspect("equal")
+        ax.set_title(title, fontsize=10)
+    ctx.figure(fig, "panel", f"the panel {size[0]:g} x {size[1]:g} of the plate, {edges}")
+    ctx.table(rows, "panel", "the panel of the plate: its buckling (times its loading), its "
+              "vibrations and its deflection")  # fmt: skip
     return out
 
 
