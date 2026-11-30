@@ -207,6 +207,11 @@ homogenization:        # apparent properties of every realization
                # plate_inertance (the same): length (the mass of the potential flow per
                # unit area over the density), conductivity, tortuosity, end_correction
   frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
+  applied_fields: [1.0e3, 1.0e5, 1.0e6]   # magnetization_curve: the applied mean fields
+                       # (A/m: magnitudes along x, or vectors [Hx, Hy, Hz]); the tetrahedral
+                       # mesh of the whole cell (finite elements), its saturating phases
+                       # given a magnetization: {susceptibility, saturation, law: langevin |
+                       # tanh | arctan | frohlich}
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)

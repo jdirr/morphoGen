@@ -420,6 +420,9 @@ class HomogenizationSpec:
     #: refractive index
     frequencies: list[float] | None = None
     wavelengths: list[float] | None = None
+    #: the applied mean magnetic fields of the magnetization curve (magnitudes along x, or
+    #: vectors)
+    applied_fields: list | None = None
     #: the brittle fracture of the loading paths by the phase-field method (the
     #: parameters of morphogen.fracture.phasefield.PhaseField, and of its solver)
     fracture: dict | None = None
@@ -512,6 +515,7 @@ class HomogenizationSpec:
             "ntfa": self.ntfa or None,
             "mean_temperature": self.mean_temperature,
             "frequencies": self.frequencies,
+            "applied_fields": self.applied_fields,
             "wavelengths": self.wavelengths,
             "fracture": self.fracture,
             "fluid_bulk_modulus": self.fluid_bulk_modulus,
@@ -1065,6 +1069,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "ntfa",
         "mean_temperature",
         "frequencies",
+        "applied_fields",
         "wavelengths",
         "fracture",
         "fluid_bulk_modulus",
@@ -1220,6 +1225,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
             asked = [p for p in needed if p in props]
             raise ConfigError(f"homogenization.{key}: those of the properties {asked}")
         spectra[key] = values
+    spectra["applied_fields"] = _applied_fields(data.get("applied_fields"), props)
     fracture = data.get("fracture")
     if fracture is not None:
         from morphogen.fracture.phasefield import PhaseField
@@ -1505,6 +1511,32 @@ def _strength(value, properties, materials) -> dict | None:
                 + (")" if criterion == "rankine" else ", or its plasticity)")
             )
     return {"criterion": criterion, "strengths": strengths or None}
+
+
+def _applied_fields(value, properties) -> list | None:
+    """``homogenization.applied_fields``: the applied mean magnetic fields of the property
+    'magnetization_curve', magnitudes along x or vectors (each not zero)."""
+    if "magnetization_curve" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.applied_fields: those of the property "
+                              "'magnetization_curve'")  # fmt: skip
+        return None
+    if value is None:
+        raise ConfigError("homogenization.applied_fields: those of the property "
+                          "'magnetization_curve' (magnitudes along x, or vectors)")  # fmt: skip
+    try:
+        fields = np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        fields = np.full(1, np.nan)
+    if fields.ndim == 0:
+        fields = fields[None]
+    if fields.ndim == 1:
+        fields = np.outer(fields, [1.0, 0.0, 0.0])
+    shaped = fields.ndim == 2 and fields.shape[1] == 3 and len(fields)
+    if not shaped or not np.all(np.isfinite(fields)) or np.any(np.linalg.norm(fields, axis=1) == 0):
+        raise ConfigError("homogenization.applied_fields: magnitudes along x or vectors of three "
+                          "components, finite and not zero")  # fmt: skip
+    return fields.tolist()
 
 
 def _collapse(value, properties, materials) -> dict | None:
@@ -1982,6 +2014,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.coupled import entry_names
 
         return entry_names(prop)
+    if PHYSICS[prop] == "magnetic_curve":
+        from morphogen.homogenization.magnetics import entry_names
+
+        return entry_names(len(homog.applied_fields or ()))
     from morphogen.homogenization.harmonic import entry_names
 
     values = homog.wavelengths if prop == "refractive_index" else homog.frequencies
@@ -2638,8 +2674,10 @@ def voxels_only(
     reasons = []
     if homog.device == "gpu":
         reasons.append("the GPU (device: gpu) runs the FFT solver")
-    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "harmonic", "flow")
+    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "flow")
              and not (plane and p in PLANE_FLOW)]  # fmt: skip
+    if plane:  # (the harmonic problems: voxels, or the tetrahedra of cells in space)
+        voxel += [p for p in homog.properties if PHYSICS[p] == "harmonic"]
     if voxel:
         reasons.append(f"the properties {voxel} are solved on voxel images")
     if homog.fracture is not None:
@@ -2697,11 +2735,24 @@ def _check_method(
             "homogenization.device 'gpu': the GPU runs the FFT solver (method: fft); finite "
             "elements run on the CPU"
         )
-    coupled = [p for p in homog.properties if PHYSICS[p] in ("coupled", "harmonic")]
+    coupled = [p for p in homog.properties if PHYSICS[p] == "coupled"]
     if homog.method != "fft" and coupled:
         raise ConfigError(
-            f"homogenization.properties: the coupled and harmonic problems {coupled} are "
-            "solved on voxel images (method: fft, periodic conditions)"
+            f"homogenization.properties: the coupled problems {coupled} are solved on voxel "
+            "images (method: fft, periodic conditions)"
+        )
+    curves = [p for p in homog.properties if PHYSICS[p] == "magnetic_curve"]
+    if homog.method == "fft" and curves:
+        raise ConfigError(
+            f"homogenization.properties: {curves} is solved by the finite elements of the mesh "
+            "of the whole cell (method: fe or auto, a 'mesh' section)"
+        )
+    harmonic = [p for p in homog.properties if PHYSICS[p] == "harmonic"]
+    if homog.method == "fe" and harmonic and plane:
+        raise ConfigError(
+            f"homogenization.properties: the harmonic problems {harmonic} are solved on voxel "
+            "images and on the tetrahedral meshes of cells in space, not on the meshes of the "
+            "plane (mesh.plane: false, or method: fft)"
         )
     flows = [p for p in homog.properties if PHYSICS[p] == "flow"
              and not (homog.method == "fe" and p in PLANE_FLOW)]  # fmt: skip

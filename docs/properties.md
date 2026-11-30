@@ -338,10 +338,16 @@ dynamic, with their couplings:
   piezomagnetic, magneto-electro-elastic (product properties), magnetoelectric and
   thermoelectric composites, with the constants of their effective laws (`d33`, `k_t`,
   `ZT`...).
-* Harmonic regimes: storage and loss moduli of viscoelastic composites
-  (`dynamic_stiffness`), complex conductivity and permittivity of leaky dielectrics
+* Harmonic regimes, on voxel images and on the tetrahedral meshes of periodic cells:
+  storage and loss moduli of viscoelastic composites (`dynamic_stiffness`; their
+  relaxation spectrum and their macroscopic viscoelastic material, `prony_series` and
+  `effective_viscoelasticity`), complex conductivity and permittivity of leaky dielectrics
   (`complex_conductivity`: Maxwell–Wagner polarization), effective complex refractive
   index (`refractive_index`).
+* Nonlinear magnetostatics: the magnetization curve of composites of saturating
+  ferromagnetic phases (`magnetization_curve` at the `applied_fields`; the `magnetization`
+  of a material: Langevin, tanh, arctan, Fröhlich–Kennelly), on the tetrahedral mesh of
+  the whole cell.
 * Flow and sound in porous media: the permeability of Darcy's law by a Stokes flow
   through the pores (`hydraulic_permeability`, a lattice Boltzmann method on the
   voxels, or the elements of Taylor and Hood on the triangles of the meshes of the plane and

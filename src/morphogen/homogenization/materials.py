@@ -300,13 +300,14 @@ class Material:
     hyperelasticity: object | None = None
     damage: object | None = None
     swelling: float | tuple | None = None
+    magnetization: object | None = None
 
     def __post_init__(self) -> None:
         if self.hyperelasticity is not None and self.young is None and not self.void:
             self._elasticity_of_the_law()
         others = [name for name in TRANSPORT.values() if name != "conductivity"]
         params = (self.young, self.poisson, self.conductivity, self.stiffness,
-                  self.conductivities, self.refractive_index,
+                  self.conductivities, self.refractive_index, self.magnetization,
                   *(getattr(self, name) for name in others))  # fmt: skip
         if self.density is not None:
             if not (math.isfinite(self.density) and self.density >= 0):
@@ -435,6 +436,14 @@ class Material:
             from morphogen.homogenization.coupled import Coupling
 
             object.__setattr__(self, "coupling", Coupling.from_config(self.coupling))
+        if self.magnetization is not None:
+            from morphogen.homogenization.magnetics import Magnetization
+
+            object.__setattr__(self, "magnetization",
+                               Magnetization.from_config(self.magnetization))  # fmt: skip
+            if self.permeability is not None:
+                raise ValueError("give a permeability (linear) or a magnetization (saturating), "
+                                 "not both")  # fmt: skip
         self._analytic_laws()
         tensors = [self.stiffness, self.conductivities]
         tensors += [v for v in (getattr(self, name) for name in others) if isinstance(v, tuple)]
@@ -585,6 +594,8 @@ class Material:
             return self.elastic
         if physics == "thermal":
             return self.thermal
+        if physics == "magnetic" and self.magnetization is not None:
+            return True
         return getattr(self, TRANSPORT[physics]) is not None
 
     def inert(self, physics: str) -> bool:
@@ -725,6 +736,8 @@ class Material:
             rotate = rotate_conductivity
         elif physics in TRANSPORT:
             value = getattr(self, TRANSPORT[physics])
+            if value is None and physics == "magnetic" and self.magnetization is not None:
+                value = self.magnetization.permeability  # (its initial permeability)
             if value is None:
                 raise ValueError(f"this material has no {TRANSPORT[physics]}")
             base = np.array(value) if isinstance(value, tuple) else value * np.eye(3)
@@ -792,6 +805,8 @@ class Material:
             out["refractive_index"] = pairs[0] if np.ndim(self.refractive_index) == 0 else pairs
         if self.coupling is not None:
             out["coupling"] = self.coupling.to_config()
+        if self.magnetization is not None:
+            out["magnetization"] = self.magnetization.to_config()
         for name in _ANALYTIC:
             if getattr(self, name) is not None:
                 out[name] = getattr(self, name).to_config()
@@ -892,6 +907,7 @@ class Material:
             "porous_plasticity",
             "coupling",
             "refractive_index",
+            "magnetization",
             *_ANALYTIC,
             *(name for name in TRANSPORT.values() if name != "conductivity"),
         )
@@ -926,6 +942,7 @@ class Material:
             "porous_plasticity",
             "coupling",
             "refractive_index",
+            "magnetization",
             *_ANALYTIC,
             *TRANSPORT.values(),
         }

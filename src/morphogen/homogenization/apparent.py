@@ -98,6 +98,10 @@ COUPLED = tuple(COUPLINGS)
 #: dielectrics at the ``frequencies`` of :func:`homogenize`, the effective refractive
 #: index at its ``wavelengths``
 HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
+#: The nonlinear magnetostatics of the mesh of a periodic cell
+#: (:mod:`morphogen.homogenization.magnetics`): the magnetization curve of its saturating
+#: phases at the ``applied_fields`` of :func:`homogenize`
+MAGNETIC = ("magnetization_curve",)
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
@@ -130,6 +134,7 @@ PHYSICS = {
     **{name: physics for physics, names in TRANSPORT_PROPERTIES.items() for name in names},
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
+    **dict.fromkeys(MAGNETIC, "magnetic_curve"),
     **dict.fromkeys(FLOW, "flow"),
     **dict.fromkeys(PLATES, "plate"),
 }
@@ -560,6 +565,7 @@ def homogenize(
     mean_temperature: float = 300.0,
     frequencies=None,
     wavelengths=None,
+    applied_fields=None,
     fracture=None,
     fluid_bulk_modulus: float | None = None,
     integration: str | None = None,
@@ -653,6 +659,11 @@ def homogenize(
     (the long-wavelength limit of optics). ``"<property>.periodic"`` maps to the storage
     and loss parts of the tensors at each frequency and their scalar entries
     (:meth:`~morphogen.homogenization.harmonic.HarmonicResponse.to_dict`).
+    ``magnetization_curve`` (:data:`MAGNETIC`; the tetrahedral mesh of the whole cell,
+    periodic): the mean induction and magnetization of each of the ``applied_fields``
+    (magnitudes along x, or vectors), the phases linear (their permeability) or saturating
+    (their ``magnetization``; voids are vacuum), and the effective initial susceptibility
+    (:func:`~morphogen.homogenization.magnetics.magnetization_curve`).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol`` and ``max_staggered``
@@ -874,6 +885,18 @@ def homogenize(
                 solver=solver,
                 integration=integration,
             )
+        if "magnetization_curve" in props and bc == "periodic":
+            from morphogen.homogenization.magnetics import magnetization_curve
+
+            checkpoint()
+            if not isinstance(sample, TetMesh):
+                raise ValueError("magnetization_curve: the tetrahedral mesh of the whole cell "
+                                 "(finite elements)")  # fmt: skip
+            if applied_fields is None:
+                raise ValueError("magnetization_curve: give the applied_fields")
+            out[f"magnetization_curve.{bc}"] = magnetization_curve(
+                sample, materials, applied_fields, tol=min(tol, 1e-8), solver=solver
+            ).to_dict()
         flows = [p for p in props if PHYSICS[p] == "flow"]
         if flows and not (isinstance(sample, TriMesh | TetMesh) and bc != "periodic"):
             checkpoint()

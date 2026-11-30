@@ -13,6 +13,23 @@ The entries of each theme, the latest first.
 
 ### Viscoelasticity, electromagnetism and magnetoelasticity
 
+* Nonlinear magnetostatics (`homogenization.magnetics`, theory.md §135): the saturating
+  magnetization of soft ferromagnetic phases (`Magnetization`: Langevin's, tanh, arctan or
+  Fröhlich and Kennelly's laws of an initial susceptibility and a saturation; the
+  `magnetization` of a material, whose initial permeability the linear problems take) and
+  the magnetization curve of a composite on the tetrahedral mesh of its periodic cell
+  (`magnetization_curve`: Newton's method on the periodic potential, minimizing the
+  coenergy, its tangent assembled point by point, a line search; `MagnetizationCurve`: the
+  mean inductions and magnetizations, the coenergies, the initial susceptibility); the
+  exact curve of layers (`laminate_curve`). Checked against the laws (derivatives,
+  coenergies, inverses), layers in every direction over five decades of field (1e-10), the
+  linear permeability of the same mesh, the derivative of the effective coenergy and the
+  saturation of iron spheres in an elastomer. The property `magnetization_curve` of
+  `homogenize` and of the runs (`homogenization.applied_fields`; the entries
+  `susceptibility`, `magnetization_k`, `induction_k`); the harmonic properties of the
+  configured runs on tetrahedral meshes (`method: fe` and `auto`), which their
+  configurations still sent to the voxels.
+
 * Harmonic regimes on conforming meshes and the relaxation spectrum of composites
   (`homogenization.harmonic`, theory.md §62): `dynamic_stiffness`, `complex_conductivity`
   and `effective_index` of the tetrahedral mesh of a periodic cell — the real and imaginary

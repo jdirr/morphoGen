@@ -75,7 +75,7 @@ from morphogen.config import (
 )
 from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
-from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, PLATES
+from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, MAGNETIC, PLATES
 from morphogen.homogenization.beremin import path_beremin
 from morphogen.homogenization.core import VOIGT_NAMES
 from morphogen.homogenization.coupled import coupled_entries
@@ -374,7 +374,7 @@ def _homogenize(
             prop, _, bc = key.partition(".")
             if prop in COUPLED:  # the tensors of a coupled law, by name
                 named = coupled_entries(res)
-            elif prop in HARMONIC or prop in FLOW:  # their scalar entries, by name
+            elif prop in HARMONIC or prop in FLOW or prop in MAGNETIC:  # their entries, by name
                 named = {}
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
                 from morphogen.homogenization.panels import panel_entries
