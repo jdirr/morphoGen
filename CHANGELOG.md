@@ -13,6 +13,33 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
+* The collapse of the panels of periodic plates by yield lines (`homogenization.panels`,
+  `homogenization.plate_collapse`, theory.md §134): the plastic moments of the yield lines
+  of a plate along every direction — the loading path of its cell hinging about a line, its
+  curvature across the line driven from its first yield, its membrane forces zero and its
+  curvatures along the line and of twist held at zero, at angles evenly spaced in [0, π)
+  and interpolated between them (`plate_collapse(..., lines=8)`, `YieldLineMoments`): the
+  support function of the domain of its limit moments, the same in sagging and in hogging —;
+  and the collapse pressure of a rectangular panel under a uniform pressure by Johansen's
+  yield lines, its edges simply supported, clamped or free (`panel_collapse`, a moment
+  constant or of the angle of the line): the least, over the rotations of the rigid
+  segments about its supported edges, of the power of its lines over the work of the
+  pressure, an upper bound of its limit load (its corners do not lift). Checked to 1e-9
+  against the closed forms of the simply supported rectangle (24 m/a² for a square),
+  Johansen's reduced edges of clamped ones (48 m/a² clamped all round), the squares free on
+  one edge (4 (7 + √13) m/(3 a²)) and on two (4 (1 + √10) m/(3 a²)), cantilevers, strips and
+  the theorem of affinity of orthotropic plates; on the cell, the plastic moment of a
+  homogeneous plate in plane strain (σ h²/(2√3), 2/√3 times that of its moment alone)
+  within 2e-6, a sandwich within 1e-4 and the support function of a ribbed plate. The tool
+  *Plate buckling and strength*: *collapse of the panel by yield lines* (the moments of the
+  lines at eight angles in the table of the collapse and in a polar figure, the collapse
+  pressure of the panel and its mechanism); the property `plate_collapse` of the runs
+  (`homogenization.collapse`: `lines` and `panel`, its `size` and `edges`; the entries
+  `yield_moment_x`, `yield_moment_y`, `yield_moment_min`, `yield_moment_max` and
+  `panel_collapse`). `PanelCollapse`, `panel_collapse` and `YieldLineMoments` in the public
+  interface, with the option `lines` of `plate_collapse`, the field `yield_lines` of
+  `PlateCollapse` and the options `lines` and `panel` of `collapse_entry_names`.
+
 * The tools of periodic plates in the interface, the menu *Periodic plates* of the tab
   Mechanics: the tool *Plate stiffness*, whose form had grown to 39 fields, split in three
   that build the cell of the plate alike — *Plate stiffness* (its stiffness, transverse

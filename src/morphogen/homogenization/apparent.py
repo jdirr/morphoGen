@@ -712,9 +712,12 @@ def homogenize(
     and the yield stresses of the plasticity of the materials); ``plate_collapse``: its
     collapse, the limit load of each membrane force and moment alone with its phases
     perfectly plastic and its reserve over its first yield (``collapse``: the ``strengths``
-    of the phases and the ``resultants`` of :func:`~morphogen.homogenization.plate_collapse.
-    plate_collapse`, von Mises's; by default the yield stresses of their plasticity and the
-    six resultants); ``plate_buckling``: its
+    of the phases, the ``resultants`` and the number of the angles of the yield ``lines`` of
+    :func:`~morphogen.homogenization.plate_collapse.plate_collapse`, von Mises's; by default
+    the yield stresses of their plasticity, the six resultants and no lines; and a
+    ``panel``, its ``size`` and ``edges``, whose collapse pressure by yield lines it gives,
+    :func:`~morphogen.homogenization.panels.panel_collapse`, the lines then 8 by default);
+    ``plate_buckling``: its
     local buckling under membrane forces, the load factors of the Bloch modes of its cell at
     the corners of the zone of its plane and the lowest local minimum along the path
     (``buckling``: ``forces``, N11, N22, N12, by default a unit compression along x, none
@@ -924,10 +927,25 @@ def homogenize(
             options = dict(collapse or {})
             names = tuple(options.get("resultants") or COLLAPSE_RESULTANTS)
             res = plate_collapse(sample, materials, strengths=options.get("strengths"),
-                                 resultants=names, problem=shared)  # fmt: skip
-            out[f"plate_collapse.{bc}"] = {"limits": res.limits, "reserve": res.reserve,
-                                           "elastic": res.elastic,
-                                           "settled": res.settled}  # fmt: skip
+                                 resultants=names, problem=shared,
+                                 lines=options.get("lines") or (8 if options.get("panel")
+                                                                else None))  # fmt: skip
+            found = {"limits": res.limits, "reserve": res.reserve, "elastic": res.elastic,
+                     "settled": res.settled}  # fmt: skip
+            if res.yield_lines is not None:
+                lines = res.yield_lines
+                keys = ("angles", "moments", "elastic", "hinges", "settled")
+                found["yield_lines"] = {key: getattr(lines, key).tolist() for key in keys}
+            if options.get("panel"):
+                from morphogen.homogenization.panels import panel_collapse
+
+                panel = options["panel"]
+                edges = panel.get("edges", "SSSS")
+                mechanism = panel_collapse(res.yield_lines, panel["size"], edges)
+                found["panel"] = {"size": [float(v) for v in panel["size"]], "edges": edges,
+                                  "pressure": mechanism.pressure,
+                                  "rotations": mechanism.rotations.tolist()}  # fmt: skip
+            out[f"plate_collapse.{bc}"] = found
         if bc == "periodic" and "plate_buckling" in props:
             from morphogen.homogenization.plate_buckling import plate_buckling
 

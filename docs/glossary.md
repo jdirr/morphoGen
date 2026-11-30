@@ -213,6 +213,14 @@ limit load
   homogeneous plate, a little above 1 for a sandwich of thin faces ([theory notes](theory.md),
   §133).
 
+yield line
+  A line along which a plate collapsing under a lateral load hinges, the slope of its
+  deflection jumping across it; its plastic moment per unit length, that of the curvature
+  across the line alone, depends on its direction in an orthotropic or ribbed plate. The
+  rigid segments of a panel between its yield lines rotate about its supports (Johansen's
+  mechanisms): the least pressure whose work equals the power of the lines bounds its
+  collapse pressure from above ([theory notes](theory.md), §134).
+
 wrinkling
   The buckling of the thin faces of a sandwich panel compressed in its plane, which fold
   on its core over a wavelength set by their bending and the stiffness of the core

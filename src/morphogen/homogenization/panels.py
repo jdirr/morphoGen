@@ -36,19 +36,23 @@ Plates and Shells (2004).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
 from numpy.polynomial import legendre
 from scipy.linalg import eigh, null_space
+from scipy.optimize import minimize
 
 from morphogen.settings import without_blas_threads
 
 __all__ = [
     "EDGES",
+    "PanelCollapse",
     "PanelDeflection",
     "PanelModes",
     "panel_buckling",
+    "panel_collapse",
     "panel_deflection",
     "panel_entries",
     "panel_entry_names",
@@ -485,3 +489,216 @@ def panel_deflection(stiffness: dict, size, edges: str = "SSSS", pressure: float
                               _basis(panel.n, (py, qy), middle)[0]).reshape(-1)  # fmt: skip
     centre = float(panel._block("w", centre_values[:, None])[:, 0] @ coefficients)
     return PanelDeflection(field, x, y, float(np.abs(field).max()), centre)
+
+
+@dataclass
+class PanelCollapse:
+    """The collapse of a rectangular panel by yield lines (:func:`panel_collapse`): its
+    collapse ``pressure`` — the least, over Johansen's mechanisms, of the pressure whose work
+    equals the dissipation of their yield lines: an upper bound of its limit load — the
+    ``rotations`` of its segments about the edges x = 0, y = 0, x = a and y = b (the slopes
+    of the mechanism of unit largest deflection; NaN for a free edge), its yield ``lines``
+    (lines x 2 x 2: their ends; ``signs``: +1 those of the span, -1 those along the clamped
+    edges) and its deflection (``field``: len(y) x len(x), at ``x`` and ``y``, its largest
+    one)."""
+
+    pressure: float
+    rotations: np.ndarray
+    lines: np.ndarray
+    signs: np.ndarray
+    field: np.ndarray
+    x: np.ndarray
+    y: np.ndarray
+
+
+#: The inward normals of the edges x = 0, y = 0, x = a and y = b
+_INWARD = ((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0))
+
+
+def _moment(value, name: str, zero: bool = False):
+    """The plastic moment per unit length of the yield lines as a function of the angle of
+    their normal to x: a number, or a function; checked positive (or zero, with ``zero``)
+    at 64 angles."""
+    if callable(value):
+        function = value
+    else:
+        try:
+            constant = float(value)
+        except (TypeError, ValueError):
+            constant = float("nan")
+
+        def function(theta: float) -> float:
+            return constant
+
+    samples = np.array([float(function(t)) for t in np.linspace(0.0, np.pi, 64, endpoint=False)])
+    least = samples.min() if np.all(np.isfinite(samples)) else -1.0
+    if least < 0.0 or (least == 0.0 and not zero):
+        kind = "zero or positive" if zero else "positive"
+        raise ValueError(
+            f"{name}: the plastic moment per unit length of the yield lines, "
+            f"{kind}: a number, or a function of the angle of their normal to x"
+        )
+    return function
+
+
+def _clip(polygon: list, gx: float, gy: float, c: float) -> list:
+    """The part of a convex polygon (its vertices, counterclockwise) where ``gx x + gy y +
+    c <= 0`` (Sutherland and Hodgman's clipping by a half-plane)."""
+    out = []
+    count = len(polygon)
+    for i in range(count):
+        px, py = polygon[i]
+        qx, qy = polygon[(i + 1) % count]
+        fp = gx * px + gy * py + c
+        fq = gx * qx + gy * qy + c
+        if fp <= 0.0:
+            out.append((px, py))
+        if (fp < 0.0 < fq) or (fq < 0.0 < fp):
+            t = fp / (fp - fq)
+            out.append((px + t * (qx - px), py + t * (qy - py)))
+    return out
+
+
+def _roof(rotations, a: float, b: float, supported) -> tuple[dict, dict]:
+    """The segments of a mechanism: the plane of each supported edge ``s``, ``w = θ_s d_s``
+    (``d_s`` the distance to the edge; ``(gx, gy, c)``: ``w = gx x + gy y + c``), the
+    deflection the least of them, and the region of each (a convex polygon of the panel
+    where its plane is the least)."""
+    offsets = (0.0, 0.0, a, b)
+    planes = {s: (rotations[s] * _INWARD[s][0], rotations[s] * _INWARD[s][1],
+                  rotations[s] * offsets[s]) for s in supported}  # fmt: skip
+    corners = [(0.0, 0.0), (a, 0.0), (a, b), (0.0, b)]
+    regions = {}
+    for s, (gx, gy, c) in planes.items():
+        polygon = corners
+        for t, (hx, hy, d) in planes.items():
+            if t != s and polygon:
+                polygon = _clip(polygon, gx - hx, gy - hy, c - d)
+        regions[s] = polygon
+    return planes, regions
+
+
+def _mechanism(rotations, a: float, b: float, supported, clamped, span, hogging,
+               lines: list | None = None) -> tuple[float, float, float]:  # fmt: skip
+    """The dissipation of the yield lines of a mechanism (the rotations of its segments),
+    the work of a unit pressure on its deflection and its largest deflection; its lines
+    appended to ``lines`` (their ends and their sign)."""
+    planes, regions = _roof(rotations, a, b, supported)
+    tol = 1e-9 * max(rotations[s] for s in supported) * max(a, b)
+    dissipation = work = top = 0.0
+    for s, polygon in regions.items():
+        gx, gy, c = planes[s]
+        count = len(polygon)
+        twice = sx = sy = 0.0  # (twice its area, and the moments of its centroid)
+        for i in range(count):
+            (px, py), (qx, qy) = polygon[i], polygon[(i + 1) % count]
+            cross = px * qy - qx * py
+            twice += cross
+            sx += (px + qx) * cross
+            sy += (py + qy) * cross
+            top = max(top, gx * px + gy * py + c)
+        if twice > 0.0:  # its area times the deflection of its centroid
+            work += 0.5 * twice * (gx * sx / (3.0 * twice) + gy * sy / (3.0 * twice) + c)
+        for i in range(count):  # the lines between its plane and the next ones
+            (px, py), (qx, qy) = polygon[i], polygon[(i + 1) % count]
+            for t, (hx, hy, d) in planes.items():
+                if t <= s:
+                    continue
+                jx, jy, jc = hx - gx, hy - gy, d - c
+                if abs(jx * px + jy * py + jc) > tol or abs(jx * qx + jy * qy + jc) > tol:
+                    continue
+                length = math.hypot(qx - px, qy - py)
+                if length > 0.0:  # the jump of the slope across it, along its normal
+                    angle = math.atan2(jy, jx) % math.pi
+                    dissipation += float(span(angle)) * math.hypot(jx, jy) * length
+                    if lines is not None:
+                        lines.append(((px, py), (qx, qy), 1))
+    ends = (((0.0, 0.0), (0.0, b)), ((0.0, 0.0), (a, 0.0)), ((a, 0.0), (a, b)),
+            ((0.0, b), (a, b)))  # fmt: skip
+    for s in clamped:  # the hinges along the clamped edges
+        length, angle = (b, 0.0) if s % 2 == 0 else (a, 0.5 * math.pi)
+        dissipation += float(hogging(angle)) * rotations[s] * length
+        if lines is not None:
+            lines.append((*ends[s], -1))
+    return dissipation, work, top
+
+
+def panel_collapse(moment, size, edges: str = "SSSS", *, hogging=None,
+                   grid: int = 41) -> PanelCollapse:  # fmt: skip
+    """The collapse of a rectangular panel ``a × b`` (``size``) of a plate whose yield lines
+    carry the plastic ``moment`` per unit length — a number (an isotropic plate), or a
+    function of the angle ``θ`` of their normal ``(cos θ, sin θ)`` to x (an orthotropic
+    plate: Johansen's ``m_x cos² θ + m_y sin² θ``; a periodic plate: its
+    :class:`~morphogen.homogenization.plate_collapse.YieldLineMoments`) — under a uniform
+    pressure, its edges ``edges`` (see the module; its clamped edges hinge with the moment
+    ``hogging``, by default ``moment``), by Johansen's yield lines: the rigid segments of
+    its mechanisms rotate about its supported edges, the deflection the least of their
+    planes (the roof of the pyramids, of the ridges along x or y and, with free edges, of
+    the lines that reach them); the pressure is the least, over the rotations of the
+    segments, of the dissipation of the lines over the work of a unit pressure (24 m / a²
+    for a simply supported square, 48 m / a² clamped). An upper bound of the limit load:
+    the corners are free to lift; held down, the fans of yield lines at the corners (corner
+    levers) lower it, by some 10 % for a clamped square (42.85 m / a², Fox's). In the units
+    of the moments over those of the lengths squared; ``grid`` points along each edge for
+    the deflection."""
+    lengths = np.asarray(size, dtype=float).reshape(-1)
+    if lengths.size != 2 or not np.all(lengths > 0.0) or not np.all(np.isfinite(lengths)):
+        raise ValueError("size: the edges a and b of the panel, positive")
+    a, b = float(lengths[0]), float(lengths[1])
+    text = _edges(edges)
+    if not supports(text):
+        raise ValueError("panel_collapse: supports that hold the panel (a clamped edge, or "
+                         "two simply supported)")  # fmt: skip
+    span = _moment(moment, "moment")
+    hinge = span if hogging is None else _moment(hogging, "hogging", zero=True)
+    supported = [s for s in range(4) if text[s] != "F"]
+    clamped = [s for s in supported if text[s] == "C"]
+    unit = 2.0 / min(a, b)
+
+    def rotations_of(u) -> list[float]:
+        out = [float("nan")] * 4
+        out[supported[0]] = unit
+        for k, s in enumerate(supported[1:]):
+            out[s] = unit * math.exp(float(u[k]))
+        return out
+
+    def pressure(u) -> float:
+        if not np.all(np.abs(u) < 50.0):
+            return float("inf")
+        dissipation, work, _ = _mechanism(rotations_of(u), a, b, supported, clamped, span,
+                                          hinge)  # fmt: skip
+        return dissipation / work if work > 0.0 else float("inf")
+
+    free = len(supported) - 1
+    best = np.zeros(free)
+    if free:  # a coarse grid of the rotations, then Nelder and Mead's simplex from the best
+        axis = np.linspace(-3.0, 3.0, 13 if free < 3 else 9)
+        starts = np.stack(np.meshgrid(*[axis] * free, indexing="ij"), -1).reshape(-1, free)
+        values = np.array([pressure(u) for u in starts])
+        reference = float(values.min())
+        found = []
+        for k in np.argsort(values)[:3]:
+            run = minimize(lambda u: pressure(u) / reference, starts[k], method="Nelder-Mead",
+                           options={"xatol": 1e-10, "fatol": 1e-14, "maxiter": 20000,
+                                    "maxfev": 20000})  # fmt: skip
+            found.append((float(run.fun), tuple(run.x)))
+        best = np.array(min(found)[1])
+    rotations = rotations_of(best)
+    lines: list = []
+    dissipation, work, top = _mechanism(rotations, a, b, supported, clamped, span, hinge,
+                                        lines)  # fmt: skip
+    shortest = 1e-6 * max(a, b)  # (the lines of the rounding of the optimum left out)
+    lines = [line for line in lines if math.dist(line[0], line[1]) > shortest]
+    planes, _ = _roof(rotations, a, b, supported)
+    x, y = np.linspace(0.0, a, int(grid)), np.linspace(0.0, b, int(grid))
+    xx, yy = np.meshgrid(x, y)
+    field = np.min([gx * xx + gy * yy + c for gx, gy, c in planes.values()], axis=0) / top
+    return PanelCollapse(
+        pressure=dissipation / work,
+        rotations=np.array(rotations) / top,
+        lines=np.array([[p, q] for p, q, _ in lines], dtype=float).reshape(-1, 2, 2),
+        signs=np.array([sign for _, _, sign in lines], dtype=int),
+        field=field,
+        x=x,
+        y=y,
+    )

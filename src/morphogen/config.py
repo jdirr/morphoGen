@@ -1510,8 +1510,13 @@ def _strength(value, properties, materials) -> dict | None:
 def _collapse(value, properties, materials) -> dict | None:
     """``homogenization.collapse``: the ``strengths`` of the phases (``{phase: value}``) of the
     property 'plate_collapse', perfectly plastic (von Mises; a phase without one takes the
-    yield stress of its ``plasticity``), and its ``resultants`` (by default the six membrane
-    forces and moments: a loading path each)."""
+    yield stress of its ``plasticity``), its ``resultants`` (by default the six membrane
+    forces and moments: a loading path each), the number of the angles of its yield
+    ``lines`` (2 or more: a path each; by default none, or 8 with a panel) and the ``panel``
+    whose collapse by yield lines it gives (its ``size``, the edges a and b, and its
+    ``edges``, four letters among S, C, F of the edges x = 0, y = 0, x = a, y = b, default
+    SSSS)."""
+    from morphogen.homogenization.panels import supports
     from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS
 
     if "plate_collapse" not in properties:
@@ -1519,7 +1524,33 @@ def _collapse(value, properties, materials) -> dict | None:
             raise ConfigError("homogenization.collapse: that of the property 'plate_collapse'")
         return None
     data = dict(value or {})
-    _check_keys("homogenization.collapse", data, {"strengths", "resultants"})
+    _check_keys("homogenization.collapse", data, {"strengths", "resultants", "lines", "panel"})
+    panel = None
+    if data.get("panel") is not None:
+        given = data["panel"]
+        if not isinstance(given, dict):
+            raise ConfigError("homogenization.collapse.panel: a mapping {size, edges}")
+        _check_keys("homogenization.collapse.panel", given, {"size", "edges"})
+        try:
+            size = np.asarray(given.get("size"), dtype=float).reshape(-1)
+        except (TypeError, ValueError):
+            size = np.empty(0)
+        if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
+            raise ConfigError("homogenization.collapse.panel.size: the edges a and b of the "
+                              "panel, positive")  # fmt: skip
+        edges = str(given.get("edges", "SSSS")).upper()
+        if len(edges) != 4 or any(c not in "SCF" for c in edges) or not supports(edges):
+            raise ConfigError("homogenization.collapse.panel.edges: four letters among S, C, F "
+                              "(the edges x = 0, y = 0, x = a, y = b) that hold the panel (a "
+                              "clamped edge, or two simply supported)")  # fmt: skip
+        panel = {"size": size.tolist(), "edges": edges}
+    lines = data.get("lines", 8 if panel else None)
+    if lines is not None and (isinstance(lines, bool) or not isinstance(lines, int | float)
+                              or int(lines) != lines or lines < 2):  # fmt: skip
+        raise ConfigError("homogenization.collapse.lines: the number of the angles of the yield "
+                          "lines, an integer, 2 or more")  # fmt: skip
+    if panel and lines is None:
+        raise ConfigError("homogenization.collapse.panel: with the yield lines (lines)")
     resultants = data.get("resultants", list(COLLAPSE_RESULTANTS))
     if isinstance(resultants, str):
         resultants = [resultants]
@@ -1549,7 +1580,8 @@ def _collapse(value, properties, materials) -> dict | None:
             f"homogenization.properties: 'plate_collapse' needs the strength of phase {phase} "
             "(homogenization.collapse.strengths, or its plasticity)"
         )
-    return {"strengths": strengths or None, "resultants": list(resultants)}
+    return {"strengths": strengths or None, "resultants": list(resultants),
+            "lines": None if lines is None else int(lines), "panel": panel}  # fmt: skip
 
 
 def _sound(value, properties, materials, units=None) -> dict | None:
@@ -1920,7 +1952,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
             collapse_entry_names,
         )
 
-        return collapse_entry_names((homog.collapse or {}).get("resultants", COLLAPSE_RESULTANTS))
+        options = homog.collapse or {}
+        return collapse_entry_names(options.get("resultants", COLLAPSE_RESULTANTS),
+                                    lines=bool(options.get("lines")),
+                                    panel=bool(options.get("panel")))  # fmt: skip
     if prop == "plate_strength":
         from morphogen.homogenization.plate_strength import strength_entry_names
 

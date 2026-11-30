@@ -276,7 +276,10 @@ mesh of the plane, and the results are named as those of laminates (`A11` ... `D
 (`homogenization.strength`: the criterion and the strengths of the phases), those of
 `plate_collapse` the limit loads `N11` ... `M12` of each resultant alone, its phases
 perfectly plastic, and their reserves over the elastic limits `reserve_N11` ...
-(`homogenization.collapse`: the strengths of the phases and the resultants), those of
+(`homogenization.collapse`: the strengths of the phases and the resultants), with yield
+`lines` the plastic moments of the lines normal to x and to y `yield_moment_x`,
+`yield_moment_y` and their extremes over the angles, with a `panel` its collapse pressure
+by Johansen's yield lines `panel_collapse` (theory.md §134), those of
 `plate_buckling` the lowest load factor at each corner of the path `G`, `X`, `M` and the
 lowest local minimum `local` (`homogenization.buckling`: the membrane forces, by default a
 unit compression along x, or the changes of temperature and of content and the holds, the

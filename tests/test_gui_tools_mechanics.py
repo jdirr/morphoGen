@@ -1584,6 +1584,49 @@ def test_the_collapse_of_plates(tmp_path):
 
 
 @pytest.mark.slow
+def test_the_collapse_of_the_panel_of_a_plate(tmp_path):
+    """The collapse of a panel by yield lines in the tool Plate buckling and strength: skins
+    of aluminium over a section of a laminate, its yield lines at eight angles (their rows
+    and their polar figure), its clamped panel at the pressure of panel_collapse with the
+    moments of those lines (rounded in the table), its mechanism drawn; the option hidden
+    without the collapse of the plate."""
+    from morphogen.homogenization.panels import panel_collapse
+    from morphogen.homogenization.plate_collapse import YieldLineMoments
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
+              "yield_stresses": [0.28, 0.35], "collapse": True, "panel": True,
+              "panel_size": [20.0, 30.0], "panel_edges": "CCSS",
+              "panel_collapse": True}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    table = next(t for t in out["tables"] if t["title"].startswith("the collapse"))
+    rows = [dict(zip(table["columns"], r, strict=True)) for r in table["rows"]]
+    rows = [r for r in rows if str(r["resultant"]).startswith("yield line")]
+    assert len(rows) == 8 and rows[0]["resultant"] == "yield line at 0°"
+    angles = np.pi * np.arange(8) / 8
+    moments = np.array([r["limit load"] for r in rows])
+    lines = YieldLineMoments(angles, moments, np.ones(8), np.zeros((8, 3)), np.ones(8, bool))
+    assert v["collapse.yield_moment_x"] == pytest.approx(moments[0], rel=1e-5)  # (the table
+    assert v["collapse.yield_moment_y"] == pytest.approx(moments[4], rel=1e-5)  # rounds them)
+    assert all(r["reserve"] > 1.0 for r in rows)
+    expected = panel_collapse(lines, (20.0, 30.0), "CCSS").pressure
+    assert v["panel.collapse"] == pytest.approx(expected, rel=1e-5)
+    panel = next(t for t in out["tables"] if t["title"].startswith("the panel of the plate"))
+    assert any(r[0] == "collapse pressure (yield lines)" for r in panel["rows"])
+    without = _run(session, "plate_stability", {**params, "strength": False})["values"]
+    assert "panel.collapse" not in without and "panel.deflection" in without
+
+
+@pytest.mark.slow
 def test_the_domain_of_the_limit_loads_of_plates(tmp_path):
     """The domain of the limit loads of a plate in the tool Plate buckling and strength,
     in the plane of N11 and M11 around its elastic domain: skins of aluminium over a section of a

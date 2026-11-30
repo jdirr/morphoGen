@@ -41,6 +41,7 @@ from morphogen.stopping import checkpoint
 __all__ = [
     "COLLAPSE_RESULTANTS",
     "PlateCollapse",
+    "YieldLineMoments",
     "collapse_entries",
     "collapse_entry_names",
     "plate_collapse",
@@ -162,15 +163,15 @@ def _plastic(materials: dict[int, Material], table: dict) -> dict[int, Material]
 
 
 def _drive(problem: _PlatePathProblem, basis: np.ndarray, driven: int, start: float, *,
-           tol: float, doublings: int, increments: int) -> dict:  # fmt: skip
+           tol: float, doublings: int, increments: int, held=()) -> dict:  # fmt: skip
     """A path of the cell in a ``basis`` of its generalized strains: the component
     ``driven`` from ``start`` (its first yield), doubled at each segment of ``increments``
-    steps, the stresses of the others zero, until its conjugate (the load) rises by less
-    than ``tol`` of itself over a doubling. The loads at the doublings, whether they
-    settled, and the generalized strains and resultants of the steps (in the scaled units
-    of :class:`_PlatePaths`)."""
+    steps, the components ``held`` zero and the stresses of the others zero, until its
+    conjugate (the load) rises by less than ``tol`` of itself over a doubling. The loads at
+    the doublings, whether they settled, and the generalized strains and resultants of the
+    steps (in the scaled units of :class:`_PlatePaths`)."""
     controls = np.zeros(6, dtype=bool)
-    controls[driven] = True
+    controls[[driven, *held]] = True
     scales = np.concatenate([[0.0], 2.0 ** np.arange(doublings + 1)])
     values = np.zeros((scales.size, 6))
     values[:, driven] = scales * start
@@ -215,6 +216,52 @@ def _ray(i: int, j: int, p: float, q: float) -> np.ndarray:
     return basis
 
 
+def _hinge(theta: float) -> np.ndarray:
+    """The basis of a yield line of normal ``n = (cos θ, sin θ)``: the membrane strains,
+    their forces held at zero; the curvature ``n ⊗ n`` of its hinge, driven (its conjugate
+    the moment normal to the line, ``M_nn``); those along it, ``t ⊗ t``, and of its twist,
+    held at zero."""
+    c, s = np.cos(theta), np.sin(theta)
+    basis = np.eye(6)
+    basis[3:, 3] = c * c, s * s, 2.0 * c * s
+    basis[3:, 4] = s * s, c * c, -2.0 * c * s
+    basis[3:, 5] = -c * s, c * s, c * c - s * s
+    return basis
+
+
+@dataclass
+class YieldLineMoments:
+    """The plastic moments of the yield lines of a plate (:func:`plate_collapse` with
+    ``lines``): the moment per unit length normal to a line of normal ``(cos θ, sin θ)``
+    when the plate hinges about it — its curvature across the line alone, its membrane
+    forces zero — at each of the ``angles`` θ (evenly spaced in [0, π): ``moments``; at its
+    first yield ``elastic``; the moments ``M11``, ``M22``, ``M12`` of the plate at the limit
+    of each, ``hinges``: angles x 3; ``settled``: whether each path settled on its limit),
+    the same in sagging and in hogging (its phases yield alike in tension and in
+    compression), and between the angles by trigonometric interpolation: ``m(theta)``
+    (period π). The moment of a line is the support function of the domain of the limit
+    moments of the plate (its membrane forces zero) along ``n ⊗ n``: no limit moment ``M``
+    has ``n · M n`` above it."""
+
+    angles: np.ndarray
+    moments: np.ndarray
+    elastic: np.ndarray
+    hinges: np.ndarray
+    settled: np.ndarray
+
+    def __call__(self, theta):
+        values = np.asarray(self.moments, dtype=float)
+        count = values.size
+        coefficients = np.fft.rfft(values) / count
+        t = np.asarray(theta, dtype=float)
+        out = np.full(t.shape, coefficients[0].real)
+        for k in range(1, coefficients.size):
+            weight = 1.0 if 2 * k == count else 2.0  # (the term of Nyquist, cos(2 k θ) alone)
+            out = out + weight * (coefficients[k].real * np.cos(2 * k * t)
+                                  - coefficients[k].imag * np.sin(2 * k * t))  # fmt: skip
+        return float(out) if out.ndim == 0 else out
+
+
 @dataclass
 class PlateCollapse:
     """The collapse of a plate: the ``limits`` of each resultant alone (the others zero;
@@ -224,7 +271,8 @@ class PlateCollapse:
     strain and the six resultants at each step (``strain``: n, ``resultants``: n x 6) — and
     whether each settled on its limit (``settled``); with an envelope, the boundary of the
     domain of the limit loads in the plane of two resultants (``envelope``: points x 2, the
-    others zero; ``envelope_names``) and that of the elastic domain (``elastic_envelope``)."""
+    others zero; ``envelope_names``) and that of the elastic domain (``elastic_envelope``);
+    with ``lines``, the plastic moments of its yield lines (``yield_lines``)."""
 
     limits: dict[str, float]
     elastic: dict[str, float]
@@ -234,29 +282,48 @@ class PlateCollapse:
     envelope: np.ndarray | None = None
     envelope_names: tuple[str, str] | None = None
     elastic_envelope: np.ndarray | None = None
+    yield_lines: YieldLineMoments | None = None
 
 
-def collapse_entry_names(resultants=COLLAPSE_RESULTANTS) -> tuple[str, ...]:
+def collapse_entry_names(resultants=COLLAPSE_RESULTANTS, *, lines: bool = False,
+                         panel: bool = False) -> tuple[str, ...]:  # fmt: skip
     """The names of the scalar entries of the collapse of a plate (:func:`collapse_entries`):
     the limit of each of the ``resultants`` alone and its plastic reserve
-    (``reserve_N11``...)."""
+    (``reserve_N11``...); with the ``lines``, the plastic moments of the yield lines normal
+    to x and to y (``yield_moment_x``, ``yield_moment_y``) and their least and largest over
+    their angles; with a ``panel``, its collapse pressure by yield lines
+    (``panel_collapse``)."""
     names = tuple(resultants)
-    return names + tuple(f"reserve_{name}" for name in names)
+    names += tuple(f"reserve_{name}" for name in names)
+    if lines:
+        names += ("yield_moment_x", "yield_moment_y", "yield_moment_min", "yield_moment_max")
+    return (*names, "panel_collapse") if panel else names
 
 
 def collapse_entries(result: dict) -> dict[str, float]:
     """The scalar entries of the collapse of a plate (the result of the property
     ``plate_collapse`` of :func:`~morphogen.homogenization.apparent.homogenize`): the limit
-    of each resultant alone and its reserve over the first yield."""
+    of each resultant alone and its reserve over the first yield, the moments of its yield
+    lines and the collapse pressure of its panel (:func:`collapse_entry_names`)."""
     out = {name: float(value) for name, value in result["limits"].items()}
     out.update({f"reserve_{name}": float(value) for name, value in result["reserve"].items()})
+    lines = result.get("yield_lines")
+    if lines is not None:
+        keys = ("angles", "moments", "elastic", "hinges", "settled")
+        moments = YieldLineMoments(*(np.asarray(lines[key], dtype=float) for key in keys))
+        out["yield_moment_x"] = moments(0.0)
+        out["yield_moment_y"] = moments(0.5 * np.pi)
+        out["yield_moment_min"] = float(np.min(moments.moments))
+        out["yield_moment_max"] = float(np.max(moments.moments))
+    if result.get("panel") is not None:
+        out["panel_collapse"] = float(result["panel"]["pressure"])
     return out
 
 
 def plate_collapse(mesh: TetMesh, materials: dict[int, Material], *, strengths=None,
                    resultants=COLLAPSE_RESULTANTS, envelope=None, points: int = 16,
-                   tol: float = 1e-4, doublings: int = 12, increments: int = 4,
-                   integration: str = "bbar", newton_tol: float = 1e-6,
+                   lines: int | None = None, tol: float = 1e-4, doublings: int = 12,
+                   increments: int = 4, integration: str = "bbar", newton_tol: float = 1e-6,
                    solver: str = "auto", problem=None) -> PlateCollapse:  # fmt: skip
     """The collapse of a plate periodic in its plane, from the cell of its whole thickness
     (normal to ``z``, as :func:`~morphogen.homogenization.plates.plate_stiffness`; a mesh of
@@ -271,7 +338,13 @@ def plate_collapse(mesh: TetMesh, materials: dict[int, Material], *, strengths=N
     the boundary of the domain of
     the limit loads in their plane: along ``points`` rays of resultants (the others zero),
     those of the ellipse through the limits of each, with the boundary of the elastic
-    domain. ``integration``: that of :class:`~morphogen.homogenization.nonlinear.
+    domain. With ``lines`` (2 or more), the plastic moments of the yield lines of the plate
+    (:class:`YieldLineMoments`, those of :func:`~morphogen.homogenization.panels.
+    panel_collapse`) at ``lines`` angles of their normal evenly spaced in [0, π): its
+    curvature across the line driven from that of its first yield, its membrane forces zero
+    and its curvatures along the line and of twist held at zero, until the moment normal to
+    the line no longer rises (``resultants`` may then be empty). ``integration``: that of
+    :class:`~morphogen.homogenization.nonlinear.
     NonlinearFEProblem` (B-bar by default: the plastic flow is isochoric). Returns a
     :class:`PlateCollapse`, in the units of the materials and of the cell (forces per unit
     length: stress x length; moments: stress x length²). ``problem``: a
@@ -279,7 +352,9 @@ def plate_collapse(mesh: TetMesh, materials: dict[int, Material], *, strengths=N
     elements) and materials whose elastic solutions it takes."""
     names = tuple(resultants)
     unknown = sorted(set(names) - set(COLLAPSE_RESULTANTS))
-    if unknown or not names:
+    if lines is not None and (isinstance(lines, bool) or int(lines) != lines or lines < 2):
+        raise ValueError("lines: the number of the angles of the yield lines, 2 or more")
+    if unknown or not (names or lines):
         raise ValueError(f"resultants: among {COLLAPSE_RESULTANTS}, got {list(names)}")
     if envelope is not None:
         envelope = tuple(envelope)
@@ -349,4 +424,24 @@ def plate_collapse(mesh: TetMesh, materials: dict[int, Material], *, strengths=N
         result.envelope = np.concatenate([half, -half])
         result.envelope_names = envelope
         result.elastic_envelope = strength.envelope(*envelope, points=72)
+    if lines is not None:
+        abd = elastic_problem.stiffness()  # (its bending stiffness, its membrane forces zero)
+        bending = abd[3:, 3:] - abd[3:, :3] @ np.linalg.solve(abd[:3, :3], abd[:3, 3:])
+        angles = np.pi * np.arange(int(lines)) / int(lines)
+        moments, elastic, hinges, steady = [], [], [], []
+        for theta in angles:
+            c, s = np.cos(theta), np.sin(theta)
+            curvature = np.array([c * c, s * s, 2.0 * c * s])  # (n ⊗ n, its membrane forces zero)
+            moment = bending @ curvature
+            lam = strength.factor(np.concatenate([np.zeros(3), moment]))  # its first yield
+            run = _drive(problem, _hinge(theta), 3, lam * problem.thickness, held=(4, 5),
+                         **options)  # fmt: skip
+            moments.append(run["loads"][-1] * problem.thickness if run["loads"] else np.nan)
+            elastic.append(lam * float(curvature @ moment))
+            last = run["resultants"][-1] * scale if len(run["resultants"]) else np.full(6, np.nan)
+            hinges.append(last[3:])
+            steady.append(bool(run["settled"]))
+        result.yield_lines = YieldLineMoments(angles, np.array(moments, dtype=float),
+                                              np.array(elastic), np.array(hinges),
+                                              np.array(steady))  # fmt: skip
     return result

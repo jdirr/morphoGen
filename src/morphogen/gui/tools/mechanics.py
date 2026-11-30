@@ -4107,7 +4107,8 @@ def plate_waves(p: dict, ctx) -> dict:
     "of walls), its elastic limits (the first yield of its phases under each resultant) and "
     "its collapse (its phases perfectly plastic: its limit loads and its plastic reserve), "
     "and a rectangular panel of its homogenized plate, its edges simply supported, clamped "
-    "or free: its buckling, its natural frequencies and its deflection.",
+    "or free: its buckling, its natural frequencies, its deflection and, with the collapse "
+    "of the plate, its collapse by yield lines.",
     [
         *_PLATE_SOURCE,
         replace(
@@ -4266,6 +4267,17 @@ def plate_waves(p: dict, ctx) -> dict:
             when={"panel": True},
             doc="S simply supported, C clamped, F free (CFFF: a cantilever along x)",
         ),
+        Field(
+            "panel_collapse",
+            "bool",
+            False,
+            label="collapse of the panel by yield lines",
+            when={"panel": True, "collapse": True},
+            doc="its collapse pressure, the least of Johansen's mechanisms (rigid segments "
+            "rotating about its supported edges, hinged along the clamped ones), from the "
+            "plastic moments of the yield lines of the plate at eight angles: eight more "
+            "loading paths of the cell, its curvature across each line alone",
+        ),
     ],
     order=9,
     menu="Periodic plates",
@@ -4286,6 +4298,7 @@ def plate_stability(p: dict, ctx) -> dict:
                          "limits (and its collapse) or its panel")  # fmt: skip
     cell, materials, values, _ = _plate_setup(p, ctx)
     ctx.progress(0.3, "solving")
+    lines = None  # (the yield lines of the plate, with the collapse of its panel)
     solved = PlateProblem(cell, materials)
     result = plate_stiffness(cell, materials, shear=bool(p.get("shear")), problem=solved)
     if p.get("strength"):
@@ -4301,9 +4314,11 @@ def plate_stability(p: dict, ctx) -> dict:
             )
         )
         if p.get("collapse"):
-            values.update(_collapse(ctx, cell, materials, solved, p.get("yield_stresses") or [],
-                                    p.get("criterion") or "von_mises",
-                                    bool(p.get("collapse_domain"))))  # fmt: skip
+            found, lines = _collapse(ctx, cell, materials, solved, p.get("yield_stresses") or [],
+                                     p.get("criterion") or "von_mises",
+                                     bool(p.get("collapse_domain")),
+                                     8 if p.get("panel_collapse") else None)  # fmt: skip
+            values.update(found)
     if p.get("buckling"):
         held = p.get("buckling_held") or "free"
         forces = p.get("buckling_forces") or [-1.0, 0.0, 0.0]
@@ -4327,7 +4342,8 @@ def plate_stability(p: dict, ctx) -> dict:
                        "held": None if held == "free" else held}  # fmt: skip
         values.update(_plate_panel(ctx, result, p.get("panel_size") or [100.0, 100.0],
                                    p.get("panel_edges") or "SSSS", loading,
-                                   p.get("length_unit"), p.get("modulus_unit")))  # fmt: skip
+                                   p.get("length_unit"), p.get("modulus_unit"),
+                                   lines=lines))  # fmt: skip
     return {"values": values}
 
 
@@ -4435,13 +4451,17 @@ def _strength(ctx, cell, materials, problem, stresses, criterion: str, shear: bo
     return {f"strength.{name}": float(value) for name, value in limits.items()}
 
 
-def _collapse(ctx, cell, materials, problem, stresses, criterion: str, domain: bool) -> dict:
+def _collapse(ctx, cell, materials, problem, stresses, criterion: str, domain: bool,
+              lines: int | None = None) -> tuple[dict, object]:  # fmt: skip
     """The collapse of the plate (:func:`~morphogen.homogenization.plate_collapse.
     plate_collapse`, at the yield stresses of the elastic limits, von Mises's criterion; the
     elastic solutions of ``problem`` shared on 10-node elements): the table of the limit
     load of each membrane force and moment alone with its elastic limit and its reserve, the
     figure of their paths and, with ``domain``, that of the domain of the limit loads in the
-    plane of N11 and M11 around the elastic one, and their values."""
+    plane of N11 and M11 around the elastic one, with ``lines`` the plastic moments of its
+    yield lines at so many angles (their rows and their polar figure); their values and the
+    moments of the yield lines (:class:`~morphogen.homogenization.plate_collapse.
+    YieldLineMoments`, or None)."""
     from matplotlib.figure import Figure
 
     from morphogen.homogenization.plate_collapse import plate_collapse
@@ -4452,17 +4472,29 @@ def _collapse(ctx, cell, materials, problem, stresses, criterion: str, domain: b
     ctx.progress(0.45, "collapse of the plate")
     result = plate_collapse(cell, materials, strengths={k: float(stresses[k]) for k in solid},
                             envelope=("N11", "M11") if domain else None, points=12,
+                            lines=lines,
                             problem=problem if cell.order == 2 else None)  # fmt: skip
     rows = [{"resultant": name, "limit load": result.limits[name],
              "elastic limit": result.elastic[name], "reserve": result.reserve[name],
              "settled": "yes" if result.settled[name] else "no"}
             for name in result.limits]  # fmt: skip
+    hinges = result.yield_lines
+    if hinges is not None:
+        rows += [{"resultant": f"yield line at {np.degrees(theta):g}°", "limit load": float(m),
+                  "elastic limit": float(e), "reserve": float(m / e),
+                  "settled": "yes" if done else "no"}
+                 for theta, m, e, done in zip(hinges.angles, hinges.moments, hinges.elastic,
+                                              hinges.settled, strict=True)]  # fmt: skip
     ctx.table(rows, "collapse", "the collapse of the plate: the limit load of each resultant "
               "alone, its phases perfectly plastic (von Mises), and its reserve over the first "
-              "yield (forces: stress x length; moments: stress x length²)")  # fmt: skip
-    fig = Figure(figsize=(7.2 if domain else 4.2, 3.6), layout="constrained")
-    axes = fig.subplots(1, 2 if domain else 1)
-    curves = axes[0] if domain else axes
+              "yield (forces: stress x length; moments: stress x length²)"
+              + ("; the plastic moments of its yield lines, at the angle of their normal to "
+                 "x (its curvature across the line alone)" if hinges is not None
+                 else ""))  # fmt: skip
+    count = 1 + bool(domain) + (hinges is not None)
+    fig = Figure(figsize=(1.2 + 3.4 * count, 3.6), layout="constrained")
+    axes = [fig.add_subplot(1, count, k + 1) for k in range(1 + bool(domain))]
+    curves = axes[0]
     for k, name in enumerate(result.limits):
         path = result.paths[name]
         first = path["strain"][0] if len(path["strain"]) else 1.0  # (the first yield)
@@ -4481,11 +4513,30 @@ def _collapse(ctx, cell, materials, problem, stresses, criterion: str, domain: b
         ax.axhline(0.0, color="0.75", lw=0.6)
         ax.axvline(0.0, color="0.75", lw=0.6)
         ax.set(xlabel="N11", ylabel="M11")
+    if hinges is not None:  # the moments of the lines about the angle of their normal
+        ax = fig.add_subplot(1, count, count, projection="polar")
+        theta = np.linspace(0.0, 2.0 * np.pi, 241)
+        ax.plot(theta, hinges(theta), color="#c0392b", lw=1.4, label="limit")
+        ax.plot(
+            np.concatenate([hinges.angles, hinges.angles + np.pi]),
+            np.concatenate([hinges.moments, hinges.moments]),
+            "o",
+            color="#c0392b",
+            ms=3,
+        )
+        first = replace(hinges, moments=hinges.elastic)  # (interpolated alike)
+        ax.plot(theta, first(theta), color="#257de0", lw=1.0, label="first yield")
+        ax.set_title("the moments of the yield lines", fontsize=9)
+        ax.legend(fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.06),
+                  ncols=2)  # fmt: skip
     fig.suptitle("the collapse of the plate (von Mises, perfectly plastic)", fontsize=10)
     ctx.figure(fig, "collapse", "the collapse of the plate")
     out = {f"collapse.{name}": float(value) for name, value in result.limits.items()}
     out.update({f"collapse.reserve_{name}": float(v) for name, v in result.reserve.items()})
-    return out
+    if hinges is not None:
+        out["collapse.yield_moment_x"] = hinges(0.0)
+        out["collapse.yield_moment_y"] = hinges(0.5 * np.pi)
+    return out, hinges
 
 
 def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: int, *,
@@ -4568,16 +4619,20 @@ def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: in
     return out
 
 
-def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, moduli) -> dict:
+def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, moduli, *,
+                 lines=None) -> dict:  # fmt: skip
     """A rectangular panel of the homogenized plate (:mod:`~morphogen.homogenization.
     panels`): its buckling under the ``loading`` (``resultants``, ``temperature``,
-    ``content``, ``held``), its natural frequencies in hertz (with the mass of the plate)
-    and its deflection under a unit pressure (in the unit of the morphology per that of the
-    moduli): the figure of its first modes, the table of its values, and their values."""
+    ``content``, ``held``), its natural frequencies in hertz (with the mass of the plate),
+    its deflection under a unit pressure (in the unit of the morphology per that of the
+    moduli) and, with the plastic moments of the yield ``lines`` of the plate, its collapse
+    pressure by yield lines (in the unit of the moduli): the figure of its first modes and
+    of its mechanism, the table of its values, and their values."""
     from matplotlib.figure import Figure
 
     from morphogen.homogenization.panels import (
         panel_buckling,
+        panel_collapse,
         panel_deflection,
         panel_frequencies,
     )
@@ -4604,15 +4659,31 @@ def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, modul
                         **{f"mode {i + 1}": float(v) * hertz
                            for i, v in enumerate(vibrations.values)}})  # fmt: skip
         shapes.append((vibrations, "its first mode of vibration"))
-    fig = Figure(figsize=(4.0 * len(shapes) + 1.0, 3.8), layout="constrained")
-    for ax, (modes, title) in zip(np.atleast_1d(fig.subplots(1, len(shapes))), shapes,
-                                  strict=True):  # fmt: skip
+    mechanism = None
+    if lines is not None:
+        mechanism = panel_collapse(lines, size, edges)
+        out["panel.collapse"] = mechanism.pressure
+        rows.append({"": "collapse pressure (yield lines)", "mode 1": mechanism.pressure})
+    count = len(shapes) + (mechanism is not None)
+    fig = Figure(figsize=(4.0 * count + 1.0, 3.8), layout="constrained")
+    axes = np.atleast_1d(fig.subplots(1, count))
+    for ax, (modes, title) in zip(axes, shapes, strict=False):
         ax.contourf(modes.x, modes.y, modes.shapes[0], levels=21, cmap="RdBu_r")
         ax.set_aspect("equal")
         ax.set_title(title, fontsize=10)
+    if mechanism is not None:  # its segments, its lines (dashed: the hinges of its edges)
+        ax = axes[-1]
+        ax.contourf(mechanism.x, mechanism.y, mechanism.field, levels=21, cmap="Oranges")
+        for (p, q), sign in zip(mechanism.lines, mechanism.signs, strict=True):
+            ax.plot([p[0], q[0]], [p[1], q[1]], color="#7b241c", lw=1.6 if sign > 0 else 2.4,
+                    ls="-" if sign > 0 else "--")  # fmt: skip
+        ax.set_aspect("equal")
+        ax.set_title(f"its yield lines: collapse at {mechanism.pressure:.4g}", fontsize=10)
     ctx.figure(fig, "panel", f"the panel {size[0]:g} x {size[1]:g} of the plate, {edges}")
     ctx.table(rows, "panel", "the panel of the plate: its buckling (times its loading), its "
-              "vibrations and its deflection")  # fmt: skip
+              "vibrations and its deflection"
+              + (", and its collapse by yield lines (a pressure, in the unit of the moduli)"
+                 if mechanism is not None else ""))  # fmt: skip
     return out
 
 

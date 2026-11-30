@@ -17,7 +17,7 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
@@ -15745,7 +15745,8 @@ paths (each resultant over its elastic limit against its strain over that of its
 yield) and, with *domain of the limit loads*, the boundary of the domain in the plane of
 $N_{11}$ and $M_{11}$ around the elastic one. In `homogenize`, the runs and the RVE studies,
 the property `plate_collapse` (`homogenization.collapse`: `strengths`, `resultants`) gives
-`N11` ... `M12` and `reserve_N11` ....
+`N11` ... `M12` and `reserve_N11` .... The yield lines of the plate and the collapse of its
+panels: §134.
 
 **Checked** (`tests/test_plate_collapse.py`). A homogeneous plate: its forces $\sigma_y h$
 and $\sigma_y h/\sqrt3$ at their elastic limits (reserve 1) within the tolerance of Newton's
@@ -15772,6 +15773,94 @@ elements, its reserves above 1.3. A cubic phase given its strength: the limits o
 isotropic plate. The property `plate_collapse` in homogenize and in a run (its row that of
 `plate_collapse` on the cell of its realization); the tool *Plate buckling and strength*
 (`tests/test_gui_tools_mechanics.py`).
+
+## 134. Panels of periodic plates: their collapse by yield lines (`homogenization.panels`, `homogenization.plate_collapse`)
+
+**The yield lines of a plate.** A plate collapses under a lateral load by hinging along
+lines: across a yield line of normal $n$ the slope of its deflection jumps by $\omega$, its
+curvature concentrated on the line, $\kappa = \omega\,\delta_L\, n \otimes n$, none along
+it. The power of its stresses there is $\omega\, m(n)$ per unit length, with $m(n) =
+\max\{n \cdot M n\}$ over the limit moments $M$ of the plate, its membrane forces zero (a
+plate whose edges let it move in its plane, as classical yield-line theory has it): the
+support function of the domain of its limit moments along $n \otimes n$. On the cell, the
+loading path of §133 in the basis of the line — its membrane strains, their forces held at
+zero; its curvature $n \otimes n$ driven, conjugate to the moment $M_{nn}$ normal to the
+line; the curvatures $t \otimes t$ along it and $n \otimes t + t \otimes n$ of its twist
+held at zero ($t$ along the line) — from the curvature of its first yield, doubled until
+$M_{nn}$ settles, gives $m(\theta)$, $n = (\cos\theta, \sin\theta)$, at angles evenly spaced
+in $[0, \pi)$ ($n$ and $-n$ make the same line), and between them its trigonometric
+interpolation (`plate_collapse(..., lines=8)`, `YieldLineMoments`). The normality of the
+plastic flow makes the limit moment of the path maximize $n \cdot M' n$ over the domain:
+no limit moment exceeds it along $n \otimes n$. The phases yielding alike in tension and in
+compression (von Mises), the domain is symmetric, $M \leftrightarrow -M$: a hogging line
+(along a clamped edge, the other face in tension) carries the moment of a sagging one,
+however unsymmetric the cell, and the reference plane plays no part ($N = 0$). A
+homogeneous plate: $m = \sigma_y h^2/(2\sqrt3)$, in plane strain along the line ($\sigma_{tt}
+= \sigma_{nn}/2$, $\sigma_{nn} = 2\sigma_y/\sqrt3$ on each half of its thickness): $2/\sqrt3$
+times the plastic moment of its section in uniaxial stress, $\sigma_y h^2/4$.
+
+**Johansen's mechanisms.** A rectangular panel $a \times b$ under a uniform pressure $q$, its
+edges S, C or F (§132): its rigid segments rotate about its supported edges, the segment of
+the edge $s$ at $w_s = \theta_s d_s$ ($d_s$ the distance to the edge, $\theta_s$ its
+rotation), and the deflection is the least of them, $w = \min_s \theta_s d_s$: a roof whose
+ridges are the yield lines — the pyramid of a square, the ridge of a rectangle along its
+longer edges with its diagonals, the lines that reach a free edge, the hinge of a strip
+between two opposite supports. The region of each plane, where it is the least, is a
+convex polygon: the panel clipped by the half-planes $w_s \le w_t$ (Sutherland and
+Hodgman). The work of the pressure is $q\sum_s A_s w_s(c_s)$ ($A_s$ and $c_s$ the area and
+the centroid of the region); the power of the lines $\sum m(\theta_n)\,|\nabla w_t - \nabla
+w_s|\,L$ over the lines between regions (their normal along the jump of the slope) and
+$m'(\theta)\,\theta_s\,\ell_s$ over the hinges along the clamped edges ($m'$ the moment of
+the hogging lines, $\ell_s$ the length of the edge). By the kinematic theorem $q \le D/W$
+for any mechanism: the collapse pressure of the panel is the least over the rotations of
+its segments, a minimization in three variables at most — the logarithms of the rotations
+over that of the first supported edge, on a coarse grid, then by the simplex of Nelder and
+Mead from the three best (`panel_collapse`). Isotropic and supported on its four edges, the
+power of a panel is linear in the rotations, $D = \sum_s (m + m'_s)\,\theta_s \ell_s$ (the
+projections of the lines of a segment on its axis), and the work concave: their ratio is
+quasi-convex, its minimum unique. This collapse pressure is an upper bound of the limit load
+of the panel. Its mechanisms do not lift the corners: the fans of yield lines at corners
+held down (corner levers) lower it, by some 10 % for a clamped square (42.85 $m/a^2$ under
+Johansen's square criterion, Fox 1974, against 48 $m/a^2$). The membrane action of edges
+that hold the panel in its plane, which raises it, is left out.
+
+**The interface and the runs.** The tool *Plate buckling and strength*, option *collapse
+of the panel by yield lines* (with the collapse of the plate and its panel): the moments of
+the yield lines of the plate at eight angles, their rows in the table of the collapse (their
+first yield and their reserve) and their polar figure, and the collapse pressure of the
+panel with the figure of its mechanism (its segments and its lines, dashed along the clamped
+edges). In `homogenize`, the runs and the RVE studies, the property `plate_collapse`
+(`homogenization.collapse`: `lines`, the number of the angles, and `panel`: its `size` and
+`edges`, the lines 8 by default) gives `yield_moment_x`, `yield_moment_y` (the moments of
+the lines normal to $x$ and to $y$), `yield_moment_min`, `yield_moment_max` and
+`panel_collapse`.
+
+**Checked** (`tests/test_panels.py`, `tests/test_plate_collapse.py`). The mechanisms, to
+$10^{-9}$: a simply supported rectangle at $24m/(a^2(\sqrt{3 + (a/b)^2} - a/b)^2)$, $a$ its
+shorter edge (24 $m/a^2$ for a square, its segments the faces of a pyramid); its clamped
+edges hinged with the moment $i\,m$, the rectangle of Johansen's reduced edges $2a/(\sqrt{1 +
+i_1} + \sqrt{1 + i_3})$ and $2b/(\sqrt{1 + i_2} + \sqrt{1 + i_4})$ (48 $m/a^2$ for a square
+clamped all round); a square free on one edge at $4(7 + \sqrt{13})m/(3a^2)$, the half of the
+rectangle $1 \times 2$ cut along its plane of symmetry; on two adjacent edges at $4(1 +
+\sqrt{10})m/(3a^2)$, its line from their corner below the diagonal (at the slope $(\sqrt{10}
+- 1)/3$ of the edge, the diagonal giving $6m/a^2$); a cantilever at $2m'/a^2$; strips at
+$8m/a^2$ and $8(m + m')/a^2$. An orthotropic plate, Johansen's $m_x\cos^2\theta + m_y
+\sin^2\theta$: the isotropic plate $m_x$ on its affine panel, its edges along $y$ times
+$\sqrt{m_x/m_y}$ (the theorem of affinity), whatever its supports; stronger along $y$, its
+ridge along $x$. The cell: a homogeneous plate at $\sigma_y h^2/(2\sqrt3)$ within $2 \times
+10^{-6}$ along every direction, its moments at the hinge $m(n \otimes n + t \otimes t/2)$
+within $10^{-3}$ (the moment along the line converges more slowly than the one across it,
+whose plateau stops the path), at its first yield $\sigma_y h^2/(6\sqrt{1 - \nu + \nu^2})$
+(plane strain of the elastic plate, $\sigma_{tt} = \nu\sigma_{nn}$), its simply supported
+square panel at 24 $m/a^2$; a sandwich, its skins and its core plastic, at $(2/\sqrt3)
+(\sigma_y t(c + t) + \sigma_c c^2/4)$ within $10^{-4}$, its clamped square at 48 $m/a^2$; a
+skin on ribs, strongest across its ribs (eight times its moment along them), each line above
+$n \cdot M n$ of the hinges of the others and of the limits of each moment alone (the
+support function), symmetric about $x$ within $5 \times 10^{-3}$ (its tetrahedra are not),
+its square panel between those of the isotropic plates of its weakest and its strongest
+lines. In homogenize, the run and its configuration; the tool *Plate buckling and strength*
+(`tests/test_gui_tools_mechanics.py`): the pressure of `panel_collapse` with the moments of
+its table.
 
 ## References
 
@@ -16867,3 +16956,14 @@ See [specification.md](specification.md#14-references). In addition:
   Sanchez-Palencia, E., Zaoui, A. (eds.), *Homogenization Techniques for Composite Media*,
   Lecture Notes in Physics 272, Springer, 193–278.
 * Ilyushin, A. A. (1956). *Plasticité : déformations élastico-plastiques*. Eyrolles.
+* Johansen, K. W. (1962). *Yield-line Theory*. Cement and Concrete Association, London
+  (from *Brudlinieteorier*, 1943).
+* Wood, R. H. (1961). *Plastic and Elastic Design of Slabs and Plates*. Thames and Hudson,
+  London.
+* Jones, L. L., Wood, R. H. (1967). *Yield-line Analysis of Slabs*. Thames and Hudson,
+  London.
+* Fox, E. N. (1974). Limit analysis for plates: the exact solution for a clamped square
+  plate of isotropic homogeneous material obeying the square yield criterion and loaded by
+  uniform pressure. *Phil. Trans. R. Soc. Lond. A* 277, 121–155.
+* Save, M. A., Massonnet, C. E., de Saxcé, G. (1997). *Plastic Limit Analysis of Plates,
+  Shells and Disks*. Elsevier.

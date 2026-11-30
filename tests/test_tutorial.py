@@ -644,7 +644,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     micro-perforated panel against Maa's model; the plate of pillars of Bilal and Hussein,
     its gap along x and its waves at long wavelengths those of its homogenized plate; a
     sandwich over foam, its global buckling (Allen), the wrinkling of its faces, its
-    elastic limits and its collapse (its faces and its foam fully plastic), and heated
+    elastic limits and its collapse (its faces and its foam fully plastic), the moments
+    of its yield lines and the collapse of its square panels by them, and heated
     between fixed edges the critical changes of temperature of
     the buckling of square panels and of the wrinkling; the square panels of the
     homogenized plate, simply supported or clamped, compressed and heated."""
@@ -700,6 +701,9 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert limits["N11"] == pytest.approx(0.276 * 1.0 + 0.002 * 20.0, rel=1e-4)
     assert limits["M11"] == pytest.approx(0.276 * 0.5 * 20.5 + 0.002 * 20.0**2 / 4, rel=1e-4)
     assert ns["collapse"].reserve["M11"] == pytest.approx(1.09, abs=5e-3)
+    line = 2 / np.sqrt(3) * (0.276 * 0.5 * 20.5 + 0.002 * 20.0**2 / 4)  # in plane strain
+    assert ns["hinged"].yield_lines.moments == pytest.approx([line, line], rel=1e-5)
+    assert ns["pressures"] == pytest.approx([24 * line / 500**2, 48 * line / 500**2], rel=1e-5)
     assert 2 * np.pi / ns["wrinkle"].x == pytest.approx(21.4, abs=0.1)
     assert ns["panel"]["shear_stiffness"][0, 0] == pytest.approx(0.08 / 2.6 * 20.5**2 / 20,
                                                                  rel=1e-3)  # fmt: skip

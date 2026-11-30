@@ -3,7 +3,8 @@ the method of Ritz, against the classical solutions of Kirchhoff and Love's plat
 and Levy's, the tables of Timoshenko and Gere, of Timoshenko and Woinowsky-Krieger and of
 Leissa), the waves and the global buckling of the homogenized plate of Reissner and
 Mindlin (simply supported, its modes those of the waves at (mπ/a, nπ/b)), a sandwich, a
-heated panel, and the reference plane of an unsymmetric description."""
+heated panel, and the reference plane of an unsymmetric description; their collapse by
+Johansen's yield lines against the closed forms of their mechanisms."""
 
 import numpy as np
 import pytest
@@ -12,6 +13,7 @@ from helpers import box_mesh
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.panels import (
     panel_buckling,
+    panel_collapse,
     panel_deflection,
     panel_frequencies,
 )
@@ -182,6 +184,96 @@ def test_panel_rejects():
         panel_frequencies(light, (1.0, 1.0), "SSSS")
     free = panel_frequencies(plate, (1.0, 1.0), "FFFF", modes=4, shear=False).values
     assert free[:3] == pytest.approx(0.0, abs=1e-4 * free[3])  # (its three rigid motions)
+
+
+def _simply_supported(a: float, b: float, m: float = 1.0) -> float:
+    """Johansen's collapse pressure of a simply supported rectangle, isotropic: 24 m /
+    (a² (sqrt(3 + (a/b)²) - a/b)²), ``a`` its shorter edge."""
+    short, ratio = min(a, b), min(a, b) / max(a, b)
+    return 24.0 * m / (short**2 * (np.sqrt(3.0 + ratio**2) - ratio) ** 2)
+
+
+def test_the_collapse_of_panels_by_yield_lines():
+    """Johansen's yield lines of isotropic panels, the rotations of their segments about
+    their edges optimized: a simply supported rectangle at 24 m / (a² (sqrt(3 + (a/b)²) -
+    a/b)²) (a its shorter edge: 24 m / a² for a square, its four segments the faces of a
+    pyramid); its clamped edges hinged with the moment i m, that of the rectangle of
+    Johansen's reduced edges 2 a / (sqrt(1 + i1) + sqrt(1 + i3)) (48 m / a² clamped all
+    round); a square free on one edge at 4 (7 + sqrt 13) m / (3 a²) (the half of the
+    rectangle 1 x 2 cut along its plane of symmetry), on two adjacent edges at 4 (1 +
+    sqrt 10) m / (3 a²) (the line from their corner off its diagonal); a cantilever at 2 m'
+    / a², strips at 8 m / a² and 8 (m + m') / a²: all to 1e-9."""
+    for size in ((1.0, 1.0), (1.0, 2.0), (2.0, 1.0), (1.0, 5.0), (3.0, 1.3)):
+        found = panel_collapse(2.5, size, "SSSS")
+        assert found.pressure == pytest.approx(_simply_supported(*size, 2.5), rel=1e-9)
+    square = panel_collapse(1.0, (1.0, 1.0), "SSSS", grid=5)
+    assert square.rotations == pytest.approx([2.0, 2.0, 2.0, 2.0], rel=1e-6)
+    assert square.field.max() == pytest.approx(1.0) and square.field[2, 2] == pytest.approx(1.0)
+    assert np.all(square.signs == 1) and len(square.lines) == 4  # (the two diagonals, halved)
+    assert sum(np.linalg.norm(q - p) for p, q in square.lines) == pytest.approx(2 * np.sqrt(2))
+    for edges in ("CCCC", "CSCS", "SCSC", "CSSS", "CCSS"):
+        hinges = [1.0 if e == "C" else 0.0 for e in edges] * np.array([1.0, 1.0, 1.0, 1.0])
+        for a, b in ((1.0, 1.0), (1.0, 2.0), (2.5, 1.0)):
+            reduced = (2 * a / (np.sqrt(1 + hinges[0]) + np.sqrt(1 + hinges[2])),
+                       2 * b / (np.sqrt(1 + hinges[1]) + np.sqrt(1 + hinges[3])))  # fmt: skip
+            found = panel_collapse(1.0, (a, b), edges)
+            assert found.pressure == pytest.approx(_simply_supported(*reduced), rel=1e-9)
+            assert np.sum(found.signs == -1) == edges.count("C")
+    assert panel_collapse(1.0, (1.0, 1.0), "CCCC").pressure == pytest.approx(48.0, rel=1e-9)
+    half = panel_collapse(1.0, (1.0, 1.0), "SSSF")
+    assert half.pressure == pytest.approx(4 * (7 + np.sqrt(13)) / 3, rel=1e-9)
+    assert half.pressure == pytest.approx(_simply_supported(1.0, 2.0), rel=1e-9)
+    assert np.isnan(half.rotations[3])
+    corner = panel_collapse(1.0, (1.0, 1.0), "SSFF")
+    assert corner.pressure == pytest.approx(4 * (1 + np.sqrt(10)) / 3, rel=1e-9)
+    assert panel_collapse(1.0, (2.0, 1.0), "CFFF", hogging=0.5).pressure == pytest.approx(
+        2 * 0.5 / 4, rel=1e-9)  # fmt: skip
+    assert panel_collapse(1.0, (2.0, 1.0), "SFSF").pressure == pytest.approx(2.0, rel=1e-9)
+    assert panel_collapse(1.0, (2.0, 1.0), "CFCF", hogging=0.5).pressure == pytest.approx(
+        3.0, rel=1e-9)  # fmt: skip
+    assert panel_collapse(1.0, (2.0, 1.0), "CFCF", hogging=0.0).pressure == pytest.approx(
+        2.0, rel=1e-9)  # (clamped without a hogging moment: simply supported)  # fmt: skip
+
+
+def test_the_collapse_of_orthotropic_panels():
+    """An orthotropic plate, its yield lines those of Johansen's m cos² θ + μ m sin² θ (θ
+    the angle of their normal to x), collapses as the isotropic plate m on its affine
+    panel, its edges along y over sqrt μ (the theorem of affinity), to 1e-9 whatever its
+    supports; a plate stronger along y than along x spans along y: its ridge along x at
+    mid-span, the trapezoids along its edges y = 0 and y = b rotating by 2 / b, the
+    triangles along x = 0 and x = a faster."""
+    for mu in (0.3, 4.0):
+
+        def moment(theta, mu=mu):
+            return np.cos(theta) ** 2 + mu * np.sin(theta) ** 2
+
+        for edges in ("SSSS", "CSCS", "SCCF", "SSSF"):
+            for a, b in ((1.0, 1.0), (1.0, 2.0)):
+                orthotropic = panel_collapse(moment, (a, b), edges).pressure
+                affine = panel_collapse(1.0, (a, b / np.sqrt(mu)), edges).pressure
+                assert orthotropic == pytest.approx(affine, rel=1e-9)
+    strong = panel_collapse(lambda t: np.cos(t) ** 2 + 4.0 * np.sin(t) ** 2, (1.0, 1.0))
+    left, bottom, right, top = strong.rotations
+    assert left == pytest.approx(right) and bottom == pytest.approx(top) and left > bottom
+    assert bottom == pytest.approx(2.0, rel=1e-6)
+    ridge = [q[0] - p[0] for p, q in strong.lines
+             if abs(p[1] - 0.5) < 1e-6 and abs(q[1] - 0.5) < 1e-6]  # fmt: skip
+    assert len(ridge) == 1 and abs(ridge[0]) > 0.3  # (a line along y = b / 2)
+
+
+def test_panel_collapse_rejects():
+    with pytest.raises(ValueError, match="positive"):
+        panel_collapse(0.0, (1.0, 1.0))
+    with pytest.raises(ValueError, match="positive"):
+        panel_collapse(lambda t: np.cos(t), (1.0, 1.0))
+    with pytest.raises(ValueError, match="hogging"):
+        panel_collapse(1.0, (1.0, 1.0), "CCCC", hogging=-1.0)
+    with pytest.raises(ValueError, match="supports"):
+        panel_collapse(1.0, (1.0, 1.0), "SFFF")
+    with pytest.raises(ValueError, match="size"):
+        panel_collapse(1.0, (1.0, 0.0))
+    with pytest.raises(ValueError, match="four letters"):
+        panel_collapse(1.0, (1.0, 1.0), "SSS")
 
 
 def test_a_run_of_a_panel(tmp_path):

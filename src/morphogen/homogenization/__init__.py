@@ -125,7 +125,13 @@ from morphogen.homogenization.materials import VOID, Material, materials_from_co
 from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.nonlinear import KINEMATICS, NonlinearFEProblem, simulate_point
 from morphogen.homogenization.ntfa import NTFAModel, train_ntfa
-from morphogen.homogenization.panels import panel_buckling, panel_deflection, panel_frequencies
+from morphogen.homogenization.panels import (
+    PanelCollapse,
+    panel_buckling,
+    panel_collapse,
+    panel_deflection,
+    panel_frequencies,
+)
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
@@ -136,7 +142,7 @@ from morphogen.homogenization.plate_buckling import (
     laminate_buckling,
     plate_buckling,
 )
-from morphogen.homogenization.plate_collapse import PlateCollapse, plate_collapse
+from morphogen.homogenization.plate_collapse import PlateCollapse, YieldLineMoments, plate_collapse
 from morphogen.homogenization.plate_strength import PlateStrength, plate_strength
 from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
@@ -179,6 +185,7 @@ __all__ = [
     "NonlinearFEProblem",
     "NonlinearFFTProblem",
     "NonlinearXFEMProblem",
+    "PanelCollapse",
     "PathBifurcation",
     "PathResult",
     "PhaseStatistics",
@@ -195,6 +202,7 @@ __all__ = [
     "Viscoelasticity",
     "XFEMElasticProblem",
     "XFEMThermalProblem",
+    "YieldLineMoments",
     "absorption",
     "acoustic_parameters",
     "apparent_bulk_modulus",
@@ -222,6 +230,7 @@ __all__ = [
     "materials_from_config",
     "mesh_permeability",
     "panel_buckling",
+    "panel_collapse",
     "panel_deflection",
     "panel_frequencies",
     "path_beremin",

@@ -581,6 +581,29 @@ and that of its foam, $\sigma t(c + t) + \sigma_c c^2/4$: 12 % and 9 % above its
 Thin faces leave little in reserve; a homogeneous plate would hold half as much again in
 bending (the plastic moment of its section, 1.5 times its elastic limit).
 
+Under a pressure the panel collapses by hinging along yield lines, its rigid segments
+rotating about its edges. With `lines`, `plate_collapse` drives the curvature of the cell
+across a line of each of so many directions, the curvatures along it held at zero, to the
+plastic moment of the line; `panel_collapse` takes the least pressure of Johansen's
+mechanisms of a panel over those moments ([theory](theory.md) §134):
+
+```python
+from morphogen.homogenization.panels import panel_collapse
+
+hinged = plate_collapse(
+    foamed, {0: foam, 1: skin}, strengths={0: 0.002, 1: 0.276}, resultants=(), lines=2
+)
+moments = hinged.yield_lines  # m(θ), θ the angle of the normal of the line to x
+pressures = [panel_collapse(moments, (500.0, 500.0), edges).pressure for edges in ("SSSS", "CCCC")]
+print(round(moments(0.0), 3), [round(1e3 * p, 3) for p in pressures])  # 3.498 [0.336, 0.672]
+```
+
+Its lines carry 3.50 kN m/m, $2/\sqrt3$ times the plastic moment of its section: hinged
+along a line the plate is in plane strain along it, each face at $2\sigma/\sqrt3$. A
+square panel of 500 mm collapses under 0.34 MPa simply supported (24 $m/a^2$, its segments
+the faces of a pyramid) and 0.67 MPa clamped (48 $m/a^2$, hinged along its edges too):
+upper bounds, the fans of lines at its corners held down lower them a little.
+
 Held between edges that do not move and heated, the panel takes membrane forces of its
 own, its expansions held back: with faces of aluminium (23 × 10⁻⁶ per kelvin) over a foam
 of 40 × 10⁻⁶, a compression of 2.5 kN/m along both axes per kelvin. `temperature=` and

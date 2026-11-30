@@ -1127,6 +1127,7 @@ morphogen.homogenization: NTFAModel
 morphogen.homogenization: NonlinearFEProblem
 morphogen.homogenization: NonlinearFFTProblem
 morphogen.homogenization: NonlinearXFEMProblem
+morphogen.homogenization: PanelCollapse
 morphogen.homogenization: PathBifurcation
 morphogen.homogenization: PathResult
 morphogen.homogenization: PhaseStatistics
@@ -1143,6 +1144,7 @@ morphogen.homogenization: SpaceFrame
 morphogen.homogenization: Viscoelasticity
 morphogen.homogenization: XFEMElasticProblem
 morphogen.homogenization: XFEMThermalProblem
+morphogen.homogenization: YieldLineMoments
 morphogen.homogenization: absorption
 morphogen.homogenization: acoustic_parameters
 morphogen.homogenization: apparent_bulk_modulus
@@ -1170,6 +1172,7 @@ morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
 morphogen.homogenization: mesh_permeability
 morphogen.homogenization: panel_buckling
+morphogen.homogenization: panel_collapse
 morphogen.homogenization: panel_deflection
 morphogen.homogenization: panel_frequencies
 morphogen.homogenization: path_beremin
@@ -1793,9 +1796,11 @@ morphogen.homogenization.ntfa.NTFAModel.run(self, path, *, name='ntfa')
 morphogen.homogenization.ntfa.NTFAModel.save(self, path)
 morphogen.homogenization.ntfa.train_ntfa(image, materials, paths, *, modes=4, tol=1e-08, newton_tol=1e-06, keep_modes=True, keep_fields=False, snapshots=None, normalization='mean')
 morphogen.homogenization.panels.EDGES
+morphogen.homogenization.panels.PanelCollapse(pressure, rotations, lines, signs, field, x, y)
 morphogen.homogenization.panels.PanelDeflection(field, x, y, max, centre)
 morphogen.homogenization.panels.PanelModes(values, shapes, x, y)
 morphogen.homogenization.panels.panel_buckling(stiffness, size, edges='SSSS', resultants=None, *, temperature=None, content=None, held=None, modes=4, order=10, shear=True, grid=41)
+morphogen.homogenization.panels.panel_collapse(moment, size, edges='SSSS', *, hogging=None, grid=41)
 morphogen.homogenization.panels.panel_deflection(stiffness, size, edges='SSSS', pressure=1.0, *, order=10, shear=True, grid=41)
 morphogen.homogenization.panels.panel_entries(result)
 morphogen.homogenization.panels.panel_entry_names(modes=3, frequencies=False)
@@ -1861,10 +1866,11 @@ morphogen.homogenization.plate_buckling.homogenized_buckling(stiffness, resultan
 morphogen.homogenization.plate_buckling.laminate_buckling(layers, resultants, wavevectors, *, modes=4, elements=8, degree=4, temperature=None, content=None, held=None)
 morphogen.homogenization.plate_buckling.plate_buckling(sample, materials, resultants, path=None, *, modes=4, points=12, order=2, phases=None, temperature=None, content=None, held=None)
 morphogen.homogenization.plate_collapse.COLLAPSE_RESULTANTS
-morphogen.homogenization.plate_collapse.PlateCollapse(limits, elastic, reserve, paths=<factory>, settled=<factory>, envelope=None, envelope_names=None, elastic_envelope=None)
+morphogen.homogenization.plate_collapse.PlateCollapse(limits, elastic, reserve, paths=<factory>, settled=<factory>, envelope=None, envelope_names=None, elastic_envelope=None, yield_lines=None)
+morphogen.homogenization.plate_collapse.YieldLineMoments(angles, moments, elastic, hinges, settled)
 morphogen.homogenization.plate_collapse.collapse_entries(result)
-morphogen.homogenization.plate_collapse.collapse_entry_names(resultants=('N11', 'N22', 'N12', 'M11', 'M22', 'M12'))
-morphogen.homogenization.plate_collapse.plate_collapse(mesh, materials, *, strengths=None, resultants=('N11', 'N22', 'N12', 'M11', 'M22', 'M12'), envelope=None, points=16, tol=0.0001, doublings=12, increments=4, integration='bbar', newton_tol=1e-06, solver='auto', problem=None)
+morphogen.homogenization.plate_collapse.collapse_entry_names(resultants=('N11', 'N22', 'N12', 'M11', 'M22', 'M12'), *, lines=False, panel=False)
+morphogen.homogenization.plate_collapse.plate_collapse(mesh, materials, *, strengths=None, resultants=('N11', 'N22', 'N12', 'M11', 'M22', 'M12'), envelope=None, points=16, lines=None, tol=0.0001, doublings=12, increments=4, integration='bbar', newton_tol=1e-06, solver='auto', problem=None)
 morphogen.homogenization.plate_strength.CRITERIA
 morphogen.homogenization.plate_strength.PlateStrength(stresses, points, phases, strengths, criterion, names)
 morphogen.homogenization.plate_strength.PlateStrength.critical(self, resultants)

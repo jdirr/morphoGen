@@ -187,6 +187,9 @@ homogenization:        # apparent properties of every realization
                # or homogenization.collapse): N11 ... M12, the limit load of each
                # resultant alone, its phases perfectly plastic (von Mises), and
                # reserve_N11 ... its ratio to the elastic limit (a loading path each);
+               # with lines, yield_moment_x, yield_moment_y (the plastic moments of
+               # the yield lines normal to x and to y), yield_moment_min, _max; with a
+               # panel, panel_collapse (its collapse pressure by yield lines);
                # plate_buckling (homogenization.buckling): G, X, M (the lowest load
                # factor at each corner of its path) and local (the lowest local minimum
                # of the lowest band, the global buckling rising from zero at G left out;
@@ -219,7 +222,10 @@ homogenization:        # apparent properties of every realization
   collapse:                  # plate_collapse: the strengths of the phases (von Mises; the
     {strengths: {1: 0.276}, resultants: [N11, M11]}   # others their plasticity's yield
                        # stress) and the resultants whose limits it gives (default: the
-                       # six membrane forces and moments)
+                       # six membrane forces and moments); lines: the number of the angles
+                       # of the yield lines (2 or more, a loading path each; default none,
+                       # 8 with a panel); panel: {size: [a, b], edges: SSSS}, the panel
+                       # whose collapse pressure by Johansen's yield lines it gives
   buckling:                  # plate_buckling: the membrane forces N11, N22, N12 (a
     {forces: [-1.0, 0.0, 0.0], path: [G, X, M, G], points: 4, modes: 2}   # compression
                        # among them; per unit length), the corners of the path (G, X, Y,

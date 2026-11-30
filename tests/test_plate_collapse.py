@@ -1,5 +1,6 @@
 """The collapse of periodic plates: the limit loads of the cell of a plate, its phases
-perfectly plastic (morphogen.homogenization.plate_collapse, theory.md §133)."""
+perfectly plastic, and the plastic moments of its yield lines
+(morphogen.homogenization.plate_collapse, theory.md §133 and §134)."""
 
 from __future__ import annotations
 
@@ -178,6 +179,84 @@ def test_the_collapse_with_an_anisotropic_phase():
     assert result.limits["M11"] == pytest.approx(YIELD * H * H / 4, rel=1e-5)
 
 
+def test_the_yield_lines_of_a_homogeneous_plate():
+    """The yield lines of a homogeneous plate: s h² / (2 sqrt 3) along any direction — the
+    plastic moment of its section in plane strain along the line (its curvature across the
+    line alone: σ_tt = σ_nn / 2), 2 / sqrt 3 times that of its moment alone — its moments
+    at the hinge m (n ⊗ n + t ⊗ t / 2) (within 1e-3: the moment along the line rises toward
+    its limit more slowly than that across it, whose plateau stops the path); at its first
+    yield s h² / (6 sqrt(1 - ν + ν²)) (its
+    stresses σ_tt = ν σ_nn); the interpolation of three angles constant; its simply
+    supported square panel at 24 m / a² (panel_collapse)."""
+    from morphogen.homogenization.panels import panel_collapse
+
+    cell = box_mesh((1, 1, 8), upper=(0.3, 0.3, H), order=2)
+    result = plate_collapse(cell, {0: STEEL}, resultants=(), lines=3)
+    lines = result.yield_lines
+    exact = YIELD * H * H / (2 * np.sqrt(3.0))
+    assert result.limits == {} and lines.angles == pytest.approx(np.pi * np.arange(3) / 3)
+    assert lines.moments == pytest.approx(exact, rel=1e-5) and all(lines.settled)
+    assert lines(np.linspace(0.0, np.pi, 9)) == pytest.approx(exact, rel=1e-5)
+    assert isinstance(lines(0.3), float)
+    assert lines.elastic == pytest.approx(YIELD * H * H / (6 * np.sqrt(0.79)), rel=1e-4)
+    for theta, hinge in zip(lines.angles, lines.hinges, strict=True):
+        c, s = np.cos(theta), np.sin(theta)
+        expected = exact * np.array([c * c + s * s / 2, s * s + c * c / 2, c * s / 2])
+        assert hinge == pytest.approx(expected, abs=1e-3 * exact)
+    assert panel_collapse(lines, (2.0, 2.0)).pressure == pytest.approx(6 * exact, rel=1e-5)
+
+
+def test_the_yield_lines_of_a_sandwich():
+    """A sandwich, its skins and its core perfectly plastic: its yield lines at 2 / sqrt 3
+    times the plastic moment of its section, s t (c + t) + sc c² / 4, along x and y; its
+    clamped square panel at 48 m / a²."""
+    from morphogen.homogenization.panels import panel_collapse
+
+    t, c, core_yield = 0.05, 0.3, 0.1
+
+    def core_of(x):
+        return np.where(np.abs(x[:, 2] - (t + c / 2)) < c / 2, 1, 0)
+
+    cell = box_mesh((1, 1, 8), upper=(0.3, 0.3, c + 2 * t), order=2, phase=core_of)
+    core = Material(young=0.5, poisson=0.2, plasticity=Plasticity(yield_stress=core_yield))
+    lines = plate_collapse(cell, {0: STEEL, 1: core}, resultants=(), lines=2).yield_lines
+    exact = 2 / np.sqrt(3.0) * (YIELD * t * (c + t) + core_yield * c * c / 4)
+    assert lines.moments == pytest.approx(exact, rel=1e-4)
+    assert panel_collapse(lines, (3.0, 3.0), "CCCC").pressure == pytest.approx(
+        48 * exact / 9, rel=1e-4)  # fmt: skip
+
+
+def test_the_yield_lines_of_a_ribbed_plate():
+    """A skin on ribs along x: its yield lines strongest across the ribs (normal to x), the
+    weakest along them (the skin between the ribs), each the support function of the domain
+    of its limit moments along n ⊗ n — the moments of the hinges of the others and the limit
+    of each moment alone below it (M11 at 0°, M22 at 90°, M12 at 45°) —, even about x
+    within 5e-3 (the cell is, its tetrahedra not quite); its simply supported square panel
+    between those of
+    isotropic plates of its weakest and strongest lines."""
+    from morphogen.homogenization.panels import panel_collapse
+
+    def ribbed(x):
+        return np.where((x[:, 2] > 0.3) | (np.abs(x[:, 1] - 0.15) < 0.05), 0, 1)
+
+    cell = box_mesh((1, 3, 4), upper=(0.3, 0.3, 0.4), order=2, phase=ribbed)
+    result = plate_collapse(cell, {0: STEEL, 1: Material(void=True)},
+                            resultants=("M11", "M22", "M12"), lines=4)  # fmt: skip
+    lines = result.yield_lines
+    m = lines.moments
+    assert m[0] > 5 * m[2] and all(lines.settled)
+    n = np.stack([np.cos(lines.angles), np.sin(lines.angles)], axis=1)
+    directions = np.stack([n[:, 0] ** 2, n[:, 1] ** 2, 2 * n[:, 0] * n[:, 1]], axis=1)
+    support = directions @ lines.hinges.T  # [i, j]: n_i · M_j n_i
+    assert np.diag(support) == pytest.approx(m, rel=1e-12)
+    assert np.all(support <= m[:, None] * (1 + 1e-9))
+    for k, name in ((0, "M11"), (2, "M22"), (1, "M12")):
+        assert m[k] >= result.limits[name] * (1 - 1e-9)
+    assert m[3] == pytest.approx(m[1], rel=5e-3)
+    pressure = panel_collapse(lines, (3.0, 3.0)).pressure
+    assert 24 * m.min() / 9 < pressure < 24 * m.max() / 9
+
+
 def test_the_entries_and_the_rejections_of_the_collapse():
     names = collapse_entry_names()
     assert names[:6] == COLLAPSE_RESULTANTS and names[6] == "reserve_N11" and len(names) == 12
@@ -198,29 +277,44 @@ def test_the_entries_and_the_rejections_of_the_collapse():
         plate_collapse(cell, {0: Material(young=1.0, poisson=0.3)})
     with pytest.raises(TypeError, match="TetMesh"):
         plate_collapse(np.zeros((2, 2, 2)), {0: STEEL})
+    with pytest.raises(ValueError, match="lines"):
+        plate_collapse(cell, {0: STEEL}, lines=1)
+    with pytest.raises(ValueError, match="resultants"):
+        plate_collapse(cell, {0: STEEL}, resultants=())
 
 
 def test_the_collapse_in_homogenize():
     """The property ``plate_collapse`` of homogenize: the limits, reserves, elastic limits
-    and plateaus of the resultants asked (``collapse``), those of plate_collapse."""
+    and plateaus of the resultants asked (``collapse``), those of plate_collapse; with a
+    panel, the moments of its yield lines (two angles) and its collapse pressure by yield
+    lines (24 m / a² for a simply supported square of a homogeneous plate), and their
+    entries."""
     from morphogen.homogenization.apparent import homogenize
 
     cell = box_mesh((1, 1, 8), upper=(0.3, 0.3, H), order=2)
     found = homogenize(cell, {0: STEEL}, properties=("plate_collapse",),
-                       collapse={"resultants": ["N12", "M11"]})  # fmt: skip
+                       collapse={"resultants": ["N12", "M11"], "lines": 2,
+                                 "panel": {"size": [3.0, 3.0], "edges": "SSSS"}})  # fmt: skip
     out = found["plate_collapse.periodic"]
     assert out["limits"] == pytest.approx({"N12": YIELD * H / np.sqrt(3.0),
                                            "M11": YIELD * H * H / 4}, rel=1e-5)  # fmt: skip
     assert out["reserve"]["M11"] == pytest.approx(1.5, rel=1e-5)
     assert out["settled"] == {"N12": True, "M11": True}
-    assert collapse_entries(out)["reserve_N12"] == pytest.approx(1.0, rel=1e-6)
+    entries = collapse_entries(out)
+    assert entries["reserve_N12"] == pytest.approx(1.0, rel=1e-6)
+    line = YIELD * H * H / (2 * np.sqrt(3.0))
+    assert out["yield_lines"]["moments"] == pytest.approx([line, line], rel=1e-5)
+    assert out["panel"]["pressure"] == pytest.approx(24 * line / 9, rel=1e-5)
+    assert set(entries) == set(collapse_entry_names(("N12", "M11"), lines=True, panel=True))
+    assert entries["yield_moment_y"] == pytest.approx(line, rel=1e-5)
+    assert entries["panel_collapse"] == pytest.approx(24 * line / 9, rel=1e-5)
 
 
 def test_the_configuration_of_the_collapse(tmp_path):
     """``homogenization.collapse``: the strengths and the resultants of the property
     'plate_collapse' (by default the yield stresses of the plasticity of the materials and
     the six resultants), its entries; a phase without a strength refused."""
-    from morphogen.config import ConfigError, load_config
+    from morphogen.config import ConfigError, _entry_names, load_config
 
     plastic = {0: {"young": 10.0, "poisson": 0.3, "plasticity": {"yield": 0.02}},
                1: {"young": 40.0, "poisson": 0.3, "plasticity": {"yield": 0.05}}}  # fmt: skip
@@ -232,14 +326,25 @@ def test_the_configuration_of_the_collapse(tmp_path):
             "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
     config = load_config(data, base_dir=tmp_path)
     assert config.homogenization.collapse == {"strengths": None,
-                                              "resultants": list(COLLAPSE_RESULTANTS)}  # fmt: skip
-    data["homogenization"]["collapse"] = {"strengths": {0: 0.04, 1: 0.1}, "resultants": "M11"}
+                                              "resultants": list(COLLAPSE_RESULTANTS),
+                                              "lines": None, "panel": None}  # fmt: skip
+    data["homogenization"]["collapse"] = {"strengths": {0: 0.04, 1: 0.1}, "resultants": "M11",
+                                          "panel": {"size": [10, 20], "edges": "cssf"}}  # fmt: skip
     config = load_config(data, base_dir=tmp_path)
     assert config.homogenization.collapse == {"strengths": {0: 0.04, 1: 0.1},
-                                              "resultants": ["M11"]}  # fmt: skip
+                                              "resultants": ["M11"], "lines": 8,
+                                              "panel": {"size": [10.0, 20.0],
+                                                        "edges": "CSSF"}}  # fmt: skip
+    assert _entry_names("plate_collapse", config.homogenization)[-3:] == (
+        "yield_moment_min", "yield_moment_max", "panel_collapse")  # fmt: skip
     for collapse, message in (({"resultants": ["Q1"]}, "resultants"),
                               ({"strengths": {0: -1.0}}, "positive"),
-                              ({"criterion": "tresca"}, "unknown")):  # fmt: skip
+                              ({"criterion": "tresca"}, "unknown"),
+                              ({"lines": 1}, "lines"), ({"lines": 2.5}, "lines"),
+                              ({"panel": {"size": [1.0]}}, "size"),
+                              ({"panel": {"size": [1, 1], "edges": "SFFF"}}, "edges"),
+                              ({"panel": {"size": [1, 1], "load": 1}}, "unknown"),
+                              ({"panel": [1, 1]}, "mapping")):  # fmt: skip
         data["homogenization"]["collapse"] = collapse
         with pytest.raises(ConfigError, match=message):
             load_config(data, base_dir=tmp_path)
