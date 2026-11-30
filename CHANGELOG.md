@@ -2,11 +2,17 @@
 
 ## Unreleased
 
-* The Bloch bands of cells and plates and the Bloch buckling of plates find every copy of
-  a degenerate mode: more values asked of Lanczos than the bands, from the same starting
-  vector on every run, and the twins of the real form merged by their values — a copy
-  that ARPACK missed (at the corners of the zone, where the modes of k and -k and the
-  images of folded waves are alike) no longer shifts the bands above it.
+Periodic plates through their thickness — their stiffness, transverse shear, conductance,
+bowing, flows and sound, their waves, local and thermal buckling and elastic limits,
+prestressed or heated —; a library of 57 materials; mathematical morphology on the
+implicit geometry, models of images and reconstruction from descriptors; grains grown
+from seeds; meshes of the plane from the exact contours of the sections and their solvers
+(elasticity, conduction, flow, loading paths), misaligned plies; thermo-chemo-elastic
+fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM.
+The entries of each theme, the latest first.
+
+### Periodic plates and panels
+
 * The waves of prestressed plates (theory.md §131): `plate_band_structure`,
   `laminate_waves` and `plate_waves` take the loading of the buckling (`resultants=`,
   `temperature=`, `content=`, `held=`), the geometric stiffness of the prestress added to
@@ -104,109 +110,8 @@
   bands of the cell in hertz with the waves of the homogenized plate dotted, the table of
   the band gaps), and `morphogen bands --plate` computes them on the command line. The table
   of the themes of the theory notes lists its sections 119 to 127.
-* The library of materials (`morphogen.library`, docs/library.md, theory.md §126): 57
-  constituent materials whose properties the computations use — 18 metals and alloys (pure
-  aluminium, copper, iron, nickel, tungsten, magnesium, silver and gold; the aluminium
-  alloys 6061-T6, 7075-T6 and 2024-T3, the structural steels S235 and S355, the stainless
-  steels 304 and 316L, Ti-6Al-4V, Inconel 718, AZ31B), 15 single crystals (cubic: Al, Cu,
-  Ni, Fe, W, Ag, Au, Si, diamond; hexagonal: Ti, Mg, Zr, Co, hydroxyapatite, ice), alumina,
-  silicon carbide and 3Y-TZP zirconia, soda-lime, fused silica and borosilicate glasses, 10
-  polymers (two epoxies, PP, HDPE, PMMA, PC, PS, PLA, ABS, PTFE), natural rubber (with the
-  Ogden law of Treloar's rubber) and PDMS, the fibres E-glass, S-2 glass, T300 and AS4
-  (transversely isotropic about their axis), air and water. Each gives its elastic
-  constants, density, thermal conductivity, expansion and specific heat, electrical
-  conductivity, permittivity, permeability, refractive index, strengths, toughness and
-  temperatures where its sources do, each value written with its unit in the files, the
-  temperature of the values, the sources (handbooks, standards, the papers of the crystals,
-  the evaluations of Munro, the constituents of the World-Wide Failure Exercise, the data
-  of producers and of IAPWS) and a note on what the values are. A phase takes a material of
-  the library by its name: `library.material("epoxy", "GPa")` in Python; `materials:
-  {units: GPa, 0: epoxy, 1: {library: e_glass, young: 72.0}}` in configurations (also
-  `behaviour`, `isotropic`: a crystal as its Hill average, the fibres and matrix of
-  `unidirectional` tows, `libraries`: files of one's own); `--material 0=epoxy 1=e_glass
-  --units GPa` on the command line; the editors of the materials of the phases in the
-  interface. The units of a study are chosen kind by kind (`SI`, `GPa`, `MPa mm`, a
-  mapping; the toughness, fracture energy, viscosity and diffusivity follow the stresses,
-  lengths and times; the permittivity relative or absolute), and required where the
-  library meets values written by hand; the run records the materials of the library it
-  took and their values in its manifest. The entries derive the isotropic moduli of
-  crystals (Hill) and of fibres (along their axis), the fracture energy of the toughness,
-  the heat capacity and the thermal diffusivity; air gives the acoustics its `Fluid`.
-  Checked: the Hill averages of the crystals against the polycrystals of the same metals
-  within 2 % (nickel 10 % softer, the Delta E effect), the fibres against their
-  engineering constants to round-off, air against `AIR`, water's bulk modulus and Prandtl
-  number (`tests/test_library.py`).
-* `morphogen materials`: the table of the library (`--category`, `--search`, `--units`,
-  `--properties`), the values, sources and notes of the materials named, their block
-  `materials` for a configuration (`--config`), JSON, an Ashby chart of the library
-  (`--chart`, a family per category); `--units` and `--material-library` on the commands
-  that take `--material`.
-* The interface: the tab *Materials* (*Library of materials*: its materials side by side
-  and on an Ashby chart; *A material of the library*: its values, sources, stiffness and
-  configuration), and the editors of the materials of the phases of every tab give a phase
-  a material of the library by its name (its moduli in GPa, or in the unit of the moduli of
-  the editor, its other values in SI units);
-  the tools *Linear tensors* and *Plate stiffness* take the expansions, conductivities and
-  densities of the phases from them when their fields are blank.
-* The other modules take the materials of the library: explicit dynamics in the consistent
-  system of its run (`dynamics.explicit_materials(..., units=...)`, `library_units`: Mg mm s
-  by default, MPa and Mg/mm³; the files of `morphogen radioss export --materials` and its
-  `--units`), the tows of woven textiles (`WovenTextile.tow_material(fibre, matrix,
-  units=...)`), the editors of the interface in the unit of their moduli (*Explicit
-  dynamics*: MPa, and the densities of the library).
-* A recipe of the how-to: the materials of the phases from the library (run by the tests).
-* The public interface: the package `morphogen.library` (`mg.library`);
-  `Material.from_config` and `materials_from_config` take the `units` of the values of the
-  library and the `library` itself (keywords); `HomogenizationSpec.library`, the record of
-  the materials of the library of a run.
 * The sound of panels (`homogenization.sound`) takes its units of the moduli and of the
   densities from the `units` of the materials, when they give them.
-* The tests of the reconstruction by gradient descent robust to the rounding of the platforms
-  (`tests/test_gradient_reconstruction.py`, [docs/theory.md](docs/theory.md) §114): a single
-  descent of L-BFGS-B on its non-convex energy ends in the minimum that the rounding of the
-  platform chooses (the FFT and BLAS kernels), the seed of the Debye medium on 48² cells at
-  0.47 % of the variance on Linux, 0.52 % on Windows and 0.72 % on Ubuntu with Python 3.12,
-  and 0.44 to 0.92 % over 20 seeds and 20 perturbations of its initial field by 1e-13; the
-  thresholds of 0.5 % and 1 %, which half of these descents passed, are now 1.2 % and 0.5 %
-  for the Debye media on 48² and 24³, and for the pores of the sections of spheres 1 % (the
-  covariance alone), 1.5 % and 2 % (the covariance and the lineal paths with them). The first
-  run of the CI on the code of this line (Windows and macOS included) found them failing.
-* Plate lattices (`plate_lattice`, [docs/theory.md](docs/theory.md) §125): closed cells
-  walled by plates on the closest-packed planes of the cubic lattices (Tancogne-Dejean et
-  al. 2018), the {100} planes (`cubic`: the faces of cubic cells), the {110} planes (`bcc`:
-  the faces of the Delaunay tetrahedra of the bcc lattice) and the {111} planes (`fcc`: the
-  faces of the tetrahedra and octahedra of the octet truss, the octet foam of Berger, Wadley
-  & McMeeking 2017), alone or mixed (`cubic+fcc`, `cubic+bcc`, `cubic+bcc+fcc`...), each
-  plate an infinite slab about its plane through the nodes of the cubic lattice. Of a
-  `plate_thickness` (one, or one per family) or of an exact `volume_fraction` (the thickness
-  solved, the ratios of a list kept); `isotropic` sets `cubic+bcc` and `cubic+fcc` in the
-  ratio of thickness of an isotropic stiffness at low density (sqrt 2 and 3 sqrt 3 / 8 times
-  the cubic plates: the `t_c / t_o = 8 sqrt 3 / 9` of Berger et al.); `offset` translates the
-  lattice, and in non-periodic samples `rotation` turns it and `thickness_gradient` grades
-  it; `anisotropy` as the other lattices. The density and the specific surface are exact:
-  the void cells, tangential polyhedra (closed forms for one family), and for mixtures the
-  convex pieces of the box (`slab_pieces`: the voids and the panels of the plates, clipped
-  robustly where four plates meet); the implicit function is the signed distance outside the
-  plates. The realizations give these pieces to `polyhedral_mesh`: exact meshes of the plates
-  at any thickness, periodic faces matching, which `method: auto` takes. `membrane_stiffness`
-  gives the stiffness at low density, the families of plates in plane stress weighted by
-  their fractions: the bulk modulus of every plate lattice at the Hashin–Shtrikman bound, the
-  design map `12 f_cubic = 3 f_bcc + 8 f_fcc` of the isotropic mixtures whatever Poisson's
-  ratio, whose shear and Young's moduli reach the bounds too (`E = rho E_s / 2` at `nu =
-  1/3`). By finite elements on the exact mesh (10-node tetrahedra), the isotropic cubic and
-  octet plates at 10 % have a Zener ratio of 1.003 and moduli 0.5 % above the bounds, the
-  cubic plates at 5.9 % their `C_11` within 0.2 % of the membranes. The summary gives the
-  families, the cells, the thicknesses and the exact density of the box. The template
-  `plate_lattice` and its card in the gallery (the stiffness of the isotropic plates on the
-  exact mesh of a cell, in a minute), the family *Lattices and TPMS* of the interface, the
-  unit cells of the tool *Stability*, the sections computed on their plane. Public
-  interface: `morphogen.models.PlateLattice`, `PlateLatticeStructure` and the module
-  `morphogen.models.plate_lattice`. Tested (`tests/test_plate_lattices.py`): the closed
-  forms of each family to round-off, mixtures against the points of the implicit function,
-  the solved thicknesses and the isotropic ratios, the pieces (the volume of the box to
-  1e-12, convex, their phases), the signed distance, the stiffness of each family, the
-  bounds and the design map, rotated, shifted, graded and anisotropic lattices, the exact
-  mesh and the finite elements.
 * The sound of panels in the runs: the property `plate_sound` (`plates.panel_sound`,
   `sound_entries`; `homogenization.sound`: the units of the lengths, moduli and
   densities, the loss, the limit of the diffuse field) gives the mass of the plate, its
@@ -286,12 +191,6 @@
   holes, the plate as a perforated panel over a cavity of air (its depth, the unit of
   length of the morphology): the parameters of its equivalent fluid and its absorption
   across the band, with its peak.
-* The flow through the pores of a conforming mesh may solve some of the three forces only
-  (`mesh_permeability(axes=...)`: the columns of the tensor): the permeance of plates
-  solves the flow along z alone, three to five times faster (the sieve of 40 000 unknowns
-  in 3 s, the micro-perforated panel of the template in 7 s).
-* The interface: a test holds every condition of a field of a tool to fields before it in
-  its form (a condition on a later field would leave the field out of the run).
 * The template `perforated_panel` (its card in the gallery): a micro-perforated panel of
   steel, holes of 0.4 mm through 0.4 mm, 1 % open, solved as a periodic plate — its
   stiffness, the permeance and the inertance of its holes, the parameters of the panel as a
@@ -323,10 +222,6 @@
   Weinbaum and Pfeffer) for plates 0.02 to 1 thick, that sum itself 0.45 to 0.9 % above
   the exact resistance of one hole by an axisymmetric computation (`tests/test_plates.py`;
   the thicker plates in the slow tests).
-* The flow along the channels of honeycombs: a section of the tutorial *Honeycombs in their
-  plane* (the lumens as hexagonal ducts, within 6·10⁻⁵ of the Poiseuille number of Shah
-  and London, nothing across the plane), and a test of the square ducts of a honeycomb
-  against the exact series of the flow in a square duct (`tests/test_plane_flow.py`).
 * The conductance of periodic plates (`homogenization.plates`: `plate_conductance`,
   `PlateConduction`; heat, or any transport phenomenon with `physics`): along the plane,
   its faces insulated, the sheet conductance (2 x 2) and the mean conductivity along it;
@@ -389,6 +284,103 @@
   isotropy of a sandwich panel over a hexagonal honeycomb core (theory §122). The template
   `sandwich_plate` (that panel, its card in the gallery). Tested in `tests/test_plates.py`;
   the module in the public interface.
+
+### The library of materials
+
+* The library of materials (`morphogen.library`, docs/library.md, theory.md §126): 57
+  constituent materials whose properties the computations use — 18 metals and alloys (pure
+  aluminium, copper, iron, nickel, tungsten, magnesium, silver and gold; the aluminium
+  alloys 6061-T6, 7075-T6 and 2024-T3, the structural steels S235 and S355, the stainless
+  steels 304 and 316L, Ti-6Al-4V, Inconel 718, AZ31B), 15 single crystals (cubic: Al, Cu,
+  Ni, Fe, W, Ag, Au, Si, diamond; hexagonal: Ti, Mg, Zr, Co, hydroxyapatite, ice), alumina,
+  silicon carbide and 3Y-TZP zirconia, soda-lime, fused silica and borosilicate glasses, 10
+  polymers (two epoxies, PP, HDPE, PMMA, PC, PS, PLA, ABS, PTFE), natural rubber (with the
+  Ogden law of Treloar's rubber) and PDMS, the fibres E-glass, S-2 glass, T300 and AS4
+  (transversely isotropic about their axis), air and water. Each gives its elastic
+  constants, density, thermal conductivity, expansion and specific heat, electrical
+  conductivity, permittivity, permeability, refractive index, strengths, toughness and
+  temperatures where its sources do, each value written with its unit in the files, the
+  temperature of the values, the sources (handbooks, standards, the papers of the crystals,
+  the evaluations of Munro, the constituents of the World-Wide Failure Exercise, the data
+  of producers and of IAPWS) and a note on what the values are. A phase takes a material of
+  the library by its name: `library.material("epoxy", "GPa")` in Python; `materials:
+  {units: GPa, 0: epoxy, 1: {library: e_glass, young: 72.0}}` in configurations (also
+  `behaviour`, `isotropic`: a crystal as its Hill average, the fibres and matrix of
+  `unidirectional` tows, `libraries`: files of one's own); `--material 0=epoxy 1=e_glass
+  --units GPa` on the command line; the editors of the materials of the phases in the
+  interface. The units of a study are chosen kind by kind (`SI`, `GPa`, `MPa mm`, a
+  mapping; the toughness, fracture energy, viscosity and diffusivity follow the stresses,
+  lengths and times; the permittivity relative or absolute), and required where the
+  library meets values written by hand; the run records the materials of the library it
+  took and their values in its manifest. The entries derive the isotropic moduli of
+  crystals (Hill) and of fibres (along their axis), the fracture energy of the toughness,
+  the heat capacity and the thermal diffusivity; air gives the acoustics its `Fluid`.
+  Checked: the Hill averages of the crystals against the polycrystals of the same metals
+  within 2 % (nickel 10 % softer, the Delta E effect), the fibres against their
+  engineering constants to round-off, air against `AIR`, water's bulk modulus and Prandtl
+  number (`tests/test_library.py`).
+* `morphogen materials`: the table of the library (`--category`, `--search`, `--units`,
+  `--properties`), the values, sources and notes of the materials named, their block
+  `materials` for a configuration (`--config`), JSON, an Ashby chart of the library
+  (`--chart`, a family per category); `--units` and `--material-library` on the commands
+  that take `--material`.
+* The interface: the tab *Materials* (*Library of materials*: its materials side by side
+  and on an Ashby chart; *A material of the library*: its values, sources, stiffness and
+  configuration), and the editors of the materials of the phases of every tab give a phase
+  a material of the library by its name (its moduli in GPa, or in the unit of the moduli of
+  the editor, its other values in SI units);
+  the tools *Linear tensors* and *Plate stiffness* take the expansions, conductivities and
+  densities of the phases from them when their fields are blank.
+* The other modules take the materials of the library: explicit dynamics in the consistent
+  system of its run (`dynamics.explicit_materials(..., units=...)`, `library_units`: Mg mm s
+  by default, MPa and Mg/mm³; the files of `morphogen radioss export --materials` and its
+  `--units`), the tows of woven textiles (`WovenTextile.tow_material(fibre, matrix,
+  units=...)`), the editors of the interface in the unit of their moduli (*Explicit
+  dynamics*: MPa, and the densities of the library).
+* A recipe of the how-to: the materials of the phases from the library (run by the tests).
+* The public interface: the package `morphogen.library` (`mg.library`);
+  `Material.from_config` and `materials_from_config` take the `units` of the values of the
+  library and the `library` itself (keywords); `HomogenizationSpec.library`, the record of
+  the materials of the library of a run.
+
+### Morphologies, images and reconstruction
+
+* Plate lattices (`plate_lattice`, [docs/theory.md](docs/theory.md) §125): closed cells
+  walled by plates on the closest-packed planes of the cubic lattices (Tancogne-Dejean et
+  al. 2018), the {100} planes (`cubic`: the faces of cubic cells), the {110} planes (`bcc`:
+  the faces of the Delaunay tetrahedra of the bcc lattice) and the {111} planes (`fcc`: the
+  faces of the tetrahedra and octahedra of the octet truss, the octet foam of Berger, Wadley
+  & McMeeking 2017), alone or mixed (`cubic+fcc`, `cubic+bcc`, `cubic+bcc+fcc`...), each
+  plate an infinite slab about its plane through the nodes of the cubic lattice. Of a
+  `plate_thickness` (one, or one per family) or of an exact `volume_fraction` (the thickness
+  solved, the ratios of a list kept); `isotropic` sets `cubic+bcc` and `cubic+fcc` in the
+  ratio of thickness of an isotropic stiffness at low density (sqrt 2 and 3 sqrt 3 / 8 times
+  the cubic plates: the `t_c / t_o = 8 sqrt 3 / 9` of Berger et al.); `offset` translates the
+  lattice, and in non-periodic samples `rotation` turns it and `thickness_gradient` grades
+  it; `anisotropy` as the other lattices. The density and the specific surface are exact:
+  the void cells, tangential polyhedra (closed forms for one family), and for mixtures the
+  convex pieces of the box (`slab_pieces`: the voids and the panels of the plates, clipped
+  robustly where four plates meet); the implicit function is the signed distance outside the
+  plates. The realizations give these pieces to `polyhedral_mesh`: exact meshes of the plates
+  at any thickness, periodic faces matching, which `method: auto` takes. `membrane_stiffness`
+  gives the stiffness at low density, the families of plates in plane stress weighted by
+  their fractions: the bulk modulus of every plate lattice at the Hashin–Shtrikman bound, the
+  design map `12 f_cubic = 3 f_bcc + 8 f_fcc` of the isotropic mixtures whatever Poisson's
+  ratio, whose shear and Young's moduli reach the bounds too (`E = rho E_s / 2` at `nu =
+  1/3`). By finite elements on the exact mesh (10-node tetrahedra), the isotropic cubic and
+  octet plates at 10 % have a Zener ratio of 1.003 and moduli 0.5 % above the bounds, the
+  cubic plates at 5.9 % their `C_11` within 0.2 % of the membranes. The summary gives the
+  families, the cells, the thicknesses and the exact density of the box. The template
+  `plate_lattice` and its card in the gallery (the stiffness of the isotropic plates on the
+  exact mesh of a cell, in a minute), the family *Lattices and TPMS* of the interface, the
+  unit cells of the tool *Stability*, the sections computed on their plane. Public
+  interface: `morphogen.models.PlateLattice`, `PlateLatticeStructure` and the module
+  `morphogen.models.plate_lattice`. Tested (`tests/test_plate_lattices.py`): the closed
+  forms of each family to round-off, mixtures against the points of the implicit function,
+  the solved thicknesses and the isotropic ratios, the pieces (the volume of the box to
+  1e-12, convex, their phases), the signed distance, the stiffness of each family, the
+  bounds and the design map, rotated, shifted, graded and anisotropic lattices, the exact
+  mesh and the finite elements.
 * The models as editors show them: the decorators `register` and `register_kind` typed as
   returning the class they are given, where the type of `Model` made editors that follow
   it (Spyder 6, through Jedi 0.20) show `Model()` and its documentation for every model,
@@ -579,6 +571,47 @@
   (`tests/test_seeded_phases.py`). Public interface: `SeededLaguerre(shape=...,
   phase_shape=...)`, `SEED_SHAPES`, `BOX_LEVELS`, `RECTANGLE_LEVELS`, `box_spheres`,
   `SeedFamily.shape` (`tests/public_api.txt`).
+* Fixed: `reaction_diffusion` in a box of a single cell (its default `cell_size` of 1 in a
+  unit box) divided by zero; it now says that its patterns need at least 24 cells across.
+  `gray_scott` refuses a lattice of a single cell.
+* The variability of the tows of woven textiles along their paths (`woven_textile`, §110), as
+  the tomography of textile composites measures it (Vanaerschot, Cox, Lomov & Vandepitte
+  2013, 2014; Blacklock et al. 2012): the deviations of the centrelines across the tows in
+  the plane of the fabric and through its thickness (`deviation_in_plane`,
+  `deviation_through`: standard deviations), and the widths and thicknesses of their sections
+  (`width_variation`, `thickness_variation`: coefficients of variation; lognormal, of the mean
+  of their tow, their logarithms correlated by `size_correlation`). Each is a stationary
+  Gaussian process along the direction of the tows, by its spectral representation, of a
+  gaussian (smooth paths) or exponential (Markov) covariance (`variation_covariance`) and of
+  correlation lengths `correlation_length` (one, or the centrelines and the sections),
+  periodic over the box (a window: over the window and six correlation lengths) and
+  correlated between the neighbouring tows of a ply or layer by `neighbour_correlation`
+  (`rho^d`, periodized on the ring of the tows of a periodic box). The nodes move by the
+  deviations, the frames of the sections turn with them, and the half sizes vary linearly
+  between the nodes in the point-wise functions of the phases and in the exact meshes. The
+  summary gives the deviations, coefficients of variation and correlation realized; the
+  theory, the mean areas of the varying sections along the lengthened paths. With the
+  variability at zero the textiles are those of before, bit for bit. Tested
+  (`tests/test_textile.py`): the standard deviations within 8 % of those prescribed, the
+  correlations along the tows within 0.08 of the covariance of their spectrum, the
+  coefficients of variation within 10 %, the correlation of the logarithms within 0.06,
+  neighbouring tows correlated as the periodized `rho^d` (within 0.12), the mean areas
+  against Monte Carlo, the fractions against the theory (2 %).
+* The binding depth of the 3D weaves of `woven_textile` (`binder_depth`, the number of weft
+  layers that a binder ties together; Boussu, Cristian & Nauman 2015): layer-to-layer angle
+  interlocks of any depth (`layers + 2 − D` binders per column; 2, the former weave, by
+  default), and orthogonal weaves whose shallower binders tie the layers in turn from one
+  column to the next; angle interlocks without stuffer warps (`stuffers: false`). Tested:
+  the spans and crimps of the binders in closed form (10⁻⁹), the fractions and unions
+  against Monte Carlo, the counts, the phases and the thickness without stuffers.
+* Fixed: the opening and the closing of `morphogen.analysis` took a ball of the size given in
+  voxels for their second step on images whose voxels are not of unit size (the opening of
+  spheres by a ball of 0.5 on voxels of 0.1875 was their erosion); both steps take the size
+  of the voxels. The capacity of balls of a periodic section (an image one voxel thick)
+  padded it across its plane into a volume: it is padded in its plane only.
+
+### Meshes of the plane and exact contours
+
 * Meshes of the plane and their finite elements (`morphogen.mesh.triangles`,
   `morphogen.homogenization.plane`, §119). `TriMesh`, three- or six-node triangles of the
   rectangle of a box in its plane z (phases, grains and their orientations, sides, thickness;
@@ -614,41 +647,6 @@
   dry preform, misaligned fibres meshed by their exact contours (their pores in one part,
   which the level sets split into 9), the files of Abaqus; its card among the tutorials.
   The recipe of the permeability of a bed of fibres among the how-tos.
-* The flow through the pores of the conforming meshes of space
-  (`homogenization.mesh_flow`, `mesh_permeability`): the Stokes flow by the elements of
-  Taylor and Hood on the ten-node tetrahedra of the pores, curved along their walls, its
-  saddle points factorized up to 8 000 unknowns and solved beyond by MINRES with a block
-  preconditioner (smoothed aggregation on the viscous block, the lumped mass of the
-  pressures): about a hundred iterations per force whatever the mesh. `homogenize` of a
-  conforming mesh takes `hydraulic_permeability` (periodic conditions), and so do the
-  configurations with `method: fe`, their pores meshed with the solid, the velocities of
-  the flows written with `fields: true`. The channel of
-  Poiseuille to round-off, a square duct as on the plane, the simple cubic arrays of
-  spheres within 5·10⁻⁵ of Zick and Homsy.
-* The velocities of the flows through the pores of the plane, with `fields`: from
-  `plane_permeability` and `homogenize`, and in the runs (`fields: true`) as the file
-  `<stem>_hydraulic_permeability_periodic.vtu`, the velocities of the three flows (under the
-  unit forces along x, y and z) at the nodes of the triangles of the pores.
-* `morphogen homogenize --plane --property hydraulic_permeability` meshes the pores with
-  the solid, for their flow; the overview pages (README, the landing page, the properties)
-  name the finite elements of the plane.
-* The axial stiffness of misaligned plies (`homogenization.unidirectional`:
-  `turned_stiffness`, `misaligned_stiffness`, `fibre_directions`): the stiffness of the
-  section of a ply, that of straight fibres, turned along the segments of its fibres and
-  averaged with their lengths — the bounds of Voigt and Reuss of the ply, and the layers
-  of Backus for fibres that wave together. The FFT solution of the voxels of plies
-  misaligned by 3° and 6° between them (96.8 between 94.0 and 100.7 GPa; 86.5 between 78.0
-  and 99.2), where the sections give 101.3 and 101.8; in the tutorial of the fibres, up to
-  5 % of the axial modulus lost to 3° of waviness.
-* The stiffness of misaligned plies in the runs (`homogenization.misaligned: true`, the
-  meshes of the plane with the stiffness among the properties): the averages of the
-  stiffness of the section turned along the segments of the fibres beside it, as
-  `stiffness_voigt.<bc>.<entry>`, `stiffness_reuss` and `stiffness_layers` (the entries
-  `C11` ... `C66` and the engineering constants), the runs of a structure without fibres
-  refused before their mesh; the template `misaligned_ply_plane` records them. So are the
-  conductivities and the tensors of the other transport phenomena (`turned_conductivity`,
-  `misaligned_conductivity`: `conductivity_tensor_voigt.<bc>.C33`..., their means), verified
-  against the axial conductivities of fibres turned in a plane.
 * The exact contours of the coatings and the shells of flat caps: a body grown by the
   thickness of a coating (`Body.offset`, `section_bodies(..., offset=)`) has the distance
   of the union less it, its caps moved out and its rims round; the cores of shells, shrunk,
@@ -754,9 +752,6 @@
   the level sets. Every cell of `strut_lattice` (cubic, BCC, FCC, octet, Kelvin, diamond,
   pyrochlore), solid and hollow, cut at two heights, meshed by its contours, its areas within
   10⁻⁶ at the sizes 0.05 and 0.0125 (10⁻⁸ through the middle of the cells).
-* Fixed: `reaction_diffusion` in a box of a single cell (its default `cell_size` of 1 in a
-  unit box) divided by zero; it now says that its patterns need at least 24 cells across.
-  `gray_scott` refuses a lattice of a single cell.
 * Fixed: the contour mesher failed ("a crossing off the nodes of its side") where a contour
   leaves the box near a corner of it: its crossings of the lines of the two sides were in
   the order of the chord, which near a corner may be the other; they are now in that of
@@ -764,12 +759,6 @@
   to the level sets. Its crossings of a side at a grazing angle, where Newton's steps
   overshoot, are now bracketed (they fell to the level sets): dense plies (0.65, misaligned
   by 6°) meshed by their contours, within 10⁻⁵ of counts.
-* The interface solves the section of a morphology in its plane: the tool *Linear tensors*
-  (Mechanics) takes the method `plane` — the triangles of its section (exact discs or
-  contours, or the level sets), its element size, order, conditions and the height of the
-  plane, solved in generalized plane strain, the mesh drawn — and, for misaligned fibres,
-  gives the axial modulus, conductivity and expansion of the ply from the section turned
-  along the segments of its fibres (Voigt, the layers, Reuss) beside those of the section.
 * The exact contours of the cylinders whose flat caps cut the plane (the Boolean cylinders,
   whose caps are flat by default, fell to the level sets): the distance of a finite
   cylinder, the corners of the rims where the contours pass from the lateral surface to a
@@ -796,25 +785,9 @@
   finer grids of the gaps narrower than a cell compute their distances only in a band about
   the surface, their marching squares on the nodes known (`TRACE_POINTS`, now the most
   nodes of that band: 4 million).
-* The thermal expansion of misaligned plies (`misaligned_expansion`): from the stiffness and
-  the expansion of the section, those of the ply under a uniform strain, under a uniform
-  stress and in layers normal to the fibres; the layers verified against the FFT solution
-  of a laminate of the turned composites to round-off (their stiffness too), and the ply
-  misaligned by 5° against the FFT solution of its voxels, within 1 % of the layers and of a
-  uniform stress (1.354·10⁻⁶ /K along the fibres, its section 1.05·10⁻⁶). The runs record
-  them with `homogenization.misaligned` (`thermal_expansion_layers.<bc>.A33`...), the
-  stiffness among the properties; the template `misaligned_ply_plane` computes them.
-  `fibre_directions` weighs the segments with their volumes (with their lengths before:
-  the same for fibres of one radius), and finds those of coated fibres (the union their
-  coating covers) and of hollow ones (the fibres about their lumens).
 * Fixed: the meshing time of the records (`mesh_time_s`) was 0 for the meshes of the plane,
   which time none of their steps: it is the time of the whole meshing now, in the plane and
   in space.
-* The template `misaligned_ply_plane`: the transverse stiffness and conductivity of a ply of
-  fibres misaligned by 3 degrees in its plane, the exact contours of their sections meshed
-  by curved triangles, under the three conditions; its card in the gallery with the von
-  Mises stress of its shear (the figures of the meshes of the plane without grains colour
-  their phases).
 * Every corner of a body found on its own (`mesh.contours`): along polygons of the
   sections of its capsules, by Newton's method on two distances, and checked against its
   contours — a corner that they do not take, a feature smaller than a cell, has the body
@@ -878,16 +851,6 @@
   fibres as the fourth power of the size on six-node triangles (8·10⁻⁷ at 0.05), the
   conductivity of square arrays within 1.4·10⁻⁵, every gap of a random bed open in 0.35 s.
   The template `fibre_bed_plane` without its sampling grid.
-* The flow through the pores of the plane (`homogenization.plane_flow`,
-  `plane_permeability`): the Stokes flow across a structure that does not vary along z by
-  the elements of Taylor and Hood on its six-node triangles (the velocity quadratic, the
-  pressure linear), and its flow along z on the same elements, give its permeability tensor;
-  `homogenize` of a mesh of the plane takes `hydraulic_permeability` (periodic conditions),
-  and so do the configurations of the meshes of the plane (`method: fe` or `auto`), whose
-  pores are then meshed with the solid. The channel of Poiseuille exactly, the drags of
-  Sangani and Acrivos within their digits, the pipes of Hagen and Poiseuille within 2·10⁻⁶,
-  the lattice Boltzmann method within a few percent. The template `fibre_bed_plane` (the
-  permeability of a dry bed of fibres) and its card in the gallery, the speeds of its flows.
 * Curved six-node triangles: the nodes of the interfaces of the sections of the plane on the
   curves of the functions of their phases (`curved_triangles`; `section_mesh`, `plane_mesh`
   and `mesh.curved` at order 2, by default), isoparametric elements in the finite elements of
@@ -910,9 +873,6 @@
   instead of 0.9°). The power diagram of the plane skips the half planes that do not cut a polygon (the pieces of
   9905 cells in 3.5 s instead of 8.4 s). The interface exports the triangles of its
   simulations of structures of the plane.
-* The loading paths of the meshes of the plane factorize the tangents of their layer by
-  default (`solver: auto`): the algebraic multigrid converged poorly on a layer tied across
-  its thickness (a plastic tension of 658 six-node triangles in 22 s instead of 207 s).
 * The orientation maps (EBSD) meshed in their plane by their pixels (§119; `lattice_mesh`,
   `lattice_map`; `plane_mesh` and the configurations of the model `ebsd` by default): two
   triangles per pixel, each the grain and the orientation of its pixel, for the finite
@@ -924,6 +884,87 @@
   map by the finite elements of the plane, under kinematic and static conditions) and its
   card in the gallery. Tested (`tests/test_plane_meshes.py`).
   Public interface: `lattice_map`, `lattice_mesh` (`tests/public_api.txt`).
+
+### Flows, plies and the solvers of the plane
+
+* The flow through the pores of a conforming mesh may solve some of the three forces only
+  (`mesh_permeability(axes=...)`: the columns of the tensor): the permeance of plates
+  solves the flow along z alone, three to five times faster (the sieve of 40 000 unknowns
+  in 3 s, the micro-perforated panel of the template in 7 s).
+* The flow along the channels of honeycombs: a section of the tutorial *Honeycombs in their
+  plane* (the lumens as hexagonal ducts, within 6·10⁻⁵ of the Poiseuille number of Shah
+  and London, nothing across the plane), and a test of the square ducts of a honeycomb
+  against the exact series of the flow in a square duct (`tests/test_plane_flow.py`).
+* The flow through the pores of the conforming meshes of space
+  (`homogenization.mesh_flow`, `mesh_permeability`): the Stokes flow by the elements of
+  Taylor and Hood on the ten-node tetrahedra of the pores, curved along their walls, its
+  saddle points factorized up to 8 000 unknowns and solved beyond by MINRES with a block
+  preconditioner (smoothed aggregation on the viscous block, the lumped mass of the
+  pressures): about a hundred iterations per force whatever the mesh. `homogenize` of a
+  conforming mesh takes `hydraulic_permeability` (periodic conditions), and so do the
+  configurations with `method: fe`, their pores meshed with the solid, the velocities of
+  the flows written with `fields: true`. The channel of
+  Poiseuille to round-off, a square duct as on the plane, the simple cubic arrays of
+  spheres within 5·10⁻⁵ of Zick and Homsy.
+* The velocities of the flows through the pores of the plane, with `fields`: from
+  `plane_permeability` and `homogenize`, and in the runs (`fields: true`) as the file
+  `<stem>_hydraulic_permeability_periodic.vtu`, the velocities of the three flows (under the
+  unit forces along x, y and z) at the nodes of the triangles of the pores.
+* `morphogen homogenize --plane --property hydraulic_permeability` meshes the pores with
+  the solid, for their flow; the overview pages (README, the landing page, the properties)
+  name the finite elements of the plane.
+* The axial stiffness of misaligned plies (`homogenization.unidirectional`:
+  `turned_stiffness`, `misaligned_stiffness`, `fibre_directions`): the stiffness of the
+  section of a ply, that of straight fibres, turned along the segments of its fibres and
+  averaged with their lengths — the bounds of Voigt and Reuss of the ply, and the layers
+  of Backus for fibres that wave together. The FFT solution of the voxels of plies
+  misaligned by 3° and 6° between them (96.8 between 94.0 and 100.7 GPa; 86.5 between 78.0
+  and 99.2), where the sections give 101.3 and 101.8; in the tutorial of the fibres, up to
+  5 % of the axial modulus lost to 3° of waviness.
+* The stiffness of misaligned plies in the runs (`homogenization.misaligned: true`, the
+  meshes of the plane with the stiffness among the properties): the averages of the
+  stiffness of the section turned along the segments of the fibres beside it, as
+  `stiffness_voigt.<bc>.<entry>`, `stiffness_reuss` and `stiffness_layers` (the entries
+  `C11` ... `C66` and the engineering constants), the runs of a structure without fibres
+  refused before their mesh; the template `misaligned_ply_plane` records them. So are the
+  conductivities and the tensors of the other transport phenomena (`turned_conductivity`,
+  `misaligned_conductivity`: `conductivity_tensor_voigt.<bc>.C33`..., their means), verified
+  against the axial conductivities of fibres turned in a plane.
+* The interface solves the section of a morphology in its plane: the tool *Linear tensors*
+  (Mechanics) takes the method `plane` — the triangles of its section (exact discs or
+  contours, or the level sets), its element size, order, conditions and the height of the
+  plane, solved in generalized plane strain, the mesh drawn — and, for misaligned fibres,
+  gives the axial modulus, conductivity and expansion of the ply from the section turned
+  along the segments of its fibres (Voigt, the layers, Reuss) beside those of the section.
+* The thermal expansion of misaligned plies (`misaligned_expansion`): from the stiffness and
+  the expansion of the section, those of the ply under a uniform strain, under a uniform
+  stress and in layers normal to the fibres; the layers verified against the FFT solution
+  of a laminate of the turned composites to round-off (their stiffness too), and the ply
+  misaligned by 5° against the FFT solution of its voxels, within 1 % of the layers and of a
+  uniform stress (1.354·10⁻⁶ /K along the fibres, its section 1.05·10⁻⁶). The runs record
+  them with `homogenization.misaligned` (`thermal_expansion_layers.<bc>.A33`...), the
+  stiffness among the properties; the template `misaligned_ply_plane` computes them.
+  `fibre_directions` weighs the segments with their volumes (with their lengths before:
+  the same for fibres of one radius), and finds those of coated fibres (the union their
+  coating covers) and of hollow ones (the fibres about their lumens).
+* The template `misaligned_ply_plane`: the transverse stiffness and conductivity of a ply of
+  fibres misaligned by 3 degrees in its plane, the exact contours of their sections meshed
+  by curved triangles, under the three conditions; its card in the gallery with the von
+  Mises stress of its shear (the figures of the meshes of the plane without grains colour
+  their phases).
+* The flow through the pores of the plane (`homogenization.plane_flow`,
+  `plane_permeability`): the Stokes flow across a structure that does not vary along z by
+  the elements of Taylor and Hood on its six-node triangles (the velocity quadratic, the
+  pressure linear), and its flow along z on the same elements, give its permeability tensor;
+  `homogenize` of a mesh of the plane takes `hydraulic_permeability` (periodic conditions),
+  and so do the configurations of the meshes of the plane (`method: fe` or `auto`), whose
+  pores are then meshed with the solid. The channel of Poiseuille exactly, the drags of
+  Sangani and Acrivos within their digits, the pipes of Hagen and Poiseuille within 2·10⁻⁶,
+  the lattice Boltzmann method within a few percent. The template `fibre_bed_plane` (the
+  permeability of a dry bed of fibres) and its card in the gallery, the speeds of its flows.
+* The loading paths of the meshes of the plane factorize the tangents of their layer by
+  default (`solver: auto`): the algebraic multigrid converged poorly on a layer tied across
+  its thickness (a plastic tension of 658 six-node triangles in 22 s instead of 207 s).
 * The loading paths of the meshes of the plane (§119): `homogenize` of a `TriMesh` follows
   them with the nonlinear behaviours on its layer of tetrahedra in space (`TriMesh.layer`:
   one layer of the thickness of its mean edge, ten-node tetrahedra for six-node triangles),
@@ -963,6 +1004,21 @@
   `TriMesh.extruded(layers=...)`, `section_weights`, `exact_section`, `planar_pieces(...,
   z)`, `tessellation_mesh(..., z, min_feature)`, `mesh_figure(..., grains)`,
   `PLANE_DIRECT_LIMIT` (`tests/public_api.txt`).
+* The tows as unidirectional composites (`morphogen.homogenization.unidirectional`, §110):
+  `composite_cylinders(fibre, matrix, fibre_fraction)` gives the transversely isotropic
+  material of aligned fibres in a matrix by the composite cylinder assemblage of Hashin &
+  Rosen (1964) and Hashin (1979) (the plane-strain bulk modulus, the coupling, the axial
+  modulus and the axial shear modulus exact; the transverse shear modulus of the generalized
+  self-consistent scheme of Christensen & Lo, or Hashin's bounds), with the conductivities
+  and the thermal expansions (Levin's relation); Hill's universal relations
+  (`hill_relations`), the material `{unidirectional: {fibre, matrix, fibre_fraction}}` of
+  configurations and `WovenTextile.tow_material`. Tested (`tests/test_unidirectional.py`):
+  the limits, Hill's relations (10⁻¹², 10⁻⁶ on an FFT solution), Levin's relation on the FFT
+  expansion (10⁻⁵), the FFT stiffness of hexagonal (0.65) and random (0.5) arrays of
+  `long_fibers` within 1.6 % and 4.4 % of the closed forms.
+
+### Couplings, design and other programs
+
 * The computations of morphoGen as models of VIMSEO (`morphogen.interop.vimseo`, §112; the
   extra `vimseo`, Python 3.10 to 3.12), for the demonstration of the credibility of the
   simulations: a configuration of `morphogen run` with its entries as inputs and its results
@@ -1010,48 +1066,6 @@
   the coupled solver (10⁻¹²), a strip designed to bend like one whose upper sixth is active
   (5 %, its black-and-white layout too), and a strip designed to bend down then up as two
   materials take up a species at different rates (3 %; its layout 10 %).
-* The variability of the tows of woven textiles along their paths (`woven_textile`, §110), as
-  the tomography of textile composites measures it (Vanaerschot, Cox, Lomov & Vandepitte
-  2013, 2014; Blacklock et al. 2012): the deviations of the centrelines across the tows in
-  the plane of the fabric and through its thickness (`deviation_in_plane`,
-  `deviation_through`: standard deviations), and the widths and thicknesses of their sections
-  (`width_variation`, `thickness_variation`: coefficients of variation; lognormal, of the mean
-  of their tow, their logarithms correlated by `size_correlation`). Each is a stationary
-  Gaussian process along the direction of the tows, by its spectral representation, of a
-  gaussian (smooth paths) or exponential (Markov) covariance (`variation_covariance`) and of
-  correlation lengths `correlation_length` (one, or the centrelines and the sections),
-  periodic over the box (a window: over the window and six correlation lengths) and
-  correlated between the neighbouring tows of a ply or layer by `neighbour_correlation`
-  (`rho^d`, periodized on the ring of the tows of a periodic box). The nodes move by the
-  deviations, the frames of the sections turn with them, and the half sizes vary linearly
-  between the nodes in the point-wise functions of the phases and in the exact meshes. The
-  summary gives the deviations, coefficients of variation and correlation realized; the
-  theory, the mean areas of the varying sections along the lengthened paths. With the
-  variability at zero the textiles are those of before, bit for bit. Tested
-  (`tests/test_textile.py`): the standard deviations within 8 % of those prescribed, the
-  correlations along the tows within 0.08 of the covariance of their spectrum, the
-  coefficients of variation within 10 %, the correlation of the logarithms within 0.06,
-  neighbouring tows correlated as the periodized `rho^d` (within 0.12), the mean areas
-  against Monte Carlo, the fractions against the theory (2 %).
-* The binding depth of the 3D weaves of `woven_textile` (`binder_depth`, the number of weft
-  layers that a binder ties together; Boussu, Cristian & Nauman 2015): layer-to-layer angle
-  interlocks of any depth (`layers + 2 − D` binders per column; 2, the former weave, by
-  default), and orthogonal weaves whose shallower binders tie the layers in turn from one
-  column to the next; angle interlocks without stuffer warps (`stuffers: false`). Tested:
-  the spans and crimps of the binders in closed form (10⁻⁹), the fractions and unions
-  against Monte Carlo, the counts, the phases and the thickness without stuffers.
-* The tows as unidirectional composites (`morphogen.homogenization.unidirectional`, §110):
-  `composite_cylinders(fibre, matrix, fibre_fraction)` gives the transversely isotropic
-  material of aligned fibres in a matrix by the composite cylinder assemblage of Hashin &
-  Rosen (1964) and Hashin (1979) (the plane-strain bulk modulus, the coupling, the axial
-  modulus and the axial shear modulus exact; the transverse shear modulus of the generalized
-  self-consistent scheme of Christensen & Lo, or Hashin's bounds), with the conductivities
-  and the thermal expansions (Levin's relation); Hill's universal relations
-  (`hill_relations`), the material `{unidirectional: {fibre, matrix, fibre_fraction}}` of
-  configurations and `WovenTextile.tow_material`. Tested (`tests/test_unidirectional.py`):
-  the limits, Hill's relations (10⁻¹², 10⁻⁶ on an FFT solution), Levin's relation on the FFT
-  expansion (10⁻⁵), the FFT stiffness of hexagonal (0.65) and random (0.5) arrays of
-  `long_fibers` within 1.6 % and 4.4 % of the closed forms.
 * Studies of Code_Aster and cases of OpenFOAM (`morphogen.io.code_aster`,
   `morphogen.io.openfoam`; §111). The study of Code_Aster of the apparent stiffness and
   conductivity of a conforming mesh: the mesh in Code_Aster's format (`.mail`: the groups of
@@ -1093,11 +1107,26 @@
   Public interface: the modules `io.code_aster` and `io.openfoam`, their names in `io`
   (`run_code_aster`, `aster_executable`, `run_openfoam` and `openfoam_found` among them),
   `write_openfoam(dual=...)` and `OpenFoamRun.mesh_check` (`tests/public_api.txt`).
-* Fixed: the opening and the closing of `morphogen.analysis` took a ball of the size given in
-  voxels for their second step on images whose voxels are not of unit size (the opening of
-  spheres by a ball of 0.5 on voxels of 0.1875 was their erosion); both steps take the size
-  of the voxels. The capacity of balls of a periodic section (an image one voxel thick)
-  padded it across its plane into a volume: it is padded in its plane only.
+
+### Robustness and tests
+
+* The Bloch bands of cells and plates and the Bloch buckling of plates find every copy of
+  a degenerate mode: more values asked of Lanczos than the bands, from the same starting
+  vector on every run, and the twins of the real form merged by their values — a copy
+  that ARPACK missed (at the corners of the zone, where the modes of k and -k and the
+  images of folded waves are alike) no longer shifts the bands above it.
+* The tests of the reconstruction by gradient descent robust to the rounding of the platforms
+  (`tests/test_gradient_reconstruction.py`, [docs/theory.md](docs/theory.md) §114): a single
+  descent of L-BFGS-B on its non-convex energy ends in the minimum that the rounding of the
+  platform chooses (the FFT and BLAS kernels), the seed of the Debye medium on 48² cells at
+  0.47 % of the variance on Linux, 0.52 % on Windows and 0.72 % on Ubuntu with Python 3.12,
+  and 0.44 to 0.92 % over 20 seeds and 20 perturbations of its initial field by 1e-13; the
+  thresholds of 0.5 % and 1 %, which half of these descents passed, are now 1.2 % and 0.5 %
+  for the Debye media on 48² and 24³, and for the pores of the sections of spheres 1 % (the
+  covariance alone), 1.5 % and 2 % (the covariance and the lineal paths with them). The first
+  run of the CI on the code of this line (Windows and macOS included) found them failing.
+* The interface: a test holds every condition of a field of a tool to fields before it in
+  its form (a condition on a later field would leave the field out of the run).
 
 ## 1.1.0 — 2026-11-25
 
