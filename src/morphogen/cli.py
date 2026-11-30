@@ -1154,6 +1154,11 @@ def cmd_bands(args) -> int:
         raise ValueError(
             f"--path: at least two corners of the Brillouin zone among {', '.join(POINTS)}"
         )
+    prestress = {"resultants": getattr(args, "forces", None),
+                 "temperature": getattr(args, "temperature", None),
+                 "held": getattr(args, "held", None)}  # fmt: skip
+    if any(v is not None for v in prestress.values()) and not args.plate:
+        raise ValueError("--forces, --temperature, --held: the prestress of a plate (--plate)")
     if args.plate:
         from morphogen.homogenization.bloch import plate_band_structure
 
@@ -1165,7 +1170,7 @@ def cmd_bands(args) -> int:
                              "G, X, Y and M")  # fmt: skip
         bands = plate_band_structure(sample, materials, tuple(args.path) if args.path else None,
                                      bands=args.bands, points=args.points, order=args.order,
-                                     phases=args.phases)  # fmt: skip
+                                     phases=args.phases, **prestress)  # fmt: skip
     else:
         bands = band_structure(
             sample,
@@ -3534,6 +3539,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="the cell of a plate normal to z, periodic along x and y, its faces free: its "
         "guided waves (Lamb waves) along its plane, the band gaps of phononic plates (holes, "
         "inclusions, pillars)",
+    )
+    p.add_argument(
+        "--forces",
+        type=float,
+        nargs=3,
+        metavar=("N11", "N22", "N12"),
+        help="--plate: its waves prestressed by these membrane forces per unit length "
+        "(negative in compression): its flexural waves soften, to vanish where it buckles",
+    )
+    p.add_argument(
+        "--temperature",
+        type=float,
+        metavar="DT",
+        help="--plate: its waves prestressed by a change of temperature (the expansions of "
+        "its phases), held with --held",
+    )
+    p.add_argument(
+        "--held",
+        choices=("plane", "flat"),
+        help="--plate: the plate held in its plane (its membrane strains zero, between edges "
+        "that do not move) or flat under --temperature",
     )
     p.add_argument(
         "--coarsen",

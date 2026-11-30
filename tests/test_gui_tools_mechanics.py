@@ -1335,6 +1335,40 @@ def test_the_waves_of_plates(tmp_path):
     assert "40 bands" in _error(session, "plate", {**params, "wave_bands": 50})
 
 
+def test_the_waves_of_prestressed_plates(tmp_path):
+    """The Bloch waves of a plate in the tool Plate stiffness under half the loading of its
+    buckling (a compression N11): its bands those of its cell prestressed by half the force
+    (plate_band_structure), its flexural waves below those of the unloaded plate."""
+    from morphogen.homogenization.bloch import plate_band_structure
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2,
+              "densities": [2700.0, 7800.0], "waves": True, "wave_bands": 4, "wave_points": 2,
+              "buckling": True, "buckling_forces": [-0.2, 0.0, 0.0], "buckling_modes": 1,
+              "buckling_points": 1, "wave_load": 0.5}  # fmt: skip
+    v = _run(session, "plate", params)["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, density=2700.0),
+                 1: Material(young=210.0, poisson=0.3, density=7800.0)}  # fmt: skip
+    loaded = plate_band_structure(cell, materials, bands=4, points=2,
+                                  resultants=[-0.1, 0.0, 0.0])  # fmt: skip
+    unloaded = plate_band_structure(cell, materials, bands=4, points=2)
+    hertz = np.sqrt(1e9) / 1e-3 / (2 * np.pi)
+    assert v["waves.highest"] == pytest.approx(loaded.frequencies.max() * hertz, rel=1e-9)
+    assert loaded.frequencies[1, 0] < unloaded.frequencies[1, 0]  # (the flexural wave)
+
+
 def test_the_local_buckling_of_plates(tmp_path):
     """The local buckling of a plate in the tool Plate stiffness: skins of aluminium over a
     section of a laminate (its layer at mid-height) under a compression N11, the load

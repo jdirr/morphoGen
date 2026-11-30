@@ -3822,6 +3822,16 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             when={"buckling": True},
         ),
         Field(
+            "wave_load",
+            "float",
+            0.0,
+            label="Bloch waves under the loading, times",
+            when={"waves": True, "buckling": True},
+            doc="the Bloch waves of the plate prestressed by this fraction of the loading of the "
+            "buckling (its forces, its changes and its hold): compressed, its flexural waves "
+            "soften, to vanish at the load factor of its buckling (0: unloaded)",
+        ),
+        Field(
             "strength",
             "bool",
             False,
@@ -4008,9 +4018,17 @@ def plate(p: dict, ctx) -> dict:
     if p.get("waves"):
         if "mass" not in result:
             raise ValueError("Bloch waves of the plate: the densities of its phases")
+        prestress, load = None, float(p.get("wave_load") or 0.0)
+        if load and p.get("buckling"):
+            held = p.get("buckling_held") or "free"
+            forces = np.asarray(p.get("buckling_forces") or [-1.0, 0.0, 0.0], dtype=float)
+            changes = {key: load * float(p.get(f"buckling_{key}") or 0.0) or None
+                       for key in ("temperature", "content")}  # fmt: skip
+            prestress = {"resultants": [0.0, 0.0, 0.0] if held != "free" else load * forces,
+                         "held": None if held == "free" else held, **changes}  # fmt: skip
         values.update(_waves(ctx, cell, materials, result, p.get("length_unit"),
                              p.get("modulus_unit"), int(p.get("wave_bands") or 8),
-                             int(p.get("wave_points") or 4)))  # fmt: skip
+                             int(p.get("wave_points") or 4), prestress))  # fmt: skip
     from morphogen.io.shells import write_abaqus_section
 
     # the plate as the section of the shells of a structure, to download
@@ -4265,13 +4283,15 @@ def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: in
 FREQUENCY_UNITS = ((1e9, "GHz"), (1e6, "MHz"), (1e3, "kHz"), (1.0, "Hz"))
 
 
-def _waves(ctx, cell, materials, result: dict, unit, moduli, bands: int, points: int) -> dict:
+def _waves(ctx, cell, materials, result: dict, unit, moduli, bands: int, points: int,
+           prestress: dict | None = None) -> dict:  # fmt: skip
     """The Bloch waves of the cell of the plate along Γ–X–M–Γ (:func:`~morphogen.
     homogenization.bloch.plate_band_structure`) and those of its homogenized plate folded
     into the same zone (:func:`~morphogen.homogenization.plates.plate_waves`), in hertz
     (the moduli in their unit, the densities in kg/m³, the lengths in that of the
-    morphology): their figure, the table of their band gaps, and the values of the
-    widest."""
+    morphology), prestressed by ``prestress`` (``resultants``, ``temperature``,
+    ``content``, ``held``) or not: their figure, the table of their band gaps, and the
+    values of the widest."""
     from matplotlib.figure import Figure
 
     from morphogen.homogenization.bloch import plate_band_structure
@@ -4288,9 +4308,11 @@ def _waves(ctx, cell, materials, result: dict, unit, moduli, bands: int, points:
         ctx.progress(0.6 + 0.3 * s / (len(PLATE_PATH) - 1),
                      f"Bloch waves of the plate {PLATE_PATH[s]}–{PLATE_PATH[s + 1]}")  # fmt: skip
         chunk = ks[(0 if s == 0 else 1 + s * points) : 1 + (s + 1) * points]
-        frequencies.append(plate_band_structure(cell, materials, chunk, bands=bands).frequencies)
+        frequencies.append(plate_band_structure(cell, materials, chunk, bands=bands,
+                                                **(prestress or {})).frequencies)  # fmt: skip
     waves = BandStructure(ks, distance, np.vstack(frequencies), labels)
-    plate = plate_waves(result, waves.wavevectors, periods=size[:2], bands=bands)
+    plate = plate_waves(result, waves.wavevectors, periods=size[:2], bands=bands,
+                        **(prestress or {}))  # fmt: skip
     hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / METRES[unit or "mm"]) / (2.0 * np.pi)
     top = float(waves.frequencies.max()) * hertz
     factor, name = next(((f, n) for f, n in FREQUENCY_UNITS if top >= 2.0 * f), (1.0, "Hz"))
@@ -4301,7 +4323,8 @@ def _waves(ctx, cell, materials, result: dict, unit, moduli, bands: int, points:
     ax.plot(waves.distance, np.clip(plate, None, waves.frequencies.max() * 1.05) * scale,
             color="#f47230", lw=0.9, ls=":")  # fmt: skip
     ax.set_ylim(0.0, top / factor * 1.05)
-    ax.set_title("the Bloch waves of the plate; dotted: its homogenized plate", fontsize=10)
+    ax.set_title("the Bloch waves of the plate" + (" prestressed" if prestress else "")
+                 + "; dotted: its homogenized plate", fontsize=10)  # fmt: skip
     ctx.figure(fig, "waves", "the Bloch waves of the plate")
     gaps = waves.gaps()
     rows = [{"bands": f"{n} – {n + 1}", f"low ({name})": low * scale,

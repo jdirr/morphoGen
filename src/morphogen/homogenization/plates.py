@@ -1043,7 +1043,8 @@ def _wave_mass(moments, k, shear: bool) -> np.ndarray:
 
 @without_blas_threads  # (small dense problems, many of them)
 def plate_waves(stiffness: dict, wavevectors, *, shear: bool = True, periods=None,
-                bands: int | None = None) -> np.ndarray:  # fmt: skip
+                bands: int | None = None, resultants=None, temperature: float | None = None,
+                content: float | None = None, held=None) -> np.ndarray:  # fmt: skip
     """The angular frequencies of the free waves of the homogenized plate at wave vectors
     of its plane (n x 2 or n x 3), increasing: ``stiffness`` the result of
     :func:`plate_stiffness` with the densities of its phases (its ``mass_moments``), and
@@ -1057,9 +1058,16 @@ def plate_waves(stiffness: dict, wavevectors, *, shear: bool = True, periods=Non
     couple the waves of an unsymmetric plate. ``periods``: the edges ``(Lx, Ly)`` of the
     cell, the waves folded into its Brillouin zone (those at ``k + G`` for its reciprocal
     vectors ``G``), the lowest ``bands`` (12 by default): the long-wavelength limit of the
-    bands of :func:`~morphogen.homogenization.bloch.plate_band_structure` of the cell. In
-    the units of the cell, ``omega² = stress / (density x length²)``."""
+    bands of :func:`~morphogen.homogenization.bloch.plate_band_structure` of the cell.
+    Prestressed by membrane ``resultants`` and the changes of ``temperature`` and of
+    ``content``, its strains ``held`` (as for :func:`~morphogen.homogenization.
+    plate_buckling.homogenized_buckling`), the membrane forces ``N`` that it takes load its
+    deflection, ``N:k⊗k`` added to its stiffness: Kirchhoff's flexural wave ``omega² = (D k⁴
+    + N:k⊗k) / (m + I k²)``, zero at the load factor of its global buckling (the unstable
+    waves clipped to zero). In the units of the cell, ``omega² = stress / (density x
+    length²)``."""
     from morphogen.homogenization.bloch import _folded
+    from morphogen.homogenization.plate_buckling import _homogenized_forces, _prestress_loading
 
     if stiffness.get("mass_moments") is None:
         raise ValueError("plate_waves: the mass of the plate (plate_stiffness with the densities "
@@ -1072,10 +1080,14 @@ def plate_waves(stiffness: dict, wavevectors, *, shear: bool = True, periods=Non
         c[:6, :6] = abd
         c[6:, 6:] = np.asarray(stiffness["shear_stiffness"], dtype=float)
     moments = np.asarray(stiffness["mass_moments"], dtype=float)
+    loading = _prestress_loading(resultants, temperature, content, held)
+    forces = np.zeros(3) if loading is None else _homogenized_forces(stiffness, *loading)[:3]
 
     def at(k):
         g = _wave_operator(k, shear)
         k_matrix = g.conj().T @ c @ g
+        k1, k2 = float(k[0]), float(k[1])
+        k_matrix[2, 2] += forces[0] * k1 * k1 + forces[1] * k2 * k2 + 2.0 * forces[2] * k1 * k2
         values = np.linalg.eigvalsh(_hermitian_pencil(0.5 * (k_matrix + k_matrix.conj().T),
                                                       _wave_mass(moments, k, shear)))  # fmt: skip
         return np.sqrt(np.clip(np.sort(values), 0.0, None))

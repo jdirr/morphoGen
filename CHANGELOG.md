@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* The waves of prestressed plates (theory.md §131): `plate_band_structure`,
+  `laminate_waves` and `plate_waves` take the loading of the buckling (`resultants=`,
+  `temperature=`, `content=`, `held=`), the geometric stiffness of the prestress added to
+  the stiffness of the waves — compressed, the flexural waves soften and vanish at the load
+  factors of the buckling; stretched, they stiffen. Checked: the ω² of every wave of a
+  homogeneous laminate shifted by σ k² / ρ, the Bloch waves of its cell those of the
+  laminate folded into its zone, Kirchhoff's (D k⁴ + N k²) / (m + I k²) to 1e-10, and the
+  zero frequencies at the factors of `plate_buckling`, `laminate_buckling` and
+  `homogenized_buckling`. The tool *Plate stiffness*: *Bloch waves under the loading,
+  times* (a fraction of the loading of its buckling); the command `bands --plate`:
+  `--forces N11 N22 N12`, `--temperature DT` with `--held plane|flat`.
 * The thermal and hygral buckling of periodic plates (theory.md §130): `plate_buckling`,
   `laminate_buckling` and `homogenized_buckling` take a change of `temperature` or of
   `content` (the expansions and the swellings of the phases) and the generalized strains

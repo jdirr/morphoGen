@@ -274,6 +274,98 @@ def _layer_eigenstrain(layer, temperature: float, content: float) -> np.ndarray:
     return np.array([total[0, 0], total[1, 1], 2.0 * total[0, 1]])
 
 
+def _cell_prestress(problem, materials, loads, holds, temperature: float, content: float):
+    """The initial-stress matrix of the cell of a plate (a ``PlateProblem``) under the
+    resultants ``loads`` on its free components, its generalized strains ``holds`` zero and
+    the changes of temperature and of content (all dofs), the resultants that the plate
+    takes and its generalized strains."""
+    from morphogen.homogenization.bifurcation import initial_stress_matrix
+
+    eigen = _cell_eigenstrains(problem, materials, temperature, content)
+    reference = np.zeros(6) if eigen is None else eigen[2]
+    strains, sums = _mixed(problem.stiffness(), reference, loads, holds)
+    prestress = problem.unit_displacements() @ strains
+    if eigen is None:
+        return initial_stress_matrix(problem, prestress).tocsr(), sums, strains
+    geometric = initial_stress_matrix(problem, prestress + eigen[1], eigen[0]).tocsr()
+    scale = abs(initial_stress_matrix(problem, np.zeros_like(prestress), eigen[0])).max()
+    if not abs(geometric).max() > 1e-9 * scale:
+        raise ValueError("the prestress: nothing loads the plate (its eigenstrains free: hold "
+                         "it in its plane, held='plane')")  # fmt: skip
+    return geometric, sums, strains
+
+
+def _laminate_prestress(layers, loads, holds, temperature: float, content: float,
+                        elements: int, degree: int):  # fmt: skip
+    """The prestress of the layers of a laminate under its loading (as for
+    :func:`laminate_buckling`): for each layer the constant and the linear parts of its
+    stress in its plane, ``Q (e - ε*)`` and ``Q κ``, with the integrals of the products of
+    the shapes over it and those times ``z``; and the resultants that it takes."""
+    geometry, abd = _laminate_geometry(layers, elements, degree)
+    free = [_layer_eigenstrain(layer, temperature, content) for layer in layers]
+    reference, z0 = np.zeros(6), -0.5 * sum(float(layer[0]) for layer in layers)
+    for layer, (q, _, _), a in zip(layers, geometry, free, strict=True):
+        z1 = z0 + float(layer[0])
+        reference[:3] -= q @ a * (z1 - z0)  # (the resultants of the laminate held flat)
+        reference[3:] -= q @ a * (z1**2 - z0**2) / 2.0
+        z0 = z1
+    eigenloads = temperature != 0.0 or content != 0.0
+    if eigenloads and not np.any(reference) and not any(np.any(a) for a in free):
+        raise ValueError("temperature, content: no layer of the laminate expands or swells")
+    strains, sums = _mixed(abd, reference, loads, holds)
+    stresses = [(q @ (strains[:3] - a), q @ strains[3:], nn, znn)
+                for (q, nn, znn), a in zip(geometry, free, strict=True)]  # fmt: skip
+    if eigenloads:
+        scale = max(float(np.abs(q @ a).max()) for (q, _, _), a in zip(geometry, free, strict=True))
+        if not max(float(np.abs(np.r_[s0, s1]).max()) for s0, s1, _, _ in stresses) > 1e-9 * scale:
+            raise ValueError("the prestress: nothing loads the laminate (its eigenstrains "
+                             "free: hold it in its plane, held='plane')")  # fmt: skip
+    return stresses, sums
+
+
+def _laminate_geometric(stresses, k1: float, k2: float) -> np.ndarray:
+    """The geometric stiffness ``∫ (k.σ⁰.k) N N dz`` of a laminate prestressed by
+    ``stresses`` (:func:`_laminate_prestress`) at the wave vector ``(k1, k2)``, three
+    unknowns per node."""
+    geometric = np.zeros_like(stresses[0][2])
+    for s0, s1, nn, znn in stresses:
+        f0 = k1 * k1 * s0[0] + k2 * k2 * s0[1] + 2.0 * k1 * k2 * s0[2]
+        f1 = k1 * k1 * s1[0] + k2 * k2 * s1[1] + 2.0 * k1 * k2 * s1[2]
+        geometric += f0 * nn + f1 * znn
+    return np.kron(geometric, np.eye(3))
+
+
+def _prestress_loading(resultants, temperature, content, held):
+    """The loading of the prestress of the waves of a plate (``resultants``, the changes of
+    ``temperature`` and of ``content``, the strains ``held``): the resultants, the held
+    components and the changes, or None without a load."""
+    temperature, content = _changes(temperature, content)
+    loads = _resultants([0.0, 0.0, 0.0] if resultants is None else resultants, eigen=True)
+    holds = _held(held)
+    if not np.any(loads) and temperature == 0.0 and content == 0.0:
+        if holds:
+            raise ValueError("held: with a change of temperature or of content")
+        return None
+    return loads, holds, temperature, content
+
+
+def _homogenized_forces(stiffness: dict, loads, holds, temperature: float,
+                        content: float) -> np.ndarray:  # fmt: skip
+    """The resultants that the homogenized plate (``stiffness``, of
+    :func:`~morphogen.homogenization.plates.plate_stiffness`) takes under its loading: those
+    of its generalized strains held on ``holds`` and of its eigenstrains held flat (its
+    ``thermal_resultants`` and ``swelling_resultants``)."""
+    reference = np.zeros(6)
+    for change, key, what in ((temperature, "thermal_resultants", "expands"),
+                              (content, "swelling_resultants", "swells")):  # fmt: skip
+        if change != 0.0:
+            if stiffness.get(key) is None:
+                raise ValueError(f"the prestress: no phase of the plate {what}")
+            reference += change * np.asarray(stiffness[key], dtype=float)
+    _, sums = _mixed(np.asarray(stiffness["tensor"], dtype=float), reference, loads, holds)
+    return sums
+
+
 def _factors(stiffness, geometric, mesh: TetMesh, ks, modes: int) -> np.ndarray:
     """The lowest ``modes`` load factors of ``(K + λ K_G) φ = 0`` for the Bloch modes of a
     plate cell (periodic along x and y) at each wave vector: the inverses of the largest
@@ -341,7 +433,6 @@ def plate_buckling(
     is the global buckling of the plate (its load falls to zero at Γ), its local modes the
     minima of the bands (:meth:`PlateBuckling.minima`) and the corners of the zone
     (:meth:`PlateBuckling.corners`)."""
-    from morphogen.homogenization.bifurcation import initial_stress_matrix
     from morphogen.homogenization.plates import PlateProblem
 
     temperature, content = _changes(temperature, content)
@@ -367,18 +458,8 @@ def plate_buckling(
     if np.any(np.abs(ks[:, 2]) > 1e-12 * max(float(np.abs(ks).max()), 1e-300)):
         raise ValueError("plate_buckling: the modes of a plate run along its plane, wave "
                          "vectors of no component along z (a path such as G X M G)")  # fmt: skip
-    eigen = _cell_eigenstrains(problem, materials, temperature, content)
-    reference = np.zeros(6) if eigen is None else eigen[2]
-    strains, sums = _mixed(problem.stiffness(), reference, loads, holds)
-    prestress = problem.unit_displacements() @ strains
-    if eigen is None:
-        geometric = initial_stress_matrix(problem, prestress).tocsr()
-    else:
-        geometric = initial_stress_matrix(problem, prestress + eigen[1], eigen[0]).tocsr()
-        scale = abs(initial_stress_matrix(problem, np.zeros_like(prestress), eigen[0])).max()
-        if not abs(geometric).max() > 1e-9 * scale:
-            raise ValueError("plate_buckling: nothing loads the plate (its eigenstrains free: "
-                             "hold it in its plane, held='plane')")  # fmt: skip
+    geometric, sums, strains = _cell_prestress(problem, materials, loads, holds, temperature,
+                                               content)  # fmt: skip
     factors = _factors(problem._stiffness().tocsr(), geometric, cell, ks, int(modes))
     return PlateBuckling(ks, dist, factors, labels, sums, strains, temperature, content)
 
@@ -453,24 +534,8 @@ def laminate_buckling(
     if int(elements) < 1 or int(degree) < 1:
         raise ValueError("laminate_buckling: one element of degree 1 at least per layer")
     parts, _ = _laminate_matrices(layers, int(elements), int(degree), density=False)
-    geometry, abd = _laminate_geometry(layers, int(elements), int(degree))
-    free = [_layer_eigenstrain(layer, temperature, content) for layer in layers]
-    reference, z0 = np.zeros(6), -0.5 * sum(float(layer[0]) for layer in layers)
-    for layer, (q, _, _), a in zip(layers, geometry, free, strict=True):
-        z1 = z0 + float(layer[0])
-        reference[:3] -= q @ a * (z1 - z0)  # (the resultants of the laminate held flat)
-        reference[3:] -= q @ a * (z1**2 - z0**2) / 2.0
-        z0 = z1
-    if eigenloads and not np.any(reference) and not any(np.any(a) for a in free):
-        raise ValueError("temperature, content: no layer of the laminate expands or swells")
-    strains, _ = _mixed(abd, reference, loads, holds)
-    stresses = [(q @ (strains[:3] - a), q @ strains[3:], nn, znn)
-                for (q, nn, znn), a in zip(geometry, free, strict=True)]  # fmt: skip
-    if eigenloads:
-        scale = max(float(np.abs(q @ a).max()) for (q, _, _), a in zip(geometry, free, strict=True))
-        if not max(float(np.abs(np.r_[s0, s1]).max()) for s0, s1, _, _ in stresses) > 1e-9 * scale:
-            raise ValueError("laminate_buckling: nothing loads the laminate (its eigenstrains "
-                             "free: hold it in its plane, held='plane')")  # fmt: skip
+    stresses, _ = _laminate_prestress(layers, loads, holds, temperature, content, int(elements),
+                                      int(degree))  # fmt: skip
     count = int(modes)
     if count < 1:
         raise ValueError("laminate_buckling: one mode at least")
@@ -486,12 +551,7 @@ def laminate_buckling(
         cross = k1 * parts["31"] + k2 * parts["32"]
         stiff = (k1 * k1 * parts["11"] + k1 * k2 * (parts["12"] + parts["12"].T)
                  + k2 * k2 * parts["22"] + parts["33"] + 1j * (cross - cross.T))  # fmt: skip
-        geometric = np.zeros(parts["33"].shape[0] // 3 * np.array([1, 1]))
-        for s0, s1, nn, znn in stresses:
-            f0 = k1 * k1 * s0[0] + k2 * k2 * s0[1] + 2.0 * k1 * k2 * s0[2]
-            f1 = k1 * k1 * s1[0] + k2 * k2 * s1[1] + 2.0 * k1 * k2 * s1[2]
-            geometric += f0 * nn + f1 * znn
-        mu = eigh(-np.kron(geometric, np.eye(3)), 0.5 * (stiff + stiff.conj().T),
+        mu = eigh(-_laminate_geometric(stresses, k1, k2), 0.5 * (stiff + stiff.conj().T),
                   eigvals_only=True)  # fmt: skip
         floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
         lam = np.sort(1.0 / mu[mu > floor])
@@ -523,14 +583,7 @@ def homogenized_buckling(stiffness: dict, resultants, wavevectors, *, shear: boo
         raise ValueError("homogenized_buckling: membrane forces only (N11, N22, N12)")
     use_shear = bool(shear) and stiffness.get("shear_stiffness") is not None
     abd = np.asarray(stiffness["tensor"], dtype=float)
-    reference = np.zeros(6)
-    for change, key, what in ((temperature, "thermal_resultants", "expands"),
-                              (content, "swelling_resultants", "swells")):  # fmt: skip
-        if change != 0.0:
-            if stiffness.get(key) is None:
-                raise ValueError(f"homogenized_buckling: no phase of the plate {what}")
-            reference += change * np.asarray(stiffness[key], dtype=float)
-    _, sums = _mixed(abd, reference, loads, _held(held))
+    sums = _homogenized_forces(stiffness, loads, _held(held), temperature, content)
     c = abd
     if use_shear:
         c = np.zeros((8, 8))

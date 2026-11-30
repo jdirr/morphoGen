@@ -330,7 +330,9 @@ def test_plate_band_structure_rejects():
 
 def test_bands_of_a_plate_from_the_command_line(tmp_path, capsys):
     """``morphogen bands --plate``: the cell of a plate (a mesh), its guided waves along
-    its plane; the corners out of its plane and other waves refused."""
+    its plane, prestressed by membrane forces (``--forces``: its flexural wave softened) or
+    held and heated (``--temperature``, ``--held``); the corners out of its plane, other
+    waves and a prestress without ``--plate`` refused."""
     from morphogen import cli, io
 
     mesh = box_mesh((3, 3, 2), upper=(1.0, 1.0, 0.4), order=1)
@@ -349,6 +351,15 @@ def test_bands_of_a_plate_from_the_command_line(tmp_path, capsys):
     assert "along its plane" in capsys.readouterr().err
     assert cli.main([*args, "--waves", "acoustic"]) != 0
     assert "--waves elastic" in capsys.readouterr().err
+    assert cli.main([*args, "--json", "--forces", "-1e-3", "0", "0"]) == 0
+    pressed = json.loads(capsys.readouterr().out)["frequencies"]
+    assert pressed[1][0] < out["frequencies"][1][0]  # (the flexural wave along Γ-X)
+    hot = ["--material", "0=young:1,poisson:0.25,density:1,expansion:1e-3"]
+    heated = ["bands", str(path), *hot, "--plate", "--bands", "4", "--points", "2", "--json"]
+    assert cli.main([*heated, "--temperature", "0.5", "--held", "plane"]) == 0
+    assert json.loads(capsys.readouterr().out)["frequencies"][1][0] < out["frequencies"][1][0]
+    assert cli.main(["bands", str(path), *steel, "--forces", "-1", "0", "0"]) != 0
+    assert "--plate" in capsys.readouterr().err
 
 
 def _pillars(size: float, plate: int, pillar: int, trampoline: bool = False):
@@ -392,3 +403,58 @@ def test_the_band_gap_of_a_plate_of_pillars():
     assert (high - low) / (0.5 * (high + low)) == pytest.approx(0.19, abs=0.02)
     # (omega a / c, c = sqrt(E / rho): within 5 % of those of 16,031 nodes)
     assert [low / speed, high / speed] == pytest.approx([0.604, 0.740], rel=0.05)
+
+
+def test_the_waves_of_prestressed_plates():
+    """A homogeneous plate prestressed by a membrane force N11, half that of its buckling:
+    every guided wave of its laminate along x has its ω² raised by σ k² / ρ (its geometric
+    stiffness that of its mass times σ k² / ρ; to 1e-6, the round-off of the small ω² of the
+    flexural wave), the Bloch waves of its cell those folded into its zone within 2e-3 (1 %
+    for the flexural wave folded from k - 2π/L, its wavelength the cell's); its homogenized
+    plate Kirchhoff's (D k⁴ + N k²) / (m + I k²) to
+    round-off; the flexural waves of all three zero at the load factors of their buckling
+    (plate_buckling, laminate_buckling, homogenized_buckling: their ω² below 1e-6 of the
+    unloaded one, its round-off); held in its plane and
+    heated, as under the equibiaxial compression; a tension stiffens them."""
+    from morphogen.homogenization.plate_buckling import (
+        homogenized_buckling,
+        laminate_buckling,
+        plate_buckling,
+    )
+
+    e, nu, h, alpha = 1.0, 0.3, 0.2, 1e-3
+    hot = Material(young=e, poisson=nu, density=1.0, expansion=alpha)
+    mesh = box_mesh((6, 2, 2), upper=(1.0, 0.5, h), order=2)
+    k = 0.25 * np.pi
+    ks = np.array([[k, 0.0, 0.0]])
+    buckles = plate_buckling(mesh, {0: hot}, [-1.0, 0, 0], ks, modes=1).factors[0, 0]
+    force = -0.5 * buckles
+    unloaded = laminate_waves([(h, hot)], ks, modes=6)[0]
+    loaded = laminate_waves([(h, hot)], ks, modes=6, resultants=[force, 0, 0])[0]
+    assert loaded**2 == pytest.approx(unloaded**2 + force / h * k**2, rel=1e-6)
+    cell = plate_band_structure(mesh, {0: hot}, ks, bands=4, resultants=[force, 0, 0])
+    folded = laminate_waves([(h, hot)], ks, modes=4, periods=(1.0, 0.5), resultants=[force, 0, 0])
+    assert cell.frequencies[0, :3] == pytest.approx(folded[0, :3], rel=2e-3)  # (unfolded)
+    assert cell.frequencies[0, 3] == pytest.approx(folded[0, 3], rel=0.01)
+    at = laminate_buckling([(h, hot)], [-1.0, 0, 0], ks, modes=1)[0, 0]
+    assert (
+        laminate_waves([(h, hot)], ks, modes=1, resultants=[-at, 0, 0])[0, 0] < 1e-3 * unloaded[0]
+    )
+    flat = plate_band_structure(mesh, {0: hot}, ks, bands=1, resultants=[-buckles, 0, 0])
+    assert flat.frequencies[0, 0] < 1e-3 * unloaded[0]
+    stiffness = plate_stiffness(mesh, {0: hot}, shear=True)
+    d, m, i = e * h**3 / (12 * (1 - nu**2)), h, h**3 / 12
+    for n in (force, 0.0, -force):
+        kirchhoff = plate_waves(stiffness, ks, shear=False, resultants=[n, 0, 0])[0, 0]
+        assert kirchhoff == pytest.approx(np.sqrt((d * k**4 + n * k**2) / (m + i * k**2)),
+                                          rel=1e-10)  # fmt: skip
+    global_ = homogenized_buckling(stiffness, [-1.0, 0, 0], ks)[0]
+    assert plate_waves(stiffness, ks, resultants=[-global_, 0, 0])[0, 0] < 1e-3 * unloaded[0]
+    n0 = -e * alpha * h / (1 - nu)
+    heated = laminate_waves([(h, hot)], ks, modes=6, temperature=1.0, held="plane")[0]
+    pressed = laminate_waves([(h, hot)], ks, modes=6, resultants=[n0, n0, 0])[0]
+    assert heated == pytest.approx(pressed, rel=1e-6)
+    stretched = laminate_waves([(h, hot)], ks, modes=1, resultants=[-force, 0, 0])[0, 0]
+    assert stretched > unloaded[0] > loaded[0]
+    with pytest.raises(ValueError, match="held"):
+        laminate_waves([(h, hot)], ks, held="plane")

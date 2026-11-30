@@ -597,11 +597,21 @@ def plate_band_structure(
     points: int = 12,
     order: int = 2,
     phases=None,
+    resultants=None,
+    temperature: float | None = None,
+    content: float | None = None,
+    held=None,
 ) -> BandStructure:
     """The lowest ``bands`` Bloch frequencies of a plate periodic in its plane, its faces
     free: the guided waves of phononic plates (holes, inclusions, pillars), of laminates
-    and of sandwich panels. ``sample``: the cell of the plate through its whole thickness,
-    normal to ``z`` (a :class:`~morphogen.mesh.tetra.TetMesh` of its box, such as those of
+    and of sandwich panels; prestressed by membrane ``resultants`` (N11, N22, N12, and M11,
+    M22, M12 if given) and the changes of ``temperature`` and of ``content``, its
+    generalized strains ``held`` at zero (as for
+    :func:`~morphogen.homogenization.plate_buckling.plate_buckling`), the geometric stiffness
+    of the prestress added to its own: compressed, its flexural waves soften, to vanish at
+    the load factors of its buckling (those of straight elements). ``sample``: the cell of
+    the plate through its whole thickness, normal to ``z`` (a
+    :class:`~morphogen.mesh.tetra.TetMesh` of its box, such as those of
     :func:`~morphogen.homogenization.plates.plate_cell`, or a
     :class:`~morphogen.image.VoxelImage` cut into six tetrahedra per voxel, keeping
     ``phases``), periodic along ``x`` and ``y`` only (the periodic map of a plate). ``path``:
@@ -636,6 +646,11 @@ def plate_band_structure(
                          "vectors of no component along z (a path such as G X M G)")  # fmt: skip
     density = np.array([materials[int(p)].density for p in mesh.phase], dtype=float)
     stiffness = problem._stiffness().tocsr()
+    from morphogen.homogenization.plate_buckling import _cell_prestress, _prestress_loading
+
+    loading = _prestress_loading(resultants, temperature, content, held)
+    if loading is not None:
+        stiffness = stiffness + _cell_prestress(problem, materials, *loading)[0]
     mass = sp.kron(mass_matrix(mesh, density), sp.identity(3), format="csr")
     freqs = _bands(stiffness, mass, mesh, 3, ks, bands, axes=(0, 1))
     return BandStructure(ks, dist, freqs, labels)
@@ -765,11 +780,19 @@ def laminate_waves(
     periods=None,
     elements: int = 8,
     degree: int = 4,
+    resultants=None,
+    temperature: float | None = None,
+    content: float | None = None,
+    held=None,
 ) -> np.ndarray:
     """The angular frequencies of the guided waves of a laminate, a plate of homogeneous
     layers its faces free (the Lamb waves and the shear horizontal waves of a homogeneous
     plate), at wave vectors of its plane (n x 2 or n x 3): the lowest ``modes`` at each
-    (wave vectors x modes, increasing). ``layers``: from the lower face, ``(thickness,
+    (wave vectors x modes, increasing); prestressed by membrane ``resultants`` and the
+    changes of ``temperature`` and of ``content``, its strains ``held`` (as for
+    :func:`~morphogen.homogenization.plate_buckling.laminate_buckling`), the geometric
+    stiffness of the prestress of each layer added to the stiffness (zero frequencies where
+    it buckles, the unstable ones clipped to zero). ``layers``: from the lower face, ``(thickness,
     material)`` or ``(thickness, material, orientation)``, the orientation that of a ply of
     :func:`~morphogen.homogenization.plates.plate_cell` (an angle about ``z`` in degrees, or
     three Bunge angles); the materials need a density. By semi-analytical finite elements
@@ -781,16 +804,28 @@ def laminate_waves(
     of a cell of the laminate. In the units of the materials and of the thicknesses."""
     if int(elements) < 1 or int(degree) < 1:
         raise ValueError("laminate_waves: one element of degree 1 at least per layer")
+    from morphogen.homogenization.plate_buckling import (
+        _laminate_geometric,
+        _laminate_prestress,
+        _prestress_loading,
+    )
+
     parts, mass = _laminate_matrices(layers, int(elements), int(degree))
     count = int(modes)
     if not 0 < count <= mass.shape[0]:
         raise ValueError(f"laminate_waves: between 1 and {mass.shape[0]} modes, got {modes}")
+    loading = _prestress_loading(resultants, temperature, content, held)
+    stresses = None
+    if loading is not None:
+        stresses, _ = _laminate_prestress(layers, *loading, int(elements), int(degree))
 
     def at(k):
         k1, k2 = float(k[0]), float(k[1])
         cross = k1 * parts["31"] + k2 * parts["32"]
         stiff = (k1 * k1 * parts["11"] + k1 * k2 * (parts["12"] + parts["12"].T)
                  + k2 * k2 * parts["22"] + parts["33"] + 1j * (cross - cross.T))  # fmt: skip
+        if stresses is not None:
+            stiff = stiff + _laminate_geometric(stresses, k1, k2)
         values = eigh(0.5 * (stiff + stiff.conj().T), mass, eigvals_only=True,
                       subset_by_index=(0, count - 1))  # fmt: skip
         return np.sqrt(np.clip(values, 0.0, None))
