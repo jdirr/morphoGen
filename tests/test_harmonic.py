@@ -392,7 +392,8 @@ def test_the_relaxation_spectrum_of_a_composite():
     """A Prony series fitted to its complex moduli (nonnegative least squares, its times
     then free): exact for a phase (its own two terms, to 1e-12); for layers sheared across
     their plane, in series, the two terms of the exact law 1 / (5/8 / G*(ω) + 3/8 / G_e),
-    whose times are not those of the phase; and the relaxation of the same mesh under a
+    whose times are not those of the phase, the same from more terms that meet (pairs of
+    times within 2e-6), fade or drift away; and the relaxation of the same mesh under a
     shear ramped and held, followed in time, that of the series within the error of the
     integration in time of its points (their strains not linear over a step: 2e-5 on 240
     steps, of the second order); the isotropic material of a composite, its instantaneous
@@ -408,6 +409,11 @@ def test_the_relaxation_spectrum_of_a_composite():
     across = prony_series(omega, response.tensors[:, 3, 3])
     assert across.error < 1e-10 and across.times.size == 2
     assert not np.allclose(across.times, [1.0, 10.0], rtol=1e-3)  # (its own times)
+    for times in ([1.02689629, 1.02689829, 10.16482612],  # (where the fits of some
+                  [1.02689631, 1.02689744, 10.16482588, 10.16484434],  # machines ended)
+                  [1e-6, 1.0, 1.05, 10.0, 1e5]):  # fmt: skip
+        again = prony_series(omega, response.tensors[:, 3, 3], times=times)
+        assert again.times == pytest.approx(across.times, rel=1e-8) and again.error < 1e-10
     exact = 1.0 / (5 / 8 / g + 3 / 8 / 12.5)
     assert np.allclose(across.complex(omega), exact, rtol=1e-10)
     gamma, ramp, end = 0.01, 0.05, 30.0

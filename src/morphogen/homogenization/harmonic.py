@@ -747,7 +747,28 @@ def _refined(series: PronySeries, freqs, values) -> PronySeries:
     """A Prony series whose weights and times are fitted together (the logarithms of its
     long-term modulus, weights and times, by Levenberg and Marquardt's method), from the
     terms of the nonnegative least squares: exact for a modulus that is a Prony series of
-    as many terms."""
+    as many terms. Then, while some of its terms meet (their times within 0.1 %), fade
+    (their share of the modulus below 1e-6 at every frequency) or no longer relax (as
+    little from a constant), those are merged, dropped or added to its long-term modulus
+    and the rest fitted again, kept if they fit as well (to 1 %, or to 1e-12): a series
+    of no more terms than the modulus has, whatever the rounding (with more terms than it
+    has, the fit may end with two of them at almost the same time, or one drifting away)."""
+    fitted = _levenberg(series, freqs, values)
+    while fitted.times.size:
+        fewer = _merged(fitted, freqs, values, closeness=1e-3, fading=1e-6)
+        if fewer.times.size == fitted.times.size:
+            break
+        again = _levenberg(fewer, freqs, values)
+        if again.error > max(1.01 * fitted.error, 1e-12):
+            break
+        fitted = again
+    return fitted
+
+
+def _levenberg(series: PronySeries, freqs, values) -> PronySeries:
+    """The Prony series of :func:`_refined`, fitted once from ``series``; the terms that
+    met (their times within 1e-6) merged, those that faded or stopped relaxing (below
+    1e-9) dropped or made elastic."""
     count = series.times.size
     scale = np.abs(values)
 
@@ -764,18 +785,35 @@ def _refined(series: PronySeries, freqs, values) -> PronySeries:
     run = least_squares(residuals, x0, method="lm", xtol=1e-15, ftol=1e-15, gtol=1e-15,
                         max_nfev=200 * x0.size)  # fmt: skip
     relaxed, weights, times = unpack(run.x)
-    order = np.argsort(times)
+    raw = PronySeries(float(relaxed), weights, times, 0.0)
+    return _merged(raw, freqs, values, closeness=1e-6, fading=1e-9)
+
+
+def _merged(series: PronySeries, freqs, values, *, closeness: float,
+            fading: float) -> PronySeries:  # fmt: skip
+    """``series`` with its terms whose times are within ``closeness`` (the difference of
+    their logarithms) merged, at the mean of their times weighted by their weights; those
+    whose share of the modulus is below ``fading`` at every frequency dropped, and those
+    that differ from a constant by less (their times far beyond the lowest frequency)
+    added to its long-term modulus."""
+    order = np.argsort(series.times)
     merged_w, merged_t = [], []
-    for w, tau in zip(weights[order], times[order], strict=True):  # (the terms that met)
-        if merged_t and np.log(tau / merged_t[-1]) < 1e-6:
+    for w, tau in zip(series.weights[order], series.times[order], strict=True):
+        if merged_t and np.log(tau / merged_t[-1]) < closeness:
             merged_t[-1] = (merged_w[-1] * merged_t[-1] + w * tau) / (merged_w[-1] + w)
             merged_w[-1] += w
         else:
             merged_w.append(w)
             merged_t.append(tau)
     merged_w, merged_t = np.array(merged_w), np.array(merged_t)
-    keep = merged_w > 1e-9 * (relaxed + merged_w.sum())
-    out = PronySeries(float(relaxed), merged_w[keep], merged_t[keep], 0.0)
+    iwt = 1j * freqs[:, None] * merged_t[None, :]
+    scale = np.abs(values)[:, None]
+    share = (np.abs(merged_w * iwt / (1.0 + iwt)) / scale).max(axis=0, initial=0.0)
+    still = (np.abs(merged_w / (1.0 + iwt)) / scale).max(axis=0, initial=0.0)
+    slow = still <= fading  # (relaxing below the frequencies: elastic at all of them)
+    keep = (share > fading) & ~slow
+    relaxed = series.relaxed + float(merged_w[slow].sum())
+    out = PronySeries(relaxed, merged_w[keep], merged_t[keep], 0.0)
     out.error = _misfit(out, freqs, values)
     return out
 

@@ -8016,8 +8016,12 @@ iωτ_i / (1 + iωτ_i)` to it: nonnegative least squares on the storage and los
 relative to their magnitude at each frequency, over times spaced three per decade a
 decade beyond the frequencies (a relaxation spectrum, thermodynamically admissible), then
 the terms found fitted together with their times free (Levenberg and Marquardt on their
-logarithms; the terms that meet merged): exact for a modulus that is a Prony series of as
-many terms. `effective_viscoelasticity` fits the bulk and shear moduli of the isotropic
+logarithms): exact for a modulus that is a Prony series of as many terms. With more terms
+than the modulus has, the fit may end with two of them at almost the same time (how close
+depends on the rounding of the machine), or one drifting to vanishing or endless times:
+the terms that meet (within 0.1 %), fade (below 1e-6 of the modulus at every frequency) or
+no longer relax at the frequencies (as little from a constant) are merged, dropped or
+added to the long-term modulus and the rest fitted again, kept while they fit as well. `effective_viscoelasticity` fits the bulk and shear moduli of the isotropic
 part of `C*(ω)`: the isotropic viscoelastic material of the composite, its instantaneous
 moduli its elasticity, the macroscopic law of the structures cut from it, which the
 loading paths follow in time (§61). The tool *Dynamic moduli* shows the relaxation moduli
