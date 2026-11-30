@@ -452,6 +452,9 @@ class HomogenizationSpec:
     #: the elastic limits of the plate (the property 'plate_strength'): its criterion and
     #: the strengths of its phases (morphogen.homogenization.plate_strength.plate_strength)
     strength: dict | None = None
+    #: the collapse of the plate (the property 'plate_collapse'): the strengths of its
+    #: phases, perfectly plastic (morphogen.homogenization.plate_collapse.plate_collapse)
+    collapse: dict | None = None
     #: the local buckling of the plate (the property 'plate_buckling'): its membrane forces,
     #: its changes of temperature and of content, its holds, and the path, points and modes
     #: of morphogen.homogenization.plate_buckling
@@ -515,6 +518,7 @@ class HomogenizationSpec:
             "integration": self.integration,
             "sound": self.sound,
             "strength": self.strength,
+            "collapse": self.collapse,
             "buckling": self.buckling,
             "panel": self.panel,
         }
@@ -1071,6 +1075,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "misaligned",
         "sound",
         "strength",
+        "collapse",
         "buckling",
         "panel",
     }
@@ -1291,6 +1296,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         misaligned=_misaligned(data.get("misaligned", False), props),
         sound=_sound(data.get("sound"), props, materials, units),
         strength=_strength(data.get("strength"), props, materials),
+        collapse=_collapse(data.get("collapse"), props, materials),
         buckling=_buckling(data.get("buckling"), props, materials),
         panel=_panel(data.get("panel"), props, materials),
         library=record,
@@ -1499,6 +1505,51 @@ def _strength(value, properties, materials) -> dict | None:
                 + (")" if criterion == "rankine" else ", or its plasticity)")
             )
     return {"criterion": criterion, "strengths": strengths or None}
+
+
+def _collapse(value, properties, materials) -> dict | None:
+    """``homogenization.collapse``: the ``strengths`` of the phases (``{phase: value}``) of the
+    property 'plate_collapse', perfectly plastic (von Mises; a phase without one takes the
+    yield stress of its ``plasticity``), and its ``resultants`` (by default the six membrane
+    forces and moments: a loading path each)."""
+    from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS
+
+    if "plate_collapse" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.collapse: that of the property 'plate_collapse'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.collapse", data, {"strengths", "resultants"})
+    resultants = data.get("resultants", list(COLLAPSE_RESULTANTS))
+    if isinstance(resultants, str):
+        resultants = [resultants]
+    if (not isinstance(resultants, list | tuple) or not resultants
+            or not set(resultants) <= set(COLLAPSE_RESULTANTS)
+            or len(set(resultants)) != len(resultants)):  # fmt: skip
+        raise ConfigError(
+            f"homogenization.collapse.resultants: some of {list(COLLAPSE_RESULTANTS)}"
+        )
+    given = data.get("strengths") or {}
+    if not isinstance(given, dict):
+        raise ConfigError("homogenization.collapse.strengths: a mapping {phase: value}")
+    strengths = {}
+    for key, entry in given.items():
+        phase = int(key)
+        try:
+            value = float(entry)
+        except (TypeError, ValueError):
+            value = float("nan")
+        if not (np.isfinite(value) and value > 0):
+            raise ConfigError(f"homogenization.collapse.strengths.{phase}: a positive value")
+        strengths[phase] = value
+    for phase, material in materials.items():
+        if material.void or phase in strengths or material.plasticity is not None:
+            continue
+        raise ConfigError(
+            f"homogenization.properties: 'plate_collapse' needs the strength of phase {phase} "
+            "(homogenization.collapse.strengths, or its plasticity)"
+        )
+    return {"strengths": strengths or None, "resultants": list(resultants)}
 
 
 def _sound(value, properties, materials, units=None) -> dict | None:
@@ -1863,6 +1914,13 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plate_buckling import buckling_entry_names
 
         return buckling_entry_names((homog.buckling or {}).get("path", ("G", "X", "M", "G")))
+    if prop == "plate_collapse":
+        from morphogen.homogenization.plate_collapse import (
+            COLLAPSE_RESULTANTS,
+            collapse_entry_names,
+        )
+
+        return collapse_entry_names((homog.collapse or {}).get("resultants", COLLAPSE_RESULTANTS))
     if prop == "plate_strength":
         from morphogen.homogenization.plate_strength import strength_entry_names
 

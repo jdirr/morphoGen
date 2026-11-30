@@ -274,6 +274,9 @@ mesh of the plane, and the results are named as those of laminates (`A11` ... `D
 `membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_shear` `F11`, `F12`, `F22`,
 `G13`, `G23` and `warping`, those of `plate_strength` the elastic limits `N11` ... `Q2`
 (`homogenization.strength`: the criterion and the strengths of the phases), those of
+`plate_collapse` the limit loads `N11` ... `M12` of each resultant alone, its phases
+perfectly plastic, and their reserves over the elastic limits `reserve_N11` ...
+(`homogenization.collapse`: the strengths of the phases and the resultants), those of
 `plate_buckling` the lowest load factor at each corner of the path `G`, `X`, `M` and the
 lowest local minimum `local` (`homogenization.buckling`: the membrane forces, by default a
 unit compression along x, or the changes of temperature and of content and the holds, the

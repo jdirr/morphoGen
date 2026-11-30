@@ -204,6 +204,15 @@ elastic limit
   its core in shear; past it the plate redistributes its stresses before it collapses
   ([theory notes](theory.md), §129).
 
+limit load
+  The load at which a structure of perfectly plastic materials collapses, its resultants
+  no longer rising as it deforms: bounded below by any stresses in equilibrium within the
+  criteria of its phases, above by any mechanism of plastic flow (limit analysis). For a
+  {term}`periodic plate`, the limit of each membrane force and moment of its cell, and its
+  ratio to the {term}`elastic limit`, its plastic reserve — 1.5 in the bending of a
+  homogeneous plate, a little above 1 for a sandwich of thin faces ([theory notes](theory.md),
+  §133).
+
 wrinkling
   The buckling of the thin faces of a sandwich panel compressed in its plane, which fold
   on its core over a wavelength set by their bending and the stiffness of the core

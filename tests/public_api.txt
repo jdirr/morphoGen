@@ -335,7 +335,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, buckling=None, panel=None, library=<factory>)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -1134,6 +1134,7 @@ morphogen.homogenization: PlaneElasticProblem
 morphogen.homogenization: PlaneThermalProblem
 morphogen.homogenization: Plasticity
 morphogen.homogenization: PlateBuckling
+morphogen.homogenization: PlateCollapse
 morphogen.homogenization: PlateStrength
 morphogen.homogenization: Response
 morphogen.homogenization: Sines
@@ -1179,6 +1180,7 @@ morphogen.homogenization: plane_permeability
 morphogen.homogenization: plate_band_structure
 morphogen.homogenization: plate_buckling
 morphogen.homogenization: plate_cell
+morphogen.homogenization: plate_collapse
 morphogen.homogenization: plate_stiffness
 morphogen.homogenization: plate_strength
 morphogen.homogenization: plate_waves
@@ -1250,7 +1252,7 @@ morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fiel
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
 morphogen.homogenization.apparent.bulk_isotropy(tensor)
 morphogen.homogenization.apparent.conductivity_tensor(problem)
-morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, buckling=None, panel=None)
+morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None)
 morphogen.homogenization.apparent.isotropic_projection(stiffness)
 morphogen.homogenization.apparent.isotropy_errors(stiffness)
 morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None)
@@ -1855,6 +1857,11 @@ morphogen.homogenization.plate_buckling.buckling_entry_names(path=('G', 'X', 'M'
 morphogen.homogenization.plate_buckling.homogenized_buckling(stiffness, resultants, wavevectors, *, shear=True, temperature=None, content=None, held=None)
 morphogen.homogenization.plate_buckling.laminate_buckling(layers, resultants, wavevectors, *, modes=4, elements=8, degree=4, temperature=None, content=None, held=None)
 morphogen.homogenization.plate_buckling.plate_buckling(sample, materials, resultants, path=None, *, modes=4, points=12, order=2, phases=None, temperature=None, content=None, held=None)
+morphogen.homogenization.plate_collapse.COLLAPSE_RESULTANTS
+morphogen.homogenization.plate_collapse.PlateCollapse(limits, elastic, reserve, paths=<factory>, settled=<factory>, envelope=None, envelope_names=None, elastic_envelope=None)
+morphogen.homogenization.plate_collapse.collapse_entries(result)
+morphogen.homogenization.plate_collapse.collapse_entry_names(resultants=('N11', 'N22', 'N12', 'M11', 'M22', 'M12'))
+morphogen.homogenization.plate_collapse.plate_collapse(mesh, materials, *, strengths=None, resultants=('N11', 'N22', 'N12', 'M11', 'M22', 'M12'), envelope=None, points=16, tol=0.0001, doublings=12, increments=4, integration='bbar', newton_tol=1e-06, solver='auto', problem=None)
 morphogen.homogenization.plate_strength.CRITERIA
 morphogen.homogenization.plate_strength.PlateStrength(stresses, points, phases, strengths, criterion, names)
 morphogen.homogenization.plate_strength.PlateStrength.critical(self, resultants)

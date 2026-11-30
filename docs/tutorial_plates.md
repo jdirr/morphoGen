@@ -560,6 +560,27 @@ Its faces yield under 0.28 MN/m: the panel of 500 mm buckles first, those of 300
 shorter yield before they buckle or wrinkle. In shear its foam yields first, at the
 middle of the core, under 23.5 kN/m.
 
+Past its first yield the panel carries a little more. `plate_collapse` drives each
+resultant of the cell, its phases perfectly plastic at the same strengths, until it no
+longer rises ([theory](theory.md) §133):
+
+```python
+from morphogen.homogenization.plate_collapse import plate_collapse
+
+collapse = plate_collapse(
+    foamed, {0: foam, 1: skin}, strengths={0: 0.002, 1: 0.276}, resultants=("N11", "M11")
+)
+ultimate, reserve = collapse.limits, collapse.reserve  # (limits: the elastic ones above)
+print([round(v, 3) for v in ultimate.values()], [round(v, 2) for v in reserve.values()])
+# [0.316, 3.029] [1.12, 1.09]
+```
+
+Its faces and its foam fully plastic, the panel carries 0.316 MN/m (0.276 by its faces,
+0.04 by its foam) and 3.03 kN m/m in bending, the moment of its faces about their middles
+and that of its foam, $\sigma t(c + t) + \sigma_c c^2/4$: 12 % and 9 % above its first yield.
+Thin faces leave little in reserve; a homogeneous plate would hold half as much again in
+bending (the plastic moment of its section, 1.5 times its elastic limit).
+
 Held between edges that do not move and heated, the panel takes membrane forces of its
 own, its expansions held back: with faces of aluminium (23 × 10⁻⁶ per kelvin) over a foam
 of 40 × 10⁻⁶, a compression of 2.5 kN/m along both axes per kelvin. `temperature=` and
@@ -621,9 +642,11 @@ over the mesh of the plane, and the row of its results names the stiffness as la
 transverse shear (`plate_shear.periodic.F11`, `F12`, `F22`, `G13`, `G23`, `warping`); with
 `outputs.shell_section: true` it writes the panel as the section of the shells of a
 structure in Abaqus (`sandwich_0000_section.inp`: `*SHELL GENERAL SECTION` and
-`*TRANSVERSE SHEAR STIFFNESS`). With the properties `plate_strength` and `plate_buckling`,
-the row adds the elastic limits of the panel (`plate_strength.periodic.N11` ... `Q2`, under
-the criterion and the strengths of `homogenization.strength`) and its local buckling under
+`*TRANSVERSE SHEAR STIFFNESS`). With the properties `plate_strength`, `plate_collapse` and
+`plate_buckling`, the row adds the elastic limits of the panel (`plate_strength.periodic.N11`
+... `Q2`, under the criterion and the strengths of `homogenization.strength`), its limit
+loads and their reserves (`plate_collapse.periodic.N11` ... `M12`, `reserve_N11` ...,
+under the strengths of `homogenization.collapse`) and its local buckling under
 the membrane forces of `homogenization.buckling` (`plate_buckling.periodic.G`, `X`, `M`,
 the lowest load factors at the corners of the zone, and `local`, the lowest local minimum
 of the lowest band: the wrinkling or the dimpling of its faces). The

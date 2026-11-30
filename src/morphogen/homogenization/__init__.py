@@ -136,6 +136,7 @@ from morphogen.homogenization.plate_buckling import (
     laminate_buckling,
     plate_buckling,
 )
+from morphogen.homogenization.plate_collapse import PlateCollapse, plate_collapse
 from morphogen.homogenization.plate_strength import PlateStrength, plate_strength
 from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
@@ -185,6 +186,7 @@ __all__ = [
     "PlaneThermalProblem",
     "Plasticity",
     "PlateBuckling",
+    "PlateCollapse",
     "PlateStrength",
     "Response",
     "Sines",
@@ -230,6 +232,7 @@ __all__ = [
     "plate_band_structure",
     "plate_buckling",
     "plate_cell",
+    "plate_collapse",
     "plate_stiffness",
     "plate_strength",
     "plate_waves",

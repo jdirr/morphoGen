@@ -183,6 +183,10 @@ homogenization:        # apparent properties of every realization
                # plate_strength (the yield stresses of the plasticity of the materials,
                # or homogenization.strength): N11 ... Q2, the elastic limit of each
                # resultant alone (and -N11 ... under Rankine's criterion);
+               # plate_collapse (the yield stresses of the plasticity of the materials,
+               # or homogenization.collapse): N11 ... M12, the limit load of each
+               # resultant alone, its phases perfectly plastic (von Mises), and
+               # reserve_N11 ... its ratio to the elastic limit (a loading path each);
                # plate_buckling (homogenization.buckling): G, X, M (the lowest load
                # factor at each corner of its path) and local (the lowest local minimum
                # of the lowest band, the global buckling rising from zero at G left out;
@@ -212,6 +216,10 @@ homogenization:        # apparent properties of every realization
   strength:                  # plate_strength: von_mises (default), tresca or rankine, and
     {criterion: von_mises, strengths: {1: 0.276}}   # the strengths of the phases (rankine:
                        # [tension, compression]); the others their plasticity's yield
+  collapse:                  # plate_collapse: the strengths of the phases (von Mises; the
+    {strengths: {1: 0.276}, resultants: [N11, M11]}   # others their plasticity's yield
+                       # stress) and the resultants whose limits it gives (default: the
+                       # six membrane forces and moments)
   buckling:                  # plate_buckling: the membrane forces N11, N22, N12 (a
     {forces: [-1.0, 0.0, 0.0], path: [G, X, M, G], points: 4, modes: 2}   # compression
                        # among them; per unit length), the corners of the path (G, X, Y,

@@ -1536,6 +1536,67 @@ def test_the_elastic_limits_of_plates(tmp_path):
     assert "positive" in _error(session, "plate", {**params, "yield_stresses": [0.28, 0.0]})
 
 
+def test_the_collapse_of_plates(tmp_path):
+    """The collapse of a plate in the tool Plate stiffness: skins of aluminium over a
+    section of a laminate, its phases perfectly plastic at the yield stresses of its elastic
+    limits — the limit of its moment that of plate_collapse of its cell, its reserves above
+    one, the figures of its paths and of its domain of limit loads around its elastic
+    domain; von Mises's criterion only."""
+    from morphogen.homogenization.behaviours import Plasticity
+    from morphogen.homogenization.plate_collapse import plate_collapse
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
+              "yield_stresses": [0.28, 0.35], "collapse": True}  # fmt: skip
+    out = _run(session, "plate", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, plasticity=Plasticity(yield_stress=0.28)),
+                 1: Material(young=210.0, poisson=0.3,
+                             plasticity=Plasticity(yield_stress=0.35))}  # fmt: skip
+    direct = plate_collapse(cell, materials, resultants=("M11",))
+    assert v["collapse.M11"] == pytest.approx(direct.limits["M11"], rel=1e-9)
+    assert all(v[f"collapse.reserve_{n}"] >= 1.0 - 1e-6 for n in ("N11", "N22", "N12"))
+    assert v["collapse.reserve_M11"] > 1.0
+    table = next(t for t in out["tables"] if t["title"].startswith("the collapse"))
+    assert table["columns"][:4] == ["resultant", "limit load", "elastic limit", "reserve"]
+    assert "the collapse of the plate" in [f["title"] for f in out["figures"]]
+    assert "von Mises" in _error(session, "plate", {**params, "criterion": "tresca"})
+
+
+@pytest.mark.slow
+def test_the_domain_of_the_limit_loads_of_plates(tmp_path):
+    """The domain of the limit loads of a plate in the tool Plate stiffness, in the plane
+    of N11 and M11 around its elastic domain: skins of aluminium over a section of a
+    laminate, the reserve of its moment above one."""
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
+              "yield_stresses": [0.28, 0.35], "collapse": True,
+              "collapse_domain": True}  # fmt: skip
+    out = _run(session, "plate", params)
+    assert out["values"]["collapse.reserve_M11"] > 1.0
+    assert "the collapse of the plate" in [f["title"] for f in out["figures"]]
+
+
 def test_linear_tensors_by_extended_finite_elements(tmp_path):
     """The linear tensors on a regular grid cut by the level set (XFEM): no mesh, the
     interfaces where the model puts them. The moduli stand between the bounds of the

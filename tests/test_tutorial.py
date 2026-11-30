@@ -643,8 +643,9 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
     micro-perforated panel against Maa's model; the plate of pillars of Bilal and Hussein,
     its gap along x and its waves at long wavelengths those of its homogenized plate; a
-    sandwich over foam, its global buckling (Allen), the wrinkling of its faces and its
-    elastic limits, and heated between fixed edges the critical changes of temperature of
+    sandwich over foam, its global buckling (Allen), the wrinkling of its faces, its
+    elastic limits and its collapse (its faces and its foam fully plastic), and heated
+    between fixed edges the critical changes of temperature of
     the buckling of square panels and of the wrinkling; the square panels of the
     homogenized plate, simply supported or clamped, compressed and heated."""
     from morphogen.homogenization.plates import plate_waves
@@ -695,6 +696,10 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert (tmp_path / "plates_waves.png").is_file()
     assert ns["overall"] == pytest.approx([0.492, 0.378, 0.218], abs=1e-3)  # Allen's sandwich
     assert ns["wrinkle"].fun == pytest.approx(0.48, abs=5e-3)
+    limits = ns["collapse"].limits  # its faces and its foam fully plastic
+    assert limits["N11"] == pytest.approx(0.276 * 1.0 + 0.002 * 20.0, rel=1e-4)
+    assert limits["M11"] == pytest.approx(0.276 * 0.5 * 20.5 + 0.002 * 20.0**2 / 4, rel=1e-4)
+    assert ns["collapse"].reserve["M11"] == pytest.approx(1.09, abs=5e-3)
     assert 2 * np.pi / ns["wrinkle"].x == pytest.approx(21.4, abs=0.1)
     assert ns["panel"]["shear_stiffness"][0, 0] == pytest.approx(0.08 / 2.6 * 20.5**2 / 20,
                                                                  rel=1e-3)  # fmt: skip

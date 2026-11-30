@@ -110,8 +110,8 @@ FLOW = ("hydraulic_permeability", "acoustic")
 #: plane, its faces insulated, and across it), its bowing under a difference of temperature
 #: between its faces, and the permeance and the inertance of its holes
 PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_strength",
-          "plate_buckling", "plate_panel", "plate_conductance", "plate_bowing",
-          "plate_permeance", "plate_inertance")  # fmt: skip
+          "plate_collapse", "plate_buckling", "plate_panel", "plate_conductance",
+          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -566,6 +566,7 @@ def homogenize(
     plane: str | None = None,
     sound: dict | None = None,
     strength: dict | None = None,
+    collapse: dict | None = None,
     buckling: dict | None = None,
     panel: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
@@ -708,7 +709,12 @@ def homogenize(
     alone (its membrane forces, moments and shear forces) and the phase that yields first
     (``strength``: the ``criterion`` and the ``strengths`` of the phases of
     :func:`~morphogen.homogenization.plate_strength.plate_strength`; by default von Mises's
-    and the yield stresses of the plasticity of the materials); ``plate_buckling``: its
+    and the yield stresses of the plasticity of the materials); ``plate_collapse``: its
+    collapse, the limit load of each membrane force and moment alone with its phases
+    perfectly plastic and its reserve over its first yield (``collapse``: the ``strengths``
+    of the phases and the ``resultants`` of :func:`~morphogen.homogenization.plate_collapse.
+    plate_collapse`, von Mises's; by default the yield stresses of their plasticity and the
+    six resultants); ``plate_buckling``: its
     local buckling under membrane forces, the load factors of the Bloch modes of its cell at
     the corners of the zone of its plane and the lowest local minimum along the path
     (``buckling``: ``forces``, N11, N22, N12, by default a unit compression along x, none
@@ -868,7 +874,8 @@ def homogenize(
         plates = [p for p in ("plate_stiffness", "plate_shear", "plate_sound", "plate_panel")
                   if p in props]  # fmt: skip
         plate_problem = None  # (the solutions of the plate, shared with its bowing)
-        if bc == "periodic" and (plates or "plate_bowing" in props or "plate_strength" in props):
+        if bc == "periodic" and (plates or {"plate_bowing", "plate_strength",
+                                            "plate_collapse"} & set(props)):  # fmt: skip
             from morphogen.homogenization.plates import PlateProblem
 
             plate_problem = PlateProblem(sample, materials, solver=solver, tol=tol,
@@ -909,6 +916,18 @@ def homogenize(
                      ["phase"] for name in values}  # fmt: skip
             out[f"plate_strength.{bc}"] = {"limits": values, "first": first,
                                            "criterion": limits.criterion}  # fmt: skip
+        if bc == "periodic" and "plate_collapse" in props:
+            from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS, plate_collapse
+
+            checkpoint()
+            shared = plate_problem if sample.order == 2 else None  # (the same elements)
+            options = dict(collapse or {})
+            names = tuple(options.get("resultants") or COLLAPSE_RESULTANTS)
+            res = plate_collapse(sample, materials, strengths=options.get("strengths"),
+                                 resultants=names, problem=shared)  # fmt: skip
+            out[f"plate_collapse.{bc}"] = {"limits": res.limits, "reserve": res.reserve,
+                                           "elastic": res.elastic,
+                                           "settled": res.settled}  # fmt: skip
         if bc == "periodic" and "plate_buckling" in props:
             from morphogen.homogenization.plate_buckling import plate_buckling
 

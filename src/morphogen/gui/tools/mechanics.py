@@ -3860,6 +3860,27 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             when={"strength": True},
         ),
         Field(
+            "collapse",
+            "bool",
+            False,
+            label="collapse of the plate",
+            when={"strength": True},
+            doc="the limit load of each membrane force and moment alone, the phases perfectly "
+            "plastic at their yield stresses (von Mises), and the plastic reserve over the "
+            "first yield: a loading path of the cell each, its generalized strain doubled "
+            "until the resultant no longer rises (the plastic moment of a section, the skins "
+            "and the core of a sandwich fully plastic)",
+        ),
+        Field(
+            "collapse_domain",
+            "bool",
+            False,
+            label="domain of the limit loads (N11, M11)",
+            when={"collapse": True},
+            doc="the boundary of the domain of the limit loads in the plane of N11 and M11, "
+            "with the elastic domain within it (twelve more loading paths)",
+        ),
+        Field(
             "panel",
             "bool",
             False,
@@ -4033,6 +4054,10 @@ def plate(p: dict, ctx) -> dict:
                 "shear_stiffness" in result,
             )
         )
+        if p.get("collapse"):
+            values.update(_collapse(ctx, cell, materials, solved, p.get("yield_stresses") or [],
+                                    p.get("criterion") or "von_mises",
+                                    bool(p.get("collapse_domain"))))  # fmt: skip
     if p.get("buckling"):
         held = p.get("buckling_held") or "free"
         forces = p.get("buckling_forces") or [-1.0, 0.0, 0.0]
@@ -4245,6 +4270,59 @@ def _strength(ctx, cell, materials, problem, stresses, criterion: str, shear: bo
     fig.suptitle(f"the elastic domain of the plate ({criterion.replace('_', ' ')})", fontsize=10)
     ctx.figure(fig, "elastic_domain", "the elastic domain of the plate")
     return {f"strength.{name}": float(value) for name, value in limits.items()}
+
+
+def _collapse(ctx, cell, materials, problem, stresses, criterion: str, domain: bool) -> dict:
+    """The collapse of the plate (:func:`~morphogen.homogenization.plate_collapse.
+    plate_collapse`, at the yield stresses of the elastic limits, von Mises's criterion; the
+    elastic solutions of ``problem`` shared on 10-node elements): the table of the limit
+    load of each membrane force and moment alone with its elastic limit and its reserve, the
+    figure of their paths and, with ``domain``, that of the domain of the limit loads in the
+    plane of N11 and M11 around the elastic one, and their values."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.plate_collapse import plate_collapse
+
+    if criterion != "von_mises":
+        raise ValueError("collapse of the plate: von Mises's criterion (its phases yield)")
+    solid = [k for k in sorted(materials) if not materials[k].void]
+    ctx.progress(0.45, "collapse of the plate")
+    result = plate_collapse(cell, materials, strengths={k: float(stresses[k]) for k in solid},
+                            envelope=("N11", "M11") if domain else None, points=12,
+                            problem=problem if cell.order == 2 else None)  # fmt: skip
+    rows = [{"resultant": name, "limit load": result.limits[name],
+             "elastic limit": result.elastic[name], "reserve": result.reserve[name],
+             "settled": "yes" if result.settled[name] else "no"}
+            for name in result.limits]  # fmt: skip
+    ctx.table(rows, "collapse", "the collapse of the plate: the limit load of each resultant "
+              "alone, its phases perfectly plastic (von Mises), and its reserve over the first "
+              "yield (forces: stress x length; moments: stress x length²)")  # fmt: skip
+    fig = Figure(figsize=(7.2 if domain else 4.2, 3.6), layout="constrained")
+    axes = fig.subplots(1, 2 if domain else 1)
+    curves = axes[0] if domain else axes
+    for k, name in enumerate(result.limits):
+        path = result.paths[name]
+        first = path["strain"][0] if len(path["strain"]) else 1.0  # (the first yield)
+        load = path["resultants"][:, k]
+        curves.plot(path["strain"] / first, load / result.elastic[name], lw=1.2, label=name)
+    curves.set(xscale="log", xlabel="strain / that of the first yield",
+               ylabel="resultant / elastic limit")  # fmt: skip
+    curves.legend(fontsize=7, frameon=False)
+    if domain:
+        ax = axes[1]
+        for border, colour, fill in ((result.envelope, "#c0392b", "#fbeaea"),
+                                     (result.elastic_envelope, "#257de0", "#e8f0fb")):  # fmt: skip
+            closed = np.vstack([border, border[:1]])
+            ax.fill(closed[:, 0], closed[:, 1], color=fill, lw=0)
+            ax.plot(closed[:, 0], closed[:, 1], color=colour, lw=1.4)
+        ax.axhline(0.0, color="0.75", lw=0.6)
+        ax.axvline(0.0, color="0.75", lw=0.6)
+        ax.set(xlabel="N11", ylabel="M11")
+    fig.suptitle("the collapse of the plate (von Mises, perfectly plastic)", fontsize=10)
+    ctx.figure(fig, "collapse", "the collapse of the plate")
+    out = {f"collapse.{name}": float(value) for name, value in result.limits.items()}
+    out.update({f"collapse.reserve_{name}": float(v) for name, v in result.reserve.items()})
+    return out
 
 
 def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: int, *,

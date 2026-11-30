@@ -1,0 +1,291 @@
+"""The collapse of periodic plates: the limit loads of the cell of a plate, its phases
+perfectly plastic (morphogen.homogenization.plate_collapse, theory.md §133)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from scipy.optimize import minimize_scalar
+
+from helpers import box_mesh
+from morphogen.homogenization.behaviours import Plasticity
+from morphogen.homogenization.materials import Material
+from morphogen.homogenization.plate_collapse import (
+    COLLAPSE_RESULTANTS,
+    collapse_entries,
+    collapse_entry_names,
+    plate_collapse,
+)
+
+H, YIELD = 0.4, 2.0
+STEEL = Material(young=10.0, poisson=0.3, plasticity=Plasticity(yield_stress=YIELD))
+
+
+def _layered_factor(levels, strengths, n: float, m: float, reference: float) -> float:
+    """The exact load factor of the collapse of a layered plate (layers between ``levels``,
+    of uniform ``strengths``) under the forces ``n`` along x and the moments ``m`` about x
+    (about the plane ``reference``), the others zero: the least, over the plastic neutral
+    axes ``z_c``, of the power of the uniaxial flow ``|z - z_c|`` over that of the loads
+    (the membrane flow, ``z_c`` at infinity, included). The uniaxial stresses are statically
+    admissible and the uniaxial flow kinematically: the bound is exact."""
+
+    def power(zc: float) -> float:
+        out = 0.0
+        for a, b, s in zip(levels[:-1], levels[1:], strengths, strict=True):
+            if zc <= a:
+                out += s * ((b - zc) ** 2 - (a - zc) ** 2) / 2
+            elif zc >= b:
+                out += s * ((zc - a) ** 2 - (zc - b) ** 2) / 2
+            else:
+                out += s * ((zc - a) ** 2 + (b - zc) ** 2) / 2
+        return out
+
+    def ratio(zc: float) -> float:
+        loads = abs(n * (reference - zc) + m)
+        return power(zc) / loads if loads > 0 else np.inf
+
+    h = levels[-1] - levels[0]
+    grid = np.linspace(levels[0] - 20 * h, levels[-1] + 20 * h, 20001)
+    values = np.array([ratio(z) for z in grid])
+    k = int(np.argmin(values))
+    best = minimize_scalar(ratio, bounds=(grid[max(k - 1, 0)], grid[min(k + 1, grid.size - 1)]),
+                           method="bounded", options={"xatol": 1e-13})  # fmt: skip
+    membrane = sum(s * (b - a) for a, b, s in zip(levels[:-1], levels[1:], strengths, strict=True))
+    return min(best.fun, values[k], membrane / abs(n) if n else np.inf)
+
+
+def test_the_collapse_of_a_homogeneous_plate():
+    """A homogeneous plate (von Mises): its forces at their elastic limits, s h and s h /
+    sqrt 3, its moments at the plastic moments of its section, s h²/4 and s h²/(4 sqrt 3)
+    (Ilyushin's), one and a half times their elastic limits; a mesh of 4-node elements is
+    made of 10-node ones."""
+    root = np.sqrt(3.0)
+    exact = {"N11": YIELD * H, "N22": YIELD * H, "N12": YIELD * H / root,
+             "M11": YIELD * H * H / 4, "M22": YIELD * H * H / 4,
+             "M12": YIELD * H * H / (4 * root)}  # fmt: skip
+    result = plate_collapse(box_mesh((1, 1, 8), upper=(0.3, 0.3, H), order=2), {0: STEEL})
+    assert tuple(result.limits) == COLLAPSE_RESULTANTS and all(result.settled.values())
+    for name, value in exact.items():
+        tol = 1e-9 if name[0] == "N" else 1e-5
+        assert result.limits[name] == pytest.approx(value, rel=tol)
+        assert result.reserve[name] == pytest.approx(1.0 if name[0] == "N" else 1.5, rel=tol)
+        path = result.paths[name]
+        assert np.all(np.diff(path["resultants"][:, COLLAPSE_RESULTANTS.index(name)]) >= -1e-12)
+        others = np.delete(path["resultants"], COLLAPSE_RESULTANTS.index(name), axis=1)
+        assert np.abs(others).max() < 1e-6 * value  # (the others held at zero)
+    linear = plate_collapse(box_mesh((1, 1, 8), upper=(0.3, 0.3, H)), {0: STEEL},
+                            resultants=("M11",))  # fmt: skip
+    assert linear.limits["M11"] == pytest.approx(result.limits["M11"], rel=1e-12)
+
+
+def test_the_domain_of_the_limit_loads_of_a_homogeneous_plate():
+    """The boundary of the domain of the limit loads of a homogeneous plate in the plane of
+    N11 and M11 (the others zero): (N / N0)² + |M| / M0 = 1 within 5e-4 on 16 layers of
+    elements (the plastic neutral axis within an element: within 2e-3 on 8 layers), the
+    elastic domain — the rhombus |N| / N0 + |M| / Me = 1 — within it."""
+    n0, m0 = YIELD * H, YIELD * H * H / 4
+    result = plate_collapse(box_mesh((1, 1, 16), upper=(0.3, 0.3, H), order=2), {0: STEEL},
+                            resultants=("N11",), envelope=("N11", "M11"), points=12)  # fmt: skip
+    assert result.envelope.shape == (12, 2) and result.envelope_names == ("N11", "M11")
+    error = (result.envelope[:, 0] / n0) ** 2 + np.abs(result.envelope[:, 1]) / m0 - 1.0
+    assert np.abs(error).max() < 5e-4
+    np.testing.assert_allclose(result.envelope[6:], -result.envelope[:6])
+    elastic = result.elastic_envelope
+    assert np.all((elastic[:, 0] / n0) ** 2 + np.abs(elastic[:, 1]) / m0 <= 1.0 + 1e-9)
+    assert np.abs(elastic[:, 0] / n0).max() == pytest.approx(1.0, rel=1e-9)
+    assert np.abs(elastic[:, 1] / m0).max() == pytest.approx(2.0 / 3.0, rel=1e-9)
+
+
+def test_the_collapse_of_a_sandwich_does_not_depend_on_its_elasticity():
+    """A sandwich, its skins and its core perfectly plastic: its forces and moments at those
+    of its skins and core fully plastic, s t (c + t) + sc c² / 4 for the moment, whatever the
+    stiffness of its core — which changes its first yield, and so its reserve."""
+    t, c, core_yield = 0.05, 0.3, 0.1
+
+    def core_of(x):
+        return np.where(np.abs(x[:, 2] - (t + c / 2)) < c / 2, 1, 0)
+
+    cell = box_mesh((1, 1, 8), upper=(0.3, 0.3, c + 2 * t), order=2, phase=core_of)
+    moment = YIELD * t * (c + t) + core_yield * c * c / 4
+    exact = {"N11": YIELD * 2 * t + core_yield * c, "M11": moment, "M12": moment / np.sqrt(3.0)}
+    reserves = []
+    for core_young in (0.1, 1.0):
+        core = Material(young=core_young, poisson=0.2,
+                        plasticity=Plasticity(yield_stress=core_yield))  # fmt: skip
+        result = plate_collapse(cell, {0: STEEL, 1: core}, resultants=tuple(exact))
+        for name, value in exact.items():
+            assert result.limits[name] == pytest.approx(value, rel=1e-3)
+        reserves.append(result.reserve["M11"])
+    assert reserves[0] == pytest.approx(1.199, abs=2e-3)
+    assert reserves[1] == pytest.approx(1.742, abs=2e-3)
+
+
+def test_the_collapse_of_an_unsymmetric_laminate():
+    """A bilayer, its strong layer below: under a force along x alone (its moment about the
+    middle zero) the lower part of the strong layer is compressed — 0.4392 rather than the
+    squash load 0.6 —, under a moment alone its plastic neutral axis is at the interface;
+    the rays of the plane of N11 and M11 on the boundary of the exact domain (the uniaxial
+    flow of a layered plate) within 3e-3 on 8 layers of elements."""
+    t1, t2, s1, s2 = 0.1, 0.3, 3.0, 1.0
+    cell = box_mesh((1, 1, 8), upper=(0.3, 0.3, t1 + t2), order=2,
+                    phase=lambda x: np.where(x[:, 2] < t1, 0, 1))  # fmt: skip
+    materials = {
+        0: Material(young=20.0, poisson=0.3, plasticity=Plasticity(yield_stress=s1)),
+        1: Material(young=5.0, poisson=0.35, plasticity=Plasticity(yield_stress=s2)),
+    }
+    result = plate_collapse(cell, materials, resultants=("N11", "M11"),
+                            envelope=("N11", "M11"), points=8)  # fmt: skip
+    levels, strengths, middle = [0.0, t1, t1 + t2], [s1, s2], 0.5 * (t1 + t2)
+    assert _layered_factor(levels, strengths, 1.0, 0.0, middle) == pytest.approx(0.4392, abs=1e-4)
+    assert result.limits["N11"] == pytest.approx(
+        _layered_factor(levels, strengths, 1.0, 0.0, middle), rel=1e-3
+    )
+    assert result.limits["M11"] == pytest.approx(
+        _layered_factor(levels, strengths, 0.0, 1.0, middle), rel=1e-5
+    )
+    at_moment = result.paths["M11"]["resultants"][-1]
+    assert abs(at_moment[0]) < 1e-6 * result.limits["N11"]  # (its force held at zero)
+    for n, m in result.envelope:
+        assert _layered_factor(levels, strengths, n, m, middle) == pytest.approx(1.0, abs=3e-3)
+
+
+def test_the_collapse_of_a_plate_with_holes():
+    """A plate with square holes half its period wide: its tension at collapse between the
+    net section of its ligaments (a lower bound: the uniaxial stress in the strips between
+    the rows of holes) and the plate without holes, 2.7 % above the first on 4 x 4 cells of
+    elements across the period; its reserves above one (the corners of the holes yield
+    first)."""
+    cell = box_mesh((4, 4, 2), upper=(1.0, 1.0, 0.2), order=2,
+                    phase=lambda x: np.where((np.abs(x[:, 0] - 0.5) < 0.25)
+                                             & (np.abs(x[:, 1] - 0.5) < 0.25), 1, 0))  # fmt: skip
+    result = plate_collapse(cell, {0: STEEL, 1: Material(void=True)}, resultants=("N11", "M11"))
+    net = YIELD * 0.2 * 0.5
+    assert net <= result.limits["N11"] <= 1.03 * net
+    assert 0.5 * YIELD * 0.04 / 4 <= result.limits["M11"] <= YIELD * 0.04 / 4
+    assert result.reserve["N11"] > 1.2 and result.reserve["M11"] > 1.5
+
+
+def test_the_collapse_with_an_anisotropic_phase():
+    """A cubic phase given its strength: its limit loads those of its strength alone (the
+    collapse takes the isotropic moduli of its mean stiffness), its first yield that of its
+    own stiffness."""
+    cubic = Material.cubic(c11=12.0, c12=5.0, c44=4.0)
+    result = plate_collapse(box_mesh((1, 1, 8), upper=(0.3, 0.3, H), order=2), {0: cubic},
+                            strengths={0: YIELD}, resultants=("N11", "M11"))  # fmt: skip
+    assert result.limits["N11"] == pytest.approx(YIELD * H, rel=1e-9)
+    assert result.limits["M11"] == pytest.approx(YIELD * H * H / 4, rel=1e-5)
+
+
+def test_the_entries_and_the_rejections_of_the_collapse():
+    names = collapse_entry_names()
+    assert names[:6] == COLLAPSE_RESULTANTS and names[6] == "reserve_N11" and len(names) == 12
+    entries = collapse_entries({"limits": {"N11": 2.0}, "reserve": {"N11": 1.5}})
+    assert entries == {"N11": 2.0, "reserve_N11": 1.5}
+    cell = box_mesh((1, 1, 2), upper=(0.3, 0.3, H), order=2)
+    with pytest.raises(ValueError, match="resultants"):
+        plate_collapse(cell, {0: STEEL}, resultants=("Q1",))
+    with pytest.raises(ValueError, match="envelope"):
+        plate_collapse(cell, {0: STEEL}, envelope=("N11",))
+    with pytest.raises(ValueError, match="points"):
+        plate_collapse(cell, {0: STEEL}, envelope=("N11", "M11"), points=7)
+    with pytest.raises(ValueError, match="tol"):
+        plate_collapse(cell, {0: STEEL}, tol=0.0)
+    with pytest.raises(ValueError, match="doublings"):
+        plate_collapse(cell, {0: STEEL}, doublings=1)
+    with pytest.raises(ValueError, match="strength of phase 0"):
+        plate_collapse(cell, {0: Material(young=1.0, poisson=0.3)})
+    with pytest.raises(TypeError, match="TetMesh"):
+        plate_collapse(np.zeros((2, 2, 2)), {0: STEEL})
+
+
+def test_the_collapse_in_homogenize():
+    """The property ``plate_collapse`` of homogenize: the limits, reserves, elastic limits
+    and plateaus of the resultants asked (``collapse``), those of plate_collapse."""
+    from morphogen.homogenization.apparent import homogenize
+
+    cell = box_mesh((1, 1, 8), upper=(0.3, 0.3, H), order=2)
+    found = homogenize(cell, {0: STEEL}, properties=("plate_collapse",),
+                       collapse={"resultants": ["N12", "M11"]})  # fmt: skip
+    out = found["plate_collapse.periodic"]
+    assert out["limits"] == pytest.approx({"N12": YIELD * H / np.sqrt(3.0),
+                                           "M11": YIELD * H * H / 4}, rel=1e-5)  # fmt: skip
+    assert out["reserve"]["M11"] == pytest.approx(1.5, rel=1e-5)
+    assert out["settled"] == {"N12": True, "M11": True}
+    assert collapse_entries(out)["reserve_N12"] == pytest.approx(1.0, rel=1e-9)
+
+
+def test_the_configuration_of_the_collapse(tmp_path):
+    """``homogenization.collapse``: the strengths and the resultants of the property
+    'plate_collapse' (by default the yield stresses of the plasticity of the materials and
+    the six resultants), its entries; a phase without a strength refused."""
+    from morphogen.config import ConfigError, load_config
+
+    plastic = {0: {"young": 10.0, "poisson": 0.3, "plasticity": {"yield": 0.02}},
+               1: {"young": 40.0, "poisson": 0.3, "plasticity": {"yield": 0.05}}}  # fmt: skip
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [1.0, 1.0, 1.6], "periodic": True}, "seed": 3,
+            "mesh": {"size": 0.25},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_collapse"], "materials": plastic},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
+    config = load_config(data, base_dir=tmp_path)
+    assert config.homogenization.collapse == {"strengths": None,
+                                              "resultants": list(COLLAPSE_RESULTANTS)}  # fmt: skip
+    data["homogenization"]["collapse"] = {"strengths": {0: 0.04, 1: 0.1}, "resultants": "M11"}
+    config = load_config(data, base_dir=tmp_path)
+    assert config.homogenization.collapse == {"strengths": {0: 0.04, 1: 0.1},
+                                              "resultants": ["M11"]}  # fmt: skip
+    for collapse, message in (({"resultants": ["Q1"]}, "resultants"),
+                              ({"strengths": {0: -1.0}}, "positive"),
+                              ({"criterion": "tresca"}, "unknown")):  # fmt: skip
+        data["homogenization"]["collapse"] = collapse
+        with pytest.raises(ConfigError, match=message):
+            load_config(data, base_dir=tmp_path)
+    data["homogenization"]["collapse"] = None
+    data["homogenization"]["materials"] = {0: {"young": 10.0, "poisson": 0.3}, 1: plastic[1]}
+    with pytest.raises(ConfigError, match="strength of phase 0"):
+        load_config(data, base_dir=tmp_path)
+    data["homogenization"]["properties"] = ["plate_stiffness"]
+    data["homogenization"]["collapse"] = {"strengths": {0: 1.0}}
+    with pytest.raises(ConfigError, match="plate_collapse"):
+        load_config(data, base_dir=tmp_path)
+
+
+@pytest.mark.slow
+def test_a_run_of_the_collapse(tmp_path):
+    """A random laminate of two phases meshed in space, run as configured
+    (``plate_collapse``, its moment alone, the yield stresses of the plasticity of its
+    materials): its row has the limit and the reserve of its moment, those of
+    plate_collapse on the cell of its realization."""
+    import csv
+
+    from morphogen.config import load_config
+    from morphogen.mesh import conforming_mesh
+    from morphogen.pipeline import run
+    from morphogen.seeding import derive_seed
+    from test_plates import needs_mmg
+
+    if needs_mmg.args[0]:
+        pytest.skip(needs_mmg.kwargs["reason"])
+    plastic = {0: {"young": 10.0, "poisson": 0.3, "plasticity": {"yield": 0.02}},
+               1: {"young": 40.0, "poisson": 0.3, "plasticity": {"yield": 0.05}}}  # fmt: skip
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [1.0, 1.0, 1.6], "periodic": True}, "seed": 3,
+            "mesh": {"size": 0.25},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_collapse"], "materials": plastic,
+                               "collapse": {"resultants": ["M11"]}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    found = {k.removeprefix("plate_collapse.periodic."): v for k, v in row.items()
+             if k.startswith("plate_collapse.periodic.")}  # fmt: skip
+    assert set(found) == {"M11", "reserve_M11"}
+    config = load_config(data, base_dir=tmp_path)  # its realization, meshed as the run does
+    micro = config.model.generate(config.domain, derive_seed(config.seed, 0))
+    cell = conforming_mesh(micro, **config.mesh.kwargs(set()))
+    direct = plate_collapse(cell, config.homogenization.materials, resultants=("M11",))
+    assert found["M11"] == pytest.approx(direct.limits["M11"], rel=1e-9)
+    assert found["reserve_M11"] == pytest.approx(direct.reserve["M11"], rel=1e-9)
+    assert found["reserve_M11"] > 1.0

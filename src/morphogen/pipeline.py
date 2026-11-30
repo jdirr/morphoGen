@@ -379,6 +379,7 @@ def _homogenize(
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
                 from morphogen.homogenization.panels import panel_entries
                 from morphogen.homogenization.plate_buckling import buckling_entries
+                from morphogen.homogenization.plate_collapse import collapse_entries
                 from morphogen.homogenization.plate_strength import strength_entries
                 from morphogen.homogenization.plates import (
                     bowing_entries,
@@ -394,6 +395,7 @@ def _homogenize(
                               "plate_shear": shear_entries,
                               "plate_sound": sound_entries,
                               "plate_strength": strength_entries,
+                              "plate_collapse": collapse_entries,
                               "plate_buckling": buckling_entries,
                               "plate_panel": panel_entries,
                               "plate_conductance": conductance_entries,

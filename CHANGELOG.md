@@ -13,6 +13,26 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
+* The collapse of periodic plates (`homogenization.plate_collapse`, theory.md §133): the
+  loading paths of the cell of a plate — its six generalized strains the macroscopic
+  unknowns of the nonlinear solver of the meshes, each driven or its resultant held, a ray
+  of resultants held by a change of their basis —, its phases elastic and perfectly plastic
+  at their strengths (von Mises; those of §129, by default the yield stresses of their
+  plasticity): the limit load of each membrane force and moment alone (`plate_collapse`),
+  driven from its first yield and doubled until it rises by less than 1e-4, approached from
+  below, with its plastic reserve over the elastic limit, and the domain of the limit loads
+  in the plane of two resultants around the elastic domain. Checked against the plastic
+  moments of a homogeneous plate (σ h²/4 and σ h²/(4√3), a reserve of 1.5, within 3e-6) and
+  its parabola (N/N0)² + |M|/M0 = 1 (3e-4 on 16 layers of elements), a sandwich fully
+  plastic whatever the stiffness of its core, the exact limits of an unsymmetric bilayer
+  (its uniaxial flow: its tension alone at 0.4392 rather than its squash load 0.6) and the
+  net section of a plate with holes. The tool *Plate stiffness*: *collapse of the plate*
+  (the table of the limits and reserves, the figures of the paths and of the domain of the
+  limit loads in the plane of N11 and M11); the property `plate_collapse` of `homogenize`,
+  the runs and the RVE studies (`homogenization.collapse`: `strengths`, `resultants`; the
+  entries `N11` ... `M12` and `reserve_N11` ...). The module in the public interface, and
+  `collapse` among the options of `homogenize` and of `HomogenizationSpec`.
+
 * Faster Bloch computations ([docs/theory.md](docs/theory.md) §44, §128): the bands of cells
   and plates (`band_structure`, `scalar_band_structure`, `plate_band_structure`) and the
   Bloch buckling of plates (`plate_buckling`) solve the Hermitian problem in complex
