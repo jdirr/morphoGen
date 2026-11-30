@@ -3620,79 +3620,6 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "panel between two rooms (its transmission loss and its weighted sound reduction "
             "index Rw)",
         ),
-        Field(
-            "modulus_unit",
-            "choice",
-            "GPa",
-            label="unit of the moduli",
-            choices=(("GPa", "gigapascal"), ("MPa", "megapascal"), ("Pa", "pascal")),
-            doc="for the sound transmission of the panel (SI units)",
-        ),
-        Field(
-            "loss_factor",
-            "float",
-            0.01,
-            label="loss factor of the panel",
-            doc="the damping of its bending and of its shear, for its sound transmission",
-        ),
-        Field(
-            "waves",
-            "bool",
-            False,
-            label="Bloch waves of the plate",
-            doc="its guided waves along Γ–X–M–Γ: the Bloch waves of its cell, its faces free "
-            "(the band gaps of plates with holes, inclusions or pillars), with those of the "
-            "homogenized plate dotted (with the transverse shear: Reissner and Mindlin), in "
-            "the units of the moduli and of the morphology; needs the densities. A "
-            "factorization of the cell per wave vector: minutes for cells of tens of "
-            "thousands of nodes (larger elements for a first look)",
-        ),
-        Field("wave_bands", "int", 8, label="bands", when={"waves": True}),
-        Field(
-            "buckling",
-            "bool",
-            False,
-            label="local buckling of the plate",
-            doc="its linear buckling under the membrane forces below: the load factors of the "
-            "Bloch modes of its cell along Γ–X–M–Γ (the wrinkling and the dimpling of faces, "
-            "the buckling of walls), with the global buckling of the homogenized plate dotted "
-            "(with the transverse shear: Allen's sandwich); a factorization of the cell per "
-            "wave vector",
-        ),
-        Field(
-            "buckling_forces",
-            "floats",
-            [-1.0, 0.0, 0.0],
-            label="membrane forces N11, N22, N12",
-            when={"buckling": True},
-            doc="per unit length, in the unit of the moduli times that of the lengths (GPa mm: "
-            "MN/m), negative in compression: the load that the factors multiply",
-        ),
-        Field("buckling_modes", "int", 3, label="modes", when={"buckling": True}),
-        Field(
-            "buckling_points",
-            "int",
-            4,
-            label="wave vectors per segment",
-            when={"buckling": True},
-        ),
-        Field(
-            "wave_points",
-            "int",
-            4,
-            label="wave vectors per segment",
-            when={"waves": True},
-        ),
-        Field(
-            "shear",
-            "bool",
-            False,
-            label="transverse shear",
-            doc="the shear stiffness of Reissner and Mindlin (Q = F gamma) by the theory of the "
-            "gradient of the bending moment of Lebée and Sab: the stresses of the moments that "
-            "vary along the plate balanced on its cell (six more solutions), and the share of "
-            "the warping that the shear forces leave out",
-        ),
         BEHAVIOURS_FIELD,
         Field(
             "cell",
@@ -3736,34 +3663,6 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             when={"cell": "stacked"},
         ),
         Field(
-            "permeance",
-            "bool",
-            False,
-            label="permeance and inertance of the holes",
-            when={"cell": "stacked"},
-            doc="the flux of a fluid through the holes of the plate (its void phases, through "
-            "the core: no skins) for a unit drop of pressure across it and a unit viscosity, "
-            "from the flow through the plate between layers of fluid; and the mass of the fluid "
-            "that sound drives through them over its density, from their potential flow",
-        ),
-        Field(
-            "cavity",
-            "float",
-            label="depth of a cavity of air behind",
-            unit="length",
-            when={"permeance": True},
-            doc="the plate a perforated panel over a cavity of air on a rigid wall: its "
-            "absorption across the band (blank: none)",
-        ),
-        Field(
-            "length_unit",
-            "choice",
-            "mm",
-            label="unit of length of the morphology",
-            choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
-            doc="for the acoustics of the panel (air at 20 °C, in SI units)",
-        ),
-        Field(
             "z",
             "float",
             label="height of the section",
@@ -3788,9 +3687,144 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
                 ("1", "linear: 4-node tetrahedra (fast; stiff in bending)"),
             ),
         ),
+        Field(
+            "shear",
+            "bool",
+            False,
+            label="transverse shear",
+            doc="the shear stiffness of Reissner and Mindlin (Q = F gamma) by the theory of the "
+            "gradient of the bending moment of Lebée and Sab: the stresses of the moments that "
+            "vary along the plate balanced on its cell (six more solutions), and the share of "
+            "the warping that the shear forces leave out",
+        ),
+        Field(
+            "modulus_unit",
+            "choice",
+            "GPa",
+            label="unit of the moduli",
+            choices=(("GPa", "gigapascal"), ("MPa", "megapascal"), ("Pa", "pascal")),
+            doc="for the sound transmission of the panel (SI units)",
+        ),
+        Field(
+            "length_unit",
+            "choice",
+            "mm",
+            label="unit of length of the morphology",
+            choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
+            doc="for the acoustics of the panel (air at 20 °C, in SI units)",
+        ),
+        Field(
+            "loss_factor",
+            "float",
+            0.01,
+            label="loss factor of the panel",
+            doc="the damping of its bending and of its shear, for its sound transmission",
+        ),
+        Field(
+            "permeance",
+            "bool",
+            False,
+            label="permeance and inertance of the holes",
+            when={"cell": "stacked"},
+            doc="the flux of a fluid through the holes of the plate (its void phases, through "
+            "the core: no skins) for a unit drop of pressure across it and a unit viscosity, "
+            "from the flow through the plate between layers of fluid; and the mass of the fluid "
+            "that sound drives through them over its density, from their potential flow",
+        ),
+        Field(
+            "cavity",
+            "float",
+            label="depth of a cavity of air behind",
+            unit="length",
+            when={"permeance": True},
+            doc="the plate a perforated panel over a cavity of air on a rigid wall: its "
+            "absorption across the band (blank: none)",
+        ),
+        Field(
+            "waves",
+            "bool",
+            False,
+            label="Bloch waves of the plate",
+            doc="its guided waves along Γ–X–M–Γ: the Bloch waves of its cell, its faces free "
+            "(the band gaps of plates with holes, inclusions or pillars), with those of the "
+            "homogenized plate dotted (with the transverse shear: Reissner and Mindlin), in "
+            "the units of the moduli and of the morphology; needs the densities. A "
+            "factorization of the cell per wave vector: minutes for cells of tens of "
+            "thousands of nodes (larger elements for a first look)",
+        ),
+        Field("wave_bands", "int", 8, label="bands", when={"waves": True}),
+        Field(
+            "wave_points",
+            "int",
+            4,
+            label="wave vectors per segment",
+            when={"waves": True},
+        ),
+        Field(
+            "buckling",
+            "bool",
+            False,
+            label="local buckling of the plate",
+            doc="its linear buckling under the membrane forces below: the load factors of the "
+            "Bloch modes of its cell along Γ–X–M–Γ (the wrinkling and the dimpling of faces, "
+            "the buckling of walls), with the global buckling of the homogenized plate dotted "
+            "(with the transverse shear: Allen's sandwich); a factorization of the cell per "
+            "wave vector",
+        ),
+        Field(
+            "buckling_forces",
+            "floats",
+            [-1.0, 0.0, 0.0],
+            label="membrane forces N11, N22, N12",
+            when={"buckling": True},
+            doc="per unit length, in the unit of the moduli times that of the lengths (GPa mm: "
+            "MN/m), negative in compression: the load that the factors multiply",
+        ),
+        Field("buckling_modes", "int", 3, label="modes", when={"buckling": True}),
+        Field(
+            "buckling_points",
+            "int",
+            4,
+            label="wave vectors per segment",
+            when={"buckling": True},
+        ),
+        Field(
+            "strength",
+            "bool",
+            False,
+            label="elastic limits of the plate",
+            doc="the first yield of the plate under each resultant alone (membrane forces, "
+            "moments and, with the transverse shear, shear forces) and its elastic domain in "
+            "the planes of two of them, from the stresses of its cell and the yield stresses "
+            "of its phases: the faces of a sandwich in bending, the walls of its core in shear",
+        ),
+        Field(
+            "yield_stresses",
+            "floats",
+            label="yield stresses of the phases",
+            when={"strength": True},
+            doc="one per phase, in the unit of the moduli (blank for a void phase: any value)",
+        ),
+        Field(
+            "criterion",
+            "choice",
+            "von_mises",
+            choices=(
+                ("von_mises", "von Mises"),
+                ("tresca", "Tresca"),
+                ("rankine", "Rankine (brittle: the largest principal stress)"),
+            ),
+            when={"strength": True},
+        ),
     ],
     order=7,
     menu="Linear elasticity",
+    groups=(
+        ("Morphology and materials", "source"),
+        ("Cell of the plate", "cell"),
+        ("Shear, sound and flow", "shear"),
+        ("Waves, buckling and elastic limits", "waves", True),
+    ),
 )
 def plate(p: dict, ctx) -> dict:
     from morphogen.config import MeshSpec
@@ -3916,6 +3950,18 @@ def plate(p: dict, ctx) -> dict:
     if "mass" in result:
         values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
                              float(p.get("loss_factor") or 0.0), faces))  # fmt: skip
+    if p.get("strength"):
+        values.update(
+            _strength(
+                ctx,
+                cell,
+                materials,
+                solved,
+                p.get("yield_stresses") or [],
+                p.get("criterion") or "von_mises",
+                "shear_stiffness" in result,
+            )
+        )
     if p.get("buckling"):
         values.update(_buckling(ctx, cell, materials, result,
                                 p.get("buckling_forces") or [-1.0, 0.0, 0.0],
@@ -4059,6 +4105,48 @@ def _sound(ctx, result: dict, unit, moduli, loss: float, faces=None) -> dict:
     ax.legend(loc="upper left", frameon=False)
     ctx.figure(fig, "sound", "the sound transmission loss of the panel")
     return {"sound.mass": si["mass"], "sound.critical": critical, "sound.Rw": rw}
+
+
+def _strength(ctx, cell, materials, problem, stresses, criterion: str, shear: bool) -> dict:
+    """The elastic limits of the plate (:func:`~morphogen.homogenization.plate_strength.
+    plate_strength`, the solutions of ``problem`` shared): the table of the limit of each
+    resultant alone with the phase that yields first, the figure of its elastic domain in
+    the planes of N11 and N22 and of M11 and Q1 (or M22 without the shear), and their
+    values."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.plate_strength import plate_strength
+
+    phases = sorted(materials)
+    if len(stresses) < max(phases) + 1:
+        raise ValueError(f"yield stresses of the phases: {max(phases) + 1} values, one per phase")
+    solid = [k for k in phases if not materials[k].void]
+    if any(not float(stresses[k]) > 0.0 for k in solid):
+        raise ValueError("yield stresses of the phases: positive for the phases that are not void")
+    ctx.progress(0.4, "elastic limits")
+    strength = plate_strength(cell, materials, strengths={k: float(stresses[k]) for k in solid},
+                              criterion=criterion, shear=shear, problem=problem)  # fmt: skip
+    limits = strength.limits()
+    rows = []
+    for name, value in limits.items():
+        loads = {name.lstrip("-"): -1.0 if name.startswith("-") else 1.0}
+        rows.append({"resultant": name, "elastic limit": value,
+                     "phase yielding first": strength.critical(loads)["phase"]})  # fmt: skip
+    ctx.table(rows, "elastic_limits", "the elastic limits of the plate: each resultant alone "
+              "(forces: stress x length; moments: stress x length²)")  # fmt: skip
+    fig = Figure(figsize=(7.2, 3.6), layout="constrained")
+    planes = (("N11", "N22"), ("M11", "Q1" if shear else "M22"))
+    for ax, (first, second) in zip(fig.subplots(1, 2), planes, strict=True):
+        border = strength.envelope(first, second, points=96)
+        closed = np.vstack([border, border[:1]])
+        ax.fill(closed[:, 0], closed[:, 1], color="#e8f0fb", lw=0)
+        ax.plot(closed[:, 0], closed[:, 1], color="#257de0", lw=1.4)
+        ax.axhline(0.0, color="0.75", lw=0.6)
+        ax.axvline(0.0, color="0.75", lw=0.6)
+        ax.set(xlabel=first, ylabel=second)
+    fig.suptitle(f"the elastic domain of the plate ({criterion.replace('_', ' ')})", fontsize=10)
+    ctx.figure(fig, "elastic_domain", "the elastic domain of the plate")
+    return {f"strength.{name}": float(value) for name, value in limits.items()}
 
 
 def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: int) -> dict:

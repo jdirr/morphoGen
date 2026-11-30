@@ -242,6 +242,12 @@ and the end corrections of the holes). `panel_parameters` turns both into the pa
 the plate as a layer of an equivalent fluid, and `homogenization.acoustics.perforated_panel`
 gives the absorption of a micro-perforated panel over a cavity (`maa_panel`: Maa's model).
 
+The stresses of the cell are linear in the resultants: `plate_strength(cell, materials,
+strengths={phase: yield stress})` gives the elastic domain of the plate (the criteria of von
+Mises, Tresca or Rankine), the first yield of any resultants and where it happens, the
+elastic limit of each resultant alone and the sections of the domain (module
+`homogenization.plate_strength`).
+
 Compressed in its plane, the plate buckles: `plate_buckling(cell, materials, [N11, N22,
 N12])` gives the load factors of the Bloch modes of its cell along its plane (the
 wrinkling and the dimpling of the faces of a sandwich, the buckling of the walls of its

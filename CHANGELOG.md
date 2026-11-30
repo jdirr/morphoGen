@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+* The elastic limits of periodic plates (`homogenization.plate_strength`, theory.md
+  §129): the stresses at the corners of the elements of the cell of a plate per unit
+  membrane force, moment and shear force (the unit solutions of its stiffness, and the
+  bending gradient of Lebée and Sab for the shear forces), and with the strengths of its
+  phases under the criteria of von Mises, Tresca or Rankine its elastic domain
+  (`plate_strength`): the load factor of the first yield of any resultants and the point
+  and the phase that yield first (`PlateStrength.factor`, `critical`), the limits of each
+  resultant alone (`limits`) and the sections of the domain in the plane of two
+  (`envelope`). Checked against homogeneous plates (their forces and moments to round-off,
+  the parabolic shear within 1.9 % on 8 layers of elements, converging as their square;
+  the rhombus of a force and a moment), Tresca's and Rankine's criteria, a sandwich (its
+  faces yield in bending at the moment of the classical theory of laminates, its core in
+  shear at Jourawski's force within 5e-4) and a plate with holes. The option *elastic
+  limits of the plate* of the tool *Plate stiffness* (the yield stresses of the phases, the
+  criterion; the table of the limits with the phase yielding first and the figure of the
+  elastic domain); the tutorial of plates (the limits of the honeycomb sandwich).
 * The local buckling of periodic plates (`homogenization.plate_buckling`, theory.md §128):
   the linear buckling of the cell of a plate under membrane forces and moments
   (`plate_buckling`: the prestress of its periodic linear solution, its initial-stress

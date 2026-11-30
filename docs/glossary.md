@@ -197,6 +197,13 @@ transverse shear
   balances on the cell the stresses of moments that vary along the plate; what the shear
   forces leave out of it is the warping of the plate ([theory notes](theory.md), §123).
 
+elastic limit
+  The load at which a structure first yields somewhere: for a {term}`periodic plate`, the
+  resultants (membrane forces, moments, shear forces) at which a point of its cell first
+  reaches the criterion of its phase — the faces of a sandwich in bending, the walls of
+  its core in shear; past it the plate redistributes its stresses before it collapses
+  ([theory notes](theory.md), §129).
+
 wrinkling
   The buckling of the thin faces of a sandwich panel compressed in its plane, which fold
   on its core over a wavelength set by their bending and the stiffness of the core

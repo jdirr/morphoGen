@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.229 |
+| Version | 1.230 |
 | Date | 2026-11-30 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -338,6 +338,8 @@ centred on morphological modelling.
 | Delivered | FR-H41 (`homogenization.bloch`, `homogenization.plates`, [theory.md](theory.md) §127): the Bloch waves of the cell of a plate normal to z (`plate_band_structure`: the periodic map of the plate, along x and y only, its faces free; the zone of its plane, Γ–X–M–Γ; meshes and voxel images, 4- or 10-node elements, curved ones with their mass integrated exactly by a rule of degree 7); the guided waves of laminates by semi-analytical finite elements across their thickness (`laminate_waves`: plies turned, folded into the zone of a cell by its periods); the waves of the homogenized plate (`plate_waves`: the stiffness ABD and the shear F of `plate_stiffness`, its mass, first moment and rotary inertia; five waves of Reissner and Mindlin, three of Kirchhoff and Love; folded); verified against the relations of Rayleigh and Lamb (10⁻⁷), turned and mirrored laminates, the folded waves of homogeneous plates and bilayers, Mindlin's plate and the Bloch waves of a perforated plate at long wavelengths (10⁻⁴, the difference as (kL)²) and the gap of the plate of pillars of Bilal and Hussein (2013: 0.20 of its middle, 0.19 in the paper); the option *Bloch waves of the plate* of the tool *Plate stiffness* (the bands in hertz with the waves of the homogenized plate and the table of the gaps) and `morphogen bands --plate` |
 | Local buckling of plates (2026-11-30) | The buckling of periodic plates compressed in their plane: the faces of sandwich panels that wrinkle or dimple, and the panel as a whole. |
 | Delivered | FR-H42 (`homogenization.plate_buckling`, [theory.md](theory.md) §128): the linear buckling of the cell of a plate under membrane forces and moments (`plate_buckling`: the prestress of its periodic linear solution, the initial-stress matrix, the Bloch modes along its plane, its faces free; the corners of the zone and the local minima of the bands, the global branch left out); the buckling of laminates by semi-analytical elements across their thickness (`laminate_buckling`) and the global buckling of the homogenized plate, its bending and its transverse shear in series (`homogenized_buckling`: Allen's sandwich and its shear crimping); verified against Kirchhoff's plate with the corrections of shear and rotations, Allen's wrinkling of thin faces on a half-space (2.6 % and 1.4 %, the excess as k t), the laminates (a homogeneous plate, the wrinkling of a sandwich within 1 %), the exact global buckling of a sandwich (1.5e-3 where Kirchhoff's is up to 150 times off) and the dimpling of the faces over a square honeycomb (between the square plate simply supported and clamped); the option *local buckling of the plate* of the tool *Plate stiffness*; the tutorial of plates (a sandwich over foam) |
+| Elastic limits of plates (2026-11-30) | The loads that a periodic plate bears before it yields somewhere: its faces in bending, the walls of its core in shear. |
+| Delivered | FR-H43 (`homogenization.plate_strength`, [theory.md](theory.md) §129): the stresses at the corners of the elements of the cell of a plate per unit membrane force, moment and shear force (the unit solutions of the stiffness, the bending gradient for the shear), the criteria of von Mises, Tresca and Rankine with the strengths of the phases (`plate_strength`, `PlateStrength.factor`, `critical`, `limits`, `envelope`); verified against homogeneous plates (their forces and moments to round-off, the parabolic shear as the square of the layers, the rhombus of a force and a moment), a sandwich (the classical theory of laminates in bending, Jourawski's shear of its core within 5e-4) and a plate with holes; the option *elastic limits of the plate* of the tool *Plate stiffness*; the tutorial of plates (the honeycomb sandwich) |
 
 ## 4. Scope
 
@@ -541,6 +543,7 @@ version, 0.1).
 | FR-H40 | A library of constituent materials whose properties the computations use: metals and alloys, single crystals, ceramics and glasses, polymers and elastomers, fibres and fluids by their names, with their elastic constants (isotropic, of crystals in their axes, of fibres about their axis), density, thermal, electrical, dielectric, magnetic and optical coefficients, strengths and toughness, the properties of fluids, and the references they come from; given in the units of a study; taken by the phases in Python, in configurations, on the command line and in the interface; files of materials of the users | S | 3d |
 | FR-H41 | The guided waves of periodic plates: the Bloch waves of the cell of a plate through its thickness, periodic along its plane and its faces free (the band gaps of phononic plates: holes, inclusions, pillars), the exact waves of laminates and the waves of the homogenized plate (Kirchhoff and Love, Reissner and Mindlin), folded into the zone of a cell; in the interface and on the command line | S | 3d |
 | FR-H42 | The local buckling of periodic plates under membrane forces: the Bloch buckling of the cell of a plate (the wrinkling and the dimpling of the faces of sandwich panels, the buckling of walls), the exact buckling of laminates and the global buckling of the homogenized plate with its transverse shear; in the interface | S | 3d |
+| FR-H43 | The elastic limits of periodic plates: the first yield of the cell of a plate under its membrane forces, moments and shear forces (the stresses of the resultants, the criteria of von Mises, Tresca and Rankine per phase), the limits of each resultant and the sections of the elastic domain; in the interface | S | 3d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1362,6 +1365,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.227 | 2026-11-29 | The library of materials (FR-H40, §3.11) |
 | 1.228 | 2026-11-30 | The waves of periodic plates (FR-H41, §3.11) |
 | 1.229 | 2026-11-30 | The local buckling of periodic plates (FR-H42, §3.11) |
+| 1.230 | 2026-11-30 | The elastic limits of periodic plates (FR-H43, §3.11) |
 
 ## 14. References
 

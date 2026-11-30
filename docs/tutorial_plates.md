@@ -543,6 +543,23 @@ its core, 0.65 MN/m (shear crimping). A core of cells has local modes of its own
 faces dimpling over its cells: `plate_buckling` finds them on the cell of the panel, at
 the corners of the zone of its plane.
 
+Does the panel buckle before it yields? With the yield stresses of the aluminium
+(0.276 GPa) and of the foam (2 MPa), `plate_strength` takes the stresses of the cell for
+each resultant (its shear forces by the bending gradient) and gives the elastic limit of
+each alone ([theory](theory.md) §129):
+
+```python
+from morphogen.homogenization.plate_strength import plate_strength
+
+yields = plate_strength(foamed, {0: foam, 1: skin}, strengths={0: 0.002, 1: 0.276})
+limits = yields.limits()
+print(round(limits["N11"], 3), round(limits["Q1"], 4))  # 0.282 0.0235
+```
+
+Its faces yield under 0.28 MN/m: the panel of 500 mm buckles first, those of 300 mm and
+shorter yield before they buckle or wrinkle. In shear its foam yields first, at the
+middle of the core, under 23.5 kN/m.
+
 ## 12. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell

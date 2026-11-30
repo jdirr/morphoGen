@@ -1373,6 +1373,47 @@ def test_the_local_buckling_of_plates(tmp_path):
     assert "12 modes" in _error(session, "plate", {**params, "buckling_modes": 20})
 
 
+def test_the_elastic_limits_of_plates(tmp_path):
+    """The elastic limits of a plate in the tool Plate stiffness: skins of aluminium over a
+    section of a laminate (its layer at mid-height) with its transverse shear, the limits
+    of the eight resultants those of plate_strength of its cell, the skins yielding first
+    in bending, drawn as its elastic domain; the yield stresses checked."""
+    from morphogen.homogenization.behaviours import Plasticity
+    from morphogen.homogenization.plate_strength import plate_strength
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
+              "strength": True, "yield_stresses": [0.28, 0.35]}  # fmt: skip
+    out = _run(session, "plate", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    aluminium, steel = Plasticity(yield_stress=0.28), Plasticity(yield_stress=0.35)
+    materials = {0: Material(young=70.0, poisson=0.33, plasticity=aluminium),
+                 1: Material(young=210.0, poisson=0.3, plasticity=steel)}  # fmt: skip
+    limits = plate_strength(cell, materials).limits()
+    for name, value in limits.items():
+        assert v[f"strength.{name}"] == pytest.approx(value, rel=1e-9)
+    table = next(t for t in out["tables"] if t["title"].startswith("the elastic limits"))
+    names, first = table["columns"].index("resultant"), table["columns"].index(
+        "phase yielding first")  # fmt: skip
+    rows = {r[names]: r[first] for r in table["rows"]}
+    assert rows["M11"] == 0  # (the skins of aluminium)
+    assert "the elastic domain of the plate" in [f["title"] for f in out["figures"]]
+    assert "one per phase" in _error(session, "plate", {**params, "yield_stresses": [0.28]})
+    assert "positive" in _error(session, "plate", {**params, "yield_stresses": [0.28, 0.0]})
+
+
 def test_linear_tensors_by_extended_finite_elements(tmp_path):
     """The linear tensors on a regular grid cut by the level set (XFEM): no mesh, the
     interfaces where the model puts them. The moduli stand between the bounds of the
