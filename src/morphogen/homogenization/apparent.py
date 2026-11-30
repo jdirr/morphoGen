@@ -644,8 +644,9 @@ def homogenize(
     (:func:`~morphogen.homogenization.coupled.split_law`); ``mean_temperature``: the mean
     absolute temperature of the thermoelectric law (K).
 
-    The properties of a harmonic regime (:data:`HARMONIC`, voxel images;
-    :mod:`morphogen.homogenization.harmonic`): ``dynamic_stiffness``, the complex stiffness
+    The properties of a harmonic regime (:data:`HARMONIC`, voxel images and the tetrahedral
+    meshes of periodic cells; :mod:`morphogen.homogenization.harmonic`):
+    ``dynamic_stiffness``, the complex stiffness
     of viscoelastic phases, and ``complex_conductivity``, that of leaky dielectrics
     (``sigma + i omega eps``), at the angular ``frequencies``; ``refractive_index``, the
     effective index of the ``refractive_index`` of the materials at the ``wavelengths``
@@ -858,6 +859,8 @@ def homogenize(
             )  # fmt: skip
         for prop in (p for p in props if PHYSICS[p] == "harmonic"):
             checkpoint()
+            if isinstance(sample, TetMesh) and bc != "periodic":
+                continue  # (the harmonic problems of meshes: their periodic cells)
             out[f"{prop}.{bc}"] = _harmonic(
                 sample,
                 materials,
@@ -868,6 +871,8 @@ def homogenize(
                 orientations,
                 tol,
                 maxiter,
+                solver=solver,
+                integration=integration,
             )
         flows = [p for p in props if PHYSICS[p] == "flow"]
         if flows and not (isinstance(sample, TriMesh | TetMesh) and bc != "periodic"):
@@ -1301,28 +1306,35 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
 
 
 def _harmonic(sample, materials, prop, frequencies, wavelengths, grains, orientations, tol,
-              maxiter) -> dict:  # fmt: skip
-    """A property of a harmonic regime (:data:`HARMONIC`) of a voxel image."""
+              maxiter, *, solver: str = "auto", integration=None) -> dict:  # fmt: skip
+    """A property of a harmonic regime (:data:`HARMONIC`) of a voxel image (the FFT
+    solver) or of the tetrahedral mesh of a periodic cell (its finite elements: ``solver``,
+    and the ``integration`` of its elastic problem)."""
     from morphogen.homogenization import harmonic
 
-    if not isinstance(sample, VoxelImage):
+    if not isinstance(sample, VoxelImage | TetMesh):
         raise ValueError(
-            f"{prop}: the harmonic problems are solved on voxel images (the FFT solver, "
-            "periodic conditions), not on meshes"
+            f"{prop}: the harmonic problems are solved on voxel images (the FFT solver) and "
+            "on tetrahedral meshes (finite elements), under periodic conditions"
         )
+    mesh = {"solver": solver} if isinstance(sample, TetMesh) else {}
     if prop == "refractive_index":
         if wavelengths is None:
             raise ValueError("refractive_index: give the wavelengths")
         return harmonic.effective_index(
-            sample, materials, wavelengths, tol=tol, maxiter=maxiter
+            sample, materials, wavelengths, tol=tol, maxiter=maxiter, **mesh
         ).to_dict()
     if frequencies is None:
         raise ValueError(f"{prop}: give the angular frequencies")
-    solve = (
-        harmonic.dynamic_stiffness if prop == "dynamic_stiffness" else harmonic.complex_conductivity
-    )
-    return solve(sample, materials, frequencies, grains=grains, orientations=orientations,
-                 tol=tol, maxiter=maxiter).to_dict()  # fmt: skip
+    if prop == "dynamic_stiffness":
+        if mesh:
+            mesh["integration"] = integration or "full"
+        return harmonic.dynamic_stiffness(sample, materials, frequencies, grains=grains,
+                                          orientations=orientations, tol=tol, maxiter=maxiter,
+                                          **mesh).to_dict()  # fmt: skip
+    return harmonic.complex_conductivity(sample, materials, frequencies, grains=grains,
+                                         orientations=orientations, tol=tol, maxiter=maxiter,
+                                         **mesh).to_dict()  # fmt: skip
 
 
 def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinear) -> dict:

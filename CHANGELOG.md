@@ -11,6 +11,27 @@ from seeds; meshes of the plane from the exact contours of the sections and thei
 fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM.
 The entries of each theme, the latest first.
 
+### Viscoelasticity, electromagnetism and magnetoelasticity
+
+* Harmonic regimes on conforming meshes and the relaxation spectrum of composites
+  (`homogenization.harmonic`, theory.md §62): `dynamic_stiffness`, `complex_conductivity`
+  and `effective_index` of the tetrahedral mesh of a periodic cell — the real and imaginary
+  parts of the complex laws assembled as the real problems (B-bar included), reduced by the
+  periodic map, factorized in complex arithmetic or solved by conjugate orthogonal conjugate
+  gradients preconditioned by the multigrid of the real part (GMRES where they stall): the
+  stiff fillers of elastomers on their exact interfaces, the nearly incompressible matrix
+  by the mean dilatation. `prony_series`: the Prony series of a complex modulus,
+  nonnegative least squares then its times free, exact for a series of as many terms;
+  `effective_viscoelasticity`: the isotropic viscoelastic material of a composite from its
+  complex stiffness, its macroscopic law in time. Checked against the exact complex
+  laminates to 1e-12 (every solver), the voxels of the same layers, a phase's own series
+  and the relaxation of the same mesh followed in time (2e-5 on 240 steps, of the second
+  order in the step). The harmonic properties of `homogenize` and of the runs on meshes
+  (under periodic conditions); the tool *Dynamic moduli* shows the relaxation of the
+  composite, the terms of its series and its relaxed moduli. `PronySeries`,
+  `prony_series` and `effective_viscoelasticity` in the public interface; `solver` (and
+  `integration`) among the options of the harmonic functions, whose sample may be a mesh.
+
 ### Periodic plates and panels
 
 * The fans of yield lines at the corners of panels (`panel_collapse`, theory.md §134): at

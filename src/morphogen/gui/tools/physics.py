@@ -304,7 +304,9 @@ def sound(p: dict, ctx) -> dict:
     "frequencies, by the correspondence principle: the complex moduli of the Prony series "
     "of the phase (a generalized Maxwell model) and the elastic constants of the others "
     "give the complex stiffness of the voxels at each frequency (FFT, periodic). The "
-    "elastic constants of the viscoelastic phase are its instantaneous ones.",
+    "elastic constants of the viscoelastic phase are its instantaneous ones. The relaxation "
+    "of the composite follows: the Prony series of its bulk and shear moduli fitted to its "
+    "complex moduli, its own relaxation times between those of its phases.",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -396,8 +398,21 @@ def dynamic(p: dict, ctx) -> dict:
             "Young loss (x)": res["young_loss_1"],
         })  # fmt: skip
     ctx.table(rows, "moduli", "storage and loss moduli of the composite")
-    fig = Figure(figsize=(9.2, 3.6), layout="constrained")
-    left, right = fig.subplots(1, 2)
+    from morphogen.homogenization.harmonic import prony_series
+
+    fitted = {name: prony_series(omegas, [r[f"{name} storage"] + 1j * r[f"{name} loss"]
+                                          for r in rows])
+              for name in ("bulk", "shear")}  # fmt: skip
+    terms = [{"modulus": name, "relaxation time": float(tau), "weight": float(w),
+              "relative weight": float(w / series.instantaneous)}
+             for name, series in fitted.items()
+             for w, tau in zip(series.weights, series.times, strict=True)]  # fmt: skip
+    if terms:
+        ctx.table(terms, "relaxation", "the relaxation of the composite: the terms of the "
+                  "Prony series of its bulk and shear moduli fitted to its complex moduli "
+                  "(nonnegative least squares, its times then free)")  # fmt: skip
+    fig = Figure(figsize=(13.0, 3.6), layout="constrained")
+    left, right, relax = fig.subplots(1, 3)
     left.loglog(omegas, [r["shear storage"] for r in rows], "o-", label="storage G'")
     left.loglog(omegas, [r["shear loss"] for r in rows], "s--", label="loss G''")
     left.set_xlabel("angular frequency")
@@ -406,7 +421,15 @@ def dynamic(p: dict, ctx) -> dict:
     right.semilogx(omegas, [r["tan δ (shear)"] for r in rows], "o-", color="C3")
     right.set_xlabel("angular frequency")
     right.set_ylabel("loss factor tan δ")
-    for ax in (left, right):
+    times = np.geomspace(0.1 / band[1], 10.0 / band[0], 200)
+    for name, colour in (("shear", "C0"), ("bulk", "C2")):
+        relax.semilogx(times, fitted[name].relaxation(times), color=colour,
+                       label=f"{name} modulus")  # fmt: skip
+    relax.set_xlabel("time")
+    relax.set_ylabel("relaxation modulus")
+    relax.set_title("its relaxation (Prony series)", fontsize=9)
+    relax.legend(frameon=False, fontsize=8)
+    for ax in (left, right, relax):
         ax.grid(True, which="both", lw=0.4, alpha=0.5)
     ctx.figure(fig, "moduli", "shear moduli and loss factor of the composite")
     peak = int(np.argmax([r["tan δ (shear)"] for r in rows]))
@@ -416,6 +439,9 @@ def dynamic(p: dict, ctx) -> dict:
         "shear storage at the highest frequency": rows[-1]["shear storage"],
         "highest loss factor (shear)": rows[peak]["tan δ (shear)"],
         "at the angular frequency": rows[peak]["angular frequency"],
+        "relaxed shear modulus": fitted["shear"].relaxed,
+        "relaxed bulk modulus": fitted["bulk"].relaxed,
+        "error of the Prony series (shear)": fitted["shear"].error,
     }
     return {"values": values, "title": f"Dynamic moduli of {p['source']['title']}"}
 

@@ -150,13 +150,14 @@ def test_flow_and_sound_absorption(tmp_path):
 def test_dynamic_moduli_of_a_viscoelastic_composite(tmp_path):
     """A viscoelastic matrix with stiff spheres: the storage modulus rises with the
     frequency between its relaxed and instantaneous values, the loss peaks between the
-    two times of the Prony series."""
+    two times of the Prony series; the composite relaxes as the Prony series fitted to its
+    moduli, below its storage modulus at the lowest frequency."""
     session, (key,) = _session(tmp_path, SPHERES)
     materials = {"0": {"young": 3.0, "poisson": 0.35}, "1": {"young": 70.0, "poisson": 0.22}}
     res = _run(session, "dynamic", {"source": key, "materials": materials, "voxels": 10,
                                     "shear": [0.5, 0.01, 0.3, 1.0], "frequencies": [1e-3, 1e4],
                                     "count": 6})  # fmt: skip
-    (table,) = res["tables"]
+    table = next(t for t in res["tables"] if t["title"].startswith("storage and loss"))
     storage, loss = _column(table, "shear storage"), _column(table, "shear loss")
     tan = _column(table, "tan δ (shear)")
     assert table["count"] == 6 and np.all(np.diff(storage) > 0.0) and np.all(loss > 0.0)
@@ -170,6 +171,11 @@ def test_dynamic_moduli_of_a_viscoelastic_composite(tmp_path):
     matrix, spheres = 3.0 / (2 * 1.35), 70.0 / (2 * 1.22)
     assert 0.2 * matrix < storage[0] < storage[-1] < 0.7 * matrix + 0.3 * spheres * 1.5
     assert [f["title"] for f in res["figures"]] == ["shear moduli and loss factor of the composite"]
+    # its relaxation: the Prony series of its moduli, relaxed below its storage moduli
+    relaxation = next(t for t in res["tables"] if t["title"].startswith("the relaxation"))
+    assert relaxation["count"] >= 2
+    assert 0.0 < values["relaxed shear modulus"] < storage[0]
+    assert values["error of the Prony series (shear)"] < 1e-2
     for change, match in (
         ({"shear": [0.5, 0.01, 0.3]}, "pairs"),
         ({"shear": [], "bulk": []}, "at least one term"),

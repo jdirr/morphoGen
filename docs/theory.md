@@ -7997,12 +7997,47 @@ problem when the imaginary parts are small, where MINRES on the indefinite real 
 needs a number that grows as the contrast instead of its square root. The method has no
 minimization property; if it stalls, MINRES takes over.
 
+**Conforming meshes.** On the tetrahedral mesh of a periodic cell (`TetMesh`, its pores
+left out and its grains turned as in §11), the complex stiffness `K = K' + iK''` assembles
+the real and the imaginary parts of the laws as the real problems do (B-bar included: the
+mean dilatation is linear in the law), reduced by the same periodic map. Turned by the same
+phase `exp(iθ)`, the reduced matrix is factorized in complex arithmetic (the direct solver),
+or the system is solved by the conjugate orthogonal conjugate gradients preconditioned by
+the multigrid (or the diagonal) of its real part, GMRES taking over where they stall. The
+unit macroscopic gradients give `L* = Uᵀ K U / V` (`U`: the affine fields plus their
+fluctuations), the bilinear form of Hill's lemma unconjugated, complex symmetric. The
+nearly incompressible matrices of elastomers take the mean dilatation of 10-node elements
+(`integration="bbar"`); the stiff fillers of high contrast lie along their exact interfaces.
+
+**The relaxation spectrum of a composite.** The effective complex modulus of a composite of
+Prony-series phases is a rational function of `iω` whose poles are its own relaxation
+times, between and beside those of its phases. `prony_series` fits `M*(ω) = M_∞ + Σ M_i
+iωτ_i / (1 + iωτ_i)` to it: nonnegative least squares on the storage and loss moduli,
+relative to their magnitude at each frequency, over times spaced three per decade a
+decade beyond the frequencies (a relaxation spectrum, thermodynamically admissible), then
+the terms found fitted together with their times free (Levenberg and Marquardt on their
+logarithms; the terms that meet merged): exact for a modulus that is a Prony series of as
+many terms. `effective_viscoelasticity` fits the bulk and shear moduli of the isotropic
+part of `C*(ω)`: the isotropic viscoelastic material of the composite, its instantaneous
+moduli its elasticity, the macroscopic law of the structures cut from it, which the
+loading paths follow in time (§61). The tool *Dynamic moduli* shows the relaxation moduli
+of its series.
+
 Checked: laminates against the exact complex law of layers (§60); the checkerboard of
 Dykhne, `ε* = √(ε1 ε2)`, real or complex, to 4e-4; the static and instantaneous limits
 of the frequencies; the storage and loss moduli against the same layers followed in
 time under a harmonic strain; the low-frequency limit of Maxwell and Wagner. The dynamic
 stiffness of 20³ voxels at three frequencies takes 15 s (more than four minutes by
-MINRES), with the same tensors.
+MINRES), with the same tensors. On a mesh of layers: the complex stiffness, the complex
+conductivity of a conductor beside a dielectric and the permittivity of absorbing layers,
+the exact laminates to 1e-12, by the complex factorization and by the gradients
+preconditioned by multigrid or by the diagonal alike, and the voxels of the same layers.
+The spectrum: a phase's own two terms to 1e-12; layers sheared across their plane, the two
+terms of `1 / (5/8 / G*(ω) + 3/8 / G_e)` (times 1.027 and 10.16 where the phase has 1 and
+10); the same mesh sheared, ramped and held, followed in time, within 2e-5 of the
+relaxation of the series on 240 steps — the error of the integration in time of points
+whose strains are not linear over a step, of the second order (1e-4, 2.6e-5, 6.5e-6, 1.6e-6
+on 60 to 480 steps).
 
 ## 63. Extended finite elements of level sets (`homogenization.xfem`)
 

@@ -1612,11 +1612,17 @@ morphogen.homogenization.harmonic.HarmonicResponse.storage
 morphogen.homogenization.harmonic.HarmonicResponse.to_dict(self)
 morphogen.homogenization.harmonic.HarmonicResponse.young(self, axis=0)
 morphogen.homogenization.harmonic.KINDS
-morphogen.homogenization.harmonic.complex_conductivity(image, materials, frequencies, *, grains=None, orientations=None, tol=1e-08, maxiter=None)
-morphogen.homogenization.harmonic.dynamic_stiffness(image, materials, frequencies, *, dtemp=0.0, grains=None, orientations=None, tol=1e-08, maxiter=None)
-morphogen.homogenization.harmonic.effective_index(image, indices, wavelengths=1.0, *, tol=1e-08, maxiter=None)
+morphogen.homogenization.harmonic.PronySeries(relaxed, weights, times, error)
+morphogen.homogenization.harmonic.PronySeries.complex(self, omega)
+morphogen.homogenization.harmonic.PronySeries.instantaneous
+morphogen.homogenization.harmonic.PronySeries.relaxation(self, times)
+morphogen.homogenization.harmonic.complex_conductivity(image, materials, frequencies, *, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto')
+morphogen.homogenization.harmonic.dynamic_stiffness(image, materials, frequencies, *, dtemp=0.0, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto', integration='full')
+morphogen.homogenization.harmonic.effective_index(image, indices, wavelengths=1.0, *, tol=1e-08, maxiter=None, solver='auto')
+morphogen.homogenization.harmonic.effective_viscoelasticity(response, *, per_decade=3, density=None)
 morphogen.homogenization.harmonic.entry_names(prop, count)
 morphogen.homogenization.harmonic.harmonic_tensor(image, laws, mat, layout=('potential',), *, tol=1e-08, maxiter=None)
+morphogen.homogenization.harmonic.prony_series(frequencies, moduli, *, per_decade=3, times=None)
 morphogen.homogenization.identification.ANALYTIC
 morphogen.homogenization.identification.FAILED
 morphogen.homogenization.identification.HILL
