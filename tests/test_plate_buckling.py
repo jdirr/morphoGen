@@ -4,7 +4,10 @@ the wrinkling of thin faces on a soft core against Allen's formula; the Bloch bu
 the cells of plates against the laminates (a homogeneous plate, the wrinkling of a
 sandwich); the global buckling of the homogenized plate against the exact one of a
 sandwich and its shear crimping; the dimpling of the faces of a sandwich over a square
-honeycomb."""
+honeycomb; the buckling of plates held in their plane under a change of temperature or of
+content (homogeneous plates, the wrinkling of a sandwich, a bimetal, turned plies)."""
+
+import dataclasses
 
 import numpy as np
 import pytest
@@ -259,3 +262,193 @@ def test_a_run_of_the_local_buckling(tmp_path):
     data["homogenization"]["properties"] = ["plate_stiffness"]
     with pytest.raises(ConfigError, match="plate_buckling"):
         load_config(data, base_dir=tmp_path)
+
+
+def test_the_thermal_buckling_of_a_held_plate():
+    """A homogeneous plate held in its plane and heated: the load factors of its cell and of
+    its laminate those of the equibiaxial compression -E α h ΔT / (1 - ν) to round-off, the
+    reactions of the cell that compression and its strains zero; held flat the same; its
+    swelling the same as its expansion; free, nothing loads it (refused). The critical
+    change of temperature of a square of side a simply supported (the global buckling of its
+    homogenized plate at (π/a, π/a)): Kirchhoff's π² h² / (6 (1 + ν) α a²) to round-off, the
+    laminate's below it by the shear and the rotations of the sections."""
+    e, nu, alpha, h = 1.0, 0.3, 1e-3, 0.2
+    hot = Material(young=e, poisson=nu, expansion=alpha)
+    mesh = box_mesh((6, 2, 2), upper=(1.0, 0.5, h), order=2)
+    ks = np.array([[0.25 * np.pi, 0.0, 0.0], [0.5 * np.pi, 0.0, 0.0], [0.3, 0.4, 0.0]])
+    n0 = -e * alpha * h / (1 - nu)
+    held = plate_buckling(mesh, {0: hot}, [0, 0, 0], ks, modes=2, temperature=1.0, held="plane")
+    loaded = plate_buckling(mesh, {0: hot}, [n0, n0, 0.0], ks, modes=2)
+    assert held.factors == pytest.approx(loaded.factors, rel=1e-7)
+    assert held.resultants == pytest.approx([n0, n0, 0, 0, 0, 0], abs=1e-12)
+    assert held.strains == pytest.approx(0.0, abs=1e-12) and held.temperature == 1.0
+    flat = plate_buckling(mesh, {0: hot}, [0, 0, 0], ks, modes=2, temperature=1.0, held="flat")
+    assert flat.factors == pytest.approx(held.factors, rel=1e-7)
+    wet = Material(young=e, poisson=nu, swelling=alpha)
+    swollen = plate_buckling(mesh, {0: wet}, [0, 0, 0], ks, modes=2, content=1.0, held="plane")
+    assert swollen.factors == pytest.approx(held.factors, rel=1e-7)
+    exact = laminate_buckling([(h, hot)], [0, 0, 0], ks, modes=2, temperature=1.0, held="plane")
+    assert exact == pytest.approx(laminate_buckling([(h, hot)], [n0, n0, 0], ks, modes=2),
+                                  rel=1e-9)  # fmt: skip
+    assert held.factors[:, 0] == pytest.approx(exact[:, 0], rel=1.5e-3)
+    with pytest.raises(ValueError, match="nothing loads the plate"):
+        plate_buckling(mesh, {0: hot}, [0, 0, 0], ks, temperature=1.0)
+    with pytest.raises(ValueError, match="nothing loads the laminate"):
+        laminate_buckling([(h, hot)], [0, 0, 0], ks, temperature=1.0)
+    side = 20.0
+    square = [[np.pi / side, np.pi / side]]
+    stiffness = plate_stiffness(mesh, {0: hot}, shear=True)
+    kirchhoff = homogenized_buckling(stiffness, [0, 0, 0], square, shear=False, temperature=1.0,
+                                     held="plane")[0]  # fmt: skip
+    assert kirchhoff == pytest.approx(np.pi**2 * h**2 / (6 * (1 + nu) * alpha * side**2),
+                                      rel=1e-10)  # fmt: skip
+    kh2 = 2 * (np.pi * h / side) ** 2
+    lam = laminate_buckling([(h, hot)], [0, 0, 0], square, modes=1, temperature=1.0, held="plane")
+    assert lam[0, 0] / kirchhoff - 1 == pytest.approx(-kh2 * (1 / (5 * (1 - nu)) + 1 / 12),
+                                                      abs=5e-5)  # fmt: skip
+
+
+def test_the_thermal_wrinkling_of_a_sandwich_cell():
+    """The cell of a sandwich (faces 1,000 times stiffer than its core, its expansion twice
+    theirs) held in its plane and heated: the wrinkling of its faces, the laminate's within
+    1 %, its membrane forces those of the laminate held (-Σ Q α t) within 1e-6."""
+    face = Material(young=1e3, poisson=0.3, expansion=1e-3)
+    core = Material(young=1.0, poisson=0.25, expansion=2e-3)
+    _, k_ref = _allen(1e3, 0.3, 1.0, 0.25, 1.0)
+    half = [0.5]
+    while sum(half) < 40.0:
+        half.append(1.5 * half[-1])
+    depth = 2 * sum(half)
+    levels = np.concatenate([np.cumsum(half), depth - np.cumsum(half)[::-1][1:]])
+    heights = np.concatenate([[0.0, 0.5, 1.0], 1.0 + levels, [1.0 + depth, 1.5 + depth,
+                                                               2.0 + depth]])  # fmt: skip
+    layers = len(heights) - 1
+    plane = rectangle_mesh((0.0, 0.0), (np.pi / k_ref, 5.0), shape=(6, 1), order=2)
+    cell = plate_cell(plane, heights, [1, 1] + [0] * (layers - 4) + [1, 1])
+    ks = np.array([[k_ref, 0.0, 0.0]])
+    wrinkles = plate_buckling(cell, {0: core, 1: face}, [0, 0, 0], ks, modes=1, temperature=1.0,
+                              held="plane")  # fmt: skip
+    stack = [(1.0, face), (depth, core), (1.0, face)]
+    exact = laminate_buckling(stack, [0, 0, 0], ks, modes=1, temperature=1.0, held="plane")
+    assert wrinkles.factors[:, 0] == pytest.approx(exact[:, 0], rel=0.01)
+    forces = -sum(t * m.young * m.expansion / (1 - m.poisson) for t, m in stack)
+    assert wrinkles.resultants[:2] == pytest.approx([forces, forces], rel=1e-6)
+
+
+def test_the_thermal_buckling_of_a_held_bimetal():
+    """A bimetal (a layer that expands on one that does not) held in its plane, its curvature
+    free (its membrane forces those of its stiffness: N = R_N - B D⁻¹ R_M), or held flat
+    (its reactions R): the load factors of its cell those of its laminate within 2.5e-3 from
+    a twentieth of the way to X to X, those of its homogenized plate within 1e-3 and 2 % at
+    a twentieth and a quarter of the way (the global buckling of a plate that bows)."""
+    hot = Material(young=1.0, poisson=0.3, expansion=1e-3)
+    cold = Material(young=2.0, poisson=0.25, expansion=0.0)
+    length, t = 0.4, 0.1
+    mesh = box_mesh((4, 2, 8), upper=(length, 0.2, 2 * t), order=2,
+                    phase=lambda x: (x[:, 2] > t).astype(int))  # fmt: skip
+    materials = {0: hot, 1: cold}
+    stiffness = plate_stiffness(mesh, materials, shear=True)
+    abd, reference = stiffness["tensor"], stiffness["thermal_resultants"]
+    curvature = -np.linalg.solve(abd[3:, 3:], reference[3:])
+    ks = np.array([[f * np.pi / length, 0.0, 0.0] for f in (0.05, 0.25, 0.5, 1.0)])
+    for held, forces in (("plane", reference[:3] + abd[:3, 3:] @ curvature),
+                         ("flat", reference[:3])):  # fmt: skip
+        cell = plate_buckling(mesh, materials, [0, 0, 0], ks, modes=1, temperature=1.0, held=held)
+        assert cell.resultants[:3] == pytest.approx(forces, rel=1e-9, abs=1e-15)
+        exact = laminate_buckling([(t, hot), (t, cold)], [0, 0, 0], ks, modes=1, temperature=1.0,
+                                  held=held)[:, 0]  # fmt: skip
+        assert cell.factors[:, 0] == pytest.approx(exact, rel=2.5e-3)
+        plate = homogenized_buckling(stiffness, [0, 0, 0], ks[:2], temperature=1.0, held=held)
+        assert plate[0] == pytest.approx(exact[0], rel=1e-3)  # (kh = 0.08)
+        assert plate[1] == pytest.approx(exact[1], rel=0.02)  # (kh = 0.4)
+    assert cell.resultants[3:5] == pytest.approx(reference[3:5], rel=1e-9)
+
+
+def test_the_thermal_buckling_of_turned_plies():
+    """A ply of carbon and epoxy (its expansion along its fibres a fiftieth of that across
+    them) held in its plane and heated: turned about z, it buckles along the turned
+    direction as the ply along x; its swelling buckles it as its expansion does."""
+    from test_plate_waves import _ply
+
+    ply = dataclasses.replace(_ply(), expansion=(0.6e-6, 30e-6, 30e-6))
+    turn, k = 30.0, 4.0
+    along = [[k * np.cos(np.radians(turn)), k * np.sin(np.radians(turn))]]
+    turned = laminate_buckling([(0.2, ply, turn)], [0, 0, 0], along, modes=3, temperature=1.0,
+                               held="plane")  # fmt: skip
+    straight = laminate_buckling([(0.2, ply)], [0, 0, 0], [[k, 0.0]], modes=3, temperature=1.0,
+                                 held="plane")  # fmt: skip
+    assert turned == pytest.approx(straight, rel=1e-9)
+    wet = dataclasses.replace(ply, expansion=None, swelling=ply.expansion)
+    swollen = laminate_buckling([(0.2, wet, turn)], [0, 0, 0], along, modes=3, content=1.0,
+                                held="plane")  # fmt: skip
+    assert swollen == pytest.approx(turned, rel=1e-9)
+
+
+def test_the_thermal_buckling_rejects():
+    """A change of temperature without an expansion, of content without a swelling, an
+    unknown hold and the resultants of the held strains given are refused."""
+    mesh = box_mesh((2, 2, 1), upper=(1.0, 1.0, 0.2), order=2)
+    ks = [[1.0, 0.0, 0.0]]
+    with pytest.raises(ValueError, match="expands"):
+        plate_buckling(mesh, {0: STEEL}, [0, 0, 0], ks, temperature=1.0, held="plane")
+    with pytest.raises(ValueError, match="swells"):
+        plate_buckling(mesh, {0: STEEL}, [0, 0, 0], ks, content=1.0, held="plane")
+    with pytest.raises(ValueError, match="expands"):
+        laminate_buckling([(0.2, STEEL)], [0, 0, 0], ks, temperature=1.0, held="plane")
+    hot = Material(young=1.0, poisson=0.3, expansion=1e-3)
+    with pytest.raises(ValueError, match="held"):
+        laminate_buckling([(0.2, hot)], [0, 0, 0], ks, temperature=1.0, held="edges")
+    with pytest.raises(ValueError, match="reactions"):
+        laminate_buckling([(0.2, hot)], [-1.0, 0, 0], ks, temperature=1.0, held="plane")
+    with pytest.raises(ValueError, match="expands"):
+        homogenized_buckling(plate_stiffness(mesh, {0: STEEL}), [0, 0, 0], ks, temperature=1.0,
+                             held="plane")  # fmt: skip
+
+
+def test_a_run_of_the_thermal_buckling(tmp_path):
+    """The sandwich of the run of its local buckling, its faces of aluminium (23e-6 per
+    kelvin) and its core of foam (50e-6), held in its plane and heated by 1 K: the lowest
+    local minimum of its row, the critical change of temperature of the wrinkling of its
+    faces, that of the laminate of its layers at the same wave vectors within 1 %; a hold
+    without a change, a change without an expansion and forces along the held strains
+    refused."""
+    import csv
+
+    from morphogen.config import ConfigError, load_config
+    from morphogen.pipeline import run
+
+    core = [1.0, 2.0, 3.0, 4.0, 4.0, 3.0, 2.0, 1.0]
+    layers = [{"thickness": 0.5, "phase": 1}, *({"thickness": t, "phase": 0} for t in core),
+              {"thickness": 0.5, "phase": 1}]  # fmt: skip
+    foam = {"young": 0.08, "poisson": 0.3, "expansion": 50e-6}
+    skin = {"young": 70.0, "poisson": 0.33, "expansion": 23e-6}
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [5.0, 5.0, 1.0], "periodic": True}, "seed": 3,
+            "mesh": {"size": 2.5, "order": 2, "plate": layers},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_buckling"],
+                               "buckling": {"temperature": 1.0, "held": "plane",
+                                            "path": ["G", "X"], "points": 6, "modes": 2},
+                               "materials": {0: foam, 1: skin}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "heated"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    local = row["plate_buckling.periodic.local"]
+    stack = [(0.5, Material(**skin)), (20.0, Material(**foam)), (0.5, Material(**skin))]
+    ks = [[k, 0.0] for k in np.linspace(0.0, np.pi / 5.0, 7)[1:]]  # (those of the path)
+    exact = laminate_buckling(stack, [0, 0, 0], ks, modes=1, temperature=1.0, held="plane")
+    assert local == pytest.approx(exact[:, 0].min(), rel=0.01)
+    options = data["homogenization"]["buckling"]
+    for change, match in (({"temperature": None}, "with a change"),
+                          ({"forces": [-1.0, 0.0, 0.0]}, "held strains")):  # fmt: skip
+        with pytest.raises(ConfigError, match=match):
+            load_config({**data, "homogenization": {**data["homogenization"],
+                                                    "buckling": {**options, **change}}},
+                        base_dir=tmp_path)  # fmt: skip
+    cold = {
+        **data["homogenization"],
+        "materials": {0: {"young": 0.08, "poisson": 0.3}, 1: {"young": 70.0, "poisson": 0.33}},
+    }
+    with pytest.raises(ConfigError, match="no phase expands"):
+        load_config({**data, "homogenization": cold}, base_dir=tmp_path)

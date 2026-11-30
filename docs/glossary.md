@@ -212,6 +212,13 @@ wrinkling
   {term}`periodic plate` give both, and its homogenized plate the buckling of the panel as
   a whole ([tutorial](tutorial_plates.md); [theory notes](theory.md), §128).
 
+thermal buckling
+  The buckling of a plate whose expansion its supports hold back: heated between edges
+  that do not move, it takes membrane forces in compression and buckles at a critical
+  change of temperature — as a whole, or by the wrinkling of the faces of a sandwich; the
+  mismatch of the expansions of its phases loads its cell too. Swelling (moisture, a
+  solvent) does the same ([theory notes](theory.md), §130).
+
 Lamb waves
   The waves guided along a plate between its free faces, symmetric (stretching it) and
   antisymmetric (bending it), and the shear horizontal waves with them: the Bloch waves

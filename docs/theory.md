@@ -21,7 +21,7 @@ them by these numbers (§75); by theme:
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
-| Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling |
+| Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
 
@@ -15380,7 +15380,9 @@ elements). The modes of the infinite plate are Bloch waves along its plane, its 
 (the periodic map of the plate, §127): at each wave vector the load factors $\lambda$ of
 $(K + \lambda K_G)\varphi = 0$ are the inverses of the largest positive eigenvalues $\mu$
 of $-K_G\varphi = \mu K\varphi$, found by Lanczos with the factorization of $K$ (each twice
-in the real form of the Hermitian pencil), the translations held at Γ (`plate_buckling`).
+in the real form of the Hermitian pencil, and at the corners of the zone the modes of $k$ and
+$-k$ one: forty Lanczos vectors at least resolve them), the translations held at Γ
+(`plate_buckling`).
 The long waves are the global buckling of the plate, whose load falls to zero with $k$ — an
 infinite plate buckles under any compression, a panel of span $\ell$ near $k = \pi/\ell$ —;
 the corners of the zone carry the local modes that repeat over one cell or two (the faces
@@ -15488,6 +15490,68 @@ ligaments, at the corners of the holes. The tool *Plate stiffness*: the limits o
 sandwich, those of its cell, its skins yielding first in bending
 (`tests/test_gui_tools_mechanics.py`); a run of a random laminate, its row those of the cell
 of its realization.
+
+## 130. Periodic plates: their thermal and hygral buckling (`homogenization.plate_buckling`)
+
+**The loading.** A change of temperature $\Delta T$, or of the content $\Delta c$ of an
+absorbed species, strains each phase by its eigenstrain $\varepsilon^* = \alpha\,\Delta T$
+($\beta\,\Delta c$, its swelling). Held flat — its generalized strains $e$ zero —, the cell
+of the plate takes the periodic displacement $u_T$ of $K u_T = \int B^T D \varepsilon^*$
+(its faces free: it thickens), the stress $\sigma_T = D(\varepsilon(u_T) -
+\varepsilon^*)$ and the resultants $R = -\tfrac1A U^T\!\int B^T D\varepsilon^*$ (Levin's
+relation of §122: `thermal_resultants`, `swelling_resultants`). Under the resultants
+$\Sigma$ its generalized strains are $e = K^{-1}(\Sigma - R)$ and its stress $\sigma^0 =
+\sum_j s_j e_j + \sigma_T$. Held in its plane — between edges that do not move —, its
+membrane strains are zero and its membrane forces are the reactions, $N = R_N - B D^{-1}
+R_M$ where its curvatures are free ($R_N$ for a symmetric plate); held flat, the six;
+`held` names the components of $e$ held at zero by their resultants, the resultants given
+on the others. The prestress carries both the membrane forces of the held plate and the
+stresses that the mismatch of the expansions of its phases leaves within its cell, free
+or held; its initial-stress matrix (§128) is that of $\sigma^0 = D(\varepsilon(u) -
+\varepsilon^*)$, and the load factors multiply the whole loading: under $\Delta T$ alone,
+$\lambda\,\Delta T$ is the critical change of temperature (Thornton 1993).
+
+**The laminate and the homogenized plate.** In a laminate of homogeneous layers, the
+prestress of a layer is $Q(e + z\kappa - \varepsilon^*_p)$, $\varepsilon^*_p$ its
+eigenstrain in its plane, turned with it (the plane stress leaves it as it is), and its
+resultants held flat are $R = -\sum\int Q\varepsilon^*_p\,(1, z)\,dz$
+(`laminate_buckling`). The homogenized plate takes the membrane forces of its generalized
+strains, which alone load its deflection (`homogenized_buckling`). Simply supported on a
+rectangle $a \times b$ and held in its plane, an isotropic plate buckles first at
+$(\pi/a, \pi/b)$, at Kirchhoff's critical change $\Delta T_c = \pi^2 h^2 (1/a^2 +
+1/b^2)/(12(1 + \nu)\alpha)$: the global buckling of its homogenized plate at that wave
+vector.
+
+**The interface.** The tool *Plate stiffness*, under *local buckling of the plate*: the
+plate free (under the membrane forces), held in its plane or held flat, and the changes of
+temperature and of content with the thermal expansions and the swellings of its phases;
+its load factors and the membrane forces that it takes. In `homogenize`, the runs and the
+RVE studies, `homogenization.buckling` takes `temperature`, `content` and `held` (the
+forces then zero unless given).
+
+**Checked** (`tests/test_plate_buckling.py`). A homogeneous plate held in its plane and
+heated: the factors of its cell and of its laminate those of the equibiaxial compression
+$-E\alpha h\Delta T/(1 - \nu)$ (to $10^{-7}$ and $10^{-9}$: the same stress by two paths),
+the reactions of its cell that compression and its strains zero; held flat, the same; its
+swelling, the same as its expansion; free, nothing loads it (refused). Its square simply
+supported: Kirchhoff's critical change to $10^{-10}$ through the homogenized plate, the
+laminate's below it by the shear and the rotations of the sections, $(kh)^2(1/(5(1-\nu)) +
+1/12)$, within 5 × 10⁻⁵. A sandwich (faces 1,000 times stiffer than its core, the core
+expanding twice as much) held and heated: the wrinkling of its faces the laminate's within
+1 %, its membrane forces $-\sum Q\alpha t$ within $10^{-6}$. A bimetal (a layer that
+expands on one that does not) held in its plane, its curvature free, or held flat: its
+reactions those of its stiffness to $10^{-9}$, the factors of its cell its laminate's
+within 2.5 × 10⁻³ from a twentieth of the way to X to X, those of its homogenized plate
+within $10^{-3}$ at $kh = 0.08$ and 2 % at 0.4. Free, a bimetal is loaded by its own
+stresses alone, balanced across its thickness: no global buckling, and the surface modes
+of its compressed layer, at strains of order one, bound nothing physical (they follow the
+mesh). Plies of carbon and epoxy turned about $z$ (their expansion along the fibres a
+fiftieth of that across): the factors of the unturned ply along the turned direction to
+$10^{-9}$ (the expansion turned with the stiffness), its swelling the same. A run of the
+sandwich over foam of §128 held and heated by 1 K: its local minimum the laminate's at the
+same wave vectors within 1 %. The tool *Plate stiffness*: skins of aluminium over a
+laminate of aluminium and steel held in its plane and heated by 100 K, the factors and the
+membrane forces those of its cell (`tests/test_gui_tools_mechanics.py`).
 
 ## References
 
@@ -16572,3 +16636,5 @@ See [specification.md](specification.md#14-references). In addition:
   resonances in a plate with periodic stubbed surface. *Appl. Phys. Lett.* 93, 111902.
 * Bilal, O. R., Hussein, M. I. (2013). Trampoline metamaterial: local resonance enhancement
   by springboards. *Appl. Phys. Lett.* 103, 111901.
+* Thornton, E. A. (1993). Thermal buckling of plates and shells. *Appl. Mech. Rev.* 46,
+  485–506.

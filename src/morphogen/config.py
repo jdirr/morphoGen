@@ -452,8 +452,9 @@ class HomogenizationSpec:
     #: the elastic limits of the plate (the property 'plate_strength'): its criterion and
     #: the strengths of its phases (morphogen.homogenization.plate_strength.plate_strength)
     strength: dict | None = None
-    #: the local buckling of the plate (the property 'plate_buckling'): its membrane forces
-    #: and the path, points and modes of morphogen.homogenization.plate_buckling
+    #: the local buckling of the plate (the property 'plate_buckling'): its membrane forces,
+    #: its changes of temperature and of content, its holds, and the path, points and modes
+    #: of morphogen.homogenization.plate_buckling
     buckling: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
@@ -1285,7 +1286,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         misaligned=_misaligned(data.get("misaligned", False), props),
         sound=_sound(data.get("sound"), props, materials, units),
         strength=_strength(data.get("strength"), props, materials),
-        buckling=_buckling(data.get("buckling"), props),
+        buckling=_buckling(data.get("buckling"), props, materials),
         library=record,
         **spectra,
     )
@@ -1312,24 +1313,62 @@ def _unit(name: str, value, units: dict) -> float:
     return out
 
 
-def _buckling(value, properties) -> dict | None:
+def _buckling(value, properties, materials) -> dict | None:
     """``homogenization.buckling``: the membrane ``forces`` N11, N22, N12 of the property
-    'plate_buckling' (default [-1, 0, 0], a compression among them), the ``path`` of the
-    zone of the plane (corners among G, X, Y, M; default G X M G), its ``points`` per
-    segment (1 to 24, default 4) and the ``modes`` at each (1 to 12, default 2)."""
+    'plate_buckling' (default [-1, 0, 0], a compression among them; none under a change of
+    temperature or of content), the changes of ``temperature`` and of ``content`` (the
+    expansions and the swellings of the phases), the generalized strains ``held`` at zero
+    (``plane``, ``flat`` or names of resultants, with a change), the ``path`` of the zone of
+    the plane (corners among G, X, Y, M; default G X M G), its ``points`` per segment (1 to
+    24, default 4) and the ``modes`` at each (1 to 12, default 2)."""
+    from morphogen.homogenization.plate_buckling import HELD
+
     if "plate_buckling" not in properties:
         if value is not None:
             raise ConfigError("homogenization.buckling: that of the property 'plate_buckling'")
         return None
     data = dict(value or {})
-    _check_keys("homogenization.buckling", data, {"forces", "path", "points", "modes"})
+    _check_keys("homogenization.buckling", data, {"forces", "path", "points", "modes",
+                                                  "temperature", "content", "held"})  # fmt: skip
+    changes = {}
+    for key, word, attribute in (("temperature", "expands", "expands"),
+                                 ("content", "swells", "swelling")):  # fmt: skip
+        if data.get(key) is None:
+            continue
+        try:
+            change = float(data[key])
+        except (TypeError, ValueError):
+            change = float("nan")
+        if not np.isfinite(change) or change == 0.0:
+            raise ConfigError(f"homogenization.buckling.{key}: a change (a number, not zero)")
+        solid = [m for m in materials.values() if not m.void]
+        if not any(m.expands if key == "temperature" else m.swelling is not None for m in solid):
+            raise ConfigError(f"homogenization.buckling.{key}: no phase {word} (its {attribute})")
+        changes[key] = change
+    held = data.get("held")
+    names = HELD["flat"]
+    if held is not None:
+        listed = HELD.get(held, (held,)) if isinstance(held, str) else held
+        if not isinstance(listed, (list, tuple)) or any(n not in names for n in listed):
+            raise ConfigError(f"homogenization.buckling.held: plane, flat or resultants among "
+                              f"{list(names)}")  # fmt: skip
+        if not changes:
+            raise ConfigError("homogenization.buckling.held: with a change of temperature or "
+                              "of content")  # fmt: skip
+        held = held if isinstance(held, str) else [str(n) for n in listed]
     try:
-        forces = np.asarray(data.get("forces", [-1.0, 0.0, 0.0]), dtype=float).reshape(-1)
+        given = [0.0, 0.0, 0.0] if changes else [-1.0, 0.0, 0.0]
+        forces = np.asarray(data.get("forces", given), dtype=float).reshape(-1)
     except (TypeError, ValueError):
         forces = np.empty(0)
     if forces.size != 3 or not np.all(np.isfinite(forces)):
         raise ConfigError("homogenization.buckling.forces: N11, N22 and N12")
-    if np.linalg.eigvalsh([[forces[0], forces[2]], [forces[2], forces[1]]]).min() >= 0.0:
+    holds = HELD.get(held, ()) if isinstance(held, str) else tuple(held or ())
+    if any(forces[names.index(n)] for n in holds if names.index(n) < 3):
+        raise ConfigError("homogenization.buckling.forces: zero along the held strains (their "
+                          "reactions)")  # fmt: skip
+    if not changes and np.linalg.eigvalsh([[forces[0], forces[2]],
+                                           [forces[2], forces[1]]]).min() >= 0.0:  # fmt: skip
         raise ConfigError("homogenization.buckling.forces: a compression (a negative value)")
     given = data.get("path", ["G", "X", "M", "G"])
     path = [str(c) for c in (given if isinstance(given, (list, tuple, str)) else [given])]
@@ -1341,7 +1380,8 @@ def _buckling(value, properties) -> dict | None:
         points = modes = 0
     if not 1 <= points <= 24 or not 1 <= modes <= 12:
         raise ConfigError("homogenization.buckling: points from 1 to 24, modes from 1 to 12")
-    return {"forces": forces.tolist(), "path": path, "points": points, "modes": modes}
+    return {"forces": forces.tolist(), "path": path, "points": points, "modes": modes,
+            **changes, "held": held}  # fmt: skip
 
 
 def _strength(value, properties, materials) -> dict | None:

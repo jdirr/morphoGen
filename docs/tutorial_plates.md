@@ -560,6 +560,38 @@ Its faces yield under 0.28 MN/m: the panel of 500 mm buckles first, those of 300
 shorter yield before they buckle or wrinkle. In shear its foam yields first, at the
 middle of the core, under 23.5 kN/m.
 
+Held between edges that do not move and heated, the panel takes membrane forces of its
+own, its expansions held back: with faces of aluminium (23 × 10⁻⁶ per kelvin) over a foam
+of 40 × 10⁻⁶, a compression of 2.5 kN/m along both axes per kelvin. `temperature=` and
+`held="plane"` give the critical changes of temperature ([theory](theory.md) §130): those
+of square panels simply supported, which buckle first at (π/ℓ, π/ℓ), and of the wrinkling
+of the faces:
+
+```python
+import dataclasses
+
+hot = {0: dataclasses.replace(foam, expansion=40e-6), 1: dataclasses.replace(skin, expansion=23e-6)}
+heated = plate_stiffness(foamed, hot, shear=True)  # (its thermal_resultants per kelvin)
+squares = np.column_stack([np.pi / spans, np.pi / spans])
+hold = {"temperature": 1.0, "held": "plane"}  # 1 K: the factors are the critical changes
+warming = homogenized_buckling(heated, [0.0, 0.0, 0.0], squares, **hold)
+hot_layers = [(0.5, hot[1]), (20.0, hot[0]), (0.5, hot[1])]
+
+
+def ripples(k):
+    return laminate_buckling(hot_layers, [0.0, 0.0, 0.0], [[k, 0.0]], **hold)[0, 0]
+
+
+ripple = minimize_scalar(ripples, bracket=(0.1, 0.3, 1.0))
+print(np.round(warming, 1), round(ripple.fun, 1))  # [223.9 191.3 130.6] 194.5
+```
+
+Square panels of 300 mm and more buckle as a whole first, heated by 191 K and less;
+smaller ones wrinkle first, at 195 K, over the same 21 mm as under a compression. Without
+the shear of the foam (Kirchhoff and Love's plate) the panel of 200 mm would hold 1,645 K:
+as under a compression, the shear of the core governs. A swelling does the same:
+`content=` with the `swelling` of the materials (moisture, a solvent).
+
 ## 12. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell

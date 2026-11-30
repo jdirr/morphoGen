@@ -253,7 +253,11 @@ N12])` gives the load factors of the Bloch modes of its cell along its plane (th
 wrinkling and the dimpling of the faces of a sandwich, the buckling of the walls of its
 core), `laminate_buckling` those of a laminate exactly, and `homogenized_buckling` the
 global buckling of the homogenized plate, its bending and its transverse shear in series
-(module `homogenization.plate_buckling`).
+(module `homogenization.plate_buckling`). Heated, or swollen by an absorbed species, and
+held in its plane between edges that do not move (`temperature=`, `content=`,
+`held="plane"`), the plate buckles under the membrane forces of its expansions, its cell
+under the stresses of their mismatch too: the factors are then the critical changes of
+temperature or of content.
 
 When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
 plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
@@ -268,7 +272,8 @@ mesh of the plane, and the results are named as those of laminates (`A11` ... `D
 (`homogenization.strength`: the criterion and the strengths of the phases), those of
 `plate_buckling` the lowest load factor at each corner of the path `G`, `X`, `M` and the
 lowest local minimum `local` (`homogenization.buckling`: the membrane forces, by default a
-unit compression along x, the path, its points and the modes), those of
+unit compression along x, or the changes of temperature and of content and the holds, the
+path, its points and the modes), those of
 `plate_bowing` `N1`..., `M1`..., `alpha1`...,
 `kappa1`... and `G`, those of `plate_permeance` `permeance`,
 `resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,

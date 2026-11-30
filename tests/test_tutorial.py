@@ -644,7 +644,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     micro-perforated panel against Maa's model; the plate of pillars of Bilal and Hussein,
     its gap along x and its waves at long wavelengths those of its homogenized plate; a
     sandwich over foam, its global buckling (Allen), the wrinkling of its faces and its
-    elastic limits."""
+    elastic limits, and heated between fixed edges the critical changes of temperature of
+    the buckling of square panels and of the wrinkling."""
     from morphogen.homogenization.plates import plate_waves
 
     ns = _run(PLATES, tmp_path, monkeypatch)
@@ -699,3 +700,6 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["limits"]["N11"] == pytest.approx(0.2823, rel=1e-3)  # (its faces yield)
     assert ns["limits"]["Q1"] == pytest.approx(0.0235, rel=5e-3)  # (its foam in shear)
     assert ns["yields"].critical({"Q1": 1.0})["phase"] == 0
+    assert ns["warming"] == pytest.approx([223.9, 191.3, 130.6], abs=0.1)  # (kelvins)
+    assert ns["ripple"].fun == pytest.approx(194.5, abs=0.1)
+    assert ns["heated"]["thermal_resultants"][0] == pytest.approx(-2.494e-3, rel=1e-3)

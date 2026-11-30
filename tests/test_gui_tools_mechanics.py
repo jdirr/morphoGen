@@ -1373,6 +1373,48 @@ def test_the_local_buckling_of_plates(tmp_path):
     assert "12 modes" in _error(session, "plate", {**params, "buckling_modes": 20})
 
 
+def test_the_thermal_buckling_of_plates(tmp_path):
+    """The thermal buckling of a plate in the tool Plate stiffness: skins of aluminium over a
+    section of a laminate of aluminium and steel, held in its plane and heated by 100 K: the
+    load factors along Γ–X–M–Γ (the critical changes of temperature over 100 K) and the
+    membrane forces that it takes those of its cell (plate_buckling); a hold without a
+    change and a change without the expansions refused."""
+    from morphogen.homogenization.plate_buckling import plate_buckling
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "expansions": [23e-6, 12e-6],
+              "cell": "stacked", "element_size": 0.5, "skins": [0.05, 0.05], "skin_phase": 0,
+              "divisions": 2, "shear": True, "buckling": True, "buckling_held": "plane",
+              "buckling_temperature": 100.0, "buckling_modes": 2,
+              "buckling_points": 2}  # fmt: skip
+    out = _run(session, "plate", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, expansion=23e-6),
+                 1: Material(young=210.0, poisson=0.3, expansion=12e-6)}  # fmt: skip
+    heated = plate_buckling(cell, materials, [0.0, 0.0, 0.0], ("G", "X", "M", "G"), modes=2,
+                            points=2, temperature=100.0, held="plane")  # fmt: skip
+    corners = heated.corners()
+    for name in ("G", "X", "M"):
+        assert v[f"buckling.{name}"] == pytest.approx(corners["Γ" if name == "G" else name][0],
+                                                      rel=1e-9)  # fmt: skip
+    assert [v["buckling.N11"], v["buckling.N22"]] == pytest.approx(heated.resultants[:2],
+                                                                   rel=1e-9)  # fmt: skip
+    assert v["buckling.N11"] < 0.0
+    assert "a change" in _error(session, "plate", {**params, "buckling_temperature": 0.0})
+    assert "thermal expansions" in _error(session, "plate", {**params, "expansions": None})
+
+
 def test_the_elastic_limits_of_plates(tmp_path):
     """The elastic limits of a plate in the tool Plate stiffness: skins of aluminium over a
     section of a laminate (its layer at mid-height) with its transverse shear, the limits

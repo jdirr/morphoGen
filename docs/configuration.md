@@ -185,7 +185,8 @@ homogenization:        # apparent properties of every realization
                # resultant alone (and -N11 ... under Rankine's criterion);
                # plate_buckling (homogenization.buckling): G, X, M (the lowest load
                # factor at each corner of its path) and local (the lowest local minimum
-               # of the lowest band, the global buckling rising from zero at G left out);
+               # of the lowest band, the global buckling rising from zero at G left out;
+               # under a change of temperature alone, the critical changes over it);
                # plate_bowing (the conductivities and the expansions): N1 ... M6 (the
                # plate held flat), alpha1 ... kappa6 (the free plate) per unit difference
                # of temperature between its faces, G (its conductance across);
@@ -211,7 +212,11 @@ homogenization:        # apparent properties of every realization
   buckling:                  # plate_buckling: the membrane forces N11, N22, N12 (a
     {forces: [-1.0, 0.0, 0.0], path: [G, X, M, G], points: 4, modes: 2}   # compression
                        # among them; per unit length), the corners of the path (G, X, Y,
-                       # M), its points per segment (1 to 24) and the modes at each (1 to 12)
+                       # M), its points per segment (1 to 24) and the modes at each (1 to 12);
+                       # or a change of temperature or of content (the expansions and the
+                       # swellings of the phases), the plate held in its plane (its edges
+                       # fixed) or flat, the forces then zero unless given:
+                       # {temperature: 1.0, held: plane}; held: plane | flat | [N11, ...]
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

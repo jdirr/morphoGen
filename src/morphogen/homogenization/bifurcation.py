@@ -229,9 +229,9 @@ def frame_representation(frame, group: Group) -> list:
 
 
 @njit(cache=True)
-def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw):
-    """``∫ ∇N_a · σ ∇N_b dV`` of each element (n_el x nn x nn) for the stress ``σ = D ε(u)``
-    at the Gauss points."""
+def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
+    """``∫ ∇N_a · σ ∇N_b dV`` of each element (n_el x nn x nn) for the stress ``σ = D (ε(u)
+    - ε*)`` at the Gauss points, ``ε* = eigen[mat_e]`` the eigenstrain of its material."""
     n_el, nn = elements.shape
     out = np.zeros((n_el, nn, nn))
     x = np.empty((4, 3))
@@ -248,6 +248,8 @@ def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw):
         dm = matrices[mat[e]]
         for g in range(gp.shape[0]):
             _strain(order, gl, gp[g], elements, e, u, grad, eps)
+            for i in range(6):
+                eps[i] -= eigen[mat[e], i]
             _product(dm, eps, sig)
             s[0, 0], s[1, 1], s[2, 2] = sig[0], sig[1], sig[2]
             s[1, 2] = s[2, 1] = sig[3]
@@ -264,11 +266,17 @@ def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw):
     return out
 
 
-def initial_stress_matrix(problem, u) -> sp.csr_matrix:
+def initial_stress_matrix(problem, u, eigen=None) -> sp.csr_matrix:
     """The geometric (initial-stress) stiffness ``δ_ij ∫ ∇N_a · σ ∇N_b dV`` (all dofs) of
-    the mesh of an elastic finite element problem for the displacement ``u`` (all dofs)."""
+    the mesh of an elastic finite element problem for the displacement ``u`` (all dofs),
+    ``σ = D (ε(u) - ε*)`` with ``eigen`` the eigenstrains ``ε*`` of the materials of its
+    table (n x 6, those of a change of temperature or of content; none by default)."""
     m = problem.mesh
     gp, gw = GAUSS[m.order]
+    count = len(problem.table.matrices)
+    eigen = np.zeros((count, 6)) if eigen is None else np.asarray(eigen, dtype=float)
+    if eigen.shape != (count, 6):
+        raise ValueError(f"eigen: the eigenstrains of the {count} materials of the table (x 6)")
     blocks = _initial_stress(
         m.nodes,
         m.elements,
@@ -278,6 +286,7 @@ def initial_stress_matrix(problem, u) -> sp.csr_matrix:
         np.ascontiguousarray(u, dtype=float),
         gp,
         gw,
+        np.ascontiguousarray(eigen),
     )
     e = m.elements
     nn = e.shape[1]

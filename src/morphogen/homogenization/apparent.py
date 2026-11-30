@@ -710,9 +710,10 @@ def homogenize(
     and the yield stresses of the plasticity of the materials); ``plate_buckling``: its
     local buckling under membrane forces, the load factors of the Bloch modes of its cell at
     the corners of the zone of its plane and the lowest local minimum along the path
-    (``buckling``: ``forces``, N11, N22, N12, by default a unit compression along x;
-    ``path``, ``points`` and ``modes`` of :func:`~morphogen.homogenization.plate_buckling.
-    plate_buckling`); ``plate_conductance``: the
+    (``buckling``: ``forces``, N11, N22, N12, by default a unit compression along x, none
+    under a change of ``temperature`` or of ``content``; ``held``, ``path``, ``points`` and
+    ``modes`` of :func:`~morphogen.homogenization.plate_buckling.plate_buckling`);
+    ``plate_conductance``: the
     conductance of the plate (heat, the
     conductivities of the materials), in its plane (its faces insulated) and across it (its
     faces at given temperatures); ``plate_bowing``: the strains and curvatures of the free
@@ -901,10 +902,13 @@ def homogenize(
 
             checkpoint()
             options = dict(buckling or {})
-            bands = plate_buckling(sample, materials, options.get("forces", [-1.0, 0.0, 0.0]),
+            changes = {key: options.get(key) for key in ("temperature", "content", "held")}
+            unloaded = [0.0, 0.0, 0.0] if changes["temperature"] or changes["content"] else None
+            bands = plate_buckling(sample, materials,
+                                   options.get("forces", unloaded or [-1.0, 0.0, 0.0]),
                                    tuple(options.get("path", ("G", "X", "M", "G"))),
                                    modes=int(options.get("modes", 2)),
-                                   points=int(options.get("points", 4)))  # fmt: skip
+                                   points=int(options.get("points", 4)), **changes)  # fmt: skip
             minima = bands.minima()
             out[f"plate_buckling.{bc}"] = {"corners": bands.corners(),
                                            "local": minima[0][0] if minima else float("nan"),
