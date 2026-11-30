@@ -1172,6 +1172,10 @@ The entries of each theme, the latest first.
 
 ### Robustness and tests
 
+* The server of the interface reads the body of a request that it refuses (a form of
+  another site, posted as text: 415) before it answers: under Windows a connection closed
+  with an unread body was reset, and the client got no answer (the CI on Windows found it,
+  now and then).
 * The Bloch bands of plates against an independent solver (`tests/test_plate_waves.py`,
   theory.md §127): scikit-fem's quadratic tetrahedra, its own assembly, Bloch-periodic map
   and eigenvalues give the bands of the trampoline plate of Bilal and Hussein, and of their

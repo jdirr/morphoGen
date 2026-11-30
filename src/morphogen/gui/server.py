@@ -76,6 +76,16 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(to_jsonable(data)).encode("utf-8")
         self._send(code, body, "application/json")
 
+    def _drain(self) -> None:
+        """Read the body of a request that is refused, up to :data:`MAX_BODY`: a socket
+        closed with unread data is reset (Windows), and its client gets no answer."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        if 0 < n <= MAX_BODY:
+            self.rfile.read(n)
+
     def _body(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
         if n > MAX_BODY:
@@ -154,6 +164,7 @@ class Handler(BaseHTTPRequestHandler):
         # browser, which this server never answers (forms post text/plain or form data)
         kind = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if kind != "application/json":
+            self._drain()  # (an unread body: the connection reset under Windows, no answer)
             self._json({"error": "requests of the interface are JSON (application/json)"}, 415)
             return
         try:
