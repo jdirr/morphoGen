@@ -595,14 +595,16 @@ hinged = plate_collapse(
 )
 moments = hinged.yield_lines  # m(θ), θ the angle of the normal of the line to x
 pressures = [panel_collapse(moments, (500.0, 500.0), edges).pressure for edges in ("SSSS", "CCCC")]
-print(round(moments(0.0), 3), [round(1e3 * p, 3) for p in pressures])  # 3.498 [0.336, 0.672]
+print(round(moments(0.0), 3), [round(1e3 * p, 3) for p in pressures])  # 3.498 [0.336, 0.606]
 ```
 
 Its lines carry 3.50 kN m/m, $2/\sqrt3$ times the plastic moment of its section: hinged
 along a line the plate is in plane strain along it, each face at $2\sigma/\sqrt3$. A
 square panel of 500 mm collapses under 0.34 MPa simply supported (24 $m/a^2$, its segments
-the faces of a pyramid) and 0.67 MPa clamped (48 $m/a^2$, hinged along its edges too):
-upper bounds, the fans of lines at its corners held down lower them a little.
+the faces of a pyramid) and 0.61 MPa clamped (43.3 $m/a^2$: hinged along its edges, its
+lines fan out at its corners, which stay put within arcs of lines in hogging; 48 $m/a^2$
+by Johansen's roof alone, `corners="roof"`). Upper bounds of its limit loads: the exact
+collapse of a clamped square is 1.1 % lower (Fox's 42.85 $m/a^2$).
 
 Held between edges that do not move and heated, the panel takes membrane forces of its
 own, its expansions held back: with faces of aluminium (23 × 10⁻⁶ per kelvin) over a foam

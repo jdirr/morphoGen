@@ -1588,8 +1588,9 @@ def test_the_collapse_of_the_panel_of_a_plate(tmp_path):
     """The collapse of a panel by yield lines in the tool Plate buckling and strength: skins
     of aluminium over a section of a laminate, its yield lines at eight angles (their rows
     and their polar figure), its clamped panel at the pressure of panel_collapse with the
-    moments of those lines (rounded in the table), its mechanism drawn; the option hidden
-    without the collapse of the plate."""
+    moments of those lines (rounded in the table), with the fans of its corners below
+    Johansen's roof, its mechanism drawn; the option hidden without the collapse of the
+    plate."""
     from morphogen.homogenization.panels import panel_collapse
     from morphogen.homogenization.plate_collapse import YieldLineMoments
 
@@ -1620,6 +1621,8 @@ def test_the_collapse_of_the_panel_of_a_plate(tmp_path):
     assert all(r["reserve"] > 1.0 for r in rows)
     expected = panel_collapse(lines, (20.0, 30.0), "CCSS").pressure
     assert v["panel.collapse"] == pytest.approx(expected, rel=1e-5)
+    roof = panel_collapse(lines, (20.0, 30.0), "CCSS", corners="roof").pressure
+    assert v["panel.collapse_roof"] == pytest.approx(roof, rel=1e-5) and roof > expected
     panel = next(t for t in out["tables"] if t["title"].startswith("the panel of the plate"))
     assert any(r[0] == "collapse pressure (yield lines)" for r in panel["rows"])
     without = _run(session, "plate_stability", {**params, "strength": False})["values"]

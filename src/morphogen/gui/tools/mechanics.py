@@ -4275,8 +4275,10 @@ def plate_waves(p: dict, ctx) -> dict:
             when={"panel": True, "collapse": True},
             doc="its collapse pressure, the least of Johansen's mechanisms (rigid segments "
             "rotating about its supported edges, hinged along the clamped ones), from the "
-            "plastic moments of the yield lines of the plate at eight angles: eight more "
-            "loading paths of the cell, its curvature across each line alone",
+            "plastic moments of the yield lines of the plate at eight angles (eight more "
+            "loading paths of the cell, its curvature across each line alone), with circular "
+            "fans of lines at the corners between supported edges (and by Johansen's roof "
+            "alone)",
         ),
     ],
     order=9,
@@ -4660,10 +4662,13 @@ def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, modul
                            for i, v in enumerate(vibrations.values)}})  # fmt: skip
         shapes.append((vibrations, "its first mode of vibration"))
     mechanism = None
-    if lines is not None:
+    if lines is not None:  # (with the fans at its corners, and Johansen's roof alone)
         mechanism = panel_collapse(lines, size, edges)
+        roof = panel_collapse(lines, size, edges, corners="roof").pressure
         out["panel.collapse"] = mechanism.pressure
+        out["panel.collapse_roof"] = roof
         rows.append({"": "collapse pressure (yield lines)", "mode 1": mechanism.pressure})
+        rows.append({"": "collapse pressure (Johansen's roof)", "mode 1": roof})
     count = len(shapes) + (mechanism is not None)
     fig = Figure(figsize=(4.0 * count + 1.0, 3.8), layout="constrained")
     axes = np.atleast_1d(fig.subplots(1, count))
@@ -4677,6 +4682,10 @@ def _plate_panel(ctx, result: dict, size, edges: str, loading: dict, unit, modul
         for (p, q), sign in zip(mechanism.lines, mechanism.signs, strict=True):
             ax.plot([p[0], q[0]], [p[1], q[1]], color="#7b241c", lw=1.6 if sign > 0 else 2.4,
                     ls="-" if sign > 0 else "--")  # fmt: skip
+        for px, py, radius, start, end in mechanism.fans:  # (a few of the radii of the fans)
+            for angle in np.linspace(start, end, 7)[1:-1]:
+                ax.plot([px, px + radius * np.cos(angle)], [py, py + radius * np.sin(angle)],
+                        color="#7b241c", lw=0.6)  # fmt: skip
         ax.set_aspect("equal")
         ax.set_title(f"its yield lines: collapse at {mechanism.pressure:.4g}", fontsize=10)
     ctx.figure(fig, "panel", f"the panel {size[0]:g} x {size[1]:g} of the plate, {edges}")

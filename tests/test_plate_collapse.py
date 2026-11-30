@@ -209,8 +209,10 @@ def test_the_yield_lines_of_a_homogeneous_plate():
 def test_the_yield_lines_of_a_sandwich():
     """A sandwich, its skins and its core perfectly plastic: its yield lines at 2 / sqrt 3
     times the plastic moment of its section, s t (c + t) + sc c² / 4, along x and y; its
-    clamped square panel at 48 m / a²."""
+    clamped square panel at 43.32 m / a² with the fans of its corners, 48 m / a² by
+    Johansen's roof."""
     from morphogen.homogenization.panels import panel_collapse
+    from test_panels import FANNED
 
     t, c, core_yield = 0.05, 0.3, 0.1
 
@@ -223,6 +225,8 @@ def test_the_yield_lines_of_a_sandwich():
     exact = 2 / np.sqrt(3.0) * (YIELD * t * (c + t) + core_yield * c * c / 4)
     assert lines.moments == pytest.approx(exact, rel=1e-4)
     assert panel_collapse(lines, (3.0, 3.0), "CCCC").pressure == pytest.approx(
+        FANNED * exact / 9, rel=1e-4)  # (the fans of its corners)  # fmt: skip
+    assert panel_collapse(lines, (3.0, 3.0), "CCCC", corners="roof").pressure == pytest.approx(
         48 * exact / 9, rel=1e-4)  # fmt: skip
 
 

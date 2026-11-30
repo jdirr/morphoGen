@@ -156,7 +156,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   loads in the plane of N11 and M11), with those of its homogenized plate, and a
   rectangular panel of the homogenized plate, its edges simply supported, clamped or free
   (its buckling, its frequencies, its deflection and its collapse by Johansen's yield
-  lines, from the plastic moments of the yield lines of the cell along every direction:
+  lines fanning out at its corners, from the plastic moments of the yield lines of the cell
+  along every direction:
   *Plate buckling and strength*) â€” the
   three tools of the menu *Periodic plates*, the cell of the plate built alike; the
   stiffness of a fibre network, an open foam or a

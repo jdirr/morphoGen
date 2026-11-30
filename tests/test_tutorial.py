@@ -703,7 +703,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["collapse"].reserve["M11"] == pytest.approx(1.09, abs=5e-3)
     line = 2 / np.sqrt(3) * (0.276 * 0.5 * 20.5 + 0.002 * 20.0**2 / 4)  # in plane strain
     assert ns["hinged"].yield_lines.moments == pytest.approx([line, line], rel=1e-5)
-    assert ns["pressures"] == pytest.approx([24 * line / 500**2, 48 * line / 500**2], rel=1e-5)
+    fans = 43.318994533888  # (the clamped square, the fans of its corners)
+    assert ns["pressures"] == pytest.approx([24 * line / 500**2, fans * line / 500**2], rel=1e-5)
     assert 2 * np.pi / ns["wrinkle"].x == pytest.approx(21.4, abs=0.1)
     assert ns["panel"]["shear_stiffness"][0, 0] == pytest.approx(0.08 / 2.6 * 20.5**2 / 20,
                                                                  rel=1e-3)  # fmt: skip

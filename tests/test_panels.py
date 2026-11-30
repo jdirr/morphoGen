@@ -193,9 +193,14 @@ def _simply_supported(a: float, b: float, m: float = 1.0) -> float:
     return 24.0 * m / (short**2 * (np.sqrt(3.0 + ratio**2) - ratio) ** 2)
 
 
+#: Johansen's roof alone, without the fans at the corners
+ROOF = {"corners": "roof"}
+
+
 def test_the_collapse_of_panels_by_yield_lines():
-    """Johansen's yield lines of isotropic panels, the rotations of their segments about
-    their edges optimized: a simply supported rectangle at 24 m / (a² (sqrt(3 + (a/b)²) -
+    """Johansen's roof of yield lines of isotropic panels (without fans at the corners),
+    the rotations of their segments about their edges optimized: a simply supported
+    rectangle at 24 m / (a² (sqrt(3 + (a/b)²) -
     a/b)²) (a its shorter edge: 24 m / a² for a square, its four segments the faces of a
     pyramid); its clamped edges hinged with the moment i m, that of the rectangle of
     Johansen's reduced edges 2 a / (sqrt(1 + i1) + sqrt(1 + i3)) (48 m / a² clamped all
@@ -204,9 +209,9 @@ def test_the_collapse_of_panels_by_yield_lines():
     sqrt 10) m / (3 a²) (the line from their corner off its diagonal); a cantilever at 2 m'
     / a², strips at 8 m / a² and 8 (m + m') / a²: all to 1e-9."""
     for size in ((1.0, 1.0), (1.0, 2.0), (2.0, 1.0), (1.0, 5.0), (3.0, 1.3)):
-        found = panel_collapse(2.5, size, "SSSS")
+        found = panel_collapse(2.5, size, "SSSS", **ROOF)
         assert found.pressure == pytest.approx(_simply_supported(*size, 2.5), rel=1e-9)
-    square = panel_collapse(1.0, (1.0, 1.0), "SSSS", grid=5)
+    square = panel_collapse(1.0, (1.0, 1.0), "SSSS", grid=5, **ROOF)
     assert square.rotations == pytest.approx([2.0, 2.0, 2.0, 2.0], rel=1e-6)
     assert square.field.max() == pytest.approx(1.0) and square.field[2, 2] == pytest.approx(1.0)
     assert np.all(square.signs == 1) and len(square.lines) == 4  # (the two diagonals, halved)
@@ -216,15 +221,15 @@ def test_the_collapse_of_panels_by_yield_lines():
         for a, b in ((1.0, 1.0), (1.0, 2.0), (2.5, 1.0)):
             reduced = (2 * a / (np.sqrt(1 + hinges[0]) + np.sqrt(1 + hinges[2])),
                        2 * b / (np.sqrt(1 + hinges[1]) + np.sqrt(1 + hinges[3])))  # fmt: skip
-            found = panel_collapse(1.0, (a, b), edges)
+            found = panel_collapse(1.0, (a, b), edges, **ROOF)
             assert found.pressure == pytest.approx(_simply_supported(*reduced), rel=1e-9)
             assert np.sum(found.signs == -1) == edges.count("C")
-    assert panel_collapse(1.0, (1.0, 1.0), "CCCC").pressure == pytest.approx(48.0, rel=1e-9)
-    half = panel_collapse(1.0, (1.0, 1.0), "SSSF")
+    assert panel_collapse(1.0, (1.0, 1.0), "CCCC", **ROOF).pressure == pytest.approx(48.0)
+    half = panel_collapse(1.0, (1.0, 1.0), "SSSF", **ROOF)
     assert half.pressure == pytest.approx(4 * (7 + np.sqrt(13)) / 3, rel=1e-9)
     assert half.pressure == pytest.approx(_simply_supported(1.0, 2.0), rel=1e-9)
     assert np.isnan(half.rotations[3])
-    corner = panel_collapse(1.0, (1.0, 1.0), "SSFF")
+    corner = panel_collapse(1.0, (1.0, 1.0), "SSFF", **ROOF)
     assert corner.pressure == pytest.approx(4 * (1 + np.sqrt(10)) / 3, rel=1e-9)
     assert panel_collapse(1.0, (2.0, 1.0), "CFFF", hogging=0.5).pressure == pytest.approx(
         2 * 0.5 / 4, rel=1e-9)  # fmt: skip
@@ -238,7 +243,8 @@ def test_the_collapse_of_panels_by_yield_lines():
 def test_the_collapse_of_orthotropic_panels():
     """An orthotropic plate, its yield lines those of Johansen's m cos² θ + μ m sin² θ (θ
     the angle of their normal to x), collapses as the isotropic plate m on its affine
-    panel, its edges along y over sqrt μ (the theorem of affinity), to 1e-9 whatever its
+    panel, its edges along y over sqrt μ (the theorem of affinity: Johansen's roofs, the
+    affine image of a circular fan an elliptical one), to 1e-9 whatever its
     supports; a plate stronger along y than along x spans along y: its ridge along x at
     mid-span, the trapezoids along its edges y = 0 and y = b rotating by 2 / b, the
     triangles along x = 0 and x = a faster."""
@@ -249,16 +255,77 @@ def test_the_collapse_of_orthotropic_panels():
 
         for edges in ("SSSS", "CSCS", "SCCF", "SSSF"):
             for a, b in ((1.0, 1.0), (1.0, 2.0)):
-                orthotropic = panel_collapse(moment, (a, b), edges).pressure
-                affine = panel_collapse(1.0, (a, b / np.sqrt(mu)), edges).pressure
+                orthotropic = panel_collapse(moment, (a, b), edges, **ROOF).pressure
+                affine = panel_collapse(1.0, (a, b / np.sqrt(mu)), edges, **ROOF).pressure
                 assert orthotropic == pytest.approx(affine, rel=1e-9)
-    strong = panel_collapse(lambda t: np.cos(t) ** 2 + 4.0 * np.sin(t) ** 2, (1.0, 1.0))
+    strong = panel_collapse(lambda t: np.cos(t) ** 2 + 4.0 * np.sin(t) ** 2, (1.0, 1.0),
+                            **ROOF)  # fmt: skip
     left, bottom, right, top = strong.rotations
     assert left == pytest.approx(right) and bottom == pytest.approx(top) and left > bottom
     assert bottom == pytest.approx(2.0, rel=1e-6)
     ridge = [q[0] - p[0] for p, q in strong.lines
              if abs(p[1] - 0.5) < 1e-6 and abs(q[1] - 0.5) < 1e-6]  # fmt: skip
     assert len(ridge) == 1 and abs(ridge[0]) > 0.3  # (a line along y = b / 2)
+
+
+#: The clamped square with circular fans at its corners, isotropic (the optimum of this family:
+#: the fans centred on its diagonals at 0.40379 of its edge, of the radius 0.44882)
+FANNED = 43.318994533888
+
+
+def test_the_fans_at_the_corners_of_panels():
+    """Circular fans of yield lines at the corners between supported edges, their apices on
+    the lines of the roof from the corners and the corners within their arcs not moving: a
+    clamped square at 43.31899 m / a² rather than 48 m / a² (Fox's exact solution, 42.851 m
+    / a², below), its fans centred on its diagonals, its hinges along its edges between the
+    ends of their arcs; simply supported without a moment in hogging (its corners held
+    down), at half that, below the straight corner levers of Jones and Wood (22.00 m / a²);
+    with it, at 24 m / a² still, without fans (exact for Johansen's square criterion: the
+    moments m (1 - X²), m (1 - Y²), -m X Y balance it within the criterion, X and Y the
+    coordinates over a / 2 from the centre). The power of the lines in hogging is that of
+    those in sagging for
+    isotropic and orthotropic plates (the flux of the slope across the boundary of the
+    moving part): a clamped panel collapses at twice the pressure of the simply supported
+    one without a moment in hogging, whatever its shape and the axes of its orthotropy, to
+    1e-9; fans only at the corners of two supported edges."""
+    clamped = panel_collapse(1.0, (1.0, 1.0), "CCCC", grid=21)
+    assert clamped.pressure == pytest.approx(FANNED, rel=1e-9)
+    assert 42.851 < clamped.pressure < 0.91 * 48.0
+    assert clamped.fans.shape == (4, 5) and np.ptp(clamped.fans[:, 2]) < 1e-6
+    apices = clamped.fans[:, :2]
+    assert np.minimum(np.abs(apices[:, 0] - apices[:, 1]),
+                      np.abs(apices[:, 0] + apices[:, 1] - 1.0)).max() < 1e-6  # fmt: skip
+    assert apices[0] == pytest.approx([0.40379, 0.40379], abs=1e-5)
+    assert clamped.fans[0, 2] == pytest.approx(0.44882, abs=1e-5)
+    assert clamped.field[[0, 0, -1, -1], [0, -1, 0, -1]] == pytest.approx(0.0, abs=1e-12)
+    assert clamped.field.max() == pytest.approx(1.0)
+    ends = [(px + r * np.cos(t), py + r * np.sin(t)) for px, py, r, *span in clamped.fans
+            for t in span]  # (the ends of the arcs, on the edges)  # fmt: skip
+    hinges = [(p, q) for (p, q), s in zip(clamped.lines, clamped.signs, strict=True)
+              if s == -1 and (np.isclose(p, 0.0) | np.isclose(p, 1.0)).any()
+              and np.isclose(p, q).any()]  # (the hinges along the edges)  # fmt: skip
+    assert len(hinges) == 4
+    for p, q in hinges:
+        assert min(np.hypot(*(np.array(e) - p)) for e in ends) < 1e-9
+        assert min(np.hypot(*(np.array(e) - q)) for e in ends) < 1e-9
+    supported = panel_collapse(1.0, (1.0, 1.0), "SSSS", hogging=0.0)
+    assert supported.pressure == pytest.approx(FANNED / 2, rel=1e-9) and supported.pressure < 22.0
+    held = panel_collapse(1.0, (1.0, 1.0), "SSSS")
+    assert held.pressure == pytest.approx(24.0, rel=1e-12) and held.fans.shape == (0, 5)
+
+    def orthotropic(theta):
+        return np.cos(theta) ** 2 + 0.3 * np.sin(theta) ** 2
+
+    def skew(theta):
+        return np.cos(theta - np.pi / 6) ** 2 + 0.3 * np.sin(theta - np.pi / 6) ** 2
+
+    for moment, size in ((1.0, (2.0, 1.0)), (orthotropic, (1.0, 1.0)), (skew, (1.0, 2.0))):
+        twice = 2 * panel_collapse(moment, size, "SSSS", hogging=0.0).pressure
+        assert panel_collapse(moment, size, "CCCC").pressure == pytest.approx(twice, rel=1e-9)
+        assert twice < 2 * panel_collapse(moment, size, "SSSS", hogging=0.0, **ROOF).pressure
+    assert len(panel_collapse(1.0, (1.5, 1.0), "SSSF", hogging=0.0).fans) == 2
+    assert len(panel_collapse(1.0, (1.0, 1.0), "CFFF").fans) == 0
+    assert len(panel_collapse(1.0, (1.0, 1.0), "SFSF").fans) == 0
 
 
 def test_panel_collapse_rejects():
@@ -274,6 +341,8 @@ def test_panel_collapse_rejects():
         panel_collapse(1.0, (1.0, 0.0))
     with pytest.raises(ValueError, match="four letters"):
         panel_collapse(1.0, (1.0, 1.0), "SSS")
+    with pytest.raises(ValueError, match="corners"):
+        panel_collapse(1.0, (1.0, 1.0), corners="levers")
 
 
 def test_a_run_of_a_panel(tmp_path):

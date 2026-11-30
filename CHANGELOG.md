@@ -13,6 +13,23 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
+* The fans of yield lines at the corners of panels (`panel_collapse`, theory.md §134): at
+  each corner between two supported edges a circular fan replaces Johansen's roof — its
+  apex on the line of the roof from the corner, its arc of lines in hogging between the
+  edges, the corner within it not moving — its power (its radii and its arc, along their
+  directions) and its work in closed form; the rotations of the roof and the fans
+  minimized together (BFGS, then the simplex). A clamped square collapses at 43.32 m/a²
+  rather than 48 by the roof (Fox's exact solution 42.85), a simply supported one without
+  a moment in hogging at half that (below the straight corner levers of Jones and Wood,
+  22.00), with it at 24 still (exact for Johansen's square criterion). Checked against the
+  closed form of the symmetric fans of the square to 1e-9 and the doubling of the pressure
+  of panels clamped with m' = m over those simply supported without it (isotropic and
+  orthotropic, turned or not: the power in hogging that in sagging). The default of
+  `panel_collapse` (`corners="fans"`; `corners="roof"`: the roof alone, as before), and so
+  of the runs and of the tool *Plate buckling and strength*, which draws the fans and gives
+  the pressure of the roof too (`panel.collapse_roof`); the field `fans` of `PanelCollapse`
+  (their apices, radii and angles).
+
 * The collapse of the panels of periodic plates by yield lines (`homogenization.panels`,
   `homogenization.plate_collapse`, theory.md §134): the plastic moments of the yield lines
   of a plate along every direction — the loading path of its cell hinging about a line, its
