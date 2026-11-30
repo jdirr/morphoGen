@@ -10,11 +10,11 @@ plate under a change of temperature or of moisture, and its conductance
 from their fibres, stacks them into laminates, bends and bows a bimetal, bends and shears a
 sandwich panel, curls a printed hygromorph, conducts heat through a board, passes a fluid
 through a sieve, absorbs sound with a micro-perforated panel, guides waves along a plate of
-pillars, and meets at each step what is known in advance: the classical theory of
+pillars, buckles a sandwich, and meets at each step what is known in advance: the classical theory of
 laminates, exact for layers, Timoshenko's bimetallic strip, the symmetry of a hexagonal core
 and Kelsey's shear modulus of its walls, the mean swelling of stripes of one stiffness, the
-parallel of rods across a plate, Sampson's hole, Maa's panel and the band gap of Bilal and
-Hussein's pillars.
+parallel of rods across a plate, Sampson's hole, Maa's panel, the band gap of Bilal and
+Hussein's pillars and Allen's sandwich.
 
 The snippets follow each other in one session and take about two minutes in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
@@ -501,7 +501,49 @@ fig.savefig("plates_waves.png", dpi=110)
 :class: tutorial-figure
 ```
 
-## 11. Runs
+## 11. The buckling of a sandwich
+
+Compressed in its plane, a sandwich panel buckles as a whole, its bending and the shear of
+its core in series (Allen's sandwich), or its faces wrinkle on the core over a wavelength
+of their own ([theory](theory.md) §128). Faces of aluminium 0.5 mm thick over a foam core
+20 mm thick: the homogenized plate gives the global buckling of a panel of span $\ell$
+(near the wave vector $\pi/\ell$), and the laminate of its layers the wrinkling of its
+faces, the lowest load over the wavelengths:
+
+```python
+from scipy.optimize import minimize_scalar
+
+from morphogen.homogenization.plate_buckling import homogenized_buckling, laminate_buckling
+from morphogen.mesh.triangles import rectangle_mesh
+
+skin, foam = Material(young=70.0, poisson=0.33), Material(young=0.08, poisson=0.3)  # GPa
+square = rectangle_mesh((0.0, 0.0), (5.0, 5.0), shape=(1, 1), order=2)
+foamed = plate_cell(square, [0.0, 0.5, 10.5, 20.5, 21.0], phases=[1, 0, 0, 1])
+panel = plate_stiffness(foamed, {0: foam, 1: skin}, shear=True)
+squeeze = [-1.0, 0.0, 0.0]  # a compression N11 of 1 GPa mm = 1 MN/m
+spans = np.array([200.0, 300.0, 500.0])  # mm
+overall = homogenized_buckling(panel, squeeze, np.column_stack([np.pi / spans, 0 * spans]))
+layers = [(0.5, skin), (20.0, foam), (0.5, skin)]
+
+
+def wrinkling(k):
+    return laminate_buckling(layers, squeeze, [[k, 0.0]])[0, 0]
+
+
+wrinkle = minimize_scalar(wrinkling, bracket=(0.1, 0.3, 1.0))
+print(np.round(overall, 3), round(wrinkle.fun, 2), round(2 * np.pi / wrinkle.x, 1))
+# [0.492 0.378 0.218] 0.48 21.4
+```
+
+Panels of 300 mm and more buckle as a whole first, under 0.38 MN/m and less; shorter
+ones wrinkle, their faces folding over 21 mm under 0.48 MN/m. The shear of the foam
+weighs: without it (Kirchhoff and Love's plate, `shear=False`) the panel of 200 mm would
+hold 2.05 MN/m, four times as much, and no panel holds more than the shear stiffness of
+its core, 0.65 MN/m (shear crimping). A core of cells has local modes of its own, the
+faces dimpling over its cells: `plate_buckling` finds them on the cell of the panel, at
+the corners of the zone of its plane.
+
+## 12. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do

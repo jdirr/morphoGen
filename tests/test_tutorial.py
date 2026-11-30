@@ -642,7 +642,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     the mass law, its coincidence); a printed hygromorph curling across its
     stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
     micro-perforated panel against Maa's model; the plate of pillars of Bilal and Hussein,
-    its gap along x and its waves at long wavelengths those of its homogenized plate."""
+    its gap along x and its waves at long wavelengths those of its homogenized plate; a
+    sandwich over foam, its global buckling (Allen) and the wrinkling of its faces."""
     from morphogen.homogenization.plates import plate_waves
 
     ns = _run(PLATES, tmp_path, monkeypatch)
@@ -689,3 +690,8 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     homogenized = plate_waves(ns["plate"], ns["k"])[0, :3]
     assert np.abs(ns["long"] / homogenized - 1) == pytest.approx([8e-4, 6.5e-3, 2.1e-2], rel=0.1)
     assert (tmp_path / "plates_waves.png").is_file()
+    assert ns["overall"] == pytest.approx([0.492, 0.378, 0.218], abs=1e-3)  # Allen's sandwich
+    assert ns["wrinkle"].fun == pytest.approx(0.48, abs=5e-3)
+    assert 2 * np.pi / ns["wrinkle"].x == pytest.approx(21.4, abs=0.1)
+    assert ns["panel"]["shear_stiffness"][0, 0] == pytest.approx(0.08 / 2.6 * 20.5**2 / 20,
+                                                                 rel=1e-3)  # fmt: skip

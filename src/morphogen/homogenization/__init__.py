@@ -129,6 +129,12 @@ from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.plane_flow import plane_permeability
+from morphogen.homogenization.plate_buckling import (
+    PlateBuckling,
+    homogenized_buckling,
+    laminate_buckling,
+    plate_buckling,
+)
 from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
 from morphogen.homogenization.xfem import (
@@ -176,6 +182,7 @@ __all__ = [
     "PlaneElasticProblem",
     "PlaneThermalProblem",
     "Plasticity",
+    "PlateBuckling",
     "Response",
     "Sines",
     "Solution",
@@ -200,8 +207,10 @@ __all__ = [
     "fatigue",
     "fit_hyperelasticity",
     "homogenize",
+    "homogenized_buckling",
     "isotropic_projection",
     "isotropy_errors",
+    "laminate_buckling",
     "laminate_waves",
     "long_wavelength_speeds",
     "make_problem",
@@ -213,6 +222,7 @@ __all__ = [
     "permeability_tensor",
     "plane_permeability",
     "plate_band_structure",
+    "plate_buckling",
     "plate_cell",
     "plate_stiffness",
     "plate_waves",

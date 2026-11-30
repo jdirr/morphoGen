@@ -197,6 +197,14 @@ transverse shear
   balances on the cell the stresses of moments that vary along the plate; what the shear
   forces leave out of it is the warping of the plate ([theory notes](theory.md), §123).
 
+wrinkling
+  The buckling of the thin faces of a sandwich panel compressed in its plane, which fold
+  on its core over a wavelength set by their bending and the stiffness of the core
+  (Allen's formula for a soft continuous core); over the cells of a honeycomb they dimple
+  instead, panel by panel between the walls. The Bloch modes of the cell of the
+  {term}`periodic plate` give both, and its homogenized plate the buckling of the panel as
+  a whole ([tutorial](tutorial_plates.md); [theory notes](theory.md), §128).
+
 Lamb waves
   The waves guided along a plate between its free faces, symmetric (stretching it) and
   antisymmetric (bending it), and the shear horizontal waves with them: the Bloch waves

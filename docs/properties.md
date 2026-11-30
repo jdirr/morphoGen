@@ -242,6 +242,13 @@ and the end corrections of the holes). `panel_parameters` turns both into the pa
 the plate as a layer of an equivalent fluid, and `homogenization.acoustics.perforated_panel`
 gives the absorption of a micro-perforated panel over a cavity (`maa_panel`: Maa's model).
 
+Compressed in its plane, the plate buckles: `plate_buckling(cell, materials, [N11, N22,
+N12])` gives the load factors of the Bloch modes of its cell along its plane (the
+wrinkling and the dimpling of the faces of a sandwich, the buckling of the walls of its
+core), `laminate_buckling` those of a laminate exactly, and `homogenized_buckling` the
+global buckling of the homogenized plate, its bending and its transverse shear in series
+(module `homogenization.plate_buckling`).
+
 When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
 plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
 whose layers may be patterned (a layer of soft stripes that swell bends the plate across

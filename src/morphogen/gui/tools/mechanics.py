@@ -3649,6 +3649,34 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
         ),
         Field("wave_bands", "int", 8, label="bands", when={"waves": True}),
         Field(
+            "buckling",
+            "bool",
+            False,
+            label="local buckling of the plate",
+            doc="its linear buckling under the membrane forces below: the load factors of the "
+            "Bloch modes of its cell along Γ–X–M–Γ (the wrinkling and the dimpling of faces, "
+            "the buckling of walls), with the global buckling of the homogenized plate dotted "
+            "(with the transverse shear: Allen's sandwich); a factorization of the cell per "
+            "wave vector",
+        ),
+        Field(
+            "buckling_forces",
+            "floats",
+            [-1.0, 0.0, 0.0],
+            label="membrane forces N11, N22, N12",
+            when={"buckling": True},
+            doc="per unit length, in the unit of the moduli times that of the lengths (GPa mm: "
+            "MN/m), negative in compression: the load that the factors multiply",
+        ),
+        Field("buckling_modes", "int", 3, label="modes", when={"buckling": True}),
+        Field(
+            "buckling_points",
+            "int",
+            4,
+            label="wave vectors per segment",
+            when={"buckling": True},
+        ),
+        Field(
             "wave_points",
             "int",
             4,
@@ -3888,6 +3916,11 @@ def plate(p: dict, ctx) -> dict:
     if "mass" in result:
         values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
                              float(p.get("loss_factor") or 0.0), faces))  # fmt: skip
+    if p.get("buckling"):
+        values.update(_buckling(ctx, cell, materials, result,
+                                p.get("buckling_forces") or [-1.0, 0.0, 0.0],
+                                int(p.get("buckling_modes") or 3),
+                                int(p.get("buckling_points") or 4)))  # fmt: skip
     if p.get("waves"):
         if "mass" not in result:
             raise ValueError("Bloch waves of the plate: the densities of its phases")
@@ -4026,6 +4059,61 @@ def _sound(ctx, result: dict, unit, moduli, loss: float, faces=None) -> dict:
     ax.legend(loc="upper left", frameon=False)
     ctx.figure(fig, "sound", "the sound transmission loss of the panel")
     return {"sound.mass": si["mass"], "sound.critical": critical, "sound.Rw": rw}
+
+
+def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: int) -> dict:
+    """The linear buckling of the cell of the plate under the membrane ``forces`` along
+    Γ–X–M–Γ (:func:`~morphogen.homogenization.plate_buckling.plate_buckling`) and the global
+    buckling of its homogenized plate (:func:`~morphogen.homogenization.plate_buckling.
+    homogenized_buckling`): their figure, the table of the load factors at the corners of the
+    zone and of the local minima, and their values."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.bloch import PLATE_PATH, brillouin_path
+    from morphogen.homogenization.plate_buckling import (
+        PlateBuckling,
+        homogenized_buckling,
+        plate_buckling,
+    )
+
+    forces = [float(f) for f in forces]
+    if len(forces) != 3:
+        raise ValueError("membrane forces: N11, N22 and N12")
+    if np.linalg.eigvalsh([[forces[0], forces[2]], [forces[2], forces[1]]]).min() >= 0.0:
+        raise ValueError("local buckling: membrane forces with a compression (a negative value)")
+    if not 1 <= modes <= 12 or not 1 <= points <= 24:
+        raise ValueError("local buckling: from 1 to 12 modes, from 1 to 24 wave vectors per "
+                         "segment")  # fmt: skip
+    size = np.asarray(cell.upper, dtype=float) - np.asarray(cell.lower, dtype=float)
+    ks, distance, labels = brillouin_path(size, PLATE_PATH, points)
+    factors = []
+    for s in range(len(PLATE_PATH) - 1):  # one segment at a time, for the progress
+        ctx.progress(0.45 + 0.15 * s / (len(PLATE_PATH) - 1),
+                     f"local buckling {PLATE_PATH[s]}–{PLATE_PATH[s + 1]}")  # fmt: skip
+        chunk = ks[(0 if s == 0 else 1 + s * points) : 1 + (s + 1) * points]
+        factors.append(plate_buckling(cell, materials, forces, chunk, modes=modes).factors)
+    bands = PlateBuckling(ks, distance, np.vstack(factors), labels, np.array([*forces, 0, 0, 0]))
+    plate = homogenized_buckling(result, forces, ks)
+    top = float(np.nanmax(bands.factors)) * 1.05
+    fig = Figure(figsize=(5.6, 4.4), layout="constrained")
+    ax = fig.subplots()
+    bands.plot(ax)
+    ax.plot(distance, np.where(plate <= top, plate, np.nan), color="#f47230", lw=0.9, ls=":")
+    ax.set_ylim(0.0, top)
+    ax.set_title("the local buckling of the plate; dotted: its homogenized plate", fontsize=10)
+    ctx.figure(fig, "buckling", "the local buckling of the plate")
+    rows = [{"wave vector": name, **{f"mode {j + 1}": float(v) for j, v in enumerate(row)}}
+            for name, row in bands.corners().items()]  # fmt: skip
+    minima = bands.minima()
+    rows += [{"wave vector": f"minimum ({k[0]:.3g}, {k[1]:.3g})", "mode 1": value}
+             for value, k in minima[:3]]  # fmt: skip
+    ctx.table(rows, "buckling", "the load factors of the local buckling (times the membrane "
+              "forces)")  # fmt: skip
+    out = {f"buckling.{'G' if name == 'Γ' else name}": float(row[0])
+           for name, row in bands.corners().items()}  # fmt: skip
+    if minima:
+        out["buckling.local"] = minima[0][0]
+    return out
 
 
 #: The units of the frequencies of the figures of waves, from the highest frequency drawn

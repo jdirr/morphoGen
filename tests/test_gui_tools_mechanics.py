@@ -1335,6 +1335,44 @@ def test_the_waves_of_plates(tmp_path):
     assert "40 bands" in _error(session, "plate", {**params, "wave_bands": 50})
 
 
+def test_the_local_buckling_of_plates(tmp_path):
+    """The local buckling of a plate in the tool Plate stiffness: skins of aluminium over a
+    section of a laminate (its layer at mid-height) under a compression N11, the load
+    factors along Γ–X–M–Γ those of its cell (plate_buckling), the global branch rising
+    from zero at Γ below the local modes of the corners, drawn with its homogenized plate;
+    a compression asked for, the numbers of modes and wave vectors checked."""
+    from morphogen.homogenization.plate_buckling import plate_buckling
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
+              "buckling": True, "buckling_forces": [-1.0, 0.0, 0.0], "buckling_modes": 2,
+              "buckling_points": 2}  # fmt: skip
+    out = _run(session, "plate", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33), 1: Material(young=210.0, poisson=0.3)}
+    corners = plate_buckling(cell, materials, [-1.0, 0.0, 0.0], ("G", "X", "M", "G"), modes=2,
+                             points=2).corners()  # fmt: skip
+    for name in ("G", "X", "M"):
+        assert v[f"buckling.{name}"] == pytest.approx(corners["Γ" if name == "G" else name][0],
+                                                      rel=1e-9)  # fmt: skip
+    assert "the local buckling of the plate" in [f["title"] for f in out["figures"]]
+    assert any(t["title"].startswith("the load factors") for t in out["tables"])
+    assert "compression" in _error(session, "plate", {**params, "buckling_forces": [1.0, 0, 0]})
+    assert "12 modes" in _error(session, "plate", {**params, "buckling_modes": 20})
+
+
 def test_linear_tensors_by_extended_finite_elements(tmp_path):
     """The linear tensors on a regular grid cut by the level set (XFEM): no mesh, the
     interfaces where the model puts them. The moduli stand between the bounds of the

@@ -405,16 +405,28 @@ def _path(mesh: TetMesh, path, points: int):
     return brillouin_path(mesh.size, path, points)
 
 
+def _bloch_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarray]:
+    """The periodic map of a cell along ``axes`` and the periods between each node and each
+    of its masters (interpolated ones included), for :func:`_bloch_operator`."""
+    t, masters, _ = periodic_map(mesh, axes)
+    t = t.tocsr()
+    rows = np.repeat(np.arange(t.shape[0]), np.diff(t.indptr))
+    delta = mesh.nodes[rows] - mesh.nodes[masters[t.indices]]
+    return t, np.rint(delta / mesh.size) * mesh.size
+
+
+def _bloch_operator(t: sp.csr_matrix, periods: np.ndarray, k, nd: int) -> sp.csr_matrix:
+    """``T(k)``: the periodic map of :func:`_bloch_map`, each weight times the phase of the
+    period between its node and its master, for ``nd`` unknowns per node."""
+    tk = sp.csr_matrix((t.data * np.exp(1j * (periods @ k)), t.indices, t.indptr), shape=t.shape)
+    return sp.kron(tk, sp.identity(nd), format="csr") if nd > 1 else tk
+
+
 def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int, axes=(0, 1, 2)) -> np.ndarray:
     """The lowest Bloch frequencies of the matrices of a cell (``nd`` unknowns per node)
     at the wave vectors ``ks``, periodic along ``axes`` (those of the plane of a plate,
     its faces free)."""
-    t, masters, _ = periodic_map(mesh, axes)
-    t = t.tocsr()
-    # the periods between each node and each of its masters (interpolated ones included)
-    rows = np.repeat(np.arange(t.shape[0]), np.diff(t.indptr))
-    delta = mesh.nodes[rows] - mesh.nodes[masters[t.indices]]
-    periods = np.rint(delta / mesh.size) * mesh.size
+    t, periods = _bloch_map(mesh, axes)
     scale = float(np.median(stiffness.diagonal()) / np.median(mass.diagonal()))
     sigma = -1e-6 * scale
     n = int(bands)
@@ -425,10 +437,7 @@ def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int, axes=(0, 1, 
         )
     freqs = np.zeros((len(ks), n))
     for i, k in enumerate(ks):
-        tk = sp.csr_matrix(
-            (t.data * np.exp(1j * (periods @ k)), t.indices, t.indptr), shape=t.shape
-        )
-        tn = sp.kron(tk, sp.identity(nd), format="csr") if nd > 1 else tk
+        tn = _bloch_operator(t, periods, k, nd)
         kr = _real(tn.getH() @ stiffness @ tn)
         mr = _real(tn.getH() @ mass @ tn)
         # minimum degree on A + A^T: a quarter of the fill of SuperLU's default ordering
@@ -659,37 +668,42 @@ def _lagrange(degree: int, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return values, slopes
 
 
-def _layer_stiffness(layer) -> tuple[float, np.ndarray, float]:
+def _layer_stiffness(layer, density: bool = True) -> tuple[float, np.ndarray, float]:
     """The thickness, the stiffness (6 x 6, in the axes of the plate) and the density of a
-    layer ``(thickness, material)`` or ``(thickness, material, orientation)``."""
+    layer ``(thickness, material)`` or ``(thickness, material, orientation)`` (0 when
+    ``density`` is not needed and not given)."""
     if len(layer) not in (2, 3):
-        raise ValueError("laminate_waves: layers (thickness, material) or (thickness, material, "
+        raise ValueError("laminate: layers (thickness, material) or (thickness, material, "
                          "orientation)")  # fmt: skip
     thickness, material = float(layer[0]), layer[1]
     if not thickness > 0:
-        raise ValueError("laminate_waves: the thicknesses of the layers must be positive")
-    if not isinstance(material, Material) or material.void or material.density is None:
+        raise ValueError("laminate: the thicknesses of the layers must be positive")
+    if not isinstance(material, Material) or material.void or not material.elastic:
+        raise ValueError("laminate: each layer of an elastic material")
+    if density and material.density is None:
         raise ValueError("laminate_waves: each layer of an elastic material with a density")
     euler = None
     if len(layer) == 3 and layer[2] is not None:
         euler = np.atleast_1d(np.asarray(layer[2], dtype=float))
         euler = np.array([euler[0], 0.0, 0.0]) if euler.size == 1 else euler
         if euler.size != 3:
-            raise ValueError("laminate_waves: an orientation is an angle about z or three Bunge "
+            raise ValueError("laminate: an orientation is an angle about z or three Bunge "
                              "angles")  # fmt: skip
     return (
         thickness,
         np.asarray(material.matrix("elastic", euler), dtype=float),
-        float(material.density),
+        float(material.density or 0.0),
     )
 
 
-def _laminate_matrices(layers, elements: int, degree: int) -> tuple[dict, np.ndarray]:
+def _laminate_matrices(layers, elements: int, degree: int,
+                       density: bool = True) -> tuple[dict, np.ndarray]:  # fmt: skip
     """The parts of the stiffness of the waves of a laminate across its thickness (the
-    terms of ``k1²``, ``k1 k2``, ``k2²``, of ``i k1`` and ``i k2`` and of none) and its mass."""
+    terms of ``k1²``, ``k1 k2``, ``k2²``, of ``i k1`` and ``i k2`` and of none) and its mass
+    (zero without the densities, when not ``density``)."""
     x, w = roots_legendre(degree + 2)
     values, slopes = _lagrange(degree, x)
-    parsed = [_layer_stiffness(layer) for layer in layers]
+    parsed = [_layer_stiffness(layer, density) for layer in layers]
     if not parsed:
         raise ValueError("laminate_waves: one layer at least")
     size = 3 * (len(parsed) * elements * degree + 1)

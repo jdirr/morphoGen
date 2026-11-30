@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+* The local buckling of periodic plates (`homogenization.plate_buckling`, theory.md §128):
+  the linear buckling of the cell of a plate under membrane forces and moments
+  (`plate_buckling`: the prestress of its periodic linear solution, its initial-stress
+  matrix and the Bloch modes along its plane, its faces free; `PlateBuckling.corners` and
+  `minima`, the global branch that rises from zero at Γ left out) — the wrinkling and the
+  dimpling of the faces of sandwich panels, the buckling of the walls of their cores; the
+  buckling of laminates by semi-analytical elements across their thickness
+  (`laminate_buckling`); and the global buckling of the homogenized plate, its bending and
+  its transverse shear in series (`homogenized_buckling`: Allen's sandwich, bounded by the
+  shear crimping of its core). Checked against Kirchhoff's plate with the corrections of
+  its shear and of the rotations of its sections, Allen's wrinkling of thin faces on a
+  half-space (within 2.6 % and 1.4 %, the excess falling as the wavenumber times the
+  thickness of the faces), the laminates (a homogeneous plate; the wrinkling of a sandwich
+  cell within 1 %), the exact global buckling of a sandwich (1.5e-3, where Kirchhoff's
+  plate is 4 % to 150 times off) and the dimpling of faces over a square honeycomb
+  (between the square plate simply supported and clamped, near the latter). The option
+  *local buckling of the plate* of the tool *Plate stiffness* (the load factors along
+  Γ–X–M–Γ with the global buckling of the homogenized plate dotted, the table of the
+  corners and of the local minima); the tutorial of plates (a sandwich over foam: which
+  spans buckle as a whole, which wrinkle). The guided waves of laminates and their
+  buckling take materials without densities where they need none.
 * The waves of periodic plates (theory.md §127): the Bloch waves of the cell of a plate
   through its thickness, periodic along its plane and its faces free
   (`homogenization.bloch.plate_band_structure`: the periodic map of the plate along x and y
