@@ -54,7 +54,14 @@ from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
 from morphogen.settings import without_blas_threads
 
-__all__ = ["PlateBuckling", "homogenized_buckling", "laminate_buckling", "plate_buckling"]
+__all__ = [
+    "PlateBuckling",
+    "buckling_entries",
+    "buckling_entry_names",
+    "homogenized_buckling",
+    "laminate_buckling",
+    "plate_buckling",
+]
 
 
 @dataclass
@@ -120,6 +127,26 @@ class PlateBuckling:
         ax.set_ylim(bottom=0.0)
         ax.set_ylabel(ylabel)
         return ax
+
+
+def buckling_entry_names(path=PLATE_PATH) -> tuple[str, ...]:
+    """The names of the scalar entries of the local buckling of a plate along ``path``
+    (:func:`buckling_entries`): the lowest load factor at each corner of the path, once
+    each (``G`` for Γ), and ``local``, the lowest local minimum of its lowest band."""
+    names = []
+    for corner in path:
+        if isinstance(corner, str) and corner not in names:
+            names.append(corner)
+    return (*names, "local")
+
+
+def buckling_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the local buckling of a plate (the result of the property
+    ``plate_buckling`` of :func:`~morphogen.homogenization.apparent.homogenize`): the lowest
+    load factor at each corner of its path and the lowest local minimum (NaN without one)."""
+    out = {("G" if name == "Γ" else name): float(row[0]) for name, row in result["corners"].items()}
+    out["local"] = float(result["local"])
+    return out
 
 
 def _resultants(resultants) -> np.ndarray:

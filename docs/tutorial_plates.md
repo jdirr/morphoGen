@@ -568,7 +568,12 @@ over the mesh of the plane, and the row of its results names the stiffness as la
 transverse shear (`plate_shear.periodic.F11`, `F12`, `F22`, `G13`, `G23`, `warping`); with
 `outputs.shell_section: true` it writes the panel as the section of the shells of a
 structure in Abaqus (`sandwich_0000_section.inp`: `*SHELL GENERAL SECTION` and
-`*TRANSVERSE SHEAR STIFFNESS`). The
+`*TRANSVERSE SHEAR STIFFNESS`). With the properties `plate_strength` and `plate_buckling`,
+the row adds the elastic limits of the panel (`plate_strength.periodic.N11` ... `Q2`, under
+the criterion and the strengths of `homogenization.strength`) and its local buckling under
+the membrane forces of `homogenization.buckling` (`plate_buckling.periodic.G`, `X`, `M`,
+the lowest load factors at the corners of the zone, and `local`, the lowest local minimum
+of the lowest band: the wrinkling or the dimpling of its faces). The
 template `hygromorph_bilayer` runs the printed hygromorph (`swelling_kappa1` ...), and the
 template `perforated_panel` the micro-perforated panel: its stiffness, the permeance of its
 holes (`plate_permeance.periodic.permeance`, `resistance`) and their inertance

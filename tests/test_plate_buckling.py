@@ -208,3 +208,53 @@ def test_the_dimpling_of_faces_over_a_square_honeycomb():
     plate = np.pi**2 * tf**2 / (12 * 0.91 * (1 - tw) ** 2)  # pi² D / (b² t)
     coefficient = m * face / plate
     assert 4.0 < coefficient < 10.07 and coefficient > 0.9 * 10.07
+
+
+def test_a_run_of_the_local_buckling(tmp_path):
+    """A sandwich of aluminium faces over a foam core stacked by ``mesh.plate`` (its layers
+    graded toward the faces, two elements across its cell), run as configured
+    (``plate_buckling`` along Γ–X, 6 points): its row has the lowest load factors at Γ and X
+    and the lowest local minimum, the wrinkling of its faces, within 1 % the lowest load
+    factor of the laminate of its layers at the same wave vectors (the global branch, rising
+    from zero at Γ, left out); the forces without a compression, a path off the corners of the
+    zone and the options without the property refused."""
+    import csv
+
+    from morphogen.config import ConfigError, load_config
+    from morphogen.pipeline import run
+
+    core = [1.0, 2.0, 3.0, 4.0, 4.0, 3.0, 2.0, 1.0]
+    layers = [{"thickness": 0.5, "phase": 1}, *({"thickness": t, "phase": 0} for t in core),
+              {"thickness": 0.5, "phase": 1}]  # fmt: skip
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [5.0, 5.0, 1.0], "periodic": True}, "seed": 3,
+            "mesh": {"size": 2.5, "order": 2, "plate": layers},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_buckling"],
+                               "buckling": {"forces": [-1.0, 0.0, 0.0], "path": ["G", "X"],
+                                            "points": 6, "modes": 2},
+                               "materials": {0: {"young": 0.08, "poisson": 0.3},
+                                             1: {"young": 70.0, "poisson": 0.33}}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "sandwich"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    entries = {k.removeprefix("plate_buckling.periodic."): v for k, v in row.items()
+               if k.startswith("plate_buckling.periodic.")}  # fmt: skip
+    assert set(entries) == {"G", "X", "local"}
+    skin = Material(young=70.0, poisson=0.33)
+    foam = Material(young=0.08, poisson=0.3)
+    stack = [(0.5, skin), (20.0, foam), (0.5, skin)]
+    ks = [[k, 0.0] for k in np.linspace(0.0, np.pi / 5.0, 7)[1:]]  # (those of the path)
+    wrinkle = laminate_buckling(stack, [-1, 0, 0], ks, modes=1)[:, 0].min()
+    assert entries["local"] == pytest.approx(wrinkle, rel=0.01)
+    assert entries["local"] < min(entries["G"], entries["X"])
+    data["homogenization"]["buckling"]["forces"] = [1.0, 0.0, 0.0]
+    with pytest.raises(ConfigError, match="compression"):
+        load_config(data, base_dir=tmp_path)
+    data["homogenization"]["buckling"] = {"path": ["G", "Q"]}
+    with pytest.raises(ConfigError, match="path"):
+        load_config(data, base_dir=tmp_path)
+    data["homogenization"]["properties"] = ["plate_stiffness"]
+    with pytest.raises(ConfigError, match="plate_buckling"):
+        load_config(data, base_dir=tmp_path)

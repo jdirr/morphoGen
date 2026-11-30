@@ -15405,7 +15405,10 @@ crimping $F$ as $k$ grows.
 **The interface.** The tool *Plate stiffness* (*local buckling of the plate*, with the
 membrane forces N11, N22, N12) draws the load factors of the cell along Γ–X–M–Γ with the
 global buckling of its homogenized plate dotted, and tables those of the corners of the
-zone and of the local minima.
+zone and of the local minima; in `homogenize`, the runs and the RVE studies, the property
+`plate_buckling` gives the lowest load factor at each corner of the path (`G`, `X`, `M`)
+and the lowest local minimum (`local`), under the forces of `homogenization.buckling` (by
+default a unit compression along x; its path, its points and its modes too).
 
 **Checked** (`tests/test_plate_buckling.py`). A homogeneous plate under a compression
 $N_{11}$: Kirchhoff's $Dk^2$ less the shear of Mindlin's plate and the rotations of its
@@ -15424,8 +15427,11 @@ times off, its load tending to $F$. Faces 0.02 thick over a square honeycomb of 
 (walls 0.05 thick and 0.5 high): their dimpling, the checkerboard of M first, at 9.66
 times $\pi^2 D/(b^2 t)$, between the square plate of the span $b$ simply supported (4) and
 clamped (10.07; Timoshenko & Gere 1961), near the latter — the walls, thicker than the
-faces, hold their rotation. The tool *Plate stiffness*: the factors of a sandwich at
-the corners of the zone, those of its cell (`tests/test_gui_tools_mechanics.py`).
+faces, hold their rotation. A run of a sandwich over foam stacked by `mesh.plate`
+(`plate_buckling` along Γ–X): its local minimum the laminate's at the same wave vectors
+within 1 % (0.4 % on two elements across its cell). The tool *Plate stiffness*: the
+factors of a sandwich at the corners of the zone, those of its cell
+(`tests/test_gui_tools_mechanics.py`).
 
 ## 129. Periodic plates: their elastic limits (`homogenization.plate_strength`)
 

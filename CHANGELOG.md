@@ -41,8 +41,12 @@
   (between the square plate simply supported and clamped, near the latter). The option
   *local buckling of the plate* of the tool *Plate stiffness* (the load factors along
   Γ–X–M–Γ with the global buckling of the homogenized plate dotted, the table of the
-  corners and of the local minima); the tutorial of plates (a sandwich over foam: which
-  spans buckle as a whole, which wrinkle). The guided waves of laminates and their
+  corners and of the local minima); the property `plate_buckling` of `homogenize`, the
+  runs and the RVE studies (its entries `G`, `X`, `M`, the lowest load factor at each
+  corner of the path, and `local`, the lowest local minimum; `homogenization.buckling`: the
+  membrane forces, by default a unit compression along x, the path, its points and the
+  modes); the tutorial of plates (a sandwich over foam: which spans buckle as a whole,
+  which wrinkle). The guided waves of laminates and their
   buckling take materials without densities where they need none.
 * The waves of periodic plates (theory.md §127): the Bloch waves of the cell of a plate
   through its thickness, periodic along its plane and its faces free

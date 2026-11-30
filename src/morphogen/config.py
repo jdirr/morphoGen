@@ -452,6 +452,9 @@ class HomogenizationSpec:
     #: the elastic limits of the plate (the property 'plate_strength'): its criterion and
     #: the strengths of its phases (morphogen.homogenization.plate_strength.plate_strength)
     strength: dict | None = None
+    #: the local buckling of the plate (the property 'plate_buckling'): its membrane forces
+    #: and the path, points and modes of morphogen.homogenization.plate_buckling
+    buckling: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -508,6 +511,7 @@ class HomogenizationSpec:
             "integration": self.integration,
             "sound": self.sound,
             "strength": self.strength,
+            "buckling": self.buckling,
         }
 
 
@@ -1062,6 +1066,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "misaligned",
         "sound",
         "strength",
+        "buckling",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -1280,6 +1285,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         misaligned=_misaligned(data.get("misaligned", False), props),
         sound=_sound(data.get("sound"), props, materials, units),
         strength=_strength(data.get("strength"), props, materials),
+        buckling=_buckling(data.get("buckling"), props),
         library=record,
         **spectra,
     )
@@ -1304,6 +1310,38 @@ def _unit(name: str, value, units: dict) -> float:
     if not out > 0.0:
         raise ConfigError(f"homogenization.sound.{name}: one of {list(units)}, or a number")
     return out
+
+
+def _buckling(value, properties) -> dict | None:
+    """``homogenization.buckling``: the membrane ``forces`` N11, N22, N12 of the property
+    'plate_buckling' (default [-1, 0, 0], a compression among them), the ``path`` of the
+    zone of the plane (corners among G, X, Y, M; default G X M G), its ``points`` per
+    segment (1 to 24, default 4) and the ``modes`` at each (1 to 12, default 2)."""
+    if "plate_buckling" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.buckling: that of the property 'plate_buckling'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.buckling", data, {"forces", "path", "points", "modes"})
+    try:
+        forces = np.asarray(data.get("forces", [-1.0, 0.0, 0.0]), dtype=float).reshape(-1)
+    except (TypeError, ValueError):
+        forces = np.empty(0)
+    if forces.size != 3 or not np.all(np.isfinite(forces)):
+        raise ConfigError("homogenization.buckling.forces: N11, N22 and N12")
+    if np.linalg.eigvalsh([[forces[0], forces[2]], [forces[2], forces[1]]]).min() >= 0.0:
+        raise ConfigError("homogenization.buckling.forces: a compression (a negative value)")
+    given = data.get("path", ["G", "X", "M", "G"])
+    path = [str(c) for c in (given if isinstance(given, (list, tuple, str)) else [given])]
+    if len(path) < 2 or any(c not in ("G", "X", "Y", "M") for c in path):
+        raise ConfigError("homogenization.buckling.path: two corners at least among G, X, Y, M")
+    try:
+        points, modes = int(data.get("points", 4)), int(data.get("modes", 2))
+    except (TypeError, ValueError):
+        points = modes = 0
+    if not 1 <= points <= 24 or not 1 <= modes <= 12:
+        raise ConfigError("homogenization.buckling: points from 1 to 24, modes from 1 to 12")
+    return {"forces": forces.tolist(), "path": path, "points": points, "modes": modes}
 
 
 def _strength(value, properties, materials) -> dict | None:
@@ -1698,6 +1736,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import SOUND_ENTRIES
 
         return SOUND_ENTRIES
+    if prop == "plate_buckling":
+        from morphogen.homogenization.plate_buckling import buckling_entry_names
+
+        return buckling_entry_names((homog.buckling or {}).get("path", ("G", "X", "M", "G")))
     if prop == "plate_strength":
         from morphogen.homogenization.plate_strength import strength_entry_names
 

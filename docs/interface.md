@@ -145,7 +145,7 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   and bending moduli, the strains and curvatures of the free plate under a change of
   temperature), skins stacked over the section of the morphology (a sandwich over a
   honeycomb) or the morphology meshed in space as its cell, its conductance along and across
-  it, the permeance and the inertance of its holes (a sieve, a perforated panel) and the absorption of the plate as a panel over a cavity of air; the stiffness of a fibre network, an open foam or a
+  it, the permeance and the inertance of its holes (a sieve, a perforated panel) and the absorption of the plate as a panel over a cavity of air, its Bloch waves along its plane (the band gaps of phononic plates), its local buckling (the wrinkling and the dimpling of the faces of sandwich panels) and its elastic limits, with those of its homogenized plate; the stiffness of a fibre network, an open foam or a
   random lattice of the workspace as the frame of beams of its framework (Eulerâ€“Bernoulli
   or Timoshenko beams, rigid joints, the modulus and Poisson's ratio of the fibres): its
   stiffness and compliance, engineering constants and directional Young's modulus, the energy of

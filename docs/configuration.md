@@ -183,6 +183,9 @@ homogenization:        # apparent properties of every realization
                # plate_strength (the yield stresses of the plasticity of the materials,
                # or homogenization.strength): N11 ... Q2, the elastic limit of each
                # resultant alone (and -N11 ... under Rankine's criterion);
+               # plate_buckling (homogenization.buckling): G, X, M (the lowest load
+               # factor at each corner of its path) and local (the lowest local minimum
+               # of the lowest band, the global buckling rising from zero at G left out);
                # plate_bowing (the conductivities and the expansions): N1 ... M6 (the
                # plate held flat), alpha1 ... kappa6 (the free plate) per unit difference
                # of temperature between its faces, G (its conductance across);
@@ -205,6 +208,10 @@ homogenization:        # apparent properties of every realization
   strength:                  # plate_strength: von_mises (default), tresca or rankine, and
     {criterion: von_mises, strengths: {1: 0.276}}   # the strengths of the phases (rankine:
                        # [tension, compression]); the others their plasticity's yield
+  buckling:                  # plate_buckling: the membrane forces N11, N22, N12 (a
+    {forces: [-1.0, 0.0, 0.0], path: [G, X, M, G], points: 4, modes: 2}   # compression
+                       # among them; per unit length), the corners of the path (G, X, Y,
+                       # M), its points per segment (1 to 24) and the modes at each (1 to 12)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered
