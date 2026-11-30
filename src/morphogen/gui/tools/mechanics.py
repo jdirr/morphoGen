@@ -3914,7 +3914,8 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
         ("Morphology and materials", "source"),
         ("Cell of the plate", "cell"),
         ("Shear, sound and flow", "shear"),
-        ("Waves, buckling and elastic limits", "waves", True),
+        ("Waves and buckling", "waves", True),
+        ("Strength: elastic limits and collapse", "strength", True),
         ("Panel of the plate", "panel", True),
     ),
 )
@@ -4338,6 +4339,7 @@ def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: in
 
     from morphogen.homogenization.bloch import PLATE_PATH, brillouin_path
     from morphogen.homogenization.plate_buckling import (
+        SMALL_STRAIN,
         PlateBuckling,
         homogenized_buckling,
         plate_buckling,
@@ -4373,7 +4375,7 @@ def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: in
         part = plate_buckling(cell, materials, forces, chunk, modes=modes, **loading)
         factors.append(part.factors)
         sums = part.resultants
-    bands = PlateBuckling(ks, distance, np.vstack(factors), labels, sums)
+    bands = PlateBuckling(ks, distance, np.vstack(factors), labels, sums, strain=part.strain)
     plate = homogenized_buckling(result, forces, ks, **loading)
     top = float(np.nanmax(bands.factors)) * 1.05
     fig = Figure(figsize=(5.6, 4.4), layout="constrained")
@@ -4388,8 +4390,13 @@ def _buckling(ctx, cell, materials, result: dict, forces, modes: int, points: in
     minima = bands.minima()
     rows += [{"wave vector": f"minimum ({k[0]:.3g}, {k[1]:.3g})", "mode 1": value}
              for value, k in minima[:3]]  # fmt: skip
-    ctx.table(rows, "buckling", "the load factors of the local buckling (times the membrane "
-              "forces" + (" and the changes" if temperature or content else "") + ")")  # fmt: skip
+    caption = ("the load factors of the local buckling (times the membrane forces"
+               + (" and the changes" if temperature or content else "") + ")")  # fmt: skip
+    if not bands.small()[:, 0].all():  # (the lowest modes beyond the small strains)
+        caption += (f"; above {SMALL_STRAIN / bands.strain:.4g} the cell strains beyond "
+                    f"{SMALL_STRAIN:g}: out of the small strains of the linear buckling, those "
+                    "factors bound nothing physical")  # fmt: skip
+    ctx.table(rows, "buckling", caption)
     out = {f"buckling.{'G' if name == 'Γ' else name}": float(row[0])
            for name, row in bands.corners().items()}  # fmt: skip
     if minima:

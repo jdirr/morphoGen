@@ -387,6 +387,68 @@ def _pillars(size: float, plate: int, pillar: int, trampoline: bool = False):
     return plate_cell(plane, heights, [base] * plate + [tops] * pillar)
 
 
+def test_the_bands_of_a_trampoline_plate_against_scikit_fem():
+    """An independent Bloch solver of the cell of a plate, by scikit-fem: its quadratic
+    tetrahedra, its own assembly of the stiffness and of the mass, its own Bloch-periodic
+    map (each degree of freedom of an upper face tied to that of its component across the
+    period, times the phase of the period) and its own eigenvalues: the bands of the
+    trampoline plate of Bilal and Hussein, on the same mesh, those of plate_band_structure
+    to 1e-10 (6e-13 here, beyond the translations at Γ)."""
+    skfem = pytest.importorskip("skfem")
+    import scipy.sparse as sp
+    from scipy.sparse.linalg import LinearOperator, eigs, splu
+    from skfem.helpers import ddot, dot, eye, sym_grad, trace
+
+    lam, mu, rho = 85.502, 72.835, 2330.0e-9
+    silicon = Material(young=mu * (3 * lam + 2 * mu) / (lam + mu), poisson=lam / (2 * (lam + mu)),
+                       density=rho)  # fmt: skip
+    cell = _pillars(0.5, 1, 1, trampoline=True).linear()  # (straight edges, in both)
+    ks = np.array([[0.5 * np.pi, 0.0, 0.0], [np.pi, np.pi, 0.0], [0.0, 0.0, 0.0]])
+    ours = plate_band_structure(cell, {0: Material(void=True), 1: silicon}, ks, bands=6,
+                                order=2).frequencies  # fmt: skip
+    solid = cell.phase == 1
+    used = np.unique(cell.elements[solid])
+    index = np.full(cell.n_nodes, -1)
+    index[used] = np.arange(used.size)
+    mesh = skfem.MeshTet(cell.nodes[used].T.copy(), index[cell.elements[solid]].T.copy())
+    basis = skfem.Basis(mesh, skfem.ElementVector(skfem.ElementTetP2()), intorder=4)
+
+    @skfem.BilinearForm
+    def stiffness(u, v, w):
+        e = sym_grad(u)
+        return ddot(eye(lam * trace(e), 3) + 2 * mu * e, sym_grad(v))
+
+    @skfem.BilinearForm
+    def mass(u, v, w):
+        return rho * dot(u, v)
+
+    k, m = stiffness.assemble(basis).tocsr(), mass.assemble(basis).tocsr()
+    component = np.zeros(basis.N, dtype=int)
+    for c in range(3):
+        component[basis.nodal_dofs[c]] = c
+        component[basis.edge_dofs[c]] = c
+    upper = np.asarray(cell.upper, dtype=float)
+    shift = np.zeros((basis.N, 3))
+    for axis in (0, 1):
+        shift[np.abs(basis.doflocs[axis] - upper[axis]) < 1e-9, axis] = upper[axis]
+    keys = [(component[d], *np.round(basis.doflocs[:, d] - shift[d], 9)) for d in range(basis.N)]
+    masters = np.flatnonzero(~shift.any(axis=1))
+    column = {keys[d]: i for i, d in enumerate(masters)}
+    columns = np.array([column[key] for key in keys])
+    sigma = -1e-6 * float(np.median(k.diagonal()) / np.median(m.diagonal()))
+    for row, wave in zip(ours, ks, strict=True):
+        t = sp.csr_matrix((np.exp(1j * (shift @ wave)), (np.arange(basis.N), columns)),
+                          shape=(basis.N, masters.size))  # fmt: skip
+        kc, mc = t.getH() @ k @ t, t.getH() @ m @ t
+        lu = splu((kc - sigma * mc).tocsc())
+        operator = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
+        values = eigs(kc, 10, mc, sigma=sigma, OPinv=operator, ncv=40,
+                      return_eigenvectors=False)  # fmt: skip
+        theirs = np.sqrt(np.clip(np.sort(values.real)[:6], 0.0, None))
+        moving = row > 1e-6 * row.max()  # (beyond the translations at Γ)
+        np.testing.assert_allclose(theirs[moving], row[moving], rtol=1e-10)
+
+
 def test_the_band_gap_of_a_plate_of_pillars():
     """Bilal and Hussein's plate of pillars (Appl. Phys. Lett. 103, 111901, 2013): silicon
     (lambda 85.502 GPa, mu 72.835 GPa), the plate a/5 thick, pillars 5a/8 wide and 3a/5
@@ -458,6 +520,34 @@ def test_the_waves_of_prestressed_plates():
     assert stretched > unloaded[0] > loaded[0]
     with pytest.raises(ValueError, match="held"):
         laminate_waves([(h, hot)], ks, held="plane")
+
+
+def test_the_threads_of_the_wave_vectors_within_the_memory(tmp_path, monkeypatch):
+    """The threads of the wave vectors: within the memory left under the limit of the
+    cgroup of the process (containers, the jobs of clusters), below the free memory of its
+    machine, half of it for factorizations that take twice their bytes each; no limit
+    ("max", or a value beyond any memory) leaves the free memory of the machine."""
+    from morphogen import settings
+    from morphogen.homogenization import bloch
+
+    limit, usage = tmp_path / "memory.max", tmp_path / "memory.current"
+    limit.write_text("8000000000\n")
+    usage.write_text("2000000000\n")
+    monkeypatch.setattr(bloch, "_CGROUP_MEMORY", ((str(limit), str(usage)),))
+    assert bloch._cgroup_room() == 6e9 and bloch._free_memory() <= 6e9
+    limit.write_text("max\n")
+    assert bloch._cgroup_room() is None
+    limit.write_text("9223372036854771712\n")  # (cgroup v1: no limit)
+    assert bloch._cgroup_room() is None
+    monkeypatch.setattr(bloch, "_free_memory", lambda: 6e9)
+    before = settings.workers()
+    try:
+        settings.set_num_threads(8)
+        assert bloch._threads(10, 1e9) == 1  # (3 GB for factorizations of 2 GB)
+        assert bloch._threads(10, 0.25e9) == 6
+        assert bloch._threads(3, 0.25e9) == 3
+    finally:
+        settings.set_num_threads(None if before < 0 else before)
 
 
 def test_the_wave_vectors_on_threads():

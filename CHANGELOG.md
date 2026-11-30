@@ -13,6 +13,9 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
+* The tool *Plate stiffness*: its elastic limits and its collapse in a folded box of their
+  own (*Strength: elastic limits and collapse*), apart from its waves and its buckling.
+
 * The collapse of periodic plates (`homogenization.plate_collapse`, theory.md §133): the
   loading paths of the cell of a plate — its six generalized strains the macroscopic
   unknowns of the nonlinear solver of the meshes, each driven or its resultant held, a ray
@@ -40,8 +43,8 @@ The entries of each theme, the latest first.
   form of twice the size — four times faster for a sphere in a cell of 8³ voxels, 1.8 times
   for the bands of the trampoline plate of Bilal and Hussein and three times for its
   buckling, the same values within 2e-10 —, and their wave vectors on threads: as many as
-  those of the computation (`set_num_threads`) and half the free memory over the bytes of
-  the first factorization allow, SuperLU and ARPACK leaving the interpreter, 2.4 to 2.5
+  those of the computation (`set_num_threads`) and half the free memory over twice the
+  bytes of the first factorization allow, SuperLU and ARPACK leaving the interpreter, 2.4 to 2.5
   times faster on four cores, the results the same to the bit on one thread and on several.
   The bands of the trampoline plate along Γ–X took 69 s, now 15 s on four cores; its
   buckling along Γ–X–M 250 s, now 34 s. A cell of fewer unknowns than ARPACK needs has its
@@ -1161,6 +1164,35 @@ The entries of each theme, the latest first.
   `write_openfoam(dual=...)` and `OpenFoamRun.mesh_check` (`tests/public_api.txt`).
 
 ### Robustness and tests
+
+* The Bloch bands of plates against an independent solver (`tests/test_plate_waves.py`,
+  theory.md §127): scikit-fem's quadratic tetrahedra, its own assembly, Bloch-periodic map
+  and eigenvalues give the bands of the trampoline plate of Bilal and Hussein, and of their
+  plate of pillars, on the same meshes to 6e-13. Square pillars rather than cylinders give
+  the same complete gap (0.154) to the pillars 2a/5 high: the differences with the letter
+  (0.11, and 0.48 for the trampoline plate where 0.35 is found) come neither from the solver
+  nor from the shape of the pillars.
+* The threads of the wave vectors of the Bloch bands and of the Bloch buckling of plates
+  stay within the memory: the free memory read within the limit of the cgroup of the
+  process (containers, the jobs of clusters), and each thread taking twice the bytes of its
+  factorization, read from the values that SuperLU stores (`nnz`) rather than from copies of
+  its `L` and `U` — the cell of a plate of pillars of 31,000 complex unknowns factorizes in
+  1.1 GB, which the copies made 1.9 GB and which four threads at once had made the system
+  stop the computation for lack of memory.
+* The initial-stress matrix of curved 10-node elements takes the gradients and the volume
+  elements of their isoparametric map, as their stiffness does (theory.md §45): under the
+  uniform stress of a uniform strain its work on a linear field over that of the stiffness
+  is exact, where the gradients of the straight elements were 18 % off on elements whose
+  mid-edge nodes had moved by up to a fifth of their edges.
+* The local buckling of plates flags the load factors beyond the small strains of the
+  linear buckling (theory.md §130): `PlateBuckling.strain`, the largest elastic strain of
+  the cell under its loading, `small()` (`SMALL_STRAIN`, 0.1) and a warning when its lowest
+  factor is beyond them — the surface modes of a free bimetal, at strains of order one;
+  the tool *Plate stiffness* notes them under its table. `largest_strain` of
+  `homogenization.bifurcation`, `SMALL_STRAIN` and `PlateBuckling.strain` in the public
+  interface.
+* The tests of the collapse of plates within the tolerance of Newton's iteration: on macOS
+  the load of a plateau fell by more than 1e-12 from a step to the next.
 
 * The Bloch bands of cells and plates and the Bloch buckling of plates find every copy of
   a degenerate mode: more values asked of ARPACK than the bands, with forty vectors at

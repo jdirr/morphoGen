@@ -46,6 +46,7 @@ Mech. Rev. 46 (1993) 485 (thermal buckling of plates and shells).
 from __future__ import annotations
 
 import dataclasses
+import logging
 from dataclasses import dataclass
 
 import numpy as np
@@ -73,6 +74,7 @@ from morphogen.settings import without_blas_threads
 
 __all__ = [
     "HELD",
+    "SMALL_STRAIN",
     "PlateBuckling",
     "buckling_entries",
     "buckling_entry_names",
@@ -86,6 +88,13 @@ __all__ = [
 #: strains (the plate restrained in its plane), ``"flat"`` all six (its curvatures too);
 #: otherwise the components named by their resultants (``("N11",)``: held along x alone)
 HELD = {"plane": ("N11", "N22", "N12"), "flat": ("N11", "N22", "N12", "M11", "M22", "M12")}
+#: The largest elastic strain of the cell under its loading times a load factor beyond
+#: which the factor is out of the small strains of the linear buckling
+#: (:meth:`PlateBuckling.small`): the surface modes of a free bimetal, at strains of order
+#: one, bound nothing physical
+SMALL_STRAIN = 0.1
+
+log = logging.getLogger(__name__)
 
 _NAMES = HELD["flat"]
 
@@ -97,7 +106,9 @@ class PlateBuckling:
     N22, N12, M11, M22, M12; those of its held strains their reactions) and the generalized
     ``strains`` that it takes, under the changes of ``temperature`` and of ``content`` too
     —, at the ``wavevectors`` of its plane, their ``distance`` along the path and the
-    positions and names of its corners (``labels``)."""
+    positions and names of its corners (``labels``); ``strain``, the largest elastic strain
+    of the cell under its loading (per unit load factor: a factor ``λ`` strains it by ``λ
+    strain``)."""
 
     wavevectors: np.ndarray
     distance: np.ndarray
@@ -107,6 +118,15 @@ class PlateBuckling:
     strains: np.ndarray | None = None
     temperature: float = 0.0
     content: float = 0.0
+    strain: float = float("nan")
+
+    def small(self, limit: float = SMALL_STRAIN) -> np.ndarray:
+        """Whether each load factor leaves the cell within the small strains of the linear
+        buckling (as :attr:`factors`): its largest elastic strain under the factor, ``λ
+        strain``, at most ``limit``; true where the strain is unknown."""
+        if not np.isfinite(self.strain):
+            return np.ones(self.factors.shape, dtype=bool)
+        return ~(np.abs(self.factors) * self.strain > float(limit))
 
     def corners(self) -> dict[str, np.ndarray]:
         """The load factors at the corners of the path, by name (Γ, X, M...): the local modes
@@ -281,21 +301,23 @@ def _cell_prestress(problem, materials, loads, holds, temperature: float, conten
     """The initial-stress matrix of the cell of a plate (a ``PlateProblem``) under the
     resultants ``loads`` on its free components, its generalized strains ``holds`` zero and
     the changes of temperature and of content (all dofs), the resultants that the plate
-    takes and its generalized strains."""
-    from morphogen.homogenization.bifurcation import initial_stress_matrix
+    takes, its generalized strains and the largest elastic strain of the prestress
+    (:func:`~morphogen.homogenization.bifurcation.largest_strain`)."""
+    from morphogen.homogenization.bifurcation import initial_stress_matrix, largest_strain
 
     eigen = _cell_eigenstrains(problem, materials, temperature, content)
     reference = np.zeros(6) if eigen is None else eigen[2]
     strains, sums = _mixed(problem.stiffness(), reference, loads, holds)
     prestress = problem.unit_displacements() @ strains
     if eigen is None:
-        return initial_stress_matrix(problem, prestress).tocsr(), sums, strains
+        geometric = initial_stress_matrix(problem, prestress).tocsr()
+        return geometric, sums, strains, largest_strain(problem, prestress)
     geometric = initial_stress_matrix(problem, prestress + eigen[1], eigen[0]).tocsr()
     scale = abs(initial_stress_matrix(problem, np.zeros_like(prestress), eigen[0])).max()
     if not abs(geometric).max() > 1e-9 * scale:
         raise ValueError("the prestress: nothing loads the plate (its eigenstrains free: hold "
                          "it in its plane, held='plane')")  # fmt: skip
-    return geometric, sums, strains
+    return geometric, sums, strains, largest_strain(problem, prestress + eigen[1], eigen[0])
 
 
 def _laminate_prestress(layers, loads, holds, temperature: float, content: float,
@@ -469,10 +491,21 @@ def plate_buckling(
     if np.any(np.abs(ks[:, 2]) > 1e-12 * max(float(np.abs(ks).max()), 1e-300)):
         raise ValueError("plate_buckling: the modes of a plate run along its plane, wave "
                          "vectors of no component along z (a path such as G X M G)")  # fmt: skip
-    geometric, sums, strains = _cell_prestress(problem, materials, loads, holds, temperature,
-                                               content)  # fmt: skip
+    geometric, sums, strains, strain = _cell_prestress(problem, materials, loads, holds,
+                                                       temperature, content)  # fmt: skip
     factors = _factors(problem._stiffness().tocsr(), geometric, cell, ks, int(modes))
-    return PlateBuckling(ks, dist, factors, labels, sums, strains, temperature, content)
+    lowest = float(np.nanmin(factors)) if np.any(np.isfinite(factors)) else np.nan
+    if lowest * strain > SMALL_STRAIN:
+        log.warning(
+            "plate_buckling: its lowest load factor, %.4g, strains the cell by %.3g (the "
+            "largest norm of its elastic strain), beyond the small strains of the linear "
+            "buckling (%g): it bounds nothing physical (the surface modes of a free bimetal); "
+            "the plate yields, or buckles otherwise, first",
+            lowest,
+            lowest * strain,
+            SMALL_STRAIN,
+        )
+    return PlateBuckling(ks, dist, factors, labels, sums, strains, temperature, content, strain)
 
 
 def _laminate_geometry(layers, elements: int, degree: int):

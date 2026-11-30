@@ -85,9 +85,10 @@ from scipy.linalg import eigh
 
 from morphogen.homogenization.fe import (
     GAUSS,
-    _corner_gradients,
+    _geometry,
+    _point_gradients,
     _product,
-    _strain,
+    _strain_of,
     periodic_map,
 )
 from morphogen.homogenization.frames import Frame, SpaceFrame, _buckling, positive_subspace
@@ -231,23 +232,25 @@ def frame_representation(frame, group: Group) -> list:
 @njit(cache=True)
 def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
     """``∫ ∇N_a · σ ∇N_b dV`` of each element (n_el x nn x nn) for the stress ``σ = D (ε(u)
-    - ε*)`` at the Gauss points, ``ε* = eigen[mat_e]`` the eigenstrain of its material."""
+    - ε*)`` at the Gauss points, ``ε* = eigen[mat_e]`` the eigenstrain of its material: the
+    gradients and the volume element of a curved 10-node element those of its isoparametric
+    map, as for its stiffness (:func:`~morphogen.homogenization.fe._point_gradients`)."""
     n_el, nn = elements.shape
     out = np.zeros((n_el, nn, nn))
     x = np.empty((4, 3))
     gl = np.empty((4, 3))
+    dev = np.zeros((6, 3))
     grad = np.empty((nn, 3))
     eps = np.empty(6)
     sig = np.empty(6)
     s = np.empty((3, 3))
     for e in range(n_el):
-        for a in range(4):
-            for d in range(3):
-                x[a, d] = nodes[elements[e, a], d]
-        vol = abs(_corner_gradients(x, gl))
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        vol = abs(vol)
         dm = matrices[mat[e]]
         for g in range(gp.shape[0]):
-            _strain(order, gl, gp[g], elements, e, u, grad, eps)
+            ratio = _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _strain_of(grad, elements, e, u, eps)
             for i in range(6):
                 eps[i] -= eigen[mat[e], i]
             _product(dm, eps, sig)
@@ -255,7 +258,7 @@ def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
             s[1, 2] = s[2, 1] = sig[3]
             s[2, 0] = s[0, 2] = sig[4]
             s[0, 1] = s[1, 0] = sig[5]
-            w = gw[g] * vol
+            w = gw[g] * vol * ratio
             for a in range(nn):
                 for b in range(nn):
                     acc = 0.0
@@ -264,6 +267,48 @@ def _initial_stress(nodes, elements, order, mat, matrices, u, gp, gw, eigen):
                             acc += grad[a, i] * s[i, j] * grad[b, j]
                     out[e, a, b] += w * acc
     return out
+
+
+@njit(cache=True)
+def _largest_strain(nodes, elements, order, mat, u, gp, eigen):
+    """The largest norm (Frobenius's) over the Gauss points of the elastic strain ``ε(u) -
+    ε*``, ``ε* = eigen[mat_e]`` the eigenstrain of the material of each element."""
+    n_el, nn = elements.shape
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.zeros((6, 3))
+    grad = np.empty((nn, 3))
+    eps = np.empty(6)
+    top = 0.0
+    for e in range(n_el):
+        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+        for g in range(gp.shape[0]):
+            _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _strain_of(grad, elements, e, u, eps)
+            for i in range(6):
+                eps[i] -= eigen[mat[e], i]
+            norm2 = eps[0] * eps[0] + eps[1] * eps[1] + eps[2] * eps[2]
+            norm2 += 0.5 * (eps[3] * eps[3] + eps[4] * eps[4] + eps[5] * eps[5])
+            top = max(top, norm2)
+    return np.sqrt(top)
+
+
+def largest_strain(problem, u, eigen=None) -> float:
+    """The largest elastic strain of the mesh of an elastic finite element problem for the
+    displacement ``u`` (all dofs) and the ``eigen`` strains of the materials of its table (as
+    :func:`initial_stress_matrix`): the norm of ``ε(u) - ε*`` at the Gauss points, its
+    largest — how far a prestress strains the cell, the measure of the small strains that its
+    linear buckling assumes."""
+    m = problem.mesh
+    gp, _ = GAUSS[m.order]
+    count = len(problem.table.matrices)
+    eigen = np.zeros((count, 6)) if eigen is None else np.asarray(eigen, dtype=float)
+    if eigen.shape != (count, 6):
+        raise ValueError(f"eigen: the eigenstrains of the {count} materials of the table (x 6)")
+    return float(_largest_strain(m.nodes, m.elements, m.order,
+                                 np.ascontiguousarray(problem.mat, dtype=np.int64),
+                                 np.ascontiguousarray(u, dtype=float), gp,
+                                 np.ascontiguousarray(eigen)))  # fmt: skip
 
 
 def initial_stress_matrix(problem, u, eigen=None) -> sp.csr_matrix:

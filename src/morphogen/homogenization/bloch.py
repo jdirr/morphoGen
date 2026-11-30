@@ -423,30 +423,63 @@ def _bloch_operator(t: sp.csr_matrix, periods: np.ndarray, k, nd: int) -> sp.csr
     return sp.kron(tk, sp.identity(nd), format="csr") if nd > 1 else tk
 
 
+#: The cgroup files of the memory allowed to the process and of the memory it uses (v2,
+#: then v1): containers and the jobs of clusters run under such a limit, below the free
+#: memory of their machine
+_CGROUP_MEMORY = (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+                  ("/sys/fs/cgroup/memory/memory.limit_in_bytes",
+                   "/sys/fs/cgroup/memory/memory.usage_in_bytes"))  # fmt: skip
+
+
+def _cgroup_room() -> float | None:
+    """The bytes left under the memory limit of the cgroup of the process, where it has one
+    (none: no limit, or no such files)."""
+    for limit_file, usage_file in _CGROUP_MEMORY:
+        try:
+            with open(limit_file) as stream:
+                limit = stream.read().strip()
+            with open(usage_file) as stream:
+                usage = float(stream.read().strip())
+        except (OSError, ValueError):
+            continue
+        if limit == "max" or not limit.isdigit() or float(limit) >= 2.0**60:
+            return None  # (no limit)
+        return max(float(limit) - usage, 0.0)
+    return None
+
+
 def _free_memory() -> float | None:
-    """Bytes of physical memory available where the system tells them (Linux)."""
+    """Bytes of physical memory available where the system tells them (Linux), within the
+    limit of the cgroup of the process if it has one."""
     try:
-        return float(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+        free = float(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
     except (AttributeError, ValueError, OSError):
-        return None
+        free = None
+    room = _cgroup_room()
+    if room is None:
+        return free
+    return room if free is None else min(free, room)
 
 
-def _factor_bytes(lu) -> float:
-    """The bytes of a sparse LU factorization of SciPy (its values and indices)."""
-    return float((lu.L.nnz + lu.U.nnz) * (lu.L.dtype.itemsize + 4))
+def _factor_bytes(lu, itemsize: int = 16) -> float:
+    """The bytes of a sparse LU factorization of SciPy: the values that its supernodes store
+    (``nnz``, the zeros of their blocks included, of ``itemsize`` bytes) and their indices,
+    read without the copies that its ``L`` and ``U`` would make."""
+    return float(lu.nnz) * (int(itemsize) + 4)
 
 
 def _threads(count: int, nbytes: float) -> int:
     """The threads of the wave vectors left: as many as those of the computation
-    (:func:`morphogen.settings.workers`) and as half the free memory over the bytes of a
-    factorization allow (2 GB when the system does not tell its free memory)."""
+    (:func:`morphogen.settings.workers`) and as half the free memory allows, each taking
+    twice the bytes of a factorization (its work in SuperLU and the matrices of its wave
+    vector; 2 GB when the system does not tell its free memory)."""
     from morphogen import settings
 
     cores = settings.workers()
     cores = (os.cpu_count() or 1) if cores < 0 else cores
     free = _free_memory()
     budget = 0.5 * free if free is not None else 2e9
-    return max(1, min(int(count), int(cores), int(budget // max(nbytes, 1.0))))
+    return max(1, min(int(count), int(cores), int(budget // max(2.0 * nbytes, 1.0))))
 
 
 def _over_wavevectors(solver, data: dict, ks) -> list:

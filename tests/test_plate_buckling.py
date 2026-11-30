@@ -8,6 +8,7 @@ honeycomb; the buckling of plates held in their plane under a change of temperat
 content (homogeneous plates, the wrinkling of a sandwich, a bimetal, turned plies)."""
 
 import dataclasses
+import logging
 
 import numpy as np
 import pytest
@@ -16,6 +17,7 @@ from scipy.optimize import minimize_scalar
 from helpers import box_mesh
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.plate_buckling import (
+    SMALL_STRAIN,
     homogenized_buckling,
     laminate_buckling,
     plate_buckling,
@@ -362,6 +364,33 @@ def test_the_thermal_buckling_of_a_held_bimetal():
         assert plate[0] == pytest.approx(exact[0], rel=1e-3)  # (kh = 0.08)
         assert plate[1] == pytest.approx(exact[1], rel=0.02)  # (kh = 0.4)
     assert cell.resultants[3:5] == pytest.approx(reference[3:5], rel=1e-9)
+
+
+def test_the_factors_beyond_the_small_strains(caplog):
+    """The load factors whose prestress strains the cell beyond the small strains of the
+    linear buckling (SMALL_STRAIN, the largest norm of its elastic strain): the free bimetal
+    heated (its expansion 1e-3 per kelvin), its surface modes at about 1,180 K, strain it
+    by one — flagged, and its lowest factor warned of —; held in its plane, its global
+    buckling at the long waves strains it by 1.4e-3 (within them), its modes at X by a third
+    (flagged, not warned of: its lowest factor is within them)."""
+    hot = Material(young=1.0, poisson=0.3, expansion=1e-3)
+    cold = Material(young=2.0, poisson=0.25, expansion=0.0)
+    length, t = 0.4, 0.1
+    mesh = box_mesh((4, 2, 8), upper=(length, 0.2, 2 * t), order=2,
+                    phase=lambda x: (x[:, 2] > t).astype(int))  # fmt: skip
+    ks = np.array([[f * np.pi / length, 0.0, 0.0] for f in (0.05, 1.0)])
+    logger = "morphogen.homogenization.plate_buckling"
+    with caplog.at_level(logging.WARNING, logger=logger):
+        free = plate_buckling(mesh, {0: hot, 1: cold}, [0, 0, 0], ks, modes=1, temperature=1.0)
+    assert free.factors[0, 0] * free.strain == pytest.approx(1.0, abs=0.05)
+    assert not free.small().any() and "beyond the small strains" in caplog.text
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger=logger):
+        held = plate_buckling(mesh, {0: hot, 1: cold}, [0, 0, 0], ks, modes=1, temperature=1.0,
+                              held="plane")  # fmt: skip
+    strained = held.factors[:, 0] * held.strain
+    assert strained[0] == pytest.approx(1.4e-3, rel=0.05) and strained[1] > SMALL_STRAIN
+    assert held.small()[:, 0].tolist() == [True, False] and "beyond" not in caplog.text
 
 
 def test_the_thermal_buckling_of_turned_plies():

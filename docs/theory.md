@@ -4547,7 +4547,8 @@ bands above it; a cell of fewer unknowns than ARPACK needs has all its values fr
 dense problem. The wave vectors are solved on threads, each alone from that vector, so
 that the bands do not depend on their number: the first alone, whose factorization bounds
 the memory, then as many threads as those of the computation (`set_num_threads`) and half
-the free memory over the bytes of that factorization allow, SuperLU and ARPACK leaving
+the free memory (within the limit of the cgroup of the process: containers, the jobs of
+clusters) over twice the bytes of that factorization allow, SuperLU and ARPACK leaving
 the interpreter while they compute and the BLAS of NumPy on one thread for all (its own
 threads would compete with them, and change the rounding of the results) — 2.5 times
 faster on four cores for the bands of that plate. `band_structure` follows the
@@ -4656,7 +4657,11 @@ its images give the primitive cell.
 tetrahedra per voxel, the Kuhn triangulation of its grid) with its materials. The
 fluctuations are the displacements of the master nodes of the periodic map, turned by `R`
 alone; the geometric stiffness is the initial-stress matrix `δ_ij ∫ ∇N_a · σ⁰ ∇N_b dV`
-(4- or 10-node elements, at the Gauss points) of the stress `σ⁰` of the periodic linear
+(4- or 10-node elements, at the Gauss points; on curved 10-node elements the gradients and
+the volume element of their isoparametric map, as for their stiffness: under the uniform
+stress of a uniform strain, its work on a linear field over that of the stiffness is exact
+to round-off, 18 % off with the gradients of the straight elements on elements whose
+mid-edge nodes moved by up to a fifth of their edges) of the stress `σ⁰` of the periodic linear
 solution under the macroscopic strain; mechanisms (zero-energy modes besides the
 translations, such as the rotation of a bar about its axis) are left out of the buckling
 and of the patterns. The group is detected on the mesh (`mesh_symmetries`): the
@@ -15387,7 +15392,14 @@ middle on 1,260, 2,601 and 6,868 nodes, its frequencies 31 %, 13 % and 4 % above
 the 10-node elements (0.357; on the coarsest its upper edge, $\omega a/c$ = 0.918, is the
 letter's 0.92, but its lower edge is 0.64, against 0.57), and the complete gap of the
 pillars $2a/5$ high 0.146 and 0.166 on 456 and 931 nodes (0.155 on 10-node elements): the
-relative widths stay where they are. The tool *Plate stiffness*: the bands of a sandwich in hertz,
+relative widths stay where they are. Nor do they come from the solver: an independent Bloch
+solver of the cell, by scikit-fem — its quadratic tetrahedra, its own assembly of the
+stiffness and of the mass, its own Bloch-periodic map and eigenvalues — gives the bands of
+the plates of pillars and of the trampoline plate on the same meshes to $6 \times 10^{-13}$.
+Nor from the shape of the pillars, cylinders here (the letter gives their width): square
+pillars give the same complete gap, 0.154, to those $2a/5$ high, and 0.216 ($\omega a/c$ =
+0.669 to 0.831) along Γ–X to those $3a/5$ high (square holes of the trampoline plate, $5a/8$
+wide at the corners, would cut under its pillar). The tool *Plate stiffness*: the bands of a sandwich in hertz,
 those of its cell (`tests/test_gui_tools_mechanics.py`); the command `bands --plate`.
 
 ## 128. Periodic plates: their local buckling (`homogenization.plate_buckling`)
@@ -15396,8 +15408,8 @@ those of its cell (`tests/test_gui_tools_mechanics.py`); the command `bands --pl
 of a plate: its periodic linear solution, the displacements of the unit generalized
 strains of §122 summed with the weights $[[A, B], [B^T, D]]^{-1}(N, M)$, is the prestress
 $\sigma^0$ of its linear buckling, whose geometric stiffness is the initial-stress matrix
-$\delta_{ij}\int \nabla N_a \cdot \sigma^0 \nabla N_b\,dV$ of §45 (that of straight
-elements). The modes of the infinite plate are Bloch waves along its plane, its faces free
+$\delta_{ij}\int \nabla N_a \cdot \sigma^0 \nabla N_b\,dV$ of §45 (isoparametric on
+curved elements). The modes of the infinite plate are Bloch waves along its plane, its faces free
 (the periodic map of the plate, §127): at each wave vector the load factors $\lambda$ of
 $(K + \lambda K_G)\varphi = 0$ are the inverses of the largest positive eigenvalues $\mu$
 of $-K_G\varphi = \mu K\varphi$, found by the Arnoldi iterations of ARPACK in complex
@@ -15568,7 +15580,14 @@ within 2.5 × 10⁻³ from a twentieth of the way to X to X, those of its homoge
 within $10^{-3}$ at $kh = 0.08$ and 2 % at 0.4. Free, a bimetal is loaded by its own
 stresses alone, balanced across its thickness: no global buckling, and the surface modes
 of its compressed layer, at strains of order one, bound nothing physical (they follow the
-mesh). Plies of carbon and epoxy turned about $z$ (their expansion along the fibres a
+mesh). `plate_buckling` measures the largest elastic strain of the cell under its loading
+(`PlateBuckling.strain`, the norm of $\varepsilon(u) - \varepsilon^*$ at the Gauss points,
+per unit load factor), flags the factors that strain it beyond the small strains of the
+linear buckling (`small()`, above `SMALL_STRAIN` = 0.1) and warns when its lowest factor
+does: those of the free bimetal (its expansion $10^{-3}$ per kelvin) at about 1,180 K strain
+it by one; held in its plane, its global buckling at the long waves by $1.4 \times
+10^{-3}$, its modes at X by a third. The tool *Plate stiffness* notes the factors beyond
+them under its table. Plies of carbon and epoxy turned about $z$ (their expansion along the fibres a
 fiftieth of that across): the factors of the unturned ply along the turned direction to
 $10^{-9}$ (the expansion turned with the stiffness), its swelling the same. A run of the
 sandwich over foam of §128 held and heated by 1 K: its local minimum the laminate's at the
@@ -15730,7 +15749,8 @@ the property `plate_collapse` (`homogenization.collapse`: `strengths`, `resultan
 `N11` ... `M12` and `reserve_N11` ....
 
 **Checked** (`tests/test_plate_collapse.py`). A homogeneous plate: its forces $\sigma_y h$
-and $\sigma_y h/\sqrt3$ at their elastic limits (reserve 1) to round-off, its moments at the
+and $\sigma_y h/\sqrt3$ at their elastic limits (reserve 1) within the tolerance of Newton's
+iteration (its other resultants held to it), its moments at the
 plastic moments of its section, $\sigma_y h^2/4$ and $\sigma_y h^2/(4\sqrt3)$ (Ilyushin's
 condition), within $3 \times 10^{-6}$ on 8 layers of elements — a reserve of 1.5 —; the
 boundary of its domain in the plane of $N_{11}$ and $M_{11}$, the parabola $(N/N_0)^2 +

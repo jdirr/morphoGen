@@ -1311,6 +1311,7 @@ morphogen.homogenization.bifurcation.PathBifurcation(group, irreps, multipliciti
 morphogen.homogenization.bifurcation.Pattern(irrep, subgroups, description, dimension, mode, energy, load, buckling_mode)
 morphogen.homogenization.bifurcation.frame_representation(frame, group)
 morphogen.homogenization.bifurcation.initial_stress_matrix(problem, u, eigen=None)
+morphogen.homogenization.bifurcation.largest_strain(problem, u, eigen=None)
 morphogen.homogenization.bifurcation.mesh_symmetries(mesh, cells=(1, 1, 1), tol=1e-06)
 morphogen.homogenization.bifurcation.path_bifurcation(sample, path, *, materials, kinematics='finite', group=None, cells=(1, 1, 1), order=1, phases=None, eigenvalues=3, stop=True, branch=None, rtol=0.001, seed=0, **options)
 morphogen.homogenization.bifurcation.post_bifurcation(sample, strain=None, *, materials=None, group=None, cells=(1, 1, 1), order=1, phases=None, rtol=1e-06, seed=0, bloch=None, patterns=None)
@@ -1848,10 +1849,12 @@ morphogen.homogenization.plane.PlaneThermalProblem(mesh, materials, bc='periodic
 morphogen.homogenization.plane_flow.plane_permeability(mesh, materials=None, *, pores=None, viscosity=1.0, fields=False)
 morphogen.homogenization.plane_flow.pore_phases(mesh, materials=None, pores=None)
 morphogen.homogenization.plate_buckling.HELD
-morphogen.homogenization.plate_buckling.PlateBuckling(wavevectors, distance, factors, labels, resultants, strains=None, temperature=0.0, content=0.0)
+morphogen.homogenization.plate_buckling.PlateBuckling(wavevectors, distance, factors, labels, resultants, strains=None, temperature=0.0, content=0.0, strain=nan)
 morphogen.homogenization.plate_buckling.PlateBuckling.corners(self)
 morphogen.homogenization.plate_buckling.PlateBuckling.minima(self)
 morphogen.homogenization.plate_buckling.PlateBuckling.plot(self, ax=None, *, scale=1.0, ylabel='load factor')
+morphogen.homogenization.plate_buckling.PlateBuckling.small(self, limit=0.1)
+morphogen.homogenization.plate_buckling.SMALL_STRAIN
 morphogen.homogenization.plate_buckling.buckling_entries(result)
 morphogen.homogenization.plate_buckling.buckling_entry_names(path=('G', 'X', 'M', 'G'))
 morphogen.homogenization.plate_buckling.homogenized_buckling(stiffness, resultants, wavevectors, *, shear=True, temperature=None, content=None, held=None)
