@@ -15366,7 +15366,14 @@ wide and $3a/5$ high —: a gap along Γ–X between its third and fourth bands,
 have a complete gap of 0.154 of its middle along Γ–X–M–Γ here (2,835 and 6,253 nodes), 0.11
 there, and its trampoline plate (holes $5a/8$ wide at the corners of the cell) a gap along
 Γ–X of 0.35 here (8,577 and 18,717 nodes), 0.48 there; the letter gives neither its meshes
-nor the values of its bands. The tool *Plate stiffness*: the bands of a sandwich in hertz,
+nor the values of its bands. Neither difference comes from the stiffness of a coarse
+discretization (its figure 4 shows coarse hexahedra): on 4-node elements, whose
+frequencies are higher, the gap of the trampoline plate is 0.358, 0.377 and 0.368 of its
+middle on 1,260, 2,601 and 6,868 nodes, its frequencies 31 %, 13 % and 4 % above those of
+the 10-node elements (0.357; on the coarsest its upper edge, $\omega a/c$ = 0.918, is the
+letter's 0.92, but its lower edge is 0.64, against 0.57), and the complete gap of the
+pillars $2a/5$ high 0.146 and 0.166 on 456 and 931 nodes (0.155 on 10-node elements): the
+relative widths stay where they are. The tool *Plate stiffness*: the bands of a sandwich in hertz,
 those of its cell (`tests/test_gui_tools_mechanics.py`); the command `bands --plate`.
 
 ## 128. Periodic plates: their local buckling (`homogenization.plate_buckling`)
