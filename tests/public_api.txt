@@ -3437,6 +3437,8 @@ morphogen.models: OpenFoam
 morphogen.models: OsteonStructure
 morphogen.models: Osteons
 morphogen.models: PenetrableSpheres
+morphogen.models: PlateLattice
+morphogen.models: PlateLatticeStructure
 morphogen.models: PoissonFibers
 morphogen.models: PrimitiveUnion
 morphogen.models: PrismaticCells
@@ -4070,6 +4072,41 @@ morphogen.models.planar.hardcore_germs(n, lengths, distance, rng)
 morphogen.models.planar.jamming_distance(n, area)
 morphogen.models.planar.pixel_centres(grid, axes)
 morphogen.models.planar.plane_axes(axis)
+morphogen.models.plate_lattice.FAMILIES
+morphogen.models.plate_lattice.ISOTROPY_DEFECT
+morphogen.models.plate_lattice.MIDDLE
+morphogen.models.plate_lattice.MIDPLANE_DENSITY
+morphogen.models.plate_lattice.PlateLattice(cell='cubic+fcc', cell_size=1.0, plate_thickness=None, volume_fraction=None, isotropic=False, offset=None, rotation=None, thickness_gradient=None, gradient_axis=0, *, anisotropy=None)
+morphogen.models.plate_lattice.PlateLattice.expected_count(self, domain)
+morphogen.models.plate_lattice.PlateLattice.families
+morphogen.models.plate_lattice.PlateLattice.generate(self, domain, seed=None)
+morphogen.models.plate_lattice.PlateLattice.membrane_stiffness(self, young=1.0, poisson=0.3)
+morphogen.models.plate_lattice.PlateLattice.planes(self, domain)
+morphogen.models.plate_lattice.PlateLattice.plate_fractions
+morphogen.models.plate_lattice.PlateLattice.ratios
+morphogen.models.plate_lattice.PlateLattice.theory(self, domain=None)
+morphogen.models.plate_lattice.PlateLattice.thicknesses
+morphogen.models.plate_lattice.PlateLatticeStructure(domain, normals, offsets, spacings, h0, hb, family, families, cell_size, **kwargs)
+morphogen.models.plate_lattice.PlateLatticeStructure.contains(self, points)
+morphogen.models.plate_lattice.PlateLatticeStructure.convex_pieces(self)
+morphogen.models.plate_lattice.PlateLatticeStructure.field(self, points)
+morphogen.models.plate_lattice.PlateLatticeStructure.graded
+morphogen.models.plate_lattice.PlateLatticeStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.plate_lattice.PlateLatticeStructure.level_set_at(self, points, reach=inf)
+morphogen.models.plate_lattice.PlateLatticeStructure.lipschitz
+morphogen.models.plate_lattice.PlateLatticeStructure.summary(self)
+morphogen.models.plate_lattice.PlateLatticeStructure.thicknesses
+morphogen.models.plate_lattice.PlateLatticeStructure.volume_fraction
+morphogen.models.plate_lattice.PlateLatticeStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.plate_lattice.PlateLatticeStructure.whole_cells
+morphogen.models.plate_lattice.family_planes(name)
+morphogen.models.plate_lattice.full_scale(families, ratios)
+morphogen.models.plate_lattice.isotropic_ratio(other)
+morphogen.models.plate_lattice.membrane_stiffness(normals, fractions, young=1.0, poisson=0.3)
+morphogen.models.plate_lattice.parse_cell(cell)
+morphogen.models.plate_lattice.plane_stress_stiffness(normal, young=1.0, poisson=0.3)
+morphogen.models.plate_lattice.slab_pieces(normals, offsets, spacings, h0, hb, lower, upper, *, plates=True)
+morphogen.models.plate_lattice.void_measures(pieces)
 morphogen.models.reconstruction.METHODS
 morphogen.models.reconstruction.Reconstruction(reference=None, image=None, correlation_length=None, volume_fraction=None, lineal_path=0.0, method='annealing', max_lag=None, sweeps=100, cooling=0.98, tolerance=1e-10, iterations=2000, cell_size=1.0, dimension=3, smoothing=0.0)
 morphogen.models.reconstruction.Reconstruction.descriptors(self, domain, seed=None)

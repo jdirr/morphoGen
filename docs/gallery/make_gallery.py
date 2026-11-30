@@ -281,10 +281,14 @@ FAMILIES = [
     ),
     (
         "Foams and lattices",
-        "Architected materials: strut lattices, regular or not, hierarchical lattices, "
-        "fractal sponges and foams.",
+        "Architected materials: strut and plate lattices, regular or not, hierarchical "
+        "lattices, fractal sponges and foams.",
         [
             ("strut_lattice", "An octet-truss strut lattice at 15 % relative density."),
+            ("plate_lattice", "The cubic and octet plates of Berger, Wadley & McMeeking (2017) "
+             "at 10 % relative density, in the ratio of thickness of an isotropic stiffness, "
+             "which reaches the Hashin–Shtrikman bounds: its stiffness by finite elements on "
+             "the exact mesh of its plates."),
             ("graded_lattice", "An octet lattice graded along x and turned by 45° about z, "
              "with its STL surface for additive manufacturing."),
             ("random_lattice", "An octet lattice with missing struts and displaced nodes, "

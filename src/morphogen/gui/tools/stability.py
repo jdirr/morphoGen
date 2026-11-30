@@ -73,7 +73,7 @@ MESHES = (
     ("voxels", "six tetrahedra per voxel of its voxel image"),
 )
 CELLS = (
-    ("unit", "one unit cell of its model (TPMS, strut lattices), else its box"),
+    ("unit", "one unit cell of its model (TPMS, strut and plate lattices), else its box"),
     ("box", "the box of the morphology"),
 )
 ORDERS = (
@@ -81,7 +81,7 @@ ORDERS = (
     ("2", "10-node tetrahedra (accurate in bending; slower)"),
 )
 #: The models whose realizations repeat a unit cell of edges ``cell_size``
-UNIT_CELL_MODELS = ("tpms", "strut_lattice")
+UNIT_CELL_MODELS = ("tpms", "strut_lattice", "plate_lattice")
 #: The relative asymmetry of a sampled level set below which a mid-plane is a mirror
 SYMMETRY_TOLERANCE = 1e-5
 #: Patterns shown as views and videos, at most

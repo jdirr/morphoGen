@@ -65,6 +65,10 @@ CONFIGS = {
         True,
     ),
     "strut_lattice": ({"cell": "bcc", "cell_size": 4.0, "strut_radius": 0.4}, True),
+    "plate_lattice": (
+        {"cell": "cubic+fcc", "cell_size": 4.0, "volume_fraction": 0.2, "isotropic": True},
+        True,
+    ),
     "cellular_automaton": ({"rule": "conserved", "volume_fraction": 0.4, "steps": 5}, True),
     "activator_inhibitor": (
         {"activation_radius": 1.5, "inhibition_radius": 3.0, "steps": 4},

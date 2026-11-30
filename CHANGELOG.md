@@ -59,6 +59,52 @@
   the materials of the library of a run.
 * The sound of panels (`homogenization.sound`) takes its units of the moduli and of the
   densities from the `units` of the materials, when they give them.
+* The tests of the reconstruction by gradient descent robust to the rounding of the platforms
+  (`tests/test_gradient_reconstruction.py`, [docs/theory.md](docs/theory.md) §114): a single
+  descent of L-BFGS-B on its non-convex energy ends in the minimum that the rounding of the
+  platform chooses (the FFT and BLAS kernels), the seed of the Debye medium on 48² cells at
+  0.47 % of the variance on Linux, 0.52 % on Windows and 0.72 % on Ubuntu with Python 3.12,
+  and 0.44 to 0.92 % over 20 seeds and 20 perturbations of its initial field by 1e-13; the
+  thresholds of 0.5 % and 1 %, which half of these descents passed, are now 1.2 % and 0.5 %
+  for the Debye media on 48² and 24³, and for the pores of the sections of spheres 1 % (the
+  covariance alone), 1.5 % and 2 % (the covariance and the lineal paths with them). The first
+  run of the CI on the code of this line (Windows and macOS included) found them failing.
+* Plate lattices (`plate_lattice`, [docs/theory.md](docs/theory.md) §125): closed cells
+  walled by plates on the closest-packed planes of the cubic lattices (Tancogne-Dejean et
+  al. 2018), the {100} planes (`cubic`: the faces of cubic cells), the {110} planes (`bcc`:
+  the faces of the Delaunay tetrahedra of the bcc lattice) and the {111} planes (`fcc`: the
+  faces of the tetrahedra and octahedra of the octet truss, the octet foam of Berger, Wadley
+  & McMeeking 2017), alone or mixed (`cubic+fcc`, `cubic+bcc`, `cubic+bcc+fcc`...), each
+  plate an infinite slab about its plane through the nodes of the cubic lattice. Of a
+  `plate_thickness` (one, or one per family) or of an exact `volume_fraction` (the thickness
+  solved, the ratios of a list kept); `isotropic` sets `cubic+bcc` and `cubic+fcc` in the
+  ratio of thickness of an isotropic stiffness at low density (sqrt 2 and 3 sqrt 3 / 8 times
+  the cubic plates: the `t_c / t_o = 8 sqrt 3 / 9` of Berger et al.); `offset` translates the
+  lattice, and in non-periodic samples `rotation` turns it and `thickness_gradient` grades
+  it; `anisotropy` as the other lattices. The density and the specific surface are exact:
+  the void cells, tangential polyhedra (closed forms for one family), and for mixtures the
+  convex pieces of the box (`slab_pieces`: the voids and the panels of the plates, clipped
+  robustly where four plates meet); the implicit function is the signed distance outside the
+  plates. The realizations give these pieces to `polyhedral_mesh`: exact meshes of the plates
+  at any thickness, periodic faces matching, which `method: auto` takes. `membrane_stiffness`
+  gives the stiffness at low density, the families of plates in plane stress weighted by
+  their fractions: the bulk modulus of every plate lattice at the Hashin–Shtrikman bound, the
+  design map `12 f_cubic = 3 f_bcc + 8 f_fcc` of the isotropic mixtures whatever Poisson's
+  ratio, whose shear and Young's moduli reach the bounds too (`E = rho E_s / 2` at `nu =
+  1/3`). By finite elements on the exact mesh (10-node tetrahedra), the isotropic cubic and
+  octet plates at 10 % have a Zener ratio of 1.003 and moduli 0.5 % above the bounds, the
+  cubic plates at 5.9 % their `C_11` within 0.2 % of the membranes. The summary gives the
+  families, the cells, the thicknesses and the exact density of the box. The template
+  `plate_lattice` and its card in the gallery (the stiffness of the isotropic plates on the
+  exact mesh of a cell, in a minute), the family *Lattices and TPMS* of the interface, the
+  unit cells of the tool *Stability*, the sections computed on their plane. Public
+  interface: `morphogen.models.PlateLattice`, `PlateLatticeStructure` and the module
+  `morphogen.models.plate_lattice`. Tested (`tests/test_plate_lattices.py`): the closed
+  forms of each family to round-off, mixtures against the points of the implicit function,
+  the solved thicknesses and the isotropic ratios, the pieces (the volume of the box to
+  1e-12, convex, their phases), the signed distance, the stiffness of each family, the
+  bounds and the design map, rotated, shifted, graded and anisotropic lattices, the exact
+  mesh and the finite elements.
 * The sound of panels in the runs: the property `plate_sound` (`plates.panel_sound`,
   `sound_entries`; `homogenization.sound`: the units of the lengths, moduli and
   densities, the loss, the limit of the diffuse field) gives the mass of the plate, its
