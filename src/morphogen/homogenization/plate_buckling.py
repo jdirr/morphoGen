@@ -61,6 +61,8 @@ from morphogen.homogenization.bloch import (
     _layer_stiffness,
     _path,
     _real,
+    _start,
+    _twins,
     voxel_tet_mesh,
 )
 from morphogen.homogenization.materials import Material
@@ -389,14 +391,13 @@ def _factors(stiffness, geometric, mesh: TetMesh, ks, modes: int) -> np.ndarray:
             kr, gr = kr[index][:, index], gr[index][:, index]
         lu = splu(kr.tocsc(), permc_spec="MMD_AT_PLUS_A")
         inverse = LinearOperator(kr.shape, matvec=lu.solve, dtype=float)
-        count = min(2 * modes, kr.shape[0] - 1)
+        count = min(2 * modes + 2, kr.shape[0] - 1)
         ncv = min(kr.shape[0], max(4 * count + 1, 40))  # (the modes of ±k, twice each, at X)
         mu = eigsh(-gr, count, M=kr, Minv=inverse, which="LA", ncv=ncv,
-                   return_eigenvectors=False)  # fmt: skip
-        mu = np.sort(mu)[::-1]
+                   v0=_start(kr.shape[0]), return_eigenvectors=False)  # fmt: skip
         floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
-        lam = 1.0 / mu[mu > floor][0::2]  # (each twice in the real form)
-        out[i, : min(modes, lam.size)] = lam[:modes]
+        top = -_twins(-mu[mu > floor], modes)  # (each twice in the real form; decreasing)
+        out[i] = 1.0 / top
     return out
 
 

@@ -443,9 +443,14 @@ def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int, axes=(0, 1, 
         # minimum degree on A + A^T: a quarter of the fill of SuperLU's default ordering
         lu = splu((kr - sigma * mr).tocsc(), permc_spec="MMD_AT_PLUS_A")
         inverse = LinearOperator(kr.shape, matvec=lu.solve, dtype=float)
-        values = eigsh(kr, 2 * n, mr, sigma=sigma, OPinv=inverse, return_eigenvectors=False)
-        values = np.sort(values)
-        freqs[i] = np.sqrt(np.clip(0.5 * (values[0::2] + values[1::2]), 0.0, None))
+        # each frequency twice in the real form, and those of k and -k, or of the images of a
+        # wave folded into the zone, alike at its corners: more values and Lanczos vectors
+        # than the bands, the twins merged by their values (a missed copy kept alone)
+        count = min(2 * n + 4, kr.shape[0] - 1)
+        values = eigsh(kr, count, mr, sigma=sigma, OPinv=inverse, return_eigenvectors=False,
+                       ncv=min(kr.shape[0], max(2 * count + 1, 40)),
+                       v0=_start(kr.shape[0]))  # fmt: skip
+        freqs[i] = np.sqrt(np.clip(_twins(values, n), 0.0, None))
     return freqs
 
 
@@ -837,6 +842,30 @@ def laminate_waves(
     if periods is not None:
         return _folded(at, ks, periods, count)
     return np.array([at(k) for k in ks])
+
+
+def _twins(values, count: int, tol: float = 1e-8) -> np.ndarray:
+    """The eigenvalues of a Hermitian matrix from those of its real form (:func:`_real`),
+    where each appears twice: the sorted ``values`` merged by twins (two within ``tol`` of
+    the largest magnitude), a value whose twin Lanczos missed kept alone, so that a missed
+    copy does not shift the others; the lowest ``count`` (NaN for those not found)."""
+    values = np.sort(np.asarray(values, dtype=float))
+    scale = tol * max(float(np.abs(values).max()), 1e-300) if values.size else 0.0
+    out, i = [], 0
+    while i < values.size and len(out) < count:
+        if i + 1 < values.size and values[i + 1] - values[i] <= scale:
+            out.append(0.5 * (values[i] + values[i + 1]))
+            i += 2
+        else:
+            out.append(values[i])
+            i += 1
+    return np.pad(np.asarray(out, dtype=float), (0, count - len(out)), constant_values=np.nan)
+
+
+def _start(size: int) -> np.ndarray:
+    """The starting vector of the Lanczos iterations of a real form of ``size`` unknowns:
+    the same on every run and every platform (ARPACK's own is random)."""
+    return np.random.default_rng(0).standard_normal(size)
 
 
 def _real(h: sp.spmatrix) -> sp.csc_matrix:

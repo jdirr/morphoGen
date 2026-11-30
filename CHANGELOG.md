@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* The Bloch bands of cells and plates and the Bloch buckling of plates find every copy of
+  a degenerate mode: more values asked of Lanczos than the bands, from the same starting
+  vector on every run, and the twins of the real form merged by their values — a copy
+  that ARPACK missed (at the corners of the zone, where the modes of k and -k and the
+  images of folded waves are alike) no longer shifts the bands above it.
 * The waves of prestressed plates (theory.md §131): `plate_band_structure`,
   `laminate_waves` and `plate_waves` take the loading of the buckling (`resultants=`,
   `temperature=`, `content=`, `held=`), the geometric stiffness of the prestress added to
