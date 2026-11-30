@@ -15350,7 +15350,7 @@ pillars, the skins of a core bending between its walls.
 
 **Units, interface, command line.** The frequencies of the three are in the units of the
 materials and of the cell, $\omega^2$ = stress / (density × length²): with moduli in GPa,
-densities in kg/m³ and lengths in mm, ω × √10⁹ / 10⁻³ rad/s. The tool *Plate stiffness* of
+densities in kg/m³ and lengths in mm, ω × √10⁹ / 10⁻³ rad/s. The tool *Plate waves* of
 the interface (*Bloch waves of the plate*) draws the bands of the cell along Γ–X–M–Γ with the
 waves of the homogenized plate dotted, in hertz with the units of its form, and the table of
 their gaps; `morphogen bands --plate` writes them for the mesh of a cell or an image.
@@ -15399,7 +15399,7 @@ the plates of pillars and of the trampoline plate on the same meshes to $6 \time
 Nor from the shape of the pillars, cylinders here (the letter gives their width): square
 pillars give the same complete gap, 0.154, to those $2a/5$ high, and 0.216 ($\omega a/c$ =
 0.669 to 0.831) along Γ–X to those $3a/5$ high (square holes of the trampoline plate, $5a/8$
-wide at the corners, would cut under its pillar). The tool *Plate stiffness*: the bands of a sandwich in hertz,
+wide at the corners, would cut under its pillar). The tool *Plate waves*: the bands of a sandwich in hertz,
 those of its cell (`tests/test_gui_tools_mechanics.py`); the command `bands --plate`.
 
 ## 128. Periodic plates: their local buckling (`homogenization.plate_buckling`)
@@ -15439,7 +15439,7 @@ and with the shear of the bending gradient the bending and the shear in series, 
 = 1/\lambda_D + 1/\lambda_F$ for a sandwich (Allen 1969), its load bounded by the shear
 crimping $F$ as $k$ grows.
 
-**The interface.** The tool *Plate stiffness* (*local buckling of the plate*, with the
+**The interface.** The tool *Plate buckling and strength* (*local buckling of the plate*, with the
 membrane forces N11, N22, N12) draws the load factors of the cell along Γ–X–M–Γ with the
 global buckling of its homogenized plate dotted, and tables those of the corners of the
 zone and of the local minima; in `homogenize`, the runs and the RVE studies, the property
@@ -15466,7 +15466,7 @@ times $\pi^2 D/(b^2 t)$, between the square plate of the span $b$ simply support
 clamped (10.07; Timoshenko & Gere 1961), near the latter — the walls, thicker than the
 faces, hold their rotation. A run of a sandwich over foam stacked by `mesh.plate`
 (`plate_buckling` along Γ–X): its local minimum the laminate's at the same wave vectors
-within 1 % (0.4 % on two elements across its cell). The tool *Plate stiffness*: the
+within 1 % (0.4 % on two elements across its cell). The tool *Plate buckling and strength*: the
 factors of a sandwich at the corners of the zone, those of its cell
 (`tests/test_gui_tools_mechanics.py`).
 
@@ -15500,7 +15500,7 @@ plate (a fillet, or a criterion averaged over a volume, makes them converge): on
 of the honeycomb sandwich of the tutorial (elements of 0.2 mm), its skins yield at their
 junctions with its walls under about half the moment of the skins alone.
 
-**The interface.** The tool *Plate stiffness* (*elastic limits of the plate*, the yield
+**The interface.** The tool *Plate buckling and strength* (*elastic limits of the plate*, the yield
 stresses of the phases and the criterion) tables the limit of each resultant alone with the
 phase that yields first, and draws the elastic domain in the planes of N11 and N22 and of
 M11 and Q1, the solutions of the stiffness shared; in `homogenize`, the runs and the RVE
@@ -15521,7 +15521,7 @@ faces yield first in bending, at the moment of the classical theory of laminates
 E z \kappa$) to round-off; its core in shear, at its middle, at Jourawski's force ($\tau =
 Q\int E z/\int E z^2$) within 1.5 × 10⁻³ on 4 layers of elements across the core and 5 ×
 10⁻⁴ on 8. A plate with square holes, its limit in tension below the share of its
-ligaments, at the corners of the holes. The tool *Plate stiffness*: the limits of a
+ligaments, at the corners of the holes. The tool *Plate buckling and strength*: the limits of a
 sandwich, those of its cell, its skins yielding first in bending
 (`tests/test_gui_tools_mechanics.py`); a run of a random laminate, its row those of the cell
 of its realization.
@@ -15557,7 +15557,7 @@ $(\pi/a, \pi/b)$, at Kirchhoff's critical change $\Delta T_c = \pi^2 h^2 (1/a^2 
 1/b^2)/(12(1 + \nu)\alpha)$: the global buckling of its homogenized plate at that wave
 vector.
 
-**The interface.** The tool *Plate stiffness*, under *local buckling of the plate*: the
+**The interface.** The tool *Plate buckling and strength*, under *local buckling of the plate*: the
 plate free (under the membrane forces), held in its plane or held flat, and the changes of
 temperature and of content with the thermal expansions and the swellings of its phases;
 its load factors and the membrane forces that it takes. In `homogenize`, the runs and the
@@ -15586,12 +15586,12 @@ per unit load factor), flags the factors that strain it beyond the small strains
 linear buckling (`small()`, above `SMALL_STRAIN` = 0.1) and warns when its lowest factor
 does: those of the free bimetal (its expansion $10^{-3}$ per kelvin) at about 1,180 K strain
 it by one; held in its plane, its global buckling at the long waves by $1.4 \times
-10^{-3}$, its modes at X by a third. The tool *Plate stiffness* notes the factors beyond
+10^{-3}$, its modes at X by a third. The tool *Plate buckling and strength* notes the factors beyond
 them under its table. Plies of carbon and epoxy turned about $z$ (their expansion along the fibres a
 fiftieth of that across): the factors of the unturned ply along the turned direction to
 $10^{-9}$ (the expansion turned with the stiffness), its swelling the same. A run of the
 sandwich over foam of §128 held and heated by 1 K: its local minimum the laminate's at the
-same wave vectors within 1 %. The tool *Plate stiffness*: skins of aluminium over a
+same wave vectors within 1 %. The tool *Plate buckling and strength*: skins of aluminium over a
 laminate of aluminium and steel held in its plane and heated by 100 K, the factors and the
 membrane forces those of its cell (`tests/test_gui_tools_mechanics.py`).
 
@@ -15616,11 +15616,10 @@ zero at the factor of its global buckling (`homogenized_buckling`, the same rank
 update of $K(k)$). Beyond the buckling the frequencies are imaginary, the modes unstable:
 they are clipped to zero.
 
-**The interface.** The tool *Plate stiffness*: with its Bloch waves and its local
-buckling, *Bloch waves under the loading, times* draws its bands and the waves of its
-homogenized plate under that fraction of the loading of the buckling — its forces, its
-changes and its hold. The command `bands --plate` takes `--forces N11 N22 N12`, and
-`--temperature` with `--held plane` or `flat`.
+**The interface.** The tool *Plate waves*, option *prestressed plate*: its bands and the
+waves of its homogenized plate under membrane forces, or held in its plane or flat under a
+change of temperature or of content. The command `bands --plate` takes `--forces N11 N22
+N12`, and `--temperature` with `--held plane` or `flat`.
 
 **Checked** (`tests/test_plate_waves.py`). A homogeneous plate prestressed by half the
 force of its buckling along $x$: the $\omega^2$ of every guided wave of its laminate
@@ -15631,8 +15630,8 @@ the cell's); its homogenized plate Kirchhoff's $(Dk^4 + Nk^2)/(m + Ik^2)$ to $10
 compressed, unloaded and stretched; the flexural waves of the three zero at the load
 factors of their buckling (their $\omega^2$ below $10^{-6}$ of the unloaded one); held in
 its plane and heated, the waves of its laminate those of the equibiaxial compression; a
-tension stiffens them. The tool *Plate stiffness*: the bands of a sandwich under half the
-loading of its buckling, those of its cell (`tests/test_gui_tools_mechanics.py`); the
+tension stiffens them. The tool *Plate waves*: the bands of a sandwich prestressed by a
+compression, those of its cell (`tests/test_gui_tools_mechanics.py`); the
 command `bands --plate --forces`, and `--temperature` with `--held`, its flexural wave
 softened.
 
@@ -15667,7 +15666,7 @@ the plane, or those of the panel held in its plane by all its edges (S or C) und
 change of temperature or of content (§130: $N = R_N - BD^{-1}R_M$). The bending that the
 thermal moments of an unsymmetric plate would cause before it buckles is left out.
 
-**The interface and the runs.** The tool *Plate stiffness*, option *panel of the plate*
+**The interface and the runs.** The tool *Plate buckling and strength*, option *panel of the plate*
 (its edges $a$ and $b$, and the letters of its four edges): its buckling under the loading
 of the local buckling (without it, a unit compression $N_{11}$), its natural frequencies in
 hertz (with the densities) and its deflection per unit pressure, with the figures of its
@@ -15701,7 +15700,7 @@ described about its middle, simply supported to $10^{-6}$, with free edges withi
 (converging with the order: its displacements in its plane one degree short of the
 rotations that they carry). A run of a sandwich over foam (`plate_panel`, a clamped square):
 its row the panel of the plate whose stiffness and shear the same row records, to $10^{-6}$.
-The tool *Plate stiffness*: the panel of a sandwich, that of its homogenized plate
+The tool *Plate buckling and strength*: the panel of a sandwich, that of its homogenized plate
 (`tests/test_gui_tools_mechanics.py`).
 
 ## 133. Periodic plates: their collapse (`homogenization.plate_collapse`)
@@ -15739,7 +15738,7 @@ anisotropic elastic phase takes the isotropic moduli of the Voigt average of its
 10-node element, §31) keeps the isochoric plastic flow from locking. The generalized strain
 and the six resultants of each step are recorded (`PlateCollapse.paths`).
 
-**The interface and the runs.** The tool *Plate stiffness*, option *collapse of the plate*
+**The interface and the runs.** The tool *Plate buckling and strength*, option *collapse of the plate*
 (with its elastic limits, von Mises's criterion): the table of the limit load of each
 membrane force and moment alone, its elastic limit and its reserve, the figure of their
 paths (each resultant over its elastic limit against its strain over that of its first
@@ -15771,7 +15770,7 @@ its period wide: its tension above the net section of its ligaments (a lower bou
 strips between its rows of holes at their yield stress) by 2.7 % on $4 \times 4$ cells of
 elements, its reserves above 1.3. A cubic phase given its strength: the limits of the
 isotropic plate. The property `plate_collapse` in homogenize and in a run (its row that of
-`plate_collapse` on the cell of its realization); the tool *Plate stiffness*
+`plate_collapse` on the cell of its realization); the tool *Plate buckling and strength*
 (`tests/test_gui_tools_mechanics.py`).
 
 ## References

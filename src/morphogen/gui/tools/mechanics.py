@@ -3562,6 +3562,142 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
 # -- the stiffness of periodic plates -------------------------------------------------------
 
 
+#: The densities of the phases and the transverse shear of the plate, as the tool of its
+#: stiffness asks for them (the other tools of plates give them their own defaults and docs)
+_PLATE_DENSITIES = Field(
+    "densities",
+    "floats",
+    label="densities of the phases",
+    doc="one per phase (blank: none), in kg/m³: the mass of the plate per unit area and "
+    "its rotary inertia, and with them the sound that the plate lets through as a "
+    "panel between two rooms (its transmission loss and its weighted sound reduction "
+    "index Rw)",
+)
+_PLATE_SHEAR = Field(
+    "shear",
+    "bool",
+    False,
+    label="transverse shear",
+    doc="the shear stiffness of Reissner and Mindlin (Q = F gamma) by the theory of the "
+    "gradient of the bending moment of Lebée and Sab: the stresses of the moments that "
+    "vary along the plate balanced on its cell (six more solutions), and the share of "
+    "the warping that the shear forces leave out",
+)
+
+
+#: The fields that the tools of periodic plates share: the morphology, the materials of
+#: its phases and their expansions and swellings, and the cell of the plate and its mesh
+_PLATE_SOURCE = [
+    Field("source", "item", label="morphology", required=True),
+    Field(
+        "materials",
+        "materials",
+        of="source",
+        doc="isotropic elastic constants of the phases, or voids",
+    ),
+    Field(
+        "expansions",
+        "floats",
+        label="thermal expansions of the phases",
+        doc="one per phase, in the order of the materials (blank: none)",
+    ),
+    Field(
+        "swellings",
+        "floats",
+        label="swellings of the phases",
+        doc="the strains of a unit content of an absorbed species (moisture), one per phase "
+        "(blank: none): the curvatures of hygromorphs",
+    ),
+]
+_PLATE_CELL = [
+    Field(
+        "cell",
+        "choice",
+        "stacked",
+        label="cell of the plate",
+        choices=(
+            ("stacked", "skins stacked over its section, the core with its phases"),
+            ("space", "the morphology meshed in space: the cell of a plate of its height"),
+        ),
+    ),
+    Field(
+        "skins",
+        "floats",
+        [0.05, 0.05],
+        label="thicknesses of the skins",
+        unit="length",
+        when={"cell": "stacked"},
+        doc="the lower and the upper skin (0: none)",
+    ),
+    Field(
+        "skin_phase",
+        "int",
+        label="phase of the skins",
+        when={"cell": "stacked"},
+        doc="blank: the first phase that is not a void",
+    ),
+    Field(
+        "core",
+        "float",
+        label="height of the core",
+        unit="length",
+        when={"cell": "stacked"},
+        doc="blank: the height of the domain",
+    ),
+    Field(
+        "divisions",
+        "int",
+        2,
+        label="layers of elements across the core",
+        when={"cell": "stacked"},
+    ),
+    Field(
+        "z",
+        "float",
+        label="height of the section",
+        unit="length",
+        when={"cell": "stacked"},
+        doc="of the plane of the section (blank: the middle of the domain)",
+    ),
+    Field(
+        "element_size",
+        "float",
+        unit="length",
+        doc="largest edge of the elements (blank: 1/16 of the edge of the section, 1/8 of "
+        "that of the domain in space)",
+    ),
+    Field(
+        "order",
+        "choice",
+        "2",
+        label="elements",
+        choices=(
+            ("2", "quadratic: 10-node tetrahedra (exact for layers)"),
+            ("1", "linear: 4-node tetrahedra (fast; stiff in bending)"),
+        ),
+    ),
+]
+#: The units of the frequencies and of the deflections of the tools of plates
+_PLATE_UNITS = [
+    Field(
+        "modulus_unit",
+        "choice",
+        "GPa",
+        label="unit of the moduli",
+        choices=(("GPa", "gigapascal"), ("MPa", "megapascal"), ("Pa", "pascal")),
+        doc="for the sound transmission of the panel (SI units)",
+    ),
+    Field(
+        "length_unit",
+        "choice",
+        "mm",
+        label="unit of length of the morphology",
+        choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
+        doc="for the acoustics of the panel (air at 20 °C, in SI units)",
+    ),
+]
+
+
 @tool(
     "plate",
     "mechanics",
@@ -3582,26 +3718,7 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
     "temperature between its faces; with holes through it, its permeance (sieves, filters, "
     "perforated panels).",
     [
-        Field("source", "item", label="morphology", required=True),
-        Field(
-            "materials",
-            "materials",
-            of="source",
-            doc="isotropic elastic constants of the phases, or voids",
-        ),
-        Field(
-            "expansions",
-            "floats",
-            label="thermal expansions of the phases",
-            doc="one per phase, in the order of the materials (blank: none)",
-        ),
-        Field(
-            "swellings",
-            "floats",
-            label="swellings of the phases",
-            doc="the strains of a unit content of an absorbed species (moisture), one per phase "
-            "(blank: none): the curvatures of hygromorphs",
-        ),
+        *_PLATE_SOURCE,
         Field(
             "conductivities",
             "floats",
@@ -3611,108 +3728,11 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             "thermal expansions, its bowing under a difference of temperature between its "
             "faces",
         ),
-        Field(
-            "densities",
-            "floats",
-            label="densities of the phases",
-            doc="one per phase (blank: none), in kg/m³: the mass of the plate per unit area and "
-            "its rotary inertia, and with them the sound that the plate lets through as a "
-            "panel between two rooms (its transmission loss and its weighted sound reduction "
-            "index Rw)",
-        ),
+        _PLATE_DENSITIES,
         BEHAVIOURS_FIELD,
-        Field(
-            "cell",
-            "choice",
-            "stacked",
-            label="cell of the plate",
-            choices=(
-                ("stacked", "skins stacked over its section, the core with its phases"),
-                ("space", "the morphology meshed in space: the cell of a plate of its height"),
-            ),
-        ),
-        Field(
-            "skins",
-            "floats",
-            [0.05, 0.05],
-            label="thicknesses of the skins",
-            unit="length",
-            when={"cell": "stacked"},
-            doc="the lower and the upper skin (0: none)",
-        ),
-        Field(
-            "skin_phase",
-            "int",
-            label="phase of the skins",
-            when={"cell": "stacked"},
-            doc="blank: the first phase that is not a void",
-        ),
-        Field(
-            "core",
-            "float",
-            label="height of the core",
-            unit="length",
-            when={"cell": "stacked"},
-            doc="blank: the height of the domain",
-        ),
-        Field(
-            "divisions",
-            "int",
-            2,
-            label="layers of elements across the core",
-            when={"cell": "stacked"},
-        ),
-        Field(
-            "z",
-            "float",
-            label="height of the section",
-            unit="length",
-            when={"cell": "stacked"},
-            doc="of the plane of the section (blank: the middle of the domain)",
-        ),
-        Field(
-            "element_size",
-            "float",
-            unit="length",
-            doc="largest edge of the elements (blank: 1/16 of the edge of the section, 1/8 of "
-            "that of the domain in space)",
-        ),
-        Field(
-            "order",
-            "choice",
-            "2",
-            label="elements",
-            choices=(
-                ("2", "quadratic: 10-node tetrahedra (exact for layers)"),
-                ("1", "linear: 4-node tetrahedra (fast; stiff in bending)"),
-            ),
-        ),
-        Field(
-            "shear",
-            "bool",
-            False,
-            label="transverse shear",
-            doc="the shear stiffness of Reissner and Mindlin (Q = F gamma) by the theory of the "
-            "gradient of the bending moment of Lebée and Sab: the stresses of the moments that "
-            "vary along the plate balanced on its cell (six more solutions), and the share of "
-            "the warping that the shear forces leave out",
-        ),
-        Field(
-            "modulus_unit",
-            "choice",
-            "GPa",
-            label="unit of the moduli",
-            choices=(("GPa", "gigapascal"), ("MPa", "megapascal"), ("Pa", "pascal")),
-            doc="for the sound transmission of the panel (SI units)",
-        ),
-        Field(
-            "length_unit",
-            "choice",
-            "mm",
-            label="unit of length of the morphology",
-            choices=(("mm", "millimetre"), ("um", "micrometre"), ("m", "metre")),
-            doc="for the acoustics of the panel (air at 20 °C, in SI units)",
-        ),
+        *_PLATE_CELL,
+        _PLATE_SHEAR,
+        *_PLATE_UNITS,
         Field(
             "loss_factor",
             "float",
@@ -3740,26 +3760,375 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             doc="the plate a perforated panel over a cavity of air on a rigid wall: its "
             "absorption across the band (blank: none)",
         ),
-        Field(
-            "waves",
-            "bool",
-            False,
-            label="Bloch waves of the plate",
-            doc="its guided waves along Γ–X–M–Γ: the Bloch waves of its cell, its faces free "
-            "(the band gaps of plates with holes, inclusions or pillars), with those of the "
-            "homogenized plate dotted (with the transverse shear: Reissner and Mindlin), in "
-            "the units of the moduli and of the morphology; needs the densities. A "
-            "factorization of the cell per wave vector: minutes for cells of tens of "
-            "thousands of nodes (larger elements for a first look)",
+    ],
+    order=7,
+    menu="Periodic plates",
+    groups=(
+        ("Morphology and materials", "source"),
+        ("Cell of the plate", "cell"),
+        ("Shear, sound and flow", "shear"),
+    ),
+)
+def plate(p: dict, ctx) -> dict:
+    from morphogen.homogenization.plates import PlateProblem, plate_entries, plate_stiffness
+
+    cell, materials, values, faces = _plate_setup(p, ctx)
+    conductivities, expansions = p.get("conductivities") or [], p.get("expansions") or []
+    # the conductivities and expansions of the form, or of the materials of the library
+    solid = [m for m in materials.values() if not m.void]
+    conducts = bool(conductivities) or (bool(solid) and all(m.thermal for m in solid))
+    expands = bool(expansions and any(expansions)) or any(m.expands for m in solid)
+    ctx.progress(0.3, "solving")
+    solved = PlateProblem(cell, materials)  # (its solutions shared with the bowing)
+    result = plate_stiffness(cell, materials, shear=bool(p.get("shear")), problem=solved)
+    labels = ("1", "2", "6")
+    titles = {"A": "A: the membrane forces of the membrane strains",
+              "B": "B: the membrane forces of the curvatures (the moments of the membrane "
+                   "strains: its transpose)",
+              "D": "D: the bending moments of the curvatures"}  # fmt: skip
+    for key, title in titles.items():
+        m = np.asarray(result[key], dtype=float)
+        rows = [{"": a, **{b: float(m[i, j]) for j, b in enumerate(labels)}}
+                for i, a in enumerate(labels)]  # fmt: skip
+        ctx.table(rows, key, title)
+    rows = [{"": part, **{k: float(v) for k, v in result[part].items()}}
+            for part in ("membrane", "bending")]  # fmt: skip
+    ctx.table(rows, "moduli", "the moduli of the homogeneous plates of the same compliances")
+    if "thermal_strains" in result:
+        rows = [{"": name, **{c: float(v) for c, v in zip(labels, result[key], strict=True)}}
+                for name, key in (("membrane strains", "thermal_strains"),
+                                  ("curvatures", "thermal_curvatures"))]  # fmt: skip
+        ctx.table(rows, "free_plate", "the free plate per unit change of temperature "
+                  "(engineering shears 6)")  # fmt: skip
+    if "swelling_strains" in result:
+        rows = [{"": name, **{c: float(v) for c, v in zip(labels, result[key], strict=True)}}
+                for name, key in (("membrane strains", "swelling_strains"),
+                                  ("curvatures", "swelling_curvatures"))]  # fmt: skip
+        ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
+                  "species (engineering shears 6)")  # fmt: skip
+    values.update(plate_entries(result))
+    if "mass" in result:
+        values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
+                             float(p.get("loss_factor") or 0.0), faces))  # fmt: skip
+    from morphogen.io.shells import write_abaqus_section
+
+    # the plate as the section of the shells of a structure, to download
+    write_abaqus_section(ctx.path("section.inp"), result,
+                         comment="the plate of the tool Plate stiffness of morphoGen")  # fmt: skip
+    if "shear_stiffness" in result:
+        from morphogen.homogenization.plates import shear_entries
+
+        shear = np.asarray(result["shear_stiffness"], dtype=float)
+        rows = [{"": a, **{b: float(shear[i, j]) for j, b in enumerate(("1", "2"))}}
+                for i, a in enumerate(("1", "2"))]  # fmt: skip
+        ctx.table(rows, "shear", "F: the shear forces of the shear strains (Reissner and "
+                  "Mindlin, Q = F gamma)")  # fmt: skip
+        rows = [{**{k: float(v) for k, v in result["shear_moduli"].items()},
+                 "warping": float(result["warping"])}]  # fmt: skip
+        ctx.table(rows, "shear_moduli", "the shear moduli of the homogeneous plate of the same "
+                  "shear stiffness (F = 5/6 G h), and the share of the warping in the "
+                  "compliance of the bending gradient")  # fmt: skip
+        values.update({f"shear.{k}": v for k, v in shear_entries(result).items()})
+    if conducts:
+        from morphogen.homogenization.plates import conductance_entries, plate_conductance
+
+        ctx.progress(0.8, "conduction")
+        conduction = plate_conductance(cell, materials)
+        sheet = np.asarray(conduction["sheet"])
+        rows = [{"": a, **{b: float(sheet[i, j]) for j, b in enumerate(("1", "2"))}}
+                for i, a in enumerate(("1", "2"))]  # fmt: skip
+        ctx.table(rows, "sheet_conductance", "the sheet conductance of the plate in its plane "
+                  "(its faces insulated: conductivity times length)")  # fmt: skip
+        rows = [{"G: conductance per unit area": float(conduction["across"]),
+                 "k33 = G h": float(conduction["conductivity_across"]),
+                 "R = 1 / G": float(conduction["resistance"])}]  # fmt: skip
+        ctx.table(rows, "conductance_across", "the conductance of the plate across it (its "
+                  "faces at given temperatures)")  # fmt: skip
+        values.update({f"conduction.{k}": v for k, v in conductance_entries(conduction).items()})
+        if expands:
+            from morphogen.homogenization.plates import bowing_entries, plate_bowing
+
+            ctx.progress(0.85, "bowing")
+            bow = plate_bowing(cell, materials, problem=solved)
+            rows = [{"": name, **{c: float(v) for c, v in zip(labels, bow[key], strict=True)}}
+                    for name, key in (("membrane strains", "strains"),
+                                      ("curvatures", "curvatures"))]  # fmt: skip
+            ctx.table(rows, "bowing", "the free plate per unit difference of temperature "
+                      "between its faces, their mean unchanged, the upper one the warmer "
+                      "(engineering shears 6)")  # fmt: skip
+            values.update({f"bowing.{k}": v for k, v in bowing_entries(bow).items()})
+    if p.get("permeance") and p["cell"] == "stacked":
+        from morphogen.homogenization.plates import permeance_entries, plate_permeance
+
+        ctx.progress(0.9, "flow through the holes")
+        flow = plate_permeance(cell, materials)
+        rows = [{"P: flux per unit area and drop of pressure": float(flow["permeance"]),
+                 "R = 1 / P": float(flow["resistance"]),
+                 "open area": float(flow["open_area"])}]  # fmt: skip
+        ctx.table(rows, "permeance", "the permeance of the plate (a unit viscosity: divide by "
+                  "that of the fluid)")  # fmt: skip
+        values.update({f"permeance.{k}": v for k, v in permeance_entries(flow).items()})
+        from morphogen.homogenization.plates import inertance_entries, plate_inertance
+
+        ideal = plate_inertance(cell, materials)
+        rows = [{"l: length (mass per unit area over density)": float(ideal["length"]),
+                 "tortuosity": float(ideal["tortuosity"]),
+                 "end correction": float(ideal["end_correction"])}]  # fmt: skip
+        ctx.table(rows, "inertance", "the inertance of the holes (their potential flow: the "
+                  "mass that sound drives through them)")  # fmt: skip
+        values.update({f"inertance.{k}": v for k, v in inertance_entries(ideal).items()})
+        if p.get("cavity") is not None:
+            values.update(_panel(ctx, flow, ideal, float(p["cavity"]), p.get("length_unit")))
+    return {"values": values}
+
+
+def _plate_setup(p: dict, ctx):
+    """The materials of the phases of a plate and the mesh of its cell, from the fields that
+    the tools of plates share (:data:`_PLATE_SOURCE`, :data:`_PLATE_CELL`, the
+    conductivities and the densities where a tool has them): the cell, its materials, the
+    values of its mesh and the bending stiffness of its skins about their own middles
+    (thick faces; None without skins)."""
+    from morphogen.config import MeshSpec
+    from morphogen.homogenization.materials import materials_from_config
+    from morphogen.homogenization.plates import plate_cell
+
+    source = p["source"]
+    micro = source["micro"]
+    elastic = _elastic(source, p.get("materials"))
+    expansions, swellings = p.get("expansions") or [], p.get("swellings") or []
+    conductivities, densities = p.get("conductivities") or [], p.get("densities") or []
+    for name, given in (("thermal expansions", expansions), ("swellings", swellings),
+                        ("conductivities", conductivities), ("densities", densities)):  # fmt: skip
+        if given and len(given) != len(elastic):
+            raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
+    configs: dict = {}
+    for index, (k, m) in enumerate(elastic.items()):
+        spec = "void" if m == "void" else dict(m)
+        if spec != "void":
+            if expansions:
+                spec["expansion"] = expansions[index]
+            if swellings and swellings[index]:
+                spec["swelling"] = swellings[index]
+            if conductivities:
+                spec["conductivity"] = conductivities[index]
+            if densities:
+                spec["density"] = densities[index]
+        configs[k] = spec
+    configs.update(_extra(p))
+    materials = materials_from_config(configs)
+    order = int(p["order"])
+    values: dict = {}
+    faces = None  # the bending of the skins about their own middles (thick faces)
+    if p["cell"] == "stacked":
+        from morphogen.mesh.triangles import plane_mesh
+        from morphogen.viz.figures import mesh_figure
+
+        edge = float(np.max(micro.domain.lengths[:2]))
+        size = p.get("element_size") or edge / 16
+        if not edge / 400 <= size <= edge:
+            raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
+        skins = [float(t) for t in (p.get("skins") or [0.0, 0.0])]
+        if len(skins) != 2 or min(skins) < 0.0:
+            raise ValueError("thicknesses of the skins: the lower and the upper one, 0 or more")
+        phase = p.get("skin_phase")
+        if phase is None:
+            phase = next((k for k, m in materials.items() if not m.void), None)
+        if phase is None or phase not in materials or materials[phase].void:
+            raise ValueError("phase of the skins: a phase of the morphology that is not a void")
+        skin = materials[phase]
+        if skin.young is not None and skin.poisson is not None and max(skins) > 0.0:
+            faces = sum(skin.young * t**3 / (12.0 * (1.0 - skin.poisson**2)) for t in skins)
+        core = float(p.get("core") or micro.domain.lengths[2])
+        divisions = int(p.get("divisions") or 2)
+        if not core > 0.0 or not 1 <= divisions <= 16:
+            raise ValueError("the core: a positive height, from 1 to 16 layers of elements")
+        options = MeshSpec(size=size, order=order).plane_kwargs(set())  # (the skins cover all)
+        if p.get("z") is not None:
+            options["z"] = float(p["z"])
+        ctx.progress(0.05, "mesh of the section")
+        section = plane_mesh(micro, **options)
+        title = f"the section, {section.metadata.get('mesher', 'triangles')}"
+        ctx.figure(mesh_figure(section, title=title), "section", "the mesh of the section")
+        z0 = float(micro.domain.lower[2])
+        heights, phases = [z0], []
+        if skins[0] > 0.0:
+            heights.append(z0 + skins[0])
+            phases.append(int(phase))
+        base = heights[-1]
+        heights += [base + core * (k + 1) / divisions for k in range(divisions)]
+        phases += [None] * divisions
+        if skins[1] > 0.0:
+            heights.append(heights[-1] + skins[1])
+            phases.append(int(phase))
+        cell = plate_cell(section, heights, phases)
+        values["triangles"] = section.n_elements
+    else:
+        from morphogen.mesh.conforming import conforming_mesh
+
+        edge = float(np.max(micro.domain.lengths))
+        size = p.get("element_size") or edge / 8
+        if not edge / 200 <= size <= edge:
+            raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
+        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phase is meshed
+        ctx.progress(0.05, "conforming mesh")
+        cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids))
+    values.update({"elements": cell.n_elements, "nodes": cell.n_nodes})
+    return cell, materials, values, faces
+
+
+@tool(
+    "plate_waves",
+    "mechanics",
+    "Plate waves",
+    "The guided waves of a plate periodic in its plane along Γ–X–M–Γ: the Bloch waves of "
+    "its cell through its thickness, its faces free (the band gaps of plates with holes, "
+    "inclusions or pillars: phononic plates, trampoline metamaterials), with those of the "
+    "homogenized plate dotted, in hertz; prestressed by membrane forces, or held in its "
+    "plane and heated or swollen, its flexural waves soften under compression. A "
+    "factorization of the cell per wave vector: minutes for cells of tens of thousands of "
+    "nodes (larger elements for a first look).",
+    [
+        *_PLATE_SOURCE,
+        replace(
+            _PLATE_DENSITIES,
+            required=True,
+            doc="one per phase, in kg/m³: the mass of the plate per unit area and its rotary "
+            "inertia (needed)",
         ),
-        Field("wave_bands", "int", 8, label="bands", when={"waves": True}),
+        BEHAVIOURS_FIELD,
+        *_PLATE_CELL,
+        replace(
+            _PLATE_SHEAR,
+            default=True,
+            doc="the waves of the homogenized plate, dotted, with its transverse shear "
+            "(Reissner and Mindlin) or without (Kirchhoff and Love)",
+        ),
+        *[
+            replace(f, doc="for the frequencies of the waves in hertz (SI units)")
+            for f in _PLATE_UNITS
+        ],
+        Field("wave_bands", "int", 8, label="bands"),
         Field(
             "wave_points",
             "int",
             4,
             label="wave vectors per segment",
-            when={"waves": True},
         ),
+        Field(
+            "prestress",
+            "bool",
+            False,
+            label="prestressed plate",
+            doc="the plate under membrane forces, or held in its plane and heated or swollen: "
+            "compressed, its flexural waves soften, to vanish at the load factor of its "
+            "buckling (the tool Plate buckling and strength); stretched, they stiffen",
+        ),
+        Field(
+            "prestress_held",
+            "choice",
+            "free",
+            choices=(
+                ("free", "free: under the membrane forces below"),
+                ("plane", "held in its plane (between edges that do not move)"),
+                ("flat", "held flat (its curvatures zero too)"),
+            ),
+            label="the plate",
+            when={"prestress": True},
+            doc="held, its membrane strains are zero: its membrane forces are those that the "
+            "changes of temperature and of content give it",
+        ),
+        Field(
+            "prestress_forces",
+            "floats",
+            [-0.1, 0.0, 0.0],
+            label="membrane forces N11, N22, N12",
+            when={"prestress": True, "prestress_held": "free"},
+            doc="per unit length, in the unit of the moduli times that of the lengths (GPa mm: "
+            "MN/m), negative in compression",
+        ),
+        Field(
+            "prestress_temperature",
+            "float",
+            0.0,
+            label="change of temperature",
+            when={"prestress": True},
+            doc="with the thermal expansions of the phases",
+        ),
+        Field(
+            "prestress_content",
+            "float",
+            0.0,
+            label="change of content",
+            when={"prestress": True},
+            doc="with the swellings of the phases: an absorbed species (moisture, a solvent)",
+        ),
+    ],
+    order=8,
+    menu="Periodic plates",
+    groups=(
+        ("Morphology and materials", "source"),
+        ("Cell of the plate", "cell"),
+        ("Waves", "shear"),
+        ("Prestress", "prestress", True),
+    ),
+)
+def plate_waves(p: dict, ctx) -> dict:
+    from morphogen.homogenization.plates import plate_stiffness
+
+    cell, materials, values, _ = _plate_setup(p, ctx)
+    ctx.progress(0.3, "the homogenized plate")
+    result = plate_stiffness(cell, materials, shear=bool(p.get("shear")))
+    if "mass" not in result:
+        raise ValueError("Bloch waves of the plate: the densities of its phases")
+    prestress = None
+    if p.get("prestress"):
+        held = p.get("prestress_held") or "free"
+        changes = {key: float(p.get(f"prestress_{key}") or 0.0) or None
+                   for key in ("temperature", "content")}  # fmt: skip
+        if held != "free" and not any(changes.values()):
+            raise ValueError("prestressed plate: held in its plane, it is loaded by a change of "
+                             "temperature or of content")  # fmt: skip
+        forces = [float(f) for f in (p.get("prestress_forces") or [0.0, 0.0, 0.0])]
+        prestress = {"resultants": [0.0, 0.0, 0.0] if held != "free" else forces,
+                     "held": None if held == "free" else held, **changes}  # fmt: skip
+    values.update(_waves(ctx, cell, materials, result, p.get("length_unit"),
+                         p.get("modulus_unit"), int(p.get("wave_bands") or 8),
+                         int(p.get("wave_points") or 4), prestress))  # fmt: skip
+    return {"values": values}
+
+
+@tool(
+    "plate_stability",
+    "mechanics",
+    "Plate buckling and strength",
+    "The stability and the strength of a plate periodic in its plane: its local buckling "
+    "under membrane forces, or held in its plane and heated or swollen (the Bloch modes of "
+    "its cell: the wrinkling and the dimpling of the faces of sandwich panels, the buckling "
+    "of walls), its elastic limits (the first yield of its phases under each resultant) and "
+    "its collapse (its phases perfectly plastic: its limit loads and its plastic reserve), "
+    "and a rectangular panel of its homogenized plate, its edges simply supported, clamped "
+    "or free: its buckling, its natural frequencies and its deflection.",
+    [
+        *_PLATE_SOURCE,
+        replace(
+            _PLATE_DENSITIES,
+            doc="one per phase (blank: none), in kg/m³: the natural frequencies of the panel",
+        ),
+        BEHAVIOURS_FIELD,
+        *_PLATE_CELL,
+        replace(
+            _PLATE_SHEAR,
+            default=True,
+            doc="the global buckling of the homogenized plate and its panel with its "
+            "transverse shear (Reissner and Mindlin: the shear crimping of sandwich panels), "
+            "or without (Kirchhoff and Love); the elastic limits under the shear forces too",
+        ),
+        *[
+            replace(
+                f, doc="for the frequencies of the panel in hertz and its deflection (SI units)"
+            )
+            for f in _PLATE_UNITS
+        ],
         Field(
             "buckling",
             "bool",
@@ -3820,16 +4189,6 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             4,
             label="wave vectors per segment",
             when={"buckling": True},
-        ),
-        Field(
-            "wave_load",
-            "float",
-            0.0,
-            label="Bloch waves under the loading, times",
-            when={"waves": True, "buckling": True},
-            doc="the Bloch waves of the plate prestressed by this fraction of the loading of the "
-            "buckling (its forces, its changes and its hold): compressed, its flexural waves "
-            "soften, to vanish at the load factor of its buckling (0: unloaded)",
         ),
         Field(
             "strength",
@@ -3908,141 +4267,27 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             doc="S simply supported, C clamped, F free (CFFF: a cantilever along x)",
         ),
     ],
-    order=7,
-    menu="Linear elasticity",
+    order=9,
+    menu="Periodic plates",
     groups=(
         ("Morphology and materials", "source"),
         ("Cell of the plate", "cell"),
-        ("Shear, sound and flow", "shear"),
-        ("Waves and buckling", "waves", True),
-        ("Strength: elastic limits and collapse", "strength", True),
-        ("Panel of the plate", "panel", True),
+        ("Homogenized plate and units", "shear"),
+        ("Local buckling", "buckling"),
+        ("Strength: elastic limits and collapse", "strength"),
+        ("Panel of the plate", "panel"),
     ),
 )
-def plate(p: dict, ctx) -> dict:
-    from morphogen.config import MeshSpec
-    from morphogen.homogenization.materials import materials_from_config
-    from morphogen.homogenization.plates import plate_cell, plate_entries, plate_stiffness
+def plate_stability(p: dict, ctx) -> dict:
+    from morphogen.homogenization.plates import PlateProblem, plate_stiffness
 
-    source = p["source"]
-    micro = source["micro"]
-    elastic = _elastic(source, p.get("materials"))
-    expansions, swellings = p.get("expansions") or [], p.get("swellings") or []
-    conductivities, densities = p.get("conductivities") or [], p.get("densities") or []
-    for name, given in (("thermal expansions", expansions), ("swellings", swellings),
-                        ("conductivities", conductivities), ("densities", densities)):  # fmt: skip
-        if given and len(given) != len(elastic):
-            raise ValueError(f"{name} of the phases: one per phase ({len(elastic)})")
-    configs: dict = {}
-    for index, (k, m) in enumerate(elastic.items()):
-        spec = "void" if m == "void" else dict(m)
-        if spec != "void":
-            if expansions:
-                spec["expansion"] = expansions[index]
-            if swellings and swellings[index]:
-                spec["swelling"] = swellings[index]
-            if conductivities:
-                spec["conductivity"] = conductivities[index]
-            if densities:
-                spec["density"] = densities[index]
-        configs[k] = spec
-    configs.update(_extra(p))
-    materials = materials_from_config(configs)
-    # the conductivities and expansions of the form, or of the materials of the library
-    solid = [m for m in materials.values() if not m.void]
-    conducts = bool(conductivities) or (bool(solid) and all(m.thermal for m in solid))
-    expands = bool(expansions and any(expansions)) or any(m.expands for m in solid)
-    order = int(p["order"])
-    values: dict = {}
-    faces = None  # the bending of the skins about their own middles (thick faces)
-    if p["cell"] == "stacked":
-        from morphogen.mesh.triangles import plane_mesh
-        from morphogen.viz.figures import mesh_figure
-
-        edge = float(np.max(micro.domain.lengths[:2]))
-        size = p.get("element_size") or edge / 16
-        if not edge / 400 <= size <= edge:
-            raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
-        skins = [float(t) for t in (p.get("skins") or [0.0, 0.0])]
-        if len(skins) != 2 or min(skins) < 0.0:
-            raise ValueError("thicknesses of the skins: the lower and the upper one, 0 or more")
-        phase = p.get("skin_phase")
-        if phase is None:
-            phase = next((k for k, m in materials.items() if not m.void), None)
-        if phase is None or phase not in materials or materials[phase].void:
-            raise ValueError("phase of the skins: a phase of the morphology that is not a void")
-        skin = materials[phase]
-        if skin.young is not None and skin.poisson is not None and max(skins) > 0.0:
-            faces = sum(skin.young * t**3 / (12.0 * (1.0 - skin.poisson**2)) for t in skins)
-        core = float(p.get("core") or micro.domain.lengths[2])
-        divisions = int(p.get("divisions") or 2)
-        if not core > 0.0 or not 1 <= divisions <= 16:
-            raise ValueError("the core: a positive height, from 1 to 16 layers of elements")
-        options = MeshSpec(size=size, order=order).plane_kwargs(set())  # (the skins cover all)
-        if p.get("z") is not None:
-            options["z"] = float(p["z"])
-        ctx.progress(0.05, "mesh of the section")
-        section = plane_mesh(micro, **options)
-        title = f"the section, {section.metadata.get('mesher', 'triangles')}"
-        ctx.figure(mesh_figure(section, title=title), "section", "the mesh of the section")
-        z0 = float(micro.domain.lower[2])
-        heights, phases = [z0], []
-        if skins[0] > 0.0:
-            heights.append(z0 + skins[0])
-            phases.append(int(phase))
-        base = heights[-1]
-        heights += [base + core * (k + 1) / divisions for k in range(divisions)]
-        phases += [None] * divisions
-        if skins[1] > 0.0:
-            heights.append(heights[-1] + skins[1])
-            phases.append(int(phase))
-        cell = plate_cell(section, heights, phases)
-        values["triangles"] = section.n_elements
-    else:
-        from morphogen.mesh.conforming import conforming_mesh
-
-        edge = float(np.max(micro.domain.lengths))
-        size = p.get("element_size") or edge / 8
-        if not edge / 200 <= size <= edge:
-            raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
-        voids = {int(k) for k, m in materials.items() if m.void}  # the solid phase is meshed
-        ctx.progress(0.05, "conforming mesh")
-        cell = conforming_mesh(micro, **MeshSpec(size=size, order=order).kwargs(voids))
-    values.update({"elements": cell.n_elements, "nodes": cell.n_nodes})
+    if not (p.get("buckling") or p.get("strength") or p.get("panel")):
+        raise ValueError("buckling and strength of the plate: its local buckling, its elastic "
+                         "limits (and its collapse) or its panel")  # fmt: skip
+    cell, materials, values, _ = _plate_setup(p, ctx)
     ctx.progress(0.3, "solving")
-    from morphogen.homogenization.plates import PlateProblem
-
-    solved = PlateProblem(cell, materials)  # (its solutions shared with the bowing)
+    solved = PlateProblem(cell, materials)
     result = plate_stiffness(cell, materials, shear=bool(p.get("shear")), problem=solved)
-    labels = ("1", "2", "6")
-    titles = {"A": "A: the membrane forces of the membrane strains",
-              "B": "B: the membrane forces of the curvatures (the moments of the membrane "
-                   "strains: its transpose)",
-              "D": "D: the bending moments of the curvatures"}  # fmt: skip
-    for key, title in titles.items():
-        m = np.asarray(result[key], dtype=float)
-        rows = [{"": a, **{b: float(m[i, j]) for j, b in enumerate(labels)}}
-                for i, a in enumerate(labels)]  # fmt: skip
-        ctx.table(rows, key, title)
-    rows = [{"": part, **{k: float(v) for k, v in result[part].items()}}
-            for part in ("membrane", "bending")]  # fmt: skip
-    ctx.table(rows, "moduli", "the moduli of the homogeneous plates of the same compliances")
-    if "thermal_strains" in result:
-        rows = [{"": name, **{c: float(v) for c, v in zip(labels, result[key], strict=True)}}
-                for name, key in (("membrane strains", "thermal_strains"),
-                                  ("curvatures", "thermal_curvatures"))]  # fmt: skip
-        ctx.table(rows, "free_plate", "the free plate per unit change of temperature "
-                  "(engineering shears 6)")  # fmt: skip
-    if "swelling_strains" in result:
-        rows = [{"": name, **{c: float(v) for c, v in zip(labels, result[key], strict=True)}}
-                for name, key in (("membrane strains", "swelling_strains"),
-                                  ("curvatures", "swelling_curvatures"))]  # fmt: skip
-        ctx.table(rows, "free_plate_swelling", "the free plate per unit content of the absorbed "
-                  "species (engineering shears 6)")  # fmt: skip
-    values.update(plate_entries(result))
-    if "mass" in result:
-        values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
-                             float(p.get("loss_factor") or 0.0), faces))  # fmt: skip
     if p.get("strength"):
         values.update(
             _strength(
@@ -4069,20 +4314,6 @@ def plate(p: dict, ctx) -> dict:
                                 temperature=float(p.get("buckling_temperature") or 0.0),
                                 content=float(p.get("buckling_content") or 0.0),
                                 held=None if held == "free" else held))  # fmt: skip
-    if p.get("waves"):
-        if "mass" not in result:
-            raise ValueError("Bloch waves of the plate: the densities of its phases")
-        prestress, load = None, float(p.get("wave_load") or 0.0)
-        if load and p.get("buckling"):
-            held = p.get("buckling_held") or "free"
-            forces = np.asarray(p.get("buckling_forces") or [-1.0, 0.0, 0.0], dtype=float)
-            changes = {key: load * float(p.get(f"buckling_{key}") or 0.0) or None
-                       for key in ("temperature", "content")}  # fmt: skip
-            prestress = {"resultants": [0.0, 0.0, 0.0] if held != "free" else load * forces,
-                         "held": None if held == "free" else held, **changes}  # fmt: skip
-        values.update(_waves(ctx, cell, materials, result, p.get("length_unit"),
-                             p.get("modulus_unit"), int(p.get("wave_bands") or 8),
-                             int(p.get("wave_points") or 4), prestress))  # fmt: skip
     if p.get("panel"):
         loading: dict = {"resultants": [-1.0, 0.0, 0.0]}
         if p.get("buckling"):
@@ -4097,75 +4328,6 @@ def plate(p: dict, ctx) -> dict:
         values.update(_plate_panel(ctx, result, p.get("panel_size") or [100.0, 100.0],
                                    p.get("panel_edges") or "SSSS", loading,
                                    p.get("length_unit"), p.get("modulus_unit")))  # fmt: skip
-    from morphogen.io.shells import write_abaqus_section
-
-    # the plate as the section of the shells of a structure, to download
-    write_abaqus_section(ctx.path("section.inp"), result,
-                         comment="the plate of the tool Plate stiffness of morphoGen")  # fmt: skip
-    if "shear_stiffness" in result:
-        from morphogen.homogenization.plates import shear_entries
-
-        shear = np.asarray(result["shear_stiffness"], dtype=float)
-        rows = [{"": a, **{b: float(shear[i, j]) for j, b in enumerate(("1", "2"))}}
-                for i, a in enumerate(("1", "2"))]  # fmt: skip
-        ctx.table(rows, "shear", "F: the shear forces of the shear strains (Reissner and "
-                  "Mindlin, Q = F gamma)")  # fmt: skip
-        rows = [{**{k: float(v) for k, v in result["shear_moduli"].items()},
-                 "warping": float(result["warping"])}]  # fmt: skip
-        ctx.table(rows, "shear_moduli", "the shear moduli of the homogeneous plate of the same "
-                  "shear stiffness (F = 5/6 G h), and the share of the warping in the "
-                  "compliance of the bending gradient")  # fmt: skip
-        values.update({f"shear.{k}": v for k, v in shear_entries(result).items()})
-    if conducts:
-        from morphogen.homogenization.plates import conductance_entries, plate_conductance
-
-        ctx.progress(0.8, "conduction")
-        conduction = plate_conductance(cell, materials)
-        sheet = np.asarray(conduction["sheet"])
-        rows = [{"": a, **{b: float(sheet[i, j]) for j, b in enumerate(("1", "2"))}}
-                for i, a in enumerate(("1", "2"))]  # fmt: skip
-        ctx.table(rows, "sheet_conductance", "the sheet conductance of the plate in its plane "
-                  "(its faces insulated: conductivity times length)")  # fmt: skip
-        rows = [{"G: conductance per unit area": float(conduction["across"]),
-                 "k33 = G h": float(conduction["conductivity_across"]),
-                 "R = 1 / G": float(conduction["resistance"])}]  # fmt: skip
-        ctx.table(rows, "conductance_across", "the conductance of the plate across it (its "
-                  "faces at given temperatures)")  # fmt: skip
-        values.update({f"conduction.{k}": v for k, v in conductance_entries(conduction).items()})
-        if expands:
-            from morphogen.homogenization.plates import bowing_entries, plate_bowing
-
-            ctx.progress(0.85, "bowing")
-            bow = plate_bowing(cell, materials, problem=solved)
-            rows = [{"": name, **{c: float(v) for c, v in zip(labels, bow[key], strict=True)}}
-                    for name, key in (("membrane strains", "strains"),
-                                      ("curvatures", "curvatures"))]  # fmt: skip
-            ctx.table(rows, "bowing", "the free plate per unit difference of temperature "
-                      "between its faces, their mean unchanged, the upper one the warmer "
-                      "(engineering shears 6)")  # fmt: skip
-            values.update({f"bowing.{k}": v for k, v in bowing_entries(bow).items()})
-    if p.get("permeance") and p["cell"] == "stacked":
-        from morphogen.homogenization.plates import permeance_entries, plate_permeance
-
-        ctx.progress(0.9, "flow through the holes")
-        flow = plate_permeance(cell, materials)
-        rows = [{"P: flux per unit area and drop of pressure": float(flow["permeance"]),
-                 "R = 1 / P": float(flow["resistance"]),
-                 "open area": float(flow["open_area"])}]  # fmt: skip
-        ctx.table(rows, "permeance", "the permeance of the plate (a unit viscosity: divide by "
-                  "that of the fluid)")  # fmt: skip
-        values.update({f"permeance.{k}": v for k, v in permeance_entries(flow).items()})
-        from morphogen.homogenization.plates import inertance_entries, plate_inertance
-
-        ideal = plate_inertance(cell, materials)
-        rows = [{"l: length (mass per unit area over density)": float(ideal["length"]),
-                 "tortuosity": float(ideal["tortuosity"]),
-                 "end correction": float(ideal["end_correction"])}]  # fmt: skip
-        ctx.table(rows, "inertance", "the inertance of the holes (their potential flow: the "
-                  "mass that sound drives through them)")  # fmt: skip
-        values.update({f"inertance.{k}": v for k, v in inertance_entries(ideal).items()})
-        if p.get("cavity") is not None:
-            values.update(_panel(ctx, flow, ideal, float(p["cavity"]), p.get("length_unit")))
     return {"values": values}
 
 

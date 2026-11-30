@@ -80,7 +80,7 @@ def test_catalog():
     assert tab["order"] == 40
     names = [t["name"] for t in catalog["tools"] if t["tab"] == "mechanics"]
     tools_of_the_tab = ["path", "macroscopic_law", "ntfa", "point", "identify", "tensors"]
-    assert names == [*tools_of_the_tab, "plate", "frame"]
+    assert names == [*tools_of_the_tab, "frame", "plate", "plate_waves", "plate_stability"]
     path = next(t for t in catalog["tools"] if t["name"] == "path")
     fields = {f["name"]: f for f in path["fields"]}
     assert fields["materials"]["of"] == "source" and fields["source"]["required"]
@@ -1298,7 +1298,7 @@ def test_the_stiffness_of_plates(tmp_path):
 
 
 def test_the_waves_of_plates(tmp_path):
-    """The Bloch waves of a plate in the tool Plate stiffness: skins of aluminium stacked
+    """The Bloch waves of a plate in the tool Plate waves: skins of aluminium stacked
     over a section of a laminate (its layer at mid-height), its bands along Γ–X–M–Γ those
     of the waves of its cell (plate_band_structure) in hertz (moduli in GPa, densities in
     kg/m³, lengths in mm), three zero frequencies at Γ, drawn with its homogenized plate;
@@ -1317,9 +1317,9 @@ def test_the_waves_of_plates(tmp_path):
     elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
     params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2,
-              "densities": [2700.0, 7800.0], "waves": True, "wave_bands": 4,
+              "densities": [2700.0, 7800.0], "wave_bands": 4,
               "wave_points": 2}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_waves", params)
     v = out["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
@@ -1331,14 +1331,15 @@ def test_the_waves_of_plates(tmp_path):
     assert v["waves.wave_vectors"] == 7 and v["waves.bands"] == 4
     assert bands.frequencies[0, :3] == pytest.approx(0.0, abs=1e-6 * bands.frequencies.max())
     assert "the Bloch waves of the plate" in [f["title"] for f in out["figures"]]
-    assert "densities" in _error(session, "plate", {**params, "densities": []})
-    assert "40 bands" in _error(session, "plate", {**params, "wave_bands": 50})
+    assert "densities" in _error(session, "plate_waves", {**params, "densities": []})
+    assert "40 bands" in _error(session, "plate_waves", {**params, "wave_bands": 50})
 
 
 def test_the_waves_of_prestressed_plates(tmp_path):
-    """The Bloch waves of a plate in the tool Plate stiffness under half the loading of its
-    buckling (a compression N11): its bands those of its cell prestressed by half the force
-    (plate_band_structure), its flexural waves below those of the unloaded plate."""
+    """The Bloch waves of a plate in the tool Plate waves prestressed by a compression N11:
+    its bands those of its cell prestressed by the force (plate_band_structure), its
+    flexural waves below those of the unloaded plate; a plate held without a change of
+    temperature or of content refused."""
     from morphogen.homogenization.bloch import plate_band_structure
     from morphogen.homogenization.plates import plate_cell
     from morphogen.mesh.triangles import plane_mesh
@@ -1353,10 +1354,9 @@ def test_the_waves_of_prestressed_plates(tmp_path):
     elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
     params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2,
-              "densities": [2700.0, 7800.0], "waves": True, "wave_bands": 4, "wave_points": 2,
-              "buckling": True, "buckling_forces": [-0.2, 0.0, 0.0], "buckling_modes": 1,
-              "buckling_points": 1, "wave_load": 0.5}  # fmt: skip
-    v = _run(session, "plate", params)["values"]
+              "densities": [2700.0, 7800.0], "wave_bands": 4, "wave_points": 2,
+              "prestress": True, "prestress_forces": [-0.1, 0.0, 0.0]}  # fmt: skip
+    v = _run(session, "plate_waves", params)["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
     materials = {0: Material(young=70.0, poisson=0.33, density=2700.0),
@@ -1367,12 +1367,14 @@ def test_the_waves_of_prestressed_plates(tmp_path):
     hertz = np.sqrt(1e9) / 1e-3 / (2 * np.pi)
     assert v["waves.highest"] == pytest.approx(loaded.frequencies.max() * hertz, rel=1e-9)
     assert loaded.frequencies[1, 0] < unloaded.frequencies[1, 0]  # (the flexural wave)
+    held = {**params, "prestress_held": "plane"}
+    assert "change of temperature" in _error(session, "plate_waves", held)
 
 
 def test_the_panel_of_plates(tmp_path):
-    """A panel of the plate in the tool Plate stiffness: skins of aluminium over a section
-    of a laminate, a square of 10 clamped on two opposite edges and simply supported on
-    the others, its transverse shear and its densities: its load factors under a unit
+    """A panel of the plate in the tool Plate buckling and strength: skins of aluminium
+    over a section of a laminate, a square of 10 clamped on two opposite edges and simply
+    supported on the others, its transverse shear and its densities: its load factors under a unit
     compression N11, its frequencies in hertz (moduli in GPa, densities in kg/m³, lengths
     in mm) and its deflection per unit pressure those of the panels of its homogenized
     plate (homogenization.panels), drawn; a panel that nothing holds refused."""
@@ -1396,7 +1398,7 @@ def test_the_panel_of_plates(tmp_path):
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
               "densities": [2700.0, 7800.0], "panel": True, "panel_size": [10.0, 10.0],
               "panel_edges": "CSCS"}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_stability", params)
     v = out["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
@@ -1412,12 +1414,13 @@ def test_the_panel_of_plates(tmp_path):
     deflection = panel_deflection(plate, (10.0, 10.0), "CSCS", 1.0)
     assert v["panel.deflection"] == pytest.approx(deflection.max, rel=1e-9)
     assert any(f["title"].startswith("the panel") for f in out["figures"])
-    assert "supports" in _error(session, "plate", {**params, "panel_edges": "SFFF"})
+    assert "supports" in _error(session, "plate_stability", {**params, "panel_edges": "SFFF"})
 
 
 def test_the_local_buckling_of_plates(tmp_path):
-    """The local buckling of a plate in the tool Plate stiffness: skins of aluminium over a
-    section of a laminate (its layer at mid-height) under a compression N11, the load
+    """The local buckling of a plate in the tool Plate buckling and strength: skins of
+    aluminium over a section of a laminate (its layer at mid-height) under a compression N11,
+    the load
     factors along Γ–X–M–Γ those of its cell (plate_buckling), the global branch rising
     from zero at Γ below the local modes of the corners, drawn with its homogenized plate;
     a compression asked for, the numbers of modes and wave vectors checked."""
@@ -1437,7 +1440,7 @@ def test_the_local_buckling_of_plates(tmp_path):
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
               "buckling": True, "buckling_forces": [-1.0, 0.0, 0.0], "buckling_modes": 2,
               "buckling_points": 2}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_stability", params)
     v = out["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
@@ -1449,13 +1452,15 @@ def test_the_local_buckling_of_plates(tmp_path):
                                                       rel=1e-9)  # fmt: skip
     assert "the local buckling of the plate" in [f["title"] for f in out["figures"]]
     assert any(t["title"].startswith("the load factors") for t in out["tables"])
-    assert "compression" in _error(session, "plate", {**params, "buckling_forces": [1.0, 0, 0]})
-    assert "12 modes" in _error(session, "plate", {**params, "buckling_modes": 20})
+    tool = "plate_stability"
+    assert "compression" in _error(session, tool, {**params, "buckling_forces": [1.0, 0, 0]})
+    assert "12 modes" in _error(session, tool, {**params, "buckling_modes": 20})
 
 
 def test_the_thermal_buckling_of_plates(tmp_path):
-    """The thermal buckling of a plate in the tool Plate stiffness: skins of aluminium over a
-    section of a laminate of aluminium and steel, held in its plane and heated by 100 K: the
+    """The thermal buckling of a plate in the tool Plate buckling and strength: skins of
+    aluminium over a section of a laminate of aluminium and steel, held in its plane and
+    heated by 100 K: the
     load factors along Γ–X–M–Γ (the critical changes of temperature over 100 K) and the
     membrane forces that it takes those of its cell (plate_buckling); a hold without a
     change and a change without the expansions refused."""
@@ -1476,7 +1481,7 @@ def test_the_thermal_buckling_of_plates(tmp_path):
               "divisions": 2, "shear": True, "buckling": True, "buckling_held": "plane",
               "buckling_temperature": 100.0, "buckling_modes": 2,
               "buckling_points": 2}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_stability", params)
     v = out["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
@@ -1491,13 +1496,15 @@ def test_the_thermal_buckling_of_plates(tmp_path):
     assert [v["buckling.N11"], v["buckling.N22"]] == pytest.approx(heated.resultants[:2],
                                                                    rel=1e-9)  # fmt: skip
     assert v["buckling.N11"] < 0.0
-    assert "a change" in _error(session, "plate", {**params, "buckling_temperature": 0.0})
-    assert "thermal expansions" in _error(session, "plate", {**params, "expansions": None})
+    tool = "plate_stability"
+    assert "a change" in _error(session, tool, {**params, "buckling_temperature": 0.0})
+    assert "thermal expansions" in _error(session, tool, {**params, "expansions": None})
 
 
 def test_the_elastic_limits_of_plates(tmp_path):
-    """The elastic limits of a plate in the tool Plate stiffness: skins of aluminium over a
-    section of a laminate (its layer at mid-height) with its transverse shear, the limits
+    """The elastic limits of a plate in the tool Plate buckling and strength: skins of
+    aluminium over a section of a laminate (its layer at mid-height) with its transverse
+    shear, the limits
     of the eight resultants those of plate_strength of its cell, the skins yielding first
     in bending, drawn as its elastic domain; the yield stresses checked."""
     from morphogen.homogenization.behaviours import Plasticity
@@ -1516,7 +1523,7 @@ def test_the_elastic_limits_of_plates(tmp_path):
     params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
               "strength": True, "yield_stresses": [0.28, 0.35]}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_stability", params)
     v = out["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
@@ -1532,12 +1539,13 @@ def test_the_elastic_limits_of_plates(tmp_path):
     rows = {r[names]: r[first] for r in table["rows"]}
     assert rows["M11"] == 0  # (the skins of aluminium)
     assert "the elastic domain of the plate" in [f["title"] for f in out["figures"]]
-    assert "one per phase" in _error(session, "plate", {**params, "yield_stresses": [0.28]})
-    assert "positive" in _error(session, "plate", {**params, "yield_stresses": [0.28, 0.0]})
+    tool = "plate_stability"
+    assert "one per phase" in _error(session, tool, {**params, "yield_stresses": [0.28]})
+    assert "positive" in _error(session, tool, {**params, "yield_stresses": [0.28, 0.0]})
 
 
 def test_the_collapse_of_plates(tmp_path):
-    """The collapse of a plate in the tool Plate stiffness: skins of aluminium over a
+    """The collapse of a plate in the tool Plate buckling and strength: skins of aluminium over a
     section of a laminate, its phases perfectly plastic at the yield stresses of its elastic
     limits — the limit of its moment that of plate_collapse of its cell, its reserves above
     one, the figures of its paths and of its domain of limit loads around its elastic
@@ -1558,7 +1566,7 @@ def test_the_collapse_of_plates(tmp_path):
     params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
               "yield_stresses": [0.28, 0.35], "collapse": True}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_stability", params)
     v = out["values"]
     section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
     cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
@@ -1572,13 +1580,13 @@ def test_the_collapse_of_plates(tmp_path):
     table = next(t for t in out["tables"] if t["title"].startswith("the collapse"))
     assert table["columns"][:4] == ["resultant", "limit load", "elastic limit", "reserve"]
     assert "the collapse of the plate" in [f["title"] for f in out["figures"]]
-    assert "von Mises" in _error(session, "plate", {**params, "criterion": "tresca"})
+    assert "von Mises" in _error(session, "plate_stability", {**params, "criterion": "tresca"})
 
 
 @pytest.mark.slow
 def test_the_domain_of_the_limit_loads_of_plates(tmp_path):
-    """The domain of the limit loads of a plate in the tool Plate stiffness, in the plane
-    of N11 and M11 around its elastic domain: skins of aluminium over a section of a
+    """The domain of the limit loads of a plate in the tool Plate buckling and strength,
+    in the plane of N11 and M11 around its elastic domain: skins of aluminium over a section of a
     laminate, the reserve of its moment above one."""
     session = api.Session(tmp_path)
     layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
@@ -1592,7 +1600,7 @@ def test_the_domain_of_the_limit_loads_of_plates(tmp_path):
               "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
               "yield_stresses": [0.28, 0.35], "collapse": True,
               "collapse_domain": True}  # fmt: skip
-    out = _run(session, "plate", params)
+    out = _run(session, "plate_stability", params)
     assert out["values"]["collapse.reserve_M11"] > 1.0
     assert "the collapse of the plate" in [f["title"] for f in out["figures"]]
 

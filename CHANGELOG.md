@@ -13,8 +13,14 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
-* The tool *Plate stiffness*: its elastic limits and its collapse in a folded box of their
-  own (*Strength: elastic limits and collapse*), apart from its waves and its buckling.
+* The tools of periodic plates in the interface, the menu *Periodic plates* of the tab
+  Mechanics: the tool *Plate stiffness*, whose form had grown to 39 fields, split in three
+  that build the cell of the plate alike — *Plate stiffness* (its stiffness, transverse
+  shear, free plate, conductance and bowing, sound, permeance and inertance), *Plate waves*
+  (its Bloch waves, prestressed by membrane forces or held in its plane and heated or
+  swollen: the option *prestressed plate*) and *Plate buckling and strength* (its local
+  buckling, its elastic limits and its collapse, its panel). The options of the tool
+  *Plate stiffness* that the entries below name are those of the last two now.
 
 * The collapse of periodic plates (`homogenization.plate_collapse`, theory.md §133): the
   loading paths of the cell of a plate — its six generalized strains the macroscopic
@@ -29,7 +35,8 @@ The entries of each theme, the latest first.
   its parabola (N/N0)² + |M|/M0 = 1 (3e-4 on 16 layers of elements), a sandwich fully
   plastic whatever the stiffness of its core, the exact limits of an unsymmetric bilayer
   (its uniaxial flow: its tension alone at 0.4392 rather than its squash load 0.6) and the
-  net section of a plate with holes. The tool *Plate stiffness*: *collapse of the plate*
+  net section of a plate with holes. The tool *Plate buckling and strength*: *collapse of
+  the plate*
   (the table of the limits and reserves, the figures of the paths and of the domain of the
   limit loads in the plane of N11 and M11); the property `plate_collapse` of `homogenize`,
   the runs and the RVE studies (`homogenization.collapse`: `strengths`, `resultants`; the
@@ -63,7 +70,7 @@ The entries of each theme, the latest first.
   Woinowsky-Krieger's deflections (0.00406 and 0.00126532 q a⁴ / D), Navier's solutions of a
   thick plate of Reissner and Mindlin (1e-5), a heated square (1e-10), a sandwich (its shear
   crimping) and the same plate described about another reference plane. The tool *Plate
-  stiffness*: *panel of the plate* (its buckling, its frequencies in hertz and its
+  buckling and strength*: *panel of the plate* (its buckling, its frequencies in hertz and its
   deflection, the figures of its first modes); the property `plate_panel` of
   `homogenize`, the runs and the RVE studies (`homogenization.panel`: `size`, `edges`, the
   loading, `modes`; the entries `buckling`..., `omega1`... and `deflection`); the tutorial
@@ -76,8 +83,8 @@ The entries of each theme, the latest first.
   homogeneous laminate shifted by σ k² / ρ, the Bloch waves of its cell those of the
   laminate folded into its zone, Kirchhoff's (D k⁴ + N k²) / (m + I k²) to 1e-10, and the
   zero frequencies at the factors of `plate_buckling`, `laminate_buckling` and
-  `homogenized_buckling`. The tool *Plate stiffness*: *Bloch waves under the loading,
-  times* (a fraction of the loading of its buckling); the command `bands --plate`:
+  `homogenized_buckling`. The tool *Plate waves*: *prestressed plate* (membrane forces, or
+  held and heated or swollen); the command `bands --plate`:
   `--forces N11 N22 N12`, `--temperature DT` with `--held plane|flat`.
 * The thermal and hygral buckling of periodic plates (theory.md §130): `plate_buckling`,
   `laminate_buckling` and `homogenized_buckling` take a change of `temperature` or of
@@ -92,8 +99,8 @@ The entries of each theme, the latest first.
   critical change of temperature of a square simply supported, Kirchhoff's to 1e-10), the
   wrinkling of a heated sandwich (its laminate within 1 %), a held bimetal (its reactions;
   its laminate within 2.5e-3) and turned plies of carbon and epoxy. The tool *Plate
-  stiffness* (the plate free, held in its plane or flat; the changes of temperature and of
-  content) and the runs (`homogenization.buckling`: `temperature`, `content`, `held`).
+  buckling and strength* (the plate free, held in its plane or flat; the changes of
+  temperature and of content) and the runs (`homogenization.buckling`: `temperature`, `content`, `held`).
   The Bloch buckling of plates gives Lanczos forty vectors at least: at the corners of the
   zone the modes of k and -k are one, which twenty did not always resolve (a minute and
   more for one wave vector).
@@ -110,14 +117,14 @@ The entries of each theme, the latest first.
   the rhombus of a force and a moment), Tresca's and Rankine's criteria, a sandwich (its
   faces yield in bending at the moment of the classical theory of laminates, its core in
   shear at Jourawski's force within 5e-4) and a plate with holes. The option *elastic
-  limits of the plate* of the tool *Plate stiffness* (the yield stresses of the phases, the
+  limits of the plate* of the tool *Plate buckling and strength* (the yield stresses of the
+  phases, the
   criterion; the table of the limits with the phase yielding first and the figure of the
   elastic domain); the property `plate_strength` of `homogenize`, the runs and the RVE
   studies (its entries `N11` ... `Q2`; `homogenization.strength`: the criterion and the
   strengths of the phases, by default von Mises's and the yield stresses of their
   plasticity); the tutorial of plates (the sandwich over foam yields before it buckles,
-  unless its span is long). The form of the tool *Plate stiffness*, 31 fields, stands in
-  four boxes.
+  unless its span is long).
 * The local buckling of periodic plates (`homogenization.plate_buckling`, theory.md §128):
   the linear buckling of the cell of a plate under membrane forces and moments
   (`plate_buckling`: the prestress of its periodic linear solution, its initial-stress
@@ -134,7 +141,8 @@ The entries of each theme, the latest first.
   cell within 1 %), the exact global buckling of a sandwich (1.5e-3, where Kirchhoff's
   plate is 4 % to 150 times off) and the dimpling of faces over a square honeycomb
   (between the square plate simply supported and clamped, near the latter). The option
-  *local buckling of the plate* of the tool *Plate stiffness* (the load factors along
+  *local buckling of the plate* of the tool *Plate buckling and strength* (the load factors
+  along
   Γ–X–M–Γ with the global buckling of the homogenized plate dotted, the table of the
   corners and of the local minima); the property `plate_buckling` of `homogenize`, the
   runs and the RVE studies (its entries `G`, `X`, `M`, the lowest load factor at each
@@ -161,8 +169,7 @@ The entries of each theme, the latest first.
   within 0.5 % at kh = 1 where Kirchhoff's is 10 % off), the Bloch waves of a perforated
   plate at long wavelengths (1e-4, the difference as (kL)²) and the gap of the plate of
   pillars of Bilal and Hussein (2013: 0.20 of its middle along Γ–X, 0.19 in the paper). The
-  tool *Plate stiffness* of the interface has the option *Bloch waves of the plate* (the
-  bands of the cell in hertz with the waves of the homogenized plate dotted, the table of
+  tool *Plate waves* of the interface draws them (the bands of the cell in hertz with the waves of the homogenized plate dotted, the table of
   the band gaps), and `morphogen bands --plate` computes them on the command line. The table
   of the themes of the theory notes lists its sections 119 to 127.
 * The sound of panels (`homogenization.sound`) takes its units of the moduli and of the
@@ -295,7 +302,7 @@ The entries of each theme, the latest first.
   `ensemble_statistics(..., dimension)`). The entries of the moduli and of the swelling are
   named without dots (`membrane_E1`, `bending_nu12`, `swelling_kappa1` ...; their list:
   `plate_entry_names`).
-* Interface: the tool *Plate stiffness* of the tab Mechanics (Linear elasticity): the
+* Interface: the tool *Plate stiffness* of the tab Mechanics (Periodic plates): the
   stiffness of Kirchhoff and Love of a morphology of the workspace as a periodic plate,
   skins stacked over its section (a sandwich over a honeycomb, rods or fibres along z) or
   the morphology meshed in space as its cell; the tables of `A`, `B`, `D`, of its membrane
@@ -1188,7 +1195,7 @@ The entries of each theme, the latest first.
   linear buckling (theory.md §130): `PlateBuckling.strain`, the largest elastic strain of
   the cell under its loading, `small()` (`SMALL_STRAIN`, 0.1) and a warning when its lowest
   factor is beyond them — the surface modes of a free bimetal, at strains of order one;
-  the tool *Plate stiffness* notes them under its table. `largest_strain` of
+  the tool *Plate buckling and strength* notes them under its table. `largest_strain` of
   `homogenization.bifurcation`, `SMALL_STRAIN` and `PlateBuckling.strain` in the public
   interface.
 * The tests of the collapse of plates within the tolerance of Newton's iteration: on macOS

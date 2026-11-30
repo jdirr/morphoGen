@@ -30,7 +30,8 @@ dynamics) and **Export & compare**
 (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
-identification) and *Linear elasticity* (tensors, frames of beams); in Statistics,
+identification), *Linear elasticity* (tensors, frames of beams) and *Periodic plates*
+(their stiffness, their waves, their buckling and strength); in Statistics,
 *Morphology*, *Representative volume*, *Reconstruction*, *Orientation maps* and *Grains of
 seeds*; in Fracture, *Cracks*, *Cohesive
 zones* and *Phase field*; in Solvers & formats, *AMITEX_FFTP*, *Abaqus and meshes*,
@@ -145,7 +146,18 @@ The workspace is saved to a folder and opened again in another session (**Save�
   and bending moduli, the strains and curvatures of the free plate under a change of
   temperature), skins stacked over the section of the morphology (a sandwich over a
   honeycomb) or the morphology meshed in space as its cell, its conductance along and across
-  it, the permeance and the inertance of its holes (a sieve, a perforated panel) and the absorption of the plate as a panel over a cavity of air, its Bloch waves along its plane (the band gaps of phononic plates; under a fraction of the loading of its buckling too, the flexural waves softening), its local buckling (the wrinkling and the dimpling of the faces of sandwich panels, under membrane forces or held in its plane and heated or swollen), its elastic limits and its collapse (the limit loads of its phases perfectly plastic, their reserves over the first yield, the domain of the limit loads in the plane of N11 and M11), with those of its homogenized plate, and a rectangular panel of the homogenized plate, its edges simply supported, clamped or free (its buckling, its frequencies and its deflection); the stiffness of a fibre network, an open foam or a
+  it, the permeance and the inertance of its holes (a sieve, a perforated panel) and the
+  absorption of the plate as a panel over a cavity of air (*Plate stiffness*); its Bloch
+  waves along its plane, the band gaps of phononic plates, prestressed too, the flexural
+  waves softening under compression (*Plate waves*); its local buckling (the wrinkling and
+  the dimpling of the faces of sandwich panels, under membrane forces or held in its plane
+  and heated or swollen), its elastic limits and its collapse (the limit loads of its
+  phases perfectly plastic, their reserves over the first yield, the domain of the limit
+  loads in the plane of N11 and M11), with those of its homogenized plate, and a
+  rectangular panel of the homogenized plate, its edges simply supported, clamped or free
+  (its buckling, its frequencies and its deflection: *Plate buckling and strength*) — the
+  three tools of the menu *Periodic plates*, the cell of the plate built alike; the
+  stiffness of a fibre network, an open foam or a
   random lattice of the workspace as the frame of beams of its framework (Euler–Bernoulli
   or Timoshenko beams, rigid joints, the modulus and Poisson's ratio of the fibres): its
   stiffness and compliance, engineering constants and directional Young's modulus, the energy of
