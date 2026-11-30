@@ -11,7 +11,8 @@ Two solvers, chosen by the representation of the sample:
 * finite elements of the plane on triangular meshes of the structures invariant across it
   (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions;
 * finite elements of the cell of a plate periodic in its plane, through its thickness
-  (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love.
+  (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love, and the
+  Bloch waves of the cell (:func:`~morphogen.homogenization.bloch.plate_band_structure`).
 
 All solve linear elasticity (with thermal expansion) and the transport phenomena of a
 scalar potential: heat and electrical conduction, dielectrics, magnetostatics and
@@ -79,7 +80,9 @@ from morphogen.homogenization.bloch import (
     BandStructure,
     band_structure,
     brillouin_path,
+    laminate_waves,
     long_wavelength_speeds,
+    plate_band_structure,
     scalar_band_structure,
 )
 from morphogen.homogenization.bounds import bounds
@@ -126,7 +129,7 @@ from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.plane_flow import plane_permeability
-from morphogen.homogenization.plates import plate_cell, plate_stiffness
+from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
 from morphogen.homogenization.xfem import (
     LevelSetSample,
@@ -199,6 +202,7 @@ __all__ = [
     "homogenize",
     "isotropic_projection",
     "isotropy_errors",
+    "laminate_waves",
     "long_wavelength_speeds",
     "make_problem",
     "materials_from_config",
@@ -208,8 +212,10 @@ __all__ = [
     "path_fatigue",
     "permeability_tensor",
     "plane_permeability",
+    "plate_band_structure",
     "plate_cell",
     "plate_stiffness",
+    "plate_waves",
     "poroelastic_tensors",
     "post_bifurcation",
     "scalar_band_structure",

@@ -96,6 +96,7 @@ from morphogen.homogenization.fe import (
 )
 from morphogen.homogenization.materials import TRANSPORT, Material, material_table
 from morphogen.mesh.tetra import _CUBIC_RULE, TetMesh
+from morphogen.settings import without_blas_threads
 
 __all__ = [
     "BENDING_GRADIENT",
@@ -128,6 +129,7 @@ __all__ = [
     "plate_permeance",
     "plate_plane",
     "plate_stiffness",
+    "plate_waves",
     "shear_entries",
     "sound_entries",
     "transmission_parameters",
@@ -1001,6 +1003,99 @@ def sound_entries(result: dict) -> dict[str, float]:
            "critical2": float(result["critical"][1]), "Rw": float(result["Rw"])}  # fmt: skip
     out.update({f"TL{b}": float(v) for b, v in zip(SOUND_BANDS, result["bands"], strict=True)})
     return out
+
+
+def _wave_operator(k, shear: bool) -> np.ndarray:
+    """The generalized strains of a plane wave of the plate of wave vector ``k`` (its
+    membrane strains and curvatures, engineering shears, and with ``shear`` its shear
+    strains ``gamma_a = w_,a + theta_a``) per unit amplitude of its unknowns ``(U1, U2, W,
+    theta1, theta2)``, or ``(U1, U2, W)`` without shear (``theta = -grad W``)."""
+    k1, k2 = float(k[0]), float(k[1])
+    if shear:
+        g = np.zeros((8, 5), dtype=complex)
+        g[0, 0], g[1, 1], g[2, 0], g[2, 1] = 1j * k1, 1j * k2, 1j * k2, 1j * k1
+        g[3, 3], g[4, 4], g[5, 3], g[5, 4] = 1j * k1, 1j * k2, 1j * k2, 1j * k1
+        g[6, 2], g[6, 3], g[7, 2], g[7, 4] = 1j * k1, 1.0, 1j * k2, 1.0
+        return g
+    g = np.zeros((6, 3), dtype=complex)
+    g[0, 0], g[1, 1], g[2, 0], g[2, 1] = 1j * k1, 1j * k2, 1j * k2, 1j * k1
+    g[3, 2], g[4, 2], g[5, 2] = k1 * k1, k2 * k2, 2.0 * k1 * k2
+    return g
+
+
+def _wave_mass(moments, k, shear: bool) -> np.ndarray:
+    """The mass of a plane wave of the plate: its kinetic energy ``1/2 int rho |U + (z -
+    zr) theta|^2 + |W|^2`` per unit area and ``omega^2``, from the mass, its first moment
+    and the rotary inertia about the reference plane."""
+    m, first, inertia = (float(v) for v in moments)
+    if shear:
+        out = np.diag([m, m, m, inertia, inertia]).astype(complex)
+        out[0, 3] = out[3, 0] = out[1, 4] = out[4, 1] = first
+        return out
+    k1, k2 = float(k[0]), float(k[1])
+    out = np.zeros((3, 3), dtype=complex)
+    out[0, 0] = out[1, 1] = m
+    out[2, 2] = m + inertia * (k1 * k1 + k2 * k2)
+    out[0, 2], out[1, 2] = -1j * first * k1, -1j * first * k2
+    out[2, 0], out[2, 1] = 1j * first * k1, 1j * first * k2
+    return out
+
+
+@without_blas_threads  # (small dense problems, many of them)
+def plate_waves(stiffness: dict, wavevectors, *, shear: bool = True, periods=None,
+                bands: int | None = None) -> np.ndarray:  # fmt: skip
+    """The angular frequencies of the free waves of the homogenized plate at wave vectors
+    of its plane (n x 2 or n x 3), increasing: ``stiffness`` the result of
+    :func:`plate_stiffness` with the densities of its phases (its ``mass_moments``), and
+    with its transverse shear (``shear=True``). With the shear stiffness ``F`` of Reissner
+    and Mindlin, five waves at each wave vector: at long wavelengths the flexural wave
+    (``A0``, ``omega = sqrt(D / m) k²``), the shear and longitudinal waves of the plane
+    (``SH0``, ``S0``: ``sqrt(A / m) k``), then the two waves of thickness shear, their
+    cutoffs at ``k = 0`` those of ``F`` over the rotary inertia; without (``shear=False``,
+    or a plate without ``shear_stiffness``), the three of Kirchhoff and Love with the rotary
+    inertia. The coupling ``B`` and the first moment of the mass about the reference plane
+    couple the waves of an unsymmetric plate. ``periods``: the edges ``(Lx, Ly)`` of the
+    cell, the waves folded into its Brillouin zone (those at ``k + G`` for its reciprocal
+    vectors ``G``), the lowest ``bands`` (12 by default): the long-wavelength limit of the
+    bands of :func:`~morphogen.homogenization.bloch.plate_band_structure` of the cell. In
+    the units of the cell, ``omega² = stress / (density x length²)``."""
+    from morphogen.homogenization.bloch import _folded
+
+    if stiffness.get("mass_moments") is None:
+        raise ValueError("plate_waves: the mass of the plate (plate_stiffness with the densities "
+                         "of its phases)")  # fmt: skip
+    shear = bool(shear) and stiffness.get("shear_stiffness") is not None
+    abd = np.asarray(stiffness["tensor"], dtype=float)
+    c = abd
+    if shear:
+        c = np.zeros((8, 8))
+        c[:6, :6] = abd
+        c[6:, 6:] = np.asarray(stiffness["shear_stiffness"], dtype=float)
+    moments = np.asarray(stiffness["mass_moments"], dtype=float)
+
+    def at(k):
+        g = _wave_operator(k, shear)
+        k_matrix = g.conj().T @ c @ g
+        values = np.linalg.eigvalsh(_hermitian_pencil(0.5 * (k_matrix + k_matrix.conj().T),
+                                                      _wave_mass(moments, k, shear)))  # fmt: skip
+        return np.sqrt(np.clip(np.sort(values), 0.0, None))
+
+    ks = np.atleast_2d(np.asarray(wavevectors, dtype=float))
+    if ks.shape[1] not in (2, 3) or (ks.shape[1] == 3 and np.any(ks[:, 2] != 0.0)):
+        raise ValueError("plate_waves: wave vectors of the plane (n x 2, or n x 3 with no "
+                         "component along z)")  # fmt: skip
+    if periods is not None:
+        return _folded(at, ks, periods, 12 if bands is None else int(bands))
+    return np.array([at(k) for k in ks])
+
+
+def _hermitian_pencil(k: np.ndarray, m: np.ndarray) -> np.ndarray:
+    """``L^-1 K L^-H`` for the Cholesky factor ``L`` of ``M``: the eigenvalues of the
+    pencil ``(K, M)``, Hermitian and positive definite."""
+    lower = np.linalg.cholesky(m)
+    inverse = np.linalg.inv(lower)
+    out = inverse @ k @ inverse.conj().T
+    return 0.5 * (out + out.conj().T)
 
 
 def plate_cell(plane, heights, phases=None, orientations=None) -> TetMesh:

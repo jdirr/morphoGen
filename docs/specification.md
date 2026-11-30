@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.227 |
-| Date | 2026-11-29 |
+| Version | 1.228 |
+| Date | 2026-11-30 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
 
@@ -334,6 +334,8 @@ centred on morphological modelling.
 | Delivered | FR-G28 (`plate_lattice`, [theory.md](theory.md) §125): plates on the closest-packed planes of the cubic lattices, the {100} (`cubic`), {110} (`bcc`) and {111} (`fcc`, the octet plates) planes and their mixtures (Berger, Wadley & McMeeking 2017; Tancogne-Dejean et al. 2018), of a thickness, of thicknesses per family or of an exact relative density; the isotropic ratios of cubic+bcc and cubic+fcc; shifted, and in non-periodic samples turned and graded; the exact density and specific surface of the void cells; exact meshes of the convex pieces of the plates and voids at any thickness; the stiffness of the membranes at low density, at the Hashin–Shtrikman bounds for the isotropic mixtures |
 | Library of materials (2026-11-29) | A library of constituent materials, whose properties are used in the computations. |
 | Delivered | FR-H40 (`morphogen.library`, [theory.md](theory.md) §126): 57 materials — 18 metals and alloys (pure metals, aluminium, steel, stainless, titanium, nickel and magnesium alloys), 15 single crystals (cubic, hexagonal), 3 ceramics, 3 glasses, 10 polymers, 2 elastomers (Treloar's rubber with Ogden's law), 4 fibres (E- and S-glass; T300 and AS4, transversely isotropic about their axis) and 2 fluids (air, the AIR of the acoustics; water) — each value with its unit in the files, the temperature of the values, their sources (handbooks, standards, the papers of the crystals, Munro's evaluations, the constituents of the World-Wide Failure Exercise, producers' data) and a note; the Material of a phase by the name of its material, in Python (`library.material`), in configurations (`materials: {units, libraries, 0: NAME, 1: {library: NAME, ...}}`), on the command line (`--material 0=NAME --units U`, `morphogen materials`) and in the interface (the tab Materials, the editors of the phases); the units of a study kind by kind (the stresses alone, consistent products of kinds, the relative or absolute permittivity), required where the library meets values written by hand; values of their own replacing the library's, its behaviours on request, the Hill average of a crystal; derived values (the isotropic moduli of crystals and fibres, the fracture energy of the toughness, the heat capacity, the diffusivity); the materials of the library recorded in the manifest of a run; files of materials of the users (YAML, JSON; `libraries`, `MORPHOGEN_LIBRARY`); checked: the Hill averages of the crystals against the polycrystals of the same metals within 2 % (nickel's Delta E effect, 10 %), the fibres against their engineering constants to round-off, the fluids against the gas of the acoustics |
+| Waves of plates (2026-11-30) | The waves that run along periodic plates, and where the homogenized plate stops holding them. |
+| Delivered | FR-H41 (`homogenization.bloch`, `homogenization.plates`, [theory.md](theory.md) §127): the Bloch waves of the cell of a plate normal to z (`plate_band_structure`: the periodic map of the plate, along x and y only, its faces free; the zone of its plane, Γ–X–M–Γ; meshes and voxel images, 4- or 10-node elements, curved ones with their mass integrated exactly by a rule of degree 7); the guided waves of laminates by semi-analytical finite elements across their thickness (`laminate_waves`: plies turned, folded into the zone of a cell by its periods); the waves of the homogenized plate (`plate_waves`: the stiffness ABD and the shear F of `plate_stiffness`, its mass, first moment and rotary inertia; five waves of Reissner and Mindlin, three of Kirchhoff and Love; folded); verified against the relations of Rayleigh and Lamb (10⁻⁷), turned and mirrored laminates, the folded waves of homogeneous plates and bilayers, Mindlin's plate and the Bloch waves of a perforated plate at long wavelengths (10⁻⁴, the difference as (kL)²) and the gap of the plate of pillars of Bilal and Hussein (2013: 0.20 of its middle, 0.19 in the paper); the option *Bloch waves of the plate* of the tool *Plate stiffness* (the bands in hertz with the waves of the homogenized plate and the table of the gaps) and `morphogen bands --plate` |
 
 ## 4. Scope
 
@@ -535,6 +537,7 @@ version, 0.1).
 | FR-H38 | Finite elements of the plane on its triangular meshes: generalized plane strain (the anti-plane fluctuation free, the stiffness of the structure in space) and plane strain, conduction, periodic, kinematic and static conditions on the sides, the macroscopic loadings of the solvers in space; the same tensors as the extruded layer in space | S | 3d |
 | FR-H39 | Periodic plates: the stiffness of Kirchhoff and Love (A, B and D) and the thermal resultants of a plate periodic in its plane from the finite elements of its cell through its thickness, periodic along its plane, its faces free; the cells stacked over the meshes of the plane (the skins of a sandwich over its core); exact for laminates (the classical theory of laminates) | S | 3d |
 | FR-H40 | A library of constituent materials whose properties the computations use: metals and alloys, single crystals, ceramics and glasses, polymers and elastomers, fibres and fluids by their names, with their elastic constants (isotropic, of crystals in their axes, of fibres about their axis), density, thermal, electrical, dielectric, magnetic and optical coefficients, strengths and toughness, the properties of fluids, and the references they come from; given in the units of a study; taken by the phases in Python, in configurations, on the command line and in the interface; files of materials of the users | S | 3d |
+| FR-H41 | The guided waves of periodic plates: the Bloch waves of the cell of a plate through its thickness, periodic along its plane and its faces free (the band gaps of phononic plates: holes, inclusions, pillars), the exact waves of laminates and the waves of the homogenized plate (Kirchhoff and Love, Reissner and Mindlin), folded into the zone of a cell; in the interface and on the command line | S | 3d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1354,6 +1357,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.225 | 2026-11-29 | The sound of panels in the runs and the RVE studies (`plate_sound`; FR-H39, §3.11) |
 | 1.226 | 2026-11-29 | Plate lattices (FR-G28, §3.11) |
 | 1.227 | 2026-11-29 | The library of materials (FR-H40, §3.11) |
+| 1.228 | 2026-11-30 | The waves of periodic plates (FR-H41, §3.11) |
 
 ## 14. References
 

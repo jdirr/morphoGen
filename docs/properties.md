@@ -407,7 +407,9 @@ under a uniaxial stress (`beam_forces`) draw the force chains and the beams that
 
 Band structures of the elastic waves of periodic cells (meshes or voxel images) along the
 edges of the Brillouin zone, their band gaps and figures
-(`homogenization.band_structure`); the scalar waves of sonic and photonic crystals
+(`homogenization.band_structure`), and of periodic plates, their faces free (the guided
+waves of phononic plates: `plate_band_structure`; of laminates, exactly:
+`laminate_waves`; of the homogenized plate: `plates.plate_waves`); the scalar waves of sonic and photonic crystals
 (`waves="acoustic"`, `"shear"`, `"tm"`, `"te"`: the pressure of fluids, antiplane
 shear, the two polarizations of light in planar crystals), rigid scatterers, and the
 speeds of the homogenized medium at long wavelengths (Wood's law); light in

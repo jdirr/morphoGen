@@ -197,6 +197,14 @@ transverse shear
   balances on the cell the stresses of moments that vary along the plate; what the shear
   forces leave out of it is the warping of the plate ([theory notes](theory.md), §123).
 
+Lamb waves
+  The waves guided along a plate between its free faces, symmetric (stretching it) and
+  antisymmetric (bending it), and the shear horizontal waves with them: the Bloch waves
+  of a {term}`periodic plate` are those of its cell, which its holes, inclusions or
+  pillars scatter and whose resonances open band gaps (phononic plates); at long
+  wavelengths, those of its homogenized plate ([tutorial](tutorial_plates.md);
+  [theory notes](theory.md), §127).
+
 permeance
   The flux of a fluid through a unit area of a plate with holes for a unit drop of
   pressure across it, `P = Q / (A Δp)`: its creeping flow through the holes, Sampson's

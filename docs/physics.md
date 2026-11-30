@@ -293,6 +293,13 @@ print(gaps)  # about (0.32, 0.44) in units of c / a: the gap of Joannopoulos et 
 sound of mixtures); `scalar_band_structure` takes the coefficients of
 `div(a grad u) + omega² b u = 0` directly, for fluids and rigid scatterers.
 
+A plate periodic in its plane, its faces free, guides its waves along its plane only:
+`plate_band_structure` gives the Bloch waves of its cell through its whole thickness,
+periodic along x and y (the band gaps of phononic plates: holes, inclusions, the resonances
+of pillars), `laminate_waves` the exact guided waves of a laminate, and
+`plates.plate_waves` the waves of the homogenized plate, their limit at long wavelengths
+(the [tutorial of plates](tutorial_plates.md), §10).
+
 In three dimensions light is a vector wave. Dielectric spheres on the diamond lattice
 open a complete band gap, the first photonic crystal with one (Ho, Chan and Soukoulis):
 

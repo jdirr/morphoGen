@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+* The waves of periodic plates (theory.md §127): the Bloch waves of the cell of a plate
+  through its thickness, periodic along its plane and its faces free
+  (`homogenization.bloch.plate_band_structure`: the periodic map of the plate along x and y
+  only, the zone of its plane Γ–X–M–Γ, meshes or voxel images), the guided waves of phononic
+  plates — holes, inclusions, the resonances of pillars; the guided waves of laminates by
+  semi-analytical finite elements across their thickness (`laminate_waves`: Rayleigh and
+  Lamb's relations of a homogeneous plate to 1e-7, plies turned by their orientations,
+  folded into the zone of a cell by its periods); and the waves of the homogenized plate
+  (`plates.plate_waves`: the stiffness, the shear of the bending gradient, the mass, its
+  first moment and the rotary inertia of `plate_stiffness`; the flexural, in-plane shear,
+  longitudinal and thickness-shear waves of Reissner and Mindlin, or the three of Kirchhoff
+  and Love; folded too), their long-wavelength limit. The consistent mass of curved 10-node
+  elements is integrated by a rule exact for them (degree 7), and the small dense eigenvalue
+  problems of the waves run with BLAS on one thread (sixty times faster). Checked against
+  the folded waves of homogeneous plates and bilayers, Mindlin's plate (the flexural wave
+  within 0.5 % at kh = 1 where Kirchhoff's is 10 % off), the Bloch waves of a perforated
+  plate at long wavelengths (1e-4, the difference as (kL)²) and the gap of the plate of
+  pillars of Bilal and Hussein (2013: 0.20 of its middle along Γ–X, 0.19 in the paper). The
+  tool *Plate stiffness* of the interface has the option *Bloch waves of the plate* (the
+  bands of the cell in hertz with the waves of the homogenized plate dotted, the table of
+  the band gaps), and `morphogen bands --plate` computes them on the command line. The table
+  of the themes of the theory notes lists its sections 119 to 127.
 * The library of materials (`morphogen.library`, docs/library.md, theory.md §126): 57
   constituent materials whose properties the computations use — 18 metals and alloys (pure
   aluminium, copper, iron, nickel, tungsten, magnesium, silver and gold; the aluminium

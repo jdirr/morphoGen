@@ -1154,17 +1154,30 @@ def cmd_bands(args) -> int:
         raise ValueError(
             f"--path: at least two corners of the Brillouin zone among {', '.join(POINTS)}"
         )
-    bands = band_structure(
-        sample,
-        materials,
-        tuple(args.path) if args.path else None,
-        bands=args.bands,
-        points=args.points,
-        order=args.order,
-        phases=args.phases,
-        waves=args.waves,
-        coarsen=args.coarsen,
-    )
+    if args.plate:
+        from morphogen.homogenization.bloch import plate_band_structure
+
+        if args.waves != "elastic":
+            raise ValueError("--plate: the elastic waves of a plate (--waves elastic)")
+        out_of_plane = [c for c in args.path or () if POINTS[c][2] != 0.0]
+        if out_of_plane:
+            raise ValueError("--plate: the waves of a plate run along its plane, corners among "
+                             "G, X, Y and M")  # fmt: skip
+        bands = plate_band_structure(sample, materials, tuple(args.path) if args.path else None,
+                                     bands=args.bands, points=args.points, order=args.order,
+                                     phases=args.phases)  # fmt: skip
+    else:
+        bands = band_structure(
+            sample,
+            materials,
+            tuple(args.path) if args.path else None,
+            bands=args.bands,
+            points=args.points,
+            order=args.order,
+            phases=args.phases,
+            waves=args.waves,
+            coarsen=args.coarsen,
+        )
     names = [f"omega{k + 1}" for k in range(bands.frequencies.shape[1])]
     rows = [
         {"distance": float(d), "kx": float(k[0]), "ky": float(k[1]), "kz": float(k[2]),
@@ -1179,7 +1192,7 @@ def cmd_bands(args) -> int:
         ax.figure.savefig(args.figure, dpi=150)
     out = {
         "file": str(args.sample),
-        "waves": args.waves,
+        "waves": "plate" if args.plate else args.waves,
         "path": [name for _, name in bands.labels],
         "wavevectors": len(rows),
         "bands": bands.frequencies.shape[1],
@@ -1190,8 +1203,9 @@ def cmd_bands(args) -> int:
         print(json.dumps(to_jsonable({**out, "frequencies": bands.frequencies}), indent=2))
         return 0
     corners = " - ".join(out["path"])
-    print(f"{args.sample}: {out['bands']} bands of the {args.waves} waves at {len(rows)} wave "
-          f"vectors along {corners}")  # fmt: skip
+    kind = "elastic waves of the plate" if args.plate else f"{args.waves} waves"
+    print(f"{args.sample}: {out['bands']} bands of the {kind} at {len(rows)} wave vectors along "
+          f"{corners}")  # fmt: skip
     for (_, name), i in zip(bands.labels, _label_rows(bands), strict=True):
         values = " ".join(f"{f:.6g}" for f in bands.frequencies[i])
         print(f"  {name:>2s}: {values}")
@@ -3512,7 +3526,14 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="+",
         metavar="CORNER",
         help="corners of the Brillouin zone: G, X, Y, Z, M, R (default: G X M G R; G X M G "
-        "in the plane of an image one voxel thick)",
+        "in the plane of an image one voxel thick and for a plate)",
+    )
+    p.add_argument(
+        "--plate",
+        action="store_true",
+        help="the cell of a plate normal to z, periodic along x and y, its faces free: its "
+        "guided waves (Lamb waves) along its plane, the band gaps of phononic plates (holes, "
+        "inclusions, pillars)",
     )
     p.add_argument(
         "--coarsen",

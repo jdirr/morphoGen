@@ -136,11 +136,13 @@ SMALLER_FIBRES = {
     "size=(50.0, 50.0, 200.0)": "size=(25.0, 25.0, 200.0)",
     "plane_mesh(wavy, size=1.0, order=2)": "plane_mesh(wavy, size=2.0, order=2)",
 }
+#: Those of the tutorial of plates: fewer wave vectors along the path of the waves
+SMALLER_PLATES = {"points = 6\n": "points = 2\n"}
 PAGES = {
     PLANE: SMALLER_PLANE,
     FIBRES: SMALLER_FIBRES,
     HONEYCOMBS: {},
-    PLATES: {},
+    PLATES: SMALLER_PLATES,
     CONTACT: SMALLER_CONTACT,
     FRACTURE: {},
     TEXTURE: SMALLER_TEXTURE,
@@ -639,7 +641,10 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     rigid skins (Kelsey and Allen), barely warped, and the sound it lets through (its mass,
     the mass law, its coincidence); a printed hygromorph curling across its
     stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
-    micro-perforated panel against Maa's model."""
+    micro-perforated panel against Maa's model; the plate of pillars of Bilal and Hussein,
+    its gap along x and its waves at long wavelengths those of its homogenized plate."""
+    from morphogen.homogenization.plates import plate_waves
+
     ns = _run(PLATES, tmp_path, monkeypatch)
     out = ns["out"]
     assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
@@ -678,3 +683,9 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert np.argmax(mpp) == np.argmax(maa) == 2 and 0.85 < maa[2] < mpp[2] < 0.97
     assert 0.6 < ns["flows"][1]["end_correction"] / 0.2 < 0.8
     assert (tmp_path / "plates_panel.png").is_file()
+    low, high = ns["low"], ns["high"]  # the plate of pillars: its gap along x
+    assert 2 * (high - low) / (high + low) == pytest.approx(0.2, abs=0.015)
+    assert [low, high] == pytest.approx([0.627, 0.768], rel=2e-3)
+    homogenized = plate_waves(ns["plate"], ns["k"])[0, :3]
+    assert np.abs(ns["long"] / homogenized - 1) == pytest.approx([8e-4, 6.5e-3, 2.1e-2], rel=0.1)
+    assert (tmp_path / "plates_waves.png").is_file()

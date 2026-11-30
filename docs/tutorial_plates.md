@@ -9,13 +9,14 @@ plate under a change of temperature or of moisture, and its conductance
 ([theory](theory.md) §122), and its transverse shear (§123). This tutorial builds plies
 from their fibres, stacks them into laminates, bends and bows a bimetal, bends and shears a
 sandwich panel, curls a printed hygromorph, conducts heat through a board, passes a fluid
-through a sieve, absorbs sound with a micro-perforated panel, and meets at each step what
-is known in advance: the classical theory of laminates, exact for layers, Timoshenko's
-bimetallic strip, the symmetry of a hexagonal core and Kelsey's shear modulus of its walls,
-the mean swelling of stripes of one stiffness, the parallel of rods across a plate,
-Sampson's hole and Maa's panel.
+through a sieve, absorbs sound with a micro-perforated panel, guides waves along a plate of
+pillars, and meets at each step what is known in advance: the classical theory of
+laminates, exact for layers, Timoshenko's bimetallic strip, the symmetry of a hexagonal core
+and Kelsey's shear modulus of its walls, the mean swelling of stripes of one stiffness, the
+parallel of rods across a plate, Sampson's hole, Maa's panel and the band gap of Bilal and
+Hussein's pillars.
 
-The snippets follow each other in one session and take about a minute in all. Lengths
+The snippets follow each other in one session and take about two minutes in all. Lengths
 are in millimetres, moduli in GPa: $A$ in GPa mm, $D$ in GPa mm³.
 
 ## 1. A ply from its fibres
@@ -434,7 +435,73 @@ the holes and spreads out of them (Sampson's resistance, 38 % of the whole here)
 Maa's oscillating tube lacks below a few hundred hertz; the panel of the cell absorbs more,
 0.93 at its resonance against 0.87.
 
-## 10. Runs
+## 10. The waves of a plate
+
+The cell of a plate carries its waves too: the Bloch waves of the cell, periodic along its
+plane and free on its faces, are the waves that run along the plate ([theory](theory.md)
+§127). Pillars standing on a plate resonate, and open a band gap far below the gaps of
+Bragg's scattering: here the plate of silicon of Bilal and Hussein (2013), a fifth of its
+period $a$ thick, its pillars $5a/8$ wide and $3a/5$ high. The disc of a pillar is meshed
+exactly in the plane, and the cell stacks the plate whole and the pillar its disc:
+
+```python
+from morphogen.homogenization.bloch import plate_band_structure
+from morphogen.homogenization.plates import plate_waves
+from morphogen.mesh.triangles import disc_mesh
+from morphogen.models.union import PrimitiveUnion
+from morphogen.primitives import Segments
+
+square = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+ends = np.array([[0.5, 0.5, -0.2]]), np.array([[0.5, 0.5, 1.2]])  # a rod along z
+rod = PrimitiveUnion(square, segments=Segments(*ends, np.array([5 / 16])))
+disc = disc_mesh(rod, size=0.25, order=2)  # a disc 5/8 wide in a square of 1 mm
+pillared = plate_cell(disc, [0.0, 0.2, 0.4, 0.6, 0.8], phases=[1, None, None, None])
+silicon = {0: Material(void=True), 1: Material(young=185.0, poisson=0.27, density=2330.0)}
+points = 6
+bands = plate_band_structure(pillared, silicon, ("G", "X", "M", "G"), bands=8, points=points)
+wave = np.sqrt(185.0 / 2330.0)  # c / a, c = sqrt(E / rho), in the units of the cell
+along = bands.frequencies[: points + 1] / wave  # omega a / c from Γ to X
+low, high = along[:, 2].max(), along[:, 3].min()
+print(round(low, 2), round(high, 2), round(2 * (high - low) / (high + low), 2))  # 0.63 0.77 0.2
+```
+
+Between $\omega a/c = 0.63$ and 0.77 ($c = \sqrt{E/\rho}$), no wave runs along $x$: a gap of
+0.20 of its middle, where Bilal and Hussein find 0.19 (finer meshes move it to 0.60 and
+0.74, the same 0.20). At long wavelengths the waves of the cell are those of its homogenized
+plate, its stiffness, its shear and its mass, the pillars' included:
+
+```python
+plate = plate_stiffness(pillared, silicon, shear=True)
+k = np.array([[0.1 * np.pi, 0.0, 0.0]])  # a wavelength of twenty periods
+long = plate_band_structure(pillared, silicon, k, bands=3).frequencies[0]
+print(np.round(long / plate_waves(plate, k)[0, :3] - 1, 4))  # [ 0.0008 -0.0065 -0.0209]
+```
+
+Twenty periods long, the flexural wave of the cell is that of the plate within 0.1 %, its
+shear and longitudinal waves within 0.7 % and 2 %: the pillars already sway, and slow the
+waves of the plane down. Folded into the zone of the cell, the waves of the homogenized
+plate (dotted) follow the bands near Γ and leave them as the pillars resonate — the
+frequencies at which the panel of §5 would no longer be a plate:
+
+```python
+homogenized = plate_waves(plate, bands.wavevectors, periods=(1.0, 1.0), bands=8) / wave
+fig = Figure(figsize=(5.6, 3.6), layout="constrained")
+ax = fig.subplots()
+gap = bands.distance[: points + 1]  # from Γ to X
+ax.fill_between(gap, low, high, color="#e8e8e8", lw=0, label="no wave along x")
+bands.plot(ax, scale=1 / wave, ylabel="ωa / c")
+ax.plot(bands.distance, homogenized, color="#f47230", lw=1.0, ls=":")
+ax.set(ylim=(0.0, 2.0), title="Pillars on a plate of silicon; dotted: its homogenized plate")
+ax.legend(loc="upper left", frameon=False)
+fig.savefig("plates_waves.png", dpi=110)
+```
+
+```{image} _static/tutorial/plates_waves.png
+:alt: the bands of a plate of silicon with pillars along Γ–X–M–Γ, with the waves of its homogenized plate dotted and the gap along x shaded
+:class: tutorial-figure
+```
+
+## 11. Runs
 
 The template `sandwich_plate` runs the panel: `mesh.plate` stacks the layers of its cell
 over the mesh of the plane, and the row of its results names the stiffness as laminates do

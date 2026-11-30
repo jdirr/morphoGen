@@ -3636,6 +3636,26 @@ def _misaligned_ply(ctx, micro, results, wanted, bc) -> dict:
             doc="the damping of its bending and of its shear, for its sound transmission",
         ),
         Field(
+            "waves",
+            "bool",
+            False,
+            label="Bloch waves of the plate",
+            doc="its guided waves along Γ–X–M–Γ: the Bloch waves of its cell, its faces free "
+            "(the band gaps of plates with holes, inclusions or pillars), with those of the "
+            "homogenized plate dotted (with the transverse shear: Reissner and Mindlin), in "
+            "the units of the moduli and of the morphology; needs the densities. A "
+            "factorization of the cell per wave vector: minutes for cells of tens of "
+            "thousands of nodes (larger elements for a first look)",
+        ),
+        Field("wave_bands", "int", 8, label="bands", when={"waves": True}),
+        Field(
+            "wave_points",
+            "int",
+            4,
+            label="wave vectors per segment",
+            when={"waves": True},
+        ),
+        Field(
             "shear",
             "bool",
             False,
@@ -3868,6 +3888,12 @@ def plate(p: dict, ctx) -> dict:
     if "mass" in result:
         values.update(_sound(ctx, result, p.get("length_unit"), p.get("modulus_unit"),
                              float(p.get("loss_factor") or 0.0), faces))  # fmt: skip
+    if p.get("waves"):
+        if "mass" not in result:
+            raise ValueError("Bloch waves of the plate: the densities of its phases")
+        values.update(_waves(ctx, cell, materials, result, p.get("length_unit"),
+                             p.get("modulus_unit"), int(p.get("wave_bands") or 8),
+                             int(p.get("wave_points") or 4)))  # fmt: skip
     from morphogen.io.shells import write_abaqus_section
 
     # the plate as the section of the shells of a structure, to download
@@ -4000,6 +4026,63 @@ def _sound(ctx, result: dict, unit, moduli, loss: float, faces=None) -> dict:
     ax.legend(loc="upper left", frameon=False)
     ctx.figure(fig, "sound", "the sound transmission loss of the panel")
     return {"sound.mass": si["mass"], "sound.critical": critical, "sound.Rw": rw}
+
+
+#: The units of the frequencies of the figures of waves, from the highest frequency drawn
+FREQUENCY_UNITS = ((1e9, "GHz"), (1e6, "MHz"), (1e3, "kHz"), (1.0, "Hz"))
+
+
+def _waves(ctx, cell, materials, result: dict, unit, moduli, bands: int, points: int) -> dict:
+    """The Bloch waves of the cell of the plate along Γ–X–M–Γ (:func:`~morphogen.
+    homogenization.bloch.plate_band_structure`) and those of its homogenized plate folded
+    into the same zone (:func:`~morphogen.homogenization.plates.plate_waves`), in hertz
+    (the moduli in their unit, the densities in kg/m³, the lengths in that of the
+    morphology): their figure, the table of their band gaps, and the values of the
+    widest."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.bloch import plate_band_structure
+    from morphogen.homogenization.plates import plate_waves
+
+    if not 1 <= bands <= 40 or not 1 <= points <= 24:
+        raise ValueError("Bloch waves: from 1 to 40 bands, from 1 to 24 wave vectors per segment")
+    from morphogen.homogenization.bloch import PLATE_PATH, BandStructure, brillouin_path
+
+    size = np.asarray(cell.upper, dtype=float) - np.asarray(cell.lower, dtype=float)
+    ks, distance, labels = brillouin_path(size, PLATE_PATH, points)
+    frequencies = []
+    for s in range(len(PLATE_PATH) - 1):  # one segment at a time, for the progress
+        ctx.progress(0.6 + 0.3 * s / (len(PLATE_PATH) - 1),
+                     f"Bloch waves of the plate {PLATE_PATH[s]}–{PLATE_PATH[s + 1]}")  # fmt: skip
+        chunk = ks[(0 if s == 0 else 1 + s * points) : 1 + (s + 1) * points]
+        frequencies.append(plate_band_structure(cell, materials, chunk, bands=bands).frequencies)
+    waves = BandStructure(ks, distance, np.vstack(frequencies), labels)
+    plate = plate_waves(result, waves.wavevectors, periods=size[:2], bands=bands)
+    hertz = float(np.sqrt(PASCALS[moduli or "GPa"]) / METRES[unit or "mm"]) / (2.0 * np.pi)
+    top = float(waves.frequencies.max()) * hertz
+    factor, name = next(((f, n) for f, n in FREQUENCY_UNITS if top >= 2.0 * f), (1.0, "Hz"))
+    scale = hertz / factor
+    fig = Figure(figsize=(5.6, 4.4), layout="constrained")
+    ax = fig.subplots()
+    waves.plot(ax, scale=scale, ylabel=f"frequency ({name})")
+    ax.plot(waves.distance, np.clip(plate, None, waves.frequencies.max() * 1.05) * scale,
+            color="#f47230", lw=0.9, ls=":")  # fmt: skip
+    ax.set_ylim(0.0, top / factor * 1.05)
+    ax.set_title("the Bloch waves of the plate; dotted: its homogenized plate", fontsize=10)
+    ctx.figure(fig, "waves", "the Bloch waves of the plate")
+    gaps = waves.gaps()
+    rows = [{"bands": f"{n} – {n + 1}", f"low ({name})": low * scale,
+             f"high ({name})": high * scale, "relative width": 2 * (high - low) / (high + low)}
+            for n, low, high in gaps]  # fmt: skip
+    if rows:
+        ctx.table(rows, "band_gaps", "the band gaps of the plate along Γ–X–M–Γ")
+    out = {"waves.bands": bands, "waves.wave_vectors": len(waves.wavevectors),
+           "waves.gaps": len(gaps), "waves.highest": top}  # fmt: skip
+    if gaps:
+        _, low, high = max(gaps, key=lambda g: (g[2] - g[1]) / (g[2] + g[1]))
+        out.update({"waves.gap_low": low * hertz, "waves.gap_high": high * hertz,
+                    "waves.gap_relative": 2 * (high - low) / (high + low)})  # fmt: skip
+    return out
 
 
 def _panel(ctx, flow: dict, ideal: dict, cavity: float, unit) -> dict:

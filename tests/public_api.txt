@@ -1159,6 +1159,7 @@ morphogen.homogenization: fit_hyperelasticity
 morphogen.homogenization: homogenize
 morphogen.homogenization: isotropic_projection
 morphogen.homogenization: isotropy_errors
+morphogen.homogenization: laminate_waves
 morphogen.homogenization: long_wavelength_speeds
 morphogen.homogenization: make_problem
 morphogen.homogenization: materials_from_config
@@ -1168,8 +1169,10 @@ morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: permeability_tensor
 morphogen.homogenization: plane_permeability
+morphogen.homogenization: plate_band_structure
 morphogen.homogenization: plate_cell
 morphogen.homogenization: plate_stiffness
+morphogen.homogenization: plate_waves
 morphogen.homogenization: poroelastic_tensors
 morphogen.homogenization: post_bifurcation
 morphogen.homogenization: scalar_band_structure
@@ -1307,14 +1310,17 @@ morphogen.homogenization.bloch.BandStructure.normalized(self, length, speed)
 morphogen.homogenization.bloch.BandStructure.plot(self, ax=None, *, scale=1.0, ylabel='ω')
 morphogen.homogenization.bloch.MASS
 morphogen.homogenization.bloch.PLANE_WAVES
+morphogen.homogenization.bloch.PLATE_PATH
 morphogen.homogenization.bloch.POINTS
 morphogen.homogenization.bloch.SCALAR_WAVES
 morphogen.homogenization.bloch.WAVES
 morphogen.homogenization.bloch.band_structure(sample, materials, path=None, *, bands=12, points=12, order=2, phases=None, waves='elastic', coarsen=1)
 morphogen.homogenization.bloch.brillouin_path(size, path=('G', 'X', 'M', 'G', 'R'), points=12)
 morphogen.homogenization.bloch.electromagnetic_coefficients(materials)
+morphogen.homogenization.bloch.laminate_waves(layers, wavevectors, *, modes=12, periods=None, elements=8, degree=4)
 morphogen.homogenization.bloch.long_wavelength_speeds(sample, stiffness, mass, **options)
 morphogen.homogenization.bloch.mass_matrix(mesh, density)
+morphogen.homogenization.bloch.plate_band_structure(sample, materials, path=None, *, bands=12, points=12, order=2, phases=None)
 morphogen.homogenization.bloch.scalar_band_structure(sample, stiffness, mass, path=('G', 'X', 'M', 'G', 'R'), *, bands=8, points=12, order=2, phases=None)
 morphogen.homogenization.bloch.voxel_tet_mesh(image, phases=None)
 morphogen.homogenization.bloch.wave_coefficients(waves, materials)
@@ -1861,6 +1867,7 @@ morphogen.homogenization.plates.plate_inertance(mesh, materials, *, fluid=None, 
 morphogen.homogenization.plates.plate_permeance(mesh, materials, *, fluid=None, step=None, ratio=1.5, viscosity=1.0, solver='auto', tol=1e-06)
 morphogen.homogenization.plates.plate_plane(mesh)
 morphogen.homogenization.plates.plate_stiffness(mesh, materials, *, reference=None, shear=False, solver='auto', tol=1e-08, maxiter=None, integration='full', problem=None)
+morphogen.homogenization.plates.plate_waves(stiffness, wavevectors, *, shear=True, periods=None, bands=None)
 morphogen.homogenization.plates.shear_entries(result)
 morphogen.homogenization.plates.sound_entries(result)
 morphogen.homogenization.plates.transmission_parameters(stiffness, *, unit=1.0, stress_unit=1.0, density_unit=1.0)
