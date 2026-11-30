@@ -4531,12 +4531,26 @@ consistent mass, `∫ ρ N_i N_j dV`: `ρ V (1 + δ_ij)/20` for 4-node elements,
 `∫ λ0^a λ1^b λ2^c λ3^d dV = 6 V a! b! c! d! / (a + b + c + d + 3)!` (420 `M/ρV`: 6 and 1
 between corners, −4 and −6 between a corner and an edge through it or not, 32, 16 and
 8 between edges, identical, adjacent or opposite). The lowest frequencies come from
-shift-invert Lanczos on the real form `[[A, −B], [B, A]]` of the Hermitian matrices
-`A + iB` (each frequency twice: ARPACK's symmetric Lanczos instead of its nonsymmetric
-Arnoldi, three times faster), below a negative shift that keeps the translations of
-`k = 0` (three zero frequencies) out of the factorization, itself ordered by minimum
-degree on `A + Aᵀ` (a quarter of the fill of SuperLU's default ordering, six times
-faster on a cell of 6³ voxels). `band_structure` follows the
+shift-invert Arnoldi on the Hermitian problem itself, in complex arithmetic (ARPACK has no
+Lanczos for complex Hermitian matrices; the eigenvalues of its Arnoldi iterations are real
+to their rounding), below a negative shift that keeps the translations of `k = 0` (three
+zero frequencies) out of the factorization, itself ordered by minimum degree on `A + Aᴴ`
+(a quarter of the fill of SuperLU's default ordering, six times faster on a cell of 6³
+voxels). ARPACK's symmetric Lanczos on the real form `[[A, −B], [B, A]]` of `A + iB`, of
+twice the size and each frequency twice, took four times as long on a sphere in a cell of
+8³ voxels (10-node elements, the same frequencies within 2·10⁻¹³) and 1.8 times on the
+trampoline plate of §127. More values than the bands are asked, with forty
+Arnoldi vectors at least, from a starting vector that is the same on every run and every
+platform: at the corners of the zone the modes of `k` and `−k`, or the images of a wave
+folded into the zone, are alike, and a copy that the iterations missed would shift the
+bands above it; a cell of fewer unknowns than ARPACK needs has all its values from the
+dense problem. The wave vectors are solved on threads, each alone from that vector, so
+that the bands do not depend on their number: the first alone, whose factorization bounds
+the memory, then as many threads as those of the computation (`set_num_threads`) and half
+the free memory over the bytes of that factorization allow, SuperLU and ARPACK leaving
+the interpreter while they compute and the BLAS of NumPy on one thread for all (its own
+threads would compete with them, and change the rounding of the results) — 2.5 times
+faster on four cores for the bands of that plate. `band_structure` follows the
 edges of the irreducible Brillouin zone of an orthorhombic cell (Γ–X–M–Γ–R by default,
 corners in units of `π/L` per axis, `brillouin_path`); `BandStructure.gaps` gives the
 ranges between two bands where no wave propagates along the path (complete band gaps
@@ -15281,7 +15295,7 @@ the periods $n \circ L$ of its plane, $k = (k_1, k_2, 0)$. Its cell through its 
 thickness has the Bloch problem of §44, $T(k)^H K\, T(k)\,\varphi = \omega^2 T(k)^H M\,
 T(k)\,\varphi$, with the periodic map of the plate (`periodic_map(mesh, axes=(0, 1))`: the
 nodes of the faces along $x$ and $y$ tied to their images, those of the faces along $z$ free),
-solved by shift-invert Lanczos on its real form (`plate_band_structure`), along the edges of
+solved as the bands of §44 (`plate_band_structure`), along the edges of
 the zone of its plane: Γ–X–M–Γ for a square cell, Γ–X–M–Y–Γ for a rectangle, wave vectors
 off the plane refused. At Γ the three translations have no frequency, the rotations not
 being periodic. These are the guided waves of the plate: for a homogeneous plate the
@@ -15386,9 +15400,11 @@ $\delta_{ij}\int \nabla N_a \cdot \sigma^0 \nabla N_b\,dV$ of §45 (that of stra
 elements). The modes of the infinite plate are Bloch waves along its plane, its faces free
 (the periodic map of the plate, §127): at each wave vector the load factors $\lambda$ of
 $(K + \lambda K_G)\varphi = 0$ are the inverses of the largest positive eigenvalues $\mu$
-of $-K_G\varphi = \mu K\varphi$, found by Lanczos with the factorization of $K$ (each twice
-in the real form of the Hermitian pencil, and at the corners of the zone the modes of $k$ and
-$-k$ one: forty Lanczos vectors at least resolve them), the translations held at Γ
+of $-K_G\varphi = \mu K\varphi$, found by the Arnoldi iterations of ARPACK in complex
+arithmetic with the factorization of $K$ (at the corners of the zone the modes of $k$ and $-k$
+are one: forty Arnoldi vectors at least resolve them; Lanczos on the real form of the
+Hermitian pencil, of twice the size, took three times as long on the trampoline plate of
+§127), the wave vectors on threads as in §44, the translations held at Γ
 (`plate_buckling`).
 The long waves are the global buckling of the plate, whose load falls to zero with $k$ — an
 infinite plate buckles under any compression, a panel of span $\ell$ near $k = \pi/\ell$ —;

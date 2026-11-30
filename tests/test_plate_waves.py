@@ -458,3 +458,26 @@ def test_the_waves_of_prestressed_plates():
     assert stretched > unloaded[0] > loaded[0]
     with pytest.raises(ValueError, match="held"):
         laminate_waves([(h, hot)], ks, held="plane")
+
+
+def test_the_wave_vectors_on_threads():
+    """The wave vectors of the Bloch bands and of the buckling of a plate on threads (as
+    many as those of the computation, here 4) and on one: the same values, to the bit."""
+    from morphogen import settings
+    from morphogen.homogenization.plate_buckling import plate_buckling
+
+    mesh = box_mesh((3, 3, 2), upper=(1.0, 1.0, 0.3), order=2)
+    path = ("G", "X", "M")
+    before = settings.workers()
+    try:
+        values = []
+        for threads in (1, 4):
+            settings.set_num_threads(threads)
+            values.append((plate_band_structure(mesh, {0: STEEL}, path, bands=4,
+                                                points=2).frequencies,
+                           plate_buckling(mesh, {0: STEEL}, [-1.0, 0, 0], path, modes=2,
+                                          points=2).factors))  # fmt: skip
+    finally:
+        settings.set_num_threads(None if before < 0 else before)
+    assert np.array_equal(values[0][0], values[1][0])
+    assert np.array_equal(values[0][1], values[1][1], equal_nan=True)

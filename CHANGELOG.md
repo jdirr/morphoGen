@@ -13,6 +13,20 @@ The entries of each theme, the latest first.
 
 ### Periodic plates and panels
 
+* Faster Bloch computations ([docs/theory.md](docs/theory.md) §44, §128): the bands of cells
+  and plates (`band_structure`, `scalar_band_structure`, `plate_band_structure`) and the
+  Bloch buckling of plates (`plate_buckling`) solve the Hermitian problem in complex
+  arithmetic (the Arnoldi iterations of ARPACK) instead of the symmetric Lanczos of its real
+  form of twice the size — four times faster for a sphere in a cell of 8³ voxels, 1.8 times
+  for the bands of the trampoline plate of Bilal and Hussein and three times for its
+  buckling, the same values within 2e-10 —, and their wave vectors on threads: as many as
+  those of the computation (`set_num_threads`) and half the free memory over the bytes of
+  the first factorization allow, SuperLU and ARPACK leaving the interpreter, 2.4 to 2.5
+  times faster on four cores, the results the same to the bit on one thread and on several.
+  The bands of the trampoline plate along Γ–X took 69 s, now 15 s on four cores; its
+  buckling along Γ–X–M 250 s, now 34 s. A cell of fewer unknowns than ARPACK needs has its
+  bands from the dense problem.
+
 * Panels of homogenized plates (`homogenization.panels`, theory.md §132): a rectangle of the
   homogenized plate, its edges simply supported, clamped or free (`edges="SSSS"`, those of
   x = 0, y = 0, x = a, y = b), by the method of Ritz in Legendre polynomials (Kirchhoff and
@@ -1129,10 +1143,10 @@ The entries of each theme, the latest first.
 ### Robustness and tests
 
 * The Bloch bands of cells and plates and the Bloch buckling of plates find every copy of
-  a degenerate mode: more values asked of Lanczos than the bands, from the same starting
-  vector on every run, and the twins of the real form merged by their values — a copy
-  that ARPACK missed (at the corners of the zone, where the modes of k and -k and the
-  images of folded waves are alike) no longer shifts the bands above it.
+  a degenerate mode: more values asked of ARPACK than the bands, with forty vectors at
+  least, from the same starting vector on every run and platform — a copy that it missed
+  (at the corners of the zone, where the modes of k and -k and the images of folded waves
+  are alike) shifted the bands above it.
 * The tests of the reconstruction by gradient descent robust to the rounding of the platforms
   (`tests/test_gradient_reconstruction.py`, [docs/theory.md](docs/theory.md) §114): a single
   descent of L-BFGS-B on its non-convex energy ends in the minimum that the rounding of the

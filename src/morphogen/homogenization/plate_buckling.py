@@ -50,19 +50,20 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.linalg import eigh
-from scipy.sparse.linalg import LinearOperator, eigsh, splu
+from scipy.sparse.linalg import LinearOperator, eigs, splu
 
 from morphogen.homogenization.bloch import (
     PLATE_PATH,
     _bloch_map,
     _bloch_operator,
+    _factor_bytes,
+    _hermitian,
     _lagrange,
     _laminate_matrices,
     _layer_stiffness,
+    _over_wavevectors,
     _path,
-    _real,
     _start,
-    _twins,
     voxel_tet_mesh,
 )
 from morphogen.homogenization.materials import Material
@@ -368,37 +369,46 @@ def _homogenized_forces(stiffness: dict, loads, holds, temperature: float,
     return sums
 
 
+def _factor_at(data: dict, k) -> tuple[np.ndarray, float]:
+    """The lowest load factors of the Bloch modes of a plate cell at the wave vector ``k``
+    (:func:`_factors`) and the bytes of the factorization of its stiffness."""
+    tn = _bloch_operator(data["t"], data["periods"], k, 3)
+    kc = _hermitian(tn.getH() @ data["stiffness"] @ tn)
+    gc = _hermitian(tn.getH() @ data["geometric"] @ tn)
+    modes = data["modes"]
+    frac = np.asarray(k[:2], dtype=float) * data["size"][:2] / (2.0 * np.pi)
+    if np.allclose(frac, np.round(frac), atol=1e-9):  # the translations: a node held
+        keep = np.ones(kc.shape[0], dtype=bool)
+        keep[[0, 1, 2]] = False
+        index = np.flatnonzero(keep)
+        kc, gc = kc[index][:, index], gc[index][:, index]
+    lu = splu(kc.tocsc(), permc_spec="MMD_AT_PLUS_A")
+    inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
+    count = min(modes + 2, kc.shape[0] - 2)
+    ncv = min(kc.shape[0], max(4 * count + 1, 40))  # (the modes of ±k alike at X)
+    mu = eigs(-gc, count, M=kc, Minv=inverse, which="LR", ncv=ncv,
+              v0=_start(kc.shape[0]), return_eigenvectors=False).real  # fmt: skip
+    floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
+    top = np.sort(mu[mu > floor])[::-1][:modes]
+    out = np.full(modes, np.nan)
+    out[: top.size] = 1.0 / top
+    return out, _factor_bytes(lu)
+
+
 def _factors(stiffness, geometric, mesh: TetMesh, ks, modes: int) -> np.ndarray:
     """The lowest ``modes`` load factors of ``(K + λ K_G) φ = 0`` for the Bloch modes of a
     plate cell (periodic along x and y) at each wave vector: the inverses of the largest
-    positive eigenvalues of ``-K_G φ = μ K φ`` (Lanczos with the factorization of ``K`` and
-    forty vectors at least: at the corners of the zone the modes of ``k`` and ``-k`` are one,
-    twice in the real form, which twenty vectors may not resolve), the translations held at
-    Γ and its images; NaN where fewer modes buckle."""
+    positive eigenvalues of ``-K_G φ = μ K φ`` (the Arnoldi iterations of ARPACK in complex
+    arithmetic, with the factorization of ``K`` and forty vectors at least: at the corners of
+    the zone the modes of ``k`` and ``-k`` are one, which twenty vectors may not resolve),
+    the translations held at Γ and its images; NaN where fewer modes buckle. The wave
+    vectors on threads (:func:`~morphogen.homogenization.bloch._over_wavevectors`)."""
     t, periods = _bloch_map(mesh, (0, 1))
-    size = np.asarray(mesh.size, dtype=float)
-    out = np.full((len(ks), modes), np.nan)
-    for i, k in enumerate(ks):
-        tn = _bloch_operator(t, periods, k, 3)
-        kr = _real(tn.getH() @ stiffness @ tn)
-        gr = _real(tn.getH() @ geometric @ tn)
-        n = kr.shape[0] // 2
-        frac = np.asarray(k[:2], dtype=float) * size[:2] / (2.0 * np.pi)
-        if np.allclose(frac, np.round(frac), atol=1e-9):  # the translations: a node held
-            keep = np.ones(2 * n, dtype=bool)
-            keep[[0, 1, 2, n, n + 1, n + 2]] = False
-            index = np.flatnonzero(keep)
-            kr, gr = kr[index][:, index], gr[index][:, index]
-        lu = splu(kr.tocsc(), permc_spec="MMD_AT_PLUS_A")
-        inverse = LinearOperator(kr.shape, matvec=lu.solve, dtype=float)
-        count = min(2 * modes + 2, kr.shape[0] - 1)
-        ncv = min(kr.shape[0], max(4 * count + 1, 40))  # (the modes of ±k, twice each, at X)
-        mu = eigsh(-gr, count, M=kr, Minv=inverse, which="LA", ncv=ncv,
-                   v0=_start(kr.shape[0]), return_eigenvectors=False)  # fmt: skip
-        floor = 1e-10 * max(float(np.abs(mu).max()), 1e-300)
-        top = -_twins(-mu[mu > floor], modes)  # (each twice in the real form; decreasing)
-        out[i] = 1.0 / top
-    return out
+    data = {"stiffness": stiffness.tocsr(), "geometric": geometric.tocsr(), "t": t,
+            "periods": periods, "size": np.asarray(mesh.size, dtype=float),
+            "modes": int(modes)}  # fmt: skip
+    rows = _over_wavevectors(_factor_at, data, ks)
+    return np.array(rows, dtype=float).reshape(len(rows), int(modes))
 
 
 def plate_buckling(

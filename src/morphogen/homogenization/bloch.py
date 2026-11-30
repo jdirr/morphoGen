@@ -9,7 +9,7 @@ the lower ones: ``w = T(k) w_masters``, the periodic map of the fluctuations, ea
 its weights times the phase of the period between the node and that master. The angular
 frequencies ``ω`` are those of the Hermitian problem ``T^H K T φ = ω² T^H M T φ`` (the
 stiffness ``K`` and the consistent mass ``M`` of the cell), the lowest found by
-shift-invert Lanczos on its real form of twice the size (each frequency twice). Along
+shift-invert Arnoldi in complex arithmetic, the wave vectors on threads. Along
 the edges of the irreducible Brillouin zone (Γ–X–M–Γ–R for a cubic cell) the bands give
 the dispersion; a range between two bands free of waves along the path is a band gap
 (complete if the path holds the extrema of the bands, as for most cells of cubic
@@ -60,13 +60,14 @@ wavelengths the lowest bands are the waves of the homogenized plate
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
 from itertools import product
 
 import numpy as np
 import scipy.sparse as sp
 from scipy.linalg import eigh
-from scipy.sparse.linalg import LinearOperator, eigsh, splu
+from scipy.sparse.linalg import LinearOperator, eigs, splu
 from scipy.special import roots_jacobi, roots_legendre
 
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem, periodic_map
@@ -422,36 +423,114 @@ def _bloch_operator(t: sp.csr_matrix, periods: np.ndarray, k, nd: int) -> sp.csr
     return sp.kron(tk, sp.identity(nd), format="csr") if nd > 1 else tk
 
 
+def _free_memory() -> float | None:
+    """Bytes of physical memory available where the system tells them (Linux)."""
+    try:
+        return float(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+    except (AttributeError, ValueError, OSError):
+        return None
+
+
+def _factor_bytes(lu) -> float:
+    """The bytes of a sparse LU factorization of SciPy (its values and indices)."""
+    return float((lu.L.nnz + lu.U.nnz) * (lu.L.dtype.itemsize + 4))
+
+
+def _threads(count: int, nbytes: float) -> int:
+    """The threads of the wave vectors left: as many as those of the computation
+    (:func:`morphogen.settings.workers`) and as half the free memory over the bytes of a
+    factorization allow (2 GB when the system does not tell its free memory)."""
+    from morphogen import settings
+
+    cores = settings.workers()
+    cores = (os.cpu_count() or 1) if cores < 0 else cores
+    free = _free_memory()
+    budget = 0.5 * free if free is not None else 2e9
+    return max(1, min(int(count), int(cores), int(budget // max(nbytes, 1.0))))
+
+
+def _over_wavevectors(solver, data: dict, ks) -> list:
+    """``solver(data, k)`` at each wave vector of ``ks``, in their order (``solver``
+    returning ``(result, bytes of its factorization)``): the first alone, whose
+    factorization bounds the memory, the others on threads — as many as those of the
+    computation and the memory allow (:func:`_threads`), SuperLU and ARPACK leaving the
+    interpreter while they compute —, the linear algebra of NumPy on one thread for all.
+    The results do not depend on the threads (each wave vector alone, from the same
+    starting vector)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from morphogen.settings import blas_on_one_thread
+    from morphogen.stopping import checkpoint
+
+    ks = [np.asarray(k, dtype=float) for k in ks]
+    if not ks:
+        return []
+    with blas_on_one_thread():
+        first, nbytes = solver(data, ks[0])
+        rest = ks[1:]
+        threads = _threads(len(rest), nbytes) if len(rest) > 1 else 1
+        if threads <= 1:
+            out = [first]
+            for k in rest:
+                checkpoint()
+                out.append(solver(data, k)[0])
+            return out
+        with ThreadPoolExecutor(threads) as pool:
+            futures = [pool.submit(solver, data, k) for k in rest]
+            try:
+                out = [first]
+                for future in futures:
+                    out.append(future.result()[0])
+                    checkpoint()
+            except BaseException:
+                for future in futures:
+                    future.cancel()
+                raise
+    return out
+
+
+def _band_at(data: dict, k) -> tuple[np.ndarray, float]:
+    """The lowest Bloch frequencies of a cell at the wave vector ``k`` (:func:`_bands`)
+    and the bytes of the factorization of its shifted matrix."""
+    tn = _bloch_operator(data["t"], data["periods"], k, data["nd"])
+    sigma, n = data["sigma"], data["bands"]
+    kc = _hermitian(tn.getH() @ data["stiffness"] @ tn)
+    mc = _hermitian(tn.getH() @ data["mass"] @ tn)
+    size = kc.shape[0]
+    if n + 4 > size - 2:  # (too few unknowns for ARPACK: all the values)
+        values = eigh(kc.toarray(), mc.toarray(), eigvals_only=True)[:n]
+        return np.sqrt(np.clip(values, 0.0, None)), 32.0 * size * size
+    # minimum degree on A + A^H: a quarter of the fill of SuperLU's default ordering
+    lu = splu((kc - sigma * mc).tocsc(), permc_spec="MMD_AT_PLUS_A")
+    inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
+    # the Arnoldi iterations of ARPACK in complex arithmetic (it has no Lanczos for complex
+    # Hermitian matrices; its symmetric one on their real form, of twice the size and each
+    # frequency twice, took 1.8 to 4 times as long); the modes of k and -k, or the images
+    # of a wave folded into the zone, alike at its corners: more values and vectors than the
+    # bands, so that every copy of a degenerate mode is found
+    values = eigs(kc, n + 4, mc, sigma=sigma, OPinv=inverse, return_eigenvectors=False,
+                  ncv=min(size, max(2 * n + 9, 40)), v0=_start(size))  # fmt: skip
+    values = np.sort(values.real)[:n]
+    return np.sqrt(np.clip(values, 0.0, None)), _factor_bytes(lu)
+
+
 def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int, axes=(0, 1, 2)) -> np.ndarray:
     """The lowest Bloch frequencies of the matrices of a cell (``nd`` unknowns per node)
     at the wave vectors ``ks``, periodic along ``axes`` (those of the plane of a plate,
-    its faces free)."""
+    its faces free): a factorization per wave vector, the wave vectors on threads
+    (:func:`_over_wavevectors`)."""
     t, periods = _bloch_map(mesh, axes)
     scale = float(np.median(stiffness.diagonal()) / np.median(mass.diagonal()))
-    sigma = -1e-6 * scale
     n = int(bands)
     if not 0 < n < t.shape[1] * nd:
         raise ValueError(
             f"band_structure: between 1 and {t.shape[1] * nd - 1} bands (the unknowns of the "
             f"cell, less one), got {n}"
         )
-    freqs = np.zeros((len(ks), n))
-    for i, k in enumerate(ks):
-        tn = _bloch_operator(t, periods, k, nd)
-        kr = _real(tn.getH() @ stiffness @ tn)
-        mr = _real(tn.getH() @ mass @ tn)
-        # minimum degree on A + A^T: a quarter of the fill of SuperLU's default ordering
-        lu = splu((kr - sigma * mr).tocsc(), permc_spec="MMD_AT_PLUS_A")
-        inverse = LinearOperator(kr.shape, matvec=lu.solve, dtype=float)
-        # each frequency twice in the real form, and those of k and -k, or of the images of a
-        # wave folded into the zone, alike at its corners: more values and Lanczos vectors
-        # than the bands, the twins merged by their values (a missed copy kept alone)
-        count = min(2 * n + 4, kr.shape[0] - 1)
-        values = eigsh(kr, count, mr, sigma=sigma, OPinv=inverse, return_eigenvectors=False,
-                       ncv=min(kr.shape[0], max(2 * count + 1, 40)),
-                       v0=_start(kr.shape[0]))  # fmt: skip
-        freqs[i] = np.sqrt(np.clip(_twins(values, n), 0.0, None))
-    return freqs
+    data = {"stiffness": stiffness.tocsr(), "mass": mass.tocsr(), "t": t, "periods": periods,
+            "nd": int(nd), "bands": n, "sigma": -1e-6 * scale}  # fmt: skip
+    rows = _over_wavevectors(_band_at, data, ks)
+    return np.array(rows, dtype=float).reshape(len(rows), n)
 
 
 def scalar_band_structure(
@@ -844,33 +923,13 @@ def laminate_waves(
     return np.array([at(k) for k in ks])
 
 
-def _twins(values, count: int, tol: float = 1e-8) -> np.ndarray:
-    """The eigenvalues of a Hermitian matrix from those of its real form (:func:`_real`),
-    where each appears twice: the sorted ``values`` merged by twins (two within ``tol`` of
-    the largest magnitude), a value whose twin Lanczos missed kept alone, so that a missed
-    copy does not shift the others; the lowest ``count`` (NaN for those not found)."""
-    values = np.sort(np.asarray(values, dtype=float))
-    scale = tol * max(float(np.abs(values).max()), 1e-300) if values.size else 0.0
-    out, i = [], 0
-    while i < values.size and len(out) < count:
-        if i + 1 < values.size and values[i + 1] - values[i] <= scale:
-            out.append(0.5 * (values[i] + values[i + 1]))
-            i += 2
-        else:
-            out.append(values[i])
-            i += 1
-    return np.pad(np.asarray(out, dtype=float), (0, count - len(out)), constant_values=np.nan)
-
-
 def _start(size: int) -> np.ndarray:
-    """The starting vector of the Lanczos iterations of a real form of ``size`` unknowns:
-    the same on every run and every platform (ARPACK's own is random)."""
-    return np.random.default_rng(0).standard_normal(size)
+    """The starting vector of the Arnoldi iterations of a Hermitian problem of ``size``
+    unknowns: the same on every run and every platform (ARPACK's own is random)."""
+    return np.random.default_rng(0).standard_normal(2 * size).view(complex)
 
 
-def _real(h: sp.spmatrix) -> sp.csc_matrix:
-    """The real symmetric matrix ``[[A, -B], [B, A]]`` of a Hermitian ``A + iB``: each
-    eigenvalue twice, so that the symmetric Lanczos of ARPACK applies (the complex
-    Hermitian one is that of nonsymmetric matrices)."""
-    h = 0.5 * (h + h.getH())
-    return sp.bmat([[h.real, -h.imag], [h.imag, h.real]], format="csc")
+def _hermitian(h: sp.spmatrix) -> sp.spmatrix:
+    """The Hermitian part ``(H + H^H) / 2`` of a Bloch matrix ``T^H A T``, Hermitian to
+    its rounding."""
+    return 0.5 * (h + h.getH())

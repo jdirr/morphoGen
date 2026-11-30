@@ -54,6 +54,18 @@ Homogenization (`python examples/homogenization.py`, same container):
 The gyroid's stiffness comes out cubic to 0.01 % (normal–shear couplings below
 10⁻⁴ C11), with its solid fraction within 0.6 % of the target.
 
+Bloch waves and the Bloch buckling of plates (`band_structure`, `plate_band_structure`,
+`plate_buckling`; 10-node elements, same container): a factorization and the Arnoldi
+iterations of ARPACK per wave vector, the wave vectors on threads (`set_num_threads`),
+the same values to the bit on any number of them. In parentheses, the symmetric Lanczos
+of the real form of the Hermitian problem, of twice the size, used before:
+
+| Cell | Computation | 1 thread | 4 threads |
+|---|---|---|---|
+| trampoline plate of Bilal and Hussein, 8 577 nodes (24 300 unknowns) | 6 bands at 9 wave vectors of Γ–X | 38 s (69 s) | 15 s (28 s) |
+| same | 2 buckling modes at 9 wave vectors of Γ–X–M | 82 s (250 s) | 34 s (93 s) |
+| sphere in a cell of 8³ voxels, 4 913 nodes (12 288 unknowns) | 10 bands at 17 wave vectors of Γ–X–M–Γ–R | 176 s (701 s) | |
+
 FFT solvers on the GPU (`python examples/gpu_benchmark.py`; a laptop with an Intel
 i9-13900H, 20 threads, and an NVIDIA RTX 3000 Ada laptop GPU, 8 GB):
 
