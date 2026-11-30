@@ -27,7 +27,8 @@ def test_the_buckling_of_a_homogeneous_plate():
     """A homogeneous plate under a unit compression N11: Kirchhoff's D k² less the shear of
     Mindlin's plate and the rotations of its sections, (kh)²/(5(1 - nu)) + (kh)²/12 of it,
     within 5e-5 at kh = 0.05 and 1e-3 at kh = 0.2; along any direction for a biaxial
-    compression; nothing in tension nor at k = 0."""
+    compression (to 1e-6: the conditioning of a thin plate, that the libraries of linear
+    algebra of the platforms round apart); nothing in tension nor at k = 0."""
     h, nu = 0.1, 0.3
     d = h**3 / (12 * (1 - nu**2))
     for kh, tol in ((0.05, 5e-5), (0.2, 1e-3)):
@@ -37,7 +38,7 @@ def test_the_buckling_of_a_homogeneous_plate():
                                                      abs=tol)  # fmt: skip
     turned = [[0.5 * np.cos(0.4), 0.5 * np.sin(0.4)], [0.5, 0.0]]
     biaxial = laminate_buckling([(h, STEEL)], [-1.0, -1.0, 0.0], turned, modes=1)[:, 0]
-    assert biaxial[0] == pytest.approx(biaxial[1], rel=1e-9)
+    assert biaxial[0] == pytest.approx(biaxial[1], rel=1e-6)
     assert laminate_buckling([(h, STEEL)], [1.0, 0.0, 0.0], [[5.0, 0.0]])[0, 0] == np.inf
     assert laminate_buckling([(h, STEEL)], [-1.0, 0.0, 0.0], [[0.0, 0.0]])[0, 0] == np.inf
 

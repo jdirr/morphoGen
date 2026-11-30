@@ -78,18 +78,20 @@ def _lamb(k: float, h: float, cl: float, ct: float, top: float) -> np.ndarray:
 
 def test_laminate_waves_of_a_homogeneous_plate():
     """The ten lowest guided waves of a homogeneous plate along any direction: the roots of
-    the relations of Rayleigh and Lamb and the shear horizontal waves to 1e-7, from long
-    waves (the flexural wave A0 at kh = 0.1) to short ones (kh = 3.5)."""
+    the relations of Rayleigh and Lamb and the shear horizontal waves to 1e-6 (the flexural
+    wave of long waves, its ω² a small eigenvalue of the stiffness, to round-off times its
+    conditioning, which the libraries of linear algebra of the platforms round apart), from
+    long waves (the flexural wave A0 at kh = 0.1) to short ones (kh = 3.5)."""
     h = 0.5
     cl, ct = _speeds(1.0, 0.25, 1.0)
     for kh in (0.1, 0.5, 1.5, 3.5):
         k = kh / h
         omega = laminate_waves([(h, STEEL)], [[k * 0.6, k * 0.8]], modes=10)[0]
         exact = _lamb(k, h, cl, ct, 1.05 * omega[-1])[:10]
-        assert omega == pytest.approx(exact, rel=1e-7)
+        assert omega == pytest.approx(exact, rel=1e-6)
     # the three waves of k = 0: the translations, then the cutoffs of thickness shear
     low = laminate_waves([(h, STEEL)], [[0.0, 0.0, 0.0]], modes=5)[0]
-    assert low[:3] == pytest.approx(0.0, abs=1e-6)
+    assert low[:3] == pytest.approx(0.0, abs=1e-5)  # (ω² to round-off)
     assert low[3:] == pytest.approx([np.pi * ct / h] * 2, rel=1e-9)
 
 
