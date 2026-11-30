@@ -335,7 +335,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, library=<factory>)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -1247,7 +1247,7 @@ morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fiel
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
 morphogen.homogenization.apparent.bulk_isotropy(tensor)
 morphogen.homogenization.apparent.conductivity_tensor(problem)
-morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None)
+morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None)
 morphogen.homogenization.apparent.isotropic_projection(stiffness)
 morphogen.homogenization.apparent.isotropy_errors(stiffness)
 morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None)
@@ -1847,6 +1847,8 @@ morphogen.homogenization.plate_strength.PlateStrength.factor(self, resultants)
 morphogen.homogenization.plate_strength.PlateStrength.limits(self)
 morphogen.homogenization.plate_strength.RESULTANTS
 morphogen.homogenization.plate_strength.plate_strength(mesh, materials, *, strengths=None, criterion='von_mises', shear=True, problem=None)
+morphogen.homogenization.plate_strength.strength_entries(result)
+morphogen.homogenization.plate_strength.strength_entry_names(criterion='von_mises')
 morphogen.homogenization.plates.BENDING_GRADIENT
 morphogen.homogenization.plates.BOWING
 morphogen.homogenization.plates.BOWING_ENTRIES

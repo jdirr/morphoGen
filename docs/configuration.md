@@ -180,6 +180,9 @@ homogenization:        # apparent properties of every realization
                # plate_sound (the densities; homogenization.sound): mass (kg/m^2),
                # critical1, critical2 (Hz), Rw and TL100 ... TL3150 (dB) of the plate as
                # a panel between two rooms, its transverse shear with it;
+               # plate_strength (the yield stresses of the plasticity of the materials,
+               # or homogenization.strength): N11 ... Q2, the elastic limit of each
+               # resultant alone (and -N11 ... under Rankine's criterion);
                # plate_bowing (the conductivities and the expansions): N1 ... M6 (the
                # plate held flat), alpha1 ... kappa6 (the free plate) per unit difference
                # of temperature between its faces, G (its conductance across);
@@ -199,6 +202,9 @@ homogenization:        # apparent properties of every realization
                        # the loss factor (or [bending, shear]), the largest angle of the
                        # diffuse field (degrees); the moduli and densities by default in
                        # the units of materials.units, when the materials give them
+  strength:                  # plate_strength: von_mises (default), tresca or rankine, and
+    {criterion: von_mises, strengths: {1: 0.276}}   # the strengths of the phases (rankine:
+                       # [tension, compression]); the others their plasticity's yield
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

@@ -264,7 +264,9 @@ them).
 `"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
 mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
 `membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_shear` `F11`, `F12`, `F22`,
-`G13`, `G23` and `warping`, those of `plate_bowing` `N1`..., `M1`..., `alpha1`...,
+`G13`, `G23` and `warping`, those of `plate_strength` the elastic limits `N11` ... `Q2`
+(`homogenization.strength`: the criterion and the strengths of the phases), those of
+`plate_bowing` `N1`..., `M1`..., `alpha1`...,
 `kappa1`... and `G`, those of `plate_permeance` `permeance`,
 `resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,
 `conductivity`, `tortuosity` and `end_correction`.

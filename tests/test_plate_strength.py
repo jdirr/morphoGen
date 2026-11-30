@@ -153,3 +153,54 @@ def test_plate_strength_rejects():
         strength.factor({"Q1": 1.0})
     with pytest.raises(ValueError, match="envelope"):
         strength.envelope("N11", "Q1")
+
+
+def test_a_run_of_the_elastic_limits(tmp_path):
+    """A random laminate of two phases meshed in space, run as configured
+    (``plate_strength``, the yield stresses of the plasticity of its materials): its row has
+    the elastic limit of each resultant, those of plate_strength on the cell of its
+    realization; unsymmetric, its tension bends it, and yields it below the uniform strain
+    of the phase whose yield strain is the least (``N11 < eps_y sum E t``); Tresca's
+    criterion and the strengths given in the configuration; a phase without a strength
+    refused."""
+    import csv
+
+    from morphogen.config import ConfigError, load_config
+    from morphogen.mesh import conforming_mesh
+    from morphogen.pipeline import run
+    from morphogen.seeding import derive_seed
+    from test_plates import needs_mmg
+
+    if needs_mmg.args[0]:
+        pytest.skip(needs_mmg.kwargs["reason"])
+    plastic = {0: {"young": 10.0, "poisson": 0.3, "plasticity": {"yield": 0.02}},
+               1: {"young": 40.0, "poisson": 0.3, "plasticity": {"yield": 0.05}}}  # fmt: skip
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [1.0, 1.0, 1.6], "periodic": True}, "seed": 3,
+            "mesh": {"size": 0.25},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_strength"], "materials": plastic},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "laminate"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    limits = {k.removeprefix("plate_strength.periodic."): v for k, v in row.items()
+              if k.startswith("plate_strength.periodic.")}  # fmt: skip
+    assert set(limits) == set(RESULTANTS)
+    config = load_config(data, base_dir=tmp_path)  # its realization, meshed as the run does
+    micro = config.model.generate(config.domain, derive_seed(config.seed, 0))
+    cell = conforming_mesh(micro, **config.mesh.kwargs(set()))
+    direct = plate_strength(cell, config.homogenization.materials).limits()
+    for name, value in direct.items():
+        assert limits[name] == pytest.approx(value, rel=1e-9)
+    strain = min(0.02 / 10.0, 0.05 / 40.0)  # (phase 1 yields first under a uniform strain)
+    assert limits["N11"] < strain * (10.0 * 1.0 + 40.0 * 0.6)
+    assert 0.0 < limits["Q1"] < limits["N11"]
+    data["homogenization"]["strength"] = {"criterion": "tresca", "strengths": {0: 0.04, 1: 0.1}}
+    config = load_config(data, base_dir=tmp_path)
+    assert config.homogenization.strength == {"criterion": "tresca",
+                                              "strengths": {0: 0.04, 1: 0.1}}  # fmt: skip
+    data["homogenization"]["strength"] = None
+    data["homogenization"]["materials"][1].pop("plasticity")
+    with pytest.raises(ConfigError, match="strength of phase 1"):
+        load_config(data, base_dir=tmp_path)

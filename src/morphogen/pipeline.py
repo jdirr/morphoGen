@@ -377,6 +377,7 @@ def _homogenize(
             elif prop in HARMONIC or prop in FLOW:  # their scalar entries, by name
                 named = {}
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
+                from morphogen.homogenization.plate_strength import strength_entries
                 from morphogen.homogenization.plates import (
                     bowing_entries,
                     conductance_entries,
@@ -390,6 +391,7 @@ def _homogenize(
                 entries_of = {"plate_stiffness": plate_entries,
                               "plate_shear": shear_entries,
                               "plate_sound": sound_entries,
+                              "plate_strength": strength_entries,
                               "plate_conductance": conductance_entries,
                               "plate_bowing": bowing_entries,
                               "plate_permeance": permeance_entries,

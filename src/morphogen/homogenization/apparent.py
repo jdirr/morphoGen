@@ -109,8 +109,8 @@ FLOW = ("hydraulic_permeability", "acoustic")
 #: its transverse shear (the bending gradient of Lebee and Sab), its conductance (in its
 #: plane, its faces insulated, and across it), its bowing under a difference of temperature
 #: between its faces, and the permeance and the inertance of its holes
-PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_conductance",
-          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
+PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_strength",
+          "plate_conductance", "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
 #: The elastic properties of the finite elements of the plane (meshes of the plane), with
 #: those of the transport phenomena
 PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
@@ -564,6 +564,7 @@ def homogenize(
     integration: str | None = None,
     plane: str | None = None,
     sound: dict | None = None,
+    strength: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -700,7 +701,12 @@ def homogenize(
     critical frequencies, its transmission loss in the bands of a third of an octave and
     its weighted sound reduction index (the densities of the materials; ``sound``: the
     options of :func:`~morphogen.homogenization.plates.panel_sound`, its units among
-    them); ``plate_conductance``: the conductance of the plate (heat, the
+    them); ``plate_strength``: its elastic limits, the first yield of each resultant
+    alone (its membrane forces, moments and shear forces) and the phase that yields first
+    (``strength``: the ``criterion`` and the ``strengths`` of the phases of
+    :func:`~morphogen.homogenization.plate_strength.plate_strength`; by default von Mises's
+    and the yield stresses of the plasticity of the materials); ``plate_conductance``: the
+    conductance of the plate (heat, the
     conductivities of the materials), in its plane (its faces insulated) and across it (its
     faces at given temperatures); ``plate_bowing``: the strains and curvatures of the free
     plate under a unit difference of temperature between its faces, from the temperature of
@@ -849,7 +855,7 @@ def homogenize(
                 out[f"{prop}.{bc}"] = res
         plates = [p for p in ("plate_stiffness", "plate_shear", "plate_sound") if p in props]
         plate_problem = None  # (the solutions of the plate, shared with its bowing)
-        if bc == "periodic" and (plates or "plate_bowing" in props):
+        if bc == "periodic" and (plates or "plate_bowing" in props or "plate_strength" in props):
             from morphogen.homogenization.plates import PlateProblem
 
             plate_problem = PlateProblem(sample, materials, solver=solver, tol=tol,
@@ -870,6 +876,19 @@ def homogenize(
             if "plate_stiffness" in plates:  # the same solutions, without the shear
                 out[f"plate_stiffness.{bc}"] = {k: v for k, v in res.items()
                                                 if k not in SHEAR_KEYS}  # fmt: skip
+        if bc == "periodic" and "plate_strength" in props:
+            from morphogen.homogenization.plate_strength import plate_strength
+
+            checkpoint()
+            options = dict(strength or {})
+            limits = plate_strength(sample, materials, problem=plate_problem,
+                                    criterion=options.get("criterion", "von_mises"),
+                                    strengths=options.get("strengths"))  # fmt: skip
+            values = limits.limits()
+            first = {name: limits.critical({name.lstrip("-"): -1.0 if name[0] == "-" else 1.0})
+                     ["phase"] for name in values}  # fmt: skip
+            out[f"plate_strength.{bc}"] = {"limits": values, "first": first,
+                                           "criterion": limits.criterion}  # fmt: skip
         if bc == "periodic" and "plate_conductance" in props:
             from morphogen.homogenization.plates import plate_conductance
 

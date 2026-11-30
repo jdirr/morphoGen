@@ -35,7 +35,14 @@ from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _
 from morphogen.homogenization.materials import Material
 from morphogen.mesh.tetra import TetMesh
 
-__all__ = ["CRITERIA", "RESULTANTS", "PlateStrength", "plate_strength"]
+__all__ = [
+    "CRITERIA",
+    "RESULTANTS",
+    "PlateStrength",
+    "plate_strength",
+    "strength_entries",
+    "strength_entry_names",
+]
 
 #: the resultants of a plate: membrane forces, bending moments and shear forces (per unit
 #: length; ``N12`` and ``M12`` those of the engineering shears)
@@ -184,6 +191,22 @@ class PlateStrength:
             loads[i], loads[j] = a * np.cos(theta), b * np.sin(theta)
             out[n] = self.factor(loads) * loads[[i, j]]
         return out
+
+
+def strength_entry_names(criterion: str = "von_mises") -> tuple[str, ...]:
+    """The names of the scalar entries of the elastic limits of a plate under a criterion
+    (:func:`strength_entries`): the limit of each resultant alone, and of its negative
+    under Rankine's criterion (``-N11``...)."""
+    if criterion == "rankine":
+        return tuple(name for r in RESULTANTS for name in (r, f"-{r}"))
+    return RESULTANTS
+
+
+def strength_entries(result: dict) -> dict[str, float]:
+    """The scalar entries of the elastic limits of a plate (the result of the property
+    ``plate_strength`` of :func:`~morphogen.homogenization.apparent.homogenize`): the limit
+    of each resultant alone, by its name (:func:`strength_entry_names`)."""
+    return {name: float(value) for name, value in result["limits"].items()}
 
 
 def _strengths(materials: dict[int, Material], phases, criterion: str, strengths) -> dict:

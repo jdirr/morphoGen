@@ -17,7 +17,12 @@
   shear at Jourawski's force within 5e-4) and a plate with holes. The option *elastic
   limits of the plate* of the tool *Plate stiffness* (the yield stresses of the phases, the
   criterion; the table of the limits with the phase yielding first and the figure of the
-  elastic domain); the tutorial of plates (the limits of the honeycomb sandwich).
+  elastic domain); the property `plate_strength` of `homogenize`, the runs and the RVE
+  studies (its entries `N11` ... `Q2`; `homogenization.strength`: the criterion and the
+  strengths of the phases, by default von Mises's and the yield stresses of their
+  plasticity); the tutorial of plates (the sandwich over foam yields before it buckles,
+  unless its span is long). The form of the tool *Plate stiffness*, 31 fields, stands in
+  four boxes.
 * The local buckling of periodic plates (`homogenization.plate_buckling`, theory.md §128):
   the linear buckling of the cell of a plate under membrane forces and moments
   (`plate_buckling`: the prestress of its periodic linear solution, its initial-stress

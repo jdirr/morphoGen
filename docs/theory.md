@@ -15460,7 +15460,10 @@ junctions with its walls under about half the moment of the skins alone.
 **The interface.** The tool *Plate stiffness* (*elastic limits of the plate*, the yield
 stresses of the phases and the criterion) tables the limit of each resultant alone with the
 phase that yields first, and draws the elastic domain in the planes of N11 and N22 and of
-M11 and Q1, the solutions of the stiffness shared.
+M11 and Q1, the solutions of the stiffness shared; in `homogenize`, the runs and the RVE
+studies, the property `plate_strength` gives the limits `N11` ... `Q2` (`homogenization.
+strength`: the criterion and the strengths of the phases, by default von Mises's and the
+yield stresses of their plasticity).
 
 **Checked** (`tests/test_plate_strength.py`). A homogeneous plate (von Mises): its forces
 $\sigma_y h$ and $\sigma_y h/\sqrt3$ and its moments $\sigma_y h^2/6$ and $\sigma_y
@@ -15477,7 +15480,8 @@ Q\int E z/\int E z^2$) within 1.5 × 10⁻³ on 4 layers of elements across the 
 10⁻⁴ on 8. A plate with square holes, its limit in tension below the share of its
 ligaments, at the corners of the holes. The tool *Plate stiffness*: the limits of a
 sandwich, those of its cell, its skins yielding first in bending
-(`tests/test_gui_tools_mechanics.py`).
+(`tests/test_gui_tools_mechanics.py`); a run of a random laminate, its row those of the cell
+of its realization.
 
 ## References
 

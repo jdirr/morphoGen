@@ -449,6 +449,9 @@ class HomogenizationSpec:
     #: morphogen.homogenization.plates.panel_sound (its units, its loss, the limit of its
     #: diffuse field in radians)
     sound: dict | None = None
+    #: the elastic limits of the plate (the property 'plate_strength'): its criterion and
+    #: the strengths of its phases (morphogen.homogenization.plate_strength.plate_strength)
+    strength: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -504,6 +507,7 @@ class HomogenizationSpec:
             "fluid_bulk_modulus": self.fluid_bulk_modulus,
             "integration": self.integration,
             "sound": self.sound,
+            "strength": self.strength,
         }
 
 
@@ -1057,6 +1061,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "plane",
         "misaligned",
         "sound",
+        "strength",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -1274,6 +1279,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         plane=_plane_hypothesis(data.get("plane")),
         misaligned=_misaligned(data.get("misaligned", False), props),
         sound=_sound(data.get("sound"), props, materials, units),
+        strength=_strength(data.get("strength"), props, materials),
         library=record,
         **spectra,
     )
@@ -1298,6 +1304,45 @@ def _unit(name: str, value, units: dict) -> float:
     if not out > 0.0:
         raise ConfigError(f"homogenization.sound.{name}: one of {list(units)}, or a number")
     return out
+
+
+def _strength(value, properties, materials) -> dict | None:
+    """``homogenization.strength``: the criterion (``von_mises``, the default, ``tresca`` or
+    ``rankine``) and the ``strengths`` of the phases (``{phase: value}``, or ``[tension,
+    compression]`` for Rankine's) of the property 'plate_strength'; a phase without one
+    takes the yield stress of its ``plasticity`` (von Mises's and Tresca's criteria)."""
+    from morphogen.homogenization.plate_strength import CRITERIA
+
+    if "plate_strength" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.strength: that of the property 'plate_strength'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.strength", data, {"criterion", "strengths"})
+    criterion = data.get("criterion", "von_mises")
+    if criterion not in CRITERIA:
+        raise ConfigError(f"homogenization.strength.criterion: one of {list(CRITERIA)}")
+    given = data.get("strengths") or {}
+    if not isinstance(given, dict):
+        raise ConfigError("homogenization.strength.strengths: a mapping {phase: value}")
+    strengths = {}
+    for key, entry in given.items():
+        phase = int(key)
+        values = np.atleast_1d(np.asarray(entry, dtype=float))
+        if values.size not in (1, 2) or not np.all(values > 0) or not np.all(np.isfinite(values)):
+            raise ConfigError(f"homogenization.strength.strengths.{phase}: a positive value "
+                              "(or a tension and a compression, Rankine's)")  # fmt: skip
+        strengths[phase] = float(values[0]) if values.size == 1 else values.tolist()
+    for phase, material in materials.items():
+        if material.void or phase in strengths:
+            continue
+        if criterion == "rankine" or material.plasticity is None:
+            raise ConfigError(
+                f"homogenization.properties: 'plate_strength' needs the strength "
+                f"of phase {phase} (homogenization.strength.strengths"
+                + (")" if criterion == "rankine" else ", or its plasticity)")
+            )
+    return {"criterion": criterion, "strengths": strengths or None}
 
 
 def _sound(value, properties, materials, units=None) -> dict | None:
@@ -1653,6 +1698,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.plates import SOUND_ENTRIES
 
         return SOUND_ENTRIES
+    if prop == "plate_strength":
+        from morphogen.homogenization.plate_strength import strength_entry_names
+
+        return strength_entry_names((homog.strength or {}).get("criterion", "von_mises"))
     if prop == "plate_permeance":
         from morphogen.homogenization.plates import PERMEANCE_ENTRIES
 
