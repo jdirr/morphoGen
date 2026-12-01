@@ -42,8 +42,10 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   `ρ^1.5`). The tutorial of hierarchies weighs it: its octet truss of struts of cubic
   lattices buckles first, in shear (a cubic lattice shears by the bending of its struts),
   nine times below an octet truss of solid struts of its mass, and an octet truss of
-  octet trusses carries seventeen times more at 10⁻⁴ of solid (a figure); a recipe.
-  Public interface: the module `homogenization.hierarchy_buckling`.
+  octet trusses carries seventeen times more at 10⁻⁴ of solid (a figure); a recipe; in
+  the runs, `homogenization.levels.buckling` (and `yield_stress`): the results
+  `levels.buckling.factor`, `.factor_k`, `.weakest`, `.yield_factor`. Public interface:
+  the module `homogenization.hierarchy_buckling`.
 
 * The tutorial *Hierarchical structures, four levels deep*: an octet truss of cubic
   lattices of cubic lattices of cubic lattices, its levels one inside the other, its

@@ -352,6 +352,8 @@ def _homogenize(
         results = dict(law.effective.results)
         values.update({f"levels.{k}": v for k, v in law.entries().items()
                        if k.startswith("level_")})  # fmt: skip
+        if spec.levels.get("buckling"):
+            values.update(_level_buckling(sample, spec))
     else:
         results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
     for key, res in results.items():
@@ -657,6 +659,23 @@ def _levels(micro: Microstructure, spec: HomogenizationSpec):
                  "x".join(map(str, level.shape)),
                  {p: round(f, 4) for p, f in level.fractions.items()})  # fmt: skip
     return law
+
+
+def _level_buckling(micro: Microstructure, spec: HomogenizationSpec) -> dict:
+    """The stress at which each level of a hierarchy of lattices of struts buckles under a
+    compression along z, the struts of its last level of the material of phase 1
+    (``homogenization.levels.buckling``): the results ``levels.buckling...``."""
+    from morphogen.homogenization.hierarchy_buckling import level_buckling
+
+    solid = spec.materials.get(1)
+    if solid is None or solid.void or solid.young is None or solid.poisson is None:
+        raise ValueError("homogenization.levels.buckling: the struts of phase 1, of an "
+                         "isotropic material (young, poisson)")  # fmt: skip
+    found = level_buckling(micro, float(solid.young), float(solid.poisson),
+                           yield_stress=spec.levels.get("yield_stress"))  # fmt: skip
+    log.info("the hierarchy fails under %.5g (compression along z): %s", found.factor,
+             found.governs)  # fmt: skip
+    return {f"levels.buckling.{k}": v for k, v in found.entries().items()}
 
 
 def _write_section(results: dict, outdir: Path, stem: str) -> None:

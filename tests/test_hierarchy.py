@@ -316,8 +316,9 @@ def test_a_lattice_of_lattices_homogenized():
 
 def test_the_method_levels_in_runs(tmp_path):
     """A configuration of a hierarchy homogenizes its levels one after the other (method
-    auto: levels): the effective stiffness and that of each level in the results; the
-    errors of the method."""
+    auto: levels): the effective stiffness and that of each level in the results, the
+    buckling of its levels of lattices and the yield of its struts; the errors of the
+    method."""
     from morphogen import cli
     from morphogen.config import ConfigError, load_config
 
@@ -331,7 +332,7 @@ def test_the_method_levels_in_runs(tmp_path):
         "domain": {"size": 1.0, "periodic": True},
         "seed": 1,
         "homogenization": {
-            "levels": {"shape": [20, 16]},
+            "levels": {"shape": [20, 16], "buckling": True, "yield_stress": 0.01},
             "properties": ["stiffness", "conductivity_tensor"],
             "materials": {0: "void", 1: {"young": 1.0, "poisson": 0.3, "conductivity": 1.0}},
         },
@@ -339,7 +340,8 @@ def test_the_method_levels_in_runs(tmp_path):
     }
     cfg = load_config(spec)
     assert cfg.homogenization.method == "levels"
-    assert cfg.homogenization.levels == {"shape": [20, 16]}
+    assert cfg.homogenization.levels == {"shape": [20, 16], "buckling": True,
+                                         "yield_stress": 0.01}  # fmt: skip
     path = tmp_path / "lattice.yaml"
     import yaml
 
@@ -354,6 +356,18 @@ def test_the_method_levels_in_runs(tmp_path):
     assert float(row["conductivity_tensor.periodic.C11"]) > 0.0
     solid = float(row["fraction_1"])  # that of the whole hierarchy: below each level's
     assert 0.0 < solid < float(row["levels.level_1_fraction_1"])
+    # the buckling of its levels, and the yield of its struts: the least of them
+    from morphogen.homogenization.hierarchy_buckling import level_buckling
+
+    found = level_buckling(cfg.model, 1.0, 0.3, yield_stress=0.01)
+    assert float(row["levels.buckling.factor"]) == pytest.approx(found.factor, rel=1e-6)
+    assert float(row["levels.buckling.factor_1"]) == pytest.approx(found.levels[1].factor,
+                                                                  rel=1e-6)  # fmt: skip
+    assert float(row["levels.buckling.yield_factor"]) == pytest.approx(found.yield_factor)
+    for levels, match in (({"buckling": "yes"}, "true or false"),
+                          ({"yield_stress": 1.0}, "buckling: true")):  # fmt: skip
+        with pytest.raises(ConfigError, match=match):
+            load_config({**spec, "homogenization": {**spec["homogenization"], "levels": levels}})
     bad = {**spec, "homogenization": {**spec["homogenization"], "properties": ["bulk_modulus"]}}
     with pytest.raises(ConfigError, match="tensors"):
         load_config(bad)

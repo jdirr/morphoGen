@@ -283,7 +283,11 @@ homogenization:        # apparent properties of every realization
                        # then takes its own material); properties: stiffness,
                        # thermal_expansion and the tensors of the transports; the
                        # results: those of the first level, and level_k_E1... of each
-                       # level below it (levels.level_1_E1)
+                       # level below it (levels.level_1_E1); for a hierarchy of lattices
+                       # of struts, buckling: true gives the compression along z at which
+                       # each level buckles, the struts of the last of the material of
+                       # phase 1 (levels.buckling.factor, .factor_k, .weakest), with
+                       # yield_stress the yield of those struts (.yield_factor)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

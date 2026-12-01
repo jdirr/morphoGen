@@ -1363,15 +1363,21 @@ def _micromagnetics(value, properties, materials) -> dict | None:
 def _levels(value, method: str) -> dict:
     """The options of the homogenization of a hierarchy level by level
     (``homogenization.levels``): ``shape``, the voxels along the cell of each level (one
-    value, or one per level from the first; 32 by default), and ``depth``, the deepest
-    level homogenized (all by default)."""
+    value, or one per level from the first; 32 by default), ``depth``, the deepest
+    level homogenized (all by default), and for a hierarchy of lattices of struts
+    ``buckling``, the stress at which each level buckles under a compression along z
+    (:func:`~morphogen.homogenization.hierarchy_buckling.level_buckling`, the struts of
+    the last level of the material of phase 1), with the ``yield_stress`` of that
+    material."""
     if value is None:
         return {}
     if method not in ("levels", "auto"):
         raise ConfigError("homogenization.levels: the options of the method 'levels'")
     if not isinstance(value, dict):
-        raise ConfigError("homogenization.levels: a mapping (shape, depth)")
-    _check_keys("homogenization.levels", value, {"shape", "depth"}, set())
+        raise ConfigError("homogenization.levels: a mapping (shape, depth, buckling, "
+                          "yield_stress)")  # fmt: skip
+    _check_keys("homogenization.levels", value,
+                {"shape", "depth", "buckling", "yield_stress"}, set())  # fmt: skip
     out: dict = {}
     if "shape" in value:
         shape = value["shape"]
@@ -1386,6 +1392,19 @@ def _levels(value, method: str) -> dict:
         if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
             raise ConfigError("homogenization.levels.depth: a level, 0 or more")
         out["depth"] = depth
+    if "buckling" in value:
+        if not isinstance(value["buckling"], bool):
+            raise ConfigError("homogenization.levels.buckling: true or false")
+        out["buckling"] = value["buckling"]
+    if "yield_stress" in value:
+        try:
+            stress = float(value["yield_stress"])
+        except (TypeError, ValueError):
+            stress = -1.0
+        if not (np.isfinite(stress) and stress > 0.0) or not out.get("buckling"):
+            raise ConfigError("homogenization.levels.yield_stress: a positive stress, with "
+                              "buckling: true")  # fmt: skip
+        out["yield_stress"] = stress
     return out
 
 
