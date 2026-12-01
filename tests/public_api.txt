@@ -1634,20 +1634,23 @@ morphogen.homogenization.hierarchy.LevelLaw(level, shape, fractions, tensors, de
 morphogen.homogenization.hierarchy.LevelLaw.entries(self)
 morphogen.homogenization.hierarchy.LevelLaw.stiffness
 morphogen.homogenization.hierarchy.homogenize_levels(structure, materials, *, properties=('stiffness',), shape=32, depth=None, solver='auto', tol=1e-08, maxiter=None, device='cpu')
-morphogen.homogenization.hierarchy_buckling.HierarchyBuckling(levels, stress)
+morphogen.homogenization.hierarchy_buckling.HierarchyBuckling(levels, stress, yield_stress=None)
+morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.buckling
 morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.entries(self)
 morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.factor
+morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.governs
 morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.relative_density
 morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.stiffness
 morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.weakest
-morphogen.homogenization.hierarchy_buckling.LevelBuckling(level, kind, radius, relative_density, modulus, shear, stiffness, load, factor=inf, fibre=0.0)
+morphogen.homogenization.hierarchy_buckling.HierarchyBuckling.yield_factor
+morphogen.homogenization.hierarchy_buckling.LevelBuckling(level, kind, radius, relative_density, modulus, shear, stiffness, load, tension=0.0, factor=inf, fibre=0.0, fibre_tension=0.0)
 morphogen.homogenization.hierarchy_buckling.LevelBuckling.axial_modulus
 morphogen.homogenization.hierarchy_buckling.corner_waves(frame, sampling=2)
 morphogen.homogenization.hierarchy_buckling.frame_buckling(frame, strain, sampling=2)
 morphogen.homogenization.hierarchy_buckling.lattice_frame(kind, radius, young, shear, *, elements=4, kappa=0.8571428571428571)
 morphogen.homogenization.hierarchy_buckling.lattice_levels(hierarchy)
-morphogen.homogenization.hierarchy_buckling.level_buckling(lattices, young, poisson, stress=None, *, elements=4, sampling=2, bending=True, timoshenko=True)
-morphogen.homogenization.hierarchy_buckling.optimal_levels(kinds, density, young, poisson, stress=None, *, elements=4, sampling=2, bending=True, timoshenko=True, largest=0.5)
+morphogen.homogenization.hierarchy_buckling.level_buckling(lattices, young, poisson, stress=None, *, elements=4, sampling=2, bending=True, timoshenko=True, yield_stress=None)
+morphogen.homogenization.hierarchy_buckling.optimal_levels(kinds, density, young, poisson, stress=None, *, elements=4, sampling=2, bending=True, timoshenko=True, yield_stress=None, largest=0.5)
 morphogen.homogenization.identification.ANALYTIC
 morphogen.homogenization.identification.FAILED
 morphogen.homogenization.identification.HILL

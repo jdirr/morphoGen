@@ -25,6 +25,10 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   a factor of the macroscopic stress, the least over the Bloch waves of the corners of
   its Brillouin zone (`level_buckling`: the weakest level), and `optimal_levels` takes the
   solid fractions of the levels that make the structure buckle under the largest stress.
+  The struts in tension stretch the lattices inside them, whose transverse struts the
+  tension compresses (the largest compression and tension passed down to each level), and
+  the solid of the last level yields (`yield_stress`: an octet truss of slender struts at
+  Deshpande, Fleck and Ashby's `ρ σ_y / 3`, a third again per level below).
   Exact against the frame of one level and the moduli and stresses passed between two,
   Euler's load of the pinned columns of a cubic lattice (its alternate mode, which the
   periodic mode of one cell misses four times over) and Engesser's with their shear;

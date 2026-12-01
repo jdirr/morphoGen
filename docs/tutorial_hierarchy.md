@@ -154,6 +154,8 @@ for n, style, label in ((1, "s--", "octet truss of solid struts"),
 slopes = {n: np.log(c[-1] / c[0]) / np.log(densities[-1] / densities[0])
           for n, c in critical.items()}  # fmt: skip
 print("slopes:", {n: round(float(v), 2) for n, v in slopes.items()})
+for n, knock in ((1, 3), (2, 9)):  # the yield of aluminium caps them: ρ σ_y / 3 and / 9
+    ax.loglog(densities, 276.0 * densities / knock, ":", color=f"C{n - 1}", lw=1.0)
 ax.set_xlabel("solid fraction")
 ax.set_ylabel("critical stress (MPa)")
 ax.grid(True, which="both", lw=0.4, alpha=0.4)
@@ -171,6 +173,11 @@ and Ashby's elastic buckling of stretch-dominated lattices), that of the hierarc
 levels as its power 1.5 (Lakes 1993: `(n + 1) / n` for `n` levels): seventeen times more
 at 0.01 % of solid, half as much again at 1 %. A third level pays only at far lower
 fractions: each level costs a knock-down of its own, which the steeper slope must repay.
+The yield of the aluminium caps both (dotted, `yield_stress=` in `level_buckling` and
+`optimal_levels`): an octet truss yields under `ρ σ_y / 3` (Deshpande, Fleck & Ashby
+2001), and each level knocks the strength down by a third again, `ρ σ_y / 9` for two —
+the hierarchy pays below about 0.7 % of solid, where the struts of a single level buckle
+before the hierarchy yields.
 
 ## 5. Particles of lamellae, against their full image
 

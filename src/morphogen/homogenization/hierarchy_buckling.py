@@ -64,15 +64,16 @@ def _strain(stiffness: np.ndarray, stress) -> np.ndarray:
     return out
 
 
-def _fibres(frame: SpaceFrame, strain: np.ndarray, bending: bool = True) -> np.ndarray:
-    """The stress of the most compressed fibre of each beam under a macroscopic strain:
-    ``−N / A + |M| r / I`` (compression positive), ``M`` the larger of the bending
-    moments at its ends (``bending`` False: ``−N / A``, the mean stress of its section)."""
+def _fibres(frame: SpaceFrame, strain: np.ndarray, bending: bool = True) -> tuple[float, float]:
+    """The stresses of the most compressed and of the most stretched fibres of the beams
+    under a macroscopic strain, both positive (zero when none): ``∓N / A + |M| r / I``,
+    ``M`` the larger of the bending moments at the ends of a beam (``bending`` False:
+    ``∓N / A``, the mean stress of its section)."""
     _, w = frame.axial_forces(strain)
     young = frame.axial / frame.area
     inertia = frame.bending / young
     radius = np.sqrt(frame.area / np.pi)
-    out = np.empty(len(frame.beams))
+    compressed = stretched = 0.0
     for k, ((km, _), d, idx) in enumerate(
         zip(frame._matrices(), frame.vectors(), frame._dofs(), strict=True)
     ):
@@ -81,10 +82,11 @@ def _fibres(frame: SpaceFrame, strain: np.ndarray, bending: bool = True) -> np.n
         f = km @ (u + w[idx])
         e = d / np.linalg.norm(d)
         moment = max(np.linalg.norm(m - (m @ e) * e) for m in (f[3:6], f[9:12]))
-        out[k] = -float(f[6:9] @ e) / frame.area[k]
-        if bending:
-            out[k] += moment * radius[k] / inertia[k]
-    return out
+        axial = float(f[6:9] @ e) / frame.area[k]
+        bent = moment * radius[k] / inertia[k] if bending else 0.0
+        compressed = max(compressed, -axial + bent)
+        stretched = max(stretched, axial + bent)
+    return compressed, stretched
 
 
 def lattice_frame(kind: str, radius: float, young: float, shear: float, *,
@@ -129,11 +131,13 @@ class LevelBuckling:
     (relative to its cell), its ``relative_density`` (the struts' volume over the cell's,
     overlaps at the nodes counted), the axial ``modulus`` and the ``shear`` modulus of its
     struts (those of the level below, or of the solid), its effective ``stiffness`` (6 x
-    6, Voigt, in the axes of its cell), the ``load``, the stress on its cell per unit
-    macroscopic stress (3 x 3), the ``factor`` of the macroscopic stress at which its
-    struts buckle (inf when none is compressed), and ``fibre``, the stress of the most
-    compressed fibre of its struts per unit macroscopic stress (the load of the level
-    below)."""
+    6, Voigt, in the axes of its cell), the ``load`` on its cell per unit macroscopic
+    stress (3 x 3: the macroscopic stress for the first level, the largest compression
+    along its axis for the others) and ``tension``, the largest tension along its axis
+    (the others), the ``factor`` of the macroscopic stress at which its struts buckle
+    (inf when none is compressed), and ``fibre`` and ``fibre_tension``, the stresses of
+    the most compressed and of the most stretched fibres of its struts per unit
+    macroscopic stress (the compression and the tension of the level below)."""
 
     level: int
     kind: str
@@ -143,8 +147,10 @@ class LevelBuckling:
     shear: float
     stiffness: np.ndarray = field(repr=False)
     load: np.ndarray = field(repr=False)
+    tension: float = 0.0
     factor: float = math.inf
     fibre: float = 0.0
+    fibre_tension: float = 0.0
 
     @property
     def axial_modulus(self) -> float:
@@ -156,17 +162,41 @@ class LevelBuckling:
 @dataclass
 class HierarchyBuckling:
     """The buckling of a hierarchy of lattices level by level (:func:`level_buckling`):
-    its ``levels`` (:class:`LevelBuckling`, the first first) and the macroscopic
-    ``stress`` that the factors multiply."""
+    its ``levels`` (:class:`LevelBuckling`, the first first), the macroscopic ``stress``
+    that the factors multiply and the ``yield_stress`` of the solid of its last level
+    (None: elastic)."""
 
     levels: list
     stress: np.ndarray = field(repr=False)
+    yield_stress: float | None = None
+
+    @property
+    def buckling(self) -> float:
+        """The least factor of the buckling of the levels."""
+        return min(level.factor for level in self.levels)
+
+    @property
+    def yield_factor(self) -> float:
+        """The factor of the macroscopic stress at which the most stressed fibre of the
+        solid struts of the last level yields (inf without a yield stress)."""
+        last = self.levels[-1]
+        extreme = max(last.fibre, last.fibre_tension)
+        if self.yield_stress is None or extreme <= 0.0:
+            return math.inf
+        return float(self.yield_stress) / extreme
 
     @property
     def factor(self) -> float:
-        """The least factor of the levels: the structure buckles at this multiple of the
-        macroscopic stress."""
-        return min(level.factor for level in self.levels)
+        """The structure fails at this multiple of the macroscopic stress: the least of the
+        buckling of its levels and of the yield of its solid."""
+        return min(self.buckling, self.yield_factor)
+
+    @property
+    def governs(self) -> str:
+        """What fails first: ``"yield"`` or ``"buckling of level k"``."""
+        if self.yield_factor < self.buckling:
+            return "yield"
+        return f"buckling of level {self.weakest}"
 
     @property
     def weakest(self) -> int:
@@ -184,8 +214,11 @@ class HierarchyBuckling:
         return self.levels[0].stiffness
 
     def entries(self) -> dict[str, float]:
-        out = {"factor": self.factor, "weakest": float(self.weakest),
+        out = {"factor": self.factor, "buckling": self.buckling,
+               "weakest": float(self.weakest),
                "relative_density": self.relative_density}  # fmt: skip
+        if self.yield_stress is not None:
+            out["yield_factor"] = self.yield_factor
         for level in self.levels:
             k = level.level
             out[f"factor_{k}"] = level.factor
@@ -254,7 +287,8 @@ def lattice_levels(hierarchy) -> list[tuple[str, float]]:
 
 def level_buckling(lattices, young: float, poisson: float, stress=None, *,
                    elements: int = 4, sampling: int = 2, bending: bool = True,
-                   timoshenko: bool = True) -> HierarchyBuckling:  # fmt: skip
+                   timoshenko: bool = True,
+                   yield_stress: float | None = None) -> HierarchyBuckling:  # fmt: skip
     """The buckling of a hierarchy of lattices of struts under a macroscopic ``stress``
     (3 x 3 or Voigt; uniaxial compression along z by default), level by level.
 
@@ -269,7 +303,11 @@ def level_buckling(lattices, young: float, poisson: float, stress=None, *,
     strut is the stress of its most compressed fibre, the bending moments of its ends
     with its axial force (False: its axial stress alone); ``timoshenko``: the transverse
     shear of the struts (``κ = 6/7``, Cowper's for a circle at ``ν = 0``; False:
-    Euler–Bernoulli beams). :class:`HierarchyBuckling`."""
+    Euler–Bernoulli beams); ``yield_stress``: that of the solid, whose struts yield where
+    their most stressed fibre reaches it. A strut in tension stretches the lattice inside
+    it, whose transverse struts may be compressed: each level below the first buckles at
+    the least of its factors under the largest compression and under the largest tension
+    that the struts above put on it. :class:`HierarchyBuckling`."""
     specs = _levels_of(lattices)
     load = COMPRESSION if stress is None else np.asarray(stress, dtype=float)
     load = load if load.shape == (3, 3) else _tensor(load)
@@ -283,19 +321,30 @@ def level_buckling(lattices, young: float, poisson: float, stress=None, *,
         compliance = np.linalg.inv(frame.macroscopic_stiffness())
         modulus, shear = 1.0 / compliance[2, 2], 1.0 / compliance[3, 3]
     frames, moduli = frames[::-1], moduli[::-1]
-    levels, carried = [], 1.0  # the stress on the cell of a level per unit macro stress
+    levels = []
+    pressed = pulled = 0.0  # the compression and the tension on a cell, per unit macro stress
     for k, ((kind, radius), frame) in enumerate(zip(specs, frames, strict=True)):
         stiffness = frame.macroscopic_stiffness()
-        unit = load if k == 0 else COMPRESSION
-        strain = _strain(stiffness, unit)
-        critical = frame_buckling(frame, strain, sampling)
-        fibre = float(max(_fibres(frame, strain, bending).max(), 0.0))
-        factor = critical / carried if carried > 0.0 else math.inf
-        level = LevelBuckling(k, kind, radius, frame.relative_density(), *moduli[k],
-                              stiffness, carried * unit, factor, carried * fibre)  # fmt: skip
-        levels.append(level)
-        carried *= fibre
-    return HierarchyBuckling(levels, load)
+        if k == 0:
+            strain = _strain(stiffness, load)
+            factor = frame_buckling(frame, strain, sampling)
+            compressed, stretched = _fibres(frame, strain, bending)
+            on, tension = load, 0.0
+        else:  # (per unit compression along the axis of the cell)
+            strain = _strain(stiffness, COMPRESSION)
+            factor = math.inf
+            if pressed > 0.0:
+                factor = frame_buckling(frame, strain, sampling) / pressed
+            if pulled > 0.0:
+                factor = min(factor, frame_buckling(frame, -strain, sampling) / pulled)
+            a, b = _fibres(frame, strain, bending)
+            compressed, stretched = max(pressed * a, pulled * b), max(pressed * b, pulled * a)
+            on, tension = pressed * COMPRESSION, pulled
+        levels.append(LevelBuckling(k, kind, radius, frame.relative_density(), *moduli[k],
+                                    stiffness, on, tension, factor, compressed,
+                                    stretched))  # fmt: skip
+        pressed, pulled = compressed, stretched
+    return HierarchyBuckling(levels, load, None if yield_stress is None else float(yield_stress))
 
 
 def _tensor(voigt) -> np.ndarray:
@@ -308,12 +357,14 @@ def _tensor(voigt) -> np.ndarray:
 
 def optimal_levels(kinds, density: float, young: float, poisson: float, stress=None, *,
                    elements: int = 4, sampling: int = 2, bending: bool = True,
-                   timoshenko: bool = True, largest: float = 0.5) -> HierarchyBuckling:  # fmt: skip
+                   timoshenko: bool = True, yield_stress: float | None = None,
+                   largest: float = 0.5) -> HierarchyBuckling:  # fmt: skip
     """The hierarchy of lattices of the ``kinds`` (one per level, the first first) and of
-    solid fraction ``density`` that buckles at the largest factor of the macroscopic
+    solid fraction ``density`` that fails at the largest factor of the macroscopic
     ``stress``: the solid fractions of its levels (at most ``largest`` each; the radii of
-    their struts) that maximize the least factor of its levels — bounded search over the
-    logarithm of the first for two levels, the simplex of Nelder and Mead beyond.
+    their struts) that maximize the least factor of the buckling of its levels and of the
+    yield of its solid (with a ``yield_stress``) — bounded search over the logarithm of
+    the first for two levels, the simplex of Nelder and Mead beyond.
     :class:`HierarchyBuckling` of that hierarchy (the other options those of
     :func:`level_buckling`)."""
     from scipy.optimize import minimize, minimize_scalar
@@ -330,7 +381,7 @@ def optimal_levels(kinds, density: float, young: float, poisson: float, stress=N
             for kind in set(kinds)}  # (the relative density of struts of radius 1)  # fmt: skip
     n, total, top = len(kinds), math.log(density), math.log(largest)
     options = {"elements": elements, "sampling": sampling, "bending": bending,
-               "timoshenko": timoshenko}  # fmt: skip
+               "timoshenko": timoshenko, "yield_stress": yield_stress}  # fmt: skip
 
     def solve(free):
         x = [*free, total - float(np.sum(free))]

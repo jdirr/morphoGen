@@ -146,3 +146,29 @@ def test_the_levels_of_a_hierarchy_of_lattices():
         level_buckling([("fcc", 0.05)], 1.0, 0.3)
     with pytest.raises(ValueError, match="radius"):
         level_buckling([("octet", 0.6)], 1.0, 0.3)
+
+
+def test_the_yield_of_the_last_level_and_the_struts_in_tension():
+    """The struts of an octet truss yield under ``ρ σ_y / 3`` (Deshpande, Fleck & Ashby
+    2001) when slender; the yield of the last level of two, the stress of its most
+    stressed fibre, and the structure fails at the least of the buckling of its levels
+    and of that yield. Under a tension along z, the struts in the plane of the octet
+    truss are compressed and buckle, and the lattice inside its stretched struts buckles
+    by its transverse struts, which the tension compresses."""
+    found = level_buckling([("octet", 0.01)], 1.0, 0.3, elements=2, sampling=1,
+                           bending=False, yield_stress=2.0)  # fmt: skip
+    assert found.yield_factor == pytest.approx(2.0 * found.relative_density / 3, rel=3e-3)
+    assert found.factor == min(found.buckling, found.yield_factor)
+    assert found.governs == "buckling of level 0"  # (slender struts buckle before they yield)
+    stocky = level_buckling([("octet", 0.03), ("octet", 0.03)], 1.0, 0.3, elements=2,
+                            sampling=1, yield_stress=1e-3)  # fmt: skip
+    last = stocky.levels[-1]
+    assert stocky.yield_factor == pytest.approx(1e-3 / max(last.fibre, last.fibre_tension))
+    assert stocky.governs == "yield" and stocky.factor == stocky.yield_factor
+    assert stocky.entries()["yield_factor"] == stocky.yield_factor
+    pulled = level_buckling([("octet", 0.03), ("octet", 0.02)], 1.0, 0.3, np.diag([0, 0, 1.0]),
+                            elements=2, sampling=1)  # fmt: skip
+    first, second = pulled.levels
+    assert first.fibre > 0.0 and math.isfinite(first.factor)  # (its struts in the xy plane)
+    assert second.tension == first.fibre_tension > first.fibre
+    assert math.isfinite(second.factor) and pulled.weakest == 1
