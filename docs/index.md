@@ -42,8 +42,9 @@ package, a command line and a graphical interface in the web browser; free softw
 49 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
 strut and plate lattices, foams, triply periodic surfaces, woven textiles, bio-inspired
-structures, images segmented into their phases; periodic or not, combined, nested; and the
-shapes of Microgen (3MAH).
+structures, images segmented into their phases; periodic or not, combined, nested;
+hierarchical structures of any models four or five levels deep; and the shapes of
+Microgen (3MAH).
 ::::
 
 ::::{container} card
@@ -67,7 +68,8 @@ the implicit geometry itself, exactly; the model of an image identified.
 
 Elastic, thermal, electrical, dielectric, magnetic and diffusive properties, their weak
 and strong couplings, thermo-chemo-elastic fields in time, harmonic regimes, waves, flow
-and sound: an FFT solver on voxels (CPU or GPU), finite elements on conforming meshes — in
+and sound, the magnetic domains of ferromagnets, hierarchies level by level: an FFT
+solver on voxels (CPU or GPU), finite elements on conforming meshes — in
 space, or in the plane of the structures that do not vary along an axis —, extended finite
 elements. The phases take their materials from a [library](library.md) of metals,
 crystals, ceramics, polymers, fibres and fluids, by their names.
