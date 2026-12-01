@@ -15,6 +15,19 @@ strains. The entries of each theme, the latest first.
 
 ### Viscoelasticity, electromagnetism and magnetoelasticity
 
+* The documentation of the couplings: in the guide to the physics, a section on
+  saturating magnetization and magnetoelasticity at finite strains (the laws of a phase,
+  the magnetization curve, the free specimens, the rheometer, mixed controls, the limits
+  and the costs, its snippets run by the tests) and the relaxation in time of viscoelastic
+  composites from their dynamic moduli (`effective_viscoelasticity`); three recipes (the
+  storage and loss moduli and the relaxation of a composite, the magnetization curve of a
+  composite of iron particles, the magnetostriction and the stiffening of an elastomer);
+  five questions of the FAQ (dynamic moduli that do not relax to a modulus, the cost of
+  the coupled solver, particles that a coarse mesh shrinks, voids, the specimen of the
+  magnetostriction); the storage and loss moduli, Prony series, the magnetization curve
+  and Maxwell's stress in the glossary; the times of the coupled solver on the page of
+  performance.
+
 * Magnetorheological elastomers, an application of the magnetoelastic coupling: the model
   `sphere_chains` (chains of equal spheres along an axis, their axes placed at random in
   the plane across them by random sequential addition, the spheres shifted off their axis

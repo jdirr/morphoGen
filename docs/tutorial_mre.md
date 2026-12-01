@@ -164,8 +164,8 @@ fig.savefig("mre_field.png", dpi=110)
 ```
 
 ```{image} _static/tutorial/mre_field.png
-:alt: the magnetization, the magnetostriction of a free rod and the change of the shear
-  modulus in a rheometer of a cubic lattice and of chains of iron spheres in a silicone
+:alt: the magnetization, the strain of a free rod and the change of the shear modulus
+:class: tutorial-figure
 ```
 
 ## 6. A viscoelastic silicone

@@ -193,15 +193,79 @@ A composite of a piezoelectric and a piezomagnetic phase is magnetoelectric alth
 neither phase is (`magnetoelectroelastic`: a product property); `thermoelectric` gives
 the effective Seebeck coefficient, conductivities and figure of merit.
 
-Soft magnetic phases saturate, and their forces deform a soft matrix at finite strains:
-on the tetrahedral mesh of a periodic cell, `magnetization_curve` gives the nonlinear
-magnetization of a composite (the `magnetization` of a phase: Langevin's law and others;
-theory notes §135), and `morphogen.homogenization.magnetoelastic` solves the displacement
-and the magnetic potential together — the response of the cell to any mean gradient and
-field (`magnetoelastic_response`), the magnetostriction of a free rod or film
-(`magnetostriction`) and the stiffening in a rheometer (`field_stiffening`; theory notes
-§136). The [tutorial on magnetorheological elastomers](tutorial_mre.md) follows them on
-chains of iron spheres.
+### Saturating magnetization and magnetoelasticity at finite strains
+
+Soft magnetic phases (iron, carbonyl iron powders, ferrites) magnetize along the field
+and saturate. The `magnetization` of a phase gives its law (`langevin`, `tanh`, `arctan`
+or `frohlich`: reversible and isotropic, without hysteresis), its initial susceptibility
+and its saturation magnetization (A/m); a phase with a `permeability` alone is linear,
+and one with neither is not magnetic (the permeability of vacuum). On the tetrahedral
+mesh of a periodic cell, `magnetization_curve` solves the nonlinear magnetostatics of the
+cell at each applied mean field (theory notes §135): the mean induction, the
+magnetization of the composite, its initial susceptibility, and its approach to the
+volume mean of the saturations of its phases.
+
+```python
+from morphogen.homogenization.magnetics import magnetization_curve
+
+silicone = Material(young=8.94e5, poisson=0.49, hyperelasticity={"model": "neo_hookean"})
+iron = Material(
+    young=2e11,
+    poisson=0.29,
+    magnetization={"susceptibility": 50.0, "saturation": 1.6e6, "law": "langevin"},
+)
+cell = mg.Domain.cube(3.0, periodic=True)  # one sphere of radius 1: 15.5 % of iron
+one = mg.models.SphereChains(radius=1.0, chains=1, gap=1.0, min_gap=0.0).generate(cell, seed=1)
+cell_mesh = mg.mesh.conforming_mesh(
+    one, size=3.0, min_size=0.6, hausdorff=0.2, order=2, periodic=True
+)
+curve = magnetization_curve(cell_mesh, {0: silicone, 1: iron}, [[0, 0, 1e5], [0, 0, 1e6]])
+print(curve.susceptibility(), curve.magnetizations[:, 2])  # chi0, M along z (A/m)
+```
+
+In a soft matrix the magnetized particles pull on each other and deform the cell at
+finite strains: `morphogen.homogenization.magnetoelastic` solves the displacement and the
+magnetic potential together, the energy of a point that of its strains less the
+coenergy of its field where it has gone (theory notes §136). The cell takes a mean
+deformation gradient and a mean Lagrangian field, each of their components prescribed or
+left free (NaN: its stress or its induction prescribed instead, zero by default), and
+`magnetoelastic_response` gives at each step the mean nominal stress and induction and
+the derivatives of the effective energy: the stiffness at a fixed field, the
+magnetoelastic coupling and the permeability. Two specimens make a response a property
+of the material, the field outside them taken into account: the strains of a free long
+rod along the field, or of a thin film across it (`magnetostriction`), and the shear
+modulus of the film bonded between the plates of a rheometer, the field across them,
+whose relative change in the field is the magnetorheological effect
+(`field_stiffening`; `test="tension"` for the rod stretched along the field).
+
+```python
+from morphogen.homogenization.magnetoelastic import (
+    field_stiffening,
+    magnetoelastic_response,
+    magnetostriction,
+)
+
+magnetic = {0: silicone, 1: iron}
+rod = magnetostriction(cell_mesh, magnetic, [2e5, 4e5])  # applied fields along z (A/m)
+print(rod.stretches[:, 2] - 1.0)  # the free rod shortens along the field
+shear = field_stiffening(cell_mesh, magnetic, [4e5])  # a rheometer, the field across it
+print(shear.natural, shear.relative)  # G without a field (Pa), its relative change
+held = magnetoelastic_response(
+    cell_mesh, magnetic, [[0.0, 0.0, np.nan, 0.0, 0.0, 0.0]], [[0.0, 0.0, 4e5]]
+)  # held across the field, free along it (its nominal stress P33 zero), the field prescribed
+print(held.stretches[0], held.cauchy[0])  # and the stresses that hold it (Pa)
+print(held.stiffness[0].shape, held.coupling[0].shape, held.permeability[0].shape)
+```
+
+The phases are isotropic: elastic (the neo-Hookean energy of their moduli), hyperelastic,
+or viscoelastic, relaxed (the field applied slowly); a pore is meshed as a very soft
+phase. A rod of the silicone alone does not deform: the stresses of the field are then
+those of Maxwell, balanced by the field outside. The tangent of the cell is factorized at
+each Newton iteration, so that the cost grows quickly with the mesh
+([performance](performance.md)); the elements must resolve the gaps between particles
+that nearly touch, where the forces concentrate. The [tutorial on magnetorheological
+elastomers](tutorial_mre.md) compares chains of iron spheres with a cubic lattice and
+adds a viscoelastic silicone.
 
 ### Couplings in time: heat, a species and the strains they cause
 
@@ -272,6 +336,22 @@ index = homogenize(image, optics, properties=["refractive_index"], wavelengths=[
     "refractive_index.periodic"
 ]
 print(index["index_1"], index["extinction_1"])  # n and k of the composite
+```
+
+The complex moduli at frequencies that span the relaxation of the phases (two or three
+per decade) give the composite its relaxation in time: `effective_viscoelasticity`
+fits Prony series to the bulk and shear moduli of the isotropic part of its complex
+stiffness (nonnegative weights: a relaxation spectrum, thermodynamically admissible) and
+returns the viscoelastic `Material` of the composite, for the loading paths of the
+structures made of it; `prony_series` fits any one component, of an anisotropic
+composite or of measured moduli (theory notes §62).
+
+```python
+from morphogen.homogenization.harmonic import dynamic_stiffness, effective_viscoelasticity
+
+spectrum = dynamic_stiffness(image, {0: resin, 1: glass}, np.logspace(-3, 3, 13))
+composite = effective_viscoelasticity(spectrum)  # its instantaneous moduli, its relaxation
+print(composite.viscoelasticity, composite.fit["shear"].error)  # the terms, the misfit
 ```
 
 ### Waves in periodic media

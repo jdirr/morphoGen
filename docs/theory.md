@@ -16094,9 +16094,9 @@ the radius (the tutorial *Magnetorheological elastomers* and the tool of the int
 the chains magnetize more easily along the field (an initial susceptibility of 0.72
 against 0.49 for the cubic lattice, that of Maxwell Garnett's 0.50), their rod shortens
 along the field by 4 % at 400 kA/m (2 % on the cubic lattice) and the shear modulus of
-their film in a rheometer rises by 17 % (3 %), the plates pulled together. The random cells of the template take ten times longer
-(fifteen spheres): the factorization of their tangent, beyond a few tens of thousands of
-unknowns, sets the cost.
+their film in a rheometer rises by 17 % (3 %), the plates pulled together. The random cell of the template, eight spheres in four
+chains (48,000 unknowns), takes about six times longer: the factorization of its
+tangent, beyond a few tens of thousands of unknowns, sets the cost.
 
 **Checked** (`tests/test_magnetoelastic.py`). The energy of a point (iron saturating, a
 linearly magnetizable phase, a rubber that is not magnetic): its derivatives and Hessian

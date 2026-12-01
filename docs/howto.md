@@ -353,6 +353,79 @@ for name, sample in zip(names, samples, strict=True):
     print(name, out["bulk_modulus.periodic"].value)
 ```
 
+### ... get the storage and loss moduli of a composite, and its relaxation in time?
+
+A phase with a `viscoelasticity` (Prony series of its shear and bulk moduli: pairs of a
+relative modulus and a time) has complex moduli at each angular frequency, and the
+composite a complex stiffness; fitted at frequencies that span the relaxation, it gives
+the composite its own Prony series:
+
+```python
+from morphogen.homogenization.harmonic import dynamic_stiffness, effective_viscoelasticity
+
+damped = {
+    0: Material(young=3.0, poisson=0.35, viscoelasticity={"shear": [[0.6, 0.1]]}),
+    1: Material(young=70.0, poisson=0.22),
+}
+coarse = micro.voxelize(shape=16)  # the harmonic problems: one per frequency
+dma = dynamic_stiffness(coarse, damped, np.logspace(-1, 2, 7))  # rad/s, two per decade
+print(dma.storage[:, 3, 3], dma.loss[:, 3, 3])  # G' and G'' of the shear 23
+relaxing = effective_viscoelasticity(dma)  # the composite as a viscoelastic Material
+print(relaxing.viscoelasticity, relaxing.fit["shear"].error)
+```
+
+In a configuration, `properties: [dynamic_stiffness]` and `frequencies: [...]` give the
+storage and loss moduli and the loss factors at each frequency (`shear_storage_1`,
+`shear_loss_1`, `shear_tan_delta_1`...).
+
+### ... compute the magnetization curve of a composite of iron particles?
+
+A saturating phase has a `magnetization`: its law (Langevin's by default), its initial
+susceptibility and its saturation (A/m); a phase without one is not magnetic. The curve
+comes from the conforming mesh of the periodic cell:
+
+```python
+from morphogen.homogenization.magnetics import magnetization_curve
+
+iron = Material(
+    young=200e9, poisson=0.29, magnetization={"susceptibility": 50.0, "saturation": 1.6e6}
+)
+resin = Material(young=3e9, poisson=0.35)
+one = mg.models.SphereChains(radius=1.0, chains=1, gap=1.0, min_gap=0.0)
+particle = mg.mesh.conforming_mesh(  # a periodic cell of one sphere: 15 % of iron
+    one.generate(mg.Domain.cube(3.0, periodic=True), seed=1), size=1.5, min_size=0.5
+)
+fields = [[0.0, 0.0, h] for h in (1e4, 1e5, 1e6)]  # applied mean fields along z (A/m)
+curve = magnetization_curve(particle, {0: resin, 1: iron}, fields)
+print(curve.susceptibility(), curve.magnetizations[:, 2])  # chi0, and M along z (A/m)
+```
+
+In a configuration, `properties: [magnetization_curve]` and `applied_fields: [...]`.
+
+### ... compute the magnetostriction and the stiffening of an elastomer in a field?
+
+The displacement and the magnetic potential are solved together at finite strains: the
+strains of a free rod of the material along the field (`magnetostriction`), and the
+shear modulus of a film between the plates of a rheometer, the field across it
+(`field_stiffening`: its relative change is the magnetorheological effect):
+
+```python
+from morphogen.homogenization.magnetoelastic import field_stiffening, magnetostriction
+
+rubber = Material(young=0.9e6, poisson=0.45, hyperelasticity={"model": "neo_hookean"})
+mre = {0: rubber, 1: iron}
+rod = magnetostriction(particle, mre, [1e5, 2e5])  # applied fields along z (A/m)
+print(rod.stretches[:, 2] - 1.0)  # the strain along the field: the rod shortens
+rheometer = field_stiffening(particle, mre, [1e5, 2e5])
+print(rheometer.natural, rheometer.relative)  # the modulus without a field, its change
+```
+
+`specimen="film"` for a thin film across the field, `test="tension"` for the rod
+stretched along it; in a configuration, `properties: [magnetostriction,
+field_stiffening]` with `applied_fields` and `specimen` (the template
+`magnetorheological_elastomer`). The [tutorial](tutorial_mre.md) compares chains of
+iron spheres with a cubic lattice.
+
 ## Behaviours
 
 ### ... write a loading path?

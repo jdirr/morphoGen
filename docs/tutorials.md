@@ -193,8 +193,7 @@ against Maa's.
 
 :::{container} gallery-card
 ```{image} _static/tutorial/mre_field.png
-:alt: the magnetization, the magnetostriction and the stiffening in a field of chains and of
-  a cubic lattice of iron spheres in a silicone
+:alt: the magnetization, magnetostriction and stiffening of iron spheres in a silicone
 ```
 
 **[Magnetorheological elastomers](tutorial_mre.md)** — iron spheres in a soft silicone,

@@ -96,6 +96,18 @@ An update of the points of 128³ voxels (2.1 M points) thus takes 0.2 s in a von
 matrix and 1.1 s in a porous one; finite strains add the logarithmic strain and its
 tangent, about a quarter of a microsecond per point.
 
+The magnetoelastic cells (`magnetization_curve`, `magnetostriction`, `field_stiffening`;
+10-node elements, the displacement and the magnetic potential at each node, the same
+container): each iteration of Newton's method factorizes the tangent of the whole cell
+(SuperLU), the factorization reused while the iterations converge fast, so that the cost
+grows faster than the number of unknowns:
+
+| Cell | Unknowns | Computation | Time |
+|---|---|---|---|
+| one iron sphere, coarse (the tool *Magnetorheological elastomer*) | 16 k | the magnetization, the rod and the rheometer at three fields | 100 s |
+| one sphere: a cubic lattice and chains (the [tutorial](tutorial_mre.md)) | 16 k each | the same at four fields, and the dynamic moduli at four frequencies | 4 min in all |
+| eight spheres in four chains (the template `magnetorheological_elastomer`) | 48 k | the magnetization, the rod and the rheometer at three fields | 24 min |
+
 The study of the template `rve_poisson_fibers_fe` (25 realizations, KUBC and MBC, three
 properties) takes about 7 minutes in one process. Realizations are independent: run
 them in processes (`-j`) or in cluster job arrays (`morphogen submit`).

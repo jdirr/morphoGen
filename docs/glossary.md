@@ -143,6 +143,19 @@ hyperelasticity
   rubbers, soft tissues and foams (neo-Hookean, Mooney–Rivlin, Yeoh, Arruda–Boyce,
   Ogden...; [theory notes](theory.md), §61).
 
+storage and loss moduli
+  The real and imaginary parts of the complex modulus of a viscoelastic material under a
+  harmonic strain: the energy stored and the energy dissipated in a cycle; their ratio is
+  the loss factor `tan δ`. A composite of viscoelastic phases has a complex stiffness at
+  each frequency (`dynamic_stiffness`; [theory notes](theory.md), §62).
+
+Prony series
+  A relaxation modulus written as a long-term modulus plus decaying exponentials,
+  `M(t) = M_∞ + Σ M_i exp(-t/τ_i)`: the generalized Maxwell model of the `viscoelasticity`
+  of a phase (pairs of a relative modulus and a time). Fitted with nonnegative weights to
+  the complex moduli of a composite, it gives the composite its relaxation in time
+  (`effective_viscoelasticity`).
+
 toughness
   `G_c`, the energy that a unit area of crack costs (J/m²): the critical energy release
   rate, the only fracture property that the {term}`phase field` asks for.
@@ -212,6 +225,18 @@ limit load
   ratio to the {term}`elastic limit`, its plastic reserve — 1.5 in the bending of a
   homogeneous plate, a little above 1 for a sandwich of thin faces ([theory notes](theory.md),
   §133).
+
+magnetization curve
+  The magnetization of a material against the applied field: linear at first (the
+  initial susceptibility), then saturating. The curve of a composite of soft magnetic
+  particles depends on their arrangement — chains along the field magnetize more easily
+  than a random dispersion — and tends to the mean of the saturations of its phases
+  (`magnetization_curve`; [theory notes](theory.md), §135).
+
+Maxwell stress
+  The stress that a magnetic field exerts on matter, and on vacuum: a tension along the
+  field and a pressure across it, `h⊗b - ψ* I`. In a magnetoelastic material it adds to
+  the mechanical stress; on the faces of a specimen, that of the field outside loads it.
 
 magnetostriction
   The strain of a material in a magnetic field. That of a composite of magnetizable

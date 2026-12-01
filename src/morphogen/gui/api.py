@@ -180,7 +180,8 @@ def examples() -> dict[str, dict]:
 #: models of no family come last, under "Other models")
 MODEL_FAMILIES = {
     "Random sets and particles": (
-        "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "cox_spheres",
+        "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "sphere_chains",
+        "cox_spheres",
         "dead_leaves", "transparent_dead_leaves", "gaussian_excursion", "reconstruction",
         "image",
     ),
