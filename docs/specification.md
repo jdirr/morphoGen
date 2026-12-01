@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.257 |
+| Version | 1.258 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -366,6 +366,8 @@ centred on morphological modelling.
 | Delivered | FR-G31 (`hybrid`, [theory.md](theory.md) §142): `transition` linear, cylindrical or spherical, `position`, `radius`, `center` and `width` (the sigmoid of Yang et al. 2014), the functions bounded by `scale` before they are blended, each model where the weight is 0 or 1, the slope bounded by `max(L_1, L_2) + D / 2w` |
 | Additive manufacturing: parts (2026-12-01) | Specimens and components rather than boxes: Top6Meta's sandwiches, beams and cylinders, and the infill of any part. |
 | Delivered | FR-G32 (`part`, `mesh.distance`, `tpms` `cells_around`, [theory.md](theory.md) §143): `shape` box, cylinder, tube, sphere or mesh (`mesh`, `fit`, `resolution`), `shell`, `skins` and `supports` along their axes, the function of the part a maximum and minima of signed distances; the distance to a closed surface exact near it (Ericson's closest points), its inside by the parity of the columns; the cells of a TPMS wrapped around an axis |
+| Additive manufacturing: strut lattices (2026-12-01) | The families of Top6Meta's strut module (octahedral, reinforced, circular) and of the literature on printed lattices (bcc-z, fcc-z, rhombic dodecahedron). |
+| Delivered | FR-G33 (`strut_lattice` `cell: octahedral`, `rhombic_dodecahedron`, `custom` with `struts`, `reinforcement`, `curvature`, `CellSpec`, [theory.md](theory.md) §144): the two cells, their rigidity in the frames; reinforcements `edges` and `axis`; circular arcs of a sagitta, outward or inward, in straight pieces; custom cells; the fractions solved for every cell |
 
 ## 4. Scope
 
@@ -445,6 +447,7 @@ version, 0.1).
 | FR-G30 | Spinodoids: the levels of sums of waves of one wavelength in random directions, on the sphere or within cones about the axes, the network, the sheet or the other network at a level, a fraction or a profile of fractions, periodic in periodic boxes; their specific surface by Rice's formula | S | 1d |
 | FR-G31 | Hybrid architectures: two models with implicit functions blended across a plane, a cylinder or a sphere by a sigmoid of the distance to it, their bounded functions mixed continuously; a bound of the slope of the blend | S | 1d |
 | FR-G32 | Parts ready to print: any two-phase model filling a box, a cylinder, a tube, a sphere or a closed surface read from a file, with a shell along its boundary, the skins of a sandwich and the supports of a beam; the signed distance to closed triangle surfaces; TPMS whose cells wrap around an axis (conformal TPMS) | S | 1d |
+| FR-G33 | Strut lattices: the octahedral and rhombic dodecahedral cells, struts added along an axis (the edges of the cube or its axis), struts curved into circular arcs, custom cells of struts given by their ends | S | 1d |
 
 ### 5.2 Representations
 
@@ -1435,6 +1438,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.255 | 2026-12-01 | Spinodoids: sums of waves of one wavelength, cones, grading, Rice's surface (FR-G30, §3.12) |
 | 1.256 | 2026-12-01 | Hybrid architectures: two models blended across a plane, a cylinder or a sphere (FR-G31, §3.12) |
 | 1.257 | 2026-12-01 | Parts ready to print: shapes, shells, skins, supports, closed surfaces from files, conformal TPMS (FR-G32, §3.12) |
+| 1.258 | 2026-12-01 | Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (FR-G33, §3.12) |
 
 ## 14. References
 

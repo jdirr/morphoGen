@@ -145,7 +145,10 @@ def automaton_rule(p: dict, ctx) -> dict:
     }
 
 
-LATTICES = ("cubic", "bcc", "fcc", "octet", "kelvin", "diamond", "pyrochlore")
+LATTICES = (
+    "cubic", "bcc", "fcc", "octet", "kelvin", "diamond", "pyrochlore", "octahedral",
+    "rhombic_dodecahedron",
+)  # fmt: skip
 
 
 @tool(

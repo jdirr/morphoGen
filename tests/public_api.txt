@@ -4135,12 +4135,17 @@ morphogen.models.laminate.RandomLaminate.generate(self, domain, seed=None)
 morphogen.models.laminate.RandomLaminate.period
 morphogen.models.laminate.RandomLaminate.theory(self, domain=None)
 morphogen.models.lattice.CELLS
-morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, *, anisotropy=None)
+morphogen.models.lattice.CellSpec(cell='octet', struts=(), reinforcement=None, axis=2, curvature=0.0, segments=8)
+morphogen.models.lattice.CellSpec.plain
+morphogen.models.lattice.REINFORCEMENTS
+morphogen.models.lattice.StrutLattice(cell='octet', cell_size=1.0, strut_radius=None, volume_fraction=None, wall_thickness=None, rotation=None, radius_gradient=None, gradient_axis=0, struts=None, reinforcement=None, reinforcement_axis=2, curvature=0.0, arc_segments=8, *, anisotropy=None)
 morphogen.models.lattice.StrutLattice.expected_count(self, domain)
 morphogen.models.lattice.StrutLattice.generate(self, domain, seed=None)
 morphogen.models.lattice.StrutLattice.length_density
 morphogen.models.lattice.StrutLattice.radius
+morphogen.models.lattice.StrutLattice.spec
 morphogen.models.lattice.StrutLattice.theory(self, domain=None)
+morphogen.models.lattice.as_spec(cell)
 morphogen.models.lattice.lattice_fraction(cell, radius, n=None)
 morphogen.models.lattice.lattice_struts(cell, cell_size, lower, upper)
 morphogen.models.lattice.periodic_struts(start, end, domain)

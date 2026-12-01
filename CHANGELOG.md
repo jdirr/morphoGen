@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Strut lattices ([docs/theory.md](docs/theory.md) §144): the cells `octahedral` (the
+  octahedra of the face centres, stretching-dominated) and `rhombic_dodecahedron` (the
+  Voronoi cells of the fcc lattice, bending-dominated); `reinforcement: edges` or `axis`
+  along `reinforcement_axis` (bcc-z, fcc-z, reinforced octet and octahedral cells);
+  `curvature`, the struts inside the cell bent into circular arcs of a sagitta (circular
+  octahedra); `cell: custom` with its `struts`. The volume fraction is solved for all of
+  them; the rigidity of the frames takes the two new cells. Public interface: the
+  parameters `struts`, `reinforcement`, `reinforcement_axis`, `curvature` and
+  `arc_segments` of `StrutLattice`, `StrutLattice.spec`, and in `morphogen.models.lattice`
+  `CellSpec`, `as_spec` and `REINFORCEMENTS`.
 * Parts ready to print (`part`, [docs/theory.md](docs/theory.md) §143): any two-phase model
   filling a box, a cylinder, a tube, a sphere or a closed surface read from a file (STL,
   binary or ASCII, or OBJ, PLY... through meshio; `fit` scales it into the domain), with a

@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
@@ -16813,6 +16813,57 @@ and a shell, its volume within 2 %; a gyroid of 16 cells around $z$ invariant by
 rotation of one cell, the slope of its level set of median 1 within 5 %, a Schwarz P
 around $x$, a tube filled with them; the errors; a column with end plates from a
 configuration to its STL surface.
+
+## 144. Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (`models.lattice`)
+
+**Two more cells** (fractional coordinates of the cubic cell):
+
+* `octahedral`: the regular octahedron of the face centres (the inner octahedron of the
+  octet truss, §7), 12 struts of length $\sqrt2/2$; the octahedra of neighbouring cells
+  share their vertices, each node joins 8 struts, and Maxwell's count of the periodic
+  framework (§17) finds no floppy macroscopic strain: stretching-dominated.
+* `rhombic_dodecahedron`: the edges of the Voronoi cells of the fcc lattice — each
+  tetrahedral site ($x_i \in \{1/4, 3/4\}$) joined to its four octahedral sites (the body
+  centre and the middles of the edges) at $\sqrt3/4$ — 32 struts per cell, nodes of 4 and 8
+  struts (mean $16/3$), bending-dominated (five floppy strains); the cell of many bone
+  scaffolds.
+
+**Reinforcements.** `reinforcement: edges` adds the four edges of the cube along
+`reinforcement_axis` (each shared by four cells: one strut of length $a$ per cell; the bcc-z
+and fcc-z cells of the literature on additive manufacturing), `axis` the strut through the
+centre of the cell from face to face (Top6Meta's reinforced octahedron; on a bcc lattice the
+two are the same lattice, moved by $(a/2, a/2, a/2)$). They add a length $a$ per cell
+and stiffen the lattice along the axis.
+
+**Curved struts.** `curvature` $\kappa$ bends each strut whose middle lies inside the cell
+(not on its faces, where neighbouring cells would bend it both ways, and not through its
+centre, where no direction is singled out) into the circular arc through its ends of
+sagitta $h = |\kappa| L$, bulging away from the centre of the cell (toward it if
+$\kappa < 0$): with $u$ the direction of the strut, $n$ the unit vector of the part of
+$m - c$ normal to it ($m$ the middle, $c$ the centre of the cell), the radius is
+$R = (L^2/4 + h^2)/2h$, the centre of the circle $m - n\,(R - h)\,\mathrm{sign}\,\kappa$
+and the half-angle $\arcsin(L/2R)$; the arc is cut into `arc_segments` straight pieces,
+whose round caps join smoothly. Bent octahedra are Top6Meta's circular octahedra, which
+spread the stress of the nodes.
+
+**Custom cells.** `cell: custom` takes `struts`, each the fractional coordinates of its two
+ends; the struts shared with neighbouring cells may be given once or in each cell (the
+duplicates of the lattice are removed).
+
+The volume fraction of every cell is solved as before (§7): voxel estimates of the union
+of the struts, the closed form of the cubic cell; a reinforced, curved or custom cell is
+cached under its specification (`CellSpec`), a named cell under its name. The rigidity of
+the frames (§17) takes the two new cells; the buckling of hierarchical lattices (§137)
+takes named cells only.
+
+Validated in `tests/test_lattice_families.py`: the struts of the two cells, their lengths
+per cell ($12\sqrt2/2$, $32\sqrt3/4$), their coordinations and rigidity, the fraction of thin
+struts $\pi r^2 L_V$ within 10 %, the fraction of a realization within 0.01; the length
+added by the reinforcements, the axis strut through the centre, the radius of a reinforced
+fcc lattice smaller than the plain one, its edges along $z$ solid; the arcs through the
+ends, of the sagitta asked for, outward and inward, the struts on the faces left straight,
+a circular octahedron at its fraction; a custom octet equal to the octet, a custom cube to
+the cubic lattice voxel for voxel, a reinforced curved lattice read back; the errors.
 
 ## References
 
