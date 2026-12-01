@@ -113,7 +113,9 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   equation (a thermal field in each voxel, the steps of Heun: Stratonovich's calculus,
   its equilibrium Boltzmann's) — macrospins at 300 K at Langevin's magnetization (0.05 %)
   and Boltzmann's `⟨m_z²⟩` with an anisotropy (0.2 %); `dipolar=False` leaves out the
-  magnetostatic field between the voxels (independent particles). Public interface:
+  magnetostatic field between the voxels (independent particles); the tutorial of magnetic
+  domains shows a cube of ferrite that the heat flips and the superparamagnetism of 512
+  cubes against Langevin (a section and a figure). Public interface:
   `Material(ferromagnet=...)`, `homogenize(..., micromagnetics=...)`,
   `micromagnetic_options`, `run_hysteresis`, `Hysteresis.rows` and `to_dict`.
 

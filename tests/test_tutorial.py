@@ -159,6 +159,7 @@ SMALLER_HIERARCHY = {
 SMALLER_DOMAINS = {
     "n, side, thick = 64, 40, 3": "n, side, thick = 40, 24, 3",
     "fields = loop_fields(6e6, 12)": "fields = loop_fields(6e6, 8)",
+    "ratios, means = [1.0, 2.0, 4.0, 8.0], []": "ratios, means = [2.0, 8.0], []",
 }
 PAGES = {
     DOMAINS: SMALLER_DOMAINS,
@@ -798,7 +799,8 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     """Magnetic domains: the Landau state of the platelet closes its flux (no moment) at a
     lower energy than the S state; the decoupled grains at the remanence of Stoner and
     Wohlfarth, the coupled ones above it and with a lower coercive field; the cobalt
-    cube reversed by the field; the figures."""
+    cube reversed by the field; a cube of ferrite flipping at 300 K and cubes at
+    Langevin's magnetization; the figures."""
     ns = _run(DOMAINS, tmp_path, monkeypatch)
     platelet, states = ns["platelet"], ns["states"]
     energy = {k: platelet.energies(m, (0.0, 0.0, 0.0))["total"] for k, m in states.items()}
@@ -808,5 +810,11 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     assert 0.4 < free.remanence < 0.65 and coupled.remanence > free.remanence
     assert coupled.coercivity < free.coercivity
     assert ns["mz"][0] > 0.99 and ns["mz"][-1] < -0.99 and 0.0 < ns["half"] < 1e-9
-    for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png"):
+    # at 300 K: the cube flips, the mean magnetization of the cubes is Langevin's
+    flips = ns["flips"].means[:, 2]
+    assert flips.min() < 0.0 < flips.max()
+    for xi, found in zip(ns["ratios"], ns["means"], strict=True):
+        assert found == pytest.approx(1 / np.tanh(xi) - 1 / xi, abs=0.03)
+    for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png",
+                 "domains_thermal.png"):  # fmt: skip
         assert (tmp_path / name).is_file(), name

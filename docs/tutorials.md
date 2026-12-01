@@ -228,9 +228,10 @@ of lamellae.
 **[Magnetic domains](tutorial_domains.md)** — micromagnetics on voxels: the flux-closure
 domains of a platelet of permalloy, the hysteresis of a nanocrystalline magnet whose
 grains are coupled or not by their exchange (Stoner and Wohlfarth's remanence, and its
-enhancement), and the precession and reversal in time of a particle of cobalt.
+enhancement), the precession and reversal in time of a particle of cobalt, and small
+particles that the heat turns (superparamagnetism, against Langevin).
 
-*About half a minute.*
+*About a minute and a half.*
 :::
 
 :::{container} gallery-card

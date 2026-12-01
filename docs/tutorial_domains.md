@@ -6,10 +6,11 @@ makes around it — and which move, turn and nucleate when a field is applied, w
 makes its hysteresis. This tutorial computes the domains of three microstructures by
 micromagnetics on voxels ([theory notes](theory.md), §138): the flux-closure domains of
 a platelet of permalloy, the hysteresis of a nanocrystalline magnet whose grains are
-coupled or not by their exchange, and the reversal in time of a small particle of
-cobalt.
+coupled or not by their exchange, the reversal in time of a small particle of cobalt,
+and particles that the heat turns.
 
-The snippets follow each other in one session and take about a minute in all.
+The snippets follow each other in one session and take about a minute and a half in
+all.
 
 ## 1. The domains of a soft platelet
 
@@ -146,6 +147,62 @@ fig.savefig("domains_reversal.png", dpi=110)
 :alt: the precession and the reversal of the magnetization of a cobalt cube in time
 :class: tutorial-figure
 ```
+
+## 4. At a temperature
+
+A grain small enough is a single domain whose magnetization the heat turns:
+`temperature=` adds to the field of each voxel the thermal field of Brown, which the
+damping dissipates, and its equilibrium is Boltzmann's. A cube of ferrite 5 nm wide,
+whose anisotropy keeps its magnetization along z behind a barrier of two `k_B T` at
+300 K, flips from one direction to the other at random (Néel and Brown's relaxation),
+and 512 such cubes without anisotropy, side by side and independent (`dipolar=False`),
+take in a field the mean magnetization of Langevin, `coth ξ − 1/ξ` with `ξ = μ0 Ms V H /
+k_B T`: superparamagnetism.
+
+```python
+from morphogen.homogenization.micromagnetics import BOLTZMANN, GAMMA0
+
+side, kt = 5e-9, BOLTZMANN * 300.0
+ferrite = Ferromagnet(saturation=4.8e5, exchange=0.0, anisotropy=2.0 * kt / side**3)
+one = Micromagnet(VoxelImage(np.ones((1, 1, 1), dtype=np.uint8), side, periodic=True),
+                  {1: ferrite}, dipolar=False)  # fmt: skip
+flips = one.llg(one.initial((0.0, 0.0, 1.0)), (0.0, 0.0, 0.0), 8e-9, damping=0.1,
+                temperature=300.0, seed=3, max_steps=10**6)  # fmt: skip
+soft = Ferromagnet(saturation=4.8e5, exchange=0.0)
+cubes = Micromagnet(VoxelImage(np.ones((8, 8, 8), dtype=np.uint8), side, periodic=True),
+                    {1: soft}, dipolar=False)  # fmt: skip
+thermal = kt / (mu0 * soft.saturation * side**3)  # the field of ξ = 1 (A/m)
+ratios, means = [1.0, 2.0, 4.0, 8.0], []
+for xi in ratios:
+    relax = 2.0 / (GAMMA0 * xi * thermal)  # (the damping time at α = 1)
+    run = cubes.llg(cubes.initial((0.0, 0.0, 1.0)), (0.0, 0.0, xi * thermal), 20 * relax,
+                    damping=1.0, temperature=300.0, seed=int(xi))  # fmt: skip
+    means.append(run.means[run.times > 5 * relax, 2].mean() / soft.saturation)
+print("mean m_z:", np.round(means, 3))
+
+fig, (left, right) = plt.subplots(1, 2, figsize=(9.0, 3.4), layout="constrained")
+left.plot(flips.times * 1e9, flips.means[:, 2] / ferrite.saturation, lw=0.5)
+left.set_xlabel("time (ns)")
+left.set_ylabel("m_z of one cube")
+xi = np.linspace(0.05, 9.0, 200)
+right.plot(xi, 1.0 / np.tanh(xi) - 1.0 / xi, "-", label="Langevin")
+right.plot(ratios, means, "o", label="512 cubes at 300 K")
+right.set_xlabel("μ0 Ms V H / k_B T")
+right.set_ylabel("mean m_z")
+right.legend(frameon=False)
+for ax in (left, right):
+    ax.grid(True, lw=0.4, alpha=0.5)
+fig.savefig("domains_thermal.png", dpi=110)
+```
+
+```{image} _static/tutorial/domains_thermal.png
+:alt: a cube of ferrite flipping at random at 300 K, and the mean magnetization of 512 cubes against Langevin's
+:class: tutorial-figure
+```
+
+The fluctuations take small steps — a turn of 0.05 at most —: the averages of the steps
+of Heun converge to Boltzmann's as their length, within half a percent by default
+([theory notes](theory.md), §138).
 
 ## Where next
 
