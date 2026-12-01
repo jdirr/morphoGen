@@ -141,6 +141,21 @@ def hierarchy_levels(p: dict, ctx) -> dict:
         for row, level in zip(rows, stability.levels, strict=False):
             row["buckles under"] = level.factor
     ctx.table(rows, "levels", "the effective law of each level, the first that of the whole")
+    twigs = []  # the branches of a tree: the laws of the phases they fill
+    for i, (branch, found) in enumerate(zip(getattr(micro, "branches", ()), law.branches,
+                                            strict=False)):  # fmt: skip
+        if found is None:
+            continue
+        top = found.effective if hasattr(found, "effective") else found
+        entries = top.entries()
+        row = {"branch": i, "level": branch.at, "fills phase": branch.level.fill}
+        row.update({f"fraction of phase {k}": round(v, 6) for k, v in top.fractions.items()})
+        row.update({name: entries[name] for name in ("E1", "E2", "E3", "G23", "G31", "G12")
+                    if name in entries})  # fmt: skip
+        twigs.append(row)
+    if twigs:
+        ctx.table(twigs, "branches", "the effective law of each branch of the tree, the "
+                  "material of the phase that it fills in its level")  # fmt: skip
     top = law.effective.entries()
     values = {"levels": len(law.levels)}
     values.update({k: top[k] for k in ("E1", "E2", "E3", "G12") if k in top})

@@ -595,6 +595,25 @@ def test_the_tool_of_the_interface(tmp_path):
     assert walls["local buckling of the tubes"] >= walls["critical stress (compression along z)"]
     assert walls["fails by"] in ("local buckling of the tubes", "buckling of level 0",
                                  "buckling of level 1")  # fmt: skip
+    # a tree: the laws of its branches in a table of their own
+    tree = {"type": "hierarchy", "models": [layers(0, 0.5), layers(1)], "cells": [1.0],
+            "scales": [0.1], "pores": [2],
+            "branches": [{"model": layers(2, 0.4), "fill": 0, "scale": 0.1, "cell": 1.0,
+                          "pores": 3}]}  # fmt: skip
+    twig, _ = session.folder()
+    session.add(twig, "morphology", "tree", micro=mg.models.model_from_config(tree).generate(
+        mg.Domain.cube(1.0, periodic=True), 4), model=tree)  # fmt: skip
+    materials = {str(k): {"young": m.young, "poisson": m.poisson} for k, m in TREE.items()}
+    job = ToolJob({"tool": "hierarchy_levels", "params": {"source": twig, "materials": materials,
+                   "tensors": ["stiffness"], "voxels": 16, "sections": False}},
+                  session)  # fmt: skip
+    job._run()
+    status = job.status()
+    assert status["state"] == "done", status.get("error")
+    tables = json.loads(json.dumps(status["result"]))["tables"]
+    (branches,) = [t for t in tables if t["title"].startswith("the effective law of each branch")]
+    row = dict(zip(branches["columns"], branches["rows"][0], strict=True))
+    assert row["branch"] == 0 and row["fills phase"] == 0 and row["E1"] > 0.0
     names = [t["name"] for t in tools.catalog()["tools"] if t["tab"] == "mechanics"]
     assert "hierarchy_levels" in names
     with pytest.raises(ValueError, match="not a hierarchical structure"):

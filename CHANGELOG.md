@@ -73,7 +73,7 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   A level read by the points of a hierarchy nested in it (`phases_at`). The gallery
   template `hierarchy_fabric` (a plain weave of bundles of carbon fibres in a porous
   resin), whose run gives the moduli of its branch (`levels.branch_0_E1`...) with those
-  of its levels.
+  of its levels; the tool *Hierarchy, level by level* gives the laws of the branches.
 
 * The yarns of a woven textile are elements of a hierarchy: each segment of a yarn a
   grain of its own orientation (its third axis along the segment, its first across the
