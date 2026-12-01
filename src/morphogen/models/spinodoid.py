@@ -1,7 +1,7 @@
 """Spinodoids: the level sets of a sum of waves of one wavelength (Cahn 1965; Soyarslan et
 al. 2018; Kumar, Tan, Zheng & Kochmann 2020).
 
-The field
+The field::
 
     phi(x) = sqrt(2 / N) sum_i cos(k_i . x + gamma_i),        |k_i| = beta = 2 pi / lambda,
 

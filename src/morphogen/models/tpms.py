@@ -41,7 +41,7 @@ def _unit_cell_values(code: int, n: int = _CALIBRATION_SAMPLES) -> np.ndarray:
 
 
 def _side(values: np.ndarray, variant: str) -> np.ndarray:
-    """The values whose lowest quantiles are the solid: phi, |phi| or -phi."""
+    """The values whose lowest quantiles are the solid: ``phi``, ``|phi|`` or ``-phi``."""
     if variant == "sheet":
         return np.abs(values)
     if variant == "upper_network":
