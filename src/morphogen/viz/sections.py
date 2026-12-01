@@ -89,6 +89,7 @@ from morphogen.models.nacre import NacreStructure
 from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalStructure
 from morphogen.models.nested_grains import NestedGrainStructure
 from morphogen.models.osteons import OsteonStructure
+from morphogen.models.part import PartStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.scale_rich import ScaleRichStructure
@@ -136,6 +137,7 @@ _POINTWISE = (
     TPMSStructure,
     SpinodoidStructure,
     HybridStructure,
+    PartStructure,
     Tessellation,
     GaussianField,
     LatticeField,

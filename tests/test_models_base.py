@@ -66,6 +66,15 @@ CONFIGS = {
         True,
     ),
     "spinodoid": ({"wavelength": 2.0, "volume_fraction": 0.4, "n_waves": 200}, True),
+    "part": (
+        {
+            "infill": {"type": "tpms", "cell_size": 4.0, "volume_fraction": 0.3},
+            "shape": "cylinder",
+            "shell": 0.5,
+            "skins": [0.5, 0.5],
+        },
+        False,
+    ),
     "hybrid": (
         {
             "models": [

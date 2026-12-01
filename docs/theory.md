@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
@@ -16753,6 +16753,67 @@ the slope, a realization read back; the bounded functions (the same signs, the s
 near the surfaces, the blend within $D$); the default position, radius, centre and scale,
 the errors; a run from a configuration to its STL surface.
 
+## 143. Parts ready to print: infills in shapes, with shells, skins and supports (`models.part`)
+
+The other models fill boxes; a part fills a shape, with the solid walls that make it a
+specimen or a component (Top6Meta's sandwiches, beams and cylinders): with $s$ the signed
+distance to the shape (negative inside) and $\varphi$ the function of the infill (any
+model with a level set of its phase 1, generated in the domain), the function of the part
+is
+
+$$
+\psi = \max\big(s,\ \min(\varphi,\ -s - e,\ \pi_\text{skins},\ \pi_\text{supports})\big),
+$$
+
+the infill, the shell of thickness $e$ along the boundary of the shape ($-e \le s \le 0$,
+`shell`), the skins of a sandwich (plates of thicknesses $(t_-, t_+)$ at the faces of the
+domain along `skin_axis`, $\pi = \min(x_a - (a_- + t_-),\ (a_+ - t_+) - x_a)$) and the
+supports of a beam (the same along `support_axis`), all cut by the shape. Maxima and
+minima of signed distances are signed distances where the closest points do not change
+sides, and bounds of the distance elsewhere: the slope of $\psi$ is at most
+$\max(1, L_\varphi)$.
+
+**The shapes.** `box` (the domain), `cylinder` and `tube` about `axis` between the faces
+of the domain along it ($s$ the distance to a capped cylinder: with $\rho = r - R$, or
+$\max(r - R, R_i - r)$ for the tube, and $\zeta = |x_a - c_a| - H/2$,
+$s = |(\rho, \zeta)^+| + \min(\max(\rho, \zeta), 0)$, exact), `sphere`
+($|x - c| - R$), all of radius $R$ inscribed in the domain by default (the inner radius of
+a tube half of it), and `mesh`, a closed triangle surface from a file (STL, binary or
+ASCII; OBJ, PLY, OFF... through meshio), its coincident vertices merged, scaled and
+centred into the domain with `fit` (its largest extent 96 % of the domain's).
+
+**The distance to a surface** (`mesh.distance`) is tabulated on a grid of `resolution`
+nodes along the longest edge of the domain (with a margin of two nodes): the inside is the
+parity of the crossings of the columns of nodes with the triangles (§100, the columns off
+the nodes by $10^{-6}$ of a cell, so that none meets an edge), the distance exact within a
+band of three nodes of each triangle (or the thickness of the shell, and two more) — the
+closest point of a triangle by its Voronoi regions (Ericson 2005) — and the Euclidean
+distance transform of the inside beyond. Between the nodes it is interpolated
+trilinearly: within $10^{-2}$ of the exact distance to a torus near its surface for nodes
+an eighth of its tube radius apart, the error of the surface itself included. A surface
+whose edges are not each shared by two triangles draws a warning (its inside may be
+wrong).
+
+**Conformal TPMS.** A tube or a column is better filled by cells that wrap around its
+axis than by cells cut by its wall. With `cells_around` $n$, the TPMS of §140 is evaluated
+in the cylindrical coordinates $(r, \theta, s)$ about `cylinder_axis` through
+`cylinder_center`: $X = 2\pi r/a_1$, $Y = n\theta$, $Z = 2\pi s/a_3$. The function is
+invariant by the rotation of $2\pi/n$ about the axis; its gradient, for the first-order
+distance, is $\varphi_X\,(2\pi/a_1)\,e_r + \varphi_Y\,(n/r)\,e_\theta +
+\varphi_Z\,(2\pi/a_3)\,e_s$, the cells growing with the radius along $e_\theta$ (their
+fraction is that of the straight cell where the cell is thin before the radius).
+
+Validated in `tests/test_part.py`: a sandwich of plates of 0.25 and 0.125 with the
+supports of a beam of 0.5, full where they lie, the infill between; a cylinder, a tube
+and a sphere with shells of 0.1, nothing beyond the shape, the shell full, their exact
+volumes (and on the grid within 3 %), the level set and the points; the distance to a torus
+read from a binary STL, within $10^{-2}$ near its surface, of the right sign, interpolated;
+an ASCII STL, a fitted surface, the warning of an open one; a torus filled with a gyroid
+and a shell, its volume within 2 %; a gyroid of 16 cells around $z$ invariant by the
+rotation of one cell, the slope of its level set of median 1 within 5 %, a Schwarz P
+around $x$, a tube filled with them; the errors; a column with end plates from a
+configuration to its STL surface.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17928,3 +17989,4 @@ See [specification.md](specification.md#14-references). In addition:
 * Yang, N., Quan, Z., Zhang, D., Tian, Y. (2014). Multi-morphology transition
   hybridization CAD design of minimal surface porous structures for use in tissue
   engineering. *Comput.-Aided Des.* 56, 11–21.
+* Ericson, C. (2005). *Real-Time Collision Detection*. Morgan Kaufmann, San Francisco.

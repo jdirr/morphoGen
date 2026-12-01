@@ -9,6 +9,11 @@ A solid is a side of a level ``t`` of the function: ``phi <= t`` (the network),
 level may vary along an axis of the box: a table of levels at equally spaced positions
 between two planes, interpolated linearly (graded TPMS); a table of one level is a
 constant level.
+
+The cells may also wrap around an axis (conformal TPMS of tubes and columns): in the
+cylindrical coordinates ``(r, theta, s)`` about the axis through a centre, ``X = k_1 r``,
+``Y = n theta`` (``n`` cells around) and ``Z = k_3 s``. The array ``frame`` gives
+``(1, n, axis, centre)`` for cylindrical coordinates, ``(0, ...)`` for Cartesian ones.
 """
 
 from __future__ import annotations
@@ -151,9 +156,56 @@ def _level(levels, axis, lo, length, x, y, z):
 
 
 @njit(cache=True, inline="always")
-def _inside(code, mode, levels, axis, lo, length, k, offset, x, y, z):
+def _cylindrical(frame, x, y, z):
+    """The radius, angle and axial coordinate of a point about the axis of ``frame``, and
+    the unit vectors ``e_r`` and ``e_theta`` (Cartesian components)."""
+    a = int(frame[2])
+    b, c = (a + 1) % 3, (a + 2) % 3
+    q = (x - frame[3], y - frame[4], z - frame[5])
+    u, v = q[b], q[c]
+    r = math.sqrt(u * u + v * v)
+    rr = max(r, 1e-300)
+    er = np.zeros(3)
+    et = np.zeros(3)
+    er[b], er[c] = u / rr, v / rr
+    et[b], et[c] = -v / rr, u / rr
+    s = x if a == 0 else (y if a == 1 else z)
+    return r, math.atan2(v, u), s, er, et
+
+
+@njit(cache=True, inline="always")
+def _mapped(k, offset, frame, x, y, z):
+    """The arguments ``X, Y, Z`` of the function at a point."""
+    if frame[0] > 0.5:
+        r, theta, s, _, _ = _cylindrical(frame, x, y, z)
+        return k[0] * r, frame[1] * theta, k[2] * (s - offset[int(frame[2])])
+    return k[0] * (x - offset[0]), k[1] * (y - offset[1]), k[2] * (z - offset[2])
+
+
+@njit(cache=True, inline="always")
+def _value_gradient(code, k, offset, frame, x, y, z):
+    """``phi`` at a point and its gradient in Cartesian coordinates."""
+    if frame[0] > 0.5:
+        r, theta, s, er, et = _cylindrical(frame, x, y, z)
+        a = int(frame[2])
+        v, gX, gY, gZ = tpms_value_gradient(
+            code, k[0] * r, frame[1] * theta, k[2] * (s - offset[a])
+        )
+        cr, ct = k[0] * gX, frame[1] * gY / max(r, 1e-12)
+        g = cr * er + ct * et
+        g[a] += k[2] * gZ
+        return v, g[0], g[1], g[2]
+    v, gX, gY, gZ = tpms_value_gradient(
+        code, k[0] * (x - offset[0]), k[1] * (y - offset[1]), k[2] * (z - offset[2])
+    )
+    return v, k[0] * gX, k[1] * gY, k[2] * gZ
+
+
+@njit(cache=True, inline="always")
+def _inside(code, mode, levels, axis, lo, length, k, offset, frame, x, y, z):
     """Whether the point is in the solid."""
-    v = tpms_value(code, k[0] * (x - offset[0]), k[1] * (y - offset[1]), k[2] * (z - offset[2]))
+    X, Y, Z = _mapped(k, offset, frame, x, y, z)
+    v = tpms_value(code, X, Y, Z)
     t = _level(levels, axis, lo, length, x, y, z)[0]
     if mode == SHEET:
         return abs(v) <= t
@@ -163,13 +215,10 @@ def _inside(code, mode, levels, axis, lo, length, k, offset, x, y, z):
 
 
 @njit(cache=True, inline="always")
-def _distance(code, mode, levels, axis, lo, length, k, offset, x, y, z):
+def _distance(code, mode, levels, axis, lo, length, k, offset, frame, x, y, z):
     """First-order distance ``f / |grad f|`` of the function ``f`` of the solid
     (negative inside): ``phi - t``, ``|phi| - t`` or ``t - phi``."""
-    v, gx, gy, gz = tpms_value_gradient(
-        code, k[0] * (x - offset[0]), k[1] * (y - offset[1]), k[2] * (z - offset[2])
-    )
-    gx, gy, gz = k[0] * gx, k[1] * gy, k[2] * gz
+    v, gx, gy, gz = _value_gradient(code, k, offset, frame, x, y, z)
     t, dt = _level(levels, axis, lo, length, x, y, z)
     if mode == SHEET:
         if v < 0.0:
@@ -189,7 +238,9 @@ def _distance(code, mode, levels, axis, lo, length, k, offset, x, y, z):
 
 
 @njit(parallel=True, cache=True)
-def tpms_count(code, mode, levels, axis, lo, length, k, offset, grid_lo, spacing, shape, ss, out):
+def tpms_count(
+    code, mode, levels, axis, lo, length, k, offset, frame, grid_lo, spacing, shape, ss, out
+):
     """The number of the ``ss^3`` samples of each voxel in the solid."""
     inv = 1.0 / ss
     for i in prange(shape[0]):
@@ -202,13 +253,17 @@ def tpms_count(code, mode, levels, axis, lo, length, k, offset, grid_lo, spacing
                         y = grid_lo[1] + (j + (b + 0.5) * inv) * spacing[1]
                         for c in range(ss):
                             z = grid_lo[2] + (kk + (c + 0.5) * inv) * spacing[2]
-                            if _inside(code, mode, levels, axis, lo, length, k, offset, x, y, z):
+                            if _inside(
+                                code, mode, levels, axis, lo, length, k, offset, frame, x, y, z
+                            ):
                                 cnt += 1
                 out[i, j, kk] = cnt
 
 
 @njit(parallel=True, cache=True)
-def tpms_level_set(code, mode, levels, axis, lo, length, k, offset, grid_lo, spacing, shape, out):
+def tpms_level_set(
+    code, mode, levels, axis, lo, length, k, offset, frame, grid_lo, spacing, shape, out
+):
     """First-order distance of the solid (:func:`_distance`) at voxel centres."""
     for i in prange(shape[0]):
         x = grid_lo[0] + (i + 0.5) * spacing[0]
@@ -216,24 +271,26 @@ def tpms_level_set(code, mode, levels, axis, lo, length, k, offset, grid_lo, spa
             y = grid_lo[1] + (j + 0.5) * spacing[1]
             for kk in range(shape[2]):
                 z = grid_lo[2] + (kk + 0.5) * spacing[2]
-                out[i, j, kk] = _distance(code, mode, levels, axis, lo, length, k, offset, x, y, z)
+                out[i, j, kk] = _distance(
+                    code, mode, levels, axis, lo, length, k, offset, frame, x, y, z
+                )
 
 
 @njit(parallel=True, cache=True)
-def tpms_level_points(code, mode, levels, axis, lo, length, k, offset, pts, out):
+def tpms_level_points(code, mode, levels, axis, lo, length, k, offset, frame, pts, out):
     """The first-order distance of :func:`tpms_level_set` at points."""
     for p in prange(pts.shape[0]):
         out[p] = _distance(
-            code, mode, levels, axis, lo, length, k, offset, pts[p, 0], pts[p, 1], pts[p, 2]
+            code, mode, levels, axis, lo, length, k, offset, frame, pts[p, 0], pts[p, 1], pts[p, 2]
         )
 
 
 @njit(parallel=True, cache=True)
-def tpms_points(code, mode, levels, axis, lo, length, k, offset, pts, out):
+def tpms_points(code, mode, levels, axis, lo, length, k, offset, frame, pts, out):
     """Whether the points are in the solid."""
     for p in prange(pts.shape[0]):
         out[p] = _inside(
-            code, mode, levels, axis, lo, length, k, offset, pts[p, 0], pts[p, 1], pts[p, 2]
+            code, mode, levels, axis, lo, length, k, offset, frame, pts[p, 0], pts[p, 1], pts[p, 2]
         )
 
 

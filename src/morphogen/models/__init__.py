@@ -28,6 +28,8 @@
                              directions or cones (Kumar et al. 2020), graded
 ``hybrid``                   Two models blended across a plane, a cylinder or a sphere
                              (multi-morphology architectures)
+``part``                     A part ready to print: an infill in a box, cylinder, tube,
+                             sphere or closed surface, with shell, skins and supports
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
 ``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
                              {111} planes (cubic, bcc, fcc) and their isotropic mixtures
@@ -146,6 +148,7 @@ from morphogen.models.nested import (
 )
 from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
+from morphogen.models.part import Part, PartStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
@@ -217,6 +220,8 @@ __all__ = [
     "OpenFoam",
     "OsteonStructure",
     "Osteons",
+    "Part",
+    "PartStructure",
     "PenetrableSpheres",
     "PlateLattice",
     "PlateLatticeStructure",

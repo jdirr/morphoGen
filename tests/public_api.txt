@@ -3395,6 +3395,13 @@ morphogen.mesh.curved.MAX_SAMPLES
 morphogen.mesh.curved.SAMPLES_PER_ELEMENT
 morphogen.mesh.curved.curved_mesh(mesh, micro, *, sampling=None, corners=True, max_move=0.3, min_jacobian=0.3)
 morphogen.mesh.curved.curved_triangles(mesh, micro, *, sampling=None, corners=True, max_move=0.3, min_jacobian=0.3)
+morphogen.mesh.distance.BAND
+morphogen.mesh.distance.fitted(surface, lower, upper, margin=0.02)
+morphogen.mesh.distance.interpolate(values, grid, points)
+morphogen.mesh.distance.is_closed(surface)
+morphogen.mesh.distance.merged(surface, tolerance=1e-09)
+morphogen.mesh.distance.read_surface(path)
+morphogen.mesh.distance.signed_distance_grid(surface, grid, band=3)
 morphogen.mesh.exact.TOLERANCE
 morphogen.mesh.exact.adaptive_mesh(micro, *, size, hausdorff=None, min_size=None, gradation=1.8, phases='all', order=1, periodic=None, lipschitz=None, project=True, remove_islands=None, ridges=False, sharp_edges=None, retries=2, executable=None, workdir=None, timeout=None)
 morphogen.mesh.exact.exact_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=None, phases='all', order=1, periodic=None, grains=None, sharp_edges=None, executable=None, workdir=None, timeout=None, **options)
@@ -3657,6 +3664,8 @@ morphogen.models: NucleationGrowthModel
 morphogen.models: OpenFoam
 morphogen.models: OsteonStructure
 morphogen.models: Osteons
+morphogen.models: Part
+morphogen.models: PartStructure
 morphogen.models: PenetrableSpheres
 morphogen.models: PlateLattice
 morphogen.models: PlateLatticeStructure
@@ -4334,6 +4343,21 @@ morphogen.models.osteons.Osteons.expected_count(self, domain)
 morphogen.models.osteons.Osteons.generate(self, domain, seed=None)
 morphogen.models.osteons.Osteons.intensity
 morphogen.models.osteons.Osteons.theory(self, domain=None)
+morphogen.models.part.MESH_RESOLUTION
+morphogen.models.part.Part(infill=None, shape='box', axis=2, radius=None, inner_radius=None, center=None, mesh=None, fit=False, resolution=128, shell=0.0, skins=None, skin_axis=2, supports=None, support_axis=0)
+morphogen.models.part.Part.generate(self, domain, seed=None)
+morphogen.models.part.Part.surface(self, domain=None)
+morphogen.models.part.Part.theory(self, domain=None)
+morphogen.models.part.PartStructure(domain, infill, shape, *, axis=2, radius=0.0, inner_radius=0.0, center=None, surface=None, resolution=128, shell=0.0, skins=None, skin_axis=2, supports=None, support_axis=0, **kwargs)
+morphogen.models.part.PartStructure.contains(self, points)
+morphogen.models.part.PartStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.part.PartStructure.level_set_at(self, points, reach=inf)
+morphogen.models.part.PartStructure.lipschitz
+morphogen.models.part.PartStructure.shape_distance(self, points)
+morphogen.models.part.PartStructure.shape_volume(self)
+morphogen.models.part.PartStructure.summary(self)
+morphogen.models.part.PartStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.part.SHAPES
 morphogen.models.pieces.Piece(phase, union)
 morphogen.models.pieces.Piece.at(self, points, band)
 morphogen.models.pieces.colours(n, pairs)
@@ -4662,7 +4686,7 @@ morphogen.models.tiling_field.TilingField.voxelize(self, shape=None, *, voxel_si
 morphogen.models.tiling_field.VOXELS_PER_CELL
 morphogen.models.tiling_field.default_grid(domain, tiling)
 morphogen.models.tpms.SURFACES
-morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, *, anisotropy=None)
+morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, *, anisotropy=None)
 morphogen.models.tpms.TPMS.expected_count(self, domain)
 morphogen.models.tpms.TPMS.generate(self, domain, seed=None)
 morphogen.models.tpms.TPMS.graded_levels(self)
@@ -4670,7 +4694,7 @@ morphogen.models.tpms.TPMS.iso_level
 morphogen.models.tpms.TPMS.mean_fraction(self)
 morphogen.models.tpms.TPMS.solid_fraction(self)
 morphogen.models.tpms.TPMS.theory(self, domain=None)
-morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, **kwargs)
+morphogen.models.tpms.TPMSStructure(domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, **kwargs)
 morphogen.models.tpms.TPMSStructure.contains(self, points)
 morphogen.models.tpms.TPMSStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.tpms.TPMSStructure.level_set_at(self, points, reach=inf)

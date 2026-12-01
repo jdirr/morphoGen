@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* Parts ready to print (`part`, [docs/theory.md](docs/theory.md) §143): any two-phase model
+  filling a box, a cylinder, a tube, a sphere or a closed surface read from a file (STL,
+  binary or ASCII, or OBJ, PLY... through meshio; `fit` scales it into the domain), with a
+  solid shell along the boundary (`shell`), the skins of a sandwich panel (`skins`) and the
+  supports of a beam (`supports`). The signed distance to a closed triangle surface on a
+  grid (`morphogen.mesh.distance`): exact near the surface, its inside by the parity of
+  crossings. Conformal TPMS (`tpms` with `cells_around`, `cylinder_axis`,
+  `cylinder_center`): cells wrapped around an axis, for tubes and columns. Public
+  interface: `Part`, `PartStructure`, `morphogen.mesh.distance` (`read_surface`,
+  `signed_distance_grid`, `interpolate`, `fitted`, `merged`, `is_closed`), and the keywords
+  `cells_around`, `cylinder_axis` and `cylinder_center` of `TPMS` and `TPMSStructure`.
 * Hybrid architectures (`hybrid`, [docs/theory.md](docs/theory.md) §142): two models blended
   across a plane, a cylinder or a sphere (`transition`, `position`, `radius`, `center`), the
   first below the plane or inside, the second beyond, by a sigmoid of the distance to the

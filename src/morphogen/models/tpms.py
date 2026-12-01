@@ -78,7 +78,7 @@ class TPMSStructure(Microstructure):
 
     def __init__(
         self, domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0,
-        **kwargs,
+        cells_around=None, cylinder_axis=2, cylinder_center=None, **kwargs,
     ):  # fmt: skip
         super().__init__(domain, **kwargs)
         self.surface = surface
@@ -91,6 +91,15 @@ class TPMSStructure(Microstructure):
         self._mode = implicit.MODES[variant]
         self._k = 2.0 * np.pi / self.cell_size
         self._table = np.array([self.level]) if self.levels is None else self.levels
+        #: Cylindrical coordinates: the number of cells around the axis (None: Cartesian)
+        self.cells_around = None if cells_around is None else int(cells_around)
+        self.cylinder_axis = int(cylinder_axis)
+        self.cylinder_center = (
+            domain.center if cylinder_center is None else np.asarray(cylinder_center, float)
+        )
+        self._frame = np.zeros(6)
+        if self.cells_around is not None:
+            self._frame[:] = [1.0, self.cells_around, self.cylinder_axis, *self.cylinder_center]
 
     def _args(self):
         axis = self.gradient_axis
@@ -103,6 +112,7 @@ class TPMSStructure(Microstructure):
             float(self.domain.lengths[axis]),
             self._k,
             self.domain.lower,
+            self._frame,
         )
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
@@ -150,6 +160,8 @@ class TPMSStructure(Microstructure):
         out = {"surface": self.surface, "cells": "x".join(f"{c:g}" for c in cells)}
         if self.levels is not None:
             out["graded"] = "xyz"[self.gradient_axis]
+        if self.cells_around is not None:
+            out["around"] = self.cells_around
         return out
 
     def _geometry(self) -> dict:
@@ -162,6 +174,10 @@ class TPMSStructure(Microstructure):
         if self.levels is not None:
             out["levels"] = self.levels.tolist()
             out["gradient_axis"] = self.gradient_axis
+        if self.cells_around is not None:
+            out["cells_around"] = self.cells_around
+            out["cylinder_axis"] = self.cylinder_axis
+            out["cylinder_center"] = np.asarray(self.cylinder_center).tolist()
         return out
 
     @classmethod
@@ -174,6 +190,9 @@ class TPMSStructure(Microstructure):
             geometry["cell_size"],
             levels=geometry.get("levels"),
             gradient_axis=geometry.get("gradient_axis", 0),
+            cells_around=geometry.get("cells_around"),
+            cylinder_axis=geometry.get("cylinder_axis", 2),
+            cylinder_center=geometry.get("cylinder_center"),
             **kwargs,
         )
 
@@ -194,7 +213,9 @@ class TPMS(Model):
     ``fraction_gradient`` lists the volume fractions at equally spaced positions from the
     lower to the upper face of the domain along ``gradient_axis`` (two values: a linear
     gradient), interpolated linearly, each position at the level of its fraction (in a
-    non-periodic domain).
+    non-periodic domain). With ``cells_around``, the cells wrap around ``cylinder_axis``
+    (conformal TPMS of tubes and columns): ``X = 2 pi r / a_1``, ``Y = n theta``,
+    ``Z = 2 pi s / a_3`` in the cylindrical coordinates about the axis.
     """
 
     name = "tpms"
@@ -228,6 +249,20 @@ class TPMS(Model):
     gradient_axis: int = param(
         0, doc="Axis of the gradient of the volume fraction: 0, 1 or 2", kind="int"
     )
+    cells_around: int | None = param(
+        None,
+        doc="Conformal TPMS: the number of cells around cylinder_axis (cylindrical "
+        "coordinates r, theta, s: cell_size along r and s; non-periodic domains)",
+        kind="int",
+    )
+    cylinder_axis: int = param(2, doc="Axis of the cylindrical coordinates: 0, 1 or 2", kind="int")
+    cylinder_center: tuple[float, ...] | None = param(
+        None,
+        doc="A point of the axis of the cylindrical coordinates (default: the centre of the "
+        "domain)",
+        kind="floats",
+        unit="length",
+    )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
     def _validate(self) -> None:
@@ -255,6 +290,12 @@ class TPMS(Model):
             raise ValueError("gradient_axis: 0, 1 or 2")
         if self.variant == "sheet" and self.level is not None and self.level < 0:
             raise ValueError("level: must be non-negative for sheet TPMS")
+        if self.cells_around is not None and self.cells_around < 1:
+            raise ValueError("cells_around: at least one cell around the axis")
+        if self.cylinder_axis not in (0, 1, 2):
+            raise ValueError("cylinder_axis: 0, 1 or 2")
+        if self.cylinder_center is not None and len(self.cylinder_center) != 3:
+            raise ValueError("cylinder_center: three coordinates")
 
     @property
     def iso_level(self) -> float:
@@ -294,6 +335,8 @@ class TPMS(Model):
         levels = self.graded_levels()
         if levels is not None and domain.periodic:
             raise ValueError("tpms: a graded TPMS needs a non-periodic domain")
+        if self.cells_around is not None and domain.periodic:
+            raise ValueError("tpms: a conformal (cylindrical) TPMS needs a non-periodic domain")
         if domain.periodic:
             ratio = domain.lengths / cell
             if np.any(np.abs(ratio - np.rint(ratio)) > 1e-6 * np.maximum(ratio, 1.0)):
@@ -309,6 +352,9 @@ class TPMS(Model):
             tuple(cell),
             levels=levels,
             gradient_axis=self.gradient_axis,
+            cells_around=self.cells_around,
+            cylinder_axis=self.cylinder_axis,
+            cylinder_center=self.cylinder_center,
             model=self,
             seed=seed_info,
         )

@@ -204,7 +204,7 @@ MODEL_FAMILIES = {
         "aggregation", "branching", "spinodal",
     ),
     "Assemblies and combinations": (
-        "tile_assembly", "combination", "hybrid", "coating", "hierarchy",
+        "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy",
     ),
 }  # fmt: skip
 

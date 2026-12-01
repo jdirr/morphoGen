@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 51 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 52 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -111,6 +111,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `combination` | Union, intersection, difference and complement of models; inclusions in a matrix, e.g. a polycrystal; nested models (each fills the phase 1 of the previous one); the unions of unions of spheres and segments, and their differences where those removed lie within the first, meshed in the plane by their exact contours |
 | `hybrid` | Two models blended across a plane, a cylinder or a sphere (multi-morphology architectures, Yang et al. 2014): a gyroid into a Schwarz P, a strut lattice at the core of a TPMS; any two models with implicit functions, bounded before they are blended ([theory notes](theory.md) §142) |
+| `part` | A part ready to print: any two-phase model filling a box, a cylinder, a tube, a sphere or a closed surface read from a file (STL, OBJ, PLY), with a shell along its boundary, the skins of a sandwich and the supports of a beam; TPMS whose cells wrap around the axis of a tube (`cells_around`) ([theory notes](theory.md) §143) |
 | `cox_spheres` | Spheres clustered in the phase 1 of another model: Cox models of nanocomposites (particles in aggregates), hard-core or not |
 | `coating` | A coating (interphase) around the phase 1 of any model, or a shell inside it: hollow spheres, fibres and struts, core–shell particles |
 | `hierarchy` | Models nested in the phases of others at any number of scales, four or five deep: lattices whose struts are lattices, porous walls, fibres of fibrils, grains of lamellae; each level any model, in the frame of the members or grains of the level above; homogenized level by level |
