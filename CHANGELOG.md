@@ -30,6 +30,13 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   the six components of the strain in the loop written), in the tool *Magnetic domains*
   (nickel and iron, the butterfly, a stress along the field) and in the tutorial of the
   domains (a polycrystal of nickel compressed and stretched).
+* The domains interact by their free strains: with a homogeneous isotropic `elasticity`
+  (`micromagnetics.elastic` in the runs), the stresses of the incompatibility of the
+  free strains, solved in one step by the Green operator of the cell in Fourier space
+  (Khachaturyan's microelasticity; `Micromagnet.stress_field`), add their Gibbs energy
+  and their field. Exact: the stresses of constrained layers of domains, the walls of 90°
+  on {110} free of stress, the field the derivative of the energy on grids of even and
+  odd sizes (the Nyquist waves of mixed wave vectors set to zero).
 
 ### Hierarchical structures
 

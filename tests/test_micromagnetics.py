@@ -408,7 +408,8 @@ def test_the_magnetostriction_in_the_runs(tmp_path):
                                "materials": {1: {"ferromagnet": iron}},
                                "micromagnetics": {"amplitude": 2.0e5, "steps": 2,
                                                   "length_unit": 1e-9,
-                                                  "stress": [0, 0, 50e6, 0, 0, 0]}},
+                                                  "stress": [0, 0, 50e6, 0, 0, 0],
+                                                  "elastic": [211e9, 0.29]}},
             "outputs": {"directory": str(tmp_path / "out"), "name": "iron"}}  # fmt: skip
     out = run(load_config(data, base_dir=tmp_path))
     with open(out / "results.csv", newline="") as stream:
@@ -428,8 +429,65 @@ def test_the_magnetostriction_in_the_runs(tmp_path):
                      "properties": ["hysteresis.magnetostriction"]}}  # fmt: skip
     assert load_config(study, base_dir=tmp_path).rve.properties == ["hysteresis.magnetostriction"]
     homog = data["homogenization"]
-    for stress in ([1.0, 2.0], [[0, 1, 0], [0, 0, 0], [0, 0, 0]], "high"):
-        options = {**homog["micromagnetics"], "stress": stress}
-        with pytest.raises(ConfigError, match="stress"):
+    for key, value in (
+        ("stress", [1.0, 2.0]),
+        ("stress", [[0, 1, 0], [0, 0, 0], [0, 0, 0]]),
+        ("stress", "high"),
+        ("elastic", [211e9]),
+        ("elastic", [211e9, 0.6]),
+    ):
+        options = {**homog["micromagnetics"], key: value}
+        with pytest.raises(ConfigError, match=key):
             load_config({**data, "homogenization": {**homog, "micromagnetics": options}},
                         base_dir=tmp_path)  # fmt: skip
+
+
+def test_the_domains_interact_by_their_free_strains():
+    """With a homogeneous elasticity (Khachaturyan's microelasticity) the free strains of
+    the domains interact. Layers of domains along z and along x, normal to x: the stresses
+    of constrained layers, none across them and ``−E / (1 − ν²) [(1 − ν) Δε + ν tr(Δε) I]``
+    in their plane, ``Δε`` the free strain less its mean (to the rounding); the same 90°
+    domains separated by walls on (101) are compatible, free of stress; a uniform state
+    too; the mean stress is the applied one; the field is the derivative of the energy on
+    grids of even and odd sizes (their Nyquist modes), for cubic grains turned at random."""
+    young, poisson, lam = 30e9, 0.3, 1e-3  # (a giant magnetostriction)
+    terfenol = Ferromagnet(8e5, 1e-11, magnetostriction=lam)
+    n = 8
+    cell = Micromagnet(image((n, 2, 2)), {1: terfenol}, dipolar=False,
+                       elasticity=(young, poisson))  # fmt: skip
+    m = np.zeros((n, 2, 2, 3))
+    m[: n // 2, ..., 2], m[n // 2 :, ..., 0] = 1.0, 1.0
+    sigma, free = cell.stress_field(m), cell.free_strain(m)
+    change = (free - free.reshape(-1, 3, 3).mean(axis=0))[..., 1:, 1:]
+    trace = np.einsum("...ii->...", change)[..., None, None]
+    plane = -young / (1 - poisson**2) * ((1 - poisson) * change + poisson * trace * np.eye(2))
+    scale = young * lam
+    np.testing.assert_allclose(sigma[..., 1:, 1:], plane, atol=1e-12 * scale)
+    np.testing.assert_allclose(sigma[..., 0, :], 0.0, atol=1e-12 * scale)
+    walls = Micromagnet(image((n, 1, n)), {1: terfenol}, dipolar=False,
+                        elasticity=(young, poisson))  # fmt: skip
+    i, _, k = np.meshgrid(np.arange(n), [0], np.arange(n), indexing="ij")
+    diagonal = np.where(((i + k) % n < n // 2)[..., None], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0])
+    np.testing.assert_allclose(walls.stress_field(diagonal), 0.0, atol=1e-12 * scale)
+    np.testing.assert_allclose(cell.stress_field(cell.initial((0.3, 0.5, 0.8))), 0.0,
+                               atol=1e-12 * scale)  # fmt: skip
+    cell.set_stress([1e6, -2e6, 3e6, 5e5, 0.0, 0.0])
+    mean = cell.stress_field(m).reshape(-1, 3, 3).mean(axis=0)
+    np.testing.assert_allclose(mean, [[1e6, 0, 0], [0, -2e6, 5e5], [0, 5e5, 3e6]], atol=1e-3)
+    rng = np.random.default_rng(6)
+    iron = Ferromagnet(1.7e6, 0.0, law="cubic", magnetostriction=(2e-4, -1e-4))
+    for shape in ((4, 3, 5), (3, 5, 7)):
+        count = int(np.prod(shape))
+        grains = Micromagnet(image(shape), {1: iron}, grains=np.arange(count).reshape(shape),
+                             orientations=rng.uniform(0.0, 180.0, (count, 3)), dipolar=False,
+                             elasticity=(200e9, 0.3),
+                             stress=[50e6, -20e6, 80e6, 10e6, -30e6, 25e6])  # fmt: skip
+        m = grains.initial("random", seed=5)
+        h = grains.field(m, (0.0, 0.0, 0.0))
+        dm = grains._normalized(m + 1e-4 * rng.normal(size=m.shape)) - m
+        e0 = grains.energies(m - 0.5 * dm, (0.0, 0.0, 0.0))["magnetoelastic"]
+        e1 = grains.energies(m + 0.5 * dm, (0.0, 0.0, 0.0))["magnetoelastic"]
+        work = -MU0 * np.sum(grains.ms[..., None] * grains.voxel * h * dm)
+        assert e1 - e0 == pytest.approx(work, rel=1e-6)
+    with pytest.raises(ValueError, match="elasticity"):
+        grains.set_elasticity((200e9, 0.7))

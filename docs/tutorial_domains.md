@@ -257,8 +257,9 @@ its domains along it — a remanence near one, its strain unchanged —; stretch
 them across the field at remanence, its magnetization along the field gone and its
 strain of the other sign, 17 ppm: half the saturation magnetostriction the other way, as
 for domains normal to the field. The strain of a state is the mean of the free strains of
-its voxels (exact for a cell of uniform elasticity); the stresses of their incompatibility
-are left out ([theory notes](theory.md), §138).
+its voxels (exact for a cell of uniform elasticity); `elasticity=(young, poisson)` adds the
+stresses of their incompatibility, by which the domains interact (a homogeneous
+elasticity, solved by FFT: [theory notes](theory.md), §138).
 
 ## Where next
 

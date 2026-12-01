@@ -16377,8 +16377,23 @@ strain along the field draws the butterfly of magnetostriction. A uniform applie
 `σ` adds the energy `−σ : ε*(m)` and its field `(1 / μ0 Ms) ∂(σ : ε*)/∂m`, in the axes of
 the crystal `(3 / μ0 Ms) [λ111 σ·α + (λ100 − λ111) diag(σ) α]`: under a uniaxial stress
 along `s`, isotropic magnetostriction is the uniaxial anisotropy `K = (3/2) λs σ` along
-`s` (the Villari effect: easy for `λs σ > 0`). The stresses of the incompatibility of the
-free strains of the domains, which an elastic solution would add, are left out.
+`s` (the Villari effect: easy for `λs σ > 0`). Without more, the free strains of the
+voxels are free of each other.
+
+*Their interaction.* With a homogeneous isotropic elasticity `C` (`elasticity`), the free
+strains of the domains interact by the stresses of their incompatibility (Khachaturyan's
+microelasticity, 1983): the strain `ε = ε̄ + sym ∇u` balances `div C : (ε − ε*) = 0` with
+`⟨σ⟩ = σ_a` (`ε̄ = ⟨ε*⟩ + C⁻¹ : σ_a`), solved in one step in Fourier space, `û = −i
+K⁻¹ (σ̂* · k)`, `σ* = C : ε*`, `K = μ |k|² I + (λ + μ) k ⊗ k` the acoustic tensor,
+`K⁻¹ = [I − (λ + μ)/(λ + 2μ) k̂ ⊗ k̂] / μ |k|²` (on a grid of even size, the Nyquist
+component of a wave vector that has another one is set to zero: its conjugate reads it
+with the other sign; the waves of Nyquist components alone are kept). The Gibbs energy
+`½ ∫ σ : C⁻¹ : σ − V σ_a : ε̄` is the least over the compatible strains, and its
+derivative against the free strain of a voxel is `−σ` there: the field of the stress
+field, `(1 / μ0 Ms) σ(x) : ∂ε*/∂m`, the applied stress included. Domains of free strains
+compatible across their walls (`[ε*] = sym(a ⊗ n)`, `n` the normal to the wall) leave no
+stress: the 90° walls of a cubic magnet on {110} planes; across other planes, the
+stresses of constrained layers.
 
 **Checked** (`tests/test_micromagnetics.py`). The effective field against the derivatives
 of the energy by finite differences, every term together (two phases, uniaxial and cubic,
@@ -16409,7 +16424,13 @@ rounding; domains along ±x, ±y, ±z in equal shares leave none; under a uniaxi
 the field and the changes of energy of the uniaxial anisotropy `(3/2) λs σ` (`10⁻¹⁰`), a
 loop at 30° switching at its field of Stoner and Wohlfarth, its strain along the field at
 remanence `(3/2) λs (cos² ψ − 1/3)` (`10⁻⁴`); for cubic crystals turned at random, the
-field of a stress against the derivative of its energy (`10⁻⁶`).
+field of a stress against the derivative of its energy (`10⁻⁶`). Their interaction:
+layers of domains along z and x normal to x, the stresses of constrained layers (none
+across them, `−E / (1 − ν²) [(1 − ν) Δε + ν tr(Δε) I]` in their plane; to the rounding);
+the same domains across walls on (101), compatible, free of stress; a uniform state free
+of stress; the mean stress the applied one; the field against the derivative of the
+Gibbs energy on grids of even and odd sizes (`10⁻⁶`; `4 %` off on even grids without the
+treatment of the Nyquist waves).
 
 **The runs.** The property `hysteresis` of `homogenize` and of the configurations: the
 loop of the voxel image of each realization, the phases whose material has a
@@ -17559,3 +17580,5 @@ See [specification.md](specification.md#14-references). In addition:
 * Chikazumi, S. (1997). *Physics of Ferromagnetism*, 2nd ed. Oxford University Press.
 * Cullity, B. D., Graham, C. D. (2009). *Introduction to Magnetic Materials*, 2nd ed.
   Wiley-IEEE Press.
+* Khachaturyan, A. G. (1983). *Theory of Structural Transformations in Solids*. Wiley,
+  New York.

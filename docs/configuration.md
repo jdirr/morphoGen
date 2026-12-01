@@ -245,7 +245,9 @@ homogenization:        # apparent properties of every realization
                        # relaxation, initial (random | a direction; along the first field),
                        # seed, keep (the steps whose domains are written; all up to 41),
                        # stress (a uniform applied stress on magnetostrictive phases, Pa:
-                       # [s11, s22, s33, s23, s31, s12] or 3 x 3).
+                       # [s11, s22, s33, s23, s31, s12] or 3 x 3), elastic ([young,
+                       # poisson] of a homogeneous elasticity: the free strains of the
+                       # domains interact by the stresses of their incompatibility).
                        # Results: coercivity (A/m), remanence (over the saturation),
                        # field_k, magnetization_k; with magnetostriction, magnetostriction
                        # (the strain along the field at saturation), _remanence, _k;
