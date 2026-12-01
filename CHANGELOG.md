@@ -20,7 +20,9 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   grain of its own orientation (its third axis along the segment, its first across the
   width of the yarn) for the frame `grains`, a member along it for the frame `members` —
   the tows of a fabric filled with fibres along them, homogenized level by level (a plain
-  weave stiffer in its plane than with the fibres along z).
+  weave stiffer in its plane than with the fibres along z). So are the visible leaves of
+  dead leaves (grains of their crystal orientations; members along the axes of
+  spheroidal leaves).
 
 * The buckling of hierarchical lattices of struts, level by level
   (`homogenization.hierarchy_buckling`, theory.md §137): each level a periodic frame of

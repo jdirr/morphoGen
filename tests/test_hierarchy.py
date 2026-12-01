@@ -187,6 +187,24 @@ def test_the_yarns_of_a_woven_textile():
     assert moduli["grains"] > 1.15 * moduli["global"]
 
 
+def test_the_leaves_of_dead_leaves():
+    """The visible leaves of dead leaves are elements: in the frame 'grains' of a leaf (its
+    crystal orientation), the layers of a laminate alternate along its third axis and not
+    in the plane normal to it."""
+    leaves = {"type": "dead_leaves", "radius": 0.3, "phase_fractions": [0.0, 1.0],
+              "crystal_orientations": True}  # fmt: skip
+    model = Hierarchy(models=[leaves, layers(2)], scales=[0.05], frames=["grains"], pores=[2])
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=5)
+    elements = micro.elements(0)
+    assert elements.kind == "grains" and elements.count == micro.parts[0].n_leaves
+    top = micro.parts[0].centers[0]  # (the first leaf covers the others)
+    g = euler_to_matrix(micro.parts[0].orientations[0])[0]
+    np.testing.assert_allclose(micro.frame_at(top, 1), g, atol=1e-12)
+    t = np.linspace(-0.02, 0.02, 41)[:, None]
+    assert set(micro.phases_at(top + t * g[2])) == {1, 2}
+    assert len(set(micro.phases_at(top + t * g[0]))) == 1
+
+
 def test_errors_of_the_hierarchies():
     with pytest.raises(ValueError, match="two levels"):
         Hierarchy(models=[OCTET])

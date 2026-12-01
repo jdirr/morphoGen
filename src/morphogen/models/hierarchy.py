@@ -143,17 +143,18 @@ def _images(lower, upper, lo, hi, box: Domain, margin: float):
 
 
 class _Elements:
-    """The elements of a realization (its spheres and segments, its grains, or the
-    segments of the yarns of a woven textile): the element that holds each point and the
-    reference point of that element (the centre of a sphere, the start of a segment, the
-    germ of a cell: the periodic image nearest the point), and the axis of each segment
-    (None for grains)."""
+    """The elements of a realization (its spheres and segments, its grains, the segments
+    of the yarns of a woven textile, or the visible leaves of dead leaves): the element
+    that holds each point and the reference point of that element (the centre of a sphere
+    or of a leaf, the start of a segment, the germ of a cell: the periodic image nearest
+    the point), and the axis of each segment or spheroidal leaf (None for grains)."""
 
     def __init__(self, micro: Microstructure) -> None:
         self.micro = micro
         self.kind = None
         self.axes = None
         self.yarn_starts = None
+        self.leaf_centers = None
         spheres = getattr(micro, "spheres", None)
         segments = getattr(micro, "segments", None)
         if spheres is not None and segments is not None:
@@ -176,6 +177,16 @@ class _Elements:
                 axes.append(t / np.linalg.norm(t, axis=1, keepdims=True))
             self.yarn_starts = np.concatenate(starts)
             self.axes = np.concatenate(axes)
+        elif hasattr(micro, "leaf_of") and hasattr(micro, "centers"):
+            # the visible leaves of dead leaves: grains of their orientations (the axis of
+            # a spheroidal leaf for the frame of the members)
+            self.kind = "grains"
+            self.count = int(micro.n_leaves)
+            self.leaf_centers = np.asarray(micro.centers, dtype=float).reshape(-1, 3)
+            leaf_axes = getattr(micro, "axes", None)
+            if leaf_axes is not None and float(getattr(micro, "aspect", 1.0)) != 1.0:
+                t = np.asarray(leaf_axes, dtype=float).reshape(-1, 3)
+                self.axes = t / np.linalg.norm(t, axis=1, keepdims=True)
         else:
             self.count = 0
 
@@ -231,6 +242,17 @@ class _Elements:
             element = np.where(inside, labels, -1)
             origin = np.zeros_like(pts)
             d = pts[inside] - self.yarn_starts[labels[inside]]
+            if self.micro.domain.periodic:
+                lengths = self.micro.domain.lengths
+                d -= lengths * np.rint(d / lengths)
+            origin[inside] = pts[inside] - d
+            return element, origin
+        if self.leaf_centers is not None:  # the visible leaves of dead leaves
+            leaves = np.asarray(self.micro.leaf_of(pts), dtype=np.int64).reshape(-1)
+            inside = (leaves >= 0) & (leaves < self.count)
+            element = np.where(inside, leaves, -1)
+            origin = np.zeros_like(pts)
+            d = pts[inside] - self.leaf_centers[leaves[inside]]
             if self.micro.domain.periodic:
                 lengths = self.micro.domain.lengths
                 d -= lengths * np.rint(d / lengths)
@@ -404,8 +426,8 @@ def _frames(level: Level, above: Microstructure, elements: _Elements, rng) -> No
             "grains); take the frame 'global'"
         )
     if level.frame == "grains" and elements.kind != "grains":
-        raise ValueError("frame 'grains': the level above is not a polycrystal (a tessellation) "
-                         "or a woven textile")  # fmt: skip
+        raise ValueError("frame 'grains': the level above is not a polycrystal (a tessellation), "
+                         "a woven textile or dead leaves")  # fmt: skip
     if level.frame == "members" and elements.axes is None:
         raise ValueError("frame 'members': the level above is not made of spheres or segments "
                          "(or the yarns of a woven textile)")  # fmt: skip
