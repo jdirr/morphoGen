@@ -1032,15 +1032,22 @@ VOID = Material(void=True)
 def any_oriented(materials: dict[int, Material]) -> bool:
     """Whether some material depends on the orientation of its grain (anisotropic
     elasticity, conductivity or expansion, slip systems, or the magnetocrystalline
-    anisotropy of a ferromagnet): the grains and their orientations are then needed."""
+    anisotropy or the cubic magnetostriction of a ferromagnet): the grains and their
+    orientations are then needed."""
     return any(
         not m.void
         and (
             any(m.oriented(p) for p in PHYSICS)
             or (m.ferromagnet is not None and m.ferromagnet.anisotropy != 0.0)
+            or (m.ferromagnet is not None and _cubic_magnetostriction(m.ferromagnet))
         )
         for m in materials.values()
     )
+
+
+def _cubic_magnetostriction(magnet) -> bool:
+    lam100, lam111 = getattr(magnet, "magnetostriction", (0.0, 0.0))
+    return lam100 != lam111
 
 
 def materials_from_config(spec, *, units=None, library=None) -> dict[int, Material]:

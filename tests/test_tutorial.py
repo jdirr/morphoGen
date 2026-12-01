@@ -162,6 +162,7 @@ SMALLER_DOMAINS = {
     "n, side, thick = 64, 40, 3": "n, side, thick = 40, 24, 3",
     "fields = loop_fields(6e6, 12)": "fields = loop_fields(6e6, 8)",
     "ratios, means = [1.0, 2.0, 4.0, 8.0], []": "ratios, means = [2.0, 8.0], []",
+    "fields = loop_fields(0.02 / mu0, 10)": "fields = loop_fields(0.02 / mu0, 6)",
 }
 PAGES = {
     DOMAINS: SMALLER_DOMAINS,
@@ -812,7 +813,8 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     lower energy than the S state; the decoupled grains at the remanence of Stoner and
     Wohlfarth, the coupled ones above it and with a lower coercive field; the cobalt
     cube reversed by the field; a cube of ferrite flipping at 300 K and cubes at
-    Langevin's magnetization; the figures."""
+    Langevin's magnetization; nickel contracting along the field, its domains kept along
+    it by a compression and turned across by a tension; the figures."""
     ns = _run(DOMAINS, tmp_path, monkeypatch)
     platelet, states = ns["platelet"], ns["states"]
     energy = {k: platelet.energies(m, (0.0, 0.0, 0.0))["total"] for k, m in states.items()}
@@ -827,6 +829,13 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     assert flips.min() < 0.0 < flips.max()
     for xi, found in zip(ns["ratios"], ns["means"], strict=True):
         assert found == pytest.approx(1 / np.tanh(xi) - 1 / xi, abs=0.03)
+    # nickel: contracting along the field; a compression keeps its domains along it, a
+    # tension turns them across at remanence, where its strain changes sign
+    free, pressed, pulled = (ns["stressed"][s] for s in (0.0, -50e6, 50e6))
+    lam = ns["nickel"].polycrystal_magnetostriction
+    assert free.magnetostriction[0] == pytest.approx(lam, rel=0.15)
+    assert pressed.remanence > free.remanence > pulled.remanence
+    assert pulled.magnetostriction_remanence > 0.0 > free.magnetostriction_remanence
     for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png",
-                 "domains_thermal.png"):  # fmt: skip
+                 "domains_thermal.png", "domains_magnetostriction.png"):  # fmt: skip
         assert (tmp_path / name).is_file(), name

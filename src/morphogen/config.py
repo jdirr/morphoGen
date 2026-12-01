@@ -2141,7 +2141,10 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.micromagnetics import entry_names as loop_names
         from morphogen.homogenization.micromagnetics import micromagnetic_options
 
-        return loop_names(len(micromagnetic_options(homog.micromagnetics)["fields"]))
+        magnets = [m.ferromagnet for m in homog.materials.values()
+                   if not m.void and m.ferromagnet is not None]  # fmt: skip
+        strains = any(magnet.magnetostrictive for magnet in magnets)
+        return loop_names(len(micromagnetic_options(homog.micromagnetics)["fields"]), strains)
     if PHYSICS[prop] == "magnetic_curve":
         count = len(homog.applied_fields or ())
         if prop != "magnetization_curve":

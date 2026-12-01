@@ -795,18 +795,21 @@ def magnetorheological(p: dict, ctx) -> dict:
 
 
 #: The ferromagnets of the tool of the domains: their saturation (A/m), exchange (J/m),
-#: anisotropy (J/m³) and its law
+#: anisotropy (J/m³) and its law, and their magnetostriction (λ100, λ111; Cullity &
+#: Graham 2009)
 MAGNETS = {
-    "ndfeb": (1.28e6, 7.7e-12, 4.3e6, "uniaxial"),
-    "cobalt": (1.40e6, 3.0e-11, 4.5e5, "uniaxial"),
-    "iron": (1.71e6, 2.1e-11, 4.8e4, "cubic"),
-    "permalloy": (8.6e5, 1.3e-11, 0.0, "uniaxial"),
+    "ndfeb": (1.28e6, 7.7e-12, 4.3e6, "uniaxial", (0.0, 0.0)),
+    "cobalt": (1.40e6, 3.0e-11, 4.5e5, "uniaxial", (0.0, 0.0)),
+    "iron": (1.71e6, 2.1e-11, 4.8e4, "cubic", (20.7e-6, -21.2e-6)),
+    "nickel": (4.9e5, 9.0e-12, -5.7e3, "cubic", (-45.9e-6, -24.3e-6)),
+    "permalloy": (8.6e5, 1.3e-11, 0.0, "uniaxial", (0.0, 0.0)),
 }
 MAGNET_CHOICES = (
     ("ndfeb", "Nd2Fe14B: hard, uniaxial"),
     ("cobalt", "cobalt: uniaxial"),
-    ("iron", "iron: soft, cubic"),
-    ("permalloy", "permalloy: soft, no anisotropy"),
+    ("iron", "iron: soft, cubic, magnetostrictive"),
+    ("nickel", "nickel: soft, cubic, magnetostrictive (λ < 0)"),
+    ("permalloy", "permalloy: soft, no anisotropy, no magnetostriction"),
     ("custom", "the values below"),
 )
 SPECIMENS = (
@@ -964,7 +967,9 @@ def _domain_cell(p: dict):
     "saturated along the field, the domains under the opposite field applied at once, by "
     "the Landau-Lifshitz-Gilbert equation (their precession and their damping, at a "
     "temperature their thermal fluctuations): the magnetization along the field against "
-    "the time, the domains as they reverse, and their video.",
+    "the time, the domains as they reverse, and their video. A magnetostrictive magnet "
+    "strains with its domains: the strain along the field along the loop (the butterfly), "
+    "and a stress along the field turns its domains (the Villari effect).",
     [
         Field("arrangement", "choice", "grains", choices=(
             ("grains", "grains of a polycrystal, their easy axes at random"),
@@ -994,6 +999,11 @@ def _domain_cell(p: dict):
         Field("law", "choice", "uniaxial", choices=(("uniaxial", "uniaxial"),
                                                      ("cubic", "cubic")),
               when={"magnet": ["custom"]}),
+        Field("lambda100", "float", 0.0, label="magnetostriction λ100", unit="ppm",
+              doc="the strain along [100] of a crystal magnetized along it (cubic; for a "
+                  "uniaxial magnet, isotropic: λs)", when={"magnet": ["custom"]}),
+        Field("lambda111", "float", 0.0, label="magnetostriction λ111", unit="ppm",
+              doc="along [111] magnetized along it (cubic)", when={"magnet": ["custom"]}),
         Field("evolution", "choice", "loop", choices=(
             ("loop", "a hysteresis loop: the domains at rest at each field"),
             ("reversal", "a reversal in time: saturated, then the opposite field at once"),
@@ -1002,6 +1012,9 @@ def _domain_cell(p: dict):
               doc="of the loop; of a reversal, the field opposite to the saturation"),
         Field("steps", "int", 16, label="steps from the highest field to its opposite",
               when={"evolution": ["loop"]}),
+        Field("stress", "float", 0.0, label="uniaxial stress along the field", unit="MPa",
+              doc="tension positive, on a magnetostrictive magnet: an anisotropy (3/2) λ σ "
+                  "along the field, the Villari effect", when={"evolution": ["loop"]}),
         Field("duration", "float", 0.5, label="duration of the reversal", unit="ns",
               when={"evolution": ["reversal"]}),
         Field("damping", "float", 0.1, label="damping α", when={"evolution": ["reversal"]}),
@@ -1031,8 +1044,10 @@ def magnetic_domains(p: dict, ctx) -> dict:
     )
 
     if p["magnet"] == "custom":
+        lam100 = 1e-6 * float(p.get("lambda100") or 0.0)
+        lam111 = 1e-6 * float(p.get("lambda111") or 0.0) if p["law"] == "cubic" else lam100
         magnet = Ferromagnet(float(p["saturation"]), float(p["exchange"]),
-                             float(p["anisotropy"]), p["law"])  # fmt: skip
+                             float(p["anisotropy"]), p["law"], (lam100, lam111))  # fmt: skip
     else:
         magnet = Ferromagnet(*MAGNETS[p["magnet"]])
     if p.get("evolution", "loop") == "reversal":
@@ -1050,18 +1065,24 @@ def magnetic_domains(p: dict, ctx) -> dict:
         warnings.warn(f"voxels of {h * 1e9:.2g} nm, coarser than twice the exchange length "
                       f"of the magnet ({magnet.exchange_length * 1e9:.2g} nm): the walls are "
                       "not resolved", stacklevel=2)  # fmt: skip
-    fields = loop_fields(top, steps, DIRECTIONS[p["direction"]])
+    direction = np.asarray(DIRECTIONS[p["direction"]], dtype=float)
+    fields = loop_fields(top, steps, direction)
     coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    stress = 1e6 * float(p.get("stress") or 0.0) * np.outer(direction, direction)
     ctx.progress(0.1, "the hysteresis loop")
     # the states of the descending branch, and those of the loop back on small cells
     keep = range(len(fields)) if max(image.shape) <= 48 else range(steps + 1)
     loop = hysteresis(image, {1: magnet}, fields, grains=grains, orientations=orientations,
                       coupling=coupling, demagnetizing=SHAPES[p["specimen"]],
-                      tol=1e-4, maxiter=20000, keep=list(keep))  # fmt: skip
+                      tol=1e-4, maxiter=20000, keep=list(keep), stress=stress)  # fmt: skip
+    strains = loop.magnetostriction
     rows = [{"μ0H (T)": float(b * MU0), "M/Ms along the field": float(m),
              "relaxation iterations": int(i)}
             for b, m, i in zip(loop.along, loop.magnetization, loop.iterations,
                                strict=True)]  # fmt: skip
+    if strains is not None:
+        for row, lam in zip(rows, strains, strict=True):
+            row["strain along the field (ppm)"] = float(1e6 * lam)
     ctx.table(rows, "loop", "the magnetization along the field at each field of the loop")
     values = {
         "coercive field μ0Hc (T)": loop.coercivity * MU0,
@@ -1070,16 +1091,28 @@ def magnetic_domains(p: dict, ctx) -> dict:
         "exchange length (nm)": magnet.exchange_length * 1e9,
         "voxel (nm)": h * 1e9,
     }
+    if strains is not None:
+        values["magnetostriction at the highest field (ppm)"] = float(1e6 * strains[0])
+        values["magnetostriction at remanence (ppm)"] = 1e6 * loop.magnetostriction_remanence
+        values["of a saturated polycrystal (ppm)"] = 1e6 * magnet.polycrystal_magnetostriction
     ctx.progress(0.9, "the figures")
-    fig = Figure(figsize=(5.0, 3.8), layout="constrained")
-    ax = fig.subplots()
+    fig = Figure(figsize=(5.0 if strains is None else 9.6, 3.8), layout="constrained")
+    axes = fig.subplots(1, 1 if strains is None else 2, squeeze=False)[0]
+    ax = axes[0]
     ax.plot(loop.along * MU0, loop.magnetization, "o-", ms=3)
     ax.axhline(0.0, color="0.6", lw=0.6)
     ax.axvline(0.0, color="0.6", lw=0.6)
     ax.set_xlabel("applied field μ0H (T)")
     ax.set_ylabel("M / Ms along the field")
     ax.grid(True, lw=0.4, alpha=0.5)
-    ctx.figure(fig, "loop", "the hysteresis loop")
+    if strains is not None:  # the butterfly
+        axes[1].plot(loop.along * MU0, 1e6 * strains, "o-", ms=3, color="C1")
+        axes[1].axvline(0.0, color="0.6", lw=0.6)
+        axes[1].set_xlabel("applied field μ0H (T)")
+        axes[1].set_ylabel("strain along the field (ppm)")
+        axes[1].grid(True, lw=0.4, alpha=0.5)
+    ctx.figure(fig, "loop", "the hysteresis loop" + ("" if strains is None else
+               " and the magnetostriction along it (the butterfly)"))  # fmt: skip
     magnetic = np.asarray(image.data) == 1
     mid = image.shape[2] // 2
     picks = {"saturated": 0, "remanence": steps // 2,

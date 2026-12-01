@@ -7,10 +7,9 @@ makes its hysteresis. This tutorial computes the domains of three microstructure
 micromagnetics on voxels ([theory notes](theory.md), §138): the flux-closure domains of
 a platelet of permalloy, the hysteresis of a nanocrystalline magnet whose grains are
 coupled or not by their exchange, the reversal in time of a small particle of cobalt,
-and particles that the heat turns.
+particles that the heat turns, and the strains of the domains of nickel under stress.
 
-The snippets follow each other in one session and take about a minute and a half in
-all.
+The snippets follow each other in one session and take about two minutes in all.
 
 ## 1. The domains of a soft platelet
 
@@ -204,6 +203,63 @@ The fluctuations take small steps — a turn of 0.05 at most —: the averages o
 of Heun converge to Boltzmann's as their length, within half a percent by default
 ([theory notes](theory.md), §138).
 
+## 5. Magnetostriction
+
+A magnetized crystal strains: iron stretches along its cube axes and contracts along
+their diagonals, nickel contracts along both (`magnetostriction=(λ100, λ111)`, the free
+strains of Becker and Döring). The domains of a polycrystal strain with their
+magnetization, and along a loop the strain along the field draws a butterfly. A stress
+turns the domains in return (the Villari effect): its energy `−σ : ε*(m)` is an
+anisotropy, easy along a stress `σ` for which `λσ > 0`.
+
+```python
+nickel = Ferromagnet(saturation=4.9e5, exchange=9.0e-12, anisotropy=-5.7e3, law="cubic",
+                     magnetostriction=(-45.9e-6, -24.3e-6))  # fmt: skip
+polycrystal = mg.models.Voronoi(n_cells=30, crystal_orientations=True).generate(
+    mg.Domain.cube(64e-9, periodic=True), seed=5
+)
+sample, crystals = polycrystal.voxelize(shape=16), polycrystal.labels(shape=16).data
+fields = loop_fields(0.02 / mu0, 10)  # from 20 mT to -20 mT along z, and back
+stressed = {}
+for sigma in (0.0, -50e6, 50e6):  # along the field (Pa): none, a compression, a tension
+    stressed[sigma] = hysteresis(sample, {1: nickel}, fields, grains=crystals,
+                                 orientations=polycrystal.orientations,
+                                 stress=np.diag([0.0, 0.0, sigma]))  # fmt: skip
+    loop = stressed[sigma]
+    print(f"σ = {sigma / 1e6:+.0f} MPa: remanence {loop.remanence:.2f}, strain along the",
+          f"field {1e6 * loop.magnetostriction[0]:.1f} ppm at saturation,",
+          f"{1e6 * loop.magnetostriction_remanence:.1f} ppm at remanence")  # fmt: skip
+print(f"random grains at saturation: {1e6 * nickel.polycrystal_magnetostriction:.1f} ppm")
+
+fig, (left, right) = plt.subplots(1, 2, figsize=(9.0, 3.6), layout="constrained")
+for sigma, style in ((0.0, "o-"), (-50e6, "s--"), (50e6, "^:")):
+    loop, label = stressed[sigma], f"σ = {sigma / 1e6:+.0f} MPa"
+    left.plot(1e3 * mu0 * loop.along, loop.magnetization, style, ms=3, label=label)
+    right.plot(1e3 * mu0 * loop.along, 1e6 * loop.magnetostriction, style, ms=3, label=label)
+left.set_ylabel("M / Ms along the field")
+right.set_ylabel("strain along the field (ppm)")
+for ax in (left, right):
+    ax.set_xlabel("applied field μ0H (mT)")
+    ax.grid(True, lw=0.4, alpha=0.5)
+    ax.legend(frameon=False, fontsize=8)
+fig.savefig("domains_magnetostriction.png", dpi=110)
+```
+
+```{image} _static/tutorial/domains_magnetostriction.png
+:alt: the loops of a polycrystal of nickel and its strain along the field, under no stress, a compression and a tension along the field
+:class: tutorial-figure
+```
+
+At saturation the polycrystal contracts by 34 ppm along the field (random grains, `(2
+λ100 + 3 λ111) / 5`: 33 ppm), and at remanence, its domains back along the easy axes
+nearest to the field, by 14 ppm: the butterfly. Compressed along the field, nickel keeps
+its domains along it — a remanence near one, its strain unchanged —; stretched, it turns
+them across the field at remanence, its magnetization along the field gone and its
+strain of the other sign, 17 ppm: half the saturation magnetostriction the other way, as
+for domains normal to the field. The strain of a state is the mean of the free strains of
+its voxels (exact for a cell of uniform elasticity); the stresses of their incompatibility
+are left out ([theory notes](theory.md), §138).
+
 ## Where next
 
 * The tool *Magnetic domains* of the interface (tab Physics) draws the loop of a
@@ -213,5 +269,8 @@ of Heun converge to Boltzmann's as their length, within half a percent by defaul
   a field that changes in time (a function of time) and, with a `temperature`, the
   thermal fluctuations of the domains (superparamagnetism, thermally activated
   reversal), and `cubic` anisotropy the easy axes of iron and nickel.
+* In a configuration, the property `hysteresis` gives the magnetostriction of a
+  magnetostrictive phase along its loop (`hysteresis.magnetostriction`...), under the
+  `stress` of `homogenization.micromagnetics`.
 * [Theory notes](theory.md) §138: the energy, the demagnetizing field by FFT, the
   relaxation and the dynamics, and their exact checks.

@@ -263,6 +263,28 @@ def test_the_magnetic_domains(tmp_path):
            "voxels per edge")  # fmt: skip
 
 
+def test_the_magnetostriction_of_the_domains(tmp_path):
+    """Grains of nickel, magnetostrictive: the strain along the field along the loop (the
+    butterfly), contracting along the field (λ < 0) at saturation, and in the figure of the
+    loop; a compression along the field (λσ > 0) makes it an easy axis, the remanence
+    higher (the Villari effect)."""
+    session = api.Session(tmp_path)
+    params = {"arrangement": "grains", "grains": 4, "voxels": 10, "size": 40.0,
+              "magnet": "nickel", "steps": 6, "field": 0.3}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
+    values = res["values"]
+    assert values["magnetostriction at the highest field (ppm)"] < 0.0
+    assert values["of a saturated polycrystal (ppm)"] == pytest.approx(-0.4 * 45.9 - 0.6 * 24.3)
+    rows = _table_of(res, "the magnetization along the field")
+    assert rows[0]["strain along the field (ppm)"] == pytest.approx(
+        values["magnetostriction at the highest field (ppm)"])  # fmt: skip
+    assert any("butterfly" in f["title"] for f in res["figures"])
+    pressed = _run(session, "magnetic_domains", {**params, "stress": -200.0})["values"]
+    assert pressed["remanence Mr/Ms"] > values["remanence Mr/Ms"]
+    plain = _run(session, "magnetic_domains", {**params, "magnet": "permalloy"})["values"]
+    assert "magnetostriction at the highest field (ppm)" not in plain
+
+
 def test_the_magnetic_domains_in_time(tmp_path):
     """A cube of cobalt grains saturated along z, then under the opposite field of 1 T
     (above their anisotropy field of 0.64 T): their magnetization along the field reverses

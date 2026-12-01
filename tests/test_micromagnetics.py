@@ -288,3 +288,148 @@ def test_the_thermal_equation_and_its_errors():
         cell.llg(m, (0.0, 0.0, 0.0), 1e-12, damping=0.0, temperature=300.0)
     with pytest.raises(RuntimeError, match="more than"):
         cell.llg(m, (0.0, 0.0, 0.0), 1e-9, temperature=300.0, step=1e-15, max_steps=100)
+
+
+def test_the_free_strains_of_magnetostriction():
+    """The free strains of a magnetized crystal (Becker & Döring): ``λ100`` along [100] and
+    ``λ111`` along [111] when magnetized along them; a polycrystal saturated along z, its
+    sixty grains turned by the rotations of the icosahedron (whose orbits average every
+    polynomial of degree four as the sphere does), strains by ``(2 λ100 + 3 λ111) / 5``
+    along z and half as much the other way across; domains along ±x, ±y and
+    ±z in equal shares leave none; isotropic magnetostriction ``(3/2) λs (m ⊗ m − I/3)``;
+    the phases read and written."""
+    from scipy.spatial.transform import Rotation
+
+    from morphogen.orientations import matrix_to_euler
+
+    lam100, lam111 = 21e-6, -21e-6  # (iron)
+    iron = Ferromagnet(1.7e6, 2.1e-11, 4.8e4, law="cubic", magnetostriction=(lam100, lam111))
+    one = Micromagnet(image((1, 1, 1)), {1: iron}, dipolar=False)
+    assert one.strain(one.initial((0.0, 0.0, 1.0)))[2, 2] == pytest.approx(lam100, rel=1e-12)
+    diagonal = np.ones(3) / math.sqrt(3.0)
+    along = diagonal @ one.strain(one.initial(diagonal)) @ diagonal
+    assert along == pytest.approx(lam111, rel=1e-12)
+    turned = Rotation.from_euler("zxz", [0.3, 0.7, 1.1]).as_matrix()
+    group = np.array([g @ turned for g in Rotation.create_group("I").as_matrix()])
+    cell = Micromagnet(image((5, 4, 3)), {1: iron}, grains=np.arange(60).reshape(5, 4, 3),
+                       orientations=matrix_to_euler(group), dipolar=False)  # fmt: skip
+    saturated = cell.strain(cell.initial((0.0, 0.0, 1.0)))
+    polycrystal = iron.polycrystal_magnetostriction
+    assert polycrystal == pytest.approx((2 * lam100 + 3 * lam111) / 5, rel=1e-12)
+    np.testing.assert_allclose(saturated, np.diag([-0.5, -0.5, 1.0]) * polycrystal,
+                               atol=1e-12 * abs(lam100))  # fmt: skip
+    six = Micromagnet(image((6, 1, 1)), {1: iron}, dipolar=False)
+    domains = np.repeat(np.vstack([np.eye(3), -np.eye(3)]), 1, axis=0).reshape(6, 1, 1, 3)
+    np.testing.assert_allclose(six.strain(domains), 0.0, atol=1e-12 * abs(lam100))
+    nickel = Ferromagnet(4.8e5, 9e-12, magnetostriction=-33e-6)
+    assert nickel.magnetostriction == (-33e-6, -33e-6) and nickel.magnetostrictive
+    tilted = np.array([math.sin(0.4), 0.0, math.cos(0.4)])
+    cell = Micromagnet(image((2, 2, 2)), {1: nickel}, dipolar=False)
+    expected = 1.5 * -33e-6 * (np.outer(tilted, tilted) - np.eye(3) / 3.0)
+    np.testing.assert_allclose(cell.strain(cell.initial(tilted)), expected, atol=1e-18)
+    assert Ferromagnet.from_config(iron.to_config()) == iron
+    assert nickel.to_config()["magnetostriction"] == -33e-6
+    assert "magnetostriction" not in COBALT.to_config() and not COBALT.magnetostrictive
+    with pytest.raises(ValueError, match="magnetostriction"):
+        Ferromagnet(1e6, 1e-11, magnetostriction=(1e-6, 2e-6, 3e-6))
+    with pytest.raises(ValueError, match="magnetostriction"):
+        Ferromagnet.from_config({"saturation": 1e6, "exchange": 1e-11,
+                                 "magnetostriction": "large"})  # fmt: skip
+
+
+def test_a_stress_is_an_anisotropy_of_magnetostriction():
+    """Under a uniaxial stress ``σ`` along z an isotropic magnetostrictive phase has the
+    field and the changes of energy of the uniaxial anisotropy ``(3/2) λs σ`` along z (the
+    Villari effect: an easy axis for ``λs σ > 0``, nickel under compression): a loop at ψ
+    to z switches at the field of Stoner and Wohlfarth of that anisotropy, and at
+    remanence, along z, strains by ``(3/2) λs (cos² ψ − 1/3)`` along the field. For cubic
+    crystals turned at random, the field of a stress is the derivative of its energy."""
+    lam, sigma = -33e-6, -100e6  # (nickel under a compression of 100 MPa)
+    nickel = Ferromagnet(4.8e5, 9e-12, magnetostriction=lam)
+    pressed = Micromagnet(image((2, 2, 2)), {1: nickel}, dipolar=False,
+                          stress=np.diag([0.0, 0.0, sigma]))  # fmt: skip
+    anisotropy = 1.5 * lam * sigma
+    equivalent = Micromagnet(image((2, 2, 2)), {1: Ferromagnet(4.8e5, 9e-12, anisotropy)},
+                             dipolar=False)  # fmt: skip
+    first, second = pressed.initial("random", seed=2), pressed.initial("random", seed=3)
+    np.testing.assert_allclose(pressed.magnetoelastic_field(first),
+                               equivalent.anisotropy_field(first), atol=1e-9)  # fmt: skip
+    change = [cell.energies(first, (0, 0, 0))["total"] - cell.energies(second, (0, 0, 0))["total"]
+              for cell in (pressed, equivalent)]  # fmt: skip
+    assert change[0] == pytest.approx(change[1], rel=1e-10)
+    psi = math.radians(30.0)
+    hk = 2.0 * anisotropy / (MU0 * nickel.saturation)
+    switching = hk * (math.cos(psi) ** (2 / 3) + math.sin(psi) ** (2 / 3)) ** -1.5
+    loop = hysteresis(image((2, 2, 2)), {1: nickel}, loop_fields(1.2 * hk, 60, (
+        math.sin(psi), 0.0, math.cos(psi))), dipolar=False, stress=[0, 0, sigma, 0, 0, 0],
+                      tol=1e-7)  # fmt: skip
+    assert loop.coercivity == pytest.approx(switching, abs=2.4 * hk / 60)
+    remanent = 1.5 * lam * (math.cos(psi) ** 2 - 1.0 / 3.0)
+    assert loop.magnetostriction_remanence == pytest.approx(remanent, rel=1e-4)
+    entries = loop.entries()
+    assert entries["magnetostriction"] == loop.magnetostriction[0]
+    assert entries["magnetostriction_31"] == loop.magnetostriction[30]
+    row = loop.rows()[0]
+    assert row["magnetostriction"] == loop.magnetostriction[0] and "e31" in row
+    # cubic crystals turned at random: the field is the derivative of the energy
+    rng = np.random.default_rng(4)
+    iron = Ferromagnet(1.7e6, 0.0, law="cubic", magnetostriction=(21e-6, -21e-6))
+    cell = Micromagnet(image((3, 3, 2)), {1: iron}, grains=np.arange(18).reshape(3, 3, 2),
+                       orientations=rng.uniform(0.0, 180.0, (18, 3)), dipolar=False,
+                       stress=[50e6, -20e6, 80e6, 10e6, -30e6, 25e6])  # fmt: skip
+    m = cell.initial("random", seed=5)
+    h = cell.field(m, (0.0, 0.0, 0.0))
+    dm = cell._normalized(m + 1e-4 * rng.normal(size=m.shape)) - m
+    e0 = cell.energies(m - 0.5 * dm, (0.0, 0.0, 0.0))["magnetoelastic"]
+    e1 = cell.energies(m + 0.5 * dm, (0.0, 0.0, 0.0))["magnetoelastic"]
+    work = -MU0 * np.sum(cell.ms[..., None] * cell.voxel * h * dm)
+    assert e1 - e0 == pytest.approx(work, rel=1e-6)
+    with pytest.raises(ValueError, match="stress"):
+        cell.set_stress([1.0, 2.0])
+    with pytest.raises(ValueError, match="symmetric"):
+        cell.set_stress([[0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]])
+
+
+def test_the_magnetostriction_in_the_runs(tmp_path):
+    """A run of the hysteresis of a magnetostrictive polycrystal under a stress: the
+    magnetostriction along the field at saturation, at remanence and at each step among
+    the results (and the entries of RVE studies), the strain of each step in the loop
+    written; the errors of the stress."""
+    import csv
+
+    from morphogen.config import ConfigError, load_config
+    from morphogen.pipeline import run
+
+    iron = {"saturation": 1.7e6, "exchange": 2.1e-11, "anisotropy": 4.8e4, "law": "cubic",
+            "magnetostriction": [21e-6, -21e-6]}  # fmt: skip
+    data = {"model": {"type": "voronoi", "n_cells": 4, "crystal_orientations": True},
+            "domain": {"size": 16.0, "periodic": True}, "seed": 3, "voxels": {"shape": 8},
+            "homogenization": {"properties": ["hysteresis"],
+                               "materials": {1: {"ferromagnet": iron}},
+                               "micromagnetics": {"amplitude": 2.0e5, "steps": 2,
+                                                  "length_unit": 1e-9,
+                                                  "stress": [0, 0, 50e6, 0, 0, 0]}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "iron"}}  # fmt: skip
+    out = run(load_config(data, base_dir=tmp_path))
+    with open(out / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    saturation = row["hysteresis.periodic.magnetostriction"]
+    assert abs(saturation) < 21e-6 and saturation == row["hysteresis.periodic.magnetostriction_1"]
+    assert "hysteresis.periodic.magnetostriction_remanence" in row
+    with open(out / "iron_0000_hysteresis_periodic.csv", newline="") as stream:
+        loop = list(csv.DictReader(stream))
+    assert len(loop) == 5 and float(loop[0]["magnetostriction"]) == pytest.approx(saturation)
+    strain = [float(loop[0][f"e{k}"]) for k in ("11", "22", "33")]
+    assert sum(strain) == pytest.approx(0.0, abs=1e-12)  # (magnetostriction keeps the volume)
+    study = {**data, "model": {"type": "voronoi", "intensity": 1e-3,
+                               "crystal_orientations": True},
+             "domain": {"periodic": True}, "voxels": {"voxel_size": 2.0},
+             "rve": {"sizes": [16.0], "realizations": [1],
+                     "properties": ["hysteresis.magnetostriction"]}}  # fmt: skip
+    assert load_config(study, base_dir=tmp_path).rve.properties == ["hysteresis.magnetostriction"]
+    homog = data["homogenization"]
+    for stress in ([1.0, 2.0], [[0, 1, 0], [0, 0, 0], [0, 0, 0]], "high"):
+        options = {**homog["micromagnetics"], "stress": stress}
+        with pytest.raises(ConfigError, match="stress"):
+            load_config({**data, "homogenization": {**homog, "micromagnetics": options}},
+                        base_dir=tmp_path)  # fmt: skip

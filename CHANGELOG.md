@@ -14,6 +14,23 @@ saturating phases and the magnetoelasticity of magnetorheological elastomers at 
 strains, and the magnetic domains of ferromagnets; hierarchical structures of any models,
 four or five levels deep, homogenized level by level. The entries of each theme, the latest first.
 
+### Magnetic domains
+
+* Magnetostriction of the domains: the `magnetostriction` of a ferromagnetic phase
+  (`λs`, or `λ100` and `λ111` of a cubic crystal), the free strains of its
+  magnetization in the axes of each grain (Becker & Döring), the strain of a state the
+  mean of those of its voxels (`Micromagnet.strain`), along a hysteresis loop the
+  butterfly (`Hysteresis.magnetostriction`); a uniform applied `stress` adds the
+  magnetoelastic energy `−σ : ε*(m)` and its field (the Villari effect). Exact: a
+  crystal along [100] and [111], sixty grains turned by the rotations of the
+  icosahedron at `(2 λ100 + 3 λ111) / 5`, the stress of an isotropic phase as the
+  uniaxial anisotropy `(3/2) λs σ` (Stoner and Wohlfarth's switching), the field of a
+  stress on cubic grains against the derivative of its energy. In the runs
+  (`homogenization.micromagnetics.stress`, the results `hysteresis.magnetostriction`...,
+  the six components of the strain in the loop written), in the tool *Magnetic domains*
+  (nickel and iron, the butterfly, a stress along the field) and in the tutorial of the
+  domains (a polycrystal of nickel compressed and stretched).
+
 ### Hierarchical structures
 
 * Tubes at the last level of a hierarchy of lattices of struts (Rayneau-Kirkhope, Mao &

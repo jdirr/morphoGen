@@ -352,7 +352,10 @@ dynamic, with their couplings:
   `ferromagnet` of a material: its saturation, exchange stiffness and anisotropy along
   the crystal axes of each grain) and their hysteresis loop (`hysteresis`, with the
   options `homogenization.micromagnetics`): its coercive field and remanence, which RVE
-  studies can take (`hysteresis.coercivity`), and the domains at each step.
+  studies can take (`hysteresis.coercivity`), and the domains at each step; for a
+  magnetostrictive phase (`magnetostriction`: `λs` or `λ100`, `λ111`), its strain along
+  the field along the loop (the butterfly: `hysteresis.magnetostriction`...), under a
+  uniform applied `stress` (the Villari effect).
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it
   (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates

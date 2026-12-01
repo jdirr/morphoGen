@@ -33,6 +33,22 @@ descent of the energy on the sphere — by the steps of Barzilai and Borwein (Ex
 :func:`hysteresis` relaxes the domains at each field of a loop: the magnetization along
 the field, the remanence and the coercive field, and the domains along the loop.
 
+A magnetostrictive phase (``magnetostriction``: ``λ100`` and ``λ111`` of a cubic crystal,
+one ``λs`` for an isotropic one) strains freely with its magnetization, in the axes of
+its crystal (Becker & Döring 1939; Chikazumi 1997)::
+
+    ε*_ii = (3/2) λ100 (α_i² − 1/3),   ε*_ij = (3/2) λ111 α_i α_j  (i ≠ j),
+
+``α`` the direction cosines of ``m`` in those axes. The strain of a state is the mean of
+the free strains of its voxels (:meth:`Micromagnet.strain`; exact for a cell of uniform
+elasticity, whose mean stress vanishes; the domains of a demagnetized crystal leave none,
+the saturation of an isotropic polycrystal ``(2 λ100 + 3 λ111) / 5`` along the field), and
+along a hysteresis loop its magnetostriction, the butterfly curve. An applied ``stress``
+``σ`` adds the magnetoelastic energy ``−σ : ε*(m)`` (the Villari effect: a uniaxial
+stress along ``s`` is the uniaxial anisotropy ``(3/2) λs σ`` along it, easy for ``λs σ >
+0``); the stresses of the incompatibility of the free strains of the domains are left
+out.
+
 Exact references: the coherent rotation of Stoner and Wohlfarth (a uniform cell: its
 switching field ``H_K (cos^(2/3) ψ + sin^(2/3) ψ)^(−3/2)``, ``H_K = 2 K1 / μ0 Ms``); Bloch's
 wall (``m3 = tanh(x / δ)``, ``δ = sqrt(A / K1)``, its energy ``4 sqrt(A K1)`` per unit
@@ -44,7 +60,8 @@ References: W. F. Brown, Micromagnetics (1963); A. Aharoni, Introduction to the 
 of Ferromagnetism (1996); E. C. Stoner, E. P. Wohlfarth, Phil. Trans. R. Soc. A 240
 (1948) 599; L. Exl, S. Bance, F. Reichel, T. Schrefl, H. P. Stimming, N. J. Mauser,
 J. Appl. Phys. 115 (2014) 17D118; A. Vansteenkiste, J. Leliaert, M. Dvornik, M. Helsen,
-F. Garcia-Sanchez, B. Van Waeyenberge, AIP Advances 4 (2014) 107133 (MuMax3).
+F. Garcia-Sanchez, B. Van Waeyenberge, AIP Advances 4 (2014) 107133 (MuMax3); R. Becker,
+W. Döring, Ferromagnetismus (1939); S. Chikazumi, Physics of Ferromagnetism (1997).
 """
 
 from __future__ import annotations
@@ -67,6 +84,8 @@ BOLTZMANN = 1.380649e-23
 ANISOTROPIES = ("uniaxial", "cubic")
 #: ``2 tan(1/2)``: the step of the relaxation that turns a moment by one radian
 _TURN = 2.0 * math.tan(0.5)
+#: The components of a symmetric tensor in Voigt's order (11, 22, 33, 23, 31, 12)
+_VOIGT_PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (2, 0), (0, 1))
 
 
 @dataclass(frozen=True)
@@ -74,12 +93,15 @@ class Ferromagnet:
     """A ferromagnetic phase: its ``saturation`` magnetization ``Ms`` (A/m), its
     ``exchange`` stiffness ``A`` (J/m), its ``anisotropy`` constant ``K1`` (J/m³; negative
     for a cubic phase whose easy axes are the diagonals) and the ``law`` of its anisotropy
-    (:data:`ANISOTROPIES`), along the axes of the crystal of each grain."""
+    (:data:`ANISOTROPIES`), along the axes of the crystal of each grain; its
+    ``magnetostriction`` ``(λ100, λ111)`` (one number: an isotropic ``λs``; zero by
+    default), the free strains of its magnetization along the axes of the crystal."""
 
     saturation: float
     exchange: float
     anisotropy: float = 0.0
     law: str = "uniaxial"
+    magnetostriction: tuple = (0.0, 0.0)
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.saturation) and self.saturation > 0):
@@ -90,6 +112,23 @@ class Ferromagnet:
             raise ValueError("Ferromagnet.anisotropy: a finite constant (J/m^3)")
         if self.law not in ANISOTROPIES:
             raise ValueError(f"Ferromagnet.law: one of {ANISOTROPIES}")
+        values = np.atleast_1d(np.asarray(self.magnetostriction, dtype=float)).ravel()
+        if values.size == 1:
+            values = np.repeat(values, 2)
+        if values.size != 2 or not np.all(np.isfinite(values)):
+            raise ValueError("Ferromagnet.magnetostriction: λs, or (λ100, λ111)")
+        object.__setattr__(self, "magnetostriction", (float(values[0]), float(values[1])))
+
+    @property
+    def magnetostrictive(self) -> bool:
+        return any(v != 0.0 for v in self.magnetostriction)
+
+    @property
+    def polycrystal_magnetostriction(self) -> float:
+        """``λs = (2 λ100 + 3 λ111) / 5``: the magnetostriction along the field of a
+        saturated polycrystal of random orientations (the average over the sphere)."""
+        lam100, lam111 = self.magnetostriction
+        return 0.4 * lam100 + 0.6 * lam111
 
     @classmethod
     def from_config(cls, spec) -> Ferromagnet:
@@ -99,10 +138,11 @@ class Ferromagnet:
             return spec
         if not isinstance(spec, dict):
             raise ValueError("ferromagnet: a mapping of saturation, exchange, anisotropy, law")
-        unknown = sorted(set(spec) - {"saturation", "exchange", "anisotropy", "law"})
+        unknown = sorted(set(spec) - {"saturation", "exchange", "anisotropy", "law",
+                                      "magnetostriction"})  # fmt: skip
         if unknown:
             raise ValueError(f"ferromagnet: unknown keys {unknown}; allowed: saturation, "
-                             "exchange, anisotropy, law")  # fmt: skip
+                             "exchange, anisotropy, law, magnetostriction")  # fmt: skip
         missing = [k for k in ("saturation", "exchange") if k not in spec]
         if missing:
             raise ValueError(f"ferromagnet: give its {' and '.join(missing)} (SI units)")
@@ -112,7 +152,14 @@ class Ferromagnet:
         except (TypeError, ValueError):
             raise ValueError("ferromagnet: saturation, exchange and anisotropy are numbers "
                              "(A/m, J/m, J/m^3)") from None  # fmt: skip
-        return cls(**values, law=str(spec.get("law", "uniaxial")))
+        lam = spec.get("magnetostriction", 0.0)
+        try:
+            lam = tuple(float(v) for v in np.atleast_1d(np.asarray(lam, dtype=float)))
+        except (TypeError, ValueError):
+            raise ValueError("ferromagnet.magnetostriction: λs, or [λ100, λ111]") from None
+        if len(lam) not in (1, 2):
+            raise ValueError("ferromagnet.magnetostriction: λs, or [λ100, λ111]")
+        return cls(**values, law=str(spec.get("law", "uniaxial")), magnetostriction=lam)
 
     def to_config(self) -> dict:
         out = {"saturation": self.saturation, "exchange": self.exchange}
@@ -120,6 +167,9 @@ class Ferromagnet:
             out["anisotropy"] = self.anisotropy
         if self.law != "uniaxial":
             out["law"] = self.law
+        if self.magnetostrictive:
+            lam100, lam111 = self.magnetostriction
+            out["magnetostriction"] = lam100 if lam100 == lam111 else [lam100, lam111]
         return out
 
     @property
@@ -158,11 +208,13 @@ class Micromagnet:
     (3 numbers, its diagonal, or 3 x 3; zero by default: an infinite medium); without
     ``dipolar``, the voxels do not act on each other by their magnetostatic field (only
     the mean field of the specimen remains: independent particles, or macrospins). The
-    label image of the grains may be an array or a :class:`~morphogen.image.VoxelImage`."""
+    label image of the grains may be an array or a :class:`~morphogen.image.VoxelImage`.
+    ``stress``: a uniform applied stress (Pa; 3 x 3, or its six components 11, 22, 33,
+    23, 31, 12), on the magnetostrictive phases (:meth:`set_stress`)."""
 
     def __init__(self, image, magnets: dict, *, grains=None, orientations=None,
                  coupling: float = 1.0, demagnetizing=None, dipolar: bool = True,
-                 vacuum: float = MU0) -> None:  # fmt: skip
+                 vacuum: float = MU0, stress=None) -> None:  # fmt: skip
         from morphogen.orientations import euler_to_matrix
 
         phase = np.asarray(image.data)
@@ -182,12 +234,14 @@ class Micromagnet:
         exchange = np.zeros(self.shape)
         k1 = np.zeros(self.shape)
         cubic = np.zeros(self.shape, dtype=bool)
+        lam100, lam111 = np.zeros(self.shape), np.zeros(self.shape)
         for p, magnet in magnets.items():
             inside = phase == int(p)
             ms[inside] = magnet.saturation
             exchange[inside] = magnet.exchange
             k1[inside] = magnet.anisotropy
             cubic[inside] = magnet.law == "cubic"
+            lam100[inside], lam111[inside] = magnet.magnetostriction
         self.magnetic = ms > 0
         if not self.magnetic.any():
             raise ValueError("micromagnetics: no voxel of a ferromagnetic phase")
@@ -235,6 +289,35 @@ class Micromagnet:
         self._anisotropy_scale = 2.0 * self.k1 / (self.vacuum * safe) * self.magnetic
         self._any_cubic = bool(np.any(self.cubic & (self.k1 != 0.0)))
         self._easy = np.ascontiguousarray(self.frames[..., 2, :])
+        # the magnetostriction of the voxels: λ100, λ111, and whether the free strains of
+        # every voxel are isotropic (λ100 = λ111: no need of the axes of the crystals)
+        self.lam100, self.lam111 = lam100 * self.magnetic, lam111 * self.magnetic
+        self.magnetostrictive = bool(np.any(self.lam100) or np.any(self.lam111))
+        self._isotropic = bool(np.allclose(self.lam100, self.lam111, rtol=0.0, atol=0.0))
+        self._elastic_scale = (3.0 / (self.vacuum * safe) * self.magnetic)[..., None]
+        self.set_stress(stress)
+
+    def set_stress(self, stress) -> None:
+        """The uniform applied ``stress`` (Pa; 3 x 3, or its six components 11, 22, 33,
+        23, 31, 12; None: none): the magnetoelastic energy ``−σ : ε*(m)`` of the
+        magnetostrictive voxels and its field."""
+        if stress is None:
+            sigma = np.zeros((3, 3))
+        else:
+            sigma = np.asarray(stress, dtype=float)
+            if sigma.shape == (6,):
+                v = sigma
+                sigma = np.array([[v[0], v[5], v[4]], [v[5], v[1], v[3]], [v[4], v[3], v[2]]])
+            if sigma.shape != (3, 3) or not np.all(np.isfinite(sigma)):
+                raise ValueError("stress: a 3 x 3 tensor or its six components (Pa)")
+            if not np.allclose(sigma, sigma.T, rtol=1e-12, atol=0.0):
+                raise ValueError("stress: a symmetric tensor")
+        self.stress = sigma
+        self._stressed = self.magnetostrictive and bool(np.any(sigma))
+        self._stress_crystal = None
+        if self._stressed and not self._isotropic:  # σ in the axes of each crystal
+            self._stress_crystal = np.einsum("...ia,ab,...jb->...ij", self.frames, sigma,
+                                             self.frames)  # fmt: skip
 
     # -- the fields ----------------------------------------------------------------------
 
@@ -276,17 +359,55 @@ class Micromagnet:
         h_local = scale * np.where(self.cubic[..., None], cub, uni)
         return np.einsum("...ji,...j->...i", self.frames, h_local)
 
+    def magnetoelastic_field(self, m: np.ndarray) -> np.ndarray:
+        """``(1 / μ0 Ms) ∂(σ : ε*(m))/∂m`` of the applied stress (A/m): in the axes of the
+        crystal ``(3 / μ0 Ms) [λ111 σ·α + (λ100 − λ111) diag(σ) α]``, ``(3 λs / μ0 Ms) σ·m``
+        for isotropic magnetostriction."""
+        if not self._stressed:
+            return np.zeros_like(m)
+        if self._stress_crystal is None:  # isotropic: λ100 = λ111
+            return self._elastic_scale * self.lam100[..., None] * (m @ self.stress)
+        local = np.einsum("...ij,...j->...i", self.frames, m)
+        sigma = self._stress_crystal
+        h = self.lam111[..., None] * np.einsum("...ij,...j->...i", sigma, local)
+        h += (self.lam100 - self.lam111)[..., None] * np.einsum("...ii->...i", sigma) * local
+        return np.einsum("...ji,...j->...i", self.frames, self._elastic_scale * h)
+
+    def free_strain(self, m: np.ndarray) -> np.ndarray:
+        """The free magnetostrictive strain of each voxel (shape + (3, 3), in the axes of
+        the sample; zero where it is not magnetostrictive): in the axes of the crystal
+        ``ε*_ii = (3/2) λ100 (α_i² − 1/3)``, ``ε*_ij = (3/2) λ111 α_i α_j``."""
+        if self._isotropic:
+            outer = m[..., :, None] * m[..., None, :] - np.eye(3) / 3.0
+            return 1.5 * self.lam100[..., None, None] * outer * self.magnetic[..., None, None]
+        local = np.einsum("...ij,...j->...i", self.frames, m)
+        lam100, lam111 = self.lam100[..., None, None], self.lam111[..., None, None]
+        strain = 1.5 * lam111 * local[..., :, None] * local[..., None, :]
+        diagonal = 1.5 * (lam100[..., 0] - lam111[..., 0]) * local**2 - 0.5 * lam100[..., 0]
+        strain += diagonal[..., :, None] * np.eye(3)
+        return np.einsum("...ki,...kl,...lj->...ij", self.frames, strain, self.frames)
+
+    def strain(self, m: np.ndarray) -> np.ndarray:
+        """The magnetostrictive strain of the cell in the state ``m``: the mean of the free
+        strains of its voxels (3 x 3; exact for a cell of uniform elasticity, whose mean
+        stress vanishes, and an estimate otherwise)."""
+        if not self.magnetostrictive:
+            return np.zeros((3, 3))
+        return self.free_strain(m).reshape(-1, 3, 3).mean(axis=0)
+
     def field(self, m: np.ndarray, applied) -> np.ndarray:
         """The effective field ``H_eff`` of the magnetization ``m`` in the ``applied`` field
         (3 components, A/m), on the magnetic voxels (zero elsewhere)."""
         h = (self.exchange_field(m) + self.anisotropy_field(m) + self.demag_field(m)
              + np.asarray(applied, dtype=float))  # fmt: skip
+        if self._stressed:
+            h = h + self.magnetoelastic_field(m)
         return h * self.magnetic[..., None]
 
     def energies(self, m: np.ndarray, applied) -> dict[str, float]:
         """The energies of the cell (J): ``exchange``, ``anisotropy``, ``zeeman``,
-        ``demagnetizing`` and their ``total``; and their densities per unit volume (J/m³,
-        ``*_density``)."""
+        ``demagnetizing``, ``magnetoelastic`` (of the applied stress) and their ``total``;
+        and their densities per unit volume (J/m³, ``*_density``)."""
         mu0 = self.vacuum
         weight = self.ms[..., None] * self.voxel
         out = {
@@ -300,7 +421,12 @@ class Micromagnet:
         cub = sq[..., 0] * sq[..., 1] + sq[..., 1] * sq[..., 2] + sq[..., 2] * sq[..., 0]
         density = self.k1 * np.where(self.cubic, cub, uni) * self.magnetic
         out["anisotropy"] = float(np.sum(density) * self.voxel)
-        out["total"] = sum(out[k] for k in ("exchange", "anisotropy", "zeeman", "demagnetizing"))
+        out["magnetoelastic"] = 0.0
+        if self._stressed:  # −σ : ε*(m)
+            strain = self.free_strain(m)
+            out["magnetoelastic"] = float(-np.sum(strain * self.stress) * self.voxel)
+        out["total"] = sum(out[k] for k in ("exchange", "anisotropy", "zeeman", "demagnetizing",
+                                            "magnetoelastic"))  # fmt: skip
         out.update({f"{k}_density": v / self.volume for k, v in list(out.items())})
         return out
 
@@ -521,7 +647,8 @@ class Hysteresis:
     A/m), the mean magnetization at each (n x 3, A/m), the relaxation ``iterations`` and
     the ``energies`` of each state, the ``states`` kept (the magnetization of the voxels at
     the fields of ``kept``) and the saturation ``ms`` (the mean of the magnets' over the
-    cell)."""
+    cell); for magnetostrictive phases, the ``strains`` of the states (n x 3 x 3,
+    :meth:`Micromagnet.strain`)."""
 
     fields: np.ndarray
     magnetizations: np.ndarray
@@ -530,6 +657,7 @@ class Hysteresis:
     states: list
     kept: list
     ms: float
+    strains: np.ndarray | None = None
 
     @property
     def direction(self) -> np.ndarray:
@@ -576,19 +704,46 @@ class Hysteresis:
         h, m = self.along[branch], self.magnetization[branch]  # (the fields decreasing)
         return float(np.interp(0.0, h[::-1], m[::-1]))
 
+    @property
+    def magnetostriction(self) -> np.ndarray | None:
+        """The magnetostrictive strain along the field at each step (the butterfly
+        curve; None without magnetostriction)."""
+        if self.strains is None:
+            return None
+        d = self.direction
+        return np.einsum("i,nij,j->n", d, self.strains, d)
+
+    @property
+    def magnetostriction_remanence(self) -> float:
+        """The magnetostriction along the field at zero field on the descending branch."""
+        lam = self.magnetostriction
+        if lam is None:
+            return math.nan
+        branch = self._descending()
+        h, v = self.along[branch], lam[branch]
+        return float(np.interp(0.0, h[::-1], v[::-1]))
+
     def entries(self) -> dict[str, float]:
         out = {"coercivity": self.coercivity, "remanence": self.remanence}
+        lam = self.magnetostriction
+        if lam is not None:  # (at the first field, the largest: the saturation)
+            out["magnetostriction"] = float(lam[0])
+            out["magnetostriction_remanence"] = self.magnetostriction_remanence
         for k, (h, m) in enumerate(zip(self.along, self.magnetization, strict=True)):
             out[f"field_{k + 1}"] = float(h)
             out[f"magnetization_{k + 1}"] = float(m)
+            if lam is not None:
+                out[f"magnetostriction_{k + 1}"] = float(lam[k])
         return out
 
     def rows(self) -> list[dict]:
         """One row per field of the loop: the field along its direction (A/m), the
         magnetization along it over the saturation, the components of the field and of
         the mean magnetization (A/m), the iterations of the relaxation and the energy of
-        the state (J)."""
+        the state (J); with magnetostriction, the strain along the field and its six
+        components (e11, e22, e33, e23, e31, e12)."""
         out = []
+        lam = self.magnetostriction
         for k, (h, m) in enumerate(zip(self.along, self.magnetization, strict=True)):
             row = {"step": k + 1, "field": float(h), "magnetization": float(m)}
             row.update({f"H{a}": float(v) for a, v in zip("xyz", self.fields[k], strict=True)})
@@ -596,6 +751,10 @@ class Hysteresis:
                         for a, v in zip("xyz", self.magnetizations[k], strict=True)})  # fmt: skip
             row["iterations"] = int(self.iterations[k])
             row["energy"] = float(self.energies[k]["total"])
+            if lam is not None:
+                row["magnetostriction"] = float(lam[k])
+                e = self.strains[k]
+                row.update({f"e{a + 1}{b + 1}": float(e[a, b]) for a, b in _VOIGT_PAIRS})
             out.append(row)
         return out
 
@@ -605,19 +764,26 @@ class Hysteresis:
         ``magnetization`` along it over the saturation, the ``iterations``, the ``states``
         kept at the fields of ``kept``, the ``rows`` of :meth:`rows` and the scalar
         :meth:`entries` (the coercive field, the remanence, the field and magnetization of
-        each step)."""
-        return {"fields": self.fields, "magnetizations": self.magnetizations,
-                "iterations": self.iterations, "field": self.along,
-                "magnetization": self.magnetization, "states": self.states,
-                "kept": self.kept, "rows": self.rows(), **self.entries()}  # fmt: skip
+        each step; the magnetostriction at saturation, at remanence and at each step)."""
+        out = {"fields": self.fields, "magnetizations": self.magnetizations,
+               "iterations": self.iterations, "field": self.along,
+               "magnetization": self.magnetization, "states": self.states,
+               "kept": self.kept, "rows": self.rows(), **self.entries()}  # fmt: skip
+        if self.strains is not None:
+            out["strains"] = self.strains
+        return out
 
 
-def entry_names(count: int) -> tuple[str, ...]:
+def entry_names(count: int, magnetostriction: bool = False) -> tuple[str, ...]:
     """The names of the scalar entries of a hysteresis loop of ``count`` fields
-    (:meth:`Hysteresis.entries`)."""
+    (:meth:`Hysteresis.entries`; with ``magnetostriction``, its entries too)."""
     names = ["coercivity", "remanence"]
+    if magnetostriction:
+        names += ["magnetostriction", "magnetostriction_remanence"]
     for k in range(1, int(count) + 1):
         names += [f"field_{k}", f"magnetization_{k}"]
+        if magnetostriction:
+            names.append(f"magnetostriction_{k}")
     return tuple(names)
 
 
@@ -634,16 +800,17 @@ def loop_fields(amplitude: float, steps: int = 20, direction=(0.0, 0.0, 1.0)) ->
 def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
                coupling: float = 1.0, demagnetizing=None, dipolar: bool = True,
                initial=None, seed=None, tol: float = 1e-5, maxiter: int = 20000, keep=None,
-               vacuum: float = MU0) -> Hysteresis:  # fmt: skip
+               vacuum: float = MU0, stress=None) -> Hysteresis:  # fmt: skip
     """The hysteresis loop of a voxel image along the applied ``fields`` (n x 3, A/m;
     :func:`loop_fields`): the domains relaxed at each field from those of the field
     before (:meth:`Micromagnet.relax`), the first from ``initial`` (by default saturated
     along the first field; ``random``, a direction or an array). ``keep``: the indices of
     the fields whose states (the magnetization of the voxels) are kept (all by default
-    for loops of 41 fields or fewer). :class:`Hysteresis`."""
+    for loops of 41 fields or fewer); ``stress``, a uniform applied stress (Pa) on the
+    magnetostrictive phases, whose strain along the loop is kept. :class:`Hysteresis`."""
     cell = Micromagnet(image, magnets, grains=grains, orientations=orientations,
                        coupling=coupling, demagnetizing=demagnetizing, dipolar=dipolar,
-                       vacuum=vacuum)  # fmt: skip
+                       vacuum=vacuum, stress=stress)  # fmt: skip
     fields = np.atleast_2d(np.asarray(fields, dtype=float))
     if fields.shape[1] != 3:
         raise ValueError("fields: one applied field (3 components, A/m) per row")
@@ -652,16 +819,19 @@ def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
         first = (0.0, 0.0, 1.0)
     m = cell.initial(first, seed=seed)
     keep = list(range(len(fields))) if keep is None and len(fields) <= 41 else list(keep or [])
-    means, iterations, energies, states = [], [], [], []
+    means, iterations, energies, states, strains = [], [], [], [], []
     for k, h in enumerate(fields):
         m, used = cell.relax(m, h, tol=tol, maxiter=maxiter)
         means.append(cell.mean(m))
         iterations.append(used)
         energies.append(cell.energies(m, h))
+        if cell.magnetostrictive:
+            strains.append(cell.strain(m))
         if k in keep:
             states.append(m.copy())
     ms = float(cell.ms.mean())
-    return Hysteresis(fields, np.array(means), np.array(iterations), energies, states, keep, ms)
+    return Hysteresis(fields, np.array(means), np.array(iterations), energies, states, keep, ms,
+                      np.array(strains) if strains else None)  # fmt: skip
 
 
 #: The demagnetizing tensors of the specimens of the runs: an infinite medium (or a long
@@ -674,7 +844,7 @@ SPECIMENS = {
 #: The options of the hysteresis of the runs (:func:`micromagnetic_options`)
 OPTIONS = ("fields", "amplitude", "steps", "direction", "coupling", "demagnetizing",
            "dipolar", "length_unit", "tolerance", "max_iterations", "initial", "seed",
-           "keep")  # fmt: skip
+           "keep", "stress")  # fmt: skip
 
 
 def micromagnetic_options(spec) -> dict:
@@ -689,8 +859,10 @@ def micromagnetic_options(spec) -> dict:
     metres); the ``tolerance`` on the torque (1e-5) and the ``max_iterations`` (20000)
     of each relaxation; the ``initial`` state (along the first field by default,
     ``random`` or a direction) and its ``seed``; ``keep``, the steps (from 1) whose
-    domains are kept (by default all, for loops of 41 fields or fewer). Returns the
-    keyword arguments of :func:`hysteresis` (``fields`` n x 3) and ``length_unit``."""
+    domains are kept (by default all, for loops of 41 fields or fewer); ``stress``, a
+    uniform applied stress on the magnetostrictive phases (Pa: its six components 11, 22,
+    33, 23, 31, 12, or 3 x 3). Returns the keyword arguments of :func:`hysteresis`
+    (``fields`` n x 3) and ``length_unit``."""
     spec = dict(spec or {})
     unknown = sorted(set(spec) - set(OPTIONS))
     if unknown:
@@ -769,10 +941,21 @@ def micromagnetic_options(spec) -> dict:
             raise ValueError(f"micromagnetics.keep: steps of the loop, 1 to {len(fields)}")
         keep = [k - 1 for k in steps]
     seed = spec.get("seed")
+    stress = spec.get("stress")
+    if stress is not None:
+        try:
+            stress = np.asarray(stress, dtype=float)
+        except (TypeError, ValueError):
+            stress = np.full(1, np.nan)
+        if stress.shape not in ((6,), (3, 3)) or not np.all(np.isfinite(stress)):
+            raise ValueError("micromagnetics.stress: six components (11, 22, 33, 23, 31, 12) "
+                             "or a 3 x 3 tensor (Pa)")  # fmt: skip
+        if stress.shape == (3, 3) and not np.allclose(stress, stress.T):
+            raise ValueError("micromagnetics.stress: a symmetric tensor")
     return {"fields": fields, "coupling": coupling, "demagnetizing": tensor,
             "dipolar": dipolar, "length_unit": length_unit, "tol": tol, "maxiter": int(maxiter),
             "initial": initial, "seed": None if seed is None else int(seed),
-            "keep": keep}  # fmt: skip
+            "keep": keep, "stress": stress}  # fmt: skip
 
 
 def run_hysteresis(image, materials: dict, options=None, *, grains=None,

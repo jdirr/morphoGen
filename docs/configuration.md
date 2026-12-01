@@ -142,8 +142,9 @@ homogenization:        # apparent properties of every realization
                        # q33, q15}, magnetoelectric: 3 x 3, seebeck: s, pyroelectric: [..]}
                        # magnetism: magnetization: {susceptibility, saturation, law}
                        # (magnetization_curve), ferromagnet: {saturation, exchange,
-                       # anisotropy, law: uniaxial | cubic} (SI: A/m, J/m, J/m^3; the
-                       # domains of hysteresis, along the crystal axes of each grain)
+                       # anisotropy, law: uniaxial | cubic, magnetostriction: lambda_s |
+                       # [lambda100, lambda111]} (SI: A/m, J/m, J/m^3; the domains of
+                       # hysteresis, along the crystal axes of each grain)
                        # behaviours: viscoelasticity: {shear: [[g, tau], ...], bulk:
                        # [[k, tau], ...], wlf: [C1, C2]}, hyperelasticity: {model:
                        # neo_hookean | mooney_rivlin | yeoh | arruda_boyce | gent | ogden |
@@ -242,10 +243,15 @@ homogenization:        # apparent properties of every realization
                        # voxels; false: independent particles), length_unit (the metres of a unit of length of the domain;
                        # 1), tolerance (1e-5) and max_iterations (20000) of each
                        # relaxation, initial (random | a direction; along the first field),
-                       # seed, keep (the steps whose domains are written; all up to 41).
+                       # seed, keep (the steps whose domains are written; all up to 41),
+                       # stress (a uniform applied stress on magnetostrictive phases, Pa:
+                       # [s11, s22, s33, s23, s31, s12] or 3 x 3).
                        # Results: coercivity (A/m), remanence (over the saturation),
-                       # field_k, magnetization_k; <name>_<k>_hysteresis_periodic.csv (the
-                       # loop) and, with fields: true, its domains (.vti: m_x, m_y, m_z)
+                       # field_k, magnetization_k; with magnetostriction, magnetostriction
+                       # (the strain along the field at saturation), _remanence, _k;
+                       # <name>_<k>_hysteresis_periodic.csv (the loop, the six components
+                       # of the strain of each step) and, with fields: true, its domains
+                       # (.vti: m_x, m_y, m_z)
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)

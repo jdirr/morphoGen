@@ -16358,6 +16358,28 @@ percent of the averages. Without the magnetostatic interaction of the voxels (`d
 false: the mean field of the specimen alone), voxels without exchange are independent
 macrospins.
 
+**Magnetostriction.** A magnetostrictive phase strains freely with its magnetization; in
+the axes of its crystal, `α` the direction cosines of `m` (Becker & Döring 1939;
+Chikazumi 1997),
+
+    ε*_ii = (3/2) λ100 (α_i² − 1/3),   ε*_ij = (3/2) λ111 α_i α_j  (i ≠ j),
+
+`λ100` and `λ111` the strains along [100] and [111] of a crystal magnetized along them
+(one `λs` for isotropic magnetostriction: `ε* = (3/2) λs (m ⊗ m − I/3)`, no change of
+volume). The strain of a state is the mean of the free strains of the voxels, turned to
+the axes of the sample: exact for a cell of uniform elasticity, whose mean stress
+vanishes whatever the incompatibility of the free strains, an estimate for grains of
+anisotropic elasticity. Saturated along `d`, a crystal strains along it by `(3/2) λ100
+(Σ α_i⁴ − 1/3) + 3 λ111 Σ_{i<j} α_i² α_j²`, and the polynomials of degree four averaged
+over random orientations give a polycrystal `λs = (2 λ100 + 3 λ111) / 5`; demagnetized,
+its domains in all the directions of its easy axes leave no strain. Along a loop, the
+strain along the field draws the butterfly of magnetostriction. A uniform applied stress
+`σ` adds the energy `−σ : ε*(m)` and its field `(1 / μ0 Ms) ∂(σ : ε*)/∂m`, in the axes of
+the crystal `(3 / μ0 Ms) [λ111 σ·α + (λ100 − λ111) diag(σ) α]`: under a uniaxial stress
+along `s`, isotropic magnetostriction is the uniaxial anisotropy `K = (3/2) λs σ` along
+`s` (the Villari effect: easy for `λs σ > 0`). The stresses of the incompatibility of the
+free strains of the domains, which an elastic solution would add, are left out.
+
 **Checked** (`tests/test_micromagnetics.py`). The effective field against the derivatives
 of the energy by finite differences, every term together (two phases, uniaxial and cubic,
 grains, a demagnetizing tensor; `10⁻⁵`). A uniform uniaxial cell in a field at 10° and 30°
@@ -16378,16 +16400,27 @@ independent macrospins: their mean magnetization along a field that of Langevin,
 − 1/ξ` at `ξ = μ0 Ms V H / k_B T = 2` (0.05 %), and with a uniaxial anisotropy `σ = K V /
 k_B T = 3` and no field, `⟨m_z²⟩` that of Boltzmann, `∫ x² e^(σx²) / ∫ e^(σx²)` (0.2 %);
 the steps of Heun converge to it as their length (4 % at a fiftieth of the period of the
-precession, 0.7 % at a four-hundredth).
+precession, 0.7 % at a four-hundredth). Magnetostriction: a crystal magnetized along
+[100] and along [111] strains by `λ100` and `λ111` along them (`10⁻¹²`); sixty grains
+turned by the rotations of the icosahedron (whose orbits are spherical designs of degree
+five: they average the polynomials of degree four as the sphere does) saturated along z
+strain by `(2 λ100 + 3 λ111) / 5` along z and half as much the other way across, to the
+rounding; domains along ±x, ±y, ±z in equal shares leave none; under a uniaxial stress,
+the field and the changes of energy of the uniaxial anisotropy `(3/2) λs σ` (`10⁻¹⁰`), a
+loop at 30° switching at its field of Stoner and Wohlfarth, its strain along the field at
+remanence `(3/2) λs (cos² ψ − 1/3)` (`10⁻⁴`); for cubic crystals turned at random, the
+field of a stress against the derivative of its energy (`10⁻⁶`).
 
 **The runs.** The property `hysteresis` of `homogenize` and of the configurations: the
 loop of the voxel image of each realization, the phases whose material has a
 `ferromagnet` magnetic and the others not, the crystal axes those of the grains of the
 microstructure (`homogenization.micromagnetics`: the fields of the loop, the coupling of
 the grains, the demagnetizing tensor of the specimen, `length_unit` the metres of a unit
-of length of the image). Its scalar results (the coercive field, the remanence, the field
-and the magnetization of each step) are those of the statistics of RVE studies; the loop
-is written as a table and the domains of its steps as images. Checked: the switching
+of length of the image, `stress` a uniform applied stress). Its scalar results (the
+coercive field, the remanence, the field and the magnetization of each step; with
+magnetostriction, its strain along the field at saturation, at remanence and at each
+step) are those of the statistics of RVE studies; the loop is written as a table (with
+the six components of the strain of each step) and the domains of its steps as images. Checked: the switching
 field of Stoner and Wohlfarth at 30° through `homogenize` (its image in nanometres), a run
 of a polycrystal of cobalt (its loop, its domains of unit norm, the results of its
 remanence).
@@ -17522,3 +17555,7 @@ See [specification.md](specification.md#14-references). In addition:
   Waeyenberge, B. (2014). The design and verification of MuMax3. *AIP Advances* 4, 107133.
 * Kneller, E. F., Hawig, R. (1991). The exchange-spring magnet: a new material principle
   for permanent magnets. *IEEE Trans. Magn.* 27, 3588–3600.
+* Becker, R., Döring, W. (1939). *Ferromagnetismus*. Springer, Berlin.
+* Chikazumi, S. (1997). *Physics of Ferromagnetism*, 2nd ed. Oxford University Press.
+* Cullity, B. D., Graham, C. D. (2009). *Introduction to Magnetic Materials*, 2nd ed.
+  Wiley-IEEE Press.
