@@ -305,7 +305,65 @@ def _openfoam_sample(args):
     return image
 
 
+def _forchheimer_text(result) -> str:
+    """The table of the flows of a sweep of Forchheimer and the laws fitted."""
+
+    def num(v, width=13, fmt=".5g"):
+        return f"{v:>{width}{fmt}}" if v is not None else f"{'-':>{width}s}"
+
+    lines = [f"{'case':<12s}{'Re':>11s}{'U':>13s}{'G':>13s}{'k_app / k':>11s}{'F':>11s}  converged"]
+    for p in result.points:
+        ratio = (p["apparent_permeability"] / result.darcy_permeability
+                 if p["apparent_permeability"] else None)  # fmt: skip
+        state = "yes" if p["converged"] else "no" + (f": {p['error']}" if p.get("error") else "")
+        lines.append(
+            f"{p['case']:<12s}{num(p['reynolds'], 11, '.4g')}{num(p['velocity'])}"
+            f"{num(p['pressure_gradient'])}{num(ratio, 11, '.5f')}"
+            f"{num(p['forchheimer_number'], 11, '.4g')}  {state}"
+        )
+    fit = result.fit
+    lines.append(f"Darcy permeability k = {result.darcy_permeability:.6g}")
+    if fit["beta"] is not None:
+        k_f = f"{fit['permeability']:.6g}" if fit["permeability"] is not None else "-"
+        lines.append(
+            f"Forchheimer (Re >= {fit['fit_from']:g}): k_F = {k_f}, beta = {fit['beta']:.6g}, "
+            f"c_F = beta sqrt(k) = {fit['forchheimer_coefficient']:.4g} "
+            f"(largest deviation {fit['forchheimer_residual']:.2%})"
+        )
+    else:
+        lines.append(f"Forchheimer: fewer than two converged flows at Re >= {fit['fit_from']:g}")
+    if fit["weak_inertia"] is not None:
+        lines.append(
+            f"weak inertia (Re < {fit['fit_from']:g}): k / k_app - 1 = {fit['weak_inertia']:.4g} "
+            f"Re^2 (largest deviation {fit['weak_inertia_residual']:.2%})"
+        )
+    shown = [f"{e:.2f}" if e is not None else "-" for e in fit["exponents"]]
+    lines.append("exponents of k / k_app - 1 against Re, flow to flow: " + " ".join(shown))
+    return "\n".join(lines)
+
+
 def cmd_openfoam(args) -> int:
+    if args.action == "forchheimer":
+        sample = _openfoam_sample(args)
+        result = io.forchheimer(
+            args.output or f"{Path(args.sample).stem}_forchheimer",
+            sample,
+            reynolds=tuple(args.reynolds) if args.reynolds else io.openfoam.REYNOLDS,
+            fit_from=args.fit_from,
+            phases=tuple(args.phases),
+            axis=args.axis,
+            lateral=args.lateral,
+            viscosity=args.viscosity,
+            convection=args.convection,
+            iterations=args.iterations or 10000,
+            connected=not args.all_cells,
+            dual={"auto": None, "yes": True, "no": False}[args.dual],
+        )
+        if args.json:
+            print(json.dumps(to_jsonable(result.to_dict()), indent=2))
+        else:
+            print(_forchheimer_text(result))
+        return 0
     if args.action == "export":
         sample = _openfoam_sample(args)
         export = io.write_openfoam(
@@ -319,8 +377,10 @@ def cmd_openfoam(args) -> int:
             pressure_drop=args.pressure_drop,
             diffusivity=args.diffusivity,
             difference=args.difference,
-            iterations=args.iterations,
+            iterations=args.iterations or 2000,
             connected=not args.all_cells,
+            convection=args.convection,
+            velocity=args.velocity,
             dual={"auto": None, "yes": True, "no": False}[args.dual],
         )
         if args.json:
@@ -3027,17 +3087,19 @@ def build_parser() -> argparse.ArgumentParser:
         "openfoam",
         help="cases of OpenFOAM of an image or a conforming mesh (export): the flow through the "
         "pores or the diffusion through a phase, their runs (run: OpenFOAM's environment, or "
-        "MORPHOGEN_OPENFOAM naming its etc/bashrc) and their results (read)",
+        "MORPHOGEN_OPENFOAM naming its etc/bashrc) and their results (read); Forchheimer's law "
+        "of the pores from periodic flows at finite Reynolds numbers (forchheimer)",
     )
     p.add_argument(
         "action",
-        choices=("export", "run", "read"),
-        help="write the case, run it with OpenFOAM, or read its results",
+        choices=("export", "run", "read", "forchheimer"),
+        help="write the case, run it with OpenFOAM, read its results, or run the flows of "
+        "Forchheimer's law and fit it",
     )
     p.add_argument(
         "sample",
-        help="export: an image, a geometry (.json, with --voxels or --size) or a tetrahedral "
-        "mesh (.vtu, .mesh); run, read: the directory of a case",
+        help="export, forchheimer: an image, a geometry (.json, with --voxels or --size) or a "
+        "tetrahedral mesh (.vtu, .mesh); run, read: the directory of a case",
     )
     p.add_argument(
         "--kind",
@@ -3075,7 +3137,37 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--difference", type=float, default=1.0, help="T at the inlet, 0 at the outlet (diffusion)"
     )
-    p.add_argument("--iterations", type=int, default=2000, help="largest number of iterations")
+    p.add_argument(
+        "--iterations",
+        type=int,
+        help="largest number of iterations (default 2000; forchheimer: 10000 per flow)",
+    )
+    p.add_argument(
+        "--reynolds",
+        type=float,
+        nargs="+",
+        help="forchheimer: the Reynolds numbers U sqrt(k) / nu of the flows "
+        "(default 0.1 0.3 1 3 10)",
+    )
+    p.add_argument(
+        "--fit-from",
+        type=float,
+        default=1.0,
+        help="forchheimer: the Reynolds number from which Forchheimer's law is fitted, the weak "
+        "inertia below (default 1)",
+    )
+    p.add_argument(
+        "--velocity",
+        type=float,
+        help="export: the flow periodic along the axis too, driven to this filtration velocity "
+        "(meanVelocityForce) rather than by a pressure drop",
+    )
+    p.add_argument(
+        "--convection",
+        choices=("linear", "linearUpwind"),
+        default="linear",
+        help="the scheme of the convection of the flow (default linear: central differences)",
+    )
     p.add_argument(
         "--all-cells",
         action="store_true",
@@ -3092,7 +3184,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
     p.add_argument("--periodic", action="store_true", help="a periodic sample (image or mesh)")
     p.add_argument("--array", help="array of the image file")
-    p.add_argument("-o", "--output", help="export: directory; run, read: CSV table to append to")
+    p.add_argument(
+        "-o",
+        "--output",
+        help="export, forchheimer: directory; run, read: CSV table to append to",
+    )
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_openfoam)
 

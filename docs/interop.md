@@ -227,11 +227,36 @@ morphogen openfoam export spheres.json --voxels 96 --kind diffusion -o diffusion
 
 In a configuration, `outputs.openfoam: true` (or its options `kind`, `phases`, `axis`,
 `lateral`, `viscosity`, `pressure_drop`, `diffusivity`, `difference`, `iterations`,
-`connected`, `dual`, and `sample: mesh` for the conforming mesh rather than the image) writes the
+`connected`, `dual`, `velocity`, `convection`, and `sample: mesh` for the conforming mesh
+rather than the image) writes the
 case of each realization (`<name>_<index>_openfoam/`); the tab Solvers & formats of the
 interface writes it too (*OpenFOAM case*). ParaView opens a case by its empty
 `<case>.foam` file. morphoGen's own Stokes solver gives the permeability tensor of
 periodic pores on the voxels ([Flow through the pores](physics.md#flow-through-the-pores-and-the-sound-absorbed-by-a-porous-layer)).
+
+**Forchheimer's law.** As the Reynolds number grows, inertia adds a drag to that of
+Darcy's law, and the apparent permeability of the pores falls. A case written with
+`velocity` (`--velocity`) is periodic along its axis too, its faces `<axis>MIN` and
+`<axis>MAX` a cyclic pair, and OpenFOAM's source `meanVelocityForce` drives it to that
+filtration velocity (the flow rate over the area of the section) by the uniform pressure
+gradient it needs: no inlet nor outlet, whose losses would add to the inertia of the
+medium, but the flow of the periodic medium itself at any Reynolds number. `read` gives
+its pressure gradient `G`, its apparent permeability `ν U / G` and whether it converged.
+`morphogen.io.forchheimer` (`morphogen openfoam forchheimer`) runs a creeping flow,
+Darcy's permeability `k`, then such flows at the Reynolds numbers `U √k / ν` asked for
+(0.1, 0.3, 1, 3 and 10 by default), and fits Forchheimer's law
+`G = ν U / k_F + β U²` from the Reynolds number `--fit-from` (with Ward's coefficient
+`c_F = β √k`), the weak inertia `k / k_app − 1 = A Re²` below it, and the exponent of
+`k / k_app − 1` from flow to flow (2 for the weak inertia, 1 for Forchheimer's law); a flow
+that does not converge, an unsteady one, is reported and left out of the fits. The flows and
+the laws go to `forchheimer.json` and `forchheimer.csv` ([theory notes](theory.md) §139).
+
+```bash
+# Forchheimer's law of the pores of a periodic image, in the environment of OpenFOAM
+morphogen openfoam forchheimer pores.vti --periodic --reynolds 0.1 0.3 1 3 10 --fit-from 3 -o laws/
+# one periodic flow at a filtration velocity, written to be run by hand
+morphogen openfoam export pores.vti --periodic --velocity 0.01 --viscosity 1e-6 -o periodic/
+```
 
 ## Z-set
 

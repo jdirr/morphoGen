@@ -21,8 +21,9 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
                (``.mail``, MED, the command and export files) and their tables
                (:mod:`morphogen.io.code_aster`); the meshes and cases of OpenFOAM
                (``constant/polyMesh`` of voxels or tetrahedra, the flow through the
-               pores and the diffusion through a phase) and their results
-               (:mod:`morphogen.io.openfoam`)
+               pores and the diffusion through a phase) and their results, and
+               Forchheimer's law of the pores from periodic flows at finite Reynolds
+               numbers (:mod:`morphogen.io.openfoam`)
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
                maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`)
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
@@ -88,6 +89,8 @@ from morphogen.io.metaimage import read_mhd, write_mhd
 from morphogen.io.mfront import mfront_source, write_mfront
 from morphogen.io.native import read_npy, read_npz, write_npy, write_npz
 from morphogen.io.openfoam import (
+    fit_forchheimer,
+    forchheimer,
     openfoam_found,
     polymesh,
     read_openfoam,
@@ -235,6 +238,8 @@ __all__ = [
     "amitex_stiffness",
     "aster_executable",
     "export",
+    "fit_forchheimer",
+    "forchheimer",
     "load_image",
     "load_microstructure",
     "mfront_source",

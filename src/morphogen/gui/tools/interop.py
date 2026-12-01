@@ -1268,8 +1268,11 @@ def code_aster_study(p: dict, ctx) -> dict:
     "The case of OpenFOAM of a phase of a morphology: the polyMesh of its voxels (a hexahedral "
     "cell per voxel; the faces of the box, the walls of the phase, cyclic pairs of a periodic "
     "morphology), and the steady flow through it under a pressure drop (simpleFoam: Darcy's "
-    "permeability from the flow rate through the outlet) or the steady diffusion through it "
-    "(laplacianFoam: its effective diffusivity); read back by morphogen openfoam read.",
+    "permeability from the flow rate through the outlet) or periodic along the axis at a "
+    "mean velocity (meanVelocityForce: the pressure gradient and the apparent permeability at "
+    "any Reynolds number), or the steady diffusion through it (laplacianFoam: its effective "
+    "diffusivity); read back by morphogen openfoam read; its image too, for Forchheimer's law "
+    "by morphogen openfoam forchheimer.",
     [
         Field("source", "item", label="morphology", required=True),
         Field(
@@ -1299,11 +1302,39 @@ def code_aster_study(p: dict, ctx) -> dict:
         ),
         Field("viscosity", "float", 1.0, when={"kind": "flow"}, doc="kinematic viscosity"),
         Field(
+            "driving",
+            "choice",
+            "pressure",
+            label="driven by",
+            when={"kind": "flow"},
+            choices=(
+                ("pressure", "a pressure drop from the inlet to the outlet"),
+                ("velocity", "a mean velocity, the flow periodic along the axis too"),
+            ),
+        ),
+        Field(
             "pressure_drop",
             "float",
             1.0,
-            when={"kind": "flow"},
+            when={"kind": "flow", "driving": "pressure"},
             doc="kinematic pressure (p / rho) at the inlet, 0 at the outlet",
+        ),
+        Field(
+            "velocity",
+            "float",
+            1.0,
+            when={"kind": "flow", "driving": "velocity"},
+            doc="filtration velocity: the flow rate over the area of the section",
+        ),
+        Field(
+            "convection",
+            "choice",
+            "linear",
+            when={"kind": "flow"},
+            choices=(
+                ("linear", "central differences"),
+                ("linearUpwind", "linear upwind (bounded at larger Reynolds numbers)"),
+            ),
         ),
         Field("diffusivity", "float", 1.0, when={"kind": "diffusion"}, doc="DT"),
         Field("name", "str", "", doc="of the case (blank: the model of the morphology)"),
@@ -1320,8 +1351,13 @@ def openfoam_case(p: dict, ctx) -> dict:
     image = _image(micro, p["resolution"], "OpenFOAM case", MAX_VOXEL_MESH)
     ctx.progress(0.3, "OpenFOAM case")
     options = {}
+    periodic_flow = p["kind"] == "flow" and p.get("driving") == "velocity"
     if p["kind"] == "flow":
-        options.update(viscosity=float(p["viscosity"]), pressure_drop=float(p["pressure_drop"]))
+        options.update(viscosity=float(p["viscosity"]), convection=p.get("convection", "linear"))
+        if periodic_flow:
+            options["velocity"] = float(p["velocity"])
+        else:
+            options["pressure_drop"] = float(p["pressure_drop"])
     else:
         options["diffusivity"] = float(p["diffusivity"])
     export = io.write_openfoam(
@@ -1340,17 +1376,28 @@ def openfoam_case(p: dict, ctx) -> dict:
         "the patches of the mesh",
     )
     solver = "simpleFoam" if p["kind"] == "flow" else "laplacianFoam"
+    io.save_image(image, ctx.path(f"{name}.vti"))
+    driven = (
+        f", periodic along the axis too, driven to the filtration velocity {m['velocity']:g} "
+        "(meanVelocityForce: its pressure gradient and apparent permeability)"
+        if periodic_flow
+        else f", from {m['inlet']} to {m['outlet']}"
+    )
     readme = (
         f"# OpenFOAM case of {name}\n\n"
         f"The {p['kind']} through the phase {p['phase']} of the morphology "
         f"({_count(export.mesh.n_cells, 'cell')}, {m['connected_fraction']:.4g} of the box: what "
-        f"joins {m['inlet']} to {m['outlet']}), from {m['inlet']} to {m['outlet']}, the other "
+        f"joins {m['inlet']} to {m['outlet']}){driven}, the other "
         f"faces {m['lateral']}. Run it ({solver}) in {name}/, with the environment of OpenFOAM, "
         "by\n\n    ./Allrun\n\nand read the "
         f"{'permeability' if p['kind'] == 'flow' else 'effective diffusivity'} with\n\n"
         f"    morphogen openfoam read {name}\n\n"
         "or both at once, in the environment of OpenFOAM (or with MORPHOGEN_OPENFOAM naming "
-        f"its etc/bashrc), with\n\n    morphogen openfoam run {name}\n"
+        f"its etc/bashrc), with\n\n    morphogen openfoam run {name}\n\n"
+        f"Forchheimer's law of the phase (its image, {name}.vti: a creeping flow and periodic "
+        "flows at Reynolds numbers up to 10, run by OpenFOAM, the law fitted):\n\n"
+        f"    morphogen openfoam forchheimer {name}.vti{' --periodic' if image.periodic else ''} "
+        f"--phases {int(p['phase'])} --axis {int(p['axis'])} -o {name}_forchheimer\n"
     )
     ctx.path("README.md").write_text(readme, encoding="utf-8")
     values = {

@@ -723,6 +723,13 @@ def test_openfoam_case(tmp_path):
     assert mesh.n_cells == result["values"]["cells"]
     assert mesh.patch("YMIN").type == "cyclic" and mesh.patch("WALLS").type == "wall"
     assert "./Allrun" in result["text"] and "morphogen openfoam read pores" in result["text"]
+    assert "pores.vti" in files and "morphogen openfoam forchheimer pores.vti" in result["text"]
+    # driven by a mean velocity: the faces along the axis a cyclic pair too, the source
+    params.update(driving="velocity", velocity=0.5, convection="linearUpwind", name="periodic")
+    result, folder = _run(session, "openfoam_case", params)
+    mesh = io.read_polymesh(folder / "periodic")
+    assert mesh.patch("XMIN").type == "cyclic" and "meanVelocityForce" in result["text"]
+    assert (folder / "periodic" / "system" / "meanVelocityForce.opencfd").is_file()
     params.update(source=keys["window"], kind="diffusion", name="window")
     result, folder = _run(session, "openfoam_case", params)
     assert io.read_polymesh(folder / "window").patch("ZMAX").type == "symmetryPlane"

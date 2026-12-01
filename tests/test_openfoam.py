@@ -2,7 +2,9 @@
 conforming tetrahedra checked on its own (closed cells of the right volumes, the order and
 orientation of the faces, the patches, the cyclic pairs), read back, the diffusion case run
 by a stand-in of laplacianFoam (tests/fake_openfoam.py) against finite volumes on the
-voxels of the image, the flow case and the reading of the results."""
+voxels of the image, the flow case and the reading of the results; the periodic flows at a
+mean velocity and Forchheimer's law (theory.md §139), run by a law standing in for
+OpenFOAM, and by OpenFOAM itself where it is found."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -22,11 +25,16 @@ import morphogen as mg
 from helpers import box_mesh
 from morphogen import cli, io, pipeline
 from morphogen.config import ConfigError, load_config
+from morphogen.io import openfoam as foam
 from morphogen.io.openfoam import (
     FACES,
+    REFERENCE,
     WALLS,
+    fit_forchheimer,
+    forchheimer,
     openfoam_found,
     polymesh,
+    pressure_gradient,
     read_openfoam,
     read_polymesh,
     run_openfoam,
@@ -387,6 +395,18 @@ def test_runs_and_commands(tmp_path, capsys):
             load_config({**cfg, **change})
     dual = load_config({**cfg, "outputs": {**cfg["outputs"], "openfoam": {"dual": 1}}})
     assert dual.outputs.openfoam == {"dual": True}
+    for change, match in [
+        ({"kind": "diffusion", "velocity": 1.0}, "periodic flow"),
+        ({"velocity": -1.0}, "velocity"),
+        ({"convection": "upwind"}, "convection"),
+    ]:
+        with pytest.raises(ConfigError, match=match):
+            load_config({**cfg, "outputs": {**cfg["outputs"], "openfoam": change}})
+    periodic = {**cfg["outputs"], "openfoam": {"velocity": 0.5, "convection": "linearUpwind"},
+                "directory": str(tmp_path / "periodic")}  # fmt: skip
+    outdir = pipeline.run(load_config({**cfg, "outputs": periodic}))
+    manifest = json.loads((outdir / "sph_0000_openfoam" / "morphogen_openfoam.json").read_text())
+    assert manifest["velocity"] == 0.5 and manifest["convection"] == "linearUpwind"
     # the commands: an image exported (a flow), its outputs read back
     image = _image()
     io.save_image(image, tmp_path / "pores.vti")
@@ -530,3 +550,259 @@ def test_with_openfoam(tmp_path):
         assert run.mesh_check == "OK"
         errors.append(run.properties["permeability"] / (0.5 * 0.5**2 / 12) - 1)
     assert abs(errors[1]) < 0.04 and abs(errors[1]) < abs(errors[0]) / 3
+
+
+# -- the periodic flow and Forchheimer's law ---------------------------------------------------
+
+
+def _rods(n=8):
+    """A periodic cell of a staggered array of square rods along z, the pores the phase 0."""
+    data = np.zeros((n, n, 2), np.uint8)
+    s = n * 3 // 8
+    for cx, cy in ((0, 0), (n // 2, n // 2)):
+        xs = np.arange(cx - s // 2, cx - s // 2 + s) % n
+        ys = np.arange(cy - s // 2, cy - s // 2 + s) % n
+        data[np.ix_(xs, ys, np.arange(2))] = 1
+    return mg.VoxelImage(data, spacing=(1.0 / n,) * 3, periodic=True)
+
+
+def test_periodic_flow_case(tmp_path):
+    """write_openfoam with a velocity: the faces along the axis a cyclic pair too, the
+    pressure fixed at one cell, the source meanVelocityForce of both lines driving the cells
+    of the pores to the filtration velocity over their fraction, the scheme of the
+    convection; a pressure-driven case written in its place leaves no source; the errors."""
+    image = _rods()
+    case = tmp_path / "periodic"
+    export = write_openfoam(
+        case, image, axis=1, velocity=0.5, viscosity=0.01, convection="linearUpwind"
+    )
+    mesh = read_polymesh(case)
+    _check(mesh)
+    for axis, length in enumerate((1.0, 1.0, 0.25)):  # 8 x 8 x 2 voxels of 1/8
+        _check_cyclic(mesh, axis, length)
+    for name in ("U", "p"):
+        field = (case / "0" / name).read_text()
+        for face in FACES:
+            assert f"    {face}\n    {{\n        type            cyclic;" in field
+    assert "pRefCell        0;" in (case / "system" / "fvSolution").read_text()
+    schemes = (case / "system" / "fvSchemes").read_text()
+    assert "div(phi,U)      bounded Gauss linearUpwind grad(U);" in schemes
+    m = export.manifest
+    assert m["velocity"] == 0.5 and m["convection"] == "linearUpwind"
+    assert m["cell_mean_velocity"] == pytest.approx(0.5 / m["connected_fraction"])
+    assert m["connected_fraction"] == pytest.approx(1 - 2 * 9 / 64)
+    opencfd = (case / "system" / "meanVelocityForce.opencfd").read_text()
+    foundation = (case / "system" / "meanVelocityForce.foundation").read_text()
+    ubar = f"(0 {m['cell_mean_velocity']:.12g} 0)"
+    assert "object      fvOptions;" in opencfd and "object      fvConstraints;" in foundation
+    for text in (opencfd, foundation):
+        assert "type            meanVelocityForce;" in text and f"Ubar            {ubar};" in text
+    assert "fields          (U);" in opencfd
+    for entry in ("selectionMode   all;", "select          all;", "cellZone        all;"):
+        assert entry in foundation
+    assert "cp system/meanVelocityForce.opencfd system/fvOptions" in (case / "Allrun").read_text()
+    (case / "system" / "fvOptions").write_text("put in place by an earlier Allrun")
+    write_openfoam(case, image, axis=1)  # driven by a pressure drop: no source left
+    assert not (case / "system" / "fvOptions").exists()
+    assert not (case / "system" / "meanVelocityForce.opencfd").exists()
+    assert "meanVelocityForce" not in (case / "Allrun").read_text()
+    for kwargs, match in [
+        ({"velocity": 1.0, "kind": "diffusion"}, "periodic flow"),
+        ({"velocity": -1.0}, "positive"),
+        ({"convection": "upwind"}, "convection"),
+    ]:
+        with pytest.raises(ValueError, match=match):
+            write_openfoam(tmp_path / "bad", image, **kwargs)
+    shut = mg.VoxelImage(np.asarray(image.data), spacing=image.spacing)  # not periodic
+    write_openfoam(tmp_path / "shut", shut, velocity=1.0)  # warned, faces joined as they are
+    assert all(p.type == "cyclic" for p in read_polymesh(tmp_path / "shut").patches[:2])
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Allrun: a sh script")
+def test_force_put_in_place(tmp_path):
+    """Allrun puts the source of the periodic flow in place for the line of OpenFOAM it
+    runs: OpenCFD's fvOptions (v2412), the Foundation's fvConstraints in system (with
+    foamRun: 11, 12, dev) or in constant (9, 10)."""
+    import subprocess
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "checkMesh").write_text("#!/bin/sh\necho 'Mesh OK.'\necho End\n")
+    (bin_dir / "simpleFoam").write_text("#!/bin/sh\necho End\n")
+    for program in bin_dir.iterdir():
+        program.chmod(0o755)
+    cases = {"v2412": "system/fvOptions", "10": "constant/fvConstraints"}
+    for version, target in cases.items():
+        case = tmp_path / f"case_{version}"
+        write_openfoam(case, _rods(), velocity=1.0)
+        env = {**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin", "WM_PROJECT_VERSION": version}
+        subprocess.run(["sh", "./Allrun"], cwd=case, env=env, check=True)
+        placed = [p for p in ("system/fvOptions", "system/fvConstraints",
+                              "constant/fvConstraints") if (case / p).exists()]  # fmt: skip
+        assert placed == [target]
+    (bin_dir / "simpleFoam").unlink()  # the Foundation's 11, 12 and dev: foamRun
+    (bin_dir / "foamRun").write_text("#!/bin/sh\necho End\n")
+    (bin_dir / "foamRun").chmod(0o755)
+    case = tmp_path / "case_12"
+    write_openfoam(case, _rods(), velocity=1.0)
+    env = {**os.environ, "PATH": f"{bin_dir}:/usr/bin:/bin", "WM_PROJECT_VERSION": "12"}
+    subprocess.run(["sh", "./Allrun"], cwd=case, env=env, check=True)
+    assert (case / "system" / "fvConstraints").read_text() == (
+        case / "system" / "meanVelocityForce.foundation"
+    ).read_text()
+    assert not (case / "system" / "fvOptions").exists()
+
+
+def _outputs(case, velocity, gradient, converged=True):
+    """The outputs of a run of a periodic flow, as OpenFOAM writes them: the log of the
+    solver (the pressure gradients of the source, SIMPLE's convergence) and the flow rate."""
+    m = json.loads((case / "morphogen_openfoam.json").read_text())
+    text = "".join(
+        f"Pressure gradient source: uncorrected Ubar = {m['cell_mean_velocity']!r}, "
+        f"pressure gradient = {g!r}\n"
+        for g in (0.5 * gradient, gradient)
+    )
+    if converged:
+        text += "\nSIMPLE solution converged in 57 iterations\n"
+    (case / "log.simpleFoam").write_text(text + "\nEnd\n")
+    folder = case / "postProcessing" / "flowRate" / "0"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "surfaceFieldValue.dat").write_text(f"# Time sum(phi)\n57 {velocity * m['area']!r}\n")
+
+
+def test_read_periodic_flow(tmp_path):
+    """read_openfoam of a periodic flow: the last pressure gradient of its source, the
+    filtration velocity of its flow rate, the apparent permeability and the Reynolds
+    number; SIMPLE's convergence and iterations."""
+    case = tmp_path / "case"
+    write_openfoam(case, _rods(), velocity=0.2, viscosity=0.01)
+    _outputs(case, 0.19, 2.5)
+    run = read_openfoam(case)
+    assert run.converged is True and run.iterations == 57
+    props = run.properties
+    assert props["pressure_gradient"] == 2.5 and props["mean_velocity"] == pytest.approx(0.19)
+    assert props["permeability"] == pytest.approx(0.01 * 0.19 / 2.5)
+    assert props["reynolds"] == pytest.approx(0.19 * np.sqrt(0.01 * 0.19 / 2.5) / 0.01)
+    _outputs(case, 0.19, 2.5, converged=False)
+    run = read_openfoam(case)
+    assert run.converged is False and run.iterations is None
+    assert pressure_gradient("SIMPLE solution converged in 3 iterations") is None
+
+
+def test_fit_forchheimer():
+    """fit_forchheimer: Forchheimer's law and the weak inertia recovered exactly from flows
+    that follow them, the exponents 2 and 1 of their deviations from Darcy's law; the
+    order of the flows does not matter; the errors."""
+    nu, k, a_weak, beta = 1e-6, 1e-9, 0.05, 2.0e5
+    re = np.array([0.1, 0.3, 1.0, 3.0, 10.0, 30.0])
+    u = re * nu / np.sqrt(k)
+    g = np.where(re < 1, nu * u / k * (1 + a_weak * re**2), nu * u / k + beta * u**2)
+    order = [3, 0, 5, 1, 4, 2]
+    fit = fit_forchheimer(u[order], g[order], nu, k, fit_from=1.0)
+    assert fit["permeability"] == pytest.approx(k, rel=1e-10)
+    assert fit["beta"] == pytest.approx(beta, rel=1e-10)
+    assert fit["forchheimer_coefficient"] == pytest.approx(beta * np.sqrt(k), rel=1e-10)
+    assert fit["forchheimer_residual"] < 1e-10
+    assert fit["weak_inertia"] == pytest.approx(a_weak, rel=1e-10)
+    assert fit["weak_inertia_residual"] < 1e-10
+    assert fit["reynolds"] == pytest.approx(re.tolist(), rel=1e-12)
+    assert fit["exponents"][0] == pytest.approx(2.0, abs=1e-9)
+    assert fit["exponents"][3:] == pytest.approx([1.0, 1.0], abs=1e-9)
+    # the Reynolds numbers reached a little below those asked for are fitted
+    fit = fit_forchheimer(0.97 * u[2:], g[2:], nu, k, fit_from=1.0)
+    assert fit["beta"] is not None and fit["weak_inertia"] is None
+    assert fit_forchheimer(u[:3], g[:3], nu, k, fit_from=1.0)["beta"] is None
+    with pytest.raises(ValueError, match="as many"):
+        fit_forchheimer(u, g[:-1], nu, k)
+    with pytest.raises(ValueError, match="positive"):
+        fit_forchheimer(-u, g, nu, k)
+
+
+def _fake_runs(law, ratio=0.98, fail=(), stall=()):
+    """A stand-in for run_openfoam: the flow of the filtration velocity asked for, reached
+    at ``ratio`` times it, its pressure gradient by ``law``; the cases of ``fail`` fail,
+    those of ``stall`` do not converge."""
+
+    def run(case, environment=None, timeout=None):
+        case = Path(case)
+        m = json.loads((case / "morphogen_openfoam.json").read_text())
+        if case.name in fail:
+            raise RuntimeError("OpenFOAM failed (log.simpleFoam):\nFloating point exception")
+        u = ratio * m["velocity"]
+        _outputs(case, u, law(u), converged=case.name not in stall)
+        return read_openfoam(case)
+
+    return run
+
+
+def test_forchheimer_sweep(tmp_path, monkeypatch, capsys):
+    """forchheimer (OpenFOAM's runs stood in for by a law): the creeping flow of reference,
+    Darcy's permeability, the Reynolds numbers asked for reached, the law recovered; the
+    flows that fail or do not converge reported and left out; its files; the command
+    morphogen openfoam forchheimer."""
+    nu, k, beta = 0.01, 2e-3, 3.0
+    law = lambda u: nu * u / k + beta * u**2  # noqa: E731
+    monkeypatch.setattr(foam, "run_openfoam", _fake_runs(law))
+    targets = (0.3, 1.0, 3.0, 10.0)
+    result = forchheimer(tmp_path / "sweep", _rods(), reynolds=targets, viscosity=nu)
+    ref = result.points[0]
+    assert ref["case"] == "reference" and REFERENCE / 10 <= ref["reynolds"] <= REFERENCE * 10
+    darcy = k / (1 + beta * k * ref["velocity"] / nu)
+    assert result.darcy_permeability == pytest.approx(darcy, rel=1e-12)
+    for p, target in zip(result.points[1:], targets, strict=True):
+        assert p["case"] == f"re_{target:g}" and p["converged"] and p["error"] is None
+        assert p["reynolds"] == pytest.approx(target, rel=1e-9)
+        assert p["forchheimer_number"] == pytest.approx(beta * darcy * p["velocity"] / nu)
+    assert result.permeability == pytest.approx(k, rel=1e-9)
+    assert result.beta == pytest.approx(beta, rel=1e-9)
+    assert result.forchheimer_coefficient == pytest.approx(beta * np.sqrt(darcy), rel=1e-9)
+    assert result.fit["exponents"][-1] == pytest.approx(1.0, abs=0.01)
+    saved = json.loads((tmp_path / "sweep" / "forchheimer.json").read_text())
+    assert saved["beta"] == pytest.approx(beta) and len(saved["points"]) == 5
+    rows = (tmp_path / "sweep" / "forchheimer.csv").read_text().splitlines()
+    assert rows[0].startswith("case,reynolds_target") and len(rows) == 6
+    # a flow that fails, one that does not converge: reported, out of the fits
+    monkeypatch.setattr(foam, "run_openfoam", _fake_runs(law, fail={"re_30"}, stall={"re_10"}))
+    result = forchheimer(tmp_path / "again", _rods(), reynolds=(1, 3, 10, 30), viscosity=nu)
+    states = {p["case"]: (p["converged"], p["error"]) for p in result.points}
+    assert states["re_10"] == (False, None)
+    assert states["re_30"][0] is False and "OpenFOAM failed" in states["re_30"][1]
+    assert result.beta == pytest.approx(beta, rel=1e-9)  # from the flows at 1 and 3
+    # the command
+    monkeypatch.setattr(foam, "run_openfoam", _fake_runs(law))
+    io.save_image(_rods(), tmp_path / "rods.vti")
+    args = ["openfoam", "forchheimer", str(tmp_path / "rods.vti"), "--periodic", "--viscosity",
+            str(nu), "--reynolds", "1", "3", "-o", str(tmp_path / "cli")]  # fmt: skip
+    assert cli.main(args) == 0
+    out = capsys.readouterr().out
+    assert "Darcy permeability" in out and "Forchheimer (Re >= 1)" in out
+    assert cli.main([*args, "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["beta"] == pytest.approx(beta, rel=1e-9) and len(out["points"]) == 3
+
+
+@pytest.mark.skipif(
+    not openfoam_found(), reason="OpenFOAM (its environment, or MORPHOGEN_OPENFOAM) not found"
+)
+def test_forchheimer_with_openfoam(tmp_path):
+    """The periodic flows run by OpenFOAM itself: through the slit, the developed flow of
+    Poiseuille has no inertia, the permeability of the finite volumes on the voxels
+    (n^2/12 + 1/6 per voxel of the slit) at every Reynolds number; through the staggered
+    rods, the weak inertia (k / k_app - 1 as Re^2), then a stronger inertia, Forchheimer's
+    law fitted above Re = 3."""
+    data = np.ones((6, 10, 3), np.uint8)
+    data[:, 1:9, :] = 0  # the pores: 8 voxels between two walls
+    slit = mg.VoxelImage(data, spacing=(1.0, 1.0, 1.0), periodic=True)
+    result = forchheimer(
+        tmp_path / "slit", slit, reynolds=(0.3, 3.0, 30.0), tolerance=1e-10, iterations=2000
+    )
+    for p in result.points:  # the pressure vanishes: SIMPLE's residual of it never falls
+        assert p["converged"] and p["convergence"] == "stationary"
+        assert p["apparent_permeability"] == pytest.approx(0.8 * (64 / 12 + 1 / 6), rel=1e-6)
+    assert abs(result.forchheimer_coefficient) < 1e-6
+    rods = forchheimer(tmp_path / "rods", _rods(16), reynolds=(0.1, 0.3, 1, 3, 10), fit_from=3.0)
+    assert all(p["converged"] for p in rods.points)
+    k_app = [p["apparent_permeability"] for p in rods.points]
+    assert np.all(np.diff(k_app) < 0)
+    assert rods.fit["exponents"][1:3] == pytest.approx([2.0, 2.0], abs=0.05)
+    assert rods.forchheimer_coefficient > 0 and rods.permeability > rods.darcy_permeability
