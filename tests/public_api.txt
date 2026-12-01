@@ -335,7 +335,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, library=<factory>)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, micromagnetics=None, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -1241,6 +1241,7 @@ morphogen.homogenization.apparent.FLOW
 morphogen.homogenization.apparent.HARMONIC
 morphogen.homogenization.apparent.INTERFACE_OPTIONS
 morphogen.homogenization.apparent.MAGNETIC
+morphogen.homogenization.apparent.MICROMAGNETIC
 morphogen.homogenization.apparent.PHYSICS
 morphogen.homogenization.apparent.PLANE_FLOW
 morphogen.homogenization.apparent.PLANE_PROPERTIES
@@ -1256,7 +1257,7 @@ morphogen.homogenization.apparent.apparent_conductivity(problem, axis=0, *, fiel
 morphogen.homogenization.apparent.apparent_shear_modulus(problem, plane=(0, 1), *, fields=False)
 morphogen.homogenization.apparent.bulk_isotropy(tensor)
 morphogen.homogenization.apparent.conductivity_tensor(problem)
-morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None)
+morphogen.homogenization.apparent.homogenize(sample, materials, *, bcs=('periodic',), properties=('bulk_modulus', 'shear_modulus'), solver='auto', tol=1e-08, maxiter=None, fields=False, grains=None, orientations=None, loadings=None, paths=None, nonlinear=None, device='cpu', ntfa=None, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, plane=None, sound=None, strength=None, collapse=None, buckling=None, panel=None, micromagnetics=None)
 morphogen.homogenization.apparent.isotropic_projection(stiffness)
 morphogen.homogenization.apparent.isotropy_errors(stiffness)
 morphogen.homogenization.apparent.make_problem(sample, materials, physics, bc='periodic', *, solver='auto', tol=1e-08, maxiter=None, grains=None, orientations=None, device='cpu', integration=None, plane=None)
@@ -1737,7 +1738,7 @@ morphogen.homogenization.magnetoelastic.field_stiffening(mesh, materials, applie
 morphogen.homogenization.magnetoelastic.magnetoelastic_laminate(materials, fractions, gradient, field, *, normal=2, vacuum=1.2566370614359173e-06, tol=1e-14)
 morphogen.homogenization.magnetoelastic.magnetoelastic_response(mesh, materials, gradients, fields, *, stresses=None, inductions=None, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
 morphogen.homogenization.magnetoelastic.magnetostriction(mesh, materials, applied, *, specimen='rod', axis=2, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
-morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None)
+morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None)
 morphogen.homogenization.materials.Material.analytic
 morphogen.homogenization.materials.Material.anisotropic(cls, stiffness=None, *, conductivity=None, expansion=None)
 morphogen.homogenization.materials.Material.bulk
@@ -1803,6 +1804,8 @@ morphogen.homogenization.micromagnetics.Dynamics(times, means, final, frame_time
 morphogen.homogenization.micromagnetics.Ferromagnet(saturation, exchange, anisotropy=0.0, law='uniaxial')
 morphogen.homogenization.micromagnetics.Ferromagnet.anisotropy_field
 morphogen.homogenization.micromagnetics.Ferromagnet.exchange_length
+morphogen.homogenization.micromagnetics.Ferromagnet.from_config(cls, spec)
+morphogen.homogenization.micromagnetics.Ferromagnet.to_config(self)
 morphogen.homogenization.micromagnetics.Ferromagnet.wall_energy
 morphogen.homogenization.micromagnetics.Ferromagnet.wall_width
 morphogen.homogenization.micromagnetics.GAMMA0
@@ -1813,6 +1816,8 @@ morphogen.homogenization.micromagnetics.Hysteresis.direction
 morphogen.homogenization.micromagnetics.Hysteresis.entries(self)
 morphogen.homogenization.micromagnetics.Hysteresis.magnetization
 morphogen.homogenization.micromagnetics.Hysteresis.remanence
+morphogen.homogenization.micromagnetics.Hysteresis.rows(self)
+morphogen.homogenization.micromagnetics.Hysteresis.to_dict(self)
 morphogen.homogenization.micromagnetics.Micromagnet(image, magnets, *, grains=None, orientations=None, coupling=1.0, demagnetizing=None, vacuum=1.2566370614359173e-06)
 morphogen.homogenization.micromagnetics.Micromagnet.anisotropy_field(self, m)
 morphogen.homogenization.micromagnetics.Micromagnet.demag_field(self, m)
@@ -1824,9 +1829,14 @@ morphogen.homogenization.micromagnetics.Micromagnet.llg(self, m, applied, durati
 morphogen.homogenization.micromagnetics.Micromagnet.mean(self, m)
 morphogen.homogenization.micromagnetics.Micromagnet.relax(self, m, applied, *, tol=1e-05, maxiter=20000)
 morphogen.homogenization.micromagnetics.Micromagnet.torque(self, m, h)
+morphogen.homogenization.micromagnetics.OPTIONS
+morphogen.homogenization.micromagnetics.SPECIMENS
 morphogen.homogenization.micromagnetics.domain_colours(m, magnetic=None)
+morphogen.homogenization.micromagnetics.entry_names(count)
 morphogen.homogenization.micromagnetics.hysteresis(image, magnets, fields, *, grains=None, orientations=None, coupling=1.0, demagnetizing=None, initial=None, seed=None, tol=1e-05, maxiter=20000, keep=None, vacuum=1.2566370614359173e-06)
 morphogen.homogenization.micromagnetics.loop_fields(amplitude, steps=20, direction=(0.0, 0.0, 1.0))
+morphogen.homogenization.micromagnetics.micromagnetic_options(spec)
+morphogen.homogenization.micromagnetics.run_hysteresis(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.networks.BATCH
 morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)

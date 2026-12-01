@@ -16261,6 +16261,18 @@ particles of Stoner and Wohlfarth, 0.52 against 1/2, and a coercive field of 0.4
 nanocrystalline magnets (0.67) and a coercive field of a tenth of `H_K`, the reversal
 nucleated at the boundaries of the grains (Kneller & Hawig 1991).
 
+**The runs.** The property `hysteresis` of `homogenize` and of the configurations: the
+loop of the voxel image of each realization, the phases whose material has a
+`ferromagnet` magnetic and the others not, the crystal axes those of the grains of the
+microstructure (`homogenization.micromagnetics`: the fields of the loop, the coupling of
+the grains, the demagnetizing tensor of the specimen, `length_unit` the metres of a unit
+of length of the image). Its scalar results (the coercive field, the remanence, the field
+and the magnetization of each step) are those of the statistics of RVE studies; the loop
+is written as a table and the domains of its steps as images. Checked: the switching
+field of Stoner and Wohlfarth at 30° through `homogenize` (its image in nanometres), a run
+of a polycrystal of cobalt (its loop, its domains of unit norm, the results of its
+remanence).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:

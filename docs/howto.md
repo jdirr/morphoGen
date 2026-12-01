@@ -474,6 +474,9 @@ print(domains.states[4].shape)  # the magnetization of the voxels at zero field
 `Micromagnet.llg` follows the domains in time (the Landau-Lifshitz-Gilbert equation); the
 tool *Magnetic domains* of the interface draws them along the loop, and the
 [tutorial](tutorial_domains.md) draws the domains of a platelet and a reversal in time.
+In a configuration: `properties: [hysteresis]`, a material `{ferromagnet: {saturation,
+exchange, anisotropy}}` and the options `micromagnetics: {amplitude, steps, length_unit}`
+(the template `homogenization_magnet`).
 
 ## Behaviours
 

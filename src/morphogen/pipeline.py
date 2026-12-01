@@ -75,7 +75,14 @@ from morphogen.config import (
 )
 from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
-from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC, MAGNETIC, PLATES
+from morphogen.homogenization.apparent import (
+    COUPLED,
+    FLOW,
+    HARMONIC,
+    MAGNETIC,
+    MICROMAGNETIC,
+    PLATES,
+)
 from morphogen.homogenization.beremin import path_beremin
 from morphogen.homogenization.core import VOIGT_NAMES
 from morphogen.homogenization.coupled import coupled_entries
@@ -95,6 +102,7 @@ from morphogen.homogenization.unidirectional import (
     misaligned_stiffness,
 )
 from morphogen.homogenization.xfem import LevelSetSample
+from morphogen.image import VoxelImage
 from morphogen.io.tables import write_table
 from morphogen.mesh.conforming import conforming_mesh
 from morphogen.mesh.surface import surface_mesh
@@ -277,6 +285,30 @@ def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path)
     return write(path_stem.with_suffix(".vtu"), pores, {}, nodal)
 
 
+def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = False) -> None:
+    """A hysteresis loop: its rows (``.csv`` and the other formats of the tables) and, with
+    the ``fields``, the magnetization of the voxels at each step kept (``.vti``: its
+    components ``m_x``, ``m_y``, ``m_z`` over the saturation, zero where it is not
+    magnetic)."""
+    rows = res.pop("rows", [])
+    states, kept = res.pop("states", []), res.pop("kept", [])
+    write_rows(path_stem.with_suffix(".csv"), rows)
+    for fmt in tables:
+        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+    log.info("the hysteresis loop: %s (coercive field %.5g A/m, remanence %.4g)",
+             path_stem.with_suffix(".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
+    if not fields or not isinstance(image, VoxelImage):
+        return
+    for step, m in zip(kept, states, strict=True):
+        arrays = [image.with_data(np.asarray(m[..., k], dtype=np.float32), name=f"m_{a}")
+                  for k, a in enumerate("xyz")]  # fmt: skip
+        target = Path(f"{path_stem}_{step + 1}.vti")
+        io.write_vti(target, [image.with_data(image.data, name="phase"), *arrays])
+    if states:
+        log.info("the domains of %d steps of the loop: %s_<step>.vti", len(states),
+                 path_stem.name)  # fmt: skip
+
+
 def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     """Volume fractions of the phases of a mesh; a phase left out of the mesh (the pores
     of porous media) takes the rest of the box."""
@@ -378,10 +410,13 @@ def _homogenize(
                 log.info("the velocities of the flows of %s: %s", key, written.name)
             named = {}
             prop, _, bc = key.partition(".")
+            if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
+                _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
+                            tables, spec.fields)  # fmt: skip
             if prop in COUPLED:  # the tensors of a coupled law, by name
                 named = coupled_entries(res)
-            elif prop in HARMONIC or prop in FLOW or prop in MAGNETIC:  # their entries, by name
-                named = {}
+            elif prop in HARMONIC or prop in FLOW or prop in MAGNETIC or prop in MICROMAGNETIC:
+                named = {}  # (their entries, by name)
             elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
                 from morphogen.homogenization.panels import panel_entries
                 from morphogen.homogenization.plate_buckling import buckling_entries

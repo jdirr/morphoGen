@@ -70,7 +70,16 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   section of the guide to the physics, a recipe, two terms of the glossary, and a
   tutorial (docs/tutorial_domains.md: the Landau state of a platelet of permalloy and
   its S state, the loops of a nanocrystalline Nd-Fe-B magnet whose grains are coupled
-  or not, the reversal in time of a cobalt particle).
+  or not, the reversal in time of a cobalt particle). In the runs, the property
+  `hysteresis` (`method: fft`): the `ferromagnet` of a material (`{saturation, exchange,
+  anisotropy, law}`), the options `homogenization.micromagnetics` (the amplitude and
+  steps of the loop or its fields, the coupling of the grains, the demagnetizing shape of
+  the specimen, `length_unit`), the loop written (`.csv`) with the domains of its steps
+  (`.vti`, with `fields`), the coercive field and the remanence among the results and the
+  statistics of RVE studies (the magnetization curves' entries too); the gallery template
+  `homogenization_magnet` (its card shows the loop and the domains). Public interface:
+  `Material(ferromagnet=...)`, `homogenize(..., micromagnetics=...)`,
+  `micromagnetic_options`, `run_hysteresis`, `Hysteresis.rows` and `to_dict`.
 
 * The documentation of the couplings: in the guide to the physics, a section on
   saturating magnetization and magnetoelasticity at finite strains (the laws of a phase,

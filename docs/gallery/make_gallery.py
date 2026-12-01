@@ -72,7 +72,8 @@ SURFACE_VOXELS = 256
 #: ``labels``: the names of its segments, those of the same name drawn alike),
 #: ``fracture`` (the damage at the end of the path on the phases, beside the curve),
 #: ``plane`` (the grains of a mesh of the plane and a field of a result on its triangles),
-#: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane)
+#: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane),
+#: ``hysteresis`` (the domains of a section near the coercive field, beside the loop)
 RESULTS = {
     "homogenization_viscoplastic": {
         "kind": "path",
@@ -151,6 +152,7 @@ RESULTS = {
     },
     "fracture_composite": {"kind": "fracture"},
     "fracture_rubber": {"kind": "fracture", "stretch": True},
+    "homogenization_magnet": {"kind": "hysteresis"},
 }
 #: Pixels of the figures of the results, their ink (legible on light and dark pages) and
 #: the colours of their curves
@@ -525,6 +527,9 @@ FAMILIES = [
              "curve, the magnetostriction of a free rod and the stiffening of a film in a "
              "rheometer at finite strains, the displacement and the magnetic potential solved "
              "together."),
+            ("homogenization_magnet", "The magnetic domains of a nanocrystalline Nd-Fe-B "
+             "magnet along its hysteresis loop (micromagnetics): thirty grains of random easy "
+             "axes coupled by their exchange, the coercive field and the remanence."),
             ("homogenization_poroelastic", "The poroelastic law of a porous solid: drained "
              "stiffness, tensor and modulus of Biot, undrained response with water in the "
              "pores."),
@@ -1356,6 +1361,38 @@ def _flow(left, right, name: str, outdir: Path) -> None:
         ax.set_title(title, color=INK, fontsize=13)
 
 
+def _hysteresis(left, right, name: str, outdir: Path) -> None:
+    """The hysteresis loop of the first realization of a template (right: the
+    magnetization along the field against the field, in tesla) and its domains on the
+    descending branch where the magnetization is nearest zero (left: the middle section
+    across z, the direction of the magnetization in the plane as the hue and its
+    component along z as the lightness, white along the field)."""
+    from morphogen import io
+    from morphogen.homogenization.magnetics import MU0
+    from morphogen.homogenization.micromagnetics import domain_colours
+
+    stem = config(name)["outputs"]["name"]
+    table = _rows(next(outdir.glob(f"{stem}_*_hysteresis_periodic.csv")))
+    field, magnetization = table["field"], table["magnetization"]
+    top = int(np.argmax(field))
+    low = top + int(np.argmin(field[top:]))
+    step = top + int(np.argmin(np.abs(magnetization[top : low + 1])))
+    state = next(outdir.glob(f"{stem}_*_hysteresis_periodic_{step + 1}.vti"))
+    arrays = {im.name: np.asarray(im.data, dtype=float) for im in io.read_vti(state)}
+    m = np.stack([arrays[f"m_{a}"] for a in "xyz"], axis=-1)
+    k = m.shape[2] // 2
+    rgb = domain_colours(m[:, :, k], arrays["phase"][:, :, k] > 0)
+    left.imshow(np.transpose(rgb, (1, 0, 2)), origin="lower", interpolation="nearest")
+    left.set_xticks([])
+    left.set_yticks([])
+    for side in left.spines.values():
+        side.set_color(INK)
+    left.set_title(f"domains at {MU0 * field[step]:.1f} T", color=INK, fontsize=13)
+    right.plot(MU0 * field, magnetization, "-o", ms=3.5, lw=2.2, color=CURVES[0])
+    right.plot(MU0 * field[step], magnetization[step], "o", ms=8, color=CURVES[2])
+    _axes(right, "applied field μ0H (T)", "M / Ms along it")
+
+
 def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     """RGBA of the figure of the result of a template of :data:`RESULTS`, from the files
     of its run in ``outdir``."""
@@ -1391,6 +1428,9 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     elif options["kind"] == "flow":
         left, right = fig.subplots(1, 2)
         _flow(left, right, name, outdir)
+    elif options["kind"] == "hysteresis":
+        left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.25))
+        _hysteresis(left, right, name, outdir)
     else:
         _curve(fig.subplots(), name, outdir, options)
     drawn = FigureCanvasAgg(fig)

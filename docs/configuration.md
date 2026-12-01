@@ -140,6 +140,10 @@ homogenization:        # apparent properties of every realization
                        # refractive_index: n | [n, k], swelling: beta | [..] | 3 x 3,
                        # coupling: {piezoelectric: {e31, e33, e15}, piezomagnetic: {q31,
                        # q33, q15}, magnetoelectric: 3 x 3, seebeck: s, pyroelectric: [..]}
+                       # magnetism: magnetization: {susceptibility, saturation, law}
+                       # (magnetization_curve), ferromagnet: {saturation, exchange,
+                       # anisotropy, law: uniaxial | cubic} (SI: A/m, J/m, J/m^3; the
+                       # domains of hysteresis, along the crystal axes of each grain)
                        # behaviours: viscoelasticity: {shear: [[g, tau], ...], bulk:
                        # [[k, tau], ...], wlf: [C1, C2]}, hyperelasticity: {model:
                        # neo_hookean | mooney_rivlin | yeoh | arruda_boyce | gent | ogden |
@@ -169,7 +173,9 @@ homogenization:        # apparent properties of every realization
                # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
                # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
-               # (fft): dynamic_stiffness, complex_conductivity, refractive_index; flow
+               # (fft): dynamic_stiffness, complex_conductivity, refractive_index;
+               # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
+               # hysteresis (fft: the magnetic domains, homogenization.micromagnetics); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
                # pores meshed with the solid; auto on the meshes of the plane); plates
@@ -224,6 +230,21 @@ homogenization:        # apparent properties of every realization
                        # viscoelastic (relaxed)
   specimen: rod        # of magnetostriction: rod (a long rod along the field) or film (a
                        # thin film across it)
+  micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
+    {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
+                       # material has a ferromagnet (the others not magnetic), along the
+                       # crystal axes of the grains: the loop from amplitude to -amplitude
+                       # and back (A/m) in steps along direction ([0, 0, 1]), or fields:
+                       # [...] (A/m: magnitudes along direction, or vectors); coupling (the
+                       # exchange between two grains, 0 to 1; 1), demagnetizing (medium |
+                       # sphere | film, three factors or 3 x 3: the shape of the specimen;
+                       # medium), length_unit (the metres of a unit of length of the domain;
+                       # 1), tolerance (1e-5) and max_iterations (20000) of each
+                       # relaxation, initial (random | a direction; along the first field),
+                       # seed, keep (the steps whose domains are written; all up to 41).
+                       # Results: coercivity (A/m), remanence (over the saturation),
+                       # field_k, magnetization_k; <name>_<k>_hysteresis_periodic.csv (the
+                       # loop) and, with fields: true, its domains (.vti: m_x, m_y, m_z)
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)

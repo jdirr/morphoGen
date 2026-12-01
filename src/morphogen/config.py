@@ -474,6 +474,10 @@ class HomogenizationSpec:
     #: each level ('shape': one value, or one per level from the first) and the deepest
     #: level homogenized ('depth')
     levels: dict = field(default_factory=dict)
+    #: the hysteresis loop of the magnetic domains (the property 'hysteresis'): the options
+    #: of morphogen.homogenization.micromagnetics.micromagnetic_options (its fields, the
+    #: exchange between grains, the shape of the specimen, the metres of a unit of length)
+    micromagnetics: dict | None = None
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -535,6 +539,7 @@ class HomogenizationSpec:
             "collapse": self.collapse,
             "buckling": self.buckling,
             "panel": self.panel,
+            "micromagnetics": self.micromagnetics,
         }
 
 
@@ -1095,6 +1100,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "buckling",
         "panel",
         "levels",
+        "micromagnetics",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -1320,9 +1326,38 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         buckling=_buckling(data.get("buckling"), props, materials),
         panel=_panel(data.get("panel"), props, materials),
         levels=_levels(data.get("levels"), method),
+        micromagnetics=_micromagnetics(data.get("micromagnetics"), props, materials),
         library=record,
         **spectra,
     )
+
+
+def _micromagnetics(value, properties, materials) -> dict | None:
+    """``homogenization.micromagnetics``: the options of the property 'hysteresis' (its
+    applied ``fields`` or the ``amplitude`` and ``steps`` of its loop, its ``direction``,
+    the ``coupling`` of the grains, the ``demagnetizing`` tensor of the specimen, the
+    ``length_unit`` of the image in metres...: :func:`~morphogen.homogenization.
+    micromagnetics.micromagnetic_options`), and the ferromagnetic phases it needs."""
+    from morphogen.homogenization.micromagnetics import micromagnetic_options
+
+    if "hysteresis" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.micromagnetics: the options of the property "
+                              "'hysteresis'")  # fmt: skip
+        return None
+    if not any(not m.void and m.ferromagnet is not None for m in materials.values()):
+        raise ConfigError("homogenization.properties: 'hysteresis' needs a ferromagnetic phase "
+                          "(materials: {phase: {ferromagnet: {saturation, exchange, "
+                          "anisotropy}}})")  # fmt: skip
+    if not isinstance(value, dict):
+        raise ConfigError("homogenization.micromagnetics: the options of the loop of the "
+                          "property 'hysteresis' (at least its 'amplitude' or its 'fields', "
+                          "A/m)")  # fmt: skip
+    try:
+        micromagnetic_options(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"homogenization.{exc}") from None
+    return dict(value)
 
 
 def _levels(value, method: str) -> dict:
@@ -2000,9 +2035,10 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
     """The properties computed whose results are named scalars: the strong couplings, the
-    harmonic properties and the stiffness of plates."""
+    harmonic properties, the flows, the stiffness of plates, the magnetization curves and
+    the hysteresis loops."""
     named = ("thermal_expansion", "swelling", "poroelastic")
-    families = ("coupled", "harmonic", "flow", "plate")
+    families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic")
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
 
 
@@ -2082,6 +2118,11 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.coupled import entry_names
 
         return entry_names(prop)
+    if PHYSICS[prop] == "micromagnetic":
+        from morphogen.homogenization.micromagnetics import entry_names as loop_names
+        from morphogen.homogenization.micromagnetics import micromagnetic_options
+
+        return loop_names(len(micromagnetic_options(homog.micromagnetics)["fields"]))
     if PHYSICS[prop] == "magnetic_curve":
         count = len(homog.applied_fields or ())
         if prop != "magnetization_curve":
@@ -2747,7 +2788,7 @@ def voxels_only(
     reasons = []
     if homog.device == "gpu":
         reasons.append("the GPU (device: gpu) runs the FFT solver")
-    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "flow")
+    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "flow", "micromagnetic")
              and not (plane and p in PLANE_FLOW)]  # fmt: skip
     if plane:  # (the harmonic problems: voxels, or the tetrahedra of cells in space)
         voxel += [p for p in homog.properties if PHYSICS[p] == "harmonic"]
@@ -2843,6 +2884,12 @@ def _check_method(
         raise ConfigError(
             f"homogenization.properties: the coupled problems {coupled} are solved on voxel "
             "images (method: fft, periodic conditions)"
+        )
+    domains = [p for p in homog.properties if PHYSICS[p] == "micromagnetic"]
+    if homog.method != "fft" and domains:
+        raise ConfigError(
+            f"homogenization.properties: {domains} is computed on voxel images (method: fft, "
+            "periodic conditions): the magnetic domains of micromagnetics"
         )
     curves = [p for p in homog.properties if PHYSICS[p] == "magnetic_curve"]
     if homog.method == "fft" and curves:

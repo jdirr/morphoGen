@@ -104,6 +104,9 @@ HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
 #: at finite strains (:mod:`morphogen.homogenization.magnetoelastic`): the magnetostriction
 #: of a free specimen and the stiffening in the field of a rheometer
 MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
+#: The micromagnetics of a voxel image (:mod:`morphogen.homogenization.micromagnetics`):
+#: the hysteresis loop of the domains of its ferromagnetic phases
+MICROMAGNETIC = ("hysteresis",)
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
@@ -137,6 +140,7 @@ PHYSICS = {
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
     **dict.fromkeys(MAGNETIC, "magnetic_curve"),
+    **dict.fromkeys(MICROMAGNETIC, "micromagnetic"),
     **dict.fromkeys(FLOW, "flow"),
     **dict.fromkeys(PLATES, "plate"),
 }
@@ -578,6 +582,7 @@ def homogenize(
     collapse: dict | None = None,
     buckling: dict | None = None,
     panel: dict | None = None,
+    micromagnetics: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -672,6 +677,13 @@ def homogenize(
     or ``"film"`` across it) and the shear modulus of the film between the plates of a
     rheometer, at finite strains, the phases elastic, hyperelastic or viscoelastic
     (relaxed) (:mod:`~morphogen.homogenization.magnetoelastic`).
+    ``hysteresis`` (:data:`MICROMAGNETIC`; a voxel image, periodic): the hysteresis loop of
+    the magnetic domains of the phases whose material has a ``ferromagnet``, the others
+    not magnetic, along the crystal axes of the ``grains`` — the loop, its coercive field
+    and remanence and the domains along it, with the options ``micromagnetics``
+    (:func:`~morphogen.homogenization.micromagnetics.micromagnetic_options`: the fields,
+    the exchange between grains, the shape of the specimen, the metres of a unit of
+    length of the image).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol`` and ``max_staggered``
@@ -916,6 +928,13 @@ def homogenize(
                 out[f"field_stiffening.{bc}"] = field_stiffening(
                     sample, materials, values, axis=axis, tol=min(tol, 1e-9)
                 ).to_dict()
+        if "hysteresis" in props and bc == "periodic":
+            from morphogen.homogenization.micromagnetics import run_hysteresis
+
+            checkpoint()
+            out[f"hysteresis.{bc}"] = run_hysteresis(
+                sample, materials, micromagnetics, grains=grains, orientations=orientations
+            ).to_dict()
         if "magnetization_curve" in props and bc == "periodic":
             from morphogen.homogenization.magnetics import magnetization_curve
 

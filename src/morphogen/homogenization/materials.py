@@ -273,6 +273,11 @@ class Material:
     (:class:`~morphogen.homogenization.mfront.MFrontBehaviour`; its elastic parameters
     remain those of the linear problems and of the reference media) and ``learned`` a law
     learned from data (:class:`~morphogen.learning.behaviour.LearnedBehaviour`; likewise).
+    ``magnetization`` makes the magnetization of the phase saturate
+    (:class:`~morphogen.homogenization.magnetics.Magnetization`, for its magnetization
+    curve), and ``ferromagnet`` gives it the domains of micromagnetics
+    (:class:`~morphogen.homogenization.micromagnetics.Ferromagnet`: its saturation,
+    exchange stiffness and anisotropy along the axes of its crystals, for its hysteresis).
     A void carries neither stress nor flux.
     """
 
@@ -301,6 +306,7 @@ class Material:
     damage: object | None = None
     swelling: float | tuple | None = None
     magnetization: object | None = None
+    ferromagnet: object | None = None
 
     def __post_init__(self) -> None:
         if self.hyperelasticity is not None and self.young is None and not self.void:
@@ -308,6 +314,7 @@ class Material:
         others = [name for name in TRANSPORT.values() if name != "conductivity"]
         params = (self.young, self.poisson, self.conductivity, self.stiffness,
                   self.conductivities, self.refractive_index, self.magnetization,
+                  self.ferromagnet,
                   *(getattr(self, name) for name in others))  # fmt: skip
         if self.density is not None:
             if not (math.isfinite(self.density) and self.density >= 0):
@@ -444,6 +451,10 @@ class Material:
             if self.permeability is not None:
                 raise ValueError("give a permeability (linear) or a magnetization (saturating), "
                                  "not both")  # fmt: skip
+        if self.ferromagnet is not None:
+            from morphogen.homogenization.micromagnetics import Ferromagnet
+
+            object.__setattr__(self, "ferromagnet", Ferromagnet.from_config(self.ferromagnet))
         self._analytic_laws()
         tensors = [self.stiffness, self.conductivities]
         tensors += [v for v in (getattr(self, name) for name in others) if isinstance(v, tuple)]
@@ -807,6 +818,8 @@ class Material:
             out["coupling"] = self.coupling.to_config()
         if self.magnetization is not None:
             out["magnetization"] = self.magnetization.to_config()
+        if self.ferromagnet is not None:
+            out["ferromagnet"] = self.ferromagnet.to_config()
         for name in _ANALYTIC:
             if getattr(self, name) is not None:
                 out[name] = getattr(self, name).to_config()
@@ -831,8 +844,11 @@ class Material:
         ``porous_plasticity`` (:meth:`~morphogen.homogenization.porous.PorousPlasticity.
         from_config`), ``crystal_plasticity`` (:meth:`~morphogen.homogenization.crystal.
         CrystalPlasticity.from_config`), ``mfront`` (:meth:`~morphogen.homogenization.mfront.
-        MFrontBehaviour.from_config`) and ``learned`` (the file of a learned model,
-        :meth:`~morphogen.learning.behaviour.LearnedBehaviour.from_config`); or ``zmat``, a
+        MFrontBehaviour.from_config`), ``learned`` (the file of a learned model,
+        :meth:`~morphogen.learning.behaviour.LearnedBehaviour.from_config`),
+        ``magnetization`` (:meth:`~morphogen.homogenization.magnetics.Magnetization.
+        from_config`) and ``ferromagnet`` (:meth:`~morphogen.homogenization.micromagnetics.
+        Ferromagnet.from_config`); or ``zmat``, a
         material file of Z-mat (its path, or a
         mapping ``file``, ``behaviour``, ``name``, ``native``, ``porosity``:
         :func:`~morphogen.homogenization.zmat.zmat_material`), with a ``conductivity`` and a
@@ -908,6 +924,7 @@ class Material:
             "coupling",
             "refractive_index",
             "magnetization",
+            "ferromagnet",
             *_ANALYTIC,
             *(name for name in TRANSPORT.values() if name != "conductivity"),
         )
@@ -943,6 +960,7 @@ class Material:
             "coupling",
             "refractive_index",
             "magnetization",
+            "ferromagnet",
             *_ANALYTIC,
             *TRANSPORT.values(),
         }
@@ -1013,9 +1031,16 @@ VOID = Material(void=True)
 
 def any_oriented(materials: dict[int, Material]) -> bool:
     """Whether some material depends on the orientation of its grain (anisotropic
-    elasticity, conductivity or expansion, or slip systems): the grains and their
-    orientations are then needed."""
-    return any(not m.void and any(m.oriented(p) for p in PHYSICS) for m in materials.values())
+    elasticity, conductivity or expansion, slip systems, or the magnetocrystalline
+    anisotropy of a ferromagnet): the grains and their orientations are then needed."""
+    return any(
+        not m.void
+        and (
+            any(m.oriented(p) for p in PHYSICS)
+            or (m.ferromagnet is not None and m.ferromagnet.anisotropy != 0.0)
+        )
+        for m in materials.values()
+    )
 
 
 def materials_from_config(spec, *, units=None, library=None) -> dict[int, Material]:

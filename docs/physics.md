@@ -316,6 +316,20 @@ draws the loop and the domains along it; the [tutorial on magnetic
 domains](tutorial_domains.md) draws the flux-closure domains of a soft platelet, these
 two loops and a reversal in time.
 
+In a configuration, the property `hysteresis` computes the loop of every realization on
+its voxels (`method: fft`): the phases whose material has a `ferromagnet` (`{saturation,
+exchange, anisotropy, law}`, SI units) along the crystal axes of the grains, the options
+of the loop in `homogenization.micromagnetics` (its `amplitude` and `steps`, or its
+`fields`; the `coupling` of the grains, the `demagnetizing` shape of the specimen, and
+`length_unit`, the metres of a unit of length of the domain). The run records the
+coercive field and the remanence, writes the loop (`.csv`) and, with `fields: true`, the
+domains at each step (`.vti`); an RVE study takes `hysteresis.coercivity` and
+`hysteresis.remanence` as any other result. The coercive field, set by the weakest place
+where the reversal nucleates, scatters from one realization to another much more than
+the remanence: thirty grains in the same cell give 0.11 and 0.26 `H_K` in two
+realizations, a remanence of 0.67 in both. The template `homogenization_magnet` is this
+magnet.
+
 ### Couplings in time: heat, a species and the strains they cause
 
 Where the stimulus takes time to reach the phases, the fields are followed in the volume
@@ -769,12 +783,14 @@ morphogen bands crystal.vti --material 0=permittivity:1 1=permittivity:11.56 --w
 
 `materials.yaml` maps the phases to the same keys as `Material`
 (`{0: {young: 3.0e+9, poisson: 0.35}, 1: void}`). In a configuration file,
-`homogenization.method` is `fft`, `fe` or `xfem`. Seven templates are complete
+`homogenization.method` is `fft`, `fe` or `xfem`. Nine templates are complete
 configurations to start from (`morphogen template NAME -o NAME.yaml`, then
 `morphogen run NAME.yaml`; the [gallery](gallery.md) shows them):
 `homogenization_transport`, `homogenization_piezoelectric`,
 `homogenization_viscoelastic`, `homogenization_poroelastic`, `homogenization_xfem`,
-`homogenization_acoustic_foam` and `rve_multiphysics`.
+`homogenization_acoustic_foam`, `magnetorheological_elastomer`, `homogenization_magnet`
+(the magnetic domains of a nanocrystalline magnet along its hysteresis loop) and
+`rve_multiphysics`.
 
 In the graphical interface (`morphogen gui`), the tab **Physics** of the menu *Simulate*
 runs four of these on a morphology of the workspace: its transport properties, the flow
@@ -787,8 +803,12 @@ structure of light or of sound in a periodic morphology.
 | Problem | Voxels (FFT) | Meshes (FE) | Level sets (XFEM) |
 |---|:-:|:-:|:-:|
 | elasticity, transport, thermal expansion, swelling, poroelasticity | yes | yes | yes |
-| strong couplings, harmonic regimes | yes | – | – |
-| flow through the pores, acoustic parameters | yes | – | – |
+| strong couplings | yes | – | – |
+| harmonic regimes | yes | yes (periodic cells) | – |
+| flow through the pores | yes | yes (the pores meshed) | – |
+| acoustic parameters of the pores | yes | – | – |
+| magnetization curve, magnetoelasticity at finite strains | – | yes (periodic cells) | – |
+| magnetic domains, hysteresis loops (micromagnetics) | yes | – | – |
 | Bloch waves: elastic, acoustic, planar light | cut into tetrahedra | yes | – |
 | Bloch waves of light in three dimensions | yes (plane waves) | – | – |
 | loading paths with the behaviours of §6, in small or finite strains | yes (CPU, GPU) | yes | yes |

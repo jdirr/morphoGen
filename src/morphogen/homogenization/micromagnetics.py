@@ -87,6 +87,37 @@ class Ferromagnet:
         if self.law not in ANISOTROPIES:
             raise ValueError(f"Ferromagnet.law: one of {ANISOTROPIES}")
 
+    @classmethod
+    def from_config(cls, spec) -> Ferromagnet:
+        """A :class:`Ferromagnet`, or the mapping of its ``saturation``, ``exchange``,
+        ``anisotropy`` and ``law`` (SI units: A/m, J/m, J/m³)."""
+        if isinstance(spec, Ferromagnet):
+            return spec
+        if not isinstance(spec, dict):
+            raise ValueError("ferromagnet: a mapping of saturation, exchange, anisotropy, law")
+        unknown = sorted(set(spec) - {"saturation", "exchange", "anisotropy", "law"})
+        if unknown:
+            raise ValueError(f"ferromagnet: unknown keys {unknown}; allowed: saturation, "
+                             "exchange, anisotropy, law")  # fmt: skip
+        missing = [k for k in ("saturation", "exchange") if k not in spec]
+        if missing:
+            raise ValueError(f"ferromagnet: give its {' and '.join(missing)} (SI units)")
+        try:
+            values = {k: float(spec[k]) for k in ("saturation", "exchange", "anisotropy")
+                      if k in spec}  # fmt: skip
+        except (TypeError, ValueError):
+            raise ValueError("ferromagnet: saturation, exchange and anisotropy are numbers "
+                             "(A/m, J/m, J/m^3)") from None  # fmt: skip
+        return cls(**values, law=str(spec.get("law", "uniaxial")))
+
+    def to_config(self) -> dict:
+        out = {"saturation": self.saturation, "exchange": self.exchange}
+        if self.anisotropy:
+            out["anisotropy"] = self.anisotropy
+        if self.law != "uniaxial":
+            out["law"] = self.law
+        return out
+
     @property
     def exchange_length(self) -> float:
         """``sqrt(2 A / μ0 Ms²)``: the voxels must be finer than it."""
@@ -120,7 +151,8 @@ class Micromagnet:
     orientations of the crystals of its ``grains`` (a label image and the Bunge angles of
     each label; none: the axes of the sample), the exchange ``coupling`` between two grains
     (a fraction of that inside a grain) and the ``demagnetizing`` tensor of the specimen
-    (3 numbers, its diagonal, or 3 x 3; zero by default: an infinite medium)."""
+    (3 numbers, its diagonal, or 3 x 3; zero by default: an infinite medium). The label
+    image of the grains may be an array or a :class:`~morphogen.image.VoxelImage`."""
 
     def __init__(self, image, magnets: dict, *, grains=None, orientations=None,
                  coupling: float = 1.0, demagnetizing=None,
@@ -157,7 +189,8 @@ class Micromagnet:
         frames = np.broadcast_to(np.eye(3), (*self.shape, 3, 3)).copy()
         labels = None
         if grains is not None and orientations is not None:
-            labels = np.asarray(grains, dtype=np.int64).reshape(self.shape)
+            labels = np.asarray(getattr(grains, "data", grains), dtype=np.int64)
+            labels = labels.reshape(self.shape)
             g = euler_to_matrix(np.asarray(orientations, dtype=float).reshape(-1, 3))
             frames = g[np.clip(labels, 0, len(g) - 1)]
         self.frames = frames
@@ -459,6 +492,43 @@ class Hysteresis:
             out[f"magnetization_{k + 1}"] = float(m)
         return out
 
+    def rows(self) -> list[dict]:
+        """One row per field of the loop: the field along its direction (A/m), the
+        magnetization along it over the saturation, the components of the field and of
+        the mean magnetization (A/m), the iterations of the relaxation and the energy of
+        the state (J)."""
+        out = []
+        for k, (h, m) in enumerate(zip(self.along, self.magnetization, strict=True)):
+            row = {"step": k + 1, "field": float(h), "magnetization": float(m)}
+            row.update({f"H{a}": float(v) for a, v in zip("xyz", self.fields[k], strict=True)})
+            row.update({f"M{a}": float(v)
+                        for a, v in zip("xyz", self.magnetizations[k], strict=True)})  # fmt: skip
+            row["iterations"] = int(self.iterations[k])
+            row["energy"] = float(self.energies[k]["total"])
+            out.append(row)
+        return out
+
+    def to_dict(self) -> dict:
+        """The loop as the runs keep it: the applied ``fields`` and the mean
+        ``magnetizations`` (n x 3, A/m), the ``field`` along their direction and the
+        ``magnetization`` along it over the saturation, the ``iterations``, the ``states``
+        kept at the fields of ``kept``, the ``rows`` of :meth:`rows` and the scalar
+        :meth:`entries` (the coercive field, the remanence, the field and magnetization of
+        each step)."""
+        return {"fields": self.fields, "magnetizations": self.magnetizations,
+                "iterations": self.iterations, "field": self.along,
+                "magnetization": self.magnetization, "states": self.states,
+                "kept": self.kept, "rows": self.rows(), **self.entries()}  # fmt: skip
+
+
+def entry_names(count: int) -> tuple[str, ...]:
+    """The names of the scalar entries of a hysteresis loop of ``count`` fields
+    (:meth:`Hysteresis.entries`)."""
+    names = ["coercivity", "remanence"]
+    for k in range(1, int(count) + 1):
+        names += [f"field_{k}", f"magnetization_{k}"]
+    return tuple(names)
+
 
 def loop_fields(amplitude: float, steps: int = 20, direction=(0.0, 0.0, 1.0)) -> np.ndarray:
     """The fields of a hysteresis loop: from ``amplitude`` to ``−amplitude`` and back
@@ -500,6 +570,145 @@ def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
             states.append(m.copy())
     ms = float(cell.ms.mean())
     return Hysteresis(fields, np.array(means), np.array(iterations), energies, states, keep, ms)
+
+
+#: The demagnetizing tensors of the specimens of the runs: an infinite medium (or a long
+#: rod along the field), a sphere, a thin film normal to z
+SPECIMENS = {
+    "medium": np.zeros((3, 3)),
+    "sphere": np.eye(3) / 3.0,
+    "film": np.diag([0.0, 0.0, 1.0]),
+}
+#: The options of the hysteresis of the runs (:func:`micromagnetic_options`)
+OPTIONS = ("fields", "amplitude", "steps", "direction", "coupling", "demagnetizing",
+           "length_unit", "tolerance", "max_iterations", "initial", "seed", "keep")  # fmt: skip
+
+
+def micromagnetic_options(spec) -> dict:
+    """The options of the hysteresis loop of a run (``homogenization.micromagnetics``),
+    checked and completed: its applied ``fields`` (A/m: vectors, or magnitudes along
+    ``direction``), or the loop of :func:`loop_fields` from ``amplitude`` to
+    ``−amplitude`` and back in ``steps`` (20) along ``direction`` (z); the ``coupling``
+    of the exchange between two grains (1); the ``demagnetizing`` tensor of the specimen
+    (``medium``, ``sphere``, ``film`` — :data:`SPECIMENS` —, three factors or a 3 x 3
+    tensor); ``length_unit``, the metres of a unit of length of the image (1: an image in
+    metres); the ``tolerance`` on the torque (1e-5) and the ``max_iterations`` (20000)
+    of each relaxation; the ``initial`` state (along the first field by default,
+    ``random`` or a direction) and its ``seed``; ``keep``, the steps (from 1) whose
+    domains are kept (by default all, for loops of 41 fields or fewer). Returns the
+    keyword arguments of :func:`hysteresis` (``fields`` n x 3) and ``length_unit``."""
+    spec = dict(spec or {})
+    unknown = sorted(set(spec) - set(OPTIONS))
+    if unknown:
+        raise ValueError(f"micromagnetics: unknown options {unknown}; allowed: {list(OPTIONS)}")
+    direction = np.asarray(spec.get("direction", (0.0, 0.0, 1.0)), dtype=float)
+    if direction.shape != (3,) or not np.all(np.isfinite(direction)) or not direction.any():
+        raise ValueError("micromagnetics.direction: three components, not all zero")
+    direction = direction / np.linalg.norm(direction)
+    if ("fields" in spec) == ("amplitude" in spec):
+        raise ValueError("micromagnetics: the applied 'fields' (A/m), or the 'amplitude' of "
+                         "a loop (and its 'steps'), one of them")  # fmt: skip
+    if "fields" in spec:
+        if "steps" in spec:
+            raise ValueError("micromagnetics.steps: those of a loop of an 'amplitude'")
+        try:
+            fields = np.asarray(spec["fields"], dtype=float)
+        except (TypeError, ValueError):
+            fields = np.full(1, np.nan)
+        if fields.ndim <= 1:
+            fields = np.outer(np.atleast_1d(fields), direction)
+        if fields.ndim != 2 or fields.shape[1] != 3 or not len(fields):
+            raise ValueError("micromagnetics.fields: magnitudes along the direction, or "
+                             "vectors of three components (A/m)")  # fmt: skip
+    else:
+        try:
+            amplitude = float(spec["amplitude"])
+        except (TypeError, ValueError):
+            amplitude = math.nan
+        steps = spec.get("steps", 20)
+        if not (math.isfinite(amplitude) and amplitude > 0):
+            raise ValueError("micromagnetics.amplitude: a positive field (A/m)")
+        if not (isinstance(steps, int | np.integer) and not isinstance(steps, bool)
+                and 1 <= steps <= 1000):  # fmt: skip
+            raise ValueError("micromagnetics.steps: the intervals of each half of the loop, "
+                             "1 to 1000")  # fmt: skip
+        fields = loop_fields(amplitude, int(steps), direction)
+    if not np.all(np.isfinite(fields)):
+        raise ValueError("micromagnetics.fields: finite values")
+    coupling = float(spec.get("coupling", 1.0))
+    if not 0.0 <= coupling <= 1.0:
+        raise ValueError("micromagnetics.coupling: the share of the exchange between grains, "
+                         "0 to 1")  # fmt: skip
+    demag = spec.get("demagnetizing", "medium")
+    if isinstance(demag, str):
+        if demag not in SPECIMENS:
+            raise ValueError(f"micromagnetics.demagnetizing: one of {list(SPECIMENS)}, three "
+                             "factors or a 3 x 3 tensor")  # fmt: skip
+        tensor = SPECIMENS[demag]
+    else:
+        tensor = np.asarray(demag, dtype=float)
+        tensor = np.diag(tensor) if tensor.shape == (3,) else tensor
+        if tensor.shape != (3, 3) or not np.all(np.isfinite(tensor)):
+            raise ValueError("micromagnetics.demagnetizing: three factors or a 3 x 3 tensor")
+    length_unit = float(spec.get("length_unit", 1.0))
+    if not (math.isfinite(length_unit) and length_unit > 0):
+        raise ValueError("micromagnetics.length_unit: the metres of a unit of length, positive")
+    tol = float(spec.get("tolerance", 1e-5))
+    maxiter = spec.get("max_iterations", 20000)
+    if not (math.isfinite(tol) and tol > 0):
+        raise ValueError("micromagnetics.tolerance: a positive torque")
+    if isinstance(maxiter, bool) or not isinstance(maxiter, int | np.integer) or maxiter < 1:
+        raise ValueError("micromagnetics.max_iterations: a positive integer")
+    initial = spec.get("initial")
+    if initial is not None and not (isinstance(initial, str) and initial == "random"):
+        first = np.asarray(initial, dtype=float)
+        if first.shape != (3,) or not np.all(np.isfinite(first)) or not first.any():
+            raise ValueError("micromagnetics.initial: 'random' or a direction")
+        initial = first
+    keep = spec.get("keep")
+    if keep is not None:
+        steps = [int(k) for k in np.atleast_1d(keep)]
+        if any(k < 1 or k > len(fields) for k in steps):
+            raise ValueError(f"micromagnetics.keep: steps of the loop, 1 to {len(fields)}")
+        keep = [k - 1 for k in steps]
+    seed = spec.get("seed")
+    return {"fields": fields, "coupling": coupling, "demagnetizing": tensor,
+            "length_unit": length_unit, "tol": tol, "maxiter": int(maxiter),
+            "initial": initial, "seed": None if seed is None else int(seed),
+            "keep": keep}  # fmt: skip
+
+
+def run_hysteresis(image, materials: dict, options=None, *, grains=None,
+                   orientations=None) -> Hysteresis:  # fmt: skip
+    """The hysteresis loop of the ferromagnetic phases of a voxel image of a run: the
+    phases whose material has a ``ferromagnet`` (:class:`~morphogen.homogenization.
+    materials.Material`), the others not magnetic, the image scaled by the
+    ``length_unit`` of the ``options`` (:func:`micromagnetic_options`)."""
+    from morphogen.image import VoxelImage
+
+    opts = micromagnetic_options(options)
+    magnets = {int(p): m.ferromagnet for p, m in materials.items()
+               if not m.void and getattr(m, "ferromagnet", None) is not None}  # fmt: skip
+    if not magnets:
+        raise ValueError("hysteresis: no ferromagnetic phase (a material with a "
+                         "'ferromagnet')")  # fmt: skip
+    if not isinstance(image, VoxelImage):
+        raise ValueError("hysteresis: the domains of micromagnetics are computed on voxel "
+                         "images (the FFT of the demagnetizing field; periodic)")  # fmt: skip
+    scale = opts.pop("length_unit")
+    scaled = VoxelImage(image.data, tuple(float(h) * scale for h in image.spacing),
+                        periodic=True)  # fmt: skip
+    for p, magnet in magnets.items():
+        h = float(max(scaled.spacing))
+        if (image.data == p).any() and h > 2.0 * magnet.exchange_length:
+            import logging
+
+            logging.getLogger("morphogen").warning(
+                "hysteresis: voxels of %.3g m, coarser than twice the exchange length of "
+                "phase %d (%.3g m): its walls are not resolved", h, p, magnet.exchange_length,
+            )  # fmt: skip
+    return hysteresis(scaled, magnets, opts.pop("fields"), grains=grains,
+                      orientations=orientations, **opts)  # fmt: skip
 
 
 def domain_colours(m: np.ndarray, magnetic: np.ndarray | None = None) -> np.ndarray:

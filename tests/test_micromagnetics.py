@@ -21,6 +21,7 @@ from morphogen.homogenization.micromagnetics import (
     Micromagnet,
     hysteresis,
     loop_fields,
+    run_hysteresis,
 )
 from morphogen.image import VoxelImage
 
@@ -143,3 +144,90 @@ def test_errors_of_the_magnets():
     with pytest.raises(ValueError, match="coupling"):
         Micromagnet(image((2, 2, 2)), {1: COBALT}, coupling=2.0)
     assert COBALT.exchange_length == pytest.approx(math.sqrt(2 * 3e-11 / (MU0 * 1.4e6**2)))
+
+
+def test_the_hysteresis_of_the_runs(tmp_path):
+    """The ferromagnet of a material (from its configuration and back); the property
+    'hysteresis' of homogenize (a uniform uniaxial cell at 30° to the field switches at
+    the field of Stoner and Wohlfarth, its image in units of ``length_unit``), of the
+    configurations and of the runs (the loop and the domains written, the coercive field
+    and the remanence among the results and the entries of RVE studies); errors."""
+    import csv
+
+    from morphogen import io
+    from morphogen.config import ConfigError, load_config
+    from morphogen.homogenization.apparent import homogenize
+    from morphogen.homogenization.materials import Material, any_oriented
+    from morphogen.pipeline import run
+
+    spec = {"saturation": 1.4e6, "exchange": 3.0e-11, "anisotropy": 4.5e5}
+    cobalt = Material.from_config({"young": 2.1e11, "poisson": 0.31, "ferromagnet": spec})
+    assert cobalt.ferromagnet == COBALT and cobalt.young == 2.1e11
+    assert Material.from_config(cobalt.to_config()) == cobalt
+    assert any_oriented({1: cobalt})
+    assert not any_oriented({1: Material(ferromagnet={"saturation": 1e6, "exchange": 1e-11})})
+    with pytest.raises(ValueError, match="exchange"):
+        Material(ferromagnet={"saturation": 1.0e6})
+    with pytest.raises(ValueError, match="unknown keys"):
+        Material(ferromagnet={**spec, "damping": 0.1})
+    psi = math.radians(30.0)
+    hk = COBALT.anisotropy_field
+    options = {"amplitude": 1.2 * hk, "steps": 60, "direction": [math.sin(psi), 0.0,
+               math.cos(psi)], "length_unit": 1e-9, "tolerance": 1e-7}  # fmt: skip
+    found = homogenize(image((2, 2, 2), spacing=2.0), {1: cobalt}, properties=["hysteresis"],
+                       micromagnetics=options)["hysteresis.periodic"]  # fmt: skip
+    switching = hk * (math.cos(psi) ** (2 / 3) + math.sin(psi) ** (2 / 3)) ** -1.5
+    assert found["coercivity"] == pytest.approx(switching, abs=2.4 * hk / 60)
+    assert found["remanence"] == pytest.approx(math.cos(psi), abs=1e-4)
+    assert len(found["rows"]) == 121 and found["rows"][0]["step"] == 1
+    data = {"model": {"type": "voronoi", "n_cells": 4, "crystal_orientations": True},
+            "domain": {"size": 16.0, "periodic": True}, "seed": 2, "voxels": {"shape": 8},
+            "homogenization": {"properties": ["hysteresis"], "fields": True,
+                               "materials": {1: {"ferromagnet": spec}},
+                               "micromagnetics": {"amplitude": 1.0e6, "steps": 4,
+                                                  "length_unit": 1e-9, "keep": [1, 3]}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "cobalt"}}  # fmt: skip
+    config = load_config(data, base_dir=tmp_path)
+    assert config.homogenization.method == "fft"  # (auto: the domains are those of voxels)
+    out = run(config)
+    with open(out / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    assert 0.0 < row["hysteresis.periodic.remanence"] < 1.0
+    assert 0.0 < row["hysteresis.periodic.coercivity"] < 1.0e6
+    assert row["hysteresis.periodic.field_3"] == 0.0
+    with open(out / "cobalt_0000_hysteresis_periodic.csv", newline="") as stream:
+        loop = list(csv.DictReader(stream))
+    assert len(loop) == 9 and float(loop[2]["magnetization"]) == pytest.approx(
+        row["hysteresis.periodic.remanence"])  # fmt: skip
+    written = sorted(p.name for p in out.glob("cobalt_0000_hysteresis_periodic_*.vti"))
+    assert written == ["cobalt_0000_hysteresis_periodic_1.vti",
+                       "cobalt_0000_hysteresis_periodic_3.vti"]  # fmt: skip
+    arrays = {im.name: im.data for im in io.read_vti(out / written[0])}
+    norms = np.sqrt(sum(arrays[f"m_{a}"].astype(float) ** 2 for a in "xyz"))
+    np.testing.assert_allclose(norms, 1.0, atol=1e-5)
+    study = {**data, "model": {"type": "voronoi", "intensity": 1e-3,
+                               "crystal_orientations": True},
+             "domain": {"periodic": True}, "voxels": {"voxel_size": 2.0},
+             "rve": {"sizes": [16.0], "realizations": [1],
+                     "properties": ["hysteresis.coercivity", "hysteresis.remanence"]}}  # fmt: skip
+    assert load_config(study, base_dir=tmp_path).rve.properties == [
+        "hysteresis.coercivity", "hysteresis.remanence"]  # fmt: skip
+    study["rve"]["properties"] = ["hysteresis.switching"]
+    with pytest.raises(ConfigError, match="unknown result 'switching'"):
+        load_config(study, base_dir=tmp_path)
+    homog = data["homogenization"]
+    for change, match in (({"micromagnetics": {"amplitude": 1e6, "steps": 0}}, "steps"),
+                          ({"micromagnetics": {"steps": 4}}, "amplitude"),
+                          ({"micromagnetics": None}, "options of the loop"),
+                                        ({"materials": {1: {"young": 1e9, "poisson": 0.3}}},
+                           "ferromagnetic phase"),
+                          ({"properties": ["bulk_modulus"]}, "property 'hysteresis'")):  # fmt: skip
+        with pytest.raises(ConfigError, match=match):
+            load_config({**data, "homogenization": {**homog, **change}}, base_dir=tmp_path)
+    with pytest.raises(ConfigError, match="voxel images"):
+        load_config({**data, "mesh": {"size": 4.0}, "homogenization": {**homog, "method": "fe"}},
+                    base_dir=tmp_path)  # fmt: skip
+    with pytest.raises(ValueError, match="voxel images"):
+        run_hysteresis(image((2, 2, 2)).data, {1: cobalt}, options)
+    with pytest.raises(ValueError, match="no ferromagnetic phase"):
+        run_hysteresis(image((2, 2, 2)), {1: Material(young=1e9, poisson=0.3)}, options)

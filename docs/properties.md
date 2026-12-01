@@ -348,6 +348,11 @@ dynamic, with their couplings:
   ferromagnetic phases (`magnetization_curve` at the `applied_fields`; the `magnetization`
   of a material: Langevin, tanh, arctan, Fröhlich–Kennelly), on the tetrahedral mesh of
   the whole cell.
+* Micromagnetics: the magnetic domains of ferromagnetic phases on voxel images (the
+  `ferromagnet` of a material: its saturation, exchange stiffness and anisotropy along
+  the crystal axes of each grain) and their hysteresis loop (`hysteresis`, with the
+  options `homogenization.micromagnetics`): its coercive field and remanence, which RVE
+  studies can take (`hysteresis.coercivity`), and the domains at each step.
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it
   (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates
@@ -531,7 +536,9 @@ conductivities, permittivity and diffusivity on the same voxels),
 `homogenization_poroelastic` (Biot's law, `fluid_bulk_modulus`), `homogenization_xfem`
 (`method: xfem`: the level set of the model cuts the grid of the `voxels` section) and
 `homogenization_acoustic_foam` (Darcy's permeability and the acoustic parameters of an
-open-cell foam). The templates of the loading paths are in
+open-cell foam), `magnetorheological_elastomer` (its magnetization curve, magnetostriction
+and stiffening in a field) and `homogenization_magnet` (the magnetic domains of a
+nanocrystalline magnet along its hysteresis loop). The templates of the loading paths are in
 [Behaviours along loading paths](behaviours.md), those of the RVE studies in
 [Size of the representative volume](rve.md), and the [gallery](gallery.md) shows every
 template with its image.

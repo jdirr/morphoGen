@@ -2602,6 +2602,35 @@ morphogen run magnetorheological_elastomer.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-homogenization-magnet
+
+```{image} _static/gallery/homogenization_magnet.png
+:alt: homogenization_magnet
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_magnet_result.png
+:alt: the result of homogenization_magnet
+:loading: lazy
+```
+
+**`homogenization_magnet`** — The magnetic domains of a nanocrystalline Nd-Fe-B magnet along its hysteresis loop (micromagnetics): thirty grains of random easy axes coupled by their exchange, the coercive field and the remanence.
+
+```bash
+morphogen template homogenization_magnet -o homogenization_magnet.yaml
+morphogen run homogenization_magnet.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_magnet.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-poroelastic
 
 ```{image} _static/gallery/homogenization_poroelastic.png
