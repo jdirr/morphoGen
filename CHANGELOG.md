@@ -120,7 +120,9 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   cubes against Langevin (a section and a figure); the tool *Magnetic domains* follows
   the domains in time too (`evolution: reversal`: saturated, then the opposite field at
   once, at a temperature or not — the magnetization against the time, the domains as
-  they reverse, their video). Public interface:
+  they reverse, their video). The fields of the domains 1.6 to 1.7 times faster (the
+  demagnetizing field by the FFT of SciPy on threads, the uniaxial anisotropy along the
+  easy axis alone, the constants of the exchange kept). Public interface:
   `Material(ferromagnet=...)`, `homogenize(..., micromagnetics=...)`,
   `micromagnetic_options`, `run_hysteresis`, `Hysteresis.rows` and `to_dict`.
 

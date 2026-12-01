@@ -53,7 +53,9 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
+import scipy.fft as sfft
 
+from morphogen import settings
 from morphogen.homogenization.magnetics import MU0
 from morphogen.stopping import checkpoint
 
@@ -224,6 +226,15 @@ class Micromagnet:
         self._k2 = k2
         self.volume = float(np.prod(lengths))
         self.voxel = float(np.prod(self.spacing))
+        # constant arrays of the fields: the links with the neighbours at -1 over h², the
+        # factors of the exchange and of the anisotropy, the easy axes of uniaxial voxels
+        self._forward = [(self.links[a] / self.spacing[a] ** 2)[..., None] for a in range(3)]
+        self._backward = [_shift(f, 1, a) for a, f in enumerate(self._forward)]
+        safe = np.where(self.magnetic, self.ms, 1.0)
+        self._exchange_scale = (2.0 / (self.vacuum * safe) * self.magnetic)[..., None]
+        self._anisotropy_scale = 2.0 * self.k1 / (self.vacuum * safe) * self.magnetic
+        self._any_cubic = bool(np.any(self.cubic & (self.k1 != 0.0)))
+        self._easy = np.ascontiguousarray(self.frames[..., 2, :])
 
     # -- the fields ----------------------------------------------------------------------
 
@@ -233,36 +244,37 @@ class Micromagnet:
         mean = magnetization.reshape(-1, 3).mean(axis=0)
         if not self.dipolar:  # (the mean field of the specimen alone)
             return np.broadcast_to(-(self.demagnetizing @ mean), m.shape).copy()
-        spectrum = np.fft.rfftn(magnetization, axes=(0, 1, 2))
+        workers = settings.workers()
+        spectrum = sfft.rfftn(magnetization, axes=(0, 1, 2), workers=workers)
         dot = np.einsum("i...,...i->...", self._k, spectrum)
         field_k = -self._k * (dot / self._k2)[None]
         field_k[:, 0, 0, 0] = 0.0
-        out = np.stack([np.fft.irfftn(field_k[i], s=self.shape, axes=(0, 1, 2))
-                        for i in range(3)], axis=-1)  # fmt: skip
-        return out - self.demagnetizing @ mean
+        out = sfft.irfftn(field_k, s=self.shape, axes=(1, 2, 3), workers=workers)
+        return np.moveaxis(out, 0, -1) - self.demagnetizing @ mean
 
     def exchange_field(self, m: np.ndarray) -> np.ndarray:
         """``(2 / μ0 Ms) div(A grad m)`` on the voxels (A/m)."""
         acc = np.zeros_like(m)
         for axis in range(3):
-            h2 = self.spacing[axis] ** 2
-            link = self.links[axis][..., None]  # with the neighbour at +1
-            back = _shift(self.links[axis], 1, axis)[..., None]  # with the one at -1
-            acc += (link * (_shift(m, -1, axis) - m) + back * (_shift(m, 1, axis) - m)) / h2
-        safe = np.where(self.magnetic, self.ms, 1.0)
-        return 2.0 * acc / (self.vacuum * safe[..., None]) * self.magnetic[..., None]
+            forward, backward = self._forward[axis], self._backward[axis]
+            acc += forward * _shift(m, -1, axis)  # (the neighbour at +1)
+            acc += backward * _shift(m, 1, axis)  # (the one at -1)
+            acc -= (forward + backward) * m
+        return acc * self._exchange_scale
 
     def anisotropy_field(self, m: np.ndarray) -> np.ndarray:
         """``−(1 / μ0 Ms) ∂f_K/∂m`` (A/m)."""
+        along = np.einsum("...i,...i->...", self._easy, m)  # (m·u, u the easy axis)
+        if not self._any_cubic:  # uniaxial: (2 K1 / μ0 Ms) (m·u) u
+            return (self._anisotropy_scale * along)[..., None] * self._easy
         local = np.einsum("...ij,...j->...i", self.frames, m)  # in the axes of the crystal
-        safe = np.where(self.magnetic, self.ms, 1.0)
-        scale = (2.0 * self.k1 / (self.vacuum * safe))[..., None]
+        scale = self._anisotropy_scale[..., None]
         uni = np.zeros_like(local)
         uni[..., 2] = local[..., 2]
         sq = local**2
         cub = -local * (sq.sum(axis=-1, keepdims=True) - sq)
         h_local = scale * np.where(self.cubic[..., None], cub, uni)
-        return np.einsum("...ji,...j->...i", self.frames, h_local) * self.magnetic[..., None]
+        return np.einsum("...ji,...j->...i", self.frames, h_local)
 
     def field(self, m: np.ndarray, applied) -> np.ndarray:
         """The effective field ``H_eff`` of the magnetization ``m`` in the ``applied`` field
@@ -336,8 +348,10 @@ class Micromagnet:
         for iteration in range(1, int(maxiter) + 1):
             if iteration % 50 == 0:
                 checkpoint()
-            d = h - np.sum(m * h, axis=-1, keepdims=True) * m  # (m × H) × m
-            if self.torque(m, h) <= tol:
+            d = h - np.einsum("...i,...i->...", m, h)[..., None] * m  # (m × H) × m
+            dd = np.einsum("...i,...i->...", d, d)  # |d|² = |m × H|² (|m| = 1)
+            largest = float(np.sqrt(np.max(dd)))
+            if largest / float(self.ms.max()) <= tol:
                 return m, iteration - 1
             if previous is not None:
                 s = m - previous[0]
@@ -351,9 +365,8 @@ class Micromagnet:
             # no voxel turned by more than a radian in a step: the long steps of Barzilai
             # and Borwein would flip the moments of stiff spots (the cores of vortices, the
             # defects of a random state) back and forth
-            largest = float(np.sqrt(np.max(np.sum(d * d, axis=-1))))
             step = min(tau, _TURN / max(largest, 1e-300))
-            c2 = (0.25 * step**2) * np.sum(d * d, axis=-1, keepdims=True)
+            c2 = (0.25 * step**2) * dd[..., None]
             # (|m| = 1 in exact arithmetic; normalized against the rounding, which the
             # stiff exchange of fine voxels would amplify)
             m = self._normalized(((1.0 - c2) * m + step * d) / (1.0 + c2))
