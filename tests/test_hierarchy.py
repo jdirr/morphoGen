@@ -446,6 +446,32 @@ def test_a_lattice_of_lattices_homogenized():
     assert walls.entries()["E3"] < 1.0 and walls.entries()["E3"] > walls.entries()["E1"] * 0.5
 
 
+def test_a_tree_in_a_run(tmp_path):
+    """A configuration of a tree (the template hierarchy_fabric, coarser): its results
+    hold the moduli of the whole, of the chain (levels.level_1_E3: the tows along their
+    fibres) and of the branch (levels.branch_0_E1: the porous resin, softer than the
+    resin), and the fractions of the phases of the tree."""
+    import csv
+
+    import yaml
+
+    from morphogen import cli
+    from morphogen.config import load_config
+    from morphogen.pipeline import run
+
+    spec = yaml.safe_load(cli._templates()["hierarchy_fabric"])
+    spec["homogenization"]["levels"]["shape"] = [24, 16]
+    spec["voxels"]["shape"] = 24
+    spec["outputs"]["directory"] = str(tmp_path / "out")
+    out = run(load_config(spec, base_dir=tmp_path))
+    with open(out / "results.csv", encoding="utf-8") as handle:
+        row = {k: float(v) for k, v in next(csv.DictReader(handle)).items() if v}
+    assert 0.0 < row["levels.branch_0_E1"] < 3.5e9 < row["stiffness.periodic.E3"]
+    assert row["stiffness.periodic.E1"] < row["levels.level_1_E3"] < 230e9
+    assert row["levels.branch_0_fraction_0"] == pytest.approx(0.15, abs=0.03)
+    assert sum(row[f"fraction_{p}"] for p in (0, 1, 2)) == pytest.approx(1.0)
+
+
 def test_the_method_levels_in_runs(tmp_path):
     """A configuration of a hierarchy homogenizes its levels one after the other (method
     auto: levels): the effective stiffness and that of each level in the results, the

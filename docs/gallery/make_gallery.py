@@ -242,6 +242,11 @@ FAMILIES = [
             ("woven_textile", "A 3D orthogonal woven composite: straight warp and weft tows "
              "tied through the thickness by binders, each tow turned along its path, its "
              "stiffness by finite elements on the conforming mesh of its exact geometry."),
+            ("hierarchy_fabric", "A tree of models: a plain-weave fabric whose tows are "
+             "bundles of long carbon fibres along them and whose resin between the tows holds "
+             "voids, the spheres of a Boolean model (the model hierarchy, a branch filling "
+             "the resin): its stiffness level by level, the bundles and the porous resin "
+             "first."),
         ],
     ),
     (

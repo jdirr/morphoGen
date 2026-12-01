@@ -685,6 +685,30 @@ morphogen run woven_textile.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-hierarchy-fabric
+
+```{image} _static/gallery/hierarchy_fabric.png
+:alt: hierarchy_fabric
+:loading: lazy
+```
+
+**`hierarchy_fabric`** — A tree of models: a plain-weave fabric whose tows are bundles of long carbon fibres along them and whose resin between the tows holds voids, the spheres of a Boolean model (the model hierarchy, a branch filling the resin): its stiffness level by level, the bundles and the porous resin first.
+
+```bash
+morphogen template hierarchy_fabric -o hierarchy_fabric.yaml
+morphogen run hierarchy_fabric.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchy_fabric.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Tessellations

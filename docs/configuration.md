@@ -291,8 +291,9 @@ homogenization:        # apparent properties of every realization
                        # deepest level homogenized (all by default; the phase it fills
                        # then takes its own material); properties: stiffness,
                        # thermal_expansion and the tensors of the transports; the
-                       # results: those of the first level, and level_k_E1... of each
-                       # level below it (levels.level_1_E1); for a hierarchy of lattices
+                       # results: those of the first level, level_k_E1... of each level
+                       # below it (levels.level_1_E1) and branch_i_E1... of each branch
+                       # of a tree (levels.branch_0_E1); for a hierarchy of lattices
                        # of struts, buckling: true gives the compression along z at which
                        # each level buckles, the struts of the last of the material of
                        # phase 1 (levels.buckling.factor, .factor_k, .weakest), with

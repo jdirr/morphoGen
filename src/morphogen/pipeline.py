@@ -351,7 +351,7 @@ def _homogenize(
         law = _levels(sample, spec)
         results = dict(law.effective.results)
         values.update({f"levels.{k}": v for k, v in law.entries().items()
-                       if k.startswith("level_")})  # fmt: skip
+                       if k.startswith(("level_", "branch_"))})  # fmt: skip
         if spec.levels.get("buckling"):
             values.update(_level_buckling(sample, spec))
     else:

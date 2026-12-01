@@ -1,0 +1,44 @@
+# A tree of models: a woven fabric whose tows are bundles of carbon fibres and whose resin
+# holds voids (the model hierarchy, its branches filling the other phases of its levels).
+# The plain weave is the first level; its tows (phase 1) are filled by long fibres along
+# the segments of their yarns (frames: grains), the matrix of the bundles the resin
+# (pores: phase 2); its resin between the tows (phase 0) by a branch, the spheres of a
+# Boolean model at the scale of the fibres, its matrix the resin and its spheres voids
+# (phases: {0: 2, 1: 0}). Homogenized level by level (method: levels): the bundles and the
+# porous resin first, then the fabric — its moduli, those of the tows (levels.level_1_E3:
+# along their fibres) and of the porous resin (levels.branch_0_E1). The voids, 7.6 % of
+# the fabric, cost little of its moduli in its plane and a quarter of those across it.
+model:
+  type: hierarchy
+  models:
+    - {type: woven_textile, weave: plain, warp_spacing: 2.0, yarn_width: 1.6,
+       yarn_thickness: 0.4, merge_yarns: true}
+    - {type: long_fibers, radius: 0.1, volume_fraction: 0.55, min_gap: 0.03}
+  cells: 1.0                  # the cell of the bundles, at the scale of the weave:
+  scales: 0.05                # 0.05 wide (fibres of radius 0.005)
+  frames: grains              # along the segments of the yarns
+  pores: 2                    # the matrix of the bundles: the resin
+  branches:                   # the resin between the tows: porous
+    - model: {type: boolean_spheres, radius: 0.08, volume_fraction: 0.15}
+      fill: 0
+      scale: 0.05
+      cell: 1.0
+      phases: {0: 2, 1: 0}    # its matrix the resin, its spheres voids
+domain:
+  size: [4.0, 4.0, 1.0]
+  periodic: true
+seed: 1
+voxels:
+  shape: 64                   # the images: the weave (its finer levels: their phases)
+homogenization:
+  method: levels
+  levels:
+    shape: [64, 48]           # the voxels along the cell of each level (a fibre: 10)
+  properties: [stiffness]
+  materials:
+    0: void
+    1: {young: 230.0e+9, poisson: 0.2}    # carbon fibres (Pa)
+    2: {young: 3.5e+9, poisson: 0.35}     # epoxy
+outputs:
+  directory: out/hierarchy_fabric
+  name: fabric

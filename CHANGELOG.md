@@ -61,7 +61,10 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   law that of the phase it fills, turned in each element; the identity frame for the
   phases that nothing fills, which the first element turned before): exact against the
   iterated lamination of two branches and of a branch that is a hierarchy (rank three).
-  A level read by the points of a hierarchy nested in it (`phases_at`).
+  A level read by the points of a hierarchy nested in it (`phases_at`). The gallery
+  template `hierarchy_fabric` (a plain weave of bundles of carbon fibres in a porous
+  resin), whose run gives the moduli of its branch (`levels.branch_0_E1`...) with those
+  of its levels.
 
 * The yarns of a woven textile are elements of a hierarchy: each segment of a yarn a
   grain of its own orientation (its third axis along the segment, its first across the
