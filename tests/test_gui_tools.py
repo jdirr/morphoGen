@@ -444,7 +444,7 @@ def test_menus_of_the_tabs():
     assert menu("mechanics") == {
         "Loading paths": ["path", "macroscopic_law", "ntfa"],
         "Behaviours of materials": ["point", "identify"],
-        "Linear elasticity": ["tensors", "frame"],
+        "Linear elasticity": ["tensors", "hierarchy_levels", "frame"],
         "Periodic plates": ["plate", "plate_waves", "plate_stability"],
     }
     assert menu("statistics") == {
