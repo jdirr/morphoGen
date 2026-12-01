@@ -106,7 +106,7 @@ HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
 MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
 #: The micromagnetics of a voxel image (:mod:`morphogen.homogenization.micromagnetics`):
 #: the hysteresis loop of the domains of its ferromagnetic phases
-MICROMAGNETIC = ("hysteresis",)
+MICROMAGNETIC = ("hysteresis", "reversal_curves")
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
@@ -683,7 +683,9 @@ def homogenize(
     and remanence and the domains along it, with the options ``micromagnetics``
     (:func:`~morphogen.homogenization.micromagnetics.micromagnetic_options`: the fields,
     the exchange between grains, the shape of the specimen, the metres of a unit of
-    length of the image).
+    length of the image). ``reversal_curves``: the first-order reversal curves of the
+    same domains on the grid of the ``amplitude`` and the ``steps`` of those options, and
+    their FORC distribution (its peak, the irreversible share of the magnetization).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol`` and ``max_staggered``
@@ -933,6 +935,13 @@ def homogenize(
 
             checkpoint()
             out[f"hysteresis.{bc}"] = run_hysteresis(
+                sample, materials, micromagnetics, grains=grains, orientations=orientations
+            ).to_dict()
+        if "reversal_curves" in props and bc == "periodic":
+            from morphogen.homogenization.micromagnetics import run_reversal_curves
+
+            checkpoint()
+            out[f"reversal_curves.{bc}"] = run_reversal_curves(
                 sample, materials, micromagnetics, grains=grains, orientations=orientations
             ).to_dict()
         if "magnetization_curve" in props and bc == "periodic":

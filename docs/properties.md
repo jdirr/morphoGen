@@ -355,7 +355,10 @@ dynamic, with their couplings:
   studies can take (`hysteresis.coercivity`), and the domains at each step; for a
   magnetostrictive phase (`magnetostriction`: `λs` or `λ100`, `λ111`), its strain along
   the field along the loop (the butterfly: `hysteresis.magnetostriction`...), under a
-  uniform applied `stress` (the Villari effect).
+  uniform applied `stress` (the Villari effect); their first-order reversal curves
+  (`reversal_curves`) and their FORC distribution: the coercive and the interaction
+  fields of its peak and the irreversible share of the magnetization
+  (`reversal_curves.coercivity_peak`...).
 * Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
   magnetostriction of a free rod along the field or of a thin film across it
   (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates

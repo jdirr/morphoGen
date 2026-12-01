@@ -292,11 +292,17 @@ def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = Fal
     magnetic)."""
     rows = res.pop("rows", [])
     states, kept = res.pop("states", []), res.pop("kept", [])
+    distribution = res.pop("distribution", None)
     write_rows(path_stem.with_suffix(".csv"), rows)
     for fmt in tables:
         write_table(path_stem.with_suffix(f".{fmt}"), rows)
     log.info("the hysteresis loop: %s (coercive field %.5g A/m, remanence %.4g)",
              path_stem.with_suffix(".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
+    if distribution is not None:  # (first-order reversal curves: their FORC distribution)
+        target = Path(f"{path_stem}_distribution.csv")
+        write_rows(target, distribution)
+        log.info("the FORC distribution: %s (its peak at Hc %.5g A/m, Hu %.5g A/m)",
+                 target.name, res["coercivity_peak"], res["interaction_peak"])  # fmt: skip
     if not fields or not isinstance(image, VoxelImage):
         return
     for step, m in zip(kept, states, strict=True):

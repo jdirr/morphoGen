@@ -176,7 +176,8 @@ homogenization:        # apparent properties of every realization
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
                # (fft): dynamic_stiffness, complex_conductivity, refractive_index;
                # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
-               # hysteresis (fft: the magnetic domains, homogenization.micromagnetics); flow
+               # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
+               # their first-order reversal curves, homogenization.micromagnetics); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
                # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
                # pores meshed with the solid; auto on the meshes of the plane); plates
@@ -253,7 +254,13 @@ homogenization:        # apparent properties of every realization
                        # (the strain along the field at saturation), _remanence, _k;
                        # <name>_<k>_hysteresis_periodic.csv (the loop, the six components
                        # of the strain of each step) and, with fields: true, its domains
-                       # (.vti: m_x, m_y, m_z)
+                       # (.vti: m_x, m_y, m_z). reversal_curves: on the grid of amplitude
+                       # and steps (not fields; steps^2/2 relaxations), results
+                       # coercivity, remanence (of the descending branch),
+                       # coercivity_peak, interaction_peak (of the FORC distribution, A/m),
+                       # irreversible; the curves (<...>_reversal_curves_periodic.csv) and
+                       # the distribution (..._distribution.csv: coercive_field,
+                       # interaction_field, rho)
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)

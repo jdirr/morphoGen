@@ -1861,11 +1861,15 @@ morphogen.homogenization.micromagnetics.Micromagnet.strain(self, m)
 morphogen.homogenization.micromagnetics.Micromagnet.stress_field(self, m)
 morphogen.homogenization.micromagnetics.Micromagnet.torque(self, m, h)
 morphogen.homogenization.micromagnetics.OPTIONS
+morphogen.homogenization.micromagnetics.REVERSAL_ENTRIES
 morphogen.homogenization.micromagnetics.ReversalCurves(fields, magnetization, direction, states=<factory>, iterations=0)
 morphogen.homogenization.micromagnetics.ReversalCurves.descending
 morphogen.homogenization.micromagnetics.ReversalCurves.distribution(self)
+morphogen.homogenization.micromagnetics.ReversalCurves.distribution_rows(self)
+morphogen.homogenization.micromagnetics.ReversalCurves.entries(self)
 morphogen.homogenization.micromagnetics.ReversalCurves.rows(self)
 morphogen.homogenization.micromagnetics.ReversalCurves.step
+morphogen.homogenization.micromagnetics.ReversalCurves.to_dict(self)
 morphogen.homogenization.micromagnetics.SPECIMENS
 morphogen.homogenization.micromagnetics.domain_colours(m, magnetic=None)
 morphogen.homogenization.micromagnetics.entry_names(count, magnetostriction=False)
@@ -1874,6 +1878,7 @@ morphogen.homogenization.micromagnetics.loop_fields(amplitude, steps=20, directi
 morphogen.homogenization.micromagnetics.micromagnetic_options(spec)
 morphogen.homogenization.micromagnetics.reversal_curves(image, magnets, amplitude, steps=20, *, direction=(0.0, 0.0, 1.0), grains=None, orientations=None, coupling=1.0, demagnetizing=None, dipolar=True, initial=None, seed=None, tol=1e-05, maxiter=20000, keep=True, vacuum=1.2566370614359173e-06, stress=None, elasticity=None)
 morphogen.homogenization.micromagnetics.run_hysteresis(image, materials, options=None, *, grains=None, orientations=None)
+morphogen.homogenization.micromagnetics.run_reversal_curves(image, materials, options=None, *, grains=None, orientations=None)
 morphogen.homogenization.networks.BATCH
 morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)

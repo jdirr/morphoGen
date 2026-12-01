@@ -1340,19 +1340,24 @@ def _micromagnetics(value, properties, materials) -> dict | None:
     micromagnetics.micromagnetic_options`), and the ferromagnetic phases it needs."""
     from morphogen.homogenization.micromagnetics import micromagnetic_options
 
-    if "hysteresis" not in properties:
+    wanted = [p for p in ("hysteresis", "reversal_curves") if p in properties]
+    if not wanted:
         if value is not None:
-            raise ConfigError("homogenization.micromagnetics: the options of the property "
-                              "'hysteresis'")  # fmt: skip
+            raise ConfigError("homogenization.micromagnetics: the options of the properties "
+                              "'hysteresis' and 'reversal_curves'")  # fmt: skip
         return None
     if not any(not m.void and m.ferromagnet is not None for m in materials.values()):
-        raise ConfigError("homogenization.properties: 'hysteresis' needs a ferromagnetic phase "
-                          "(materials: {phase: {ferromagnet: {saturation, exchange, "
+        raise ConfigError(f"homogenization.properties: '{wanted[0]}' needs a ferromagnetic "
+                          "phase (materials: {phase: {ferromagnet: {saturation, exchange, "
                           "anisotropy}}})")  # fmt: skip
     if not isinstance(value, dict):
         raise ConfigError("homogenization.micromagnetics: the options of the loop of the "
-                          "property 'hysteresis' (at least its 'amplitude' or its 'fields', "
-                          "A/m)")  # fmt: skip
+                          f"property '{wanted[0]}' (at least its 'amplitude' or its "
+                          "'fields', A/m)")  # fmt: skip
+    if "reversal_curves" in wanted and ("fields" in value or "amplitude" not in value):
+        raise ConfigError("homogenization.micromagnetics: the property 'reversal_curves' "
+                          "takes the 'amplitude' and the 'steps' of a regular grid, not "
+                          "'fields'")  # fmt: skip
     try:
         micromagnetic_options(value)
     except (TypeError, ValueError) as exc:
@@ -2138,9 +2143,12 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
 
         return entry_names(prop)
     if PHYSICS[prop] == "micromagnetic":
-        from morphogen.homogenization.micromagnetics import entry_names as loop_names
-        from morphogen.homogenization.micromagnetics import micromagnetic_options
+        from morphogen.homogenization import micromagnetics
 
+        loop_names = micromagnetics.entry_names
+        micromagnetic_options = micromagnetics.micromagnetic_options
+        if prop == "reversal_curves":
+            return micromagnetics.REVERSAL_ENTRIES
         magnets = [m.ferromagnet for m in homog.materials.values()
                    if not m.void and m.ferromagnet is not None]  # fmt: skip
         strains = any(magnet.magnetostrictive for magnet in magnets)

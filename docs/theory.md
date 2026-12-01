@@ -16458,7 +16458,12 @@ of length of the image, `stress` a uniform applied stress). Its scalar results (
 coercive field, the remanence, the field and the magnetization of each step; with
 magnetostriction, its strain along the field at saturation, at remanence and at each
 step) are those of the statistics of RVE studies; the loop is written as a table (with
-the six components of the strain of each step) and the domains of its steps as images. Checked: the switching
+the six components of the strain of each step) and the domains of its steps as images.
+The property `reversal_curves`: the first-order reversal curves of the same domains on the
+grid of the `amplitude` and the `steps`, written as a table with their FORC distribution;
+its results the coercive field and the remanence of the descending branch, the coercive
+and the interaction fields of the peak of the distribution and the irreversible share of
+the magnetization. Checked: the switching
 field of Stoner and Wohlfarth at 30° through `homogenize` (its image in nanometres), a run
 of a polycrystal of cobalt (its loop, its domains of unit norm, the results of its
 remanence).

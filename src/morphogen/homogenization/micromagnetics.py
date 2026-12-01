@@ -1002,6 +1002,48 @@ class ReversalCurves:
                             "magnetization": float(self.magnetization[k, j])})  # fmt: skip
         return out
 
+    def distribution_rows(self) -> list[dict]:
+        """One row per cell of the FORC distribution that the curves reach: its coercive
+        and interaction fields (A/m) and ``rho`` (per (A/m)², over the saturation)."""
+        hc, hu, rho = self.distribution()
+        ok = np.isfinite(rho)
+        return [{"coercive_field": float(a), "interaction_field": float(b), "rho": float(c)}
+                for a, b, c in zip(hc[ok], hu[ok], rho[ok], strict=True)]  # fmt: skip
+
+    def entries(self) -> dict[str, float]:
+        """The coercive field and the remanence of the descending branch, the coercive and
+        the interaction fields of the peak of the FORC distribution (A/m) and the
+        irreversible share of the magnetization, ``Σ ρ ΔH²``."""
+        down = self.descending
+        h = self.fields
+        coercivity = math.nan
+        for i in range(len(h) - 1):
+            a, b = down[i], down[i + 1]
+            if a * b <= 0.0 and a != b:
+                coercivity = abs(float(h[i] + (h[i + 1] - h[i]) * a / (a - b)))
+                break
+        hc, hu, rho = self.distribution()
+        peak = int(np.nanargmax(rho)) if np.any(np.isfinite(rho)) else None
+        return {"coercivity": coercivity,
+                "remanence": float(np.interp(0.0, h[::-1], down[::-1])),
+                "coercivity_peak": math.nan if peak is None else float(hc.flat[peak]),
+                "interaction_peak": math.nan if peak is None else float(hu.flat[peak]),
+                "irreversible": float(np.nansum(rho)) * self.step**2}  # fmt: skip
+
+    def to_dict(self) -> dict:
+        """The curves as the runs keep them: the ``fields`` of the grid and the
+        ``magnetization`` of the curves, the ``rows`` of the curves and the
+        ``distribution`` (:meth:`distribution_rows`), and the scalar :meth:`entries`."""
+        return {"fields": self.fields, "magnetization": self.magnetization,
+                "rows": self.rows(), "distribution": self.distribution_rows(),
+                "states": [], "kept": [], **self.entries()}  # fmt: skip
+
+
+#: The scalar results of the first-order reversal curves of the runs
+#: (:meth:`ReversalCurves.entries`)
+REVERSAL_ENTRIES = ("coercivity", "remanence", "coercivity_peak", "interaction_peak",
+                    "irreversible")  # fmt: skip
+
 
 def reversal_curves(image, magnets: dict, amplitude: float, steps: int = 20, *,
                     direction=(0.0, 0.0, 1.0), grains=None, orientations=None,
@@ -1220,6 +1262,37 @@ def run_hysteresis(image, materials: dict, options=None, *, grains=None,
             )  # fmt: skip
     return hysteresis(scaled, magnets, opts.pop("fields"), grains=grains,
                       orientations=orientations, **opts)  # fmt: skip
+
+
+def run_reversal_curves(image, materials: dict, options=None, *, grains=None,
+                        orientations=None) -> ReversalCurves:  # fmt: skip
+    """The first-order reversal curves of the ferromagnetic phases of a voxel image of a
+    run (as :func:`run_hysteresis`), on the grid of the ``amplitude`` and the ``steps`` of
+    the ``options`` (:func:`micromagnetic_options`; 20 steps by default, ``n²/2``
+    relaxations) along their ``direction``."""
+    from morphogen.image import VoxelImage
+
+    spec = dict(options or {})
+    if "fields" in spec:
+        raise ValueError("reversal_curves: the 'amplitude' and the 'steps' of the regular "
+                         "grid of the curves, not 'fields'")  # fmt: skip
+    opts = micromagnetic_options(spec)
+    magnets = {int(p): m.ferromagnet for p, m in materials.items()
+               if not m.void and getattr(m, "ferromagnet", None) is not None}  # fmt: skip
+    if not magnets:
+        raise ValueError("reversal_curves: no ferromagnetic phase (a material with a "
+                         "'ferromagnet')")  # fmt: skip
+    if not isinstance(image, VoxelImage):
+        raise ValueError("reversal_curves: the domains of micromagnetics are computed on "
+                         "voxel images (periodic)")  # fmt: skip
+    scale = opts.pop("length_unit")
+    scaled = VoxelImage(image.data, tuple(float(h) * scale for h in image.spacing),
+                        periodic=True)  # fmt: skip
+    for key in ("fields", "keep"):
+        opts.pop(key)
+    return reversal_curves(scaled, magnets, float(spec["amplitude"]), int(spec.get("steps", 20)),
+                           direction=spec.get("direction", (0.0, 0.0, 1.0)), grains=grains,
+                           orientations=orientations, keep=False, **opts)  # fmt: skip
 
 
 def domain_colours(m: np.ndarray, magnetic: np.ndarray | None = None) -> np.ndarray:

@@ -35,8 +35,10 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   `ρ = −½ ∂²M/∂H_a ∂H_r` in coercive and interaction fields (Mayergoyz; Pike, Roberts
   & Verosub). Exact against the branches of Stoner and Wohlfarth of independent
   particles (`10⁻⁷`), their switching at their switching fields on `H_u = 0`, in the
-  ratio of their volumes. In the tool *Magnetic domains* (the curves and the diagram) and
-  the tutorial of the domains (the grains of Nd₂Fe₁₄B coupled and decoupled).
+  ratio of their volumes. In the tool *Magnetic domains* (the curves and the diagram), the
+  tutorial of the domains (the grains of Nd₂Fe₁₄B coupled and decoupled) and the runs
+  (the property `reversal_curves`: the curves and the distribution written, the peak and
+  the irreversible share among the results and the entries of RVE studies).
 * The domains interact by their free strains: with a homogeneous isotropic `elasticity`
   (`micromagnetics.elastic` in the runs), the stresses of the incompatibility of the
   free strains, solved in one step by the Green operator of the cell in Fourier space

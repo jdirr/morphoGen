@@ -221,7 +221,7 @@ def test_the_hysteresis_of_the_runs(tmp_path):
                           ({"micromagnetics": None}, "options of the loop"),
                                         ({"materials": {1: {"young": 1e9, "poisson": 0.3}}},
                            "ferromagnetic phase"),
-                          ({"properties": ["bulk_modulus"]}, "property 'hysteresis'")):  # fmt: skip
+                          ({"properties": ["bulk_modulus"]}, "'hysteresis' and")):  # fmt: skip
         with pytest.raises(ConfigError, match=match):
             load_config({**data, "homogenization": {**homog, **change}}, base_dir=tmp_path)
     with pytest.raises(ConfigError, match="voxel images"):
@@ -553,3 +553,50 @@ def test_first_order_reversal_curves_of_independent_particles():
     assert len(curves.rows()) == n * (n + 1) // 2 and len(curves.states) == n
     with pytest.raises(ValueError, match="steps"):
         reversal_curves(image((2, 1, 1)), {1: COBALT}, 1e6, 1)
+
+
+def test_the_reversal_curves_in_the_runs(tmp_path):
+    """The property reversal_curves of a configuration: the curves and the FORC
+    distribution written, the peak of the distribution, the irreversible share and the
+    coercive field of the descending branch among the results (and the entries of RVE
+    studies); the grid of an amplitude and steps only."""
+    import csv
+
+    from morphogen.config import ConfigError, load_config
+    from morphogen.pipeline import run
+
+    spec = {"saturation": 1.4e6, "exchange": 3.0e-11, "anisotropy": 4.5e5}
+    data = {"model": {"type": "voronoi", "n_cells": 4, "crystal_orientations": True},
+            "domain": {"size": 16.0, "periodic": True}, "seed": 2, "voxels": {"shape": 8},
+            "homogenization": {"properties": ["reversal_curves"],
+                               "materials": {1: {"ferromagnet": spec}},
+                               "micromagnetics": {"amplitude": 1.0e6, "steps": 6,
+                                                  "length_unit": 1e-9}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "cobalt"}}  # fmt: skip
+    out = run(load_config(data, base_dir=tmp_path))
+    with open(out / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    hk = COBALT.anisotropy_field
+    assert 0.0 < row["reversal_curves.periodic.coercivity_peak"] < hk
+    assert 0.0 < row["reversal_curves.periodic.irreversible"] <= 1.0
+    assert 0.0 < row["reversal_curves.periodic.coercivity"] < 1.0e6
+    with open(out / "cobalt_0000_reversal_curves_periodic.csv", newline="") as stream:
+        assert len(list(csv.DictReader(stream))) == 7 * 8 // 2
+    with open(out / "cobalt_0000_reversal_curves_periodic_distribution.csv",
+              newline="") as stream:  # fmt: skip
+        cells = list(csv.DictReader(stream))
+    assert len(cells) == 6 * 5 // 2 and {"coercive_field", "interaction_field", "rho"} <= set(
+        cells[0])  # fmt: skip
+    homog = data["homogenization"]
+    loop = {**homog["micromagnetics"], "fields": [1e6, 0.0, -1e6]}
+    loop.pop("amplitude")
+    with pytest.raises(ConfigError, match="amplitude"):
+        load_config({**data, "homogenization": {**homog, "micromagnetics": loop}},
+                    base_dir=tmp_path)  # fmt: skip
+    study = {**data, "model": {"type": "voronoi", "intensity": 1e-3,
+                               "crystal_orientations": True},
+             "domain": {"periodic": True}, "voxels": {"voxel_size": 2.0},
+             "rve": {"sizes": [16.0], "realizations": [1],
+                     "properties": ["reversal_curves.coercivity_peak"]}}  # fmt: skip
+    assert load_config(study, base_dir=tmp_path).rve.properties == [
+        "reversal_curves.coercivity_peak"]  # fmt: skip
