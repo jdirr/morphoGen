@@ -1,18 +1,34 @@
 # Change log
 
-## Unreleased
+## 1.2.0 — 2026-12-01
 
 Periodic plates through their thickness — their stiffness, transverse shear, conductance,
-bowing, flows and sound, their waves, local and thermal buckling and elastic limits,
-prestressed or heated —; a library of 57 materials; mathematical morphology on the
-implicit geometry, models of images and reconstruction from descriptors; grains grown
-from seeds; meshes of the plane from the exact contours of the sections and their solvers
-(elasticity, conduction, flow, loading paths), misaligned plies; thermo-chemo-elastic
-fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM;
-the relaxation spectrum of viscoelastic composites, the magnetization curves of
-saturating phases and the magnetoelasticity of magnetorheological elastomers at finite
-strains, and the magnetic domains of ferromagnets; hierarchical structures of any models,
-four or five levels deep, homogenized level by level. The entries of each theme, the latest first.
+bowing, flows and sound, their waves, local and thermal buckling, elastic limits and
+collapse, prestressed or heated —, and the panels of the homogenized plate; a library of
+57 materials; mathematical morphology on the implicit geometry, models of images and
+reconstruction from descriptors; grains grown from seeds; meshes of the plane from the
+exact contours of the sections and their solvers (elasticity, conduction, flow, loading
+paths), misaligned plies; multiphysical couplings — thermo-chemo-elastic fields in time
+and the inverse design of active structures, the relaxation spectrum of viscoelastic
+composites, the magnetization curves of saturating phases and the magnetoelasticity of
+magnetorheological elastomers at finite strains —; the magnetic domains of ferromagnets —
+their loops, their dynamics and thermal fluctuations, their magnetostriction and their
+first-order reversal curves —; hierarchical structures of any models, chains or trees four
+or five levels deep, homogenized level by level, and the buckling of their levels of
+lattices, of tubes too; and, with other programs, the computations of morphoGen as models
+of VIMSEO, the studies of Code_Aster and the cases of OpenFOAM. The entries of each theme,
+the latest first.
+
+Changed (the entries below say how): a configuration of the model `ebsd` that meshes its
+map meshes it in its plane by its pixels (`mesh.plane: auto`), where the tetrahedra of its
+lattice field turned no crystal; the opening and the closing of `morphogen.analysis` take
+the size of the voxels in their second step (on voxels that are not of unit size, an
+opening was an erosion); the Bloch bands find every copy of a degenerate mode (the bands
+above a copy that was missed move) and the initial-stress matrix of curved 10-node elements
+takes their isoparametric map (the buckling factors of curved meshes move); the model
+`reaction_diffusion` refuses a box of fewer than 24 cells across, where it divided by
+zero; the new fields of `HomogenizationSpec`, `OutputSpec` and of the model
+`reconstruction` stand among the others: give them by their names.
 
 ### Magnetic domains
 
@@ -1379,18 +1395,8 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   expansion (10⁻⁵), the FFT stiffness of hexagonal (0.65) and random (0.5) arrays of
   `long_fibers` within 1.6 % and 4.4 % of the closed forms.
 
-### Couplings, design and other programs
+### Couplings and design
 
-* The computations of morphoGen as models of VIMSEO (`morphogen.interop.vimseo`, §112; the
-  extra `vimseo`, Python 3.10 to 3.12), for the demonstration of the credibility of the
-  simulations: a configuration of `morphogen run` with its entries as inputs and its results
-  as outputs, the exact densities of the realizations of a model of spheres with the closed
-  forms of the model as references, their GEMSEO disciplines and VIMSEO models, the
-  reference datasets, the verification of the code and of the solution against its
-  discretization. Tested with VIMSEO 0.1.7 on Python 3.12: the code verification of the
-  densities against Miles' formulae (1.8 % and 1.0 %, the fluctuation of single
-  realizations), the solution verification of an FFT conductivity on four voxel sizes
-  (Richardson 2.278, the observed order 0.90).
 * Thermo-chemo-elastic fields of a microstructure in time (`coupling.thermochemoelastic`:
   `ThermoChemoElastic`, `thermochemoelastic`, `ThermoChemoMaterial`; §108). The temperature
   (Fourier's law, a volumetric heat capacity, the heat a reaction releases), the activity of
@@ -1428,6 +1434,19 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   the coupled solver (10⁻¹²), a strip designed to bend like one whose upper sixth is active
   (5 %, its black-and-white layout too), and a strip designed to bend down then up as two
   materials take up a species at different rates (3 %; its layout 10 %).
+
+### Interoperability: VIMSEO, Code_Aster and OpenFOAM
+
+* The computations of morphoGen as models of VIMSEO (`morphogen.interop.vimseo`, §112; the
+  extra `vimseo`, Python 3.10 to 3.12), for the demonstration of the credibility of the
+  simulations: a configuration of `morphogen run` with its entries as inputs and its results
+  as outputs, the exact densities of the realizations of a model of spheres with the closed
+  forms of the model as references, their GEMSEO disciplines and VIMSEO models, the
+  reference datasets, the verification of the code and of the solution against its
+  discretization. Tested with VIMSEO 0.1.7 on Python 3.12: the code verification of the
+  densities against Miles' formulae (1.8 % and 1.0 %, the fluctuation of single
+  realizations), the solution verification of an FFT conductivity on four voxel sizes
+  (Richardson 2.278, the observed order 0.90).
 * Studies of Code_Aster and cases of OpenFOAM (`morphogen.io.code_aster`,
   `morphogen.io.openfoam`; §111). The study of Code_Aster of the apparent stiffness and
   conductivity of a conforming mesh: the mesh in Code_Aster's format (`.mail`: the groups of
@@ -1522,6 +1541,8 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   run of the CI on the code of this line (Windows and macOS included) found them failing.
 * The interface: a test holds every condition of a field of a tool to fields before it in
   its form (a condition on a later field would leave the field out of the run).
+* Version 1.2.0 (`morphogen.__version__`, `CITATION.cff` with its date of release, the
+  recipe of conda-forge, the citation of [docs/citing.md](docs/citing.md)).
 
 ## 1.1.0 — 2026-11-25
 
