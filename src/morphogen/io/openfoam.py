@@ -67,10 +67,27 @@ velocity over the whole section is ``(k / nu) dp / L``), or the effective diffus
 ``D_eff = -DT I L / (V dT)`` (``I`` the integral of the gradient along the axis over the
 cells, ``V`` the volume of the box: the mean flux over the box is ``-DT I / V``), and its
 ratio to ``DT``, the inverse of the formation factor of the phase.
+
+**The periodic flow and Forchheimer's law.** With ``velocity`` (the flow rate over the
+area of the section, the filtration velocity ``U``), the flow is periodic along the axis
+too: the faces ``<axis>MIN`` and ``<axis>MAX`` are a cyclic pair, the pressure fixed at one
+cell, and the source ``meanVelocityForce`` (``system/fvOptions`` of OpenCFD,
+``fvConstraints`` of the Foundation, which ``Allrun`` puts in place for the line it runs)
+drives the flow by the uniform pressure gradient ``G`` (kinematic) that gives the cells of
+the pores the mean velocity ``U / phi_c`` (``phi_c`` their fraction of the box). No inlet
+nor outlet: the flow is that of the periodic medium at any Reynolds number, without the
+losses of the entry and the exit of a sample, which the flows driven by a pressure drop
+add as soon as inertia counts. ``G`` is the last value the solver prints, the apparent
+permeability ``nu U / G``. :func:`forchheimer` runs a creeping flow (the Darcy
+permeability ``k``) and the flows of the Reynolds numbers ``Re = U sqrt(k) / nu`` asked
+for, and fits Forchheimer's law ``G = nu U / k_F + beta U^2`` (the coefficient
+``c_F = beta sqrt(k)`` of Ward) above a Reynolds number and the weak inertia
+``k / k_app - 1 = A Re^2`` below it (:func:`fit_forchheimer`).
 """
 
 from __future__ import annotations
 
+import csv
 import json
 import logging
 import os
@@ -101,6 +118,26 @@ log = logging.getLogger("morphogen")
 #: The feature angle of the polyhedral dual of a tetrahedral mesh: the edges of the box
 #: (90 degrees) are kept, the facets of the curved walls are smoothed
 DUAL_FEATURE_ANGLE = 75
+#: The schemes of the convection of the flow (``div(phi,U)``): central differences (the
+#: default; second order) or linear upwind (second order too, bounded at the larger
+#: Reynolds numbers of the cells)
+CONVECTION = {
+    "linear": "bounded Gauss linear",
+    "linearUpwind": "bounded Gauss linearUpwind grad(U)",
+}
+#: The commands of Allrun that put the source of the periodic flow in place for the line of
+#: OpenFOAM it runs: OpenCFD's fvOptions (its versions are v2412...), the Foundation's
+#: fvConstraints in system (11, 12, dev: foamRun) or in constant (9, 10)
+_FORCE = (
+    'if [ -z "$WM_PROJECT_VERSION" ] || [ "${WM_PROJECT_VERSION#v}" != "$WM_PROJECT_VERSION" ]; '
+    "then\n"
+    "    cp system/meanVelocityForce.opencfd system/fvOptions\n"
+    "elif command -v foamRun >/dev/null 2>&1; then\n"
+    "    cp system/meanVelocityForce.foundation system/fvConstraints\n"
+    "else\n"
+    "    cp system/meanVelocityForce.foundation constant/fvConstraints\n"
+    "fi\n"
+)
 #: The commands of Allrun that replace a tetrahedral mesh by its polyhedral dual, the
 #: tetrahedra kept (``constant/polyMesh.tetrahedra``) for the next run: OpenCFD's
 #: polyDualMesh overwrites the mesh with -overwrite, the Foundation's without (-noOverwrite)
@@ -726,6 +763,8 @@ def write_openfoam(
     tolerance: float = 1e-7,
     connected: bool = True,
     dual: bool | None = None,
+    velocity: float | None = None,
+    convection: str = "linear",
 ) -> OpenFoamExport:
     """A case of OpenFOAM of a voxel image or a conforming mesh (see the module): ``kind``
     ``"flow"`` (the pores, ``phases``: by default the phase 0) or ``"diffusion"``, along
@@ -738,12 +777,24 @@ def write_openfoam(
     of the phases that join the inlet to the outlet (voxels); ``dual``: the case solved on
     the polyhedral dual of a tetrahedral mesh, which ``Allrun`` makes first
     (``polyDualMesh``; by default for the flow through a conforming mesh, see the module).
-    The lengths are those of the sample, in metres for OpenFOAM."""
+    ``velocity``: the flow periodic along the axis too, driven to this filtration velocity
+    (the flow rate over the area of the section) by ``meanVelocityForce`` rather than by a
+    pressure drop (see the module); ``convection``: the scheme of ``div(phi,U)``, one of
+    :data:`CONVECTION`. The lengths are those of the sample, in metres for OpenFOAM."""
     if kind not in KINDS:
         raise ValueError(f"kind: one of {KINDS}")
     axis = int(axis)
     if axis not in (0, 1, 2):
         raise ValueError("axis: 0, 1 or 2")
+    if convection not in CONVECTION:
+        raise ValueError(f"convection: one of {list(CONVECTION)}")
+    periodic_flow = velocity is not None
+    if periodic_flow:
+        if kind != "flow":
+            raise ValueError("velocity: the periodic flow (kind='flow')")
+        velocity = float(velocity)
+        if not velocity > 0:
+            raise ValueError("velocity: a positive filtration velocity")
     periodic = bool(getattr(sample, "periodic", False))
     if isinstance(sample, TetMesh):
         if sample.whole:
@@ -752,6 +803,16 @@ def write_openfoam(
                 "faces); mesh it with cells='box'"
             )
         periodic = periodic and sample.matching_faces()
+        if periodic_flow and not periodic:
+            raise ValueError(
+                "velocity: the periodic flow through a mesh needs its opposite faces matching "
+                "(a periodic mesh)"
+            )
+    elif periodic_flow and not periodic:
+        log.warning(
+            "openfoam: the periodic flow through a sample that is not periodic: its faces along "
+            "the axis are joined as they are, walls where their pores do not match"
+        )
     tetrahedra = isinstance(sample, TetMesh)
     if dual is None:
         dual = tetrahedra and kind == "flow"
@@ -769,6 +830,8 @@ def write_openfoam(
         raise ValueError(f"lateral: one of {LATERAL}")
     others = tuple(a for a in range(3) if a != axis)
     cyclic = others if lateral == "cyclic" else ()
+    if periodic_flow:  # the faces along the axis too: a cyclic pair
+        cyclic = tuple(sorted({axis, *cyclic}))
     symmetry = others if lateral == "symmetryPlane" else ()
     connect = axis if connected and isinstance(sample, VoxelImage) else None
     mesh = polymesh(sample, phases, cyclic=cyclic, symmetry=symmetry, connected_axis=connect)
@@ -793,21 +856,34 @@ def write_openfoam(
     walls = WALLS if mesh.patch(WALLS).size else None
     if kind == "flow":
         application = "simpleFoam"
-        u_bc = {inlet: ["type            zeroGradient;"], outlet: ["type            zeroGradient;"]}
-        p_bc = {
-            inlet: [
-                "type            fixedValue;",
-                f"value           uniform {pressure_drop:.12g};",
-            ],
-            outlet: ["type            fixedValue;", "value           uniform 0;"],
-        }
+        start = "uniform (0 0 0)"
+        if periodic_flow:
+            # the cells start at the mean velocity of the source: SIMPLE's first residuals
+            # are then those of a flow, not zero (which would stop it at once)
+            first = ["0", "0", "0"]
+            first[axis] = f"{velocity / float(cells_fraction):.12g}"
+            start = f"uniform ({' '.join(first)})"
+            ends = ["type            cyclic;"]
+            u_bc, p_bc = {inlet: ends, outlet: ends}, {inlet: ends, outlet: ends}
+        else:
+            u_bc = {
+                inlet: ["type            zeroGradient;"],
+                outlet: ["type            zeroGradient;"],
+            }
+            p_bc = {
+                inlet: [
+                    "type            fixedValue;",
+                    f"value           uniform {pressure_drop:.12g};",
+                ],
+                outlet: ["type            fixedValue;", "value           uniform 0;"],
+            }
         u_bc.update(dict.fromkeys(sides, side_bc))
         p_bc.update(dict.fromkeys(sides, side_bc))
         if walls:
             u_bc[walls] = ["type            noSlip;"]
             p_bc[walls] = ["type            zeroGradient;"]
         fields = {
-            "U": _field("volVectorField", "U", "[0 1 -1 0 0 0 0]", "uniform (0 0 0)", u_bc),
+            "U": _field("volVectorField", "U", "[0 1 -1 0 0 0 0]", start, u_bc),
             "p": _field("volScalarField", "p", "[0 2 -2 0 0 0 0]", "uniform 0", p_bc),
         }
         schemes = """
@@ -824,7 +900,7 @@ gradSchemes
 divSchemes
 {
     default         none;
-    div(phi,U)      bounded Gauss linear;
+    div(phi,U)      @CONVECTION@;
     div((nuEff*dev2(T(grad(U))))) Gauss linear;
     div((nuEff*dev(T(grad(U))))) Gauss linear;
 }
@@ -843,7 +919,9 @@ snGradSchemes
 {
     default         corrected;
 }
-"""
+""".replace("@CONVECTION@", CONVECTION[convection])
+        # the periodic flow fixes the pressure nowhere on the boundary: at one cell
+        reference = "\n    pRefCell        0;\n    pRefValue       0;" if periodic_flow else ""
         solution = f"""
 solvers
 {{
@@ -866,7 +944,7 @@ solvers
 SIMPLE
 {{
     nNonOrthogonalCorrectors {0 if isinstance(sample, VoxelImage) else 2};
-    consistent      yes;
+    consistent      yes;{reference}
     residualControl
     {{
         p               {tolerance:g};
@@ -1017,6 +1095,39 @@ functions
         texts[constant / obj] = _dictionary("dictionary", obj, body, "constant")
     for obj, text in fields.items():
         texts[zero / obj] = text
+    cell_mean = None
+    if periodic_flow:
+        # the mean velocity over the cells of the pores: the filtration velocity over their
+        # fraction of the box; OpenCFD selects the cells by selectionMode, the Foundation by
+        # selectionMode (9, 10), select (11, 12) or cellZone (dev): each reads its own
+        cell_mean = velocity / float(cells_fraction)
+        ubar = ["0", "0", "0"]
+        ubar[axis] = f"{cell_mean:.12g}"
+        ubar_text = f"({' '.join(ubar)})"
+        texts[system / "meanVelocityForce.opencfd"] = _dictionary(
+            "dictionary",
+            "fvOptions",
+            "momentumSource\n{\n    type            meanVelocityForce;\n"
+            "    selectionMode   all;\n    fields          (U);\n"
+            f"    Ubar            {ubar_text};\n}}",
+            "system",
+        )
+        texts[system / "meanVelocityForce.foundation"] = _dictionary(
+            "dictionary",
+            "fvConstraints",
+            "momentumSource\n{\n    type            meanVelocityForce;\n"
+            "    selectionMode   all;\n    select          all;\n    cellZone        all;\n"
+            f"    Ubar            {ubar_text};\n}}",
+            "system",
+        )
+    for stale in (
+        system / "fvOptions",
+        system / "fvConstraints",
+        constant / "fvConstraints",
+        system / "meanVelocityForce.opencfd",
+        system / "meanVelocityForce.foundation",
+    ):
+        stale.unlink(missing_ok=True)  # those of an earlier periodic case in this directory
     for path, text in texts.items():
         path.write_text(text, encoding="ascii")
         files.append(path)
@@ -1026,6 +1137,7 @@ functions
         f"# morphoGen {__version__}: the case run by OpenFOAM (its environment sourced)\n"
         'cd "${0%/*}" || exit 1\n'
         + (_DUAL if dual else "")
+        + (_FORCE if periodic_flow else "")
         + "checkMesh > log.checkMesh 2>&1\n"
         + run,
         encoding="ascii",
@@ -1055,6 +1167,10 @@ functions
         "pressure_drop": float(pressure_drop),
         "diffusivity": float(diffusivity),
         "difference": float(difference),
+        "velocity": velocity,
+        "cell_mean_velocity": cell_mean,
+        "convection": convection,
+        "tolerance": float(tolerance),
     }
     target = directory / "morphogen_openfoam.json"
     target.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -1069,25 +1185,8 @@ def _last_values(folder: Path) -> list[float] | None:
     """The numbers of the last line of the outputs of a function object (the newest file of
     its last start time: a run again writes ``<name>_0.dat`` beside ``<name>.dat``), or
     None."""
-    if not folder.is_dir():
-        return None
-    starts = sorted(
-        (p for p in folder.iterdir() if p.is_dir()),
-        key=lambda p: float(p.name) if re.fullmatch(r"[-+.\deE]+", p.name) else 0.0,
-    )
-    for start in reversed(starts):
-        for data in sorted(start.glob("*.dat"), key=lambda p: (-p.stat().st_mtime, p.name)):
-            rows = [
-                line
-                for line in data.read_text(encoding="utf-8").splitlines()
-                if line.strip() and not line.lstrip().startswith("#")
-            ]
-            if rows:
-                return [
-                    float(v)
-                    for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", rows[-1])
-                ]
-    return None
+    rows = _series(folder)
+    return rows[-1] if rows else None
 
 
 @dataclass
@@ -1101,13 +1200,89 @@ class OpenFoamRun:
     #: The verdict of checkMesh (``log.checkMesh``): ``"OK"``, the number of the checks
     #: that failed (``"failed 2"``), or None without its log
     mesh_check: str | None = None
+    #: Whether SIMPLE converged, and in how many iterations: its residuals below the
+    #: tolerance before the last iteration (``converged_by`` ``"residuals"``), or, for a
+    #: periodic flow, its pressure gradient and flow rate the same over the last iterations
+    #: within ten times the tolerance (``"stationary"``: the residual of a pressure that
+    #: vanishes, that of a flow invariant along the axis, is that of round-off and never
+    #: falls); None without the log of the solver (or for the diffusion, solved in one step)
+    converged: bool | None = None
+    iterations: int | None = None
+    converged_by: str | None = None
+
+
+def _solver_log(directory: Path, kind: str) -> str | None:
+    """The text of the log of the solver of a case, or None."""
+    for name in _SOLVER_LOGS[kind]:
+        path = directory / name
+        if path.is_file():
+            return path.read_text(encoding="utf-8", errors="replace")
+    return None
+
+
+#: The share of the iterations of a periodic flow over which its pressure gradient and
+#: flow rate must not change to count as converged (at least :data:`STATIONARY_LAST`)
+STATIONARY_SHARE = 0.05
+STATIONARY_LAST = 20
+
+
+def _series(folder: Path) -> list[list[float]]:
+    """The rows of numbers of the newest output of a function object (all its lines)."""
+    if not folder.is_dir():
+        return []
+    starts = sorted(
+        (p for p in folder.iterdir() if p.is_dir()),
+        key=lambda p: float(p.name) if re.fullmatch(r"[-+.\deE]+", p.name) else 0.0,
+    )
+    number = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+    for start in reversed(starts):
+        for data in sorted(start.glob("*.dat"), key=lambda p: (-p.stat().st_mtime, p.name)):
+            rows = [
+                [float(v) for v in re.findall(number, line)]
+                for line in data.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+            if rows:
+                return rows
+    return []
+
+
+def _stationary(directory: Path, text: str, manifest: dict) -> bool:
+    """Whether the pressure gradient and the flow rate of a periodic flow no longer changed
+    over the last iterations (see :attr:`OpenFoamRun.converged`)."""
+    gradients = [
+        float(v)
+        for v in re.findall(r"Pressure gradient source:.*?pressure gradient = ([-+.\deE]+)", text)
+    ]
+    rates = [abs(row[-1]) for row in _series(directory / "postProcessing" / "flowRate")]
+    tol = 10.0 * float(manifest.get("tolerance", 1e-8))
+    for series in (gradients, rates):
+        n = max(STATIONARY_LAST, int(STATIONARY_SHARE * len(series)))
+        if len(series) < 2 * n:
+            return False
+        last = np.asarray(series[-n:])
+        scale = np.abs(last).mean()
+        if not scale > 0 or (last.max() - last.min()) > tol * scale:
+            return False
+    return True
+
+
+def pressure_gradient(text: str) -> float | None:
+    """The last pressure gradient (kinematic) that the source ``meanVelocityForce`` of a
+    periodic flow prints in the log of its solver (both lines of OpenFOAM: ``Pressure
+    gradient source: uncorrected Ubar = ..., pressure gradient = ...``), or None."""
+    found = re.findall(r"Pressure gradient source:.*?pressure gradient = ([-+.\deE]+)", text)
+    return float(found[-1]) if found else None
 
 
 def read_openfoam(directory) -> OpenFoamRun:
     """The results of a case written by :func:`write_openfoam` and run by OpenFOAM: the
-    flow rate through the outlet and Darcy's permeability along the axis (flow), or the
-    integral of the gradient of ``T`` over the cells, the effective diffusivity along the
-    axis and its ratio to the diffusivity of the phase (diffusion); see the module."""
+    flow rate through the outlet and Darcy's permeability along the axis (flow; for a
+    periodic flow, the pressure gradient of its source, the apparent permeability
+    ``nu U / G`` and the Reynolds number ``U sqrt(k_app) / nu``), with the convergence of
+    SIMPLE; or the integral of the gradient of ``T`` over the cells, the effective
+    diffusivity along the axis and its ratio to the diffusivity of the phase (diffusion);
+    see the module."""
     directory = Path(directory)
     manifest = json.loads((directory / "morphogen_openfoam.json").read_text(encoding="utf-8"))
     out = OpenFoamRun(manifest=manifest)
@@ -1121,18 +1296,35 @@ def read_openfoam(directory) -> OpenFoamRun:
     post = directory / "postProcessing"
     length, area, volume = manifest["length"], manifest["area"], manifest["volume"]
     if manifest["kind"] == "flow":
+        text = _solver_log(directory, "flow")
+        if text is not None:
+            done = re.findall(r"solution converged in ([-+.\deE]+) iterations", text)
+            out.converged = bool(done)
+            if done:
+                out.iterations = round(float(done[-1]))
+                out.converged_by = "residuals"
+            elif manifest.get("velocity") is not None and _stationary(directory, text, manifest):
+                out.converged, out.converged_by = True, "stationary"
+                out.iterations = len(_series(post / "flowRate"))
         values = _last_values(post / "flowRate")
         if values is not None:
             out.values["flowRate"] = values
             rate = abs(values[-1])
-            out.properties.update(
-                flow_rate=rate,
-                mean_velocity=rate / area,
-                permeability=manifest["viscosity"]
-                * rate
-                * length
-                / (area * manifest["pressure_drop"]),
-            )
+            velocity = rate / area
+            out.properties.update(flow_rate=rate, mean_velocity=velocity)
+            nu = manifest["viscosity"]
+            if manifest.get("velocity") is None:
+                dp = manifest["pressure_drop"]
+                out.properties["permeability"] = nu * rate * length / (area * dp)
+            else:
+                gradient = pressure_gradient(text) if text is not None else None
+                if gradient is not None and gradient > 0:
+                    k_app = nu * velocity / gradient
+                    out.properties.update(
+                        pressure_gradient=gradient,
+                        permeability=k_app,
+                        reynolds=velocity * np.sqrt(k_app) / nu,
+                    )
     else:
         values = _last_values(post / "gradientIntegral")
         if values is not None:
@@ -1215,3 +1407,263 @@ def run_openfoam(directory, *, environment=None, timeout: float | None = None) -
         tail = (directory / "log.Allrun").read_text(encoding="utf-8", errors="replace")[-2000:]
         raise RuntimeError(f"OpenFOAM failed (Allrun, exit {code}):\n{tail}")
     return read_openfoam(directory)
+
+
+# -- Forchheimer's law -----------------------------------------------------------------------
+
+#: The Reynolds numbers ``U sqrt(k) / nu`` of the flows of :func:`forchheimer` by default:
+#: the weak inertia below 1, Forchheimer's law above
+REYNOLDS = (0.1, 0.3, 1.0, 3.0, 10.0)
+#: The Reynolds number of the creeping flow of reference
+REFERENCE = 1e-3
+#: The margin below ``fit_from`` of the flows of Forchheimer's fit (their Reynolds numbers
+#: reached a little below those asked for)
+FIT_MARGIN = 0.05
+
+
+def fit_forchheimer(velocities, gradients, viscosity: float, darcy: float, *,
+                    fit_from: float = 1.0) -> dict:  # fmt: skip
+    """Forchheimer's law and the weak inertia of the flows of a periodic medium: their
+    filtration ``velocities`` ``U`` and kinematic pressure ``gradients`` ``G``, the
+    kinematic ``viscosity`` and the ``darcy`` permeability ``k`` (that of the creeping
+    flow). The flows at the Reynolds numbers ``Re = U sqrt(k) / nu`` of ``fit_from`` and
+    above (less :data:`FIT_MARGIN`: the numbers reached are a little below those asked
+    for) give Forchheimer's law ``G / U = nu / k_F + beta U`` (least squares: the
+    permeability ``k_F``, ``beta``, the coefficient ``c_F = beta sqrt(k)`` of Ward and the
+    largest relative deviation of ``G``); those below, the weak inertia
+    ``k / k_app - 1 = A Re^2`` (least squares through the origin: ``A`` and its largest
+    deviation); between consecutive flows, the exponent ``n`` of ``k / k_app - 1 ~ Re^n``
+    (2 for the weak inertia, 1 for Forchheimer's law).
+    The per-flow values: ``reynolds``, ``apparent_permeability`` ``nu U / G`` and
+    ``deviation`` ``k / k_app - 1``."""
+    u = np.asarray(velocities, dtype=float)
+    g = np.asarray(gradients, dtype=float)
+    if u.shape != g.shape or u.ndim != 1:
+        raise ValueError("fit_forchheimer: as many velocities as gradients")
+    if not (viscosity > 0 and darcy > 0) or np.any(u <= 0) or np.any(g <= 0):
+        raise ValueError("fit_forchheimer: positive velocities, gradients, viscosity, permeability")
+    order = np.argsort(u)
+    u, g = u[order], g[order]
+    k_app = viscosity * u / g
+    re = u * np.sqrt(darcy) / viscosity
+    dev = darcy / k_app - 1.0
+    # the Reynolds numbers reached are those asked for within a few percent
+    high = re >= (1.0 - FIT_MARGIN) * fit_from
+    out = {
+        "darcy_permeability": float(darcy),
+        "fit_from": float(fit_from),
+        "reynolds": re.tolist(),
+        "apparent_permeability": k_app.tolist(),
+        "deviation": dev.tolist(),
+        "permeability": None,
+        "beta": None,
+        "forchheimer_coefficient": None,
+        "forchheimer_residual": None,
+        "weak_inertia": None,
+        "weak_inertia_residual": None,
+    }
+    if high.sum() >= 2:
+        a, b = np.polyfit(u[high], g[high] / u[high], 1)[::-1]
+        out.update(
+            permeability=float(viscosity / a) if a > 0 else None,
+            beta=float(b),
+            forchheimer_coefficient=float(b * np.sqrt(darcy)),
+            forchheimer_residual=float(np.max(np.abs((a * u + b * u**2)[high] / g[high] - 1))),
+        )
+    low = (~high) & (re > 10.0 * REFERENCE)
+    if low.any():
+        coef = float(np.sum(dev[low] * re[low] ** 2) / np.sum(re[low] ** 4))
+        out["weak_inertia"] = coef
+        fitted = darcy / (1.0 + coef * re[low] ** 2)
+        out["weak_inertia_residual"] = float(np.max(np.abs(fitted / k_app[low] - 1)))
+    exponents = []
+    for i in range(len(u) - 1):
+        d0, d1 = dev[i], dev[i + 1]
+        ok = d0 > 0 and d1 > 0 and re[i] > 10.0 * REFERENCE
+        exponents.append(float(np.log(d1 / d0) / np.log(re[i + 1] / re[i])) if ok else None)
+    out["exponents"] = exponents
+    return out
+
+
+#: The values of :func:`fit_forchheimer` given flow by flow (in ``points`` too)
+_PER_FLOW = ("reynolds", "apparent_permeability", "deviation")
+
+
+@dataclass
+class Forchheimer:
+    """The flows of :func:`forchheimer` and the laws they give: the Darcy permeability of
+    the creeping flow, Forchheimer's law fitted at the Reynolds numbers of ``fit_from`` and
+    above (``permeability`` ``k_F``, ``beta``, ``forchheimer_coefficient`` ``c_F = beta
+    sqrt(k)``), the weak inertia below (``weak_inertia`` ``A``), the exponents between
+    consecutive flows and the flows themselves (``points``: the case, the Reynolds number
+    asked for and reached, the filtration velocity, the pressure gradient, the apparent
+    permeability, whether SIMPLE converged; the flows that did not are left out of the
+    fits)."""
+
+    directory: Path
+    viscosity: float
+    darcy_permeability: float
+    fit: dict
+    points: list[dict]
+
+    @property
+    def permeability(self) -> float | None:
+        return self.fit["permeability"]
+
+    @property
+    def beta(self) -> float | None:
+        return self.fit["beta"]
+
+    @property
+    def forchheimer_coefficient(self) -> float | None:
+        return self.fit["forchheimer_coefficient"]
+
+    @property
+    def weak_inertia(self) -> float | None:
+        return self.fit["weak_inertia"]
+
+    def to_dict(self) -> dict:
+        return {
+            "directory": str(self.directory),
+            "viscosity": self.viscosity,
+            "darcy_permeability": self.darcy_permeability,
+            **{k: v for k, v in self.fit.items() if k not in _PER_FLOW},
+            "points": self.points,
+        }
+
+
+def _guess_permeability(mesh: PolyMesh, volume: float) -> float:
+    """Carman and Kozeny's permeability of the pores of a mesh, ``phi r_h^2 / 5`` (``r_h``
+    the volume of the pores over the area of their walls): the velocity of the creeping
+    flow of reference before it is known."""
+    walls = mesh.patch(WALLS) if any(p.name == WALLS for p in mesh.patches) else None
+    if walls is None or walls.size == 0:
+        raise ValueError("forchheimer: the pores have no wall (they fill the box)")
+    areas = np.linalg.norm(mesh.face_areas()[walls.start : walls.start + walls.size], axis=1)
+    pores = float(mesh.cell_volumes().sum())
+    radius = pores / float(areas.sum())
+    return pores / volume * radius**2 / 5.0
+
+
+def forchheimer(
+    directory,
+    sample,
+    *,
+    reynolds=REYNOLDS,
+    fit_from: float = 1.0,
+    phases=(0,),
+    axis: int = 0,
+    lateral: str | None = None,
+    viscosity: float = 1.0,
+    convection: str = "linear",
+    iterations: int = 10000,
+    tolerance: float = 1e-8,
+    connected: bool = True,
+    dual: bool | None = None,
+    environment=None,
+    timeout: float | None = None,
+) -> Forchheimer:
+    """Forchheimer's law of the flow through the pores of a periodic sample (a voxel image,
+    or a periodic conforming mesh), by OpenFOAM: in ``directory``, the case ``reference``,
+    a creeping flow (Reynolds number :data:`REFERENCE`; its velocity from Carman and
+    Kozeny's permeability, again from its own if it was off by more than ten), its Darcy
+    permeability ``k``; then a case per Reynolds number ``Re = U sqrt(k) / nu`` of
+    ``reynolds`` (``re_<Re>``), each periodic along the axis and driven to its filtration
+    velocity ``U`` (:func:`write_openfoam` with ``velocity``), run (:func:`run_openfoam`:
+    ``environment``, ``timeout``) and read; the laws fitted (:func:`fit_forchheimer`,
+    ``fit_from``), written to ``forchheimer.json`` and ``forchheimer.csv``. The other
+    options are those of :func:`write_openfoam`. A flow that does not converge (the steady
+    laminar flow lost to an unsteady one, or too few ``iterations``) is reported and left
+    out of the fits; a case that OpenFOAM fails to run raises RuntimeError."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    targets = sorted(float(r) for r in reynolds)
+    if not targets or targets[0] <= 0:
+        raise ValueError("reynolds: positive Reynolds numbers")
+    options = dict(kind="flow", phases=phases, axis=axis, lateral=lateral, viscosity=viscosity,
+                   convection=convection, iterations=iterations, tolerance=tolerance,
+                   connected=connected, dual=dual)  # fmt: skip
+
+    def flow(name: str, velocity: float) -> OpenFoamRun:
+        write_openfoam(directory / name, sample, velocity=velocity, **options)
+        return run_openfoam(directory / name, environment=environment, timeout=timeout)
+
+    export = write_openfoam(directory / "reference", sample, velocity=1.0, **options)
+    guess = _guess_permeability(export.mesh, export.manifest["volume"])
+    velocity = REFERENCE * viscosity / np.sqrt(guess)
+    run = flow("reference", velocity)
+    for _ in range(2):  # the creeping flow at its Reynolds number, within a factor of ten
+        k = run.properties.get("permeability")
+        if k is None:
+            raise RuntimeError(f"forchheimer: no pressure gradient in {directory / 'reference'}")
+        reached = run.properties["mean_velocity"] * np.sqrt(k) / viscosity
+        if REFERENCE / 10 <= reached <= REFERENCE * 10:
+            break
+        velocity *= REFERENCE / reached
+        run = flow("reference", velocity)
+    darcy = float(run.properties["permeability"])
+    # the filtration velocity (the flow rate) over the mean velocity of the cells that the
+    # source imposes: a little below 1 on voxels (the fluxes interpolated to the faces);
+    # the velocities asked for are divided by it, to reach their Reynolds numbers
+    ratio = float(run.properties["mean_velocity"]) / velocity
+
+    def point(name: str, target: float | None, run: OpenFoamRun | None, error=None) -> dict:
+        props = run.properties if run is not None else {}
+        return {
+            "case": name,
+            "reynolds_target": target,
+            "velocity": props.get("mean_velocity"),
+            "pressure_gradient": props.get("pressure_gradient"),
+            "apparent_permeability": props.get("permeability"),
+            "reynolds": (
+                props["mean_velocity"] * np.sqrt(darcy) / viscosity
+                if "mean_velocity" in props
+                else None
+            ),
+            "converged": run.converged if run is not None else False,
+            "convergence": run.converged_by if run is not None else None,
+            "iterations": run.iterations if run is not None else None,
+            "error": error,
+        }
+
+    points = [point("reference", REFERENCE, run)]
+    for target in targets:
+        name = f"re_{target:g}"
+        try:
+            u = target * viscosity / np.sqrt(darcy) / ratio
+            points.append(point(name, target, flow(name, u)))
+        except RuntimeError as exc:  # diverged (an unsteady flow), or OpenFOAM failed
+            points.append(point(name, target, None, str(exc).splitlines()[0]))
+    good = [p for p in points if p["converged"] is not False and p["pressure_gradient"]]
+    for p in points:
+        if p["converged"] is False:
+            log.warning(
+                "forchheimer: the flow of %s did not converge (left out of the fits): unsteady "
+                "at this Reynolds number, or more iterations needed%s",
+                p["case"], f" ({p['error']})" if p["error"] else "",
+            )  # fmt: skip
+    fit = fit_forchheimer(
+        [p["velocity"] for p in good],
+        [p["pressure_gradient"] for p in good],
+        viscosity,
+        darcy,
+        fit_from=fit_from,
+    )
+    for p in points:  # Forchheimer's number of each flow: beta k U / nu
+        beta = fit["beta"]
+        p["forchheimer_number"] = (beta * darcy * p["velocity"] / viscosity
+                                   if beta is not None and p["velocity"] else None)  # fmt: skip
+    result = Forchheimer(directory, float(viscosity), darcy, fit, points)
+    (directory / "forchheimer.json").write_text(
+        json.dumps(result.to_dict(), indent=2) + "\n", encoding="utf-8"
+    )
+    columns = ["case", "reynolds_target", "reynolds", "velocity", "pressure_gradient",
+               "apparent_permeability", "forchheimer_number", "converged", "iterations",
+               "error"]  # fmt: skip
+    with open(directory / "forchheimer.csv", "w", newline="", encoding="utf-8") as out:
+        writer = csv.writer(out)
+        writer.writerow(columns)
+        for p in points:
+            writer.writerow(["" if p[c] is None else f"{p[c]:.12g}" if isinstance(p[c], float)
+                             else p[c] for c in columns])  # fmt: skip
+    return result

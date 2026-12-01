@@ -306,6 +306,8 @@ OPENFOAM_OPTIONS = (
     "tolerance",
     "connected",
     "dual",
+    "velocity",
+    "convection",
 )
 
 
@@ -344,7 +346,7 @@ def _code_aster(value) -> dict | None:
 
 def _openfoam(value) -> dict | None:
     """``outputs.openfoam``: true (the default options), false, or a mapping of options."""
-    from morphogen.io.openfoam import KINDS, LATERAL
+    from morphogen.io.openfoam import CONVECTION, KINDS, LATERAL
 
     if value is None or value is False:
         return None
@@ -372,6 +374,12 @@ def _openfoam(value) -> dict | None:
     for key in ("viscosity", "pressure_drop", "diffusivity", "difference", "tolerance"):
         if key in out:
             out[key] = _positive_float(f"outputs.openfoam.{key}", out[key])
+    if out.get("velocity") is not None:  # the flow periodic along the axis, at this velocity
+        if out.get("kind", "flow") != "flow":
+            raise ConfigError("outputs.openfoam.velocity: the periodic flow (kind: flow)")
+        out["velocity"] = _positive_float("outputs.openfoam.velocity", out["velocity"])
+    if out.get("convection", "linear") not in CONVECTION:
+        raise ConfigError(f"outputs.openfoam.convection: one of {list(CONVECTION)}")
     if "iterations" in out:
         out["iterations"] = _positive_int("outputs.openfoam.iterations", out["iterations"])
     if "connected" in out:

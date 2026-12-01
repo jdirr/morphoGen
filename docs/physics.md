@@ -521,6 +521,11 @@ print(room["absorption"])  # in a diffuse field
 
 The lengths are in the unit of the voxels: an image in metres gives SI values, as here.
 
+These flows creep. Faster, inertia adds a drag and the apparent permeability falls: the
+weak inertia, then Forchheimer's law `grad p = (eta / k) U + rho beta U^2`, which
+`morphogen openfoam forchheimer` gives by the periodic flows of OpenFOAM at finite
+Reynolds numbers ([Other codes](interop.md#openfoam), [theory notes](theory.md) §139).
+
 ### In time: loading paths
 
 A loading path prescribes macroscopic strains or stresses in time; the components that

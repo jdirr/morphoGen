@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+* Forchheimer's law through OpenFOAM (`morphogen.io.forchheimer`, `morphogen openfoam
+  forchheimer`, [docs/theory.md](docs/theory.md) §139): as the Reynolds number grows,
+  inertia adds a drag to Darcy's and the apparent permeability of the pores falls. A case
+  of OpenFOAM written with `velocity` (`write_openfoam`, `--velocity`,
+  `outputs.openfoam.velocity`) is periodic along its axis too and driven to that filtration
+  velocity by OpenFOAM's source `meanVelocityForce` (OpenCFD's `fvOptions`, the Foundation's
+  `fvConstraints`, which `Allrun` puts in place for the line it runs): no inlet nor outlet,
+  whose losses a sample driven by a pressure drop adds to the inertia of the medium (a third
+  of the pressure drop through four cells of rods at a Reynolds number of 2.8). `read`
+  gives its pressure gradient, its apparent permeability `ν U / G` and its convergence (the
+  residuals of SIMPLE, or a flow that no longer changes: the pressure of a slit vanishes,
+  and the residual of round-off never falls). `forchheimer` runs a creeping flow (Darcy's
+  permeability `k`), then periodic flows at the Reynolds numbers `U √k / ν` asked for
+  (0.1, 0.3, 1, 3 and 10 by default; the velocities corrected by the ratio of the flow rate
+  to the mean velocity of the cells), and fits Forchheimer's law `G = ν U / k_F + β U²`
+  from `fit_from` (Ward's `c_F = β √k`), the weak inertia `k / k_app − 1 = A Re²` below,
+  and the exponents from flow to flow; the flows that fail or do not converge (unsteady)
+  are reported and left out; `forchheimer.json` and `forchheimer.csv`. The scheme of the
+  convection, `linear` or `linearUpwind` (`convection`). The tool *OpenFOAM case* writes
+  the periodic flow and the image of the morphology for the command. Exact for laws that
+  stand in for OpenFOAM (10⁻⁹); run by OpenFOAM v2412: the permeability of a slit at every
+  Reynolds number up to 30 (10⁻⁶), the weak inertia of staggered rods (exponents 1.995 and
+  1.97 below 1) and a stronger inertia up to 10 (`c_F = 0.29` from 3), unsteady by 30.
 * The DOI that Zenodo gave to 1.2.0, 10.5281/zenodo.24715723, in `CITATION.cff` and
   `docs/citing.md`, in place of that of 1.0.0; the DOI of each version in
   `docs/release.md`.
