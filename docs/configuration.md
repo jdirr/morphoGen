@@ -102,8 +102,11 @@ analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cel
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |
-                       # auto: fe (a light mesh of edge/10 when none), fft only for
-                       # what only voxels do (config.voxels_only) or without MMG
+                       # levels (a model hierarchy: its levels homogenized one after the
+                       # other from the smallest, the tensors of each the material of the
+                       # phase it fills above; periodic) | auto: levels for a hierarchy,
+                       # fe (a light mesh of edge/10 when none), fft only for what only
+                       # voxels do (config.voxels_only) or without MMG
   materials:           # one per phase: void, {young, poisson, conductivity}, {bulk, shear}
     0: void            # or crystals: {cubic: [C11, C12, C44]}, {hexagonal: [C11, C12,
     1: {young: 210000.0, poisson: 0.3, conductivity: 100.0}   # C13, C33, C44]},
@@ -253,6 +256,13 @@ homogenization:        # apparent properties of every realization
                        # clamped, F free; a C, or two S), the loading of its buckling
                        # (forces, by default [-1, 0, 0]; or temperature / content with
                        # held: plane, all its edges S or C) and its modes (1 to 12)
+  levels:                    # method levels: the voxels along the cell of each level
+    {shape: 32, depth: null}   # (one value, or one per level from the first) and the
+                       # deepest level homogenized (all by default; the phase it fills
+                       # then takes its own material); properties: stiffness,
+                       # thermal_expansion and the tensors of the transports; the
+                       # results: those of the first level, and level_k_E1... of each
+                       # level below it (levels.level_1_E1)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

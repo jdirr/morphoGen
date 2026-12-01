@@ -1106,6 +1106,30 @@ morphogen run hierarchical_lattice.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-hierarchy
+
+```{image} _static/gallery/hierarchy.png
+:alt: hierarchy
+:loading: lazy
+```
+
+**`hierarchy`** — An octet truss whose struts are cubic lattices running along them, whose struts are cubic lattices in turn (the model hierarchy: any models, four or five levels deep): its stiffness level by level from the smallest.
+
+```bash
+morphogen template hierarchy -o hierarchy.yaml
+morphogen run hierarchy.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchy.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-honeycomb-plane
 
 ```{image} _static/gallery/honeycomb_plane.png

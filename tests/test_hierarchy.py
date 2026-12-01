@@ -1,0 +1,370 @@
+"""Hierarchical structures and their homogenization scale by scale
+(morphogen.models.hierarchy, morphogen.homogenization.hierarchy, theory.md §137).
+
+Exact references: laminates of laminates, whose iterated homogenization is the iterated
+formula of lamination (Backus' averages of the stiffness, those of the conductivity) to
+the rounding, the scales separated by construction; a single grain whose cell is a
+laminate turned by the orientation of the grain, its law the rotated law of the
+laminate. Geometry: the volume fraction of independent levels is the product of
+theirs; the hierarchy is periodic; its sub-structures run along the struts of a lattice
+and across the layers of a turned laminate; a realization written and read back is the
+same; the function of phase 1 has the sign of the phases.
+"""
+
+import json
+
+import numpy as np
+import pytest
+
+import morphogen as mg
+from morphogen.domain import Grid
+from morphogen.homogenization import Material
+from morphogen.homogenization.coupled import laminate
+from morphogen.homogenization.hierarchy import homogenize_levels
+from morphogen.homogenization.materials import (
+    rotate_conductivity,
+    rotate_stiffness,
+    tensor4_to_voigt,
+    voigt_to_tensor4,
+)
+from morphogen.models import Hierarchy, Microstructure
+from morphogen.orientations import matrix_to_euler
+
+OCTET = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
+CUBIC = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
+GYROID = {"type": "tpms", "surface": "gyroid", "cell_size": 0.1, "volume_fraction": 0.4}
+MATERIALS = {
+    0: Material(young=1.0, poisson=0.3, conductivity=1.0),
+    1: Material(young=10.0, poisson=0.25, conductivity=10.0),
+    2: Material(young=3.0, poisson=0.35, conductivity=3.0),
+}
+
+
+def layers(axis, thickness=0.3):
+    return {"type": "random_laminate", "thickness": thickness, "spacing": 1 - thickness,
+            "axis": axis}  # fmt: skip
+
+
+def turned(axis):
+    """The permutation that brings the axis ``axis`` to the third one."""
+    return [(axis + 1) % 3, (axis + 2) % 3, axis]
+
+
+def backus(stiffnesses, fractions, axis):
+    perm = turned(axis)
+    inv = np.argsort(perm)
+
+    def permute(c, p):
+        return tensor4_to_voigt(voigt_to_tensor4(c)[np.ix_(p, p, p, p)])
+
+    out = laminate([permute(c, perm) for c in stiffnesses], fractions, ("displacement",))
+    return permute(out, inv)
+
+
+def maxwell(conductivities, fractions, axis):
+    perm = turned(axis)
+    inv = np.argsort(perm)
+    out = laminate([k[np.ix_(perm, perm)] for k in conductivities], fractions, ("potential",))
+    return out[np.ix_(inv, inv)]
+
+
+def test_the_levels_and_their_volume_fraction():
+    """Two levels: the solid of the octet truss filled with a gyroid; the fraction of the
+    voxels, that of the product of the fractions of the levels; at depth 0 the octet
+    truss alone; the generations repeat the last level at smaller and smaller scales."""
+    domain = mg.Domain.cube(2.0, periodic=True)
+    model = Hierarchy(models=[OCTET, GYROID])
+    micro = model.generate(domain, seed=1)
+    theory = model.theory(domain)
+    octet = mg.models.get_model("strut_lattice").from_config(OCTET).theory(domain)
+    cell = mg.Domain.cube(0.1, periodic=True)
+    gyroid = mg.models.get_model("tpms").from_config(GYROID).theory(cell)
+    product = octet["volume_fraction"] * gyroid["volume_fraction"]
+    assert theory["volume_fraction"] == pytest.approx(product, rel=1e-12)
+    image = micro.voxelize(shape=160, depth=1)
+    assert image.data.mean() == pytest.approx(theory["volume_fraction"], rel=0.03)
+    alone = micro.voxelize(shape=40, depth=0)
+    lattice = micro.parts[0].voxelize(shape=40)
+    assert np.array_equal(alone.data, lattice.data)
+    assert micro.implicit_phases() == [0, 1] and micro.depth == 1
+    deep = Hierarchy(models=[OCTET, CUBIC], scales=[0.05], frames=["members"],
+                     generations=3, ratio=0.2)  # fmt: skip
+    structure = deep.generate(mg.Domain.cube(1.0, periodic=True), seed=2)
+    assert structure.depth == 3
+    assert np.allclose(structure.sizes(), [1.0, 0.05, 0.01, 0.002])
+    assert deep.theory()["levels"] == 4.0
+
+
+def test_the_hierarchy_is_periodic_and_read_back():
+    """The phases at a point and at its periodic images are the same, in the global frame
+    (the cells tile the box) and along the members (each its frame); the realization
+    written and read back gives the same phases; the cells must tile the box above."""
+    domain = mg.Domain.cube(1.0, periodic=True)
+    rng = np.random.default_rng(0)
+    points = rng.uniform(0.0, 1.0, (4000, 3))
+    shifts = np.array([[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 2.0]])
+    for model in (
+        Hierarchy(models=[OCTET, GYROID]),
+        Hierarchy(models=[OCTET, CUBIC], scales=[0.1], frames=["members"]),
+    ):
+        micro = model.generate(domain, seed=3)
+        phases = micro.phases_at(points)
+        assert 0 < phases.mean() < 1
+        for shift in shifts:
+            assert np.array_equal(micro.phases_at(points + shift), phases)
+        back = Microstructure.from_dict(json.loads(json.dumps(micro.to_dict())))
+        assert np.array_equal(back.phases_at(points), phases)
+    with pytest.raises(ValueError, match="does not tile"):
+        Hierarchy(models=[OCTET, CUBIC], scales=[0.3]).generate(domain, seed=1)
+
+
+def test_the_frames_of_the_members_and_the_grains():
+    """In a strut, the layers of a laminate normal to the third axis of the cell alternate
+    along the strut and not across it; in a grain, along the third axis of the grain's
+    frame (its orientation) and not in the plane normal to it."""
+    domain = mg.Domain.cube(1.0, periodic=True)
+    model = Hierarchy(models=[OCTET, layers(2)], scales=[0.05], frames=["members"])
+    micro = model.generate(domain, seed=4)
+    struts = micro.parts[0].segments
+    k = int(np.argmax(struts.lengths))
+    start, end = struts.start[k], struts.end[k]
+    axis = (end - start) / np.linalg.norm(end - start)
+    s = np.linspace(0.3, 0.7, 401)[:, None]
+    along = micro.phases_at(start + s * (end - start))
+    assert 0.1 < along.mean() < 0.5 and np.count_nonzero(np.diff(along)) > 10
+    e1 = np.cross(axis, [1.0, 0.0, 0.0] if abs(axis[0]) < 0.9 else [0.0, 1.0, 0.0])
+    e1 /= np.linalg.norm(e1)
+    middle = start + 0.5 * (end - start)
+    across = micro.phases_at(middle + np.linspace(-0.05, 0.05, 101)[:, None] * e1)
+    assert np.count_nonzero(np.diff(across)) <= 2  # the edges of the strut at most
+    grains = Hierarchy(
+        models=[{"type": "voronoi", "n_cells": 3, "crystal_orientations": True}, layers(2)],
+        scales=[0.05], frames=["grains"], pores=[2],
+    )  # fmt: skip
+    poly = grains.generate(domain, seed=5)
+    assert poly.implicit_phases() == [1, 2]
+    g = poly.levels[0].rotations[0]
+    germ = poly.parts[0].germs[0]
+    t = np.linspace(-0.02, 0.02, 41)[:, None]
+    normal = poly.phases_at(germ + t * g[2])
+    plane = poly.phases_at(germ + t * g[0])
+    assert set(normal) == {1, 2} and len(set(plane)) == 1
+
+
+def test_errors_of_the_hierarchies():
+    with pytest.raises(ValueError, match="two levels"):
+        Hierarchy(models=[OCTET])
+    with pytest.raises(ValueError, match="one value per level"):
+        Hierarchy(models=[OCTET, GYROID], scales=[0.1, 0.1])
+    with pytest.raises(ValueError, match="frames"):
+        Hierarchy(models=[OCTET, GYROID], frames=["sideways"])
+    with pytest.raises(ValueError, match="cell"):
+        Hierarchy(models=[OCTET, {"type": "boolean_spheres", "radius": 0.1,
+                                  "volume_fraction": 0.2}])  # fmt: skip
+    gyroid_above = Hierarchy(models=[{**GYROID, "cell_size": 1.0}, CUBIC], frames=["members"])
+    with pytest.raises(ValueError, match="no elements"):
+        gyroid_above.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+    with pytest.raises(ValueError, match="not a polycrystal"):
+        Hierarchy(models=[OCTET, CUBIC], frames=["grains"]).generate(
+            mg.Domain.cube(1.0, periodic=True), seed=1
+        )
+
+
+def test_depth_windows_and_the_function_of_phase_1():
+    """A window of the domain at a finer resolution holds the phases of the same points;
+    the function of phase 1 is negative exactly in phase 1."""
+    micro = Hierarchy(models=[OCTET, GYROID]).generate(mg.Domain.cube(1.0, periodic=True),
+                                                       seed=6)  # fmt: skip
+    window = micro.window((0.2, 0.2, 0.2), (0.4, 0.4, 0.4))
+    zoom = micro.voxelize(grid=Grid.for_domain(window, shape=20))
+    points = Grid.for_domain(window, shape=20).center_points()
+    assert np.array_equal(zoom.data.ravel(), micro.phases_at(points))
+    with pytest.raises(ValueError, match="upper"):
+        micro.window((0.4, 0.2, 0.2), (0.3, 0.4, 0.4))
+    rng = np.random.default_rng(1)
+    points = rng.uniform(0.0, 1.0, (3000, 3))
+    phi = micro.level_set_at(points)
+    assert np.array_equal(phi < 0, micro.phases_at(points) == 1)
+    fractions = micro.voxelize(shape=16, supersampling=2).data
+    assert fractions.dtype == np.float32 and 0.0 < fractions.mean() < 0.5
+    # voxels coarser than an eighth of the cell of the gyroid: the octet truss alone
+    assert micro.resolved_depth(1.0 / 16) == 0 and micro.resolved_depth(0.01) == 1
+    coarse = micro.voxelize(shape=16).data
+    assert np.array_equal(coarse, micro.voxelize(shape=16, depth=0).data)
+    level = micro.level_set(16).data
+    assert np.array_equal(np.asarray(level) < 0, coarse == 1)
+
+
+def test_a_level_known_on_grids_only(monkeypatch):
+    """A structure without point queries is read on the voxels of its cell (its
+    texture), repeated periodically."""
+    model = Hierarchy(models=[OCTET, GYROID], texture=40)
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=7)
+    exact = micro.voxelize(shape=60, depth=1).data
+    gyroid = micro.parts[1]
+
+    def refused(*args, **kwargs):
+        raise NotImplementedError
+
+    monkeypatch.setattr(gyroid, "contains", refused)
+    monkeypatch.setattr(gyroid, "level_set_at", refused)
+    again = Hierarchy(models=[OCTET, GYROID], texture=40)
+    textured = type(micro)(micro.domain, micro.parts, micro.levels, again.texture)
+    image = textured.voxelize(shape=60, depth=1).data
+    assert textured._readers[1].mode == "texture"
+    assert np.mean(image != exact) < 0.05  # the voxels of the cell at its interfaces
+
+
+def test_laminates_of_laminates_exactly():
+    """The iterated homogenization of layers of layers, normal to x then to y (the scales
+    separated by construction), is the iterated formula of lamination to the rounding:
+    the stiffness and the conductivity of each level."""
+    model = Hierarchy(models=[layers(0, 0.5), layers(1)], cells=[1.0], scales=[0.1], pores=[2])
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    law = homogenize_levels(micro, MATERIALS, properties=["stiffness", "conductivity_tensor"],
+                            shape=20, tol=1e-12)  # fmt: skip
+    deep, top = law.levels[1], law.effective
+    c = {p: np.asarray(m.matrix("elastic")) for p, m in MATERIALS.items()}
+    k = {p: np.asarray(m.matrix("thermal")) for p, m in MATERIALS.items()}
+    f1 = deep.fractions[1]
+    c1 = backus([c[1], c[2]], [f1, 1.0 - f1], 1)
+    k1 = maxwell([k[1], k[2]], [f1, 1.0 - f1], 1)
+    np.testing.assert_allclose(deep.stiffness, c1, atol=1e-12 * np.abs(c1).max())
+    np.testing.assert_allclose(deep.tensors["conductivity_tensor"], k1, atol=1e-12 * 10)
+    f0 = top.fractions[0]  # the layers of the first level, and those of the second in it
+    assert top.fractions[1] == pytest.approx((1.0 - f0) * f1, rel=1e-12)
+    assert sum(top.fractions.values()) == pytest.approx(1.0, rel=1e-12)
+    c0 = backus([c[0], c1], [f0, 1.0 - f0], 0)
+    k0 = maxwell([k[0], k1], [f0, 1.0 - f0], 0)
+    np.testing.assert_allclose(top.stiffness, c0, atol=1e-12 * np.abs(c0).max())
+    np.testing.assert_allclose(top.tensors["conductivity_tensor"], k0, atol=1e-12 * 10)
+    entries = law.entries()
+    assert {"E1", "conductivity_11", "level_1_E2", "level_1_fraction_2"} <= set(entries)
+    assert json.loads(json.dumps(law.to_dict()))["level_1"]["shape"] == [20, 20, 20]
+
+
+def test_the_law_of_a_turned_grain():
+    """A single grain whose cell is a laminate: the law of the grain is the law of the
+    laminate turned by the orientation of the grain."""
+    model = Hierarchy(
+        models=[{"type": "voronoi", "n_cells": 1, "crystal_orientations": True}, layers(2)],
+        scales=[0.05], frames=["grains"], pores=[2],
+    )  # fmt: skip
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=6)
+    law = homogenize_levels(micro, MATERIALS, properties=["stiffness", "conductivity_tensor"],
+                            shape=16, tol=1e-12)  # fmt: skip
+    euler = matrix_to_euler(micro.levels[0].rotations)[0]
+    cell = law.levels[1]
+    expected = rotate_stiffness(cell.stiffness, euler)
+    np.testing.assert_allclose(law.effective.stiffness, expected,
+                               atol=1e-12 * np.abs(expected).max())  # fmt: skip
+    k = rotate_conductivity(cell.tensors["conductivity_tensor"], euler)
+    np.testing.assert_allclose(law.effective.tensors["conductivity_tensor"], k, atol=1e-11)
+
+
+def test_a_lattice_of_lattices_homogenized():
+    """An octet truss whose struts are cubic lattices along them: stiffer than its
+    cubic-lattice walls make it at the smallest scale, softer than the octet of the same
+    solid; the cubic symmetry of the octet kept; the depth stops at a level."""
+    model = Hierarchy(models=[OCTET, CUBIC], scales=[0.1], frames=["members"])
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=8)
+    solid = {0: Material(void=True), 1: Material(young=1.0, poisson=0.3)}
+    law = homogenize_levels(micro, solid, shape=24, tol=1e-6)
+    walls, top = law.levels[1], law.effective
+    e = top.entries()
+    assert e["E1"] == pytest.approx(e["E2"], rel=0.1) == pytest.approx(e["E3"], rel=0.1)
+    octet = homogenize_levels(micro, solid, shape=24, depth=0, tol=1e-6).effective
+    assert 0.0 < e["E1"] < octet.entries()["E1"]
+    assert walls.entries()["E3"] < 1.0 and walls.entries()["E3"] > walls.entries()["E1"] * 0.5
+
+
+def test_the_method_levels_in_runs(tmp_path):
+    """A configuration of a hierarchy homogenizes its levels one after the other (method
+    auto: levels): the effective stiffness and that of each level in the results; the
+    errors of the method."""
+    from morphogen import cli
+    from morphogen.config import ConfigError, load_config
+
+    spec = {
+        "model": {
+            "type": "hierarchy",
+            "models": [OCTET, CUBIC],
+            "scales": [0.1],
+            "frames": ["members"],
+        },
+        "domain": {"size": 1.0, "periodic": True},
+        "seed": 1,
+        "homogenization": {
+            "levels": {"shape": [20, 16]},
+            "properties": ["stiffness", "conductivity_tensor"],
+            "materials": {0: "void", 1: {"young": 1.0, "poisson": 0.3, "conductivity": 1.0}},
+        },
+        "outputs": {"directory": str(tmp_path / "out"), "name": "lattice"},
+    }
+    cfg = load_config(spec)
+    assert cfg.homogenization.method == "levels"
+    assert cfg.homogenization.levels == {"shape": [20, 16]}
+    path = tmp_path / "lattice.yaml"
+    import yaml
+
+    path.write_text(yaml.safe_dump(spec), encoding="utf-8")
+    assert cli.main(["run", str(path), "-q"]) == 0
+    import csv
+
+    with open(tmp_path / "out" / "results.csv", encoding="utf-8") as handle:
+        row = next(csv.DictReader(handle))
+    top, wall = float(row["stiffness.periodic.E1"]), float(row["levels.level_1_E3"])
+    assert 0.0 < top < wall < 1.0
+    assert float(row["conductivity_tensor.periodic.C11"]) > 0.0
+    solid = float(row["fraction_1"])  # that of the whole hierarchy: below each level's
+    assert 0.0 < solid < float(row["levels.level_1_fraction_1"])
+    bad = {**spec, "homogenization": {**spec["homogenization"], "properties": ["bulk_modulus"]}}
+    with pytest.raises(ConfigError, match="tensors"):
+        load_config(bad)
+    flat = {
+        **spec,
+        "model": {"type": "boolean_spheres", "radius": 0.2, "volume_fraction": 0.2},
+        "homogenization": {**spec["homogenization"], "method": "levels"},
+    }
+    with pytest.raises(ConfigError, match="hierarchy"):
+        load_config(flat)
+    with pytest.raises(ConfigError, match="shape"):
+        load_config({**spec, "homogenization": {**spec["homogenization"], "levels": {"shape": 2}}})
+
+
+def test_the_tool_of_the_interface(tmp_path):
+    """The tool Hierarchy, level by level: the moduli of each level fall with the solid,
+    the first that of the whole; its figures; a morphology that is not a hierarchy is
+    refused."""
+    from morphogen.gui import api, tools
+    from morphogen.gui.tools import ToolJob
+
+    session = api.Session(tmp_path)
+    config = {"type": "hierarchy", "models": [OCTET, CUBIC], "scales": [0.1],
+              "frames": ["members"]}  # fmt: skip
+    model = mg.models.model_from_config(config)
+    key, _ = session.folder()
+    session.add(key, "morphology", "lattices", micro=model.generate(
+        mg.Domain.cube(1.0, periodic=True), 1), model=config,
+        phases={"0": "pores", "1": "solid"})  # fmt: skip
+    assert "hierarchy" in api.item_traits(session.items[key])
+    other, _ = session.folder()
+    session.add(other, "morphology", "spheres", micro=mg.models.BooleanSpheres(
+        radius=0.2, volume_fraction=0.2).generate(mg.Domain.cube(1.0), 1))  # fmt: skip
+    params = {"source": key, "materials": {"0": "void", "1": {"young": 1.0, "poisson": 0.3}},
+              "tensors": ["stiffness", "conductivity_tensor"], "conductivities": [0.0, 1.0],
+              "voxels": 16, "sections": True}  # fmt: skip
+    job = ToolJob({"tool": "hierarchy_levels", "params": params}, session)
+    job._run()
+    status = job.status()
+    assert status["state"] == "done", status.get("error")
+    result = json.loads(json.dumps(status["result"]))
+    table = result["tables"][0]
+    rows = [dict(zip(table["columns"], row, strict=True)) for row in table["rows"]]
+    assert [r["level"] for r in rows] == [0, 1]
+    assert 0.0 < rows[0]["E1"] < rows[1]["E3"] < 1.0 and rows[0]["k11"] > 0.0
+    assert {f["title"].split(" ")[1] for f in result["figures"]} >= {"moduli", "levels"}
+    names = [t["name"] for t in tools.catalog()["tools"] if t["tab"] == "mechanics"]
+    assert "hierarchy_levels" in names
+    with pytest.raises(ValueError, match="not a hierarchical structure"):
+        ToolJob({"tool": "hierarchy_levels", "params": {**params, "source": other}}, session)

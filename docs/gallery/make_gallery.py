@@ -63,7 +63,7 @@ COLOURS = 128
 #: the longest edge
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
-    "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice",
+    "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
 }  # fmt: skip
 SURFACE_VOXELS = 256
 #: The templates whose card also shows a result of their run, and how it is drawn:
@@ -295,6 +295,9 @@ FAMILIES = [
              "and the rigidity of its framework (Maxwell–Calladine)."),
             ("hierarchical_lattice", "A hierarchical lattice of hollow tubes: frames of "
              "octahedra of generation 1 (Rayneau-Kirkhope, Mao & Farr 2012)."),
+            ("hierarchy", "An octet truss whose struts are cubic lattices running along "
+             "them, whose struts are cubic lattices in turn (the model hierarchy: any models, "
+             "four or five levels deep): its stiffness level by level from the smallest."),
             ("honeycomb_plane", "A hexagonal honeycomb of aluminium meshed exactly in its "
              "plane, its lumens the cells offset inward by half their walls: its stiffness "
              "and conductivity in space by the finite elements of the plane, the axial ones "

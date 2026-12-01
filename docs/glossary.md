@@ -226,6 +226,20 @@ limit load
   homogeneous plate, a little above 1 for a sandwich of thin faces ([theory notes](theory.md),
   §133).
 
+hierarchical structure
+  A structure whose phases are structures in turn, at smaller and smaller scales: a
+  lattice whose struts are lattices, fibres of fibrils, grains of lamellae, the bone and
+  the wood of biology (Lakes 1993). The model `hierarchy` nests any models four or five
+  levels deep, each in the frame of the members or grains of the level above; its
+  effective law comes {term}`level by level <iterated homogenization>`
+  ([theory notes](theory.md), §137).
+
+iterated homogenization
+  The homogenization of a hierarchical structure from its smallest scale up: the
+  effective law of each level is the material of the phase it fills in the level above.
+  Exact when the scales separate (and for laminates of laminates), it replaces a problem
+  that no grid holds by one small problem per level ([theory notes](theory.md), §137).
+
 magnetization curve
   The magnetization of a material against the applied field: linear at first (the
   initial susceptibility), then saturating. The curve of a composite of soft magnetic

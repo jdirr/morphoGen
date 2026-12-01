@@ -11,7 +11,34 @@ from seeds; meshes of the plane from the exact contours of the sections and thei
 fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM;
 the relaxation spectrum of viscoelastic composites, the magnetization curves of
 saturating phases and the magnetoelasticity of magnetorheological elastomers at finite
-strains. The entries of each theme, the latest first.
+strains; hierarchical structures of any models, four or five levels deep, homogenized
+level by level. The entries of each theme, the latest first.
+
+### Hierarchical structures
+
+* Hierarchical (recursive, multiscale, fractal) structures of any models
+  (`models.hierarchy`, `homogenization.hierarchy`, theory.md §137): the model `hierarchy`
+  stacks levels from the largest scale to the smallest, the first a model in the domain,
+  each next one any model in a periodic cell that fills a phase of the level above
+  (`fills`), at its scale (`scales`), in the frame of the domain (its cells tiling the box
+  above), along the members of the level above (the axis of each strut or fibre the third
+  axis of its cell), the orientations of its grains, or random rotations of its elements
+  (`frames`); `generations` copies of the last level `ratio` times smaller: self-similar
+  structures four or five levels deep. Every level is resolved at any point
+  (`phases_at`); the voxel images resolve the levels whose cells span eight voxels or more
+  (`depth` otherwise), `window` voxelizes a part of the domain (a zoom) and `zoom` gives the
+  sections of the levels one inside the other; a level whose model has no point queries is
+  read on the voxels of its cell; the volume fraction and the specific surface of
+  independent levels. `homogenize_levels` gives the effective stiffness, thermal
+  expansion, transport tensors and density of each cell from the smallest level up, each
+  the material of the phase it fills in the level above, turned along its elements (the
+  grains of the FFT solver): exact for laminates of laminates (1e-12) and turned grains.
+  The method `levels` of the runs (auto for a hierarchy; `homogenization.levels`: the
+  voxels of each cell and the depth), the gallery template `hierarchy` (an octet truss of
+  cubic lattices of cubic lattices, three levels in 20 seconds), the tool *Hierarchy,
+  level by level* of the interface (tab Mechanics, its moduli level by level and the
+  sections of the levels one inside the other); the sections of the interface computed
+  on their plane.
 
 ### Viscoelasticity, electromagnetism and magnetoelasticity
 

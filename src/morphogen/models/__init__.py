@@ -45,6 +45,8 @@
 ``coating``                  A coating around the phase 1 of a model, or hollow members
 ``hierarchical_lattice``     Frames of generation G of (hollow) tubes on an fcc lattice
 ``fractal_sponge``           Menger sponge, Vicsek fractal, Cantor dust (iterated functions)
+``hierarchy``                Models nested in the phases of others at any number of
+                             scales: lattices of lattices, porous walls, fibrils
 ``nacre``                    Brick-and-mortar stacks of mineral tablets (bio-inspired)
 ``bouligand``                Twisted plywood of fibres: arthropod cuticles, fish scales
 ``honeycomb``                Prismatic cells: hexagonal, square or random honeycombs, wood
@@ -112,6 +114,7 @@ from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.hierarchical import HierarchicalLattice
+from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.laminate import Laminate, RandomLaminate
@@ -182,6 +185,8 @@ __all__ = [
     "HardcoreFibers",
     "HardcoreSpheres",
     "HierarchicalLattice",
+    "HierarchicalStructure",
+    "Hierarchy",
     "Honeycomb",
     "ImageModel",
     "ImageStructure",

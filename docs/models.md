@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 48 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 49 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -111,6 +111,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `combination` | Union, intersection, difference and complement of models; inclusions in a matrix, e.g. a polycrystal; nested models (each fills the phase 1 of the previous one); the unions of unions of spheres and segments, and their differences where those removed lie within the first, meshed in the plane by their exact contours |
 | `cox_spheres` | Spheres clustered in the phase 1 of another model: Cox models of nanocomposites (particles in aggregates), hard-core or not |
 | `coating` | A coating (interphase) around the phase 1 of any model, or a shell inside it: hollow spheres, fibres and struts, core–shell particles |
+| `hierarchy` | Models nested in the phases of others at any number of scales, four or five deep: lattices whose struts are lattices, porous walls, fibres of fibrils, grains of lamellae; each level any model, in the frame of the members or grains of the level above; homogenized level by level |
 
 ### Shapes of Microgen
 
@@ -236,6 +237,40 @@ cortical = mg.models.Osteons(radius=100.0, coverage=0.65, cement_thickness=4.0)
 tree = mg.models.BranchingNetwork(n_attractors=3000, step=0.02, murray_exponent=3.0)
 print(cortical.theory())  # exact fractions of the four phases (dead leaves)
 ```
+
+## Hierarchies: models in models, four or five scales deep
+
+A `hierarchy` stacks levels from the largest scale to the smallest (theory notes §137):
+the first is a model in the domain, each next one a model in a periodic cell that fills
+a phase of the level above (`fills`, phase 1 by default) — any model, at its own scale
+(`scales`: the size of its units in those of the level above), oriented in the level
+above by its `frames`: `global`, `members` (along the struts and fibres of the level
+above, each member its own frame), `grains` (the orientation of each grain of a
+polycrystal) or `random`. `generations` repeats the last level, `ratio` times smaller each
+time: a self-similar, fractal structure. Rayneau-Kirkhope's lattices replace each strut
+by a frame of struts (`hierarchical_lattice`); a hierarchy fills each strut with a
+lattice running along it, as the nanolattices of Meza et al. do:
+
+```python
+octet = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
+cubic = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
+lattices = mg.models.Hierarchy(
+    models=[octet, cubic], scales=[0.05], frames=["members"], generations=3, ratio=0.2
+)  # four levels: cells of 1, 0.05, 0.01 and 0.002
+structure = lattices.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+print(lattices.theory()["volume_fraction"], structure.sizes())
+phases = structure.phases_at([[0.25, 0.25, 0.5]])  # every level resolved at any point
+zoom = structure.window((0.2, 0.2, 0.45), (0.3, 0.3, 0.55))  # a part of the domain
+image = structure.voxelize(grid=mg.domain.Grid.for_domain(zoom, shape=100))
+```
+
+Four or five levels do not fit in one voxel image: an image resolves the levels whose
+cells span eight voxels or more (`depth` chooses), the finer ones keeping the phase they
+fill, and `window` voxelizes a part of the domain at a finer resolution. Their effective
+law comes level by level from the smallest (`morphogen.homogenization.hierarchy.
+homogenize_levels`, the method `levels` of a configuration, template `hierarchy`): the
+stiffness of each cell is the material of the phase it fills in the level above, turned
+along each member — exact for laminates of laminates, and wherever the scales separate.
 
 ## Woven textiles
 
@@ -412,7 +447,8 @@ its networks, `examples/scale_rich_networks_3d.py` those of plates and beams.
 
 `morphogen template` lists the example configurations, and the [gallery](gallery.md)
 shows each with its image. Among them, nested and bio-inspired structures:
-`nested_grains` (27 grains of about twenty subgrains turned by 1 to 3°),
+`hierarchy` (an octet truss of cubic lattices of cubic lattices, three levels homogenized
+one after the other), `nested_grains` (27 grains of about twenty subgrains turned by 1 to 3°),
 `cox_nanocomposite`, `coated_spheres`, `hierarchical_lattice`, `menger_sponge`, `nacre`,
 `bouligand`, `wood`, `osteons`, `trabecular_bone`, `vascular_tree`. Fibres and lattices:
 `hardcore_fibers`, `curved_fibers`, `random_walk_fibers` (bending fibres packed by forces

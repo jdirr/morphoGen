@@ -1,0 +1,34 @@
+# A hierarchical lattice: an octet truss whose struts are cubic lattices running along
+# them, whose struts are cubic lattices in turn, each level a fifth to a twentieth of
+# the size of the one above (three levels), homogenized level by level from the
+# smallest: the struts of each level have the stiffness of the lattice inside them,
+# turned along each strut. Any model is a level (models): its cell (cells, by default
+# the cell_size of its model) at its scale (scales: the size of its units in those of the
+# level above), oriented in the level above (frames: global, members along its struts,
+# grains along their orientations, random), filling a phase of it (fills: 1). The voxel
+# images resolve the levels whose cells span 8 voxels or more.
+model:
+  type: hierarchy
+  models:
+    - {type: strut_lattice, cell: octet, cell_size: 1.0, strut_radius: 0.1}
+    - {type: strut_lattice, cell: cubic, cell_size: 1.0, strut_radius: 0.15}
+  scales: 0.05                # cubic cells of 0.05 along the struts of the octet truss
+  frames: members             # (one value per level after the first: a list for several)
+  generations: 2              # the cubic lattice again in its own struts, five times smaller
+  ratio: 0.2
+domain:
+  size: 1.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 64                   # the images: the octet truss (its finer levels: its phase 1)
+homogenization:
+  method: levels              # each level homogenized in turn, from the smallest
+  levels: {shape: 32}         # the voxels along the cell of each level
+  properties: [stiffness]
+  materials:
+    0: void
+    1: {young: 70.0e+9, poisson: 0.33}   # aluminium (Pa)
+outputs:
+  directory: out/hierarchy
+  name: hierarchy

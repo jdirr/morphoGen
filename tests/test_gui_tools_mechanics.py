@@ -80,7 +80,8 @@ def test_catalog():
     assert tab["order"] == 40
     names = [t["name"] for t in catalog["tools"] if t["tab"] == "mechanics"]
     tools_of_the_tab = ["path", "macroscopic_law", "ntfa", "point", "identify", "tensors"]
-    assert names == [*tools_of_the_tab, "frame", "plate", "plate_waves", "plate_stability"]
+    assert names == [*tools_of_the_tab, "hierarchy_levels", "frame", "plate", "plate_waves",
+                     "plate_stability"]  # fmt: skip
     path = next(t for t in catalog["tools"] if t["name"] == "path")
     fields = {f["name"]: f for f in path["fields"]}
     assert fields["materials"]["of"] == "source" and fields["source"]["required"]

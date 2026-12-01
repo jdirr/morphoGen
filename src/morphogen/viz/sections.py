@@ -77,6 +77,7 @@ from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.combination import Combined
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.gaussian import GaussianField
+from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
 from morphogen.models.image import ImageStructure
 from morphogen.models.laminate import Laminate
@@ -330,6 +331,8 @@ def _pointwise(micro) -> bool:
         return all(_pointwise(p) for p in micro.parts)
     if isinstance(micro, NestedGrainStructure):  # the k-d trees of the grains and subgrains
         return True  # and the point queries of the inner structure
+    if isinstance(micro, HierarchicalStructure):  # its levels read at the points one by one
+        return True
     return isinstance(micro, _POINTWISE)
 
 

@@ -313,9 +313,15 @@ def _homogenize(
     # the fatigue of a cycle and the criterion of Beremin read the stresses of each step
     judged = spec.fatigue or spec.beremin
     fields = "steps" if keep == "steps" or judged else bool(spec.fields or keep)
-    results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
     values: dict = {}
     rows: list[dict] = []
+    if spec.method == "levels":  # a hierarchy (the sample its realization), level by level
+        law = _levels(sample, spec)
+        results = dict(law.effective.results)
+        values.update({f"levels.{k}": v for k, v in law.entries().items()
+                       if k.startswith("level_")})  # fmt: skip
+    else:
+        results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
     for key, res in results.items():
         if isinstance(res, PathResult):
             if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
@@ -412,7 +418,9 @@ def _homogenize(
             for name, entry in entries:  # the scalar results of the statistics of RVE studies
                 if name == prop and entry in named:
                     rows.append({"property": f"{prop}.{entry}", "bc": bc, "value": named[entry]})
-    if isinstance(sample, (TetMesh, TriMesh)):
+    if spec.method == "levels":  # those of the cell of the first level
+        fractions = dict(law.effective.fractions)
+    elif isinstance(sample, (TetMesh, TriMesh)):
         fractions = _mesh_fractions(sample, spec.materials)
     elif isinstance(sample, LevelSetSample):
         fractions = sample.phase_fractions()
@@ -475,6 +483,7 @@ def _process(
     homog = cfg.homogenization
     fe = homog is not None and homog.method == "fe"
     xfem = homog is not None and homog.method == "xfem"
+    levels = homog is not None and homog.method == "levels"  # a hierarchy, level by level
     viz = cfg.visualization
     viz = viz if viz is not None and index < viz.realizations else None
     values: dict = {}
@@ -542,7 +551,7 @@ def _process(
     use_image = cfg.voxels is not None and (
         out.needs_voxels
         or bool(morph)
-        or (homog is not None and not fe and not xfem and homogenize)
+        or (homog is not None and not fe and not xfem and not levels and homogenize)
         or cfg.diffusion is not None
         or (viz is not None and viz.shows("image", "labels"))
     )
@@ -563,12 +572,12 @@ def _process(
     fe_rows: list[dict] = []
     results = None
     if homog is not None and homogenize:
-        sample = mesh if fe else image
+        sample = micro if levels else mesh if fe else image
         if xfem:  # the level set on the grid of the voxels section, cut by the interfaces
             grid = cfg.voxels
             sample = LevelSetSample.of(micro, grid.shape, spacing=grid.voxel_size)
         grains = None
-        if not fe and not xfem and _oriented(micro, homog):
+        if not fe and not xfem and not levels and _oriented(micro, homog):
             # crystals turned by the orientations of the grains of the image
             if labels is None:
                 labels = micro.labels(grid=image.grid())
@@ -597,6 +606,22 @@ def _process(
 
         visualize(viz, stem, outdir, image=image, labels=labels, mesh=mesh, results=results)
     return values, fe_rows
+
+
+def _levels(micro: Microstructure, spec: HomogenizationSpec):
+    """The effective law of a hierarchy, homogenized level by level from the smallest
+    (method 'levels': :func:`~morphogen.homogenization.hierarchy.homogenize_levels`)."""
+    from morphogen.homogenization.hierarchy import homogenize_levels
+
+    law = homogenize_levels(micro, spec.materials, properties=spec.properties,
+                            shape=spec.levels.get("shape", 32), depth=spec.levels.get("depth"),
+                            solver=spec.solver, tol=spec.tolerance,
+                            maxiter=spec.max_iterations, device=spec.device)  # fmt: skip
+    for level in law.levels:
+        log.info("level %d of the hierarchy: %s voxels, fractions %s", level.level,
+                 "x".join(map(str, level.shape)),
+                 {p: round(f, 4) for p, f in level.fractions.items()})  # fmt: skip
+    return law
 
 
 def _write_section(results: dict, outdir: Path, stem: str) -> None:

@@ -17,7 +17,7 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
@@ -16115,6 +16115,85 @@ weak fields, as their square (`10⁻⁴`); phases a million times stiffer, the m
 curve of the same mesh (`10⁻⁶`); a relaxed viscoelastic matrix, that of its relaxed
 moduli.
 
+## 137. Hierarchical structures and their homogenization level by level (`models.hierarchy`, `homogenization.hierarchy`)
+
+**The levels.** A hierarchy is a list of levels `0, 1, …, K` from the largest scale to the
+smallest (Lakes 1993; Rayneau-Kirkhope, Mao & Farr 2012; Meza et al. 2015). Level 0 is a
+realization of its model in the domain; each level `k ≥ 1` is a realization of its model
+in a periodic cell `Y_k` (edges `c_k`, in the units of its model), whose units measure
+`s_k` units of the level above (its scale: 1 when its parameters are in the units of the
+domain). A point `x` of the domain has the phase `p_0(x)` of level 0; where it is the phase
+`f_1` that level 1 fills, the point has the local coordinates
+
+    y_1 = R_e (x − o_e) / s_1 + t_e,
+
+`e` the element of level 0 that holds `x` (a sphere or a segment of a union of them, the
+grain of a tessellation), `R_e` its rotation (its rows the axes of the cell in the frame
+of the level above), `o_e` its reference point (the centre of a sphere, the start of a
+segment, the germ of a cell, in the periodic image that holds the point) and `t_e` a
+random translation in `Y_1`, and the phase `p_1(y_1)` of level 1, wrapped into `Y_1`; and
+so on down the levels. The frames: `global` (`R = I`, `o = 0`, one translation for the
+level), `members` (the axis of a segment as the third row of `R_e`, turned about it by a
+uniform angle; a uniform rotation in a sphere), `grains` (the rotation `g` of the Bunge
+angles of the grain, crystal = `g` sample) and `random` (a uniform rotation of `SO(3)`
+for each element: the normalized quaternion of four Gaussian variables). The phase 0 of
+a level takes the phase `pores` of the hierarchy (0 by default); the phases that the
+next level does not fill are kept. In the global frame the cells of a level tile the
+periodic box of the level above, `L_{k−1} / (s_k c_k)` integers; in the others each
+periodic image of an element carries its frame: the hierarchy is periodic.
+
+A voxel image of edge `h` resolves the levels whose cells, at their scale `S_k = s_1 ⋯
+s_k`, span 8 voxels or more, `S_k min(c_k) ≥ 8h`, and those above them: the points of the
+phase that a finer level fills keep that phase (its material: the effective law of the
+levels below). The function of phase 1 of a hierarchy of two phases whose levels fill
+their phase 1 is the largest of the functions of the levels at the local coordinates,
+in the units of the domain, `φ(x) = max_k S_k φ_k(y_k)` (each where the levels above hold
+the point): the intersection of their phases 1. A level whose model has no point queries
+is read on the voxels of an image of its cell (its `texture`).
+
+**Theory.** The levels are independent (each translated at random): the volume fraction
+of the phase 1 of a hierarchy whose levels fill their phase 1 is the product `p = Π_k
+p_k`, and its specific surface that of the intersection of independent random sets
+(Matheron 1975), `S_V = Σ_k (S_V,k / S_k) Π_{j≠k} p_j`, the surfaces of the levels in the
+units of the domain. In the frames of the elements the levels are not stationary
+together near the boundaries of the elements, and the formulas hold to their share.
+
+**Homogenization level by level.** The cell of the last level is voxelized and
+homogenized with the materials of its phases (FFT, periodic conditions): its stiffness
+`C_K`, its transport tensors `κ_K`, its thermal expansion and its density (the mean of
+those of its phases). In the cell of level `K − 1` the phase that level `K` fills takes
+that law, turned in each element by its rotation: the elements are the grains of the
+solver, the rotations their orientations,
+
+    C_ijkl(x) = R_pi R_qj R_rk R_sl C_K,pqrs,    κ_ij(x) = R_pi R_qj κ_K,pq    (R = R_e),
+
+and so on up to level 0, whose effective law is that of the whole structure: `K + 1`
+problems of `n³` voxels in the place of one of `(n / Π s_k)³`. The volume fractions of
+the phases of the hierarchy in each cell are those of its own phases, the fraction of
+the phase it fills shared as the phases of the level below are. Iterated homogenization
+is exact when the scales separate (Bensoussan, Lions & Papanicolaou 1978), each cell
+small before the members of the level above: the corrector of the level below is then
+uniform over the members it fills. For laminates of laminates it is exact at any scales
+whose layers are flat: the iterated formula of lamination (Milton 2002, ch. 9), which
+the FFT solver gives on the voxels of layers. Where the scales are close, the levels
+interact near the boundaries of the members, and a voxel image of a few levels (`depth`)
+measures the error.
+
+**Checked** (`tests/test_hierarchy.py`). Layers normal to x whose layers of phase 1 are
+layers normal to y: the stiffness and the conductivity of each level, those of Backus'
+and Maxwell's averages of the layers below, to `10⁻¹²`, the fractions of the phases of
+the hierarchy their products. A single grain whose cell is a laminate: the law of the
+grain, that of the laminate turned by the orientation of the grain (`10⁻¹²`), and the
+layers alternate along the third axis of the grain's frame and not across it. A lattice
+whose struts are laminates along them: the layers alternate along each strut. An octet
+truss filled with a gyroid: the volume fraction, the product of theirs (`10⁻¹²`), the voxels
+within 3 %; the phases at the periodic images of points the same, in the global frame
+and in that of the members; a realization written and read back the same; the function
+of phase 1 negative exactly in phase 1, at points and on grids; a level read on the
+voxels of its cell (its texture) within 5 % of the voxels of its exact interfaces. An
+octet truss whose struts are cubic lattices along them: cubic, softer than the octet
+truss of their solid.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17223,3 +17302,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Jiles, D. C. (1991). *Introduction to Magnetism and Magnetic Materials*. Chapman and Hall.
 * Danas, K., Kankanala, S. V., Triantafyllidis, N. (2012). Experiments and modeling of
   iron-particle-filled magnetorheological elastomers. *J. Mech. Phys. Solids* 60, 120–138.
+* Lakes, R. (1993). Materials with structural hierarchy. *Nature* 361, 511–515.
+* Meza, L. R., Zelhofer, A. J., Clarke, N., Mateos, A. J., Kochmann, D. M., Greer, J. R.
+  (2015). Resilient 3D hierarchical architected metamaterials. *Proc. Natl. Acad. Sci.*
+  112, 11502–11507.
+* Bensoussan, A., Lions, J.-L., Papanicolaou, G. (1978). *Asymptotic Analysis for Periodic
+  Structures*. North-Holland.

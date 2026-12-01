@@ -157,6 +157,16 @@ CONFIGS = {
         True,
     ),
     "fractal_sponge": ({"cell_size": 4.0, "level": 2}, True),
+    "hierarchy": (
+        {
+            "models": [
+                {"type": "boolean_spheres", "radius": 2.0, "volume_fraction": 0.3},
+                {"type": "tpms", "surface": "gyroid", "cell_size": 2.0, "volume_fraction": 0.5},
+            ],
+            "scales": [0.5],
+        },
+        True,
+    ),
     "nacre": ({"tablet_size": 2.0, "tablet_thickness": 0.6, "mortar_thickness": 0.15}, True),
     "bouligand": (
         {"fiber_radius": 0.3, "layer_thickness": 2 / 3, "pitch_angle": 30.0},

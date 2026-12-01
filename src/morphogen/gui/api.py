@@ -203,7 +203,7 @@ MODEL_FAMILIES = {
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
         "aggregation", "branching", "spinodal",
     ),
-    "Assemblies and combinations": ("tile_assembly", "combination", "coating"),
+    "Assemblies and combinations": ("tile_assembly", "combination", "coating", "hierarchy"),
 }  # fmt: skip
 
 
@@ -423,6 +423,7 @@ TRAITS = {
     "law or a dynamic test (its curves)",
     "framework": "a network of fibres or struts (a realization of delaunay_network, open_foam "
     "or random_lattice, which keep their framework for a frame of beams)",
+    "hierarchy": "a hierarchical structure (a realization of the model hierarchy: its levels)",
 }
 #: The tools whose runs have curves (:func:`curves_of`), and the names of their tables
 CURVE_TOOLS = {
@@ -445,6 +446,8 @@ def item_traits(item: dict) -> list[str]:
         out.append("seeds")
     if micro is not None and (getattr(micro, "metadata", None) or {}).get("framework"):
         out.append("framework")
+    if micro is not None and hasattr(micro, "levels") and hasattr(micro, "parts"):
+        out.append("hierarchy")
     if item.get("tool") in CURVE_TOOLS:
         out.append("curves")
     return out

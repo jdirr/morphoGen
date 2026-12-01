@@ -335,7 +335,7 @@ morphogen.config.DiffusionSpec.boundary(self)
 morphogen.config.FATIGUE_QUANTITIES
 morphogen.config.FIGURE_FORMATS
 morphogen.config.HOMOGENIZATION_METHODS
-morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, library=<factory>)
+morphogen.config.HomogenizationSpec(materials, method='auto', boundary_conditions=<factory>, properties=<factory>, solver='auto', tolerance=1e-08, max_iterations=None, fields=False, loadings=<factory>, paths=<factory>, nonlinear=<factory>, device='cpu', ntfa=<factory>, mean_temperature=300.0, frequencies=None, wavelengths=None, applied_fields=None, specimen='rod', fracture=None, fluid_bulk_modulus=None, integration=None, fatigue=None, beremin=None, plane=None, misaligned=False, sound=None, strength=None, collapse=None, buckling=None, panel=None, levels=<factory>, library=<factory>)
 morphogen.config.HomogenizationSpec.options(self)
 morphogen.config.HomogenizationSpec.porous
 morphogen.config.HomogenizationSpec.series(self)
@@ -1624,6 +1624,15 @@ morphogen.homogenization.harmonic.effective_viscoelasticity(response, *, per_dec
 morphogen.homogenization.harmonic.entry_names(prop, count)
 morphogen.homogenization.harmonic.harmonic_tensor(image, laws, mat, layout=('potential',), *, tol=1e-08, maxiter=None)
 morphogen.homogenization.harmonic.prony_series(frequencies, moduli, *, per_decade=3, times=None)
+morphogen.homogenization.hierarchy.HierarchyLaw(levels)
+morphogen.homogenization.hierarchy.HierarchyLaw.effective
+morphogen.homogenization.hierarchy.HierarchyLaw.entries(self)
+morphogen.homogenization.hierarchy.HierarchyLaw.to_dict(self)
+morphogen.homogenization.hierarchy.LEVEL_TENSORS
+morphogen.homogenization.hierarchy.LevelLaw(level, shape, fractions, tensors, density, material, results=<factory>)
+morphogen.homogenization.hierarchy.LevelLaw.entries(self)
+morphogen.homogenization.hierarchy.LevelLaw.stiffness
+morphogen.homogenization.hierarchy.homogenize_levels(structure, materials, *, properties=('stiffness',), shape=32, depth=None, solver='auto', tol=1e-08, maxiter=None, device='cpu')
 morphogen.homogenization.identification.ANALYTIC
 morphogen.homogenization.identification.FAILED
 morphogen.homogenization.identification.HILL
@@ -3525,6 +3534,8 @@ morphogen.models: GaussianField
 morphogen.models: HardcoreFibers
 morphogen.models: HardcoreSpheres
 morphogen.models: HierarchicalLattice
+morphogen.models: HierarchicalStructure
+morphogen.models: Hierarchy
 morphogen.models: Honeycomb
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
@@ -3892,6 +3903,34 @@ morphogen.models.hierarchical.HierarchicalLattice.solid_fraction(self, n=96)
 morphogen.models.hierarchical.HierarchicalLattice.theory(self, domain=None)
 morphogen.models.hierarchical.HierarchicalLattice.unit_tubes(self)
 morphogen.models.hierarchical.frame(p, q, generation, cells)
+morphogen.models.hierarchy.FRAMES
+morphogen.models.hierarchy.HierarchicalStructure(domain, parts, levels, texture=32, **kwargs)
+morphogen.models.hierarchy.HierarchicalStructure.contains(self, points)
+morphogen.models.hierarchy.HierarchicalStructure.depth
+morphogen.models.hierarchy.HierarchicalStructure.elements(self, k)
+morphogen.models.hierarchy.HierarchicalStructure.implicit_phases(self)
+morphogen.models.hierarchy.HierarchicalStructure.level_set(self, shape=None, *, voxel_size=None, grid=None, depth=None)
+morphogen.models.hierarchy.HierarchicalStructure.level_set_at(self, points, reach=inf, depth=None)
+morphogen.models.hierarchy.HierarchicalStructure.lipschitz
+morphogen.models.hierarchy.HierarchicalStructure.local(self, k, points)
+morphogen.models.hierarchy.HierarchicalStructure.phases_at(self, points, depth=None)
+morphogen.models.hierarchy.HierarchicalStructure.resolved_depth(self, spacing)
+morphogen.models.hierarchy.HierarchicalStructure.sizes(self)
+morphogen.models.hierarchy.HierarchicalStructure.summary(self)
+morphogen.models.hierarchy.HierarchicalStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1, depth=None)
+morphogen.models.hierarchy.HierarchicalStructure.window(self, lower, upper)
+morphogen.models.hierarchy.HierarchicalStructure.zoom(self, resolution=200, cells=3.0, axis=2, seed=0)
+morphogen.models.hierarchy.Hierarchy(models=(), cells=None, scales=None, frames=None, fills=None, pores=None, generations=1, ratio=0.1, texture=32)
+morphogen.models.hierarchy.Hierarchy.active_phases(self)
+morphogen.models.hierarchy.Hierarchy.from_config(cls, cfg)
+morphogen.models.hierarchy.Hierarchy.generate(self, domain, seed=None)
+morphogen.models.hierarchy.Hierarchy.levels(self)
+morphogen.models.hierarchy.Hierarchy.supports_periodic
+morphogen.models.hierarchy.Hierarchy.theory(self, domain=None)
+morphogen.models.hierarchy.Level(cell, scale, frame, fill, pores, shift, rotations=None, shifts=None)
+morphogen.models.hierarchy.Level.from_dict(cls, data)
+morphogen.models.hierarchy.Level.to_dict(self)
+morphogen.models.hierarchy.RESOLVED
 morphogen.models.honeycomb.ARRANGEMENTS
 morphogen.models.honeycomb.Honeycomb(cell_size=1.0, wall_thickness=0.1, arrangement='hexagonal', regularity=0.7, disorder=0.0, ring_width=None, latewood_fraction=0.3, latewood_size=0.4, latewood_wall=2.0, ray_fraction=0.0, ray_width=1, ray_height=None, ray_cell_length=None, ray_cell_width=None, ray_cell_height=None, ray_wall=None, axis=2)
 morphogen.models.honeycomb.Honeycomb.cell_area

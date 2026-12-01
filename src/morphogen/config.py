@@ -39,7 +39,7 @@ from morphogen.rve.study import TENSOR_PROPERTIES
 
 SURFACE_FORMATS = ("stl",)
 MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail")
-HOMOGENIZATION_METHODS = ("auto", "fe", "fft", "xfem")
+HOMOGENIZATION_METHODS = ("auto", "fe", "fft", "xfem", "levels")
 #: Formats of the tables of a run besides .csv (outputs.tables), of the figures and the
 #: videos of the visualization section (the 3D views of VTK are bitmaps)
 TABLE_FORMATS = ("csv", "txt", "xlsx")
@@ -469,6 +469,11 @@ class HomogenizationSpec:
     #: a panel of the plate (the property 'plate_panel'): its size and edges, the loading of
     #: its buckling and its modes (morphogen.homogenization.panels.panel_result)
     panel: dict | None = None
+    #: the homogenization of a hierarchy level by level (method 'levels',
+    #: morphogen.homogenization.hierarchy.homogenize_levels): the voxels along the cell of
+    #: each level ('shape': one value, or one per level from the first) and the deepest
+    #: level homogenized ('depth')
+    levels: dict = field(default_factory=dict)
     #: the materials of the library of materials of the phases (morphogen.library), for
     #: the record of the run: for each phase that takes one, its name, the units of its
     #: values and the material it gave
@@ -1089,6 +1094,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "collapse",
         "buckling",
         "panel",
+        "levels",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -1096,7 +1102,8 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         raise ConfigError(
             "homogenization.method: 'fe' (finite elements on conforming meshes), 'fft' "
             "(voxel images, periodic), 'xfem' (extended finite elements on the grid of the "
-            "voxels section, cut by the level set; periodic) or 'auto'"
+            "voxels section, cut by the level set; periodic), 'levels' (a hierarchy, level "
+            "by level from the smallest) or 'auto'"
         )
     try:
         raw = data["materials"] if base is None else _mfront_paths(data["materials"], base)
@@ -1312,9 +1319,39 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         collapse=_collapse(data.get("collapse"), props, materials),
         buckling=_buckling(data.get("buckling"), props, materials),
         panel=_panel(data.get("panel"), props, materials),
+        levels=_levels(data.get("levels"), method),
         library=record,
         **spectra,
     )
+
+
+def _levels(value, method: str) -> dict:
+    """The options of the homogenization of a hierarchy level by level
+    (``homogenization.levels``): ``shape``, the voxels along the cell of each level (one
+    value, or one per level from the first; 32 by default), and ``depth``, the deepest
+    level homogenized (all by default)."""
+    if value is None:
+        return {}
+    if method not in ("levels", "auto"):
+        raise ConfigError("homogenization.levels: the options of the method 'levels'")
+    if not isinstance(value, dict):
+        raise ConfigError("homogenization.levels: a mapping (shape, depth)")
+    _check_keys("homogenization.levels", value, {"shape", "depth"}, set())
+    out: dict = {}
+    if "shape" in value:
+        shape = value["shape"]
+        shapes = [shape] if np.ndim(shape) == 0 else list(shape)
+        if not shapes or any(isinstance(n, bool) or not isinstance(n, int) or n < 4
+                             for n in shapes):  # fmt: skip
+            raise ConfigError("homogenization.levels.shape: 4 voxels or more along a cell "
+                              "(one value, or one per level)")  # fmt: skip
+        out["shape"] = shape if np.ndim(shape) == 0 else shapes
+    if "depth" in value:
+        depth = value["depth"]
+        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
+            raise ConfigError("homogenization.levels.depth: a level, 0 or more")
+        out["depth"] = depth
+    return out
 
 
 #: the metres of the units of length and the pascals of the units of the moduli of the
@@ -2727,6 +2764,36 @@ def voxels_only(
     return reasons
 
 
+def _check_levels(homog: HomogenizationSpec, model, domain: Domain) -> None:
+    """The method of a hierarchy (``auto``: level by level) and what the method 'levels'
+    computes: the tensors of :data:`~morphogen.homogenization.hierarchy.LEVEL_TENSORS`
+    under periodic conditions, from the levels of a model ``hierarchy`` in a periodic
+    domain."""
+    from morphogen.homogenization.hierarchy import LEVEL_TENSORS
+
+    hierarchy = getattr(model, "name", None) == "hierarchy"
+    if homog.method == "auto" and hierarchy:
+        homog.method = "levels"
+    if homog.method != "levels":
+        return
+    if not hierarchy:
+        raise ConfigError("homogenization.method 'levels': the levels of a model 'hierarchy'")
+    others = [p for p in homog.properties if p not in LEVEL_TENSORS]
+    if others or not homog.properties:
+        raise ConfigError(
+            f"homogenization.method 'levels': the tensors {list(LEVEL_TENSORS)} of each "
+            f"level (not {others})"
+        )
+    if homog.boundary_conditions != ["periodic"]:
+        raise ConfigError("homogenization.method 'levels': periodic conditions")
+    if homog.loadings or homog.paths:
+        raise ConfigError("homogenization.method 'levels': the linear tensors of the levels, "
+                          "without loadings or paths")  # fmt: skip
+    if not domain.periodic:
+        raise ConfigError("homogenization.method 'levels': a periodic domain (its first "
+                          "level a periodic cell)")  # fmt: skip
+
+
 def _check_method(
     homog: HomogenizationSpec,
     mesh: MeshSpec | None,
@@ -3009,6 +3076,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
 
     analysis = _list_of("analysis", data.get("analysis"), {**MEASURES, **EXACT_MEASURES})
     if homog is not None:
+        _check_levels(homog, model, domain)
         mesh = _check_method(homog, mesh, rve=rve, voxels=voxels, domain=domain,
                              plane=_meshes_of_the_plane(mesh, model))  # fmt: skip
     if mesh is not None and mesh.order is None:
