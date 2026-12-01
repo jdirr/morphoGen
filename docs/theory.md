@@ -17,7 +17,7 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
@@ -15962,7 +15962,7 @@ permeability of vacuum, SI by default). The induction derives from the coenergy 
 μ0(h²/2 + ∫₀ʰ m)`, convex: its tangent `∂B/∂H = μ0(I + m′ ĥ⊗ĥ + (m/h)(I − ĥ⊗ĥ))` is
 symmetric positive definite. The initial permeability `μ0(1 + χ0)` of a magnetization is
 the permeability of the linear problems of its material; a permeability and a
-magnetization exclude each other; a void is vacuum.
+magnetization exclude each other; a void, and a phase with neither, is vacuum.
 
 **The solver.** The potential minimizes `∫ψ*(H̄ − ∇ψ)` over the cell. Newton's method on the
 periodic potential of the finite elements of the mesh of the whole cell (`magnetization_curve`;
@@ -15997,6 +15997,107 @@ and Shtrikman; the mean induction the derivative of the effective coenergy (`10�
 curve rising, its secant susceptibility falling, and saturated the magnetization of the
 volume fraction of iron at its saturation (2 % at 30 MA/m). In homogenize and a
 configuration (`applied_fields`).
+
+## 136. Magnetoelastic coupling at finite strains: magnetorheological elastomers (`homogenization.magnetoelastic`)
+
+**The energy of a point.** In the reference configuration a point has the deformation
+gradient `F` and the Lagrangian field `ℍ = Fᵀh` (`h` the field where the point has gone;
+without currents both are gradients, of the displacement and of a scalar potential, `ℍ =
+−∇φ`), and the energy per unit reference volume (Dorfmann & Ogden 2004; Kankanala &
+Triantafyllidis 2004)
+
+    Ω(F, ℍ) = W(F) − J ψ*(F⁻ᵀℍ),
+
+`W` its strain energy (its `hyperelasticity`; the neo-Hookean energy of its elastic moduli
+otherwise; a viscoelastic phase relaxed, its long-term energy) and `ψ*(h) = μ0(h²/2 + ∫₀ʰ
+m)` the coenergy of its magnetization per unit current volume (§135; `μh²/2` for a
+linear permeability; that of vacuum for a phase that is not magnetic). Its derivatives
+are the total first Piola-Kirchhoff stress `P = ∂Ω/∂F` — the mechanical stress and
+Maxwell's together, its Cauchy stress `σ = W′(F)Fᵀ/J + h⊗b − ψ*I`, symmetric since `b` is
+along `h` — and the Lagrangian induction `B = −∂Ω/∂ℍ = JF⁻¹b`. With `s = ℍ·C⁻¹ℍ = |h|²`,
+`ψ*′(s) = μ0(1 + m/h)/2` and `4ψ*″(s) = μ0(m′ − m/h)/h²`, finite at no field (`m′ − m/h →
+0`): the second derivatives of `Jψ*(s)` in closed form, the Hessian `D` of `Ω` with
+respect to `(F, ℍ)` (12 x 12) symmetric. `Ω` is convex in `F` for stable phases and
+concave in `ℍ`. Voids (whose deformation is undefined: mesh pores as a very soft phase),
+anisotropic and dissipative phases are refused.
+
+**The cell.** The mean gradient `F̄` and the mean field `ℍ̄`, with periodic fluctuations
+of the displacement and of the potential; the fluctuations are the saddle point of
+`∫Ω`, and the means of `P` and `B` the derivatives of the effective energy `Ω̄(F̄, ℍ̄)`
+(Hill and Mandel). `Ω(QF, ℍ) = Ω(F, ℍ)` for a rotation `Q` (`ℍ` belongs to the reference
+configuration): `F̄` is upper triangular (§33), the planes normal to the third axis staying
+normal to it. Each of the nine macroscopic components (`F̄ − I`: 11, 22, 33, 23, 13, 12;
+`ℍ̄`) is prescribed, or its conjugate (`P̄`, `B̄`), or both obey the conditions of a
+specimen: nine equations `g(M̄, R̄) = 0` of the macroscopic unknowns and responses.
+
+**The solver.** Finite elements with four unknowns per node (the displacement, the
+potential) on the 4- or 10-node tetrahedra of the mesh of the whole cell: the residuals
+`∫∇N·P` and `∫∇N·B`, the tangent `∫Bᵀ D B` (`B` maps the unknowns to `F` and to `ℍ =
+−∇φ`) symmetric and indefinite, reduced by the periodic map (the translations and the
+constant of the potential removed), in units where the smallest shear modulus `G` and the
+field `√(G/μ0)` are 1. Newton's method on the fluctuations and the macroscopic unknowns at
+once: the fluctuations eliminated by the Schur complement of the reduced tangent, whose
+factorization (the ordering of minimum degree) serves while the residual falls five
+times per iteration (a chord method); a line search on the residuals; a step halved where
+Newton's method fails; until each residual is `tol` times the sum of the magnitudes of its
+terms, or within the round-off of the stresses of the laws (computed from `C = I + 2E`,
+within the epsilon of the machine times their shear modulus). The Hessian of `Ω̄`, the
+Schur complement at each converged state: the `stiffness` `∂P̄/∂F̄` at a fixed field, the
+`coupling` `∂P̄/∂ℍ̄ = −∂B̄/∂F̄` and the `permeability` `∂B̄/∂ℍ̄` at a fixed gradient
+(`magnetoelastic_response`). The factorization of the cell of a few hundred iron spheres
+meshed in 10-node elements, 24,000 unknowns, takes about nine seconds (a fill of 40
+million); multigrid preconditioners of the blocks of the displacement and of the potential
+let MINRES stall as soon as the field couples them (the stiff particles, the narrow gaps),
+and are not offered.
+
+**Specimens.** The magnetostriction of a material is that of a specimen, the field outside
+loading its faces by Maxwell's stress in vacuum `μ0(h⊗h − h²I/2)`. Two shapes keep the
+fields inside uniform. A long rod along the applied field `H0` (the third axis): its field
+`h̄ = H0`, as outside its sides, which press it, `σ̄11 = σ̄22 = −μ0h̄²/2`; across a section,
+the flux of its magnetization `m̄ = b̄/μ0 − h̄`, which leaves its ends, comes back through
+the plane outside it, `σ̄33 = μ0H0²/2 + μ0H0m̄ = h̄b̄ − μ0h̄²/2`. A thin film across the field:
+its induction `b̄ = μ0H0`, on its faces `σ̄33 = b̄²/(2μ0)`; across a section, the field of its
+edges, whose potential along a line through the film sums to zero, `σ̄11 = σ̄22 = b̄²/(2μ0) −
+b̄h̄`. For both, `σ̄33 − σ̄11 = h̄b̄`: the deviators alike, and an incompressible composite
+deforms alike in both shapes at the same field inside (Maxwell's stress alone without
+particles: no strain). The energy checks them: a homogeneous phase of permeability `μ`
+gains the coenergy `(μ − μ0)H0²/2` per unit volume in the rod and `μ0H0²(1 − μ0/μ)/2` in the
+film, at a fixed applied field: a hydrostatic mechanical tension of that much, which both
+conditions give. In the Lagrangian components (`F̄` upper triangular): `ℍ̄1 = ℍ̄2 = 0` (`h̄`
+along the axis, `F̄⁻ᵀ` lower triangular), `ℍ̄3 = H0F̄33` (rod) or `B̄3 = μ0H0F̄11F̄22`
+(film), and `P̄ = J̄σ̄F̄⁻ᵀ`, whose upper triangle is diagonal, `P̄ii = J̄σ̄ii/F̄ii`
+(`magnetostriction`; the field along any axis, the cell turned so that it lies along the
+third).
+
+**The stiffening.** A film bonded between the plates of a rheometer (`F̄ = I + γ e1⊗e3`,
+the induction across it `μ0H0`, the transverse field zero) has the shear modulus `G =
+dσ̄13/dγ`, and the plates bear `σ̄33`; the rod stretched along the field, its sides free and
+the field held, Young's modulus `E = dσ̄33/d ln λ` (`field_stiffening`): the derivatives of
+the solution with respect to the load, by the linearized equations of the cell (the
+Hessian of `Ω̄`) and of the loads. Their values without a field are those of the linear
+elasticity of the cell; their relative change, the magnetorheological effect.
+
+**Exact layers.** Layers normal to `N` are uniform: `F_r = F̄ + a_r⊗N`, `ℍ_r = ℍ̄ − c_rN`,
+the means of `a_r` and `c_r` zero, and the traction `PN` and the normal induction `B·N` the
+same in both (`magnetoelastic_laminate`: Newton's method on `a_1`, `c_1`, with the exact
+tangents of the points and a line search).
+
+**Checked** (`tests/test_magnetoelastic.py`). The energy of a point (iron saturating, a
+linearly magnetizable phase, a rubber that is not magnetic): its derivatives and Hessian
+by finite differences, its Cauchy stress symmetric. Layers of iron (Langevin, `χ0 = 20`)
+and of a neo-Hookean rubber at a mean gradient of 10 % with shears and a field near
+saturation: the exact laminate to `10⁻¹²` on 4- and 10-node elements, the gradient and
+the field prescribed, or the nominal stresses 11, 22 and 12 zero and the induction across
+the layers prescribed. A homogeneous phase of permeability `5μ0` in the rod and in the
+film, the field along x and z: the volume change of the neo-Hookean energy under the
+hydrostatic tension, to `10⁻¹²`; the rubber alone does not deform (`10⁻¹¹`). Iron spheres:
+at no field the shear modulus of the rheometer and Young's modulus of the rod, those of
+the linear elasticity of the same mesh (`10⁻¹⁰`, `10⁻⁹`); in fields the shear modulus rises
+and the plates are pulled together; the stiffness, the coupling and the permeability
+against finite differences of the responses of the cell (`10⁻⁶`); the magnetostriction of
+weak fields, as their square (`10⁻⁴`); phases a million times stiffer, the magnetization
+curve of the same mesh (`10⁻⁶`); a relaxed viscoelastic matrix, that of its relaxed
+moduli.
 
 ## References
 

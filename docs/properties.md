@@ -348,6 +348,14 @@ dynamic, with their couplings:
   ferromagnetic phases (`magnetization_curve` at the `applied_fields`; the `magnetization`
   of a material: Langevin, tanh, arctan, Fröhlich–Kennelly), on the tetrahedral mesh of
   the whole cell.
+* Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
+  magnetostriction of a free rod along the field or of a thin film across it
+  (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates
+  of a rheometer in each field, its relative change and the normal stress on the plates
+  (`field_stiffening`), on the same mesh, the fields along one axis; in Python, the
+  responses of the cell to any mean gradient and field, prescribed or free, and the
+  derivatives of its effective energy (`magnetoelastic_response`), and Young's modulus of
+  the rod in a field (`field_stiffening(..., test="tension")`).
 * Flow and sound in porous media: the permeability of Darcy's law by a Stokes flow
   through the pores (`hydraulic_permeability`, a lattice Boltzmann method on the
   voxels, or the elements of Taylor and Hood on the triangles of the meshes of the plane and

@@ -13,6 +13,28 @@ The entries of each theme, the latest first.
 
 ### Viscoelasticity, electromagnetism and magnetoelasticity
 
+* Magnetoelastic coupling at finite strains: magnetorheological elastomers
+  (`homogenization.magnetoelastic`, theory.md §136). The energy `Ω(F, ℍ) = W(F) −
+  Jψ*(F⁻ᵀℍ)` of a point of the reference configuration, its total first Piola-Kirchhoff
+  stress (the mechanical stress and Maxwell's), its Lagrangian induction and its Hessian
+  in closed form, for hyperelastic, elastic and relaxed viscoelastic phases, linearly
+  magnetic, saturating or not magnetic; the periodic cell by finite elements (the
+  displacement and the potential at each node), the nine components of `F̄` and `ℍ̄`
+  prescribed or their conjugates, Newton's method on the saddle point with the
+  fluctuations condensed (a chord method on the factorizations), the Hessian of the
+  effective energy (`magnetoelastic_response`, `MagnetoelasticPath`). The magnetostriction
+  of a free long rod along the field or a thin film across it, whose faces the field
+  outside loads (`magnetostriction`), and the stiffening in a field: the shear modulus of
+  the film between the plates of a rheometer, Young's modulus of the rod
+  (`field_stiffening`, `FieldStiffening`); the exact layers
+  (`magnetoelastic_laminate`). Checked against the derivatives of the points, the exact
+  layers (1e-12), a homogeneous phase in both specimens (1e-12), the linear elasticity of
+  the same mesh at no field (1e-10), the derivatives of the effective energy, weak fields
+  and the magnetization curve of stiff phases. The properties `magnetostriction` and
+  `field_stiffening` of `homogenize` and of the runs (`applied_fields` along one axis of
+  the cell, `homogenization.specimen`). A phase with neither a permeability nor a
+  magnetization is vacuum in the magnetization curves too.
+
 * Nonlinear magnetostatics (`homogenization.magnetics`, theory.md §135): the saturating
   magnetization of soft ferromagnetic phases (`Magnetization`: Langevin's, tanh, arctan or
   Fröhlich and Kennelly's laws of an initial susceptibility and a saturation; the

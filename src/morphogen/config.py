@@ -24,6 +24,7 @@ from morphogen.gpu import DEVICES
 from morphogen.homogenization.apparent import (
     CONTACT_OPTIONS,
     INTERFACE_OPTIONS,
+    MAGNETIC,
     PHYSICS,
     PROPERTIES,
 )
@@ -421,8 +422,11 @@ class HomogenizationSpec:
     frequencies: list[float] | None = None
     wavelengths: list[float] | None = None
     #: the applied mean magnetic fields of the magnetization curve (magnitudes along x, or
-    #: vectors)
+    #: vectors), and of the magnetostriction and the stiffening in a field (along one axis)
     applied_fields: list | None = None
+    #: the specimen of the magnetostriction: a long rod along the field, or a thin film
+    #: across it
+    specimen: str = "rod"
     #: the brittle fracture of the loading paths by the phase-field method (the
     #: parameters of morphogen.fracture.phasefield.PhaseField, and of its solver)
     fracture: dict | None = None
@@ -516,6 +520,7 @@ class HomogenizationSpec:
             "mean_temperature": self.mean_temperature,
             "frequencies": self.frequencies,
             "applied_fields": self.applied_fields,
+            "specimen": self.specimen,
             "wavelengths": self.wavelengths,
             "fracture": self.fracture,
             "fluid_bulk_modulus": self.fluid_bulk_modulus,
@@ -1070,6 +1075,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "mean_temperature",
         "frequencies",
         "applied_fields",
+        "specimen",
         "wavelengths",
         "fracture",
         "fluid_bulk_modulus",
@@ -1226,6 +1232,7 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
             raise ConfigError(f"homogenization.{key}: those of the properties {asked}")
         spectra[key] = values
     spectra["applied_fields"] = _applied_fields(data.get("applied_fields"), props)
+    spectra["specimen"] = _specimen(data.get("specimen"), props)
     fracture = data.get("fracture")
     if fracture is not None:
         from morphogen.fracture.phasefield import PhaseField
@@ -1514,16 +1521,19 @@ def _strength(value, properties, materials) -> dict | None:
 
 
 def _applied_fields(value, properties) -> list | None:
-    """``homogenization.applied_fields``: the applied mean magnetic fields of the property
-    'magnetization_curve', magnitudes along x or vectors (each not zero)."""
-    if "magnetization_curve" not in properties:
+    """``homogenization.applied_fields``: the applied mean magnetic fields of the
+    properties :data:`~morphogen.homogenization.apparent.MAGNETIC`, magnitudes along x or
+    vectors (each not zero; all along one axis for the magnetostriction and the
+    stiffening in a field)."""
+    asked = [p for p in MAGNETIC if p in properties]
+    if not asked:
         if value is not None:
-            raise ConfigError("homogenization.applied_fields: those of the property "
-                              "'magnetization_curve'")  # fmt: skip
+            raise ConfigError(f"homogenization.applied_fields: those of the properties "
+                              f"{list(MAGNETIC)}")  # fmt: skip
         return None
     if value is None:
-        raise ConfigError("homogenization.applied_fields: those of the property "
-                          "'magnetization_curve' (magnitudes along x, or vectors)")  # fmt: skip
+        raise ConfigError(f"homogenization.applied_fields: those of the properties {asked} "
+                          "(magnitudes along x, or vectors)")  # fmt: skip
     try:
         fields = np.asarray(value, dtype=float)
     except (TypeError, ValueError):
@@ -1536,7 +1546,28 @@ def _applied_fields(value, properties) -> list | None:
     if not shaped or not np.all(np.isfinite(fields)) or np.any(np.linalg.norm(fields, axis=1) == 0):
         raise ConfigError("homogenization.applied_fields: magnitudes along x or vectors of three "
                           "components, finite and not zero")  # fmt: skip
+    if any(p in properties for p in ("magnetostriction", "field_stiffening")):
+        from morphogen.homogenization.magnetoelastic import field_axis
+
+        try:
+            field_axis(fields)
+        except ValueError as exc:
+            raise ConfigError(f"homogenization.applied_fields: {exc}") from None
     return fields.tolist()
+
+
+def _specimen(value, properties) -> str:
+    """``homogenization.specimen``: that of the property 'magnetostriction', ``rod`` (along
+    the field) or ``film`` (across it)."""
+    from morphogen.homogenization.magnetoelastic import SPECIMENS
+
+    if value is None:
+        return "rod"
+    if "magnetostriction" not in properties:
+        raise ConfigError("homogenization.specimen: that of the property 'magnetostriction'")
+    if value not in SPECIMENS:
+        raise ConfigError(f"homogenization.specimen: one of {list(SPECIMENS)}, got {value!r}")
+    return str(value)
 
 
 def _collapse(value, properties, materials) -> dict | None:
@@ -2015,9 +2046,14 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
 
         return entry_names(prop)
     if PHYSICS[prop] == "magnetic_curve":
+        count = len(homog.applied_fields or ())
+        if prop != "magnetization_curve":
+            from morphogen.homogenization.magnetoelastic import entry_names as coupled_names
+
+            return coupled_names(prop, count)
         from morphogen.homogenization.magnetics import entry_names
 
-        return entry_names(len(homog.applied_fields or ()))
+        return entry_names(count)
     from morphogen.homogenization.harmonic import entry_names
 
     values = homog.wavelengths if prop == "refractive_index" else homog.frequencies

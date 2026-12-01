@@ -211,7 +211,16 @@ homogenization:        # apparent properties of every realization
                        # (A/m: magnitudes along x, or vectors [Hx, Hy, Hz]); the tetrahedral
                        # mesh of the whole cell (finite elements), its saturating phases
                        # given a magnetization: {susceptibility, saturation, law: langevin |
-                       # tanh | arctan | frohlich}
+                       # tanh | arctan | frohlich}; a phase with neither a permeability nor a
+                       # magnetization is vacuum. Also those of magnetostriction (the strains
+                       # of a free specimen in each field: strain_along_k, strain_across_k,
+                       # magnetization_k) and field_stiffening (the shear modulus of the film
+                       # between the plates of a rheometer: shear_modulus, shear_modulus_k,
+                       # relative_k, normal_stress_k), at finite strains, the fields along
+                       # one axis of the cell and the phases elastic, hyperelastic or
+                       # viscoelastic (relaxed)
+  specimen: rod        # of magnetostriction: rod (a long rod along the field) or film (a
+                       # thin film across it)
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)

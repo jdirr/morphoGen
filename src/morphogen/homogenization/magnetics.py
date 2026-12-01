@@ -368,19 +368,16 @@ def entry_names(count: int) -> tuple[str, ...]:
 
 def _laws(materials, phases, vacuum):
     """The law of each phase: a :class:`Magnetization`, or a linear permeability tensor
-    (vacuum for a void)."""
+    (vacuum for a void and for a phase that is not magnetic: neither)."""
     out = {}
     for p in phases:
         m = materials[int(p)]
-        if m.void:
-            out[int(p)] = vacuum * np.eye(3)
-        elif getattr(m, "magnetization", None) is not None:
+        if not m.void and getattr(m, "magnetization", None) is not None:
             out[int(p)] = Magnetization.from_config(m.magnetization)
-        elif m.permeability is not None:
+        elif not m.void and m.permeability is not None:
             out[int(p)] = m.matrix("magnetic")
         else:
-            raise ValueError(f"phase {int(p)}: the material has no permeability nor "
-                             "magnetization")  # fmt: skip
+            out[int(p)] = vacuum * np.eye(3)
     return out
 
 
@@ -389,10 +386,11 @@ def magnetization_curve(mesh: TetMesh, materials: dict, fields, *, vacuum: float
                         solver: str = "auto") -> MagnetizationCurve:  # fmt: skip
     """The magnetization curve of the periodic cell of a tetrahedral mesh (its elements over
     the whole box): the mean induction of each applied mean field of ``fields`` (n x 3, or
-    magnitudes along x), its phases linear (their ``permeability``; a void is vacuum,
-    ``vacuum`` its permeability) or saturating (their ``magnetization``: a
-    :class:`Magnetization` or its mapping). Newton's method on the periodic potential, from
-    the solution of the previous field scaled to the new one, until the residual is
+    magnitudes along x), its phases linear (their ``permeability``; a void, or a phase
+    with neither, is vacuum, ``vacuum`` its permeability) or saturating (their
+    ``magnetization``: a :class:`Magnetization` or its mapping). Newton's method on the
+    periodic potential, from the solution of the previous field scaled to the new one,
+    until the residual is
     ``tol`` times the size of its parts; ``solver``: that of the linear problems of the
     mesh. :class:`MagnetizationCurve`."""
     from morphogen.homogenization.fe import GAUSS, FEThermalProblem, node_pattern

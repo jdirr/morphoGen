@@ -100,8 +100,10 @@ COUPLED = tuple(COUPLINGS)
 HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
 #: The nonlinear magnetostatics of the mesh of a periodic cell
 #: (:mod:`morphogen.homogenization.magnetics`): the magnetization curve of its saturating
-#: phases at the ``applied_fields`` of :func:`homogenize`
-MAGNETIC = ("magnetization_curve",)
+#: phases at the ``applied_fields`` of :func:`homogenize`; and its magnetoelastic coupling
+#: at finite strains (:mod:`morphogen.homogenization.magnetoelastic`): the magnetostriction
+#: of a free specimen and the stiffening in the field of a rheometer
+MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
@@ -566,6 +568,7 @@ def homogenize(
     frequencies=None,
     wavelengths=None,
     applied_fields=None,
+    specimen: str = "rod",
     fracture=None,
     fluid_bulk_modulus: float | None = None,
     integration: str | None = None,
@@ -664,6 +667,11 @@ def homogenize(
     (magnitudes along x, or vectors), the phases linear (their permeability) or saturating
     (their ``magnetization``; voids are vacuum), and the effective initial susceptibility
     (:func:`~morphogen.homogenization.magnetics.magnetization_curve`).
+    ``magnetostriction`` and ``field_stiffening`` (the same mesh, the ``applied_fields``
+    along one axis): the strains of a free ``specimen`` in each field (``"rod"`` along it
+    or ``"film"`` across it) and the shear modulus of the film between the plates of a
+    rheometer, at finite strains, the phases elastic, hyperelastic or viscoelastic
+    (relaxed) (:mod:`~morphogen.homogenization.magnetoelastic`).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol`` and ``max_staggered``
@@ -885,6 +893,29 @@ def homogenize(
                 solver=solver,
                 integration=integration,
             )
+        coupled_fields = [p for p in ("magnetostriction", "field_stiffening") if p in props]
+        if coupled_fields and bc == "periodic":
+            from morphogen.homogenization.magnetoelastic import (
+                field_axis,
+                field_stiffening,
+                magnetostriction,
+            )
+
+            checkpoint()
+            if not isinstance(sample, TetMesh):
+                raise ValueError(f"{coupled_fields[0]}: the tetrahedral mesh of the whole cell "
+                                 "(finite elements)")  # fmt: skip
+            if applied_fields is None:
+                raise ValueError(f"{coupled_fields[0]}: give the applied_fields")
+            axis, values = field_axis(applied_fields)
+            if "magnetostriction" in props:
+                out[f"magnetostriction.{bc}"] = magnetostriction(
+                    sample, materials, values, specimen=specimen, axis=axis, tol=min(tol, 1e-9)
+                ).to_dict()
+            if "field_stiffening" in props:
+                out[f"field_stiffening.{bc}"] = field_stiffening(
+                    sample, materials, values, axis=axis, tol=min(tol, 1e-9)
+                ).to_dict()
         if "magnetization_curve" in props and bc == "periodic":
             from morphogen.homogenization.magnetics import magnetization_curve
 

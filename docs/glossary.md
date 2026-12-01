@@ -213,6 +213,19 @@ limit load
   homogeneous plate, a little above 1 for a sandwich of thin faces ([theory notes](theory.md),
   §133).
 
+magnetostriction
+  The strain of a material in a magnetic field. That of a composite of magnetizable
+  particles in a soft matrix (a magnetorheological elastomer) is that of a specimen,
+  the field outside loading its faces: morphoGen gives those of a free long rod along
+  the field and of a thin film across it, whose fields inside are uniform
+  ([theory notes](theory.md), §136).
+
+magnetorheological effect
+  The change of the stiffness of a magnetorheological elastomer in a field — its shear
+  modulus between the plates of a rheometer, its Young's modulus along the field — over
+  its stiffness without a field: the particles, magnetized, attract and repel each other
+  as the matrix deforms ([theory notes](theory.md), §136).
+
 yield line
   A line along which a plate collapsing under a lateral load hinges, the slope of its
   deflection jumping across it; its plastic moment per unit length, that of the curvature
