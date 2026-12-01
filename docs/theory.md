@@ -16160,6 +16160,11 @@ p_k`, and its specific surface that of the intersection of independent random se
 (Matheron 1975), `S_V = Σ_k (S_V,k / S_k) Π_{j≠k} p_j`, the surfaces of the levels in the
 units of the domain. In the frames of the elements the levels are not stationary
 together near the boundaries of the elements, and the formulas hold to their share.
+Copies of the last level (`generations`, each `r` times smaller, its fraction `p`) make a
+pre-fractal: over the scales of the copies, the boxes of edge `ℓ = r^n` that hold solid
+number `p^n / ℓ³ = ℓ^(−D)`, its mass dimension `D = 3 − ln p / ln r` — 2.727 for the
+Menger sponge (`p = 20/27`, `r = 1/3`), 1.93 for cubic lattices of 18 % in cells five
+times smaller.
 
 **Homogenization level by level.** The cell of the last level is voxelized and
 homogenized with the materials of its phases (FFT, periodic conditions): its stiffness

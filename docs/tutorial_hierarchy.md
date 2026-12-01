@@ -38,7 +38,9 @@ print(f"solid: {model.theory()['volume_fraction']:.2e} of the volume")
 
 The solid of the octet truss is 35 % of its cell, that of each cubic lattice 18 %: four
 levels leave 0.2 % of solid, a twentieth of a cell of the first level across a strut of
-the last.
+the last. The copies of the cubic lattice make a pre-fractal: each keeps 18 % of the
+solid in cells five times smaller, the mass dimension `3 − ln 0.18 / ln 0.2 = 1.93` over
+their scales; `generations=4` makes five levels.
 
 ## 2. Looking inside
 
