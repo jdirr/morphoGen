@@ -77,9 +77,10 @@ def items(cfg) -> list[Item]:
     if cfg.rve.method != "ensemble":
         raise ValueError("the window method of RVE studies runs one realization")
     out: list[Item] = []
+    plate = cfg.mesh is not None and cfg.mesh.plate is not None  # (their windows: areas)
     for s, n in enumerate(cfg.rve.realizations):
         size = float(cfg.rve.sizes[s])
-        ident = {"size_index": s, "size": size, "volume": size**3}
+        ident = {"size_index": s, "size": size, "volume": size**2 if plate else size**3}
         for r in range(n):
             stem = f"{cfg.outputs.name}_L{size:g}_{r:04d}"
             out.append(Item(len(out), (s, r), stem, size, {**ident, "realization": r}))

@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 43 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 49 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -32,27 +32,29 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `boolean_spheres` | Boolean model of spheres, constant or random radii (porous and granular media) |
 | `penetrable_spheres` | Penetrable spheres with impenetrable cores: Torquato's cherry-pit model, between the Boolean model and hard spheres |
 | `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm (up to about 0.64) |
+| `sphere_chains` | Chains of equal spheres along an axis, their axes placed at random in the plane across them: the particles that a field aligned before the matrix set (magnetorheological elastomers cured in a field); one chain in a periodic box is a lattice of chains, cubic in a cube |
 
 ### Fibres and layers
 
 | Model | Description |
 |---|---|
-| `boolean_cylinders` | Boolean model of finite fibres (cylinders or spherocylinders) of any law of the axes, with its exact covariance along any direction (Peyrega et al. 2009) and integral range |
+| `boolean_cylinders` | Boolean model of finite fibres (cylinders or spherocylinders) of any law of the axes, with its exact covariance along any direction (Peyrega et al. 2009) and integral range; their sections meshed in the plane by their exact contours, flat caps, coatings and shells included |
 | `poisson_fibers` | Infinite fibres on Poisson lines (Dirrenberger et al. 2014), isotropic or of any law of directions, with their exact covariance along any direction |
-| `curved_fibers` | Curved fibres: worm-like chains whose tangents decorrelate along the contour (nonwovens, entangled networks), circular arcs of distributed radii of curvature (as in PuMA) or helices (crimp); a Boolean model or fibres without overlap; hollow (lumens) |
-| `hardcore_fibers` | Non-overlapping fibres (spherocylinders) by random sequential addition, isotropic, aligned or planar, with a minimal gap |
-| `random_walk_fibers` | Bending fibres without overlap at high volume fractions (Altendorf & Jeulin 2011): random walks whose steps follow a von Mises–Fisher law between the main direction of their fibre (isotropic, aligned, planar, Schladitz's beta law, or mixtures of laws, as the orthotropic glass fibres of the 2014 paper) and the previous step, packed by repulsions against springs on the segments and the joints after an initial placement of least overlap (Altendorf, Jeulin & Willot 2014), then drawn into contact by the contact forces of Keilmann, Redenbach & Willot (2026) |
-| `long_fibers` | Long fibres along an axis, the unidirectional composites: their sections a random packing (to 0.8) or a hexagonal or square array with a disorder, the fibres parallel or misaligned by an RMS angle (waving together over correlation lengths along and across them, or each on its own), monodisperse or polydisperse |
+| `curved_fibers` | Curved fibres: worm-like chains whose tangents decorrelate along the contour (nonwovens, entangled networks), circular arcs of distributed radii of curvature (as in PuMA) or helices (crimp); a Boolean model or fibres without overlap; hollow (lumens); their sections meshed in the plane by their exact contours |
+| `hardcore_fibers` | Non-overlapping fibres (spherocylinders) by random sequential addition, isotropic, aligned or planar, with a minimal gap; hollow (lumens); their sections meshed in the plane by their exact contours |
+| `random_walk_fibers` | Bending fibres without overlap at high volume fractions (Altendorf & Jeulin 2011): random walks whose steps follow a von Mises–Fisher law between the main direction of their fibre (isotropic, aligned, planar, Schladitz's beta law, or mixtures of laws, as the orthotropic glass fibres of the 2014 paper) and the previous step, packed by repulsions against springs on the segments and the joints after an initial placement of least overlap (Altendorf, Jeulin & Willot 2014), then drawn into contact by the contact forces of Keilmann, Redenbach & Willot (2026); their sections meshed in the plane by their exact contours |
+| `long_fibers` | Long fibres along an axis, the unidirectional composites: their sections a random packing (to 0.8) or a hexagonal or square array with a disorder, the fibres parallel or misaligned by an RMS angle (waving together over correlation lengths along and across them, or each on its own), monodisperse or polydisperse; their sections meshed by their exact contours, the ply's stiffness, conductivities and expansion estimated from them (`homogenization.misaligned`) |
 | `cross_linked_fibers` | Entangled cross-linked fibres (Mezeix et al. 2009; Chatti et al. 2018, 2020): straight fibres, infinite on Poisson lines or finite, isotropic or in the Gaussian girdle of moulded fibres, bonded by cross-links (phase 2) at a fraction of their contacts, with the exact mean spacing of the contacts and cross-links |
 | `delaunay_network` | Fibre networks on the edges of the periodic Delaunay triangulation of Poisson or hard-core points (Ban et al. 2016), in space or in a plane, cross-linked at every node (15.5 fibres per node in space, 6 in a plane), with the stiffness of their frame of beams |
 | `random_laminate` | Layers of random thicknesses with holes through the thin layers (nanolayered films, Bironeau et al. 2016) |
-| `woven_textile` | Woven composites: warp and weft tows of elliptic, lenticular or power-ellipse sections along crimped paths, 2D weaves (plain, twill, satin, basket) in plies and 3D weaves (orthogonal, layer-to-layer and through-thickness angle interlocks); the tows a partition of their union, each segment with the orientation of its material for anisotropic tows, meshed from their exact geometry for the finite elements, each element turned with its tow; nominal fractions, crimps and thickness in closed form |
+| `woven_textile` | Woven composites: warp and weft tows of elliptic, lenticular or power-ellipse sections along crimped paths, 2D weaves (plain, twill, satin, basket) in plies and 3D weaves (orthogonal, layer-to-layer and through-thickness angle interlocks) of any binding depth, with or without stuffer warps; the variability of the tows along their paths (their centrelines, widths and thicknesses, as measured by tomography), periodic, correlated between neighbours; the tows a partition of their union, each segment with the orientation of its material for anisotropic tows, the tows from their fibres and matrix (composite cylinders), meshed from their exact geometry for the finite elements, each element turned with its tow; nominal fractions, crimps and thickness in closed form |
 
 ### Tessellations and polycrystals
 
 | Model | Description |
 |---|---|
 | `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings, or stealthy hyperuniform germs: disordered but regular cells): polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
+| `seeded_laguerre` | Grains grown from ellipsoidal seeds (MicroStructPy: Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
 | `ebsd` | Measured polycrystals: windows of an orientation map (EBSD: `.ang` and `.ctf` files), its grains found from the disorientations of its points, each with its mean orientation |
 
@@ -63,16 +65,18 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `gaussian_excursion` | Excursions of Gaussian random fields (bicontinuous porous media) |
 | `dead_leaves` | Dead leaves of spheres or spheroids: mosaics of non-convex grains, families of leaves of their own sizes, finite coverage over a background, with their exact covariances (Jeulin 1997) |
 | `transparent_dead_leaves` | Excursions of the random function of transparent leaves (Jeulin 1997), with its exact covariance |
-| `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image |
+| `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image; or (`method: gradient`, as MCRpy) its cells relaxed and descended to the two-point probability at every lag, from the closed forms of a model or from an image, a volume from a planar section (§114) |
+| `image` | The microstructure of an image — a tomography, a stack of sections, a section — segmented into its phases (Otsu's thresholds, or its own phases) and described by implicit functions at any point (the iso-surfaces of its interpolated grey levels), in windows at its origin or drawn at random for each realization; a tomography of a particulate composite comes with morphoGen ([theory notes](theory.md) §107) |
 
 ### Lattices, foams and TPMS
 
 | Model | Description |
 |---|---|
 | `tpms` | Gyroid, Schwarz P, Schwarz D and Neovius, sheet or network |
-| `strut_lattice` | Cubic, BCC, FCC, octet, Kelvin, diamond and pyrochlore lattices, with solid or hollow struts; rotated and functionally graded lattices (non-periodic samples) |
-| `random_lattice` | Strut lattices with missing struts and displaced nodes, with their rigidity (Maxwell–Calladine) |
-| `hierarchical_lattice` | Hierarchical lattices of (hollow) tubes: frames of generation G of regular octahedra (Rayneau-Kirkhope, Mao & Farr 2012) |
+| `strut_lattice` | Cubic, BCC, FCC, octet, Kelvin, diamond and pyrochlore lattices, with solid or hollow struts; rotated and functionally graded lattices (non-periodic samples); their sections meshed in the plane by their exact contours |
+| `plate_lattice` | Plate lattices: closed cells walled by plates on the closest-packed planes of the cubic lattices, the {100} (`cubic`), {110} (`bcc`) and {111} (`fcc`, the octet plates) planes and their mixtures (Berger et al. 2017; Tancogne-Dejean et al. 2018), of a thickness or an exact relative density, in the ratio of an isotropic stiffness at low density (`isotropic`, which reaches the Hashin–Shtrikman bounds); turned, shifted and graded; the exact density and specific surface, the stiffness of the membranes at low density, exact meshes of their convex pieces ([below](#plate-lattices)) |
+| `random_lattice` | Strut lattices with missing struts and displaced nodes, with their rigidity (Maxwell–Calladine); their sections meshed in the plane by their exact contours |
+| `hierarchical_lattice` | Hierarchical lattices of (hollow) tubes: frames of generation G of regular octahedra (Rayneau-Kirkhope, Mao & Farr 2012); their sections meshed in the plane by their exact contours |
 | `fractal_sponge` | Menger sponge, Vicsek fractal, Cantor dust and any iterated function system on a cubic grid |
 | `open_foam` | Open-cell foams and trabecular bone: struts on the edges of relaxed, elongated Voronoi cells, at a given relative density, with their framework and the stiffness of its frame of beams |
 | `level_set_foam` | Open- or closed-cell foams as level sets of the distance fields of packed aligned ellipsoids: Plateau-border struts of controlled curvature thickening towards the nodes, at a given thickness or solid fraction (Degdeg & Dirrenberger); `calibrate_seeds` fits the seeds to measured section radii |
@@ -89,6 +93,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `aggregation` | Diffusion-limited, Eden and ballistic aggregates: fractal clusters and deposits |
 | `tile_assembly` | Compatible assemblies of building blocks: polarized blocks (combinatorial metamaterials), pipe networks |
 | `branching` | Vascular trees, roots and corals grown by space colonization, radii by Murray's law |
+| `spinodal` | Spinodal decomposition by the Cahn–Hilliard equation (spectral, semi-implicit): bicontinuous or droplet patterns of two phases at a fraction of the lever rule and an age of their coarsening (as `t^(1/3)`), the wavelength of the early decomposition as the unit of length (§113) |
 
 ### Bio-inspired structures
 
@@ -96,16 +101,17 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `nacre` | Brick-and-mortar stacks of mineral tablets, polygonal or staggered bricks |
 | `bouligand` | Twisted plywoods of fibres (arthropod cuticles, fish scales), periodic fibre families |
-| `honeycomb` | Prismatic cells: hexagonal, square or random honeycombs; softwood with radial files, growth rings and rays |
+| `honeycomb` | Prismatic cells: hexagonal, square or random honeycombs; softwood with radial files, growth rings and rays; the honeycombs and wood without rays meshed exactly in their plane, their lumens polygons |
 | `osteons` | Haversian bone: osteons with canals and cement lines, remodelled one after another (dead leaves) |
 
 ### Combinations and nested models
 
 | Model | Description |
 |---|---|
-| `combination` | Union, intersection, difference and complement of models; inclusions in a matrix, e.g. a polycrystal; nested models (each fills the phase 1 of the previous one) |
+| `combination` | Union, intersection, difference and complement of models; inclusions in a matrix, e.g. a polycrystal; nested models (each fills the phase 1 of the previous one); the unions of unions of spheres and segments, and their differences where those removed lie within the first, meshed in the plane by their exact contours |
 | `cox_spheres` | Spheres clustered in the phase 1 of another model: Cox models of nanocomposites (particles in aggregates), hard-core or not |
 | `coating` | A coating (interphase) around the phase 1 of any model, or a shell inside it: hollow spheres, fibres and struts, core–shell particles |
+| `hierarchy` | Models nested in the phases of others at any number of scales, four or five deep: lattices whose struts are lattices, porous walls, fibres of fibrils, grains of lamellae; each level any model, in the frame of the members or grains of the level above; homogenized level by level |
 
 ### Shapes of Microgen
 
@@ -232,6 +238,161 @@ tree = mg.models.BranchingNetwork(n_attractors=3000, step=0.02, murray_exponent=
 print(cortical.theory())  # exact fractions of the four phases (dead leaves)
 ```
 
+## Hierarchies: models in models, four or five scales deep
+
+A `hierarchy` stacks levels from the largest scale to the smallest (theory notes §137):
+the first is a model in the domain, each next one a model in a periodic cell that fills
+a phase of the level above (`fills`, phase 1 by default) — any model, at its own scale
+(`scales`: the size of its units in those of the level above), oriented in the level
+above by its `frames`: `global`, `members` (along the struts and fibres of the level
+above, each member its own frame), `grains` (the orientation of each grain of a
+polycrystal, of each segment of the yarns of a woven textile — fibres along its tows —,
+or of each leaf of dead leaves) or `random`. `branches` fill the other phases of the
+levels with other models, hierarchies too (a tree: the tows of a fabric made of fibres
+and its matrix of a porous resin), and `maps` (or the `phases` of a branch) rename the
+phases of their models as phases of the hierarchy. `generations` repeats the last level, `ratio` times smaller each
+time: a self-similar, fractal structure. Rayneau-Kirkhope's lattices replace each strut
+by a frame of struts (`hierarchical_lattice`); a hierarchy fills each strut with a
+lattice running along it, as the nanolattices of Meza et al. do:
+
+```python
+octet = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
+cubic = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
+lattices = mg.models.Hierarchy(
+    models=[octet, cubic], scales=[0.05], frames=["members"], generations=3, ratio=0.2
+)  # four levels: cells of 1, 0.05, 0.01 and 0.002
+structure = lattices.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+print(lattices.theory()["volume_fraction"], structure.sizes())
+phases = structure.phases_at([[0.25, 0.25, 0.5]])  # every level resolved at any point
+zoom = structure.window((0.2, 0.2, 0.45), (0.3, 0.3, 0.55))  # a part of the domain
+image = structure.voxelize(grid=mg.domain.Grid.for_domain(zoom, shape=100))
+```
+
+Four or five levels do not fit in one voxel image: an image resolves the levels whose
+cells span eight voxels or more (`depth` chooses), the finer ones keeping the phase they
+fill, and `window` voxelizes a part of the domain at a finer resolution. Their effective
+law comes level by level from the smallest (`morphogen.homogenization.hierarchy.
+homogenize_levels`, the method `levels` of a configuration, template `hierarchy`): the
+stiffness of each cell is the material of the phase it fills in the level above, turned
+along each member — exact for laminates of laminates, and wherever the scales separate.
+A hierarchy of lattices of struts buckles level by level
+(`morphogen.homogenization.hierarchy_buckling.level_buckling`: the frame of beams of each
+level, its struts of the moduli of the lattice inside them, under the stress of the
+struts above), and `optimal_levels` takes the solid fractions of its levels that make it
+buckle under the largest stress — with tubes at its last level (`wall_thickness`), the
+ratio of their walls too, against the local buckling of the walls (Rayneau-Kirkhope, Mao
+& Farr 2012).
+
+## Woven textiles
+
+`woven_textile` sweeps the sections of the tows along the crimped paths of their weave
+([theory notes](theory.md) §96, §110): 2D weaves (`plain`, `twill`, `satin`, `basket`) in
+plies, and 3D weaves of straight warp layers between straight weft layers tied by binders.
+The binding depth of a 3D weave, `binder_depth`, is the number of weft layers that a binder
+ties together (Boussu, Cristian & Nauman 2015): through the thickness by default for
+`orthogonal` (`layers + 1`), 2 for `layer_to_layer`; an orthogonal weave of shallower
+binders sends the binders of the columns in turn between the layers, an angle interlock of
+depth `D` has `layers + 2 - D` binders per column. `stuffers: false` leaves out the
+straight warps of the angle interlocks: the binders, of the sizes of the warps by default,
+are then the only warp yarns.
+
+The tows of real fabrics wander about their idealized paths, and their sections change
+along them (Vanaerschot et al. 2013, from the tomography of a twill laminate):
+
+```python
+import morphogen as mg
+
+model = mg.models.WovenTextile(
+    weave="twill",
+    warp_spacing=2.0,
+    yarn_width=1.6,
+    yarn_thickness=0.3,
+    deviation_in_plane=0.05,  # mm, the standard deviation of the centrelines across the tows
+    deviation_through=0.02,  # through the thickness
+    width_variation=0.08,  # coefficients of variation of the widths and thicknesses
+    thickness_variation=0.1,
+    size_correlation=-0.5,  # a tow pressed flatter is wider
+    correlation_length=[3.0, 2.0],  # mm, along the tows: the centrelines, the sections
+    neighbour_correlation=0.6,  # neighbouring tows of a ply wander together
+)
+micro = model.generate(mg.Domain(size=(16.0, 16.0, 1.0), periodic=True), seed=1)
+print(micro.summary()["deviation_in_plane"], micro.summary()["interpenetration"])
+```
+
+Each quantity is a stationary Gaussian process along the direction of the tows (the
+position of the slices of a tomography), of a gaussian covariance (smooth paths) or an
+exponential one (`variation_covariance`), periodic over the box so that the tows close on
+themselves across its faces; the sizes are lognormal, of the mean of their tow. The
+deviations move the nodes of the centrelines, the frames of the sections turn with them,
+and the half sizes vary linearly between the nodes, in the point-wise functions of the
+phases from which the textile is meshed. The summary gives the deviations, the
+coefficients of variation and the correlation realized; the theory, the fractions of the
+mean varying sections along the lengthened paths. A tow, aligned fibres in the matrix,
+can be given by its constituents and the fibre fraction in the tows, the transversely
+isotropic material of the composite cylinder assemblage, turned along the paths like any
+tow (`morphogen.homogenization.unidirectional`):
+
+```yaml
+homogenization:
+  materials:
+    0: {young: 3.5, poisson: 0.35}            # epoxy (GPa)
+    1:
+      unidirectional:
+        fibre: {hexagonal: [18.08, 6.54, 4.97, 232.05, 15.0]}  # carbon: E_L 230, E_T 16 GPa
+        matrix: {young: 3.5, poisson: 0.35}
+        fibre_fraction: 0.6
+```
+
+## Plate lattices
+
+The plates of `plate_lattice` lie on the closest-packed planes of the cubic lattices,
+through the nodes of the cubic cell: the {100} planes of the simple cubic lattice
+(`cubic`: the faces of cubic cells), the {110} planes of the bcc lattice (`bcc`) and the
+{111} planes of the fcc lattice (`fcc`: the faces of the tetrahedra and octahedra of the
+octet truss, the octet plates of Berger et al. 2017), alone or mixed (`cubic+fcc`,
+`cubic+bcc`, `cubic+bcc+fcc`...). Every plate is an infinite slab about its plane, the
+plates cross at their junctions and wall closed cells; at low density they carry the load
+as membranes, the stiffest isotropic architectures there are (Tancogne-Dejean et al.
+2018):
+
+```python
+# the cubic and octet plates of Berger et al. (2017) at 10 %, in the ratio of thickness of
+# an isotropic stiffness at low density (the octet plates 3 sqrt(3) / 8 as thick)
+plates = mg.models.PlateLattice(cell="cubic+fcc", volume_fraction=0.1, isotropic=True)
+print(plates.thicknesses)  # (0.01385, 0.00899): solved from the exact density
+print(plates.theory())  # exact density and specific surface, first-order density
+cell = plates.generate(mg.Domain.cube(1.0, periodic=True))
+c = plates.membrane_stiffness(young=110e3, poisson=0.34)  # 6 x 6, Voigt (low density)
+
+from morphogen.homogenization.postprocess import anisotropy
+
+print(anisotropy(c)["zener_ratio"])  # 1: isotropic, at the upper Hashin-Shtrikman bounds
+
+# the stiffness of the cell by finite elements on the exact mesh of its plates
+from morphogen.homogenization import VOID, Material, homogenize
+from morphogen.mesh import conforming_mesh
+
+mesh = conforming_mesh(cell, size=0.2, phases="solid", order=2)  # its convex pieces
+out = homogenize(mesh, {0: VOID, 1: Material(young=110e3, poisson=0.34)}, properties=["stiffness"])
+# one family, a thickness, a list of thicknesses (with volume_fraction: their ratios); a
+# shifted, turned or graded lattice (non-periodic samples)
+cubic = mg.models.PlateLattice(cell="cubic", plate_thickness=0.05)
+mixed = mg.models.PlateLattice(
+    cell="cubic+bcc+fcc", plate_thickness=[2, 1, 1], volume_fraction=0.15
+)
+graded = mg.models.PlateLattice(
+    cell="fcc",
+    thickness_gradient=[0.01, 0.05],
+    gradient_axis=2,
+    rotation=[45, 0, 0],
+    offset=[0.5, 0.5, 0.5],
+)
+```
+
+The theory notes (§125) give the closed forms of the density, the stiffness of each family
+and the design map of the isotropic mixtures (`12 f_cubic = 3 f_bcc + 8 f_fcc` for the
+volume fractions of the families, whatever Poisson's ratio).
+
 ## Scale-rich networks
 
 The networks of Both et al. (2026) grow ligaments one after another, each thinner than
@@ -297,7 +458,8 @@ its networks, `examples/scale_rich_networks_3d.py` those of plates and beams.
 
 `morphogen template` lists the example configurations, and the [gallery](gallery.md)
 shows each with its image. Among them, nested and bio-inspired structures:
-`nested_grains` (27 grains of about twenty subgrains turned by 1 to 3°),
+`hierarchy` (an octet truss of cubic lattices of cubic lattices, three levels homogenized
+one after the other), `nested_grains` (27 grains of about twenty subgrains turned by 1 to 3°),
 `cox_nanocomposite`, `coated_spheres`, `hierarchical_lattice`, `menger_sponge`, `nacre`,
 `bouligand`, `wood`, `osteons`, `trabecular_bone`, `vascular_tree`. Fibres and lattices:
 `hardcore_fibers`, `curved_fibers`, `random_walk_fibers` (bending fibres packed by forces
@@ -306,7 +468,8 @@ to 0.35), `contact_fibers` (the same drawn into contact, Keilmann et al. 2026),
 orthogonal carbon/epoxy composite, its tows turned along their paths, its stiffness by
 finite elements on the conforming mesh of its exact geometry), `cross_linked_fibers` (entangled carbon fibres bonded by epoxy, Chatti et al.),
 `delaunay_network` (a fibre network on the edges of a Delaunay triangulation, Ban et
-al.), `graded_lattice` (an octet lattice graded and turned, with its STL surface for
+al.), `plate_lattice` (the isotropic cubic and octet plates of Berger et al. at 10 %, its
+stiffness by finite elements on the exact mesh of its plates), `graded_lattice` (an octet lattice graded and turned, with its STL surface for
 additive manufacturing), `microgen` (a sheet of Schoen's I-WP surface built by
 Microgen, 3MAH). Dead leaves and Torquato's models: `sequential_dead_leaves`,
 `transparent_dead_leaves`, `dense_packing`, `penetrable_spheres`, `reconstruction`,

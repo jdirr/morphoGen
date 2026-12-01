@@ -45,6 +45,14 @@ CASES = [
         10.0,
         True,
     ),
+    (
+        "plate_lattice",
+        mg.models.PlateLattice(
+            cell="cubic+fcc", cell_size=2.0, volume_fraction=0.2, isotropic=True
+        ),
+        10.0,
+        True,
+    ),
 ]
 
 M = N // 2  # cells per edge of the lattice models

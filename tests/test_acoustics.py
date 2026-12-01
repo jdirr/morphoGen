@@ -26,10 +26,17 @@ from morphogen.homogenization import (
 from morphogen.homogenization.acoustics import (
     AIR,
     PARAMETERS,
+    REFERENCE_CURVE,
+    THIRD_OCTAVES,
     Fluid,
     along_axis,
+    band_loss,
+    maa_panel,
+    panel_transmission,
+    perforated_panel,
     pore_response,
     thermal_permeability,
+    weighted_reduction,
 )
 
 SOLID = Material(young=1.0, poisson=0.3)
@@ -168,6 +175,72 @@ def test_the_equivalent_fluid_against_exact_pores(shape, size, factor, tolerance
     assert high["density"][0] == pytest.approx(AIR.density, rel=1e-3)
     assert high["bulk_modulus"][0] == pytest.approx(AIR.heat_ratio * AIR.pressure, rel=1e-3)
     assert high["wavenumber"][0].real == pytest.approx(2 * np.pi * 1e10 / AIR.sound_speed, rel=1e-3)
+
+
+def test_a_micro_perforated_panel():
+    """A micro-perforated panel (holes of 0.4 mm through 0.4 mm, 1 % open) over 50 mm of
+    air, as a layer of the equivalent fluid of its holes: its transfer impedance its static
+    resistance ``eta t / k0`` at low frequencies and the reactance of its tortuosity
+    ``omega rho0 alpha t / phi`` at high ones; on the wall, the layer of its equivalent
+    fluid; with the parameters of straight round holes and Maa's ends (``k0 = phi r^2 / 8``,
+    ``alpha = 1 + 0.85 d / t``, ``Lambda = r``), its first peak of absorption that of Maa's
+    model within 0.02, at a frequency within 10 % (725 and 775 Hz: the two models of the
+    oscillating flow in the holes)."""
+    d, t, phi, depth = 0.4e-3, 0.4e-3, 0.01, 0.05
+    r = d / 2
+    params = {"thickness": t, "porosity": phi, "permeability": phi * r**2 / 8,
+              "tortuosity": 1 + 0.85 * d / t, "viscous_length": r}  # fmt: skip
+    low = perforated_panel([0.01], cavity=depth, **params)["transfer_impedance"][0]
+    assert low.real == pytest.approx(AIR.viscosity * t / params["permeability"], rel=1e-6)
+    high = perforated_panel([1e8], cavity=depth, **params)["transfer_impedance"][0]
+    omega = 2 * np.pi * 1e8
+    assert high.imag / omega == pytest.approx(AIR.density * params["tortuosity"] * t / phi,
+                                              rel=2e-3)  # fmt: skip
+    f = np.arange(100.0, 1500.0, 5.0)
+    wall = perforated_panel(f, **params)
+    medium = equivalent_fluid(f, porosity=phi, permeability=params["permeability"],
+                              tortuosity=params["tortuosity"], viscous_length=r,
+                              thermal_length=r)  # fmt: skip
+    layer = -1j * medium["impedance"] / np.tan(medium["wavenumber"] * t)
+    assert wall["surface_impedance"] == pytest.approx(layer, rel=1e-12)
+    panel = perforated_panel(f, cavity=depth, **params)["absorption"]
+    maa = maa_panel(f, thickness=t, diameter=d, porosity=phi, cavity=depth)["absorption"]
+    assert panel.max() == pytest.approx(maa.max(), abs=0.02) and 0.8 < maa.max() < 0.95
+    assert f[np.argmax(panel)] == pytest.approx(f[np.argmax(maa)], rel=0.1)
+    with pytest.raises(ValueError, match="cavity"):
+        perforated_panel(f, cavity=-1.0, **params)
+
+
+def test_a_micro_perforated_panel_at_oblique_incidence():
+    """The same panel at an angle: over a partitioned cavity (locally reacting), the
+    absorption of its normal surface impedance seen at the angle, ``1 - |(Z cos t - Z0) /
+    (Z cos t + Z0)|^2``, its peak lower at the same frequency; over an open cavity, crossed
+    obliquely, its resonance rising as the cavity shortens to ``D cos t`` (1.44 and 2.08
+    times higher at 45 and 60 degrees, the mass of the holes unchanged: within 5 % of ``1 /
+    cos t``); in a diffuse field (Paris), between the least and the largest absorption of
+    its angles, its peak that of Maa's model within 0.02."""
+    d, t, phi, depth = 0.4e-3, 0.4e-3, 0.01, 0.05
+    params = {"thickness": t, "porosity": phi, "permeability": phi * (d / 2) ** 2 / 8,
+              "tortuosity": 1 + 0.85 * d / t, "viscous_length": d / 2}  # fmt: skip
+    f = np.arange(100.0, 2500.0, 5.0)
+    normal = perforated_panel(f, cavity=depth, **params)
+    at = perforated_panel(f, cavity=depth, incidence=np.pi / 4, **params)
+    z = normal["surface_impedance"] * np.cos(np.pi / 4) / AIR.impedance
+    assert at["absorption"] == pytest.approx(1 - np.abs((z - 1) / (z + 1)) ** 2, rel=1e-12)
+    assert at["absorption"].max() < normal["absorption"].max()
+    peak = f[np.argmax(normal["absorption"])]
+    for angle in (np.pi / 4, np.pi / 3):
+        crossed = perforated_panel(f, cavity=depth, incidence=angle, partitioned=False, **params)
+        rise = f[np.argmax(crossed["absorption"])] / peak
+        assert rise == pytest.approx(1 / np.cos(angle), rel=0.05)
+    diffuse = perforated_panel(f, cavity=depth, incidence="diffuse", **params)
+    by_angle = diffuse["absorption_by_angle"]
+    assert np.all(by_angle.min(axis=0) <= diffuse["absorption"] + 1e-12)
+    assert np.all(diffuse["absorption"] <= by_angle.max(axis=0) + 1e-12)
+    maa = maa_panel(f, thickness=t, diameter=d, porosity=phi, cavity=depth, incidence="diffuse")
+    assert diffuse["absorption"].max() == pytest.approx(maa["absorption"].max(), abs=0.02)
+    with pytest.raises(ValueError, match="incidence"):
+        perforated_panel(f, cavity=depth, incidence=2.0, **params)
 
 
 def test_absorption_at_oblique_incidence_and_in_a_diffuse_field():
@@ -339,3 +412,185 @@ def test_acoustics_in_homogenize_and_configurations(tmp_path, capsys):
     assert cli.main([*args, "--json"]) == 0
     loaded = json.loads(capsys.readouterr().out)
     assert loaded["acoustic.periodic"]["tortuosity3"] == 1.0
+
+
+def _tau(f, theta, mass, stiffness):
+    """The transmission of an infinite panel at the angle ``theta`` from its pressure per
+    unit deflection ``stiffness(k, omega)`` (the mass outside): ``1 / |1 + Z cos(theta) /
+    (2 rho0 c0)|^2``, ``Z = (S - omega^2 m) / (i omega)``."""
+    omega = 2 * np.pi * np.asarray(f, dtype=float)
+    k = omega / AIR.sound_speed * np.sin(theta)
+    z = (stiffness(k, omega) - omega**2 * mass) / (1j * omega)
+    return 1.0 / np.abs(1.0 + z * np.cos(theta) / (2.0 * AIR.impedance)) ** 2
+
+
+def test_the_sound_transmission_of_a_plate():
+    """An infinite plate between two half-spaces of air: at normal incidence the mass law,
+    10 log10(1 + (omega m / (2 rho0 c0))^2), whatever its stiffness; in a diffuse field a
+    limp plate transmits ln(1 + a^2) / a^2, a = omega m / (2 rho0 c0) (Paris' average, the
+    grazing angles resolved), within 1e-4; at the coincidence of its bending waves with the
+    trace of the sound, f = c0^2 / (2 pi sin^2 theta) sqrt(m / D), only its damping holds
+    the sound back, 1 / (1 + eta omega m cos(theta) / (2 rho0 c0))^2 (Cremer), and its
+    critical frequency is c0^2 / (2 pi) sqrt(m / D); its diffuse transmission that of an
+    adaptive quadrature within 0.02 dB, the narrow coincidences of a plate little damped
+    refined."""
+    from scipy.integrate import quad
+
+    f = np.geomspace(50.0, 20000.0, 120)
+    omega, z0 = 2 * np.pi * f, AIR.impedance
+    m, d, eta = 10.0, 500.0, 0.01
+    out = panel_transmission(f, mass=m, bending=d, loss=eta)
+    assert out["loss"] == pytest.approx(10 * np.log10(1 + (omega * m / (2 * z0)) ** 2), abs=1e-10)
+    limp = panel_transmission(f, mass=m, bending=1e-20, loss=0.0, incidence="diffuse")
+    a2 = (omega * m / (2 * z0)) ** 2
+    assert limp["transmission"] == pytest.approx(np.log(1 + a2) / a2, rel=1e-4)
+    critical = AIR.sound_speed**2 / (2 * np.pi) * np.sqrt(m / d)
+    assert out["critical"] == pytest.approx([critical, critical], rel=1e-12)
+    theta = np.pi / 4
+    fc = critical / np.sin(theta) ** 2
+    at = panel_transmission([fc], mass=m, bending=d, loss=eta, incidence=theta)
+    cremer = 1 / (1 + eta * 2 * np.pi * fc * m * np.cos(theta) / (2 * z0)) ** 2
+    assert at["transmission"][0] == pytest.approx(cremer, rel=1e-10)
+    for loss in (0.01, 0.001):
+        heard = np.array([0.5, 1.1, 1.5, 3.0, 6.0]) * critical
+        diffuse = panel_transmission(heard, mass=m, bending=d, loss=loss, incidence="diffuse",
+                                     limit=np.radians(78))  # fmt: skip
+        for fi, tl in zip(heard, diffuse["loss"], strict=True):
+
+            def plate(k, w, loss=loss):
+                return d * (1 + 1j * loss) * k**4
+
+            def paris(t, fi=fi, plate=plate):
+                return _tau(fi, t, m, plate) * np.sin(2 * t)
+
+            breaks = [np.arcsin(np.sqrt(critical / fi))] if fi > critical else None
+            mean = quad(paris, 0.0, np.radians(78), points=breaks, limit=400, epsrel=1e-10)[0]
+            assert tl == pytest.approx(-10 * np.log10(mean / np.sin(np.radians(78)) ** 2),
+                                       abs=0.02)  # fmt: skip
+
+
+def test_the_sound_transmission_of_a_panel_soft_in_shear():
+    """Mindlin's plate, its rotations solved: an isotropic panel under a wave of
+    wavenumber k bends and shears in series, F k^2 (D k^2 - omega^2 I) / (D k^2 + F - omega^2
+    I) (its rotary inertia I), to round-off; rigid in bending, it is a membrane tensioned
+    by F, whose waves of speed sqrt(F / m), slower than sound, coincide with none (Kurtze
+    and Watters): the panel then stays above the mass law of a lighter panel at every
+    angle, where a plate of the same bending stiffness lets the sound through."""
+    f = np.geomspace(50.0, 20000.0, 120)
+    m, d, shear, inertia, eta = 10.0, 500.0, 2e5, 1e-4, 0.01
+    dc, fc = d * (1 + 1j * eta), shear * (1 + 1j * eta)
+    for theta in (0.3, 1.0):
+        out = panel_transmission(f, mass=m, bending=d, shear=shear, inertia=inertia,
+                                 loss=eta, incidence=theta)  # fmt: skip
+        mindlin = lambda k, w: (k**2 * fc * (k**2 * dc - w**2 * inertia)  # noqa: E731
+                                / (k**2 * dc + fc - w**2 * inertia))  # fmt: skip
+        assert out["transmission"] == pytest.approx(_tau(f, theta, m, mindlin), rel=1e-10)
+    slow = 0.25 * m * AIR.sound_speed**2  # (shear waves at half the speed of sound)
+    for theta in (0.5, 1.2):
+        membrane = panel_transmission(f, mass=m, bending=1e12, shear=slow, loss=eta,
+                                      incidence=theta)  # fmt: skip
+        tension = lambda k, w: slow * (1 + 1j * eta) * k**2  # noqa: E731
+        assert membrane["transmission"] == pytest.approx(_tau(f, theta, m, tension), rel=1e-6)
+        lighter = _tau(f, theta, 0.75 * m, lambda k, w: 0.0 * k)  # (m - F / c0^2)
+        assert np.all(membrane["transmission"] <= lighter * (1 + 1e-6))
+        coincidence = [AIR.sound_speed**2 / (2 * np.pi * np.sin(theta) ** 2) * np.sqrt(m / d)]
+        plate = panel_transmission(coincidence, mass=m, bending=d, loss=eta, incidence=theta)
+        held = panel_transmission(coincidence, mass=m, bending=1e12, shear=slow, loss=eta,
+                                  incidence=theta)  # fmt: skip
+        assert plate["transmission"][0] > 100 * held["transmission"][0]
+
+
+def test_the_sound_transmission_of_anisotropic_panels():
+    """An orthotropic panel bends along x by D11 and along the direction phi by D11 c^4 +
+    2 (D12 + 2 D66) c^2 s^2 + D22 s^4 (Kirchhoff), to round-off; turned by a quarter of a
+    turn, its stiffnesses swapped, it transmits along the direction turned as before, its
+    two critical frequencies swapped; an unsymmetric panel condenses its membrane forces
+    out of the wave (D11 - B11^2 / A11 along x for isotropic layers); a diffuse field
+    averages the directions of the plane too."""
+    f = np.geomspace(50.0, 20000.0, 60)
+    m, eta, theta = 10.0, 0.01, 0.9
+    d = np.array([[800.0, 60.0, 0.0], [60.0, 200.0, 0.0], [0.0, 0.0, 90.0]])
+    along_x = panel_transmission(f, mass=m, bending=d, loss=eta, incidence=theta)
+    plate = lambda k, w, b=d[0, 0]: b * (1 + 1j * eta) * k**4  # noqa: E731
+    assert along_x["transmission"] == pytest.approx(_tau(f, theta, m, plate), rel=1e-10)
+    phi = 0.6
+    c, s = np.cos(phi), np.sin(phi)
+    bend = d[0, 0] * c**4 + 2 * (d[0, 1] + 2 * d[2, 2]) * c**2 * s**2 + d[1, 1] * s**4
+    oblique = panel_transmission(f, mass=m, bending=d, loss=eta, incidence=theta, azimuth=phi)
+    plate = lambda k, w: bend * (1 + 1j * eta) * k**4  # noqa: E731
+    assert oblique["transmission"] == pytest.approx(_tau(f, theta, m, plate), rel=1e-10)
+    swapped = d[np.ix_([1, 0, 2], [1, 0, 2])]
+    shear = np.array([[3e5, 0.0], [0.0, 1e5]])
+    one = panel_transmission(f, mass=m, bending=d, shear=shear, loss=eta, incidence=0.7,
+                             azimuth=0.3)  # fmt: skip
+    two = panel_transmission(f, mass=m, bending=swapped, shear=shear[::-1, ::-1], loss=eta,
+                             incidence=0.7, azimuth=0.3 + np.pi / 2)  # fmt: skip
+    assert two["transmission"] == pytest.approx(one["transmission"], rel=1e-10)
+    assert two["critical"] == pytest.approx(one["critical"][::-1], rel=1e-12)
+    a = 3.0e5 * np.array([[1.0, 0.3, 0.0], [0.3, 1.0, 0.0], [0.0, 0.0, 0.35]])
+    b = 40.0 * np.array([[1.0, 0.3, 0.0], [0.3, 1.0, 0.0], [0.0, 0.0, 0.35]])
+    coupled = panel_transmission(f, mass=m, bending=d, membrane=a, coupling=b, loss=eta,
+                                 incidence=theta)  # fmt: skip
+    reduced = d[0, 0] - b[0, 0] ** 2 / a[0, 0]
+    plate = lambda k, w: reduced * (1 + 1j * eta) * k**4  # noqa: E731
+    assert coupled["transmission"] == pytest.approx(_tau(f, theta, m, plate), rel=1e-10)
+    diffuse = panel_transmission(f, mass=m, bending=d, shear=shear, loss=eta,
+                                 incidence="diffuse", limit=np.radians(78))  # fmt: skip
+    assert diffuse["transmission_by_angle"].shape == (f.size, diffuse["angles"].size)
+    assert np.all(np.diff(diffuse["loss"][:20]) > 0)  # (the mass law, below coincidence)
+    with pytest.raises(ValueError, match="both"):
+        panel_transmission(f, mass=m, bending=d, membrane=a)
+
+
+def test_the_weighted_sound_reduction_index():
+    """ISO 717-1: the reference curve moved by steps of 1 dB as high as the sum of its
+    excess over the loss in the 16 bands of a third of an octave from 100 Hz to 3150 Hz
+    stays within 32 dB, Rw its value at 500 Hz: a flat loss of 30 dB has Rw = 30 (the curve
+    26 dB above it in all at 22 dB down, 35 at 21); the reference curve itself raised by
+    3 dB has Rw = 57 (2 dB more of excess in each band, 32 in all); the bands average the
+    transmission over their sixths of an octave on each side (a flat transmission its own
+    loss), and the mass law gains 6 dB per octave in them."""
+    rw, curve = weighted_reduction(np.full(16, 30.0))
+    assert rw == 30.0 and curve[7] == 30.0
+    assert weighted_reduction(REFERENCE_CURVE + 3.0)[0] == 57.0
+    assert THIRD_OCTAVES[7] == pytest.approx(501.187, rel=1e-6) and THIRD_OCTAVES.size == 16
+    assert band_loss(lambda f: np.full(f.shape, 1e-3)) == pytest.approx(np.full(16, 30.0))
+    mass = band_loss(lambda f: panel_transmission(f, mass=50.0, bending=1e-20,
+                                                  loss=0.0)["transmission"])  # fmt: skip
+    assert (mass[3:] - mass[:-3])[::3] == pytest.approx(np.full(5, 6.02), abs=0.05)
+    with pytest.raises(ValueError, match="16"):
+        weighted_reduction(np.zeros(15))
+
+
+def test_the_sound_transmission_of_a_sandwich_with_thick_faces():
+    """Thick faces bend about their own middles in parallel with the sandwich that the shear
+    of its core softens (Allen): ``S = Df k^4 + F k^2 (D0 k^2 - omega^2 I) / (D0 k^2 + F -
+    omega^2 I)``, ``D0 = D - Df``, to round-off, with a loss on the bending and another on
+    the shear; a core rigid in shear makes it the plate of the whole ``D``, a core that
+    shears freely the faces alone (laminated glass: two panes decoupled by their
+    interlayer coincide at the critical frequency of their own bending)."""
+    f = np.geomspace(50.0, 20000.0, 120)
+    m, d, faces, shear, inertia = 16.0, 1900.0, 480.0, 1e5, 2e-4
+    eb, es = 0.005, 0.4
+    db, fb, eb_ = d * (1 + 1j * eb), shear * (1 + 1j * es), faces * (1 + 1j * eb)
+    for theta in (0.4, 1.1):
+        out = panel_transmission(f, mass=m, bending=d, shear=shear, inertia=inertia,
+                                 faces=faces, loss=(eb, es), incidence=theta)  # fmt: skip
+
+        def allen(k, w):
+            d0 = db - eb_
+            return eb_ * k**4 + k**2 * fb * (k**2 * d0 - w**2 * inertia) / (
+                k**2 * d0 + fb - w**2 * inertia)  # fmt: skip
+
+        assert out["transmission"] == pytest.approx(_tau(f, theta, m, allen), rel=1e-10)
+    theta = 1.0
+    rigid = panel_transmission(f, mass=m, bending=d, shear=1e15, faces=faces, loss=eb,
+                               incidence=theta)  # fmt: skip
+    plate = panel_transmission(f, mass=m, bending=d, loss=eb, incidence=theta)
+    assert rigid["transmission"] == pytest.approx(plate["transmission"], rel=1e-5)
+    free = panel_transmission(f, mass=m, bending=d, shear=1e-9, faces=faces, loss=eb,
+                              incidence=theta)  # fmt: skip
+    alone = panel_transmission(f, mass=m, bending=faces, loss=eb, incidence=theta)
+    assert free["transmission"] == pytest.approx(alone["transmission"], rel=1e-6)
+    with pytest.raises(ValueError, match="loss"):
+        panel_transmission(f, mass=m, bending=d, loss=(0.01, 0.02, 0.03))

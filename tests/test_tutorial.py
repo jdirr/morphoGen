@@ -1,7 +1,8 @@
 """The tutorials of the documentation (docs/tutorial.md, docs/tutorial_rve.md,
 docs/tutorial_rubber.md, docs/tutorial_geometry.md, docs/tutorial_iga.md,
-docs/tutorial_contact.md, docs/tutorial_fracture.md, docs/tutorial_texture.md) stay
-correct:
+docs/tutorial_contact.md, docs/tutorial_fracture.md, docs/tutorial_texture.md,
+docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md,
+docs/tutorial_honeycombs.md, docs/tutorial_plates.md, docs/tutorial_mre.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes; the
 configuration of the
 first runs with ``morphogen run``; each of their ``morphogen`` commands is one that the
@@ -29,6 +30,14 @@ IGA = DOCS / "tutorial_iga.md"
 CONTACT = DOCS / "tutorial_contact.md"
 FRACTURE = DOCS / "tutorial_fracture.md"
 TEXTURE = DOCS / "tutorial_texture.md"
+MORPHOLOGY = DOCS / "tutorial_morphology.md"
+PLANE = DOCS / "tutorial_plane.md"
+FIBRES = DOCS / "tutorial_fibres.md"
+HONEYCOMBS = DOCS / "tutorial_honeycombs.md"
+PLATES = DOCS / "tutorial_plates.md"
+MRE = DOCS / "tutorial_mre.md"
+HIERARCHY = DOCS / "tutorial_hierarchy.md"
+DOMAINS = DOCS / "tutorial_domains.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -107,7 +116,65 @@ SMALLER_TEXTURE = {
         "found = homogenize(polycrystal.voxelize(shape=12),"
     ),
 }
+#: Those of the tutorial of mathematical morphology: fewer probes, a coarser image
+SMALLER_MORPHOLOGY = {
+    'balls = mm.capacity(micro, "ball", radii, points=2**16)': (
+        'balls = mm.capacity(micro, "ball", radii, points=2**14)'
+    ),
+    'segments = mm.capacity(micro, "segment", lengths, points=2**14)': (
+        'segments = mm.capacity(micro, "segment", lengths, points=2**12)'
+    ),
+    "image = micro.voxelize(shape=64)": "image = micro.voxelize(shape=40)",
+    "for s in range(8)\n": "for s in range(3)\n",
+}
+#: Those of the tutorial of the plane: a coarser sheet, a shorter path
+SMALLER_PLANE = {
+    "mesh = mg.mesh.plane_mesh(sheet, size=0.025)": "mesh = mg.mesh.plane_mesh(sheet, size=0.05)",
+    '"increments": 5, "strain": {"11": 0.01}': '"increments": 2, "strain": {"11": 0.01}',
+}
+#: Those of the tutorial of the fibres: a smaller ply, coarser triangles
+SMALLER_FIBRES = {
+    "size=(50.0, 50.0, 10.0)": "size=(25.0, 25.0, 10.0)",
+    "plane_mesh(ply, size=1.0, order=2)": "plane_mesh(ply, size=2.0, order=2)",
+    "size=(50.0, 50.0, 200.0)": "size=(25.0, 25.0, 200.0)",
+    "plane_mesh(wavy, size=1.0, order=2)": "plane_mesh(wavy, size=2.0, order=2)",
+}
+#: Those of the tutorial of plates: fewer wave vectors along the path of the waves
+SMALLER_PLATES = {"points = 6\n": "points = 2\n"}
+#: Those of the magnetorheological elastomers: the two weakest fields, two frequencies
+SMALLER_MRE = {
+    "fields = np.array([1e5, 2e5, 3e5, 4e5])": "fields = np.array([1e5, 2e5])",
+    "omega = np.logspace(-3, 3, 4)": "omega = np.logspace(-3, 3, 2)",
+}
+#: Those of the hierarchical structures: three levels, coarser cells and sections, the
+#: lamellae of the particles twice as thick
+SMALLER_HIERARCHY = {
+    "generations=3, ratio=0.2": "generations=2, ratio=0.2",
+    "shape=32)": "shape=16)",
+    "lattices.zoom(resolution=240)": "lattices.zoom(resolution=60)",
+    "for period in (0.1, 0.05):": "for period in (0.2, 0.1):",
+    "densities = np.geomspace(1e-4, 1e-2, 5)": "densities = np.geomspace(1e-3, 1e-2, 2)",
+    "shape=[64, 48]).entries()": "shape=[32, 24]).entries()",
+    "section(lower, upper, (480, 480))": "section(lower, upper, (120, 120))",
+}
+#: Those of the magnetic domains: a smaller platelet, a coarser loop
+SMALLER_DOMAINS = {
+    "n, side, thick = 64, 40, 3": "n, side, thick = 40, 24, 3",
+    "fields = loop_fields(6e6, 12)": "fields = loop_fields(6e6, 8)",
+    "ratios, means = [1.0, 2.0, 4.0, 8.0], []": "ratios, means = [2.0, 8.0], []",
+    "fields = loop_fields(0.02 / mu0, 10)": "fields = loop_fields(0.02 / mu0, 6)",
+    "curves = reversal_curves(magnet, {1: ndfeb}, 6e6, 16,": (
+        "curves = reversal_curves(magnet, {1: ndfeb}, 6e6, 8,"
+    ),
+}
 PAGES = {
+    DOMAINS: SMALLER_DOMAINS,
+    HIERARCHY: SMALLER_HIERARCHY,
+    PLANE: SMALLER_PLANE,
+    FIBRES: SMALLER_FIBRES,
+    HONEYCOMBS: {},
+    PLATES: SMALLER_PLATES,
+    MRE: SMALLER_MRE,
     CONTACT: SMALLER_CONTACT,
     FRACTURE: {},
     TEXTURE: SMALLER_TEXTURE,
@@ -116,6 +183,7 @@ PAGES = {
     RUBBER: SMALLER_RUBBER,
     GEOMETRY: SMALLER_GEOMETRY,
     IGA: SMALLER_IGA,
+    MORPHOLOGY: SMALLER_MORPHOLOGY,
 }
 
 
@@ -475,3 +543,307 @@ def test_tutorial_commands_parse(page):
     for words in commands:
         args = parser.parse_args(words[1:])
         assert callable(args.func), words
+
+
+@pytest.mark.slow
+def test_morphology_tutorial_snippets(tmp_path, monkeypatch):
+    """Mathematical morphology: the probes of the exact geometry follow the closed forms of
+    the Boolean model, the straight lines of Matheron's tests give back its radius, the
+    digital operations keep their order, the exact functionals and the sections agree with
+    the stereological identities, and the image is identified as hard spheres."""
+    ns = _run(MORPHOLOGY, tmp_path, monkeypatch)
+    model, balls = ns["model"], ns["balls"]
+    assert np.all(np.abs(balls.values - model.choquet_capacity("ball", ns["radii"])) < 0.03)
+    assert ns["radius"] == pytest.approx(1.0, rel=0.1)
+    assert ns["eroded"].mean() < ns["opened"].mean() < ns["image"].data.mean()
+    assert ns["image"].data.mean() < ns["closed"].mean() < ns["dilated"].mean()
+    exact, theory = ns["exact"], ns["theory"]
+    assert exact.specific_surface == pytest.approx(theory["specific_surface"], rel=0.03)
+    sections = ns["sections"]
+    la = np.mean([s["boundary_density"] for s in sections])
+    assert la == pytest.approx(np.pi / 4 * exact.specific_surface, rel=0.05)
+    assert ns["found"].best.name == "hardcore_spheres"
+    for name in ("morphology_capacities.png", "morphology_operations.png",
+                 "morphology_identification.png"):  # fmt: skip
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_plane_tutorial_snippets(tmp_path, monkeypatch):
+    """Polycrystals of the plane: the exact polygons of seeds of the plane and their small
+    features removed, the bulk modulus of cubic crystals under the three conditions and
+    their ordering, the layer in space giving the tensor of the plane, the exact section of
+    a polycrystal of space, the bounds of an orientation map, a plastic path, the plane
+    elements of Abaqus."""
+    ns = _run(PLANE, tmp_path, monkeypatch)
+    assert ns["mesh"].n_elements < ns["exact"].n_elements and ns["mesh"].matching_sides()
+    out = ns["out"]
+    e1 = [out[f"stiffness.{bc}"]["E1"] for bc in ("kubc", "periodic", "subc")]
+    assert e1[0] >= e1[1] >= e1[2]
+    for bc in ("kubc", "periodic", "subc"):
+        assert out[f"stiffness.{bc}"]["bulk_modulus"] == pytest.approx(
+            (168.4 + 2 * 121.4) / 3.0, rel=1e-9)  # fmt: skip
+    assert np.abs(ns["layer"]["tensor"] - ns["plane"]["tensor"]).max() < 1e-9 * 168.4
+    assert ns["section"].areas().sum() == pytest.approx(1.0, rel=1e-12)
+    bounds = ns["bounds"]
+    assert bounds["stiffness.kubc"]["E1"] > bounds["stiffness.subc"]["E1"]
+    assert ns["path"]["pull.periodic"].components()["S11"] > 100.0
+    assert (tmp_path / "sheet.inp").read_text().count("*SOLID SECTION") == ns["sheet"].n_grains
+    assert (tmp_path / "plane_grains.png").is_file()
+
+
+@pytest.mark.slow
+def test_fibres_tutorial_snippets(tmp_path, monkeypatch):
+    """Fibre composites in their plane: the fibres meshed by their exact discs, the axial
+    conductivity the arithmetic mean of the phases under every condition, the connection of
+    Hill to round-off, the transverse bulk modulus between the bounds of Hashin and
+    Shtrikman, the conditions ordered, the pores of the preform in one part and its axial
+    permeability above the transverse ones, the misaligned fibres by their exact contours,
+    every fibre apart and the pores in one part, their axial modulus between the bounds of
+    the stiffness turned along their segments and below that of straight fibres, the plane
+    elements of Abaqus."""
+    ns = _run(FIBRES, tmp_path, monkeypatch)
+    assert ns["mesh"].metadata["mesher"] == "exact discs (mmg2d)" and ns["mesh"].matching_sides()
+    c, out = ns["c"], ns["out"]
+    for bc in ("kubc", "periodic", "subc"):
+        k = out[f"conductivity_tensor.{bc}"]["tensor"]
+        assert k[2, 2] == pytest.approx(c * 10.0 + (1 - c) * 0.2, rel=1e-9)
+    e1 = [out[f"stiffness.{bc}"]["E1"] for bc in ("kubc", "periodic", "subc")]
+    assert e1[0] >= e1[1] >= e1[2]
+    a, b, km, lm = ns["a"], ns["b"], ns["km"], ns["lm"]
+    assert ns["stress"][0] == pytest.approx(2 * km * a + lm * b, rel=1e-12)
+    assert ns["lower"] < ns["k23"] < ns["upper"]
+    preform = ns["preform"]
+    assert preform["parts"] == 1 and preform["k33"] > 10 * max(preform["k11"], preform["k22"])
+    section, wet = ns["section"], ns["wet"]
+    assert section.metadata["mesher"] == "exact contours (mmg2d)" and section.matching_sides()
+    assert wet["parts"] == 1 and ns["wavy"].summary()["misalignment_rms"] > 2.0
+    from morphogen.homogenization.postprocess import engineering_constants
+
+    e3 = {k: engineering_constants(c)["E3"] for k, c in ns["bounds"].items()}
+    straight = engineering_constants(ns["aligned"])["E3"]
+    assert straight > e3["voigt"] > e3["layers"] >= e3["reuss"] * (1 - 1e-9)
+    assert (tmp_path / "ply.inp").read_text().count("*SOLID SECTION") == 2
+    assert (tmp_path / "fibres_section.png").is_file()
+
+
+@pytest.mark.slow
+def test_honeycombs_tutorial_snippets(tmp_path, monkeypatch):
+    """Honeycombs in their plane: a hexagonal honeycomb meshed by its exact lumens, its walls
+    1 - (1 - t/d)^2 to round-off; its axial modulus and conductivity the fraction of the
+    walls of aluminium's to round-off; isotropic in its plane, within 5 % of the plates of
+    Gibson and Ashby, its Poisson's ratio near one; the kinematic conditions stiffer; its
+    transverse conductivity near half the axial one; its modulus as the cube of its density,
+    its Poisson's ratio toward one as its walls thin; a random honeycomb by its exact lumens,
+    isotropic; the walls written as plane elements of Abaqus."""
+    ns = _run(HONEYCOMBS, tmp_path, monkeypatch)
+    mesh, phi, c = ns["mesh"], ns["phi"], ns["c"]
+    assert mesh.metadata["mesher"] == "exact cells (mmg2d)" and mesh.matching_sides()
+    assert phi == pytest.approx(1 - (1 - 0.05) ** 2, abs=1e-12)
+    assert c["E3"] == pytest.approx(phi * 70.0, rel=1e-12)
+    assert c["E1"] == pytest.approx(c["E2"], rel=1e-3) and 0.9 < c["nu12"] < 1.0
+    assert c["E1"] == pytest.approx(ns["plates"], rel=0.05)
+    assert ns["out"]["stiffness.kubc"]["E1"] > 2.0 * c["E1"]
+    k = ns["k"]
+    assert k[2, 2] == pytest.approx(phi * 200.0, rel=1e-12)
+    assert 1.0 < k[0, 0] / (phi * 100.0) < 1.1
+    shear = 70.0 / (2 * 1.33)  # the shears along the prisms: the conduction of the walls
+    assert c["G31"] / shear == pytest.approx(k[0, 0] / 200.0, rel=1e-9)
+    assert c["G23"] / shear == pytest.approx(k[1, 1] / 200.0, rel=1e-9)
+    assert c["G31"] / shear == pytest.approx(ns["t"] / ns["l"] / np.sqrt(3), rel=0.03)
+    assert 1.0 < ns["kubc"]["G31"] / c["G31"] < 1.01 < ns["kubc"]["G23"] / c["G23"] < 1.02
+    assert ns["foam"].domain.periodic and ns["m"].metadata["mesher"] == "exact cells (mmg2d)"
+    kf = ns["kf"]  # the flow along the channels: Poiseuille's in hexagonal ducts
+    assert kf[2, 2] == pytest.approx(ns["ducts"], rel=1e-4)
+    assert np.abs(kf[:2, :2]).max() < 1e-15
+    assert ns["s"]["E2"] == pytest.approx(ns["s"]["E1"], rel=0.02)
+    assert (tmp_path / "honeycomb.inp").read_text().count("*SOLID SECTION") == 1
+    assert (tmp_path / "honeycomb_mesh.png").is_file()
+
+
+@pytest.mark.slow
+def test_mre_tutorial_snippets(tmp_path, monkeypatch):
+    """Magnetorheological elastomers: the meshes hold their 15 % of iron; the chains
+    magnetize more easily than the cubic lattice, their rod shortens along the field and
+    their shear modulus in the rheometer rises more; without a field that modulus is the
+    storage modulus of the viscoelastic cell at high frequencies, which falls toward the
+    relaxed one at low frequencies; the figure."""
+    ns = _run(MRE, tmp_path, monkeypatch)
+    curves, rods, shears = ns["curves"], ns["rods"], ns["shears"]
+    for mesh in ns["meshes"].values():
+        share = np.abs(mesh.volumes())[mesh.phase == 1].sum() / mesh.box_volume
+        assert share == pytest.approx(0.15, rel=0.06)
+    assert curves["chains"].susceptibility() > curves["cubic"].susceptibility()
+    assert np.all(rods["chains"].stretches[:, 2] < 1.0)
+    assert np.all(shears["chains"].relative > shears["cubic"].relative)
+    assert np.all(np.diff(shears["chains"].modulus) > 0)
+    storage = ns["dynamic"].tensors[:, 4, 4].real
+    assert storage[-1] == pytest.approx(shears["chains"].natural, rel=0.02)
+    assert storage[0] < 0.7 * storage[-1]
+    assert (tmp_path / "mre_field.png").is_file()
+
+
+@pytest.mark.slow
+def test_plates_tutorial_snippets(tmp_path, monkeypatch):
+    """Periodic plates: a ply from its fibres (the composite cylinders); a cross-ply
+    laminate symmetric and balanced, its A that of the theory of laminates; an unsymmetric
+    laminate coupled (B11 = -B22) that cools into a saddle, and two plies [0/angle] that
+    twist most between 30 and 45 degrees (the figure); a bimetal with Timoshenko's
+    curvature, bowed by a difference of temperature between its faces; a sandwich panel
+    over a honeycomb core isotropic in its plane, stiffer than its skins alone, expanding
+    freely without curving, isotropic in shear too, 11 % below its core sheared between
+    rigid skins (Kelsey and Allen), barely warped, and the sound it lets through (its mass,
+    the mass law, its coincidence); a printed hygromorph curling across its
+    stripes; thermal vias; a sieve against Sampson's hole and its tube in series; a
+    micro-perforated panel against Maa's model; the plate of pillars of Bilal and Hussein,
+    its gap along x and its waves at long wavelengths those of its homogenized plate; a
+    sandwich over foam, its global buckling (Allen), the wrinkling of its faces, its
+    elastic limits and its collapse (its faces and its foam fully plastic), the moments
+    of its yield lines and the collapse of its square panels by them, and heated
+    between fixed edges the critical changes of temperature of
+    the buckling of square panels and of the wrinkling; the square panels of the
+    homogenized plate, simply supported or clamped, compressed and heated."""
+    from morphogen.homogenization.plates import plate_waves
+
+    ns = _run(PLATES, tmp_path, monkeypatch)
+    out = ns["out"]
+    assert np.abs(out["B"]).max() < 1e-12 * np.abs(out["A"]).max()
+    assert out["A"][1, 1] == pytest.approx(out["A"][0, 0], rel=1e-12)
+    assert out["A"][0, 0] == pytest.approx(0.25 * (ns["q11"] + ns["q22"]), rel=1e-10)
+    b = ns["warp"]["B"]
+    assert b[1, 1] == pytest.approx(-b[0, 0], rel=1e-10) and abs(b[0, 0]) > 0.5
+    kappa = ns["warp"]["thermal_curvatures"]
+    assert kappa[1] == pytest.approx(-kappa[0], rel=1e-10)
+    assert ns["bimetal"]["thermal_curvatures"][0] == pytest.approx(ns["timoshenko"], rel=1e-10)
+    assert ns["alone"]["curvatures"][0] == pytest.approx(12e-6, rel=1e-10)  # alpha / h
+    assert ns["bow"]["curvatures"][0] / 12e-6 == pytest.approx(1.3589, rel=1e-4)
+    a = ns["a"]
+    assert a[2, 2] == pytest.approx((a[0, 0] - a[0, 1]) / 2, rel=1e-3)
+    assert 1.4 < a[0, 0] / (0.1 * ns["q"]) < 1.8 and 1.1 < ns["d"][0, 0] / ns["skins"] < 1.4
+    assert ns["free"] == pytest.approx([1.0, 1.0, 0.0], abs=1e-6) and ns["flat"]
+    shear = ns["shear"] / ns["allen"]  # the sandwich panel in transverse shear
+    assert shear[1, 1] == pytest.approx(shear[0, 0], rel=1e-3) and abs(shear[0, 1]) < 1e-3
+    assert 0.85 < shear[0, 0] < 0.93 and ns["sandwich"]["warping"] < 0.01
+    walls = 1 - 0.9**2  # the sound it lets through: its mass, the mass law, its coincidence
+    assert ns["si"]["mass"] == pytest.approx(2.7 * (0.1 + walls), rel=2e-3)
+    loss = ns["sound"]["loss"]
+    assert loss[1] - loss[0] > 9.0 and loss[3] < loss[2]  # (10 kHz: past the critical)
+    bends = ns["bends"]  # [0/angle]: a saddle, twisted between 0 and 90 degrees
+    assert bends[:, 1] == pytest.approx(-bends[:, 0], abs=1e-12)
+    assert bends[0] == pytest.approx(0.0, abs=1e-12) and abs(bends[-1, 2]) < 1e-12
+    assert 30.0 <= ns["angles"][np.argmax(bends[:, 2])] <= 45.0
+    assert (tmp_path / "plates_warping.png").is_file()
+    kappa = ns["kappa"]  # the printed hygromorph: across its stripes
+    assert 3.4 < kappa[0] / kappa[1] < 4.0 and abs(kappa[2]) < 1e-4 * kappa[0]
+    heat, f = ns["heat"], ns["f"]  # thermal vias: in parallel across the board
+    assert heat["conductivity_across"] == pytest.approx(f * 400 + (1 - f) * 0.3, rel=1e-10)
+    assert 0.3 < heat["in_plane"][0, 0] < 0.5
+    assert ns["sieve"]["permeance"] == pytest.approx(ns["dagan"], rel=0.04)  # a sieve
+    mpp, maa = ns["mpp"]["absorption"], ns["maa"]["absorption"]  # a micro-perforated panel
+    assert np.argmax(mpp) == np.argmax(maa) == 2 and 0.85 < maa[2] < mpp[2] < 0.97
+    assert 0.6 < ns["flows"][1]["end_correction"] / 0.2 < 0.8
+    assert (tmp_path / "plates_panel.png").is_file()
+    low, high = ns["low"], ns["high"]  # the plate of pillars: its gap along x
+    assert 2 * (high - low) / (high + low) == pytest.approx(0.2, abs=0.015)
+    assert [low, high] == pytest.approx([0.627, 0.768], rel=2e-3)
+    homogenized = plate_waves(ns["plate"], ns["k"])[0, :3]
+    assert np.abs(ns["long"] / homogenized - 1) == pytest.approx([8e-4, 6.5e-3, 2.1e-2], rel=0.1)
+    assert (tmp_path / "plates_waves.png").is_file()
+    assert ns["overall"] == pytest.approx([0.492, 0.378, 0.218], abs=1e-3)  # Allen's sandwich
+    assert ns["wrinkle"].fun == pytest.approx(0.48, abs=5e-3)
+    limits = ns["collapse"].limits  # its faces and its foam fully plastic
+    assert limits["N11"] == pytest.approx(0.276 * 1.0 + 0.002 * 20.0, rel=1e-4)
+    assert limits["M11"] == pytest.approx(0.276 * 0.5 * 20.5 + 0.002 * 20.0**2 / 4, rel=1e-4)
+    assert ns["collapse"].reserve["M11"] == pytest.approx(1.09, abs=5e-3)
+    line = 2 / np.sqrt(3) * (0.276 * 0.5 * 20.5 + 0.002 * 20.0**2 / 4)  # in plane strain
+    assert ns["hinged"].yield_lines.moments == pytest.approx([line, line], rel=1e-5)
+    fans = 43.318994533888  # (the clamped square, the fans of its corners)
+    assert ns["pressures"] == pytest.approx([24 * line / 500**2, fans * line / 500**2], rel=1e-5)
+    assert 2 * np.pi / ns["wrinkle"].x == pytest.approx(21.4, abs=0.1)
+    assert ns["panel"]["shear_stiffness"][0, 0] == pytest.approx(0.08 / 2.6 * 20.5**2 / 20,
+                                                                 rel=1e-3)  # fmt: skip
+    assert ns["limits"]["N11"] == pytest.approx(0.2823, rel=1e-3)  # (its faces yield)
+    assert ns["limits"]["Q1"] == pytest.approx(0.0235, rel=5e-3)  # (its foam in shear)
+    assert ns["yields"].critical({"Q1": 1.0})["phase"] == 0
+    assert ns["warming"] == pytest.approx([223.9, 191.3, 130.6], abs=0.1)  # (kelvins)
+    assert ns["ripple"].fun == pytest.approx(194.5, abs=0.1)
+    assert ns["heated"]["thermal_resultants"][0] == pytest.approx(-2.494e-3, rel=1e-3)
+    assert ns["pressed"] == pytest.approx([0.649, 0.648, 0.610], abs=2e-3)  # (clamped squares)
+    assert ns["warmed"] == pytest.approx([243.7, 226.7, 185.9], abs=0.1)
+
+
+@pytest.mark.slow
+def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
+    """Hierarchical structures: the solid of the levels, the product of theirs; their
+    moduli fall from the smallest level up; the struts of a lattice of lattices carry
+    more than solid struts of their mass before buckling, the more so with more levels;
+    the octet truss of struts of cubic lattices buckles first, in shear, below an octet
+    truss of solid struts of its mass; optimal hierarchies of one and two octet trusses
+    buckle as the powers 2 and 1.5 of their solid fraction, an octet truss of tubes as
+    the power 1.5, above both; the iterated law of particles
+    of lamellae within a percent of their full image; the voids of the resin of a fabric
+    (a branch), 15 % of its resin, cost its moduli across more than those along its
+    plane; the figures."""
+    ns = _run(HIERARCHY, tmp_path, monkeypatch)
+    law, model = ns["law"], ns["model"]
+    levels = law.levels
+    assert len(levels) == 3 and law.effective.fractions[1] == pytest.approx(
+        model.theory()["volume_fraction"], rel=0.3)  # (the cells of 16 voxels)  # fmt: skip
+    moduli = [level.entries()["E1"] for level in levels]
+    assert moduli[0] < moduli[1] < moduli[2] < 70e9
+    gains = [lv.entries()["E3"] / (70e9 * lv.fractions[1] ** 2) for lv in levels[1:]]
+    assert gains[1] > 1.5 and gains[0] > gains[1]
+    # the octet truss of struts of cubic lattices buckles first, in shear, below solid struts
+    stability = ns["stability"]
+    assert stability.weakest == 0 and ns["solid"].factor > 5 * stability.factor
+    assert ns["slopes"][1] == pytest.approx(2.0, abs=0.01)
+    assert ns["slopes"][2] == pytest.approx(1.5, abs=0.06)
+    assert ns["slopes"]["tubes"] == pytest.approx(1.5, abs=0.08)  # (Rayneau-Kirkhope)
+    assert ns["critical"]["tubes"][0] > 5 * ns["critical"][2][0]
+    assert ns["e_iterated"] == pytest.approx(ns["e_direct"], rel=0.01)
+    dense, porous = ns["moduli"]["dense resin"], ns["moduli"]["porous resin"]
+    assert porous["fraction_0"] == pytest.approx(0.15 * dense["fraction_0"], rel=0.1)
+    assert 0.9 < porous["E1"] / dense["E1"] < 0.99
+    assert porous["E3"] / dense["E3"] < 0.85 and porous["G31"] / dense["G31"] < 0.85
+    assert dense["level_1_E3"] > 0.5 * 230.0  # (the tows, along their fibres)
+    for name in ("hierarchy_zoom.png", "hierarchy_buckling.png", "hierarchy_tree.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_domains_tutorial_snippets(tmp_path, monkeypatch):
+    """Magnetic domains: the Landau state of the platelet closes its flux (no moment) at a
+    lower energy than the S state; the decoupled grains at the remanence of Stoner and
+    Wohlfarth, the coupled ones above it and with a lower coercive field; the cobalt
+    cube reversed by the field; a cube of ferrite flipping at 300 K and cubes at
+    Langevin's magnetization; nickel contracting along the field, its domains kept along
+    it by a compression and turned across by a tension; the FORC diagrams of the coupled
+    grains at a lower coercive field; the figures."""
+    ns = _run(DOMAINS, tmp_path, monkeypatch)
+    platelet, states = ns["platelet"], ns["states"]
+    energy = {k: platelet.energies(m, (0.0, 0.0, 0.0))["total"] for k, m in states.items()}
+    assert energy["Landau"] < energy["S"]
+    assert np.abs(platelet.mean(states["Landau"])[:2]).max() < 0.05 * 8.6e5
+    free, coupled = ns["loops"][0.0], ns["loops"][1.0]
+    assert 0.4 < free.remanence < 0.65 and coupled.remanence > free.remanence
+    assert coupled.coercivity < free.coercivity
+    assert ns["mz"][0] > 0.99 and ns["mz"][-1] < -0.99 and 0.0 < ns["half"] < 1e-9
+    # at 300 K: the cube flips, the mean magnetization of the cubes is Langevin's
+    flips = ns["flips"].means[:, 2]
+    assert flips.min() < 0.0 < flips.max()
+    for xi, found in zip(ns["ratios"], ns["means"], strict=True):
+        assert found == pytest.approx(1 / np.tanh(xi) - 1 / xi, abs=0.03)
+    # nickel: contracting along the field; a compression keeps its domains along it, a
+    # tension turns them across at remanence, where its strain changes sign
+    free, pressed, pulled = (ns["stressed"][s] for s in (0.0, -50e6, 50e6))
+    lam = ns["nickel"].polycrystal_magnetostriction
+    assert free.magnetostriction[0] == pytest.approx(lam, rel=0.15)
+    assert pressed.remanence > free.remanence > pulled.remanence
+    assert pulled.magnetostriction_remanence > 0.0 > free.magnetostriction_remanence
+    # the FORC diagrams: the coupled grains switch at a lower coercive field
+    peaks = {c: d[0].flat[np.nanargmax(d[2])] for c, d in ns["diagrams"].items()}
+    assert peaks[1.0] < peaks[0.0]
+    for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png",
+                 "domains_thermal.png", "domains_magnetostriction.png",
+                 "domains_forc.png"):  # fmt: skip
+        assert (tmp_path / name).is_file(), name

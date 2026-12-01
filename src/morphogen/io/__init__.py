@@ -5,17 +5,29 @@ Images         ``.vti`` (VTK XML), ``.vtk`` (legacy VTK), ``.mhd`` (MetaImage),
                ``.xdmf`` (XDMF with raw binary data), ``.npz`` (NumPy, round-trips
                metadata), ``.npy``, ``.tif`` (tifffile)
 Meshes         ``.inp`` (Abaqus/CalculiX), ``.msh`` (Gmsh 2.2), ``.vtu``, ``.stl``,
-               ``.mesh`` (Medit, tetrahedra), ``.xdmf`` (tetrahedra with their cell
-               and facet tags for FEniCSx), other extensions through meshio
+               ``.mesh`` (Medit, tetrahedra and triangles of the plane), ``.xdmf``
+               (tetrahedra with their cell and facet tags for FEniCSx), ``.mail``
+               (Code_Aster, tetrahedra with their groups), other extensions through
+               meshio; the triangles of the plane as plane elements (CPE3, CPE6,
+               CPS3, CPS6 in Abaqus)
 Geometries     ``.json`` (full description), ``.csv`` (tables), ``.geo`` (Gmsh script)
 Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials, Neper
                seeds (:mod:`morphogen.io.solvers`); the runs of AMITEX_FFTP and their
                results (:mod:`morphogen.io.amitex`); MFront sources of the nonlinear
                materials (:mod:`morphogen.io.mfront`); the inputs of OpenRadioss, the
                explicit solver, and its listings and time histories
-               (:mod:`morphogen.io.radioss`, run by :mod:`morphogen.dynamics`)
+               (:mod:`morphogen.io.radioss`, run by :mod:`morphogen.dynamics`); the
+               studies of Code_Aster of the apparent properties of a conforming mesh
+               (``.mail``, MED, the command and export files) and their tables
+               (:mod:`morphogen.io.code_aster`); the meshes and cases of OpenFOAM
+               (``constant/polyMesh`` of voxels or tetrahedra, the flow through the
+               pores and the diffusion through a phase) and their results
+               (:mod:`morphogen.io.openfoam`)
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
                maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`)
+Sections       the stiffness of a homogenized periodic plate as the section of its shells
+               (Abaqus' ``*SHELL GENERAL SECTION`` and ``*TRANSVERSE SHEAR STIFFNESS``;
+               :mod:`morphogen.io.shells`)
 Particles      one phase without its matrix, for the discrete element method: a closed
                surface per particle (``.stl``, ``.obj``, ``.vtu``), tables, LAMMPS /
                LIGGGHTS data files and YADE columns of the spheres
@@ -40,6 +52,14 @@ from morphogen.io.amitex import (
     write_amitex_field,
     write_amitex_loading,
 )
+from morphogen.io.code_aster import (
+    aster_executable,
+    read_aster_mesh,
+    read_code_aster,
+    run_code_aster,
+    write_aster_mesh,
+    write_code_aster,
+)
 from morphogen.io.dem import particles, write_particles
 from morphogen.io.ebsd import EBSDMap, read_ebsd, write_ebsd
 from morphogen.io.export import export
@@ -48,21 +68,36 @@ from morphogen.io.meshes import (
     read_msh,
     read_stl,
     read_tet_mesh,
+    read_tri_mesh,
     write_inp,
     write_inp_tet,
+    write_inp_tri,
     write_medit_tet,
+    write_medit_tri,
     write_meshio,
     write_msh,
     write_msh_tet,
+    write_msh_tri,
     write_periodic_pairs,
     write_stl,
     write_vtu_mesh,
     write_vtu_tet,
+    write_vtu_tri,
 )
 from morphogen.io.metaimage import read_mhd, write_mhd
 from morphogen.io.mfront import mfront_source, write_mfront
 from morphogen.io.native import read_npy, read_npz, write_npy, write_npz
+from morphogen.io.openfoam import (
+    openfoam_found,
+    polymesh,
+    read_openfoam,
+    read_polymesh,
+    run_openfoam,
+    write_openfoam,
+    write_polymesh,
+)
 from morphogen.io.radioss import read_radioss_listing, read_radioss_th, write_radioss
+from morphogen.io.shells import abaqus_section, read_abaqus_section, write_abaqus_section
 from morphogen.io.solvers import (
     write_damask,
     write_fenicsx,
@@ -83,6 +118,7 @@ from morphogen.io.vtk import (
 from morphogen.io.xdmf import read_xdmf, voxelize_to_file, write_xdmf
 from morphogen.mesh.surface import SurfaceMesh
 from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import TriMesh
 from morphogen.mesh.voxel import VoxelMesh
 from morphogen.models.base import Microstructure
 
@@ -137,12 +173,19 @@ def load_image(path, name: str | None = None) -> VoxelImage:
 
 def save_mesh(mesh, path, **options) -> Path:
     """A mesh written to a file whose extension gives the format: a surface mesh as .stl, a
-    tetrahedral mesh as .inp, .msh, .vtu, .mesh or .xdmf (FEniCSx), a voxel mesh as .inp, .msh or
+    tetrahedral mesh as .inp, .msh, .vtu, .mesh, .xdmf (FEniCSx) or .mail (Code_Aster), a
+    triangular mesh of the plane as .inp, .msh, .vtu or .mesh, a voxel mesh as .inp, .msh or
     .vtu, and any of them in the other formats of meshio."""
     ext = _ext(path)
     if isinstance(mesh, SurfaceMesh):
         if ext == "stl":
             return write_stl(path, mesh, **options)
+        return write_meshio(path, mesh)
+    if isinstance(mesh, TriMesh):
+        writers = {"inp": write_inp_tri, "msh": write_msh_tri, "vtu": write_vtu_tri,
+                   "mesh": write_medit_tri}  # fmt: skip
+        if ext in writers:
+            return writers[ext](path, mesh, **options)
         return write_meshio(path, mesh)
     if isinstance(mesh, TetMesh):
         writers = {
@@ -151,12 +194,13 @@ def save_mesh(mesh, path, **options) -> Path:
             "vtu": write_vtu_tet,
             "mesh": write_medit_tet,
             "xdmf": write_fenicsx,
+            "mail": write_aster_mesh,
         }
         if ext in writers:
             return writers[ext](path, mesh, **options)
         return write_meshio(path, mesh)
     if not isinstance(mesh, VoxelMesh):
-        raise TypeError("save_mesh expects a VoxelMesh, a TetMesh or a SurfaceMesh")
+        raise TypeError("save_mesh expects a VoxelMesh, a TetMesh, a TriMesh or a SurfaceMesh")
     writers = {"inp": write_inp, "msh": write_msh, "vtu": write_vtu_mesh}
     if ext in writers:
         return writers[ext](path, mesh, **options)
@@ -187,40 +231,55 @@ __all__ = [
     "IMAGE_FORMATS",
     "MESH_FORMATS",
     "EBSDMap",
+    "abaqus_section",
     "amitex_stiffness",
+    "aster_executable",
     "export",
     "load_image",
     "load_microstructure",
     "mfront_source",
+    "openfoam_found",
     "particles",
+    "polymesh",
+    "read_abaqus_section",
     "read_amitex",
     "read_amitex_materials",
     "read_amitex_run",
     "read_amitex_zones",
+    "read_aster_mesh",
+    "read_code_aster",
     "read_ebsd",
     "read_json",
     "read_mhd",
     "read_msh",
     "read_npy",
     "read_npz",
+    "read_openfoam",
+    "read_polymesh",
     "read_radioss_listing",
     "read_radioss_th",
     "read_stl",
     "read_table",
     "read_tet_mesh",
     "read_tiff",
+    "read_tri_mesh",
     "read_vti",
     "read_vtk",
     "read_vtk_grid",
     "read_vtu",
     "read_xdmf",
+    "run_code_aster",
+    "run_openfoam",
     "save_image",
     "save_mesh",
     "save_microstructure",
     "voxelize_to_file",
+    "write_abaqus_section",
     "write_amitex",
     "write_amitex_field",
     "write_amitex_loading",
+    "write_aster_mesh",
+    "write_code_aster",
     "write_csv",
     "write_damask",
     "write_ebsd",
@@ -228,18 +287,23 @@ __all__ = [
     "write_geo",
     "write_inp",
     "write_inp_tet",
+    "write_inp_tri",
     "write_json",
     "write_medit_tet",
+    "write_medit_tri",
     "write_mfront",
     "write_mhd",
     "write_msh",
     "write_msh_tet",
+    "write_msh_tri",
     "write_neper",
     "write_npy",
     "write_npz",
+    "write_openfoam",
     "write_particles",
     "write_periodic_equations",
     "write_periodic_pairs",
+    "write_polymesh",
     "write_radioss",
     "write_stl",
     "write_table",
@@ -249,5 +313,6 @@ __all__ = [
     "write_vtk",
     "write_vtu",
     "write_vtu_tet",
+    "write_vtu_tri",
     "write_xdmf",
 ]

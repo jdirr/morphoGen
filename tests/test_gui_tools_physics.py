@@ -71,6 +71,8 @@ def test_catalog_and_forms():
         "sound",
         "dynamic",
         "waves",
+        "magnetorheological",
+        "magnetic_domains",
     ]
     sound = next(t for t in catalog["tools"] if t["name"] == "sound")
     assert {f["name"] for f in sound["fields"]} >= {"source", "pores", "unit", "thickness"}
@@ -150,13 +152,14 @@ def test_flow_and_sound_absorption(tmp_path):
 def test_dynamic_moduli_of_a_viscoelastic_composite(tmp_path):
     """A viscoelastic matrix with stiff spheres: the storage modulus rises with the
     frequency between its relaxed and instantaneous values, the loss peaks between the
-    two times of the Prony series."""
+    two times of the Prony series; the composite relaxes as the Prony series fitted to its
+    moduli, below its storage modulus at the lowest frequency."""
     session, (key,) = _session(tmp_path, SPHERES)
     materials = {"0": {"young": 3.0, "poisson": 0.35}, "1": {"young": 70.0, "poisson": 0.22}}
     res = _run(session, "dynamic", {"source": key, "materials": materials, "voxels": 10,
                                     "shear": [0.5, 0.01, 0.3, 1.0], "frequencies": [1e-3, 1e4],
                                     "count": 6})  # fmt: skip
-    (table,) = res["tables"]
+    table = next(t for t in res["tables"] if t["title"].startswith("storage and loss"))
     storage, loss = _column(table, "shear storage"), _column(table, "shear loss")
     tan = _column(table, "tan δ (shear)")
     assert table["count"] == 6 and np.all(np.diff(storage) > 0.0) and np.all(loss > 0.0)
@@ -170,6 +173,11 @@ def test_dynamic_moduli_of_a_viscoelastic_composite(tmp_path):
     matrix, spheres = 3.0 / (2 * 1.35), 70.0 / (2 * 1.22)
     assert 0.2 * matrix < storage[0] < storage[-1] < 0.7 * matrix + 0.3 * spheres * 1.5
     assert [f["title"] for f in res["figures"]] == ["shear moduli and loss factor of the composite"]
+    # its relaxation: the Prony series of its moduli, relaxed below its storage moduli
+    relaxation = next(t for t in res["tables"] if t["title"].startswith("the relaxation"))
+    assert relaxation["count"] >= 2
+    assert 0.0 < values["relaxed shear modulus"] < storage[0]
+    assert values["error of the Prony series (shear)"] < 1e-2
     for change, match in (
         ({"shear": [0.5, 0.01, 0.3]}, "pairs"),
         ({"shear": [], "bulk": []}, "at least one term"),
@@ -212,3 +220,107 @@ def test_band_structure_of_light_and_sound(tmp_path):
     _fails(session, "waves", {"source": key, "resolution": 64}, "from 4 to 32")
     _fails(session, "waves", {"source": key, "waves": "acoustic", "density": [0.0, 0.0],
                               "bulk": [1.0, 1.0]}, "one fluid")  # fmt: skip
+
+
+@pytest.mark.slow
+def test_the_magnetorheological_elastomer(tmp_path):
+    """The cells of one iron sphere in a silicone, in chains along the field and on a cubic
+    lattice: the chains magnetize more easily, their rod shortens along the field and
+    their shear modulus in the rheometer rises with the field, more than the lattice's;
+    a fraction too high for the chains is refused."""
+    session = api.Session(tmp_path)
+    res = _run(session, "magnetorheological", {"arrangement": "both", "count": 2,
+                                               "field": 3e5, "young": 2e8})  # fmt: skip
+    values = res["values"]
+    assert values["initial susceptibility (chains)"] > values["initial susceptibility (cubic)"]
+    assert values["magnetostriction at the highest field (chains)"] < 0.0
+    effect = "magnetorheological effect at the highest field"
+    assert values[f"{effect} (chains)"] > max(values[f"{effect} (cubic)"], 0.0)
+    rows = _table_of(res, "the responses of the elastomer")
+    chains = [r for r in rows if r["arrangement"] == "chains"]
+    assert len(chains) == 2 and chains[1]["shear modulus (rheometer)"] > chains[0][
+        "shear modulus (rheometer)"]  # fmt: skip
+    _fails(session, "magnetorheological", {"arrangement": "chains", "fraction": 0.48},
+           "iron volume fraction")  # fmt: skip
+
+
+def test_the_magnetic_domains(tmp_path):
+    """The domains of a small polycrystal of Nd2Fe14B along a loop: a coercive field
+    below the anisotropy field and a remanence near that of random easy axes (half the
+    saturation for independent grains, more when the exchange couples them); its loop,
+    its domains; a grid too coarse is refused."""
+    session = api.Session(tmp_path)
+    res = _run(session, "magnetic_domains", {"arrangement": "grains", "grains": 4,
+                                             "voxels": 10, "size": 20.0, "steps": 8,
+                                             "field": 8.0})  # fmt: skip
+    values = res["values"]
+    assert 0.0 < values["coercive field μ0Hc (T)"] < values["anisotropy field μ0HK (T)"]
+    assert 0.4 < values["remanence Mr/Ms"] < 1.0
+    rows = _table_of(res, "the magnetization along the field")
+    assert len(rows) == 17 and rows[0]["M/Ms along the field"] > 0.9
+    assert {f["title"] for f in res["figures"]} >= {"the hysteresis loop"}
+    _fails(session, "magnetic_domains", {"arrangement": "grains", "voxels": 4},
+           "voxels per edge")  # fmt: skip
+
+
+def test_the_magnetostriction_of_the_domains(tmp_path):
+    """Grains of nickel, magnetostrictive: the strain along the field along the loop (the
+    butterfly), contracting along the field (λ < 0) at saturation, and in the figure of the
+    loop; a compression along the field (λσ > 0) makes it an easy axis, the remanence
+    higher (the Villari effect)."""
+    session = api.Session(tmp_path)
+    params = {"arrangement": "grains", "grains": 4, "voxels": 10, "size": 40.0,
+              "magnet": "nickel", "steps": 6, "field": 0.3}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
+    values = res["values"]
+    assert values["magnetostriction at the highest field (ppm)"] < 0.0
+    assert values["of a saturated polycrystal (ppm)"] == pytest.approx(-0.4 * 45.9 - 0.6 * 24.3)
+    rows = _table_of(res, "the magnetization along the field")
+    assert rows[0]["strain along the field (ppm)"] == pytest.approx(
+        values["magnetostriction at the highest field (ppm)"])  # fmt: skip
+    assert any("butterfly" in f["title"] for f in res["figures"])
+    pressed = _run(session, "magnetic_domains", {**params, "stress": -200.0})["values"]
+    assert pressed["remanence Mr/Ms"] > values["remanence Mr/Ms"]
+    plain = _run(session, "magnetic_domains", {**params, "magnet": "permalloy"})["values"]
+    assert "magnetostriction at the highest field (ppm)" not in plain
+    linked = _run(session, "magnetic_domains", {**params, "interaction": True})["values"]
+    assert linked["magnetostriction at the highest field (ppm)"] < 0.0
+
+
+def test_the_reversal_curves_of_the_domains(tmp_path):
+    """The first-order reversal curves of a few grains of Nd2Fe14B: their FORC diagram,
+    its peak at a coercive field below the anisotropy field, the irreversible share of the
+    magnetization between 0 and 1; the curves in a table; too many steps refused."""
+    session = api.Session(tmp_path)
+    params = {"arrangement": "grains", "grains": 4, "voxels": 8, "size": 16.0,
+              "evolution": "forc", "steps": 6, "field": 8.0}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
+    values = res["values"]
+    assert 0.0 < values["coercive field of the peak μ0Hc (T)"] < values["anisotropy field μ0HK (T)"]
+    assert 0.0 < values["irreversible share of the magnetization"] <= 1.0
+    rows = _table_of(res, "the magnetization along the field on each reversal curve")
+    assert len(rows) == 7 * 8 // 2 and values["relaxations"] == 28
+    assert any("FORC" in f["title"] for f in res["figures"])
+    _fails(session, "magnetic_domains", {**params, "steps": 50}, "steps")
+
+
+def test_the_magnetic_domains_in_time(tmp_path):
+    """A cube of cobalt grains saturated along z, then under the opposite field of 1 T
+    (above their anisotropy field of 0.64 T): their magnetization along the field reverses
+    within half a nanosecond, its time recorded, the domains drawn as they reverse; at
+    300 K too; a duration out of range is refused."""
+    session = api.Session(tmp_path)
+    params = {"arrangement": "grains", "grains": 2, "voxels": 8, "size": 16.0,
+              "magnet": "cobalt", "evolution": "reversal", "field": 1.0, "duration": 0.5,
+              "damping": 0.2, "seed": 1}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
+    values = res["values"]
+    assert values["M/Ms along the field at the end"] < -0.9
+    assert 0.0 < values["time of the reversal (ps)"] < 500.0
+    rows = _table_of(res, "the magnetization along the field against the time")
+    assert rows[0]["M/Ms along the field"] > 0.9 and rows[0]["time (ps)"] == 0.0
+    titles = {f["title"] for f in res["figures"]}
+    assert any("reversed" in t for t in titles) and any("as they reverse" in t for t in titles)
+    hot = _run(session, "magnetic_domains", {**params, "temperature": 300.0, "duration": 0.1})
+    assert hot["values"]["steps"] > 10
+    _fails(session, "magnetic_domains", {**params, "duration": 50.0}, "duration")

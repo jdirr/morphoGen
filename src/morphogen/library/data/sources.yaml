@@ -1,0 +1,115 @@
+# The references of the library of materials of morphoGen (docs/library.md): the sources
+# that its entries cite by their keys.
+sources:
+  agy_s2: >-
+    AGY, S-2 Glass fiber: high-strength, high-modulus glass fibre, product information
+    (the pristine fibre at 23 °C).
+  asm_1: >-
+    ASM Handbook, Volume 1: Properties and Selection: Irons, Steels, and High-Performance
+    Alloys, ASM International, Materials Park OH, 1990.
+  asm_2: >-
+    ASM Handbook, Volume 2: Properties and Selection: Nonferrous Alloys and Special-Purpose
+    Materials, ASM International, Materials Park OH, 1990.
+  astm_a240: >-
+    ASTM A240/A240M, Standard Specification for Chromium and Chromium-Nickel Stainless Steel
+    Plate, Sheet, and Strip for Pressure Vessels and for General Applications, ASTM
+    International (the minimum tensile properties of the annealed grades).
+  corning_7980: >-
+    Corning Incorporated, HPFS Fused Silica Standard Grade 7980, product information.
+  crc: >-
+    W. M. Haynes (ed.), CRC Handbook of Chemistry and Physics, 97th ed., CRC Press, Boca
+    Raton, 2016 (the thermal conductivity, expansion, specific heat and electrical
+    resistivity of the elements at 20 to 25 °C; the properties of dry air).
+  dow_sylgard: >-
+    Dow, SYLGARD 184 Silicone Elastomer, technical data sheet.
+  en_10025: >-
+    EN 10025-2:2019, Hot rolled products of structural steels, Part 2: Technical delivery
+    conditions for non-alloy structural steels (the minimum yield and tensile strengths and
+    elongations of products up to 16 mm thick).
+  en_1993: >-
+    EN 1993-1-1:2005, Eurocode 3: Design of steel structures, Part 1-1: General rules (the
+    elastic constants, density and expansion of structural steels), and EN 1993-1-2:2005,
+    Part 1-2: Structural fire design (their conductivity and specific heat at 20 °C).
+  en_572: >-
+    EN 572-1:2012, Glass in building, Basic soda lime silicate glass products, Part 1:
+    Definitions and general physical and mechanical properties.
+  featherston_1963: >-
+    F. H. Featherston and J. R. Neighbours, Elastic constants of tantalum, tungsten, and
+    molybdenum, Physical Review 130 (1963) 1324-1333.
+  fisher_renken_1964: >-
+    E. S. Fisher and C. J. Renken, Single-crystal elastic moduli and the hcp to bcc
+    transformation in Ti, Zr, and Hf, Physical Review 135 (1964) A482-A494.
+  gammon_1983: >-
+    P. H. Gammon, H. Kiefte, M. J. Clouter and W. W. Denner, Elastic constants of artificial
+    and natural ice samples by Brillouin spectroscopy, Journal of Glaciology 29 (1983)
+    433-460.
+  hexcel_as4: >-
+    Hexcel, HexTow AS4 carbon fiber, product data sheet.
+  hopcroft_2010: >-
+    M. A. Hopcroft, W. D. Nix and T. W. Kenny, What is the Young's modulus of silicon?,
+    Journal of Microelectromechanical Systems 19 (2010) 229-238.
+  iapws: >-
+    The International Association for the Properties of Water and Steam: IAPWS R6-95(2018)
+    (the density, specific heat and speed of sound of water), R12-08 (its viscosity),
+    R15-11 (its thermal conductivity) and R8-97 (its static dielectric constant), at 20 °C
+    and 0.101325 MPa.
+  johnston_2014: >-
+    I. D. Johnston, D. K. McCluskey, C. K. L. Tan and M. C. Tracey, Mechanical
+    characterization of bulk Sylgard 184 for microfluidics and microengineering, Journal of
+    Micromechanics and Microengineering 24 (2014) 035017.
+  katz_1971: >-
+    J. L. Katz and K. Ukraincik, On the anisotropic elastic properties of hydroxyapatite,
+    Journal of Biomechanics 4 (1971) 221-227.
+  kaye_laby: >-
+    G. W. C. Kaye and T. H. Laby, Tables of Physical and Chemical Constants, 16th ed.,
+    Longman, Harlow, 1995 (the elastic moduli of polycrystalline metals).
+  mcskimin_1955: >-
+    H. J. McSkimin, Measurement of the elastic constants of single crystal cobalt, Journal
+    of Applied Physics 26 (1955) 406-409.
+  mcskimin_1972: >-
+    H. J. McSkimin and P. Andreatch, Elastic moduli of diamond as a function of pressure and
+    temperature, Journal of Applied Physics 43 (1972) 2944-2948.
+  munro_alumina: >-
+    R. G. Munro, Evaluated material properties for a sintered alpha-alumina, Journal of the
+    American Ceramic Society 80 (1997) 1919-1928.
+  munro_sic: >-
+    R. G. Munro, Material properties of a sintered alpha-SiC, Journal of Physical and
+    Chemical Reference Data 26 (1997) 1195-1203.
+  neighbours_alers_1958: >-
+    J. R. Neighbours and G. A. Alers, Elastic constants of silver and gold, Physical Review
+    111 (1958) 707-712.
+  ogden_1972: >-
+    R. W. Ogden, Large deformation isotropic elasticity: on the correlation of theory and
+    experiment for incompressible rubberlike solids, Proceedings of the Royal Society of
+    London A 326 (1972) 565-584 (the vulcanized natural rubber of L. R. G. Treloar, Trans.
+    Faraday Soc. 40 (1944) 59-70).
+  overton_1955: >-
+    W. C. Overton and J. Gaffney, Temperature variation of the elastic constants of cubic
+    elements. I. Copper, Physical Review 98 (1955) 969-977.
+  piconi_1999: >-
+    C. Piconi and G. Maccauro, Zirconia as a ceramic biomaterial, Biomaterials 20 (1999)
+    1-25.
+  rayne_1961: >-
+    J. A. Rayne and B. S. Chandrasekhar, Elastic constants of iron from 4.2 to 300 K,
+    Physical Review 122 (1961) 1714-1716.
+  schott_borofloat: >-
+    SCHOTT AG, BOROFLOAT 33, the properties of the glass, data sheet.
+  simmons_wang_1971: >-
+    G. Simmons and H. Wang, Single Crystal Elastic Constants and Calculated Aggregate
+    Properties: A Handbook, 2nd ed., MIT Press, Cambridge MA, 1971.
+  slutsky_garland_1957: >-
+    L. J. Slutsky and C. W. Garland, Elastic constants of magnesium from 4.2 K to 300 K,
+    Physical Review 107 (1957) 972-976.
+  soden_1998: >-
+    P. D. Soden, M. J. Hinton and A. S. Kaddour, Lamina properties, lay-up configurations
+    and loading conditions for a range of fibre-reinforced composite laminates, Composites
+    Science and Technology 58 (1998) 1011-1022 (the fibres and matrices of the World-Wide
+    Failure Exercise).
+  toray_t300: >-
+    Toray Composite Materials America, TORAYCA T300 standard modulus carbon fiber,
+    technical data sheet.
+  typical: >-
+    Typical values of the class of material, compiled from handbooks and from the data of
+    manufacturers (e.g. M. F. Ashby, Materials Selection in Mechanical Design, 4th ed.,
+    Butterworth-Heinemann, Oxford, 2011); the grades of a class differ, and the values of
+    the material used should replace these where they matter.

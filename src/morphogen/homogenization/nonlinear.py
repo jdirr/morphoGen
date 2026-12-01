@@ -2188,7 +2188,7 @@ class _FEPaths(_PointArrays):
         self.mesh = m
         self.finite = problem.finite
         self.gp, self.gw = GAUSS[m.order]
-        self.key = (problem.bc,)
+        self.key = self._key(problem)
         self.t_mat, self.rep = problem._reduction(self.key)
         self.t_tr = self.t_mat.T.tocsr()
         self.n_q = self.t_mat.shape[1]
@@ -2221,6 +2221,12 @@ class _FEPaths(_PointArrays):
         self._k = None  # the tangent of all the degrees of freedom, as last linearized
         self._plan = False  # the reduction of the tangents (none: by sparse products)
         self._unit = None  # the displacements of the six unit macroscopic strains
+
+    @staticmethod
+    def _key(problem) -> tuple:
+        """The key of the constraints of the fluctuation (:meth:`FEElasticProblem.
+        _reduction`): those of the boundary conditions of the problem."""
+        return (problem.bc,)
 
     def displacement(self, q, e) -> np.ndarray:
         if self.finite:

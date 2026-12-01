@@ -7,6 +7,8 @@
 ``hardcore_spheres``         Non-overlapping spheres: random sequential addition, or dense
                              packings grown by the Lubachevsky-Stillinger algorithm
 ``penetrable_spheres``       Spheres with impenetrable cores (Torquato's cherry-pit model)
+``sphere_chains``            Chains of spheres along an axis (particles aligned by a field:
+                             magnetorheological elastomers cured in a field)
 ``hardcore_fibers``          Non-overlapping straight fibres by random sequential addition
 ``curved_fibers``            Boolean model of curved fibres (worm-like chains of segments)
 ``random_walk_fibers``       Bending fibres packed without overlap by forces (Altendorf &
@@ -17,9 +19,13 @@
                              or misaligned, their sections packed at random or in arrays
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
 ``laguerre``                 Laguerre (power) tessellation with random weights
+``seeded_laguerre``          Grains grown from ellipsoidal seeds (MicroStructPy): the Laguerre
+                             cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
 ``tpms``                     Gyroid, Schwarz P/D, Neovius sheet or network lattices
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
+``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
+                             {111} planes (cubic, bcc, fcc) and their isotropic mixtures
 ``cellular_automaton``       Two-phase structure grown by a cellular automaton from noise
 ``activator_inhibitor``      Turing-like patterns of Young's activator-inhibitor automaton
 ``reaction_diffusion``       Turing patterns of the Gray-Scott reaction-diffusion system
@@ -39,6 +45,8 @@
 ``coating``                  A coating around the phase 1 of a model, or hollow members
 ``hierarchical_lattice``     Frames of generation G of (hollow) tubes on an fcc lattice
 ``fractal_sponge``           Menger sponge, Vicsek fractal, Cantor dust (iterated functions)
+``hierarchy``                Models nested in the phases of others at any number of
+                             scales: lattices of lattices, porous walls, fibrils
 ``nacre``                    Brick-and-mortar stacks of mineral tablets (bio-inspired)
 ``bouligand``                Twisted plywood of fibres: arthropod cuticles, fish scales
 ``honeycomb``                Prismatic cells: hexagonal, square or random honeycombs, wood
@@ -50,6 +58,9 @@
 ``branching``                Vascular trees grown by space colonization (Murray's law)
 ``ebsd``                     Polycrystal of a measured orientation map (EBSD): its grains
                              and their orientations, in windows of the map
+``image``                    The microstructure of an image (a tomography, a stack of
+                             sections), segmented into phases with implicit functions at
+                             any point, in windows of the image
 ``nested_grains``            Grains with subgrains turned by small angles, or filled with
                              another structure turned grain by grain (lamellar colonies)
 ``scale_rich_network``       Ligaments of power-law thicknesses grown until they meet: scale-
@@ -59,6 +70,8 @@
                              or power-ellipse sections along crimped paths, 2D weaves
                              (plain, twill, satin, basket) and 3D weaves (orthogonal,
                              layer-to-layer, through-thickness angle interlock)
+``spinodal``                 Spinodal decomposition by the Cahn-Hilliard equation, at an age of
+                             the coarsening of its pattern
 ``microgen``                 A shape of Microgen (3MAH): TPMS sheets and skeletons, spinodoids,
                              primitives, by their fields (needs the package microgen)
 ===========================  ===============================================================
@@ -99,9 +112,11 @@ from morphogen.models.fibers import (
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
-from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres
+from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.hierarchical import HierarchicalLattice
+from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
+from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
@@ -125,9 +140,12 @@ from morphogen.models.nested import (
 )
 from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
+from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
+from morphogen.models.seeded import SeededLaguerre, SeededTessellation
+from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
@@ -167,7 +185,11 @@ __all__ = [
     "HardcoreFibers",
     "HardcoreSpheres",
     "HierarchicalLattice",
+    "HierarchicalStructure",
+    "Hierarchy",
     "Honeycomb",
+    "ImageModel",
+    "ImageStructure",
     "Laguerre",
     "Laminate",
     "LatticeField",
@@ -187,6 +209,8 @@ __all__ = [
     "OsteonStructure",
     "Osteons",
     "PenetrableSpheres",
+    "PlateLattice",
+    "PlateLatticeStructure",
     "PoissonFibers",
     "PrimitiveUnion",
     "PrismaticCells",
@@ -200,6 +224,11 @@ __all__ = [
     "ScaleRichPlates",
     "ScaleRichStructure",
     "SeedCalibration",
+    "SeededLaguerre",
+    "SeededTessellation",
+    "SphereChains",
+    "Spinodal",
+    "SpinodalStructure",
     "StrutLattice",
     "TPMSStructure",
     "Tessellation",

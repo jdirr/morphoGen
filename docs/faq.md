@@ -246,6 +246,39 @@ ones from below, periodic ones lie between. Their gap closes as the volume grows
 tutorial [how large is a representative volume?](tutorial_rve.md) and the
 [RVE studies](gallery.md#rve-studies) of the gallery measure the size needed.
 
+**My dynamic moduli do not relax to a modulus at low frequencies.** A phase whose Prony
+series relaxes it entirely (weights adding up to one) is a fluid at long times: a
+composite where it percolates flows too, and `effective_viscoelasticity` refuses it
+("a composite that does not relax to zero"). Keep a long-term modulus in its series, or
+fit `prony_series` to a component of the stiffness at the frequencies that matter.
+
+**The magnetoelastic solver takes minutes.** Each iteration of Newton's method factorizes
+the tangent of the whole cell, the displacement and the magnetic potential together (a
+saddle point, on which the iterative solvers stall), and its cost grows faster than the
+number of unknowns: about two minutes for a cell of 16 000 unknowns at three fields,
+twenty-five for 48 000 ([performance](performance.md)). Try the
+study on a coarse mesh first, keep the elements fine only in the gaps between the
+particles, and ask only for the fields that matter.
+
+**The particles of my mesh hold less iron than the model.** A coarse mesh cuts the caps
+of the spheres, and the magnetization and the forces between particles depend on their
+gaps. Compare the volume fractions of the mesh (`mesh.phase_fractions()`) with those of
+the model and lower `min_size` and `hausdorff` (a tenth of the radius) until they agree
+within a few percent.
+
+**"magnetoelastic: no voids".** The deformation of an empty pore is not defined in the
+coupled problem: mesh the pores as a very soft phase that is not magnetic (a modulus a
+thousand times below that of the matrix).
+
+**Why does the magnetostriction depend on the specimen?** The field outside a sample
+loads its faces (Maxwell's stress) and its own magnetization changes the field inside,
+both by its shape: the strains of a material in a field are those of a specimen. Those
+of morphoGen are a long rod along the field (`specimen: rod`, the field inside that
+applied) and a thin film across it (`specimen: film`, the induction inside that of the
+applied field); a material without particles deforms in neither. In a rod of chains along
+the field the particles attract each other and it shortens, widening as the matrix keeps
+its volume.
+
 **How large a problem fits in memory?** The linear FFT solver holds a few fields of 3 or
 6 components per voxel: 256³ voxels fit in a few gigabytes. The nonlinear paths keep
 eight integration points per voxel with their strains, stresses, tangents and internal

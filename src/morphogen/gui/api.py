@@ -180,8 +180,10 @@ def examples() -> dict[str, dict]:
 #: models of no family come last, under "Other models")
 MODEL_FAMILIES = {
     "Random sets and particles": (
-        "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "cox_spheres",
+        "boolean_spheres", "penetrable_spheres", "hardcore_spheres", "sphere_chains",
+        "cox_spheres",
         "dead_leaves", "transparent_dead_leaves", "gaussian_excursion", "reconstruction",
+        "image",
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
@@ -189,19 +191,19 @@ MODEL_FAMILIES = {
         "random_laminate", "woven_textile",
     ),
     "Tessellations and foams": (
-        "voronoi", "laguerre", "nested_grains", "ebsd", "open_foam", "level_set_foam",
-        "honeycomb",
+        "voronoi", "laguerre", "seeded_laguerre", "nested_grains", "ebsd", "open_foam",
+        "level_set_foam", "honeycomb",
     ),
     "Lattices and TPMS": (
-        "strut_lattice", "random_lattice", "hierarchical_lattice", "scale_rich_network", "tpms",
-        "fractal_sponge", "microgen",
+        "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
+        "scale_rich_network", "tpms", "fractal_sponge", "microgen",
     ),
     "Bio-inspired": ("nacre", "bouligand", "osteons"),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
-        "aggregation", "branching",
+        "aggregation", "branching", "spinodal",
     ),
-    "Assemblies and combinations": ("tile_assembly", "combination", "coating"),
+    "Assemblies and combinations": ("tile_assembly", "combination", "coating", "hierarchy"),
 }  # fmt: skip
 
 
@@ -416,10 +418,12 @@ class Session:
 TRAITS = {
     "model": "the realization of a model (generated in Generate)",
     "grains": "a polycrystal (a Voronoi or Laguerre tessellation)",
+    "seeds": "grains grown from seeds (a realization of seeded_laguerre)",
     "curves": "the run of a loading path, a material point, an identification, a learned "
     "law or a dynamic test (its curves)",
     "framework": "a network of fibres or struts (a realization of delaunay_network, open_foam "
     "or random_lattice, which keep their framework for a frame of beams)",
+    "hierarchy": "a hierarchical structure (a realization of the model hierarchy: its levels)",
 }
 #: The tools whose runs have curves (:func:`curves_of`), and the names of their tables
 CURVE_TOOLS = {
@@ -438,8 +442,12 @@ def item_traits(item: dict) -> list[str]:
     out = ["model"] if item.get("model") else []
     if micro is not None and hasattr(micro, "cell_of") and hasattr(micro, "germs"):
         out.append("grains")
+    if micro is not None and callable(getattr(micro, "seed_comparison", None)):
+        out.append("seeds")
     if micro is not None and (getattr(micro, "metadata", None) or {}).get("framework"):
         out.append("framework")
+    if micro is not None and hasattr(micro, "levels") and hasattr(micro, "parts"):
+        out.append("hierarchy")
     if item.get("tool") in CURVE_TOOLS:
         out.append("curves")
     return out
@@ -1011,11 +1019,19 @@ def _section(request: dict):
     return {"axis": axis, "fraction": _number(request, "section_fraction", 0.5, 0.0, 1.0)}
 
 
-def _materials(request: dict) -> dict:
+def _materials(request: dict, unit: str = "GPa") -> dict:
+    """The materials of the phases of an editor of the page: a void, a material of the
+    library of materials (``{"library": name}``: its mapping, its moduli in ``unit``, GPa
+    by default, and its other values in SI units), or Young's modulus and Poisson's
+    ratio."""
     materials = {}
     for key, spec in (request.get("materials") or {}).items():
         if spec in ("void", None) or (isinstance(spec, dict) and spec.get("void")):
             materials[int(key)] = "void"
+        elif isinstance(spec, dict) and spec.get("library"):
+            from morphogen.gui.tools.materials import editor_material
+
+            materials[int(key)] = editor_material(str(spec["library"]), unit)
         else:
             materials[int(key)] = {"young": float(spec["young"]), "poisson": float(spec["poisson"])}
     return materials
@@ -2026,8 +2042,8 @@ def _export_simulation(item: dict, request: dict, key: str, folder: Path, sessio
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(sim / s["file"], target)
             write_pvd(folder / "steps.pvd", steps)
-    if "mesh" in chosen:
-        for path in sim.glob("sample_0000_tet.*"):
+    if "mesh" in chosen:  # tetrahedra, or the triangles of a structure of the plane
+        for path in [*sim.glob("sample_0000_tet.*"), *sim.glob("sample_0000_tri.*")]:
             shutil.copy2(path, folder / path.name)
     if "configuration" in chosen and (sim / "configuration.yaml").exists():
         shutil.copy2(sim / "configuration.yaml", folder / "configuration.yaml")

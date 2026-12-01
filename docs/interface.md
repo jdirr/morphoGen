@@ -24,16 +24,18 @@ the workspace holds items not saved.
 The forms of every model open filled with its example configuration (its template: parameters and domain), so that
 any model runs as it opens. Its menus follow the work in four sections, each with its
 tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies),
-**Characterize** (Statistics), **Simulate** (Linear homogenization, Mechanics, Learning,
-Fracture, Contact, Nonlocal damage, Stability, Physics, Couplings, Explicit
+**Characterize** (Statistics), **Simulate** (Linear homogenization, Materials, Mechanics,
+Learning, Fracture, Contact, Nonlocal damage, Stability, Physics, Couplings, Explicit
 dynamics) and **Export & compare**
 (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
-identification) and *Linear elasticity* (tensors, frames of beams); in Statistics,
-*Morphology*, *Representative volume* and *Reconstruction*; in Fracture, *Cracks*, *Cohesive
-zones* and *Phase field*; in Solvers & formats, *AMITEX_FFTP*, *Abaqus and meshes* and
-*Behaviours of materials*. Generate lists its models by family, with a filter.
+identification), *Linear elasticity* (tensors, frames of beams) and *Periodic plates*
+(their stiffness, their waves, their buckling and strength); in Statistics,
+*Morphology*, *Representative volume*, *Reconstruction*, *Orientation maps* and *Grains of
+seeds*; in Fracture, *Cracks*, *Cohesive
+zones* and *Phase field*; in Solvers & formats, *AMITEX_FFTP*, *Abaqus and meshes*,
+*Code_Aster and OpenFOAM* and *Behaviours of materials*. Generate lists its models by family, with a filter.
 
 The **search** of the header (`/`) finds a tool, a model or an option of their forms (a
 behaviour, a strain energy, a file format) and opens it with the option set: "arruda"
@@ -103,6 +105,18 @@ The workspace is saved to a folder and opened again in another session (**Save�
 * **Simulate**: a morphology of the workspace, its conforming mesh of its level set
   (finite elements) or its voxels (FFT, on an NVIDIA GPU when there is one), the
   materials of its phases, the apparent shear or bulk modulus with its fields;
+* **Materials**: the library of materials of morphoGen (the [library](library.md): metals
+  and alloys, single crystals, ceramics and glasses, polymers and elastomers, fibres and
+  fluids) — its materials side by side in the units chosen and on an Ashby chart of two of
+  their values, a family per category (*Library of materials*); the values of one of them
+  with what each is, the references they come from and its note, the stiffness of a
+  crystal or of a fibre in its axes, and its block of a configuration (*A material of the
+  library*). The editors of the materials of the phases, in every tab, give a phase a
+  material of the library by its name (those of isotropic elasticity): its moduli in GPa —
+  those typed for the other phases are then in GPa —, its density, conductivity,
+  expansion and other values in SI units, which the tools take (*Linear tensors* the
+  expansions and conductivities of the phases, *Plate stiffness* their densities,
+  conductivities and expansions, when their fields leave them blank);
 * **Mechanics**: loading paths of a morphology (elastic, von Mises elasto-viscoplastic,
   Méric–Cailletaud crystal plasticity, GTN, Rousselier and elliptic porous plasticity,
   viscoelasticity by Prony series, hyperelastic energies, isotropic damage with a
@@ -122,8 +136,35 @@ The workspace is saved to a folder and opened again in another session (**Save�
   does, from the values of the form or a behaviour of the workspace, with the stiffness
   and compliance of the elasticity identified; the linear tensors (stiffness with its
   compliance, thermal expansion,
-  conductivity) with their bounds, by FFT, by finite elements on a conforming mesh or
-  by extended finite elements (XFEM) on a grid cut by the level set; the stiffness of a fibre network, an open foam or a
+  conductivity) with their bounds, by FFT, by finite elements on a conforming mesh, by
+  those of its section in its plane (the triangles of its exact contours, the structure
+  along z in generalized plane strain, the mesh drawn; for misaligned fibres, the axial
+  modulus, conductivity and expansion of the ply from the section turned along the
+  segments of its fibres: Voigt, the layers and Reuss) or
+  by extended finite elements (XFEM) on a grid cut by the level set; a hierarchical
+  structure homogenized level by level from the smallest, its levels one inside the
+  other, the laws of the branches of a tree and, for a hierarchy of lattices of struts
+  (tubes at its last level too), the compression at which each level buckles
+  (*Hierarchy, level by level*); the stiffness of a
+  plate periodic in its plane (Kirchhoff and Love: its matrices A, B and D, its membrane
+  and bending moduli, the strains and curvatures of the free plate under a change of
+  temperature), skins stacked over the section of the morphology (a sandwich over a
+  honeycomb) or the morphology meshed in space as its cell, its conductance along and across
+  it, the permeance and the inertance of its holes (a sieve, a perforated panel) and the
+  absorption of the plate as a panel over a cavity of air (*Plate stiffness*); its Bloch
+  waves along its plane, the band gaps of phononic plates, prestressed too, the flexural
+  waves softening under compression (*Plate waves*); its local buckling (the wrinkling and
+  the dimpling of the faces of sandwich panels, under membrane forces or held in its plane
+  and heated or swollen), its elastic limits and its collapse (the limit loads of its
+  phases perfectly plastic, their reserves over the first yield, the domain of the limit
+  loads in the plane of N11 and M11), with those of its homogenized plate, and a
+  rectangular panel of the homogenized plate, its edges simply supported, clamped or free
+  (its buckling, its frequencies, its deflection and its collapse by Johansen's yield
+  lines fanning out at its corners, from the plastic moments of the yield lines of the cell
+  along every direction:
+  *Plate buckling and strength*) — the
+  three tools of the menu *Periodic plates*, the cell of the plate built alike; the
+  stiffness of a fibre network, an open foam or a
   random lattice of the workspace as the frame of beams of its framework (Euler–Bernoulli
   or Timoshenko beams, rigid joints, the modulus and Poisson's ratio of the fibres): its
   stiffness and compliance, engineering constants and directional Young's modulus, the energy of
@@ -180,7 +221,21 @@ The workspace is saved to a folder and opened again in another session (**Save�
   the flow through its pores (Darcy's permeability), the acoustic parameters of the rigid
   frame and the absorption curve of a layer of it on a rigid wall; the storage and loss
   moduli and the loss factor of a composite with a viscoelastic phase over a range of
-  frequencies;
+  frequencies; and a magnetorheological elastomer (*Magnetorheological elastomer*, menu
+  Magnetism): iron spheres in chains along the field or on a cubic lattice, their
+  magnetization curve, the magnetostriction of a free rod and the shear modulus of a film
+  in a rheometer at each field, at finite strains on the curved mesh of a cell of one
+  sphere; the magnetic domains of a ferromagnet along a hysteresis loop (*Magnetic
+  domains*, menu Magnetism: grains of random easy axes coupled by a share of their
+  exchange, particles in a nonmagnetic matrix, or a morphology of the workspace; its loop,
+  coercive field and remanence, its domains at saturation, remanence and reversal, and
+  their evolution along the loop; or their evolution in time, saturated and then under the
+  opposite field applied at once — their precession, their damping and, at a temperature,
+  their thermal fluctuations —, the magnetization against the time, the domains as they
+  reverse and their video; or their first-order reversal curves and their FORC diagram;
+  for a magnetostrictive magnet — iron, nickel —, the strain along the field along the
+  loop, the butterfly, under a stress along the field, its domains interacting by their
+  strains if asked);
 * **Couplings**: transient diffusion into a morphology (uptake curve, the fields of the
   times in 3D, the effective diffusivity), the thermal oxidation of an epoxy plate (Ernault et al.) and
   of a morphology in its volume (the oxidized layer around impermeable phases), and
@@ -223,7 +278,8 @@ The workspace is saved to a folder and opened again in another session (**Save�
    to simulate on a conforming mesh or to export;
 * **Solvers & formats**: the inputs of AMITEX_FFTP (and the reading of its results) and
   of Abaqus (materials, orientations, MFront laws, periodic equations, loading steps) of
-  a morphology; its meshes and images in the formats of other codes (Gmsh, Medit,
+  a morphology, the study of Code_Aster of its apparent properties and the case of
+  OpenFOAM of the flow through its pores or the diffusion through a phase; its meshes and images in the formats of other codes (Gmsh, Medit,
   FEniCSx, Neper, DAMASK, TIFF, MetaImage; the level set as an image of floats, one per
   phase when it has several); the MFront sources of morphoGen's laws; the
   import of a Z-set material file, and the behaviours of the workspace written as such

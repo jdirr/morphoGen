@@ -180,6 +180,26 @@ out = homogenize(image, conducting, properties=["conductivity", "permittivity_te
 print(out["conductivity.periodic"].value, out["permittivity_tensor.periodic"]["tensor"][0, 0])
 ```
 
+### ... take the materials of the phases from a library?
+
+The [library of materials](library.md) gives the phases its metals, crystals, ceramics,
+polymers, fibres and fluids by their names, with their elastic constants, density,
+conductivity, expansion and the other values of the computations, in the units chosen:
+
+```python
+from morphogen import library
+
+print(library.names("fibre"))  # carbon_as4, carbon_t300, e_glass, s2_glass
+glass_epoxy = {0: library.material("epoxy", "GPa"), 1: library.material("e_glass", "GPa")}
+expansion = homogenize(image, glass_epoxy, properties=["thermal_expansion"])
+print(expansion["thermal_expansion.periodic"]["tensor"][0, 0])  # 1/K, between 4.9e-6 and 58e-6
+glass = library.entry("e_glass")  # its values, their sources and its note
+print(glass.value("tensile_strength", "MPa"), glass.sources, glass.note)
+```
+
+In a configuration, `materials: {units: GPa, 0: epoxy, 1: e_glass}`; on the command line,
+`--material 0=epoxy 1=e_glass --units GPa`; `morphogen materials` lists the library.
+
 ### ... know between which bounds a property must lie?
 
 ```python
@@ -188,6 +208,130 @@ from morphogen.homogenization import bounds
 
 limits = bounds(analysis.phase_fractions(image), materials)["bulk_modulus"]
 print(limits["reuss"], limits["hs_lower"], limits["hs_upper"], limits["voigt"])
+```
+
+### ... homogenize columnar grains, or a section, in the plane?
+
+A structure that does not vary along z — the grains of seeds of the plane, a section — is
+meshed by triangles in its plane and solved there, in generalized plane strain (or plane
+strain, `plane="strain"`): the stiffness of the structure in space.
+
+```python
+from morphogen.models.seeded import SeededLaguerre
+
+sheet = SeededLaguerre(dimension=2, diameter=0.6, crystal_orientations=True).generate(
+    mg.Domain(size=(3.0, 3.0, 0.1), periodic=True), seed=1
+)
+plane = mg.mesh.plane_mesh(sheet, size=0.2)  # the triangles of its exact columnar grains
+copper = {1: Material.cubic(168.4, 121.4, 75.4)}
+out = homogenize(plane, copper, bcs=["periodic", "kubc"], properties=["shear_modulus"])
+print(out["shear_modulus.periodic"].value, out["shear_modulus.kubc"].value)
+cut = mg.mesh.plane_mesh(micro, size=1.0, z=4.0)  # the section of the spheres at z = 4
+```
+
+### ... compute the permeability of a bed of fibres?
+
+The pores between straight fibres along z are meshed with the fibres in their plane — the
+discs of the fibres exact (the contours of misaligned ones), the elements graded from the gaps
+between them — and the Stokes
+flows across the fibres and along them give the permeability tensor of Darcy's law (the
+[tutorial of the fibres](tutorial_fibres.md)):
+
+```python
+from morphogen.homogenization import plane_permeability
+from morphogen.models.long_fibers import LongFibers
+
+bed = LongFibers(radius=0.1, volume_fraction=0.5, min_gap=0.01).generate(
+    mg.Domain(size=(1.0, 1.0, 0.2), periodic=True), seed=1
+)
+bed_mesh = mg.mesh.plane_mesh(bed, size=0.05, order=2)  # the pores and the fibres
+dry = {0: Material(void=True), 1: Material(young=230.0, poisson=0.2)}  # the pores, phase 0
+flow = plane_permeability(bed_mesh, dry)
+print(flow["k11"], flow["k22"], flow["k33"])  # across the fibres, and along them
+```
+
+### ... estimate the properties of a ply of misaligned fibres?
+
+The section of a ply, meshed in its plane by the exact contours of its fibres, is solved as
+that of straight fibres along z: its transverse moduli are the ply's where the fibres wave
+little, its axial ones are not. Turned along the segments of the fibres, its tensors give
+those of the ply: the bounds of Voigt and Reuss, and the layers of fibres that wave
+together (`misaligned: true` among the keys of `homogenization` records them in a run, for
+the stiffness, the conductivities and the thermal expansion; [theory](theory.md) §119):
+
+```python
+from morphogen.homogenization.postprocess import engineering_constants
+from morphogen.homogenization.unidirectional import fibre_directions, misaligned_stiffness
+
+wavy = LongFibers(radius=0.1, volume_fraction=0.5, min_gap=0.01, misalignment=4.0).generate(
+    mg.Domain(size=(1.0, 1.0, 3.0), periodic=True), seed=1
+)
+ply_mesh = mg.mesh.plane_mesh(wavy, size=0.1, order=2)  # the exact contours of the fibres
+epoxy_carbon = {0: Material(young=3.5, poisson=0.35), 1: Material(young=230.0, poisson=0.2)}
+straight = homogenize(ply_mesh, epoxy_carbon, properties=["stiffness"])["stiffness.periodic"]
+ply = misaligned_stiffness(straight["tensor"], *fibre_directions(wavy))
+print(straight["E3"], [engineering_constants(ply[k])["E3"] for k in ("voigt", "layers", "reuss")])
+```
+
+### ... compute the stiffness of a plate, or the flow through a perforated sheet?
+
+A plate periodic in its plane is solved on its cell through its thickness, its faces free:
+`plate_cell` stacks layers over the mesh of its plane. The cell gives its stiffness of
+Kirchhoff and Love, its conductance and, with holes through it, their permeance (the flux
+through a unit area for a unit drop of pressure and a unit viscosity) and their inertance
+(the [tutorial of plates](tutorial_plates.md)):
+
+```python
+from morphogen.homogenization.plates import plate_cell, plate_permeance, plate_stiffness
+from morphogen.models.union import PrimitiveUnion
+from morphogen.primitives import Segments
+
+box = mg.Domain(size=(1.0, 1.0, 1.0), periodic=True)
+hole = PrimitiveUnion(
+    box,
+    segments=Segments(np.array([[0.5, 0.5, -0.2]]), np.array([[0.5, 0.5, 1.2]]), np.array([0.15])),
+)
+screen = plate_cell(mg.mesh.plane_mesh(hole, size=0.15, order=2), [0.0, 0.3])
+perforated = {0: Material(young=200.0, poisson=0.3), 1: Material(void=True)}
+plate = plate_stiffness(screen, perforated)
+print(plate["A"][0, 0], plate["D"][0, 0])  # the membrane and bending stiffness
+sieve = plate_permeance(screen, perforated)
+print(sieve["permeance"], sieve["resistance"])  # through the hole: Sampson's, then its tube
+```
+
+### ... know how much sound a panel lets through?
+
+A panel between two rooms holds the sound back by its mass (the mass law) until its waves
+of bending coincide with the sound along it; its plate gives its mass (from the densities
+of its materials), its bending and its transverse shear, and `panel_transmission` the
+transmission loss of the infinite panel, `band_loss` and `weighted_reduction` its weighted
+sound reduction index `Rw` ([theory](theory.md) §124). A laminated glass, two panes of
+3 mm bonded by 0.76 mm of PVB, soft and damping: its interlayer shears, its panes bend about
+their own middles (`faces`), and its coincidence leaves the bands of `Rw`:
+
+```python
+from morphogen.homogenization.acoustics import band_loss, panel_transmission, weighted_reduction
+from morphogen.homogenization.plates import transmission_parameters
+from morphogen.mesh.triangles import rectangle_mesh
+
+square = rectangle_mesh(shape=(2, 2), order=2)  # a laminate: a square of the plane, stacked
+levels = np.concatenate([np.linspace(0.0, 3.0, 5), np.linspace(3.0, 3.76, 5)[1:],
+                         np.linspace(3.76, 6.76, 5)[1:]])  # fmt: skip
+pane = plate_cell(square, levels, phases=[0] * 4 + [1] * 4 + [0] * 4)  # glass, PVB, glass
+layers = {0: Material(young=70.0, poisson=0.22, density=2500.0),  # GPa, kg/m^3
+          1: Material(young=0.01, poisson=0.45, density=1070.0)}  # fmt: skip
+si = transmission_parameters(plate_stiffness(pane, layers, shear=True), unit=1e-3,
+                             stress_unit=1e9)  # fmt: skip
+panes = 2 * 70e9 / (1 - 0.22**2) * 0.003**3 / 12  # the panes about their own middles (N m)
+
+
+def heard(f):  # a diffuse field to 78°, the glass and the PVB damped apart
+    return panel_transmission(f, **si, faces=panes, loss=(0.005, 0.5), incidence="diffuse",
+                              limit=np.radians(78))["transmission"]  # fmt: skip
+
+
+rw, _ = weighted_reduction(band_loss(heard))
+print(round(si["mass"], 1), rw)  # 15.8 kg/m², Rw = 34 dB (one pane of 6.76 mm: 30 dB)
 ```
 
 ### ... choose between voxels, a conforming mesh and extended finite elements?
@@ -208,6 +352,149 @@ for name, sample in zip(names, samples, strict=True):
     out = homogenize(sample, materials, bcs=["periodic"], properties=["bulk_modulus"])
     print(name, out["bulk_modulus.periodic"].value)
 ```
+
+### ... get the storage and loss moduli of a composite, and its relaxation in time?
+
+A phase with a `viscoelasticity` (Prony series of its shear and bulk moduli: pairs of a
+relative modulus and a time) has complex moduli at each angular frequency, and the
+composite a complex stiffness; fitted at frequencies that span the relaxation, it gives
+the composite its own Prony series:
+
+```python
+from morphogen.homogenization.harmonic import dynamic_stiffness, effective_viscoelasticity
+
+damped = {
+    0: Material(young=3.0, poisson=0.35, viscoelasticity={"shear": [[0.6, 0.1]]}),
+    1: Material(young=70.0, poisson=0.22),
+}
+coarse = micro.voxelize(shape=16)  # the harmonic problems: one per frequency
+dma = dynamic_stiffness(coarse, damped, np.logspace(-1, 2, 7))  # rad/s, two per decade
+print(dma.storage[:, 3, 3], dma.loss[:, 3, 3])  # G' and G'' of the shear 23
+relaxing = effective_viscoelasticity(dma)  # the composite as a viscoelastic Material
+print(relaxing.viscoelasticity, relaxing.fit["shear"].error)
+```
+
+In a configuration, `properties: [dynamic_stiffness]` and `frequencies: [...]` give the
+storage and loss moduli and the loss factors at each frequency (`shear_storage_1`,
+`shear_loss_1`, `shear_tan_delta_1`...).
+
+### ... compute the magnetization curve of a composite of iron particles?
+
+A saturating phase has a `magnetization`: its law (Langevin's by default), its initial
+susceptibility and its saturation (A/m); a phase without one is not magnetic. The curve
+comes from the conforming mesh of the periodic cell:
+
+```python
+from morphogen.homogenization.magnetics import magnetization_curve
+
+iron = Material(
+    young=200e9, poisson=0.29, magnetization={"susceptibility": 50.0, "saturation": 1.6e6}
+)
+resin = Material(young=3e9, poisson=0.35)
+one = mg.models.SphereChains(radius=1.0, chains=1, gap=1.0, min_gap=0.0)
+particle = mg.mesh.conforming_mesh(  # a periodic cell of one sphere: 15 % of iron
+    one.generate(mg.Domain.cube(3.0, periodic=True), seed=1), size=1.5, min_size=0.5
+)
+fields = [[0.0, 0.0, h] for h in (1e4, 1e5, 1e6)]  # applied mean fields along z (A/m)
+curve = magnetization_curve(particle, {0: resin, 1: iron}, fields)
+print(curve.susceptibility(), curve.magnetizations[:, 2])  # chi0, and M along z (A/m)
+```
+
+In a configuration, `properties: [magnetization_curve]` and `applied_fields: [...]`.
+
+### ... compute the magnetostriction and the stiffening of an elastomer in a field?
+
+The displacement and the magnetic potential are solved together at finite strains: the
+strains of a free rod of the material along the field (`magnetostriction`), and the
+shear modulus of a film between the plates of a rheometer, the field across it
+(`field_stiffening`: its relative change is the magnetorheological effect):
+
+```python
+from morphogen.homogenization.magnetoelastic import field_stiffening, magnetostriction
+
+rubber = Material(young=0.9e6, poisson=0.45, hyperelasticity={"model": "neo_hookean"})
+mre = {0: rubber, 1: iron}
+rod = magnetostriction(particle, mre, [1e5, 2e5])  # applied fields along z (A/m)
+print(rod.stretches[:, 2] - 1.0)  # the strain along the field: the rod shortens
+rheometer = field_stiffening(particle, mre, [1e5, 2e5])
+print(rheometer.natural, rheometer.relative)  # the modulus without a field, its change
+```
+
+`specimen="film"` for a thin film across the field, `test="tension"` for the rod
+stretched along it; in a configuration, `properties: [magnetostriction,
+field_stiffening]` with `applied_fields` and `specimen` (the template
+`magnetorheological_elastomer`). The [tutorial](tutorial_mre.md) compares chains of
+iron spheres with a cubic lattice.
+
+### ... build a structure of several scales, and get its stiffness?
+
+A `hierarchy` nests any models in the phases of others, each in a periodic cell at its own
+scale, in the frame of the members or the grains of the level above; its effective law
+comes level by level, from the smallest:
+
+```python
+from morphogen.homogenization.hierarchy import homogenize_levels
+
+octet = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
+cubic = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
+lattices = mg.models.Hierarchy(models=[octet, cubic], scales=[0.1], frames=["members"])
+nested = lattices.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+print(nested.phases_at([[0.25, 0.25, 0.5]]), nested.sizes())  # every level, at any point
+aluminium = {0: Material(void=True), 1: Material(young=70.0, poisson=0.33)}
+law = homogenize_levels(nested, aluminium, shape=16)  # the cubic cell, then the octet truss
+print(law.effective.entries()["E1"], law.levels[1].entries()["E3"])  # the whole, a strut
+```
+
+Which level buckles first, when every level is a lattice of struts along the struts above:
+
+```python
+from morphogen.homogenization.hierarchy_buckling import level_buckling
+
+stability = level_buckling(nested, 70.0, 0.33)  # under a compression along z
+print(stability.weakest, [level.factor for level in stability.levels])  # its critical stresses
+```
+
+In a configuration, the model `hierarchy` and the method `levels` (the template
+`hierarchy`); the [tutorial](tutorial_hierarchy.md) goes four levels deep, and finds the
+hierarchies that buckle last (`optimal_levels`). Other phases take other models with
+`branches` (a tree), each `{model, fill, level, scale, cell, frame, phases}`; a branch
+may be a hierarchy itself.
+
+### ... see the magnetic domains of a microstructure, and its hysteresis loop?
+
+A ferromagnetic phase (`Ferromagnet`: its saturation, its exchange stiffness and its
+anisotropy along the crystal axes of each grain) on voxels finer than its exchange
+length: the domains relaxed at each field of a loop (micromagnetics):
+
+```python
+from morphogen.homogenization.micromagnetics import Ferromagnet, hysteresis, loop_fields
+
+cobalt = Ferromagnet(saturation=1.4e6, exchange=3.0e-11, anisotropy=4.5e5)  # A/m, J/m, J/m³
+nano = mg.models.Voronoi(n_cells=4, crystal_orientations=True)
+crystals = nano.generate(mg.Domain.cube(20e-9, periodic=True), seed=1)  # 20 nm
+domains = hysteresis(
+    crystals.voxelize(shape=8),  # voxels of 2.5 nm (the exchange length of cobalt: 4.9 nm)
+    {1: cobalt},
+    loop_fields(1e6, 8),  # from 1 MA/m to -1 MA/m along z, and back
+    grains=crystals.labels(shape=8).data,
+    orientations=crystals.orientations,
+)
+print(domains.coercivity, domains.remanence)  # A/m, and Mr / Ms
+print(domains.states[4].shape)  # the magnetization of the voxels at zero field
+```
+
+`Micromagnet.llg` follows the domains in time (the Landau-Lifshitz-Gilbert equation, at a
+`temperature` too); the tool *Magnetic domains* of the interface draws them along the
+loop, and the [tutorial](tutorial_domains.md) draws the domains of a platelet and a
+reversal in time. A magnetostrictive phase (`Ferromagnet(..., magnetostriction=(λ100,
+λ111))`) gives each state its strain — `domains.magnetostriction`, the strain along the
+field along the loop —; `hysteresis(..., stress=σ)` applies a stress (the Villari effect)
+and `elasticity=(young, poisson)` makes the domains interact by their strains.
+`reversal_curves(image, magnets, amplitude, steps, ...)` gives the first-order reversal
+curves, and their `distribution()` the FORC diagram. In a configuration: `properties:
+[hysteresis]` (or `reversal_curves`), a material `{ferromagnet: {saturation, exchange,
+anisotropy, magnetostriction}}` and the options `micromagnetics: {amplitude, steps,
+length_unit, stress, elastic}` (the template `homogenization_magnet`).
 
 ## Behaviours
 

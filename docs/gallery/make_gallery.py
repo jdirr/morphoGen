@@ -63,14 +63,17 @@ COLOURS = 128
 #: the longest edge
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
-    "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice",
+    "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
 }  # fmt: skip
 SURFACE_VOXELS = 256
 #: The templates whose card also shows a result of their run, and how it is drawn:
 #: ``path`` (the stress of a loading path against its strain; ``stretch``: against the
 #: stretch, the nominal stress; ``time``: against the time, on a logarithmic axis;
 #: ``labels``: the names of its segments, those of the same name drawn alike),
-#: ``fracture`` (the damage at the end of the path on the phases, beside the curve)
+#: ``fracture`` (the damage at the end of the path on the phases, beside the curve),
+#: ``plane`` (the grains of a mesh of the plane and a field of a result on its triangles),
+#: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane),
+#: ``hysteresis`` (the domains of a section near the coercive field, beside the loop)
 RESULTS = {
     "homogenization_viscoplastic": {
         "kind": "path",
@@ -122,8 +125,34 @@ RESULTS = {
     },
     "homogenization_grain_fracture": {"kind": "path"},
     "homogenization_beremin": {"kind": "beremin"},
+    "seeded_plane_stiffness": {
+        "kind": "plane",
+        "result": "shear_modulus_periodic",
+        "field": "von_mises",
+        "title": "von Mises stress of the shear",
+    },
+    "ebsd_plane": {
+        "kind": "plane",
+        "result": "shear_modulus_kubc",
+        "field": "von_mises",
+        "title": "von Mises stress of the shear",
+    },
+    "fibre_bed_plane": {"kind": "flow"},
+    "honeycomb_plane": {
+        "kind": "plane",
+        "result": "shear_modulus_periodic",
+        "field": "von_mises",
+        "title": "von Mises stress of the shear",
+    },
+    "misaligned_ply_plane": {
+        "kind": "plane",
+        "result": "shear_modulus_periodic",
+        "field": "von_mises",
+        "title": "von Mises stress of the shear",
+    },
     "fracture_composite": {"kind": "fracture"},
     "fracture_rubber": {"kind": "fracture", "stretch": True},
+    "homogenization_magnet": {"kind": "hysteresis"},
 }
 #: Pixels of the figures of the results, their ink (legible on light and dark pages) and
 #: the colours of their curves
@@ -168,6 +197,9 @@ FAMILIES = [
              "porous medium."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "
              "lineal-path functions by simulated annealing (Yeong & Torquato 1998)."),
+            ("image", "The microstructure of an image: a tomography segmented by Otsu's "
+             "threshold, its phases the iso-surfaces of its interpolated grey levels, in "
+             "windows drawn at random."),
         ],
     ),
     (
@@ -191,6 +223,15 @@ FAMILIES = [
              "(Keilmann, Redenbach & Willot 2026)."),
             ("long_fibers", "A unidirectional composite: long fibres of slightly scattered "
              "radii at 0.6, their sections a random packing, misaligned by 3 degrees."),
+            ("fibre_bed_plane", "The permeability of a bed of parallel fibres by the finite "
+             "elements of the plane: the Stokes flows across and along the fibres through "
+             "the pores of their sections, meshed by triangles curved along the fibres."),
+            ("misaligned_ply_plane", "The transverse stiffness and conductivity of a ply of "
+             "fibres misaligned by 3 degrees in its plane: the exact contours of their "
+             "sections, each fibre traced on its own distance function, meshed by curved "
+             "triangles; the bounds of its axial stiffness and conductivity and the "
+             "estimates of its thermal expansion, from the section turned along the "
+             "segments of the fibres."),
             ("cross_linked_fibers", "Entangled carbon fibres moulded about a plane, half "
              "their contacts bonded by epoxy cross-links (Chatti et al.)."),
             ("delaunay_network", "A fibre network on the edges of the Delaunay "
@@ -201,6 +242,11 @@ FAMILIES = [
             ("woven_textile", "A 3D orthogonal woven composite: straight warp and weft tows "
              "tied through the thickness by binders, each tow turned along its path, its "
              "stiffness by finite elements on the conforming mesh of its exact geometry."),
+            ("hierarchy_fabric", "A tree of models: a plain-weave fabric whose tows are "
+             "bundles of long carbon fibres along them and whose resin between the tows holds "
+             "voids, the spheres of a Boolean model (the model hierarchy, a branch filling "
+             "the resin): its stiffness level by level, the bundles and the porous resin "
+             "first."),
         ],
     ),
     (
@@ -212,11 +258,29 @@ FAMILIES = [
              "orientations."),
             ("laguerre", "A Laguerre (power) tessellation as a two-phase mosaic (Kanit et al. "
              "2003)."),
+            ("seeded_laguerre", "Grains grown from ellipsoidal seeds (MicroStructPy; Hart & "
+             "Rimoli 2020): the Laguerre cells of the spheres that fill each seed gathered "
+             "into its grain, elongated along x as the seeds."),
+            ("seeded_matrix", "Crystals grown from seeds in an amorphous matrix: laths and "
+             "equiaxed crystals of their own sizes, the seeds of the glass merged into one "
+             "region; the grains checked against their seeds on their exact cells."),
+            ("seeded_plane", "Grains of the plane grown from elliptical seeds: the section "
+             "of a rolled sheet, grains elongated along x among the smaller equiaxed grains "
+             "of a second phase, columnar through a thin slice."),
+            ("seeded_plane_stiffness", "The stiffness of the section of a rolled sheet by the "
+             "finite elements of the plane: the columnar grains of its seeds meshed by triangles "
+             "in their plane, crystals of copper, periodic, kinematic and static conditions."),
+            ("seeded_precipitates", "Cuboidal precipitates in a matrix (the cubes of gamma "
+             "prime of a nickel superalloy): seeds of cubes aligned with the box, of lognormal "
+             "sizes, in a matrix whose seeds merge into one region."),
             ("nested_grains", "Grains with subgrains: each grain of a polycrystal divided by "
              "the germs of a finer tessellation, its subgrains turned by 1 to 3° from its "
              "crystal (low-angle boundaries)."),
             ("hyperuniform_cells", "The walls of the Voronoi cells of stealthy hyperuniform "
              "germs: disordered but regular closed cells."),
+            ("ebsd_plane", "A measured polycrystal by the finite elements of the plane: windows "
+             "of an orientation map meshed by their pixels, each with the grain and the "
+             "orientation of its pixel, under kinematic and static conditions."),
             ("ebsd", "A measured polycrystal: windows of an orientation map (EBSD, an .ang "
              "or a .ctf file), its grains found from the disorientations of its points, "
              "each with its mean orientation; their stiffness by FFT."),
@@ -224,16 +288,34 @@ FAMILIES = [
     ),
     (
         "Foams and lattices",
-        "Architected materials: strut lattices, regular or not, hierarchical lattices, "
-        "fractal sponges and foams.",
+        "Architected materials: strut and plate lattices, regular or not, hierarchical "
+        "lattices, fractal sponges and foams.",
         [
             ("strut_lattice", "An octet-truss strut lattice at 15 % relative density."),
+            ("plate_lattice", "The cubic and octet plates of Berger, Wadley & McMeeking (2017) "
+             "at 10 % relative density, in the ratio of thickness of an isotropic stiffness, "
+             "which reaches the Hashin–Shtrikman bounds: its stiffness by finite elements on "
+             "the exact mesh of its plates."),
             ("graded_lattice", "An octet lattice graded along x and turned by 45° about z, "
              "with its STL surface for additive manufacturing."),
             ("random_lattice", "An octet lattice with missing struts and displaced nodes, "
              "and the rigidity of its framework (Maxwell–Calladine)."),
             ("hierarchical_lattice", "A hierarchical lattice of hollow tubes: frames of "
              "octahedra of generation 1 (Rayneau-Kirkhope, Mao & Farr 2012)."),
+            ("hierarchy", "An octet truss whose struts are cubic lattices running along "
+             "them, whose struts are cubic lattices in turn (the model hierarchy: any models, "
+             "four or five levels deep): its stiffness level by level from the smallest."),
+            ("honeycomb_plane", "A hexagonal honeycomb of aluminium meshed exactly in its "
+             "plane, its lumens the cells offset inward by half their walls: its stiffness "
+             "and conductivity in space by the finite elements of the plane, the axial ones "
+             "the fraction of the walls of aluminium's, the transverse ones near the beams "
+             "of Gibson and Ashby."),
+            ("sandwich_plate", "A sandwich panel: skins of aluminium over the exact cells "
+             "of a hexagonal honeycomb core, the cell of the panel through its thickness "
+             "solved as a periodic plate — its stiffness of Kirchhoff and Love (A, B, D), "
+             "isotropic in its plane, stiffer than its skins alone as the walls of the core "
+             "stretch with them, and its transverse shear by the bending gradient of Lebée "
+             "and Sab."),
             ("scale_rich_network", "A scale-rich network: 500 ligaments of power-law "
              "thicknesses grown until they meet, at 40 % relative density (Both et al. "
              "2026)."),
@@ -282,6 +364,8 @@ FAMILIES = [
              "random walkers (Witten & Sander 1981)."),
             ("vascular_tree", "A vascular tree grown by space colonization, its radii by "
              "Murray's law."),
+            ("spinodal", "Spinodal decomposition: two interwoven phases of a symmetric "
+             "mixture by the Cahn–Hilliard equation, at an age of their coarsening."),
         ],
     ),
     (
@@ -429,7 +513,8 @@ FAMILIES = [
     (
         "Multiphysics: transport, couplings, harmonic regimes, flow and sound",
         "The other physics of the homogenization module on the same microstructures: "
-        "transport of a scalar potential, weak and strong couplings, harmonic regimes, the "
+        "transport of a scalar potential, weak and strong couplings (magnetoelasticity at "
+        "finite strains among them), harmonic regimes, the "
         "flow of a fluid through the pores and the acoustics of porous media, and the "
         "extended finite elements that cut a regular grid by the interfaces "
         "([guide to the physics](physics.md)).",
@@ -442,14 +527,31 @@ FAMILIES = [
              "together, the constants of the effective law."),
             ("homogenization_viscoelastic", "Glass beads in a viscoelastic resin: storage "
              "and loss moduli over five decades of frequency, and the relaxation in time."),
+            ("magnetorheological_elastomer", "A magnetorheological elastomer cured in a "
+             "field: chains of carbonyl iron spheres in a soft silicone, its magnetization "
+             "curve, the magnetostriction of a free rod and the stiffening of a film in a "
+             "rheometer at finite strains, the displacement and the magnetic potential solved "
+             "together."),
+            ("homogenization_magnet", "The magnetic domains of a nanocrystalline Nd-Fe-B "
+             "magnet along its hysteresis loop (micromagnetics): thirty grains of random easy "
+             "axes coupled by their exchange, the coercive field and the remanence."),
             ("homogenization_poroelastic", "The poroelastic law of a porous solid: drained "
              "stiffness, tensor and modulus of Biot, undrained response with water in the "
              "pores."),
+            ("hygromorph_bilayer", "A printed hygromorph: a passive layer of PLA under a layer "
+             "of stripes of a soft polymer that swells, solved as a periodic plate — its "
+             "curvatures per unit content of moisture, across the stripes 3.7 times those "
+             "along them."),
             ("homogenization_xfem", "Extended finite elements: a regular grid cut by the "
              "level set of the spheres, elastic and thermal properties without a mesher."),
             ("homogenization_acoustic_foam", "The flow and the sound in an open-cell foam: "
              "Darcy's permeability by a Stokes flow through the pores, and the parameters of "
              "its equivalent fluid (tortuosity, characteristic lengths)."),
+            ("perforated_panel", "A micro-perforated panel: holes of 0.4 mm through a steel "
+             "sheet 0.4 mm thick, 1 % open, solved as a periodic plate — its stiffness, the "
+             "permeance of its holes (their creeping flow) and their inertance (their "
+             "potential flow), the parameters of the panel as a layer of an equivalent fluid "
+             "over a cavity of air."),
         ],
     ),
     (
@@ -1192,6 +1294,110 @@ def _field(ax, name: str, outdir: Path, options: dict) -> None:
     ax.set_title(options.get("title", options["field"]), color=INK, fontsize=13)
 
 
+def _plane(left, right, name: str, outdir: Path, options: dict) -> None:
+    """The mesh of the plane of the run of a template, its grains, or its phases without
+    grains (left), and the field ``options["field"]`` of the result ``options["result"]`` on
+    its triangles (right)."""
+    from matplotlib import colormaps
+    from matplotlib.collections import PolyCollection
+
+    from morphogen import io
+    from morphogen.viz.png import PALETTE, label_colors
+
+    stem = config(name)["outputs"]["name"]
+    mesh = io.read_tri_mesh(sorted(outdir.glob(f"{stem}_*_tri.vtu"))[0])
+    corners = mesh.nodes[mesh.elements[:, :3]]
+    grid = io.read_vtu(sorted(outdir.glob(f"{stem}_*_{options['result']}.vtu"))[0])
+    values = np.asarray(grid["cell_data"][options["field"]], dtype=float)
+    lo, hi = np.percentile(values, [1.0, 99.0])
+    shade = colormaps["magma"](np.clip((values - lo) / max(hi - lo, 1e-300), 0.0, 1.0))
+    if mesh.cell is not None:
+        grains, what = label_colors(mesh.cell) / 255.0, "grains"
+    else:
+        grains, what = PALETTE[mesh.phase % len(PALETTE)] / 255.0, "phases"
+    for ax, colours, title in ((left, grains, what), (right, shade, options["title"])):
+        ax.add_collection(
+            PolyCollection(corners, facecolors=colours, edgecolors="face", linewidths=0.3)
+        )  # (no seams between the triangles)
+        ax.set_xlim(mesh.lower[0], mesh.upper[0])
+        ax.set_ylim(mesh.lower[1], mesh.upper[1])
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for side in ax.spines.values():
+            side.set_color(INK)
+        ax.set_title(title, color=INK, fontsize=13)
+
+
+def _flow(left, right, name: str, outdir: Path) -> None:
+    """The speeds of the flows of the plane through the pores of the first mesh of the run
+    of a template: under a force along x, across the fibres (left), and along them (right),
+    on the triangles of the pores; the fibres in grey."""
+    from matplotlib import colormaps
+    from matplotlib.collections import PolyCollection
+
+    from morphogen import io
+    from morphogen.config import load_config
+    from morphogen.homogenization.plane_flow import plane_permeability
+
+    spec = config(name)
+    materials = load_config(spec).homogenization.materials
+    mesh = io.read_tri_mesh(sorted(outdir.glob(f"{spec['outputs']['name']}_*_tri.vtu"))[0])
+    flow = plane_permeability(mesh, materials, fields=True)
+    pores = flow["pores"]
+    solid = mesh.select(~np.isin(mesh.phase, np.unique(pores.phase)))
+    flows = ((left, np.linalg.norm(flow["velocity"][0], axis=1), "flow across the fibres"),
+             (right, np.abs(flow["velocity"][2][:, 2]), "flow along the fibres"))  # fmt: skip
+    for ax, speed, title in flows:
+        values = speed[pores.elements].mean(axis=1)
+        top = max(float(np.percentile(values, 99.0)), 1e-300)  # (the hot spots of the gaps)
+        shade = colormaps["viridis"](np.clip(values / top, 0.0, 1.0))
+        ax.add_collection(PolyCollection(pores.nodes[pores.elements[:, :3]], facecolors=shade,
+                                         edgecolors="face", linewidths=0.3))  # fmt: skip
+        ax.add_collection(PolyCollection(solid.nodes[solid.elements[:, :3]], facecolors="0.75",
+                                         edgecolors="face", linewidths=0.3))  # fmt: skip
+        ax.set_xlim(mesh.lower[0], mesh.upper[0])
+        ax.set_ylim(mesh.lower[1], mesh.upper[1])
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for side in ax.spines.values():
+            side.set_color(INK)
+        ax.set_title(title, color=INK, fontsize=13)
+
+
+def _hysteresis(left, right, name: str, outdir: Path) -> None:
+    """The hysteresis loop of the first realization of a template (right: the
+    magnetization along the field against the field, in tesla) and its domains on the
+    descending branch where the magnetization is nearest zero (left: the middle section
+    across z, the direction of the magnetization in the plane as the hue and its
+    component along z as the lightness, white along the field)."""
+    from morphogen import io
+    from morphogen.homogenization.magnetics import MU0
+    from morphogen.homogenization.micromagnetics import domain_colours
+
+    stem = config(name)["outputs"]["name"]
+    table = _rows(next(outdir.glob(f"{stem}_*_hysteresis_periodic.csv")))
+    field, magnetization = table["field"], table["magnetization"]
+    top = int(np.argmax(field))
+    low = top + int(np.argmin(field[top:]))
+    step = top + int(np.argmin(np.abs(magnetization[top : low + 1])))
+    state = next(outdir.glob(f"{stem}_*_hysteresis_periodic_{step + 1}.vti"))
+    arrays = {im.name: np.asarray(im.data, dtype=float) for im in io.read_vti(state)}
+    m = np.stack([arrays[f"m_{a}"] for a in "xyz"], axis=-1)
+    k = m.shape[2] // 2
+    rgb = domain_colours(m[:, :, k], arrays["phase"][:, :, k] > 0)
+    left.imshow(np.transpose(rgb, (1, 0, 2)), origin="lower", interpolation="nearest")
+    left.set_xticks([])
+    left.set_yticks([])
+    for side in left.spines.values():
+        side.set_color(INK)
+    left.set_title(f"domains at {MU0 * field[step]:.1f} T", color=INK, fontsize=13)
+    right.plot(MU0 * field, magnetization, "-o", ms=3.5, lw=2.2, color=CURVES[0])
+    right.plot(MU0 * field[step], magnetization[step], "o", ms=8, color=CURVES[2])
+    _axes(right, "applied field μ0H (T)", "M / Ms along it")
+
+
 def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     """RGBA of the figure of the result of a template of :data:`RESULTS`, from the files
     of its run in ``outdir``."""
@@ -1221,6 +1427,15 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
         left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.25))
         _field(left, name, outdir, options)
         _curve(right, name, outdir, options)
+    elif options["kind"] == "plane":
+        left, right = fig.subplots(1, 2)
+        _plane(left, right, name, outdir, options)
+    elif options["kind"] == "flow":
+        left, right = fig.subplots(1, 2)
+        _flow(left, right, name, outdir)
+    elif options["kind"] == "hysteresis":
+        left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.25))
+        _hysteresis(left, right, name, outdir)
     else:
         _curve(fig.subplots(), name, outdir, options)
     drawn = FigureCanvasAgg(fig)

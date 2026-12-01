@@ -24,6 +24,7 @@ from morphogen.gpu import DEVICES
 from morphogen.homogenization.apparent import (
     CONTACT_OPTIONS,
     INTERFACE_OPTIONS,
+    MAGNETIC,
     PHYSICS,
     PROPERTIES,
 )
@@ -32,12 +33,13 @@ from morphogen.homogenization.materials import Material, materials_from_config
 from morphogen.homogenization.paths import LoadingPath, PathQuantity
 from morphogen.homogenization.solvers import SOLVERS
 from morphogen.io import GEOMETRY_FORMATS, IMAGE_FORMATS
+from morphogen.library import materials_record
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
 
 SURFACE_FORMATS = ("stl",)
-MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh")
-HOMOGENIZATION_METHODS = ("auto", "fe", "fft", "xfem")
+MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail")
+HOMOGENIZATION_METHODS = ("auto", "fe", "fft", "xfem", "levels")
 #: Formats of the tables of a run besides .csv (outputs.tables), of the figures and the
 #: videos of the visualization section (the 3D views of VTK are bitmaps)
 TABLE_FORMATS = ("csv", "txt", "xlsx")
@@ -107,7 +109,15 @@ class MeshSpec:
     :func:`morphogen.mesh.conforming.conforming_mesh`). ``order``: None in a
     configuration that does not give it, then 2 (10-node tetrahedra) when the mesh is
     analysed by finite elements and 1 (4-node) when it is only written
-    (:func:`load_config`)."""
+    (:func:`load_config`). ``plane``: triangular meshes of the plane instead
+    (:func:`morphogen.mesh.triangles.plane_mesh`: the exact columnar grains of a
+    tessellation whose germs lie in one plane, the section of any other structure at the
+    height ``z``, by default the middle of the box); None (``auto``): for those
+    tessellations. ``plate``: the cell of a plate stacked over the mesh of the plane
+    (:func:`morphogen.homogenization.plates.plate_cell`), its layers from the lower face of
+    the box, each ``(thickness, divisions, phase)``: its thickness, the layers of elements
+    across it and its phase, or None for the phases of the plane (the skins of a sandwich
+    over its core: the plane meshed with all its phases)."""
 
     size: float
     min_size: float | None = None
@@ -122,6 +132,43 @@ class MeshSpec:
     min_feature: float | None = None
     cells: str = "whole"
     method: str = "auto"
+    plane: bool | None = None
+    z: float | None = None
+    plate: tuple | None = None
+
+    def plate_layers(self, z0: float = 0.0) -> tuple[list[float], list]:
+        """The levels of the layers of elements of the cell of a plate from ``z0`` and the
+        phase of each (None: those of the plane; a map of the phases of the plane)."""
+        heights, phases = [float(z0)], []
+        for thickness, divisions, phase in self.plate or ():
+            start = heights[-1]
+            heights.extend(start + thickness * (k + 1) / divisions for k in range(divisions))
+            phases.extend([phase] * divisions)
+        return heights, phases
+
+    def on_plane(self, micro) -> bool:
+        """Whether the mesh of a realization is a mesh of the plane: asked (``plane``), or
+        by default the columnar grains of a tessellation whose germs lie in one plane and
+        the maps of grains (the orientation maps of EBSD)."""
+        if self.plane is not None:
+            return bool(self.plane)
+        from morphogen.mesh.triangles import lattice_map, planar_tessellation
+
+        return planar_tessellation(micro) or lattice_map(micro)
+
+    def plane_kwargs(self, porous=False) -> dict:
+        """Arguments of :func:`morphogen.mesh.triangles.plane_mesh` (``phases`` as for
+        :meth:`kwargs`)."""
+        full = self.kwargs(porous)
+        out = {k: full[k] for k in ("size", "min_size", "hausdorff", "gradation", "background",
+                                    "order", "phases")}  # fmt: skip
+        if self.z is not None:
+            out["z"] = self.z
+        if self.min_feature is not None:
+            out["min_feature"] = self.min_feature
+        if self.curved is not None:
+            out["curved"] = self.curved
+        return out
 
     def kwargs(self, porous=False) -> dict:
         """Arguments of ``conforming_mesh``; ``phases='auto'`` meshes only the solid phase
@@ -175,9 +222,18 @@ class OutputSpec:
     database: Path | None = None
     #: AMITEX_FFTP runs of the image (the options of morphogen.io.write_amitex), or None
     amitex: dict | None = None
+    #: the study of Code_Aster of the conforming mesh (the options of
+    #: morphogen.io.write_code_aster), or None
+    code_aster: dict | None = None
+    #: the case of OpenFOAM of the image or of the conforming mesh (the options of
+    #: morphogen.io.write_openfoam, and ``sample``: "voxels" or "mesh"), or None
+    openfoam: dict | None = None
     #: the tables of the run (results, homogenization, curves of the loading paths) in
     #: these formats too, besides .csv
     tables: list[str] = field(default_factory=list)
+    #: the section of the homogenized plate of each realization for Abaqus (its stiffness,
+    #: with plate_shear its transverse shear: morphogen.io.write_abaqus_section)
+    shell_section: bool = False
 
     @property
     def needs_voxels(self) -> bool:
@@ -189,6 +245,7 @@ class OutputSpec:
             or self.level_set
             or self.damask
             or self.amitex is not None
+            or (self.openfoam is not None and self.openfoam.get("sample") != "mesh")
         )
 
 
@@ -221,6 +278,106 @@ def _amitex(value) -> dict | None:
         out["processes"] = n
     if "library" in value:
         out["library"] = str(value["library"])
+    return out
+
+
+#: Options of outputs.code_aster (those of morphogen.io.write_code_aster)
+CODE_ASTER_OPTIONS = (
+    "physics",
+    "conditions",
+    "mesh_format",
+    "fields",
+    "memory",
+    "time_limit",
+    "threads",
+)
+#: Options of outputs.openfoam (those of morphogen.io.write_openfoam, and the sample)
+OPENFOAM_OPTIONS = (
+    "sample",
+    "kind",
+    "phases",
+    "axis",
+    "lateral",
+    "viscosity",
+    "pressure_drop",
+    "diffusivity",
+    "difference",
+    "iterations",
+    "tolerance",
+    "connected",
+    "dual",
+)
+
+
+def _code_aster(value) -> dict | None:
+    """``outputs.code_aster``: true (the default options), false, or a mapping of options."""
+    from morphogen.io.code_aster import CONDITIONS, MESH_FORMATS, PHYSICS
+
+    if value is None or value is False:
+        return None
+    if value is True:
+        return {}
+    if not isinstance(value, dict):
+        raise ConfigError(
+            f"outputs.code_aster: true, or a mapping of options {list(CODE_ASTER_OPTIONS)}"
+        )
+    _check_keys("outputs.code_aster", value, set(CODE_ASTER_OPTIONS))
+    out = dict(value)
+    if "physics" in out:
+        physics = [out["physics"]] if isinstance(out["physics"], str) else list(out["physics"])
+        if not physics or any(k not in PHYSICS for k in physics):
+            raise ConfigError(f"outputs.code_aster.physics: some of {list(PHYSICS)}")
+        out["physics"] = physics
+    if out.get("conditions") is not None and out["conditions"] not in CONDITIONS:
+        raise ConfigError(f"outputs.code_aster.conditions: one of {list(CONDITIONS)}")
+    if out.get("mesh_format", "aster") not in MESH_FORMATS:
+        raise ConfigError(f"outputs.code_aster.mesh_format: one of {list(MESH_FORMATS)}")
+    if "fields" in out:
+        out["fields"] = bool(out["fields"])
+    for key in ("memory", "time_limit"):
+        if key in out:
+            out[key] = _positive_float(f"outputs.code_aster.{key}", out[key])
+    if "threads" in out:
+        out["threads"] = _positive_int("outputs.code_aster.threads", out["threads"])
+    return out
+
+
+def _openfoam(value) -> dict | None:
+    """``outputs.openfoam``: true (the default options), false, or a mapping of options."""
+    from morphogen.io.openfoam import KINDS, LATERAL
+
+    if value is None or value is False:
+        return None
+    if value is True:
+        return {}
+    if not isinstance(value, dict):
+        raise ConfigError(
+            f"outputs.openfoam: true, or a mapping of options {list(OPENFOAM_OPTIONS)}"
+        )
+    _check_keys("outputs.openfoam", value, set(OPENFOAM_OPTIONS))
+    out = dict(value)
+    if out.get("sample", "voxels") not in ("voxels", "mesh"):
+        raise ConfigError("outputs.openfoam.sample: 'voxels' (the image) or 'mesh' (conforming)")
+    if out.get("kind", "flow") not in KINDS:
+        raise ConfigError(f"outputs.openfoam.kind: one of {list(KINDS)}")
+    if out.get("lateral") is not None and out["lateral"] not in LATERAL:
+        raise ConfigError(f"outputs.openfoam.lateral: one of {list(LATERAL)}")
+    if "axis" in out and out["axis"] not in (0, 1, 2):
+        raise ConfigError("outputs.openfoam.axis: 0, 1 or 2")
+    if "phases" in out:
+        phases = [out["phases"]] if isinstance(out["phases"], int) else out["phases"]
+        if not phases:
+            raise ConfigError("outputs.openfoam.phases: the phases of the cells")
+        out["phases"] = [int(p) for p in phases]
+    for key in ("viscosity", "pressure_drop", "diffusivity", "difference", "tolerance"):
+        if key in out:
+            out[key] = _positive_float(f"outputs.openfoam.{key}", out[key])
+    if "iterations" in out:
+        out["iterations"] = _positive_int("outputs.openfoam.iterations", out["iterations"])
+    if "connected" in out:
+        out["connected"] = bool(out["connected"])
+    if out.get("dual") is not None:
+        out["dual"] = bool(out["dual"])
     return out
 
 
@@ -264,6 +421,12 @@ class HomogenizationSpec:
     #: refractive index
     frequencies: list[float] | None = None
     wavelengths: list[float] | None = None
+    #: the applied mean magnetic fields of the magnetization curve (magnitudes along x, or
+    #: vectors), and of the magnetostriction and the stiffening in a field (along one axis)
+    applied_fields: list | None = None
+    #: the specimen of the magnetostriction: a long rod along the field, or a thin film
+    #: across it
+    specimen: str = "rod"
     #: the brittle fracture of the loading paths by the phase-field method (the
     #: parameters of morphogen.fracture.phasefield.PhaseField, and of its solver)
     fracture: dict | None = None
@@ -280,6 +443,45 @@ class HomogenizationSpec:
     #: the criterion of cleavage of Beremin along a loading path: its ``path`` and its
     #: ``criterion`` (a mapping for morphogen.homogenization.beremin.Beremin)
     beremin: dict | None = None
+    #: the elastic problems of the meshes of the plane: 'generalized' (generalized plane
+    #: strain, the default) or 'strain' (plane strain); morphogen.homogenization.plane
+    plane: str | None = None
+    #: the stiffness, the transport tensors and the thermal expansion of a ply of misaligned
+    #: fibres from those of its section (the meshes of the plane of the unions of segments):
+    #: turned along the segments of its fibres, the bounds of Voigt and Reuss and the
+    #: average of layers of Backus (morphogen.homogenization.unidirectional:
+    #: misaligned_stiffness, misaligned_conductivity, misaligned_expansion)
+    misaligned: bool = False
+    #: the plate as a panel between two rooms (the property 'plate_sound'): the options of
+    #: morphogen.homogenization.plates.panel_sound (its units, its loss, the limit of its
+    #: diffuse field in radians)
+    sound: dict | None = None
+    #: the elastic limits of the plate (the property 'plate_strength'): its criterion and
+    #: the strengths of its phases (morphogen.homogenization.plate_strength.plate_strength)
+    strength: dict | None = None
+    #: the collapse of the plate (the property 'plate_collapse'): the strengths of its
+    #: phases, perfectly plastic (morphogen.homogenization.plate_collapse.plate_collapse)
+    collapse: dict | None = None
+    #: the local buckling of the plate (the property 'plate_buckling'): its membrane forces,
+    #: its changes of temperature and of content, its holds, and the path, points and modes
+    #: of morphogen.homogenization.plate_buckling
+    buckling: dict | None = None
+    #: a panel of the plate (the property 'plate_panel'): its size and edges, the loading of
+    #: its buckling and its modes (morphogen.homogenization.panels.panel_result)
+    panel: dict | None = None
+    #: the homogenization of a hierarchy level by level (method 'levels',
+    #: morphogen.homogenization.hierarchy.homogenize_levels): the voxels along the cell of
+    #: each level ('shape': one value, or one per level from the first) and the deepest
+    #: level homogenized ('depth')
+    levels: dict = field(default_factory=dict)
+    #: the hysteresis loop of the magnetic domains (the property 'hysteresis'): the options
+    #: of morphogen.homogenization.micromagnetics.micromagnetic_options (its fields, the
+    #: exchange between grains, the shape of the specimen, the metres of a unit of length)
+    micromagnetics: dict | None = None
+    #: the materials of the library of materials of the phases (morphogen.library), for
+    #: the record of the run: for each phase that takes one, its name, the units of its
+    #: values and the material it gave
+    library: dict = field(default_factory=dict)
 
     @property
     def porous(self) -> bool:
@@ -326,10 +528,18 @@ class HomogenizationSpec:
             "ntfa": self.ntfa or None,
             "mean_temperature": self.mean_temperature,
             "frequencies": self.frequencies,
+            "applied_fields": self.applied_fields,
+            "specimen": self.specimen,
             "wavelengths": self.wavelengths,
             "fracture": self.fracture,
             "fluid_bulk_modulus": self.fluid_bulk_modulus,
             "integration": self.integration,
+            "sound": self.sound,
+            "strength": self.strength,
+            "collapse": self.collapse,
+            "buckling": self.buckling,
+            "panel": self.panel,
+            "micromagnetics": self.micromagnetics,
         }
 
 
@@ -542,6 +752,9 @@ def _mesh(data) -> MeshSpec:
         "min_feature",
         "cells",
         "method",
+        "plane",
+        "z",
+        "plate",
     }
     _check_keys("mesh", data, allowed, {"size"})
     sharp_edges = data.get("sharp_edges")
@@ -593,6 +806,29 @@ def _mesh(data) -> MeshSpec:
     gradation = _positive_float("mesh.gradation", data.get("gradation", 2.0))
     if gradation < 1.0:
         raise ConfigError("mesh.gradation: a number >= 1 (size ratio of neighbouring elements)")
+    plane = data.get("plane", "auto")
+    if plane == "auto":
+        plane = None
+    elif not isinstance(plane, bool):
+        raise ConfigError(
+            "mesh.plane: true (triangles of the plane: the columnar grains of a tessellation "
+            "of coplanar germs, the section of any structure at mesh.z), false (tetrahedra) "
+            "or auto (the triangles of those tessellations)"
+        )
+    z = data.get("z")
+    if z is not None:
+        if plane is False:
+            raise ConfigError("mesh.z: the height of the sections of the plane (mesh.plane)")
+        try:
+            z = float(z)
+        except (TypeError, ValueError):
+            raise ConfigError("mesh.z: the height of the plane of the sections") from None
+    plate = data.get("plate")
+    if plate is not None:
+        if plane is False:
+            raise ConfigError("mesh.plate: the cell of a plate stacked over the mesh of its plane "
+                              "(mesh.plane: true or auto)")  # fmt: skip
+        plate = _plate_layers(plate)
     return MeshSpec(
         size=_positive_float("mesh.size", data["size"]),
         min_size=_positive_float("mesh.min_size", data.get("min_size"), optional=True),
@@ -607,7 +843,47 @@ def _mesh(data) -> MeshSpec:
         min_feature=min_feature,
         cells=cells,
         method=method,
+        plane=plane,
+        z=z,
+        plate=plate,
     )
+
+
+def _phase_number(value) -> bool:
+    return not isinstance(value, bool) and isinstance(value, int) and value >= 0
+
+
+def _plate_layers(value) -> tuple:
+    """The layers of ``mesh.plate``: ``(thickness, divisions, phase)`` each, the phase None
+    (those of the plane), a phase, or a map of the phases of the plane (``map``)."""
+    if not isinstance(value, (list, tuple)) or not value:
+        raise ConfigError("mesh.plate: a list of layers {thickness, divisions, phase}, from the "
+                          "lower face of the plate")  # fmt: skip
+    layers = []
+    for k, layer in enumerate(value):
+        where = f"mesh.plate[{k}]"
+        if not isinstance(layer, dict):
+            raise ConfigError(f"{where}: a mapping {{thickness, divisions, phase}}")
+        _check_keys(where, layer, {"thickness", "divisions", "phase", "map"}, {"thickness"})
+        thickness = _positive_float(f"{where}.thickness", layer["thickness"])
+        divisions = _positive_int(f"{where}.divisions", layer.get("divisions", 1))
+        phase = layer.get("phase")
+        if phase is not None and not _phase_number(phase):
+            raise ConfigError(f"{where}.phase: a phase (a non-negative integer), or none for "
+                              "those of the plane")  # fmt: skip
+        mapping = layer.get("map")
+        if mapping is not None:
+            if phase is not None:
+                raise ConfigError(f"{where}: a phase or a map of the phases of the plane, not "
+                                  "both")  # fmt: skip
+            if not isinstance(mapping, dict) or not mapping or not all(
+                    _phase_number(a) and _phase_number(b) for a, b in mapping.items()):  # fmt: skip
+                raise ConfigError(f"{where}.map: the phases of the plane mapped to others in "
+                                  "this layer ({plane phase: phase}, non-negative "
+                                  "integers)")  # fmt: skip
+            phase = {int(a): int(b) for a, b in mapping.items()}
+        layers.append((thickness, divisions, phase))
+    return tuple(layers)
 
 
 def _outputs(data, base: Path) -> OutputSpec:
@@ -627,7 +903,10 @@ def _outputs(data, base: Path) -> OutputSpec:
         "neper",
         "database",
         "amitex",
+        "code_aster",
+        "openfoam",
         "tables",
+        "shell_section",
     }
     _check_keys("outputs", data, allowed)
     mesh = data.get("mesh")
@@ -645,6 +924,8 @@ def _outputs(data, base: Path) -> OutputSpec:
         database = database if database.is_absolute() else base / database
     return OutputSpec(
         amitex=_amitex(data.get("amitex")),
+        code_aster=_code_aster(data.get("code_aster")),
+        openfoam=_openfoam(data.get("openfoam")),
         directory=directory,
         name=str(data.get("name", "sample")),
         geometry=_list_of("outputs.geometry", data.get("geometry"), GEOMETRY_FORMATS),
@@ -665,6 +946,7 @@ def _outputs(data, base: Path) -> OutputSpec:
         tables=[
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
         ],
+        shell_section=bool(data.get("shell_section", False)),
     )
 
 
@@ -676,6 +958,13 @@ def _mfront_paths(materials, base: Path):
         return materials
     out = {}
     for key, spec in materials.items():
+        if key == "libraries":  # files of materials of one's own (morphogen.library)
+            files = [spec] if isinstance(spec, str) else list(spec or [])
+            out[key] = [f if Path(str(f)).is_absolute() else str(base / str(f)) for f in files]
+            continue
+        if key == "units":
+            out[key] = spec
+            continue
         zm = spec.get("zmat") if isinstance(spec, dict) else None
         if zm is not None:  # Z-mat files relative to the configuration
             zm = {"file": zm} if isinstance(zm, str) else dict(zm)
@@ -795,12 +1084,23 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         "ntfa",
         "mean_temperature",
         "frequencies",
+        "applied_fields",
+        "specimen",
         "wavelengths",
         "fracture",
         "fluid_bulk_modulus",
         "integration",
         "fatigue",
         "beremin",
+        "plane",
+        "misaligned",
+        "sound",
+        "strength",
+        "collapse",
+        "buckling",
+        "panel",
+        "levels",
+        "micromagnetics",
     }
     _check_keys("homogenization", data, allowed, {"materials"})
     method = data.get("method", "auto")
@@ -808,13 +1108,16 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         raise ConfigError(
             "homogenization.method: 'fe' (finite elements on conforming meshes), 'fft' "
             "(voxel images, periodic), 'xfem' (extended finite elements on the grid of the "
-            "voxels section, cut by the level set; periodic) or 'auto'"
+            "voxels section, cut by the level set; periodic), 'levels' (a hierarchy, level "
+            "by level from the smallest) or 'auto'"
         )
     try:
         raw = data["materials"] if base is None else _mfront_paths(data["materials"], base)
         materials = materials_from_config(raw)
+        record = materials_record(raw)
     except ValueError as exc:
         raise ConfigError(f"homogenization.{exc}") from None
+    units = raw.get("units") if isinstance(raw, dict) else None
     bcs_raw = data.get("boundary_conditions", ["periodic"])
     bcs_raw = [bcs_raw] if isinstance(bcs_raw, str) else list(bcs_raw)
     bcs = []
@@ -941,6 +1244,8 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
             asked = [p for p in needed if p in props]
             raise ConfigError(f"homogenization.{key}: those of the properties {asked}")
         spectra[key] = values
+    spectra["applied_fields"] = _applied_fields(data.get("applied_fields"), props)
+    spectra["specimen"] = _specimen(data.get("specimen"), props)
     fracture = data.get("fracture")
     if fracture is not None:
         from morphogen.fracture.phasefield import PhaseField
@@ -1013,7 +1318,546 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
         else None,
         fatigue=_fatigue(data.get("fatigue"), paths, materials),
         beremin=_beremin(data.get("beremin"), paths),
+        plane=_plane_hypothesis(data.get("plane")),
+        misaligned=_misaligned(data.get("misaligned", False), props),
+        sound=_sound(data.get("sound"), props, materials, units),
+        strength=_strength(data.get("strength"), props, materials),
+        collapse=_collapse(data.get("collapse"), props, materials),
+        buckling=_buckling(data.get("buckling"), props, materials),
+        panel=_panel(data.get("panel"), props, materials),
+        levels=_levels(data.get("levels"), method),
+        micromagnetics=_micromagnetics(data.get("micromagnetics"), props, materials),
+        library=record,
         **spectra,
+    )
+
+
+def _micromagnetics(value, properties, materials) -> dict | None:
+    """``homogenization.micromagnetics``: the options of the property 'hysteresis' (its
+    applied ``fields`` or the ``amplitude`` and ``steps`` of its loop, its ``direction``,
+    the ``coupling`` of the grains, the ``demagnetizing`` tensor of the specimen, the
+    ``length_unit`` of the image in metres...: :func:`~morphogen.homogenization.
+    micromagnetics.micromagnetic_options`), and the ferromagnetic phases it needs."""
+    from morphogen.homogenization.micromagnetics import micromagnetic_options
+
+    wanted = [p for p in ("hysteresis", "reversal_curves") if p in properties]
+    if not wanted:
+        if value is not None:
+            raise ConfigError("homogenization.micromagnetics: the options of the properties "
+                              "'hysteresis' and 'reversal_curves'")  # fmt: skip
+        return None
+    if not any(not m.void and m.ferromagnet is not None for m in materials.values()):
+        raise ConfigError(f"homogenization.properties: '{wanted[0]}' needs a ferromagnetic "
+                          "phase (materials: {phase: {ferromagnet: {saturation, exchange, "
+                          "anisotropy}}})")  # fmt: skip
+    if not isinstance(value, dict):
+        raise ConfigError("homogenization.micromagnetics: the options of the loop of the "
+                          f"property '{wanted[0]}' (at least its 'amplitude' or its "
+                          "'fields', A/m)")  # fmt: skip
+    if "reversal_curves" in wanted and ("fields" in value or "amplitude" not in value):
+        raise ConfigError("homogenization.micromagnetics: the property 'reversal_curves' "
+                          "takes the 'amplitude' and the 'steps' of a regular grid, not "
+                          "'fields'")  # fmt: skip
+    try:
+        micromagnetic_options(value)
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f"homogenization.{exc}") from None
+    return dict(value)
+
+
+def _levels(value, method: str) -> dict:
+    """The options of the homogenization of a hierarchy level by level
+    (``homogenization.levels``): ``shape``, the voxels along the cell of each level (one
+    value, or one per level from the first; 32 by default), ``depth``, the deepest
+    level homogenized (all by default), and for a hierarchy of lattices of struts
+    ``buckling``, the stress at which each level buckles under a compression along z
+    (:func:`~morphogen.homogenization.hierarchy_buckling.level_buckling`, the struts of
+    the last level of the material of phase 1), with the ``yield_stress`` of that
+    material."""
+    if value is None:
+        return {}
+    if method not in ("levels", "auto"):
+        raise ConfigError("homogenization.levels: the options of the method 'levels'")
+    if not isinstance(value, dict):
+        raise ConfigError("homogenization.levels: a mapping (shape, depth, buckling, "
+                          "yield_stress)")  # fmt: skip
+    _check_keys("homogenization.levels", value,
+                {"shape", "depth", "buckling", "yield_stress"}, set())  # fmt: skip
+    out: dict = {}
+    if "shape" in value:
+        shape = value["shape"]
+        shapes = [shape] if np.ndim(shape) == 0 else list(shape)
+        if not shapes or any(isinstance(n, bool) or not isinstance(n, int) or n < 4
+                             for n in shapes):  # fmt: skip
+            raise ConfigError("homogenization.levels.shape: 4 voxels or more along a cell "
+                              "(one value, or one per level)")  # fmt: skip
+        out["shape"] = shape if np.ndim(shape) == 0 else shapes
+    if "depth" in value:
+        depth = value["depth"]
+        if isinstance(depth, bool) or not isinstance(depth, int) or depth < 0:
+            raise ConfigError("homogenization.levels.depth: a level, 0 or more")
+        out["depth"] = depth
+    if "buckling" in value:
+        if not isinstance(value["buckling"], bool):
+            raise ConfigError("homogenization.levels.buckling: true or false")
+        out["buckling"] = value["buckling"]
+    if "yield_stress" in value:
+        try:
+            stress = float(value["yield_stress"])
+        except (TypeError, ValueError):
+            stress = -1.0
+        if not (np.isfinite(stress) and stress > 0.0) or not out.get("buckling"):
+            raise ConfigError("homogenization.levels.yield_stress: a positive stress, with "
+                              "buckling: true")  # fmt: skip
+        out["yield_stress"] = stress
+    return out
+
+
+#: the metres of the units of length and the pascals of the units of the moduli of the
+#: sound of panels (homogenization.sound)
+LENGTH_UNITS = {"m": 1.0, "mm": 1e-3, "um": 1e-6}
+STRESS_UNITS = {"Pa": 1.0, "kPa": 1e3, "MPa": 1e6, "GPa": 1e9}
+
+
+def _unit(name: str, value, units: dict) -> float:
+    """A unit by its name among ``units`` or as the positive number of its SI unit."""
+    if isinstance(value, str):
+        if value not in units:
+            raise ConfigError(f"homogenization.sound.{name}: one of {list(units)}, or a number")
+        return units[value]
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        out = -1.0
+    if not out > 0.0:
+        raise ConfigError(f"homogenization.sound.{name}: one of {list(units)}, or a number")
+    return out
+
+
+def _buckling(value, properties, materials) -> dict | None:
+    """``homogenization.buckling``: the membrane ``forces`` N11, N22, N12 of the property
+    'plate_buckling' (default [-1, 0, 0], a compression among them; none under a change of
+    temperature or of content), the changes of ``temperature`` and of ``content`` (the
+    expansions and the swellings of the phases), the generalized strains ``held`` at zero
+    (``plane``, ``flat`` or names of resultants, with a change), the ``path`` of the zone of
+    the plane (corners among G, X, Y, M; default G X M G), its ``points`` per segment (1 to
+    24, default 4) and the ``modes`` at each (1 to 12, default 2)."""
+    from morphogen.homogenization.plate_buckling import HELD
+
+    if "plate_buckling" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.buckling: that of the property 'plate_buckling'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.buckling", data, {"forces", "path", "points", "modes",
+                                                  "temperature", "content", "held"})  # fmt: skip
+    changes = {}
+    for key, word, attribute in (("temperature", "expands", "expands"),
+                                 ("content", "swells", "swelling")):  # fmt: skip
+        if data.get(key) is None:
+            continue
+        try:
+            change = float(data[key])
+        except (TypeError, ValueError):
+            change = float("nan")
+        if not np.isfinite(change) or change == 0.0:
+            raise ConfigError(f"homogenization.buckling.{key}: a change (a number, not zero)")
+        solid = [m for m in materials.values() if not m.void]
+        if not any(m.expands if key == "temperature" else m.swelling is not None for m in solid):
+            raise ConfigError(f"homogenization.buckling.{key}: no phase {word} (its {attribute})")
+        changes[key] = change
+    held = data.get("held")
+    names = HELD["flat"]
+    if held is not None:
+        listed = HELD.get(held, (held,)) if isinstance(held, str) else held
+        if not isinstance(listed, (list, tuple)) or any(n not in names for n in listed):
+            raise ConfigError(f"homogenization.buckling.held: plane, flat or resultants among "
+                              f"{list(names)}")  # fmt: skip
+        if not changes:
+            raise ConfigError("homogenization.buckling.held: with a change of temperature or "
+                              "of content")  # fmt: skip
+        held = held if isinstance(held, str) else [str(n) for n in listed]
+    try:
+        given = [0.0, 0.0, 0.0] if changes else [-1.0, 0.0, 0.0]
+        forces = np.asarray(data.get("forces", given), dtype=float).reshape(-1)
+    except (TypeError, ValueError):
+        forces = np.empty(0)
+    if forces.size != 3 or not np.all(np.isfinite(forces)):
+        raise ConfigError("homogenization.buckling.forces: N11, N22 and N12")
+    holds = HELD.get(held, ()) if isinstance(held, str) else tuple(held or ())
+    if any(forces[names.index(n)] for n in holds if names.index(n) < 3):
+        raise ConfigError("homogenization.buckling.forces: zero along the held strains (their "
+                          "reactions)")  # fmt: skip
+    if not changes and np.linalg.eigvalsh([[forces[0], forces[2]],
+                                           [forces[2], forces[1]]]).min() >= 0.0:  # fmt: skip
+        raise ConfigError("homogenization.buckling.forces: a compression (a negative value)")
+    given = data.get("path", ["G", "X", "M", "G"])
+    path = [str(c) for c in (given if isinstance(given, (list, tuple, str)) else [given])]
+    if len(path) < 2 or any(c not in ("G", "X", "Y", "M") for c in path):
+        raise ConfigError("homogenization.buckling.path: two corners at least among G, X, Y, M")
+    try:
+        points, modes = int(data.get("points", 4)), int(data.get("modes", 2))
+    except (TypeError, ValueError):
+        points = modes = 0
+    if not 1 <= points <= 24 or not 1 <= modes <= 12:
+        raise ConfigError("homogenization.buckling: points from 1 to 24, modes from 1 to 12")
+    return {"forces": forces.tolist(), "path": path, "points": points, "modes": modes,
+            **changes, "held": held}  # fmt: skip
+
+
+def _panel(value, properties, materials) -> dict | None:
+    """``homogenization.panel``: the rectangular panel of the property 'plate_panel', its
+    ``size`` (its edges a and b), its ``edges`` (four letters among S, C, F of the edges x =
+    0, y = 0, x = a, y = b; default SSSS, held against its rigid motions), the loading of its
+    buckling (``forces`` N11, N22, N12, by default a unit compression N11; or the changes of
+    ``temperature`` and of ``content`` of the panel ``held: plane`` by its edges) and its
+    ``modes`` (1 to 12, default 3)."""
+    from morphogen.homogenization.panels import supports
+
+    if "plate_panel" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.panel: that of the property 'plate_panel'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.panel", data, {"size", "edges", "forces", "temperature",
+                                               "content", "held", "modes"})  # fmt: skip
+    try:
+        size = np.asarray(data.get("size"), dtype=float).reshape(-1)
+    except (TypeError, ValueError):
+        size = np.empty(0)
+    if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
+        raise ConfigError("homogenization.panel.size: the edges a and b of the panel, positive")
+    edges = str(data.get("edges", "SSSS")).upper()
+    if len(edges) != 4 or any(c not in "SCF" for c in edges):
+        raise ConfigError("homogenization.panel.edges: four letters among S, C, F (the edges "
+                          "x = 0, y = 0, x = a, y = b)")  # fmt: skip
+    if not supports(edges):
+        raise ConfigError("homogenization.panel.edges: supports that hold the panel (a clamped "
+                          "edge, or two simply supported)")  # fmt: skip
+    out = {"size": size.tolist(), "edges": edges}
+    for key, attribute in (("temperature", "expands"), ("content", "swelling")):
+        if data.get(key) is None:
+            continue
+        try:
+            change = float(data[key])
+        except (TypeError, ValueError):
+            change = float("nan")
+        if not np.isfinite(change) or change == 0.0:
+            raise ConfigError(f"homogenization.panel.{key}: a change (a number, not zero)")
+        solid = [m for m in materials.values() if not m.void]
+        if not any(m.expands if key == "temperature" else m.swelling is not None for m in solid):
+            raise ConfigError(f"homogenization.panel.{key}: no phase {attribute}")
+        out[key] = change
+    held = data.get("held")
+    if held is not None:
+        if held != "plane" or "F" in edges:
+            raise ConfigError("homogenization.panel.held: plane, the panel held by all its edges "
+                              "(S or C)")  # fmt: skip
+        if "temperature" not in out and "content" not in out:
+            raise ConfigError("homogenization.panel.held: with a change of temperature or of "
+                              "content")  # fmt: skip
+        out["held"] = held
+    if data.get("forces") is not None:
+        try:
+            forces = np.asarray(data["forces"], dtype=float).reshape(-1)
+        except (TypeError, ValueError):
+            forces = np.empty(0)
+        if forces.size != 3 or not np.all(np.isfinite(forces)):
+            raise ConfigError("homogenization.panel.forces: N11, N22 and N12")
+        if held is not None and np.any(forces):
+            raise ConfigError("homogenization.panel.forces: zero for a panel held in its plane")
+        out["forces"] = forces.tolist()
+    try:
+        modes = int(data.get("modes", 3))
+    except (TypeError, ValueError):
+        modes = 0
+    if not 1 <= modes <= 12:
+        raise ConfigError("homogenization.panel.modes: from 1 to 12")
+    out["modes"] = modes
+    return out
+
+
+def _strength(value, properties, materials) -> dict | None:
+    """``homogenization.strength``: the criterion (``von_mises``, the default, ``tresca`` or
+    ``rankine``) and the ``strengths`` of the phases (``{phase: value}``, or ``[tension,
+    compression]`` for Rankine's) of the property 'plate_strength'; a phase without one
+    takes the yield stress of its ``plasticity`` (von Mises's and Tresca's criteria)."""
+    from morphogen.homogenization.plate_strength import CRITERIA
+
+    if "plate_strength" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.strength: that of the property 'plate_strength'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.strength", data, {"criterion", "strengths"})
+    criterion = data.get("criterion", "von_mises")
+    if criterion not in CRITERIA:
+        raise ConfigError(f"homogenization.strength.criterion: one of {list(CRITERIA)}")
+    given = data.get("strengths") or {}
+    if not isinstance(given, dict):
+        raise ConfigError("homogenization.strength.strengths: a mapping {phase: value}")
+    strengths = {}
+    for key, entry in given.items():
+        phase = int(key)
+        values = np.atleast_1d(np.asarray(entry, dtype=float))
+        if values.size not in (1, 2) or not np.all(values > 0) or not np.all(np.isfinite(values)):
+            raise ConfigError(f"homogenization.strength.strengths.{phase}: a positive value "
+                              "(or a tension and a compression, Rankine's)")  # fmt: skip
+        strengths[phase] = float(values[0]) if values.size == 1 else values.tolist()
+    for phase, material in materials.items():
+        if material.void or phase in strengths:
+            continue
+        if criterion == "rankine" or material.plasticity is None:
+            raise ConfigError(
+                f"homogenization.properties: 'plate_strength' needs the strength "
+                f"of phase {phase} (homogenization.strength.strengths"
+                + (")" if criterion == "rankine" else ", or its plasticity)")
+            )
+    return {"criterion": criterion, "strengths": strengths or None}
+
+
+def _applied_fields(value, properties) -> list | None:
+    """``homogenization.applied_fields``: the applied mean magnetic fields of the
+    properties :data:`~morphogen.homogenization.apparent.MAGNETIC`, magnitudes along x or
+    vectors (each not zero; all along one axis for the magnetostriction and the
+    stiffening in a field)."""
+    asked = [p for p in MAGNETIC if p in properties]
+    if not asked:
+        if value is not None:
+            raise ConfigError(f"homogenization.applied_fields: those of the properties "
+                              f"{list(MAGNETIC)}")  # fmt: skip
+        return None
+    if value is None:
+        raise ConfigError(f"homogenization.applied_fields: those of the properties {asked} "
+                          "(magnitudes along x, or vectors)")  # fmt: skip
+    try:
+        fields = np.asarray(value, dtype=float)
+    except (TypeError, ValueError):
+        fields = np.full(1, np.nan)
+    if fields.ndim == 0:
+        fields = fields[None]
+    if fields.ndim == 1:
+        fields = np.outer(fields, [1.0, 0.0, 0.0])
+    shaped = fields.ndim == 2 and fields.shape[1] == 3 and len(fields)
+    if not shaped or not np.all(np.isfinite(fields)) or np.any(np.linalg.norm(fields, axis=1) == 0):
+        raise ConfigError("homogenization.applied_fields: magnitudes along x or vectors of three "
+                          "components, finite and not zero")  # fmt: skip
+    if any(p in properties for p in ("magnetostriction", "field_stiffening")):
+        from morphogen.homogenization.magnetoelastic import field_axis
+
+        try:
+            field_axis(fields)
+        except ValueError as exc:
+            raise ConfigError(f"homogenization.applied_fields: {exc}") from None
+    return fields.tolist()
+
+
+def _specimen(value, properties) -> str:
+    """``homogenization.specimen``: that of the property 'magnetostriction', ``rod`` (along
+    the field) or ``film`` (across it)."""
+    from morphogen.homogenization.magnetoelastic import SPECIMENS
+
+    if value is None:
+        return "rod"
+    if "magnetostriction" not in properties:
+        raise ConfigError("homogenization.specimen: that of the property 'magnetostriction'")
+    if value not in SPECIMENS:
+        raise ConfigError(f"homogenization.specimen: one of {list(SPECIMENS)}, got {value!r}")
+    return str(value)
+
+
+def _collapse(value, properties, materials) -> dict | None:
+    """``homogenization.collapse``: the ``strengths`` of the phases (``{phase: value}``) of the
+    property 'plate_collapse', perfectly plastic (von Mises; a phase without one takes the
+    yield stress of its ``plasticity``), its ``resultants`` (by default the six membrane
+    forces and moments: a loading path each), the number of the angles of its yield
+    ``lines`` (2 or more: a path each; by default none, or 8 with a panel) and the ``panel``
+    whose collapse by yield lines it gives (its ``size``, the edges a and b, and its
+    ``edges``, four letters among S, C, F of the edges x = 0, y = 0, x = a, y = b, default
+    SSSS)."""
+    from morphogen.homogenization.panels import supports
+    from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS
+
+    if "plate_collapse" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.collapse: that of the property 'plate_collapse'")
+        return None
+    data = dict(value or {})
+    _check_keys("homogenization.collapse", data, {"strengths", "resultants", "lines", "panel"})
+    panel = None
+    if data.get("panel") is not None:
+        given = data["panel"]
+        if not isinstance(given, dict):
+            raise ConfigError("homogenization.collapse.panel: a mapping {size, edges}")
+        _check_keys("homogenization.collapse.panel", given, {"size", "edges"})
+        try:
+            size = np.asarray(given.get("size"), dtype=float).reshape(-1)
+        except (TypeError, ValueError):
+            size = np.empty(0)
+        if size.size != 2 or not np.all(size > 0.0) or not np.all(np.isfinite(size)):
+            raise ConfigError("homogenization.collapse.panel.size: the edges a and b of the "
+                              "panel, positive")  # fmt: skip
+        edges = str(given.get("edges", "SSSS")).upper()
+        if len(edges) != 4 or any(c not in "SCF" for c in edges) or not supports(edges):
+            raise ConfigError("homogenization.collapse.panel.edges: four letters among S, C, F "
+                              "(the edges x = 0, y = 0, x = a, y = b) that hold the panel (a "
+                              "clamped edge, or two simply supported)")  # fmt: skip
+        panel = {"size": size.tolist(), "edges": edges}
+    lines = data.get("lines", 8 if panel else None)
+    if lines is not None and (isinstance(lines, bool) or not isinstance(lines, int | float)
+                              or int(lines) != lines or lines < 2):  # fmt: skip
+        raise ConfigError("homogenization.collapse.lines: the number of the angles of the yield "
+                          "lines, an integer, 2 or more")  # fmt: skip
+    if panel and lines is None:
+        raise ConfigError("homogenization.collapse.panel: with the yield lines (lines)")
+    resultants = data.get("resultants", list(COLLAPSE_RESULTANTS))
+    if isinstance(resultants, str):
+        resultants = [resultants]
+    if (not isinstance(resultants, list | tuple) or not resultants
+            or not set(resultants) <= set(COLLAPSE_RESULTANTS)
+            or len(set(resultants)) != len(resultants)):  # fmt: skip
+        raise ConfigError(
+            f"homogenization.collapse.resultants: some of {list(COLLAPSE_RESULTANTS)}"
+        )
+    given = data.get("strengths") or {}
+    if not isinstance(given, dict):
+        raise ConfigError("homogenization.collapse.strengths: a mapping {phase: value}")
+    strengths = {}
+    for key, entry in given.items():
+        phase = int(key)
+        try:
+            value = float(entry)
+        except (TypeError, ValueError):
+            value = float("nan")
+        if not (np.isfinite(value) and value > 0):
+            raise ConfigError(f"homogenization.collapse.strengths.{phase}: a positive value")
+        strengths[phase] = value
+    for phase, material in materials.items():
+        if material.void or phase in strengths or material.plasticity is not None:
+            continue
+        raise ConfigError(
+            f"homogenization.properties: 'plate_collapse' needs the strength of phase {phase} "
+            "(homogenization.collapse.strengths, or its plasticity)"
+        )
+    return {"strengths": strengths or None, "resultants": list(resultants),
+            "lines": None if lines is None else int(lines), "panel": panel}  # fmt: skip
+
+
+def _sound(value, properties, materials, units=None) -> dict | None:
+    """``homogenization.sound``: the units and the options of the sound of the panel of the
+    property 'plate_sound' (``length_unit``: m, mm, um or the metres of the unit of the
+    lengths, default mm; ``modulus_unit``: Pa, kPa, MPa, GPa or the pascals of that of the
+    moduli, default GPa, or the stresses of the ``units`` of the materials; ``density_unit``:
+    the kg/m^3 of that of the densities, default 1, or that of the ``units`` of the
+    materials; ``loss``: the loss factor or two, bending and shear, default 0.01; ``limit``:
+    the largest angle of the diffuse field from the normal, in degrees, default 78)."""
+    if "plate_sound" not in properties:
+        if value is not None:
+            raise ConfigError("homogenization.sound: that of the property 'plate_sound'")
+        return None
+    solid = [m for m in materials.values() if not m.void]
+    if any(m.density is None for m in solid):
+        raise ConfigError(
+            "homogenization.properties: 'plate_sound' needs the mass of the plate (the "
+            "density of each solid phase)"
+        )
+    data = dict(value or {})
+    _check_keys("homogenization.sound", data,
+                {"length_unit", "modulus_unit", "density_unit", "loss", "limit"})  # fmt: skip
+    loss = np.atleast_1d(np.asarray(data.get("loss", 0.01), dtype=float))
+    if loss.size not in (1, 2) or not np.all(loss >= 0.0):
+        raise ConfigError("homogenization.sound.loss: a factor, or two (bending, shear)")
+    limit = float(data.get("limit", 78.0))
+    if not 0.0 < limit <= 90.0:
+        raise ConfigError("homogenization.sound.limit: an angle in (0, 90] degrees")
+    stress, density = "GPa", 1.0
+    if units is not None:  # those of the values of the library of materials
+        from morphogen.library import Units
+
+        chosen = Units.parse(units)
+        stress, density = chosen.factor("stress"), chosen.factor("density")
+    return {"unit": _unit("length_unit", data.get("length_unit", "mm"), LENGTH_UNITS),
+            "stress_unit": _unit("modulus_unit", data.get("modulus_unit", stress), STRESS_UNITS),
+            "density_unit": _unit("density_unit", data.get("density_unit", density), {}),
+            "loss": float(loss[0]) if loss.size == 1 else (float(loss[0]), float(loss[1])),
+            "limit": float(np.radians(limit))}  # fmt: skip
+
+
+def _misaligned(value, properties) -> bool:
+    """Whether the stiffness and the transport tensors of the ply of misaligned fibres are
+    computed from those of its section (``homogenization.misaligned``)."""
+    if not isinstance(value, bool):
+        raise ConfigError(
+            "homogenization.misaligned: true or false (the stiffness of a ply of misaligned "
+            "fibres from that of its section, turned along the segments of its fibres)"
+        )
+    if value and not set(TENSOR_PROPERTIES) & set(properties):
+        raise ConfigError(
+            "homogenization.misaligned: from the stiffness or the transport tensors of the "
+            "section (properties: [stiffness, conductivity_tensor, ...])"
+        )
+    if value and "thermal_expansion" in properties and "stiffness" not in properties:
+        raise ConfigError(
+            "homogenization.misaligned: the thermal expansion of the ply from the stiffness "
+            "of its section too (properties: [stiffness, thermal_expansion, ...])"
+        )
+    return value
+
+
+def _meshes_of_the_plane(mesh: MeshSpec | None, model) -> bool:
+    """Whether the meshes of a run are those of the plane: asked, or by default for the
+    models whose realizations are columnar grains (the seeds of the plane, the orientation
+    maps); not the cells of plates stacked over them (``mesh.plate``: tetrahedra)."""
+    if mesh is not None and mesh.plate is not None:
+        return False
+    if mesh is not None and mesh.plane is not None:
+        return bool(mesh.plane)
+    from morphogen.models.ebsd import EBSD
+    from morphogen.models.seeded import SeededLaguerre
+
+    return isinstance(model, EBSD) or (isinstance(model, SeededLaguerre) and model.dimension == 2)
+
+
+def _check_plane(mesh: MeshSpec, homog, outputs, viz) -> None:
+    """What the meshes of the plane do not do (``mesh.plane: true``): the tetrahedra of the
+    files of Code_Aster and of OpenFOAM; the loading paths without periodic conditions; the
+    reduced models, contacts and interfaces; the videos of the mesh and of its fields."""
+    other = [f for f in outputs.conforming_mesh if f in ("mail", "med")]
+    reasons = []
+    if other:
+        reasons.append(f"outputs.conforming_mesh {other} (Code_Aster's tetrahedra)")
+    if outputs.code_aster is not None:
+        reasons.append("outputs.code_aster")
+    if outputs.openfoam is not None and outputs.openfoam.get("sample") == "mesh":
+        reasons.append("outputs.openfoam of the mesh")
+    if homog is not None and homog.paths and "periodic" not in homog.boundary_conditions:
+        reasons.append("loading paths without periodic conditions (on the layer in space)")
+    if homog is not None and homog.ntfa:
+        reasons.append("the reduced models")
+    if homog is not None and {"contact", "interfaces"} & set(homog.nonlinear):
+        reasons.append("the contacts and the interfaces")
+    if homog is not None and "mixed" in homog.boundary_conditions:
+        reasons.append("the mixed conditions")
+    if viz is not None and viz.videos and any(v.of != "image" and v.of != "labels"
+                                              for v in viz.videos):  # fmt: skip
+        reasons.append("the videos of the mesh and of its fields")
+    if reasons:
+        raise ConfigError(
+            "mesh.plane: the meshes of the plane do not take "
+            + "; ".join(reasons)
+            + " (mesh.plane: false for tetrahedra)"
+        )
+
+
+def _plane_hypothesis(value) -> str | None:
+    from morphogen.homogenization.plane import PLANES
+
+    if value is None or value in PLANES:
+        return value
+    raise ConfigError(
+        "homogenization.plane: 'generalized' (generalized plane strain: the anti-plane "
+        "fluctuation free, the default) or 'strain' (plane strain), for the meshes of the "
+        "plane"
     )
 
 
@@ -1214,10 +2058,11 @@ def path_quantities(names, homog: HomogenizationSpec | None) -> list[PathQuantit
 
 
 def _entry_properties(homog: HomogenizationSpec) -> list[str]:
-    """The properties computed whose results are named scalars: the strong couplings and
-    the harmonic properties."""
+    """The properties computed whose results are named scalars: the strong couplings, the
+    harmonic properties, the flows, the stiffness of plates, the magnetization curves and
+    the hysteresis loops."""
     named = ("thermal_expansion", "swelling", "poroelastic")
-    families = ("coupled", "harmonic", "flow")
+    families = ("coupled", "harmonic", "flow", "plate", "magnetic_curve", "micromagnetic")
     return [p for p in homog.properties if PHYSICS.get(p) in families or p in named]
 
 
@@ -1236,6 +2081,59 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.flow import ENTRIES
 
         return ENTRIES
+    if prop == "plate_conductance":
+        from morphogen.homogenization.plates import CONDUCTANCE_ENTRIES
+
+        return CONDUCTANCE_ENTRIES
+    if prop == "plate_shear":
+        from morphogen.homogenization.plates import SHEAR_ENTRIES
+
+        return SHEAR_ENTRIES
+    if prop == "plate_bowing":
+        from morphogen.homogenization.plates import BOWING_ENTRIES
+
+        return BOWING_ENTRIES
+    if prop == "plate_sound":
+        from morphogen.homogenization.plates import SOUND_ENTRIES
+
+        return SOUND_ENTRIES
+    if prop == "plate_panel":
+        from morphogen.homogenization.panels import panel_entry_names
+
+        dense = all(m.void or m.density is not None for m in homog.materials.values())
+        return panel_entry_names((homog.panel or {}).get("modes", 3), frequencies=dense)
+    if prop == "plate_buckling":
+        from morphogen.homogenization.plate_buckling import buckling_entry_names
+
+        return buckling_entry_names((homog.buckling or {}).get("path", ("G", "X", "M", "G")))
+    if prop == "plate_collapse":
+        from morphogen.homogenization.plate_collapse import (
+            COLLAPSE_RESULTANTS,
+            collapse_entry_names,
+        )
+
+        options = homog.collapse or {}
+        return collapse_entry_names(options.get("resultants", COLLAPSE_RESULTANTS),
+                                    lines=bool(options.get("lines")),
+                                    panel=bool(options.get("panel")))  # fmt: skip
+    if prop == "plate_strength":
+        from morphogen.homogenization.plate_strength import strength_entry_names
+
+        return strength_entry_names((homog.strength or {}).get("criterion", "von_mises"))
+    if prop == "plate_permeance":
+        from morphogen.homogenization.plates import PERMEANCE_ENTRIES
+
+        return PERMEANCE_ENTRIES
+    if prop == "plate_inertance":
+        from morphogen.homogenization.plates import INERTANCE_ENTRIES
+
+        return INERTANCE_ENTRIES
+    if PHYSICS[prop] == "plate":
+        from morphogen.homogenization.plates import plate_entry_names
+
+        materials = homog.materials.values()
+        expands = any(m.expansion is not None for m in materials)
+        return plate_entry_names(expands, any(m.swelling is not None for m in materials))
     if prop == "acoustic":
         from morphogen.homogenization.acoustics import PARAMETERS
 
@@ -1244,6 +2142,26 @@ def _entry_names(prop: str, homog: HomogenizationSpec) -> tuple[str, ...]:
         from morphogen.homogenization.coupled import entry_names
 
         return entry_names(prop)
+    if PHYSICS[prop] == "micromagnetic":
+        from morphogen.homogenization import micromagnetics
+
+        loop_names = micromagnetics.entry_names
+        micromagnetic_options = micromagnetics.micromagnetic_options
+        if prop == "reversal_curves":
+            return micromagnetics.REVERSAL_ENTRIES
+        magnets = [m.ferromagnet for m in homog.materials.values()
+                   if not m.void and m.ferromagnet is not None]  # fmt: skip
+        strains = any(magnet.magnetostrictive for magnet in magnets)
+        return loop_names(len(micromagnetic_options(homog.micromagnetics)["fields"]), strains)
+    if PHYSICS[prop] == "magnetic_curve":
+        count = len(homog.applied_fields or ())
+        if prop != "magnetization_curve":
+            from morphogen.homogenization.magnetoelastic import entry_names as coupled_names
+
+            return coupled_names(prop, count)
+        from morphogen.homogenization.magnetics import entry_names
+
+        return entry_names(count)
     from morphogen.homogenization.harmonic import entry_names
 
     values = homog.wavelengths if prop == "refractive_index" else homog.frequencies
@@ -1887,15 +2805,23 @@ def default_mesh(domain: Domain, voxels: VoxelSpec | None = None) -> MeshSpec:
                     min_size=DEFAULT_MIN_SIZE * size, background=background)  # fmt: skip
 
 
-def voxels_only(homog: HomogenizationSpec, rve=None, voxels: VoxelSpec | None = None) -> list[str]:
+def voxels_only(
+    homog: HomogenizationSpec, rve=None, voxels: VoxelSpec | None = None, *, plane: bool = False
+) -> list[str]:
     """What only the solvers of voxel images do among the options of a homogenization (and
     of the RVE study and voxels of its configuration): the reasons for which ``method:
     auto`` takes the FFT solver on voxels, the last resort, rather than finite elements
-    on conforming meshes."""
+    on conforming meshes (``plane``: those of the plane, which give the permeability of
+    their pores too)."""
+    from morphogen.homogenization.apparent import PLANE_FLOW
+
     reasons = []
     if homog.device == "gpu":
         reasons.append("the GPU (device: gpu) runs the FFT solver")
-    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "harmonic", "flow")]
+    voxel = [p for p in homog.properties if PHYSICS[p] in ("coupled", "flow", "micromagnetic")
+             and not (plane and p in PLANE_FLOW)]  # fmt: skip
+    if plane:  # (the harmonic problems: voxels, or the tetrahedra of cells in space)
+        voxel += [p for p in homog.properties if PHYSICS[p] == "harmonic"]
     if voxel:
         reasons.append(f"the properties {voxel} are solved on voxel images")
     if homog.fracture is not None:
@@ -1909,6 +2835,36 @@ def voxels_only(homog: HomogenizationSpec, rve=None, voxels: VoxelSpec | None = 
     return reasons
 
 
+def _check_levels(homog: HomogenizationSpec, model, domain: Domain) -> None:
+    """The method of a hierarchy (``auto``: level by level) and what the method 'levels'
+    computes: the tensors of :data:`~morphogen.homogenization.hierarchy.LEVEL_TENSORS`
+    under periodic conditions, from the levels of a model ``hierarchy`` in a periodic
+    domain."""
+    from morphogen.homogenization.hierarchy import LEVEL_TENSORS
+
+    hierarchy = getattr(model, "name", None) == "hierarchy"
+    if homog.method == "auto" and hierarchy:
+        homog.method = "levels"
+    if homog.method != "levels":
+        return
+    if not hierarchy:
+        raise ConfigError("homogenization.method 'levels': the levels of a model 'hierarchy'")
+    others = [p for p in homog.properties if p not in LEVEL_TENSORS]
+    if others or not homog.properties:
+        raise ConfigError(
+            f"homogenization.method 'levels': the tensors {list(LEVEL_TENSORS)} of each "
+            f"level (not {others})"
+        )
+    if homog.boundary_conditions != ["periodic"]:
+        raise ConfigError("homogenization.method 'levels': periodic conditions")
+    if homog.loadings or homog.paths:
+        raise ConfigError("homogenization.method 'levels': the linear tensors of the levels, "
+                          "without loadings or paths")  # fmt: skip
+    if not domain.periodic:
+        raise ConfigError("homogenization.method 'levels': a periodic domain (its first "
+                          "level a periodic cell)")  # fmt: skip
+
+
 def _check_method(
     homog: HomogenizationSpec,
     mesh: MeshSpec | None,
@@ -1916,14 +2872,18 @@ def _check_method(
     rve=None,
     voxels: VoxelSpec | None = None,
     domain: Domain | None = None,
+    plane: bool = False,
 ) -> MeshSpec | None:
     """Resolve ``method: auto``: finite elements on conforming meshes (exact where the
     model knows its geometry), with the mesh of :func:`default_mesh` when the
     configuration describes none; the FFT solver on voxels only for what only it does
     (:func:`voxels_only`) or without a conforming mesher (MMG). Check that the boundary
-    conditions suit the method; return the mesh."""
+    conditions suit the method; return the mesh (``plane``: the meshes are those of the
+    plane)."""
+    from morphogen.homogenization.apparent import PLANE_FLOW
+
     if homog.method == "auto":
-        reasons = voxels_only(homog, rve, voxels)
+        reasons = voxels_only(homog, rve, voxels, plane=plane)
         if not reasons:
             from morphogen.mesh.conforming import has_mmg
 
@@ -1949,18 +2909,87 @@ def _check_method(
             "homogenization.device 'gpu': the GPU runs the FFT solver (method: fft); finite "
             "elements run on the CPU"
         )
-    coupled = [p for p in homog.properties if PHYSICS[p] in ("coupled", "harmonic")]
+    coupled = [p for p in homog.properties if PHYSICS[p] == "coupled"]
     if homog.method != "fft" and coupled:
         raise ConfigError(
-            f"homogenization.properties: the coupled and harmonic problems {coupled} are "
-            "solved on voxel images (method: fft, periodic conditions)"
+            f"homogenization.properties: the coupled problems {coupled} are solved on voxel "
+            "images (method: fft, periodic conditions)"
         )
-    flows = [p for p in homog.properties if PHYSICS[p] == "flow"]
+    domains = [p for p in homog.properties if PHYSICS[p] == "micromagnetic"]
+    if homog.method != "fft" and domains:
+        raise ConfigError(
+            f"homogenization.properties: {domains} is computed on voxel images (method: fft, "
+            "periodic conditions): the magnetic domains of micromagnetics"
+        )
+    curves = [p for p in homog.properties if PHYSICS[p] == "magnetic_curve"]
+    if homog.method == "fft" and curves:
+        raise ConfigError(
+            f"homogenization.properties: {curves} is solved by the finite elements of the mesh "
+            "of the whole cell (method: fe or auto, a 'mesh' section)"
+        )
+    harmonic = [p for p in homog.properties if PHYSICS[p] == "harmonic"]
+    if homog.method == "fe" and harmonic and plane:
+        raise ConfigError(
+            f"homogenization.properties: the harmonic problems {harmonic} are solved on voxel "
+            "images and on the tetrahedral meshes of cells in space, not on the meshes of the "
+            "plane (mesh.plane: false, or method: fft)"
+        )
+    flows = [p for p in homog.properties if PHYSICS[p] == "flow"
+             and not (homog.method == "fe" and p in PLANE_FLOW)]  # fmt: skip
     if homog.method != "fft" and flows:
         raise ConfigError(
             f"homogenization.properties: the flows through the pores {flows} are solved on "
-            "voxel images (method: fft, periodic conditions)"
+            "voxel images (method: fft, periodic conditions), the permeability on the "
+            "conforming meshes too (method: fe)"
         )
+    for prop in (p for p in homog.properties if PHYSICS[p] == "plate"):
+        if homog.method != "fe":
+            raise ConfigError(
+                f"homogenization.properties: '{prop}' is solved by the finite elements of the "
+                "cell of the plate (method: fe, a 'mesh' section)"
+            )
+        if plane:
+            raise ConfigError(
+                f"homogenization.properties: '{prop}' needs the tetrahedra of the cell of the "
+                "plate through its thickness: its layers over the mesh of the plane "
+                "(mesh.plate) or a mesh of the box in space (mesh.plane: false)"
+            )
+        if "periodic" not in homog.boundary_conditions:
+            raise ConfigError(
+                f"homogenization.properties: '{prop}' is computed under periodic conditions "
+                "(the cell periodic in its plane)"
+            )
+        if prop == "plate_bowing":
+            solid = [m for m in homog.materials.values() if not m.void]
+            conduct = all(m.conductivity is not None or m.conductivities is not None
+                          for m in solid)  # fmt: skip
+            if not conduct or not any(m.expansion is not None for m in solid):
+                raise ConfigError(
+                    "homogenization.properties: 'plate_bowing': the temperature across the "
+                    "plate (the conductivity of each solid phase) expands its phases (the "
+                    "expansion of some)"
+                )
+        if prop in ("plate_permeance", "plate_inertance"):
+            if mesh is None or mesh.plate is None:
+                raise ConfigError(
+                    f"homogenization.properties: '{prop}' is the flow through the holes of "
+                    "the cell of a plate stacked over the mesh of its plane (mesh.plate)"
+                )
+            if not any(m.void for m in homog.materials.values()):
+                raise ConfigError(
+                    f"homogenization.properties: '{prop}': the holes of the plate are its "
+                    "void phases (homogenization.materials: void: true)"
+                )
+            _, phases = mesh.plate_layers(0.0)
+            for k, phase in enumerate(phases):
+                if phase is None or isinstance(phase, dict):
+                    continue  # (the phases of the plane: their holes known with the mesh)
+                material = homog.materials.get(phase)
+                if material is not None and not material.void:
+                    raise ConfigError(
+                        f"mesh.plate: the layer {k} of the solid phase {phase} stops the flow "
+                        f"of '{prop}' (its layers: of the plane, or of a void phase)"
+                    )
     if homog.fracture is not None and homog.method != "fft":
         raise ConfigError(
             "homogenization.fracture: the phase-field method runs on voxel images (method: "
@@ -2120,9 +3149,13 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             raise ConfigError(f"diffusion.phases: no properties for phase(s) {missing}")
     mesh = _mesh(data["mesh"]) if data.get("mesh") is not None else None
     outputs = _outputs(data.get("outputs") or {}, base)
-    analysis = _list_of("analysis", data.get("analysis"), MEASURES)
+    from morphogen.morphology.measures import EXACT_MEASURES
+
+    analysis = _list_of("analysis", data.get("analysis"), {**MEASURES, **EXACT_MEASURES})
     if homog is not None:
-        mesh = _check_method(homog, mesh, rve=rve, voxels=voxels, domain=domain)
+        _check_levels(homog, model, domain)
+        mesh = _check_method(homog, mesh, rve=rve, voxels=voxels, domain=domain,
+                             plane=_meshes_of_the_plane(mesh, model))  # fmt: skip
     if mesh is not None and mesh.order is None:
         # quadratic elements for the finite element analyses: linear tetrahedra are stiff,
         # and lock under isochoric plastic flow; a mesh that is only written stays linear
@@ -2164,6 +3197,42 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             raise ConfigError("visualization: the realizations of batches and ensemble studies")
     if outputs.conforming_mesh and mesh is None:
         raise ConfigError("outputs.conforming_mesh: give the 'mesh' section (element size...)")
+    plates = {"plate_stiffness", "plate_shear"} & set(homog.properties if homog else ())
+    if outputs.shell_section and not plates:
+        raise ConfigError(
+            "outputs.shell_section: the section of a homogenized plate "
+            "(homogenization.properties: plate_stiffness or plate_shear)"
+        )
+    if (
+        homog is not None
+        and homog.plane is not None
+        and (homog.method != "fe" or mesh is None or not _meshes_of_the_plane(mesh, model))
+    ):
+        raise ConfigError(
+            "homogenization.plane: the elastic problems of the meshes of the plane (method: fe, "
+            "a 'mesh' section, mesh.plane true, or auto for the seeds of the plane)"
+        )
+    if (
+        homog is not None
+        and homog.misaligned
+        and (homog.method != "fe" or mesh is None or not _meshes_of_the_plane(mesh, model))
+    ):
+        raise ConfigError(
+            "homogenization.misaligned: the stiffness of the sections of the plane (method: "
+            "fe, a 'mesh' section, mesh.plane: true), the fibres along z"
+        )
+    if mesh is not None and mesh.plane and mesh.plate is None:
+        _check_plane(mesh, homog, outputs, viz)
+    if (homog is not None and homog.method == "fe" and "hydraulic_permeability" in homog.properties
+            and "periodic" not in homog.boundary_conditions):  # fmt: skip
+        raise ConfigError(
+            "homogenization.properties: the flow through the pores of a mesh, under periodic "
+            "conditions (boundary_conditions: [periodic, ...])"
+        )
+    if mesh is not None and viz is not None and _meshes_of_the_plane(mesh, model):
+        for view in viz.figures:  # the triangles drawn by matplotlib, not VTK
+            if view.group in ("mesh", "result", "path"):
+                view.vtk = False
     if (outputs.damask or outputs.neper) and not model.meshed_by_grains:
         raise ConfigError("outputs.damask, outputs.neper: Voronoi and Laguerre tessellations only")
     if outputs.damask and not getattr(model, "crystal_orientations", False):
@@ -2176,6 +3245,16 @@ def load_config(source, *, base_dir=None) -> RunConfig:
                 "outputs.amitex in finite strains: the runs of AMITEX are the loading paths "
                 "(homogenization.paths)"
             )
+    if outputs.code_aster is not None:
+        if mesh is None:
+            raise ConfigError("outputs.code_aster: give the 'mesh' section (element size...)")
+        if homog is None:
+            raise ConfigError("outputs.code_aster: give the materials (homogenization section)")
+    if outputs.openfoam is not None:
+        if outputs.openfoam.get("sample") == "mesh" and mesh is None:
+            raise ConfigError("outputs.openfoam.sample mesh: give the 'mesh' section")
+        if outputs.openfoam.get("sample") != "mesh" and voxels is None:
+            raise ConfigError("outputs.openfoam: give the 'voxels' section (or sample: mesh)")
     if outputs.periodic_equations and not domain.periodic:
         raise ConfigError("outputs.periodic_equations: a periodic domain")
     if outputs.periodic_equations and not (outputs.conforming_mesh or outputs.mesh):
@@ -2193,7 +3272,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             else ("are not tessellations")
         )
         raise ConfigError(f"mesh.grains: the realizations of model {model.name} {what}")
-    measures = set(analysis)
+    measures = set(analysis) - set(EXACT_MEASURES)  # those on the implicit geometry: no voxels
     if rve is not None:
         measures |= {p for p in rve.properties if p in MEASURES}
     # without voxels, the volume fraction is measured on the conforming mesh

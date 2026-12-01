@@ -301,6 +301,30 @@ morphogen run reconstruction.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-image
+
+```{image} _static/gallery/image.png
+:alt: image
+:loading: lazy
+```
+
+**`image`** — The microstructure of an image: a tomography segmented by Otsu's threshold, its phases the iso-surfaces of its interpolated grey levels, in windows drawn at random.
+
+```bash
+morphogen template image -o image.yaml
+morphogen run image.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/image.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Fibres and layers
@@ -502,6 +526,68 @@ morphogen run long_fibers.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-fibre-bed-plane
+
+```{image} _static/gallery/fibre_bed_plane.png
+:alt: fibre_bed_plane
+:loading: lazy
+```
+
+```{image} _static/gallery/fibre_bed_plane_result.png
+:alt: the result of fibre_bed_plane
+:loading: lazy
+```
+
+**`fibre_bed_plane`** — The permeability of a bed of parallel fibres by the finite elements of the plane: the Stokes flows across and along the fibres through the pores of their sections, meshed by triangles curved along the fibres.
+
+*Needs the mesher MMG (extra `mesh`), VTK and ffmpeg (extra `video`).*
+
+```bash
+morphogen template fibre_bed_plane -o fibre_bed_plane.yaml
+morphogen run fibre_bed_plane.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/fibre_bed_plane.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-misaligned-ply-plane
+
+```{image} _static/gallery/misaligned_ply_plane.png
+:alt: misaligned_ply_plane
+:loading: lazy
+```
+
+```{image} _static/gallery/misaligned_ply_plane_result.png
+:alt: the result of misaligned_ply_plane
+:loading: lazy
+```
+
+**`misaligned_ply_plane`** — The transverse stiffness and conductivity of a ply of fibres misaligned by 3 degrees in its plane: the exact contours of their sections, each fibre traced on its own distance function, meshed by curved triangles; the bounds of its axial stiffness and conductivity and the estimates of its thermal expansion, from the section turned along the segments of the fibres.
+
+*Needs the mesher MMG (extra `mesh`), VTK and ffmpeg (extra `video`).*
+
+```bash
+morphogen template misaligned_ply_plane -o misaligned_ply_plane.yaml
+morphogen run misaligned_ply_plane.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/misaligned_ply_plane.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-cross-linked-fibers
 
 ```{image} _static/gallery/cross_linked_fibers.png
@@ -599,6 +685,30 @@ morphogen run woven_textile.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-hierarchy-fabric
+
+```{image} _static/gallery/hierarchy_fabric.png
+:alt: hierarchy_fabric
+:loading: lazy
+```
+
+**`hierarchy_fabric`** — A tree of models: a plain-weave fabric whose tows are bundles of long carbon fibres along them and whose resin between the tows holds voids, the spheres of a Boolean model (the model hierarchy, a branch filling the resin): its stiffness level by level, the bundles and the porous resin first.
+
+```bash
+morphogen template hierarchy_fabric -o hierarchy_fabric.yaml
+morphogen run hierarchy_fabric.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchy_fabric.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Tessellations
@@ -656,6 +766,133 @@ morphogen run laguerre.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-seeded-laguerre
+
+```{image} _static/gallery/seeded_laguerre.png
+:alt: seeded_laguerre
+:loading: lazy
+```
+
+**`seeded_laguerre`** — Grains grown from ellipsoidal seeds (MicroStructPy; Hart & Rimoli 2020): the Laguerre cells of the spheres that fill each seed gathered into its grain, elongated along x as the seeds.
+
+```bash
+morphogen template seeded_laguerre -o seeded_laguerre.yaml
+morphogen run seeded_laguerre.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/seeded_laguerre.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-seeded-matrix
+
+```{image} _static/gallery/seeded_matrix.png
+:alt: seeded_matrix
+:loading: lazy
+```
+
+**`seeded_matrix`** — Crystals grown from seeds in an amorphous matrix: laths and equiaxed crystals of their own sizes, the seeds of the glass merged into one region; the grains checked against their seeds on their exact cells.
+
+```bash
+morphogen template seeded_matrix -o seeded_matrix.yaml
+morphogen run seeded_matrix.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/seeded_matrix.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-seeded-plane
+
+```{image} _static/gallery/seeded_plane.png
+:alt: seeded_plane
+:loading: lazy
+```
+
+**`seeded_plane`** — Grains of the plane grown from elliptical seeds: the section of a rolled sheet, grains elongated along x among the smaller equiaxed grains of a second phase, columnar through a thin slice.
+
+```bash
+morphogen template seeded_plane -o seeded_plane.yaml
+morphogen run seeded_plane.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/seeded_plane.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-seeded-plane-stiffness
+
+```{image} _static/gallery/seeded_plane_stiffness.png
+:alt: seeded_plane_stiffness
+:loading: lazy
+```
+
+```{image} _static/gallery/seeded_plane_stiffness_result.png
+:alt: the result of seeded_plane_stiffness
+:loading: lazy
+```
+
+**`seeded_plane_stiffness`** — The stiffness of the section of a rolled sheet by the finite elements of the plane: the columnar grains of its seeds meshed by triangles in their plane, crystals of copper, periodic, kinematic and static conditions.
+
+*Needs the mesher MMG (extra `mesh`), VTK and ffmpeg (extra `video`).*
+
+```bash
+morphogen template seeded_plane_stiffness -o seeded_plane_stiffness.yaml
+morphogen run seeded_plane_stiffness.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/seeded_plane_stiffness.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-seeded-precipitates
+
+```{image} _static/gallery/seeded_precipitates.png
+:alt: seeded_precipitates
+:loading: lazy
+```
+
+**`seeded_precipitates`** — Cuboidal precipitates in a matrix (the cubes of gamma prime of a nickel superalloy): seeds of cubes aligned with the box, of lognormal sizes, in a matrix whose seeds merge into one region.
+
+```bash
+morphogen template seeded_precipitates -o seeded_precipitates.yaml
+morphogen run seeded_precipitates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/seeded_precipitates.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-nested-grains
 
 ```{image} _static/gallery/nested_grains.png
@@ -704,6 +941,37 @@ morphogen run hyperuniform_cells.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-ebsd-plane
+
+```{image} _static/gallery/ebsd_plane.png
+:alt: ebsd_plane
+:loading: lazy
+```
+
+```{image} _static/gallery/ebsd_plane_result.png
+:alt: the result of ebsd_plane
+:loading: lazy
+```
+
+**`ebsd_plane`** — A measured polycrystal by the finite elements of the plane: windows of an orientation map meshed by their pixels, each with the grain and the orientation of its pixel, under kinematic and static conditions.
+
+*Needs the mesher MMG (extra `mesh`), VTK and ffmpeg (extra `video`).*
+
+```bash
+morphogen template ebsd_plane -o ebsd_plane.yaml
+morphogen run ebsd_plane.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/ebsd_plane.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-ebsd
 
 ```{image} _static/gallery/ebsd.png
@@ -731,7 +999,7 @@ morphogen run ebsd.yaml
 
 ## Foams and lattices
 
-Architected materials: strut lattices, regular or not, hierarchical lattices, fractal sponges and foams.
+Architected materials: strut and plate lattices, regular or not, hierarchical lattices, fractal sponges and foams.
 
 ::::{container} gallery
 
@@ -755,6 +1023,32 @@ morphogen run strut_lattice.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/strut_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-plate-lattice
+
+```{image} _static/gallery/plate_lattice.png
+:alt: plate_lattice
+:loading: lazy
+```
+
+**`plate_lattice`** — The cubic and octet plates of Berger, Wadley & McMeeking (2017) at 10 % relative density, in the ratio of thickness of an isotropic stiffness, which reaches the Hashin–Shtrikman bounds: its stiffness by finite elements on the exact mesh of its plates.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template plate_lattice -o plate_lattice.yaml
+morphogen run plate_lattice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/plate_lattice.yaml
 :language: yaml
 ```
 
@@ -829,6 +1123,87 @@ morphogen run hierarchical_lattice.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/hierarchical_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hierarchy
+
+```{image} _static/gallery/hierarchy.png
+:alt: hierarchy
+:loading: lazy
+```
+
+**`hierarchy`** — An octet truss whose struts are cubic lattices running along them, whose struts are cubic lattices in turn (the model hierarchy: any models, four or five levels deep): its stiffness level by level from the smallest.
+
+```bash
+morphogen template hierarchy -o hierarchy.yaml
+morphogen run hierarchy.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchy.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-honeycomb-plane
+
+```{image} _static/gallery/honeycomb_plane.png
+:alt: honeycomb_plane
+:loading: lazy
+```
+
+```{image} _static/gallery/honeycomb_plane_result.png
+:alt: the result of honeycomb_plane
+:loading: lazy
+```
+
+**`honeycomb_plane`** — A hexagonal honeycomb of aluminium meshed exactly in its plane, its lumens the cells offset inward by half their walls: its stiffness and conductivity in space by the finite elements of the plane, the axial ones the fraction of the walls of aluminium's, the transverse ones near the beams of Gibson and Ashby.
+
+*Needs the mesher MMG (extra `mesh`), VTK and ffmpeg (extra `video`).*
+
+```bash
+morphogen template honeycomb_plane -o honeycomb_plane.yaml
+morphogen run honeycomb_plane.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/honeycomb_plane.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-sandwich-plate
+
+```{image} _static/gallery/sandwich_plate.png
+:alt: sandwich_plate
+:loading: lazy
+```
+
+**`sandwich_plate`** — A sandwich panel: skins of aluminium over the exact cells of a hexagonal honeycomb core, the cell of the panel through its thickness solved as a periodic plate — its stiffness of Kirchhoff and Love (A, B, D), isotropic in its plane, stiffer than its skins alone as the walls of the core stretch with them, and its transverse shear by the bending gradient of Lebée and Sab.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template sandwich_plate -o sandwich_plate.yaml
+morphogen run sandwich_plate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/sandwich_plate.yaml
 :language: yaml
 ```
 
@@ -1171,6 +1546,30 @@ morphogen run vascular_tree.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/vascular_tree.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-spinodal
+
+```{image} _static/gallery/spinodal.png
+:alt: spinodal
+:loading: lazy
+```
+
+**`spinodal`** — Spinodal decomposition: two interwoven phases of a symmetric mixture by the Cahn–Hilliard equation, at an age of their coarsening.
+
+```bash
+morphogen template spinodal -o spinodal.yaml
+morphogen run spinodal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/spinodal.yaml
 :language: yaml
 ```
 
@@ -2119,7 +2518,7 @@ morphogen run fracture_rubber.yaml
 
 ## Multiphysics: transport, couplings, harmonic regimes, flow and sound
 
-The other physics of the homogenization module on the same microstructures: transport of a scalar potential, weak and strong couplings, harmonic regimes, the flow of a fluid through the pores and the acoustics of porous media, and the extended finite elements that cut a regular grid by the interfaces ([guide to the physics](physics.md)).
+The other physics of the homogenization module on the same microstructures: transport of a scalar potential, weak and strong couplings (magnetoelasticity at finite strains among them), harmonic regimes, the flow of a fluid through the pores and the acoustics of porous media, and the extended finite elements that cut a regular grid by the interfaces ([guide to the physics](physics.md)).
 
 ::::{container} gallery
 
@@ -2201,6 +2600,61 @@ morphogen run homogenization_viscoelastic.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-magnetorheological-elastomer
+
+```{image} _static/gallery/magnetorheological_elastomer.png
+:alt: magnetorheological_elastomer
+:loading: lazy
+```
+
+**`magnetorheological_elastomer`** — A magnetorheological elastomer cured in a field: chains of carbonyl iron spheres in a soft silicone, its magnetization curve, the magnetostriction of a free rod and the stiffening of a film in a rheometer at finite strains, the displacement and the magnetic potential solved together.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template magnetorheological_elastomer -o magnetorheological_elastomer.yaml
+morphogen run magnetorheological_elastomer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/magnetorheological_elastomer.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-homogenization-magnet
+
+```{image} _static/gallery/homogenization_magnet.png
+:alt: homogenization_magnet
+:loading: lazy
+```
+
+```{image} _static/gallery/homogenization_magnet_result.png
+:alt: the result of homogenization_magnet
+:loading: lazy
+```
+
+**`homogenization_magnet`** — The magnetic domains of a nanocrystalline Nd-Fe-B magnet along its hysteresis loop (micromagnetics): thirty grains of random easy axes coupled by their exchange, the coercive field and the remanence.
+
+```bash
+morphogen template homogenization_magnet -o homogenization_magnet.yaml
+morphogen run homogenization_magnet.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/homogenization_magnet.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-homogenization-poroelastic
 
 ```{image} _static/gallery/homogenization_poroelastic.png
@@ -2218,6 +2672,32 @@ morphogen run homogenization_poroelastic.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/homogenization_poroelastic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hygromorph-bilayer
+
+```{image} _static/gallery/hygromorph_bilayer.png
+:alt: hygromorph_bilayer
+:loading: lazy
+```
+
+**`hygromorph_bilayer`** — A printed hygromorph: a passive layer of PLA under a layer of stripes of a soft polymer that swells, solved as a periodic plate — its curvatures per unit content of moisture, across the stripes 3.7 times those along them.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template hygromorph_bilayer -o hygromorph_bilayer.yaml
+morphogen run hygromorph_bilayer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hygromorph_bilayer.yaml
 :language: yaml
 ```
 
@@ -2266,6 +2746,32 @@ morphogen run homogenization_acoustic_foam.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/homogenization_acoustic_foam.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-perforated-panel
+
+```{image} _static/gallery/perforated_panel.png
+:alt: perforated_panel
+:loading: lazy
+```
+
+**`perforated_panel`** — A micro-perforated panel: holes of 0.4 mm through a steel sheet 0.4 mm thick, 1 % open, solved as a periodic plate — its stiffness, the permeance of its holes (their creeping flow) and their inertance (their potential flow), the parameters of the panel as a layer of an equivalent fluid over a cavity of air.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template perforated_panel -o perforated_panel.yaml
+morphogen run perforated_panel.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/perforated_panel.yaml
 :language: yaml
 ```
 

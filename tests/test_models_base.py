@@ -19,6 +19,7 @@ CONFIGS = {
     ),
     "poisson_fibers": ({"radius": 0.5, "volume_fraction": 0.1}, False),
     "hardcore_spheres": ({"radius": 0.8, "volume_fraction": 0.2}, True),
+    "sphere_chains": ({"radius": 0.6, "volume_fraction": 0.15, "wander": 0.1}, True),
     "hardcore_fibers": ({"radius": 0.3, "length": 2.0, "volume_fraction": 0.1}, True),
     "curved_fibers": (
         {"radius": 0.3, "length": 4.0, "persistence": 3.0, "segments": 6, "volume_fraction": 0.1},
@@ -50,12 +51,25 @@ CONFIGS = {
         {"intensity": 0.05, "radius": {"type": "uniform", "low": 0.5, "high": 1.0}},
         False,
     ),
+    "seeded_laguerre": (
+        {
+            "diameter": {"type": "uniform", "low": 1.5, "high": 2.5},
+            "aspect_ratio": 2.0,
+            "phase_fractions": [0.4, 0.6],
+            "crystal_orientations": True,
+        },
+        True,
+    ),
     "gaussian_excursion": ({"correlation_length": 1.0, "volume_fraction": 0.4}, True),
     "tpms": (
         {"surface": "gyroid", "cell_size": 4.0, "variant": "sheet", "volume_fraction": 0.2},
         True,
     ),
     "strut_lattice": ({"cell": "bcc", "cell_size": 4.0, "strut_radius": 0.4}, True),
+    "plate_lattice": (
+        {"cell": "cubic+fcc", "cell_size": 4.0, "volume_fraction": 0.2, "isotropic": True},
+        True,
+    ),
     "cellular_automaton": ({"rule": "conserved", "volume_fraction": 0.4, "steps": 5}, True),
     "activator_inhibitor": (
         {"activation_radius": 1.5, "inhibition_radius": 3.0, "steps": 4},
@@ -143,6 +157,16 @@ CONFIGS = {
         True,
     ),
     "fractal_sponge": ({"cell_size": 4.0, "level": 2}, True),
+    "hierarchy": (
+        {
+            "models": [
+                {"type": "boolean_spheres", "radius": 2.0, "volume_fraction": 0.3},
+                {"type": "tpms", "surface": "gyroid", "cell_size": 2.0, "volume_fraction": 0.5},
+            ],
+            "scales": [0.5],
+        },
+        True,
+    ),
     "nacre": ({"tablet_size": 2.0, "tablet_thickness": 0.6, "mortar_thickness": 0.15}, True),
     "bouligand": (
         {"fiber_radius": 0.3, "layer_thickness": 2 / 3, "pitch_angle": 30.0},
@@ -162,6 +186,9 @@ CONFIGS = {
     "branching": ({"n_attractors": 300, "step": 0.4, "tip_radius": 0.1}, False),
     # (the demonstration map that comes with morphoGen)
     "ebsd": ({"file": "ebsd_map.ctf", "window": "random"}, False),
+    # (the volume that comes with morphoGen)
+    "image": ({"file": "example_image.npz", "window": "random"}, False),
+    "spinodal": ({"volume_fraction": 0.4, "wavelength": 2.0, "coarsening": 5.0}, True),
     "scale_rich_network": ({"n_ligaments": 80, "decay": 0.5, "volume_fraction": 0.3}, False),
     "woven_textile": (
         {

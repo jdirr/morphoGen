@@ -1,6 +1,7 @@
-"""Harmonic (frequency-domain) homogenization of periodic voxel images: effective
-properties of phases whose laws are complex, in the quasi-static regime where the
-wavelengths are much longer than the microstructure.
+"""Harmonic (frequency-domain) homogenization of periodic voxel images and of the
+conforming meshes of periodic cells: effective properties of phases whose laws are
+complex, in the quasi-static regime where the wavelengths are much longer than the
+microstructure.
 
 A harmonic excitation ``exp(i omega t)`` of linear dissipative phases has complex laws:
 
@@ -32,6 +33,16 @@ laws of the phases lie in an open half of the complex plane (dielectrics and met
 negative permittivity together, lossy phases with lossless ones). The effective tensors
 are complex symmetric; :func:`~morphogen.homogenization.coupled.laminate` gives those of
 layers exactly.
+
+On the tetrahedral mesh of a periodic cell (:class:`~morphogen.mesh.tetra.TetMesh`) the
+same laws are assembled by finite elements, their real and imaginary parts as the real
+problems, and the complex system factorized or solved by conjugate orthogonal conjugate
+gradients preconditioned by the multigrid of its real part (:func:`_mesh_tensor`).
+
+The effective complex modulus of a viscoelastic composite is a rational function of the
+frequency: :func:`prony_series` fits its Prony series (its own relaxation times) and
+:func:`effective_viscoelasticity` gives the isotropic viscoelastic material of the
+composite, its macroscopic law in time.
 """
 
 from __future__ import annotations
@@ -40,6 +51,9 @@ import logging
 from dataclasses import dataclass
 
 import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+from scipy.optimize import least_squares, nnls
 
 from morphogen.homogenization.coupled import CoupledProblem, layout_sizes
 from morphogen.homogenization.materials import (
@@ -49,6 +63,8 @@ from morphogen.homogenization.materials import (
     material_table,
 )
 from morphogen.image import VoxelImage
+from morphogen.mesh.tetra import TetMesh
+from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
 
@@ -280,23 +296,31 @@ def _frequencies(values, name: str = "frequencies") -> np.ndarray:
 
 def _image(image) -> np.ndarray:
     if not isinstance(image, VoxelImage):
-        raise TypeError("harmonic homogenization: a periodic VoxelImage (the FFT solver)")
+        raise TypeError("harmonic homogenization: a periodic VoxelImage (the FFT solver) or a "
+                        "TetMesh (finite elements)")  # fmt: skip
     if image.data.dtype.kind not in "iub":
         raise ValueError("homogenization needs an integer phase image")
     return np.asarray(image.data).ravel().astype(np.int64)
 
 
-def dynamic_stiffness(image: VoxelImage, materials: dict[int, Material], frequencies, *,
-                      dtemp: float = 0.0, grains=None, orientations=None, tol: float = 1e-8,
-                      maxiter: int | None = None) -> HarmonicResponse:  # fmt: skip
-    """The effective complex stiffness of a periodic voxel image at the angular
-    ``frequencies`` (rad per unit time): the phases with a ``viscoelasticity`` have the
-    complex moduli of their Prony series (at the change of temperature ``dtemp`` from
+def dynamic_stiffness(image: VoxelImage | TetMesh, materials: dict[int, Material], frequencies,
+                      *, dtemp: float = 0.0, grains=None, orientations=None, tol: float = 1e-8,
+                      maxiter: int | None = None, solver: str = "auto",
+                      integration: str = "full") -> HarmonicResponse:  # fmt: skip
+    """The effective complex stiffness of a periodic voxel image, or of the conforming mesh
+    of a periodic cell (:class:`~morphogen.mesh.tetra.TetMesh`, its grains its own), at the
+    angular ``frequencies`` (rad per unit time): the phases with a ``viscoelasticity`` have
+    the complex moduli of their Prony series (at the change of temperature ``dtemp`` from
     their reference: their shifted times), the others their elasticity (crystals turned
     by the orientations of their ``grains``). :class:`HarmonicResponse`: the storage and
-    loss stiffnesses, the complex bulk, shear and Young's moduli, the loss factors."""
-    phase = _image(image)
+    loss stiffnesses, the complex bulk, shear and Young's moduli, the loss factors. On a
+    mesh: ``solver`` and ``integration`` (``"bbar"``: the mean dilatation of 10-node
+    elements, for nearly incompressible phases) of its elastic problem."""
     freqs = _frequencies(frequencies)
+    if isinstance(image, TetMesh):
+        return _mesh_stiffness(image, materials, freqs, dtemp, tol, maxiter, solver,
+                               integration)  # fmt: skip
+    phase = _image(image)
     table = material_table(image.data, materials, "elastic", grains=grains,
                            orientations=orientations)  # fmt: skip
     viscous = {}
@@ -323,17 +347,26 @@ def dynamic_stiffness(image: VoxelImage, materials: dict[int, Material], frequen
 
 
 def _transport_laws(image, materials, physics, grains, orientations):
-    """The real tensors of the phases for a transport physics (zero where a phase has no
-    coefficient for it), one per phase or per grain of an oriented phase, on the material
-    indices shared by the physics: (indices of the voxels, tensors)."""
+    """The real tensors of the phases of a voxel image for a transport physics (zero where
+    a phase has no coefficient for it), one per phase or per grain of an oriented phase,
+    on the material indices shared by the physics: (indices of the voxels, tensors)."""
     phase = _image(image)
+    if grains is not None:
+        grains = np.asarray(grains.data if isinstance(grains, VoxelImage) else grains).ravel()
+    return _transport_rows(phase, materials, physics, grains, orientations)
+
+
+def _transport_rows(phase, materials, physics, grains, orientations):
+    """:func:`_transport_laws` of the elements of ``phase`` (voxels, or the elements of a
+    mesh), ``grains`` the grain of each."""
+    phase = np.asarray(phase).ravel()
     present = [int(p) for p in np.unique(phase)]
     missing = [p for p in present if p not in materials]
     if missing:
         raise ValueError(f"no material for phase(s) {missing}; phases present: {present}")
     oriented = grains is not None and orientations is not None
     if oriented:
-        grains = np.asarray(grains.data if isinstance(grains, VoxelImage) else grains).ravel()
+        grains = np.asarray(grains).ravel()
     mat = np.full(phase.size, -1, dtype=np.int64)
     tensors = {name: [] for name in physics}
     count = 0
@@ -361,16 +394,27 @@ def _transport_laws(image, materials, physics, grains, orientations):
     return mat, {name: np.concatenate(v) if v else empty for name, v in tensors.items()}
 
 
-def complex_conductivity(image: VoxelImage, materials: dict[int, Material], frequencies, *,
-                         grains=None, orientations=None, tol: float = 1e-8,
-                         maxiter: int | None = None) -> HarmonicResponse:  # fmt: skip
-    """The effective complex conductivity ``sigma*(omega)`` of a periodic voxel image at
-    the angular ``frequencies``: each phase has ``sigma* = sigma + i omega eps`` of its
-    ``electrical_conductivity`` and ``permittivity`` (either may be missing or zero: a
-    perfect insulator, a conductor without polarization). :class:`HarmonicResponse`: the
-    effective conductivity ``Re(sigma*)`` and permittivity ``Im(sigma*) / omega`` at each
-    frequency (the dispersion of Maxwell, Wagner and Sillars)."""
+def complex_conductivity(image: VoxelImage | TetMesh, materials: dict[int, Material],
+                         frequencies, *, grains=None, orientations=None, tol: float = 1e-8,
+                         maxiter: int | None = None,
+                         solver: str = "auto") -> HarmonicResponse:  # fmt: skip
+    """The effective complex conductivity ``sigma*(omega)`` of a periodic voxel image, or
+    of the conforming mesh of a periodic cell, at the angular ``frequencies``: each phase
+    has ``sigma* = sigma + i omega eps`` of its ``electrical_conductivity`` and
+    ``permittivity`` (either may be missing or zero: a perfect insulator, a conductor
+    without polarization). :class:`HarmonicResponse`: the effective conductivity
+    ``Re(sigma*)`` and permittivity ``Im(sigma*) / omega`` at each frequency (the
+    dispersion of Maxwell, Wagner and Sillars)."""
     freqs = _frequencies(frequencies)
+    if isinstance(image, TetMesh):
+        problem, mat, parts = _mesh_transport(image, materials, ("electrical", "dielectric"),
+                                              solver, tol, maxiter)  # fmt: skip
+        tensors = np.zeros((freqs.size, 3, 3), dtype=complex)
+        iterations = np.zeros(freqs.size, dtype=int)
+        for i, omega in enumerate(freqs):
+            laws = parts["electrical"] + 1j * omega * parts["dielectric"]
+            tensors[i], iterations[i] = _mesh_tensor(problem, mat, laws)
+        return HarmonicResponse("conductivity", freqs, tensors, iterations)
     mat, parts = _transport_laws(image, materials, ("electrical", "dielectric"), grains,
                                  orientations)  # fmt: skip
     sigma, eps = parts["electrical"], parts["dielectric"]
@@ -388,8 +432,22 @@ def complex_conductivity(image: VoxelImage, materials: dict[int, Material], freq
     return HarmonicResponse("conductivity", freqs, tensors, iterations)
 
 
-def effective_index(image: VoxelImage, indices: dict, wavelengths=1.0, *, tol: float = 1e-8,
-                    maxiter: int | None = None) -> HarmonicResponse:  # fmt: skip
+def _indices_of(value, p: int, lengths: np.ndarray) -> np.ndarray:
+    """The complex refractive indices of the phase ``p`` at each wavelength (``value``: one
+    index, one per wavelength, or a material with a ``refractive_index``)."""
+    if isinstance(value, Material):
+        if value.refractive_index is None:
+            raise ValueError(f"phase {p}: the material has no refractive_index")
+        value = value.refractive_index
+    n = np.atleast_1d(np.asarray(value, dtype=complex))
+    if n.size not in (1, lengths.size):
+        raise ValueError(f"indices[{p}]: one index, or one per wavelength")
+    return np.broadcast_to(n, lengths.shape)
+
+
+def effective_index(image: VoxelImage | TetMesh, indices: dict, wavelengths=1.0, *,
+                    tol: float = 1e-8, maxiter: int | None = None,
+                    solver: str = "auto") -> HarmonicResponse:  # fmt: skip
     """The effective permittivity of a periodic voxel image in the long-wavelength
     (quasi-static) limit of optics: ``indices`` maps each phase to its complex refractive
     index ``n + i k`` (one value, or one per wavelength; ``k > 0``: absorption; or a
@@ -399,24 +457,16 @@ def effective_index(image: VoxelImage, indices: dict, wavelengths=1.0, *, tol: f
     refractive indices along the axes and the absorption coefficients ``4 pi k /
     lambda``. Valid while the wavelengths are much longer than the microstructure;
     resonances of its size (photonic bands) are those of :mod:`morphogen.homogenization.
-    waves`."""
-    phase = _image(image)
+    waves`. A conforming mesh of a periodic cell: its finite elements."""
     lengths = _frequencies(wavelengths, "wavelengths")
+    if isinstance(image, TetMesh):
+        return _mesh_index(image, indices, lengths, tol, maxiter, solver)
+    phase = _image(image)
     present = [int(p) for p in np.unique(phase)]
     missing = [p for p in present if p not in indices]
     if missing:
         raise ValueError(f"no refractive index for phase(s) {missing}")
-    values = {}
-    for p in present:
-        value = indices[p]
-        if isinstance(value, Material):
-            if value.refractive_index is None:
-                raise ValueError(f"phase {p}: the material has no refractive_index")
-            value = value.refractive_index
-        n = np.atleast_1d(np.asarray(value, dtype=complex))
-        if n.size not in (1, lengths.size):
-            raise ValueError(f"indices[{p}]: one index, or one per wavelength")
-        values[p] = np.broadcast_to(n, lengths.shape)
+    values = {p: _indices_of(indices[p], p, lengths) for p in present}
     mat = np.searchsorted(present, phase)
     tensors = np.zeros((lengths.size, 3, 3), dtype=complex)
     iterations = np.zeros(lengths.size, dtype=int)
@@ -425,3 +475,379 @@ def effective_index(image: VoxelImage, indices: dict, wavelengths=1.0, *, tol: f
         tensors[i], problem = harmonic_tensor(image, laws, mat, tol=tol, maxiter=maxiter)
         iterations[i] = problem.iterations
     return HarmonicResponse("permittivity", lengths, tensors, iterations)
+
+
+# -- conforming meshes ---------------------------------------------------------------------
+
+
+def _cocg(apply, precondition, rhs, tol: float, maxiter: int):
+    """The conjugate orthogonal conjugate gradient method (van der Vorst & Melissen 1990)
+    for a complex symmetric system ``A z = rhs``, preconditioned by a real symmetric
+    positive operator ``precondition`` (applied to complex vectors): conjugate gradients
+    with the unconjugated product ``u^T v``. Returns (the solution, the iterations, the
+    relative residual); without a minimization property it may stall."""
+    z = np.zeros_like(rhs)
+    norm_b = float(np.linalg.norm(rhs))
+    if norm_b == 0.0:
+        return z, 0, 0.0
+    r = rhs.copy()
+    s = precondition(r)
+    p = s.copy()
+    rho = r @ s  # (unconjugated)
+    res, it = 1.0, 0
+    for it in range(1, maxiter + 1):  # noqa: B007
+        checkpoint()
+        q = apply(p)
+        curvature = p @ q
+        if curvature == 0.0 or not np.isfinite(curvature):
+            break
+        alpha = rho / curvature
+        z += alpha * p
+        r -= alpha * q
+        res = float(np.linalg.norm(r)) / norm_b
+        if res <= tol or not np.isfinite(res):
+            break
+        s = precondition(r)
+        rho_new = r @ s
+        if rho == 0.0:
+            break
+        p = s + (rho_new / rho) * p
+        rho = rho_new
+    return z, it, res if np.isfinite(res) else float("inf")
+
+
+def _mesh_tensor(problem, mat: np.ndarray, laws: np.ndarray) -> tuple[np.ndarray, int]:
+    """The effective complex symmetric tensor of the mesh of a finite element ``problem``
+    (:class:`~morphogen.homogenization.fe.FEElasticProblem` or
+    :class:`~morphogen.homogenization.fe.FEThermalProblem` under periodic conditions: its
+    mesh without its pores, its periodic reduction, its solvers and its volume), whose
+    elements have the complex symmetric laws ``laws[mat[e]]``. The stiffness ``K = K' + i
+    K''`` assembles the real and the imaginary parts of the laws alike; turned by the phase
+    ``exp(i theta)`` that centres the laws about the real axis, its reduced form has a
+    positive definite real part. It is factorized in complex arithmetic (the direct
+    solver), or solved by :func:`_cocg` preconditioned by the preconditioner of that real
+    part (multigrid; GMRES where it stalls). The fluctuations of the unit macroscopic
+    gradients give ``L* = U^T K U / V`` (``U``: the affine fields plus the fluctuations;
+    unconjugated: the bilinear form of Hill's lemma, complex symmetric). Returns the tensor
+    and the iterations."""
+    from morphogen.homogenization.elements import voigt_to_tensor
+    from morphogen.homogenization.fe import assemble
+    from morphogen.homogenization.solvers import choose_method
+
+    mesh, nd = problem.mesh, problem.nd
+    laws = np.asarray(laws, dtype=complex)
+    stiffness = (assemble(mesh, nd, mat, np.ascontiguousarray(laws.real), problem.integration)
+                 + 1j * assemble(mesh, nd, mat, np.ascontiguousarray(laws.imag),
+                                 problem.integration)).tocsr()  # fmt: skip
+    t, rep = problem._reduction(("periodic",))
+    used = [laws[m] for m in np.unique(mat[mat >= 0])]
+    turn = np.exp(1j * _half_plane(used))
+    reduced = ((t.T @ stiffness @ t) * turn).tocsr()
+    n = reduced.shape[0]
+    if problem.regularization > 0 and n:  # (pores: the shift of the real problems)
+        shift = problem.regularization * float(np.mean(np.abs(reduced.diagonal())))
+        reduced = (reduced + sp.diags(np.full(n, shift))).tocsr()
+    if nd == 3:
+        units = np.stack([(mesh.nodes @ voigt_to_tensor(np.eye(6)[j], strain=True).T).ravel()
+                          for j in range(6)], axis=1)  # fmt: skip
+    else:
+        units = mesh.nodes.copy()
+    method = choose_method(problem.solver_method, n)
+    iterations = 0
+    if method == "direct":
+        lu = spla.splu(reduced.tocsc())
+
+        def solve(b):
+            return lu.solve(b), 0
+    else:
+        real = problem._linear_solver(reduced.real.tocsr(), t, rep)
+        inverse = real._precondition
+
+        def precondition(r):
+            real_part = inverse(np.ascontiguousarray(r.real))
+            return real_part + 1j * inverse(np.ascontiguousarray(r.imag))
+
+        maxiter = problem.maxiter or max(2000, n // 10)
+
+        def solve(b):
+            z, it, res = _cocg(reduced.dot, precondition, b, problem.tol, maxiter)
+            if res > problem.tol:  # (stalled: GMRES from there)
+                operator = spla.LinearOperator(reduced.shape, matvec=precondition, dtype=complex)
+                z, _ = spla.gmres(reduced, b, x0=z, rtol=problem.tol, M=operator, restart=60,
+                                  maxiter=maxiter)  # fmt: skip
+            return z, it
+
+    fields = units.astype(complex)
+    for j in range(units.shape[1]):
+        w, it = solve(-(t.T @ (stiffness @ units[:, j])) * turn)
+        fields[:, j] += t @ w
+        iterations += it
+    tensor = fields.T @ (stiffness @ fields) / problem.box_volume
+    return 0.5 * (tensor + tensor.T), iterations
+
+
+def _mesh_stiffness(mesh: TetMesh, materials, freqs, dtemp, tol, maxiter, solver,
+                    integration) -> HarmonicResponse:  # fmt: skip
+    """:func:`dynamic_stiffness` of a conforming mesh: its elastic problem (the
+    instantaneous moduli; its pores and its grains), the phases with a viscoelasticity at
+    their complex moduli."""
+    from morphogen.homogenization.fe import FEElasticProblem
+
+    problem = FEElasticProblem(mesh, materials, "periodic", solver=solver, tol=tol,
+                               maxiter=maxiter, integration=integration)  # fmt: skip
+    if problem.empty:
+        raise ValueError("dynamic stiffness: no material carries the mesh")
+    viscous = []
+    for p in np.unique(problem.mesh.phase):
+        m = materials[int(p)]
+        if m.void or m.viscoelasticity is None:
+            continue
+        rows = np.unique(problem.mat[problem.mesh.phase == p])
+        viscous.append((rows[rows >= 0], m))
+    if not viscous:
+        log.info("dynamic stiffness: no viscoelastic phase, the stiffness is real")
+    tensors = np.zeros((freqs.size, 6, 6), dtype=complex)
+    iterations = np.zeros(freqs.size, dtype=int)
+    for i, omega in enumerate(freqs):
+        laws = problem.table.matrices.astype(complex)
+        for rows, m in viscous:
+            k, g = m.viscoelasticity.complex_moduli(omega, *bulk_shear(m.young, m.poisson), dtemp)
+            lame = k - 2.0 * g / 3.0
+            laws[rows] = lame * isotropic_matrix(1.0, 0.0) + g * isotropic_matrix(0.0, 1.0)
+        tensors[i], iterations[i] = _mesh_tensor(problem, problem.mat, laws)
+    return HarmonicResponse("stiffness", freqs, tensors, iterations)
+
+
+def _mesh_transport(mesh: TetMesh, materials, physics, solver, tol, maxiter):
+    """The transport problem of a conforming mesh whose phases carry one of ``physics`` at
+    least (the others pores), the material of each of its elements (one per phase, or per
+    grain of an oriented phase) and its tensors for each physics (zero where a phase lacks
+    one): (the problem, the materials of the elements, the tensors)."""
+    from morphogen.homogenization.fe import FEThermalProblem
+
+    present = [int(p) for p in np.unique(mesh.phase)]
+    missing = [p for p in present if p not in materials]
+    if missing:
+        raise ValueError(f"no material for phase(s) {missing}; phases present: {present}")
+
+    def carries(m) -> bool:
+        return not m.void and any(m.has(ph) and not m.inert(ph) for ph in physics)
+
+    proxies = {p: Material(conductivity=1.0) if carries(materials[p]) else Material(void=True)
+               for p in present}  # fmt: skip
+    problem = FEThermalProblem(mesh, proxies, "periodic", solver=solver, tol=tol,
+                               maxiter=maxiter)  # fmt: skip
+    if problem.empty:
+        raise ValueError(f"no phase carries {' or '.join(physics)}")
+    sub = problem.mesh
+    mat, parts = _transport_rows(sub.phase, materials, physics, sub.cell, sub.orientations)
+    return problem, mat, parts
+
+
+def _mesh_index(mesh: TetMesh, indices, lengths, tol, maxiter, solver) -> HarmonicResponse:
+    """:func:`effective_index` of a conforming mesh."""
+    from morphogen.homogenization.fe import FEThermalProblem
+
+    present = [int(p) for p in np.unique(mesh.phase)]
+    missing = [p for p in present if p not in indices]
+    if missing:
+        raise ValueError(f"no refractive index for phase(s) {missing}")
+    values = {p: _indices_of(indices[p], p, lengths) for p in present}
+    proxies = {p: Material(conductivity=1.0) for p in present}
+    problem = FEThermalProblem(mesh, proxies, "periodic", solver=solver, tol=tol,
+                               maxiter=maxiter)  # fmt: skip
+    mat = np.searchsorted(present, problem.mesh.phase)
+    tensors = np.zeros((lengths.size, 3, 3), dtype=complex)
+    iterations = np.zeros(lengths.size, dtype=int)
+    for i in range(lengths.size):
+        laws = np.array([values[p][i] ** 2 * np.eye(3) for p in present])
+        tensors[i], iterations[i] = _mesh_tensor(problem, mat, laws)
+    return HarmonicResponse("permittivity", lengths, tensors, iterations)
+
+
+# -- the relaxation spectrum of a composite -----------------------------------------------
+
+
+@dataclass
+class PronySeries:
+    """A relaxation modulus ``M(t) = M_inf + sum_i M_i exp(-t / tau_i)`` fitted to a complex
+    modulus ``M*(omega) = M_inf + sum_i M_i i omega tau_i / (1 + i omega tau_i)``
+    (:func:`prony_series`): its long-term modulus ``relaxed``, the ``weights`` ``M_i`` and
+    the ``times`` ``tau_i`` of its terms, and the largest relative ``error`` of the fit at
+    its frequencies."""
+
+    relaxed: float
+    weights: np.ndarray
+    times: np.ndarray
+    error: float
+
+    @property
+    def instantaneous(self) -> float:
+        """The instantaneous modulus ``M_inf + sum_i M_i``."""
+        return float(self.relaxed + self.weights.sum())
+
+    def complex(self, omega) -> np.ndarray:
+        """``M*`` at the angular frequencies ``omega``."""
+        w = np.asarray(omega, dtype=float)[..., None]
+        iwt = 1j * w * self.times
+        return self.relaxed + (self.weights * iwt / (1.0 + iwt)).sum(axis=-1)
+
+    def relaxation(self, times) -> np.ndarray:
+        """``M(t)`` at ``times``."""
+        t = np.asarray(times, dtype=float)[..., None]
+        return self.relaxed + (self.weights * np.exp(-t / self.times)).sum(axis=-1)
+
+
+def prony_series(frequencies, moduli, *, per_decade: int = 3,
+                 times=None) -> PronySeries:  # fmt: skip
+    """The Prony series of a complex modulus ``moduli`` measured or computed at the angular
+    ``frequencies``: its relaxation ``times`` (by default ``per_decade`` per decade from a
+    decade beyond the inverse of the highest frequency to a decade beyond that of the
+    lowest) and the nonnegative long-term modulus and weights that fit its storage and
+    loss moduli best, relative to its magnitude at each frequency (nonnegative least
+    squares: a relaxation spectrum, thermodynamically admissible). :class:`PronySeries`:
+    with it the composite relaxes in time as its complex moduli say in frequency."""
+    freqs = _frequencies(frequencies)
+    values = np.asarray(moduli, dtype=complex).reshape(-1)
+    if values.size != freqs.size:
+        raise ValueError("prony_series: one modulus per frequency")
+    if times is None:
+        if int(per_decade) < 1:
+            raise ValueError("per_decade: one relaxation time per decade at least")
+        low, high = np.log10(1.0 / freqs.max()) - 1.0, np.log10(1.0 / freqs.min()) + 1.0
+        count = max(int(np.ceil((high - low) * int(per_decade))) + 1, 2)
+        times = np.logspace(low, high, count)
+    times = np.asarray(times, dtype=float).reshape(-1)
+    if not times.size or np.any(times <= 0):
+        raise ValueError("prony_series: positive relaxation times")
+    iwt = 1j * freqs[:, None] * times[None, :]
+    basis = np.concatenate([np.ones((freqs.size, 1)), iwt / (1.0 + iwt)], axis=1)
+    scale = np.abs(values)[:, None]
+    if np.any(scale == 0):
+        raise ValueError("prony_series: moduli that do not vanish")
+    rows = np.concatenate([basis.real / scale, basis.imag / scale])
+    rhs = np.concatenate([values.real, values.imag]) / np.concatenate([scale, scale]).ravel()
+    weights, _ = nnls(rows, rhs, maxiter=50 * rows.shape[1])
+    keep = weights[1:] > 1e-12 * max(float(weights.sum()), 1e-300)
+    series = PronySeries(float(weights[0]), weights[1:][keep], times[keep], 0.0)
+    series.error = _misfit(series, freqs, values)
+    if series.relaxed > 0 and series.times.size and series.times.size < freqs.size // 2:
+        refined = _refined(series, freqs, values)  # (its times free)
+        if refined.error < series.error:
+            series = refined
+    return series
+
+
+def _misfit(series: PronySeries, freqs, values) -> float:
+    """The largest relative error of a Prony series at the frequencies of the moduli."""
+    return float(np.max(np.abs(series.complex(freqs) - values) / np.abs(values)))
+
+
+def _refined(series: PronySeries, freqs, values) -> PronySeries:
+    """A Prony series whose weights and times are fitted together (the logarithms of its
+    long-term modulus, weights and times, by Levenberg and Marquardt's method), from the
+    terms of the nonnegative least squares: exact for a modulus that is a Prony series of
+    as many terms. Then, while some of its terms meet (their times within 0.1 %), fade
+    (their share of the modulus below 1e-6 at every frequency) or no longer relax (as
+    little from a constant), those are merged, dropped or added to its long-term modulus
+    and the rest fitted again, kept if they fit as well (to 1 %, or to 1e-12): a series
+    of no more terms than the modulus has, whatever the rounding (with more terms than it
+    has, the fit may end with two of them at almost the same time, or one drifting away)."""
+    fitted = _levenberg(series, freqs, values)
+    while fitted.times.size:
+        fewer = _merged(fitted, freqs, values, closeness=1e-3, fading=1e-6)
+        if fewer.times.size == fitted.times.size:
+            break
+        again = _levenberg(fewer, freqs, values)
+        if again.error > max(1.01 * fitted.error, 1e-12):
+            break
+        fitted = again
+    return fitted
+
+
+def _levenberg(series: PronySeries, freqs, values) -> PronySeries:
+    """The Prony series of :func:`_refined`, fitted once from ``series``; the terms that
+    met (their times within 1e-6) merged, those that faded or stopped relaxing (below
+    1e-9) dropped or made elastic."""
+    count = series.times.size
+    scale = np.abs(values)
+
+    def unpack(x):
+        return np.exp(x[0]), np.exp(x[1 : 1 + count]), np.exp(x[1 + count :])
+
+    def residuals(x):
+        relaxed, weights, times = unpack(x)
+        iwt = 1j * freqs[:, None] * times[None, :]
+        r = (relaxed + (weights * iwt / (1.0 + iwt)).sum(axis=1) - values) / scale
+        return np.concatenate([r.real, r.imag])
+
+    x0 = np.log(np.concatenate([[series.relaxed], series.weights, series.times]))
+    run = least_squares(residuals, x0, method="lm", xtol=1e-15, ftol=1e-15, gtol=1e-15,
+                        max_nfev=200 * x0.size)  # fmt: skip
+    relaxed, weights, times = unpack(run.x)
+    raw = PronySeries(float(relaxed), weights, times, 0.0)
+    return _merged(raw, freqs, values, closeness=1e-6, fading=1e-9)
+
+
+def _merged(series: PronySeries, freqs, values, *, closeness: float,
+            fading: float) -> PronySeries:  # fmt: skip
+    """``series`` with its terms whose times are within ``closeness`` (the difference of
+    their logarithms) merged, at the mean of their times weighted by their weights; those
+    whose share of the modulus is below ``fading`` at every frequency dropped, and those
+    that differ from a constant by less (their times far beyond the lowest frequency)
+    added to its long-term modulus."""
+    order = np.argsort(series.times)
+    merged_w, merged_t = [], []
+    for w, tau in zip(series.weights[order], series.times[order], strict=True):
+        if merged_t and np.log(tau / merged_t[-1]) < closeness:
+            merged_t[-1] = (merged_w[-1] * merged_t[-1] + w * tau) / (merged_w[-1] + w)
+            merged_w[-1] += w
+        else:
+            merged_w.append(w)
+            merged_t.append(tau)
+    merged_w, merged_t = np.array(merged_w), np.array(merged_t)
+    iwt = 1j * freqs[:, None] * merged_t[None, :]
+    scale = np.abs(values)[:, None]
+    share = (np.abs(merged_w * iwt / (1.0 + iwt)) / scale).max(axis=0, initial=0.0)
+    still = (np.abs(merged_w / (1.0 + iwt)) / scale).max(axis=0, initial=0.0)
+    slow = still <= fading  # (relaxing below the frequencies: elastic at all of them)
+    keep = (share > fading) & ~slow
+    relaxed = series.relaxed + float(merged_w[slow].sum())
+    out = PronySeries(relaxed, merged_w[keep], merged_t[keep], 0.0)
+    out.error = _misfit(out, freqs, values)
+    return out
+
+
+def effective_viscoelasticity(response: HarmonicResponse, *, per_decade: int = 3,
+                              density: float | None = None) -> Material:  # fmt: skip
+    """The isotropic viscoelastic material of a composite: the Prony series
+    (:func:`prony_series`) of the complex bulk and shear moduli of the isotropic parts of
+    its effective complex stiffness (:func:`dynamic_stiffness` at frequencies that span the
+    relaxation of its phases, three per decade or more), its instantaneous moduli its
+    elasticity — a macroscopic law for the structures cut from it, followed in time by
+    the loading paths (:class:`~morphogen.homogenization.laws.Viscoelasticity`). Its
+    ``fit`` (an attribute of the material): the bulk and shear series and their errors.
+    For an anisotropic composite, the series of a component of its stiffness:
+    :func:`prony_series`."""
+    from morphogen.homogenization.laws import Viscoelasticity
+
+    if response.kind != "stiffness":
+        raise ValueError("effective_viscoelasticity: the response of dynamic_stiffness")
+    if response.frequencies.size < 2:
+        raise ValueError("effective_viscoelasticity: two frequencies at least")
+    bulk = prony_series(response.frequencies, response.bulk, per_decade=per_decade)
+    shear = prony_series(response.frequencies, response.shear, per_decade=per_decade)
+    k0, g0 = bulk.instantaneous, shear.instantaneous
+    if not (bulk.relaxed > 0 and shear.relaxed > 0):
+        raise ValueError("effective_viscoelasticity: a composite that does not relax to zero "
+                         "(a solid; its lowest frequency low enough)")  # fmt: skip
+    terms = {name: [(w / series.instantaneous, tau)
+                    for w, tau in zip(series.weights, series.times, strict=True)]
+             for name, series in (("shear", shear), ("bulk", bulk))}  # fmt: skip
+    visco = Viscoelasticity(**{name: v for name, v in terms.items() if v}) if any(
+        terms.values()) else None  # fmt: skip
+    young = 9.0 * k0 * g0 / (3.0 * k0 + g0)
+    poisson = (3.0 * k0 - 2.0 * g0) / (2.0 * (3.0 * k0 + g0))
+    out = Material(young=young, poisson=poisson, density=density, viscoelasticity=visco)
+    object.__setattr__(out, "fit", {"bulk": bulk, "shear": shear})
+    return out

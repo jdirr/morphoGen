@@ -43,6 +43,7 @@ a e``; only the effective stiffness of the sparse problem takes them.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import product
 
 import numpy as np
@@ -260,6 +261,21 @@ def _geometric_terms(phi: float, length: float) -> tuple[float, float, float]:
     )
 
 
+@lru_cache(maxsize=64)
+def _complement(nodes: int, per_node: int, translations: int) -> np.ndarray:
+    """An orthonormal basis of the dofs of ``nodes`` nodes (``per_node`` each, the first
+    ``translations`` of them their displacements) orthogonal to the rigid translations:
+    the same for every frame of that many nodes (read-only)."""
+    n = per_node * nodes
+    t = np.zeros((n, translations))
+    for c in range(translations):
+        t[c::per_node, c] = 1.0 / np.sqrt(nodes)
+    q, _ = np.linalg.qr(np.hstack([t, np.eye(n)]))
+    out = np.ascontiguousarray(q[:, translations:])
+    out.setflags(write=False)
+    return out
+
+
 @dataclass
 class Frame:
     """A periodic frame: ``nodes`` (positions in the cell), ``beams`` (node pairs),
@@ -462,9 +478,7 @@ class Frame:
 
     def complement(self) -> np.ndarray:
         """An orthonormal basis of the fluctuations orthogonal to the translations."""
-        t = self.translations()
-        q, _ = np.linalg.qr(np.hstack([t, np.eye(self.n_dofs)]))
-        return q[:, 2:]
+        return _complement(len(self.nodes), 3, 2)
 
     def axial_forces(self, strain) -> tuple[np.ndarray, np.ndarray]:
         """The axial forces of the beams under the macroscopic ``strain`` (2 x 2) and the
@@ -973,9 +987,7 @@ class SpaceFrame:
 
     def complement(self) -> np.ndarray:
         """An orthonormal basis of the fluctuations orthogonal to the translations."""
-        t = self.translations()
-        q, _ = np.linalg.qr(np.hstack([t, np.eye(self.n_dofs)]))
-        return q[:, 3:]
+        return _complement(len(self.nodes), 6, 3)
 
     def axial_forces(self, strain) -> tuple[np.ndarray, np.ndarray]:
         """The axial forces of the struts under the macroscopic ``strain`` (3 x 3) and the

@@ -1,0 +1,38 @@
+# The magnetic domains of a nanocrystalline magnet along its hysteresis loop: thirty
+# grains of Nd2Fe14B ten nanometres across, their easy axes at random, coupled by their
+# exchange through their boundaries (micromagnetics on voxels finer than the exchange
+# length; theory notes §138). The run writes the loop (<name>_0000_hysteresis_periodic.csv:
+# the field along z, the magnetization along it over the saturation, the iterations and
+# energy of each state), its coercive field and remanence (results.csv: above the
+# remanence of independent grains, 1/2, by the exchange of the grains) and the
+# magnetization of the voxels at each step (.vti, with fields: true). An rve section with
+# rve.properties [hysteresis.coercivity, hysteresis.remanence] gives the size of the
+# representative volume of the coercive field.
+model:
+  type: voronoi
+  n_cells: 30
+  crystal_orientations: true
+domain:
+  size: 32.0                  # nanometres (length_unit below)
+  periodic: true
+seed: 5
+voxels:
+  shape: 16                   # voxels of 2 nm, below the exchange length of Nd2Fe14B (2.7 nm)
+homogenization:
+  method: fft
+  properties: [hysteresis]
+  materials:
+    1:
+      ferromagnet:            # SI: A/m, J/m, J/m^3; uniaxial along the axis 3 of each grain
+        saturation: 1.28e+6
+        exchange: 7.7e-12
+        anisotropy: 4.3e+6
+  micromagnetics:
+    amplitude: 6.0e+6         # A/m: from 6 MA/m to -6 MA/m along z, and back
+    steps: 20
+    length_unit: 1.0e-9       # the metres of a unit of length of the domain
+    coupling: 1.0             # the exchange between two grains (0: decoupled grains)
+  fields: true                # the domains at each step of the loop (.vti)
+outputs:
+  directory: out/homogenization_magnet
+  name: ndfeb

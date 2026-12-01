@@ -34,6 +34,11 @@ Loading paths (:class:`~morphogen.homogenization.paths.LoadingPath`) follow the
 nonlinear behaviours of the phases in time: by finite elements with periodic or
 kinematic conditions (:mod:`morphogen.homogenization.nonlinear`), or by the FFT solver of
 voxel images with periodic conditions (:mod:`morphogen.homogenization.fft_nonlinear`).
+
+A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved by
+the finite elements of the plane (:mod:`morphogen.homogenization.plane`): the apparent
+properties and tensors of its structure invariant across the plane, with periodic,
+kinematic or static conditions on its sides.
 """
 
 from __future__ import annotations
@@ -52,6 +57,7 @@ from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 from morphogen.homogenization.materials import TRANSPORT, Material, transport_physics
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 from morphogen.homogenization.paths import LoadingPath, PathResult
+from morphogen.homogenization.plane import PLANES, PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.postprocess import anisotropy, compliance, engineering_constants
 from morphogen.homogenization.xfem import (
     LevelSetSample,
@@ -61,6 +67,7 @@ from morphogen.homogenization.xfem import (
 )
 from morphogen.image import VoxelImage
 from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import TriMesh
 from morphogen.stopping import checkpoint
 
 log = logging.getLogger("morphogen")
@@ -91,11 +98,35 @@ COUPLED = tuple(COUPLINGS)
 #: dielectrics at the ``frequencies`` of :func:`homogenize`, the effective refractive
 #: index at its ``wavelengths``
 HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
+#: The nonlinear magnetostatics of the mesh of a periodic cell
+#: (:mod:`morphogen.homogenization.magnetics`): the magnetization curve of its saturating
+#: phases at the ``applied_fields`` of :func:`homogenize`; and its magnetoelastic coupling
+#: at finite strains (:mod:`morphogen.homogenization.magnetoelastic`): the magnetostriction
+#: of a free specimen and the stiffening in the field of a rheometer
+MAGNETIC = ("magnetization_curve", "magnetostriction", "field_stiffening")
+#: The micromagnetics of a voxel image (:mod:`morphogen.homogenization.micromagnetics`):
+#: the hysteresis loop of the domains of its ferromagnetic phases
+MICROMAGNETIC = ("hysteresis", "reversal_curves")
 #: The properties of the flow of a fluid through the pores (the void phases) of a voxel
 #: image: ``hydraulic_permeability``, the tensor of Darcy's law
 #: (:mod:`morphogen.homogenization.flow`), and ``acoustic``, the parameters of the
 #: equivalent fluid of a rigid porous frame (:mod:`morphogen.homogenization.acoustics`)
 FLOW = ("hydraulic_permeability", "acoustic")
+#: The properties of a plate periodic in its plane, from the tetrahedral mesh of its cell
+#: through its thickness (:mod:`morphogen.homogenization.plates`), under periodic
+#: conditions: its stiffness (the matrices A, B and D of Kirchhoff and Love, its faces free),
+#: its transverse shear (the bending gradient of Lebee and Sab), its conductance (in its
+#: plane, its faces insulated, and across it), its bowing under a difference of temperature
+#: between its faces, and the permeance and the inertance of its holes
+PLATES = ("plate_stiffness", "plate_shear", "plate_sound", "plate_strength",
+          "plate_collapse", "plate_buckling", "plate_panel", "plate_conductance",
+          "plate_bowing", "plate_permeance", "plate_inertance")  # fmt: skip
+#: The elastic properties of the finite elements of the plane (meshes of the plane), with
+#: those of the transport phenomena
+PLANE_PROPERTIES = ("bulk_modulus", "shear_modulus", "stiffness", "thermal_expansion")
+#: The flows of the meshes of the plane (:mod:`morphogen.homogenization.plane_flow`): the
+#: permeability of their pores, under periodic conditions
+PLANE_FLOW = ("hydraulic_permeability",)
 #: The physics of the problem that gives each property (``"coupled"``: the fields of a
 #: strong coupling solved together; ``"harmonic"``: a complex law at each frequency)
 PHYSICS = {
@@ -108,7 +139,10 @@ PHYSICS = {
     **{name: physics for physics, names in TRANSPORT_PROPERTIES.items() for name in names},
     **dict.fromkeys(COUPLED, "coupled"),
     **dict.fromkeys(HARMONIC, "harmonic"),
+    **dict.fromkeys(MAGNETIC, "magnetic_curve"),
+    **dict.fromkeys(MICROMAGNETIC, "micromagnetic"),
     **dict.fromkeys(FLOW, "flow"),
+    **dict.fromkeys(PLATES, "plate"),
 }
 
 
@@ -416,6 +450,7 @@ def make_problem(
     orientations=None,
     device: str = "cpu",
     integration: str | None = None,
+    plane: str | None = None,
 ):
     """Boundary-value problem of a sample for ``physics`` 'elastic', 'thermal' or another
     transport phenomenon of a scalar potential (:data:`~morphogen.homogenization.materials.
@@ -434,12 +469,33 @@ def make_problem(
     ``"bbar"``, the volume change of each element as its mean, for nearly incompressible
     phases (:mod:`morphogen.homogenization.dilatation`).
 
+    A :class:`~morphogen.mesh.triangles.TriMesh` (a mesh of the plane) is solved by the
+    finite elements of the plane (:mod:`morphogen.homogenization.plane`), with periodic,
+    kinematic or static conditions; ``plane``: ``"generalized"`` (default: the anti-plane
+    fluctuation free, the structure in space) or ``"strain"`` (plane strain) for its
+    elastic problems.
+
     Crystals (anisotropic materials) are turned by the orientation of their grain: the
     grains and orientations of a polycrystal mesh (``mesh.cell``, ``mesh.orientations``),
     or, for a voxel image, ``grains`` (image or array of grain labels, e.g.
     ``tessellation.labels(...)``) and ``orientations`` (Bunge angles of each grain).
     """
     elastic = not transport_physics(physics)
+    if plane is not None and not isinstance(sample, TriMesh):
+        raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    if isinstance(sample, TriMesh):
+        if grains is not None or orientations is not None:
+            raise ValueError("a mesh carries its own grains and orientations (mesh.cell)")
+        _cpu_only(device)
+        if solver == "fenicsx":
+            raise ValueError("solver 'fenicsx' solves tetrahedral meshes, not those of the plane")
+        if integration is not None and integration_of(integration) != "full":
+            raise ValueError("integration 'bbar': the 10-node tetrahedra, not the triangles")
+        options = {"solver": solver, "tol": tol, "maxiter": maxiter, "physics": physics}
+        if elastic:
+            return PlaneElasticProblem(sample, materials, bc, plane=plane or "generalized",
+                                       **options)  # fmt: skip
+        return PlaneThermalProblem(sample, materials, bc, **options)
     if isinstance(sample, LevelSetSample):
         if grains is not None or orientations is not None:
             raise ValueError("XFEM: two phases without grains (no orientations)")
@@ -515,9 +571,18 @@ def homogenize(
     mean_temperature: float = 300.0,
     frequencies=None,
     wavelengths=None,
+    applied_fields=None,
+    specimen: str = "rod",
     fracture=None,
     fluid_bulk_modulus: float | None = None,
     integration: str | None = None,
+    plane: str | None = None,
+    sound: dict | None = None,
+    strength: dict | None = None,
+    collapse: dict | None = None,
+    buckling: dict | None = None,
+    panel: dict | None = None,
+    micromagnetics: dict | None = None,
 ) -> dict[str, Apparent | Response | PathResult | dict]:
     """Apparent properties of ``sample`` for every pair (property, boundary condition).
 
@@ -593,14 +658,34 @@ def homogenize(
     (:func:`~morphogen.homogenization.coupled.split_law`); ``mean_temperature``: the mean
     absolute temperature of the thermoelectric law (K).
 
-    The properties of a harmonic regime (:data:`HARMONIC`, voxel images;
-    :mod:`morphogen.homogenization.harmonic`): ``dynamic_stiffness``, the complex stiffness
+    The properties of a harmonic regime (:data:`HARMONIC`, voxel images and the tetrahedral
+    meshes of periodic cells; :mod:`morphogen.homogenization.harmonic`):
+    ``dynamic_stiffness``, the complex stiffness
     of viscoelastic phases, and ``complex_conductivity``, that of leaky dielectrics
     (``sigma + i omega eps``), at the angular ``frequencies``; ``refractive_index``, the
     effective index of the ``refractive_index`` of the materials at the ``wavelengths``
     (the long-wavelength limit of optics). ``"<property>.periodic"`` maps to the storage
     and loss parts of the tensors at each frequency and their scalar entries
     (:meth:`~morphogen.homogenization.harmonic.HarmonicResponse.to_dict`).
+    ``magnetization_curve`` (:data:`MAGNETIC`; the tetrahedral mesh of the whole cell,
+    periodic): the mean induction and magnetization of each of the ``applied_fields``
+    (magnitudes along x, or vectors), the phases linear (their permeability) or saturating
+    (their ``magnetization``; voids are vacuum), and the effective initial susceptibility
+    (:func:`~morphogen.homogenization.magnetics.magnetization_curve`).
+    ``magnetostriction`` and ``field_stiffening`` (the same mesh, the ``applied_fields``
+    along one axis): the strains of a free ``specimen`` in each field (``"rod"`` along it
+    or ``"film"`` across it) and the shear modulus of the film between the plates of a
+    rheometer, at finite strains, the phases elastic, hyperelastic or viscoelastic
+    (relaxed) (:mod:`~morphogen.homogenization.magnetoelastic`).
+    ``hysteresis`` (:data:`MICROMAGNETIC`; a voxel image, periodic): the hysteresis loop of
+    the magnetic domains of the phases whose material has a ``ferromagnet``, the others
+    not magnetic, along the crystal axes of the ``grains`` — the loop, its coercive field
+    and remanence and the domains along it, with the options ``micromagnetics``
+    (:func:`~morphogen.homogenization.micromagnetics.micromagnetic_options`: the fields,
+    the exchange between grains, the shape of the specimen, the metres of a unit of
+    length of the image). ``reversal_curves``: the first-order reversal curves of the
+    same domains on the grid of the ``amplitude`` and the ``steps`` of those options, and
+    their FORC distribution (its peak, the irreversible share of the magnetization).
 
     ``fracture`` (voxel images; a :class:`~morphogen.fracture.phasefield.PhaseField`, or
     a mapping of its parameters with the options ``staggered_tol`` and ``max_staggered``
@@ -612,7 +697,10 @@ def homogenize(
 
     The flow of a fluid through the pores (:data:`FLOW`; voxel images of cubic voxels,
     the pores their void phases): ``hydraulic_permeability``, the permeability tensor of
-    Darcy's law by the lattice Boltzmann method (:mod:`morphogen.homogenization.flow`),
+    Darcy's law by the lattice Boltzmann method (:mod:`morphogen.homogenization.flow`) —
+    or, on a conforming mesh whose pores are meshed with the solid, by the finite elements
+    of Taylor and Hood (:mod:`morphogen.homogenization.mesh_flow`; periodic conditions;
+    ``solver``: ``"direct"``, ``"minres"`` or ``"auto"``) —,
     and ``acoustic``, the parameters of the equivalent fluid of the rigid porous frame
     (porosity, permeability, tortuosity, viscous and thermal characteristic lengths,
     thermal permeability: :mod:`morphogen.homogenization.acoustics`, whose
@@ -625,6 +713,65 @@ def homogenize(
     pressure, under periodic or kinematic uniform conditions: its drained stiffness, the
     tensor and the modulus of Biot and, with the bulk modulus of the fluid
     ``fluid_bulk_modulus``, its undrained response (Gassmann, Skempton).
+
+    A triangular mesh of the plane (:class:`~morphogen.mesh.triangles.TriMesh`) is solved
+    by the finite elements of the plane (:mod:`morphogen.homogenization.plane`; ``kubc``,
+    ``periodic`` and ``subc`` conditions on its sides): the elastic properties and tensors
+    (:data:`PLANE_PROPERTIES`), those of the transport phenomena and the named loadings, of
+    its structure invariant across the plane, and the permeability of its pores meshed with
+    the solid (:data:`PLANE_FLOW`: the flows across and along the plane by the finite elements
+    of Taylor & Hood, :mod:`morphogen.homogenization.plane_flow`, under periodic
+    conditions); ``plane``: ``"generalized"`` (default, the anti-plane fluctuation free) or
+    ``"strain"`` (plane strain). Its loading paths are
+    followed on its layer of tetrahedra in space (:meth:`~morphogen.mesh.triangles.TriMesh.
+    layer`), periodic across it: in generalized plane strain, under periodic conditions.
+
+    ``plate_stiffness`` (:data:`PLATES`; a tetrahedral mesh of the cell of a plate through
+    its thickness, periodic conditions): the stiffness of the plate periodic in its plane,
+    its faces along ``z`` free — the matrices ``A``, ``B`` and ``D`` of its resultants under
+    its membrane strains and curvatures (:mod:`morphogen.homogenization.plates`), its
+    membrane and bending moduli, and with phases that expand its thermal resultants and the
+    strains and curvatures of the free plate per unit change of temperature;
+    ``plate_shear``: its transverse shear, by the theory of the bending gradient of Lebee and
+    Sab — the compliance of the gradient of the bending moment, the shear stiffness of
+    Reissner and Mindlin and the share of the warping (the stiffness with it, solved once
+    for both); ``plate_sound``: the plate as a panel between two rooms, its mass, its
+    critical frequencies, its transmission loss in the bands of a third of an octave and
+    its weighted sound reduction index (the densities of the materials; ``sound``: the
+    options of :func:`~morphogen.homogenization.plates.panel_sound`, its units among
+    them); ``plate_strength``: its elastic limits, the first yield of each resultant
+    alone (its membrane forces, moments and shear forces) and the phase that yields first
+    (``strength``: the ``criterion`` and the ``strengths`` of the phases of
+    :func:`~morphogen.homogenization.plate_strength.plate_strength`; by default von Mises's
+    and the yield stresses of the plasticity of the materials); ``plate_collapse``: its
+    collapse, the limit load of each membrane force and moment alone with its phases
+    perfectly plastic and its reserve over its first yield (``collapse``: the ``strengths``
+    of the phases, the ``resultants`` and the number of the angles of the yield ``lines`` of
+    :func:`~morphogen.homogenization.plate_collapse.plate_collapse`, von Mises's; by default
+    the yield stresses of their plasticity, the six resultants and no lines; and a
+    ``panel``, its ``size`` and ``edges``, whose collapse pressure by yield lines it gives,
+    :func:`~morphogen.homogenization.panels.panel_collapse`, the lines then 8 by default);
+    ``plate_buckling``: its
+    local buckling under membrane forces, the load factors of the Bloch modes of its cell at
+    the corners of the zone of its plane and the lowest local minimum along the path
+    (``buckling``: ``forces``, N11, N22, N12, by default a unit compression along x, none
+    under a change of ``temperature`` or of ``content``; ``held``, ``path``, ``points`` and
+    ``modes`` of :func:`~morphogen.homogenization.plate_buckling.plate_buckling`);
+    ``plate_panel``: a rectangular panel of its homogenized plate with its transverse shear,
+    its buckling, its vibrations (with the densities) and its deflection under a unit
+    pressure (``panel``: its ``size`` and ``edges`` and the loading of its buckling of
+    :func:`~morphogen.homogenization.panels.panel_result`); ``plate_conductance``: the
+    conductance of the plate (heat, the
+    conductivities of the materials), in its plane (its faces insulated) and across it (its
+    faces at given temperatures); ``plate_bowing``: the strains and curvatures of the free
+    plate under a unit difference of temperature between its faces, from the temperature of
+    the conduction across it (the conductivities and the expansions of the materials);
+    ``plate_permeance``: the flux of a fluid through the holes
+    of the plate (its void phases) for a unit drop of pressure across it, from the cell of
+    the plate stacked over a mesh of its plane
+    (:func:`~morphogen.homogenization.plates.plate_cell`);
+    ``plate_inertance``: the potential flow through the same holes (the mass of the fluid
+    that sound drives through them, over its density).
 
     ``ntfa`` (voxel images): the ``paths`` are followed by a reduced model instead
     (:mod:`morphogen.homogenization.ntfa`), trained on the paths of ``ntfa["training"]``
@@ -640,6 +787,46 @@ def homogenize(
     if unknown:
         raise ValueError(f"unknown properties {unknown}; available: {list(PHYSICS)}")
     bc_names = [boundary_condition(b) for b in bcs]
+    if plane is not None and plane not in PLANES:
+        raise ValueError(f"plane: one of {PLANES}")
+    if isinstance(sample, TriMesh):
+        allowed = set(PLANE_PROPERTIES) | set(PLANE_FLOW) | {
+            n for names in TRANSPORT_PROPERTIES.values() for n in names}  # fmt: skip
+        other = [p for p in props if p not in allowed]
+        if other:
+            raise ValueError(f"{other}: not by the finite elements of the plane, which give "
+                             f"{sorted(allowed)}")  # fmt: skip
+        if set(PLANE_FLOW) & set(props) and "periodic" not in bc_names:
+            raise ValueError("hydraulic_permeability: the flow through the pores of a mesh of "
+                             "the plane, under periodic conditions")  # fmt: skip
+        if ntfa or fracture is not None:
+            raise ValueError("the reduced models and the phase field: images")
+        if paths and plane == "strain":
+            raise ValueError(
+                "the loading paths of a mesh of the plane are solved on its layer "
+                "in space, in generalized plane strain (plane: generalized)"
+            )
+        if {"contact", "interfaces"} & set(nonlinear or {}):
+            raise ValueError("nonlinear: the contacts and the interfaces of the meshes in space")
+        if "mixed" in bc_names:
+            raise ValueError("the problems of the plane take the conditions kubc, periodic "
+                             "and subc")  # fmt: skip
+    elif plane is not None:
+        raise ValueError("plane: the hypothesis of the elastic problems of a mesh of the plane")
+    for prop in (p for p in props if p in PLATES):
+        if not isinstance(sample, TetMesh):
+            raise ValueError(f"{prop}: the cell of a plate is a tetrahedral mesh of its box "
+                             "(TetMesh), its faces along z free")  # fmt: skip
+        if "periodic" not in bc_names:
+            raise ValueError(f"{prop}: the cell of a plate is periodic in its plane "
+                             "(periodic conditions)")  # fmt: skip
+        if prop in ("plate_permeance", "plate_inertance") and "plate_cell" not in sample.metadata:
+            raise ValueError(f"{prop}: the cell of a plate stacked over a mesh of its plane "
+                             "(plate_cell), whose holes go through it")  # fmt: skip
+    if (isinstance(sample, TetMesh) and set(PLANE_FLOW) & set(props)
+            and "periodic" not in bc_names):  # fmt: skip
+        raise ValueError("hydraulic_permeability: the flow through the pores of a mesh, under "
+                         "periodic conditions")  # fmt: skip
     if isinstance(sample, (VoxelImage, LevelSetSample)):
         other = [b for b in bc_names if b != "periodic"]
         if other:
@@ -689,6 +876,8 @@ def homogenize(
                 extra = {}
                 if physics == "elastic" and isinstance(sample, TetMesh):
                     extra["integration"] = integration
+                if physics == "elastic" and isinstance(sample, TriMesh):
+                    extra["plane"] = plane
                 problems[physics] = make_problem(sample, materials, physics, bc, **options, **extra)
         for prop in (p for p in props if PHYSICS[p] == "coupled"):
             checkpoint()
@@ -703,6 +892,8 @@ def homogenize(
             )  # fmt: skip
         for prop in (p for p in props if PHYSICS[p] == "harmonic"):
             checkpoint()
+            if isinstance(sample, TetMesh) and bc != "periodic":
+                continue  # (the harmonic problems of meshes: their periodic cells)
             out[f"{prop}.{bc}"] = _harmonic(
                 sample,
                 materials,
@@ -713,12 +904,178 @@ def homogenize(
                 orientations,
                 tol,
                 maxiter,
+                solver=solver,
+                integration=integration,
             )
-        flows = [p for p in props if PHYSICS[p] == "flow"]
-        if flows:
+        coupled_fields = [p for p in ("magnetostriction", "field_stiffening") if p in props]
+        if coupled_fields and bc == "periodic":
+            from morphogen.homogenization.magnetoelastic import (
+                field_axis,
+                field_stiffening,
+                magnetostriction,
+            )
+
             checkpoint()
-            for prop, res in _flow(sample, materials, flows, tol).items():
+            if not isinstance(sample, TetMesh):
+                raise ValueError(f"{coupled_fields[0]}: the tetrahedral mesh of the whole cell "
+                                 "(finite elements)")  # fmt: skip
+            if applied_fields is None:
+                raise ValueError(f"{coupled_fields[0]}: give the applied_fields")
+            axis, values = field_axis(applied_fields)
+            if "magnetostriction" in props:
+                out[f"magnetostriction.{bc}"] = magnetostriction(
+                    sample, materials, values, specimen=specimen, axis=axis, tol=min(tol, 1e-9)
+                ).to_dict()
+            if "field_stiffening" in props:
+                out[f"field_stiffening.{bc}"] = field_stiffening(
+                    sample, materials, values, axis=axis, tol=min(tol, 1e-9)
+                ).to_dict()
+        if "hysteresis" in props and bc == "periodic":
+            from morphogen.homogenization.micromagnetics import run_hysteresis
+
+            checkpoint()
+            out[f"hysteresis.{bc}"] = run_hysteresis(
+                sample, materials, micromagnetics, grains=grains, orientations=orientations
+            ).to_dict()
+        if "reversal_curves" in props and bc == "periodic":
+            from morphogen.homogenization.micromagnetics import run_reversal_curves
+
+            checkpoint()
+            out[f"reversal_curves.{bc}"] = run_reversal_curves(
+                sample, materials, micromagnetics, grains=grains, orientations=orientations
+            ).to_dict()
+        if "magnetization_curve" in props and bc == "periodic":
+            from morphogen.homogenization.magnetics import magnetization_curve
+
+            checkpoint()
+            if not isinstance(sample, TetMesh):
+                raise ValueError("magnetization_curve: the tetrahedral mesh of the whole cell "
+                                 "(finite elements)")  # fmt: skip
+            if applied_fields is None:
+                raise ValueError("magnetization_curve: give the applied_fields")
+            out[f"magnetization_curve.{bc}"] = magnetization_curve(
+                sample, materials, applied_fields, tol=min(tol, 1e-8), solver=solver
+            ).to_dict()
+        flows = [p for p in props if PHYSICS[p] == "flow"]
+        if flows and not (isinstance(sample, TriMesh | TetMesh) and bc != "periodic"):
+            checkpoint()
+            for prop, res in _flow(sample, materials, flows, tol, bool(fields), solver).items():
                 out[f"{prop}.{bc}"] = res
+        plates = [p for p in ("plate_stiffness", "plate_shear", "plate_sound", "plate_panel")
+                  if p in props]  # fmt: skip
+        plate_problem = None  # (the solutions of the plate, shared with its bowing)
+        if bc == "periodic" and (plates or {"plate_bowing", "plate_strength",
+                                            "plate_collapse"} & set(props)):  # fmt: skip
+            from morphogen.homogenization.plates import PlateProblem
+
+            plate_problem = PlateProblem(sample, materials, solver=solver, tol=tol,
+                                         maxiter=maxiter,
+                                         integration=integration or "full")  # fmt: skip
+        if bc == "periodic" and plates:
+            from morphogen.homogenization.plates import SHEAR_KEYS, plate_stiffness
+
+            checkpoint()
+            shear = bool({"plate_shear", "plate_sound", "plate_panel"} & set(plates))
+            res = plate_stiffness(sample, materials, shear=shear, problem=plate_problem)
+            if "plate_panel" in plates:
+                from morphogen.homogenization.panels import panel_result
+
+                options = dict(panel or {})
+                if "size" not in options:
+                    raise ValueError("plate_panel: the size of the panel (panel={'size': [a, b]})")
+                out[f"plate_panel.{bc}"] = panel_result(res, **options)
+            if "plate_shear" in plates:
+                out[f"plate_shear.{bc}"] = res
+            if "plate_sound" in plates:
+                from morphogen.homogenization.plates import panel_sound
+
+                out[f"plate_sound.{bc}"] = panel_sound(res, **(sound or {}))
+            if "plate_stiffness" in plates:  # the same solutions, without the shear
+                out[f"plate_stiffness.{bc}"] = {k: v for k, v in res.items()
+                                                if k not in SHEAR_KEYS}  # fmt: skip
+        if bc == "periodic" and "plate_strength" in props:
+            from morphogen.homogenization.plate_strength import plate_strength
+
+            checkpoint()
+            options = dict(strength or {})
+            limits = plate_strength(sample, materials, problem=plate_problem,
+                                    criterion=options.get("criterion", "von_mises"),
+                                    strengths=options.get("strengths"))  # fmt: skip
+            values = limits.limits()
+            first = {name: limits.critical({name.lstrip("-"): -1.0 if name[0] == "-" else 1.0})
+                     ["phase"] for name in values}  # fmt: skip
+            out[f"plate_strength.{bc}"] = {"limits": values, "first": first,
+                                           "criterion": limits.criterion}  # fmt: skip
+        if bc == "periodic" and "plate_collapse" in props:
+            from morphogen.homogenization.plate_collapse import COLLAPSE_RESULTANTS, plate_collapse
+
+            checkpoint()
+            shared = plate_problem if sample.order == 2 else None  # (the same elements)
+            options = dict(collapse or {})
+            names = tuple(options.get("resultants") or COLLAPSE_RESULTANTS)
+            res = plate_collapse(sample, materials, strengths=options.get("strengths"),
+                                 resultants=names, problem=shared,
+                                 lines=options.get("lines") or (8 if options.get("panel")
+                                                                else None))  # fmt: skip
+            found = {"limits": res.limits, "reserve": res.reserve, "elastic": res.elastic,
+                     "settled": res.settled}  # fmt: skip
+            if res.yield_lines is not None:
+                lines = res.yield_lines
+                keys = ("angles", "moments", "elastic", "hinges", "settled")
+                found["yield_lines"] = {key: getattr(lines, key).tolist() for key in keys}
+            if options.get("panel"):
+                from morphogen.homogenization.panels import panel_collapse
+
+                panel = options["panel"]
+                edges = panel.get("edges", "SSSS")
+                mechanism = panel_collapse(res.yield_lines, panel["size"], edges)
+                found["panel"] = {"size": [float(v) for v in panel["size"]], "edges": edges,
+                                  "pressure": mechanism.pressure,
+                                  "rotations": mechanism.rotations.tolist()}  # fmt: skip
+            out[f"plate_collapse.{bc}"] = found
+        if bc == "periodic" and "plate_buckling" in props:
+            from morphogen.homogenization.plate_buckling import plate_buckling
+
+            checkpoint()
+            options = dict(buckling or {})
+            changes = {key: options.get(key) for key in ("temperature", "content", "held")}
+            unloaded = [0.0, 0.0, 0.0] if changes["temperature"] or changes["content"] else None
+            bands = plate_buckling(sample, materials,
+                                   options.get("forces", unloaded or [-1.0, 0.0, 0.0]),
+                                   tuple(options.get("path", ("G", "X", "M", "G"))),
+                                   modes=int(options.get("modes", 2)),
+                                   points=int(options.get("points", 4)), **changes)  # fmt: skip
+            minima = bands.minima()
+            out[f"plate_buckling.{bc}"] = {"corners": bands.corners(),
+                                           "local": minima[0][0] if minima else float("nan"),
+                                           "factors": bands.factors,
+                                           "wavevectors": bands.wavevectors}  # fmt: skip
+        if bc == "periodic" and "plate_conductance" in props:
+            from morphogen.homogenization.plates import plate_conductance
+
+            checkpoint()
+            out[f"plate_conductance.{bc}"] = plate_conductance(
+                sample, materials, solver=solver, tol=tol, maxiter=maxiter)  # fmt: skip
+        if bc == "periodic" and "plate_bowing" in props:
+            from morphogen.homogenization.plates import plate_bowing
+
+            checkpoint()
+            out[f"plate_bowing.{bc}"] = plate_bowing(sample, materials, solver=solver, tol=tol,
+                                                     maxiter=maxiter,
+                                                     problem=plate_problem)  # fmt: skip
+        if bc == "periodic" and "plate_permeance" in props:
+            from morphogen.homogenization.plates import plate_permeance
+
+            checkpoint()
+            method = solver if solver in ("direct", "minres") else "auto"
+            out[f"plate_permeance.{bc}"] = plate_permeance(sample, materials, solver=method,
+                                                           tol=tol)  # fmt: skip
+        if bc == "periodic" and "plate_inertance" in props:
+            from morphogen.homogenization.plates import plate_inertance
+
+            checkpoint()
+            out[f"plate_inertance.{bc}"] = plate_inertance(sample, materials, solver=solver,
+                                                           tol=tol)  # fmt: skip
         for name, loading in named.items():
             checkpoint()
             if bc == "mixed" and not loading.strain_controlled.all():
@@ -781,6 +1138,10 @@ def homogenize(
             if bc not in ("periodic", "kubc"):
                 log.info("loading paths skipped for %s conditions", bc)
                 continue
+            if isinstance(sample, TriMesh) and bc != "periodic":
+                log.info("loading paths of a mesh of the plane: on its layer in space, periodic "
+                         "across it; skipped for %s conditions", bc)  # fmt: skip
+                continue
             if fracture is not None:
                 problem = _fracture_problem(
                     sample, materials, fracture, grains, orientations, nonlinear
@@ -813,8 +1174,15 @@ def homogenize(
                     sample, materials, law, bc, tol=tol, maxiter=maxiter, **cell, **nonlinear
                 )
             else:
+                # a mesh of the plane: its layer of tetrahedra in space, periodic across it,
+                # its tangents factorized (the multigrid converges poorly on a layer tied
+                # across its thickness)
+                solid, linear = sample, solver
+                if isinstance(sample, TriMesh):
+                    solid = sample.layer()
+                    linear = "direct" if solver == "auto" else solver
                 problem = NonlinearFEProblem(
-                    sample, materials, bc, solver=solver, tol=tol, maxiter=maxiter,
+                    solid, materials, bc, solver=linear, tol=tol, maxiter=maxiter,
                     **(nonlinear or {}),
                 )  # fmt: skip
             if microdamage and hasattr(problem, "microdamage_options"):
@@ -928,12 +1296,31 @@ def _interface_options(interfaces, sample, solver: str) -> tuple[dict, dict] | N
     return law, cell
 
 
-def _flow(sample, materials, props, tol) -> dict:
+def _flow(sample, materials, props, tol, fields: bool = False, method: str = "auto") -> dict:
     """The permeability tensor and the acoustic parameters (those of ``props``) of the
     pores of a voxel image (:mod:`morphogen.homogenization.flow`,
-    :mod:`morphogen.homogenization.acoustics`); the flows are solved once for both."""
+    :mod:`morphogen.homogenization.acoustics`); the flows are solved once for both. The
+    permeability of a mesh of the plane by its finite elements
+    (:mod:`morphogen.homogenization.plane_flow`), and that of a conforming mesh of space
+    (:mod:`morphogen.homogenization.mesh_flow`; ``method``: its solver), with the
+    velocities of their flows (``fields``)."""
     from morphogen.homogenization.acoustics import acoustic_parameters
     from morphogen.homogenization.flow import ENTRIES, permeability_tensor
+
+    if isinstance(sample, TriMesh):
+        from morphogen.homogenization.plane_flow import plane_permeability
+
+        return {"hydraulic_permeability": plane_permeability(sample, materials, fields=fields)}
+    if isinstance(sample, TetMesh):
+        from morphogen.homogenization.mesh_flow import mesh_permeability
+
+        if "acoustic" in props:
+            raise ValueError("acoustic: the parameters of the equivalent fluid are those of "
+                             "voxel images (the lattice Boltzmann method)")  # fmt: skip
+        solver = "auto" if method not in ("direct", "minres") else method
+        flow = mesh_permeability(sample, materials, solver=solver, tol=min(tol, 1e-8),
+                                 fields=fields)  # fmt: skip
+        return {"hydraulic_permeability": flow}
 
     if not isinstance(sample, VoxelImage):
         raise ValueError(
@@ -1001,28 +1388,35 @@ def _fracture_problem(sample, materials, fracture, grains, orientations, nonline
 
 
 def _harmonic(sample, materials, prop, frequencies, wavelengths, grains, orientations, tol,
-              maxiter) -> dict:  # fmt: skip
-    """A property of a harmonic regime (:data:`HARMONIC`) of a voxel image."""
+              maxiter, *, solver: str = "auto", integration=None) -> dict:  # fmt: skip
+    """A property of a harmonic regime (:data:`HARMONIC`) of a voxel image (the FFT
+    solver) or of the tetrahedral mesh of a periodic cell (its finite elements: ``solver``,
+    and the ``integration`` of its elastic problem)."""
     from morphogen.homogenization import harmonic
 
-    if not isinstance(sample, VoxelImage):
+    if not isinstance(sample, VoxelImage | TetMesh):
         raise ValueError(
-            f"{prop}: the harmonic problems are solved on voxel images (the FFT solver, "
-            "periodic conditions), not on meshes"
+            f"{prop}: the harmonic problems are solved on voxel images (the FFT solver) and "
+            "on tetrahedral meshes (finite elements), under periodic conditions"
         )
+    mesh = {"solver": solver} if isinstance(sample, TetMesh) else {}
     if prop == "refractive_index":
         if wavelengths is None:
             raise ValueError("refractive_index: give the wavelengths")
         return harmonic.effective_index(
-            sample, materials, wavelengths, tol=tol, maxiter=maxiter
+            sample, materials, wavelengths, tol=tol, maxiter=maxiter, **mesh
         ).to_dict()
     if frequencies is None:
         raise ValueError(f"{prop}: give the angular frequencies")
-    solve = (
-        harmonic.dynamic_stiffness if prop == "dynamic_stiffness" else harmonic.complex_conductivity
-    )
-    return solve(sample, materials, frequencies, grains=grains, orientations=orientations,
-                 tol=tol, maxiter=maxiter).to_dict()  # fmt: skip
+    if prop == "dynamic_stiffness":
+        if mesh:
+            mesh["integration"] = integration or "full"
+        return harmonic.dynamic_stiffness(sample, materials, frequencies, grains=grains,
+                                          orientations=orientations, tol=tol, maxiter=maxiter,
+                                          **mesh).to_dict()  # fmt: skip
+    return harmonic.complex_conductivity(sample, materials, frequencies, grains=grains,
+                                         orientations=orientations, tol=tol, maxiter=maxiter,
+                                         **mesh).to_dict()  # fmt: skip
 
 
 def _ntfa_paths(sample, materials, named_paths, spec: dict, tol: float, nonlinear) -> dict:

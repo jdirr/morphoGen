@@ -21,11 +21,11 @@ How the structures are sampled (:attr:`Section.sampling`):
   and random lattices, foams, trees), TPMS, tessellations, Gaussian fields, lattice
   fields (automata, growth, reconstructions, tile assemblies; the cells themselves when
   the grid is their lattice), laminates, honeycombs, nacre, Bouligand plywoods, level-set
-  foams, osteons, fractal sponges, scale-rich networks, woven textiles, grains with
-  subgrains or filled with another structure, and the shapes of Microgen: they only
-  evaluate the points of the grid they are given. So are the combinations of such
-  structures, Cox spheres in such aggregates, and the coatings and shells of unions of
-  spheres and segments (exact distances);
+  foams, osteons, fractal sponges, scale-rich networks, plate lattices, woven textiles,
+  grains with subgrains or filled with another structure, the shapes of Microgen and the
+  images segmented into their phases: they only evaluate the points of the grid they are
+  given. So are the combinations of such structures, Cox spheres in such aggregates, and
+  the coatings and shells of unions of spheres and segments (exact distances);
 * ``plane`` too for dead leaves and transparent dead leaves, on a cell as thick as the box
   along the axis (centred on the plane): their kernels wrap the leaves over the grid, a
   periodic grid being the whole box;
@@ -77,7 +77,9 @@ from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.combination import Combined
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.gaussian import GaussianField
+from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
+from morphogen.models.image import ImageStructure
 from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
@@ -87,6 +89,7 @@ from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalSt
 from morphogen.models.nested_grains import NestedGrainStructure
 from morphogen.models.osteons import OsteonStructure
 from morphogen.models.planar import plane_axes
+from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.tessellation import Tessellation
@@ -142,8 +145,10 @@ _POINTWISE = (
     ScaleRichStructure,
     ScaleRichPlates,
     ScaleRichBeams,
+    PlateLatticeStructure,
     MicrogenStructure,
     TextileStructure,
+    ImageStructure,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)
@@ -326,6 +331,8 @@ def _pointwise(micro) -> bool:
         return all(_pointwise(p) for p in micro.parts)
     if isinstance(micro, NestedGrainStructure):  # the k-d trees of the grains and subgrains
         return True  # and the point queries of the inner structure
+    if isinstance(micro, HierarchicalStructure):  # its levels read at the points one by one
+        return True
     return isinstance(micro, _POINTWISE)
 
 

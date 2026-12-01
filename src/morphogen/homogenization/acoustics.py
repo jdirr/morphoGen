@@ -74,13 +74,20 @@ from morphogen.stopping import checkpoint
 __all__ = [
     "AIR",
     "PARAMETERS",
+    "REFERENCE_CURVE",
+    "THIRD_OCTAVES",
     "Fluid",
     "absorption",
     "acoustic_parameters",
     "along_axis",
+    "band_loss",
     "equivalent_fluid",
+    "maa_panel",
+    "panel_transmission",
+    "perforated_panel",
     "pore_response",
     "thermal_permeability",
+    "weighted_reduction",
 ]
 
 #: The scalar results of :func:`acoustic_parameters` (columns of the tables of results
@@ -428,6 +435,405 @@ def equivalent_fluid(
         "wavenumber": omega * np.sqrt(density / bulk),
         "resistivity": float(eta / permeability),
     }
+
+
+def _over_cavity(surface_of, f, cavity, incidence, partitioned: bool, limit,
+                 fluid: Fluid) -> dict:  # fmt: skip
+    """The absorption of a panel over a cavity of the fluid ``cavity`` deep on a rigid
+    wall (None: on the wall), ``surface_of(behind)`` the surface impedance of the panel
+    over the impedance ``behind`` it, its holes carrying the sound across it whatever the
+    angle. At the angle ``theta`` the cavity is ``-i Z0 cot(k0 D)`` partitioned (locally
+    reacting: a honeycomb behind the panel), ``-i (Z0 / cos theta) cot(k0 D cos theta)``
+    open (the wave crossing it obliquely); the panel reflects ``(Z cos theta - Z0) / (Z cos
+    theta + Z0)``. ``incidence``: an angle or ``"diffuse"`` (Paris' average up to
+    ``limit``)."""
+    omega = 2.0 * np.pi * f
+    k0, z0 = omega / fluid.sound_speed, fluid.impedance
+
+    def surface(theta):
+        if cavity is None:
+            return surface_of(np.full(f.shape, np.inf + 0j))
+        c = 1.0 if partitioned else np.cos(theta)
+        return surface_of(-1j * z0 / (c * np.tan(k0 * cavity * c)))
+
+    def reflection(theta):
+        z = surface(theta) * np.cos(theta)
+        return (z - z0) / (z + z0)
+
+    if isinstance(incidence, str):
+        mean, angles, values = _diffuse(lambda theta: 1.0 - np.abs(reflection(theta)) ** 2,
+                                        incidence, limit)  # fmt: skip
+        return {"frequencies": f, "absorption": mean, "angles": angles,
+                "absorption_by_angle": values}  # fmt: skip
+    theta = _angle(incidence)
+    return {"frequencies": f, "absorption": 1.0 - np.abs(reflection(theta)) ** 2,
+            "surface_impedance": surface(theta), "reflection": reflection(theta)}  # fmt: skip
+
+
+def perforated_panel(
+    frequencies,
+    *,
+    thickness: float,
+    porosity: float,
+    permeability: float,
+    tortuosity: float,
+    viscous_length: float,
+    thermal_length: float | None = None,
+    cavity: float | None = None,
+    incidence=0.0,
+    partitioned: bool = True,
+    limit: float | None = None,
+    fluid: Fluid = AIR,
+) -> dict:
+    """The sound absorption of a perforated panel (a micro-perforated panel, a perforated
+    facing) ``thickness`` thick over a cavity of the fluid ``cavity`` deep on a rigid wall
+    (None: the panel on the wall), the panel a layer of the equivalent fluid of its holes
+    (Atalla & Sgard 2007; :func:`equivalent_fluid`, SI units): its ``porosity`` the open
+    area, its ``permeability`` that of the layer of its static flow resistance (``k0 = eta
+    P t``, ``P`` its permeance for the viscosity ``eta``: the ends of the holes included),
+    its ``tortuosity`` that of its inertance (``phi l / t``, ``l`` the length of its
+    potential flow: the ends of the holes included), its ``viscous_length`` and
+    ``thermal_length`` those of its holes (``2 A / P`` of their sections, by default the
+    same) — :func:`~morphogen.homogenization.plates.panel_parameters` gives them from the
+    flows through its cell. The layer's transfer matrix carries the impedance of the cavity
+    to its face (its holes carry the sound across it, whatever the angle): the
+    ``surface_impedance``, the ``reflection`` and the ``absorption``; the
+    ``transfer_impedance`` of the panel, ``i omega rho t`` (the drop of pressure across it
+    over the mean velocity through it, the fluid of its holes incompressible), tends to its
+    static resistance ``eta / P`` at low frequencies and to the reactance ``i omega rho0 l``
+    of its inertance at high ones.
+
+    ``incidence``: the angle of the plane wave from the normal (radians), or ``"diffuse"``
+    (Paris' average over the angles up to ``limit``, with the ``angles`` and the
+    ``absorption_by_angle``); ``partitioned``: the cavity divided into cells that the wave
+    does not cross along the panel (a honeycomb behind it: locally reacting, ``-i Z0
+    cot(k0 D)`` at any angle), or open (``-i (Z0 / cos theta) cot(k0 D cos theta)``)."""
+    if not thickness > 0.0:
+        raise ValueError("thickness: positive")
+    if cavity is not None and not cavity > 0.0:
+        raise ValueError("cavity: a positive depth, or None (the panel on the wall)")
+    medium = equivalent_fluid(frequencies, porosity=porosity, permeability=permeability,
+                              tortuosity=tortuosity, viscous_length=viscous_length,
+                              thermal_length=viscous_length if thermal_length is None
+                              else thermal_length, fluid=fluid)  # fmt: skip
+    f = medium["frequencies"]
+    omega = 2.0 * np.pi * f
+    k, zc = medium["wavenumber"], medium["impedance"]
+    kt = k * thickness
+
+    def surface_of(behind):
+        if np.all(np.isinf(behind)):
+            return -1j * zc / np.tan(kt)
+        return (np.cos(kt) * behind + 1j * zc * np.sin(kt)) / (
+            1j * np.sin(kt) / zc * behind + np.cos(kt))  # fmt: skip
+
+    out = _over_cavity(surface_of, f, None if cavity is None else float(cavity), incidence,
+                       partitioned, limit, fluid)  # fmt: skip
+    out["transfer_impedance"] = 1j * omega * medium["density"] * thickness
+    return out
+
+
+def _rotation(phi: float) -> np.ndarray:
+    """The matrix of the components (11, 22, 12; engineering shear) of the strains of the
+    plane in the axes turned by ``phi`` (radians), ``e' = R e``."""
+    c, s = np.cos(phi), np.sin(phi)
+    return np.array([[c * c, s * s, c * s], [s * s, c * c, -c * s],
+                     [-2.0 * c * s, 2.0 * c * s, c * c - s * s]])  # fmt: skip
+
+
+def _stiffness(value, shape: int, name: str) -> np.ndarray:
+    """An isotropic scalar or a matrix of the plane (``shape`` 3: bending, 11, 22, 12 with
+    the engineering twist; 2: transverse shear)."""
+    m = np.asarray(value, dtype=float)
+    if m.ndim == 0:
+        if not m > 0.0:
+            raise ValueError(f"{name}: positive")
+        if shape == 2:
+            return float(m) * np.eye(2)
+        nu = 0.0  # (the twist of an isotropic plate: D66 = (D11 - D12) / 2)
+        return float(m) * np.array([[1.0, nu, 0.0], [nu, 1.0, 0.0], [0.0, 0.0, 0.5 * (1 - nu)]])
+    if m.shape != (shape, shape) or not np.all(np.isfinite(m)):
+        raise ValueError(f"{name}: a scalar or a {shape} x {shape} matrix")
+    return 0.5 * (m + m.T)
+
+
+def _isotropic(d) -> bool:
+    """Whether a bending stiffness (3 x 3) is that of an isotropic plate."""
+    return bool(np.allclose(d[0, 0], d[1, 1]) and np.allclose(d[0, 2], 0.0)
+                and np.allclose(d[1, 2], 0.0)
+                and np.allclose(d[2, 2], 0.5 * (d[0, 0] - d[0, 1])))  # fmt: skip
+
+
+def _plate_frame(bending, shear, membrane, coupling, phi: float):
+    """The bending stiffness (3 x 3) and the transverse shear stiffness (2 x 2, or None)
+    of a plate in the axes of a wave along ``phi``, the membrane forces of the wave
+    condensed out of a plate whose stretching and bending are coupled (``N_nn = N_nt =
+    0``, ``e_tt = 0``: an infinite plate under a cylindrical wave)."""
+    r = _rotation(phi)
+    t = np.linalg.inv(r)  # (stresses: N' = t^T N)
+    d = t.T @ bending @ t
+    if coupling is not None:
+        a, b = t.T @ membrane @ t, t.T @ coupling @ t
+        free = [0, 2]  # (N_nn and N_nt zero, the strain e_tt zero)
+        d = d - b[free].T @ np.linalg.solve(a[np.ix_(free, free)], b[free])
+    if shear is None:
+        return d, None
+    c, s = np.cos(phi), np.sin(phi)
+    q = np.array([[c, s], [-s, c]])
+    return d, q @ shear @ q.T
+
+
+def _dynamic_stiffness(k, omega, mass, inertia, d, f, faces=None):
+    """The pressure per unit deflection, ``p / w``, of a plate (bending ``d``, transverse
+    shear ``f``: Mindlin, or None: Kirchhoff) under a wave of wavenumber ``k`` along its
+    first axis at the angular frequency ``omega``, its rotations solved (arrays of the
+    same shape); ``faces``: the part of ``d`` that the faces bend about their own middles,
+    which the shear does not soften (their rotation the slope of the panel)."""
+    if f is None:  # Kirchhoff: the rotation is the slope (Rayleigh's rotary inertia)
+        return d[0, 0] * k**4 - omega**2 * inertia * k**2 - omega**2 * mass
+    own = 0.0
+    if faces is not None:
+        own, d = faces[0, 0] * k**4, d - faces
+    j = 1j * k
+    w2i = omega**2 * inertia
+    system = np.zeros((*np.shape(k), 3, 3), dtype=complex)
+    system[..., 0, 0] = -(k**2) * f[0, 0] + omega**2 * mass - own
+    system[..., 0, 1] = -j * f[0, 0]
+    system[..., 0, 2] = -j * f[0, 1]
+    system[..., 1, 0] = j * f[0, 0]
+    system[..., 1, 1] = -(k**2) * d[0, 0] - f[0, 0] + w2i
+    system[..., 1, 2] = -(k**2) * d[0, 2] - f[0, 1]
+    system[..., 2, 0] = j * f[1, 0]
+    system[..., 2, 1] = -(k**2) * d[2, 0] - f[1, 0]
+    system[..., 2, 2] = -(k**2) * d[2, 2] - f[1, 1] + w2i
+    rhs = np.zeros((*np.shape(k), 3, 1), dtype=complex)
+    rhs[..., 0, 0] = -1.0  # (a unit pressure)
+    w = np.linalg.solve(system, rhs)[..., 0, 0]
+    return 1.0 / w
+
+
+def _paris_nodes(low: float, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """The nodes and the weights of Paris' average in ``v = cos^2 theta`` over ``[low, 1]``
+    (``low`` the square of the cosine of the limit; weights summing to one): ``n``
+    midpoints from 0.01 (or ``low``) to 1, and down to ``1e-14`` nodes geometric in ``v``
+    (the trapezoids of ``ln v``), where a heavy panel lets most of the sound through at
+    grazing incidence."""
+    if n < 16:
+        raise ValueError("points: 16 or more")
+    grazing = 1e-2
+    start = max(low, grazing)
+    nodes = start + (1.0 - start) * (np.arange(n) + 0.5) / n
+    weights = np.full(n, (1.0 - start) / n)
+    if low < grazing:
+        logs = np.linspace(np.log(max(low, 1e-14)), np.log(grazing), 200)
+        step = logs[1] - logs[0]
+        tail = np.exp(logs)
+        trapezoids = np.full(logs.size, step)
+        trapezoids[[0, -1]] *= 0.5
+        nodes = np.concatenate([tail, nodes])
+        weights = np.concatenate([trapezoids * tail, weights])
+    return nodes, weights / (1.0 - low)
+
+
+def _refined(values, cosines, weights, low: float, n: int, at) -> np.ndarray:
+    """Paris' average of the transmission ``values`` (frequencies x nodes of
+    :func:`_paris_nodes`, the last ``n`` of them uniform), the five cells around the peak
+    of each frequency (a coincidence, narrower than the cells when the panel is little
+    damped) integrated again by 64 points of Gauss and Legendre (``at``: the transmission
+    at angles per frequency)."""
+    total = values @ weights
+    uniform = np.arange(cosines.size - n, cosines.size)
+    start, step = cosines[uniform[0]], cosines[uniform[1]] - cosines[uniform[0]]
+    peak = np.argmax(values[:, uniform], axis=1)
+    first, last = np.maximum(peak - 2, 0), np.minimum(peak + 2, uniform.size - 1)
+    cells = first[:, None] + np.arange(5)[None, :]
+    inside = cells <= last[:, None]
+    picked = uniform[np.minimum(cells, uniform.size - 1)]
+    rows = np.arange(values.shape[0])[:, None]
+    coarse = np.where(inside, values[rows, picked] * weights[picked], 0.0).sum(axis=1)
+    a, b = start + (first - 0.5) * step, start + (last + 0.5) * step  # (the edges of the cells)
+    nodes, w = np.polynomial.legendre.leggauss(64)
+    v = 0.5 * (a + b)[:, None] + 0.5 * (b - a)[:, None] * nodes[None, :]
+    fine = at(np.arccos(np.sqrt(np.clip(v, 0.0, 1.0)))) @ w * 0.5 * (b - a) / (1.0 - low)
+    return total - coarse + fine
+
+
+def panel_transmission(frequencies, *, mass: float, bending, shear=None, inertia: float = 0.0,
+                       membrane=None, coupling=None, faces=None, loss=0.01, incidence=0.0,
+                       azimuth: float = 0.0, limit: float | None = None, points: int = 1000,
+                       fluid: Fluid = AIR) -> dict:  # fmt: skip
+    """The sound transmission of an infinite panel — a plate, a laminate, a sandwich panel
+    — between two half-spaces of the fluid (SI units): its ``mass`` per unit area, its
+    ``bending`` stiffness ``D`` (a scalar, or the 3 x 3 matrix of the theory of laminates:
+    11, 22, 12, the engineering twist), its transverse ``shear`` stiffness ``F`` of
+    Reissner and Mindlin (a scalar or 2 x 2, ``Q = F gamma``; None: rigid in shear, the
+    plate of Kirchhoff), its rotary ``inertia`` per unit area (the second moment of its
+    mass about its middle), and for an unsymmetric panel its ``membrane`` and ``coupling``
+    stiffnesses ``A`` and ``B`` (the membrane forces of the wave condensed out); its
+    ``loss`` factor on its stiffnesses (or two: on its bending and on its shear, a stiff
+    sheet and a damping core). ``faces``: the part of ``D`` that the faces of a sandwich
+    bend about their own middles (thick faces: ``2 E t^3 / (12 (1 - nu^2))`` for two faces
+    ``t`` thick), in parallel with the rest, which the shear of the core softens: the
+    panel bends as its faces alone once its core shears freely (the panes of a laminated
+    glass decoupled by their interlayer).
+
+    A plane wave at the angle ``theta`` from the normal, along the direction ``azimuth`` of
+    the plane, drives the panel at the trace wavenumber ``k = k0 sin theta``: its rotations
+    solved (Mindlin's plate: the bending, the shear and the rotary inertia), the pressure
+    per unit deflection ``S(k, omega)`` gives its impedance ``Z = S / (i omega)`` and the
+    transmission ``tau = 1 / |1 + Z cos theta / (2 rho0 c0)|^2``, its ``loss`` the
+    transmission loss ``-10 log10 tau`` (dB). At normal incidence the mass law; the waves
+    of bending along the panel coincide with the trace of the sound above the critical
+    frequency ``c0^2 / (2 pi) sqrt(m / D)`` (``critical``, along x and y), where the panel
+    lets the sound through (Cremer); a panel soft in shear bends its waves into shear waves
+    of speed ``sqrt(F / m)``, which coincide with no sound slower than them (Kurtze and
+    Watters' panels).
+
+    ``incidence``: the angle from the normal (radians), or ``"diffuse"``: Paris' average
+    over the angles up to ``limit`` (by default all; 78 degrees, the field incidence, is
+    common) and, for an anisotropic panel, over the directions of the plane: ``points``
+    angles uniform in ``cos^2 theta`` (the narrow coincidences resolved), and 200 more
+    geometric toward grazing incidence, where a heavy panel lets the most sound through
+    (the random incidence mass law, ``ln(1 + a^2) / a^2``, ``a = omega m / (2 rho0 c0)``)."""
+    f = _hertz(frequencies)
+    if not mass > 0.0:
+        raise ValueError("mass: positive (per unit area)")
+    if not inertia >= 0.0:
+        raise ValueError("inertia: zero or positive")
+    if (membrane is None) != (coupling is None):
+        raise ValueError("membrane and coupling: both (an unsymmetric panel), or neither")
+    given = np.asarray(loss, dtype=float).ravel()
+    if given.size not in (1, 2) or not np.all(given >= 0.0):
+        raise ValueError("loss: a factor, or two (bending, shear), zero or positive")
+    losses = np.broadcast_to(given, (2,))
+    bend_damping, shear_damping = 1.0 + 1j * losses[0], 1.0 + 1j * losses[1]
+    d0 = _stiffness(bending, 3, "bending")
+    f0 = None if shear is None else _stiffness(shear, 2, "shear")
+    e0 = None if faces is None else _stiffness(faces, 3, "faces")
+    a0 = None if membrane is None else _stiffness(membrane, 3, "membrane")
+    b0 = None if coupling is None else np.asarray(coupling, dtype=float)
+    if b0 is not None and b0.shape != (3, 3):
+        raise ValueError("coupling: a 3 x 3 matrix")
+    omega = 2.0 * np.pi * f
+    k0, z0 = omega / fluid.sound_speed, fluid.impedance
+
+    def tau(theta, phi):
+        """The transmission at the angles ``theta`` (a scalar, the angles of all the
+        frequencies, or an array of angles per frequency) along the direction ``phi``."""
+        d, q = _plate_frame(d0, f0, a0, b0, phi)
+        e = None if e0 is None else _plate_frame(e0, None, None, None, phi)[0] * bend_damping
+        d, q = d * bend_damping, None if q is None else q * shear_damping
+        theta = np.asarray(theta, dtype=float)
+        if theta.ndim == 1:
+            theta = np.broadcast_to(theta, (f.size, theta.size))
+        k = k0[:, None] * np.sin(theta) if theta.ndim else k0 * np.sin(theta)
+        om = omega[:, None] if theta.ndim else omega
+        z = _dynamic_stiffness(k, om, float(mass), float(inertia), d, q, e) / (1j * om)
+        return 1.0 / np.abs(1.0 + z * np.cos(theta) / (2.0 * z0)) ** 2
+
+    isotropic = (_isotropic(d0) and (e0 is None or _isotropic(e0)) and b0 is None
+                 and (f0 is None or (np.allclose(f0[0, 0], f0[1, 1])
+                                     and np.allclose(f0[0, 1], 0.0))))  # fmt: skip
+    out: dict = {"frequencies": f}
+    if isinstance(incidence, str):
+        if incidence != "diffuse":
+            raise ValueError("incidence: an angle from the normal (radians), or 'diffuse'")
+        top = 0.5 * np.pi if limit is None else float(limit)
+        if not 0.0 < top <= 0.5 * np.pi:
+            raise ValueError("limit: an angle in (0, π/2]")
+        low = float(np.cos(top) ** 2)
+        cosines, weights_v = _paris_nodes(low, int(points))
+        theta = np.arccos(np.sqrt(cosines))
+        if isotropic:
+            phis, weights = np.array([0.0]), np.array([1.0])
+        else:  # the directions of the plane (a half-turn: the other half its mirror)
+            nodes, w = np.polynomial.legendre.leggauss(16)
+            phis, weights = 0.5 * np.pi * (nodes + 1.0), w / w.sum()
+        by_angle, mean = np.zeros((f.size, theta.size)), np.zeros(f.size)
+        for phi, wt in zip(phis, weights, strict=True):
+            values = tau(theta, phi)
+            by_angle += wt * values
+            mean += wt * _refined(values, cosines, weights_v, low, int(points),
+                                  lambda t, phi=phi: tau(t, phi))  # fmt: skip
+
+        out.update({"transmission": mean, "angles": theta, "transmission_by_angle": by_angle})
+    else:
+        theta = _angle(incidence)
+        out["transmission"] = tau(theta, float(azimuth))
+    out["loss"] = -10.0 * np.log10(out["transmission"])
+    crit = []
+    for phi in (0.0, 0.5 * np.pi):
+        d, _ = _plate_frame(d0, None, a0, b0, phi)
+        crit.append(fluid.sound_speed**2 / (2.0 * np.pi) * np.sqrt(mass / d[0, 0]))
+    out["critical"] = np.array(crit)
+    return out
+
+
+#: The centres of the one-third octave bands of ISO 717-1, 100 Hz to 3150 Hz (exact:
+#: ``1000 * 10^(n / 10)``)
+THIRD_OCTAVES = 1000.0 * 10.0 ** (np.arange(-10, 6) / 10.0)
+#: The reference values of the airborne sound insulation of ISO 717-1 in those bands (dB)
+REFERENCE_CURVE = np.array([33, 36, 39, 42, 45, 48, 51, 52, 53, 54, 55, 56, 56, 56, 56, 56],
+                           dtype=float)  # fmt: skip
+
+
+def band_loss(transmission_at, *, points: int = 7) -> np.ndarray:
+    """The transmission loss in the one-third octave bands of :data:`THIRD_OCTAVES` (dB):
+    the transmission ``transmission_at(frequencies)`` (an array per array of frequencies)
+    averaged over each band, ``points`` frequencies spread over its sixth of an octave on
+    each side of its centre (the energy, not the decibels, averaged)."""
+    if points < 1:
+        raise ValueError("points: 1 or more")
+    offsets = 2.0 ** ((np.arange(points) + 0.5) / points / 3.0 - 1.0 / 6.0)
+    f = (THIRD_OCTAVES[:, None] * offsets[None, :]).ravel()
+    tau = np.asarray(transmission_at(f), dtype=float).reshape(THIRD_OCTAVES.size, points)
+    return -10.0 * np.log10(tau.mean(axis=1))
+
+
+def weighted_reduction(loss) -> tuple[float, np.ndarray]:
+    """The weighted sound reduction index ``Rw`` of ISO 717-1 from the transmission loss in
+    the 16 one-third octave bands from 100 Hz to 3150 Hz (:func:`band_loss`): the
+    reference curve moved by steps of 1 dB as high as the sum of its excess over the loss
+    stays within 32 dB; ``Rw`` is its value at 500 Hz. Returns it with the curve moved."""
+    loss = np.asarray(loss, dtype=float)
+    if loss.shape != REFERENCE_CURVE.shape:
+        raise ValueError("loss: the 16 one-third octave bands from 100 Hz to 3150 Hz")
+    shift = np.floor(loss.min() - REFERENCE_CURVE.max()) - 1.0  # (no excess at all)
+    while np.maximum(REFERENCE_CURVE + shift + 1.0 - loss, 0.0).sum() <= 32.0:
+        shift += 1.0
+    curve = REFERENCE_CURVE + shift
+    return float(curve[7]), curve
+
+
+def maa_panel(frequencies, *, thickness: float, diameter: float, porosity: float,
+              cavity: float, incidence=0.0, partitioned: bool = True,
+              limit: float | None = None, fluid: Fluid = AIR) -> dict:  # fmt: skip
+    """Maa's micro-perforated panel (1998): round holes of ``diameter`` through a panel
+    ``thickness`` thick, ``porosity`` open, over a cavity ``cavity`` deep (SI units). The
+    exact oscillating flow in a tube (Crandall) and Maa's end corrections: with
+    ``x = d sqrt(omega rho0 / (4 eta))``, the transfer impedance ``Z / (rho0 c) = r + i
+    omega m``, ``r = 32 eta t / (phi rho0 c d^2) (sqrt(1 + x^2 / 32) + sqrt(2) x d / (32
+    t))`` and ``omega m = omega t / (phi c) (1 + 1 / sqrt(9 + x^2 / 2) + 0.85 d / t)``; the
+    ``absorption`` with the cavity, at the ``incidence`` and ``partitioned`` or not as in
+    :func:`perforated_panel`. A reference of :func:`perforated_panel`, whose ends of the
+    holes are those of their exact flows: at low frequencies Maa's resistance lacks the
+    resistance of the ends (Sampson's), and its reactance takes 0.85 d for both ends
+    (Rayleigh's thin hole: pi d / 4)."""
+    f = _hertz(frequencies)
+    omega = 2.0 * np.pi * f
+    eta, rho0, c = fluid.viscosity, fluid.density, fluid.sound_speed
+    d, t, phi = float(diameter), float(thickness), float(porosity)
+    x = d * np.sqrt(omega * rho0 / (4.0 * eta))
+    r = 32.0 * eta * t / (phi * rho0 * c * d**2) * (np.sqrt(1.0 + x**2 / 32.0)
+                                                   + np.sqrt(2.0) * x * d / (32.0 * t))  # fmt: skip
+    m = omega * t / (phi * c) * (1.0 + 1.0 / np.sqrt(9.0 + x**2 / 2.0) + 0.85 * d / t)
+    transfer = fluid.impedance * (r + 1j * m)
+    if not float(cavity) > 0.0:
+        raise ValueError("cavity: a positive depth")
+    out = _over_cavity(lambda behind: transfer + behind, f, float(cavity), incidence,
+                       partitioned, limit, fluid)  # fmt: skip
+    out["transfer_impedance"] = transfer
+    return out
 
 
 def pore_response(frequencies, shape: str, size: float, *, fluid: Fluid = AIR) -> dict:

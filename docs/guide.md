@@ -10,10 +10,11 @@ questions.
 
 | Step | Page | What it covers |
 |---|---|---|
-| Generate | [Models of microstructures](models.md) | the 43 models by family and the shapes of Microgen, their anisotropy, their sizes (monodisperse or polydisperse), automata and growth, nested and bio-inspired models |
+| Generate | [Models of microstructures](models.md) | the 49 models by family and the shapes of Microgen, their anisotropy, their sizes (monodisperse or polydisperse), automata and growth, nested and bio-inspired models |
 | Describe | [Geometry, voxels and meshes](geometry.md) | exact descriptions, implicit functions, voxel images, conforming meshes, symmetric cells |
 | Measure | [Measures and theory](measures.md) | the closed forms of the models, the measures of images, percolation, crystallographic textures |
-| Compute | [Apparent properties](properties.md) | the solvers, elasticity and conduction, polycrystals, mixed loadings, the other physics, frames of beams, waves |
+| Compute | [The library of materials](library.md) | the materials of the phases by their names — metals, crystals, ceramics, glasses, polymers, elastomers, fibres, fluids —, their values, sources and units; materials of one's own |
+| | [Apparent properties](properties.md) | the solvers, elasticity and conduction, polycrystals, mixed loadings, the other physics, frames of beams, waves |
 | | [Guide to the physics](physics.md) | every physical problem, its solver and the name of its property |
 | Load | [Behaviours along loading paths](behaviours.md) | plasticity, crystals, finite strains, MFront and Z-set laws, identification, reduced and learned models, micromorphic continua |
 | Break | [Fracture, contact and fatigue](fracture.md) | the phase field, cohesive zones and cracks, interfaces that debond, contact and friction, high-cycle fatigue |
@@ -30,8 +31,9 @@ Two application modules build on this chain: [laser-architectured sheets](laser.
 ## The package
 
 The modules of `morphogen` follow the same steps: `models` and `automata` generate,
-`mesh` and `io` discretize and write, `analysis` measures, `homogenization`, `fracture`,
-`contact` and `micromorphic` compute, `rve` and `results` gather the studies. The
+`mesh` and `io` discretize and write, `analysis` measures, `library` gives the materials of
+the phases, `homogenization`, `fracture`, `contact` and `micromorphic` compute, `rve` and
+`results` gather the studies. The
 [map of the package](api.md#the-package-at-a-glance) lists them all, with the page of the
 API reference of each.
 

@@ -23,6 +23,10 @@ Outputs of a run (in ``outputs.directory``):
 * with a ``visualization`` section, the figures and videos of the first realizations
   (``<name>_<index>_<view>.<format>``, see :mod:`morphogen.viz.workflow`): sections and
   orthoslices of the image, views of the mesh, fields on the deformed mesh, curves;
+* with ``outputs.code_aster``, the study of Code_Aster of the conforming mesh of each
+  realization (``<name>_<index>_aster/``: its mesh, command and export files,
+  :mod:`morphogen.io.code_aster`); with ``outputs.openfoam``, the case of OpenFOAM of its
+  image or of its conforming mesh (``<name>_<index>_openfoam/``, :mod:`morphogen.io.openfoam`);
 * ``run.json``: configuration, theoretical values, versions and timing (and the notation
   of the stiffness and compliance, ``stiffness_notation``, when they are computed);
 * with ``outputs.database``, the run is added to that database of the configurations
@@ -71,21 +75,44 @@ from morphogen.config import (
 )
 from morphogen.domain import Domain
 from morphogen.homogenization import Apparent, PathResult, Response, bounds, homogenize
-from morphogen.homogenization.apparent import COUPLED, FLOW, HARMONIC
+from morphogen.homogenization.apparent import (
+    COUPLED,
+    FLOW,
+    HARMONIC,
+    MAGNETIC,
+    MICROMAGNETIC,
+    PLATES,
+)
 from morphogen.homogenization.beremin import path_beremin
+from morphogen.homogenization.core import VOIGT_NAMES
 from morphogen.homogenization.coupled import coupled_entries
+from morphogen.homogenization.elements import VOIGT
 from morphogen.homogenization.fatigue import path_fatigue
 from morphogen.homogenization.materials import any_oriented
-from morphogen.homogenization.postprocess import NOTATION, matrix_entries, normalized_values
+from morphogen.homogenization.postprocess import (
+    NOTATION,
+    engineering_constants,
+    matrix_entries,
+    normalized_values,
+)
+from morphogen.homogenization.unidirectional import (
+    fibre_directions,
+    misaligned_conductivity,
+    misaligned_expansion,
+    misaligned_stiffness,
+)
 from morphogen.homogenization.xfem import LevelSetSample
+from morphogen.image import VoxelImage
 from morphogen.io.tables import write_table
 from morphogen.mesh.conforming import conforming_mesh
 from morphogen.mesh.surface import surface_mesh
 from morphogen.mesh.tetra import TetMesh
+from morphogen.mesh.triangles import TriMesh, plane_mesh
 from morphogen.mesh.voxel import voxel_mesh
 from morphogen.models.base import Microstructure, Model
 from morphogen.models.implicit import implicit_functions
 from morphogen.rve import report as rve_report
+from morphogen.rve.study import TENSOR_PROPERTIES
 from morphogen.seeding import derive_seed
 from morphogen.stopping import checkpoint
 from morphogen.viz.workflow import element_arrays
@@ -233,20 +260,62 @@ def _write_fields(result: Apparent, path_stem: Path) -> Path:
     """Local fields of a solution: ``.vtu`` on its mesh, ``.vti`` on its image."""
     support = result.solution.support
     arrays = _field_arrays(result)
-    if isinstance(support, TetMesh):
+    if isinstance(support, (TetMesh, TriMesh)):
         fields = result.solution.fields
         nodal = {}
         if "displacement" in fields:
-            nodal["displacement"] = fields["displacement"]
+            u = np.asarray(fields["displacement"], dtype=float)
+            if u.shape[1] == 2:  # plane strain: the vectors of ParaView have three components
+                u = np.column_stack([u, np.zeros(len(u))])
+            nodal["displacement"] = u
         if "temperature" in fields:
             nodal["temperature"] = fields["temperature"]
         cell = {k: np.asarray(v, dtype=np.float32) for k, v in arrays.items()}
-        return io.write_vtu_tet(path_stem.with_suffix(".vtu"), support, cell, nodal)
+        write = io.write_vtu_tri if isinstance(support, TriMesh) else io.write_vtu_tet
+        return write(path_stem.with_suffix(".vtu"), support, cell, nodal)
     images = [support.with_data(np.asarray(v, dtype=np.float32), name=k) for k, v in arrays.items()]
     return io.write_vti(path_stem.with_suffix(".vti"), images)
 
 
-def _mesh_fractions(mesh: TetMesh, materials) -> dict[int, float]:
+def _write_flow(pores: TriMesh | TetMesh, velocity: np.ndarray, path_stem: Path) -> Path:
+    """The velocities of the three flows (under the unit forces along x, y and z) at the
+    nodes of the triangles or the tetrahedra of the pores: ``.vtu``."""
+    nodal = {f"velocity_{axis}": velocity[k] for k, axis in enumerate("xyz")}
+    write = io.write_vtu_tri if isinstance(pores, TriMesh) else io.write_vtu_tet
+    return write(path_stem.with_suffix(".vtu"), pores, {}, nodal)
+
+
+def _write_loop(res: dict, image, path_stem: Path, tables=(), fields: bool = False) -> None:
+    """A hysteresis loop: its rows (``.csv`` and the other formats of the tables) and, with
+    the ``fields``, the magnetization of the voxels at each step kept (``.vti``: its
+    components ``m_x``, ``m_y``, ``m_z`` over the saturation, zero where it is not
+    magnetic)."""
+    rows = res.pop("rows", [])
+    states, kept = res.pop("states", []), res.pop("kept", [])
+    distribution = res.pop("distribution", None)
+    write_rows(path_stem.with_suffix(".csv"), rows)
+    for fmt in tables:
+        write_table(path_stem.with_suffix(f".{fmt}"), rows)
+    log.info("the hysteresis loop: %s (coercive field %.5g A/m, remanence %.4g)",
+             path_stem.with_suffix(".csv").name, res["coercivity"], res["remanence"])  # fmt: skip
+    if distribution is not None:  # (first-order reversal curves: their FORC distribution)
+        target = Path(f"{path_stem}_distribution.csv")
+        write_rows(target, distribution)
+        log.info("the FORC distribution: %s (its peak at Hc %.5g A/m, Hu %.5g A/m)",
+                 target.name, res["coercivity_peak"], res["interaction_peak"])  # fmt: skip
+    if not fields or not isinstance(image, VoxelImage):
+        return
+    for step, m in zip(kept, states, strict=True):
+        arrays = [image.with_data(np.asarray(m[..., k], dtype=np.float32), name=f"m_{a}")
+                  for k, a in enumerate("xyz")]  # fmt: skip
+        target = Path(f"{path_stem}_{step + 1}.vti")
+        io.write_vti(target, [image.with_data(image.data, name="phase"), *arrays])
+    if states:
+        log.info("the domains of %d steps of the loop: %s_<step>.vti", len(states),
+                 path_stem.name)  # fmt: skip
+
+
+def _mesh_fractions(mesh: TetMesh | TriMesh, materials) -> dict[int, float]:
     """Volume fractions of the phases of a mesh; a phase left out of the mesh (the pores
     of porous media) takes the rest of the box."""
     fractions = mesh.phase_fractions()
@@ -277,12 +346,22 @@ def _homogenize(
     figures and videos (true, or ``"steps"`` for the loading paths); ``tables``: formats of
     the curves of the paths besides .csv."""
     extra = {} if grains is None else {"grains": grains[0], "orientations": grains[1]}
+    if isinstance(sample, TriMesh):  # the elastic problems of the plane
+        extra["plane"] = spec.plane
     # the fatigue of a cycle and the criterion of Beremin read the stresses of each step
     judged = spec.fatigue or spec.beremin
     fields = "steps" if keep == "steps" or judged else bool(spec.fields or keep)
-    results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
     values: dict = {}
     rows: list[dict] = []
+    if spec.method == "levels":  # a hierarchy (the sample its realization), level by level
+        law = _levels(sample, spec)
+        results = dict(law.effective.results)
+        values.update({f"levels.{k}": v for k, v in law.entries().items()
+                       if k.startswith(("level_", "branch_"))})  # fmt: skip
+        if spec.levels.get("buckling"):
+            values.update(_level_buckling(sample, spec))
+    else:
+        results = homogenize(sample, spec.materials, **spec.options(), fields=fields, **extra)
     for key, res in results.items():
         if isinstance(res, PathResult):
             if spec.fatigue and res.name == spec.fatigue["path"] and res.fields:
@@ -333,22 +412,58 @@ def _homogenize(
             if spec.fields and res.solution.fields is not None:
                 _write_fields(res, outdir / f"{stem}_{key.replace('.', '_')}")
         else:
+            pores, velocity = res.pop("pores", None), res.pop("velocity", None)
+            if spec.fields and pores is not None and velocity is not None:
+                written = _write_flow(pores, velocity, outdir / f"{stem}_{key.replace('.', '_')}")
+                log.info("the velocities of the flows of %s: %s", key, written.name)
             named = {}
             prop, _, bc = key.partition(".")
+            if prop in MICROMAGNETIC:  # the loop, and its domains with the fields
+                _write_loop(res, sample, outdir / f"{stem}_{key.replace('.', '_')}",
+                            tables, spec.fields)  # fmt: skip
             if prop in COUPLED:  # the tensors of a coupled law, by name
                 named = coupled_entries(res)
-            elif prop in HARMONIC or prop in FLOW:  # their scalar entries, by name
-                named = {}
+            elif prop in HARMONIC or prop in FLOW or prop in MAGNETIC or prop in MICROMAGNETIC:
+                named = {}  # (their entries, by name)
+            elif prop in PLATES:  # A11.., B.., D.. and the moduli, as laminates name them
+                from morphogen.homogenization.panels import panel_entries
+                from morphogen.homogenization.plate_buckling import buckling_entries
+                from morphogen.homogenization.plate_collapse import collapse_entries
+                from morphogen.homogenization.plate_strength import strength_entries
+                from morphogen.homogenization.plates import (
+                    bowing_entries,
+                    conductance_entries,
+                    inertance_entries,
+                    permeance_entries,
+                    plate_entries,
+                    shear_entries,
+                    sound_entries,
+                )
+
+                entries_of = {"plate_stiffness": plate_entries,
+                              "plate_shear": shear_entries,
+                              "plate_sound": sound_entries,
+                              "plate_strength": strength_entries,
+                              "plate_collapse": collapse_entries,
+                              "plate_buckling": buckling_entries,
+                              "plate_panel": panel_entries,
+                              "plate_conductance": conductance_entries,
+                              "plate_bowing": bowing_entries,
+                              "plate_permeance": permeance_entries,
+                              "plate_inertance": inertance_entries}[prop]  # fmt: skip
+                named = entries_of(res)
             elif prop not in ("thermal_expansion", "swelling"):  # theirs are named A.., B..
                 named = matrix_entries(res["tensor"], "C")
-            if "compliance" in res:  # of the stiffness: S = C^-1, in the same notation
+            if "compliance" in res and prop not in PLATES:  # of the stiffness: S = C^-1
                 named.update(matrix_entries(res["compliance"], "S"))
             named.update({n: v for n, v in res.items() if isinstance(v, float)})
             values.update({f"{key}.{k}": v for k, v in named.items()})
             for name, entry in entries:  # the scalar results of the statistics of RVE studies
                 if name == prop and entry in named:
                     rows.append({"property": f"{prop}.{entry}", "bc": bc, "value": named[entry]})
-    if isinstance(sample, TetMesh):
+    if spec.method == "levels":  # those of the cell of the first level
+        fractions = dict(law.effective.fractions)
+    elif isinstance(sample, (TetMesh, TriMesh)):
         fractions = _mesh_fractions(sample, spec.materials)
     elif isinstance(sample, LevelSetSample):
         fractions = sample.phase_fractions()
@@ -361,19 +476,32 @@ def _homogenize(
     return values, rows, results
 
 
-def _conforming_mesh(micro: Microstructure, cfg: RunConfig) -> tuple[TetMesh, dict]:
+def _conforming_mesh(micro: Microstructure, cfg: RunConfig) -> tuple[TetMesh | TriMesh, dict]:
+    """The conforming mesh of a realization: tetrahedra, or triangles of the plane
+    (``mesh.plane``, by default for the columnar grains of tessellations of coplanar
+    germs), and its summary."""
     homog = cfg.homogenization
     porous = homog.void_phases if homog is not None else set()
-    mesh = conforming_mesh(micro, **cfg.mesh.kwargs(porous))
+    if homog is not None and "hydraulic_permeability" in homog.properties:
+        porous = set()  # the flow through the pores: meshed with the solid
+    started = time.perf_counter()
+    if cfg.mesh.plate is not None:  # the cell of a plate: its layers over all the phases
+        from morphogen.homogenization.plates import plate_cell
+
+        heights, phases = cfg.mesh.plate_layers(float(micro.domain.lower[2]))
+        mesh = plate_cell(plane_mesh(micro, **cfg.mesh.plane_kwargs(set())), heights, phases)
+    elif cfg.mesh.on_plane(micro):
+        mesh = plane_mesh(micro, **cfg.mesh.plane_kwargs(porous))
+    else:
+        mesh = conforming_mesh(micro, **cfg.mesh.kwargs(porous))
     q = mesh.quality()
     info = {
         "mesh_nodes": mesh.n_nodes,
         "mesh_elements": mesh.n_elements,
         "mesh_order": mesh.order,
         "mesh_quality_min": float(q.min()) if q.size else float("nan"),
-        "mesh_time_s": sum(  # the background, octree, cells or complex, and MMG
-            float(v) for k, v in mesh.metadata.items() if k.startswith("time_") and k.endswith("_s")
-        ),
+        # the whole of the meshing (the meshes of the plane time none of their steps)
+        "mesh_time_s": round(time.perf_counter() - started, 3),
     }
     return mesh, info
 
@@ -398,35 +526,75 @@ def _process(
     homog = cfg.homogenization
     fe = homog is not None and homog.method == "fe"
     xfem = homog is not None and homog.method == "xfem"
+    levels = homog is not None and homog.method == "levels"  # a hierarchy, level by level
     viz = cfg.visualization
     viz = viz if viz is not None and index < viz.realizations else None
     values: dict = {}
     mesh = None
+    fibres = None
+    if homog is not None and homog.misaligned and homogenize:
+        try:  # (before the mesh: a structure without fibres fails at once)
+            fibres = fibre_directions(micro)
+        except ValueError as error:
+            raise ValueError(f"{stem}: homogenization.misaligned: {error}") from None
     shown = viz is not None and viz.shows("mesh")
+    foam = out.openfoam is not None and out.openfoam.get("sample") == "mesh"
     if cfg.mesh is not None and (
-        fe or out.conforming_mesh or "volume_fraction" in measures or shown
+        fe
+        or out.conforming_mesh
+        or "volume_fraction" in measures
+        or shown
+        or out.code_aster is not None
+        or foam
     ):
         mesh, info = _conforming_mesh(micro, cfg)
         checkpoint()  # a stop after the mesh (morphogen.stopping)
         values.update(info)
+        plane = isinstance(mesh, TriMesh)
+        if plane and (out.code_aster is not None or foam):
+            raise ValueError(
+                f"{stem}: a mesh of the plane (the columnar grains of coplanar germs); the "
+                "files of Code_Aster and of OpenFOAM take tetrahedra (mesh.plane: false)"
+            )
+        kind = "tri" if plane else "tet"
         for fmt in out.conforming_mesh:
             # Abaqus inputs with the materials of the phases (MFront laws for the nonlinear,
-            # and for all in finite strains)
+            # and for all in finite strains; the elastic ones of the plane elements)
             extra = {}
             if fmt == "inp" and homog is not None:
-                extra = {"materials": homog.materials, "kinematics": _kinematics(homog)}
-            io.save_mesh(mesh, outdir / f"{stem}_tet.{fmt}", **extra)
+                extra = {"materials": homog.materials}
+                if not plane:
+                    extra["kinematics"] = _kinematics(homog)
+            target = outdir / f"{stem}_{kind}.{fmt}"
+            try:
+                io.save_mesh(mesh, target, **extra)
+            except ValueError as error:
+                if not (plane and extra):
+                    raise
+                log.warning("%s: the plane elements without materials (%s)", target.name, error)
+                io.save_mesh(mesh, target)
         if out.periodic_pairs and mesh.periodic:
-            io.write_periodic_pairs(outdir / f"{stem}_tet_periodic.csv", mesh)
+            io.write_periodic_pairs(outdir / f"{stem}_{kind}_periodic.csv", mesh)
         if out.periodic_equations and mesh.periodic:
-            io.write_periodic_equations(outdir / f"{stem}_tet_equations.inp", mesh)
+            io.write_periodic_equations(outdir / f"{stem}_{kind}_equations.inp", mesh)
+        if out.code_aster is not None:  # the study of the apparent properties of the mesh
+            io.write_code_aster(outdir / f"{stem}_aster", mesh, homog.materials, name=stem,
+                                **out.code_aster)  # fmt: skip
+        if foam:
+            options = {k: v for k, v in out.openfoam.items() if k != "sample"}
+            io.write_openfoam(outdir / f"{stem}_openfoam", mesh, **options)
     if out.neper:
         io.write_neper(outdir / stem, micro)
+    exact = [m for m in measures if m in _exact_names()]
+    if exact:  # on the implicit geometry of the realization itself, without voxels
+        from morphogen.morphology.measures import measure_exact
+
+        values.update(measure_exact(micro, exact, seed=index))
     morph = [m for m in measures if m in _measure_names()]
     use_image = cfg.voxels is not None and (
         out.needs_voxels
         or bool(morph)
-        or (homog is not None and not fe and not xfem and homogenize)
+        or (homog is not None and not fe and not xfem and not levels and homogenize)
         or cfg.diffusion is not None
         or (viz is not None and viz.shows("image", "labels"))
     )
@@ -447,12 +615,12 @@ def _process(
     fe_rows: list[dict] = []
     results = None
     if homog is not None and homogenize:
-        sample = mesh if fe else image
+        sample = micro if levels else mesh if fe else image
         if xfem:  # the level set on the grid of the voxels section, cut by the interfaces
             grid = cfg.voxels
             sample = LevelSetSample.of(micro, grid.shape, spacing=grid.voxel_size)
         grains = None
-        if not fe and not xfem and _oriented(micro, homog):
+        if not fe and not xfem and not levels and _oriented(micro, homog):
             # crystals turned by the orientations of the grains of the image
             if labels is None:
                 labels = micro.labels(grid=image.grid())
@@ -472,11 +640,116 @@ def _process(
             entries=entries,
         )
         values.update(fe_values)
+        if fibres is not None:
+            values.update(_misaligned(results, *fibres, stem))
+        if out.shell_section:
+            _write_section(results, outdir, stem)
     if viz is not None:
         from morphogen.viz.workflow import visualize
 
         visualize(viz, stem, outdir, image=image, labels=labels, mesh=mesh, results=results)
     return values, fe_rows
+
+
+def _levels(micro: Microstructure, spec: HomogenizationSpec):
+    """The effective law of a hierarchy, homogenized level by level from the smallest
+    (method 'levels': :func:`~morphogen.homogenization.hierarchy.homogenize_levels`)."""
+    from morphogen.homogenization.hierarchy import homogenize_levels
+
+    law = homogenize_levels(micro, spec.materials, properties=spec.properties,
+                            shape=spec.levels.get("shape", 32), depth=spec.levels.get("depth"),
+                            solver=spec.solver, tol=spec.tolerance,
+                            maxiter=spec.max_iterations, device=spec.device)  # fmt: skip
+    for level in law.levels:
+        log.info("level %d of the hierarchy: %s voxels, fractions %s", level.level,
+                 "x".join(map(str, level.shape)),
+                 {p: round(f, 4) for p, f in level.fractions.items()})  # fmt: skip
+    return law
+
+
+def _level_buckling(micro: Microstructure, spec: HomogenizationSpec) -> dict:
+    """The stress at which each level of a hierarchy of lattices of struts buckles under a
+    compression along z, the struts of its last level of the material of phase 1
+    (``homogenization.levels.buckling``): the results ``levels.buckling...``."""
+    from morphogen.homogenization.hierarchy_buckling import level_buckling
+
+    solid = spec.materials.get(1)
+    if solid is None or solid.void or solid.young is None or solid.poisson is None:
+        raise ValueError("homogenization.levels.buckling: the struts of phase 1, of an "
+                         "isotropic material (young, poisson)")  # fmt: skip
+    found = level_buckling(micro, float(solid.young), float(solid.poisson),
+                           yield_stress=spec.levels.get("yield_stress"))  # fmt: skip
+    log.info("the hierarchy fails under %.5g (compression along z): %s", found.factor,
+             found.governs)  # fmt: skip
+    return {f"levels.buckling.{k}": v for k, v in found.entries().items()}
+
+
+def _write_section(results: dict, outdir: Path, stem: str) -> None:
+    """The section of the homogenized plate of a realization for Abaqus
+    (``outputs.shell_section``, ``<stem>_section.inp``): its stiffness, and its transverse
+    shear with ``plate_shear``."""
+    res = results.get("plate_shear.periodic") or results.get("plate_stiffness.periodic")
+    if not res or "tensor" not in res:
+        return
+    written = io.write_abaqus_section(outdir / f"{stem}_section.inp", res, elset="PLATE",
+                                      comment=f"the plate of {stem}")  # fmt: skip
+    log.info("the section of the plate for Abaqus: %s", written.name)
+
+
+def _misaligned(results: dict, directions, volumes, stem: str) -> dict:
+    """The stiffness and the transport tensors of a ply of misaligned fibres from those of
+    its section (``homogenization.misaligned``): the averages of
+    :func:`~morphogen.homogenization.unidirectional.misaligned_stiffness` and
+    :func:`~morphogen.homogenization.unidirectional.misaligned_conductivity` (``voigt``,
+    ``reuss``, ``layers``) of the tensors of the section turned along the segments of its
+    fibres with their volumes, ``<property>_<average>.<bc>.<entry>``: the entries ``C11``
+    ... ``C66`` of the stiffness and its engineering constants, the entries ``C11`` ...
+    ``C33`` of the transport tensors and their means; and the thermal expansion of
+    :func:`~morphogen.homogenization.unidirectional.misaligned_expansion` (under a uniform
+    strain, a uniform stress, and of the layers) with the stiffness of the section under the
+    same condition, its entries ``A11`` ... ``A12`` and their mean."""
+    values = {}
+    for key, res in results.items():
+        prop, _, bc = key.partition(".")
+        if prop == "thermal_expansion" and f"stiffness.{bc}" in results:
+            stiffness = results[f"stiffness.{bc}"]["tensor"]
+            averages = misaligned_expansion(stiffness, res["tensor"], directions, volumes)
+            for average, tensor in averages.items():
+                named = {f"A{n}": float(tensor[a, b])
+                         for (a, b), n in zip(VOIGT, VOIGT_NAMES, strict=True)}  # fmt: skip
+                named["mean"] = float(np.trace(tensor) / 3.0)
+                values.update({f"{prop}_{average}.{bc}.{k}": v for k, v in named.items()})
+            log.info(
+                "%s: the axial thermal expansion of the misaligned ply (%s): %.5g of the "
+                "layers, %.5g under a uniform stress, %.5g under a uniform strain; its "
+                "section, of straight fibres, %.5g",
+                stem, bc, averages["layers"][2, 2], averages["reuss"][2, 2],
+                averages["voigt"][2, 2], res["tensor"][2, 2],
+            )  # fmt: skip
+            continue
+        if prop not in TENSOR_PROPERTIES or not isinstance(res, dict):
+            continue
+        if prop == "stiffness":
+            averages = misaligned_stiffness(res["tensor"], directions, volumes)
+            axial = {k: engineering_constants(c)["E3"] for k, c in averages.items()}
+            section, name = res["E3"], "modulus"
+        else:
+            averages = misaligned_conductivity(res["tensor"], directions, volumes)
+            axial = {k: float(c[2, 2]) for k, c in averages.items()}
+            section, name = float(res["tensor"][2, 2]), prop.removesuffix("_tensor")
+        for average, tensor in averages.items():
+            named = matrix_entries(tensor, "C")
+            if prop == "stiffness":
+                named.update(engineering_constants(tensor))
+            else:
+                named["mean"] = float(np.trace(tensor) / 3.0)
+            values.update({f"{prop}_{average}.{bc}.{k}": v for k, v in named.items()})
+        log.info(
+            "%s: the axial %s of the misaligned ply (%s) between %.5g (Reuss) and %.5g "
+            "(Voigt), %.5g of layers; its section, of straight fibres, %.5g",
+            stem, name, bc, axial["reuss"], axial["voigt"], axial["layers"], section,
+        )  # fmt: skip
+    return values
 
 
 def _oriented(micro: Microstructure, homog: HomogenizationSpec) -> bool:
@@ -574,6 +847,9 @@ def _voxel_outputs(
                         loadings={} if finite else homog.loadings, paths=homog.paths,
                         stiffness=stiffness, name=stem, kinematics=_kinematics(homog), **grains,
                         **out.amitex)  # fmt: skip
+    if out.openfoam is not None and out.openfoam.get("sample") != "mesh":
+        options = {k: v for k, v in out.openfoam.items() if k != "sample"}
+        io.write_openfoam(outdir / f"{stem}_openfoam", image, **options)
     exported = (
         vox.layer(micro.voxelize(grid=grid, supersampling=vox.supersampling))
         if (out.image and vox.supersampling > 1)
@@ -626,6 +902,12 @@ def _measure_names():
     return MEASURES
 
 
+def _exact_names():
+    from morphogen.morphology.measures import EXACT_MEASURES
+
+    return EXACT_MEASURES
+
+
 def _manifest(cfg: RunConfig, outdir: Path, extra: dict) -> Path:
     try:
         theory = cfg.model.theory(cfg.domain)
@@ -642,6 +924,8 @@ def _manifest(cfg: RunConfig, outdir: Path, extra: dict) -> Path:
     homog = cfg.homogenization
     if homog is not None and "stiffness" in homog.properties:  # of its columns C.., S..
         data["stiffness_notation"] = NOTATION
+    if homog is not None and homog.library:  # the materials of the library and their values
+        data["library"] = homog.library
     if cfg.outputs.database is not None:
         data["database"] = str(Path(cfg.outputs.database).resolve())
     path = outdir / "run.json"
@@ -869,12 +1153,15 @@ def build_report(
     count=None,
     bound_values: dict | None = None,
     group_by: str | None = None,
+    plate: bool = False,
 ) -> rve.StudyReport:
     """RVE report of results tables (wide ``rows``; long ``fe_rows`` from homogenization),
     with the mean stiffness and compliance per volume of each boundary condition whose
     stiffness the rows hold (:func:`morphogen.rve.tensors_from_rows`; the conductivity
     tensor likewise): all of them when ``properties`` is None, else those it names
-    (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...)."""
+    (``stiffness``, ``stiffness.<bc>``, ``conductivity_tensor``...). ``plate``: the
+    windows are those of plates of a fixed thickness (``mesh.plate``), their volumes the
+    areas of their squares (the statistics in dimension 2)."""
     if not rows and not fe_rows:
         raise ValueError("no results to analyse")
     wanted = list(properties) if properties is not None else None
@@ -917,6 +1204,9 @@ def build_report(
             series += [s for s in wide if s.key not in fe_names]
     if not series and not tensors:
         raise ValueError(f"no series to analyse for the properties {wanted}")
+    if plate:  # the windows of plates of a fixed thickness: areas
+        for one in series:
+            one.dimension = 2
     return rve.analyze_study(
         series, options, count=count, bounds=bound_values, theory=theory, tensors=tensors
     )
@@ -937,6 +1227,7 @@ def write_report(
         fe_rows=fe_rows,
         count=_counter(cfg.model) if cfg is not None else None,
         bound_values=_bounds(rows, cfg.homogenization if cfg is not None else None),
+        plate=cfg is not None and cfg.mesh is not None and cfg.mesh.plate is not None,
     )
     rve_report.write(report, outdir)
     return report

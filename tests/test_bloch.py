@@ -5,6 +5,7 @@ fluids against their exact dispersion and Wood's law, the gap of a photonic crys
 rods (Joannopoulos et al.) and the sound slowed by rigid cylinders."""
 
 import dataclasses
+import re
 
 import numpy as np
 import pytest
@@ -62,6 +63,24 @@ def test_homogeneous_cell_against_folded_acoustic_branches():
         band_structure(img, {0: Material(young=1.0, poisson=0.25)}, ks[:1])
     with pytest.raises(ValueError, match="order"):
         band_structure(img, materials, ks[:1], order=3)
+
+
+def test_bands_of_a_cell_of_few_unknowns():
+    """As many bands as the unknowns of a cell less one: those of the dense Hermitian
+    problem, the lowest ones those of ARPACK."""
+    img = VoxelImage(np.array([[[0, 1]]], np.uint8), spacing=(0.5, 1.0, 2.0), periodic=True)
+    materials = {
+        0: Material(young=1.0, poisson=0.25, density=1.0),
+        1: Material(young=3.0, poisson=0.3, density=2.0),
+    }
+    ks = np.pi * np.array([[0.3, 0.2, 0.1], [1.0, 0.0, 0.0]])
+    with pytest.raises(ValueError, match="between 1 and") as error:
+        band_structure(img, materials, ks, bands=10**6)
+    most = int(re.search(r"between 1 and (\d+)", str(error.value)).group(1))
+    every = band_structure(img, materials, ks, bands=most).frequencies
+    lowest = band_structure(img, materials, ks, bands=6).frequencies
+    assert every.shape == (2, most) and np.all(np.diff(every, axis=1) >= 0)
+    np.testing.assert_allclose(every[:, :6], lowest, rtol=1e-9)
 
 
 def _rytov(q, c, z, d=(0.5, 0.5), top=10.0):

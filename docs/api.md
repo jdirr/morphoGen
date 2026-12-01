@@ -13,29 +13,32 @@ to the next is the subject of [](stability.md).
 
 `import morphogen as mg` gives the domains and images (`mg.Domain`, `mg.VoxelImage`),
 the models (`mg.models`, `mg.model_from_config`, `mg.list_models`), `mg.export` and the
-packages used most (`mg.analysis`, `mg.mesh`, `mg.io`, `mg.homogenization`, `mg.rve`...);
+packages used most (`mg.analysis`, `mg.mesh`, `mg.io`, `mg.library`, `mg.homogenization`,
+`mg.rve`...);
 the others are imported by name (`from morphogen import fracture`). The packages follow
 the steps of a study:
 
 | Step | Package | What it holds |
 |---|---|---|
-| Generate | [`morphogen.models`](api/morphogen.models.rst) | the 43 models of microstructures and the shapes of Microgen (3MAH), their realizations and their theory |
+| Generate | [`morphogen.models`](api/morphogen.models.rst) | the 49 models of microstructures and the shapes of Microgen (3MAH), their realizations and their theory |
 | | [`morphogen.automata`](api/morphogen.automata.rst) | cellular automata and lattice growth processes, on grids and tilings |
 | | [`morphogen.design`](api/morphogen.design.rst) | tile assemblies, strut frameworks and their rigidity, searches of design spaces |
-| | [`morphogen.optimization`](api/morphogen.optimization.rst) | topology optimization of periodic cells by inverse homogenization |
+| | [`morphogen.optimization`](api/morphogen.optimization.rst) | topology optimization of periodic cells by inverse homogenization, and the inverse design of active structures |
 | | [`morphogen.iga`](api/morphogen.iga.rst) | isogeometric analysis of NURBS geometries and their shape optimization |
 | Describe | [`morphogen.mesh`](api/morphogen.mesh.rst) | conforming, exact and voxel meshes |
-| | [`morphogen.io`](api/morphogen.io.rst) | images, meshes, geometries and the inputs of other codes, read and written |
-| | [`morphogen.interop`](api/morphogen.interop.rst) | other libraries and programs: the arrays of JAX, PyTorch and CuPy, Microgen (3MAH), Blender, the tools of alloy design |
+| | [`morphogen.io`](api/morphogen.io.rst) | images, meshes, geometries and the inputs of other codes (Abaqus, AMITEX_FFTP, Code_Aster, OpenFOAM...), read and written |
+| | [`morphogen.interop`](api/morphogen.interop.rst) | other libraries and programs: the arrays of JAX, PyTorch and CuPy, Microgen (3MAH), Blender, the tools of alloy design, VIMSEO (the credibility of the simulations) |
 | | [`morphogen.viz`](api/morphogen.viz.rst) | sections, figures, 3D views and videos |
-| Measure | [`morphogen.analysis`](api/morphogen.analysis.rst) | the morphological measures of images, percolation, stereology |
+| Measure | [`morphogen.morphology`](api/morphogen.morphology.rst) | mathematical morphology on the implicit geometry: the probes of the realizations, the exact Minkowski functionals of unions of spheres and of their sections, the segmentation of images, the model of an image |
+| | [`morphogen.analysis`](api/morphogen.analysis.rst) | the morphological measures of images, percolation, stereology |
 | | [`morphogen.theory`](api/morphogen.theory.rst) | the closed forms of stochastic geometry used by the models |
 | | [`morphogen.texture`](api/morphogen.texture.rst) | crystallographic textures and orientation maps |
-| Compute | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
+| Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
+| | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
 | | [`morphogen.fracture`](api/morphogen.fracture.rst) | cohesive zones, cracks and their growth, the phase field |
 | | [`morphogen.contact`](api/morphogen.contact.rst) | contact, self-contact and friction of the surfaces of a mesh |
 | | [`morphogen.micromorphic`](api/morphogen.micromorphic.rst) | micromorphic continua: the microfoam model, micromorphic damage |
-| | [`morphogen.coupling`](api/morphogen.coupling.rst) | transient diffusion, oxidation, ageing and hygromorphs |
+| | [`morphogen.coupling`](api/morphogen.coupling.rst) | transient diffusion, oxidation, ageing, hygromorphs, and the thermo-chemo-elastic fields in time |
 | | [`morphogen.learning`](api/morphogen.learning.rst) | behaviours learned from data |
 | | [`morphogen.symmetry`](api/morphogen.symmetry.rst) | symmetry groups of periodic cells, for the patterns after buckling |
 | | [`morphogen.gpu`](api/morphogen.gpu.rst) | the choice of the device of the FFT solvers |

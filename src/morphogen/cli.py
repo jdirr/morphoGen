@@ -193,6 +193,165 @@ def cmd_amitex(args) -> int:
     return _amitex_export(args) if args.action == "export" else _amitex_read(args)
 
 
+def _properties_table(path, row: dict) -> None:
+    """A row appended to a CSV table (its header written with the first)."""
+    target = Path(path)
+    new = not target.exists()
+    with open(target, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(row))
+        if new:
+            writer.writeheader()
+        writer.writerow(row)
+
+
+def cmd_code_aster(args) -> int:
+    from morphogen.homogenization import materials_from_config
+    from morphogen.homogenization.postprocess import NOTATION, compliance, matrix_entries
+    from morphogen.mesh.tetra import TetMesh
+
+    if args.action == "export":
+        materials = materials_from_config(_material_spec(args))
+        path = Path(args.sample)
+        if path.suffix.lower() not in (".json", ".vtu", ".mesh"):
+            raise ValueError(
+                "a geometry (.json, meshed with --size) or a tetrahedral mesh (.vtu, .mesh): "
+                "Code_Aster's studies are of conforming meshes"
+            )
+        mesh, _ = _homogenization_sample(args, materials)
+        if not isinstance(mesh, TetMesh):  # pragma: no cover - the suffixes above
+            raise ValueError("a tetrahedral mesh")
+        study = io.write_code_aster(
+            args.output or f"{path.stem}_aster",
+            mesh,
+            materials,
+            physics=args.physics,
+            conditions=args.conditions,
+            name=args.name or "aster",
+            mesh_format=args.mesh_format,
+            fields=args.fields,
+        )
+        if args.json:
+            info = {"directory": str(study.directory), "name": study.name, "cases": study.cases}
+            print(json.dumps(info, indent=2))
+        else:
+            print(
+                f"Code_Aster study of {path.name} ({mesh.n_elements} tetrahedra) in "
+                f"{study.directory}: loadings {', '.join(study.cases)}; run "
+                f"run_aster {study.name}.export there"
+            )
+        return 0
+    reader = io.run_code_aster if args.action == "run" else io.read_code_aster
+    run = reader(args.sample, args.name)
+    out = {
+        "name": run.manifest["name"],
+        "volume": run.manifest["volume"],
+        "conditions": run.manifest["conditions"],
+        "averages": {k: v.tolist() for k, v in run.averages.items()},
+    }
+    if run.stiffness is not None:
+        out["stiffness"] = run.stiffness.tolist()
+        out["compliance"] = compliance(run.stiffness).tolist()
+        out["notation"] = NOTATION
+    if run.conductivity is not None:
+        out["conductivity"] = run.conductivity.tolist()
+    out["properties"] = run.properties
+    missing = sorted(set(run.manifest["cases"]) - set(run.averages))
+    if missing:
+        out["missing"] = missing
+    if args.output:
+        if run.stiffness is None and run.conductivity is None:
+            raise ValueError("-o: a table of the apparent properties, which needs their tables")
+        row = {"name": out["name"], "volume": out["volume"], **run.properties}
+        if run.stiffness is not None:
+            row.update(matrix_entries(run.stiffness, "C"))
+            row.update(matrix_entries(out["compliance"], "S"))
+        _properties_table(args.output, row)
+    if args.json:
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    with_results = sorted(run.averages) or "none"
+    print(f"{out['name']}: loadings with results {with_results}"
+          + (f", without {missing}" if missing else ""))  # fmt: skip
+    if run.stiffness is not None:
+        print("apparent", end=" ")
+        _print_elastic(run.stiffness, out["compliance"])
+    if run.conductivity is not None:
+        print("apparent conductivity:")
+        print(_matrix_text(run.conductivity))
+    for key, value in run.properties.items():
+        print(f"{key:>16s}: {value:.6g}")
+    return 0
+
+
+def _openfoam_sample(args):
+    """The sample of a case of OpenFOAM: an image, a geometry (.json) voxelized
+    (``--voxels``) or meshed (``--size``), or a tetrahedral mesh (.vtu, .mesh)."""
+    from morphogen.mesh.conforming import conforming_mesh
+
+    path = Path(args.sample)
+    ext = path.suffix.lower()
+    if ext == ".json":
+        micro = io.load_microstructure(path)
+        if args.voxels is not None:
+            return micro.voxelize(args.voxels)
+        if args.size is None:
+            raise ValueError("a geometry: --voxels N (an image) or --size h (a conforming mesh)")
+        return conforming_mesh(micro, size=args.size, hausdorff=args.hausdorff, cells="box")
+    if ext in (".vtu", ".mesh"):
+        return io.read_tet_mesh(path, periodic=True if args.periodic else None)
+    image = io.load_image(path, name=args.array)
+    if args.periodic:
+        image.periodic = True
+    return image
+
+
+def cmd_openfoam(args) -> int:
+    if args.action == "export":
+        sample = _openfoam_sample(args)
+        export = io.write_openfoam(
+            args.output or f"{Path(args.sample).stem}_openfoam",
+            sample,
+            kind=args.kind,
+            phases=tuple(args.phases),
+            axis=args.axis,
+            lateral=args.lateral,
+            viscosity=args.viscosity,
+            pressure_drop=args.pressure_drop,
+            diffusivity=args.diffusivity,
+            difference=args.difference,
+            iterations=args.iterations,
+            connected=not args.all_cells,
+            dual={"auto": None, "yes": True, "no": False}[args.dual],
+        )
+        if args.json:
+            print(json.dumps({"directory": str(export.directory), **export.manifest}, indent=2))
+        else:
+            print(
+                f"OpenFOAM case ({export.kind}) of {Path(args.sample).name} in "
+                f"{export.directory}: {export.mesh.n_cells} cells; run ./Allrun there"
+            )
+        return 0
+    run = io.run_openfoam(args.sample) if args.action == "run" else io.read_openfoam(args.sample)
+    out = {**run.manifest, "values": run.values, "properties": run.properties}
+    if run.mesh_check is not None:
+        out["mesh_check"] = run.mesh_check
+    if args.output:
+        if not run.properties:
+            raise ValueError("-o: a table of the results, which needs the outputs of the run")
+        _properties_table(args.output, {"case": str(args.sample), **run.properties})
+    if args.json:
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    if run.mesh_check is not None:
+        print(f"{'checkMesh':>22s}: {run.mesh_check}")
+    if not run.properties:
+        print(f"{args.sample}: no outputs of the function objects (postProcessing/)")
+        return 0
+    for key, value in run.properties.items():
+        print(f"{key:>22s}: {value:.6g}")
+    return 0
+
+
 def cmd_db(args) -> int:
     from morphogen.results import ResultsDatabase, write_records
 
@@ -356,7 +515,9 @@ def cmd_fit(args) -> int:
 
 def _material_spec(args) -> dict:
     """The materials of the phases of ``--materials`` (a file; the sources of MFront
-    behaviours relative to it) and ``--material`` (on the command line)."""
+    behaviours and the files of materials relative to it) and ``--material`` (on the
+    command line), with the ``--units`` of the values of the library of materials and the
+    files of materials of ``--library``."""
     spec = {}
     if args.materials:
         loaded = yaml.safe_load(Path(args.materials).read_text(encoding="utf-8"))
@@ -365,9 +526,33 @@ def _material_spec(args) -> dict:
     for text in args.material or []:
         phase, value = _parse_material(text)
         spec[phase] = value
-    if not spec:
+    if not [k for k in spec if k not in ("units", "libraries")]:
         raise ValueError("give the materials of the phases (--material or --materials)")
+    if getattr(args, "units", None):
+        if "units" in spec:
+            raise ValueError("--units: the file of --materials gives its units already")
+        spec["units"] = args.units
+    if getattr(args, "material_library", None):
+        given = spec.get("libraries") or []
+        spec["libraries"] = [*([given] if isinstance(given, str) else given),
+                             *args.material_library]  # fmt: skip
     return spec
+
+
+def _library_arguments(p) -> None:
+    """The options of the library of materials of a command that takes ``--material``."""
+    p.add_argument(
+        "--units",
+        help="the units in which the library of materials gives the values of the materials "
+        "named (SI by default; GPa: the moduli in GPa, the rest in SI; 'MPa mm': the stresses "
+        "in MPa and the lengths in mm), those of the values given by hand",
+    )
+    p.add_argument(
+        "--material-library",
+        action="append",
+        help="a file (or folder) of materials of one's own added to the library of materials "
+        "(repeatable)",
+    )
 
 
 def cmd_mfront(args) -> int:
@@ -406,32 +591,50 @@ def _apparent_properties() -> tuple[str, ...]:
 
 
 def _parse_material(text: str):
-    """``PHASE=void`` or ``PHASE=key:value,key:value`` (young, poisson, bulk, shear,
-    conductivity, expansion, density, electrical_conductivity, permittivity, permeability,
-    diffusivity; crystals: ``cubic:c11/c12/c44``, ``hexagonal:c11/c12/c13/c33/c44``,
-    conductivities ``k1/k2/k3``)."""
+    """``PHASE=void``, ``PHASE=NAME`` (a material of the library of materials),
+    ``PHASE=NAME,key:value,...`` (one with values of its own) or ``PHASE=key:value,...``
+    (young, poisson, bulk, shear, conductivity, expansion, density,
+    electrical_conductivity, permittivity, permeability, diffusivity; crystals:
+    ``cubic:c11/c12/c44``, ``hexagonal:c11/c12/c13/c33/c44``, conductivities
+    ``k1/k2/k3``)."""
     phase, sep, spec = text.partition("=")
     if not sep:
-        raise ValueError(f"--material {text!r}: expected PHASE=void or PHASE=young:...,poisson:...")
+        raise ValueError(
+            f"--material {text!r}: expected PHASE=void, PHASE=NAME (of the library) or "
+            "PHASE=young:...,poisson:..."
+        )
     spec = spec.strip()
     if spec.lower() == "void":
         return phase.strip(), "void"
-    values = {}
-    for item in spec.split(","):
+    items = [item for item in spec.split(",") if item.strip()]
+    name = None
+    if items and ":" not in items[0]:  # a material of the library
+        name = items.pop(0).strip()
+        if not items:
+            return phase.strip(), name
+    values = {} if name is None else {"library": name}
+    for item in items:
         key, sep, value = item.partition(":")
         if not sep:
-            raise ValueError(f"--material {text!r}: items are key:value")
-        numbers = [float(v) for v in value.split("/")]
+            raise ValueError(f"--material {text!r}: items are key:value (after the name)")
+        try:
+            numbers = [float(v) for v in value.split("/")]
+        except ValueError:
+            raise ValueError(f"--material {text!r}: {key.strip()}: numbers") from None
         values[key.strip()] = numbers[0] if len(numbers) == 1 else numbers
     return phase.strip(), values
 
 
-def _homogenization_sample(args, materials):
+def _homogenization_sample(args, materials, plane: bool = False):
     """Mesh or image to homogenize: a geometry (.json) is meshed conformingly, a
     tetrahedral mesh (.vtu, .mesh) is used as is (finite elements), an image is solved
-    by FFT."""
+    by FFT. With ``plane`` (the homogenizations), a geometry is meshed in its plane when
+    ``--plane`` asks it or it is a tessellation of coplanar germs (columnar grains), its
+    pores with its solid for their flow (``hydraulic_permeability``), and a mesh of the
+    plane (.vtu, .mesh of triangles) is read as such."""
     from morphogen.homogenization.materials import any_oriented
     from morphogen.mesh.conforming import conforming_mesh
+    from morphogen.mesh.triangles import planar_tessellation, plane_mesh
 
     path = Path(args.sample)
     ext = path.suffix.lower()
@@ -456,6 +659,18 @@ def _homogenization_sample(args, materials):
         if phases == "auto":
             phases = "solid" if any(m.void for m in materials.values()) else "all"
         periodic = True if args.periodic else None
+        if plane and (getattr(args, "plane", None) is not None or planar_tessellation(micro)):
+            extra = dict(light)
+            flows = "hydraulic_permeability" in (getattr(args, "property", None) or [])
+            if args.mesh_phases == "auto" and flows:
+                phases = "all"  # the flow through the pores: meshed with the solid
+            if getattr(args, "z", None) is not None:
+                extra["z"] = args.z
+            if args.min_feature is not None:
+                extra["min_feature"] = args.min_feature
+            mesh = plane_mesh(micro, size=size, hausdorff=hausdorff, order=args.order,
+                              phases=phases, periodic=periodic, **extra)  # fmt: skip
+            return mesh, {}
         extra = dict(light)
         if args.min_feature is not None:
             extra["min_feature"] = args.min_feature
@@ -472,7 +687,13 @@ def _homogenization_sample(args, materials):
         )
         return mesh, {}
     if ext in (".vtu", ".mesh"):
-        return io.read_tet_mesh(path, periodic=True if args.periodic else None), {}
+        periodic = True if args.periodic else None
+        if plane:
+            try:
+                return io.read_tet_mesh(path, periodic=periodic), {}
+            except ValueError:  # triangles of the plane
+                return io.read_tri_mesh(path, periodic=periodic), {}
+        return io.read_tet_mesh(path, periodic=periodic), {}
     image = io.load_image(path, name=args.array)
     if args.periodic:
         image.periodic = True
@@ -736,11 +957,16 @@ def cmd_homogenize(args) -> int:
     from morphogen.homogenization.coupled import NOTATION as COUPLED_NOTATION
     from morphogen.homogenization.postprocess import notation
     from morphogen.mesh.tetra import TetMesh
+    from morphogen.mesh.triangles import TriMesh
 
     materials = materials_from_config(_material_spec(args))
-    sample, grains = _homogenization_sample(args, materials)
-    if isinstance(sample, TetMesh) and args.save_mesh:
+    sample, grains = _homogenization_sample(args, materials, plane=True)
+    if isinstance(sample, (TetMesh, TriMesh)) and args.save_mesh:
         io.save_mesh(sample, args.save_mesh)
+    if isinstance(sample, TriMesh):
+        grains = {**grains, "plane": args.plane}
+    elif args.plane is not None:
+        raise ValueError("--plane: the elastic problems of a mesh of the plane")
     loadings = {}
     for k, text in enumerate(args.loading or []):
         name, sep, rest = text.partition(":")
@@ -782,6 +1008,15 @@ def cmd_homogenize(args) -> int:
             f"{sample.n_nodes} nodes, finite elements"
         )
         size = {"elements": sample.n_elements, "nodes": sample.n_nodes, "order": sample.order}
+    elif isinstance(sample, TriMesh):
+        fractions = pipeline._mesh_fractions(sample, materials)
+        hypothesis = "plane strain" if args.plane == "strain" else "generalized plane strain"
+        described = (
+            f"{sample.n_elements} triangles ({sample.order * 3}-node) of the plane, "
+            f"{sample.n_nodes} nodes, finite elements of the plane ({hypothesis})"
+        )
+        size = {"elements": sample.n_elements, "nodes": sample.n_nodes, "order": sample.order,
+                "plane": args.plane or "generalized"}  # fmt: skip
     else:
         fractions = analysis.phase_fractions(sample)
         described = f"{sample.shape} voxels, FFT solver"
@@ -869,7 +1104,8 @@ def cmd_homogenize(args) -> int:
             constants = {n: v for n, v in res.items() if isinstance(v, float) and n != "residual"}
             print("  constants: " + ", ".join(f"{n} {v:.6g}" for n, v in constants.items()))
         elif key.partition(".")[0] in ("hydraulic_permeability", "acoustic"):
-            print(f"{key} (lengths in the unit of the voxels, permeabilities in its square):")
+            unit = "the coordinates" if isinstance(sample, TriMesh) else "the voxels"
+            print(f"{key} (lengths in the unit of {unit}, permeabilities in its square):")
             tensor = res.get("tensor", res.get("permeability_tensor"))
             print("  permeability tensor k (<v> = -k grad p / viscosity):")
             print(_matrix_text(tensor))
@@ -918,17 +1154,35 @@ def cmd_bands(args) -> int:
         raise ValueError(
             f"--path: at least two corners of the Brillouin zone among {', '.join(POINTS)}"
         )
-    bands = band_structure(
-        sample,
-        materials,
-        tuple(args.path) if args.path else None,
-        bands=args.bands,
-        points=args.points,
-        order=args.order,
-        phases=args.phases,
-        waves=args.waves,
-        coarsen=args.coarsen,
-    )
+    prestress = {"resultants": getattr(args, "forces", None),
+                 "temperature": getattr(args, "temperature", None),
+                 "held": getattr(args, "held", None)}  # fmt: skip
+    if any(v is not None for v in prestress.values()) and not args.plate:
+        raise ValueError("--forces, --temperature, --held: the prestress of a plate (--plate)")
+    if args.plate:
+        from morphogen.homogenization.bloch import plate_band_structure
+
+        if args.waves != "elastic":
+            raise ValueError("--plate: the elastic waves of a plate (--waves elastic)")
+        out_of_plane = [c for c in args.path or () if POINTS[c][2] != 0.0]
+        if out_of_plane:
+            raise ValueError("--plate: the waves of a plate run along its plane, corners among "
+                             "G, X, Y and M")  # fmt: skip
+        bands = plate_band_structure(sample, materials, tuple(args.path) if args.path else None,
+                                     bands=args.bands, points=args.points, order=args.order,
+                                     phases=args.phases, **prestress)  # fmt: skip
+    else:
+        bands = band_structure(
+            sample,
+            materials,
+            tuple(args.path) if args.path else None,
+            bands=args.bands,
+            points=args.points,
+            order=args.order,
+            phases=args.phases,
+            waves=args.waves,
+            coarsen=args.coarsen,
+        )
     names = [f"omega{k + 1}" for k in range(bands.frequencies.shape[1])]
     rows = [
         {"distance": float(d), "kx": float(k[0]), "ky": float(k[1]), "kz": float(k[2]),
@@ -943,7 +1197,7 @@ def cmd_bands(args) -> int:
         ax.figure.savefig(args.figure, dpi=150)
     out = {
         "file": str(args.sample),
-        "waves": args.waves,
+        "waves": "plate" if args.plate else args.waves,
         "path": [name for _, name in bands.labels],
         "wavevectors": len(rows),
         "bands": bands.frequencies.shape[1],
@@ -954,8 +1208,9 @@ def cmd_bands(args) -> int:
         print(json.dumps(to_jsonable({**out, "frequencies": bands.frequencies}), indent=2))
         return 0
     corners = " - ".join(out["path"])
-    print(f"{args.sample}: {out['bands']} bands of the {args.waves} waves at {len(rows)} wave "
-          f"vectors along {corners}")  # fmt: skip
+    kind = "elastic waves of the plate" if args.plate else f"{args.waves} waves"
+    print(f"{args.sample}: {out['bands']} bands of the {kind} at {len(rows)} wave vectors along "
+          f"{corners}")  # fmt: skip
     for (_, name), i in zip(bands.labels, _label_rows(bands), strict=True):
         values = " ".join(f"{f:.6g}" for f in bands.frequencies[i])
         print(f"  {name:>2s}: {values}")
@@ -1205,18 +1460,97 @@ def _texture_figures(folder: Path, measured, grains, args, name: str) -> list[Pa
 
 
 def cmd_analyze(args) -> int:
-    image = io.load_image(args.image, name=args.array)
-    labels = None
-    if "cells" in args.measure:
-        labels = image
-    out = analysis.measure(image, [m for m in args.measure], labels=labels)
-    out = {"file": str(args.image), "shape": list(image.shape), **out}
+    from morphogen.morphology.measures import EXACT_MEASURES, measure_exact
+
+    if Path(args.image).suffix.lower() == ".json":  # a geometry: its implicit geometry
+        micro = io.load_microstructure(args.image)
+        names = args.measure or ["exact_fraction", "exact_surface"]
+        voxel = sorted(set(names) - set(EXACT_MEASURES))
+        if voxel:
+            raise SystemExit(f"--measure {voxel}: measures of an image; of a geometry: "
+                             f"{sorted(EXACT_MEASURES)}")  # fmt: skip
+        out = {"file": str(args.image), **measure_exact(micro, names, seed=args.seed)}
+        model = getattr(micro, "model", None)
+        if model is not None:
+            try:
+                theory = model.theory(micro.domain)
+            except (ValueError, NotImplementedError):
+                theory = {}
+            out.update({f"theory_{k}": v for k, v in theory.items() if isinstance(v, float)})
+    else:
+        image = io.load_image(args.image, name=args.array)
+        names = args.measure or ["volume_fraction", "specific_surface"]
+        exact = sorted(set(names) & set(EXACT_MEASURES))
+        if exact:
+            raise SystemExit(f"--measure {exact}: measures of a geometry (.json)")
+        labels = image if "cells" in names else None
+        out = analysis.measure(image, names, labels=labels)
+        out = {"file": str(args.image), "shape": list(image.shape), **out}
     if args.json:
         print(json.dumps(to_jsonable(out), indent=2))
     else:
         for key, value in out.items():
             print(f"{key:>20s}: {value}")
     return 0
+
+
+def _exact_measure_names():
+    from morphogen.morphology.measures import EXACT_MEASURES
+
+    return EXACT_MEASURES
+
+
+def cmd_identify(args) -> int:
+    """``morphogen identify``: the model of an image among the candidates (see
+    :mod:`morphogen.morphology.identification`), the best written as a configuration."""
+    from morphogen.image import VoxelImage
+    from morphogen.morphology import identification, segmentation
+
+    image = io.load_image(args.image, name=args.array)
+    if args.voxel_size is not None:
+        if len(args.voxel_size) not in (1, 3):
+            raise SystemExit("--voxel-size: one value, or three")
+        h = args.voxel_size * 3 if len(args.voxel_size) == 1 else args.voxel_size
+        image = VoxelImage(image.data, spacing=tuple(h), origin=image.origin,
+                           periodic=image.periodic, name=image.name)  # fmt: skip
+    if args.periodic:
+        image.periodic = True
+    data = image.data
+    holds = data.dtype.kind in "iub" and int(data.min()) >= 0 and int(data.max()) < args.classes
+    phases = image if holds else segmentation.segment(image, args.classes, sigma=args.sigma)
+    candidates = args.candidates or identification.CANDIDATES
+    found = identification.identify(phases, args.phase, candidates=candidates,
+                                    realizations=args.realizations, seed=args.seed)  # fmt: skip
+    if args.json:
+        print(json.dumps(to_jsonable(found.as_dict()), indent=2))
+    else:
+        if not holds:
+            print(f"thresholds: {phases.metadata['thresholds']}")
+        d = found.descriptors
+        print(f"fraction {d.volume_fraction:.4f}, specific surface {d.specific_surface:.4g}, "
+              f"{'a section' if d.planar else 'a volume'}")  # fmt: skip
+        print(found.table())
+    if args.output:
+        best = found.best
+        lengths = np.asarray(phases.data.shape, dtype=float) * np.asarray(phases.spacing)
+        if found.descriptors.planar:  # the model of a section is a model of the volume
+            lengths[2] = min(lengths[0], lengths[1])
+        config = {
+            "model": best.model.to_config(),
+            "domain": {"size": [float(v) for v in lengths], "periodic": bool(phases.periodic)},
+            "seed": int(args.seed),
+            "realizations": 1,
+        }
+        path = Path(args.output)
+        path.write_text(yaml.safe_dump(to_jsonable(config), sort_keys=False), encoding="utf-8")
+        print(f"{path}: the configuration of {best.name}")
+    return 0
+
+
+def _identification_candidates() -> tuple[str, ...]:
+    from morphogen.morphology.identification import CANDIDATES
+
+    return CANDIDATES
 
 
 def _sizes(text: str) -> list[int]:
@@ -2322,7 +2656,7 @@ def cmd_radioss(args) -> int:
             raise ValueError("--materials: a YAML/JSON file of the materials of the phases")
         spec = yaml.safe_load(Path(args.materials).read_text(encoding="utf-8"))
         spec = spec.get("materials", spec) if isinstance(spec, dict) else spec
-        materials = dynamics.explicit_materials(spec, density=args.density)
+        materials = dynamics.explicit_materials(spec, density=args.density, units=args.units)
         mesh, names, stem = _radioss_mesh(args, materials)
         loading = _radioss_loading(args)
         target = Path(args.output or f"{Path(args.source).stem}_openradioss")
@@ -2402,6 +2736,91 @@ def cmd_models(args) -> int:
         default = "required" if p["required"] else f"default {p['default']!r}"
         unit = f" [{p['unit']}]" if p["unit"] else ""
         print(f"  {p['name']} ({p['kind']}{unit}, {default}): {p['doc']}")
+    return 0
+
+
+def _number(value) -> str:
+    """A value of the library for a table: four significant digits, a tensor its values."""
+    if value is None:
+        return "-"
+    if isinstance(value, tuple):
+        return " ".join(_number(v) for v in value)
+    return f"{value:.4g}"
+
+
+def cmd_materials(args) -> int:
+    from morphogen import library as lib
+
+    library = lib.resolve_library(args.library or None)
+    units = lib.Units.parse(args.units)
+    if args.chart:
+        path = library.ashby(args.chart, args.x, args.y, units=units,
+                             categories=args.category and [args.category])  # fmt: skip
+        print(f"chart written to {path}")
+        return 0
+    if args.names:
+        entries = [library[n] for n in args.names]
+    else:
+        entries = library.search(args.search, category=args.category)
+        if not entries:
+            raise ValueError("no material of the library matches (morphogen materials lists them)")
+    if args.config:
+        phases = args.phases or list(range(len(entries)))
+        if len(phases) != len(entries):
+            raise ValueError("--phases: one phase for each material named")
+        block = {"units": units.to_config()}
+        for phase, e in zip(phases, entries, strict=True):
+            block[int(phase)] = e.config(units)
+        text = yaml.safe_dump({"materials": block}, sort_keys=False, allow_unicode=True)
+        names = ", ".join(f"{p}: {e.name}" for p, e in zip(phases, entries, strict=True))
+        sys.stdout.write(f"# the materials of the library of morphoGen {__version__} ({names})\n")
+        sys.stdout.write(text)
+        return 0
+    if args.json:
+        if args.names:
+            out = [{"name": e.name, "title": e.title, "category": e.category,
+                    "units": units.to_config(), "values": e.rows(units), "sources": [
+                        {"key": k, "reference": library.reference(k)} for k in e.sources],
+                    "note": e.note, "material": e.config(units)} for e in entries]  # fmt: skip
+        else:
+            out = library.table(entries, args.properties, units)
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    if args.names:
+        for e in entries:
+            at = f", at {e.temperature - 273.15:.4g} °C" if e.temperature else ""
+            print(f"{e.name}: {e.title} ({e.category}){at}")
+            if e.description:
+                print(f"  {e.description}")
+            if e.aliases:
+                print(f"  also: {', '.join(e.aliases)}")
+            rows = e.rows(units)
+            width = max(len(r["property"]) for r in rows)
+            for r in rows:
+                print(f"  {r['property']:<{width}s}  {_number(r['value']):>14s} {r['unit']:<12s} "
+                      f"{r['description']}")  # fmt: skip
+            if e.behaviours:
+                print(f"  behaviours: {', '.join(e.behaviours)} (behaviour: NAME)")
+            print("  sources:")
+            for k in e.sources:
+                print(f"    [{k}] {library.reference(k)}")
+            if e.note:
+                print(f"  note: {e.note}")
+            print()
+        print(f"units: {units.describe()}")
+        return 0
+    rows = library.table(entries, args.properties, units)
+    heads = ["name", "category", *args.properties]
+    names = {p: f"{p} ({lib.unit_name(p, units)})" if lib.unit_name(p, units) else p
+             for p in args.properties}  # fmt: skip
+    cells = [[r["name"], r["category"], *(_number(r[p]) for p in args.properties)] for r in rows]
+    widths = [max(len(names.get(h, h)), *(len(c[i]) for c in cells)) for i, h in enumerate(heads)]
+    print("  ".join(names.get(h, h).ljust(w) for h, w in zip(heads, widths, strict=True)))
+    for c in cells:
+        print("  ".join(v.ljust(w) for v, w in zip(c, widths, strict=True)))
+    print(f"\n{len(rows)} materials; units: {units.describe()} (the crystals by the Hill average "
+          "of their orientations, the fibres along their axis; morphogen materials NAME: all "
+          "the values of a material and their sources)")  # fmt: skip
     return 0
 
 
@@ -2510,6 +2929,7 @@ def build_parser() -> argparse.ArgumentParser:
     )  # fmt: skip
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument("--voxels", type=int, help="voxels along the longest edge of a geometry")
     p.add_argument("--array", help="array of the image file")
     p.add_argument("--loading", nargs="+", help="named macroscopic loadings ('tension: S11=1')")
@@ -2537,11 +2957,152 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_amitex)
 
     p = sub.add_parser(
+        "code-aster",
+        help="studies of Code_Aster of the apparent properties of a conforming mesh (export), "
+        "their runs (run: run_aster, or MORPHOGEN_RUN_ASTER) and their results (read)",
+    )
+    p.add_argument(
+        "action",
+        choices=("export", "run", "read"),
+        help="write the study, run it with Code_Aster, or read its results",
+    )
+    p.add_argument(
+        "sample",
+        help="export: a geometry (.json, meshed with --size) or a tetrahedral mesh (.vtu, "
+        ".mesh); run, read: the directory of a study",
+    )
+    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
+    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
+    p.add_argument("--size", type=float, help="element size of the conforming mesh (.json)")
+    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
+    p.add_argument(
+        "--order",
+        type=int,
+        choices=(1, 2),
+        default=2,
+        help="10-node tetrahedra (2, default) or 4-node ones (1)",
+    )
+    p.add_argument(
+        "--mesh-phases",
+        choices=("auto", "all", "solid"),
+        default="auto",
+        help="mesh both phases, or phase 1 only (auto: solid when a phase is a void)",
+    )
+    p.add_argument("--periodic", action="store_true", help="a periodic mesh (.vtu, .mesh)")
+    p.add_argument(
+        "--physics",
+        nargs="+",
+        choices=("elastic", "thermal"),
+        help="the properties (default: those that the materials have)",
+    )
+    p.add_argument(
+        "--conditions",
+        choices=("periodic", "kinematic"),
+        help="boundary conditions (default: periodic for a periodic mesh)",
+    )
+    p.add_argument(
+        "--format",
+        dest="mesh_format",
+        choices=("aster", "med"),
+        default="aster",
+        help="the mesh in Code_Aster's format (.mail) or in MED (needs h5py)",
+    )
+    p.add_argument("--fields", action="store_true", help="the results in MED as well")
+    p.add_argument(
+        "--name", help="export: the name of the files (default aster); read: the study to read"
+    )
+    p.add_argument("-o", "--output", help="export: directory; run, read: CSV table to append to")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(
+        func=cmd_code_aster,
+        voxels=None,
+        cells="box",
+        min_feature=None,
+        array=None,
+        mesh_method="auto",
+    )
+
+    p = sub.add_parser(
+        "openfoam",
+        help="cases of OpenFOAM of an image or a conforming mesh (export): the flow through the "
+        "pores or the diffusion through a phase, their runs (run: OpenFOAM's environment, or "
+        "MORPHOGEN_OPENFOAM naming its etc/bashrc) and their results (read)",
+    )
+    p.add_argument(
+        "action",
+        choices=("export", "run", "read"),
+        help="write the case, run it with OpenFOAM, or read its results",
+    )
+    p.add_argument(
+        "sample",
+        help="export: an image, a geometry (.json, with --voxels or --size) or a tetrahedral "
+        "mesh (.vtu, .mesh); run, read: the directory of a case",
+    )
+    p.add_argument(
+        "--kind",
+        choices=("flow", "diffusion"),
+        default="flow",
+        help="flow through the pores (simpleFoam) or diffusion (laplacianFoam)",
+    )
+    p.add_argument(
+        "--phases",
+        type=int,
+        nargs="+",
+        default=[0],
+        help="the phases of the cells (default 0: the pores)",
+    )
+    p.add_argument(
+        "--axis",
+        type=int,
+        choices=(0, 1, 2),
+        default=0,
+        help="from the face <axis>MIN to <axis>MAX (default 0: x)",
+    )
+    p.add_argument(
+        "--lateral",
+        choices=("symmetryPlane", "cyclic"),
+        help="the other faces (default: cyclic for a periodic sample)",
+    )
+    p.add_argument("--viscosity", type=float, default=1.0, help="kinematic viscosity (flow)")
+    p.add_argument(
+        "--pressure-drop",
+        type=float,
+        default=1.0,
+        help="kinematic pressure drop from the inlet to the outlet (flow)",
+    )
+    p.add_argument("--diffusivity", type=float, default=1.0, help="DT (diffusion)")
+    p.add_argument(
+        "--difference", type=float, default=1.0, help="T at the inlet, 0 at the outlet (diffusion)"
+    )
+    p.add_argument("--iterations", type=int, default=2000, help="largest number of iterations")
+    p.add_argument(
+        "--all-cells",
+        action="store_true",
+        help="keep the closed pores (default: only what joins the inlet to the outlet)",
+    )
+    p.add_argument(
+        "--dual",
+        choices=("auto", "yes", "no"),
+        default="auto",
+        help="solve on the polyhedral dual of a tetrahedral mesh (auto: for the flow)",
+    )
+    p.add_argument("--voxels", type=int, help="voxels along the longest edge of a geometry")
+    p.add_argument("--size", type=float, help="element size of a conforming mesh of a geometry")
+    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
+    p.add_argument("--periodic", action="store_true", help="a periodic sample (image or mesh)")
+    p.add_argument("--array", help="array of the image file")
+    p.add_argument("-o", "--output", help="export: directory; run, read: CSV table to append to")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_openfoam)
+
+    p = sub.add_parser(
         "mfront", help="MFront sources of the materials (von Mises, porous plasticity, "
         "crystals, learned laws; in finite strains, elasticity too)"
     )  # fmt: skip
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument("--kinematics", choices=("small", "finite"), default="small",
                    help="finite: Hencky elasticity and von Mises plasticity in the "
                    "logarithmic strain space, crystals by morphoGen's kernel")  # fmt: skip
@@ -2713,6 +3274,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="mesh both phases, or phase 1 only (auto: solid when a phase is a void)",
     )
     p.add_argument(
+        "--plane",
+        choices=("generalized", "strain"),
+        help="the finite elements of the plane on triangles: generalized plane strain (the "
+        "anti-plane fluctuation free) or plane strain; a geometry (.json) is then meshed in "
+        "its plane z (by default for the columnar grains of coplanar germs, generalized)",
+    )
+    p.add_argument(
+        "--z",
+        type=float,
+        help="with --plane: the height of the section of a geometry (default: the middle "
+        "of its box)",
+    )
+    p.add_argument(
         "--integration",
         choices=("full", "bbar", "reduced"),
         help="of the elements: full (every point), or bbar (also: reduced), the volume "
@@ -2778,7 +3352,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--material",
         nargs="+",
-        help="PHASE=void or PHASE=young:E,poisson:nu[,conductivity:k] (or bulk:k,shear:mu; "
+        help="PHASE=void, PHASE=NAME (a material of the library: morphogen materials), "
+        "PHASE=NAME,young:E (one with values of its own) or PHASE=young:E,poisson:nu"
+        "[,conductivity:k] (or bulk:k,shear:mu; "
         "crystals: cubic:C11/C12/C44, hexagonal:C11/C12/C13/C33/C44; thermal expansion "
         "expansion:a, density:rho; the other transport coefficients electrical_conductivity:s, "
         "permittivity:e, permeability:m, diffusivity:d, each one value or k1/k2/k3)",
@@ -2788,6 +3364,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="YAML/JSON file mapping phases to materials (with their plasticity or crystal "
         "plasticity, if any)",
     )
+    _library_arguments(p)
     p.add_argument(
         "--bc",
         nargs="+",
@@ -2862,6 +3439,7 @@ def build_parser() -> argparse.ArgumentParser:
         )  # fmt: skip
         p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
         p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+        _library_arguments(p)
         p.add_argument("--axis", type=int, choices=(0, 1, 2), default=2,
                        help="the axis of the test (default 2: z)")  # fmt: skip
         p.add_argument("--friction", type=float, default=0.0,
@@ -2938,6 +3516,7 @@ def build_parser() -> argparse.ArgumentParser:
         "electromagnetic)",
     )
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
     p.add_argument(
         "--waves",
         choices=("elastic", "acoustic", "shear", "tm", "te", "electromagnetic"),
@@ -2952,7 +3531,35 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="+",
         metavar="CORNER",
         help="corners of the Brillouin zone: G, X, Y, Z, M, R (default: G X M G R; G X M G "
-        "in the plane of an image one voxel thick)",
+        "in the plane of an image one voxel thick and for a plate)",
+    )
+    p.add_argument(
+        "--plate",
+        action="store_true",
+        help="the cell of a plate normal to z, periodic along x and y, its faces free: its "
+        "guided waves (Lamb waves) along its plane, the band gaps of phononic plates (holes, "
+        "inclusions, pillars)",
+    )
+    p.add_argument(
+        "--forces",
+        type=float,
+        nargs=3,
+        metavar=("N11", "N22", "N12"),
+        help="--plate: its waves prestressed by these membrane forces per unit length "
+        "(negative in compression): its flexural waves soften, to vanish where it buckles",
+    )
+    p.add_argument(
+        "--temperature",
+        type=float,
+        metavar="DT",
+        help="--plate: its waves prestressed by a change of temperature (the expansions of "
+        "its phases), held with --held",
+    )
+    p.add_argument(
+        "--held",
+        choices=("plane", "flat"),
+        help="--plate: the plate held in its plane (its membrane strains zero, between edges "
+        "that do not move) or flat under --temperature",
     )
     p.add_argument(
         "--coarsen",
@@ -2988,18 +3595,57 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", help="write the results of --homogenize to this JSON file")
     p.set_defaults(func=cmd_alloy)
 
-    p = sub.add_parser("analyze", help="morphological measurements on a voxel image")
-    p.add_argument("image", help="image file (.vti, .vtk, .mhd, .npz, .npy, .tif)")
+    p = sub.add_parser(
+        "analyze",
+        help="morphological measurements on a voxel image, or on the implicit geometry of a "
+        "realization (a geometry .json: exact_* measures, beside the theory of its model)",
+    )
+    p.add_argument("image", help="image file (.vti, .vtk, .mhd, .npz, .npy, .tif) or geometry")
     p.add_argument("--array", help="array name in multi-array files")
     p.add_argument(
         "--measure",
         nargs="+",
-        default=["volume_fraction", "specific_surface"],
-        choices=sorted(analysis.MEASURES),
-        help="measures to compute",
+        choices=sorted(analysis.MEASURES) + sorted(_exact_measure_names()),
+        help="measures to compute (default: volume_fraction specific_surface of an image, "
+        "exact_fraction exact_surface of a geometry)",
     )
+    p.add_argument("--seed", type=int, default=0, help="seed of the probes of a geometry")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_analyze)
+
+    p = sub.add_parser(
+        "identify",
+        help="the morphological model of an image or a volume: candidate models fitted to "
+        "its measures, simulated on its voxels and ranked",
+    )
+    p.add_argument("image", help="image file (.vti, .vtk, .mhd, .npz, .npy, .tif stacks)")
+    p.add_argument("--array", help="array name in multi-array files")
+    p.add_argument("--phase", type=int, default=1, help="the phase modelled (default 1)")
+    p.add_argument(
+        "--classes", type=int, default=2,
+        help="phases of a grey-level image, split by Otsu's thresholds (default 2)",
+    )  # fmt: skip
+    p.add_argument(
+        "--sigma", type=float, default=0.0,
+        help="Gaussian smoothing of the grey levels before the thresholds, in voxels",
+    )  # fmt: skip
+    p.add_argument(
+        "--voxel-size", type=float, nargs="+", metavar="H",
+        help="the size of the voxels (one value, or three), if the file has none",
+    )  # fmt: skip
+    p.add_argument("--periodic", action="store_true", help="the image is periodic")
+    p.add_argument(
+        "--candidates", nargs="+", choices=list(_identification_candidates()),
+        help="the candidate models (default: all)",
+    )  # fmt: skip
+    p.add_argument(
+        "--realizations", type=int, default=2,
+        help="simulated images per candidate (default 2)",
+    )  # fmt: skip
+    p.add_argument("--seed", type=int, default=0, help="seed of the simulations (default 0)")
+    p.add_argument("-o", "--output", help="write the best model as a configuration (.yaml)")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_identify)
 
     p = sub.add_parser(
         "texture",
@@ -3591,6 +4237,44 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", nargs="?")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_models)
+
+    p = sub.add_parser(
+        "materials",
+        help="the library of materials: its materials and their values, a material's values "
+        "and sources, a block of materials for a configuration, an Ashby chart",
+    )
+    p.add_argument("names", nargs="*", help="materials of the library (omit to list them)")
+    p.add_argument("--category", help="the materials of one category (metal, polymer...)")
+    p.add_argument("--search", help="the materials whose names or descriptions hold this text")
+    p.add_argument(
+        "--units",
+        help="the units of the values (SI by default; GPa: the moduli in GPa; 'MPa mm'...)",
+    )
+    p.add_argument(
+        "--properties",
+        nargs="+",
+        default=["density", "young", "poisson", "conductivity", "expansion"],
+        help="the values of the table (density, young, poisson, conductivity, expansion, "
+        "specific_heat, electrical_conductivity, permittivity, refractive_index, "
+        "yield_strength, tensile_strength, toughness...)",
+    )
+    p.add_argument(
+        "--config",
+        action="store_true",
+        help="the materials named as the block 'materials' of a configuration (YAML), their "
+        "values in the units",
+    )
+    p.add_argument("--phases", nargs="+", type=int, help="--config: the phase of each material")
+    p.add_argument("--chart", help="an Ashby chart of the library in this file (.png, .svg, .pdf)")
+    p.add_argument("--x", default="density", help="--chart: the value along x (density)")
+    p.add_argument("--y", default="young", help="--chart: the value along y (young)")
+    p.add_argument(
+        "--library",
+        action="append",
+        help="a file (or folder) of materials of one's own added to the library (repeatable)",
+    )
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_materials)
 
     p = sub.add_parser("template", help="print an example configuration")
     p.add_argument("name", nargs="?", help="template name (omit to list them)")

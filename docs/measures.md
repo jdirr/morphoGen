@@ -20,6 +20,108 @@ Each model knows its closed-form characteristics when they exist: volume fractio
 specific surface, covariance, integral range, variance exponent, cell statistics. The
 formulas and their sources are in the [theory notes](theory.md).
 
+## Measures of the implicit geometry
+
+A realization is described exactly, and so are its phases at any point of space: the
+measures of `morphogen.morphology` ask the realization itself, not a voxel image of it, so
+that their only errors are those of their sampling (which they give) and the fluctuation
+of the realization — never the bias of a grid ([theory notes](theory.md) §104, §105):
+
+* **Probes**: points (the fraction), pairs of points (the covariance, along a direction or
+  over all directions), segments (the Choquet capacity and the linear contact
+  distribution, by marching along them without ever crossing an interface), balls (the
+  capacity and the spherical contact distribution, from the distance to the phase), and
+  lines (the chords of each phase and the specific surface by Crofton's formula), with
+  the standard deviations of their estimators.
+* **Exact Minkowski functionals** of the unions of spheres (the Boolean models, the
+  packings): the volume, the surface, the integral of mean curvature and the Euler
+  characteristic of the union, on the torus of a periodic box, from the power diagram of
+  the spheres and its dual complex; and those of the sections of the union by a plane,
+  unions of discs (area, perimeter, Euler characteristic) — the densities that Miles'
+  formulae and the stereological identities `L_A = (π/4) S_V`, `χ_A = M_V / 2π` give.
+* **Operations**: the dilation of a union of spheres and fibres by a ball, exactly; the
+  measures of a realization beside the closed forms of its model (`compare_with_theory`).
+
+```python
+from morphogen import morphology as mm
+
+micro = model.generate(mg.Domain.cube(16.0, periodic=True), seed=1)
+print(mm.minkowski_functionals(micro).densities())  # V_V, S_V, M_V, χ_V of the union
+print(model.theory()["euler_density"])  # Miles' formula
+print(mm.capacity(micro, "segment", [0.0, 1.0, 2.0]).values)  # T(l), exact probes
+print(mm.compare_with_theory(micro).table())
+```
+
+The [tutorial of mathematical morphology](tutorial_morphology.md) follows the theory step
+by step with these measures: the Choquet capacity and Matheron's tests of a Boolean model,
+the morphological operations, the Minkowski functionals, stereology.
+
+The same measures run by name from a configuration (`analysis: [exact_fraction,
+exact_surface, exact_chords, exact_minkowski, exact_grains]`, which need no voxels: their
+columns join `results.csv`), from the command line on a geometry (`morphogen analyze
+spheres_0000.json --measure exact_minkowski`, beside the theory of its model), and in the
+tool *Morphological measures* of the interface, whose table of the theory then gives the
+exact densities beside the closed forms. `exact_grains` measures the grains of a
+tessellation on its exact cells — their number, equivalent diameters, the ratios of the
+ellipsoids of their second moments, the fractions of the phases — and the grains of seeds
+against their seeds ([theory notes](theory.md) §116).
+
+## The model of an image
+
+An image — a volume of voxels, a stack of sections, or a single section — is turned into
+its phases by Otsu's thresholds (one or several, after a smoothing of its noise), its
+particles split and measured with the ellipsoids of their moments, and the scores of a
+segmentation against a reference given (`morphology.segmentation`). Its morphological
+model is then identified among candidates — Boolean spheres (of one radius or of a
+lognormal law of radii), hard spheres, a Gaussian excursion, Poisson fibres, a mosaic of
+Voronoi cells — each fitted to the fraction and the specific surface of the image by its
+closed forms, simulated on voxels of the size of the image, calibrated, and ranked by
+how well it reproduces the shape of the covariance and the contact distributions of the
+image (`morphology.identification`, §106): from a volume, or from one section
+(stereology). The image itself is also a microstructure of morphoGen, the model `image`:
+its phases described by implicit functions at any point (the iso-surfaces of its
+interpolated grey levels), in windows at the origin or drawn at random for the size of its
+representative volume, ready for the probes, the meshes and the solvers (§107).
+
+```python
+from morphogen.models.image import ImageModel
+from morphogen.morphology import identification, segmentation
+
+grey_image = ImageModel().image()  # a tomography that comes with morphoGen
+phases = segmentation.segment(grey_image, sigma=1.0)  # Otsu, after a smoothing
+found = identification.identify(phases)  # candidates fitted and ranked
+print(found.table())
+larger = found.best.model.generate(mg.Domain.cube(50.0), seed=0)
+```
+
+## Structures rebuilt from their descriptors
+
+A structure can also be rebuilt from descriptors alone, without a model of its own: the
+cells of a periodic grid, relaxed to values between 0 and 1, descend the gradient of the
+gap between their two-point probability at every lag (and their lineal paths along the
+axes) and the targets, by L-BFGS-B, then are thresholded at the fraction
+(`morphology.reconstruction`, as MCRpy; §114). The targets are the closed forms of a model
+— the exact covariance of a Boolean model of spheres or of a Gaussian excursion, the lineal
+path of the pores from the Choquet capacity — or the measures of an image; a single
+section gives a volume, its two-point probability imposed on the three coordinate planes of
+the grid. The covariance alone gives the fraction and the specific surface, not the
+connectivity, which the lineal paths constrain: the pores of a Boolean model rebuilt from
+their covariance miss their lineal path by 7 %, within 0.5 % with it.
+
+```python
+import morphogen as mg
+from morphogen.morphology import reconstruction as rc
+
+spheres = mg.models.BooleanSpheres(radius=4.0, volume_fraction=0.3)
+target = rc.descriptors_of_model(
+    spheres, (96, 96, 1), (1.0, 1.0, 1.0), phase=0, max_lag=16.0, lineal=True
+)  # exact, from the closed forms
+done = rc.reconstruct(target, lineal_weight=1.0, seed=0)
+print(done.errors)  # the gaps of the two-point probability and of the lineal paths
+# as a model: a volume from the exact covariance of a reference
+model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradient")
+```
+
 ## Measures of images
 
 * **Geometry**: volume fraction, specific surface (Cauchy–Crofton, 13 directions),
@@ -50,6 +152,13 @@ formulas and their sources are in the [theory notes](theory.md).
   (`analysis.particle_sizes`: touching particles split by a watershed of their distance
   map, their sizes and number per unit volume, with the frame correction of images that
   are not periodic).
+* **Grains and their seeds**: the grains of a tessellation measured on their exact cells
+  (`Tessellation.grain_shapes`: volumes, equivalent diameters, the ellipsoids of their
+  second moments — the ellipses of their sections for the columnar grains of the plane),
+  and the grains of seeds against their seeds (`SeededTessellation.seed_comparison`, the
+  verification of MicroStructPy: errors, Kolmogorov–Smirnov distances to the laws of the
+  seeds, fractions of the phases; `morphogen.viz.figures.seed_figure` draws them; the tool
+  *Grains and their seeds* of the interface; [theory notes](theory.md) §116, §117).
 
 ## Crystallographic textures and orientation maps
 
@@ -70,6 +179,7 @@ orientation map to a textured polycrystal.
 
 ```bash
 morphogen analyze out/tpms/gyroid_0000.vti --measure volume_fraction specific_surface
+morphogen identify scan.tif --sigma 1 -o model.yaml   # the model of a tomography, ranked
 morphogen texture map.ctf -o texture/      # grains, pole figures, disorientations of an EBSD map
 morphogen texture out/polycrystal_0000_tension_periodic_4.vti -o texture/  # lattices of a path
 morphogen percolation spheres.yaml --lower 0.15 --upper 0.45  # percolation threshold

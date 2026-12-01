@@ -16,6 +16,8 @@ from morphogen.domain import Domain
 from morphogen.gui import api, tools
 from morphogen.gui.tools import ToolJob, mechanics
 from morphogen.homogenization import Material, NTFAModel, homogenize
+from morphogen.homogenization.acoustics import band_loss, panel_transmission, weighted_reduction
+from morphogen.io import read_abaqus_section
 from morphogen.mesh.conforming import conforming_mesh, has_mmg
 from morphogen.models.base import model_from_config
 from morphogen.seeding import derive_seed
@@ -77,7 +79,9 @@ def test_catalog():
     tab = next(t for t in catalog["tabs"] if t["name"] == "mechanics")
     assert tab["order"] == 40
     names = [t["name"] for t in catalog["tools"] if t["tab"] == "mechanics"]
-    assert names == ["path", "macroscopic_law", "ntfa", "point", "identify", "tensors", "frame"]
+    tools_of_the_tab = ["path", "macroscopic_law", "ntfa", "point", "identify", "tensors"]
+    assert names == [*tools_of_the_tab, "hierarchy_levels", "frame", "plate", "plate_waves",
+                     "plate_stability"]  # fmt: skip
     path = next(t for t in catalog["tools"] if t["name"] == "path")
     fields = {f["name"]: f for f in path["fields"]}
     assert fields["materials"]["of"] == "source" and fields["source"]["required"]
@@ -1143,6 +1147,509 @@ def test_linear_tensors(tmp_path):
     for i, row in enumerate(conduction["rows"]):  # between the harmonic and arithmetic means
         assert conductivity["reuss"] < row[1 + i] < conductivity["voigt"]
     assert "one per phase" in _error(session, "tensors", {**params, "expansions": [1e-5]})
+
+
+@pytest.mark.skipif(not has_mmg(), reason="the meshes of the plane need MMG (pip install pymmg)")
+def test_linear_tensors_of_a_section(tmp_path):
+    """The linear tensors of a section in its plane: long fibres misaligned by 4 degrees,
+    the triangles of the exact contours of their section, solved in generalized plane
+    strain (the fibres along z: its axial modulus that of straight fibres), with the mesh
+    drawn; the ply's estimates from the section turned along the segments of its fibres —
+    its axial modulus and conductivity below the section's, Voigt above the layers and
+    Reuss, its axial expansion above the section's; spheres in their plane, no ply."""
+    session = api.Session(tmp_path)
+    config = {"type": "long_fibers", "radius": 2.0, "volume_fraction": 0.3, "min_gap": 0.5,
+              "misalignment": 4.0}  # fmt: skip
+    model = model_from_config(config)
+    micro = model.generate(Domain(size=(16.0, 16.0, 48.0), periodic=True), derive_seed(2, 0))
+    key, _ = session.folder()
+    session.add(key, "morphology", "long fibres (seed 2)", micro=micro, seed=2,
+                model=model.to_config(), domain={"size": [16.0, 16.0, 48.0], "periodic": True},
+                phases={"0": "matrix", "1": "fibres"})  # fmt: skip
+    params = {
+        "source": key,
+        "materials": {"0": {"young": 3.5, "poisson": 0.35}, "1": {"young": 230.0, "poisson": 0.2}},
+        "method": "plane",
+        "element_size": 1.0,
+        "order": "1",
+        "tensors": ["stiffness", "conductivity_tensor", "thermal_expansion"],
+        "expansions": [60e-6, -0.5e-6],
+        "conductivities": [0.2, 10.0],
+    }
+    out = _run(session, "tensors", params)
+    values = out["values"]
+    assert values["triangles"] > 100 and "the mesh of the section" in [
+        f["title"] for f in out["figures"]
+    ]
+    rule = values["fraction_0"] * 3.5 + values["fraction_1"] * 230.0  # (nearly: Hill)
+    assert values["stiffness.E3"] == pytest.approx(rule, rel=0.01)
+    assert values["misalignment (degrees)"] == pytest.approx(4.0, rel=0.1)
+    ply = next(t for t in out["tables"] if t["title"].startswith("the misaligned ply"))
+    assert ply["columns"] == ["", "E3", "K33", "A33"]
+    (section, voigt, layers, reuss) = (row[1:] for row in ply["rows"])
+    assert section[0] > voigt[0] > layers[0] >= reuss[0] * (1 - 1e-9)
+    assert section[1] >= voigt[1] >= layers[1] >= reuss[1] * (1 - 1e-9)
+    assert layers[2] > section[2] and reuss[2] > section[2]
+    assert values["ply.E3.voigt"] == pytest.approx(voigt[0])
+    session, key = _workspace(tmp_path / "spheres")  # (their section: discs)
+    params = {"source": key, "materials": ELASTIC, "method": "plane", "order": "1"}
+    out = _run(session, "tensors", params)
+    assert not any(t["title"].startswith("the misaligned ply") for t in out["tables"])
+    assert out["values"]["triangles"] > 10
+
+
+@pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
+def test_the_stiffness_of_plates(tmp_path):
+    """The stiffness of a plate: skins of 0.05 stacked over the exact section of a square
+    honeycomb (walls of 0.2 in cells of 1), the section drawn; the plate as symmetric as its
+    core within the asymmetry of its mesh (A11 = A22 and nothing coupling the shear within
+    1e-4, B nothing to 1e-3); of one material with empty cells, it expands and swells freely
+    without curving; its transverse shear isotropic as its square core (F11 = F22, nothing
+    coupling them), near that of sandwich panels, G d^2 / c, of the shear modulus of Kelsey
+    of the core, the walls along the shear (t / l G), and the plate as a section of Abaqus'
+    shells to download, with densities its mass and the sound it lets through as a panel
+    (its transmission loss, its Rw); a laminate meshed in space, the
+    stiffness of the plate of its mesh, and
+    with conductivities its conductance (the layers in parallel along it, in series across
+    it) and with expansions its bowing (isotropic, the warm face its convex one); the form
+    checked; without skins, the permeance of the lumens of the honeycomb,
+    below that of their ducts alone (the flow converging into them and spreading out), and
+    the absorption of the honeycomb as a panel over a cavity."""
+    from morphogen.homogenization.plates import plate_stiffness
+
+    session = api.Session(tmp_path)
+    model = model_from_config({"type": "honeycomb", "cell_size": 1.0, "wall_thickness": 0.2,
+                               "arrangement": "square"})  # fmt: skip
+    micro = model.generate(Domain(size=(2.0, 2.0, 1.0), periodic=True), seed=1)
+    key, _ = session.folder()
+    session.add(key, "morphology", "square honeycomb", micro=micro, seed=1,
+                model=model.to_config(), domain={"size": [2.0, 2.0, 1.0], "periodic": True},
+                phases={"0": "void", "1": "walls"})  # fmt: skip
+    params = {"source": key, "materials": {"0": "void", "1": {"young": 70.0, "poisson": 0.33}},
+              "expansions": [0.0, 2e-5], "swellings": [0.0, 0.01], "cell": "stacked",
+              "skins": [0.05, 0.05], "shear": True, "densities": [0.0, 2700.0],
+              "divisions": 1, "element_size": 0.25}  # fmt: skip
+    out = _run(session, "plate", params)
+    v = out["values"]
+    sandwich = 0.2 * 70.0 / 2.66 * 1.05**2 / 1.0  # (the core of walls of 0.2 in cells of 1)
+    assert v["shear.F22"] == pytest.approx(v["shear.F11"], rel=1e-3)
+    assert abs(v["shear.F12"]) < 1e-3 * v["shear.F11"]
+    assert 0.7 * sandwich < v["shear.F11"] < 1.1 * sandwich and 0.0 <= v["shear.warping"] < 0.1
+    assert any(t["title"].startswith("F: the shear forces") for t in out["tables"])
+    entry = next(f for f in out["files"] if f["name"] == "section.inp")
+    section = read_abaqus_section(session.file(entry["url"].split("/")[2], "section.inp"))
+    section = section["PLATE"]  # the plate for the shells of a structure in Abaqus
+    assert section["shear_stiffness"][0, 0] == pytest.approx(v["shear.F11"], rel=1e-12)
+    walls = 1 - 0.8**2  # the panel between two rooms: its mass (kg/m^2), its Rw
+    assert v["sound.mass"] == pytest.approx(2.7 * (0.1 + walls), rel=2e-3)
+    limp = band_loss(lambda f: panel_transmission(  # (a limp panel of its mass)
+        f, mass=v["sound.mass"], bending=1e-20, incidence="diffuse", limit=np.radians(78)
+    )["transmission"])  # fmt: skip
+    assert weighted_reduction(limp)[0] - 3.0 <= v["sound.Rw"] <= weighted_reduction(limp)[0]
+    assert v["sound.critical"] > 3150.0  # (above the bands of Rw)
+    assert "the sound transmission loss of the panel" in [f["title"] for f in out["figures"]]
+    assert v["A22"] == pytest.approx(v["A11"], rel=1e-4) and abs(v["A16"]) < 1e-4 * v["A11"]
+    assert max(abs(v[f"B{i}{j}"]) for i in "126" for j in "126") < 1e-3 * v["A11"]
+    assert v["alpha1"] == pytest.approx(2e-5, rel=1e-6) and abs(v["kappa1"]) < 1e-9
+    assert v["swelling_beta1"] == pytest.approx(0.01, rel=1e-6)
+    assert abs(v["swelling_kappa1"]) < 1e-7
+    assert v["thickness"] == pytest.approx(1.1) and v["triangles"] > 10
+    titles = [t["title"] for t in out["tables"]]
+    assert titles[0].startswith("A:") and "the mesh of the section" in [
+        f["title"] for f in out["figures"]]  # fmt: skip
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key2, _ = session.folder()
+    session.add(key2, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "phase 0", "1": "phase 1"})  # fmt: skip
+    elastic = {"0": {"young": 10.0, "poisson": 0.3}, "1": {"young": 40.0, "poisson": 0.2}}
+    out = _run(session, "plate", {"source": key2, "materials": elastic, "cell": "space",
+                                  "element_size": 0.25, "conductivities": [1.0, 5.0],
+                                  "expansions": [1e-5, 4e-5]})  # fmt: skip
+    assert out["values"]["conduction.R"] == pytest.approx(1.0 / 1.0 + 0.6 / 5.0, rel=1e-9)
+    bow = {k.removeprefix("bowing."): v for k, v in out["values"].items() if k.startswith("bow")}
+    assert bow["kappa2"] == pytest.approx(bow["kappa1"], rel=1e-9) and bow["kappa1"] > 0.0
+    assert bow["G"] == pytest.approx(1.0 / out["values"]["conduction.R"], rel=1e-9)
+    assert out["values"]["conduction.K11"] == pytest.approx(1.0 * 1.0 + 0.6 * 5.0, rel=1e-9)
+    titles = [t["title"] for t in out["tables"]]
+    assert any(t.startswith("the sheet conductance") for t in titles)
+    assert any(t.startswith("the conductance of the plate across") for t in titles)
+    mesh = conforming_mesh(laminate, **MeshSpec(size=0.25, order=2).kwargs(set()))
+    direct = plate_stiffness(mesh, {0: Material(young=10.0, poisson=0.3),
+                                    1: Material(young=40.0, poisson=0.2)})  # fmt: skip
+    assert out["values"]["D11"] == pytest.approx(direct["D"][0, 0], rel=1e-9)
+    assert abs(out["values"]["B11"]) > 1e-3 * out["values"]["A11"]  # (unsymmetric)
+    bad = {**params, "expansions": [1e-5]}
+    assert "one per phase" in _error(session, "plate", bad)
+    bad = {**params, "skin_phase": 0}
+    assert "not a void" in _error(session, "plate", bad)
+    sieve = {**params, "skins": [0.0, 0.0], "expansions": [], "swellings": [], "permeance": True,
+             "cavity": 50.0}  # fmt: skip
+    out = _run(session, "plate", sieve)
+    v = out["values"]  # the square lumens: ducts 0.8 wide, 1 long
+    assert 0.0 <= v["panel.peak_absorption"] <= 1.0 and 50.0 <= v["panel.peak_frequency"] <= 1e4
+    assert "the absorption of the panel over its cavity" in [f["title"] for f in out["figures"]]
+    duct = 0.0351442537 * 0.8**4 / 1.0  # (their flow alone, Poiseuille, per cell of 1)
+    assert 0.6 * duct < v["permeance.permeance"] < duct
+    assert v["permeance.open_area"] == pytest.approx(0.64, rel=1e-6)
+    assert 1.0 < v["inertance.tortuosity"] < 1.5 and v["inertance.end_correction"] > 0.0
+    assert "stops the flow" in _error(session, "plate", {**sieve, "skins": [0.05, 0.0]})
+    assert "positive" in _error(session, "plate", {**sieve, "cavity": -1.0})
+
+
+def test_the_waves_of_plates(tmp_path):
+    """The Bloch waves of a plate in the tool Plate waves: skins of aluminium stacked
+    over a section of a laminate (its layer at mid-height), its bands along Γ–X–M–Γ those
+    of the waves of its cell (plate_band_structure) in hertz (moduli in GPa, densities in
+    kg/m³, lengths in mm), three zero frequencies at Γ, drawn with its homogenized plate;
+    the densities asked for, the numbers of bands and wave vectors checked."""
+    from morphogen.homogenization.bloch import plate_band_structure
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2,
+              "densities": [2700.0, 7800.0], "wave_bands": 4,
+              "wave_points": 2}  # fmt: skip
+    out = _run(session, "plate_waves", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, density=2700.0),
+                 1: Material(young=210.0, poisson=0.3, density=7800.0)}  # fmt: skip
+    bands = plate_band_structure(cell, materials, bands=4, points=2)
+    hertz = np.sqrt(1e9) / 1e-3 / (2 * np.pi)
+    assert v["waves.highest"] == pytest.approx(bands.frequencies.max() * hertz, rel=1e-9)
+    assert v["waves.wave_vectors"] == 7 and v["waves.bands"] == 4
+    assert bands.frequencies[0, :3] == pytest.approx(0.0, abs=1e-6 * bands.frequencies.max())
+    assert "the Bloch waves of the plate" in [f["title"] for f in out["figures"]]
+    assert "densities" in _error(session, "plate_waves", {**params, "densities": []})
+    assert "40 bands" in _error(session, "plate_waves", {**params, "wave_bands": 50})
+
+
+def test_the_waves_of_prestressed_plates(tmp_path):
+    """The Bloch waves of a plate in the tool Plate waves prestressed by a compression N11:
+    its bands those of its cell prestressed by the force (plate_band_structure), its
+    flexural waves below those of the unloaded plate; a plate held without a change of
+    temperature or of content refused."""
+    from morphogen.homogenization.bloch import plate_band_structure
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2,
+              "densities": [2700.0, 7800.0], "wave_bands": 4, "wave_points": 2,
+              "prestress": True, "prestress_forces": [-0.1, 0.0, 0.0]}  # fmt: skip
+    v = _run(session, "plate_waves", params)["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, density=2700.0),
+                 1: Material(young=210.0, poisson=0.3, density=7800.0)}  # fmt: skip
+    loaded = plate_band_structure(cell, materials, bands=4, points=2,
+                                  resultants=[-0.1, 0.0, 0.0])  # fmt: skip
+    unloaded = plate_band_structure(cell, materials, bands=4, points=2)
+    hertz = np.sqrt(1e9) / 1e-3 / (2 * np.pi)
+    assert v["waves.highest"] == pytest.approx(loaded.frequencies.max() * hertz, rel=1e-9)
+    assert loaded.frequencies[1, 0] < unloaded.frequencies[1, 0]  # (the flexural wave)
+    held = {**params, "prestress_held": "plane"}
+    assert "change of temperature" in _error(session, "plate_waves", held)
+
+
+def test_the_panel_of_plates(tmp_path):
+    """A panel of the plate in the tool Plate buckling and strength: skins of aluminium
+    over a section of a laminate, a square of 10 clamped on two opposite edges and simply
+    supported on the others, its transverse shear and its densities: its load factors under a unit
+    compression N11, its frequencies in hertz (moduli in GPa, densities in kg/m³, lengths
+    in mm) and its deflection per unit pressure those of the panels of its homogenized
+    plate (homogenization.panels), drawn; a panel that nothing holds refused."""
+    from morphogen.homogenization.panels import (
+        panel_buckling,
+        panel_deflection,
+        panel_frequencies,
+    )
+    from morphogen.homogenization.plates import plate_cell, plate_stiffness
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
+              "densities": [2700.0, 7800.0], "panel": True, "panel_size": [10.0, 10.0],
+              "panel_edges": "CSCS"}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, density=2700.0),
+                 1: Material(young=210.0, poisson=0.3, density=7800.0)}  # fmt: skip
+    plate = plate_stiffness(cell, materials, shear=True)
+    buckling = panel_buckling(plate, (10.0, 10.0), "CSCS", [-1.0, 0.0, 0.0], modes=3)
+    assert [v["panel.buckling"], v["panel.buckling2"]] == pytest.approx(buckling.values[:2],
+                                                                        rel=1e-9)  # fmt: skip
+    hertz = np.sqrt(1e9) / 1e-3 / (2 * np.pi)
+    omega = panel_frequencies(plate, (10.0, 10.0), "CSCS", modes=4).values
+    assert v["panel.f1"] == pytest.approx(omega[0] * hertz, rel=1e-9)
+    deflection = panel_deflection(plate, (10.0, 10.0), "CSCS", 1.0)
+    assert v["panel.deflection"] == pytest.approx(deflection.max, rel=1e-9)
+    assert any(f["title"].startswith("the panel") for f in out["figures"])
+    assert "supports" in _error(session, "plate_stability", {**params, "panel_edges": "SFFF"})
+
+
+def test_the_local_buckling_of_plates(tmp_path):
+    """The local buckling of a plate in the tool Plate buckling and strength: skins of
+    aluminium over a section of a laminate (its layer at mid-height) under a compression N11,
+    the load
+    factors along Γ–X–M–Γ those of its cell (plate_buckling), the global branch rising
+    from zero at Γ below the local modes of the corners, drawn with its homogenized plate;
+    a compression asked for, the numbers of modes and wave vectors checked."""
+    from morphogen.homogenization.plate_buckling import plate_buckling
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
+              "buckling": True, "buckling_forces": [-1.0, 0.0, 0.0], "buckling_modes": 2,
+              "buckling_points": 2}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33), 1: Material(young=210.0, poisson=0.3)}
+    corners = plate_buckling(cell, materials, [-1.0, 0.0, 0.0], ("G", "X", "M", "G"), modes=2,
+                             points=2).corners()  # fmt: skip
+    for name in ("G", "X", "M"):
+        assert v[f"buckling.{name}"] == pytest.approx(corners["Γ" if name == "G" else name][0],
+                                                      rel=1e-9)  # fmt: skip
+    assert "the local buckling of the plate" in [f["title"] for f in out["figures"]]
+    assert any(t["title"].startswith("the load factors") for t in out["tables"])
+    tool = "plate_stability"
+    assert "compression" in _error(session, tool, {**params, "buckling_forces": [1.0, 0, 0]})
+    assert "12 modes" in _error(session, tool, {**params, "buckling_modes": 20})
+
+
+def test_the_thermal_buckling_of_plates(tmp_path):
+    """The thermal buckling of a plate in the tool Plate buckling and strength: skins of
+    aluminium over a section of a laminate of aluminium and steel, held in its plane and
+    heated by 100 K: the
+    load factors along Γ–X–M–Γ (the critical changes of temperature over 100 K) and the
+    membrane forces that it takes those of its cell (plate_buckling); a hold without a
+    change and a change without the expansions refused."""
+    from morphogen.homogenization.plate_buckling import plate_buckling
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "expansions": [23e-6, 12e-6],
+              "cell": "stacked", "element_size": 0.5, "skins": [0.05, 0.05], "skin_phase": 0,
+              "divisions": 2, "shear": True, "buckling": True, "buckling_held": "plane",
+              "buckling_temperature": 100.0, "buckling_modes": 2,
+              "buckling_points": 2}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, expansion=23e-6),
+                 1: Material(young=210.0, poisson=0.3, expansion=12e-6)}  # fmt: skip
+    heated = plate_buckling(cell, materials, [0.0, 0.0, 0.0], ("G", "X", "M", "G"), modes=2,
+                            points=2, temperature=100.0, held="plane")  # fmt: skip
+    corners = heated.corners()
+    for name in ("G", "X", "M"):
+        assert v[f"buckling.{name}"] == pytest.approx(corners["Γ" if name == "G" else name][0],
+                                                      rel=1e-9)  # fmt: skip
+    assert [v["buckling.N11"], v["buckling.N22"]] == pytest.approx(heated.resultants[:2],
+                                                                   rel=1e-9)  # fmt: skip
+    assert v["buckling.N11"] < 0.0
+    tool = "plate_stability"
+    assert "a change" in _error(session, tool, {**params, "buckling_temperature": 0.0})
+    assert "thermal expansions" in _error(session, tool, {**params, "expansions": None})
+
+
+def test_the_elastic_limits_of_plates(tmp_path):
+    """The elastic limits of a plate in the tool Plate buckling and strength: skins of
+    aluminium over a section of a laminate (its layer at mid-height) with its transverse
+    shear, the limits
+    of the eight resultants those of plate_strength of its cell, the skins yielding first
+    in bending, drawn as its elastic domain; the yield stresses checked."""
+    from morphogen.homogenization.behaviours import Plasticity
+    from morphogen.homogenization.plate_strength import plate_strength
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "shear": True,
+              "strength": True, "yield_stresses": [0.28, 0.35]}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    aluminium, steel = Plasticity(yield_stress=0.28), Plasticity(yield_stress=0.35)
+    materials = {0: Material(young=70.0, poisson=0.33, plasticity=aluminium),
+                 1: Material(young=210.0, poisson=0.3, plasticity=steel)}  # fmt: skip
+    limits = plate_strength(cell, materials).limits()
+    for name, value in limits.items():
+        assert v[f"strength.{name}"] == pytest.approx(value, rel=1e-9)
+    table = next(t for t in out["tables"] if t["title"].startswith("the elastic limits"))
+    names, first = table["columns"].index("resultant"), table["columns"].index(
+        "phase yielding first")  # fmt: skip
+    rows = {r[names]: r[first] for r in table["rows"]}
+    assert rows["M11"] == 0  # (the skins of aluminium)
+    assert "the elastic domain of the plate" in [f["title"] for f in out["figures"]]
+    tool = "plate_stability"
+    assert "one per phase" in _error(session, tool, {**params, "yield_stresses": [0.28]})
+    assert "positive" in _error(session, tool, {**params, "yield_stresses": [0.28, 0.0]})
+
+
+def test_the_collapse_of_plates(tmp_path):
+    """The collapse of a plate in the tool Plate buckling and strength: skins of aluminium over a
+    section of a laminate, its phases perfectly plastic at the yield stresses of its elastic
+    limits — the limit of its moment that of plate_collapse of its cell, its reserves above
+    one, the figures of its paths and of its domain of limit loads around its elastic
+    domain; von Mises's criterion only."""
+    from morphogen.homogenization.behaviours import Plasticity
+    from morphogen.homogenization.plate_collapse import plate_collapse
+    from morphogen.homogenization.plates import plate_cell
+    from morphogen.mesh.triangles import plane_mesh
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
+              "yield_stresses": [0.28, 0.35], "collapse": True}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    section = plane_mesh(laminate, **MeshSpec(size=0.5, order=2).plane_kwargs(set()))
+    cell = plate_cell(section, [0.0, 0.05, 0.85, 1.65, 1.7], [0, None, None, 0])
+    materials = {0: Material(young=70.0, poisson=0.33, plasticity=Plasticity(yield_stress=0.28)),
+                 1: Material(young=210.0, poisson=0.3,
+                             plasticity=Plasticity(yield_stress=0.35))}  # fmt: skip
+    direct = plate_collapse(cell, materials, resultants=("M11",))
+    assert v["collapse.M11"] == pytest.approx(direct.limits["M11"], rel=1e-9)
+    assert all(v[f"collapse.reserve_{n}"] >= 1.0 - 1e-6 for n in ("N11", "N22", "N12"))
+    assert v["collapse.reserve_M11"] > 1.0
+    table = next(t for t in out["tables"] if t["title"].startswith("the collapse"))
+    assert table["columns"][:4] == ["resultant", "limit load", "elastic limit", "reserve"]
+    assert "the collapse of the plate" in [f["title"] for f in out["figures"]]
+    assert "von Mises" in _error(session, "plate_stability", {**params, "criterion": "tresca"})
+
+
+@pytest.mark.slow
+def test_the_collapse_of_the_panel_of_a_plate(tmp_path):
+    """The collapse of a panel by yield lines in the tool Plate buckling and strength: skins
+    of aluminium over a section of a laminate, its yield lines at eight angles (their rows
+    and their polar figure), its clamped panel at the pressure of panel_collapse with the
+    moments of those lines (rounded in the table), with the fans of its corners below
+    Johansen's roof, its mechanism drawn; the option hidden without the collapse of the
+    plate."""
+    from morphogen.homogenization.panels import panel_collapse
+    from morphogen.homogenization.plate_collapse import YieldLineMoments
+
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
+              "yield_stresses": [0.28, 0.35], "collapse": True, "panel": True,
+              "panel_size": [20.0, 30.0], "panel_edges": "CCSS",
+              "panel_collapse": True}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    v = out["values"]
+    table = next(t for t in out["tables"] if t["title"].startswith("the collapse"))
+    rows = [dict(zip(table["columns"], r, strict=True)) for r in table["rows"]]
+    rows = [r for r in rows if str(r["resultant"]).startswith("yield line")]
+    assert len(rows) == 8 and rows[0]["resultant"] == "yield line at 0°"
+    angles = np.pi * np.arange(8) / 8
+    moments = np.array([r["limit load"] for r in rows])
+    lines = YieldLineMoments(angles, moments, np.ones(8), np.zeros((8, 3)), np.ones(8, bool))
+    assert v["collapse.yield_moment_x"] == pytest.approx(moments[0], rel=1e-5)  # (the table
+    assert v["collapse.yield_moment_y"] == pytest.approx(moments[4], rel=1e-5)  # rounds them)
+    assert all(r["reserve"] > 1.0 for r in rows)
+    expected = panel_collapse(lines, (20.0, 30.0), "CCSS").pressure
+    assert v["panel.collapse"] == pytest.approx(expected, rel=1e-5)
+    roof = panel_collapse(lines, (20.0, 30.0), "CCSS", corners="roof").pressure
+    assert v["panel.collapse_roof"] == pytest.approx(roof, rel=1e-5) and roof > expected
+    panel = next(t for t in out["tables"] if t["title"].startswith("the panel of the plate"))
+    assert any(r[0] == "collapse pressure (yield lines)" for r in panel["rows"])
+    without = _run(session, "plate_stability", {**params, "strength": False})["values"]
+    assert "panel.collapse" not in without and "panel.deflection" in without
+
+
+@pytest.mark.slow
+def test_the_domain_of_the_limit_loads_of_plates(tmp_path):
+    """The domain of the limit loads of a plate in the tool Plate buckling and strength,
+    in the plane of N11 and M11 around its elastic domain: skins of aluminium over a section of a
+    laminate, the reserve of its moment above one."""
+    session = api.Session(tmp_path)
+    layers = model_from_config({"type": "random_laminate", "thickness": 0.3, "spacing": 0.5})
+    laminate = layers.generate(Domain(size=(1.0, 1.0, 1.6), periodic=True), seed=3)
+    key, _ = session.folder()
+    session.add(key, "morphology", "laminate", micro=laminate, seed=3,
+                model=layers.to_config(), domain={"size": [1.0, 1.0, 1.6], "periodic": True},
+                phases={"0": "aluminium", "1": "steel"})  # fmt: skip
+    elastic = {"0": {"young": 70.0, "poisson": 0.33}, "1": {"young": 210.0, "poisson": 0.3}}
+    params = {"source": key, "materials": elastic, "cell": "stacked", "element_size": 0.5,
+              "skins": [0.05, 0.05], "skin_phase": 0, "divisions": 2, "strength": True,
+              "yield_stresses": [0.28, 0.35], "collapse": True,
+              "collapse_domain": True}  # fmt: skip
+    out = _run(session, "plate_stability", params)
+    assert out["values"]["collapse.reserve_M11"] > 1.0
+    assert "the collapse of the plate" in [f["title"] for f in out["figures"]]
 
 
 def test_linear_tensors_by_extended_finite_elements(tmp_path):

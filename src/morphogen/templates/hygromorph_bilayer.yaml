@@ -1,0 +1,37 @@
+# A printed hygromorph: a passive layer of PLA 0.2 mm thick under an active layer of the
+# same thickness, printed in stripes 0.5 mm wide, every other one of a polymer five times
+# softer that swells by 1 % per unit content of moisture (0.01). The stripes run along y
+# (the layers of the laminate model stacked along x), and the cell of the plate stacks the
+# two layers over the mesh of the plane (mesh.plate): the passive one whole, the active one
+# with the stripes of the plane. The plate is periodic in its plane, its faces free: its
+# stiffness of Kirchhoff and Love, and the strains and curvatures of the free plate per
+# unit content of moisture (swelling_beta1 ..., swelling_kappa1 ...). It curls across its
+# stripes, 3.7 times more than along them (kappa1 = 0.023 / mm against kappa2 = 0.0063):
+# across, the soft stripes swell in series with the stiff ones; along them, the stiff
+# stripes hold them. Of the same stiffness, the stripes would curve it alike in all
+# directions, as their mean swelling (Levin).
+model:
+  type: random_laminate       # constant widths: regular stripes
+  axis: 0                     # stacked along x: stripes along y
+  thickness: 0.5              # mm, the active stripes (phase 1)
+  spacing: 0.5                # the stripes of PLA between them (phase 0)
+domain:
+  size: [2.0, 2.0, 0.4]       # two periods of the stripes
+  periodic: true
+seed: 1
+mesh:
+  size: 0.1                   # in the plane
+  order: 2
+  plate:                      # the cell of the bilayer, from its lower face up
+    - {thickness: 0.2, phase: 0}          # the passive layer of PLA
+    - {thickness: 0.2, divisions: 2}      # the active layer: the stripes of the plane
+homogenization:
+  method: fe
+  materials:
+    0: {young: 3.5, poisson: 0.35}                        # PLA (GPa)
+    1: {young: 0.7, poisson: 0.4, swelling: 0.01}         # the swelling polymer
+  boundary_conditions: [periodic]   # the cell periodic in its plane, its faces free
+  properties: [plate_stiffness]
+outputs:
+  directory: out/hygromorph_bilayer
+  name: hygromorph

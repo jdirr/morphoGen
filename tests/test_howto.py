@@ -55,6 +55,9 @@ def test_recipes_run(tmp_path, monkeypatch):
     assert response["S11"] == pytest.approx(1.0) and abs(response["S22"]) < 1e-9
     limits = ns["limits"]
     assert limits["reuss"] <= limits["hs_lower"] <= limits["hs_upper"] <= limits["voigt"]
+    # the materials of the library: glass spheres in epoxy expand between the two
+    alpha = ns["expansion"]["thermal_expansion.periodic"]["tensor"][0, 0]
+    assert 4.9e-6 < alpha < 58e-6 and ns["glass"].name == "e_glass"
     assert ns["point"].stress[5, 0] > 100.0 > 0.0 > ns["point"].stress[10, 0]
     assert ns["large"].finite and ns["large"].log_strain[-1, 0] == pytest.approx(np.log(1.5))
     broken = ns["broken"]
@@ -66,6 +69,19 @@ def test_recipes_run(tmp_path, monkeypatch):
         assert (tmp_path / name).is_file(), name
     assert (tmp_path / "settle" / "morphogen_blender.py").is_file()
     assert ns["stream"].objects == ["phase_1"] and (tmp_path / "tunnel" / "scene.json").is_file()
+    # the ply of misaligned fibres: its axial modulus below that of its section, in order
+    e3 = {k: ns["engineering_constants"](c)["E3"] for k, c in ns["ply"].items()}
+    assert ns["ply_mesh"].metadata["mesher"] == "exact contours (mmg2d)"
+    assert ns["straight"]["E3"] > e3["voigt"] > e3["layers"] >= e3["reuss"] * (1 - 1e-9)
+    # the perforated sheet (7 % open): softer than the plain one, near 1 - 3 phi of dilute
+    # holes; the hole of Sampson and its tube
+    plain = 200.0 * 0.3 / (1 - 0.3**2)
+    assert 0.75 * plain < ns["plate"]["A"][0, 0] < 0.9 * plain
+    hole = 1.0 / (3.0 / 0.15**3 + 8.0 * 0.3 / (np.pi * 0.15**4))
+    assert ns["sieve"]["permeance"] == pytest.approx(hole, rel=0.04)
+    # a laminated glass: its mass, and its Rw that of acoustic laminated glasses
+    assert ns["si"]["mass"] == pytest.approx(2.5 * 6.0 + 1.07 * 0.76, rel=1e-9)
+    assert 32.0 <= ns["rw"] <= 36.0
     assert ns["scene"].kinds == {"sphere": len(ns["micro"].spheres)}
     # the clusters of the spheres, whole but the one that winds around the periodic box
     assert len(ns["bodies"]) == 4 and [p.whole for p in ns["bodies"]].count(False) == 1

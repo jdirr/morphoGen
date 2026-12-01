@@ -2,8 +2,9 @@
 
 What morphoGen generates and computes goes to the codes of the field, and comes back:
 images and meshes for ParaView, Abaqus, CalculiX, Gmsh, FEniCSx, DAMASK and Neper, runs of
-AMITEX_FFTP prepared and read back, behaviours written as MFront sources and Z-set
-material files, and Z-set files run as they are; the particles of a phase go to the
+AMITEX_FFTP and studies of Code_Aster prepared and read back, cases of OpenFOAM (the flow
+through the pores, the diffusion through a phase) and their results, behaviours written
+as MFront sources and Z-set material files, and Z-set files run as they are; the particles of a phase go to the
 codes of discrete elements (LMGC90, LAMMPS, LIGGGHTS, YADE), microstructures to the arrays
 of JAX, PyTorch and CuPy, to Microgen and to Blender. `morphogen.export(obj, path)` picks the
 writer from the object and the suffix of the file.
@@ -16,6 +17,22 @@ writer from the object and the suffix of the file.
   the phases: elastic, the nonlinear ones as MFront laws), Gmsh `.msh`,
   `.vtu`, Medit `.mesh`, FEniCSx XDMF with tags, and more through meshio; periodic
   node pairs and periodic constraint equations (`*EQUATION`).
+* Code_Aster's meshes (`.mail`, its native format, with the groups of the phases, of
+  the grains, of the faces of the box and of their nodes; MED with h5py) and its studies
+  of the apparent stiffness and conductivity of a conforming mesh, read back
+  (`morphogen code-aster export|read`, `outputs.code_aster`;
+  [Code_Aster](#code-aster)).
+* OpenFOAM's meshes (`constant/polyMesh` of the voxels of some phases or of the
+  tetrahedra of a conforming mesh, with the patches of the faces of the box, cyclic
+  pairs and the walls) and its cases of the flow through the pores and of the diffusion
+  through a phase, read back (`morphogen openfoam export|read`, `outputs.openfoam`;
+  [OpenFOAM](#openfoam)).
+* The sections of homogenized plates for the codes of structures: the stiffness of a
+  periodic plate (A, B, D; [Periodic plates](properties.md#periodic-plates)) as Abaqus'
+  `*SHELL GENERAL SECTION` given by its 21 terms, and its transverse shear (the bending
+  gradient) as `*TRANSVERSE SHEAR STIFFNESS`, a file to include in an input
+  (`io.write_abaqus_section`, read back by `io.read_abaqus_section`;
+  `outputs.shell_section`).
 * Polycrystals for other codes: DAMASK grids and material files, Neper seeds,
   weights and orientations.
 * Runs of AMITEX_FFTP (the FFT solver of the CEA, MPI-parallel): material and zone
@@ -122,6 +139,100 @@ cd laws && mfront --obuild --interface=abaqus alloyPhase0.mfront
 Behaviours written in MFront also take the place of morphoGen's own along loading paths
 ([MFront behaviours](behaviours.md#mfront-behaviours)).
 
+## Code_Aster
+
+`morphogen.io.write_code_aster` writes the study of Code_Aster (EDF's finite element
+code, [code-aster.org](https://code-aster.org)) of the apparent properties of a
+conforming mesh: the mesh in Code_Aster's own format (`.mail`, read by
+`LIRE_MAILLAGE(FORMAT='ASTER')`; or MED), with the groups of elements of its phases
+(`PHASE_<p>`), of the grains of its crystals (`GRAIN_<c>`) and of the triangles of the
+faces of the box (`XMIN`... `ZMAX`), and the groups of nodes that the conditions need;
+the command file (`.comm`): the materials of the phases (`ELAS` and `THER`; the crystals
+`ELAS_ORTH` and `THER_ORTH` in the frames of their grains, `AFFE_CARA_ELEM` with their
+Bunge angles), the six unit strains and three unit gradients of the apparent stiffness
+and conductivity, solved by `MECA_STATIQUE` and `THER_LINEAIRE`, the integrals of the
+stresses and fluxes over the volume (`POST_ELEM`, `INTEGRALE`) and their tables; the export
+file of `run_aster`. The periodic conditions tie each node of an upper face to its image
+on the lower faces (`LIAISON_GROUP`, the nodes grouped by the translation that brings
+them there, a corner fixed): without a redundant equation at the edges and corners, they
+are those of morphoGen's own finite elements on the same mesh; kinematic conditions
+impose the affine displacement on the faces (functions of the coordinates). The
+voids are left out of the mesh, the nonlinear materials written by their elasticity
+([theory notes](theory.md), §111).
+
+`morphogen.io.run_code_aster` (`morphogen code-aster run`) runs a study with Code_Aster,
+`run_aster` on the PATH or the program that `MORPHOGEN_RUN_ASTER` names (Code_Aster 18 is
+on conda-forge, `code-aster`), and reads its results; a job that fails raises its
+diagnostic. Run by Code_Aster 18.1.11, the studies give the apparent stiffness and
+conductivity of morphoGen's finite elements on the same meshes within $10^{-13}$, in
+Code_Aster's format and in MED, of linear and quadratic tetrahedra, under both conditions,
+crystals turned by their grains included (§111).
+
+```bash
+# a geometry meshed (or a .vtu mesh) with its materials: the study, run by Code_Aster
+morphogen code-aster export composite.json --size 0.1 --materials composite.yaml -o aster/
+morphogen code-aster run aster/               # run_aster, then the results
+morphogen code-aster read aster/              # the apparent stiffness and conductivity
+morphogen code-aster read aster/ -o properties.csv   # a row of a table of properties
+```
+
+In a configuration, `outputs.code_aster: true` (or its options `physics`,
+`conditions`, `mesh_format`, `fields`) writes the study of the conforming mesh of each
+realization (`<name>_<index>_aster/`; the `mesh` section and the materials of the
+`homogenization` section); `outputs.conforming_mesh: [mail]` the mesh alone. The tab
+Solvers & formats of the interface writes it too (*Code_Aster study*).
+
+## OpenFOAM
+
+`morphogen.io.write_openfoam` writes a case of OpenFOAM (the finite volume code of the
+OpenFOAM Foundation, [openfoam.org](https://openfoam.org), and of OpenCFD,
+[openfoam.com](https://www.openfoam.com)) of a voxel image or a conforming mesh: its
+`constant/polyMesh` (a hexahedral cell per voxel of the phases chosen, or a cell per
+tetrahedron; the internal faces in the order OpenFOAM requires, the patches of the six
+faces of the box, cyclic in pairs along the periodic axes, and the walls of the phase,
+a cell zone per phase), the dictionaries of `system/`, the properties of the fluid in
+the files of both lines of OpenFOAM, the fields of `0/` and `Allrun`. The flow
+(`kind="flow"`, `simpleFoam`; `foamRun` with the solver `incompressibleFluid` in the
+versions of the Foundation that have it) runs through the pores from the face
+`XMIN` to `XMAX` (along `axis`) under a pressure drop, without slip on the walls, the
+other faces symmetry planes or cyclic pairs; the flow rate through the outlet gives
+Darcy's permeability (`read_openfoam`). The diffusion (`kind="diffusion"`,
+`laplacianFoam`) gives the effective diffusivity of a phase (the conductivity of a phase
+in an insulating matrix, the inverse of its formation factor). The pores that join the
+inlet to no outlet are left out (`connected`), where the pressure would be undetermined
+([theory notes](theory.md), §111).
+
+The flow through a tetrahedral mesh is solved on its polyhedral dual, which `Allrun`
+makes first (`polyDualMesh`; `dual`, `--dual`): on tetrahedra themselves, the finite
+volumes of OpenFOAM give a permeability that converges to a value about a fifth too low,
+on their dual to the exact one. The dual of a mesh with slivers can be invalid
+(`checkMesh`, which `Allrun` runs before the solver), and the conforming meshes of curved
+interfaces hold slivers, the more so as they are refined: for the flow through such
+interfaces the voxels are the robust case, and `write_openfoam` warns of a flow through a
+conforming mesh (§111).
+`morphogen.io.run_openfoam` (`morphogen openfoam run`) runs `Allrun` in the environment of
+OpenFOAM (its solvers on the PATH, or the file that `MORPHOGEN_OPENFOAM` names, its
+`etc/bashrc`, sourced first) and reads the results with the verdict of `checkMesh`. Run by
+OpenFOAM v2412, the cases of voxels give the permeability and the diffusivity of finite
+volumes written directly on the voxels within $10^{-10}$ (§111).
+
+```bash
+# the pores of an image (phase 0) along x: the case, run by OpenFOAM, read back
+morphogen openfoam export foam.vti --periodic --viscosity 1e-6 --pressure-drop 1e-3 -o foam/
+morphogen openfoam run foam/     # ./Allrun in the environment of OpenFOAM, then the results
+morphogen openfoam read foam/    # the flow rate, the mean velocity, the permeability
+# the diffusion through the pores of a geometry voxelized
+morphogen openfoam export spheres.json --voxels 96 --kind diffusion -o diffusion/
+```
+
+In a configuration, `outputs.openfoam: true` (or its options `kind`, `phases`, `axis`,
+`lateral`, `viscosity`, `pressure_drop`, `diffusivity`, `difference`, `iterations`,
+`connected`, `dual`, and `sample: mesh` for the conforming mesh rather than the image) writes the
+case of each realization (`<name>_<index>_openfoam/`); the tab Solvers & formats of the
+interface writes it too (*OpenFOAM case*). ParaView opens a case by its empty
+`<case>.foam` file. morphoGen's own Stokes solver gives the permeability tensor of
+periodic pores on the voxels ([Flow through the pores](physics.md#flow-through-the-pores-and-the-sound-absorbed-by-a-porous-layer)).
+
 ## Z-set
 
 The material files of Z-mat run as they are, and the behaviours of morphoGen, among them
@@ -134,3 +245,52 @@ covered: [](zmat.md)).
 `solver: fenicsx` assembles and solves the finite element problems of
 tetrahedral meshes with FEniCSx (dolfinx, dolfinx_mpc, PETSc; Linux or WSL), with the
 same results as morphoGen's own solver.
+
+## VIMSEO: the credibility of the simulations
+
+VIMSEO (IRT Saint Exupéry, LGPL-3.0) demonstrates the credibility of simulations with the
+tools of GEMSEO: the verification of a code against reference values, the verification of
+a solution against its discretization (Richardson's extrapolation, the observed order,
+the grid convergence index), the validation against measurements with uncertain inputs
+(the area metric), plans of experiments, sensitivities and calibration.
+`morphogen.interop.vimseo` gives it the computations of morphoGen as its models
+([theory notes](theory.md) §112): a configuration of `morphogen run` whose entries are the
+inputs and whose results of a realization are the outputs, and the exact Minkowski
+densities of the realizations of a model of spheres with the closed forms of the model as
+their references. VIMSEO runs on Python 3.10 to 3.12: morphoGen and VIMSEO together on
+Python 3.12 (`pip install "morphogen[all,vimseo]"`).
+
+```python
+import numpy as np
+from morphogen.interop import vimseo as mv
+
+config = {
+    "model": {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.3},
+    "domain": {"size": 6.0, "periodic": True},
+    "seed": 1,
+    "voxels": {"voxel_size": 0.25},
+    "homogenization": {
+        "method": "fft",
+        "materials": {
+            0: {"young": 1.0, "poisson": 0.3, "conductivity": 1.0},
+            1: {"young": 10.0, "poisson": 0.3, "conductivity": 10.0},
+        },
+        "properties": ["conductivity"],
+    },
+}
+simulation = mv.configuration(config, {"h": "voxels.voxel_size"}, ["conductivity.periodic"])
+model = mv.model(simulation)  # a model of VIMSEO, its runs archived
+tool = mv.solution_verification(model, "h", [0.4, 0.2, 0.1, 0.05], "conductivity.periodic")
+print(tool.result.extrapolation["q_extrap"], tool.result.extrapolation["beta"])  # 2.278, 0.90
+
+spheres = {"type": "boolean_spheres", "radius": 1.0, "volume_fraction": 0.3}
+exact = mv.model(mv.exact_morphology(spheres, 12.0))  # the exact densities of realizations
+points = {
+    "model_volume_fraction": np.array([0.2, 0.3, 0.4]),
+    "model_radius": np.ones(3),
+    "seed": np.arange(3.0),
+}
+references = mv.dataset(points, mv.theory_of(spheres, points))  # Miles' formulae
+tool = mv.code_verification(exact, references, output_names=["volume_fraction"])
+```
+

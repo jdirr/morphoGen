@@ -2,8 +2,10 @@
 
 The apparent properties of a volume element are its responses to macroscopic loadings
 under boundary conditions: kinematic (KUBC), mixed (MBC), periodic (PBC) and static
-(SUBC). morphoGen computes them by finite elements on conforming meshes, by an FFT solver
-on voxel images, or by extended finite elements on a grid cut by the interfaces, for
+(SUBC). morphoGen computes them by finite elements on conforming meshes (in space, or in the
+plane of the structures that do not vary along an axis: columnar grains, sections, fibres),
+by an FFT solver on voxel images, or by extended finite elements on a grid cut by the
+interfaces, for
 elasticity and for the other physics of heterogeneous materials. The
 [guide to the physics](physics.md) goes through each problem, its solver and the name of
 its property; this page shows the main uses.
@@ -28,6 +30,11 @@ its property; this page shows the main uses.
 * Extended finite elements (`method: xfem`, `LevelSetSample`): a regular grid cut by
   the interfaces of the morphology, without a mesher and without the stairs of the
   voxels; elasticity, transport and loading paths.
+* Finite elements of the plane (3- and 6-node triangles, `TriMesh`): the structures
+  invariant across their plane — the columnar grains of seeds of the plane, the section
+  of long fibres — in generalized plane strain (the stiffness of the structure in space)
+  or plane strain, and in conduction; KUBC, periodic and static (SUBC) conditions on the
+  sides of the rectangle.
 
 Which one to choose is the subject of a [recipe](howto.md) and of the
 [guide to the physics](physics.md#8-dependence-on-the-mesh-and-how-to-control-it).
@@ -120,6 +127,170 @@ MMG, or for voxel workflows, the same polycrystals are homogenized by FFT on the
 images with the grain labels (`homogenize(image, materials, grains=labels,
 orientations=grains.orientations)`).
 
+## Structures of the plane
+
+A structure that does not vary along z — the columnar grains of a tessellation whose germs
+lie in one plane, the section of long fibres along z, a layer whose fields do not vary
+through its thickness — is meshed in its plane and solved there ([theory](theory.md) §119):
+
+```python
+from morphogen.homogenization import Material, homogenize
+from morphogen.models.seeded import SeededLaguerre
+
+# grains grown from elliptical seeds, columnar through the box: their exact polygons
+sheet = SeededLaguerre(dimension=2, aspect_ratio=2.0, crystal_orientations=True).generate(
+    mg.Domain(size=(3.0, 3.0, 0.1), periodic=True), seed=3
+)
+mesh = mg.mesh.plane_mesh(sheet, size=0.1, order=2)  # triangles, matching sides
+results = homogenize(
+    mesh,
+    {1: Material.cubic(168.4, 121.4, 75.4)},
+    bcs=["kubc", "periodic", "subc"],
+    properties=["stiffness"],
+    plane="generalized",  # the anti-plane fluctuation free; "strain": plane strain
+)
+print(results["stiffness.periodic"]["tensor"])  # the 6 x 6 stiffness of the sheet in space
+
+mg.io.save_mesh(mesh, "sheet.inp")  # CPE6 elements, the sets of the grains and sides
+section = mg.mesh.plane_mesh(micro, size=0.5, z=10.0)  # the section of the spheres above
+```
+
+The mesh in space of the same grains (`conforming_mesh`) is their exact polygons extruded
+through the box (`TriMesh.extruded`, three tetrahedra per prism): its periodic problems are
+those of the plane. The loading paths of a mesh of the plane (plasticity, crystal plasticity)
+are followed on its layer in space (`TriMesh.layer`), periodic across it, under periodic
+conditions. In a configuration, `mesh: {plane: auto}` (the default) meshes the
+columnar grains of seeds of the plane in their plane, `plane: true` the section of any
+structure at `mesh.z`, and `homogenization.plane` chooses the hypothesis;
+`morphogen homogenize` takes `--plane` and `--z`.
+
+## Periodic plates
+
+A plate periodic in its plane — a sandwich panel over a honeycomb core, a laminate, a plate
+with holes, a lattice cut by its faces — is solved on the cell of one period through its
+whole thickness, its faces along z free: its stiffness of Kirchhoff and Love, the matrices
+`A`, `B` and `D` of its resultants under its membrane strains and curvatures, and the
+strains and curvatures of the free plate under a change of temperature
+([theory](theory.md) §122). The classical theory of laminates is its exact case:
+
+```python
+from morphogen.homogenization import Material, plate_cell, plate_stiffness
+
+# a sandwich: skins of aluminium over the exact honeycomb core of the mesh of the plane
+core = mg.mesh.plane_mesh(honeycomb, size=0.2, order=2)  # the walls and the lumens
+cell = plate_cell(core, [0.0, 0.05, 0.55, 1.05, 1.1], phases=[1, None, None, 1])
+plate = plate_stiffness(
+    cell, {0: Material(void=True), 1: Material(young=70.0, poisson=0.33, expansion=23e-6)}
+)
+print(plate["A"], plate["D"], plate["bending"]["E1"])  # B: nothing but round-off here
+print(plate["thermal_curvatures"])  # a bimetal curves; one material with holes does not
+```
+
+`plate_stiffness(cell, materials, shear=True)` gives its transverse shear too, by the
+theory of the bending gradient of Lebée and Sab ([theory](theory.md) §123): the moments
+that vary along the plate leave the stresses of their unit values out of balance, and the
+stresses that balance them on the cell make the compliance of the gradient of the bending
+moment (`bending_gradient`, 6 x 6), of which the shear forces keep the stiffness of
+Reissner and Mindlin (`shear_stiffness`, `Q = F gamma`: `5/6 G h` for a homogeneous plate,
+the transverse shear stiffness of a shell section) and the rest the warping (`warping`, its
+share of the compliance: zero for homogeneous plates, a few percent for most laminates).
+`morphogen.io.write_abaqus_section(path, plate)` writes the plate as the section of the
+shells of a structure in Abaqus (`*SHELL GENERAL SECTION` of its stiffness, and
+`*TRANSVERSE SHEAR STIFFNESS` of its shear; `outputs.shell_section` in a run). With the
+densities of its materials, the plate has its mass per unit area and its rotary inertia
+(`mass`, `rotary_inertia`), and `homogenization.acoustics.panel_transmission` gives the
+sound it lets through as a panel ([theory](theory.md) §124: the mass law, the coincidence
+of its bending waves with the sound, the shear of a sandwich panel):
+
+```python
+from morphogen.homogenization.acoustics import panel_transmission
+from morphogen.homogenization.plates import transmission_parameters
+
+panel = plate_stiffness(cell, materials, shear=True)  # densities in kg/m^3, mm and GPa
+si = transmission_parameters(panel, unit=1e-3, stress_unit=1e9)
+tl = panel_transmission(frequencies, **si, loss=0.01, incidence="diffuse")["loss"]  # dB
+```
+
+`acoustics.band_loss` averages it over the bands of a third of an octave from 100 Hz to
+3150 Hz and `acoustics.weighted_reduction` rates the panel by its weighted sound reduction
+index `Rw` (ISO 717-1); `plates.panel_sound` does both from the plate, and in a
+configuration the property `plate_sound` (`homogenization.sound`: the units) gives `mass`,
+`critical1`, `critical2`, `Rw` and `TL100` ... `TL3150`, RVE properties as the others.
+
+`plate_conductance(cell, materials)` gives the conduction of the same cell: its sheet
+conductance along its plane, its faces insulated, and its conductance across it, its faces
+at given temperatures (thermal vias through a board, the insulation of a panel; any
+transport phenomenon with `physics`). `plate_bowing(cell, materials)` gives the bowing of
+the plate under a unit difference of temperature between its faces, their mean unchanged:
+the temperature of the conduction across it expands its phases, and the free plate
+stretches and curves (`strains`, `curvatures`; `alpha / h` for a homogeneous plate); with
+`physics="diffusion"`, under a difference of the content of an absorbed species, its phases
+swelling (a humid face and a dry one).
+
+`plate_permeance(cell, materials)` gives the flux of a fluid through its holes — its void
+phases, through its layers of the plane — for a unit drop of pressure across it: the
+permeance of a sieve, a filter or a perforated panel, from the creeping flow through the
+plate stacked between layers of fluid, its elements graded toward the edges of the holes
+(within a few percent of Sampson's hole and its tube in series). Its layers may be screens
+of the plane and gaps of a void phase between them (screens in series), and a layer may map
+the phases of the plane (`plate_cell(plane, heights, [None, {1: 0}])`: the holes of phase 1
+filled in the second layer; screens whose holes are staggered); `plate_plane(cell)` gives
+back the mesh of the plane under the cell. `plate_inertance(cell, materials)` gives the
+potential flow through the same holes, which sound drives once the viscous layers are thin:
+its length, the mass per unit area of the fluid it moves over the density (the tortuosity
+and the end corrections of the holes). `panel_parameters` turns both into the parameters of
+the plate as a layer of an equivalent fluid, and `homogenization.acoustics.perforated_panel`
+gives the absorption of a micro-perforated panel over a cavity (`maa_panel`: Maa's model).
+
+The stresses of the cell are linear in the resultants: `plate_strength(cell, materials,
+strengths={phase: yield stress})` gives the elastic domain of the plate (the criteria of von
+Mises, Tresca or Rankine), the first yield of any resultants and where it happens, the
+elastic limit of each resultant alone and the sections of the domain (module
+`homogenization.plate_strength`).
+
+Compressed in its plane, the plate buckles: `plate_buckling(cell, materials, [N11, N22,
+N12])` gives the load factors of the Bloch modes of its cell along its plane (the
+wrinkling and the dimpling of the faces of a sandwich, the buckling of the walls of its
+core), `laminate_buckling` those of a laminate exactly, and `homogenized_buckling` the
+global buckling of the homogenized plate, its bending and its transverse shear in series
+(module `homogenization.plate_buckling`). Heated, or swollen by an absorbed species, and
+held in its plane between edges that do not move (`temperature=`, `content=`,
+`held="plane"`), the plate buckles under the membrane forces of its expansions, its cell
+under the stresses of their mismatch too: the factors are then the critical changes of
+temperature or of content. A rectangle of the homogenized plate, its edges simply
+supported, clamped or free, is a panel (module `homogenization.panels`, the method of
+Ritz): `panel_buckling` gives its buckling under membrane forces or held and heated,
+`panel_frequencies` its natural frequencies, prestressed or not, and `panel_deflection`
+its deflection under a uniform pressure.
+
+When a material swells (`Material(swelling=...)`), the strains and curvatures of the free
+plate per unit content come too (`swelling_strains`, `swelling_curvatures`): hygromorphs,
+whose layers may be patterned (a layer of soft stripes that swell bends the plate across
+them).
+
+`homogenize(cell, materials, properties=["plate_stiffness"])` gives the same under
+`"plate_stiffness.periodic"`; in a configuration, `mesh.plate` stacks the layers over the
+mesh of the plane, and the results are named as those of laminates (`A11` ... `D66`,
+`membrane_E1`, `bending_E1`, `kappa1` ...), those of `plate_shear` `F11`, `F12`, `F22`,
+`G13`, `G23` and `warping`, those of `plate_strength` the elastic limits `N11` ... `Q2`
+(`homogenization.strength`: the criterion and the strengths of the phases), those of
+`plate_collapse` the limit loads `N11` ... `M12` of each resultant alone, its phases
+perfectly plastic, and their reserves over the elastic limits `reserve_N11` ...
+(`homogenization.collapse`: the strengths of the phases and the resultants), with yield
+`lines` the plastic moments of the lines normal to x and to y `yield_moment_x`,
+`yield_moment_y` and their extremes over the angles, with a `panel` its collapse pressure
+by Johansen's yield lines `panel_collapse` (theory.md §134), those of
+`plate_buckling` the lowest load factor at each corner of the path `G`, `X`, `M` and the
+lowest local minimum `local` (`homogenization.buckling`: the membrane forces, by default a
+unit compression along x, or the changes of temperature and of content and the holds, the
+path, its points and the modes), those of `plate_panel` the load factors of a panel
+`buckling`..., its angular frequencies `omega1`... and its deflection per unit pressure
+`deflection` (`homogenization.panel`: its size, its edges, its loading), those of
+`plate_bowing` `N1`..., `M1`..., `alpha1`...,
+`kappa1`... and `G`, those of `plate_permeance` `permeance`,
+`resistance`, `open_area` and `thickness`, those of `plate_inertance` `length`,
+`conductivity`, `tortuosity` and `end_correction`.
+
 ## Macroscopic loadings and thermal expansion
 
 Loadings prescribe any mix of macroscopic strain and stress components (uniaxial stress,
@@ -167,16 +338,44 @@ dynamic, with their couplings:
   piezomagnetic, magneto-electro-elastic (product properties), magnetoelectric and
   thermoelectric composites, with the constants of their effective laws (`d33`, `k_t`,
   `ZT`...).
-* Harmonic regimes: storage and loss moduli of viscoelastic composites
-  (`dynamic_stiffness`), complex conductivity and permittivity of leaky dielectrics
+* Harmonic regimes, on voxel images and on the tetrahedral meshes of periodic cells:
+  storage and loss moduli of viscoelastic composites (`dynamic_stiffness`; their
+  relaxation spectrum and their macroscopic viscoelastic material, `prony_series` and
+  `effective_viscoelasticity`), complex conductivity and permittivity of leaky dielectrics
   (`complex_conductivity`: Maxwell–Wagner polarization), effective complex refractive
   index (`refractive_index`).
+* Nonlinear magnetostatics: the magnetization curve of composites of saturating
+  ferromagnetic phases (`magnetization_curve` at the `applied_fields`; the `magnetization`
+  of a material: Langevin, tanh, arctan, Fröhlich–Kennelly), on the tetrahedral mesh of
+  the whole cell.
+* Micromagnetics: the magnetic domains of ferromagnetic phases on voxel images (the
+  `ferromagnet` of a material: its saturation, exchange stiffness and anisotropy along
+  the crystal axes of each grain) and their hysteresis loop (`hysteresis`, with the
+  options `homogenization.micromagnetics`): its coercive field and remanence, which RVE
+  studies can take (`hysteresis.coercivity`), and the domains at each step; for a
+  magnetostrictive phase (`magnetostriction`: `λs` or `λ100`, `λ111`), its strain along
+  the field along the loop (the butterfly: `hysteresis.magnetostriction`...), under a
+  uniform applied `stress` (the Villari effect); their first-order reversal curves
+  (`reversal_curves`) and their FORC distribution: the coercive and the interaction
+  fields of its peak and the irreversible share of the magnetization
+  (`reversal_curves.coercivity_peak`...).
+* Magnetoelastic coupling at finite strains (magnetorheological elastomers): the
+  magnetostriction of a free rod along the field or of a thin film across it
+  (`magnetostriction`, `specimen`) and the shear modulus of the film between the plates
+  of a rheometer in each field, its relative change and the normal stress on the plates
+  (`field_stiffening`), on the same mesh, the fields along one axis; in Python, the
+  responses of the cell to any mean gradient and field, prescribed or free, and the
+  derivatives of its effective energy (`magnetoelastic_response`), and Young's modulus of
+  the rod in a field (`field_stiffening(..., test="tension")`).
 * Flow and sound in porous media: the permeability of Darcy's law by a Stokes flow
   through the pores (`hydraulic_permeability`, a lattice Boltzmann method on the
-  voxels), the parameters of the equivalent fluid of a rigid frame (`acoustic`:
+  voxels, or the elements of Taylor and Hood on the triangles of the meshes of the plane and
+  on the tetrahedra of the conforming meshes),
+  the parameters of the equivalent fluid of a rigid frame (`acoustic`:
   tortuosity, viscous and thermal characteristic lengths, thermal permeability) and the
   sound absorption of a layer (`homogenization.absorption`, the model of Johnson,
-  Champoux, Allard and Lafarge).
+  Champoux, Allard and Lafarge) and of a perforated panel over a cavity
+  (`homogenization.acoustics.perforated_panel`).
 
 Every transport phenomenon of a scalar potential has its coefficient and its properties;
 couplings and harmonic regimes are properties too:
@@ -268,7 +467,12 @@ under a uniaxial stress (`beam_forces`) draw the force chains and the beams that
 
 Band structures of the elastic waves of periodic cells (meshes or voxel images) along the
 edges of the Brillouin zone, their band gaps and figures
-(`homogenization.band_structure`); the scalar waves of sonic and photonic crystals
+(`homogenization.band_structure`), and of periodic plates, their faces free (the guided
+waves of phononic plates: `plate_band_structure`; of laminates, exactly:
+`laminate_waves`; of the homogenized plate: `plates.plate_waves`; all three prestressed by
+membrane forces or a change of temperature, `resultants=`, `temperature=`, `held=`: their
+flexural waves soften to vanish where the plate buckles); the scalar waves of sonic and
+photonic crystals
 (`waves="acoustic"`, `"shear"`, `"tm"`, `"te"`: the pressure of fluids, antiplane
 shear, the two polarizations of light in planar crystals), rigid scatterers, and the
 speeds of the homogenized medium at long wavelengths (Wood's law); light in
@@ -315,7 +519,16 @@ for the FFT solver, on an NVIDIA GPU with `device: gpu`. Crystals are given as
 `{cubic: [C11, C12, C44]}`, `{hexagonal: [C11, C12, C13, C33, C44]}` or
 `{stiffness: <6 x 6>}`; tessellations with `crystal_orientations: true` are meshed grain
 by grain (`mesh: {size: 0.08, min_feature: 0.02}`) and their crystals turned by the
-orientations of the grains.
+orientations of the grains. Aligned fibres in a matrix — the tows of woven textiles, the
+plies of laminates — are given by their constituents, `{unidirectional: {fibre: {...},
+matrix: {...}, fibre_fraction: 0.6}}`: the transversely isotropic material of the
+composite cylinder assemblage (Hashin & Rosen 1964), its axis 3 along the fibres, with its
+conductivities and expansions (`morphogen.homogenization.unidirectional`, theory notes
+§110). The plies of misaligned fibres meshed in their plane are solved as straight fibres:
+`misaligned: true` adds the stiffness, the transport tensors and the thermal expansion of
+the ply, those of its section turned along the segments of its fibres (the bounds of Voigt
+and Reuss and the layers normal to the fibres; template `misaligned_ply_plane`, theory
+§119).
 
 Templates to start from: `homogenization_spheres` (the four conditions on a composite),
 `homogenization_gyroid` (stiffness tensor of a lattice, local fields),
@@ -329,7 +542,9 @@ conductivities, permittivity and diffusivity on the same voxels),
 `homogenization_poroelastic` (Biot's law, `fluid_bulk_modulus`), `homogenization_xfem`
 (`method: xfem`: the level set of the model cuts the grid of the `voxels` section) and
 `homogenization_acoustic_foam` (Darcy's permeability and the acoustic parameters of an
-open-cell foam). The templates of the loading paths are in
+open-cell foam), `magnetorheological_elastomer` (its magnetization curve, magnetostriction
+and stiffening in a field) and `homogenization_magnet` (the magnetic domains of a
+nanocrystalline magnet along its hysteresis loop). The templates of the loading paths are in
 [Behaviours along loading paths](behaviours.md), those of the RVE studies in
 [Size of the representative volume](rve.md), and the [gallery](gallery.md) shows every
 template with its image.

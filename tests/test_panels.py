@@ -1,0 +1,405 @@
+"""Rectangular panels of homogenized plates: their buckling, vibrations and deflection by
+the method of Ritz, against the classical solutions of Kirchhoff and Love's plates (Navier's
+and Levy's, the tables of Timoshenko and Gere, of Timoshenko and Woinowsky-Krieger and of
+Leissa), the waves and the global buckling of the homogenized plate of Reissner and
+Mindlin (simply supported, its modes those of the waves at (mπ/a, nπ/b)), a sandwich, a
+heated panel, and the reference plane of an unsymmetric description; their collapse by
+Johansen's yield lines against the closed forms of their mechanisms."""
+
+import numpy as np
+import pytest
+
+from helpers import box_mesh
+from morphogen.homogenization.materials import Material
+from morphogen.homogenization.panels import (
+    panel_buckling,
+    panel_collapse,
+    panel_deflection,
+    panel_frequencies,
+)
+from morphogen.homogenization.plate_buckling import homogenized_buckling
+from morphogen.homogenization.plates import plate_stiffness, plate_waves
+
+STEEL = Material(young=1.0, poisson=0.3, density=1.0, expansion=1e-3)
+
+
+def _plate(h: float) -> dict:
+    """The homogenized plate of a homogeneous cell of the thickness h."""
+    mesh = box_mesh((2, 2, 4), upper=(0.1, 0.1, h), order=2)
+    return plate_stiffness(mesh, {0: STEEL}, shear=True)
+
+
+def test_the_panels_of_a_thin_plate():
+    """A thin square (h/a = 0.01), Kirchhoff and Love: its buckling under a compression N11
+    (k = N a² / π² D: 4 simply supported, 10.07 clamped) and under a shear (9.34 and 14.64;
+    Timoshenko and Gere's 14.71 an upper bound of few terms); its frequencies (simply
+    supported those of the waves of its plate, its rotary inertia with them; clamped and
+    cantilevered λ² = ω a² sqrt(m / D) = 35.985 and 3.471, Leissa's 3.4917 an upper bound);
+    its deflection under a uniform pressure (0.00406 and 0.00126532 q a⁴ / D); under half
+    its buckling load, the ω² of its first mode halved."""
+    h = 0.01
+    plate = _plate(h)
+    d = h**3 / (12 * (1 - 0.3**2))
+    unit = np.pi**2 * d
+
+    def k(edges, forces):
+        return panel_buckling(plate, (1.0, 1.0), edges, forces, shear=False).values[0] / unit
+
+    assert k("SSSS", [-1.0, 0.0, 0.0]) == pytest.approx(4.0, rel=1e-8)
+    assert k("CCCC", [-1.0, 0.0, 0.0]) == pytest.approx(10.07, rel=1e-3)
+    assert k("SSSS", [0.0, 0.0, -1.0]) == pytest.approx(9.34, rel=2e-3)
+    assert k("CCCC", [0.0, 0.0, -1.0]) == pytest.approx(14.64, rel=1e-3)
+    assert k("SSSS", [-1.0, -1.0, 0.0]) == pytest.approx(2.0, rel=1e-8)
+    assert k("CCCC", [-1.0, -1.0, 0.0]) == pytest.approx(5.31, rel=2e-3)
+
+    def lam(edges, modes=1):
+        omega = panel_frequencies(plate, (1.0, 1.0), edges, modes=modes, shear=False).values
+        return omega * np.sqrt(h / d)
+
+    waves = plate_waves(plate, [[np.pi, np.pi]], shear=False)[0, 0]
+    assert lam("SSSS")[0] == pytest.approx(waves * np.sqrt(h / d), rel=1e-8)
+    assert lam("CCCC")[0] == pytest.approx(35.985, rel=2e-4)
+    assert lam("CFFF", 2) == pytest.approx([3.471, 8.507], rel=1e-3)
+    for edges, alpha in (("SSSS", 0.00406235), ("CCCC", 0.00126532)):
+        deflection = panel_deflection(plate, (1.0, 1.0), edges, 1.0, shear=False)
+        assert deflection.max * d == pytest.approx(alpha, rel=1e-4)
+        assert deflection.centre == pytest.approx(deflection.max, rel=1e-6)
+    critical = panel_buckling(plate, (1.0, 1.0), "SSSS", [-1.0, 0, 0], shear=False).values[0]
+    first = panel_frequencies(plate, (1.0, 1.0), "SSSS", modes=1, shear=False).values[0]
+    loaded = panel_frequencies(plate, (1.0, 1.0), "SSSS", modes=1, shear=False,
+                               resultants=[-0.5 * critical, 0, 0]).values[0]  # fmt: skip
+    assert (loaded / first) ** 2 == pytest.approx(0.5, rel=1e-8)
+
+
+def test_the_panels_of_a_thick_plate():
+    """A thick rectangle (1 x 1.5, h = 0.1) of Reissner and Mindlin, simply supported: its
+    load factors and its frequencies those of the global buckling and of the flexural
+    waves of its homogenized plate at (mπ/a, nπ/b), Navier's solution, within 1e-5."""
+    plate = _plate(0.1)
+    a, b = 1.0, 1.5
+    pairs = [(m, n) for m in range(1, 4) for n in range(1, 4)]
+    ks = [[m * np.pi / a, n * np.pi / b] for m, n in pairs]
+    navier = np.sort(homogenized_buckling(plate, [-1.0, 0, 0], ks))[:3]
+    panel = panel_buckling(plate, (a, b), "SSSS", [-1.0, 0, 0], modes=3, order=12)
+    assert panel.values == pytest.approx(navier, rel=1e-5)
+    flexural = np.sort([plate_waves(plate, [k])[0, 0] for k in ks])[:4]
+    omega = panel_frequencies(plate, (a, b), "SSSS", modes=4, order=12).values
+    assert omega == pytest.approx(flexural, rel=1e-5)
+    shape = panel.shapes[0]  # (one half wave each way, the largest one at the middle)
+    assert shape.shape == (41, 41) and np.abs(shape).max() == pytest.approx(1.0)
+    assert np.unravel_index(np.argmax(np.abs(shape)), shape.shape) == (20, 20)
+
+
+def test_the_thermal_buckling_of_panels():
+    """A thin square held in its plane by its edges and heated: simply supported, its
+    critical change of temperature Kirchhoff's π² h² / (6 (1 + ν) α a²) to round-off;
+    clamped, that of its equibiaxial compression (5.31 π² D / a², Timoshenko and Gere); its
+    swelling as its expansion; a panel with a free edge cannot be held."""
+    h = 0.01
+    plate = _plate(h)
+    simple = panel_buckling(plate, (1.0, 1.0), "SSSS", temperature=1.0, held="plane",
+                            shear=False).values[0]  # fmt: skip
+    assert simple == pytest.approx(np.pi**2 * h**2 / (6 * 1.3 * 1e-3), rel=1e-10)
+    clamped = panel_buckling(plate, (1.0, 1.0), "CCCC", temperature=1.0, held="plane",
+                             shear=False).values[0]  # fmt: skip
+    pressed = panel_buckling(plate, (1.0, 1.0), "CCCC", [-1.0, -1.0, 0.0], shear=False)
+    assert clamped * 1e-3 * h / 0.7 == pytest.approx(pressed.values[0], rel=1e-9)
+    wet = Material(young=1.0, poisson=0.3, density=1.0, swelling=1e-3)
+    swollen = plate_stiffness(box_mesh((2, 2, 4), upper=(0.1, 0.1, h), order=2), {0: wet})
+    assert panel_buckling(swollen, (1.0, 1.0), "SSSS", content=1.0, held="plane",
+                          shear=False).values[0] == pytest.approx(simple, rel=1e-9)  # fmt: skip
+    with pytest.raises(ValueError, match="all its edges"):
+        panel_buckling(plate, (1.0, 1.0), "SSSF", temperature=1.0, held="plane")
+
+
+def test_the_panels_of_a_sandwich():
+    """A sandwich (faces 250 times stiffer than its core): long, simply supported, its
+    buckling the lowest of its homogenized plate at (mπ/a, nπ/a) — two half waves along the
+    compression, its shear in series with its bending softening the shorter waves more
+    (Kirchhoff's plate 1.6 times as strong at 20 times its thickness); short, simply
+    supported or clamped, its load tends to the shear stiffness F of its core from above
+    (shear crimping, whatever its supports)."""
+    face = Material(young=50.0, poisson=0.3, density=1.0)
+    core = Material(young=0.2, poisson=0.25, density=0.1)
+    tf, c = 0.05, 0.8
+    mesh = box_mesh((2, 2, 18), upper=(0.2, 0.2, 2 * tf + c), order=2,
+                    phase=lambda x: ((x[:, 2] < tf) | (x[:, 2] > tf + c)).astype(int))  # fmt: skip
+    sandwich = plate_stiffness(mesh, {0: core, 1: face}, shear=True)
+    side = 20.0
+    long = panel_buckling(sandwich, (side, side), "SSSS", [-1.0, 0, 0]).values[0]
+    ks = [[m * np.pi / side, n * np.pi / side] for m in range(1, 4) for n in range(1, 4)]
+    navier = homogenized_buckling(sandwich, [-1.0, 0, 0], ks)
+    assert long == pytest.approx(navier.min(), rel=1e-6) and int(np.argmin(navier)) == 3
+    kirchhoff = panel_buckling(sandwich, (side, side), "SSSS", [-1.0, 0, 0], shear=False)
+    assert kirchhoff.values[0] > 1.6 * long
+    f = sandwich["shear_stiffness"][0, 0]
+    for edges in ("SSSS", "CCCC"):
+        short = panel_buckling(sandwich, (2.0, 2.0), edges, [-1.0, 0, 0], order=12).values[0]
+        assert f < short < 1.005 * f
+
+
+def test_the_reference_plane_of_a_panel():
+    """The same plate described about its lower face (its coupling B and the first moment
+    of its mass not zero, the displacements of its plane among the fields of its panels):
+    its panels those described about its middle — simply supported to 1e-6; with free edges
+    within 2e-4 (the polynomials of its displacements in its plane one degree short of the
+    rotations that they carry, converging with the order) —, its rigid motions in its plane
+    left out orthogonally to its mass."""
+    mesh = box_mesh((2, 2, 4), upper=(0.1, 0.1, 0.05), order=2)
+    middle = plate_stiffness(mesh, {0: STEEL}, shear=True)
+    lower = plate_stiffness(mesh, {0: STEEL}, shear=True, reference=0.0)
+    assert np.abs(lower["B"]).max() > 1e-4 and lower["mass_moments"][1] > 0.0
+    for shear in (False, True):
+        for edges, tol in (("SSSS", 1e-6), ("CSCF", 2e-4), ("CFFF", 2e-4)):
+            mid = panel_frequencies(middle, (1.0, 0.8), edges, modes=4, shear=shear).values
+            low = panel_frequencies(lower, (1.0, 0.8), edges, modes=4, shear=shear).values
+            assert low == pytest.approx(mid, rel=tol)
+        for edges in ("SSSS", "CSCS"):
+            forces = [-1.0, -0.5, 0.2]
+            assert panel_buckling(lower, (1.0, 0.8), edges, forces, shear=shear).values[:2] == (
+                pytest.approx(panel_buckling(middle, (1.0, 0.8), edges, forces,
+                                             shear=shear).values[:2], rel=1e-4))  # fmt: skip
+            assert panel_deflection(lower, (1.0, 0.8), edges, shear=shear).centre == (
+                pytest.approx(panel_deflection(middle, (1.0, 0.8), edges, shear=shear).centre,
+                              rel=1e-4))  # fmt: skip
+
+
+def test_panel_rejects():
+    plate = _plate(0.01)
+    with pytest.raises(ValueError, match="four letters"):
+        panel_buckling(plate, (1.0, 1.0), "SSXS", [-1.0, 0, 0])
+    with pytest.raises(ValueError, match="size"):
+        panel_buckling(plate, (1.0, -1.0), "SSSS", [-1.0, 0, 0])
+    with pytest.raises(ValueError, match="supports"):
+        panel_buckling(plate, (1.0, 1.0), "SFFF", [-1.0, 0, 0])
+    with pytest.raises(ValueError, match="supports"):
+        panel_deflection(plate, (1.0, 1.0), "FFFF")
+    with pytest.raises(ValueError, match="nothing compresses"):
+        panel_buckling(plate, (1.0, 1.0), "SSSS", [1.0, 0, 0])
+    with pytest.raises(ValueError, match="membrane forces"):
+        panel_buckling(plate, (1.0, 1.0), "SSSS")
+    light = plate_stiffness(box_mesh((2, 2, 2), upper=(0.1, 0.1, 0.01), order=2),
+                            {0: Material(young=1.0, poisson=0.3)})  # fmt: skip
+    with pytest.raises(ValueError, match="mass"):
+        panel_frequencies(light, (1.0, 1.0), "SSSS")
+    free = panel_frequencies(plate, (1.0, 1.0), "FFFF", modes=4, shear=False).values
+    assert free[:3] == pytest.approx(0.0, abs=1e-4 * free[3])  # (its three rigid motions)
+
+
+def _simply_supported(a: float, b: float, m: float = 1.0) -> float:
+    """Johansen's collapse pressure of a simply supported rectangle, isotropic: 24 m /
+    (a² (sqrt(3 + (a/b)²) - a/b)²), ``a`` its shorter edge."""
+    short, ratio = min(a, b), min(a, b) / max(a, b)
+    return 24.0 * m / (short**2 * (np.sqrt(3.0 + ratio**2) - ratio) ** 2)
+
+
+#: Johansen's roof alone, without the fans at the corners
+ROOF = {"corners": "roof"}
+
+
+def test_the_collapse_of_panels_by_yield_lines():
+    """Johansen's roof of yield lines of isotropic panels (without fans at the corners),
+    the rotations of their segments about their edges optimized: a simply supported
+    rectangle at 24 m / (a² (sqrt(3 + (a/b)²) -
+    a/b)²) (a its shorter edge: 24 m / a² for a square, its four segments the faces of a
+    pyramid); its clamped edges hinged with the moment i m, that of the rectangle of
+    Johansen's reduced edges 2 a / (sqrt(1 + i1) + sqrt(1 + i3)) (48 m / a² clamped all
+    round); a square free on one edge at 4 (7 + sqrt 13) m / (3 a²) (the half of the
+    rectangle 1 x 2 cut along its plane of symmetry), on two adjacent edges at 4 (1 +
+    sqrt 10) m / (3 a²) (the line from their corner off its diagonal); a cantilever at 2 m'
+    / a², strips at 8 m / a² and 8 (m + m') / a²: all to 1e-9."""
+    for size in ((1.0, 1.0), (1.0, 2.0), (2.0, 1.0), (1.0, 5.0), (3.0, 1.3)):
+        found = panel_collapse(2.5, size, "SSSS", **ROOF)
+        assert found.pressure == pytest.approx(_simply_supported(*size, 2.5), rel=1e-9)
+    square = panel_collapse(1.0, (1.0, 1.0), "SSSS", grid=5, **ROOF)
+    assert square.rotations == pytest.approx([2.0, 2.0, 2.0, 2.0], rel=1e-6)
+    assert square.field.max() == pytest.approx(1.0) and square.field[2, 2] == pytest.approx(1.0)
+    assert np.all(square.signs == 1) and len(square.lines) == 4  # (the two diagonals, halved)
+    assert sum(np.linalg.norm(q - p) for p, q in square.lines) == pytest.approx(2 * np.sqrt(2))
+    for edges in ("CCCC", "CSCS", "SCSC", "CSSS", "CCSS"):
+        hinges = [1.0 if e == "C" else 0.0 for e in edges] * np.array([1.0, 1.0, 1.0, 1.0])
+        for a, b in ((1.0, 1.0), (1.0, 2.0), (2.5, 1.0)):
+            reduced = (2 * a / (np.sqrt(1 + hinges[0]) + np.sqrt(1 + hinges[2])),
+                       2 * b / (np.sqrt(1 + hinges[1]) + np.sqrt(1 + hinges[3])))  # fmt: skip
+            found = panel_collapse(1.0, (a, b), edges, **ROOF)
+            assert found.pressure == pytest.approx(_simply_supported(*reduced), rel=1e-9)
+            assert np.sum(found.signs == -1) == edges.count("C")
+    assert panel_collapse(1.0, (1.0, 1.0), "CCCC", **ROOF).pressure == pytest.approx(48.0)
+    half = panel_collapse(1.0, (1.0, 1.0), "SSSF", **ROOF)
+    assert half.pressure == pytest.approx(4 * (7 + np.sqrt(13)) / 3, rel=1e-9)
+    assert half.pressure == pytest.approx(_simply_supported(1.0, 2.0), rel=1e-9)
+    assert np.isnan(half.rotations[3])
+    corner = panel_collapse(1.0, (1.0, 1.0), "SSFF", **ROOF)
+    assert corner.pressure == pytest.approx(4 * (1 + np.sqrt(10)) / 3, rel=1e-9)
+    assert panel_collapse(1.0, (2.0, 1.0), "CFFF", hogging=0.5).pressure == pytest.approx(
+        2 * 0.5 / 4, rel=1e-9)  # fmt: skip
+    assert panel_collapse(1.0, (2.0, 1.0), "SFSF").pressure == pytest.approx(2.0, rel=1e-9)
+    assert panel_collapse(1.0, (2.0, 1.0), "CFCF", hogging=0.5).pressure == pytest.approx(
+        3.0, rel=1e-9)  # fmt: skip
+    assert panel_collapse(1.0, (2.0, 1.0), "CFCF", hogging=0.0).pressure == pytest.approx(
+        2.0, rel=1e-9)  # (clamped without a hogging moment: simply supported)  # fmt: skip
+
+
+def test_the_collapse_of_orthotropic_panels():
+    """An orthotropic plate, its yield lines those of Johansen's m cos² θ + μ m sin² θ (θ
+    the angle of their normal to x), collapses as the isotropic plate m on its affine
+    panel, its edges along y over sqrt μ (the theorem of affinity: Johansen's roofs, the
+    affine image of a circular fan an elliptical one), to 1e-9 whatever its
+    supports; a plate stronger along y than along x spans along y: its ridge along x at
+    mid-span, the trapezoids along its edges y = 0 and y = b rotating by 2 / b, the
+    triangles along x = 0 and x = a faster."""
+    for mu in (0.3, 4.0):
+
+        def moment(theta, mu=mu):
+            return np.cos(theta) ** 2 + mu * np.sin(theta) ** 2
+
+        for edges in ("SSSS", "CSCS", "SCCF", "SSSF"):
+            for a, b in ((1.0, 1.0), (1.0, 2.0)):
+                orthotropic = panel_collapse(moment, (a, b), edges, **ROOF).pressure
+                affine = panel_collapse(1.0, (a, b / np.sqrt(mu)), edges, **ROOF).pressure
+                assert orthotropic == pytest.approx(affine, rel=1e-9)
+    strong = panel_collapse(lambda t: np.cos(t) ** 2 + 4.0 * np.sin(t) ** 2, (1.0, 1.0),
+                            **ROOF)  # fmt: skip
+    left, bottom, right, top = strong.rotations
+    assert left == pytest.approx(right) and bottom == pytest.approx(top) and left > bottom
+    assert bottom == pytest.approx(2.0, rel=1e-6)
+    ridge = [q[0] - p[0] for p, q in strong.lines
+             if abs(p[1] - 0.5) < 1e-6 and abs(q[1] - 0.5) < 1e-6]  # fmt: skip
+    assert len(ridge) == 1 and abs(ridge[0]) > 0.3  # (a line along y = b / 2)
+
+
+#: The clamped square with circular fans at its corners, isotropic (the optimum of this family:
+#: the fans centred on its diagonals at 0.40379 of its edge, of the radius 0.44882)
+FANNED = 43.318994533888
+
+
+def test_the_fans_at_the_corners_of_panels():
+    """Circular fans of yield lines at the corners between supported edges, their apices on
+    the lines of the roof from the corners and the corners within their arcs not moving: a
+    clamped square at 43.31899 m / a² rather than 48 m / a² (Fox's exact solution, 42.851 m
+    / a², below), its fans centred on its diagonals, its hinges along its edges between the
+    ends of their arcs; simply supported without a moment in hogging (its corners held
+    down), at half that, below the straight corner levers of Jones and Wood (22.00 m / a²);
+    with it, at 24 m / a² still, without fans (exact for Johansen's square criterion: the
+    moments m (1 - X²), m (1 - Y²), -m X Y balance it within the criterion, X and Y the
+    coordinates over a / 2 from the centre). The power of the lines in hogging is that of
+    those in sagging for
+    isotropic and orthotropic plates (the flux of the slope across the boundary of the
+    moving part): a clamped panel collapses at twice the pressure of the simply supported
+    one without a moment in hogging, whatever its shape and the axes of its orthotropy, to
+    1e-9; fans only at the corners of two supported edges."""
+    clamped = panel_collapse(1.0, (1.0, 1.0), "CCCC", grid=21)
+    assert clamped.pressure == pytest.approx(FANNED, rel=1e-9)
+    assert 42.851 < clamped.pressure < 0.91 * 48.0
+    assert clamped.fans.shape == (4, 5) and np.ptp(clamped.fans[:, 2]) < 1e-6
+    apices = clamped.fans[:, :2]
+    assert np.minimum(np.abs(apices[:, 0] - apices[:, 1]),
+                      np.abs(apices[:, 0] + apices[:, 1] - 1.0)).max() < 1e-6  # fmt: skip
+    assert apices[0] == pytest.approx([0.40379, 0.40379], abs=1e-5)
+    assert clamped.fans[0, 2] == pytest.approx(0.44882, abs=1e-5)
+    assert clamped.field[[0, 0, -1, -1], [0, -1, 0, -1]] == pytest.approx(0.0, abs=1e-12)
+    assert clamped.field.max() == pytest.approx(1.0)
+    ends = [(px + r * np.cos(t), py + r * np.sin(t)) for px, py, r, *span in clamped.fans
+            for t in span]  # (the ends of the arcs, on the edges)  # fmt: skip
+    hinges = [(p, q) for (p, q), s in zip(clamped.lines, clamped.signs, strict=True)
+              if s == -1 and (np.isclose(p, 0.0) | np.isclose(p, 1.0)).any()
+              and np.isclose(p, q).any()]  # (the hinges along the edges)  # fmt: skip
+    assert len(hinges) == 4
+    for p, q in hinges:
+        assert min(np.hypot(*(np.array(e) - p)) for e in ends) < 1e-9
+        assert min(np.hypot(*(np.array(e) - q)) for e in ends) < 1e-9
+    supported = panel_collapse(1.0, (1.0, 1.0), "SSSS", hogging=0.0)
+    assert supported.pressure == pytest.approx(FANNED / 2, rel=1e-9) and supported.pressure < 22.0
+    held = panel_collapse(1.0, (1.0, 1.0), "SSSS")
+    assert held.pressure == pytest.approx(24.0, rel=1e-12) and held.fans.shape == (0, 5)
+
+    def orthotropic(theta):
+        return np.cos(theta) ** 2 + 0.3 * np.sin(theta) ** 2
+
+    def skew(theta):
+        return np.cos(theta - np.pi / 6) ** 2 + 0.3 * np.sin(theta - np.pi / 6) ** 2
+
+    for moment, size in ((1.0, (2.0, 1.0)), (orthotropic, (1.0, 1.0)), (skew, (1.0, 2.0))):
+        twice = 2 * panel_collapse(moment, size, "SSSS", hogging=0.0).pressure
+        assert panel_collapse(moment, size, "CCCC").pressure == pytest.approx(twice, rel=1e-9)
+        assert twice < 2 * panel_collapse(moment, size, "SSSS", hogging=0.0, **ROOF).pressure
+    assert len(panel_collapse(1.0, (1.5, 1.0), "SSSF", hogging=0.0).fans) == 2
+    assert len(panel_collapse(1.0, (1.0, 1.0), "CFFF").fans) == 0
+    assert len(panel_collapse(1.0, (1.0, 1.0), "SFSF").fans) == 0
+
+
+def test_panel_collapse_rejects():
+    with pytest.raises(ValueError, match="positive"):
+        panel_collapse(0.0, (1.0, 1.0))
+    with pytest.raises(ValueError, match="positive"):
+        panel_collapse(lambda t: np.cos(t), (1.0, 1.0))
+    with pytest.raises(ValueError, match="hogging"):
+        panel_collapse(1.0, (1.0, 1.0), "CCCC", hogging=-1.0)
+    with pytest.raises(ValueError, match="supports"):
+        panel_collapse(1.0, (1.0, 1.0), "SFFF")
+    with pytest.raises(ValueError, match="size"):
+        panel_collapse(1.0, (1.0, 0.0))
+    with pytest.raises(ValueError, match="four letters"):
+        panel_collapse(1.0, (1.0, 1.0), "SSS")
+    with pytest.raises(ValueError, match="corners"):
+        panel_collapse(1.0, (1.0, 1.0), corners="levers")
+
+
+def test_a_run_of_a_panel(tmp_path):
+    """A sandwich of aluminium faces over a foam core stacked by ``mesh.plate``, run as
+    configured with the property ``plate_panel`` (a square of 200 clamped on all its edges,
+    two modes): its row has the load factors, the angular frequencies (the densities given)
+    and the deflection per unit pressure of the panel of the plate whose stiffness and
+    shear the same row records, to 1e-6; the options checked (supports, held edges,
+    modes)."""
+    import csv
+
+    from morphogen.config import ConfigError, load_config
+    from morphogen.pipeline import run
+
+    core = [1.0, 2.0, 3.0, 4.0, 4.0, 3.0, 2.0, 1.0]
+    layers = [{"thickness": 0.5, "phase": 1}, *({"thickness": t, "phase": 0} for t in core),
+              {"thickness": 0.5, "phase": 1}]  # fmt: skip
+    data = {"model": {"type": "random_laminate", "thickness": 0.3, "spacing": 0.5, "axis": 2},
+            "domain": {"size": [5.0, 5.0, 1.0], "periodic": True}, "seed": 3,
+            "mesh": {"size": 2.5, "order": 2, "plate": layers},
+            "homogenization": {"method": "fe", "boundary_conditions": ["periodic"],
+                               "properties": ["plate_stiffness", "plate_shear", "plate_panel"],
+                               "panel": {"size": [200.0, 200.0], "edges": "CCCC", "modes": 2},
+                               "materials": {0: {"young": 0.08, "poisson": 0.3, "density": 0.04},
+                                             1: {"young": 70.0, "poisson": 0.33,
+                                                 "density": 2.7}}},
+            "outputs": {"directory": str(tmp_path / "out"), "name": "panel"}}  # fmt: skip
+    run(load_config(data, base_dir=tmp_path))
+    with open(tmp_path / "out" / "results.csv", newline="") as stream:
+        row = {k: float(v) for k, v in next(csv.DictReader(stream)).items() if v}
+    panel = {k.removeprefix("plate_panel.periodic."): v for k, v in row.items()
+             if k.startswith("plate_panel.periodic.")}  # fmt: skip
+    assert set(panel) == {"buckling", "buckling2", "omega1", "omega2", "deflection"}
+    names = ("1", "2", "6")
+    abd = np.zeros((6, 6))
+    for block, (r, c) in (("A", (0, 0)), ("B", (0, 3)), ("D", (3, 3))):
+        for i in range(3):
+            for j in range(3):
+                key = f"plate_stiffness.periodic.{block}{names[min(i, j)]}{names[max(i, j)]}"
+                if block == "B":
+                    key = f"plate_stiffness.periodic.B{names[i]}{names[j]}"
+                abd[r + i, c + j] = row[key]
+    abd[3:, :3] = abd[:3, 3:].T
+    f = [
+        [row["plate_shear.periodic.F11"], row["plate_shear.periodic.F12"]],
+        [row["plate_shear.periodic.F12"], row["plate_shear.periodic.F22"]],
+    ]
+    stiffness = {"tensor": abd, "shear_stiffness": np.array(f)}
+    buckling = panel_buckling(stiffness, (200.0, 200.0), "CCCC", [-1.0, 0, 0], modes=2)
+    assert [panel["buckling"], panel["buckling2"]] == pytest.approx(buckling.values, rel=1e-6)
+    deflection = panel_deflection(stiffness, (200.0, 200.0), "CCCC", 1.0)
+    assert panel["deflection"] == pytest.approx(deflection.max, rel=1e-6)
+    assert 0.0 < panel["omega1"] < panel["omega2"]
+    options = data["homogenization"]["panel"]
+    for change, match in (({"edges": "SFFF"}, "supports"), ({"held": "plane"}, "with a change"),
+                          ({"modes": 20}, "modes"), ({"size": [1.0]}, "size")):  # fmt: skip
+        with pytest.raises(ConfigError, match=match):
+            load_config({**data, "homogenization": {**data["homogenization"],
+                                                    "panel": {**options, **change}}},
+                        base_dir=tmp_path)  # fmt: skip

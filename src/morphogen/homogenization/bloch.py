@@ -9,7 +9,7 @@ the lower ones: ``w = T(k) w_masters``, the periodic map of the fluctuations, ea
 its weights times the phase of the period between the node and that master. The angular
 frequencies ``ω`` are those of the Hermitian problem ``T^H K T φ = ω² T^H M T φ`` (the
 stiffness ``K`` and the consistent mass ``M`` of the cell), the lowest found by
-shift-invert Lanczos on its real form of twice the size (each frequency twice). Along
+shift-invert Arnoldi in complex arithmetic, the wave vectors on threads. Along
 the edges of the irreducible Brillouin zone (Γ–X–M–Γ–R for a cubic cell) the bands give
 the dispersion; a range between two bands free of waves along the path is a band gap
 (complete if the path holds the extrema of the bands, as for most cells of cubic
@@ -43,22 +43,45 @@ flux: the rigid scatterers of a sonic crystal (``1 / rho = 0``), the perfect con
 ``te`` waves. At long wavelengths the first band is that of the homogenized medium, ``ω² =
 k . a* . k / <b>`` (:func:`long_wavelength_speeds`: Wood's law for the sound of mixtures,
 the effective index of a photonic crystal).
+
+**Plates.** A plate periodic in its plane, its faces free, has Bloch waves along its plane
+only: its cell through its whole thickness, periodic along ``x`` and ``y``
+(:func:`plate_band_structure`), along the edges of a two-dimensional Brillouin zone
+(Γ–X–M–Γ). They are the guided waves of the plate, those of Lamb and the shear horizontal
+ones of a homogeneous plate, folded into the zone and scattered by its structure: the band
+gaps of phononic plates (holes, inclusions, the local resonances of pillars). A laminate,
+its layers homogeneous, has them in closed form along its thickness: :func:`laminate_waves`
+solves them by semi-analytical finite elements across it (``u = U(z) exp(i k.x)``), exact
+to its discretization, folded into the zone of a cell when given its periods; at long
+wavelengths the lowest bands are the waves of the homogenized plate
+(:func:`~morphogen.homogenization.plates.plate_waves`).
 """
 
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
 from itertools import product
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.sparse.linalg import LinearOperator, eigsh, splu
+from scipy.linalg import eigh
+from scipy.sparse.linalg import LinearOperator, eigs, splu
+from scipy.special import roots_jacobi, roots_legendre
 
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem, periodic_map
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
-from morphogen.mesh.tetra import TET_EDGES, TetMesh
+from morphogen.mesh.tetra import (
+    TET_EDGES,
+    TetMesh,
+    corner_gradients,
+    edge_deviations,
+    jacobian_ratios,
+    tet_volumes,
+)
+from morphogen.settings import without_blas_threads
 
 #: Corners of the Brillouin zone of an orthorhombic cell, in units of ``pi / L`` per axis.
 POINTS = {
@@ -69,6 +92,10 @@ POINTS = {
     "M": (1.0, 1.0, 0.0),
     "R": (1.0, 1.0, 1.0),
 }
+
+
+#: The default path of the Brillouin zone of a plate (in its plane)
+PLATE_PATH = ("G", "X", "M", "G")
 
 
 #: The scalar waves of the materials: the field, and the coefficients ``a`` and ``b`` of
@@ -123,15 +150,68 @@ def _p2_mass() -> np.ndarray:
 MASS = {1: (np.ones((4, 4)) + np.eye(4)) / 20.0, 2: _p2_mass()}
 
 
+def _seventh_rule() -> tuple[np.ndarray, np.ndarray]:
+    """A rule of the tetrahedron exact to degree 7 (barycentric coordinates, weights of
+    sum 1): Stroud's conical product of Gauss-Jacobi rules of four points, the product of
+    the shapes of a curved 10-node element by its Jacobian (degrees 4 and 3)."""
+    x1, w1 = roots_jacobi(4, 2.0, 0.0)  # (1 - u)^2
+    x2, w2 = roots_jacobi(4, 1.0, 0.0)  # (1 - v)
+    x3, w3 = roots_legendre(4)
+    u, v, w = 0.5 * (1.0 + x1), 0.5 * (1.0 + x2), 0.5 * (1.0 + x3)
+    a, b, c = np.meshgrid(np.arange(4), np.arange(4), np.arange(4), indexing="ij")
+    a, b, c = a.ravel(), b.ravel(), c.ravel()
+    x = u[a]
+    y = v[b] * (1.0 - u[a])
+    z = w[c] * (1.0 - u[a]) * (1.0 - v[b])
+    weights = w1[a] * w2[b] * w3[c] / 64.0 * 6.0  # (1/8)(1/4)(1/2), over the volume 1/6
+    return np.column_stack([1.0 - x - y - z, x, y, z]), weights
+
+
+_SEVENTH = _seventh_rule()
+
+
+def _p2_shapes(bary: np.ndarray) -> np.ndarray:
+    """The shapes of the 10-node tetrahedron at points of barycentric coordinates
+    (points x 10: corners, then the mid-edge nodes in ``TET_EDGES`` order)."""
+    corners = bary * (2.0 * bary - 1.0)
+    mids = 4.0 * bary[:, TET_EDGES[:, 0]] * bary[:, TET_EDGES[:, 1]]
+    return np.concatenate([corners, mids], axis=1)
+
+
+def _curved_masses(mesh: TetMesh, chosen: np.ndarray) -> np.ndarray:
+    """The consistent mass matrices of unit density (elements x 10 x 10) of curved 10-node
+    elements, by a rule exact for them (the shapes times the Jacobian, degree 7)."""
+    points, weights = _SEVENTH
+    shapes = _p2_shapes(points)
+    outer = np.einsum("g,ga,gb->gab", weights, shapes, shapes)
+    out = np.empty((chosen.size, 10, 10))
+    for start in range(0, chosen.size, 2048):  # (the ratios of 64 points by blocks)
+        part = chosen[start : start + 2048]
+        elements = mesh.elements[part]
+        ratios = jacobian_ratios(corner_gradients(mesh.nodes, elements),
+                                 edge_deviations(mesh.nodes, elements), points)  # fmt: skip
+        volume = np.abs(tet_volumes(mesh.nodes, elements))
+        out[start : start + part.size] = np.einsum("eg,gab->eab", ratios * volume[:, None], outer)
+    return out
+
+
 def mass_matrix(mesh: TetMesh, density) -> sp.csr_matrix:
     """Consistent mass matrix (nodes x nodes) of a tetrahedral mesh, ``density`` the
-    density of each element."""
+    density of each element; curved 10-node elements by a rule exact for them."""
     ref = MASS[mesh.order]
     e = mesh.elements
     m = e.shape[1]
     rows = np.repeat(e, m, axis=1).ravel()
     cols = np.tile(e, (1, m)).ravel()
-    vals = (np.asarray(density, dtype=float) * np.abs(mesh.volumes()))[:, None] * ref.ravel()
+    density = np.asarray(density, dtype=float)
+    vals = (density * np.abs(tet_volumes(mesh.nodes, e)))[:, None] * ref.ravel()
+    if mesh.order == 2 and mesh.curved:
+        dev = np.abs(edge_deviations(mesh.nodes, e)).max(axis=(1, 2))
+        scale = np.abs(tet_volumes(mesh.nodes, e)) ** (1.0 / 3.0)
+        chosen = np.flatnonzero(dev > 1e-10 * scale)
+        vals[chosen] = (density[chosen, None, None] * _curved_masses(mesh, chosen)).reshape(
+            chosen.size, -1
+        )
     return sp.csr_matrix((vals.ravel(), (rows, cols)), shape=(mesh.n_nodes, mesh.n_nodes))
 
 
@@ -326,38 +406,164 @@ def _path(mesh: TetMesh, path, points: int):
     return brillouin_path(mesh.size, path, points)
 
 
-def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int) -> np.ndarray:
-    """The lowest Bloch frequencies of the matrices of a cell (``nd`` unknowns per node)
-    at the wave vectors ``ks``."""
-    t, masters, _ = periodic_map(mesh)
+def _bloch_map(mesh: TetMesh, axes=(0, 1, 2)) -> tuple[sp.csr_matrix, np.ndarray]:
+    """The periodic map of a cell along ``axes`` and the periods between each node and each
+    of its masters (interpolated ones included), for :func:`_bloch_operator`."""
+    t, masters, _ = periodic_map(mesh, axes)
     t = t.tocsr()
-    # the periods between each node and each of its masters (interpolated ones included)
     rows = np.repeat(np.arange(t.shape[0]), np.diff(t.indptr))
     delta = mesh.nodes[rows] - mesh.nodes[masters[t.indices]]
-    periods = np.rint(delta / mesh.size) * mesh.size
+    return t, np.rint(delta / mesh.size) * mesh.size
+
+
+def _bloch_operator(t: sp.csr_matrix, periods: np.ndarray, k, nd: int) -> sp.csr_matrix:
+    """``T(k)``: the periodic map of :func:`_bloch_map`, each weight times the phase of the
+    period between its node and its master, for ``nd`` unknowns per node."""
+    tk = sp.csr_matrix((t.data * np.exp(1j * (periods @ k)), t.indices, t.indptr), shape=t.shape)
+    return sp.kron(tk, sp.identity(nd), format="csr") if nd > 1 else tk
+
+
+#: The cgroup files of the memory allowed to the process and of the memory it uses (v2,
+#: then v1): containers and the jobs of clusters run under such a limit, below the free
+#: memory of their machine
+_CGROUP_MEMORY = (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+                  ("/sys/fs/cgroup/memory/memory.limit_in_bytes",
+                   "/sys/fs/cgroup/memory/memory.usage_in_bytes"))  # fmt: skip
+
+
+def _cgroup_room() -> float | None:
+    """The bytes left under the memory limit of the cgroup of the process, where it has one
+    (none: no limit, or no such files)."""
+    for limit_file, usage_file in _CGROUP_MEMORY:
+        try:
+            with open(limit_file) as stream:
+                limit = stream.read().strip()
+            with open(usage_file) as stream:
+                usage = float(stream.read().strip())
+        except (OSError, ValueError):
+            continue
+        if limit == "max" or not limit.isdigit() or float(limit) >= 2.0**60:
+            return None  # (no limit)
+        return max(float(limit) - usage, 0.0)
+    return None
+
+
+def _free_memory() -> float | None:
+    """Bytes of physical memory available where the system tells them (Linux), within the
+    limit of the cgroup of the process if it has one."""
+    try:
+        free = float(os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
+    except (AttributeError, ValueError, OSError):
+        free = None
+    room = _cgroup_room()
+    if room is None:
+        return free
+    return room if free is None else min(free, room)
+
+
+def _factor_bytes(lu, itemsize: int = 16) -> float:
+    """The bytes of a sparse LU factorization of SciPy: the values that its supernodes store
+    (``nnz``, the zeros of their blocks included, of ``itemsize`` bytes) and their indices,
+    read without the copies that its ``L`` and ``U`` would make."""
+    return float(lu.nnz) * (int(itemsize) + 4)
+
+
+def _threads(count: int, nbytes: float) -> int:
+    """The threads of the wave vectors left: as many as those of the computation
+    (:func:`morphogen.settings.workers`) and as half the free memory allows, each taking
+    twice the bytes of a factorization (its work in SuperLU and the matrices of its wave
+    vector; 2 GB when the system does not tell its free memory)."""
+    from morphogen import settings
+
+    cores = settings.workers()
+    cores = (os.cpu_count() or 1) if cores < 0 else cores
+    free = _free_memory()
+    budget = 0.5 * free if free is not None else 2e9
+    return max(1, min(int(count), int(cores), int(budget // max(2.0 * nbytes, 1.0))))
+
+
+def _over_wavevectors(solver, data: dict, ks) -> list:
+    """``solver(data, k)`` at each wave vector of ``ks``, in their order (``solver``
+    returning ``(result, bytes of its factorization)``): the first alone, whose
+    factorization bounds the memory, the others on threads — as many as those of the
+    computation and the memory allow (:func:`_threads`), SuperLU and ARPACK leaving the
+    interpreter while they compute —, the linear algebra of NumPy on one thread for all.
+    The results do not depend on the threads (each wave vector alone, from the same
+    starting vector)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from morphogen.settings import blas_on_one_thread
+    from morphogen.stopping import checkpoint
+
+    ks = [np.asarray(k, dtype=float) for k in ks]
+    if not ks:
+        return []
+    with blas_on_one_thread():
+        first, nbytes = solver(data, ks[0])
+        rest = ks[1:]
+        threads = _threads(len(rest), nbytes) if len(rest) > 1 else 1
+        if threads <= 1:
+            out = [first]
+            for k in rest:
+                checkpoint()
+                out.append(solver(data, k)[0])
+            return out
+        with ThreadPoolExecutor(threads) as pool:
+            futures = [pool.submit(solver, data, k) for k in rest]
+            try:
+                out = [first]
+                for future in futures:
+                    out.append(future.result()[0])
+                    checkpoint()
+            except BaseException:
+                for future in futures:
+                    future.cancel()
+                raise
+    return out
+
+
+def _band_at(data: dict, k) -> tuple[np.ndarray, float]:
+    """The lowest Bloch frequencies of a cell at the wave vector ``k`` (:func:`_bands`)
+    and the bytes of the factorization of its shifted matrix."""
+    tn = _bloch_operator(data["t"], data["periods"], k, data["nd"])
+    sigma, n = data["sigma"], data["bands"]
+    kc = _hermitian(tn.getH() @ data["stiffness"] @ tn)
+    mc = _hermitian(tn.getH() @ data["mass"] @ tn)
+    size = kc.shape[0]
+    if n + 4 > size - 2:  # (too few unknowns for ARPACK: all the values)
+        values = eigh(kc.toarray(), mc.toarray(), eigvals_only=True)[:n]
+        return np.sqrt(np.clip(values, 0.0, None)), 32.0 * size * size
+    # minimum degree on A + A^H: a quarter of the fill of SuperLU's default ordering
+    lu = splu((kc - sigma * mc).tocsc(), permc_spec="MMD_AT_PLUS_A")
+    inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
+    # the Arnoldi iterations of ARPACK in complex arithmetic (it has no Lanczos for complex
+    # Hermitian matrices; its symmetric one on their real form, of twice the size and each
+    # frequency twice, took 1.8 to 4 times as long); the modes of k and -k, or the images
+    # of a wave folded into the zone, alike at its corners: more values and vectors than the
+    # bands, so that every copy of a degenerate mode is found
+    values = eigs(kc, n + 4, mc, sigma=sigma, OPinv=inverse, return_eigenvectors=False,
+                  ncv=min(size, max(2 * n + 9, 40)), v0=_start(size))  # fmt: skip
+    values = np.sort(values.real)[:n]
+    return np.sqrt(np.clip(values, 0.0, None)), _factor_bytes(lu)
+
+
+def _bands(stiffness, mass, mesh: TetMesh, nd: int, ks, bands: int, axes=(0, 1, 2)) -> np.ndarray:
+    """The lowest Bloch frequencies of the matrices of a cell (``nd`` unknowns per node)
+    at the wave vectors ``ks``, periodic along ``axes`` (those of the plane of a plate,
+    its faces free): a factorization per wave vector, the wave vectors on threads
+    (:func:`_over_wavevectors`)."""
+    t, periods = _bloch_map(mesh, axes)
     scale = float(np.median(stiffness.diagonal()) / np.median(mass.diagonal()))
-    sigma = -1e-6 * scale
     n = int(bands)
     if not 0 < n < t.shape[1] * nd:
         raise ValueError(
             f"band_structure: between 1 and {t.shape[1] * nd - 1} bands (the unknowns of the "
             f"cell, less one), got {n}"
         )
-    freqs = np.zeros((len(ks), n))
-    for i, k in enumerate(ks):
-        tk = sp.csr_matrix(
-            (t.data * np.exp(1j * (periods @ k)), t.indices, t.indptr), shape=t.shape
-        )
-        tn = sp.kron(tk, sp.identity(nd), format="csr") if nd > 1 else tk
-        kr = _real(tn.getH() @ stiffness @ tn)
-        mr = _real(tn.getH() @ mass @ tn)
-        # minimum degree on A + A^T: a quarter of the fill of SuperLU's default ordering
-        lu = splu((kr - sigma * mr).tocsc(), permc_spec="MMD_AT_PLUS_A")
-        inverse = LinearOperator(kr.shape, matvec=lu.solve, dtype=float)
-        values = eigsh(kr, 2 * n, mr, sigma=sigma, OPinv=inverse, return_eigenvectors=False)
-        values = np.sort(values)
-        freqs[i] = np.sqrt(np.clip(0.5 * (values[0::2] + values[1::2]), 0.0, None))
-    return freqs
+    data = {"stiffness": stiffness.tocsr(), "mass": mass.tocsr(), "t": t, "periods": periods,
+            "nd": int(nd), "bands": n, "sigma": -1e-6 * scale}  # fmt: skip
+    rows = _over_wavevectors(_band_at, data, ks)
+    return np.array(rows, dtype=float).reshape(len(rows), n)
 
 
 def scalar_band_structure(
@@ -499,9 +705,264 @@ def band_structure(
     return BandStructure(ks, dist, freqs, labels)
 
 
-def _real(h: sp.spmatrix) -> sp.csc_matrix:
-    """The real symmetric matrix ``[[A, -B], [B, A]]`` of a Hermitian ``A + iB``: each
-    eigenvalue twice, so that the symmetric Lanczos of ARPACK applies (the complex
-    Hermitian one is that of nonsymmetric matrices)."""
-    h = 0.5 * (h + h.getH())
-    return sp.bmat([[h.real, -h.imag], [h.imag, h.real]], format="csc")
+def plate_band_structure(
+    sample,
+    materials: dict[int, Material],
+    path=None,
+    *,
+    bands: int = 12,
+    points: int = 12,
+    order: int = 2,
+    phases=None,
+    resultants=None,
+    temperature: float | None = None,
+    content: float | None = None,
+    held=None,
+) -> BandStructure:
+    """The lowest ``bands`` Bloch frequencies of a plate periodic in its plane, its faces
+    free: the guided waves of phononic plates (holes, inclusions, pillars), of laminates
+    and of sandwich panels; prestressed by membrane ``resultants`` (N11, N22, N12, and M11,
+    M22, M12 if given) and the changes of ``temperature`` and of ``content``, its
+    generalized strains ``held`` at zero (as for
+    :func:`~morphogen.homogenization.plate_buckling.plate_buckling`), the geometric stiffness
+    of the prestress added to its own: compressed, its flexural waves soften, to vanish at
+    the load factors of its buckling (those of straight elements). ``sample``: the cell of
+    the plate through its whole thickness, normal to ``z`` (a
+    :class:`~morphogen.mesh.tetra.TetMesh` of its box, such as those of
+    :func:`~morphogen.homogenization.plates.plate_cell`, or a
+    :class:`~morphogen.image.VoxelImage` cut into six tetrahedra per voxel, keeping
+    ``phases``), periodic along ``x`` and ``y`` only (the periodic map of a plate). ``path``:
+    corners of the Brillouin zone of its plane (Γ–X–M–Γ by default, ``("G", "X", "M", "Y",
+    "G")`` for a rectangular cell, ``points`` wave vectors per segment) or an array of wave
+    vectors, all in the plane. Elements of ``order`` 1 or 2; 10-node elements may be
+    curved (the interfaces of :func:`~morphogen.mesh.triangles.disc_mesh`), their mass then
+    integrated exactly. The materials need a ``density``; void phases are left out, as for
+    the stiffness of the plate. The frequencies are in the units of the materials and of
+    the cell: ``ω² = stress / (density × length²)``."""
+    from morphogen.homogenization.plates import PlateProblem
+
+    mesh = voxel_tet_mesh(sample, phases) if isinstance(sample, VoxelImage) else sample
+    if not isinstance(mesh, TetMesh):
+        raise TypeError("plate_band_structure: the cell of a plate (a TetMesh or a VoxelImage)")
+    if int(order) == 2:
+        mesh = mesh.quadratic()
+    elif int(order) == 1:
+        mesh = mesh.linear()
+    else:
+        raise ValueError("order: 1 or 2")
+    problem = PlateProblem(mesh, materials)
+    if problem.empty:
+        raise ValueError("plate_band_structure: no material in the cell")
+    mesh = problem.mesh
+    missing = sorted({int(p) for p in mesh.phase if materials[int(p)].density is None})
+    if missing:
+        raise ValueError(f"plate_band_structure: give the density of phase(s) {missing}")
+    ks, dist, labels = _path(mesh, PLATE_PATH if path is None else path, points)
+    if np.any(np.abs(ks[:, 2]) > 1e-12 * max(float(np.abs(ks).max()), 1e-300)):
+        raise ValueError("plate_band_structure: the waves of a plate run along its plane, wave "
+                         "vectors of no component along z (a path such as G X M G)")  # fmt: skip
+    density = np.array([materials[int(p)].density for p in mesh.phase], dtype=float)
+    stiffness = problem._stiffness().tocsr()
+    from morphogen.homogenization.plate_buckling import _cell_prestress, _prestress_loading
+
+    loading = _prestress_loading(resultants, temperature, content, held)
+    if loading is not None:
+        stiffness = stiffness + _cell_prestress(problem, materials, *loading)[0]
+    mass = sp.kron(mass_matrix(mesh, density), sp.identity(3), format="csr")
+    freqs = _bands(stiffness, mass, mesh, 3, ks, bands, axes=(0, 1))
+    return BandStructure(ks, dist, freqs, labels)
+
+
+#: the operators of the strains (Voigt 11 22 33 23 13 12, engineering shears) of the
+#: derivatives of a displacement along x, y and z
+_STRAINS = np.zeros((3, 6, 3))
+_STRAINS[0, 0, 0] = _STRAINS[0, 4, 2] = _STRAINS[0, 5, 1] = 1.0
+_STRAINS[1, 1, 1] = _STRAINS[1, 3, 2] = _STRAINS[1, 5, 0] = 1.0
+_STRAINS[2, 2, 2] = _STRAINS[2, 3, 1] = _STRAINS[2, 4, 0] = 1.0
+
+
+def _lagrange(degree: int, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The Lagrange shapes of a degree on ``[-1, 1]`` (equally spaced nodes) and their
+    derivatives at the points ``x`` (points x shapes)."""
+    nodes = np.linspace(-1.0, 1.0, degree + 1)
+    values = np.ones((len(x), degree + 1))
+    slopes = np.zeros((len(x), degree + 1))
+    for a in range(degree + 1):
+        others = [b for b in range(degree + 1) if b != a]
+        for b in others:
+            values[:, a] *= (x - nodes[b]) / (nodes[a] - nodes[b])
+        for c in others:
+            term = np.full(len(x), 1.0 / (nodes[a] - nodes[c]))
+            for b in others:
+                if b != c:
+                    term *= (x - nodes[b]) / (nodes[a] - nodes[b])
+            slopes[:, a] += term
+    return values, slopes
+
+
+def _layer_stiffness(layer, density: bool = True) -> tuple[float, np.ndarray, float]:
+    """The thickness, the stiffness (6 x 6, in the axes of the plate) and the density of a
+    layer ``(thickness, material)`` or ``(thickness, material, orientation)`` (0 when
+    ``density`` is not needed and not given)."""
+    if len(layer) not in (2, 3):
+        raise ValueError("laminate: layers (thickness, material) or (thickness, material, "
+                         "orientation)")  # fmt: skip
+    thickness, material = float(layer[0]), layer[1]
+    if not thickness > 0:
+        raise ValueError("laminate: the thicknesses of the layers must be positive")
+    if not isinstance(material, Material) or material.void or not material.elastic:
+        raise ValueError("laminate: each layer of an elastic material")
+    if density and material.density is None:
+        raise ValueError("laminate_waves: each layer of an elastic material with a density")
+    euler = None
+    if len(layer) == 3 and layer[2] is not None:
+        euler = np.atleast_1d(np.asarray(layer[2], dtype=float))
+        euler = np.array([euler[0], 0.0, 0.0]) if euler.size == 1 else euler
+        if euler.size != 3:
+            raise ValueError("laminate: an orientation is an angle about z or three Bunge "
+                             "angles")  # fmt: skip
+    return (
+        thickness,
+        np.asarray(material.matrix("elastic", euler), dtype=float),
+        float(material.density or 0.0),
+    )
+
+
+def _laminate_matrices(layers, elements: int, degree: int,
+                       density: bool = True) -> tuple[dict, np.ndarray]:  # fmt: skip
+    """The parts of the stiffness of the waves of a laminate across its thickness (the
+    terms of ``k1²``, ``k1 k2``, ``k2²``, of ``i k1`` and ``i k2`` and of none) and its mass
+    (zero without the densities, when not ``density``)."""
+    x, w = roots_legendre(degree + 2)
+    values, slopes = _lagrange(degree, x)
+    parsed = [_layer_stiffness(layer, density) for layer in layers]
+    if not parsed:
+        raise ValueError("laminate_waves: one layer at least")
+    size = 3 * (len(parsed) * elements * degree + 1)
+    parts = {key: np.zeros((size, size)) for key in ("11", "12", "22", "31", "32", "33")}
+    mass = np.zeros((size, size))
+    d1, d2, d3 = _STRAINS
+    first = 0
+    for thickness, c, rho in parsed:
+        jac = 0.5 * thickness / elements
+        nn = (values.T * w) @ values * jac  # int N_a N_b
+        nd = (values.T * w) @ slopes  # int N_a N_b' (the Jacobian cancels)
+        dd = (slopes.T * w) @ slopes / jac  # int N_a' N_b'
+        blocks = {"11": np.kron(nn, d1.T @ c @ d1), "12": np.kron(nn, d1.T @ c @ d2),
+                  "22": np.kron(nn, d2.T @ c @ d2), "31": np.kron(nd.T, d3.T @ c @ d1),
+                  "32": np.kron(nd.T, d3.T @ c @ d2), "33": np.kron(dd, d3.T @ c @ d3)}  # fmt: skip
+        block_mass = np.kron(nn, rho * np.eye(3))
+        for _ in range(elements):
+            dofs = slice(3 * first, 3 * (first + degree + 1))
+            for key, block in blocks.items():
+                parts[key][dofs, dofs] += block
+            mass[dofs, dofs] += block_mass
+            first += degree
+    return parts, mass
+
+
+def _folded(frequencies_at, wavevectors, periods, count: int) -> np.ndarray:
+    """The lowest ``count`` frequencies at each wave vector of the waves of a plate
+    invariant in its plane, folded into the Brillouin zone of a cell of ``periods``: those
+    at ``k + G`` for its reciprocal vectors ``G``, ring by ring of ``G`` until two rings
+    bring nothing below the ``count``-th found (the lowest wave rises with ``|k + G|``)."""
+    edges = np.asarray(periods, dtype=float).reshape(-1)
+    if edges.size != 2 or not np.all(np.isfinite(edges)) or np.any(edges <= 0):
+        raise ValueError("periods: the two edges of the cell along x and y, positive")
+    g = 2.0 * np.pi / edges
+    out = np.zeros((len(wavevectors), count))
+    for i, k in enumerate(np.asarray(wavevectors, dtype=float)):
+        found = np.sort(frequencies_at(k[:2]))[:count]
+        ring, quiet = 1, 0
+        while quiet < 2:
+            shifts = [(a, b) for a in range(-ring, ring + 1) for b in range(-ring, ring + 1)
+                      if max(abs(a), abs(b)) == ring]  # fmt: skip
+            values = [np.sort(frequencies_at(k[:2] + g * (a, b)))[:count] for a, b in shifts]
+            found = np.sort(np.concatenate([found, *values]))[:count]
+            full = found.size == count
+            quiet = quiet + 1 if full and min(v[0] for v in values) > found[-1] else 0
+            ring += 1
+            if ring > 200:
+                raise RuntimeError("the folded waves: no lowest frequencies within 200 rings")
+        out[i] = found
+    return out
+
+
+@without_blas_threads  # (small dense problems, many of them: 60 times faster)
+def laminate_waves(
+    layers,
+    wavevectors,
+    *,
+    modes: int = 12,
+    periods=None,
+    elements: int = 8,
+    degree: int = 4,
+    resultants=None,
+    temperature: float | None = None,
+    content: float | None = None,
+    held=None,
+) -> np.ndarray:
+    """The angular frequencies of the guided waves of a laminate, a plate of homogeneous
+    layers its faces free (the Lamb waves and the shear horizontal waves of a homogeneous
+    plate), at wave vectors of its plane (n x 2 or n x 3): the lowest ``modes`` at each
+    (wave vectors x modes, increasing); prestressed by membrane ``resultants`` and the
+    changes of ``temperature`` and of ``content``, its strains ``held`` (as for
+    :func:`~morphogen.homogenization.plate_buckling.laminate_buckling`), the geometric
+    stiffness of the prestress of each layer added to the stiffness (zero frequencies where
+    it buckles, the unstable ones clipped to zero). ``layers``: from the lower face, ``(thickness,
+    material)`` or ``(thickness, material, orientation)``, the orientation that of a ply of
+    :func:`~morphogen.homogenization.plates.plate_cell` (an angle about ``z`` in degrees, or
+    three Bunge angles); the materials need a density. By semi-analytical finite elements
+    across the thickness: ``u = U(z) exp(i k.x)``, ``elements`` Lagrange elements of
+    ``degree`` per layer, the Hermitian problem ``K(k) U = ω² M U`` (Rayleigh and Lamb's
+    relations of a homogeneous plate to 1e-7 with the defaults). ``periods``: the edges
+    ``(Lx, Ly)`` of a cell of the plate, the waves folded into its Brillouin zone (those at
+    ``k + G`` for the reciprocal vectors ``G``): the bands of :func:`plate_band_structure`
+    of a cell of the laminate. In the units of the materials and of the thicknesses."""
+    if int(elements) < 1 or int(degree) < 1:
+        raise ValueError("laminate_waves: one element of degree 1 at least per layer")
+    from morphogen.homogenization.plate_buckling import (
+        _laminate_geometric,
+        _laminate_prestress,
+        _prestress_loading,
+    )
+
+    parts, mass = _laminate_matrices(layers, int(elements), int(degree))
+    count = int(modes)
+    if not 0 < count <= mass.shape[0]:
+        raise ValueError(f"laminate_waves: between 1 and {mass.shape[0]} modes, got {modes}")
+    loading = _prestress_loading(resultants, temperature, content, held)
+    stresses = None
+    if loading is not None:
+        stresses, _ = _laminate_prestress(layers, *loading, int(elements), int(degree))
+
+    def at(k):
+        k1, k2 = float(k[0]), float(k[1])
+        cross = k1 * parts["31"] + k2 * parts["32"]
+        stiff = (k1 * k1 * parts["11"] + k1 * k2 * (parts["12"] + parts["12"].T)
+                 + k2 * k2 * parts["22"] + parts["33"] + 1j * (cross - cross.T))  # fmt: skip
+        if stresses is not None:
+            stiff = stiff + _laminate_geometric(stresses, k1, k2)
+        values = eigh(0.5 * (stiff + stiff.conj().T), mass, eigvals_only=True,
+                      subset_by_index=(0, count - 1))  # fmt: skip
+        return np.sqrt(np.clip(values, 0.0, None))
+
+    ks = np.atleast_2d(np.asarray(wavevectors, dtype=float))
+    if ks.shape[1] not in (2, 3) or (ks.shape[1] == 3 and np.any(ks[:, 2] != 0.0)):
+        raise ValueError("laminate_waves: wave vectors of the plane (n x 2, or n x 3 with no "
+                         "component along z)")  # fmt: skip
+    if periods is not None:
+        return _folded(at, ks, periods, count)
+    return np.array([at(k) for k in ks])
+
+
+def _start(size: int) -> np.ndarray:
+    """The starting vector of the Arnoldi iterations of a Hermitian problem of ``size``
+    unknowns: the same on every run and every platform (ARPACK's own is random)."""
+    return np.random.default_rng(0).standard_normal(2 * size).view(complex)
+
+
+def _hermitian(h: sp.spmatrix) -> sp.spmatrix:
+    """The Hermitian part ``(H + H^H) / 2`` of a Bloch matrix ``T^H A T``, Hermitian to
+    its rounding."""
+    return 0.5 * (h + h.getH())

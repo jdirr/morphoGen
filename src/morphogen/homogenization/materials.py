@@ -273,6 +273,11 @@ class Material:
     (:class:`~morphogen.homogenization.mfront.MFrontBehaviour`; its elastic parameters
     remain those of the linear problems and of the reference media) and ``learned`` a law
     learned from data (:class:`~morphogen.learning.behaviour.LearnedBehaviour`; likewise).
+    ``magnetization`` makes the magnetization of the phase saturate
+    (:class:`~morphogen.homogenization.magnetics.Magnetization`, for its magnetization
+    curve), and ``ferromagnet`` gives it the domains of micromagnetics
+    (:class:`~morphogen.homogenization.micromagnetics.Ferromagnet`: its saturation,
+    exchange stiffness and anisotropy along the axes of its crystals, for its hysteresis).
     A void carries neither stress nor flux.
     """
 
@@ -300,13 +305,16 @@ class Material:
     hyperelasticity: object | None = None
     damage: object | None = None
     swelling: float | tuple | None = None
+    magnetization: object | None = None
+    ferromagnet: object | None = None
 
     def __post_init__(self) -> None:
         if self.hyperelasticity is not None and self.young is None and not self.void:
             self._elasticity_of_the_law()
         others = [name for name in TRANSPORT.values() if name != "conductivity"]
         params = (self.young, self.poisson, self.conductivity, self.stiffness,
-                  self.conductivities, self.refractive_index,
+                  self.conductivities, self.refractive_index, self.magnetization,
+                  self.ferromagnet,
                   *(getattr(self, name) for name in others))  # fmt: skip
         if self.density is not None:
             if not (math.isfinite(self.density) and self.density >= 0):
@@ -435,6 +443,18 @@ class Material:
             from morphogen.homogenization.coupled import Coupling
 
             object.__setattr__(self, "coupling", Coupling.from_config(self.coupling))
+        if self.magnetization is not None:
+            from morphogen.homogenization.magnetics import Magnetization
+
+            object.__setattr__(self, "magnetization",
+                               Magnetization.from_config(self.magnetization))  # fmt: skip
+            if self.permeability is not None:
+                raise ValueError("give a permeability (linear) or a magnetization (saturating), "
+                                 "not both")  # fmt: skip
+        if self.ferromagnet is not None:
+            from morphogen.homogenization.micromagnetics import Ferromagnet
+
+            object.__setattr__(self, "ferromagnet", Ferromagnet.from_config(self.ferromagnet))
         self._analytic_laws()
         tensors = [self.stiffness, self.conductivities]
         tensors += [v for v in (getattr(self, name) for name in others) if isinstance(v, tuple)]
@@ -585,6 +605,8 @@ class Material:
             return self.elastic
         if physics == "thermal":
             return self.thermal
+        if physics == "magnetic" and self.magnetization is not None:
+            return True
         return getattr(self, TRANSPORT[physics]) is not None
 
     def inert(self, physics: str) -> bool:
@@ -725,6 +747,8 @@ class Material:
             rotate = rotate_conductivity
         elif physics in TRANSPORT:
             value = getattr(self, TRANSPORT[physics])
+            if value is None and physics == "magnetic" and self.magnetization is not None:
+                value = self.magnetization.permeability  # (its initial permeability)
             if value is None:
                 raise ValueError(f"this material has no {TRANSPORT[physics]}")
             base = np.array(value) if isinstance(value, tuple) else value * np.eye(3)
@@ -792,14 +816,25 @@ class Material:
             out["refractive_index"] = pairs[0] if np.ndim(self.refractive_index) == 0 else pairs
         if self.coupling is not None:
             out["coupling"] = self.coupling.to_config()
+        if self.magnetization is not None:
+            out["magnetization"] = self.magnetization.to_config()
+        if self.ferromagnet is not None:
+            out["ferromagnet"] = self.ferromagnet.to_config()
         for name in _ANALYTIC:
             if getattr(self, name) is not None:
                 out[name] = getattr(self, name).to_config()
         return out
 
     @classmethod
-    def from_config(cls, spec) -> Material:
-        """``"void"``, or a mapping with young/poisson or bulk/shear (isotropic), or
+    def from_config(cls, spec, *, units=None, library=None) -> Material:
+        """``"void"``; the name of a material of the library of materials
+        (:mod:`morphogen.library`), or a mapping of its name (``library``), of one of its
+        behaviours (``behaviour``), of ``isotropic`` (a crystal as its Hill average) and of
+        values of its own that replace the library's (:func:`morphogen.library.
+        from_reference`), its values in ``units`` (SI by default; ``"GPa"``, ``"MPa mm"``...:
+        :class:`morphogen.library.Units`) and taken from ``library`` (the library of
+        morphoGen by default, or a :class:`~morphogen.library.Library`, or files added to
+        it); or a mapping with young/poisson or bulk/shear (isotropic), or
         ``cubic: [c11, c12, c44]``, ``hexagonal: [c11, c12, c13, c33, c44]`` or
         ``stiffness: 6 x 6`` (crystals); and/or ``conductivity`` (one value, three
         principal values or a 3 x 3 tensor, in the axes of the crystal); and
@@ -809,14 +844,54 @@ class Material:
         ``porous_plasticity`` (:meth:`~morphogen.homogenization.porous.PorousPlasticity.
         from_config`), ``crystal_plasticity`` (:meth:`~morphogen.homogenization.crystal.
         CrystalPlasticity.from_config`), ``mfront`` (:meth:`~morphogen.homogenization.mfront.
-        MFrontBehaviour.from_config`) and ``learned`` (the file of a learned model,
-        :meth:`~morphogen.learning.behaviour.LearnedBehaviour.from_config`); or ``zmat``, a
+        MFrontBehaviour.from_config`), ``learned`` (the file of a learned model,
+        :meth:`~morphogen.learning.behaviour.LearnedBehaviour.from_config`),
+        ``magnetization`` (:meth:`~morphogen.homogenization.magnetics.Magnetization.
+        from_config`) and ``ferromagnet`` (:meth:`~morphogen.homogenization.micromagnetics.
+        Ferromagnet.from_config`); or ``zmat``, a
         material file of Z-mat (its path, or a
         mapping ``file``, ``behaviour``, ``name``, ``native``, ``porosity``:
         :func:`~morphogen.homogenization.zmat.zmat_material`), with a ``conductivity`` and a
-        ``density``."""
+        ``density``; or ``unidirectional``, aligned fibres in a matrix (the tows of woven
+        textiles): a mapping ``fibre``, ``matrix`` (two materials), ``fibre_fraction`` and
+        ``transverse_shear`` (``gscs``, ``lower`` or ``upper``), the transversely
+        isotropic material of the composite cylinder assemblage, its axis 3 along the
+        fibres (:func:`~morphogen.homogenization.unidirectional.composite_cylinders`), with
+        a ``density``."""
         if isinstance(spec, Material):
             return spec
+        from morphogen import library as lib
+
+        if lib.is_reference(spec):
+            return lib.from_reference(spec, units, library)
+        if isinstance(spec, dict) and "unidirectional" in spec:
+            import dataclasses
+
+            from morphogen.homogenization.unidirectional import composite_cylinders
+
+            extra = sorted(set(spec) - {"unidirectional", "density"})
+            if extra:
+                raise ValueError(
+                    f"unidirectional: the other keys of the material are {extra}; allowed "
+                    "beside it: density"
+                )
+            options = spec["unidirectional"]
+            needed = {"fibre", "matrix", "fibre_fraction"}
+            if (not isinstance(options, dict) or not needed <= set(options)
+                    or set(options) - needed - {"transverse_shear"}):  # fmt: skip
+                raise ValueError(
+                    "unidirectional: a mapping of fibre, matrix, fibre_fraction (and "
+                    "transverse_shear: gscs, lower or upper)"
+                )
+            tow = composite_cylinders(
+                cls.from_config(options["fibre"], units=units, library=library),
+                cls.from_config(options["matrix"], units=units, library=library),
+                float(options["fibre_fraction"]),
+                transverse_shear=str(options.get("transverse_shear", "gscs")),
+            ).material()
+            if "density" in spec:
+                tow = dataclasses.replace(tow, density=float(spec["density"]))
+            return tow
         if isinstance(spec, dict) and "zmat" in spec:
             import dataclasses
 
@@ -848,6 +923,8 @@ class Material:
             "porous_plasticity",
             "coupling",
             "refractive_index",
+            "magnetization",
+            "ferromagnet",
             *_ANALYTIC,
             *(name for name in TRANSPORT.values() if name != "conductivity"),
         )
@@ -882,6 +959,8 @@ class Material:
             "porous_plasticity",
             "coupling",
             "refractive_index",
+            "magnetization",
+            "ferromagnet",
             *_ANALYTIC,
             *TRANSPORT.values(),
         }
@@ -952,23 +1031,60 @@ VOID = Material(void=True)
 
 def any_oriented(materials: dict[int, Material]) -> bool:
     """Whether some material depends on the orientation of its grain (anisotropic
-    elasticity, conductivity or expansion, or slip systems): the grains and their
+    elasticity, conductivity or expansion, slip systems, or the magnetocrystalline
+    anisotropy or the cubic magnetostriction of a ferromagnet): the grains and their
     orientations are then needed."""
-    return any(not m.void and any(m.oriented(p) for p in PHYSICS) for m in materials.values())
+    return any(
+        not m.void
+        and (
+            any(m.oriented(p) for p in PHYSICS)
+            or (m.ferromagnet is not None and m.ferromagnet.anisotropy != 0.0)
+            or (m.ferromagnet is not None and _cubic_magnetostriction(m.ferromagnet))
+        )
+        for m in materials.values()
+    )
 
 
-def materials_from_config(spec) -> dict[int, Material]:
-    """Phase -> material mapping from a configuration mapping (keys may be strings)."""
-    if not isinstance(spec, dict) or not spec:
+def _cubic_magnetostriction(magnet) -> bool:
+    lam100, lam111 = getattr(magnet, "magnetostriction", (0.0, 0.0))
+    return lam100 != lam111
+
+
+def materials_from_config(spec, *, units=None, library=None) -> dict[int, Material]:
+    """Phase -> material mapping from a configuration mapping (keys may be strings): each
+    material as :meth:`Material.from_config` reads it, the materials of the library
+    (:mod:`morphogen.library`) by their names. Besides the phases, the mapping may give
+    ``units``, the units in which the library gives its values (or the argument
+    ``units``; SI by default, see :class:`morphogen.library.Units`), and ``libraries``,
+    files of materials added to the library (or the argument ``library``). When phases
+    take values of the library and phases write values of their own, the units must be
+    given (the library cannot know those of the values written)."""
+    from morphogen import library as lib
+
+    phases, options = lib.split_options(spec)
+    if not isinstance(phases, dict) or not phases:
         raise ValueError("materials: expected a mapping phase -> material")
+    if units is not None and "units" in options:
+        raise ValueError("materials.units: given twice (in the mapping and as an argument)")
+    try:
+        chosen = lib.Units.parse(units if units is not None else options.get("units"))
+        found = lib.options_library(options, library)
+    except ValueError as exc:
+        raise ValueError(f"materials.{exc}" if str(exc).startswith(("units", "library"))
+                         else f"materials: {exc}") from None  # fmt: skip
     out = {}
-    for key, value in spec.items():
+    for key in phases:
         try:
-            phase = int(key)
+            int(key)
         except (TypeError, ValueError):
-            raise ValueError(f"materials: phase keys must be integers, got {key!r}") from None
+            raise ValueError(
+                f"materials: phase keys must be integers (or units, libraries), got {key!r}"
+            ) from None
+    lib.check_units(phases, units is not None or "units" in options)
+    for key, value in phases.items():
+        phase = int(key)
         try:
-            out[phase] = Material.from_config(value)
+            out[phase] = Material.from_config(value, units=chosen, library=found)
         except ValueError as exc:
             raise ValueError(f"materials[{phase}]: {exc}") from None
     return out

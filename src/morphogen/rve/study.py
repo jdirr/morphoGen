@@ -104,7 +104,8 @@ class Series:
 
     ``response`` optionally holds the macroscopic response of every realization: the
     3 x 3 average stress (or strain under SUBC), or the average flux vector; it is used
-    for the isotropy criteria.
+    for the isotropy criteria. ``dimension``: that of the samples (2: their volumes are
+    the areas of the windows of plates, whose thickness is fixed).
     """
 
     property: str
@@ -112,6 +113,7 @@ class Series:
     volume: np.ndarray
     value: np.ndarray
     response: np.ndarray | None = None
+    dimension: int = 3
 
     def __post_init__(self) -> None:
         self.volume = np.asarray(self.volume, dtype=float)
@@ -131,7 +133,7 @@ class Series:
         return f"{self.property}.{self.bc}" if self.bc else self.property
 
     def statistics(self) -> SizeStatistics:
-        return ensemble_statistics(self.volume, self.value)
+        return ensemble_statistics(self.volume, self.value, self.dimension)
 
     def mean_response(self, volume: float) -> np.ndarray | None:
         if self.response is None:

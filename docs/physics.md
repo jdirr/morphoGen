@@ -24,13 +24,14 @@ Every study follows the same four steps.
 1. **A model** generates a microstructure: an explicit description (centres, radii, axes,
    germs) that can be saved and regenerated exactly (the [gallery](gallery.md) shows the
    models).
-2. **A sample** discretizes it. There are three kinds, each with its solver:
+2. **A sample** discretizes it. There are four kinds, each with its solver:
 
    | Sample | Made by | Solver | Boundary conditions |
    |---|---|---|---|
    | voxel image (`VoxelImage`) | `micro.voxelize(shape=...)` | FFT-preconditioned conjugate gradients on trilinear voxels (CPU or GPU) | periodic |
    | conforming mesh (`TetMesh`) | `mg.mesh.conforming_mesh(micro, ...)` | finite elements: 4-node tetrahedra, or 10-node ones (`order=2`) with curved edges on the interfaces | kinematic uniform (`kubc`), static uniform (`subc`), `mixed`, `periodic` |
    | level set on a grid (`LevelSetSample`) | `LevelSetSample.of(micro, shape)` | extended finite elements: a regular grid cut by the interfaces | periodic |
+   | mesh of the plane (`TriMesh`) | `mg.mesh.plane_mesh(micro, ...)`: the columnar grains of seeds of the plane, the section of any structure | finite elements of the plane: 3- or 6-node triangles, generalized plane strain or plane strain; loading paths on its layer in space | `kubc`, `subc`, `periodic` (paths: `periodic`) |
 
 3. **A problem** applies macroscopic loadings to the sample for one physics and gives an
    *apparent property*: `homogenize(sample, materials, properties=[...])`.
@@ -45,7 +46,8 @@ elements follow the interfaces without a mesher (§8 compares them).
 ## 2. Conventions
 
 * **Units**: none are imposed; use one consistent system. The examples of this page are in
-  SI units (Pa, W/(m K), S/m, F/m, m²/s).
+  SI units (Pa, W/(m K), S/m, F/m, m²/s). The [library of materials](library.md) gives its
+  materials in the units of a study (`library.material("epoxy", "GPa")`).
 * **Tensors**: stresses and strains use the Voigt order `11 22 33 23 31 12`, the strains
   with engineering shears (`gamma_23 = 2 eps_23`); a stiffness is a 6 x 6 matrix in that
   order. Second-order tensors (conductivities, expansions) are 3 x 3.
@@ -191,6 +193,183 @@ A composite of a piezoelectric and a piezomagnetic phase is magnetoelectric alth
 neither phase is (`magnetoelectroelastic`: a product property); `thermoelectric` gives
 the effective Seebeck coefficient, conductivities and figure of merit.
 
+### Saturating magnetization and magnetoelasticity at finite strains
+
+Soft magnetic phases (iron, carbonyl iron powders, ferrites) magnetize along the field
+and saturate. The `magnetization` of a phase gives its law (`langevin`, `tanh`, `arctan`
+or `frohlich`: reversible and isotropic, without hysteresis), its initial susceptibility
+and its saturation magnetization (A/m); a phase with a `permeability` alone is linear,
+and one with neither is not magnetic (the permeability of vacuum). On the tetrahedral
+mesh of a periodic cell, `magnetization_curve` solves the nonlinear magnetostatics of the
+cell at each applied mean field (theory notes §135): the mean induction, the
+magnetization of the composite, its initial susceptibility, and its approach to the
+volume mean of the saturations of its phases.
+
+```python
+from morphogen.homogenization.magnetics import magnetization_curve
+
+silicone = Material(young=8.94e5, poisson=0.49, hyperelasticity={"model": "neo_hookean"})
+iron = Material(
+    young=2e11,
+    poisson=0.29,
+    magnetization={"susceptibility": 50.0, "saturation": 1.6e6, "law": "langevin"},
+)
+cell = mg.Domain.cube(3.0, periodic=True)  # one sphere of radius 1: 15.5 % of iron
+one = mg.models.SphereChains(radius=1.0, chains=1, gap=1.0, min_gap=0.0).generate(cell, seed=1)
+cell_mesh = mg.mesh.conforming_mesh(
+    one, size=3.0, min_size=0.6, hausdorff=0.2, order=2, periodic=True
+)
+curve = magnetization_curve(cell_mesh, {0: silicone, 1: iron}, [[0, 0, 1e5], [0, 0, 1e6]])
+print(curve.susceptibility(), curve.magnetizations[:, 2])  # chi0, M along z (A/m)
+```
+
+In a soft matrix the magnetized particles pull on each other and deform the cell at
+finite strains: `morphogen.homogenization.magnetoelastic` solves the displacement and the
+magnetic potential together, the energy of a point that of its strains less the
+coenergy of its field where it has gone (theory notes §136). The cell takes a mean
+deformation gradient and a mean Lagrangian field, each of their components prescribed or
+left free (NaN: its stress or its induction prescribed instead, zero by default), and
+`magnetoelastic_response` gives at each step the mean nominal stress and induction and
+the derivatives of the effective energy: the stiffness at a fixed field, the
+magnetoelastic coupling and the permeability. Two specimens make a response a property
+of the material, the field outside them taken into account: the strains of a free long
+rod along the field, or of a thin film across it (`magnetostriction`), and the shear
+modulus of the film bonded between the plates of a rheometer, the field across them,
+whose relative change in the field is the magnetorheological effect
+(`field_stiffening`; `test="tension"` for the rod stretched along the field).
+
+```python
+from morphogen.homogenization.magnetoelastic import (
+    field_stiffening,
+    magnetoelastic_response,
+    magnetostriction,
+)
+
+magnetic = {0: silicone, 1: iron}
+rod = magnetostriction(cell_mesh, magnetic, [2e5, 4e5])  # applied fields along z (A/m)
+print(rod.stretches[:, 2] - 1.0)  # the free rod shortens along the field
+shear = field_stiffening(cell_mesh, magnetic, [4e5])  # a rheometer, the field across it
+print(shear.natural, shear.relative)  # G without a field (Pa), its relative change
+held = magnetoelastic_response(
+    cell_mesh, magnetic, [[0.0, 0.0, np.nan, 0.0, 0.0, 0.0]], [[0.0, 0.0, 4e5]]
+)  # held across the field, free along it (its nominal stress P33 zero), the field prescribed
+print(held.stretches[0], held.cauchy[0])  # and the stresses that hold it (Pa)
+print(held.stiffness[0].shape, held.coupling[0].shape, held.permeability[0].shape)
+```
+
+The phases are isotropic: elastic (the neo-Hookean energy of their moduli), hyperelastic,
+or viscoelastic, relaxed (the field applied slowly); a pore is meshed as a very soft
+phase. A rod of the silicone alone does not deform: the stresses of the field are then
+those of Maxwell, balanced by the field outside. The tangent of the cell is factorized at
+each Newton iteration, so that the cost grows quickly with the mesh
+([performance](performance.md)); the elements must resolve the gaps between particles
+that nearly touch, where the forces concentrate. The [tutorial on magnetorheological
+elastomers](tutorial_mre.md) compares chains of iron spheres with a cubic lattice and
+adds a viscoelastic silicone.
+
+### Magnetic domains: micromagnetics
+
+Below the scale of its grains, a ferromagnet is not uniformly magnetized: domains of
+different directions, separated by walls, lower the energy of its demagnetizing field,
+and they move, turn and nucleate as the applied field changes — its hysteresis. On the
+voxels of a periodic cell, `morphogen.homogenization.micromagnetics` minimizes the
+micromagnetic energy of each `Ferromagnet` phase (its saturation magnetization, exchange
+stiffness and uniaxial or cubic anisotropy, along the orientation of each grain): the
+exchange between neighbouring voxels (a share of it between two grains), the anisotropy,
+the applied field and the demagnetizing field of the magnetization by FFT, its mean that
+of the shape of the specimen (theory notes §138). `hysteresis` relaxes the domains at
+each field of a loop from those of the field before: the loop, its coercive field, its
+remanence and the domains along it; `Micromagnet.llg` follows their precession and their
+damping in time (the Landau-Lifshitz-Gilbert equation), and at a `temperature` their
+thermal fluctuations (Brown's stochastic equation: superparamagnetism, the thermally
+activated reversal of small particles).
+
+```python
+from morphogen.homogenization.micromagnetics import Ferromagnet, hysteresis, loop_fields
+
+ndfeb = Ferromagnet(saturation=1.28e6, exchange=7.7e-12, anisotropy=4.3e6)  # SI units
+grains = mg.models.Voronoi(n_cells=30, crystal_orientations=True).generate(
+    mg.Domain.cube(32e-9, periodic=True), seed=5
+)  # thirty grains of 10 nm, their easy axes at random
+magnet, labels = grains.voxelize(shape=16), grains.labels(shape=16).data  # voxels of 2 nm
+loops = {}
+for coupling in (0.0, 1.0):  # the grains decoupled (a nonmagnetic boundary), then coupled
+    loops[coupling] = hysteresis(
+        magnet,
+        {1: ndfeb},
+        loop_fields(6e6, 12),  # from 6 MA/m to -6 MA/m along z, and back
+        grains=labels,
+        orientations=grains.orientations,
+        coupling=coupling,
+    )
+    loop = loops[coupling]
+    print(coupling, loop.coercivity / ndfeb.anisotropy_field, loop.remanence)
+```
+
+Decoupled, the grains reverse one by one as the particles of Stoner and Wohlfarth: a
+remanence of half the saturation (0.52) and a coercive field of 0.41 `H_K` (0.48 for
+infinitely many independent grains). Coupled by their exchange, they turn together near
+the remanence, which rises to 0.67, and reverse at a tenth of `H_K`, nucleated at their
+boundaries: the remanence enhancement of nanocrystalline magnets (Kneller & Hawig 1991).
+The voxels must be finer than the exchange length `sqrt(2A / μ0 Ms²)` and the width of
+the walls `sqrt(A / K1)`: cells of tens of nanometres, a few grains of a hard magnet or
+the particles of a soft one. The tool *Magnetic domains* of the interface (tab Physics)
+draws the loop and the domains along it; the [tutorial on magnetic
+domains](tutorial_domains.md) draws the flux-closure domains of a soft platelet, these
+two loops and a reversal in time.
+
+In a configuration, the property `hysteresis` computes the loop of every realization on
+its voxels (`method: fft`): the phases whose material has a `ferromagnet` (`{saturation,
+exchange, anisotropy, law}`, SI units) along the crystal axes of the grains, the options
+of the loop in `homogenization.micromagnetics` (its `amplitude` and `steps`, or its
+`fields`; the `coupling` of the grains, the `demagnetizing` shape of the specimen, and
+`length_unit`, the metres of a unit of length of the domain). The run records the
+coercive field and the remanence, writes the loop (`.csv`) and, with `fields: true`, the
+domains at each step (`.vti`); an RVE study takes `hysteresis.coercivity` and
+`hysteresis.remanence` as any other result. The coercive field, set by the weakest place
+where the reversal nucleates, scatters from one realization to another much more than
+the remanence: thirty grains in the same cell give 0.11 and 0.26 `H_K` in two
+realizations, a remanence of 0.67 in both. The template `homogenization_magnet` is this
+magnet.
+
+### Couplings in time: heat, a species and the strains they cause
+
+Where the stimulus takes time to reach the phases, the fields are followed in the volume
+of the sample, three-dimensional fields at each output time:
+`morphogen.coupling.thermochemoelastic` solves together the temperature (Fourier's law, a
+volumetric heat capacity, the heat that a reaction releases), the activity of a species
+(its diffusion, its solubility in each phase, a first-order consumption, its drift by
+the gradient of the hydrostatic stress when it has a partial molar volume) and the
+displacement, in quasi-static equilibrium under the thermal and chemical expansions.
+The diffusivity and the rate of the reaction follow Arrhenius' law; fields coupled both
+ways (a reaction that heats, a species that the stress draws and that swells) are solved
+to a fixed point at each step. It runs on voxel images (finite volumes and trilinear
+hexahedra; the periodic axes free to expand, or held) and on meshes of linear
+tetrahedra, by implicit Euler or TR-BDF2 steps.
+
+```python
+from morphogen.coupling import ThermoChemoMaterial, thermochemoelastic
+
+# moisture enters the cell by its faces x- and x+ (lengths in mm, times in s, stresses in Pa)
+humid = {
+    0: ThermoChemoMaterial(young=3e9, poisson=0.35, diffusivity=1e-6, swelling=3e-3),
+    1: ThermoChemoMaterial(young=70e9, poisson=0.22),  # the glass stays dry
+}
+wet = thermochemoelastic(image, humid, [1e5, 1e6, 1e7], activity={"x-": 1.0, "x+": 1.0})
+print(wet.history["uptake"], wet.mean_strain[:, 1])  # the uptake; the cell swells along y
+print(wet.von_mises[-1].max())  # the stresses where the resin swells around the glass
+wet.write_xdmf("wet.xdmf")  # the fields at each time, for ParaView
+```
+
+The faces are held at a temperature or an activity (`temperature=`, `activity=`: a value
+or a function of time) or left insulated; `supports` clamp faces or make them planes of
+symmetry (`{"x-": "clamped"}`), the rigid motions that remain being removed without
+reaction; `points` follows displacements in the history, and `curvature` gives that of a
+strip. The coefficients of a phase are those of its `ThermoChemoMaterial` (or of a
+`Material`, with `ThermoChemoMaterial.from_material`). Where the expansion of the phases
+should give a structure a shape, at equilibrium or along time, their layout is designed
+by the inverse problem of [](design.md) (`morphogen.optimization.MorphingOptimization`).
+
 ## 5. Dynamics, flow and sound
 
 ### Harmonic regimes
@@ -224,6 +403,22 @@ index = homogenize(image, optics, properties=["refractive_index"], wavelengths=[
 print(index["index_1"], index["extinction_1"])  # n and k of the composite
 ```
 
+The complex moduli at frequencies that span the relaxation of the phases (two or three
+per decade) give the composite its relaxation in time: `effective_viscoelasticity`
+fits Prony series to the bulk and shear moduli of the isotropic part of its complex
+stiffness (nonnegative weights: a relaxation spectrum, thermodynamically admissible) and
+returns the viscoelastic `Material` of the composite, for the loading paths of the
+structures made of it; `prony_series` fits any one component, of an anisotropic
+composite or of measured moduli (theory notes §62).
+
+```python
+from morphogen.homogenization.harmonic import dynamic_stiffness, effective_viscoelasticity
+
+spectrum = dynamic_stiffness(image, {0: resin, 1: glass}, np.logspace(-3, 3, 13))
+composite = effective_viscoelasticity(spectrum)  # its instantaneous moduli, its relaxation
+print(composite.viscoelasticity, composite.fit["shear"].error)  # the terms, the misfit
+```
+
 ### Waves in periodic media
 
 When the wavelength is comparable to the period, the waves are those of Bloch:
@@ -252,6 +447,13 @@ print(gaps)  # about (0.32, 0.44) in units of c / a: the gap of Joannopoulos et 
 `long_wavelength_speeds` gives the speeds of the homogenized medium (Wood's law for the
 sound of mixtures); `scalar_band_structure` takes the coefficients of
 `div(a grad u) + omega² b u = 0` directly, for fluids and rigid scatterers.
+
+A plate periodic in its plane, its faces free, guides its waves along its plane only:
+`plate_band_structure` gives the Bloch waves of its cell through its whole thickness,
+periodic along x and y (the band gaps of phononic plates: holes, inclusions, the resonances
+of pillars), `laminate_waves` the exact guided waves of a laminate, and
+`plates.plate_waves` the waves of the homogenized plate, their limit at long wavelengths
+(the [tutorial of plates](tutorial_plates.md), §10).
 
 In three dimensions light is a vector wave. Dielectric spheres on the diamond lattice
 open a complete band gap, the first photonic crystal with one (Ho, Chan and Soukoulis):
@@ -286,7 +488,11 @@ are found in a crystal of rods for wave vectors that leave its plane.
 A fluid that creeps through the pores obeys Darcy's law, `<v> = -(k / eta) grad p`:
 `hydraulic_permeability` solves the Stokes flow in the pores (the void phases) by the
 lattice Boltzmann method and gives the permeability tensor `k`, a squared length that
-does not depend on the fluid. `acoustic` adds the other parameters of the equivalent
+does not depend on the fluid; a structure that does not vary along `z`, meshed in its plane
+(`mesh.plane: true`, the pores meshed with the solid), has it by the finite elements of
+Taylor and Hood on its triangles, curved along its walls (`homogenization.plane_flow`), and
+any structure meshed in space by the same elements on its tetrahedra (`method: fe`,
+`homogenization.mesh_flow`). `acoustic` adds the other parameters of the equivalent
 fluid of a rigid porous frame (tortuosity, viscous and thermal characteristic lengths,
 thermal permeability), from which the model of Johnson, Champoux, Allard and Lafarge
 gives the sound absorption of a layer. Here a bed of fibres, sound across them:
@@ -579,12 +785,14 @@ morphogen bands crystal.vti --material 0=permittivity:1 1=permittivity:11.56 --w
 
 `materials.yaml` maps the phases to the same keys as `Material`
 (`{0: {young: 3.0e+9, poisson: 0.35}, 1: void}`). In a configuration file,
-`homogenization.method` is `fft`, `fe` or `xfem`. Seven templates are complete
+`homogenization.method` is `fft`, `fe` or `xfem`. Nine templates are complete
 configurations to start from (`morphogen template NAME -o NAME.yaml`, then
 `morphogen run NAME.yaml`; the [gallery](gallery.md) shows them):
 `homogenization_transport`, `homogenization_piezoelectric`,
 `homogenization_viscoelastic`, `homogenization_poroelastic`, `homogenization_xfem`,
-`homogenization_acoustic_foam` and `rve_multiphysics`.
+`homogenization_acoustic_foam`, `magnetorheological_elastomer`, `homogenization_magnet`
+(the magnetic domains of a nanocrystalline magnet along its hysteresis loop) and
+`rve_multiphysics`.
 
 In the graphical interface (`morphogen gui`), the tab **Physics** of the menu *Simulate*
 runs four of these on a morphology of the workspace: its transport properties, the flow
@@ -597,8 +805,12 @@ structure of light or of sound in a periodic morphology.
 | Problem | Voxels (FFT) | Meshes (FE) | Level sets (XFEM) |
 |---|:-:|:-:|:-:|
 | elasticity, transport, thermal expansion, swelling, poroelasticity | yes | yes | yes |
-| strong couplings, harmonic regimes | yes | – | – |
-| flow through the pores, acoustic parameters | yes | – | – |
+| strong couplings | yes | – | – |
+| harmonic regimes | yes | yes (periodic cells) | – |
+| flow through the pores | yes | yes (the pores meshed) | – |
+| acoustic parameters of the pores | yes | – | – |
+| magnetization curve, magnetoelasticity at finite strains | – | yes (periodic cells) | – |
+| magnetic domains, hysteresis loops (micromagnetics) | yes | – | – |
 | Bloch waves: elastic, acoustic, planar light | cut into tetrahedra | yes | – |
 | Bloch waves of light in three dimensions | yes (plane waves) | – | – |
 | loading paths with the behaviours of §6, in small or finite strains | yes (CPU, GPU) | yes | yes |

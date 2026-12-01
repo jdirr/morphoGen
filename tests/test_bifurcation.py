@@ -54,6 +54,45 @@ def _classes(group, irrep):
     )
 
 
+def test_the_initial_stress_matrix_of_curved_elements():
+    """The geometric stiffness of 10-node elements whose mid-edge nodes leave the middles
+    of their edges (curved, isoparametric) takes the gradients and the volume elements of
+    their map, as their stiffness does: under the uniform stress of a uniform strain (a
+    linear displacement, in the space of the elements whatever their departures), its work
+    on a linear field over that of the stiffness is tr(B σ Bᵀ) / (ε : D : ε) to round-off
+    (17.7 % off with the gradients of the straight elements)."""
+    from helpers import box_mesh
+    from morphogen.homogenization.bifurcation import initial_stress_matrix
+    from morphogen.homogenization.elements import voigt_to_tensor
+    from morphogen.homogenization.fe import FEElasticProblem
+    from morphogen.homogenization.materials import Material
+    from morphogen.mesh.tetra import TetMesh
+
+    box = box_mesh((2, 2, 2), order=2)
+    nodes = box.nodes.copy()
+    corners = np.zeros(box.n_nodes, dtype=bool)
+    corners[box.elements[:, :4].ravel()] = True
+    lower, upper = np.asarray(box.lower), np.asarray(box.upper)
+    inner = np.all((nodes > lower + 1e-9) & (nodes < upper - 1e-9), axis=1) & ~corners
+    nodes[inner] += 0.08 * np.random.default_rng(1).uniform(-1, 1, (int(inner.sum()), 3))
+    mesh = TetMesh(nodes, box.elements, box.phase, box.lower, box.upper, periodic=True)
+    problem = FEElasticProblem(mesh, {0: Material(young=3.0, poisson=0.3)}, "periodic")
+    strain = np.array([[0.02, 0.003, 0.0], [0.003, -0.01, 0.004], [0.0, 0.004, 0.005]])
+    field = np.array([[0.3, 0.1, -0.2], [0.05, -0.4, 0.15], [0.2, 0.0, 0.25]])
+    geometric = initial_stress_matrix(problem, (mesh.nodes @ strain.T).ravel())
+    v = (mesh.nodes @ field.T).ravel()
+
+    def voigt(t):
+        return np.array([t[0, 0], t[1, 1], t[2, 2], 2 * t[1, 2], 2 * t[0, 2], 2 * t[0, 1]])
+
+    d = problem.table.matrices[0]
+    stress = voigt_to_tensor(d @ voigt(strain), strain=False)
+    sym = voigt(0.5 * (field + field.T))
+    exact = np.trace(field @ stress @ field.T) / (sym @ d @ sym)
+    ratio = (v @ (geometric @ v)) / (v @ (problem._stiffness() @ v))
+    assert ratio == pytest.approx(exact, rel=1e-12)
+
+
 def test_symmetry_group_of_the_honeycomb(honeycomb):
     g = sy.Group.generate(honeycomb.generators, honeycomb.lattice, honeycomb.centre)
     assert g.order == 48  # D6 ⋉ (Z2 x Z2)

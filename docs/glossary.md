@@ -23,6 +23,13 @@ homogenization
   the phases and their arrangement, by solving a problem on a volume of the
   microstructure.
 
+library of materials
+  The constituent materials that morphoGen holds by their names — metals and alloys,
+  single crystals, ceramics and glasses, polymers and elastomers, fibres, fluids — with
+  their properties and the references they come from, which the phases of a study take in
+  Python, in configurations, on the command line and in the interface, in the units of the
+  study ([the library of materials](library.md)).
+
 representative volume element
   A volume large enough for the mean of an apparent property over `n` realizations to
   lie within a relative error `ε` of the effective one (RVE; Kanit et al. 2003). It is
@@ -136,6 +143,19 @@ hyperelasticity
   rubbers, soft tissues and foams (neo-Hookean, Mooney–Rivlin, Yeoh, Arruda–Boyce,
   Ogden...; [theory notes](theory.md), §61).
 
+storage and loss moduli
+  The real and imaginary parts of the complex modulus of a viscoelastic material under a
+  harmonic strain: the energy stored and the energy dissipated in a cycle; their ratio is
+  the loss factor `tan δ`. A composite of viscoelastic phases has a complex stiffness at
+  each frequency (`dynamic_stiffness`; [theory notes](theory.md), §62).
+
+Prony series
+  A relaxation modulus written as a long-term modulus plus decaying exponentials,
+  `M(t) = M_∞ + Σ M_i exp(-t/τ_i)`: the generalized Maxwell model of the `viscoelasticity`
+  of a phase (pairs of a relative modulus and a time). Fitted with nonnegative weights to
+  the complex moduli of a composite, it gives the composite its relaxation in time
+  (`effective_viscoelasticity`).
+
 toughness
   `G_c`, the energy that a unit area of crack costs (J/m²): the critical energy release
   rate, the only fracture property that the {term}`phase field` asks for.
@@ -168,6 +188,138 @@ tortuosity
   How much longer the shortest paths through a phase are than straight lines (the
   geometric tortuosity), or how much the phase slows a diffusion through it (from the
   effective diffusivity).
+
+periodic plate
+  A plate whose structure repeats in its plane — a laminate, a sandwich panel, a
+  perforated sheet — solved on the cell of one period through its whole thickness, its
+  faces free: its stiffness of Kirchhoff and Love (the matrices A, B and D), its
+  {term}`transverse shear`, its conductance and its {term}`bowing`, and with holes
+  through it their {term}`permeance` and {term}`inertance` ([tutorial](tutorial_plates.md);
+  [theory notes](theory.md), §122).
+
+bowing
+  The curvature of a plate whose faces are not at the same temperature (or the same
+  humidity): the temperature that varies across it expands it more on its warm side — the
+  sun on one side of a panel, the warm side of a circuit board, the humid side of a wooden
+  panel ([theory notes](theory.md), §122).
+
+transverse shear
+  The shear of a plate across its thickness under the shear forces, the gradients of its
+  bending moments: the stiffness `F` of Reissner and Mindlin (`Q = F γ`, `5/6 G h` for a
+  homogeneous plate), from the theory of the bending gradient of Lebée and Sab, which
+  balances on the cell the stresses of moments that vary along the plate; what the shear
+  forces leave out of it is the warping of the plate ([theory notes](theory.md), §123).
+
+elastic limit
+  The load at which a structure first yields somewhere: for a {term}`periodic plate`, the
+  resultants (membrane forces, moments, shear forces) at which a point of its cell first
+  reaches the criterion of its phase — the faces of a sandwich in bending, the walls of
+  its core in shear; past it the plate redistributes its stresses before it collapses
+  ([theory notes](theory.md), §129).
+
+limit load
+  The load at which a structure of perfectly plastic materials collapses, its resultants
+  no longer rising as it deforms: bounded below by any stresses in equilibrium within the
+  criteria of its phases, above by any mechanism of plastic flow (limit analysis). For a
+  {term}`periodic plate`, the limit of each membrane force and moment of its cell, and its
+  ratio to the {term}`elastic limit`, its plastic reserve — 1.5 in the bending of a
+  homogeneous plate, a little above 1 for a sandwich of thin faces ([theory notes](theory.md),
+  §133).
+
+hierarchical structure
+  A structure whose phases are structures in turn, at smaller and smaller scales: a
+  lattice whose struts are lattices, fibres of fibrils, grains of lamellae, the bone and
+  the wood of biology (Lakes 1993). The model `hierarchy` nests any models four or five
+  levels deep, each in the frame of the members or grains of the level above; its
+  effective law comes {term}`level by level <iterated homogenization>`
+  ([theory notes](theory.md), §137).
+
+iterated homogenization
+  The homogenization of a hierarchical structure from its smallest scale up: the
+  effective law of each level is the material of the phase it fills in the level above.
+  Exact when the scales separate (and for laminates of laminates), it replaces a problem
+  that no grid holds by one small problem per level ([theory notes](theory.md), §137).
+
+magnetic domain
+  A region of a ferromagnet magnetized along one direction, bounded by walls where the
+  magnetization turns over a width `sqrt(A / K1)`. Domains lower the energy of the
+  demagnetizing field; they move, turn and nucleate as the field changes, which makes the
+  hysteresis of a magnet (`micromagnetics`; [theory notes](theory.md), §138).
+
+coercive field
+  The field, opposite to the magnetization of a saturated magnet, that brings its
+  magnetization back to zero; the remanence is the magnetization left at zero field. A
+  hard magnet (Nd–Fe–B) has a coercive field of a large share of its anisotropy field, a
+  soft one (iron, permalloy) a small one ([theory notes](theory.md), §138).
+
+magnetization curve
+  The magnetization of a material against the applied field: linear at first (the
+  initial susceptibility), then saturating. The curve of a composite of soft magnetic
+  particles depends on their arrangement — chains along the field magnetize more easily
+  than a random dispersion — and tends to the mean of the saturations of its phases
+  (`magnetization_curve`; [theory notes](theory.md), §135).
+
+Maxwell stress
+  The stress that a magnetic field exerts on matter, and on vacuum: a tension along the
+  field and a pressure across it, `h⊗b - ψ* I`. In a magnetoelastic material it adds to
+  the mechanical stress; on the faces of a specimen, that of the field outside loads it.
+
+magnetostriction
+  The strain of a material in a magnetic field. That of a composite of magnetizable
+  particles in a soft matrix (a magnetorheological elastomer) is that of a specimen,
+  the field outside loading its faces: morphoGen gives those of a free long rod along
+  the field and of a thin film across it, whose fields inside are uniform
+  ([theory notes](theory.md), §136).
+
+magnetorheological effect
+  The change of the stiffness of a magnetorheological elastomer in a field — its shear
+  modulus between the plates of a rheometer, its Young's modulus along the field — over
+  its stiffness without a field: the particles, magnetized, attract and repel each other
+  as the matrix deforms ([theory notes](theory.md), §136).
+
+yield line
+  A line along which a plate collapsing under a lateral load hinges, the slope of its
+  deflection jumping across it; its plastic moment per unit length, that of the curvature
+  across the line alone, depends on its direction in an orthotropic or ribbed plate. The
+  rigid segments of a panel between its yield lines rotate about its supports (Johansen's
+  mechanisms), the lines fanning out at its corners: the least pressure whose work equals
+  the power of the lines bounds its collapse pressure from above ([theory notes](theory.md),
+  §134).
+
+wrinkling
+  The buckling of the thin faces of a sandwich panel compressed in its plane, which fold
+  on its core over a wavelength set by their bending and the stiffness of the core
+  (Allen's formula for a soft continuous core); over the cells of a honeycomb they dimple
+  instead, panel by panel between the walls. The Bloch modes of the cell of the
+  {term}`periodic plate` give both, and its homogenized plate the buckling of the panel as
+  a whole ([tutorial](tutorial_plates.md); [theory notes](theory.md), §128).
+
+thermal buckling
+  The buckling of a plate whose expansion its supports hold back: heated between edges
+  that do not move, it takes membrane forces in compression and buckles at a critical
+  change of temperature — as a whole, or by the wrinkling of the faces of a sandwich; the
+  mismatch of the expansions of its phases loads its cell too. Swelling (moisture, a
+  solvent) does the same ([theory notes](theory.md), §130).
+
+Lamb waves
+  The waves guided along a plate between its free faces, symmetric (stretching it) and
+  antisymmetric (bending it), and the shear horizontal waves with them: the Bloch waves
+  of a {term}`periodic plate` are those of its cell, which its holes, inclusions or
+  pillars scatter and whose resonances open band gaps (phononic plates); at long
+  wavelengths, those of its homogenized plate ([tutorial](tutorial_plates.md);
+  [theory notes](theory.md), §127).
+
+permeance
+  The flux of a fluid through a unit area of a plate with holes for a unit drop of
+  pressure across it, `P = Q / (A Δp)`: its creeping flow through the holes, Sampson's
+  converging and spreading at their ends included (a sieve, a filter, a membrane; the
+  resistance of a perforated panel at low frequencies).
+
+inertance
+  The mass per unit area of the fluid that sound drives through the holes of a plate,
+  over its density: the length of the column of fluid of the same kinetic energy, from
+  their potential flow — the reactance of a perforated panel at high frequencies, the
+  ends of its holes included (Rayleigh's conductivity of a hole).
 
 Boolean model
   Grains placed at the points of a Poisson process, free to overlap; their union is the

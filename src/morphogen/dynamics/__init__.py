@@ -105,7 +105,7 @@ def explicit_test(
     follows the run."""
     from morphogen.io.radioss import run_name, write_radioss
 
-    spec = explicit_materials(materials, density=density)
+    spec = explicit_materials(materials, density=density, units=units)
     loading = ExplicitLoading.from_config(loading)
     if progress:
         progress(0.0, "mesh")

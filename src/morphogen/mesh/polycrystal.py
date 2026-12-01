@@ -878,7 +878,10 @@ def polycrystal_mesh(
 ) -> TetMesh:
     """Conforming tetrahedral mesh of a Voronoi or Laguerre tessellation, one subdomain
     per cell: each element knows its cell (``mesh.cell``), its phase and, through its
-    cell, its crystal orientation (``mesh.orientations``).
+    cell, its crystal orientation (``mesh.orientations``). The grains of seeds
+    (:class:`~morphogen.models.seeded.SeededTessellation`) are the subdomains, the cells of
+    their spheres merged (but for the exact facets of whole cells, meshed cell by cell):
+    ``mesh.cell`` is then the grain.
 
     Parameters
     ----------
@@ -899,7 +902,8 @@ def polycrystal_mesh(
         smoothing moves the nodes of the surfaces within that distance). Not with a
         positive ``min_feature``: the cells are then regularized, their facets bent.
     phases
-        ``"all"``, or ``"solid"``: the cells of phase 1 only.
+        ``"all"``, ``"solid"`` (the cells of phase 1 only) or the phases to keep (a void
+        phase left out).
     periodic
         Periodic mesh (default: when the tessellation is periodic).
     cells
@@ -913,8 +917,13 @@ def polycrystal_mesh(
 
     if not isinstance(micro, Tessellation):
         raise TypeError("polycrystal_mesh: a Voronoi or Laguerre tessellation")
-    if phases not in ("all", "solid"):
-        raise ValueError("phases: 'all' or 'solid'")
+    listed = not isinstance(phases, str)
+    if listed:
+        phases = tuple(int(k) for k in phases)
+        if not phases:
+            raise ValueError("phases: at least one phase to keep")
+    elif phases not in ("all", "solid"):
+        raise ValueError("phases: 'all', 'solid' or the phases to keep")
     if order not in (1, 2):
         raise ValueError("order: 1 or 2")
     size = float(size)
@@ -941,6 +950,14 @@ def polycrystal_mesh(
     exe = mmg_executable(executable)
     t0 = time.perf_counter()
     cx = micro.cell_complex(whole=whole)
+    grains = np.asarray(micro.cell_grains(), dtype=np.int64)
+    # grains of several cells (seeds): merged, MMG free inside them; but for the exact facets
+    # of whole cells, meshed cell by cell (MMG does not end with their merged grains)
+    by_cell = not np.array_equal(grains, np.arange(len(grains))) and exact and whole
+    if not by_cell and not np.array_equal(grains, np.arange(len(grains))):
+        cx = cx.merged(grains)
+    grain_phases = np.zeros(int(grains.max()) + 1 if len(grains) else 0, dtype=np.int64)
+    grain_phases[grains] = micro.cell_phases
     if periodic != cx.periodic:
         raise ValueError("the cells of the tessellation and the mesh differ in periodicity")
     cx = regularize(cx, feature) if feature > 0 else cx
@@ -1001,14 +1018,17 @@ def polycrystal_mesh(
         nodes[np.abs(nodes[:, d] - domain.lower[d]) <= tol, d] = domain.lower[d]
         nodes[np.abs(nodes[:, d] - domain.upper[d]) <= tol, d] = domain.upper[d]
     elements = data["Tetrahedra"]
-    cell = data["Tetrahedra_refs"] - 1
+    cell = data["Tetrahedra_refs"] - 1  # the grain (the cell, but for the grains of seeds)
+    if by_cell:
+        cell = grains[cell]
+    phase = grain_phases[cell]
     flip = tet_volumes(nodes, elements) < 0
     elements[flip] = elements[flip][:, [0, 2, 1, 3]]
     used, inverse = np.unique(elements, return_inverse=True)
     mesh = TetMesh(
         nodes=nodes[used],
         elements=inverse.reshape(elements.shape),
-        phase=micro.cell_phases[cell].astype(np.int64),
+        phase=phase,
         lower=domain.lower,
         upper=domain.upper,
         periodic=periodic,
@@ -1025,6 +1045,7 @@ def polycrystal_mesh(
             "relabelled_caps": int(cx.metadata.get("relabelled_caps", 0)),
             "contracted_edges": int(cx.metadata.get("contracted_edges", 0)),
             "n_cells": int(micro.n_cells),
+            "n_grains": len(grain_phases),
             "phases": phases,
             "matching_faces": periodic,
             "time_cells_s": round(t_cells, 3),
@@ -1033,6 +1054,8 @@ def polycrystal_mesh(
     )
     if phases == "solid":
         mesh = mesh.subset([1])
+    elif listed:
+        mesh = mesh.subset(list(phases))
     if order == 2:
         mesh = mesh.quadratic()
     log.info(

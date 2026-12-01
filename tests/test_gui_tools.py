@@ -69,6 +69,20 @@ def test_catalog_and_forms(tmp_path):
         ToolJob({"tool": "nothing"}, session)
 
 
+def test_conditions_of_the_fields_name_fields_before_them():
+    """A field shown only when others have some values is read after them: its condition
+    names fields of the form before it (a condition on a later field would hide it
+    always, its value left out of the run)."""
+    tools.catalog()
+    later = []
+    for name, tool in tools.TOOLS.items():
+        seen: set[str] = set()
+        for field in tool.fields:
+            later += [(name, field.name, key) for key in (field.when or {}) if key not in seen]
+            seen.add(field.name)
+    assert later == []
+
+
 def test_items_with_the_traits_the_tools_need(tmp_path):
     """The forms take the items that have the traits their fields need: an RVE study the
     realization of a model, a polycrystal crack a tessellation; the page is told them."""
@@ -216,6 +230,15 @@ def test_statistics_tools(tmp_path):
     assert measured["values"]["fraction_1"] == pytest.approx(0.3, abs=0.05)
     theory = next(t for t in measured["tables"] if t["title"] == "theory of the model")
     assert "volume_fraction" in [row[0] for row in theory["rows"]]
+    # on the implicit geometry itself: no voxels, the theory beside the exact densities
+    chosen = ["exact_fraction", "exact_minkowski"]
+    exact = _run(session, "measures", {"source": key, "resolution": 48, "measures": chosen})
+    values = exact["values"]
+    assert values["exact_V_V"] == pytest.approx(values["exact_fraction"], abs=0.01)
+    assert {"exact_S_V", "exact_M_V", "exact_chi_V", "exact_fraction_std"} <= set(values)
+    theory = next(t for t in exact["tables"] if t["title"] == "theory of the model")
+    row = next(r for r in theory["rows"] if r[0] == "specific_surface")
+    assert row[-1] == pytest.approx(values["exact_S_V"], rel=1e-5)  # the table: 6 digits
     chosen = ["covariance", "chords", "capacity_ball"]
     curves = _run(session, "curves", {"source": key, "resolution": 32, "curves": chosen})
     titles = [f["title"] for f in curves["figures"]]
@@ -290,6 +313,31 @@ def test_stereology_tool(tmp_path):
     assert out["tables"][0]["count"] == 3  # the three directions
 
 
+def test_seeds_tool(tmp_path):
+    """The grains of seeds against their seeds: the items grown from seeds have the trait the
+    tool needs, its tables give the errors of the quantities and the fractions of the
+    phases, its figure is drawn; a polycrystal of germs is refused."""
+    session = api.Session(tmp_path)
+    model = model_from_config({"type": "seeded_laguerre", "diameter": 0.5, "aspect_ratio": 2.0})
+    micro = model.generate(Domain(size=2.0, periodic=True), derive_seed(1, 0))
+    key, _ = session.folder()
+    session.add(key, "morphology", "seeds", micro=micro, model=model.to_config(), seed=1)
+    assert session.workspace()[0]["traits"] == ["model", "grains", "seeds"]
+    out = _run(session, "seeds", {"source": key})
+    assert out["values"]["crystals"] == micro.n_grains
+    assert out["values"]["mean angle of the axes (degrees)"] < 10.0
+    errors, fractions = out["tables"]
+    assert errors["count"] == 3 and errors["columns"][:3] == ["quantity", "bias", "mean absolute"]
+    assert fractions["rows"] == [[1, 1.0, pytest.approx(1.0)]]
+    assert [f["url"].rsplit("/", 1)[1] for f in out["figures"]] == ["seeds.png"]
+    cells = model_from_config({"type": "voronoi", "n_cells": 8})
+    poly, _ = session.folder()
+    session.add(poly, "morphology", "voronoi", micro=cells.generate(Domain(size=1.0), 1),
+                model=cells.to_config())  # fmt: skip
+    with pytest.raises(ValueError, match="grains grown from seeds"):
+        tools.TOOLS["seeds"].parse({"source": poly}, session)
+
+
 def test_table_fit_and_reconstruction(tmp_path):
     """The RVE law fitted to a pasted table whose variance falls as 1/V, and a morphology
     reconstructed from the two-point function of another one, joining the workspace."""
@@ -312,6 +360,12 @@ def test_table_fit_and_reconstruction(tmp_path):
     assert values["final energy"] < 0.2 * values["initial energy"]
     (item,) = rebuilt["items"]
     assert item["kind"] == "morphology" and session.item(item["key"])["source"] == key
+    # by gradient descent: the exact covariance of the Boolean model at every lag
+    params = {"source": key, "resolution": 20, "method": "gradient", "iterations": 300}
+    descended = _run(session, "reconstruction", params)
+    values = descended["values"]
+    assert values["fraction (reconstruction)"] == pytest.approx(0.3, abs=0.01)
+    assert values["error of the two-point function"] < 0.05
 
 
 def test_orientation_map_tool(tmp_path):
@@ -390,16 +444,23 @@ def test_menus_of_the_tabs():
     assert menu("mechanics") == {
         "Loading paths": ["path", "macroscopic_law", "ntfa"],
         "Behaviours of materials": ["point", "identify"],
-        "Linear elasticity": ["tensors", "frame"],
+        "Linear elasticity": ["tensors", "hierarchy_levels", "frame"],
+        "Periodic plates": ["plate", "plate_waves", "plate_stability"],
     }
     assert menu("statistics") == {
         "Morphology": ["measures", "curves", "stereology", "percolation"],
         "Representative volume": ["rve", "fit_table"],
         "Reconstruction": ["reconstruction"],
         "Orientation maps": ["texture"],
+        "Grains of seeds": ["seeds"],
     }
     assert list(menu("fracture")) == ["Cracks", "Cohesive zones", "Phase field"]
-    assert list(menu("interop")) == ["AMITEX_FFTP", "Abaqus and meshes", "Behaviours of materials"]
+    assert list(menu("interop")) == [
+        "AMITEX_FFTP",
+        "Abaqus and meshes",
+        "Code_Aster and OpenFOAM",
+        "Behaviours of materials",
+    ]
     assert menu("learning") == {"": ["learn"]} and menu("nothing") == {}
     # a heading gathers its tools wherever their orders stand among those of the others
     registered = dict(tools.TOOLS)

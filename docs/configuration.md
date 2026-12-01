@@ -28,19 +28,35 @@ mesh:                  # conforming tetrahedral meshes (MMG), FE solver
   size: 0.5            # largest edge (required)
   order: 2             # 10-node tetrahedra, the default of a mesh analysed by finite
                        # elements; 1: 4-node tetrahedra, the default of a mesh only written
-  curved: true         # 10-node elements: their nodes on the interfaces of the phases
-                       # (curved edges); false: the flat faces of the mesher
+  curved: true         # 10-node elements (6-node triangles of the plane): their nodes on
+                       # the interfaces of the phases (curved edges); false: the flat
+                       # faces (straight edges) of the mesher
   phases: auto         # all | solid (pores not meshed); auto: solid if a phase is a void
   hausdorff: null      # interface accuracy (default size / 20)
   min_size: null       # default size / 10
   gradation: 2.0       # size ratio of neighbouring elements
   background: null     # level-set sampling (default size / 2): must resolve thin features
   grains: null         # tessellations: one subdomain per grain (default), false: phases
-  min_feature: null    # grains: features below this length removed (default size / 4)
+  min_feature: null    # grains: features below this length removed (default size / 4; the
+                       # cells in space, the polygons of the plane)
   cells: whole         # periodic tessellations: whole grains (default) or box (cut cells)
   method: auto         # exact: no background grid, the exact cells, convex pieces or
                        # point-wise level set (theory §94; background unused); grid: the
                        # level set on a grid; auto: exact when possible, grid otherwise
+  plane: auto          # true: triangles of the plane (theory §119; the exact columnar
+                       # grains of a tessellation of coplanar germs, the section of any
+                       # other structure at z) and the finite elements of the plane;
+                       # false: tetrahedra (those grains extruded through the box);
+                       # auto: triangles for those tessellations and for the orientation
+                       # maps (ebsd: two triangles per pixel), tetrahedra otherwise
+  z: null              # plane: the height of the sections (default: the middle of the box)
+  plate:               # the cell of a plate stacked over the mesh of the plane (theory
+    - {thickness: 0.05, phase: 1}    # §122): its layers from the lower face of the box,
+    - {thickness: 1.0, divisions: 4} # each of one phase (the skins of a sandwich) or of
+    - {thickness: 0.05, phase: 1}    # those of the plane (its core), `divisions` layers
+                       # of elements across it; with the property plate_stiffness; or a
+                       # map of the phases of the plane, {thickness: 0.1, map: {0: 1}}
+                       # (the cells of the core filled with phase 1 in that layer)
 outputs:
   directory: out/run   # relative to the configuration file
   name: sample         # file stem
@@ -49,27 +65,60 @@ outputs:
   labels: [vti]        # tessellations: cell labels
   level_set: [vti]
   mesh: {formats: [inp, msh, vtu], phases: [1]}   # voxel hexahedra
-  conforming_mesh: [vtu, inp, msh, mesh, xdmf]    # tetrahedra (needs the mesh section)
+  conforming_mesh: [vtu, inp, msh, mesh, xdmf, mail]   # tetrahedra (needs the mesh section);
+                       # the triangles of the plane: vtu, inp (plane strain elements), msh,
+                       # mesh and the formats of meshio
   periodic_pairs: true
-  periodic_equations: true   # *EQUATION files for the meshes written (periodic domains)
+  periodic_equations: true   # *EQUATION files for the meshes written (periodic domains;
+                       # the plane elements of the meshes of the plane too)
   damask: true         # tessellations with orientations: DAMASK grid and material file
   neper: true          # tessellations: Neper seeds, weights, orientations, command
   amitex: true         # AMITEX_FFTP runs of the image (needs homogenization), or options:
                        # {fields, tolerance, elastic_only, processes, library}; the
                        # nonlinear materials as MFront laws, along the paths
+  code_aster: true     # the study of Code_Aster of the conforming mesh (needs the mesh
+                       # section and the materials of homogenization), or options:
+                       # {physics: [elastic, thermal], conditions: periodic | kinematic,
+                       # mesh_format: aster | med, fields, memory, time_limit, threads}
+  openfoam: true       # the case of OpenFOAM of the image (or sample: mesh, the conforming
+                       # mesh), or options: {kind: flow | diffusion, phases: [0], axis,
+                       # lateral: symmetryPlane | cyclic, viscosity, pressure_drop,
+                       # diffusivity, difference, iterations, tolerance, connected,
+                       # dual: the flow through the mesh on its polyhedral dual}
   surface: [stl]
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
+  shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
+                       # shells, <name>_<index>_section.inp (needs plate_stiffness or
+                       # plate_shear): *SHELL GENERAL SECTION of its A, B, D, and with
+                       # plate_shear *TRANSVERSE SHEAR STIFFNESS of its F
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
+                       # on the voxels; on the implicit geometry itself, without voxels:
+                       # exact_fraction, exact_surface (with the deviations of their
+                       # probes), exact_chords, exact_minkowski (the four densities of a
+                       # union of spheres exactly: exact_V_V, exact_S_V, exact_M_V, exact_chi_V),
+                       # exact_grains (the grains of a tessellation on its exact cells; the
+                       # grains of seeds against their seeds)
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |
-                       # auto: fe (a light mesh of edge/10 when none), fft only for
-                       # what only voxels do (config.voxels_only) or without MMG
+                       # levels (a model hierarchy: its levels homogenized one after the
+                       # other from the smallest, the tensors of each the material of the
+                       # phase it fills above; periodic) | auto: levels for a hierarchy,
+                       # fe (a light mesh of edge/10 when none), fft only for what only
+                       # voxels do (config.voxels_only) or without MMG
   materials:           # one per phase: void, {young, poisson, conductivity}, {bulk, shear}
     0: void            # or crystals: {cubic: [C11, C12, C44]}, {hexagonal: [C11, C12,
     1: {young: 210000.0, poisson: 0.3, conductivity: 100.0}   # C13, C33, C44]},
-                       # {stiffness: 6 x 6}, conductivity: k | [k_a, k_c] | 3 x 3
+                       # or a material of the library of materials by its name (e.g.
+                       # 2: epoxy; docs/library.md), {library: NAME, behaviour: NAME,
+                       # isotropic: true, and values of its own that replace its}; with
+                       # units: SI | GPa | 'MPa mm' | {stress: MPa, ...} (the units in
+                       # which the library gives its values: required when phases of the
+                       # library meet values written by hand) and libraries: [FILE, ...]
+                       # (materials of one's own, relative to this file)
+                       # {stiffness: 6 x 6}, conductivity: k | [k_a, k_c] | 3 x 3;
+                       # tows: {unidirectional: {fibre, matrix, fibre_fraction}}
                        # paths: plasticity: {...}, crystal_plasticity: {families,
                        # tau0, Q, b, C, D, K, n, interaction; c_over_a (hexagonal
                        # families); twins: {twin1012: {tau0: ..}}, twin_saturation,
@@ -91,6 +140,11 @@ homogenization:        # apparent properties of every realization
                        # refractive_index: n | [n, k], swelling: beta | [..] | 3 x 3,
                        # coupling: {piezoelectric: {e31, e33, e15}, piezomagnetic: {q31,
                        # q33, q15}, magnetoelectric: 3 x 3, seebeck: s, pyroelectric: [..]}
+                       # magnetism: magnetization: {susceptibility, saturation, law}
+                       # (magnetization_curve), ferromagnet: {saturation, exchange,
+                       # anisotropy, law: uniaxial | cubic, magnetostriction: lambda_s |
+                       # [lambda100, lambda111]} (SI: A/m, J/m, J/m^3; the domains of
+                       # hysteresis, along the crystal axes of each grain)
                        # behaviours: viscoelasticity: {shear: [[g, tau], ...], bulk:
                        # [[k, tau], ...], wlf: [C1, C2]}, hyperelasticity: {model:
                        # neo_hookean | mooney_rivlin | yeoh | arruda_boyce | gent | ogden |
@@ -103,19 +157,156 @@ homogenization:        # apparent properties of every realization
                        # or {law: kachanov, A, r, k, alpha, beta} (and critical,
                        # viscosity: the damage of the effective stress)
   boundary_conditions: [kubc, mixed, periodic, subc]   # aliases: utg, mbc/mtbc, pbc, uhf
+  plane: generalized   # the meshes of the plane: generalized (generalized plane strain:
+                       # the anti-plane fluctuation free, the stiffness of the structure in
+                       # space; the default) | strain (plane strain); kubc, periodic, subc;
+                       # their paths on their layer in space, periodic (generalized)
+  misaligned: false    # the meshes of the plane of misaligned fibres, with the stiffness or
+                       # the transport tensors: those of the ply from those of its section
+                       # turned along the segments of its fibres, stiffness_voigt and
+                       # stiffness_reuss (its bounds) and stiffness_layers (fibres that wave
+                       # together), .<bc>.E3 ..., conductivity_tensor_voigt.<bc>.C33 ...
+                       # beside those of the section, and the thermal expansion with the
+                       # stiffness, thermal_expansion_layers.<bc>.A33 ... (theory §119)
   properties: [bulk_modulus, shear_modulus, conductivity, stiffness, conductivity_tensor,
                thermal_expansion]   # materials with expansion: alpha | [a_a, a_c] | 3 x 3
                # the other transports: electrical_conductivity, permittivity, permeability,
                # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
                # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
-               # (fft): dynamic_stiffness, complex_conductivity, refractive_index; flow
+               # (fft): dynamic_stiffness, complex_conductivity, refractive_index;
+               # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
+               # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
+               # their first-order reversal curves, homogenization.micromagnetics); flow
                # through the pores (fft, the voids, cubic voxels): hydraulic_permeability,
-               # acoustic
+               # acoustic; hydraulic_permeability on the conforming meshes too (fe, the
+               # pores meshed with the solid; auto on the meshes of the plane); plates
+               # (fe, periodic: the cell of mesh.plate, or the box meshed in space, its
+               # faces along z free): plate_stiffness, its A, B, D (A11 ... D66) and
+               # membrane and bending moduli, and with expansion its NT, MT, alpha and
+               # kappa (the strains and curvatures of the free plate per kelvin);
+               # plate_shear (the same solutions, six more): F11, F12, F22 (the shear
+               # stiffness of Reissner and Mindlin by the bending gradient of Lebee and
+               # Sab), G13, G23 (the moduli of the homogeneous plate of the same), warping;
+               # plate_sound (the densities; homogenization.sound): mass (kg/m^2),
+               # critical1, critical2 (Hz), Rw and TL100 ... TL3150 (dB) of the plate as
+               # a panel between two rooms, its transverse shear with it;
+               # plate_strength (the yield stresses of the plasticity of the materials,
+               # or homogenization.strength): N11 ... Q2, the elastic limit of each
+               # resultant alone (and -N11 ... under Rankine's criterion);
+               # plate_collapse (the yield stresses of the plasticity of the materials,
+               # or homogenization.collapse): N11 ... M12, the limit load of each
+               # resultant alone, its phases perfectly plastic (von Mises), and
+               # reserve_N11 ... its ratio to the elastic limit (a loading path each);
+               # with lines, yield_moment_x, yield_moment_y (the plastic moments of
+               # the yield lines normal to x and to y), yield_moment_min, _max; with a
+               # panel, panel_collapse (its collapse pressure by yield lines);
+               # plate_buckling (homogenization.buckling): G, X, M (the lowest load
+               # factor at each corner of its path) and local (the lowest local minimum
+               # of the lowest band, the global buckling rising from zero at G left out;
+               # under a change of temperature alone, the critical changes over it);
+               # plate_panel (homogenization.panel, the shear of the plate with it):
+               # buckling, buckling2... (the load factors of the panel), omega1... (its
+               # angular frequencies, with the densities), deflection (per unit pressure);
+               # plate_bowing (the conductivities and the expansions): N1 ... M6 (the
+               # plate held flat), alpha1 ... kappa6 (the free plate) per unit difference
+               # of temperature between its faces, G (its conductance across);
+               # plate_conductance (the conductivities): K11 ... (along the plane, the
+               # faces insulated), G, k33, R (across, the faces at given temperatures);
+               # plate_permeance (mesh.plate, the holes its void phases): permeance (a
+               # unit viscosity), resistance (1 / permeance), open_area, thickness;
+               # plate_inertance (the same): length (the mass of the potential flow per
+               # unit area over the density), conductivity, tortuosity, end_correction
   frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
+  applied_fields: [1.0e3, 1.0e5, 1.0e6]   # magnetization_curve: the applied mean fields
+                       # (A/m: magnitudes along x, or vectors [Hx, Hy, Hz]); the tetrahedral
+                       # mesh of the whole cell (finite elements), its saturating phases
+                       # given a magnetization: {susceptibility, saturation, law: langevin |
+                       # tanh | arctan | frohlich}; a phase with neither a permeability nor a
+                       # magnetization is vacuum. Also those of magnetostriction (the strains
+                       # of a free specimen in each field: strain_along_k, strain_across_k,
+                       # magnetization_k) and field_stiffening (the shear modulus of the film
+                       # between the plates of a rheometer: shear_modulus, shear_modulus_k,
+                       # relative_k, normal_stress_k), at finite strains, the fields along
+                       # one axis of the cell and the phases elastic, hyperelastic or
+                       # viscoelastic (relaxed)
+  specimen: rod        # of magnetostriction: rod (a long rod along the field) or film (a
+                       # thin film across it)
+  micromagnetics:      # hysteresis (fft, periodic): the hysteresis loop of the magnetic
+    {amplitude: 6.0e+6, steps: 20, length_unit: 1.0e-9}   # domains of the phases whose
+                       # material has a ferromagnet (the others not magnetic), along the
+                       # crystal axes of the grains: the loop from amplitude to -amplitude
+                       # and back (A/m) in steps along direction ([0, 0, 1]), or fields:
+                       # [...] (A/m: magnitudes along direction, or vectors); coupling (the
+                       # exchange between two grains, 0 to 1; 1), demagnetizing (medium |
+                       # sphere | film, three factors or 3 x 3: the shape of the specimen;
+                       # medium), dipolar (true: the field of the magnetization between the
+                       # voxels; false: independent particles), length_unit (the metres of a unit of length of the domain;
+                       # 1), tolerance (1e-5) and max_iterations (20000) of each
+                       # relaxation, initial (random | a direction; along the first field),
+                       # seed, keep (the steps whose domains are written; all up to 41),
+                       # stress (a uniform applied stress on magnetostrictive phases, Pa:
+                       # [s11, s22, s33, s23, s31, s12] or 3 x 3), elastic ([young,
+                       # poisson] of a homogeneous elasticity: the free strains of the
+                       # domains interact by the stresses of their incompatibility).
+                       # Results: coercivity (A/m), remanence (over the saturation),
+                       # field_k, magnetization_k; with magnetostriction, magnetostriction
+                       # (the strain along the field at saturation), _remanence, _k;
+                       # <name>_<k>_hysteresis_periodic.csv (the loop, the six components
+                       # of the strain of each step) and, with fields: true, its domains
+                       # (.vti: m_x, m_y, m_z). reversal_curves: on the grid of amplitude
+                       # and steps (not fields; steps^2/2 relaxations), results
+                       # coercivity, remanence (of the descending branch),
+                       # coercivity_peak, interaction_peak (of the FORC distribution, A/m),
+                       # irreversible; the curves (<...>_reversal_curves_periodic.csv) and
+                       # the distribution (..._distribution.csv: coercive_field,
+                       # interaction_field, rho)
   wavelengths: [0.6]         # of refractive_index
   mean_temperature: 300.0    # thermoelectric: the absolute temperature of the law (K)
   fluid_bulk_modulus: null   # poroelastic: the fluid of the pores (undrained response)
+  sound:                     # plate_sound: the units of the lengths (m, mm, um or metres),
+    {length_unit: mm, modulus_unit: GPa, density_unit: 1.0, loss: 0.01, limit: 78}
+                       # of the moduli (Pa ... GPa or pascals) and of the densities (kg/m^3),
+                       # the loss factor (or [bending, shear]), the largest angle of the
+                       # diffuse field (degrees); the moduli and densities by default in
+                       # the units of materials.units, when the materials give them
+  strength:                  # plate_strength: von_mises (default), tresca or rankine, and
+    {criterion: von_mises, strengths: {1: 0.276}}   # the strengths of the phases (rankine:
+                       # [tension, compression]); the others their plasticity's yield
+  collapse:                  # plate_collapse: the strengths of the phases (von Mises; the
+    {strengths: {1: 0.276}, resultants: [N11, M11]}   # others their plasticity's yield
+                       # stress) and the resultants whose limits it gives (default: the
+                       # six membrane forces and moments); lines: the number of the angles
+                       # of the yield lines (2 or more, a loading path each; default none,
+                       # 8 with a panel); panel: {size: [a, b], edges: SSSS}, the panel
+                       # whose collapse pressure by Johansen's yield lines it gives
+  buckling:                  # plate_buckling: the membrane forces N11, N22, N12 (a
+    {forces: [-1.0, 0.0, 0.0], path: [G, X, M, G], points: 4, modes: 2}   # compression
+                       # among them; per unit length), the corners of the path (G, X, Y,
+                       # M), its points per segment (1 to 24) and the modes at each (1 to 12);
+                       # or a change of temperature or of content (the expansions and the
+                       # swellings of the phases), the plate held in its plane (its edges
+                       # fixed) or flat, the forces then zero unless given:
+                       # {temperature: 1.0, held: plane}; held: plane | flat | [N11, ...]
+  panel:                     # plate_panel: its edges a and b, those x = 0, y = 0, x = a,
+    {size: [200.0, 200.0], edges: SSSS, modes: 3}   # y = b (S simply supported, C
+                       # clamped, F free; a C, or two S), the loading of its buckling
+                       # (forces, by default [-1, 0, 0]; or temperature / content with
+                       # held: plane, all its edges S or C) and its modes (1 to 12)
+  levels:                    # method levels: the voxels along the cell of each level
+    {shape: 32, depth: null}   # (one value, or one per level from the first) and the
+                       # deepest level homogenized (all by default; the phase it fills
+                       # then takes its own material); properties: stiffness,
+                       # thermal_expansion and the tensors of the transports; the
+                       # results: those of the first level, level_k_E1... of each level
+                       # below it (levels.level_1_E1) and branch_i_E1... of each branch
+                       # of a tree (levels.branch_0_E1); for a hierarchy of lattices
+                       # of struts, buckling: true gives the compression along z at which
+                       # each level buckles, the struts of the last of the material of
+                       # phase 1 (levels.buckling.factor, .factor_k, .weakest), with
+                       # yield_stress the yield of those struts (.yield_factor); tubes
+                       # at the last level (wall_thickness): the local buckling of
+                       # their walls (.shell_factor)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered
@@ -219,7 +410,9 @@ rve:                   # turns the run into an RVE study
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,
                # dynamic_stiffness.shear_loss_1, poroelastic.biot_coefficient,
-               # hydraulic_permeability.mean, acoustic.tortuosity;
+               # hydraulic_permeability.mean, acoustic.tortuosity, plate_stiffness.A11
+               # (plate_stiffness.bending_E1, .swelling_kappa1 ...: the windows of a
+               # plate of mesh.plate by their areas);
                # stiffness (or stiffness.<bc>): the mean C and S = C^-1 per size, and
                # conductivity_tensor; windows: volume_fraction and these tensors (by FFT)
   relative_errors: [0.01, 0.05]
@@ -291,24 +484,32 @@ template `laser_corrugated` is the reference case of the thesis with its optimiz
 | `morphogen status DIR [--json]` | realizations done and missing in a run directory |
 | `morphogen submit CONFIG --scheduler slurm\|pbs\|torque\|sge\|oar\|lsf --tasks N [-j J] [--threads T] [--time T] [--memory M] [--queue Q] [--account A] [--setup LINE...] [--submit]` | job array and merging job scripts for a cluster, submitted with `--submit` (the merging job waits for the array) |
 | `morphogen fit RESULTS... [--property P] [--group-by C] [--volume-column C] [--eps E...] [--n N...] [--gamma G] [--bootstrap B] [--weights n] [-o DIR]` | statistical RVE analysis of CSV tables (morphoGen results directories, or external FE/FFT results) |
-| `morphogen homogenize SAMPLE --material P=... [--bc ...] [--property ...] [--size H --order O --min-feature F] [--voxels N] [--device cpu\|gpu\|auto] [--fields DIR] [--save-mesh FILE] [--json]` | apparent properties of a geometry (`.json`: meshed, by default a light mesh of the shortest edge of its domain over 10, or voxelized with `--voxels` for the FFT solver), a tetrahedral mesh (`.vtu`, `.mesh`: FE) or an image (FFT, on the CPU or an NVIDIA GPU); crystals as `P=cubic:C11/C12/C44` or `hexagonal:...`; a stiffness printed with its compliance S = C^-1, their notation and its engineering constants (in the JSON: `tensor`, `compliance`, `notation`) |
+| `morphogen homogenize SAMPLE --material P=... [--units U] [--material-library FILE] [--bc ...] [--property ...] [--size H --order O --min-feature F] [--voxels N] [--device cpu\|gpu\|auto] [--fields DIR] [--save-mesh FILE] [--json]` | apparent properties of a geometry (`.json`: meshed, by default a light mesh of the shortest edge of its domain over 10, or voxelized with `--voxels` for the FFT solver), a tetrahedral mesh (`.vtu`, `.mesh`: FE) or an image (FFT, on the CPU or an NVIDIA GPU); the materials of the library by their names (`P=epoxy`, `P=epoxy,young:3.0`, their values in `--units`); crystals as `P=cubic:C11/C12/C44` or `hexagonal:...`; a stiffness printed with its compliance S = C^-1, their notation and its engineering constants (in the JSON: `tensor`, `compliance`, `notation`) |
 | `morphogen homogenize ... [--path [NAME:]PATH ...] [--paths FILE] [--finite] [--contact [MU]] [--interfaces KEY:VALUE,...] [--curves DIR]` | loading paths followed with the nonlinear behaviours of the materials (their curves as `.csv`); in finite strains; with the contact of the walls of the pores of a mesh (friction `MU`); with the interfaces of the phases of a mesh that debond (`normal_strength:30,mode_I:0.05,friction:0.3,viscosity:0.02`; `law:exponential,strength:..,energy:..`; `law:contact`; `faces:phases\|grains\|0-1+0-2`) |
 | `morphogen analyze IMAGE [--array A] [--measure M...] [--json]` | measurements on an image file |
+| `morphogen analyze GEOMETRY.json [--measure exact_...] [--seed S] [--json]` | the measures of the implicit geometry of a realization (exact_fraction, exact_surface, exact_chords, exact_minkowski, exact_grains), beside the theory of its model (`theory_*`) |
 | `morphogen texture MAP [--threshold T] [--min-size N] [--axes map\|file] [--setting 1\|2\|3\|4] [--poles HKL...] [--direction x\|y\|z\|a,b,c] [--halfwidth H] [-o DIR] [--format png\|svg\|pdf] [--convert FILE [--clean]] [--json]` | the grains and the texture of an orientation map (`.ang`, `.ctf`): their numbers phase by phase; the tables of the grains and of their boundaries, the map in the colours of its orientations, the pole figures, the inverse pole figure and the disorientations (`-o`); the map written in the other format, as it is or cleaned |
 | `morphogen texture FIELDS [--lattice cubic\|hexagonal] [--poles HKL...] [--direction D] [--halfwidth H] [-o DIR] [--json]` | the texture of the lattices of the fields of a loading path (`.vti`, `.vtu`: crystals in finite strains, or turned by their twins): the largest densities of its pole figures and of its inverse pole figure, and their figures |
 | `morphogen compress SAMPLE --material P=... --strain E [--axis 0\|1\|2] [--friction MU] [--no-self-contact] [--points gauss\|nodes] [--steps N] [--small] [--size H --order O] [--curve F] [--fields F] [-o F] [--json]` | compression of a sample (a geometry, meshed, or a tetrahedral mesh; its solid phases) between two rigid platens, with contact and friction on the platens and of its walls on themselves: nominal stress against strain, areas in contact |
 | `morphogen indent SAMPLE --material P=... --depth D [--indenter sphere\|cone] [--radius R] [--half-angle A] [--point U V] [--unload] [--base fixed\|smooth] [--poisson NU] [--steps N] [--small] [--curve F] [--fields F] [-o F] [--json]` | indentation of the upper face of a sample by a rigid sphere or cone: force against depth, area of the contact, the reduced modulus read (Hertz, Sneddon, the layer on its base, the slope of the unloading) |
-| `morphogen bands SAMPLE --material P=... [--waves elastic\|acoustic\|shear\|tm\|te\|electromagnetic] [--path G X M G] [--bands N] [--points N] [--order O] [--coarsen N] [-o bands.csv] [--figure F] [--json]` | band structure of the Bloch waves of a periodic cell (an image or a tetrahedral mesh): elastic waves, the scalar waves of sonic and planar photonic crystals, or light in a three-dimensional crystal (plane waves on the voxels of an image, `--coarsen` times coarser with averaged interfaces); the band gaps along the path |
+| `morphogen bands SAMPLE --material P=... [--waves elastic\|acoustic\|shear\|tm\|te\|electromagnetic] [--plate [--forces N11 N22 N12] [--temperature DT --held plane\|flat]] [--path G X M G] [--bands N] [--points N] [--order O] [--coarsen N] [-o bands.csv] [--figure F] [--json]` | band structure of the Bloch waves of a periodic cell (an image or a tetrahedral mesh): elastic waves, the scalar waves of sonic and planar photonic crystals, or light in a three-dimensional crystal (plane waves on the voxels of an image, `--coarsen` times coarser with averaged interfaces); the band gaps along the path; with `--plate` the guided waves of the cell of a plate, prestressed by membrane forces or held and heated (its flexural waves softening toward its buckling) |
 | `morphogen percolation CONFIG [--parameter P] [--lower L] [--upper U] [--phase N] [--axis x\|y\|z\|any\|all] [--connectivity 4\|6\|8\|18\|26] [--periodic\|--no-periodic] [--method labels\|fire] [--directions axes\|lattice\|N] [--sizes L1,L2,...] [--nu NU] [--fit-nu] [--rigidity] [--cut C] [--exponent thermal\|elastic] [--threshold P] [--threshold-stderr S] [--fractions F1,F2,...] [--contrast C] [--device cpu\|gpu\|auto] [--solver fft\|fe] [--realizations N] [--tol T] [--seed S] [--json]` | percolation threshold of the model of a configuration (its domain and voxel grid) against a parameter, by default the volume fraction: the threshold, its bracket and the probabilities tried (a 2-D configuration, one voxel along z: along x or y, through 4 or 8 neighbours); with `--directions`, its anisotropy: the thresholds across the cores of the box along the axes, the axes and diagonals of the lattice or N directions sampled, their paired deviations and ratio, the threshold tensor; with `--sizes`, the thresholds of cubes of these sizes at its voxel size extrapolated to p_c + a L^(-1/nu); with `--rigidity`, those of its elastic moduli by the solver of the voxels (where half the realizations bear a uniaxial strain above `--cut`, 1e-8 of the phase's modulus, the others void), extrapolated alike, with the solutions counted; with `--exponent`, the critical exponent of the conductivity (t) or of the elastic moduli (f) by the solver of the voxels: the means of the realizations of the `--sizes` at the threshold (given, or extrapolated first: through 26 neighbours wrapping around the box for t, by the moduli as with `--rigidity` for f) fitted to L^(-t/nu), the error of the threshold propagated, a sweep over `--fractions`, the other phases at `--contrast` (1e-8); `--solver fe`: the voxels assembled and factorized instead of the FFT solver (on the CPU; a few iterations near the rigidity threshold, void around) |
 | `morphogen homogenize ... [--cells whole\|box] [--loading [NAME:]COMPONENTS ...]` | whole periodic grains; macroscopic loadings such as `tension: S11=100`, `E11=0.001 S22=0 dT=10` (strain `E`, stress `S`, gradient `G`, flux `Q`; components not given are free) |
 | `morphogen frame-stiffness FILE [--seed S] [--realization R] [--beams euler-bernoulli\|timoshenko] [--shear-coefficient K] [--rigid-joints C] [--young E] [--poisson NU] [--softening axial\|bending\|modulus\|area ...] [--axis x\|y\|z] [--replicas N] [--cv CV ...] [--distribution normal\|lognormal\|bimodal] [--replica-seed S] [--table CSV] [--figure FILE] [--json]` | the stiffness of the frame of beams of a realization of `delaunay_network`, `open_foam` or `random_lattice` (a configuration, realized as the realization R of its batch run, or a geometry `.json`; its framework kept in its metadata): Euler–Bernoulli or Timoshenko beams (Cowper's coefficient, or K), rigid over C radii at the joints, fibres of modulus E and Poisson's ratio NU; the Voigt stiffness (per unit area for a planar network) and its compliance S = C^-1 with their notation (JSON: `stiffness`, `compliance`, `notation`), its engineering constants, along each axis the Young's modulus, Poisson's ratio, ratio to the affine estimate, energy split (stretching, bending, torsion, shear) and non-affinity of a uniaxial stress, their means (the summary of the models), and Ban et al.'s softening coefficients s and v of the modes given along an axis; with `--replicas`, N replicas per CV of the stiffness of the beams of each mode (the law of `--distribution`, seed S) against them: the plain and corrected means of E/E0 with their standard errors, 1 - s CV^2, the scatter against v CV^2 (`--table`: CSV; `--figure`: the means against CV and the scatter against v CV^2) |
 | `morphogen amitex export SAMPLE --material P=...\|--materials FILE [--voxels N] [--loading ...] [--path ...] [--stiffness] [--fields] [--tol T] [--elastic-only] [--name NAME] [-o DIR]` | AMITEX_FFTP runs of an image (or of a geometry with `--voxels`): the six unit strains of the stiffness by default, named loadings and paths; the files and `<name>_run.sh` in DIR |
+| `morphogen code-aster export SAMPLE --material P=...\|--materials FILE [--size H] [--order 1\|2] [--periodic] [--physics elastic thermal] [--conditions periodic\|kinematic] [--format aster\|med] [--fields] [--name NAME] [-o DIR]` | the study of Code_Aster of the apparent properties of a conforming mesh (a geometry meshed with `--size`, or a mesh `.vtu`, `.mesh`): the mesh and its groups, the command file of the six unit strains and three unit gradients, the export file of `run_aster`, in DIR |
+| `morphogen code-aster read DIR [--name NAME] [--json] [-o CSV]` | the results of a study: the mean stress or flux of each loading, the apparent stiffness and its compliance (JSON: `stiffness`, `compliance`, `notation`), the conductivity and the moduli (a row appended to a CSV table: `C11` ... `C66`, `S11` ... `S66`) |
+| `morphogen code-aster run DIR [--name NAME] [--json] [-o CSV]` | the study run by Code_Aster (`run_aster` on the path, or the program that `MORPHOGEN_RUN_ASTER` names; its output in `<name>.log`), then its results as `read` gives them; a job that fails stops with its diagnostic |
+| `morphogen openfoam export SAMPLE [--kind flow\|diffusion] [--phases P...] [--axis 0\|1\|2] [--lateral symmetryPlane\|cyclic] [--viscosity NU] [--pressure-drop DP] [--diffusivity D] [--difference DT] [--iterations N] [--all-cells] [--dual auto\|yes\|no] [--voxels N\|--size H] [--periodic] [-o DIR]` | the case of OpenFOAM of an image, a geometry (voxelized, or meshed) or a tetrahedral mesh: its polyMesh, the flow through the pores (`simpleFoam`; through tetrahedra on their polyhedral dual, `--dual`) or the diffusion through the phases (`laplacianFoam`), `Allrun` |
+| `morphogen openfoam read DIR [--json] [-o CSV]` | the results of a case run by OpenFOAM: the flow rate, the mean velocity and Darcy's permeability, or the effective diffusivity and its ratio to that of the phase; the verdict of `checkMesh` |
+| `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen mfront --material P=...\|--materials FILE [--kinematics small\|finite] [--name NAME] [-o DIR]` | the MFront sources of the nonlinear materials (`<name>Phase<p>.mfront`; no underscore, for Abaqus; the learned laws too), with the command that compiles them for an interface |
 | `morphogen amitex read DIR [--name NAME] [--json] [-o CSV]` | the results of the runs of an export: averages, apparent stiffness and its compliance (JSON: `stiffness`, `compliance`, `notation`) and moduli (a row appended to a CSV table, for `morphogen fit`: `C11` ... `C66`, `S11` ... `S66`) |
 | `morphogen db add\|list\|keys\|export\|remove [ITEMS] [--db FILE] [--where COND...] [-o CSV]` | database of the runs: add run directories, list them, the keys of their records, export the records, remove runs |
 | `morphogen ashby [--db FILE] [--x KEY] [--y KEY] [--by KEY] [--where COND...] [--guides N...] [--theme light\|dark] [-o CHART] [--table CSV]` | normalized Ashby chart of the records |
 | `morphogen run CONFIG --db FILE` | also record the run in a database (`outputs.database`) |
 | `morphogen models [NAME] [--json]` | list the models / describe their parameters |
+| `morphogen materials [NAME ...] [--category C] [--search TEXT] [--units U] [--properties P ...] [--config [--phases P ...]] [--chart FILE [--x X] [--y Y]] [--library FILE] [--json]` | the library of materials: its table, the values, sources and notes of the materials named, their block `materials` for a configuration, an Ashby chart (docs/library.md) |
 | `morphogen template [NAME] [-o FILE]` | example configurations |
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell |

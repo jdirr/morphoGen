@@ -1,10 +1,10 @@
 # Tutorials
 
-Nine studies to follow from start to end. The first eight are written in Python snippets
-that follow each other in one session and run in seconds to a minute each, at sizes
-chosen for that; the tests of morphoGen run them at each change, so that they stay
-correct. The ninth is a tour of the graphical interface, which runs the same functions
-from forms. Each page shows the figures of its own snippets.
+Seventeen studies to follow from start to end. The first sixteen are written in Python
+snippets that follow each other in one session and run in seconds to a few minutes each,
+at sizes chosen for that; the tests of morphoGen run them at each change, so that they
+stay correct. The seventeenth is a tour of the graphical interface, which runs the same
+functions from forms. Each page shows the figures of its own snippets.
 
 ::::{container} gallery tutorials
 
@@ -119,6 +119,122 @@ the map.
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/morphology_capacities.png
+:alt: the capacities of balls and segments of a Boolean model, measured and in closed form
+```
+
+**[Mathematical morphology, from random sets to the model of an image](tutorial_morphology.md)**
+— the Choquet capacity probed on the exact geometry and Matheron's tests of a Boolean
+model, dilation, erosion, opening, closing and granulometry, the four Minkowski
+functionals exactly against Miles' formulae, the stereology of sections, and the model of
+a tomography found among the candidates.
+
+*About fifteen seconds.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/plane_grains.png
+:alt: the triangles of the grains of a sheet grown from seeds of the plane
+```
+
+**[Polycrystals of the plane, meshed and solved in their plane](tutorial_plane.md)** — the
+grains of a rolled sheet grown from elliptical seeds, their exact polygons meshed by
+triangles, the stiffness of the sheet under the three uniform conditions, the section of a
+polycrystal of space, an orientation map meshed by its pixels, a plastic path and the files
+of Abaqus.
+
+*About a minute.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/fibres_section.png
+:alt: the triangles of the section of a ply of fibres, its fibres meshed by their discs
+```
+
+**[Fibre composites in their plane](tutorial_fibres.md)** — the fibres of a ply packed at
+random and meshed by their exact discs, the stiffness and the conductivity of the composite
+across and along its fibres under the three conditions, the connections of Hill to round-off
+and the bounds of Hashin and Shtrikman, the permeability of the dry preform by the Stokes
+flow through its pores, misaligned fibres meshed by their exact contours, the files of
+Abaqus.
+
+*About half a minute.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/honeycomb_mesh.png
+:alt: the triangles of the walls and the lumens of a hexagonal honeycomb
+```
+
+**[Honeycombs in their plane](tutorial_honeycombs.md)** — a hexagonal honeycomb of
+aluminium meshed by its exact lumens, its stiffness and conductivity in space by the finite
+elements of its plane: along its prisms the fraction of the walls of aluminium's, to
+round-off; across them isotropic, beside the beams of Gibson and Ashby; the conditions on
+the window, the density, random honeycombs and the files of Abaqus.
+
+*About twenty seconds.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/plates_warping.png
+:alt: the curvatures of two plies cooled after their cure against the angle of the upper ply
+```
+
+**[Periodic plates](tutorial_plates.md)** — plates solved on their cells through their
+thickness, their stiffness of Kirchhoff and Love: plies from their fibres stacked into
+laminates, exactly those of the classical theory, an unsymmetric laminate that warps as it
+cools, Timoshenko's bimetal, a sandwich panel over a honeycomb core, isotropic in its plane
+and stiffer than its skins alone, a printed hygromorph that curls across its stripes, the
+thermal vias of a circuit board, a sieve against Sampson's hole and a micro-perforated panel
+against Maa's.
+
+*About a minute.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/mre_field.png
+:alt: the magnetization, magnetostriction and stiffening of iron spheres in a silicone
+```
+
+**[Magnetorheological elastomers](tutorial_mre.md)** — iron spheres in a soft silicone,
+in chains along the field or on a cubic lattice: their magnetization curves, the
+magnetostriction of a free rod (the field outside loading its faces) and the stiffening of a
+film in a rheometer, at finite strains with the displacement and the magnetic potential
+solved together; the storage and loss moduli of a viscoelastic silicone; a random
+elastomer in a configuration.
+
+*About four minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/hierarchy_zoom.png
+:alt: sections of the four levels of a lattice of lattices, one inside the other
+```
+
+**[Hierarchical structures, four levels deep](tutorial_hierarchy.md)** — an octet truss
+whose struts are cubic lattices of cubic lattices of cubic lattices: its levels one inside
+the other, its stiffness level by level from the smallest, the stability that the levels
+give its struts, and the iterated homogenization against the full image of particles made
+of lamellae.
+
+*About two minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/domains_platelet.png
+:alt: the Landau flux-closure state and the S state of a permalloy platelet
+```
+
+**[Magnetic domains](tutorial_domains.md)** — micromagnetics on voxels: the flux-closure
+domains of a platelet of permalloy, the hysteresis of a nanocrystalline magnet whose
+grains are coupled or not by their exchange (Stoner and Wohlfarth's remanence, and its
+enhancement), the precession and reversal in time of a particle of cobalt, and small
+particles that the heat turns (superparamagnetism, against Langevin).
+
+*About a minute and a half.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -149,5 +265,13 @@ tutorial_iga
 tutorial_contact
 tutorial_fracture
 tutorial_texture
+tutorial_morphology
+tutorial_plane
+tutorial_fibres
+tutorial_honeycombs
+tutorial_plates
+tutorial_mre
+tutorial_hierarchy
+tutorial_domains
 tutorial_interface
 ```

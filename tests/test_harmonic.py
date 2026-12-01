@@ -4,13 +4,15 @@ of absorbing optical media, in the quasi-static regime.
 Exact references: laminates (the complex laws of layers in series and in parallel), the
 two-dimensional checkerboard of Dykhne (the geometric mean of its phases, real or
 complex), the static and instantaneous limits of the frequencies, and the harmonic
-regime of the same viscoelastic layers followed in time.
+regime of the same viscoelastic layers followed in time; on conforming meshes too, and
+the relaxation spectrum of a composite against its relaxation followed in time.
 """
 
 import numpy as np
 import pytest
 
 import morphogen as mg
+from helpers import box_mesh
 from morphogen.homogenization import Material, homogenize
 from morphogen.homogenization.coupled import laminate
 from morphogen.homogenization.harmonic import (
@@ -19,7 +21,9 @@ from morphogen.homogenization.harmonic import (
     complex_conductivity,
     dynamic_stiffness,
     effective_index,
+    effective_viscoelasticity,
     harmonic_tensor,
+    prony_series,
 )
 from morphogen.homogenization.materials import bulk_shear, isotropic_matrix
 
@@ -334,3 +338,111 @@ def test_harmonic_properties_in_homogenize_and_configurations(tmp_path, capsys):
     res = json.loads(capsys.readouterr().out)
     assert np.array(res["refractive_index.periodic"]["index"]).shape == (2, 3)
     assert len(res["complex_conductivity.periodic"]["frequencies"]) == 2
+
+
+def mesh_layers(order=2, n=8, below=0.375):
+    """Layers normal to z on a periodic tetrahedral mesh of the unit cube (the phase 1
+    below ``below``)."""
+    return box_mesh((2, 2, n), upper=(1.0, 1.0, 1.0), order=order,
+                    phase=lambda c: (c[:, 2] < below).astype(int))  # fmt: skip
+
+
+def test_harmonic_regimes_on_conforming_meshes():
+    """The complex stiffness of viscoelastic layers, the complex conductivity of a
+    conductor beside a dielectric and the effective permittivity of absorbing layers, on
+    the periodic tetrahedral mesh of the cell: the exact laws of the laminates (to 1e-12),
+    the same by the complex factorization, by conjugate orthogonal gradients
+    preconditioned by multigrid or by the diagonal of the real part, and on voxels; in
+    homogenize (its periodic conditions)."""
+    mesh = mesh_layers()
+    omega = np.array([1e-2, 1.0, 1e2])
+    direct = dynamic_stiffness(mesh, {0: VISCO, 1: ELASTIC}, omega)
+    assert direct.tensors.shape == (3, 6, 6) and np.all(direct.iterations == 0)
+    for i, w in enumerate(omega):
+        exact = laminate([complex_stiffness(VISCO, w), ELASTIC.matrix("elastic")],
+                         [5 / 8, 3 / 8], ("displacement",))  # fmt: skip
+        assert np.allclose(direct.tensors[i], exact, rtol=1e-12, atol=1e-12 * np.abs(exact).max())
+    voxels = dynamic_stiffness(layers(), {0: VISCO, 1: ELASTIC}, omega, tol=1e-11)
+    assert np.allclose(voxels.tensors, direct.tensors, rtol=1e-9, atol=1e-10)
+    for solver in ("amg", "cg"):
+        iterative = dynamic_stiffness(mesh, {0: VISCO, 1: ELASTIC}, omega, solver=solver,
+                                      tol=1e-12)  # fmt: skip
+        assert np.all(iterative.iterations > 0)
+        assert np.allclose(iterative.tensors, direct.tensors, rtol=1e-9, atol=1e-10)
+    leaky = {0: Material(electrical_conductivity=1.0, permittivity=0.5),
+             1: Material(permittivity=2.0)}  # fmt: skip
+    conductivity = complex_conductivity(mesh, leaky, omega)
+    for i, w in enumerate(omega):
+        exact = laminate([(1.0 + 0.5j * w) * np.eye(3), 2j * w * np.eye(3)], [5 / 8, 3 / 8],
+                         ("potential",))  # fmt: skip
+        assert np.allclose(conductivity.tensors[i], exact, rtol=1e-12,
+                           atol=1e-13 * np.abs(exact).max())  # fmt: skip
+    index = effective_index(mesh, {0: 1.5, 1: 0.2 + 3.0j}, [0.5])
+    ordinary = np.sqrt(5 / 8 * 1.5**2 + 3 / 8 * (0.2 + 3.0j) ** 2)
+    assert index.index[0, 0] == pytest.approx(ordinary, rel=1e-12)
+    runs = homogenize(mesh, {0: VISCO, 1: ELASTIC}, properties=["dynamic_stiffness"],
+                      frequencies=list(omega), bcs=["periodic", "kubc"])  # fmt: skip
+    assert "dynamic_stiffness.kubc" not in runs  # (periodic cells alone)
+    found = runs["dynamic_stiffness.periodic"]
+    assert np.allclose(np.asarray(found["storage"]), direct.storage, rtol=1e-12)
+    assert found["shear_loss_2"] == pytest.approx(direct.shear[1].imag, rel=1e-12)
+
+
+def test_the_relaxation_spectrum_of_a_composite():
+    """A Prony series fitted to its complex moduli (nonnegative least squares, its times
+    then free): exact for a phase (its own two terms, to 1e-12); for layers sheared across
+    their plane, in series, the two terms of the exact law 1 / (5/8 / G*(ω) + 3/8 / G_e),
+    whose times are not those of the phase, the same from more terms that meet (pairs of
+    times within 2e-6), fade or drift away; and the relaxation of the same mesh under a
+    shear ramped and held, followed in time, that of the series within the error of the
+    integration in time of its points (their strains not linear over a step: 2e-5 on 240
+    steps, of the second order); the isotropic material of a composite, its instantaneous
+    moduli those of its stiffness at high frequencies and the relaxed ones at low."""
+    omega = np.logspace(-3, 2, 31)
+    _, g = VISCO.viscoelasticity.complex_moduli(omega, *bulk_shear(3.0, 0.3))
+    own = prony_series(omega, g)
+    assert own.error < 1e-12 and own.times == pytest.approx([1.0, 10.0], rel=1e-9)
+    assert own.weights == pytest.approx(np.array([0.5, 0.3]) * g0(), rel=1e-9)
+    assert own.relaxation([0.0]) == pytest.approx(g0(), rel=1e-12)
+    mesh = mesh_layers()
+    response = dynamic_stiffness(mesh, {0: VISCO, 1: ELASTIC}, omega)
+    across = prony_series(omega, response.tensors[:, 3, 3])
+    assert across.error < 1e-10 and across.times.size == 2
+    assert not np.allclose(across.times, [1.0, 10.0], rtol=1e-3)  # (its own times)
+    for times in ([1.02689629, 1.02689829, 10.16482612],  # (where the fits of some
+                  [1.02689631, 1.02689744, 10.16482588, 10.16484434],  # machines ended)
+                  [1e-6, 1.0, 1.05, 10.0, 1e5]):  # fmt: skip
+        again = prony_series(omega, response.tensors[:, 3, 3], times=times)
+        assert again.times == pytest.approx(across.times, rel=1e-8) and again.error < 1e-10
+    exact = 1.0 / (5 / 8 / g + 3 / 8 / 12.5)
+    assert np.allclose(across.complex(omega), exact, rtol=1e-10)
+    gamma, ramp, end = 0.01, 0.05, 30.0
+    path = {"times": [0, ramp, end], "increments": [5, 240],
+            "strain": {"11": [0, 0, 0], "22": [0, 0, 0], "33": [0, 0, 0],
+                       "23": [0, gamma, gamma], "31": [0, 0, 0], "12": [0, 0, 0]}}  # fmt: skip
+    relax = homogenize(mesh, {0: VISCO, 1: ELASTIC}, properties=[], paths={"relax": path},
+                       bcs=["periodic"])["relax.periodic"]  # fmt: skip
+    t = relax.times[:, None]
+    w, tau, rate = across.weights, across.times, gamma / ramp
+    rising = rate * (across.relaxed * t[:, 0] + (w * tau * -np.expm1(-t / tau)).sum(axis=1))
+    fading = np.exp(-(t - ramp) / tau) - np.exp(-t / tau)
+    held = rate * (across.relaxed * ramp + (w * tau * fading).sum(axis=1))
+    expected = np.where(t[:, 0] <= ramp, rising, held)
+    assert np.abs(relax.stress[1:, 3] - expected[1:]).max() < 2e-5 * np.abs(expected).max()
+    material = effective_viscoelasticity(response)
+    assert material.fit["shear"].error < 1e-5 and material.fit["bulk"].error < 1e-5
+    high, low = response.shear[-1], response.shear[0]
+    assert material.fit["shear"].instantaneous == pytest.approx(high.real, rel=2e-2)
+    assert material.fit["shear"].relaxed == pytest.approx(low.real, rel=2e-2)
+    assert material.viscoelasticity is not None and material.young > 0
+    with pytest.raises(ValueError, match="dynamic_stiffness"):
+        effective_viscoelasticity(complex_conductivity(mesh, {0: Material(permittivity=1.0),
+                                                              1: Material(permittivity=2.0)},
+                                                       omega[:2]))  # fmt: skip
+    with pytest.raises(ValueError, match="one modulus per frequency"):
+        prony_series(omega, g[:-1])
+
+
+def g0():
+    """The instantaneous shear modulus of the viscoelastic phase."""
+    return bulk_shear(3.0, 0.3)[1]

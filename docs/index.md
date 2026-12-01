@@ -39,9 +39,12 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-43 models of random and architected media: Boolean models, packings, fibres,
-tessellations, Gaussian fields, dead leaves, automata and growths, lattices, foams,
-triply periodic surfaces, bio-inspired structures; periodic or not, combined, nested; and the shapes of Microgen (3MAH).
+49 models of random and architected media: Boolean models, packings, fibres,
+tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
+strut and plate lattices, foams, triply periodic surfaces, woven textiles, bio-inspired
+structures, images segmented into their phases; periodic or not, combined, nested;
+hierarchical structures of any models four or five levels deep, chains or trees; and
+the shapes of Microgen (3MAH).
 ::::
 
 ::::{container} card
@@ -56,15 +59,21 @@ from voxels.
 **[Measure](measures.md)**
 
 Fractions, specific surface, covariance, chords, tortuosity, percolation thresholds,
-stereology, textures..., each beside the closed form of its model when there is one.
+stereology, textures..., each beside the closed form of its model when there is one; on
+the implicit geometry itself, exactly; the model of an image identified.
 ::::
 
 ::::{container} card
 **[Compute properties](properties.md)**
 
 Elastic, thermal, electrical, dielectric, magnetic and diffusive properties, their weak
-and strong couplings, harmonic regimes, waves, flow and sound: an FFT solver on voxels
-(CPU or GPU), finite elements on conforming meshes, extended finite elements.
+and strong couplings, thermo-chemo-elastic fields in time, harmonic regimes, waves, flow
+and sound, the magnetic domains of ferromagnets and their magnetostriction, hierarchies
+level by level and the buckling of their levels: an FFT
+solver on voxels (CPU or GPU), finite elements on conforming meshes — in
+space, or in the plane of the structures that do not vary along an axis —, extended finite
+elements. The phases take their materials from a [library](library.md) of metals,
+crystals, ceramics, polymers, fibres and fluids, by their names.
 ::::
 
 ::::{container} card
@@ -92,9 +101,10 @@ volume, the integral range, the volume and the number of realizations for a prec
 ::::{container} card
 **[Design](design.md)**
 
-Periodic cells optimized for their homogenized properties, compatible assemblies of
-building blocks, lattices with defects and their rigidity, holes shaped on their exact
-geometry, patterns after buckling.
+Periodic cells optimized for their homogenized properties, active structures designed for
+the shapes they take along a stimulus, compatible assemblies of building blocks, lattices
+with defects and their rigidity, holes shaped on their exact geometry, patterns after
+buckling.
 ::::
 
 :::::
@@ -204,6 +214,7 @@ Overview <guide>
 models
 geometry
 measures
+Library of materials <library>
 properties
 Guide to the physics <physics>
 behaviours

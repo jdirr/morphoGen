@@ -10,6 +10,7 @@ Generation and voxelization at 256³ voxels (16.8 M voxels), 4-core container,
 | poisson_fibers | 322 fibres | 0.13 s |
 | hardcore_spheres | 1 934 spheres, p = 0.3 | 0.14 s |
 | strut_lattice | octet, 3 300 struts | 0.18 s |
+| plate_lattice | isotropic cubic and octet plates, 125 cells | 0.6 s |
 | tpms | sheet gyroid, 125 cells | 0.39 s |
 | gaussian_excursion | 59 756 Fourier modes | 1.9 s |
 | voronoi / laguerre | 5 000 cells | 5.0 s / 6.3 s |
@@ -53,6 +54,18 @@ Homogenization (`python examples/homogenization.py`, same container):
 The gyroid's stiffness comes out cubic to 0.01 % (normal–shear couplings below
 10⁻⁴ C11), with its solid fraction within 0.6 % of the target.
 
+Bloch waves and the Bloch buckling of plates (`band_structure`, `plate_band_structure`,
+`plate_buckling`; 10-node elements, same container): a factorization and the Arnoldi
+iterations of ARPACK per wave vector, the wave vectors on threads (`set_num_threads`),
+the same values to the bit on any number of them. In parentheses, the symmetric Lanczos
+of the real form of the Hermitian problem, of twice the size, used before:
+
+| Cell | Computation | 1 thread | 4 threads |
+|---|---|---|---|
+| trampoline plate of Bilal and Hussein, 8 577 nodes (24 300 unknowns) | 6 bands at 9 wave vectors of Γ–X | 38 s (69 s) | 15 s (28 s) |
+| same | 2 buckling modes at 9 wave vectors of Γ–X–M | 82 s (250 s) | 34 s (93 s) |
+| sphere in a cell of 8³ voxels, 4 913 nodes (12 288 unknowns) | 10 bands at 17 wave vectors of Γ–X–M–Γ–R | 176 s (701 s) | |
+
 FFT solvers on the GPU (`python examples/gpu_benchmark.py`; a laptop with an Intel
 i9-13900H, 20 threads, and an NVIDIA RTX 3000 Ada laptop GPU, 8 GB):
 
@@ -82,6 +95,18 @@ in the middle of a loading, per point:
 An update of the points of 128³ voxels (2.1 M points) thus takes 0.2 s in a von Mises
 matrix and 1.1 s in a porous one; finite strains add the logarithmic strain and its
 tangent, about a quarter of a microsecond per point.
+
+The magnetoelastic cells (`magnetization_curve`, `magnetostriction`, `field_stiffening`;
+10-node elements, the displacement and the magnetic potential at each node, the same
+container): each iteration of Newton's method factorizes the tangent of the whole cell
+(SuperLU), the factorization reused while the iterations converge fast, so that the cost
+grows faster than the number of unknowns:
+
+| Cell | Unknowns | Computation | Time |
+|---|---|---|---|
+| one iron sphere, coarse (the tool *Magnetorheological elastomer*) | 16 k | the magnetization, the rod and the rheometer at three fields | 100 s |
+| one sphere: a cubic lattice and chains (the [tutorial](tutorial_mre.md)) | 16 k each | the same at four fields, and the dynamic moduli at four frequencies | 4 min in all |
+| eight spheres in four chains (the template `magnetorheological_elastomer`) | 48 k | the magnetization, the rod and the rheometer at three fields | 24 min |
 
 The study of the template `rve_poisson_fibers_fe` (25 realizations, KUBC and MBC, three
 properties) takes about 7 minutes in one process. Realizations are independent: run

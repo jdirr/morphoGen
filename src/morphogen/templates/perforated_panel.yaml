@@ -1,0 +1,38 @@
+# A micro-perforated panel: round holes of 0.4 mm through a sheet of steel 0.4 mm thick,
+# 1 % open (one hole, the section of a long fibre, in each periodic cell of 3.54 mm), solved
+# as a plate periodic in its plane: its cell is the sheet with its hole stacked over the
+# mesh of the plane (mesh.plate), the hole a void phase. Its stiffness of Kirchhoff and
+# Love (that of the sheet, 2.8 % softer for its holes: A11 = 85.4 GPa mm), the permeance of
+# its holes (the creeping flow through the sheet between layers of fluid, for a unit
+# viscosity: 8.0e-5 mm, the resistance 1 / P 1.25e4 / mm, Sampson's ends included: 1.8 %
+# above his hole and its tube in series) and their inertance (the potential flow: the mass
+# per unit area over the density, 68 mm, a tortuosity of 1.70, ends of 0.14 mm each, 0.70
+# of the radius). Both make the panel a layer of the equivalent fluid of its holes
+# (homogenization.plates.panel_parameters), whose absorption over a cavity of air comes
+# from homogenization.acoustics.perforated_panel: over 50 mm, 0.93 at 800 Hz (Maa's model:
+# 0.87; the tutorial of plates).
+model:
+  type: long_fibers           # the holes, along z
+  radius: 0.2                 # mm
+  volume_fraction: 0.01       # 1 % open
+  min_gap: 0.1
+domain:
+  size: [3.5449, 3.5449, 0.4] # one hole per cell, the sheet as thick as the plate
+  periodic: true
+seed: 1
+mesh:
+  size: 1.0                   # in the plane (finer at the edges of the holes)
+  order: 2
+  plate:                      # the sheet, the holes through it
+    - {thickness: 0.4}
+homogenization:
+  method: fe
+  materials:
+    0: {young: 200.0, poisson: 0.3}   # steel (GPa)
+    1: void                           # the holes
+  boundary_conditions: [periodic]     # the cell periodic in its plane, its faces free
+  properties: [plate_stiffness, plate_permeance, plate_inertance]
+  tolerance: 1.0e-6
+outputs:
+  directory: out/perforated_panel
+  name: panel

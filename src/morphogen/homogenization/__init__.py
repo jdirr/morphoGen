@@ -7,7 +7,12 @@ Two solvers, chosen by the representation of the sample:
   mixed, periodic or static (``subc``) boundary conditions;
 * an FFT-preconditioned solver on voxel images, with periodic conditions;
 * extended finite elements on a regular grid cut by the level set of the morphology
-  (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs.
+  (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs;
+* finite elements of the plane on triangular meshes of the structures invariant across it
+  (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions;
+* finite elements of the cell of a plate periodic in its plane, through its thickness
+  (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love, and the
+  Bloch waves of the cell (:func:`~morphogen.homogenization.bloch.plate_band_structure`).
 
 All solve linear elasticity (with thermal expansion) and the transport phenomena of a
 scalar potential: heat and electrical conduction, dielectrics, magnetostatics and
@@ -75,7 +80,9 @@ from morphogen.homogenization.bloch import (
     BandStructure,
     band_structure,
     brillouin_path,
+    laminate_waves,
     long_wavelength_speeds,
+    plate_band_structure,
     scalar_band_structure,
 )
 from morphogen.homogenization.bounds import bounds
@@ -115,10 +122,29 @@ from morphogen.homogenization.laws import (
     fit_hyperelasticity,
 )
 from morphogen.homogenization.materials import VOID, Material, materials_from_config
+from morphogen.homogenization.mesh_flow import mesh_permeability
 from morphogen.homogenization.nonlinear import KINEMATICS, NonlinearFEProblem, simulate_point
 from morphogen.homogenization.ntfa import NTFAModel, train_ntfa
+from morphogen.homogenization.panels import (
+    PanelCollapse,
+    panel_buckling,
+    panel_collapse,
+    panel_deflection,
+    panel_frequencies,
+)
 from morphogen.homogenization.paths import LoadingPath, PathResult
 from morphogen.homogenization.photonic import electromagnetic_band_structure
+from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
+from morphogen.homogenization.plane_flow import plane_permeability
+from morphogen.homogenization.plate_buckling import (
+    PlateBuckling,
+    homogenized_buckling,
+    laminate_buckling,
+    plate_buckling,
+)
+from morphogen.homogenization.plate_collapse import PlateCollapse, YieldLineMoments, plate_collapse
+from morphogen.homogenization.plate_strength import PlateStrength, plate_strength
+from morphogen.homogenization.plates import plate_cell, plate_stiffness, plate_waves
 from morphogen.homogenization.poroelastic import poroelastic_tensors, swelling_tensor
 from morphogen.homogenization.xfem import (
     LevelSetSample,
@@ -159,10 +185,16 @@ __all__ = [
     "NonlinearFEProblem",
     "NonlinearFFTProblem",
     "NonlinearXFEMProblem",
+    "PanelCollapse",
     "PathBifurcation",
     "PathResult",
     "PhaseStatistics",
+    "PlaneElasticProblem",
+    "PlaneThermalProblem",
     "Plasticity",
+    "PlateBuckling",
+    "PlateCollapse",
+    "PlateStrength",
     "Response",
     "Sines",
     "Solution",
@@ -170,6 +202,7 @@ __all__ = [
     "Viscoelasticity",
     "XFEMElasticProblem",
     "XFEMThermalProblem",
+    "YieldLineMoments",
     "absorption",
     "acoustic_parameters",
     "apparent_bulk_modulus",
@@ -187,15 +220,31 @@ __all__ = [
     "fatigue",
     "fit_hyperelasticity",
     "homogenize",
+    "homogenized_buckling",
     "isotropic_projection",
     "isotropy_errors",
+    "laminate_buckling",
+    "laminate_waves",
     "long_wavelength_speeds",
     "make_problem",
     "materials_from_config",
+    "mesh_permeability",
+    "panel_buckling",
+    "panel_collapse",
+    "panel_deflection",
+    "panel_frequencies",
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
     "permeability_tensor",
+    "plane_permeability",
+    "plate_band_structure",
+    "plate_buckling",
+    "plate_cell",
+    "plate_collapse",
+    "plate_stiffness",
+    "plate_strength",
+    "plate_waves",
     "poroelastic_tensors",
     "post_bifurcation",
     "scalar_band_structure",
