@@ -61,6 +61,8 @@ from morphogen.stopping import checkpoint
 GAMMA0 = 2.211e5
 #: The laws of the magnetocrystalline anisotropy
 ANISOTROPIES = ("uniaxial", "cubic")
+#: ``2 tan(1/2)``: the step of the relaxation that turns a moment by one radian
+_TURN = 2.0 * math.tan(0.5)
 
 
 @dataclass(frozen=True)
@@ -284,7 +286,8 @@ class Micromagnet:
         """The state of least energy near ``m`` in the ``applied`` field: the damping alone
         (the steepest descent on the sphere) by the steps of Barzilai and Borwein (Exl et
         al. 2014), each step ``m ← [(1 − τ²|m×H|²/4) m + τ (m×H)×m] / (1 + τ²|m×H|²/4)``
-        (which keeps ``|m| = 1``), until the torque is ``tol`` times the largest ``Ms``.
+        (which keeps ``|m| = 1``; ``τ`` such that no moment turns by more than a radian),
+        until the torque is ``tol`` times the largest ``Ms``.
         Returns the state and the number of iterations."""
         m = self._normalized(np.array(m, dtype=float))
         h = self.field(m, applied)
@@ -305,14 +308,20 @@ class Micromagnet:
                         np.sum(y * y))  # fmt: skip
                 tau = min(max(tau, 1e-6 / float(self.ms.max())), 1e3 / float(self.ms.max()))
             previous = (m, d)
-            c2 = (0.25 * tau**2) * np.sum(d * d, axis=-1, keepdims=True)
+            # no voxel turned by more than a radian in a step: the long steps of Barzilai
+            # and Borwein would flip the moments of stiff spots (the cores of vortices, the
+            # defects of a random state) back and forth
+            largest = float(np.sqrt(np.max(np.sum(d * d, axis=-1))))
+            step = min(tau, _TURN / max(largest, 1e-300))
+            c2 = (0.25 * step**2) * np.sum(d * d, axis=-1, keepdims=True)
             # (|m| = 1 in exact arithmetic; normalized against the rounding, which the
             # stiff exchange of fine voxels would amplify)
-            m = self._normalized(((1.0 - c2) * m + tau * d) / (1.0 + c2))
+            m = self._normalized(((1.0 - c2) * m + step * d) / (1.0 + c2))
             h = self.field(m, applied)
         raise RuntimeError(f"micromagnetics: no equilibrium after {maxiter} iterations "
                            f"(torque {self.torque(m, h):.3g}); refine the voxels below the "
-                           "exchange length, or raise maxiter")  # fmt: skip
+                           "exchange length, start from a uniform state, or raise "
+                           "maxiter")  # fmt: skip
 
     def llg(self, m, applied, duration: float, *, damping: float = 0.02,
             gamma: float = GAMMA0, tol: float = 1e-5, frames: int = 0,

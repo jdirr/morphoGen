@@ -16258,8 +16258,8 @@ precession at `γ0 H / (1 + α²)` and its damping, `tan(θ/2)` decaying as `exp
 (the guide to the physics): decoupled (`coupling = 0`), the remanence of independent
 particles of Stoner and Wohlfarth, 0.52 against 1/2, and a coercive field of 0.41 `H_K`
 (0.48 for infinitely many); coupled by their exchange, the enhanced remanence of
-nanocrystalline magnets (0.67) and a coercive field ten times lower, nucleated at the
-boundaries of the grains (Kneller & Hawig 1991).
+nanocrystalline magnets (0.67) and a coercive field of a tenth of `H_K`, the reversal
+nucleated at the boundaries of the grains (Kneller & Hawig 1991).
 
 ## References
 
