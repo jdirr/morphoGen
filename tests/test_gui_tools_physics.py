@@ -283,6 +283,8 @@ def test_the_magnetostriction_of_the_domains(tmp_path):
     assert pressed["remanence Mr/Ms"] > values["remanence Mr/Ms"]
     plain = _run(session, "magnetic_domains", {**params, "magnet": "permalloy"})["values"]
     assert "magnetostriction at the highest field (ppm)" not in plain
+    linked = _run(session, "magnetic_domains", {**params, "interaction": True})["values"]
+    assert linked["magnetostriction at the highest field (ppm)"] < 0.0
 
 
 def test_the_reversal_curves_of_the_domains(tmp_path):

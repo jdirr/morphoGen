@@ -43,7 +43,7 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   (`micromagnetics.elastic` in the runs), the stresses of the incompatibility of the
   free strains, solved in one step by the Green operator of the cell in Fourier space
   (Khachaturyan's microelasticity; `Micromagnet.stress_field`), add their Gibbs energy
-  and their field. Exact: the stresses of constrained layers of domains, the walls of 90°
+  and their field; in the tool *Magnetic domains* too (iron, nickel or a custom magnet). Exact: the stresses of constrained layers of domains, the walls of 90°
   on {110} free of stress, the field the derivative of the energy on grids of even and
   odd sizes (the Nyquist waves of mixed wave vectors set to zero).
 

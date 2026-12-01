@@ -804,6 +804,9 @@ MAGNETS = {
     "nickel": (4.9e5, 9.0e-12, -5.7e3, "cubic", (-45.9e-6, -24.3e-6)),
     "permalloy": (8.6e5, 1.3e-11, 0.0, "uniaxial", (0.0, 0.0)),
 }
+#: The elasticity (Young's modulus, Pa; Poisson's ratio) of the magnetostrictive magnets
+#: of the tool of the domains, by which their domains interact
+ELASTICITY = {"iron": (211e9, 0.29), "nickel": (200e9, 0.31)}
 MAGNET_CHOICES = (
     ("ndfeb", "Nd2Fe14B: hard, uniaxial"),
     ("cobalt", "cobalt: uniaxial"),
@@ -1083,6 +1086,12 @@ def _domain_cell(p: dict):
         Field("stress", "float", 0.0, label="uniaxial stress along the field", unit="MPa",
               doc="tension positive, on a magnetostrictive magnet: an anisotropy (3/2) λ σ "
                   "along the field, the Villari effect", when={"evolution": ["loop"]}),
+        Field("interaction", "bool", False, label="the domains interact by their strains",
+              doc="a magnetostrictive magnet: the stresses of the incompatibility of the free "
+                  "strains of its domains (a homogeneous elasticity: that of iron or nickel, or "
+                  "the Young's modulus below)", when={"evolution": ["loop"]}),
+        Field("young", "float", 200.0, label="Young's modulus of the custom magnet", unit="GPa",
+              when={"magnet": ["custom"]}),
         Field("duration", "float", 0.5, label="duration of the reversal", unit="ns",
               when={"evolution": ["reversal"]}),
         Field("damping", "float", 0.1, label="damping α", when={"evolution": ["reversal"]}),
@@ -1139,12 +1148,16 @@ def magnetic_domains(p: dict, ctx) -> dict:
     fields = loop_fields(top, steps, direction)
     coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
     stress = 1e6 * float(p.get("stress") or 0.0) * np.outer(direction, direction)
+    elasticity = None
+    if p.get("interaction") and magnet.magnetostrictive:
+        elasticity = ELASTICITY.get(p["magnet"]) or (1e9 * float(p.get("young") or 200.0), 0.3)
     ctx.progress(0.1, "the hysteresis loop")
     # the states of the descending branch, and those of the loop back on small cells
     keep = range(len(fields)) if max(image.shape) <= 48 else range(steps + 1)
     loop = hysteresis(image, {1: magnet}, fields, grains=grains, orientations=orientations,
                       coupling=coupling, demagnetizing=SHAPES[p["specimen"]],
-                      tol=1e-4, maxiter=20000, keep=list(keep), stress=stress)  # fmt: skip
+                      tol=1e-4, maxiter=20000, keep=list(keep), stress=stress,
+                      elasticity=elasticity)  # fmt: skip
     strains = loop.magnetostriction
     rows = [{"μ0H (T)": float(b * MU0), "M/Ms along the field": float(m),
              "relaxation iterations": int(i)}
