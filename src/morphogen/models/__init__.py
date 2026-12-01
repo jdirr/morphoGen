@@ -26,6 +26,8 @@
                              Fischer-Koch S, lidinoid, split P, I2-Y): sheets, networks, graded
 ``spinodoid``                Spinodoids: levels of sums of waves of one wavelength in random
                              directions or cones (Kumar et al. 2020), graded
+``hybrid``                   Two models blended across a plane, a cylinder or a sphere
+                             (multi-morphology architectures)
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
 ``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
                              {111} planes (cubic, bcc, fcc) and their isotropic mixtures
@@ -119,6 +121,7 @@ from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, Sphere
 from morphogen.models.hierarchical import HierarchicalLattice
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
+from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
@@ -192,6 +195,8 @@ __all__ = [
     "HierarchicalStructure",
     "Hierarchy",
     "Honeycomb",
+    "Hybrid",
+    "HybridStructure",
     "ImageModel",
     "ImageStructure",
     "Laguerre",

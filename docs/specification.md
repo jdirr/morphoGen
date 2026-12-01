@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.255 |
+| Version | 1.256 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -362,6 +362,8 @@ centred on morphological modelling.
 | Delivered | FR-G29 (`tpms`, [theory.md](theory.md) §140): six more nodal surfaces (Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y; Lord & Mackay 2003), their derivatives for the first-order distance; the network `upper_network` on the other side of the level; `fraction_gradient` along `gradient_axis`, the level of each position that of its fraction (any piecewise-linear profile, in non-periodic domains) |
 | Additive manufacturing: spinodoids (2026-12-01) | The stochastic architectures of Kumar et al. (2020) and of Top6Meta's spinodal module. |
 | Delivered | FR-G30 (`spinodoid`, [theory.md](theory.md) §141): `n_waves` waves of a `wavelength`, directions uniform or within `cone_angles` (lamellar, columnar, cubic), random phases; the three solids at a level of the normal law, graded by `fraction_gradient`; the modes of a shell of `bandwidth` in periodic boxes; the specific surface by Rice's formula; grids by products of complex matrices |
+| Additive manufacturing: hybrids (2026-12-01) | Multi-morphology architectures, as Top6Meta's hybrids, for any two models. |
+| Delivered | FR-G31 (`hybrid`, [theory.md](theory.md) §142): `transition` linear, cylindrical or spherical, `position`, `radius`, `center` and `width` (the sigmoid of Yang et al. 2014), the functions bounded by `scale` before they are blended, each model where the weight is 0 or 1, the slope bounded by `max(L_1, L_2) + D / 2w` |
 
 ## 4. Scope
 
@@ -439,6 +441,7 @@ version, 0.1).
 | FR-G28 | Plate lattices: plates on the {100}, {110} and {111} planes of the cubic lattices and their mixtures, given by thicknesses or an exact relative density, the isotropic ratios of the mixtures; their exact density, specific surface and convex pieces; the stiffness of the membranes at low density | S | 3d |
 | FR-G29 | TPMS: ten surfaces (gyroid, Schwarz P and D, Neovius, Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y), the networks on either side of a level and the sheet, at a level, a volume fraction or a profile of the volume fraction along an axis (graded TPMS) | S | 1d |
 | FR-G30 | Spinodoids: the levels of sums of waves of one wavelength in random directions, on the sphere or within cones about the axes, the network, the sheet or the other network at a level, a fraction or a profile of fractions, periodic in periodic boxes; their specific surface by Rice's formula | S | 1d |
+| FR-G31 | Hybrid architectures: two models with implicit functions blended across a plane, a cylinder or a sphere by a sigmoid of the distance to it, their bounded functions mixed continuously; a bound of the slope of the blend | S | 1d |
 
 ### 5.2 Representations
 
@@ -1427,6 +1430,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.253 | 2026-12-01 | Forchheimer's law through OpenFOAM: periodic flows at finite Reynolds numbers, the weak inertia and Forchheimer's law fitted (FR-E19, §3.12) |
 | 1.254 | 2026-12-01 | TPMS: ten surfaces, the other network and graded TPMS (FR-G29, §3.12) |
 | 1.255 | 2026-12-01 | Spinodoids: sums of waves of one wavelength, cones, grading, Rice's surface (FR-G30, §3.12) |
+| 1.256 | 2026-12-01 | Hybrid architectures: two models blended across a plane, a cylinder or a sphere (FR-G31, §3.12) |
 
 ## 14. References
 

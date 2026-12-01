@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
@@ -16703,6 +16703,56 @@ their cones within 5 %, the moments of isotropic and narrow cones, Rice's closed
 graded sheet whose slabs follow the profile within 0.025, written and read back; the
 levels of the normal law and the errors; a run from a configuration to its STL surface.
 
+## 142. Hybrid architectures: two models blended across a transition (`models.hybrid`)
+
+Multi-morphology architectures pass from one structure to another within a part: a
+gyroid into a Schwarz P along a beam, a strut lattice at the core of a cylinder and a TPMS
+around it. Yang et al. (2014) blend the functions of two TPMS with a sigmoid of the
+position; `hybrid` blends any two models with implicit functions (§75), each solid the set
+where its function $\varphi_i$ (negative inside, a signed or first-order distance) is
+negative:
+
+$$
+\varphi = \alpha\,\tilde\varphi_1 + (1 - \alpha)\,\tilde\varphi_2, \qquad
+\alpha = \frac{1}{1 + e^{G/w}}, \qquad \tilde\varphi_i = D\tanh(\varphi_i/D),
+$$
+
+$G$ the signed distance to the surface of the transition (`transition`): a plane across
+an axis ($G = x_a - x_0$, `position`, by default the middle of the domain), a cylinder about
+an axis ($G = r - R$) or a sphere ($G = |x - c| - R$; `radius` by default a quarter of the
+smallest edge across the axis, `center` the centre of the domain); $w$ the `width` of the
+transition ($\alpha$ goes from 0.9 to 0.1 over $4.4w$; Top6Meta's sharpness $k$ is $1/w$).
+The first model lies below the plane, inside the cylinder or the sphere ($G < 0$,
+$\alpha \to 1$), the second beyond.
+
+**Bounded functions.** Blending distances rather than the raw functions of the TPMS makes
+the two terms comparable for any pair of models; but a first-order distance
+$(\varphi - t)/|\nabla\varphi|$ grows without bound near the critical points of $\varphi$,
+far from its surface (4 cells for a gyroid at a fraction 0.2), and would outweigh the
+other model there. The bound $D\tanh(\varphi/D)$ keeps the zero set and the slope at the
+surface ($D\tanh(x/D) = x - x^3/3D^2 + \dots$) and caps the values at $D$ (`scale`, by
+default the larger median $|\varphi_i|$ of the two realizations on 4096 points of the
+domain). The slope of the blend is then at most
+
+$$
+L \le \max(L_1, L_2) + \frac{D}{2w},
+$$
+
+as $|\tilde\varphi_1 - \tilde\varphi_2| \le 2D$ and $|\nabla\alpha| \le 1/4w$: the bound
+that the exact measures (§104) and meshes (§75) use. Where $\alpha$ is within $10^{-6}$ of 1 or 0,
+the hybrid is the first or the second model, voxel for voxel. Within the transition the
+blend of two sheets is thinner than either (their walls do not overlap): the fraction of a
+gyroid sheet blended into a Schwarz P sheet, both at 0.25, falls to about 0.19 there; wider
+transitions smooth it. The blend is not periodic.
+
+Validated in `tests/test_hybrid.py`: a gyroid sheet into a Schwarz P sheet along $z$,
+equal to each model voxel for voxel far from the plane, the weight the sigmoid of the
+distance, the level set negative exactly on the solid voxels and the points; an octet
+lattice inside a cylinder and a sphere within a gyroid, the core the lattice, the bound of
+the slope, a realization read back; the bounded functions (the same signs, the same values
+near the surfaces, the blend within $D$); the default position, radius, centre and scale,
+the errors; a run from a configuration to its STL surface.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17875,3 +17925,6 @@ See [specification.md](specification.md#14-references). In addition:
   326–340.
 * Kumar, S., Tan, S., Zheng, L., Kochmann, D. M. (2020). Inverse-designed spinodoid
   metamaterials. *npj Comput. Mater.* 6, 73.
+* Yang, N., Quan, Z., Zhang, D., Tian, Y. (2014). Multi-morphology transition
+  hybridization CAD design of minimal surface porous structures for use in tissue
+  engineering. *Comput.-Aided Des.* 56, 11–21.

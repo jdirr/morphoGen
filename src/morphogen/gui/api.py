@@ -203,7 +203,9 @@ MODEL_FAMILIES = {
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
         "aggregation", "branching", "spinodal",
     ),
-    "Assemblies and combinations": ("tile_assembly", "combination", "coating", "hierarchy"),
+    "Assemblies and combinations": (
+        "tile_assembly", "combination", "hybrid", "coating", "hierarchy",
+    ),
 }  # fmt: skip
 
 

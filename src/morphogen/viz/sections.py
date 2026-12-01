@@ -79,6 +79,7 @@ from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
+from morphogen.models.hybrid import HybridStructure
 from morphogen.models.image import ImageStructure
 from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
@@ -134,6 +135,7 @@ _POINTWISE = (
     PrimitiveUnion,
     TPMSStructure,
     SpinodoidStructure,
+    HybridStructure,
     Tessellation,
     GaussianField,
     LatticeField,

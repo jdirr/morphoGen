@@ -3635,6 +3635,8 @@ morphogen.models: HierarchicalLattice
 morphogen.models: HierarchicalStructure
 morphogen.models: Hierarchy
 morphogen.models: Honeycomb
+morphogen.models: Hybrid
+morphogen.models: HybridStructure
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
 morphogen.models: Laguerre
@@ -4064,6 +4066,19 @@ morphogen.models.honeycomb.WoodRays(boundary, z, u, cells, width, height, cell_l
 morphogen.models.honeycomb.WoodRays.cell_distance(self, ray, u, rel, across)
 morphogen.models.honeycomb.WoodRays.locate(self, boundary, z)
 morphogen.models.honeycomb.WoodRays.to_dict(self)
+morphogen.models.hybrid.Hybrid(models=(), transition='linear', axis=2, position=None, radius=None, center=None, width=0.1, scale=None)
+morphogen.models.hybrid.Hybrid.generate(self, domain, seed=None)
+morphogen.models.hybrid.Hybrid.theory(self, domain=None)
+morphogen.models.hybrid.HybridStructure(domain, parts, transition, axis, position, radius, center, width, scale, **kw)
+morphogen.models.hybrid.HybridStructure.contains(self, points)
+morphogen.models.hybrid.HybridStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.hybrid.HybridStructure.level_set_at(self, points, reach=inf)
+morphogen.models.hybrid.HybridStructure.lipschitz
+morphogen.models.hybrid.HybridStructure.signed_distance(self, points)
+morphogen.models.hybrid.HybridStructure.summary(self)
+morphogen.models.hybrid.HybridStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.hybrid.HybridStructure.weight(self, points)
+morphogen.models.hybrid.TRANSITIONS
 morphogen.models.image.EXAMPLE
 morphogen.models.image.ImageModel(file='example_image.npz', array=None, classes=2, thresholds=None, sigma=0.0, spacing=None, window='origin')
 morphogen.models.image.ImageModel.active_phases(self)

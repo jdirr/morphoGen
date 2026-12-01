@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* Hybrid architectures (`hybrid`, [docs/theory.md](docs/theory.md) §142): two models blended
+  across a plane, a cylinder or a sphere (`transition`, `position`, `radius`, `center`), the
+  first below the plane or inside, the second beyond, by a sigmoid of the distance to the
+  surface of width `width` (Yang et al. 2014): a gyroid into a Schwarz P along a beam, a
+  strut lattice at the core of a cylinder in a TPMS. Any two models with implicit
+  functions: their functions bounded by `scale` (`D tanh(phi / D)`) before they are
+  blended, so that a first-order distance that grows far from its surface does not
+  outweigh the other model; the slope of the blend bounded for the exact measures and
+  meshes. Public interface: `Hybrid`, `HybridStructure`.
 * Spinodoids (`spinodoid`, [docs/theory.md](docs/theory.md) §141): the level of a sum of
   waves of one wavelength (Cahn 1965; Soyarslan et al. 2018; Kumar et al. 2020), their
   directions uniform on the sphere or within cones about the axes (`cone_angles`:
