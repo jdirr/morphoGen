@@ -834,7 +834,7 @@ def panel_collapse(moment, size, edges: str = "SSSS", *, hogging=None, corners: 
         starts = [np.concatenate([best, np.tile(shape, count)])
                   for shape in ((1.4, -0.85), (0.0, 0.0), (2.9, -2.2))]  # fmt: skip
         fanned, found = _minimize(mechanism.pressure, starts, gradient=True)
-        if fanned < value:
+        if fanned < value * (1.0 - 1e-12):  # (fans that lower it beyond the rounding)
             value, best = fanned, found
     rotations = mechanism.rotations(best)
     lines: list = []
