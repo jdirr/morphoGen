@@ -143,8 +143,9 @@ The workspace is saved to a folder and opened again in another session (**Save�
   segments of its fibres: Voigt, the layers and Reuss) or
   by extended finite elements (XFEM) on a grid cut by the level set; a hierarchical
   structure homogenized level by level from the smallest, its levels one inside the
-  other and, for a hierarchy of lattices of struts, the compression at which each level
-  buckles (*Hierarchy, level by level*); the stiffness of a
+  other, the laws of the branches of a tree and, for a hierarchy of lattices of struts
+  (tubes at its last level too), the compression at which each level buckles
+  (*Hierarchy, level by level*); the stiffness of a
   plate periodic in its plane (Kirchhoff and Love: its matrices A, B and D, its membrane
   and bending moduli, the strains and curvatures of the free plate under a change of
   temperature), skins stacked over the section of the morphology (a sandwich over a
@@ -231,7 +232,10 @@ The workspace is saved to a folder and opened again in another session (**Save�
   their evolution along the loop; or their evolution in time, saturated and then under the
   opposite field applied at once — their precession, their damping and, at a temperature,
   their thermal fluctuations —, the magnetization against the time, the domains as they
-  reverse and their video);
+  reverse and their video; or their first-order reversal curves and their FORC diagram;
+  for a magnetostrictive magnet — iron, nickel —, the strain along the field along the
+  loop, the butterfly, under a stress along the field, its domains interacting by their
+  strains if asked);
 * **Couplings**: transient diffusion into a morphology (uptake curve, the fields of the
   times in 3D, the effective diffusivity), the thermal oxidation of an epoxy plate (Ernault et al.) and
   of a morphology in its volume (the oxidized layer around impermeable phases), and
