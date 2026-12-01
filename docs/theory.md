@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
@@ -16639,6 +16639,70 @@ the mean fraction of the theory, an I-WP graded along $z$; the slope of the leve
 graded split P, of median 1 within 5 % across its surface; a graded realization written
 and read back, and run from a configuration to its STL surface.
 
+## 141. Spinodoids: levels of sums of waves of one wavelength (`models.spinodoid`)
+
+Cahn (1965) described the early spinodal decomposition by a Gaussian random field whose
+spectrum is concentrated on the fastest wavelength; Soyarslan et al. (2018) and Kumar et
+al. (2020) made it a family of architected materials, the spinodoids:
+
+$$
+\varphi(x) = \sqrt{2/N}\sum_{i=1}^N \cos(k_i\cdot x + \gamma_i), \qquad
+|k_i| = \beta = 2\pi/\lambda,
+$$
+
+$N$ waves (`n_waves`, 1000 by default) of wavelength $\lambda$ (`wavelength`), of phases
+$\gamma_i$ uniform in $[0, 2\pi)$ and of directions $n_i = k_i/\beta$ uniform on the unit
+sphere, or within cones of half-angles $(\theta_1, \theta_2, \theta_3)$ about the axes
+(`cone_angles`, degrees: a direction within the cone of one axis at least,
+$|n\cdot e_a| \ge \cos\theta_a$; $(90, 90, 90)$ isotropic, $(15, 0, 0)$ lamellar,
+$(0, 15, 15)$ columnar, $(15, 15, 15)$ cubic; Kumar et al. 2020). The field has the mean 0
+and the variance 1 ($2/N \cdot N \cdot \tfrac12$), its values are nearly normal for many
+waves, and the solid is a side of a level as for the TPMS (§140): the network
+$\{\varphi \le t\}$, the sheet $\{|\varphi| \le t\}$, the other network
+$\{\varphi \ge t\}$, at $t = \Phi^{-1}(f)$, $\Phi^{-1}((1 + f)/2)$ or $\Phi^{-1}(1 - f)$
+for a volume fraction $f$ ($\Phi$ the normal law); `fraction_gradient` grades the level
+along an axis as in §140, with the slope of the level in the first-order distance
+$f/|\nabla f|$.
+
+**Rice's formula.** The gradient of the field has the second moments
+$\Lambda = E[\nabla\varphi\,\nabla\varphi^T] = \frac1N\sum_i k_i k_i^T$ ($\beta^2 E[n n^T]$,
+$\beta^2/3$ times the identity for isotropic waves). The mean number of crossings of the
+level $t$ per unit length along a direction $d$ is
+$\pi^{-1}\sqrt{d^T\Lambda d}\,e^{-t^2/2}$ (Rice 1944), and by Cauchy–Crofton (§8) the
+specific surface of the level is twice its mean over the directions:
+
+$$
+S_V(t) = \frac{2}{\pi}\,e^{-t^2/2}\,\big\langle\sqrt{d^T\Lambda d}\big\rangle_d
+\qquad\Big(= \frac{2\beta}{\pi\sqrt3}\,e^{-t^2/2}\ \text{for isotropic waves}\Big),
+$$
+
+and a sheet has two such surfaces, at $\pm t$. `theory()` gives it with the moments of the
+cones (on 20 000 directions of a Fibonacci sphere).
+
+**Periodic boxes.** The waves are then modes of the box, $k = 2\pi m/L$, those whose length
+lies in the shell $|k|/\beta \in [1 - w/2, 1 + w/2]$ (`bandwidth` $w$, 0.2) and whose
+direction lies in the cones, one of each pair $\pm m$, $N$ of them at most drawn at random:
+93 modes in a box of 4 wavelengths, 261 in a box of 6. The realization is periodic and
+its moments $\Lambda$ those of its modes.
+
+**Evaluation.** On a grid, each plane of voxels across $x$ is
+$\mathrm{Re}\,[(E_y\,\mathrm{diag}(u))\,E_z^T]$, $u_i = \sqrt{2/N}\,e^{i(k_{i,x}x +
+\gamma_i)}$ and $E_y$, $E_z$ the factors $e^{ik_{i,y}y}$, $e^{ik_{i,z}z}$ of the waves at the
+rows and columns of voxels: a product of complex matrices (a 96³ grid of 1000 waves in
+0.1 s), the gradient by $ik_a$. At points, the sum of the waves and of their gradients.
+
+Validated in `tests/test_spinodoid.py`: for the three solids of isotropic waves at a
+fraction 0.3, the fraction of the voxels (within 0.015) and the specific surface of Rice's
+formula (within 4 %; 1 to 2 % measured), the level set negative exactly on the solid voxels
+and equal to its values at points; the mean 0, variance 1 and moments $\beta^2/3$ of the
+field and of its gradient, the slope of the level set of median 1 within 5 % across its
+surface; the modes of a periodic box in the shell, the field periodic, the fraction and
+the surface of the theory; lamellar waves (thin chords along $x$: less than 0.3 of the
+others) and columnar ones (long chords along $x$: more than 3 times), Rice's surface of
+their cones within 5 %, the moments of isotropic and narrow cones, Rice's closed form; a
+graded sheet whose slabs follow the profile within 0.025, written and read back; the
+levels of the normal law and the errors; a run from a configuration to its STL surface.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17802,3 +17866,12 @@ See [specification.md](specification.md#14-references). In addition:
   surfaces with hexagonal symmetry. *J. Chem. Soc., Faraday Trans.* 86, 769–775.
 * Lord, E. A., Mackay, A. L. (2003). Periodic minimal surfaces of cubic symmetry. *Curr.
   Sci.* 85, 346–362.
+* Cahn, J. W. (1965). Phase separation by spinodal decomposition in isotropic systems.
+  *J. Chem. Phys.* 42, 93–99.
+* Rice, S. O. (1944). Mathematical analysis of random noise. *Bell Syst. Tech. J.* 23,
+  282–332.
+* Soyarslan, C., Bargmann, S., Pradas, M., Weissmüller, J. (2018). 3D stochastic
+  bicontinuous microstructures: generation, topology and elasticity. *Acta Mater.* 149,
+  326–340.
+* Kumar, S., Tan, S., Zheng, L., Kochmann, D. M. (2020). Inverse-designed spinodoid
+  metamaterials. *npj Comput. Mater.* 6, 73.

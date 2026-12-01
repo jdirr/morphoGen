@@ -196,7 +196,7 @@ MODEL_FAMILIES = {
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
-        "scale_rich_network", "tpms", "fractal_sponge", "microgen",
+        "scale_rich_network", "tpms", "spinodoid", "fractal_sponge", "microgen",
     ),
     "Bio-inspired": ("nacre", "bouligand", "osteons"),
     "Growth and patterns": (

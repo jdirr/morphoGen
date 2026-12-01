@@ -22,7 +22,10 @@
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (MicroStructPy): the Laguerre
                              cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
-``tpms``                     Gyroid, Schwarz P/D, Neovius sheet or network lattices
+``tpms``                     TPMS of ten surfaces (gyroid, Schwarz P/D, Neovius, I-WP, F-RD,
+                             Fischer-Koch S, lidinoid, split P, I2-Y): sheets, networks, graded
+``spinodoid``                Spinodoids: levels of sums of waves of one wavelength in random
+                             directions or cones (Kumar et al. 2020), graded
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
 ``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
                              {111} planes (cubic, bcc, fcc) and their isotropic mixtures
@@ -146,6 +149,7 @@ from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
+from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
@@ -229,6 +233,8 @@ __all__ = [
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",
+    "Spinodoid",
+    "SpinodoidStructure",
     "StrutLattice",
     "TPMSStructure",
     "Tessellation",

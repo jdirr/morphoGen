@@ -92,6 +92,7 @@ from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
+from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.textile import TextileStructure
 from morphogen.models.tpms import TPMSStructure
@@ -132,6 +133,7 @@ _AXES = "xyz"
 _POINTWISE = (
     PrimitiveUnion,
     TPMSStructure,
+    SpinodoidStructure,
     Tessellation,
     GaussianField,
     LatticeField,

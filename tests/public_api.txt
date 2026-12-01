@@ -3676,6 +3676,8 @@ morphogen.models: SeededTessellation
 morphogen.models: SphereChains
 morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
+morphogen.models: Spinodoid
+morphogen.models: SpinodoidStructure
 morphogen.models: StrutLattice
 morphogen.models: TPMSStructure
 morphogen.models: Tessellation
@@ -4512,6 +4514,29 @@ morphogen.models.spinodal.cahn_hilliard(c, kappa, time, *, steps=None, energy=Fa
 morphogen.models.spinodal.free_energy(c, kappa)
 morphogen.models.spinodal.structure_peak(c)
 morphogen.models.spinodal.wave_numbers(shape)
+morphogen.models.spinodoid.BANDWIDTH
+morphogen.models.spinodoid.Spinodoid(wavelength=1.0, n_waves=1000, cone_angles=(90.0, 90.0, 90.0), variant='network', volume_fraction=None, level=None, fraction_gradient=None, gradient_axis=0, bandwidth=0.2, *, anisotropy=None)
+morphogen.models.spinodoid.Spinodoid.generate(self, domain, seed=None)
+morphogen.models.spinodoid.Spinodoid.graded_levels(self)
+morphogen.models.spinodoid.Spinodoid.iso_level
+morphogen.models.spinodoid.Spinodoid.mean_fraction(self)
+morphogen.models.spinodoid.Spinodoid.theory(self, domain=None)
+morphogen.models.spinodoid.SpinodoidStructure(domain, wavelength, n_waves, cone_angles, variant, level, wave_seed, *, bandwidth=0.2, levels=None, gradient_axis=0, **kwargs)
+morphogen.models.spinodoid.SpinodoidStructure.amplitude
+morphogen.models.spinodoid.SpinodoidStructure.contains(self, points)
+morphogen.models.spinodoid.SpinodoidStructure.field(self, grid, gradient=False)
+morphogen.models.spinodoid.SpinodoidStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.spinodoid.SpinodoidStructure.level_set_at(self, points, reach=inf)
+morphogen.models.spinodoid.SpinodoidStructure.second_moments(self)
+morphogen.models.spinodoid.SpinodoidStructure.summary(self)
+morphogen.models.spinodoid.SpinodoidStructure.values_at(self, points, gradient=False)
+morphogen.models.spinodoid.SpinodoidStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.spinodoid.SpinodoidStructure.waves(self)
+morphogen.models.spinodoid.VARIANTS
+morphogen.models.spinodoid.cone_moments(angles)
+morphogen.models.spinodoid.in_cones(n, angles)
+morphogen.models.spinodoid.level_of_fraction(variant, fraction)
+morphogen.models.spinodoid.rice_surface(second_moments, level)
 morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Laguerre.generate(self, domain, seed=None)
 morphogen.models.tessellation.Laguerre.theory(self, domain=None)

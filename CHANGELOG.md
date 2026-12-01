@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Spinodoids (`spinodoid`, [docs/theory.md](docs/theory.md) §141): the level of a sum of
+  waves of one wavelength (Cahn 1965; Soyarslan et al. 2018; Kumar et al. 2020), their
+  directions uniform on the sphere or within cones about the axes (`cone_angles`:
+  isotropic, lamellar, columnar, cubic), the network, the sheet or the other network at a
+  level of the normal law, a volume fraction or a profile of fractions (graded); in a
+  periodic box the modes of a shell about the wavelength (a periodic realization). The
+  theory gives the specific surface of Rice's formula, which the realizations meet within
+  1 to 2 %. Public interface: `Spinodoid`, `SpinodoidStructure` and, in
+  `morphogen.models.spinodoid`, `level_of_fraction`, `in_cones`, `cone_moments` and
+  `rice_surface`.
 * TPMS (`tpms`, [docs/theory.md](docs/theory.md) §140): ten surfaces, with Schoen's I-WP
   and F-RD, Fischer–Koch S, the lidinoid, split P and I2-Y (the nodal forms of Lord &
   Mackay 2003) beside the gyroid, Schwarz P and D and Neovius; the network on the other side
