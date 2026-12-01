@@ -1,5 +1,11 @@
 # Change log
 
+## Unreleased
+
+* The DOI that Zenodo gave to 1.2.0, 10.5281/zenodo.24715723, in `CITATION.cff` and
+  `docs/citing.md`, in place of that of 1.0.0; the DOI of each version in
+  `docs/release.md`.
+
 ## 1.2.0 — 2026-12-01
 
 Periodic plates through their thickness — their stiffness, transverse shear, conductance,

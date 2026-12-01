@@ -40,8 +40,11 @@ use are ready in the repository (`CITATION.cff`, `paper/`, `packaging/conda-forg
    release (zenodo.org, GitHub, the repository), archives each GitHub release with the
    metadata of `CITATION.cff` and gives it a DOI. The DOI of all versions (the concept
    DOI) then goes in `CITATION.cff` (`doi:`), in the README and in
-   [](citing.md). For 1.0.0 (2026-11-18): 10.5281/zenodo.24340316, all the versions
-   10.5281/zenodo.24340315.
+   [](citing.md), and the DOI of the version in the comment of `doi:` and in
+   [](citing.md). All the versions: 10.5281/zenodo.24340315; 1.0.0 (2026-11-18):
+   10.5281/zenodo.24340316; 1.0.1 (2026-11-18): 10.5281/zenodo.24350608; 1.0.2
+   (2026-11-19): 10.5281/zenodo.24380802; 1.1.0 (2026-11-25): 10.5281/zenodo.24533154;
+   1.2.0 (2026-12-01): 10.5281/zenodo.24715723.
 5. **PyPI.** The workflow `.github/workflows/release.yml` builds the archives of each
    published GitHub release, checks them and uploads them by trusted publishing: a
    publisher declared once on pypi.org for the project `morphogen` (owner `jdirr`,
