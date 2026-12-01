@@ -775,7 +775,8 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     more than solid struts of their mass before buckling, the more so with more levels;
     the octet truss of struts of cubic lattices buckles first, in shear, below an octet
     truss of solid struts of its mass; optimal hierarchies of one and two octet trusses
-    buckle as the powers 2 and 1.5 of their solid fraction; the iterated law of particles
+    buckle as the powers 2 and 1.5 of their solid fraction, an octet truss of tubes as
+    the power 1.5, above both; the iterated law of particles
     of lamellae within a percent of their full image; the voids of the resin of a fabric
     (a branch), 15 % of its resin, cost its moduli across more than those along its
     plane; the figures."""
@@ -793,6 +794,8 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     assert stability.weakest == 0 and ns["solid"].factor > 5 * stability.factor
     assert ns["slopes"][1] == pytest.approx(2.0, abs=0.01)
     assert ns["slopes"][2] == pytest.approx(1.5, abs=0.06)
+    assert ns["slopes"]["tubes"] == pytest.approx(1.5, abs=0.08)  # (Rayneau-Kirkhope)
+    assert ns["critical"]["tubes"][0] > 5 * ns["critical"][2][0]
     assert ns["e_iterated"] == pytest.approx(ns["e_direct"], rel=0.01)
     dense, porous = ns["moduli"]["dense resin"], ns["moduli"]["porous resin"]
     assert porous["fraction_0"] == pytest.approx(0.15 * dense["fraction_0"], rel=0.1)

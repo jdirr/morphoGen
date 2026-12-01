@@ -288,7 +288,9 @@ homogenization:        # apparent properties of every realization
                        # of struts, buckling: true gives the compression along z at which
                        # each level buckles, the struts of the last of the material of
                        # phase 1 (levels.buckling.factor, .factor_k, .weakest), with
-                       # yield_stress the yield of those struts (.yield_factor)
+                       # yield_stress the yield of those struts (.yield_factor); tubes
+                       # at the last level (wall_thickness): the local buckling of
+                       # their walls (.shell_factor)
   fracture:                  # the paths break the voxels (fft): phase field
     {toughness: {0: 100.0}, length: 0.5, model: AT1, split: spectral}   # or AT2;
                        # irreversibility: bound | history; staggered_tol, max_staggered

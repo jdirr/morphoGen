@@ -16255,6 +16255,23 @@ in shear inside a strut — a cubic lattice, which shears by the bending of its 
 ∝ E ρ²` — makes a column that buckles in shear, at Engesser's `P_E / (1 + P_E / κGA)`
 (Timoshenko & Gere 1961): the hierarchy pays with lattices stiff in shear at each level.
 
+*Tubes.* The struts of the last level may be tubes of outer radius `R` and wall `t`:
+`A = π (R² − r²)`, `I = π (R⁴ − r⁴) / 4`, `r = R − t`, the shear coefficient of Cowper
+(1966) for a tube, `6 (1 + m²)² / (7 (1 + m²)² + 20 m²)` at `m = r / R` (`ν = 0`, as the
+`6/7` of the solid: 1/2 for a thin tube), the outer fibre at `R`. For the same solid a
+wider tube of thinner wall resists the buckling of the strut better, until its wall
+buckles locally, as a cylindrical shell under axial compression, at `σ_s = k E t / (R_m
+√(3 (1 − ν²)))`, `R_m = R − t/2` (Timoshenko & Gere 1961; `k = 1` the classical value of
+Lorenz, Timoshenko and Southwell; real thin shells, imperfect, buckle at a fraction `k`
+of it, `knockdown`): the structure fails at `σ_s / c_K` too, `c_K` the most compressed
+fibre of its last level. With the ratio `w = t / R` free as well (`tubes=True` in `optimal_levels`),
+the struts and the walls of an optimal lattice buckle together: for thin tubes of a
+level of solid fraction `ρ_K ∝ R t ∝ R² w`, the Euler stress of the struts `∝ E R² ∝ E
+ρ_K / w` and the stress of the walls `∝ E w`, so that `w ∝ ρ_K^(1/2)` and a lattice of
+tubes scales as `E ρ^(3/2)` — as two levels of solid struts —, and `n` levels whose last
+are tubes as `E ρ^((n+2)/(n+1))`: the tubes are worth a level (Rayneau-Kirkhope, Mao &
+Farr 2012).
+
 **Checked** (`tests/test_hierarchy_buckling.py`). One level: the linear buckling of its
 frame under the strain of the stress (`10⁻¹⁰`). Two levels: the struts of the first of
 the moduli of the lattice of the second, its factor that of its frame of such struts,
@@ -16268,7 +16285,15 @@ one level, 1.47 for two (`ρ` from 2.5 × 10⁻⁴ to 10⁻³, the struts of fin
 one level at 10⁻³. The yield of an octet truss of slender struts, `ρ σ_y / 3` (0.3 %);
 under a tension along z, its struts in the plane xy buckle, and the lattice inside its
 stretched struts first. The levels of a model `hierarchy` of lattices and of its
-realization.
+realization. Tubes: the columns of a cubic lattice of tubes at Euler's load of their
+inertia (0.05 %), at Engesser's with Cowper's coefficient of a tube (0.3 %); the local
+buckling of their walls under the stress of the struts along z over their area
+(`10⁻¹⁰`), first for thin walls; their solid fraction (`10⁻¹²`). Optimal octet trusses of
+tubes, their struts and their walls buckling together (`10⁻³`): the exponents 1.493 for
+one level and 1.335 for two (`ρ` from 2.5 × 10⁻⁴ to 10⁻³, without the moments at the
+nodes: 3/2 and 4/3 asymptotically; with them, 1.47 and 1.28 at these fractions, the
+moments a correction of the order of the slenderness of the struts, `∝ ρ^(1/6)` for two
+levels); fifty times the critical stress of solid struts at 10⁻³.
 
 ## 138. Micromagnetics of microstructures: magnetic domains and their evolution in a field (`homogenization.micromagnetics`)
 

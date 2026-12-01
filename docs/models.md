@@ -279,7 +279,9 @@ A hierarchy of lattices of struts buckles level by level
 (`morphogen.homogenization.hierarchy_buckling.level_buckling`: the frame of beams of each
 level, its struts of the moduli of the lattice inside them, under the stress of the
 struts above), and `optimal_levels` takes the solid fractions of its levels that make it
-buckle under the largest stress.
+buckle under the largest stress — with tubes at its last level (`wall_thickness`), the
+ratio of their walls too, against the local buckling of the walls (Rayneau-Kirkhope, Mao
+& Farr 2012).
 
 ## Woven textiles
 

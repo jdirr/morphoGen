@@ -16,6 +16,18 @@ four or five levels deep, homogenized level by level. The entries of each theme,
 
 ### Hierarchical structures
 
+* Tubes at the last level of a hierarchy of lattices of struts (Rayneau-Kirkhope, Mao &
+  Farr 2012): their sections in the frames (the shear coefficient of Cowper for a
+  tube), the local buckling of their walls as cylindrical shells (`shell_buckling`,
+  `knockdown`) and, in `optimal_levels(tubes=True)`, the ratio of the wall to the radius
+  free: an optimal hierarchy of `n` levels whose last are tubes scales as
+  `ρ^((n+2)/(n+1))` — 1.493 and 1.335 for one and two levels, the tubes worth a level.
+  `lattice_levels` reads the `wall_thickness` of the last level; the interface and the
+  runs give the local buckling of the tubes (`levels.buckling.shell_factor`); the
+  tutorial compares an octet truss of tubes with the hierarchies of solid struts. The
+  buckling of the levels runs on one thread of BLAS (its small dense problems), and the
+  frames keep the basis of their periodic fluctuations: four times faster.
+
 * Hierarchies as trees: `branches` fill other phases of the levels with other models,
   each in its cell, at its scale, in its frame (the elements of its level turning it), a
   hierarchy too — the tows of a fabric made of fibres and its matrix of a porous resin;

@@ -6,7 +6,8 @@ of the macroscopic stress; the levels pass their axial moduli up (the struts of 
 of the modulus ``1 / S33`` of the lattice below) and their stresses down (the lattice in a
 strut under the stress of its most compressed fibre); the critical stress of a lattice of
 slender solid struts scales as ``ρ²`` and that of an optimal hierarchy of two levels as
-``ρ^1.5`` (Lakes 1993), all its levels buckling together.
+``ρ^1.5`` (Lakes 1993), all its levels buckling together; with tubes at the last level,
+``ρ^((n+2)/(n+1))`` (Rayneau-Kirkhope, Mao & Farr 2012), their walls buckling as shells.
 """
 
 import math
@@ -24,6 +25,8 @@ from morphogen.homogenization.hierarchy_buckling import (
     lattice_levels,
     level_buckling,
     optimal_levels,
+    shell_buckling,
+    tube_kappa,
 )
 
 
@@ -133,11 +136,14 @@ def test_the_levels_of_a_hierarchy_of_lattices():
     assert [level.kind for level in found.levels] == ["octet", "cubic", "cubic"]
     assert found.levels[2].modulus == 70e9
     gyroid = {"type": "gyroid", "cell_size": 1.0, "volume_fraction": 0.2}
-    hollow = {**cubic, "wall_thickness": 0.02}
+    hollow = {**cubic, "wall_thickness": 0.02}  # (tubes: at the last level only)
+    tubes = mg.models.Hierarchy(models=[octet, hollow], scales=[0.05], frames=["members"])
+    assert lattice_levels(tubes) == [("octet", 0.08), ("cubic", 0.05, 0.01)]
+    assert level_buckling(tubes, 70e9, 0.33, elements=2, sampling=1).levels[1].wall == 0.01
     for change, match in (
         ({"frames": ["global"]}, "members"),
         ({"models": [octet, gyroid]}, "strut_lattice"),
-        ({"models": [octet, hollow]}, "solid"),
+        ({"models": [{**octet, "wall_thickness": 0.02}, cubic]}, "last level"),
     ):
         spec = {"models": [octet, cubic], "scales": [0.05], "frames": ["members"], **change}
         with pytest.raises(ValueError, match=match):
@@ -172,3 +178,66 @@ def test_the_yield_of_the_last_level_and_the_struts_in_tension():
     assert first.fibre > 0.0 and math.isfinite(first.factor)  # (its struts in the xy plane)
     assert second.tension == first.fibre_tension > first.fibre
     assert math.isfinite(second.factor) and pulled.weakest == 1
+
+
+def test_tubes_buckle_as_columns_and_their_walls_locally():
+    """The columns of a cubic lattice of tubes buckle at Euler's load of their inertia
+    ``π (R⁴ − r⁴) / 4`` — with their transverse shear, at Engesser's, Cowper's coefficient
+    of a tube —, and their walls at the stress of a cylinder under axial compression,
+    ``E t / (R √(3 (1 − ν²)))``, the struts along z carrying the stress over their area;
+    the solid fraction is that of their area. Thin walls buckle first, locally; a wall of
+    the whole radius is a solid strut; tubes are the last level's alone."""
+    r, wall, young, poisson = 0.05, 0.01, 1.0, 0.3
+    bore = r - wall
+    area, inertia = math.pi * (r**2 - bore**2), math.pi * (r**4 - bore**4) / 4
+    euler = math.pi**2 * young * inertia  # (cell of length 1, pinned in alternate cells)
+    shear = tube_kappa(bore / r) * young / (2 * (1 + poisson)) * area
+    for timoshenko in (False, True):
+        found = level_buckling([("cubic", r, wall)], young, poisson, timoshenko=timoshenko)
+        load = euler / (1.0 + euler / shear) if timoshenko else euler
+        assert found.factor == pytest.approx(load, rel=5e-3)
+    found = level_buckling([("cubic", r, wall)], young, poisson)
+    assert found.relative_density == pytest.approx(3 * area, rel=1e-12)
+    walls = shell_buckling(young, poisson, r, wall)
+    assert walls == pytest.approx(young * wall / ((r - wall / 2) * math.sqrt(3 * (1 - poisson**2))))
+    assert found.shell_factor == pytest.approx(walls * area, rel=1e-10)
+    assert found.governs == "buckling of level 0" and found.levels[0].wall == wall
+    thin = level_buckling([{"kind": "cubic", "radius": r, "wall": 5e-4}], young, poisson)
+    assert thin.governs == "local buckling of the tubes" and thin.factor == thin.shell_factor
+    assert thin.entries()["shell_factor"] == thin.shell_factor and thin.entries()["wall"] == 5e-4
+    knocked = level_buckling([("cubic", r, 5e-4)], young, poisson, knockdown=0.5)
+    assert knocked.shell_factor == pytest.approx(0.5 * thin.shell_factor, rel=1e-12)
+    assert tube_kappa(0.0) == pytest.approx(6 / 7) and tube_kappa(1.0) == pytest.approx(0.5)
+    solid = level_buckling([("cubic", r)], young, poisson)
+    assert math.isinf(solid.shell_factor) and "shell_factor" not in solid.entries()
+    assert level_buckling([("cubic", r, r)], young, poisson).factor == solid.factor
+    with pytest.raises(ValueError, match="last level"):
+        level_buckling([("octet", 0.05, 0.01), ("cubic", 0.05)], young, poisson)
+    with pytest.raises(ValueError, match="wall"):
+        level_buckling([("cubic", 0.05, 0.06)], young, poisson)
+
+
+@pytest.mark.slow
+def test_optimal_hierarchies_of_tubes_scale_as_rayneau_kirkhope():
+    """With tubes at their last level, the ratio of their walls to their radius free, the
+    critical stress of the optimal hierarchy of ``n`` octet trusses scales as
+    ``ρ^((n+2)/(n+1))`` — 3/2 for one level, 4/3 for two: the tubes are worth a level
+    (Rayneau-Kirkhope, Mao & Farr 2012) —, its levels and the walls of its tubes buckling
+    together; at 10⁻³, a lattice of tubes carries fifty times more than one of solid
+    struts. Without the bending of the struts at their nodes, a correction of the order
+    of their slenderness, slow to vanish: to 1 %."""
+    factors = {}
+    for n in (1, 2):
+        for density in (1e-3, 2.5e-4):
+            found = optimal_levels(["octet"] * n, density, 1.0, 0.3, elements=2, sampling=1,
+                                   bending=False, tubes=True)  # fmt: skip
+            assert found.relative_density == pytest.approx(density, rel=1e-6)
+            failures = [level.factor for level in found.levels] + [found.shell_factor]
+            assert max(failures) == pytest.approx(min(failures), rel=1e-3)
+            factors[n, density] = found.factor
+    exponent = {n: math.log(factors[n, 1e-3] / factors[n, 2.5e-4]) / math.log(4.0)
+                for n in (1, 2)}  # fmt: skip
+    assert exponent[1] == pytest.approx(1.5, abs=0.01)
+    assert exponent[2] == pytest.approx(4.0 / 3.0, abs=0.01)
+    solid = optimal_levels(["octet"], 1e-3, 1.0, 0.3, elements=2, sampling=1, bending=False)
+    assert factors[1, 1e-3] > 20.0 * solid.factor

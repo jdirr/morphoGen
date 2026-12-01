@@ -146,10 +146,12 @@ exact for it, and quicker):
 densities = np.geomspace(1e-4, 1e-2, 5)
 fig, ax = plt.subplots(figsize=(5.0, 3.6), layout="constrained")
 critical = {}
-for n, style, label in ((1, "s--", "octet truss of solid struts"),
-                        (2, "o-", "octet truss of octet trusses")):  # fmt: skip
-    critical[n] = [optimal_levels(["octet"] * n, f, 70e9, 0.33, sampling=1,
-                                  elements=2).factor / 1e6 for f in densities]  # fmt: skip
+for n, tubes, style, label in ((1, False, "s--", "octet truss of solid struts"),
+                               (2, False, "o-", "octet truss of octet trusses"),
+                               ("tubes", True, "^-.", "octet truss of tubes")):  # fmt: skip
+    levels = ["octet"] * (2 if n == 2 else 1)
+    critical[n] = [optimal_levels(levels, f, 70e9, 0.33, sampling=1, elements=2,
+                                  tubes=tubes).factor / 1e6 for f in densities]  # fmt: skip
     ax.loglog(densities, critical[n], style, ms=4, label=label)
 slopes = {n: np.log(c[-1] / c[0]) / np.log(densities[-1] / densities[0])
           for n, c in critical.items()}  # fmt: skip
@@ -164,7 +166,7 @@ fig.savefig("hierarchy_buckling.png", dpi=110)
 ```
 
 ```{image} _static/tutorial/hierarchy_buckling.png
-:alt: the critical stress of optimal octet trusses of one and two levels against their solid fraction
+:alt: the critical stress of optimal octet trusses of one and two levels, and of tubes, against their solid fraction
 :class: tutorial-figure
 ```
 
@@ -178,6 +180,16 @@ The yield of the aluminium caps both (dotted, `yield_stress=` in `level_buckling
 2001), and each level knocks the strength down by a third again, `ρ σ_y / 9` for two —
 the hierarchy pays below about 0.7 % of solid, where the struts of a single level buckle
 before the hierarchy yields.
+
+Tubes do better still. An octet truss of tubes whose walls are free (`tubes=True`: the
+ratio of the wall to the radius at which the struts and the walls buckle together, a wall
+buckling locally as a cylindrical shell, `E t / (R √(3 (1 − ν²)))`) carries ten times
+more than the hierarchy of two levels of solid struts, and its critical stress falls as
+the power 1.5 too: a level of tubes is worth a level of lattice (Rayneau-Kirkhope, Mao
+and Farr 2012: `(n + 2) / (n + 1)` for `n` levels whose last are tubes). Two limits: real
+shells, imperfect, buckle at a fraction of the classical stress (`knockdown=`), and the
+aluminium yields before the tubes buckle above about 0.02 % of solid — tubes pay at the
+lowest fractions, or in stronger solids.
 
 ## 5. Particles of lamellae, against their full image
 

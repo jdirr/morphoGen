@@ -551,6 +551,24 @@ def test_the_tool_of_the_interface(tmp_path):
     critical = values["critical stress (compression along z)"]
     assert critical == pytest.approx(min(r["buckles under"] for r in rows), rel=1e-5)
     assert values["weakest level"] in (0, 1)
+    assert "local buckling of the tubes" not in values
+    # tubes at the last level: the local buckling of their walls too
+    hollow = {"type": "hierarchy", "models": [OCTET, {**CUBIC, "wall_thickness": 0.1}],
+              "scales": [0.1], "frames": ["members"]}  # (walls of 2.4 voxels)  # fmt: skip
+    tubes, _ = session.folder()
+    session.add(tubes, "morphology", "tubes", micro=mg.models.model_from_config(hollow).generate(
+        mg.Domain.cube(1.0, periodic=True), 1), model=hollow,
+        phases={"0": "pores", "1": "solid"})  # fmt: skip
+    job = ToolJob({"tool": "hierarchy_levels", "params": {**params, "source": tubes,
+                   "tensors": ["stiffness"], "voxels": 24, "sections": False}},
+                  session)  # fmt: skip
+    job._run()
+    status = job.status()
+    assert status["state"] == "done", status.get("error")
+    walls = json.loads(json.dumps(status["result"]))["values"]
+    assert walls["local buckling of the tubes"] >= walls["critical stress (compression along z)"]
+    assert walls["fails by"] in ("local buckling of the tubes", "buckling of level 0",
+                                 "buckling of level 1")  # fmt: skip
     names = [t["name"] for t in tools.catalog()["tools"] if t["tab"] == "mechanics"]
     assert "hierarchy_levels" in names
     with pytest.raises(ValueError, match="not a hierarchical structure"):
