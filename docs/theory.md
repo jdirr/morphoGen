@@ -16135,7 +16135,10 @@ random translation in `Y_1`, and the phase `p_1(y_1)` of level 1, wrapped into `
 so on down the levels. The frames: `global` (`R = I`, `o = 0`, one translation for the
 level), `members` (the axis of a segment as the third row of `R_e`, turned about it by a
 uniform angle; a uniform rotation in a sphere), `grains` (the rotation `g` of the Bunge
-angles of the grain, crystal = `g` sample) and `random` (a uniform rotation of `SO(3)`
+angles of the grain, crystal = `g` sample; the segments of the yarns of a woven textile
+are such grains, their third axis along the segment and their first across the width of
+the yarn, `o` the start of the segment: fibres along the tows) and `random` (a uniform
+rotation of `SO(3)`
 for each element: the normalized quaternion of four Gaussian variables). The phase 0 of
 a level takes the phase `pores` of the hierarchy (0 by default); the phases that the
 next level does not fill are kept. In the global frame the cells of a level tile the

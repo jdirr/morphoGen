@@ -228,7 +228,8 @@ morphogen run hierarchy.yaml
 
 * Any model is a level: fibres of fibrils (`hardcore_fibers` in the members of
   `boolean_cylinders`), porous walls (`boolean_spheres` filling the phase 1 of a TPMS),
-  grains of lamellae; `fills` puts a level in another phase than 1, `pores` gives the
+  grains of lamellae, the tows of a woven textile filled with fibres along them (the
+  frame `grains` of its yarns, `merge_yarns`); `fills` puts a level in another phase than 1, `pores` gives the
   pores of a level a phase of their own.
 * The tool *Hierarchy, level by level* of the interface (tab Mechanics) homogenizes a
   hierarchy of the workspace, shows its levels one inside the other and, for a hierarchy

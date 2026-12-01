@@ -143,14 +143,17 @@ def _images(lower, upper, lo, hi, box: Domain, margin: float):
 
 
 class _Elements:
-    """The elements of a realization (its spheres and segments, or its grains): the
-    element that holds each point and the reference point of that element (the centre of
-    a sphere, the start of a segment, the germ of a cell: the periodic image nearest the
-    point), and the axis of each segment."""
+    """The elements of a realization (its spheres and segments, its grains, or the
+    segments of the yarns of a woven textile): the element that holds each point and the
+    reference point of that element (the centre of a sphere, the start of a segment, the
+    germ of a cell: the periodic image nearest the point), and the axis of each segment
+    (None for grains)."""
 
     def __init__(self, micro: Microstructure) -> None:
         self.micro = micro
         self.kind = None
+        self.axes = None
+        self.yarn_starts = None
         spheres = getattr(micro, "spheres", None)
         segments = getattr(micro, "segments", None)
         if spheres is not None and segments is not None:
@@ -160,6 +163,19 @@ class _Elements:
         elif hasattr(micro, "grain_of") and hasattr(micro, "germs"):
             self.kind = "grains"
             self.count = int(getattr(micro, "n_grains", len(micro.germs)))
+        elif hasattr(micro, "label_of") and hasattr(micro, "yarns"):
+            # the segments of the yarns of a textile: grains of their own orientations (the
+            # axis 3 along the segment, the axis 1 across the width of its yarn)
+            self.kind = "grains"
+            self.count = int(micro.n_segments)
+            starts, axes = [np.zeros((0, 3))], [np.zeros((0, 3))]
+            for yarn in micro.yarns:
+                start, end = yarn.ends()[:2]
+                t = end - start
+                starts.append(start)
+                axes.append(t / np.linalg.norm(t, axis=1, keepdims=True))
+            self.yarn_starts = np.concatenate(starts)
+            self.axes = np.concatenate(axes)
         else:
             self.count = 0
 
@@ -209,6 +225,17 @@ class _Elements:
         """The element of each point (-1 where none holds it) and the reference point of
         that element."""
         pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        if self.yarn_starts is not None:  # the segments of the yarns of a textile
+            labels = np.asarray(self.micro.label_of(pts), dtype=np.int64).reshape(-1)
+            inside = (labels >= 0) & (labels < self.count)
+            element = np.where(inside, labels, -1)
+            origin = np.zeros_like(pts)
+            d = pts[inside] - self.yarn_starts[labels[inside]]
+            if self.micro.domain.periodic:
+                lengths = self.micro.domain.lengths
+                d -= lengths * np.rint(d / lengths)
+            origin[inside] = pts[inside] - d
+            return element, origin
         if self.kind == "grains":
             micro = self.micro
             grains = np.asarray(micro.grain_of(pts), dtype=np.int64)
@@ -377,9 +404,11 @@ def _frames(level: Level, above: Microstructure, elements: _Elements, rng) -> No
             "grains); take the frame 'global'"
         )
     if level.frame == "grains" and elements.kind != "grains":
-        raise ValueError("frame 'grains': the level above is not a polycrystal (a tessellation)")
-    if level.frame == "members" and elements.kind != "primitives":
-        raise ValueError("frame 'members': the level above is not made of spheres or segments")
+        raise ValueError("frame 'grains': the level above is not a polycrystal (a tessellation) "
+                         "or a woven textile")  # fmt: skip
+    if level.frame == "members" and elements.axes is None:
+        raise ValueError("frame 'members': the level above is not made of spheres or segments "
+                         "(or the yarns of a woven textile)")  # fmt: skip
     count = max(n, 1)
     rotations = _random_rotations(rng, count)
     if level.frame == "members":

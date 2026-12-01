@@ -16,6 +16,12 @@ four or five levels deep, homogenized level by level. The entries of each theme,
 
 ### Hierarchical structures
 
+* The yarns of a woven textile are elements of a hierarchy: each segment of a yarn a
+  grain of its own orientation (its third axis along the segment, its first across the
+  width of the yarn) for the frame `grains`, a member along it for the frame `members` —
+  the tows of a fabric filled with fibres along them, homogenized level by level (a plain
+  weave stiffer in its plane than with the fibres along z).
+
 * The buckling of hierarchical lattices of struts, level by level
   (`homogenization.hierarchy_buckling`, theory.md §137): each level a periodic frame of
   Timoshenko beams whose struts have the moduli of the lattice inside them along their

@@ -28,7 +28,7 @@ from morphogen.homogenization.materials import (
     voigt_to_tensor4,
 )
 from morphogen.models import Hierarchy, Microstructure
-from morphogen.orientations import matrix_to_euler
+from morphogen.orientations import euler_to_matrix, matrix_to_euler
 
 OCTET = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
 CUBIC = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
@@ -149,6 +149,42 @@ def test_the_frames_of_the_members_and_the_grains():
     normal = poly.phases_at(germ + t * g[2])
     plane = poly.phases_at(germ + t * g[0])
     assert set(normal) == {1, 2} and len(set(plane)) == 1
+
+
+def test_the_yarns_of_a_woven_textile():
+    """The segments of the yarns of a woven textile are elements: a level along them (the
+    frame 'grains': its third axis along the segment, its first across the width of the
+    yarn, as the orientations of the textile; 'members': the third along it); fibres in
+    the yarns along them make the fabric stiffer in its plane than fibres along z."""
+    weave = {"type": "woven_textile", "weave": "plain", "warp_spacing": 2.0,
+             "yarn_width": 1.6, "yarn_thickness": 0.4, "merge_yarns": True}  # fmt: skip
+    fibres = {"type": "hardcore_fibers", "radius": 0.06, "length": 0.3,
+              "volume_fraction": 0.4, "orientation": "aligned"}  # fmt: skip
+    domain = mg.Domain(size=[4.0, 4.0, 1.0], periodic=True)
+    points = np.random.default_rng(0).uniform([0.0, 0.0, 0.0], [4.0, 4.0, 1.0], (400, 3))
+    moduli = {}
+    for frame in ("grains", "members", "global"):
+        model = Hierarchy(models=[weave, fibres], cells=[1.0], scales=[0.05], frames=[frame])
+        fabric = model.generate(domain, seed=1)
+        if frame != "global":
+            elements = fabric.elements(0)
+            owner, _ = elements.of(points)
+            inside = np.flatnonzero(owner >= 0)
+            assert elements.count == fabric.parts[0].n_segments and 0.3 < len(inside) / 400
+            for i in inside[:20]:
+                axes = fabric.frame_at(points[i], 1)
+                np.testing.assert_allclose(axes[2], elements.axes[owner[i]], atol=1e-12)
+                if frame == "grains":
+                    turned = euler_to_matrix(fabric.parts[0].orientations[owner[i]])[0]
+                    np.testing.assert_allclose(axes, turned, atol=1e-9)
+        if frame != "members":
+            materials = {
+                0: Material(young=3.5, poisson=0.35),
+                1: Material(young=230.0, poisson=0.2),
+            }
+            law = homogenize_levels(fabric, materials, shape=[32, 16])
+            moduli[frame] = law.effective.entries()["E1"]
+    assert moduli["grains"] > 1.15 * moduli["global"]
 
 
 def test_errors_of_the_hierarchies():
