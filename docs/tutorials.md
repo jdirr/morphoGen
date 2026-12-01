@@ -1,9 +1,9 @@
 # Tutorials
 
-Sixteen studies to follow from start to end. The first fifteen are written in Python
+Seventeen studies to follow from start to end. The first sixteen are written in Python
 snippets that follow each other in one session and run in seconds to a few minutes each,
 at sizes chosen for that; the tests of morphoGen run them at each change, so that they
-stay correct. The sixteenth is a tour of the graphical interface, which runs the same
+stay correct. The seventeenth is a tour of the graphical interface, which runs the same
 functions from forms. Each page shows the figures of its own snippets.
 
 ::::{container} gallery tutorials
@@ -221,6 +221,19 @@ of lamellae.
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/domains_platelet.png
+:alt: the Landau flux-closure state and the S state of a permalloy platelet
+```
+
+**[Magnetic domains](tutorial_domains.md)** — micromagnetics on voxels: the flux-closure
+domains of a platelet of permalloy, the hysteresis of a nanocrystalline magnet whose
+grains are coupled or not by their exchange (Stoner and Wohlfarth's remanence, and its
+enhancement), and the precession and reversal in time of a particle of cobalt.
+
+*About half a minute.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -258,5 +271,6 @@ tutorial_honeycombs
 tutorial_plates
 tutorial_mre
 tutorial_hierarchy
+tutorial_domains
 tutorial_interface
 ```

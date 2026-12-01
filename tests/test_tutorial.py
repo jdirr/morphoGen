@@ -37,6 +37,7 @@ HONEYCOMBS = DOCS / "tutorial_honeycombs.md"
 PLATES = DOCS / "tutorial_plates.md"
 MRE = DOCS / "tutorial_mre.md"
 HIERARCHY = DOCS / "tutorial_hierarchy.md"
+DOMAINS = DOCS / "tutorial_domains.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -153,7 +154,13 @@ SMALLER_HIERARCHY = {
     "lattices.zoom(resolution=240)": "lattices.zoom(resolution=60)",
     "for period in (0.1, 0.05):": "for period in (0.2, 0.1):",
 }
+#: Those of the magnetic domains: a smaller platelet, a coarser loop
+SMALLER_DOMAINS = {
+    "n, side, thick = 64, 40, 3": "n, side, thick = 40, 24, 3",
+    "fields = loop_fields(6e6, 12)": "fields = loop_fields(6e6, 8)",
+}
 PAGES = {
+    DOMAINS: SMALLER_DOMAINS,
     HIERARCHY: SMALLER_HIERARCHY,
     PLANE: SMALLER_PLANE,
     FIBRES: SMALLER_FIBRES,
@@ -775,3 +782,22 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     assert gains[1] > 1.5 and gains[0] > gains[1]
     assert ns["e_iterated"] == pytest.approx(ns["e_direct"], rel=0.01)
     assert (tmp_path / "hierarchy_zoom.png").is_file()
+
+
+@pytest.mark.slow
+def test_domains_tutorial_snippets(tmp_path, monkeypatch):
+    """Magnetic domains: the Landau state of the platelet closes its flux (no moment) at a
+    lower energy than the S state; the decoupled grains at the remanence of Stoner and
+    Wohlfarth, the coupled ones above it and with a lower coercive field; the cobalt
+    cube reversed by the field; the figures."""
+    ns = _run(DOMAINS, tmp_path, monkeypatch)
+    platelet, states = ns["platelet"], ns["states"]
+    energy = {k: platelet.energies(m, (0.0, 0.0, 0.0))["total"] for k, m in states.items()}
+    assert energy["Landau"] < energy["S"]
+    assert np.abs(platelet.mean(states["Landau"])[:2]).max() < 0.05 * 8.6e5
+    free, coupled = ns["loops"][0.0], ns["loops"][1.0]
+    assert 0.4 < free.remanence < 0.65 and coupled.remanence > free.remanence
+    assert coupled.coercivity < free.coercivity
+    assert ns["mz"][0] > 0.99 and ns["mz"][-1] < -0.99 and 0.0 < ns["half"] < 1e-9
+    for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png"):
+        assert (tmp_path / name).is_file(), name

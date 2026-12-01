@@ -67,7 +67,10 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   uniform magnet; decoupled grains of random easy axes at the remanence of Stoner and
   Wohlfarth (0.52), coupled ones at the enhanced remanence of nanocrystalline magnets
   (0.67). The tool *Magnetic domains* of the interface (tab Physics, menu Magnetism), a
-  section of the guide to the physics, a recipe, two terms of the glossary.
+  section of the guide to the physics, a recipe, two terms of the glossary, and a
+  tutorial (docs/tutorial_domains.md: the Landau state of a platelet of permalloy and
+  its S state, the loops of a nanocrystalline Nd-Fe-B magnet whose grains are coupled
+  or not, the reversal in time of a cobalt particle).
 
 * The documentation of the couplings: in the guide to the physics, a section on
   saturating magnetization and magnetoelasticity at finite strains (the laws of a phase,

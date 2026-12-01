@@ -312,7 +312,9 @@ boundaries: the remanence enhancement of nanocrystalline magnets (Kneller & Hawi
 The voxels must be finer than the exchange length `sqrt(2A / μ0 Ms²)` and the width of
 the walls `sqrt(A / K1)`: cells of tens of nanometres, a few grains of a hard magnet or
 the particles of a soft one. The tool *Magnetic domains* of the interface (tab Physics)
-draws the loop and the domains along it.
+draws the loop and the domains along it; the [tutorial on magnetic
+domains](tutorial_domains.md) draws the flux-closure domains of a soft platelet, these
+two loops and a reversal in time.
 
 ### Couplings in time: heat, a species and the strains they cause
 
