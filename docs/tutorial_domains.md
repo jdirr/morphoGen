@@ -7,9 +7,11 @@ makes its hysteresis. This tutorial computes the domains of three microstructure
 micromagnetics on voxels ([theory notes](theory.md), §138): the flux-closure domains of
 a platelet of permalloy, the hysteresis of a nanocrystalline magnet whose grains are
 coupled or not by their exchange, the reversal in time of a small particle of cobalt,
-particles that the heat turns, and the strains of the domains of nickel under stress.
+particles that the heat turns, the strains of the domains of nickel under stress, and the
+first-order reversal curves of the magnet.
 
-The snippets follow each other in one session and take about two minutes in all.
+The snippets follow each other in one session and take about two minutes and a half in
+all.
 
 ## 1. The domains of a soft platelet
 
@@ -260,6 +262,55 @@ for domains normal to the field. The strain of a state is the mean of the free s
 its voxels (exact for a cell of uniform elasticity); `elasticity=(young, poisson)` adds the
 stresses of their incompatibility, by which the domains interact (a homogeneous
 elasticity, solved by FFT: [theory notes](theory.md), §138).
+
+## 6. First-order reversal curves
+
+A loop shows how a magnet switches on the whole; first-order reversal curves show how its
+parts do (Mayergoyz 1986; Pike, Roberts and Verosub 1999). From each field `H_r` of the
+descending branch, the domains go back up to the saturation, and the FORC distribution
+`ρ = −½ ∂²M/∂H_a ∂H_r` maps the irreversible switching in coercive fields `H_c = (H_a −
+H_r) / 2` and interaction fields `H_u = (H_a + H_r) / 2`: independent particles of square
+loops put their volume at their switching field on `H_u = 0`. The grains of Nd₂Fe₁₄B of
+section 2, decoupled and coupled:
+
+```python
+from matplotlib.colors import TwoSlopeNorm
+from morphogen.homogenization.micromagnetics import reversal_curves
+
+diagrams = {}
+for coupling in (0.0, 1.0):
+    curves = reversal_curves(magnet, {1: ndfeb}, 6e6, 16, grains=labels,
+                             orientations=grains.orientations, coupling=coupling)  # fmt: skip
+    hc, hu, rho = diagrams[coupling] = curves.distribution()
+    peak = np.nanargmax(rho)
+    print(f"coupling {coupling}: most grains switch at {hc.flat[peak] / ndfeb.anisotropy_field:.2f}",
+          f"H_K, the irreversible share {np.nansum(rho) * curves.step**2:.2f}")  # fmt: skip
+
+fig, axes = plt.subplots(1, 2, figsize=(8.0, 4.0), layout="constrained", sharey=True)
+scale = ndfeb.anisotropy_field
+for ax, (coupling, (hc, hu, rho)) in zip(axes, diagrams.items()):
+    ok = np.isfinite(rho)
+    top = np.abs(rho[ok]).max() * scale**2
+    ax.tricontourf(hc[ok] / scale, hu[ok] / scale, rho[ok] * scale**2, levels=16, cmap="RdBu_r",
+                   norm=TwoSlopeNorm(0.0, -top, top))  # fmt: skip
+    ax.set_title("grains coupled" if coupling else "grains decoupled", fontsize=10)
+    ax.set_xlabel("coercive field H_c / H_K")
+    ax.set(xlim=(0.0, 1.0), ylim=(-0.5, 0.5), aspect="equal")
+axes[0].set_ylabel("interaction field H_u / H_K")
+fig.savefig("domains_forc.png", dpi=110)
+```
+
+```{image} _static/tutorial/domains_forc.png
+:alt: the FORC diagrams of grains of Nd2Fe14B decoupled and coupled by their exchange
+:class: tutorial-figure
+```
+
+Decoupled, the grains switch one by one near half their anisotropy field, as the
+particles of Stoner and Wohlfarth of random axes (0.48 `H_K`), on `H_u = 0`: they do not
+act on each other. Coupled, they switch together, at a fifth of it — the nucleation at
+their boundaries spreads through the exchange — and a larger share of the magnetization
+switches irreversibly. The grid of the curves sets the resolution of the diagram (its
+cells, `2 × 6 MA/m / 16` wide here); `ReversalCurves.rows` gives the curves themselves.
 
 ## Where next
 

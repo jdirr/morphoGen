@@ -163,6 +163,9 @@ SMALLER_DOMAINS = {
     "fields = loop_fields(6e6, 12)": "fields = loop_fields(6e6, 8)",
     "ratios, means = [1.0, 2.0, 4.0, 8.0], []": "ratios, means = [2.0, 8.0], []",
     "fields = loop_fields(0.02 / mu0, 10)": "fields = loop_fields(0.02 / mu0, 6)",
+    "curves = reversal_curves(magnet, {1: ndfeb}, 6e6, 16,": (
+        "curves = reversal_curves(magnet, {1: ndfeb}, 6e6, 8,"
+    ),
 }
 PAGES = {
     DOMAINS: SMALLER_DOMAINS,
@@ -814,7 +817,8 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     Wohlfarth, the coupled ones above it and with a lower coercive field; the cobalt
     cube reversed by the field; a cube of ferrite flipping at 300 K and cubes at
     Langevin's magnetization; nickel contracting along the field, its domains kept along
-    it by a compression and turned across by a tension; the figures."""
+    it by a compression and turned across by a tension; the FORC diagrams of the coupled
+    grains at a lower coercive field; the figures."""
     ns = _run(DOMAINS, tmp_path, monkeypatch)
     platelet, states = ns["platelet"], ns["states"]
     energy = {k: platelet.energies(m, (0.0, 0.0, 0.0))["total"] for k, m in states.items()}
@@ -836,6 +840,10 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     assert free.magnetostriction[0] == pytest.approx(lam, rel=0.15)
     assert pressed.remanence > free.remanence > pulled.remanence
     assert pulled.magnetostriction_remanence > 0.0 > free.magnetostriction_remanence
+    # the FORC diagrams: the coupled grains switch at a lower coercive field
+    peaks = {c: d[0].flat[np.nanargmax(d[2])] for c, d in ns["diagrams"].items()}
+    assert peaks[1.0] < peaks[0.0]
     for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png",
-                 "domains_thermal.png", "domains_magnetostriction.png"):  # fmt: skip
+                 "domains_thermal.png", "domains_magnetostriction.png",
+                 "domains_forc.png"):  # fmt: skip
         assert (tmp_path / name).is_file(), name

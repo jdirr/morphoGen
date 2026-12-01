@@ -491,3 +491,65 @@ def test_the_domains_interact_by_their_free_strains():
         assert e1 - e0 == pytest.approx(work, rel=1e-6)
     with pytest.raises(ValueError, match="elasticity"):
         grains.set_elasticity((200e9, 0.7))
+
+
+def _stoner_wohlfarth(fields, psi, start):
+    """The angles to the easy axis of a particle of Stoner and Wohlfarth along reduced
+    fields ``H / H_K`` at ψ to its axis, each the minimum of ``½ sin² θ − h cos(θ − ψ)``
+    nearest to the one before (from ``start``)."""
+    from scipy.optimize import minimize
+
+    def energy(x, h):
+        return 0.5 * math.sin(x[0]) ** 2 - h * math.cos(x[0] - psi)
+
+    out, theta = [], start
+    for h in fields:
+        found = minimize(energy, [theta], args=(h,), method="BFGS", options={"gtol": 1e-13})
+        theta = float(found.x[0])
+        out.append(theta)
+    return np.array(out)
+
+
+def test_first_order_reversal_curves_of_independent_particles():
+    """Independent uniaxial particles of two anisotropies (3 and 5 voxels, no exchange, no
+    field between them), the field at 10° to their axes: every point of their first-order
+    reversal curves is the mean of the branches of Stoner and Wohlfarth that they followed
+    (down from the saturation to the reversal field, then back up; to the tolerance), and
+    the FORC distribution puts their irreversible switching at their switching fields,
+    ``hc`` within half a step and ``hu = 0``, in the ratio of their volumes."""
+    from morphogen.homogenization.micromagnetics import reversal_curves
+
+    ms, fields_k = 1e6, {1: 3.1e5, 2: 6.3e5}
+    magnets = {p: Ferromagnet(ms, 0.0, anisotropy=0.5 * MU0 * ms * hk)
+               for p, hk in fields_k.items()}  # fmt: skip
+    phases = np.array([1, 1, 1, 2, 2, 2, 2, 2]).reshape(8, 1, 1)
+    psi = math.radians(10.0)
+    curves = reversal_curves(image(phases.shape, phases), magnets, 1e6, 20,
+                             direction=(math.sin(psi), 0.0, math.cos(psi)), dipolar=False,
+                             tol=1e-9)  # fmt: skip
+    h = curves.fields
+    n = len(h)
+    expected = np.full((n, n), np.nan)
+    for k in range(n):
+        expected[k, : k + 1] = 0.0
+        for p, hk in fields_k.items():
+            down = _stoner_wohlfarth(h[: k + 1] / hk, psi, 0.0)
+            back = _stoner_wohlfarth(h[k::-1] / hk, psi, down[-1])[::-1]
+            expected[k, : k + 1] += np.mean(phases == p) * np.cos(back - psi)
+    np.testing.assert_allclose(curves.magnetization, expected, atol=1e-7)
+    np.testing.assert_allclose(curves.descending, np.diagonal(expected))
+    hc, hu, rho = curves.distribution()
+    weights = np.nan_to_num(rho * curves.step**2)
+    peaks = {}
+    for p, hk in fields_k.items():
+        switching = hk * (math.cos(psi) ** (2 / 3) + math.sin(psi) ** (2 / 3)) ** -1.5
+        cell = np.unravel_index(np.argmin(np.nan_to_num(np.abs(hc - switching) + np.abs(hu),
+                                                        nan=np.inf)), hc.shape)  # fmt: skip
+        assert abs(hc[cell] - switching) <= 0.5 * curves.step
+        assert abs(hu[cell]) < 1e-9 * curves.step
+        peaks[p] = weights[cell]
+    assert weights.max() in peaks.values()
+    assert peaks[1] / peaks[2] == pytest.approx(3.0 / 5.0, rel=0.03)
+    assert len(curves.rows()) == n * (n + 1) // 2 and len(curves.states) == n
+    with pytest.raises(ValueError, match="steps"):
+        reversal_curves(image((2, 1, 1)), {1: COBALT}, 1e6, 1)

@@ -16395,6 +16395,19 @@ compatible across their walls (`[ε*] = sym(a ⊗ n)`, `n` the normal to the wal
 stress: the 90° walls of a cubic magnet on {110} planes; across other planes, the
 stresses of constrained layers.
 
+**First-order reversal curves.** From the saturation, the domains relax down the
+descending branch on a regular grid of fields `H_k` (step `ΔH`); from the domains at each
+of them, the reversal field `H_r`, they relax back up the same grid to the saturation
+(`reversal_curves`: `n + n (n − 1) / 2` relaxations of `n` fields). The FORC distribution
+`ρ(H_a, H_r) = −½ ∂²M/∂H_a ∂H_r` (Mayergoyz 1986; Pike, Roberts & Verosub 1999), `M` over
+the saturation, is the mixed difference of the grid at the centre of each cell, `−½
+(M_{k,j} − M_{k+1,j} − M_{k,j+1} + M_{k+1,j+1}) / ΔH²`, in the coordinates `H_c = (H_a −
+H_r) / 2` and `H_u = (H_a + H_r) / 2`. A particle of a square loop switching at `±H_s`
+puts its volume fraction in the cell of `(H_c, H_u) = (H_s, 0)`: the differences of the
+grid telescope, and `Σ ρ ΔH²` is the irreversible share of the magnetization; the
+interactions between the parts of a magnet shift and spread its distribution along `H_u`
+and toward lower `H_c`.
+
 **Checked** (`tests/test_micromagnetics.py`). The effective field against the derivatives
 of the energy by finite differences, every term together (two phases, uniaxial and cubic,
 grains, a demagnetizing tensor; `10⁻⁵`). A uniform uniaxial cell in a field at 10° and 30°
@@ -16430,7 +16443,11 @@ across them, `−E / (1 − ν²) [(1 − ν) Δε + ν tr(Δε) I]` in their pl
 the same domains across walls on (101), compatible, free of stress; a uniform state free
 of stress; the mean stress the applied one; the field against the derivative of the
 Gibbs energy on grids of even and odd sizes (`10⁻⁶`; `4 %` off on even grids without the
-treatment of the Nyquist waves).
+treatment of the Nyquist waves). First-order reversal curves: independent uniaxial
+particles of two anisotropies, the field at 10° to their axes, every point of the curves
+the mean of the branches of Stoner and Wohlfarth that the particles followed (`10⁻⁷`),
+their switching in the FORC distribution at their switching fields (within half a cell)
+on `H_u = 0`, in the ratio of their volumes (1 %).
 
 **The runs.** The property `hysteresis` of `homogenize` and of the configurations: the
 loop of the voxel image of each realization, the phases whose material has a
@@ -17582,3 +17599,8 @@ See [specification.md](specification.md#14-references). In addition:
   Wiley-IEEE Press.
 * Khachaturyan, A. G. (1983). *Theory of Structural Transformations in Solids*. Wiley,
   New York.
+* Mayergoyz, I. D. (1986). Mathematical models of hysteresis. *Phys. Rev. Lett.* 56,
+  1518–1521.
+* Pike, C. R., Roberts, A. P., Verosub, K. L. (1999). Characterizing interactions in fine
+  magnetic particle systems using first order reversal curves. *J. Appl. Phys.* 85,
+  6660–6667.

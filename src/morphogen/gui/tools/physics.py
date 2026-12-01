@@ -907,6 +907,70 @@ def _domain_reversal(p: dict, ctx, magnet) -> dict:
     return {"values": values, "title": "Magnetic domains in time"}
 
 
+def _domain_forc(p: dict, ctx, magnet) -> dict:
+    """The tool of the domains along first-order reversal curves: from each field of the
+    descending branch back up to the saturation, and their FORC diagram."""
+    from matplotlib.colors import TwoSlopeNorm
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.magnetics import MU0
+    from morphogen.homogenization.micromagnetics import reversal_curves
+
+    steps = int(p["steps"])
+    top = float(p["field"]) / MU0
+    if not (4 <= steps <= 30 and top > 0):
+        raise ValueError("reversal curves: a positive highest field and 4 to 30 steps (the "
+                         "curves take steps² / 2 relaxations)")  # fmt: skip
+    ctx.progress(0.05, "the voxels of the magnet")
+    image, grains, orientations = _domain_cell(p)
+    coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    ctx.progress(0.1, "the reversal curves")
+    curves = reversal_curves(image, {1: magnet}, top, steps, direction=DIRECTIONS[p["direction"]],
+                             grains=grains, orientations=orientations, coupling=coupling,
+                             demagnetizing=SHAPES[p["specimen"]], tol=1e-4,
+                             keep=False)  # fmt: skip
+    hc, hu, rho = curves.distribution()
+    peak = int(np.nanargmax(rho))
+    values = {
+        "coercive field of the peak μ0Hc (T)": float(hc.flat[peak]) * MU0,
+        "interaction field of the peak μ0Hu (T)": float(hu.flat[peak]) * MU0,
+        "irreversible share of the magnetization": float(np.nansum(rho)) * curves.step**2,
+        "anisotropy field μ0HK (T)": magnet.anisotropy_field * MU0,
+        "relaxations": len(curves.rows()),
+    }
+    rows = [{"μ0Hr (T)": r["reversal"] * MU0, "μ0H (T)": r["field"] * MU0,
+             "M/Ms along the field": r["magnetization"]} for r in curves.rows()]  # fmt: skip
+    ctx.table(rows, "curves", "the magnetization along the field on each reversal curve")
+    ctx.progress(0.9, "the figures")
+    fig = Figure(figsize=(9.6, 3.8), layout="constrained")
+    left, right = fig.subplots(1, 2)
+    h = curves.fields * MU0
+    for k in range(1, len(h)):
+        left.plot(h[k::-1], curves.magnetization[k, k::-1], lw=0.8,
+                  color=_colour(k / len(h)))  # fmt: skip
+    left.plot(h, curves.descending, "k-", lw=1.2)
+    left.set_xlabel("applied field μ0H (T)")
+    left.set_ylabel("M / Ms along the field")
+    left.grid(True, lw=0.4, alpha=0.5)
+    ok = np.isfinite(rho)
+    scale = float(np.abs(rho[ok]).max()) or 1.0
+    right.tricontourf(hc[ok] * MU0, hu[ok] * MU0, rho[ok] / scale, levels=16, cmap="RdBu_r",
+                      norm=TwoSlopeNorm(0.0, -1.0, 1.0))  # fmt: skip
+    right.set_xlabel("coercive field μ0Hc (T)")
+    right.set_ylabel("interaction field μ0Hu (T)")
+    ctx.figure(fig, "forc", "the first-order reversal curves (the descending branch in "
+               "black) and their FORC diagram (ρ = −½ ∂²M/∂Ha∂Hr; red: irreversible "
+               "switching)")  # fmt: skip
+    return {"values": values, "title": "First-order reversal curves"}
+
+
+def _colour(x: float):
+    """A colour of viridis at ``x`` in [0, 1]."""
+    from matplotlib import colormaps
+
+    return colormaps["viridis"](float(x))
+
+
 def _domain_cell(p: dict):
     """The voxels of the magnet of the tool of the domains, its grains and their
     orientations (none for particles)."""
@@ -967,7 +1031,10 @@ def _domain_cell(p: dict):
     "saturated along the field, the domains under the opposite field applied at once, by "
     "the Landau-Lifshitz-Gilbert equation (their precession and their damping, at a "
     "temperature their thermal fluctuations): the magnetization along the field against "
-    "the time, the domains as they reverse, and their video. A magnetostrictive magnet "
+    "the time, the domains as they reverse, and their video. Or first-order reversal "
+    "curves: from each field of the descending branch back up to the saturation, and their "
+    "FORC diagram (the switching of the parts of the magnet in coercive and interaction "
+    "fields). A magnetostrictive magnet "
     "strains with its domains: the strain along the field along the loop (the butterfly), "
     "and a stress along the field turns its domains (the Villari effect).",
     [
@@ -1007,11 +1074,12 @@ def _domain_cell(p: dict):
         Field("evolution", "choice", "loop", choices=(
             ("loop", "a hysteresis loop: the domains at rest at each field"),
             ("reversal", "a reversal in time: saturated, then the opposite field at once"),
+            ("forc", "first-order reversal curves and their FORC diagram"),
         )),
         Field("field", "float", 2.0, label="highest applied field μ0H", unit="T",
               doc="of the loop; of a reversal, the field opposite to the saturation"),
         Field("steps", "int", 16, label="steps from the highest field to its opposite",
-              when={"evolution": ["loop"]}),
+              when={"evolution": ["loop", "forc"]}),
         Field("stress", "float", 0.0, label="uniaxial stress along the field", unit="MPa",
               doc="tension positive, on a magnetostrictive magnet: an anisotropy (3/2) λ σ "
                   "along the field, the Villari effect", when={"evolution": ["loop"]}),
@@ -1052,6 +1120,8 @@ def magnetic_domains(p: dict, ctx) -> dict:
         magnet = Ferromagnet(*MAGNETS[p["magnet"]])
     if p.get("evolution", "loop") == "reversal":
         return _domain_reversal(p, ctx, magnet)
+    if p.get("evolution") == "forc":
+        return _domain_forc(p, ctx, magnet)
     steps = int(p["steps"])
     top = float(p["field"]) / MU0
     if not (2 <= steps <= 40 and top > 0):

@@ -30,6 +30,13 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   the six components of the strain in the loop written), in the tool *Magnetic domains*
   (nickel and iron, the butterfly, a stress along the field) and in the tutorial of the
   domains (a polycrystal of nickel compressed and stretched).
+* First-order reversal curves (`reversal_curves`): from each field of the descending
+  branch, the domains back up to the saturation, and their FORC distribution
+  `ρ = −½ ∂²M/∂H_a ∂H_r` in coercive and interaction fields (Mayergoyz; Pike, Roberts
+  & Verosub). Exact against the branches of Stoner and Wohlfarth of independent
+  particles (`10⁻⁷`), their switching at their switching fields on `H_u = 0`, in the
+  ratio of their volumes. In the tool *Magnetic domains* (the curves and the diagram) and
+  the tutorial of the domains (the grains of Nd₂Fe₁₄B coupled and decoupled).
 * The domains interact by their free strains: with a homogeneous isotropic `elasticity`
   (`micromagnetics.elastic` in the runs), the stresses of the incompatibility of the
   free strains, solved in one step by the Green operator of the cell in Fourier space

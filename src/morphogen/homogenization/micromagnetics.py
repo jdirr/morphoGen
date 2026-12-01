@@ -948,6 +948,111 @@ def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
                       np.array(strains) if strains else None)  # fmt: skip
 
 
+@dataclass
+class ReversalCurves:
+    """The first-order reversal curves of a cell (:func:`reversal_curves`): the ``fields``
+    of their grid (n, A/m along the ``direction``, from the saturation down, evenly
+    spaced), the magnetization along the field over the saturation ``magnetization[k, j]``
+    on the curve reversed at ``fields[k]`` and measured at ``fields[j]`` (``j ≤ k``: back
+    up the grid; NaN elsewhere; ``magnetization[k, k]`` the descending branch), the domains
+    at each reversal field (``states``) and the ``iterations`` of all the relaxations."""
+
+    fields: np.ndarray
+    magnetization: np.ndarray
+    direction: np.ndarray
+    states: list = field(default_factory=list)
+    iterations: int = 0
+
+    @property
+    def step(self) -> float:
+        """The spacing of the fields (A/m)."""
+        return float(self.fields[0] - self.fields[1])
+
+    @property
+    def descending(self) -> np.ndarray:
+        """The magnetization on the descending branch, at each field of the grid."""
+        return np.diagonal(self.magnetization).copy()
+
+    def distribution(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The FORC distribution ``ρ = −½ ∂²M/∂H_a ∂H_r`` (Mayergoyz 1986; Pike, Roberts &
+        Verosub 1999), over the saturation and per (A/m)², by the mixed differences of the
+        grid at the centres of its cells: ``(hc, hu, rho)``, each (n − 1) x (n − 1) over the
+        cells (reversal, applied), ``hc = (H_a − H_r) / 2`` the coercive field and ``hu = (H_a
+        + H_r) / 2`` the interaction field of the cell (NaN where the curves do not reach).
+        Independent particles of square loops of switching field ``H_s`` put their volume
+        fraction at ``(hc, hu) = (H_s, 0)``: ``Σ ρ ΔH²`` is the irreversible share of the
+        magnetization."""
+        m = self.magnetization
+        d = self.step
+        rho = -0.5 * (m[:-1, :-1] - m[1:, :-1] - m[:-1, 1:] + m[1:, 1:]) / d**2
+        centres = self.fields[:-1] - 0.5 * d
+        hr, ha = np.meshgrid(centres, centres, indexing="ij")
+        valid = np.isfinite(rho)
+        hc = np.where(valid, 0.5 * (ha - hr), np.nan)
+        hu = np.where(valid, 0.5 * (ha + hr), np.nan)
+        return hc, hu, rho
+
+    def rows(self) -> list[dict]:
+        """One row per point of the curves: the reversal field, the applied field (A/m)
+        and the magnetization along the field over the saturation."""
+        out = []
+        for k, hr in enumerate(self.fields):
+            for j in range(k, -1, -1):
+                out.append({"reversal": float(hr), "field": float(self.fields[j]),
+                            "magnetization": float(self.magnetization[k, j])})  # fmt: skip
+        return out
+
+
+def reversal_curves(image, magnets: dict, amplitude: float, steps: int = 20, *,
+                    direction=(0.0, 0.0, 1.0), grains=None, orientations=None,
+                    coupling: float = 1.0, demagnetizing=None, dipolar: bool = True,
+                    initial=None, seed=None, tol: float = 1e-5, maxiter: int = 20000,
+                    keep: bool = True, vacuum: float = MU0, stress=None,
+                    elasticity=None) -> ReversalCurves:  # fmt: skip
+    """The first-order reversal curves of a voxel image (Mayergoyz 1986; Pike et al. 1999):
+    saturated at ``amplitude`` (A/m) along ``direction``, the domains relaxed down the
+    descending branch on ``steps`` even intervals to ``−amplitude``, and from the domains
+    at each field of it (the reversal field ``H_r``) back up to the saturation on the
+    same grid (:meth:`Micromagnet.relax` at each field, the state carried along each
+    curve): ``n + n (n − 1) / 2`` relaxations for ``n = steps + 1`` fields. The other
+    options are those of :func:`hysteresis`; ``keep``, the domains at each reversal
+    field. :class:`ReversalCurves` (its :meth:`~ReversalCurves.distribution`: the FORC
+    diagram)."""
+    cell = Micromagnet(image, magnets, grains=grains, orientations=orientations,
+                       coupling=coupling, demagnetizing=demagnetizing, dipolar=dipolar,
+                       vacuum=vacuum, stress=stress, elasticity=elasticity)  # fmt: skip
+    unit = np.asarray(direction, dtype=float).reshape(3)
+    if not (np.all(np.isfinite(unit)) and unit.any()):
+        raise ValueError("reversal_curves: a direction of the field, not zero")
+    unit = unit / np.linalg.norm(unit)
+    if not (math.isfinite(amplitude) and amplitude > 0.0):
+        raise ValueError("reversal_curves: a positive amplitude (A/m)")
+    if not 2 <= int(steps) <= 200:
+        raise ValueError("reversal_curves: from 2 to 200 steps")
+    n = int(steps) + 1
+    fields = float(amplitude) * (1.0 - 2.0 * np.arange(n) / int(steps))
+    ms = float(cell.ms.mean())
+
+    def along(state):
+        return float(cell.mean(state) @ unit) / ms
+
+    m = cell.initial(unit if initial is None else initial, seed=seed)
+    curves = np.full((n, n), np.nan)
+    reversals, total = [], 0
+    for k, h in enumerate(fields):  # the descending branch
+        m, used = cell.relax(m, h * unit, tol=tol, maxiter=maxiter)
+        total += used
+        curves[k, k] = along(m)
+        reversals.append(m.copy())
+    for k in range(1, n):  # each curve back up from its reversal field
+        m = reversals[k]
+        for j in range(k - 1, -1, -1):
+            m, used = cell.relax(m, fields[j] * unit, tol=tol, maxiter=maxiter)
+            total += used
+            curves[k, j] = along(m)
+    return ReversalCurves(fields, curves, unit, reversals if keep else [], total)
+
+
 #: The demagnetizing tensors of the specimens of the runs: an infinite medium (or a long
 #: rod along the field), a sphere, a thin film normal to z
 SPECIMENS = {

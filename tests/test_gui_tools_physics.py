@@ -285,6 +285,23 @@ def test_the_magnetostriction_of_the_domains(tmp_path):
     assert "magnetostriction at the highest field (ppm)" not in plain
 
 
+def test_the_reversal_curves_of_the_domains(tmp_path):
+    """The first-order reversal curves of a few grains of Nd2Fe14B: their FORC diagram,
+    its peak at a coercive field below the anisotropy field, the irreversible share of the
+    magnetization between 0 and 1; the curves in a table; too many steps refused."""
+    session = api.Session(tmp_path)
+    params = {"arrangement": "grains", "grains": 4, "voxels": 8, "size": 16.0,
+              "evolution": "forc", "steps": 6, "field": 8.0}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
+    values = res["values"]
+    assert 0.0 < values["coercive field of the peak μ0Hc (T)"] < values["anisotropy field μ0HK (T)"]
+    assert 0.0 < values["irreversible share of the magnetization"] <= 1.0
+    rows = _table_of(res, "the magnetization along the field on each reversal curve")
+    assert len(rows) == 7 * 8 // 2 and values["relaxations"] == 28
+    assert any("FORC" in f["title"] for f in res["figures"])
+    _fails(session, "magnetic_domains", {**params, "steps": 50}, "steps")
+
+
 def test_the_magnetic_domains_in_time(tmp_path):
     """A cube of cobalt grains saturated along z, then under the opposite field of 1 T
     (above their anisotropy field of 0.64 T): their magnetization along the field reverses
