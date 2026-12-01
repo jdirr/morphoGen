@@ -152,7 +152,8 @@ fig.savefig("domains_reversal.png", dpi=110)
 * The tool *Magnetic domains* of the interface (tab Physics) draws the loop of a
   polycrystal, of particles or of a morphology of the workspace, and the domains along it.
 * `demagnetizing=` gives a specimen its shape (a sphere, a thin film), `Micromagnet.llg`
-  a field that changes in time (a function of time), and `cubic` anisotropy the easy
-  axes of iron and nickel.
+  a field that changes in time (a function of time) and, with a `temperature`, the
+  thermal fluctuations of the domains (superparamagnetism, thermally activated
+  reversal), and `cubic` anisotropy the easy axes of iron and nickel.
 * [Theory notes](theory.md) §138: the energy, the demagnetizing field by FFT, the
   relaxation and the dynamics, and their exact checks.

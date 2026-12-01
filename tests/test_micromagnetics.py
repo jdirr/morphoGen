@@ -231,3 +231,60 @@ def test_the_hysteresis_of_the_runs(tmp_path):
         run_hysteresis(image((2, 2, 2)).data, {1: cobalt}, options)
     with pytest.raises(ValueError, match="no ferromagnetic phase"):
         run_hysteresis(image((2, 2, 2)), {1: Material(young=1e9, poisson=0.3)}, options)
+
+
+@pytest.mark.slow
+def test_thermal_fluctuations_reach_boltzmann():
+    """Independent macrospins (no exchange, no magnetostatic field between the voxels) at
+    300 K, by the stochastic equation of Brown: in a field, their mean magnetization along
+    it is Langevin's ``coth ξ − 1/ξ`` (``ξ = μ0 Ms V H / k_B T = 2``); with a uniaxial
+    anisotropy ``σ = K V / k_B T = 3`` and no field, ``⟨m_z²⟩`` is Boltzmann's
+    ``∫ x² e^(σx²) / ∫ e^(σx²)`` (the default steps, within a percent)."""
+    from morphogen.homogenization.micromagnetics import BOLTZMANN
+
+    temperature, h = 300.0, 2e-9
+    volume = h**3
+    cubes = image((16, 16, 16), spacing=h)
+    soft = Ferromagnet(saturation=8e5, exchange=0.0)
+    xi = 2.0
+    field = xi * BOLTZMANN * temperature / (MU0 * soft.saturation * volume)
+    period = 2 * math.pi / (GAMMA0 * field)
+    spins = Micromagnet(cubes, {1: soft}, dipolar=False)
+    run = spins.llg(spins.initial((0.0, 0.0, 1.0)), (0.0, 0.0, field), 12 * period,
+                    damping=1.0, temperature=temperature, seed=1)  # fmt: skip
+    mz = run.means[run.times > 2 * period, 2] / soft.saturation
+    assert mz.mean() == pytest.approx(1 / math.tanh(xi) - 1 / xi, rel=0.01)
+    sigma = 3.0
+    hard = Ferromagnet(saturation=8e5, exchange=0.0,
+                       anisotropy=sigma * BOLTZMANN * temperature / volume)  # fmt: skip
+    spins = Micromagnet(cubes, {1: hard}, dipolar=False)
+    run = spins.llg(spins.initial((0.0, 0.0, 1.0)), (0.0, 0.0, 0.0),
+                    12 * 2 * math.pi / (GAMMA0 * hard.anisotropy_field), damping=1.0,
+                    temperature=temperature, seed=2, frames=7)  # fmt: skip
+    found = np.mean([np.mean(state[..., 2] ** 2) for state in run.states[2:]])
+    x = np.linspace(-1.0, 1.0, 20001)
+    weight = np.exp(sigma * x**2)
+    assert found == pytest.approx(np.trapezoid(x**2 * weight, x) / np.trapezoid(weight, x),
+                                  rel=0.01)  # fmt: skip
+
+
+def test_the_thermal_equation_and_its_errors():
+    """Without the dipolar field, the demagnetizing field is the mean field of the specimen
+    alone; the stochastic dynamics is that of its seed; its errors."""
+    cell = Micromagnet(image((4, 4, 4)), {1: COBALT}, dipolar=False,
+                       demagnetizing=[0.0, 0.0, 1.0])  # fmt: skip
+    m = cell.initial("random", seed=4)
+    mean = cell.mean(m)
+    np.testing.assert_allclose(cell.demag_field(m), np.broadcast_to([0.0, 0.0, -mean[2]],
+                                                                    m.shape))  # fmt: skip
+    first = cell.llg(m, (0.0, 0.0, 1e5), 2e-12, damping=0.5, temperature=300.0, seed=7)
+    again = cell.llg(m, (0.0, 0.0, 1e5), 2e-12, damping=0.5, temperature=300.0, seed=7)
+    np.testing.assert_array_equal(first.final, again.final)
+    np.testing.assert_allclose(np.linalg.norm(first.final, axis=-1), 1.0, atol=1e-12)
+    assert first.times[-1] == pytest.approx(2e-12) and len(first.times) > 10
+    with pytest.raises(ValueError, match="temperature"):
+        cell.llg(m, (0.0, 0.0, 0.0), 1e-12, temperature=-1.0)
+    with pytest.raises(ValueError, match="damping"):
+        cell.llg(m, (0.0, 0.0, 0.0), 1e-12, damping=0.0, temperature=300.0)
+    with pytest.raises(RuntimeError, match="more than"):
+        cell.llg(m, (0.0, 0.0, 0.0), 1e-9, temperature=300.0, step=1e-15, max_steps=100)

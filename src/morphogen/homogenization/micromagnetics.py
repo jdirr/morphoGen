@@ -59,6 +59,8 @@ from morphogen.stopping import checkpoint
 
 #: The gyromagnetic ratio of the electron times μ0 (m/(A s))
 GAMMA0 = 2.211e5
+#: Boltzmann's constant (J/K)
+BOLTZMANN = 1.380649e-23
 #: The laws of the magnetocrystalline anisotropy
 ANISOTROPIES = ("uniaxial", "cubic")
 #: ``2 tan(1/2)``: the step of the relaxation that turns a moment by one radian
@@ -151,11 +153,13 @@ class Micromagnet:
     orientations of the crystals of its ``grains`` (a label image and the Bunge angles of
     each label; none: the axes of the sample), the exchange ``coupling`` between two grains
     (a fraction of that inside a grain) and the ``demagnetizing`` tensor of the specimen
-    (3 numbers, its diagonal, or 3 x 3; zero by default: an infinite medium). The label
-    image of the grains may be an array or a :class:`~morphogen.image.VoxelImage`."""
+    (3 numbers, its diagonal, or 3 x 3; zero by default: an infinite medium); without
+    ``dipolar``, the voxels do not act on each other by their magnetostatic field (only
+    the mean field of the specimen remains: independent particles, or macrospins). The
+    label image of the grains may be an array or a :class:`~morphogen.image.VoxelImage`."""
 
     def __init__(self, image, magnets: dict, *, grains=None, orientations=None,
-                 coupling: float = 1.0, demagnetizing=None,
+                 coupling: float = 1.0, demagnetizing=None, dipolar: bool = True,
                  vacuum: float = MU0) -> None:  # fmt: skip
         from morphogen.orientations import euler_to_matrix
 
@@ -165,6 +169,7 @@ class Micromagnet:
         self.shape = tuple(int(n) for n in phase.shape)
         self.spacing = np.asarray(image.spacing, dtype=float).reshape(3)
         self.vacuum = float(vacuum)
+        self.dipolar = bool(dipolar)
         self.coupling = float(coupling)
         if not 0.0 <= self.coupling <= 1.0:
             raise ValueError("coupling: the share of the exchange between grains, 0 to 1")
@@ -225,13 +230,15 @@ class Micromagnet:
     def demag_field(self, m: np.ndarray) -> np.ndarray:
         """The demagnetizing field of the magnetization ``Ms m`` (shape + (3,), A/m)."""
         magnetization = m * self.ms[..., None]
+        mean = magnetization.reshape(-1, 3).mean(axis=0)
+        if not self.dipolar:  # (the mean field of the specimen alone)
+            return np.broadcast_to(-(self.demagnetizing @ mean), m.shape).copy()
         spectrum = np.fft.rfftn(magnetization, axes=(0, 1, 2))
         dot = np.einsum("i...,...i->...", self._k, spectrum)
         field_k = -self._k * (dot / self._k2)[None]
         field_k[:, 0, 0, 0] = 0.0
         out = np.stack([np.fft.irfftn(field_k[i], s=self.shape, axes=(0, 1, 2))
                         for i in range(3)], axis=-1)  # fmt: skip
-        mean = magnetization.reshape(-1, 3).mean(axis=0)
         return out - self.demagnetizing @ mean
 
     def exchange_field(self, m: np.ndarray) -> np.ndarray:
@@ -358,15 +365,28 @@ class Micromagnet:
 
     def llg(self, m, applied, duration: float, *, damping: float = 0.02,
             gamma: float = GAMMA0, tol: float = 1e-5, frames: int = 0,
-            max_steps: int = 200000):  # fmt: skip
+            max_steps: int = 200000, temperature: float = 0.0, step: float | None = None,
+            seed=None):  # fmt: skip
         """The Landau-Lifshitz-Gilbert dynamics of ``m`` in the ``applied`` field (a
         constant, or a function of time) over ``duration`` (s), with the ``damping`` α:
         explicit adaptive steps of Bogacki and Shampine (the largest change of ``m`` in a
-        step kept to ``tol``), ``m`` normalized at each step. :class:`Dynamics`: the
-        times, the mean magnetization at each step, and ``frames`` states at even times."""
+        step kept to ``tol``), ``m`` normalized at each step. At a ``temperature`` (K), the
+        stochastic equation of Brown: a thermal field ``η sqrt(2 α k_B T / (γ0 μ0 Ms V
+        Δt))`` in each voxel (``η`` normal, independent from voxel to voxel and from step
+        to step; ``V`` the volume of the voxel), by the steps ``step`` (Δt; by default a
+        turn of 0.01 in the largest initial field and of 0.05 (rms) by the fluctuations:
+        a bias of the averages near half a percent) of the scheme of Heun
+        (Stratonovich's calculus, whose equilibrium is Boltzmann's), ``seed`` that of
+        the noise. :class:`Dynamics`: the times, the mean magnetization
+        at each step, and ``frames`` states at even times."""
         field_of = applied if callable(applied) else (lambda t: applied)
         m = self._normalized(np.array(m, dtype=float))
         factor = gamma / (1.0 + damping**2)
+        if temperature < 0.0:
+            raise ValueError("llg: a temperature of zero or more (K)")
+        if temperature > 0.0:
+            return self._thermal(m, field_of, duration, damping, gamma, temperature, step,
+                                 frames, max_steps, seed)  # fmt: skip
 
         def rate(t, state):
             h = self.field(state, field_of(t))
@@ -407,6 +427,64 @@ class Micromagnet:
             dt *= min(5.0, max(0.2, 0.9 * (tol / max(err, 1e-300)) ** (1.0 / 3.0)))
         else:
             raise RuntimeError(f"llg: {max_steps} steps before the end of the time")
+        return Dynamics(np.array(times), np.array(means), m, np.array(kept_times),
+                        kept)  # fmt: skip
+
+    def _thermal(self, m, field_of, duration, damping, gamma, temperature, step, frames,
+                 max_steps, seed):  # fmt: skip
+        """The stochastic Landau-Lifshitz-Gilbert equation by the steps of Heun (the same
+        thermal field in the predictor and the corrector), ``m`` normalized at each."""
+        if damping <= 0.0:
+            raise ValueError("llg: a positive damping at a temperature (the fluctuations "
+                             "and the dissipation go together)")  # fmt: skip
+        factor = gamma / (1.0 + damping**2)
+        safe = np.where(self.magnetic, self.ms, 1.0)
+        if step is None:  # a turn of 0.01 in the field, 0.05 (rms) by the fluctuations
+            h = self.field(m, field_of(0.0))
+            top = float(np.max(np.linalg.norm(h, axis=-1)))
+            thermal = BOLTZMANN * temperature / (self.vacuum * float(safe.min()) * self.voxel)
+            step = min(0.01 / (factor * max(top, 1e-30)),
+                       0.05**2 * gamma / (2.0 * damping * factor**2 * thermal))  # fmt: skip
+        dt = float(step)
+        if not (np.isfinite(dt) and dt > 0.0):
+            raise ValueError("llg: a positive time step")
+        count = int(np.ceil(duration / dt - 1e-9))
+        if count > int(max_steps):
+            raise RuntimeError(f"llg: {count} steps of {dt:.3g} s, more than {max_steps}")
+        dt = duration / max(count, 1)
+        sigma = np.sqrt(2.0 * damping * BOLTZMANN * temperature
+                        / (gamma * self.vacuum * safe * self.voxel * dt))  # fmt: skip
+        sigma = (sigma * self.magnetic)[..., None]
+        rng = np.random.default_rng(seed)
+
+        def rate(t, state, thermal):
+            h = self.field(state, field_of(t)) + thermal
+            mxh = np.cross(state, h)
+            return -factor * (mxh + damping * np.cross(state, mxh)) * self.magnetic[..., None]
+
+        times, means = [0.0], [self.mean(m)]
+        marks = list(np.linspace(0.0, duration, int(frames))) if frames else []
+        kept, kept_times = [], []
+        if marks and marks[0] <= 0.0:
+            kept.append(m.copy())
+            kept_times.append(0.0)
+            marks.pop(0)
+        t = 0.0
+        for k in range(count):
+            if k % 100 == 0:
+                checkpoint()
+            thermal = sigma * rng.standard_normal(m.shape)
+            k1 = rate(t, m, thermal)
+            guess = self._normalized(m + dt * k1)
+            k2 = rate(t + dt, guess, thermal)
+            m = self._normalized(m + 0.5 * dt * (k1 + k2))
+            t = (k + 1) * dt
+            times.append(t)
+            means.append(self.mean(m))
+            while marks and t >= marks[0] - 1e-15 * duration:
+                kept.append(m.copy())
+                kept_times.append(t)
+                marks.pop(0)
         return Dynamics(np.array(times), np.array(means), m, np.array(kept_times),
                         kept)  # fmt: skip
 
@@ -541,8 +619,8 @@ def loop_fields(amplitude: float, steps: int = 20, direction=(0.0, 0.0, 1.0)) ->
 
 
 def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
-               coupling: float = 1.0, demagnetizing=None, initial=None, seed=None,
-               tol: float = 1e-5, maxiter: int = 20000, keep=None,
+               coupling: float = 1.0, demagnetizing=None, dipolar: bool = True,
+               initial=None, seed=None, tol: float = 1e-5, maxiter: int = 20000, keep=None,
                vacuum: float = MU0) -> Hysteresis:  # fmt: skip
     """The hysteresis loop of a voxel image along the applied ``fields`` (n x 3, A/m;
     :func:`loop_fields`): the domains relaxed at each field from those of the field
@@ -551,7 +629,8 @@ def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
     the fields whose states (the magnetization of the voxels) are kept (all by default
     for loops of 41 fields or fewer). :class:`Hysteresis`."""
     cell = Micromagnet(image, magnets, grains=grains, orientations=orientations,
-                       coupling=coupling, demagnetizing=demagnetizing, vacuum=vacuum)  # fmt: skip
+                       coupling=coupling, demagnetizing=demagnetizing, dipolar=dipolar,
+                       vacuum=vacuum)  # fmt: skip
     fields = np.atleast_2d(np.asarray(fields, dtype=float))
     if fields.shape[1] != 3:
         raise ValueError("fields: one applied field (3 components, A/m) per row")
@@ -581,7 +660,8 @@ SPECIMENS = {
 }
 #: The options of the hysteresis of the runs (:func:`micromagnetic_options`)
 OPTIONS = ("fields", "amplitude", "steps", "direction", "coupling", "demagnetizing",
-           "length_unit", "tolerance", "max_iterations", "initial", "seed", "keep")  # fmt: skip
+           "dipolar", "length_unit", "tolerance", "max_iterations", "initial", "seed",
+           "keep")  # fmt: skip
 
 
 def micromagnetic_options(spec) -> dict:
@@ -591,7 +671,8 @@ def micromagnetic_options(spec) -> dict:
     ``−amplitude`` and back in ``steps`` (20) along ``direction`` (z); the ``coupling``
     of the exchange between two grains (1); the ``demagnetizing`` tensor of the specimen
     (``medium``, ``sphere``, ``film`` — :data:`SPECIMENS` —, three factors or a 3 x 3
-    tensor); ``length_unit``, the metres of a unit of length of the image (1: an image in
+    tensor) and ``dipolar`` (true: the voxels act on each other by their magnetostatic
+    field); ``length_unit``, the metres of a unit of length of the image (1: an image in
     metres); the ``tolerance`` on the torque (1e-5) and the ``max_iterations`` (20000)
     of each relaxation; the ``initial`` state (along the first field by default,
     ``random`` or a direction) and its ``seed``; ``keep``, the steps (from 1) whose
@@ -650,6 +731,9 @@ def micromagnetic_options(spec) -> dict:
         tensor = np.diag(tensor) if tensor.shape == (3,) else tensor
         if tensor.shape != (3, 3) or not np.all(np.isfinite(tensor)):
             raise ValueError("micromagnetics.demagnetizing: three factors or a 3 x 3 tensor")
+    dipolar = spec.get("dipolar", True)
+    if not isinstance(dipolar, bool):
+        raise ValueError("micromagnetics.dipolar: true or false")
     length_unit = float(spec.get("length_unit", 1.0))
     if not (math.isfinite(length_unit) and length_unit > 0):
         raise ValueError("micromagnetics.length_unit: the metres of a unit of length, positive")
@@ -673,7 +757,7 @@ def micromagnetic_options(spec) -> dict:
         keep = [k - 1 for k in steps]
     seed = spec.get("seed")
     return {"fields": fields, "coupling": coupling, "demagnetizing": tensor,
-            "length_unit": length_unit, "tol": tol, "maxiter": int(maxiter),
+            "dipolar": dipolar, "length_unit": length_unit, "tol": tol, "maxiter": int(maxiter),
             "initial": initial, "seed": None if seed is None else int(seed),
             "keep": keep}  # fmt: skip
 

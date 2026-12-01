@@ -280,7 +280,9 @@ the applied field and the demagnetizing field of the magnetization by FFT, its m
 of the shape of the specimen (theory notes §138). `hysteresis` relaxes the domains at
 each field of a loop from those of the field before: the loop, its coercive field, its
 remanence and the domains along it; `Micromagnet.llg` follows their precession and their
-damping in time (the Landau-Lifshitz-Gilbert equation).
+damping in time (the Landau-Lifshitz-Gilbert equation), and at a `temperature` their
+thermal fluctuations (Brown's stochastic equation: superparamagnetism, the thermally
+activated reversal of small particles).
 
 ```python
 from morphogen.homogenization.micromagnetics import Ferromagnet, hysteresis, loop_fields

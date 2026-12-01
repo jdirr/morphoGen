@@ -16298,6 +16298,19 @@ those of the field before: the magnetization along the field, its remanence `M_r
 field on the descending branch) and its coercive field `H_c` (where the magnetization along
 the field vanishes).
 
+**Thermal fluctuations.** At a temperature `T`, the effective field of each voxel has a
+thermal part (Brown 1963): `H_th = η sqrt(2 α k_B T / (γ0 μ0 Ms V Δt))`, `η` a normal
+vector independent from voxel to voxel and from step to step, `V` the volume of the voxel
+— the fluctuations that the damping `α` dissipates. The stochastic equation is
+integrated by the scheme of Heun (the same `H_th` in the predictor and the corrector,
+`m` normalized after each step), which converges to Stratonovich's calculus, whose
+equilibrium is Boltzmann's distribution `exp(−E / k_B T)` (García-Palacios & Lázaro
+1998). The steps `Δt` turn `m` by 0.01 in the largest initial field and by 0.05 (rms) by
+the fluctuations: the weak error of the scheme, of the order of `Δt`, is then near half a
+percent of the averages. Without the magnetostatic interaction of the voxels (`dipolar`
+false: the mean field of the specimen alone), voxels without exchange are independent
+macrospins.
+
 **Checked** (`tests/test_micromagnetics.py`). The effective field against the derivatives
 of the energy by finite differences, every term together (two phases, uniaxial and cubic,
 grains, a demagnetizing tensor; `10⁻⁵`). A uniform uniaxial cell in a field at 10° and 30°
@@ -16313,7 +16326,12 @@ precession at `γ0 H / (1 + α²)` and its damping, `tan(θ/2)` decaying as `exp
 particles of Stoner and Wohlfarth, 0.52 against 1/2, and a coercive field of 0.41 `H_K`
 (0.48 for infinitely many); coupled by their exchange, the enhanced remanence of
 nanocrystalline magnets (0.67) and a coercive field of a tenth of `H_K`, the reversal
-nucleated at the boundaries of the grains (Kneller & Hawig 1991).
+nucleated at the boundaries of the grains (Kneller & Hawig 1991). At 300 K, 4096
+independent macrospins: their mean magnetization along a field that of Langevin, `coth ξ
+− 1/ξ` at `ξ = μ0 Ms V H / k_B T = 2` (0.05 %), and with a uniaxial anisotropy `σ = K V /
+k_B T = 3` and no field, `⟨m_z²⟩` that of Boltzmann, `∫ x² e^(σx²) / ∫ e^(σx²)` (0.2 %);
+the steps of Heun converge to it as their length (4 % at a fiftieth of the period of the
+precession, 0.7 % at a four-hundredth).
 
 **The runs.** The property `hysteresis` of `homogenize` and of the configurations: the
 loop of the voxel image of each realization, the phases whose material has a
@@ -16406,6 +16424,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Powell, M. J. D. (1978). Algorithms for nonlinear constraints that use Lagrangian
   functions. *Math. Program.* 14, 224–248.
 * Feder, J. (1980). Random sequential adsorption. *J. Theor. Biol.* 87, 237–254.
+* García-Palacios, J. L., Lázaro, F. J. (1998). Langevin-dynamics study of the dynamical
+  properties of small magnetic particles. *Phys. Rev. B* 58, 14937–14958.
 * Gibson, L. J., Ashby, M. F. (1997). *Cellular Solids: Structure and Properties*, 2nd
   ed. Cambridge University Press.
 * Jackson, A. P., Vincent, J. F. V., Turner, R. M. (1988). The mechanical design of

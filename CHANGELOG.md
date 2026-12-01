@@ -108,7 +108,12 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   the specimen, `length_unit`), the loop written (`.csv`) with the domains of its steps
   (`.vti`, with `fields`), the coercive field and the remanence among the results and the
   statistics of RVE studies (the magnetization curves' entries too); the gallery template
-  `homogenization_magnet` (its card shows the loop and the domains). Public interface:
+  `homogenization_magnet` (its card shows the loop and the domains). Thermal
+  fluctuations: `Micromagnet.llg(..., temperature=)` integrates Brown's stochastic
+  equation (a thermal field in each voxel, the steps of Heun: Stratonovich's calculus,
+  its equilibrium Boltzmann's) — macrospins at 300 K at Langevin's magnetization (0.05 %)
+  and Boltzmann's `⟨m_z²⟩` with an anisotropy (0.2 %); `dipolar=False` leaves out the
+  magnetostatic field between the voxels (independent particles). Public interface:
   `Material(ferromagnet=...)`, `homogenize(..., micromagnetics=...)`,
   `micromagnetic_options`, `run_hysteresis`, `Hysteresis.rows` and `to_dict`.
 

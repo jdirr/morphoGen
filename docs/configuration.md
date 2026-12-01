@@ -238,7 +238,8 @@ homogenization:        # apparent properties of every realization
                        # [...] (A/m: magnitudes along direction, or vectors); coupling (the
                        # exchange between two grains, 0 to 1; 1), demagnetizing (medium |
                        # sphere | film, three factors or 3 x 3: the shape of the specimen;
-                       # medium), length_unit (the metres of a unit of length of the domain;
+                       # medium), dipolar (true: the field of the magnetization between the
+                       # voxels; false: independent particles), length_unit (the metres of a unit of length of the domain;
                        # 1), tolerance (1e-5) and max_iterations (20000) of each
                        # relaxation, initial (random | a direction; along the first field),
                        # seed, keep (the steps whose domains are written; all up to 41).
