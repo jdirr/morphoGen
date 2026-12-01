@@ -2403,6 +2403,8 @@ morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
 morphogen.io: aster_executable
 morphogen.io: export
+morphogen.io: fit_forchheimer
+morphogen.io: forchheimer
 morphogen.io: load_image
 morphogen.io: load_microstructure
 morphogen.io: mfront_source
@@ -2630,13 +2632,21 @@ morphogen.io.native.read_npy(path)
 morphogen.io.native.read_npz(path)
 morphogen.io.native.write_npy(path, image)
 morphogen.io.native.write_npz(path, image, *, compress=True)
+morphogen.io.openfoam.CONVECTION
 morphogen.io.openfoam.DUAL_FEATURE_ANGLE
 morphogen.io.openfoam.FACES
+morphogen.io.openfoam.FIT_MARGIN
+morphogen.io.openfoam.Forchheimer(directory, viscosity, darcy_permeability, fit, points)
+morphogen.io.openfoam.Forchheimer.beta
+morphogen.io.openfoam.Forchheimer.forchheimer_coefficient
+morphogen.io.openfoam.Forchheimer.permeability
+morphogen.io.openfoam.Forchheimer.to_dict(self)
+morphogen.io.openfoam.Forchheimer.weak_inertia
 morphogen.io.openfoam.KINDS
 morphogen.io.openfoam.LATERAL
 morphogen.io.openfoam.OPENFOAM_ENVIRONMENT
 morphogen.io.openfoam.OpenFoamExport(directory, kind, mesh, files, manifest)
-morphogen.io.openfoam.OpenFoamRun(manifest, values=<factory>, properties=<factory>, mesh_check=None)
+morphogen.io.openfoam.OpenFoamRun(manifest, values=<factory>, properties=<factory>, mesh_check=None, converged=None, iterations=None, converged_by=None)
 morphogen.io.openfoam.Patch(name, type, start, size, entries=<factory>)
 morphogen.io.openfoam.PolyMesh(points, faces, owner, neighbour, patches, zones=<factory>)
 morphogen.io.openfoam.PolyMesh.cell_volumes(self)
@@ -2645,13 +2655,20 @@ morphogen.io.openfoam.PolyMesh.face_centres(self)
 morphogen.io.openfoam.PolyMesh.n_cells
 morphogen.io.openfoam.PolyMesh.n_internal
 morphogen.io.openfoam.PolyMesh.patch(self, name)
+morphogen.io.openfoam.REFERENCE
+morphogen.io.openfoam.REYNOLDS
+morphogen.io.openfoam.STATIONARY_LAST
+morphogen.io.openfoam.STATIONARY_SHARE
 morphogen.io.openfoam.WALLS
+morphogen.io.openfoam.fit_forchheimer(velocities, gradients, viscosity, darcy, *, fit_from=1.0)
+morphogen.io.openfoam.forchheimer(directory, sample, *, reynolds=(0.1, 0.3, 1.0, 3.0, 10.0), fit_from=1.0, phases=(0,), axis=0, lateral=None, viscosity=1.0, convection='linear', iterations=10000, tolerance=1e-08, connected=True, dual=None, environment=None, timeout=None)
 morphogen.io.openfoam.openfoam_found()
 morphogen.io.openfoam.polymesh(sample, phases=(0,), *, cyclic=(), symmetry=(), connected_axis=None)
+morphogen.io.openfoam.pressure_gradient(text)
 morphogen.io.openfoam.read_openfoam(directory)
 morphogen.io.openfoam.read_polymesh(directory)
 morphogen.io.openfoam.run_openfoam(directory, *, environment=None, timeout=None)
-morphogen.io.openfoam.write_openfoam(directory, sample, *, kind='flow', phases=(0,), axis=0, lateral=None, viscosity=1.0, pressure_drop=1.0, diffusivity=1.0, difference=1.0, iterations=2000, tolerance=1e-07, connected=True, dual=None)
+morphogen.io.openfoam.write_openfoam(directory, sample, *, kind='flow', phases=(0,), axis=0, lateral=None, viscosity=1.0, pressure_drop=1.0, diffusivity=1.0, difference=1.0, iterations=2000, tolerance=1e-07, connected=True, dual=None, velocity=None, convection='linear')
 morphogen.io.openfoam.write_polymesh(directory, mesh)
 morphogen.io.radioss.ANIM_ELEMENTS
 morphogen.io.radioss.ANIM_VECTORS

@@ -25,6 +25,11 @@
   stand in for OpenFOAM (10⁻⁹); run by OpenFOAM v2412: the permeability of a slit at every
   Reynolds number up to 30 (10⁻⁶), the weak inertia of staggered rods (exponents 1.995 and
   1.97 below 1) and a stronger inertia up to 10 (`c_F = 0.29` from 3), unsteady by 30.
+  Public interface: `morphogen.io.forchheimer` and `fit_forchheimer`; in
+  `morphogen.io.openfoam`, `Forchheimer`, `pressure_gradient`, `CONVECTION`, `REYNOLDS`,
+  `REFERENCE`, `FIT_MARGIN`, `STATIONARY_SHARE` and `STATIONARY_LAST`; the parameters
+  `velocity` and `convection` of `write_openfoam`; the fields `converged`, `iterations` and
+  `converged_by` of `OpenFoamRun`.
 * The DOI that Zenodo gave to 1.2.0, 10.5281/zenodo.24715723, in `CITATION.cff` and
   `docs/citing.md`, in place of that of 1.0.0; the DOI of each version in
   `docs/release.md`.
