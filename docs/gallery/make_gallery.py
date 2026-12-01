@@ -503,7 +503,8 @@ FAMILIES = [
     (
         "Multiphysics: transport, couplings, harmonic regimes, flow and sound",
         "The other physics of the homogenization module on the same microstructures: "
-        "transport of a scalar potential, weak and strong couplings, harmonic regimes, the "
+        "transport of a scalar potential, weak and strong couplings (magnetoelasticity at "
+        "finite strains among them), harmonic regimes, the "
         "flow of a fluid through the pores and the acoustics of porous media, and the "
         "extended finite elements that cut a regular grid by the interfaces "
         "([guide to the physics](physics.md)).",
@@ -516,6 +517,11 @@ FAMILIES = [
              "together, the constants of the effective law."),
             ("homogenization_viscoelastic", "Glass beads in a viscoelastic resin: storage "
              "and loss moduli over five decades of frequency, and the relaxation in time."),
+            ("magnetorheological_elastomer", "A magnetorheological elastomer cured in a "
+             "field: chains of carbonyl iron spheres in a soft silicone, its magnetization "
+             "curve, the magnetostriction of a free rod and the stiffening of a film in a "
+             "rheometer at finite strains, the displacement and the magnetic potential solved "
+             "together."),
             ("homogenization_poroelastic", "The poroelastic law of a porous solid: drained "
              "stiffness, tensor and modulus of Biot, undrained response with water in the "
              "pores."),

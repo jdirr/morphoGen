@@ -8,10 +8,23 @@ prestressed or heated —; a library of 57 materials; mathematical morphology on
 implicit geometry, models of images and reconstruction from descriptors; grains grown
 from seeds; meshes of the plane from the exact contours of the sections and their solvers
 (elasticity, conduction, flow, loading paths), misaligned plies; thermo-chemo-elastic
-fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM.
-The entries of each theme, the latest first.
+fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM;
+the relaxation spectrum of viscoelastic composites, the magnetization curves of
+saturating phases and the magnetoelasticity of magnetorheological elastomers at finite
+strains. The entries of each theme, the latest first.
 
 ### Viscoelasticity, electromagnetism and magnetoelasticity
+
+* Magnetorheological elastomers, an application of the magnetoelastic coupling: the model
+  `sphere_chains` (chains of equal spheres along an axis, their axes placed at random in
+  the plane across them by random sequential addition, the spheres shifted off their axis
+  within a `wander`; one chain in a periodic box is a lattice of chains, cubic in a cube),
+  the gallery template `magnetorheological_elastomer` (chains of carbonyl iron in a
+  silicone: its magnetization curve, its magnetostriction and its stiffening in a field),
+  the tutorial *Magnetorheological elastomers* (a cubic lattice against chains: their
+  magnetization, the magnetostriction of a free rod, the magnetorheological effect in a
+  rheometer, the dynamic moduli of a viscoelastic silicone) and the tool *Magnetorheological
+  elastomer* of the interface (tab Physics, menu Magnetism).
 
 * Magnetoelastic coupling at finite strains: magnetorheological elastomers
   (`homogenization.magnetoelastic`, theory.md §136). The energy `Ω(F, ℍ) = W(F) −

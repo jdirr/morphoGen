@@ -193,6 +193,16 @@ A composite of a piezoelectric and a piezomagnetic phase is magnetoelectric alth
 neither phase is (`magnetoelectroelastic`: a product property); `thermoelectric` gives
 the effective Seebeck coefficient, conductivities and figure of merit.
 
+Soft magnetic phases saturate, and their forces deform a soft matrix at finite strains:
+on the tetrahedral mesh of a periodic cell, `magnetization_curve` gives the nonlinear
+magnetization of a composite (the `magnetization` of a phase: Langevin's law and others;
+theory notes §135), and `morphogen.homogenization.magnetoelastic` solves the displacement
+and the magnetic potential together — the response of the cell to any mean gradient and
+field (`magnetoelastic_response`), the magnetostriction of a free rod or film
+(`magnetostriction`) and the stiffening in a rheometer (`field_stiffening`; theory notes
+§136). The [tutorial on magnetorheological elastomers](tutorial_mre.md) follows them on
+chains of iron spheres.
+
 ### Couplings in time: heat, a species and the strains they cause
 
 Where the stimulus takes time to reach the phases, the fields are followed in the volume

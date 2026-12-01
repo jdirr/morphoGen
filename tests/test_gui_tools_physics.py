@@ -71,6 +71,7 @@ def test_catalog_and_forms():
         "sound",
         "dynamic",
         "waves",
+        "magnetorheological",
     ]
     sound = next(t for t in catalog["tools"] if t["name"] == "sound")
     assert {f["name"] for f in sound["fields"]} >= {"source", "pores", "unit", "thickness"}
@@ -218,3 +219,25 @@ def test_band_structure_of_light_and_sound(tmp_path):
     _fails(session, "waves", {"source": key, "resolution": 64}, "from 4 to 32")
     _fails(session, "waves", {"source": key, "waves": "acoustic", "density": [0.0, 0.0],
                               "bulk": [1.0, 1.0]}, "one fluid")  # fmt: skip
+
+
+@pytest.mark.slow
+def test_the_magnetorheological_elastomer(tmp_path):
+    """The cells of one iron sphere in a silicone, in chains along the field and on a cubic
+    lattice: the chains magnetize more easily, their rod shortens along the field and
+    their shear modulus in the rheometer rises with the field, more than the lattice's;
+    a fraction too high for the chains is refused."""
+    session = api.Session(tmp_path)
+    res = _run(session, "magnetorheological", {"arrangement": "both", "count": 2,
+                                               "field": 3e5, "young": 2e8})  # fmt: skip
+    values = res["values"]
+    assert values["initial susceptibility (chains)"] > values["initial susceptibility (cubic)"]
+    assert values["magnetostriction at the highest field (chains)"] < 0.0
+    effect = "magnetorheological effect at the highest field"
+    assert values[f"{effect} (chains)"] > max(values[f"{effect} (cubic)"], 0.0)
+    rows = _table_of(res, "the responses of the elastomer")
+    chains = [r for r in rows if r["arrangement"] == "chains"]
+    assert len(chains) == 2 and chains[1]["shear modulus (rheometer)"] > chains[0][
+        "shear modulus (rheometer)"]  # fmt: skip
+    _fails(session, "magnetorheological", {"arrangement": "chains", "fraction": 0.48},
+           "iron volume fraction")  # fmt: skip

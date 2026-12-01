@@ -20,8 +20,10 @@ tab(
     "properties (thermal and electrical conductivities, permittivity, permeability, "
     "diffusivity) between their bounds, the flow through its pores (Darcy's permeability) "
     "with the acoustic parameters and the sound absorption of a layer of it, the "
-    "storage and loss moduli of a viscoelastic composite over a range of frequencies, and "
-    "the band structures of light and of sound in a periodic morphology.",
+    "storage and loss moduli of a viscoelastic composite over a range of frequencies, "
+    "the band structures of light and of sound in a periodic morphology, and the "
+    "magnetization, magnetostriction and stiffening in a field of a magnetorheological "
+    "elastomer.",
     order=62,
 )
 
@@ -621,3 +623,171 @@ def waves(p: dict, ctx) -> dict:
         values["widest gap (% of its middle)"] = 200.0 * (high - low) / (high + low)
     kind = "Light" if light else "Sound"
     return {"values": values, "title": f"{kind} in {item['title']}: band structure"}
+
+
+ARRANGEMENTS = (
+    ("both", "chains along the field and a cubic lattice"),
+    ("chains", "chains along the field (cured in a field)"),
+    ("cubic", "a cubic lattice (cured without a field)"),
+)
+#: The meshes of the cell of one sphere of radius 1: largest and least sizes, Hausdorff
+FINENESS = {"coarse": (2.0, 0.4, 0.1), "fine": (1.25, 0.25, 0.05)}
+
+
+def _mre_cell(arrangement: str, fraction: float, gap: float, fineness: str):
+    """The tetrahedral mesh of the periodic cell of one sphere of radius 1: a lattice of
+    chains along z (the spheres ``gap`` apart along them) or a cubic lattice."""
+    from morphogen.domain import Domain
+    from morphogen.mesh.conforming import conforming_mesh
+    from morphogen.models import SphereChains
+
+    volume = 4.0 / 3.0 * np.pi
+    if arrangement == "cubic":
+        size = (volume / fraction) ** (1.0 / 3.0) * np.ones(3)
+        if size[0] < 2.0:
+            raise ValueError("iron volume fraction: below π/6 = 0.52 on a cubic lattice")
+    else:
+        pitch = 2.0 + gap
+        across = np.sqrt(volume / (fraction * pitch))
+        if across < 2.0:
+            raise ValueError(f"iron volume fraction: below {volume / (4.0 * pitch):.3f} in "
+                             "chains of this gap")  # fmt: skip
+        size = np.array([across, across, pitch])
+    domain = Domain(size=tuple(float(s) for s in size), periodic=True)
+    micro = SphereChains(radius=1.0, chains=1, gap=float(gap), min_gap=0.0).generate(domain, 1)
+    largest, least, hausdorff = FINENESS[fineness]
+    return conforming_mesh(micro, size=largest, min_size=least, hausdorff=hausdorff, order=2,
+                           periodic=True)  # fmt: skip
+
+
+@tool(
+    "magnetorheological",
+    "physics",
+    "Magnetorheological elastomer",
+    "Iron particles in an elastomer, in chains along the field (an elastomer cured in a "
+    "field) or on a cubic lattice (cured without one), at the same volume fraction: the "
+    "magnetization curve along the field, the magnetostriction of a free long rod along "
+    "it and the stiffening of a film bonded between the plates of a rheometer — its "
+    "shear modulus, its relative change (the magnetorheological effect) and the stress "
+    "that pulls the plates together — at finite strains. The periodic cell of one sphere "
+    "is meshed with curved 10-node elements, the displacement and the magnetic potential "
+    "solved together (Newton's method on their saddle point); the iron saturates "
+    "(Langevin), the elastomer is neo-Hookean. The chains magnetize more easily along "
+    "the field and stiffen more in shear: their spheres, pulled together along it, resist "
+    "being sheared apart.",
+    [
+        Field("arrangement", "choice", "both", choices=ARRANGEMENTS),
+        Field("fraction", "float", 0.15, label="iron volume fraction"),
+        Field(
+            "gap",
+            "float",
+            0.25,
+            label="gap in the chains",
+            doc="between neighbours, over their radius",
+        ),
+        Field("shear", "float", 3.0e5, label="shear modulus of the elastomer", unit="Pa"),
+        Field("poisson", "float", 0.49, label="Poisson's ratio of the elastomer"),
+        Field("susceptibility", "float", 50.0, label="initial susceptibility of the iron"),
+        Field(
+            "saturation", "float", 1.6e6, label="saturation magnetization of the iron", unit="A/m"
+        ),
+        Field("young", "float", 2.0e11, label="Young's modulus of the iron", unit="Pa"),
+        Field("field", "float", 4.0e5, label="highest applied field", unit="A/m"),
+        Field("count", "int", 4, label="number of fields", doc="evenly up to the highest"),
+        Field(
+            "fineness", "choice", "coarse", choices=(("coarse", "coarse (fast)"), ("fine", "fine"))
+        ),
+    ],
+    order=5,
+    groups=(
+        ("Microstructure", "arrangement"),
+        ("Materials", "shear"),
+        ("Fields and mesh", "field"),
+    ),
+    menu="Magnetism",
+)
+def magnetorheological(p: dict, ctx) -> dict:
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization import Material
+    from morphogen.homogenization.magnetics import magnetization_curve
+    from morphogen.homogenization.magnetoelastic import field_stiffening, magnetostriction
+
+    fraction, gap = float(p["fraction"]), float(p["gap"])
+    if not 0.0 < fraction < 0.5:
+        raise ValueError("iron volume fraction: between 0 and 0.5")
+    if not gap > 0.0:
+        raise ValueError("gap in the chains: positive")
+    shear, poisson = float(p["shear"]), float(p["poisson"])
+    if not (shear > 0 and -1.0 < poisson < 0.5):
+        raise ValueError("elastomer: a positive shear modulus, Poisson's ratio below 0.5")
+    count, top = int(p["count"]), float(p["field"])
+    if not (1 <= count <= 12 and top > 0):
+        raise ValueError("fields: a positive highest field, from 1 to 12 of them")
+    fields = top * np.arange(1, count + 1) / count
+    materials = {
+        0: Material(young=2.0 * shear * (1.0 + poisson), poisson=poisson,
+                    hyperelasticity={"model": "neo_hookean"}),
+        1: Material(young=float(p["young"]), poisson=0.29,
+                    magnetization={"susceptibility": float(p["susceptibility"]),
+                                   "saturation": float(p["saturation"])}),
+    }  # fmt: skip
+    names = ["chains", "cubic"] if p["arrangement"] == "both" else [p["arrangement"]]
+    rows, curves, values = [], {}, {}
+    for k, name in enumerate(names):
+        base = k / len(names)
+        ctx.progress(base + 0.02, f"meshing the cell ({name})")
+        mesh = _mre_cell(name, fraction, gap, p["fineness"])
+        ctx.progress(base + 0.08 / len(names), f"magnetization curve ({name})")
+        curve = magnetization_curve(mesh, materials, np.outer(fields, [0.0, 0.0, 1.0]))
+        ctx.progress(base + 0.2 / len(names), f"magnetostriction ({name})")
+        rod = magnetostriction(mesh, materials, fields, specimen="rod")
+        ctx.progress(base + 0.6 / len(names), f"stiffening in the rheometer ({name})")
+        stiff = field_stiffening(mesh, materials, fields, test="shear")
+        curves[name] = (curve, rod, stiff)
+        for i, h in enumerate(fields):
+            rows.append({
+                "arrangement": name,
+                "applied field": float(h),
+                "magnetization": float(curve.magnetizations[i, 2]),
+                "strain along the field (rod)": float(rod.stretches[i, 2] - 1.0),
+                "strain across the field (rod)": float(rod.stretches[i, 0] - 1.0),
+                "shear modulus (rheometer)": float(stiff.modulus[i]),
+                "relative change": float(stiff.relative[i]),
+                "stress on the plates": float(stiff.path.cauchy[i, 2, 2]),
+            })  # fmt: skip
+        values[f"initial susceptibility ({name})"] = curve.susceptibility()
+        values[f"shear modulus without a field ({name})"] = stiff.natural
+        values[f"magnetorheological effect at the highest field ({name})"] = float(
+            stiff.relative[-1])  # fmt: skip
+        values[f"magnetostriction at the highest field ({name})"] = float(
+            rod.stretches[-1, 2] - 1.0)  # fmt: skip
+        values[f"nodes of the mesh ({name})"] = int(mesh.n_nodes)
+    ctx.table(rows, "responses", "the responses of the elastomer to each applied field: its "
+              "magnetization along the field, the strains of a free rod along it, the shear "
+              "modulus of the film between the plates of a rheometer, its relative change "
+              "and the stress that pulls the plates together")  # fmt: skip
+    fig = Figure(figsize=(13.0, 3.6), layout="constrained")
+    left, middle, right = fig.subplots(1, 3)
+    for name, (curve, rod, stiff) in curves.items():
+        style = "o-" if name == "chains" else "s--"
+        h = np.concatenate([[0.0], fields]) / 1e3
+        left.plot(h, np.concatenate([[0.0], curve.magnetizations[:, 2]]) / 1e3, style,
+                  label=name)  # fmt: skip
+        middle.plot(h, 1e3 * np.concatenate([[0.0], rod.stretches[:, 2] - 1.0]), style,
+                    label=f"{name}, along")  # fmt: skip
+        middle.plot(h, 1e3 * np.concatenate([[0.0], rod.stretches[:, 0] - 1.0]), style,
+                    alpha=0.5, label=f"{name}, across")  # fmt: skip
+        right.plot(h, 100.0 * np.concatenate([[0.0], stiff.relative]), style, label=name)
+    left.set_xlabel("applied field (kA/m)")
+    left.set_ylabel("magnetization (kA/m)")
+    middle.set_xlabel("applied field (kA/m)")
+    middle.set_ylabel("strain of the free rod (‰)")
+    right.set_xlabel("applied field (kA/m)")
+    right.set_ylabel("change of the shear modulus (%)")
+    for ax in (left, middle, right):
+        ax.grid(True, lw=0.4, alpha=0.5)
+        ax.legend(frameon=False, fontsize=8)
+    ctx.figure(fig, "responses", "the magnetization, the magnetostriction and the "
+               "magnetorheological effect of the elastomer")  # fmt: skip
+    return {"values": values, "title": "Magnetorheological elastomer"}

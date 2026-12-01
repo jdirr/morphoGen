@@ -7,6 +7,8 @@
 ``hardcore_spheres``         Non-overlapping spheres: random sequential addition, or dense
                              packings grown by the Lubachevsky-Stillinger algorithm
 ``penetrable_spheres``       Spheres with impenetrable cores (Torquato's cherry-pit model)
+``sphere_chains``            Chains of spheres along an axis (particles aligned by a field:
+                             magnetorheological elastomers cured in a field)
 ``hardcore_fibers``          Non-overlapping straight fibres by random sequential addition
 ``curved_fibers``            Boolean model of curved fibres (worm-like chains of segments)
 ``random_walk_fibers``       Bending fibres packed without overlap by forces (Altendorf &
@@ -108,7 +110,7 @@ from morphogen.models.fibers import (
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
-from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres
+from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.hierarchical import HierarchicalLattice
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.image import ImageModel, ImageStructure
@@ -219,6 +221,7 @@ __all__ = [
     "SeedCalibration",
     "SeededLaguerre",
     "SeededTessellation",
+    "SphereChains",
     "Spinodal",
     "SpinodalStructure",
     "StrutLattice",

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.241 |
+| Version | 1.242 |
 | Date | 2026-11-30 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -348,6 +348,7 @@ centred on morphological modelling.
 | Delivered | FR-H49 (`homogenization.harmonic`, [theory.md](theory.md) §62): the harmonic regimes on the tetrahedral meshes of periodic cells — the complex stiffness of viscoelastic phases, the complex conductivity of leaky dielectrics and the permittivity of absorbing media (`dynamic_stiffness`, `complex_conductivity`, `effective_index` of a `TetMesh`): the real and imaginary parts of the laws assembled, reduced by the periodic map, the complex factorization or the conjugate orthogonal conjugate gradients preconditioned by the multigrid of the real part — and the relaxation spectrum of a composite, the Prony series of its complex moduli (`prony_series`: nonnegative least squares, then its times free) and its isotropic viscoelastic material (`effective_viscoelasticity`); verified against the exact complex laminates to 1e-12 (every solver), the voxels, a phase's own series and the relaxation of layers followed in time (second order in the step); the properties of `homogenize` and the runs on meshes; the spectrum in the tool *Dynamic moduli* |
 | Delivered | FR-H50 (`homogenization.magnetics`, [theory.md](theory.md) §135): the saturating magnetization of soft ferromagnetic phases (`Magnetization`: Langevin, tanh, arctan, Fröhlich–Kennelly; the material's `magnetization`, its initial permeability that of the linear problems) and the magnetization curve of a composite on the tetrahedral mesh of its periodic cell (`magnetization_curve`: Newton's method on the potential, its tangent assembled point by point, a line search on the coenergy), the exact nonlinear laminate (`laminate_curve`); verified against the laws' derivatives, coenergies and inverses, layers in every direction from the linear regime to saturation (1e-10), the linear permeability of the same mesh, the derivative of the effective coenergy and the saturation of the composite; the property `magnetization_curve` of `homogenize` and the runs (`applied_fields`) |
 | Delivered | FR-H51 (`homogenization.magnetoelastic`, [theory.md](theory.md) §136): the magnetoelastic coupling of composites at finite strains — the energy `Ω(F, ℍ) = W(F) − Jψ*(F⁻ᵀℍ)` of each point (hyperelastic, elastic or relaxed viscoelastic phases; linear, saturating or no magnetization), its total stress and Lagrangian induction and its Hessian in closed form; the periodic cell by finite elements with the displacement and the potential at each node, the nine macroscopic components of `F̄` (upper triangular) and `ℍ̄` prescribed or their conjugates, Newton's method on the saddle point by the Schur complement of the fluctuations (a chord method on the factorizations), the Hessian of the effective energy (`magnetoelastic_response`); the free rod along the field and the thin film across it, their conditions from the balance of Maxwell's stresses outside (`magnetostriction`); the shear modulus of the film between the plates of a rheometer and Young's modulus of the rod in a field (`field_stiffening`); the exact layers (`magnetoelastic_laminate`); verified against the derivatives of the points, the exact layers (1e-12, prescribed and free components), the homogeneous phase in both specimens (1e-12), the linear elasticity of the same mesh at no field (1e-10), the derivatives of the effective energy, the square law of weak fields and the magnetization curve of stiff phases; the properties `magnetostriction` and `field_stiffening` of `homogenize` and the runs (`applied_fields` along one axis, `specimen`) |
+| Delivered | FR-H52 (`models.hardcore`, `homogenization.magnetoelastic`, [theory.md](theory.md) §136): magnetorheological elastomers — the model `sphere_chains` (chains of spheres along an axis placed at random across it, a lattice of chains with one chain in a periodic box); the gallery template `magnetorheological_elastomer`; the tutorial *Magnetorheological elastomers* (a cubic lattice against chains: their magnetization, the magnetostriction of a free rod, the stiffening in a rheometer, the dynamic moduli of a viscoelastic silicone), run by the tests; the tool *Magnetorheological elastomer* of the interface |
 
 ## 4. Scope
 
@@ -560,6 +561,7 @@ version, 0.1).
 | FR-H49 | Harmonic regimes on conforming meshes and the relaxation spectrum of viscoelastic composites: their complex stiffness, conductivity and permittivity on the meshes of periodic cells, the Prony series of their complex moduli and their macroscopic viscoelastic material | S | 1d |
 | FR-H50 | Nonlinear magnetostatics of composites: the saturating magnetization of ferromagnetic phases and the magnetization curve of a composite on conforming meshes; in the runs | S | 1d |
 | FR-H51 | Magnetoelastic coupling of composites at finite strains (magnetorheological elastomers): the coupled periodic cell, the magnetostriction of free specimens and the stiffening in a field; in the runs | S | 2d |
+| FR-H52 | Magnetorheological elastomers: chains of particles along a field as a model, a template, a tutorial and a tool of the interface | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1393,6 +1395,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.239 | 2026-12-01 | Harmonic regimes on conforming meshes and the relaxation spectrum of composites (FR-H49, §3.11) |
 | 1.240 | 2026-12-01 | Nonlinear magnetostatics: the magnetization curve of composites (FR-H50, §3.11) |
 | 1.241 | 2026-12-01 | Magnetoelastic coupling at finite strains: magnetorheological elastomers (FR-H51, §3.11) |
+| 1.242 | 2026-12-01 | Magnetorheological elastomers: chains of spheres, a template, a tutorial and a tool (FR-H52, §3.11) |
 
 ## 14. References
 

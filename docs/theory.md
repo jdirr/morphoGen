@@ -16082,6 +16082,22 @@ the means of `a_r` and `c_r` zero, and the traction `PN` and the normal inductio
 same in both (`magnetoelastic_laminate`: Newton's method on `a_1`, `c_1`, with the exact
 tangents of the points and a line search).
 
+**Magnetorheological elastomers.** Iron spheres cured in a field form chains along it:
+the model `sphere_chains` places the axes of the chains in the plane across them by random
+sequential addition of discs (the spheres of different chains at least `min_gap` apart,
+their shifts off the axis, `wander`, included) and the spheres of a chain at the least
+pitch `2R + gap` that fits the periodic box, each chain shifted along its axis at random;
+one chain in a periodic box is a lattice of chains (a single sphere per box: a cubic
+lattice in a cube). On the cells of one sphere of radius 1 at 15 % of iron (Langevin, `χ0
+= 50`, `Ms = 1.6` MA/m) in a neo-Hookean silicone of 0.3 MPa, meshed within a tenth of
+the radius (the tutorial *Magnetorheological elastomers* and the tool of the interface),
+the chains magnetize more easily along the field (an initial susceptibility of 0.72
+against 0.49 for the cubic lattice, that of Maxwell Garnett's 0.50), their rod shortens
+along the field by 4 % at 400 kA/m (2 % on the cubic lattice) and the shear modulus of
+their film in a rheometer rises by 17 % (3 %), the plates pulled together. The random cells of the template take ten times longer
+(fifteen spheres): the factorization of their tangent, beyond a few tens of thousands of
+unknowns, sets the cost.
+
 **Checked** (`tests/test_magnetoelastic.py`). The energy of a point (iron saturating, a
 linearly magnetizable phase, a rubber that is not magnetic): its derivatives and Hessian
 by finite differences, its Cauchy stress symmetric. Layers of iron (Langevin, `χ0 = 20`)

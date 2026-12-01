@@ -19,6 +19,7 @@ CONFIGS = {
     ),
     "poisson_fibers": ({"radius": 0.5, "volume_fraction": 0.1}, False),
     "hardcore_spheres": ({"radius": 0.8, "volume_fraction": 0.2}, True),
+    "sphere_chains": ({"radius": 0.6, "volume_fraction": 0.15, "wander": 0.1}, True),
     "hardcore_fibers": ({"radius": 0.3, "length": 2.0, "volume_fraction": 0.1}, True),
     "curved_fibers": (
         {"radius": 0.3, "length": 4.0, "persistence": 3.0, "segments": 6, "volume_fraction": 0.1},

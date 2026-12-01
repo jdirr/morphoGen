@@ -2470,7 +2470,7 @@ morphogen run fracture_rubber.yaml
 
 ## Multiphysics: transport, couplings, harmonic regimes, flow and sound
 
-The other physics of the homogenization module on the same microstructures: transport of a scalar potential, weak and strong couplings, harmonic regimes, the flow of a fluid through the pores and the acoustics of porous media, and the extended finite elements that cut a regular grid by the interfaces ([guide to the physics](physics.md)).
+The other physics of the homogenization module on the same microstructures: transport of a scalar potential, weak and strong couplings (magnetoelasticity at finite strains among them), harmonic regimes, the flow of a fluid through the pores and the acoustics of porous media, and the extended finite elements that cut a regular grid by the interfaces ([guide to the physics](physics.md)).
 
 ::::{container} gallery
 
@@ -2545,6 +2545,32 @@ morphogen run homogenization_viscoelastic.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/homogenization_viscoelastic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-magnetorheological-elastomer
+
+```{image} _static/gallery/magnetorheological_elastomer.png
+:alt: magnetorheological_elastomer
+:loading: lazy
+```
+
+**`magnetorheological_elastomer`** — A magnetorheological elastomer cured in a field: chains of carbonyl iron spheres in a soft silicone, its magnetization curve, the magnetostriction of a free rod and the stiffening of a film in a rheometer at finite strains, the displacement and the magnetic potential solved together.
+
+*Needs the mesher MMG (extra `mesh`).*
+
+```bash
+morphogen template magnetorheological_elastomer -o magnetorheological_elastomer.yaml
+morphogen run magnetorheological_elastomer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/magnetorheological_elastomer.yaml
 :language: yaml
 ```
 

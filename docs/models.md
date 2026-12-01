@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 47 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 48 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -32,6 +32,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `boolean_spheres` | Boolean model of spheres, constant or random radii (porous and granular media) |
 | `penetrable_spheres` | Penetrable spheres with impenetrable cores: Torquato's cherry-pit model, between the Boolean model and hard spheres |
 | `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm (up to about 0.64) |
+| `sphere_chains` | Chains of equal spheres along an axis, their axes placed at random in the plane across them: the particles that a field aligned before the matrix set (magnetorheological elastomers cured in a field); one chain in a periodic box is a lattice of chains, cubic in a cube |
 
 ### Fibres and layers
 

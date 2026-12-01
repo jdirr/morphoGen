@@ -1,10 +1,10 @@
 # Tutorials
 
-Eleven studies to follow from start to end. The first ten are written in Python snippets
-that follow each other in one session and run in seconds to a minute each, at sizes
-chosen for that; the tests of morphoGen run them at each change, so that they stay
-correct. The eleventh is a tour of the graphical interface, which runs the same functions
-from forms. Each page shows the figures of its own snippets.
+Fifteen studies to follow from start to end. The first fourteen are written in Python
+snippets that follow each other in one session and run in seconds to a few minutes each,
+at sizes chosen for that; the tests of morphoGen run them at each change, so that they
+stay correct. The fifteenth is a tour of the graphical interface, which runs the same
+functions from forms. Each page shows the figures of its own snippets.
 
 ::::{container} gallery tutorials
 
@@ -192,6 +192,22 @@ against Maa's.
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/mre_field.png
+:alt: the magnetization, the magnetostriction and the stiffening in a field of chains and of
+  a cubic lattice of iron spheres in a silicone
+```
+
+**[Magnetorheological elastomers](tutorial_mre.md)** — iron spheres in a soft silicone,
+in chains along the field or on a cubic lattice: their magnetization curves, the
+magnetostriction of a free rod (the field outside loading its faces) and the stiffening of a
+film in a rheometer, at finite strains with the displacement and the magnetic potential
+solved together; the storage and loss moduli of a viscoelastic silicone; a random
+elastomer in a configuration.
+
+*About four minutes.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -227,5 +243,6 @@ tutorial_plane
 tutorial_fibres
 tutorial_honeycombs
 tutorial_plates
+tutorial_mre
 tutorial_interface
 ```

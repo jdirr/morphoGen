@@ -3564,6 +3564,7 @@ morphogen.models: ScaleRichStructure
 morphogen.models: SeedCalibration
 morphogen.models: SeededLaguerre
 morphogen.models: SeededTessellation
+morphogen.models: SphereChains
 morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
 morphogen.models: StrutLattice
@@ -3873,6 +3874,10 @@ morphogen.models.hardcore.PenetrableSpheres(radius=Constant(value=1.0), impenetr
 morphogen.models.hardcore.PenetrableSpheres.expected_count(self, domain)
 morphogen.models.hardcore.PenetrableSpheres.generate(self, domain, seed=None)
 morphogen.models.hardcore.PenetrableSpheres.theory(self, domain=None)
+morphogen.models.hardcore.SphereChains(radius=1.0, volume_fraction=None, chains=None, axis=2, gap=0.1, min_gap=0.1, wander=0.0, max_attempts=None)
+morphogen.models.hardcore.SphereChains.expected_count(self, domain)
+morphogen.models.hardcore.SphereChains.generate(self, domain, seed=None)
+morphogen.models.hardcore.SphereChains.theory(self, domain=None)
 morphogen.models.hardcore.grown_packing(radii, box, rng, *, growth_rate=0.01, max_events=None)
 morphogen.models.hardcore.largest_first(radii, box, gap, rng, max_attempts)
 morphogen.models.hierarchical.CONNECTIONS

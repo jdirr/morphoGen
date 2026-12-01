@@ -2,7 +2,7 @@
 docs/tutorial_rubber.md, docs/tutorial_geometry.md, docs/tutorial_iga.md,
 docs/tutorial_contact.md, docs/tutorial_fracture.md, docs/tutorial_texture.md,
 docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md,
-docs/tutorial_honeycombs.md, docs/tutorial_plates.md) stay correct:
+docs/tutorial_honeycombs.md, docs/tutorial_plates.md, docs/tutorial_mre.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes; the
 configuration of the
 first runs with ``morphogen run``; each of their ``morphogen`` commands is one that the
@@ -35,6 +35,7 @@ PLANE = DOCS / "tutorial_plane.md"
 FIBRES = DOCS / "tutorial_fibres.md"
 HONEYCOMBS = DOCS / "tutorial_honeycombs.md"
 PLATES = DOCS / "tutorial_plates.md"
+MRE = DOCS / "tutorial_mre.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -138,11 +139,17 @@ SMALLER_FIBRES = {
 }
 #: Those of the tutorial of plates: fewer wave vectors along the path of the waves
 SMALLER_PLATES = {"points = 6\n": "points = 2\n"}
+#: Those of the magnetorheological elastomers: the two weakest fields, two frequencies
+SMALLER_MRE = {
+    "fields = np.array([1e5, 2e5, 3e5, 4e5])": "fields = np.array([1e5, 2e5])",
+    "omega = np.logspace(-3, 3, 4)": "omega = np.logspace(-3, 3, 2)",
+}
 PAGES = {
     PLANE: SMALLER_PLANE,
     FIBRES: SMALLER_FIBRES,
     HONEYCOMBS: {},
     PLATES: SMALLER_PLATES,
+    MRE: SMALLER_MRE,
     CONTACT: SMALLER_CONTACT,
     FRACTURE: {},
     TEXTURE: SMALLER_TEXTURE,
@@ -627,6 +634,28 @@ def test_honeycombs_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["s"]["E2"] == pytest.approx(ns["s"]["E1"], rel=0.02)
     assert (tmp_path / "honeycomb.inp").read_text().count("*SOLID SECTION") == 1
     assert (tmp_path / "honeycomb_mesh.png").is_file()
+
+
+@pytest.mark.slow
+def test_mre_tutorial_snippets(tmp_path, monkeypatch):
+    """Magnetorheological elastomers: the meshes hold their 15 % of iron; the chains
+    magnetize more easily than the cubic lattice, their rod shortens along the field and
+    their shear modulus in the rheometer rises more; without a field that modulus is the
+    storage modulus of the viscoelastic cell at high frequencies, which falls toward the
+    relaxed one at low frequencies; the figure."""
+    ns = _run(MRE, tmp_path, monkeypatch)
+    curves, rods, shears = ns["curves"], ns["rods"], ns["shears"]
+    for mesh in ns["meshes"].values():
+        share = np.abs(mesh.volumes())[mesh.phase == 1].sum() / mesh.box_volume
+        assert share == pytest.approx(0.15, rel=0.06)
+    assert curves["chains"].susceptibility() > curves["cubic"].susceptibility()
+    assert np.all(rods["chains"].stretches[:, 2] < 1.0)
+    assert np.all(shears["chains"].relative > shears["cubic"].relative)
+    assert np.all(np.diff(shears["chains"].modulus) > 0)
+    storage = ns["dynamic"].tensors[:, 4, 4].real
+    assert storage[-1] == pytest.approx(shears["chains"].natural, rel=0.02)
+    assert storage[0] < 0.7 * storage[-1]
+    assert (tmp_path / "mre_field.png").is_file()
 
 
 @pytest.mark.slow

@@ -1,0 +1,46 @@
+# A magnetorheological elastomer cured in a field: carbonyl iron spheres in chains along z
+# (15 % of the volume) in a soft silicone, its magnetization curve, its magnetostriction
+# and its stiffening in fields along the chains, at finite strains (finite elements on the
+# conforming mesh of the cell, the displacement and the magnetic potential at each node).
+# The magnetostriction is that of a free long rod along the field (specimen: film for a
+# thin film across it); the stiffening, the shear modulus of the film bonded between the
+# plates of a rheometer, its relative change (the magnetorheological effect) and the
+# stress that pulls the plates together. Try model: {type: hardcore_spheres, radius: 0.45,
+# volume_fraction: 0.15, min_gap: 0.1} for particles cured without a field. Its cell of
+# eight spheres (four chains) takes about half an hour: the factorizations of a tangent
+# of 48,000 unknowns.
+model:
+  type: sphere_chains
+  radius: 0.45
+  volume_fraction: 0.15
+  axis: 2                     # the chains along z, as the applied fields
+  gap: 0.1                    # between the spheres of a chain (at least)
+  min_gap: 0.15               # between the chains
+  wander: 0.05                # their spheres a little off their axis
+domain:
+  size: 2.7
+  periodic: true
+seed: 2
+mesh:
+  size: 1.0                   # largest element size
+  min_size: 0.3
+  hausdorff: 0.05             # the spheres followed within a ninth of their radius
+  order: 2                    # 10-node tetrahedra, curved on the spheres
+homogenization:
+  method: fe
+  boundary_conditions: [periodic]
+  properties: [magnetization_curve, magnetostriction, field_stiffening]
+  applied_fields: [[0, 0, 1.0e+5], [0, 0, 2.0e+5], [0, 0, 4.0e+5]]  # A/m, along z
+  specimen: rod
+  materials:
+    0:                        # the silicone (Pa): neo-Hookean, nearly incompressible
+      young: 8.94e+5
+      poisson: 0.49
+      hyperelasticity: {model: neo_hookean}
+    1:                        # carbonyl iron: stiff, saturating (Langevin)
+      young: 2.0e+11
+      poisson: 0.29
+      magnetization: {susceptibility: 50.0, saturation: 1.6e+6, law: langevin}
+outputs:
+  directory: out/magnetorheological_elastomer
+  name: mre

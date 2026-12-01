@@ -8,7 +8,13 @@ import pytest
 import morphogen as mg
 from morphogen import analysis
 from morphogen.kernels.rsa import random_sequential_addition
-from morphogen.models import BooleanCylinders, BooleanSpheres, HardcoreSpheres, PoissonFibers
+from morphogen.models import (
+    BooleanCylinders,
+    BooleanSpheres,
+    HardcoreSpheres,
+    PoissonFibers,
+    SphereChains,
+)
 from morphogen.models.fibers import _clip_lines
 from morphogen.models.hardcore import largest_first
 from morphogen.seeding import derive_seed
@@ -204,6 +210,52 @@ def test_hardcore_spheres_periodic_target():
     assert _min_gap(s, 12.0) >= -1e-12
     img = micro.voxelize(shape=96, supersampling=2)
     assert analysis.volume_fraction(img) == pytest.approx(0.3, abs=0.005)
+
+
+def test_sphere_chains():
+    """Chains of spheres along an axis: periodic, the volume fraction of whole chains, the
+    pitch that fits the box (not below twice the radius and the gap), the spheres of a
+    chain within their wander of its axis, different chains at least min_gap apart;
+    cropped in a box that is not periodic; along each axis alike; one chain, a periodic
+    array of them; refused where the box is too short or the chains too thick."""
+    model = SphereChains(radius=0.5, volume_fraction=0.15, gap=0.2, min_gap=0.15, wander=0.1)
+    box = 6.0
+    micro = model.generate(mg.Domain.cube(box), seed=3)
+    s = micro.spheres
+    pitch = box / math.floor(box / (2 * 0.5 + 0.2))
+    assert model.theory(mg.Domain.cube(box))["pitch"] == pytest.approx(pitch)
+    assert len(s.radii) == model.expected_count(mg.Domain.cube(box))
+    assert len(s.radii) % 5 == 0  # (whole chains of five spheres)
+    assert s.volumes().sum() / box**3 == pytest.approx(0.15, rel=0.1)
+    assert _min_gap(s, box) >= 0.15 - 1e-12
+    chains = s.centers.reshape(-1, 5, 3)
+    spread = chains[:, :, :2] - chains[:, :1, :2]
+    spread -= box * np.round(spread / box)
+    assert np.abs(spread).max() <= 2 * 0.1 * 0.5 + 1e-12
+    steps = np.diff(np.sort(chains[:, :, 2], axis=1), axis=1)
+    assert steps == pytest.approx(pitch)
+    for axis in (0, 1):
+        turned = SphereChains(radius=0.5, chains=4, gap=0.2, axis=axis).generate(
+            mg.Domain.cube(box), seed=3)  # fmt: skip
+        along = turned.spheres.centers.reshape(-1, 5, 3)[:, :, axis]
+        assert np.diff(np.sort(along, axis=1), axis=1) == pytest.approx(pitch)
+    cropped = SphereChains(radius=0.5, chains=6).generate(mg.Domain(size=(6.0, 6.0, 6.0)), seed=1)
+    assert _min_gap(cropped.spheres) >= 0.1 - 1e-12
+    with pytest.raises(ValueError, match="shorter"):
+        SphereChains(radius=0.5, chains=1).generate(mg.Domain(size=(6.0, 6.0, 0.9),
+                                                              periodic=True), seed=1)  # fmt: skip
+    with pytest.raises(ValueError, match="thick"):
+        SphereChains(radius=1.5, chains=2).generate(mg.Domain.cube(6.0), seed=1)
+    with pytest.raises(ValueError, match="thick"):
+        SphereChains(radius=1.5, chains=1).generate(mg.Domain(size=(2.9, 6.0, 6.0),
+                                                              periodic=True), seed=1)  # fmt: skip
+    # one chain: a periodic array of chains, a cubic lattice in a cube
+    lattice = SphereChains(radius=0.4, chains=1).generate(mg.Domain.cube(1.2), seed=1)
+    assert len(lattice.spheres.radii) == 1 and _min_gap(lattice.spheres, 1.2) >= 0.4 - 1e-12
+    with pytest.raises(ValueError, match="axis"):
+        SphereChains(radius=0.5, chains=1, axis=3)
+    with pytest.raises(RuntimeError, match="jammed"):
+        SphereChains(radius=0.5, volume_fraction=0.3, wander=0.1).generate(mg.Domain.cube(box))
 
 
 def test_hardcore_spheres_polydisperse_non_periodic():

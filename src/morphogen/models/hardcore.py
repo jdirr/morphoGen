@@ -315,3 +315,139 @@ class PenetrableSpheres(Model):
         elif lam == 1.0:
             out.update(volume_fraction=eta, specific_surface=surface)
         return out
+
+
+@register
+@dataclass(frozen=True)
+class SphereChains(Model):
+    """Chains of non-overlapping equal spheres along an axis: the structure of the
+    composites whose particles a field aligned before their matrix set
+    (magnetorheological elastomers cured in a field, electrorheological suspensions).
+
+    The spheres of a chain follow each other along ``axis`` at the least pitch ``2 R +
+    gap`` that fits the box (in periodic boxes the chains span them; in others they start
+    anywhere and are cropped), each shifted across the chain at random within ``wander``
+    times its radius (a chain that is not straight). The axes of the chains are placed in
+    the plane across by random sequential addition, the spheres of different chains at
+    least ``min_gap`` apart, and each chain is shifted along its axis at random. The
+    number of chains is that of the ``volume_fraction``, or ``chains``: one chain in a
+    periodic box is a periodic array of chains (one sphere per box along the axis, a
+    lattice of spheres: cubic in a cube)."""
+
+    name = "sphere_chains"
+    phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "spheres"}
+    count_label = "spheres"
+
+    radius: float = param(1.0, doc="Sphere radius", unit="length")
+    volume_fraction: float | None = param(None, doc="Target volume fraction", kind="fraction")
+    chains: int | None = param(None, doc="Number of chains in the generation box", kind="int")
+    axis: int = param(2, doc="Axis of the chains: 0, 1 or 2 (x, y or z)", kind="int")
+    gap: float = param(
+        0.1, doc="Least distance between the surfaces of neighbours in a chain", unit="length"
+    )
+    min_gap: float = param(
+        0.1, doc="Least distance between the spheres of different chains", unit="length"
+    )
+    wander: float = param(
+        0.0, doc="Largest shift of a sphere across its chain, a fraction of its radius"
+    )
+    max_attempts: int | None = param(
+        None, doc="Maximal number of trials (default 10000 per chain)", kind="int"
+    )
+
+    def _validate(self) -> None:
+        exactly_one("volume_fraction", self.volume_fraction, "chains", self.chains)
+        if self.volume_fraction is not None:
+            check_fraction(self.volume_fraction, "volume_fraction")
+        elif self.chains < 0:
+            raise ValueError("chains: must be non-negative")
+        check_positive(self.radius, "radius")
+        check_positive(self.gap, "gap", allow_zero=True)
+        check_positive(self.min_gap, "min_gap", allow_zero=True)
+        check_positive(self.wander, "wander", allow_zero=True)
+        if self.axis not in (0, 1, 2):
+            raise ValueError(f"axis: 0, 1 or 2, got {self.axis!r}")
+        if self.max_attempts is not None and self.max_attempts < 1:
+            raise ValueError("max_attempts: must be positive")
+
+    def _layout(self, box: Domain, periodic: bool) -> tuple[int, float]:
+        """The number of spheres of a chain in the box along its axis and their pitch."""
+        length = float(box.lengths[self.axis])
+        least = 2.0 * self.radius + self.gap
+        if not periodic:
+            return math.ceil(length / least) + 1, least
+        count = int(length // least)
+        if count < 1:
+            raise ValueError("sphere_chains: the box is shorter along the axis than a sphere and "
+                             "its gap")  # fmt: skip
+        return count, length / count
+
+    def _count(self, box: Domain, pitch: float) -> int:
+        """The number of chains of the volume fraction in the box."""
+        if self.chains is not None:
+            return int(self.chains)
+        along = float(box.lengths[self.axis]) / pitch  # (the spheres of a chain, on average)
+        sphere = 4.0 / 3.0 * math.pi * self.radius**3
+        return round(self.volume_fraction * box.volume / (along * sphere))
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> PrimitiveUnion:
+        rng, seed_info = make_rng(seed)
+        reach = self.radius * (1.0 + self.wander)
+        box = domain if domain.periodic else domain.dilated(2.0 * reach + self.min_gap)
+        across = [i for i in range(3) if i != self.axis]
+        plane = np.asarray(box.lengths, dtype=float)[across]
+        per_chain, pitch = self._layout(box, domain.periodic)
+        count = self._count(box, pitch)
+        thick = 2.0 * reach + self.min_gap  # (the least distance between two axes)
+        if domain.periodic and (thick > min(plane) if count == 1 else thick >= min(plane) / 2.0):
+            raise ValueError("sphere_chains: chains too thick for the periodic box")
+        attempts = self.max_attempts or 10_000 * max(count, 1)
+        # the axes of the chains: discs in the plane across (a flat third dimension); a
+        # single one anywhere (a periodic array of chains, its own images a period apart)
+        flat = np.array([plane[0], plane[1], 1e-9 * float(plane.min())])
+        try:
+            axes = (rng.random((1, 3)) * flat if count == 1 else
+                    random_sequential_addition(np.full(count, reach), flat, self.min_gap, rng,
+                                               attempts))  # fmt: skip
+        except RuntimeError:
+            disc = reach + 0.5 * self.min_gap  # (RSA jams discs near 0.547 of the plane)
+            most = 0.547 * 4.0 * self.radius**3 / (3.0 * disc**2 * pitch)
+            raise RuntimeError(
+                f"sphere_chains: the chains jammed in the plane across them: about {most:.3f} "
+                "of the volume with these gaps and this wander; lower the volume fraction, the "
+                "gaps or the wander"
+            ) from None
+        centers = np.empty((count * per_chain, 3))
+        for c in range(count):
+            rows = slice(c * per_chain, (c + 1) * per_chain)
+            start = rng.uniform(0.0, pitch) - (0.0 if domain.periodic else pitch)
+            centers[rows, self.axis] = start + pitch * np.arange(per_chain)
+            radius = self.wander * self.radius * np.sqrt(rng.random(per_chain))
+            angle = 2.0 * math.pi * rng.random(per_chain)
+            centers[rows, across[0]] = axes[c, 0] + radius * np.cos(angle)
+            centers[rows, across[1]] = axes[c, 1] + radius * np.sin(angle)
+        lengths = np.asarray(box.lengths, dtype=float)
+        if domain.periodic:
+            centers = np.mod(centers, lengths)
+        spheres = Spheres(box.lower + centers, np.full(len(centers), self.radius))
+        if not domain.periodic:
+            spheres = spheres.subset(domain.distance_to_box(spheres.centers) <= spheres.radii)
+        return PrimitiveUnion(domain, spheres=spheres, model=self, seed=seed_info)
+
+    def expected_count(self, domain: Domain) -> float | None:
+        """Number of spheres in the domain (periodic: the chains times their spheres)."""
+        if not domain.periodic:
+            return None
+        per_chain, pitch = self._layout(domain, True)
+        return float(self._count(domain, pitch) * per_chain)
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        out = {}
+        if self.volume_fraction is not None:
+            out["volume_fraction"] = self.volume_fraction
+            out["specific_surface"] = 3.0 * self.volume_fraction / self.radius
+        if domain is not None and domain.periodic:
+            per_chain, pitch = self._layout(domain, True)
+            out["spheres_per_chain"] = float(per_chain)
+            out["pitch"] = pitch
+        return out
