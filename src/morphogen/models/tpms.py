@@ -1,8 +1,12 @@
-"""Triply periodic minimal surface (TPMS) architectures."""
+"""Triply periodic minimal surface (TPMS) architectures: ten surfaces (the nodal
+approximations of :mod:`morphogen.kernels.implicit`), their networks on either side of a
+level and their sheets, at a level, a volume fraction or a gradient of the volume
+fraction along an axis (graded TPMS)."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import ClassVar
 
 import numpy as np
@@ -17,39 +21,89 @@ from morphogen.seeding import SeedLike, make_rng
 
 #: Samples per unit-cell edge used to relate the level to the volume fraction.
 _CALIBRATION_SAMPLES = 96
+#: Levels of a graded TPMS per interval of its fractions (the table the kernels interpolate).
+_GRADED_SAMPLES = 64
+#: The surfaces of the model.
+SURFACES = tuple(implicit.SURFACES)
+#: The solids of a level: the network ``phi <= t``, the sheet ``|phi| <= t``, the other
+#: network ``phi >= t``.
+VARIANTS = tuple(implicit.MODES)
 
 
+@lru_cache(maxsize=32)
 def _unit_cell_values(code: int, n: int = _CALIBRATION_SAMPLES) -> np.ndarray:
-    """phi at the centres of an n^3 grid of one unit cell."""
-    t = 2.0 * np.pi * (np.arange(n) + 0.5) / n
-    X, Y, Z = np.meshgrid(t, t, t, indexing="ij")
-    sx, sy, sz, cx, cy, cz = np.sin(X), np.sin(Y), np.sin(Z), np.cos(X), np.cos(Y), np.cos(Z)
-    if code == implicit.GYROID:
-        return (sx * cy + sy * cz + sz * cx).ravel()
-    if code == implicit.SCHWARZ_P:
-        return (cx + cy + cz).ravel()
-    if code == implicit.SCHWARZ_D:
-        return (sx * sy * sz + sx * cy * cz + cx * sy * cz + cx * cy * sz).ravel()
-    return (3.0 * (cx + cy + cz) + 4.0 * cx * cy * cz).ravel()
+    """phi at the centres of an n^3 grid of one unit cell (read-only)."""
+    out = np.empty((n, n, n))
+    implicit.tpms_cell_values(code, n, out)
+    values = out.ravel()
+    values.flags.writeable = False
+    return values
+
+
+def _side(values: np.ndarray, variant: str) -> np.ndarray:
+    """The values whose lowest quantiles are the solid: phi, |phi| or -phi."""
+    if variant == "sheet":
+        return np.abs(values)
+    if variant == "upper_network":
+        return -values
+    return values
+
+
+def level_of_fraction(surface: str, variant: str, fraction, n: int = _CALIBRATION_SAMPLES):
+    """The level ``t`` whose solid has the volume fraction ``fraction`` (a number or an
+    array), on a fine sampling of the unit cell."""
+    side = _side(_unit_cell_values(implicit.SURFACES[surface], n), variant)
+    t = np.quantile(side, fraction)
+    return -t if variant == "upper_network" else t
+
+
+def fraction_of_level(surface: str, variant: str, level: float, n: int = 128) -> float:
+    """The volume fraction of the solid at the level ``level`` (numerical)."""
+    values = _unit_cell_values(implicit.SURFACES[surface], n)
+    if variant == "sheet":
+        return float(np.mean(np.abs(values) <= level))
+    if variant == "upper_network":
+        return float(np.mean(values >= level))
+    return float(np.mean(values <= level))
 
 
 @register_kind
 class TPMSStructure(Microstructure):
-    """Solid ``{phi <= level}`` (network) or ``{|phi| <= level}`` (sheet)."""
+    """Solid ``{phi <= level}`` (network), ``{|phi| <= level}`` (sheet) or
+    ``{phi >= level}`` (the other network); with ``levels``, the level varies along
+    ``gradient_axis``, interpolated linearly in a table of levels at equally spaced
+    positions from the lower to the upper face of the domain (a graded TPMS)."""
 
     kind = "tpms"
 
-    def __init__(self, domain, surface, variant, level, cell_size, **kwargs):
+    def __init__(
+        self, domain, surface, variant, level, cell_size, *, levels=None, gradient_axis=0,
+        **kwargs,
+    ):  # fmt: skip
         super().__init__(domain, **kwargs)
         self.surface = surface
         self.variant = variant
         self.level = float(level)
         self.cell_size = np.asarray(as_triplet(cell_size, "cell_size", positive=True))
+        self.levels = None if levels is None else np.asarray(levels, dtype=float)
+        self.gradient_axis = int(gradient_axis)
         self._code = implicit.SURFACES[surface]
+        self._mode = implicit.MODES[variant]
         self._k = 2.0 * np.pi / self.cell_size
+        self._table = np.array([self.level]) if self.levels is None else self.levels
 
     def _args(self):
-        return self._code, self.variant == "sheet", self.level, self._k, self.domain.lower
+        axis = self.gradient_axis
+        return (
+            self._code,
+            self._mode,
+            self._table,
+            axis,
+            float(self.domain.lower[axis]),
+            float(self.domain.lengths[axis]),
+            self._k,
+            self.domain.lower,
+        )
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
@@ -66,7 +120,8 @@ class TPMSStructure(Microstructure):
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
-        """First-order signed distance ``(phi - t) / |grad phi|`` (negative in the solid)."""
+        """First-order signed distance ``f / |grad f|`` of the function of the solid
+        (``phi - t``, ``|phi| - t`` or ``t - phi``; negative in the solid)."""
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         out = np.empty(grid.shape, dtype=np.float32)
         implicit.tpms_level_set(
@@ -84,7 +139,7 @@ class TPMSStructure(Microstructure):
     lipschitz = 1.5
 
     def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
-        """``(phi - t) / |grad phi|`` at the points, as :meth:`level_set`."""
+        """The first-order distance of :meth:`level_set` at the points."""
         pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
         out = np.empty(len(pts))
         implicit.tpms_level_points(*self._args(), pts, out)
@@ -92,15 +147,22 @@ class TPMSStructure(Microstructure):
 
     def summary(self) -> dict:
         cells = self.domain.lengths / self.cell_size
-        return {"surface": self.surface, "cells": "x".join(f"{c:g}" for c in cells)}
+        out = {"surface": self.surface, "cells": "x".join(f"{c:g}" for c in cells)}
+        if self.levels is not None:
+            out["graded"] = "xyz"[self.gradient_axis]
+        return out
 
     def _geometry(self) -> dict:
-        return {
+        out = {
             "surface": self.surface,
             "variant": self.variant,
             "level": self.level,
             "cell_size": self.cell_size.tolist(),
         }
+        if self.levels is not None:
+            out["levels"] = self.levels.tolist()
+            out["gradient_axis"] = self.gradient_axis
+        return out
 
     @classmethod
     def _from_geometry(cls, domain, geometry, **kwargs):
@@ -110,6 +172,8 @@ class TPMSStructure(Microstructure):
             geometry["variant"],
             geometry["level"],
             geometry["cell_size"],
+            levels=geometry.get("levels"),
+            gradient_axis=geometry.get("gradient_axis", 0),
             **kwargs,
         )
 
@@ -118,60 +182,118 @@ class TPMSStructure(Microstructure):
 @anisotropic
 @dataclass(frozen=True)
 class TPMS(Model):
-    """TPMS lattice: gyroid, Schwarz P (primitive), Schwarz D (diamond) or Neovius.
+    """TPMS lattice: gyroid, Schwarz P (primitive) and D (diamond), Neovius, Schoen's I-WP
+    and F-RD, Fischer–Koch S, the lidinoid, split P or I2-Y (nodal approximations).
 
-    ``network``: solid ``{phi <= level}``; ``sheet``: solid ``{|phi| <= level}`` (walls around
-    the minimal surface). Give the level or the target volume fraction (solid fraction),
-    from which the level is computed on a fine sampling of the unit cell.
+    ``network``: solid ``{phi <= level}``; ``sheet``: solid ``{|phi| <= level}`` (walls
+    around the minimal surface); ``upper_network``: the network on the other side of the
+    surface, ``{phi >= level}`` (the image of the network by a symmetry of the lattice for
+    the balanced surfaces: gyroid, Schwarz P and D, Neovius, Fischer–Koch S). Give the
+    level, the target volume fraction (solid fraction), from which the level is computed
+    on a fine sampling of the unit cell, or the fractions of a graded TPMS:
+    ``fraction_gradient`` lists the volume fractions at equally spaced positions from the
+    lower to the upper face of the domain along ``gradient_axis`` (two values: a linear
+    gradient), interpolated linearly, each position at the level of its fraction (in a
+    non-periodic domain).
     """
 
     name = "tpms"
     phases: ClassVar[dict[int, str]] = {0: "void", 1: "solid"}
     count_label = "unit cells"
 
-    surface: str = param("gyroid", doc="gyroid, schwarz_p, schwarz_d or neovius", kind="str")
+    surface: str = param(
+        "gyroid",
+        doc="gyroid, schwarz_p, schwarz_d, neovius, schoen_iwp, schoen_frd, fischer_koch_s, "
+        "lidinoid, split_p or i2_y",
+        kind="str",
+    )
     cell_size: float | tuple = param(
         1.0, doc="Edge of the unit cell (one value or three)", kind="vector", unit="length"
     )
-    variant: str = param("network", doc="'network' (solid skeleton) or 'sheet' (walls)", kind="str")
+    variant: str = param(
+        "network",
+        doc="'network' (solid skeleton, phi <= level), 'sheet' (walls, |phi| <= level) or "
+        "'upper_network' (the other skeleton, phi >= level)",
+        kind="str",
+    )
     level: float | None = param(None, doc="Level t of the iso-surface")
     volume_fraction: float | None = param(None, doc="Target solid volume fraction", kind="fraction")
+    fraction_gradient: tuple[float, ...] | None = param(
+        None,
+        doc="Solid volume fractions at equally spaced positions from the lower to the upper "
+        "face of the domain along gradient_axis, interpolated linearly: a graded TPMS "
+        "(non-periodic domains)",
+        kind="floats",
+    )
+    gradient_axis: int = param(
+        0, doc="Axis of the gradient of the volume fraction: 0, 1 or 2", kind="int"
+    )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
     def _validate(self) -> None:
         if self.surface not in implicit.SURFACES:
-            raise ValueError(
-                f"surface: expected one of {sorted(implicit.SURFACES)}, got {self.surface!r}"
-            )
-        if self.variant not in ("network", "sheet"):
-            raise ValueError(f"variant: expected 'network' or 'sheet', got {self.variant!r}")
+            raise ValueError(f"surface: expected one of {list(SURFACES)}, got {self.surface!r}")
+        if self.variant not in implicit.MODES:
+            raise ValueError(f"variant: expected one of {list(VARIANTS)}, got {self.variant!r}")
         as_triplet(self.cell_size, "cell_size", positive=True)
-        if (self.level is None) == (self.volume_fraction is None):
-            raise ValueError("give exactly one of 'level' and 'volume_fraction'")
+        given = [v is not None for v in (self.level, self.volume_fraction, self.fraction_gradient)]
+        if sum(given) != 1:
+            raise ValueError(
+                "give exactly one of 'level', 'volume_fraction' and 'fraction_gradient'"
+            )
         if self.volume_fraction is not None:
             check_fraction(self.volume_fraction, "volume_fraction")
+        if self.fraction_gradient is not None:
+            if len(self.fraction_gradient) < 2:
+                raise ValueError(
+                    "fraction_gradient: the fractions at two positions at least (the lower "
+                    "and upper faces)"
+                )
+            for f in self.fraction_gradient:
+                check_fraction(f, "fraction_gradient")
+        if self.gradient_axis not in (0, 1, 2):
+            raise ValueError("gradient_axis: 0, 1 or 2")
         if self.variant == "sheet" and self.level is not None and self.level < 0:
             raise ValueError("level: must be non-negative for sheet TPMS")
 
     @property
     def iso_level(self) -> float:
+        """The level of the solid (of the mean fraction of a graded TPMS)."""
         if self.level is not None:
             return float(self.level)
-        values = _unit_cell_values(implicit.SURFACES[self.surface])
-        if self.variant == "sheet":
-            values = np.abs(values)
-        return float(np.quantile(values, self.volume_fraction))
+        return float(level_of_fraction(self.surface, self.variant, self.mean_fraction()))
+
+    def mean_fraction(self) -> float:
+        """The target volume fraction, or the mean of the profile of a graded TPMS."""
+        if self.fraction_gradient is not None:
+            f = np.asarray(self.fraction_gradient, dtype=float)
+            return float(np.mean(0.5 * (f[1:] + f[:-1])))
+        if self.volume_fraction is not None:
+            return float(self.volume_fraction)
+        return self.solid_fraction()
+
+    def graded_levels(self) -> np.ndarray | None:
+        """The table of the levels of a graded TPMS, at ``_GRADED_SAMPLES`` positions per
+        interval of its fractions (None for a constant level)."""
+        if self.fraction_gradient is None:
+            return None
+        f = np.asarray(self.fraction_gradient, dtype=float)
+        s = np.linspace(0.0, 1.0, _GRADED_SAMPLES * (len(f) - 1) + 1)
+        fractions = np.interp(s, np.linspace(0.0, 1.0, len(f)), f)
+        return np.asarray(level_of_fraction(self.surface, self.variant, fractions), dtype=float)
 
     def solid_fraction(self) -> float:
-        """Volume fraction of the solid for the current level (numerical)."""
-        values = _unit_cell_values(implicit.SURFACES[self.surface], 128)
-        if self.variant == "sheet":
-            values = np.abs(values)
-        return float(np.mean(values <= self.iso_level))
+        """Volume fraction of the solid (numerical; the mean of a graded profile)."""
+        if self.fraction_gradient is not None:
+            return self.mean_fraction()
+        return fraction_of_level(self.surface, self.variant, self.iso_level)
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> TPMSStructure:
         _, seed_info = make_rng(seed)
         cell = np.array(as_triplet(self.cell_size, "cell_size", positive=True))
+        levels = self.graded_levels()
+        if levels is not None and domain.periodic:
+            raise ValueError("tpms: a graded TPMS needs a non-periodic domain")
         if domain.periodic:
             ratio = domain.lengths / cell
             if np.any(np.abs(ratio - np.rint(ratio)) > 1e-6 * np.maximum(ratio, 1.0)):
@@ -183,8 +305,10 @@ class TPMS(Model):
             domain,
             self.surface,
             self.variant,
-            self.iso_level,
+            self.iso_level if levels is None else float(np.mean(levels)),
             tuple(cell),
+            levels=levels,
+            gradient_axis=self.gradient_axis,
             model=self,
             seed=seed_info,
         )
@@ -194,4 +318,6 @@ class TPMS(Model):
         return domain.volume / float(np.prod(np.broadcast_to(self.cell_size, 3)))
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        if self.fraction_gradient is not None:
+            return {"volume_fraction": self.mean_fraction()}
         return {"level": self.iso_level, "volume_fraction": self.solid_fraction()}

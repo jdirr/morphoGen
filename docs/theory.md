@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
@@ -220,6 +220,9 @@ The solid is $\{\varphi \le t\}$ (network) or $\{|\varphi| \le t\}$ (sheet).
   exactly ½: $\varphi$ is odd under a symmetry of the lattice (inversion, or the
   translation by $(\pi,\pi,\pi)$ for Schwarz P).
 * The level-set field is the first-order distance $(\varphi - t)/|\nabla\varphi|$.
+
+Six more surfaces (Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y),
+the network on the other side of the surface and graded TPMS: §140.
 
 ## 7. Strut lattices
 
@@ -16570,6 +16573,72 @@ S. Whitaker, Transp. Porous Media 25 (1996) 27; M. Firdaouss, J.-L. Guermond,
 P. Le Quéré, J. Fluid Mech. 343 (1997) 331; D. Lasseux, A. A. Abbasian Arani,
 A. Ahmadi, Phys. Fluids 23 (2011) 073103.
 
+## 140. TPMS: ten surfaces, their two networks and their gradients (`models.tpms`)
+
+**The surfaces.** Besides the four of §6, the nodal approximations of Lord & Mackay (2003)
+(the zeros of truncated Fourier series, von Schnering & Nesper 1991), with
+$A = \sin 2X\cos Y\sin Z + \sin X\sin 2Y\cos Z + \cos X\sin Y\sin 2Z$ and
+$B = \cos 2X\cos 2Y + \cos 2Y\cos 2Z + \cos 2Z\cos 2X$:
+
+| surface | `surface` | $\varphi(X, Y, Z)$ |
+|---|---|---|
+| Schoen's I-WP (Schoen 1970) | `schoen_iwp` | $2(\cos X\cos Y + \cos Y\cos Z + \cos Z\cos X) - (\cos 2X + \cos 2Y + \cos 2Z)$ |
+| Schoen's F-RD (Schoen 1970) | `schoen_frd` | $4\cos X\cos Y\cos Z - B$ |
+| Fischer–Koch S (Fischer & Koch 1987) | `fischer_koch_s` | $\cos 2X\sin Y\cos Z + \cos X\cos 2Y\sin Z + \sin X\cos Y\cos 2Z$ |
+| lidinoid (Lidin & Larsson 1990) | `lidinoid` | $\tfrac12 A - \tfrac12 B + 0.15$ |
+| split P | `split_p` | $1.1A - 0.2B - 0.4(\cos 2X + \cos 2Y + \cos 2Z)$ |
+| I2-Y (Schoen 1970) | `i2_y` | $-2A + B$ |
+
+Every function has the period $2\pi$ along each axis (one cubic cell of edge $a$) and the
+cubic symmetry of the cyclic permutation of the axes; their derivatives, for the
+first-order distance, are written out (`kernels.implicit`), checked against central
+differences. They are approximations: the mean curvature $H$ of their zero sets, sampled on
+the surfaces, vanishes on average for the balanced surfaces but not everywhere: its
+root mean square, in units of $2\pi/a$, is about 0.02 (gyroid), 0.03 (D), 0.10 (P), 0.12
+(Neovius), 0.15 (Fischer–Koch S), 0.22 (I-WP), 0.33 (F-RD), 0.34 (split P), 0.45 (I2-Y) and
+0.54 (lidinoid). The zero sets are those of the published forms, whose constants (the
+0.15 of the lidinoid) place the surface; a solid given by its volume fraction is placed by
+its level instead.
+
+**The two networks.** A level $t$ cuts space into the network $\{\varphi \le t\}$
+(`network`), the sheet $\{|\varphi| \le t\}$ (`sheet`) and the other network
+$\{\varphi \ge t\}$ (`upper_network`: Top6Meta's exoskeletal, Microgen's upper skeletal).
+With $F$ the distribution of $\varphi$ over the cell (sampled at $96^3$ points), a
+fraction $f$ is the level $F^{-1}(f)$ of the network, $F^{-1}(1 - f)$ of the other one,
+and the quantile $f$ of $|\varphi|$ for the sheet; the first-order distance is
+$(\varphi - t)/|\nabla\varphi|$, $(|\varphi| - t)/|\nabla\varphi|$ or
+$(t - \varphi)/|\nabla\varphi|$. The other network at $f$ is the complement of the network
+at $1 - f$. On a balanced surface, $\varphi$ is odd under a symmetry of the lattice (the
+translation by half a cell for Schwarz P, Neovius), $F$ is symmetric and the two networks
+at a fraction are alike, at opposite levels (the network of Schwarz P moved by
+$(a/2, a/2, a/2)$, voxel for voxel); I-WP, F-RD, the lidinoid, split P and I2-Y are not:
+their two networks differ (the levels at a fraction are not opposite), and $\varphi \le 0$
+fills 0.469, 0.432, 0.385, 0.509 and 0.445 of their cells.
+
+**Graded TPMS.** `fraction_gradient` $(f_0, \dots, f_{m-1})$ gives the volume fraction at
+$m$ equally spaced positions from the lower to the upper face of a non-periodic domain
+along `gradient_axis`, interpolated linearly: $f(s)$, $s \in [0, 1]$ (two values: the
+linear gradient of Top6Meta's FG type 1; more: any piecewise-linear profile). Each
+position takes the level of its fraction, $t(s) = F^{-1}(f(s))$ (tabulated at 64 points per
+interval of the profile and interpolated), so that a slab across the gradient, thin
+before the length of the gradient but a cell or more thick, has the fraction $f(s)$ of its
+position, and the sample the mean of the profile,
+$\bar f = \sum_j (f_j + f_{j+1})/(2(m - 1))$. The function of the solid is
+$\varphi - t(s)$ (or $|\varphi| - t(s)$, $t(s) - \varphi$), and its first-order distance
+divides it by $|\nabla\varphi \mp t'(s)\,e_\text{axis}|$, the slope of the level
+included.
+
+Validated in `tests/test_tpms_surfaces.py`: the published forms at a point; the derivatives
+against central differences, the cyclic symmetry and the period; for each surface and
+solid at a fraction 0.3, the fraction of the voxels (within 0.012 at 48 voxels per cell),
+the level set negative exactly on the solid voxels, the points and the periodic tiles; the
+other network the complement of the network at $1 - f$; Schwarz P's other network its
+network moved by half a cell, the levels of I-WP and the lidinoid not opposite; the
+fractions of slabs one cell thick within 0.02 of linear and tent profiles (sheet gyroid),
+the mean fraction of the theory, an I-WP graded along $z$; the slope of the level set of a
+graded split P, of median 1 within 5 % across its surface; a graded realization written
+and read back, and run from a configuration to its STL surface.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17723,3 +17792,13 @@ See [specification.md](specification.md#14-references). In addition:
 * Lasseux, D., Abbasian Arani, A. A., Ahmadi, A. (2011). On the stationary macroscopic
   inertial effects for one phase flow in ordered and disordered porous media. *Phys.
   Fluids* 23, 073103.
+* Schoen, A. H. (1970). Infinite periodic minimal surfaces without self-intersections.
+  *NASA Technical Note* D-5541.
+* von Schnering, H. G., Nesper, R. (1991). Nodal surfaces of Fourier series: fundamental
+  invariants of structured matter. *Z. Phys. B* 83, 407–412.
+* Fischer, W., Koch, E. (1987). On 3-periodic minimal surfaces. *Z. Kristallogr.* 179,
+  31–52.
+* Lidin, S., Larsson, S. (1990). Bonnet transformation of infinite periodic minimal
+  surfaces with hexagonal symmetry. *J. Chem. Soc., Faraday Trans.* 86, 769–775.
+* Lord, E. A., Mackay, A. L. (2003). Periodic minimal surfaces of cubic symmetry. *Curr.
+  Sci.* 85, 346–362.

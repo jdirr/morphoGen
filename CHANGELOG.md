@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* TPMS (`tpms`, [docs/theory.md](docs/theory.md) §140): ten surfaces, with Schoen's I-WP
+  and F-RD, Fischer–Koch S, the lidinoid, split P and I2-Y (the nodal forms of Lord &
+  Mackay 2003) beside the gyroid, Schwarz P and D and Neovius; the network on the other side
+  of the surface (`variant: upper_network`), which differs from the network on the surfaces
+  that are not balanced; graded TPMS (`fraction_gradient: [0.15, 0.45]`, `gradient_axis`):
+  the volume fraction at equally spaced positions along an axis of a non-periodic domain,
+  interpolated linearly, each position at the level of its fraction, the slope of the level
+  in the distance of the surface. Public interface: `TPMS(fraction_gradient=...,
+  gradient_axis=...)`, `TPMS.graded_levels`, `TPMS.mean_fraction`, the keywords `levels`
+  and `gradient_axis` of `TPMSStructure`, and in `morphogen.models.tpms` `SURFACES`,
+  `VARIANTS`, `level_of_fraction` and `fraction_of_level`.
 * Forchheimer's law through OpenFOAM (`morphogen.io.forchheimer`, `morphogen openfoam
   forchheimer`, [docs/theory.md](docs/theory.md) §139): as the Reynolds number grows,
   inertia adds a drag to Darcy's and the apparent permeability of the pores falls. A case

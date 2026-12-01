@@ -170,8 +170,8 @@ def test_tpms_level_set_and_errors():
     assert np.array_equal(micro.contains(pts).reshape(img.shape), img.data == 1)
     with pytest.raises(ValueError, match="whole number"):
         TPMS(cell_size=0.7, level=0.0).generate(mg.Domain.cube(1.0))
-    with pytest.raises(ValueError):
-        TPMS(surface="lidinoid", level=0.0)
+    with pytest.raises(ValueError, match="surface"):
+        TPMS(surface="schwarz_h", level=0.0)
 
 
 # -- strut lattices ---------------------------------------------------------------------------

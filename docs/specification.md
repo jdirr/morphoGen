@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.253 |
+| Version | 1.254 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -358,6 +358,8 @@ centred on morphological modelling.
 |---|---|
 | Forchheimer's law through OpenFOAM (2026-12-01) | The inertia of the flow through the pores: periodic flows at finite Reynolds numbers, run by OpenFOAM, and the laws of the weak inertia and of Forchheimer fitted to them. |
 | Delivered | FR-E19 (`io.openfoam`, `morphogen openfoam forchheimer`, `outputs.openfoam.velocity`, [theory.md](theory.md) §139): the flow periodic along its axis too (a cyclic pair, the pressure fixed at one cell), driven to a filtration velocity by `meanVelocityForce` for both lines of OpenFOAM (OpenCFD's `fvOptions`, the Foundation's `fvConstraints`, put in place by `Allrun`), its pressure gradient read from the log of the solver, its apparent permeability and its convergence (the residuals, or a flow that no longer changes); the sweep `forchheimer`: a creeping flow (Darcy's permeability), periodic flows at the Reynolds numbers asked for, the failed and unsteady flows reported and left out, Forchheimer's law (`k_F`, `β`, `c_F = β √k`) and the weak inertia (`k / k_app − 1 = A Re²`) fitted, the exponents from flow to flow, `forchheimer.json` and `forchheimer.csv`; the scheme of the convection; the periodic flow in the tool *OpenFOAM case*; verified by laws standing in for OpenFOAM (10⁻⁹) and by OpenFOAM v2412 itself: the permeability of a slit at every Reynolds number (10⁻⁶), the weak inertia (exponent 2) and the stronger inertia of staggered rods |
+| Additive manufacturing: TPMS (2026-12-01) | The surfaces of Schoen, Fischer–Koch and Lidin, the other network of a surface, graded TPMS. |
+| Delivered | FR-G29 (`tpms`, [theory.md](theory.md) §140): six more nodal surfaces (Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y; Lord & Mackay 2003), their derivatives for the first-order distance; the network `upper_network` on the other side of the level; `fraction_gradient` along `gradient_axis`, the level of each position that of its fraction (any piecewise-linear profile, in non-periodic domains) |
 
 ## 4. Scope
 
@@ -433,6 +435,7 @@ version, 0.1).
 | FR-G26 | Spinodal decomposition by the Cahn–Hilliard equation (semi-implicit spectral), at a fraction of the lever rule and an age of its coarsening | S | 3d |
 | FR-G27 | Grains grown from seeds (MicroStructPy): ellipsoidal seeds of laws of sizes and shapes, at random or aligned, the seeds of each phase of their own laws, broken down into spheres and placed within an overlap tolerance; the grain of a seed the union of the Laguerre cells of its spheres, meshed as one subdomain; amorphous phases merged into one region, voids left out of the meshes; ellipses in the plane (columnar grains); boxes and rectangles; the grains verified against their seeds on their exact cells, with their figures and a tool of the interface | S | 3d |
 | FR-G28 | Plate lattices: plates on the {100}, {110} and {111} planes of the cubic lattices and their mixtures, given by thicknesses or an exact relative density, the isotropic ratios of the mixtures; their exact density, specific surface and convex pieces; the stiffness of the membranes at low density | S | 3d |
+| FR-G29 | TPMS: ten surfaces (gyroid, Schwarz P and D, Neovius, Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y), the networks on either side of a level and the sheet, at a level, a volume fraction or a profile of the volume fraction along an axis (graded TPMS) | S | 1d |
 
 ### 5.2 Representations
 
@@ -1419,6 +1422,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.251 | 2026-12-01 | Micromagnetics: the magnetoelastic interaction of the domains (FR-H54, §3.11) |
 | 1.252 | 2026-12-01 | Micromagnetics: first-order reversal curves and their FORC diagrams (FR-H54, §3.11) |
 | 1.253 | 2026-12-01 | Forchheimer's law through OpenFOAM: periodic flows at finite Reynolds numbers, the weak inertia and Forchheimer's law fitted (FR-E19, §3.12) |
+| 1.254 | 2026-12-01 | TPMS: ten surfaces, the other network and graded TPMS (FR-G29, §3.12) |
 
 ## 14. References
 
