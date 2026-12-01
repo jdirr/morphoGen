@@ -315,14 +315,20 @@ cells, `2 × 6 MA/m / 16` wide here); `ReversalCurves.rows` gives the curves the
 ## Where next
 
 * The tool *Magnetic domains* of the interface (tab Physics) draws the loop of a
-  polycrystal, of particles or of a morphology of the workspace, and the domains along it,
-  or their reversal in time after the field is reversed (at a temperature too).
+  polycrystal, of particles or of a morphology of the workspace, and the domains along it
+  (the butterfly of a magnetostrictive magnet, under a stress, its domains interacting by
+  their strains), their reversal in time after the field is reversed (at a temperature
+  too), or their first-order reversal curves and their FORC diagram.
 * `demagnetizing=` gives a specimen its shape (a sphere, a thin film), `Micromagnet.llg`
   a field that changes in time (a function of time) and, with a `temperature`, the
   thermal fluctuations of the domains (superparamagnetism, thermally activated
   reversal), and `cubic` anisotropy the easy axes of iron and nickel.
 * In a configuration, the property `hysteresis` gives the magnetostriction of a
   magnetostrictive phase along its loop (`hysteresis.magnetostriction`...), under the
-  `stress` of `homogenization.micromagnetics`.
+  `stress` of `homogenization.micromagnetics` (and, with `elastic`, the interaction of
+  its domains), and the property `reversal_curves` the curves, their FORC distribution
+  and its peak.
 * [Theory notes](theory.md) §138: the energy, the demagnetizing field by FFT, the
-  relaxation and the dynamics, and their exact checks.
+  relaxation and the dynamics, the thermal fluctuations, the magnetostriction and the
+  microelasticity of the domains, the first-order reversal curves, and their exact
+  checks.
