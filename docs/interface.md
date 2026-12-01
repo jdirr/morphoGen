@@ -221,7 +221,11 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   Magnetism): iron spheres in chains along the field or on a cubic lattice, their
   magnetization curve, the magnetostriction of a free rod and the shear modulus of a film
   in a rheometer at each field, at finite strains on the curved mesh of a cell of one
-  sphere;
+  sphere; the magnetic domains of a ferromagnet along a hysteresis loop (*Magnetic
+  domains*, menu Magnetism: grains of random easy axes coupled by a share of their
+  exchange, particles in a nonmagnetic matrix, or a morphology of the workspace; its loop,
+  coercive field and remanence, its domains at saturation, remanence and reversal, and
+  their evolution along the loop);
 * **Couplings**: transient diffusion into a morphology (uptake curve, the fields of the
   times in 3D, the effective diffusivity), the thermal oxidation of an epoxy plate (Ernault et al.) and
   of a morphology in its volume (the oxidized layer around impermeable phases), and

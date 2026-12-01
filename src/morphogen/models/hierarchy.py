@@ -541,56 +541,87 @@ class HierarchicalStructure(Microstructure):
         frac = (data == 1).reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(frac, grid, name="fraction", metadata=meta)
 
-    def zoom(self, resolution: int = 200, cells: float = 3.0, axis: int = 2,
-             seed: int = 0) -> list[dict]:  # fmt: skip
-        """Sections of the levels one inside the other, each through a point of the phase
-        that the next level fills and ``cells`` of its cells wide (the first: the domain),
-        normal to ``axis``, of ``resolution`` pixels along their edge, each resolved down
-        to its own level: ``{"level", "lower", "size", "phases"}`` (the 2D phases, the
-        first index along the first axis of the plane)."""
+    def frame_at(self, point, k: int) -> np.ndarray:
+        """The axes of the cell of level ``k`` at a point of the domain, in the axes of the
+        domain (the rows; the product of the rotations of the elements of the levels above
+        that hold the point: the identity in the global frames)."""
+        y = np.asarray(point, dtype=float).reshape(1, 3)
+        frame = np.eye(3)
+        for j in range(1, int(k) + 1):
+            level = self.levels[j - 1]
+            if level.rotations is not None:
+                above = self.parts[j - 1].domain
+                local = above.wrap(y) if above.periodic else y
+                element, _ = self.elements(j - 1).of(local)
+                frame = level.rotations[max(int(element[0]), 0)] @ frame
+            y = self.local(j, y)
+        return frame
+
+    def zoom(self, resolution: int = 200, cells: float = 1.5, axis: int = 2) -> list[dict]:
+        """Sections of the levels one inside the other: the first normal to ``axis``
+        through the middle of the domain; each next one ``cells`` of its own cells wide,
+        through the most interior point of the phase it fills in the section above, in the
+        plane of the first and third axes of its cell (along the strut or the fibre that
+        holds it, in the frame of the members: a longitudinal section), of ``resolution``
+        pixels along its edge and resolved down to its own level. Each: ``{"level",
+        "centre", "axes"`` (the two directions of the plane, unit vectors of the domain),
+        ``"size", "phases"}`` (the 2D phases, the first index along the first axis)."""
+        from scipy import ndimage
+
         if axis not in (0, 1, 2):
             raise ValueError("axis: 0, 1 or 2")
-        rng = np.random.default_rng(seed)
-        plane = [a for a in range(3) if a != axis]
+        n = int(resolution)
         sizes = self.sizes()
-        lower = self.domain.lower.astype(float).copy()
         lengths = self.domain.lengths.astype(float)
+        plane = [a for a in range(3) if a != axis]
+        centre = self.domain.lower + 0.5 * lengths
+        axes = np.eye(3)[plane]
         size = float(lengths[plane].max())
-        centre = lower + 0.5 * lengths
         out = []
         for k in range(self.depth + 1):
-            corner = centre.copy()
-            corner[plane] -= 0.5 * size
-            n = int(resolution)
-            pixel = size / n
-            corner[axis] = centre[axis] - 0.5 * pixel
-            extent = np.full(3, size)
-            extent[axis] = pixel
-            shape = [n, n, n]
-            shape[axis] = 1
-            grid = Grid(Domain(size=tuple(extent), origin=tuple(corner), periodic=False),
-                        tuple(shape))  # fmt: skip
-            phases = self.voxelize(grid=grid, depth=k).data
-            out.append({"level": k, "lower": corner[plane].copy(), "size": size,
-                        "phases": np.take(np.asarray(phases), 0, axis=axis)})  # fmt: skip
+            t = (np.arange(n) + 0.5) / n - 0.5
+            a, b = np.meshgrid(t * size, t * size, indexing="ij")
+            points = centre + a[..., None] * axes[0] + b[..., None] * axes[1]
+            phases = self.phases_at(points.reshape(-1, 3), k).reshape(n, n)
+            out.append({"level": k, "centre": centre.copy(), "axes": axes.copy(),
+                        "size": size, "phases": phases})  # fmt: skip
             if k == self.depth:
                 break
             level = self.levels[k]
-            nxt = float(cells * level.cell.min() * sizes[k + 1])
-            # the point of the filled phase whose window of the next level is filled most
-            candidates = corner + rng.uniform(0.0, 1.0, (4000, 3)) * extent
-            candidates[:, axis] = centre[axis]
-            filled = self.phases_at(candidates, k) == level.fill
-            points = candidates[filled][:400]
-            if len(points):
-                offsets = np.array([[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) - 0.5
-                probes = np.repeat(points[:, None, :], len(offsets), axis=1)
-                probes[:, :, plane] += offsets[None, :, :] * nxt
-                inside = (self.phases_at(probes.reshape(-1, 3), k) == level.fill).reshape(
-                    len(points), len(offsets)).mean(axis=1)  # fmt: skip
-                closeness = -np.linalg.norm(points - centre, axis=1) / max(size, 1e-300)
-                centre = points[int(np.argmax(inside + 1e-3 * closeness))].copy()
-            size = nxt
+            filled = phases == level.fill
+            if filled.any():  # the most interior point of an element of the filled phase
+                owners = np.full(filled.shape, -1, dtype=np.int64)
+                if self.levels[k].rotations is not None:  # (where its elements meet, each
+                    local = points[filled]  # its own part)
+                    for j in range(1, k + 1):
+                        local = self.local(j, local)
+                    box = self.parts[k].domain
+                    owners[filled] = self.elements(k).of(box.wrap(local) if box.periodic
+                                                         else local)[0]  # fmt: skip
+                best, where = -1.0, None
+                for owner in np.unique(owners[filled]):
+                    mask = filled & (owners == owner)
+                    depth = ndimage.distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
+                    if depth.max() > best:
+                        best = float(depth.max())
+                        where = np.unravel_index(int(np.argmax(depth)), depth.shape)
+                centre = points[where].copy()
+            frame = self.frame_at(centre, k + 1)
+            axes = frame[[0, 2]]
+            size = float(cells * level.cell.min() * sizes[k + 1])
+            # the plane, shifted along its normal within a cell, that cuts the most of the
+            # structure of its level (its members in the plane rather than across it)
+            step = float(level.cell.min() * sizes[k + 1])
+            t = (np.arange(32) + 0.5) / 32 - 0.5
+            a, b = np.meshgrid(t * size, t * size, indexing="ij")
+            flat = (a[..., None] * axes[0] + b[..., None] * axes[1]).reshape(-1, 3)
+            best, shift = -1, 0.0
+            for offset in (np.arange(8) / 8 - 0.5) * step:
+                probe = centre + offset * frame[1] + flat
+                count = int(np.count_nonzero(self.phases_at(probe, k + 1) != 0))
+                if count > best:
+                    best, shift = count, offset
+            centre = centre + shift * frame[1]
         return out
 
     def implicit_phases(self) -> list[int]:

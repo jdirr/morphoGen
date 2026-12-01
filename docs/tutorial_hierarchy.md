@@ -1,0 +1,167 @@
+# Tutorial: hierarchical structures, four levels deep
+
+Bone, wood, nacre and the nanolattices of Meza et al. hold structures inside structures:
+a member at one scale is a structure at the next. Lakes (1993) and Rayneau-Kirkhope, Mao
+and Farr (2012) showed what this buys: a member made of a lattice is stiffer against
+buckling than a solid member of the same mass, and the gain multiplies with the levels.
+This tutorial builds a lattice of lattices four levels deep with the model `hierarchy`,
+looks inside it, homogenizes it level by level ([theory notes](theory.md), §137), weighs
+the stability of its members, and checks the iterated homogenization against the full
+voxel image of grains made of lamellae.
+
+The snippets follow each other in one session and take about two minutes in all.
+
+## 1. Four levels
+
+An octet truss whose struts are cubic lattices running along them (the frame of the
+members: the axis of each strut is the third axis of the cell inside it), whose struts
+are cubic lattices in turn, three times: each cell a fifth of the size of the one above,
+the first twenty times smaller than the octet truss. Each level is any model in its
+periodic cell; here the same lattice, repeated by `generations`.
+
+```python
+import numpy as np
+import morphogen as mg
+from morphogen.homogenization import Material
+from morphogen.models import Hierarchy
+
+octet = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
+cubic = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
+model = Hierarchy(
+    models=[octet, cubic], scales=[0.05], frames=["members"], generations=3, ratio=0.2
+)
+lattices = model.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+print("cells of the levels:", lattices.sizes())  # 1, 0.05, 0.01, 0.002
+print(f"solid: {model.theory()['volume_fraction']:.2e} of the volume")
+```
+
+The solid of the octet truss is 35 % of its cell, that of each cubic lattice 18 %: four
+levels leave 0.2 % of solid, a twentieth of a cell of the first level across a strut of
+the last.
+
+## 2. Looking inside
+
+No voxel image holds the four levels: its voxels would be four hundred times smaller
+than the cell of the first. The structure is resolved at any point instead, and a voxel
+image of a part of it shows the levels that its voxels resolve. `zoom` cuts the levels
+one inside the other: each section through the middle of a strut of the level above and
+along it (in the plane of the first and third axes of the cell inside the strut), one
+and a half cells of its own level wide.
+
+```python
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+sections = lattices.zoom(resolution=240)
+fig, axes = plt.subplots(1, 4, figsize=(12.0, 3.3), layout="constrained")
+for ax, section in zip(axes, sections):
+    half = section["size"] / 2  # (centred on the middle of the strut it cuts)
+    ax.imshow(section["phases"].T, origin="lower", cmap="gray_r", interpolation="nearest",
+              extent=(-half, half, -half, half))  # fmt: skip
+    ax.set_title(f"level {section['level']}: {2 * half:.3g} wide", fontsize=10)
+fig.savefig("hierarchy_zoom.png", dpi=110)
+```
+
+```{image} _static/tutorial/hierarchy_zoom.png
+:alt: sections of the four levels of a lattice of lattices, one inside the other
+:class: tutorial-figure
+```
+
+## 3. Level by level
+
+The cell of the last level is homogenized first, its struts aluminium: its stiffness is
+the material of the struts of the level above, turned along each of them, and so on up to
+the octet truss — four problems of 32³ voxels in the place of one that no memory holds.
+
+```python
+from morphogen.homogenization.hierarchy import homogenize_levels
+
+aluminium = Material(young=70e9, poisson=0.33)
+law = homogenize_levels(lattices, {0: Material(void=True), 1: aluminium}, shape=32)
+for level in law.levels:
+    e = level.entries()
+    print(
+        f"level {level.level}: solid {level.fractions[1]:.2e},",
+        f"E1 = {e['E1'] / 70e9:.2e} Es, E3 = {e['E3'] / 70e9:.2e} Es",
+    )
+```
+
+Each cubic lattice keeps about a twelfth of the modulus of its struts along them at 18 %
+of solid, and the octet truss a twentieth of that of its struts at a third: the modulus
+of the structure is the product of the knock-downs of its levels, 1.5 × 10⁻⁵ of that of
+aluminium at 0.2 % of solid. An octet truss of solid struts at the same 0.2 % would be
+about fifteen times stiffer (`f / 9`): what a hierarchy buys is stability. A strut whose
+modulus along it is `E` and solid fraction `f` buckles under Euler's load `π² E I / L²`;
+a solid strut of the same mass and length has a radius `√f` times smaller and an inertia
+`f²` times smaller: the lattice strut carries `E / (Es f²)` times more before buckling.
+
+```python
+for level in law.levels[1:]:
+    e3, solid = level.entries()["E3"], level.fractions[1]  # along the struts above
+    gain = e3 / (aluminium.young * solid**2)
+    print(f"a strut of level {level.level - 1}: {gain:.1f} times the buckling load of a",
+          "solid strut of its mass")  # fmt: skip
+```
+
+The gain grows with the levels inside a strut: 2.5 times for the struts of the third level
+(one cubic lattice), 4.8 for those of the second, 8.4 for those of the octet truss — as
+long as the struts of the smallest level do not buckle first, which their slenderness
+decides.
+
+## 4. Particles of lamellae, against their full image
+
+The iterated homogenization is exact when the scales separate. Particles made of
+lamellae — clay tactoids, pearlite nodules — check it at scales that a voxel image still
+holds: hard spheres in a polymer, each filled with lamellae of a stiff and a soft phase
+(contrasts of 50 and 5 with the polymer) normal to z, their period a tenth, then a
+twentieth of the cell. The iterated law against the voxels of the whole structure, four
+voxels a period, the spheres on the same voxels in both:
+
+```python
+from morphogen.homogenization import homogenize
+
+phases = {0: Material(young=2.0, poisson=0.4), 1: Material(young=100.0, poisson=0.3),
+          2: Material(young=10.0, poisson=0.3)}  # fmt: skip
+spheres = {"type": "hardcore_spheres", "radius": 0.2, "volume_fraction": 0.25}
+for period in (0.1, 0.05):
+    lamellae = {"type": "random_laminate", "thickness": period / 2, "spacing": period / 2}
+    particles = Hierarchy(models=[spheres, lamellae], cells=[period], pores=[2])
+    structure = particles.generate(mg.Domain.cube(1.0, periodic=True), seed=3)
+    voxels = int(round(4 / period))
+    iterated = homogenize_levels(structure, phases, shape=[voxels, 16]).effective
+    image = structure.voxelize(shape=voxels, depth=1)  # every level, 4 voxels a period
+    direct = homogenize(image, phases, properties=["stiffness"])["stiffness.periodic"]
+    e_iterated, e_direct = iterated.entries()["E3"], direct["E3"]
+    print(f"period {period}: E3 {e_direct:.4f} (voxels), {e_iterated:.4f} (iterated),",
+          f"{100 * (e_iterated / e_direct - 1):+.2f} %")  # fmt: skip
+```
+
+The lamellae of a particle are cut at its surface, where the laminate is no longer
+uniform: the iterated law misses that layer, about a period thick, and the gap falls
+with the period — the scales separate.
+
+## 5. In a configuration
+
+The template `hierarchy` is the octet truss of cubic lattices of cubic lattices of the
+[gallery](gallery.md); a configuration of a model `hierarchy` homogenizes its levels one
+after the other (`method: levels`, the voxels of the cell of each level in
+`homogenization.levels`), its results the moduli of the whole and those of each level
+(`levels.level_1_E1`...).
+
+```bash
+morphogen template hierarchy -o hierarchy.yaml
+morphogen run hierarchy.yaml
+```
+
+## Where next
+
+* Any model is a level: fibres of fibrils (`hardcore_fibers` in the members of
+  `boolean_cylinders`), porous walls (`boolean_spheres` filling the phase 1 of a TPMS),
+  grains of lamellae; `fills` puts a level in another phase than 1, `pores` gives the
+  pores of a level a phase of their own.
+* The tool *Hierarchy, level by level* of the interface (tab Mechanics) homogenizes a
+  hierarchy of the workspace and shows its levels one inside the other.
+* [Theory notes](theory.md) §137: the frames, the theory of independent levels, the
+  iterated homogenization and its checks against laminates of laminates.

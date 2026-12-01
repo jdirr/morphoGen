@@ -72,6 +72,7 @@ def test_catalog_and_forms():
         "dynamic",
         "waves",
         "magnetorheological",
+        "magnetic_domains",
     ]
     sound = next(t for t in catalog["tools"] if t["name"] == "sound")
     assert {f["name"] for f in sound["fields"]} >= {"source", "pores", "unit", "thickness"}
@@ -241,3 +242,22 @@ def test_the_magnetorheological_elastomer(tmp_path):
         "shear modulus (rheometer)"]  # fmt: skip
     _fails(session, "magnetorheological", {"arrangement": "chains", "fraction": 0.48},
            "iron volume fraction")  # fmt: skip
+
+
+def test_the_magnetic_domains(tmp_path):
+    """The domains of a small polycrystal of Nd2Fe14B along a loop: a coercive field
+    below the anisotropy field and a remanence near that of random easy axes (half the
+    saturation for independent grains, more when the exchange couples them); its loop,
+    its domains; a grid too coarse is refused."""
+    session = api.Session(tmp_path)
+    res = _run(session, "magnetic_domains", {"arrangement": "grains", "grains": 4,
+                                             "voxels": 10, "size": 20.0, "steps": 8,
+                                             "field": 8.0})  # fmt: skip
+    values = res["values"]
+    assert 0.0 < values["coercive field μ0Hc (T)"] < values["anisotropy field μ0HK (T)"]
+    assert 0.4 < values["remanence Mr/Ms"] < 1.0
+    rows = _table_of(res, "the magnetization along the field")
+    assert len(rows) == 17 and rows[0]["M/Ms along the field"] > 0.9
+    assert {f["title"] for f in res["figures"]} >= {"the hysteresis loop"}
+    _fails(session, "magnetic_domains", {"arrangement": "grains", "voxels": 4},
+           "voxels per edge")  # fmt: skip

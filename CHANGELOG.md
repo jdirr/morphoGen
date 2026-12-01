@@ -11,10 +11,19 @@ from seeds; meshes of the plane from the exact contours of the sections and thei
 fields in time, the inverse design of active structures, VIMSEO, Code_Aster and OpenFOAM;
 the relaxation spectrum of viscoelastic composites, the magnetization curves of
 saturating phases and the magnetoelasticity of magnetorheological elastomers at finite
-strains; hierarchical structures of any models, four or five levels deep, homogenized
-level by level. The entries of each theme, the latest first.
+strains, and the magnetic domains of ferromagnets; hierarchical structures of any models,
+four or five levels deep, homogenized level by level. The entries of each theme, the latest first.
 
 ### Hierarchical structures
+
+* The tutorial *Hierarchical structures, four levels deep*: an octet truss of cubic
+  lattices of cubic lattices of cubic lattices, its levels one inside the other, its
+  stiffness level by level (1.5 × 10⁻⁵ of that of aluminium at 0.2 % of solid), the
+  stability that the levels give its struts (2.5, 4.8 and 8.4 times the buckling load of
+  solid struts of their mass) and the iterated law of particles made of lamellae within
+  0.2 % of their full voxel image. `zoom` cuts each level along the axes of its own cell
+  through the middle of a member of the level above (a longitudinal section of a strut),
+  the plane shifted to cut the members of its level.
 
 * Hierarchical (recursive, multiscale, fractal) structures of any models
   (`models.hierarchy`, `homogenization.hierarchy`, theory.md §137): the model `hierarchy`
@@ -41,6 +50,24 @@ level by level. The entries of each theme, the latest first.
   on their plane.
 
 ### Viscoelasticity, electromagnetism and magnetoelasticity
+
+* Micromagnetics of microstructures: the magnetic domains of ferromagnets and their
+  evolution in a field (`homogenization.micromagnetics`, theory.md §138). A
+  `Ferromagnet` phase (saturation, exchange stiffness, uniaxial or cubic anisotropy
+  along the orientation of each grain) on the voxels of a periodic cell: the exchange
+  between neighbours (the harmonic mean of two stiffnesses, a share of it between two
+  grains, none with a nonmagnetic voxel), the anisotropy, the applied field and the
+  demagnetizing field of the magnetization by FFT, its mean that of the shape of the
+  specimen; the domains relaxed by the damping alone (the steps of Barzilai and Borwein
+  on the sphere, Exl et al. 2014), their precession and damping in time (the
+  Landau-Lifshitz-Gilbert equation, adaptive steps of Bogacki and Shampine), hysteresis
+  loops with their coercive field, remanence and domains (`hysteresis`, `loop_fields`).
+  Exact against the coherent rotation of Stoner and Wohlfarth, Bloch's wall (its energy
+  `4 sqrt(A K1)`), layers magnetized across them and the precession and damping of a
+  uniform magnet; decoupled grains of random easy axes at the remanence of Stoner and
+  Wohlfarth (0.52), coupled ones at the enhanced remanence of nanocrystalline magnets
+  (0.67). The tool *Magnetic domains* of the interface (tab Physics, menu Magnetism), a
+  section of the guide to the physics, a recipe, two terms of the glossary.
 
 * The documentation of the couplings: in the guide to the physics, a section on
   saturating magnetization and magnetoelasticity at finite strains (the laws of a phase,

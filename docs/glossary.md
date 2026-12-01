@@ -240,6 +240,18 @@ iterated homogenization
   Exact when the scales separate (and for laminates of laminates), it replaces a problem
   that no grid holds by one small problem per level ([theory notes](theory.md), §137).
 
+magnetic domain
+  A region of a ferromagnet magnetized along one direction, bounded by walls where the
+  magnetization turns over a width `sqrt(A / K1)`. Domains lower the energy of the
+  demagnetizing field; they move, turn and nucleate as the field changes, which makes the
+  hysteresis of a magnet (`micromagnetics`; [theory notes](theory.md), §138).
+
+coercive field
+  The field, opposite to the magnetization of a saturated magnet, that brings its
+  magnetization back to zero; the remanence is the magnetization left at zero field. A
+  hard magnet (Nd–Fe–B) has a coercive field of a large share of its anisotropy field, a
+  soft one (iron, permalloy) a small one ([theory notes](theory.md), §138).
+
 magnetization curve
   The magnetization of a material against the applied field: linear at first (the
   initial susceptibility), then saturating. The curve of a composite of soft magnetic

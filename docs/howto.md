@@ -426,6 +426,54 @@ field_stiffening]` with `applied_fields` and `specimen` (the template
 `magnetorheological_elastomer`). The [tutorial](tutorial_mre.md) compares chains of
 iron spheres with a cubic lattice.
 
+### ... build a structure of several scales, and get its stiffness?
+
+A `hierarchy` nests any models in the phases of others, each in a periodic cell at its own
+scale, in the frame of the members or the grains of the level above; its effective law
+comes level by level, from the smallest:
+
+```python
+from morphogen.homogenization.hierarchy import homogenize_levels
+
+octet = {"type": "strut_lattice", "cell": "octet", "cell_size": 1.0, "strut_radius": 0.1}
+cubic = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radius": 0.15}
+lattices = mg.models.Hierarchy(models=[octet, cubic], scales=[0.1], frames=["members"])
+nested = lattices.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+print(nested.phases_at([[0.25, 0.25, 0.5]]), nested.sizes())  # every level, at any point
+solid = {0: Material(void=True), 1: Material(young=70.0, poisson=0.33)}
+law = homogenize_levels(nested, solid, shape=16)  # the cubic cell, then the octet truss
+print(law.effective.entries()["E1"], law.levels[1].entries()["E3"])  # the whole, a strut
+```
+
+In a configuration, the model `hierarchy` and the method `levels` (the template
+`hierarchy`); the [tutorial](tutorial_hierarchy.md) goes four levels deep.
+
+### ... see the magnetic domains of a microstructure, and its hysteresis loop?
+
+A ferromagnetic phase (`Ferromagnet`: its saturation, its exchange stiffness and its
+anisotropy along the crystal axes of each grain) on voxels finer than its exchange
+length: the domains relaxed at each field of a loop (micromagnetics):
+
+```python
+from morphogen.homogenization.micromagnetics import Ferromagnet, hysteresis, loop_fields
+
+cobalt = Ferromagnet(saturation=1.4e6, exchange=3.0e-11, anisotropy=4.5e5)  # A/m, J/m, J/m³
+nano = mg.models.Voronoi(n_cells=4, crystal_orientations=True)
+crystals = nano.generate(mg.Domain.cube(20e-9, periodic=True), seed=1)  # 20 nm
+domains = hysteresis(
+    crystals.voxelize(shape=8),  # voxels of 2.5 nm (the exchange length of cobalt: 4.9 nm)
+    {1: cobalt},
+    loop_fields(1e6, 8),  # from 1 MA/m to -1 MA/m along z, and back
+    grains=crystals.labels(shape=8).data,
+    orientations=crystals.orientations,
+)
+print(domains.coercivity, domains.remanence)  # A/m, and Mr / Ms
+print(domains.states[4].shape)  # the magnetization of the voxels at zero field
+```
+
+`Micromagnet.llg` follows the domains in time (the Landau-Lifshitz-Gilbert equation); the
+tool *Magnetic domains* of the interface draws them along the loop.
+
 ## Behaviours
 
 ### ... write a loading path?

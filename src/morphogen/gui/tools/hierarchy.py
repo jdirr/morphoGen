@@ -140,11 +140,12 @@ def hierarchy_levels(p: dict, ctx) -> dict:
         count = len(sections)
         fig, axes = plt.subplots(1, count, figsize=(3.2 * count, 3.4), layout="constrained")
         for ax, sec in zip(np.atleast_1d(axes), sections, strict=True):
-            lo, size = sec["lower"], sec["size"]
+            half = 0.5 * sec["size"]
             ax.imshow(sec["phases"].T, origin="lower", cmap="gray_r", interpolation="nearest",
-                      extent=(lo[0], lo[0] + size, lo[1], lo[1] + size))  # fmt: skip
-            ax.set_title(f"level {sec['level']}: {size:.3g} wide", fontsize=9)
+                      extent=(-half, half, -half, half))  # fmt: skip
+            ax.set_title(f"level {sec['level']}: {2 * half:.3g} wide", fontsize=9)
             ax.tick_params(labelsize=7)
-        ctx.figure(fig, "sections", "the levels one inside the other (sections normal to z)")
+        ctx.figure(fig, "sections", "the levels one inside the other (each along a member "
+                   "of the level above, through its middle)")  # fmt: skip
         plt.close(fig)
     return {"values": values, "title": "Hierarchy, level by level"}

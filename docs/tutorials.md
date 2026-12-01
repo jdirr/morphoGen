@@ -1,9 +1,9 @@
 # Tutorials
 
-Fifteen studies to follow from start to end. The first fourteen are written in Python
+Sixteen studies to follow from start to end. The first fifteen are written in Python
 snippets that follow each other in one session and run in seconds to a few minutes each,
 at sizes chosen for that; the tests of morphoGen run them at each change, so that they
-stay correct. The fifteenth is a tour of the graphical interface, which runs the same
+stay correct. The sixteenth is a tour of the graphical interface, which runs the same
 functions from forms. Each page shows the figures of its own snippets.
 
 ::::{container} gallery tutorials
@@ -207,6 +207,20 @@ elastomer in a configuration.
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/hierarchy_zoom.png
+:alt: sections of the four levels of a lattice of lattices, one inside the other
+```
+
+**[Hierarchical structures, four levels deep](tutorial_hierarchy.md)** — an octet truss
+whose struts are cubic lattices of cubic lattices of cubic lattices: its levels one inside
+the other, its stiffness level by level from the smallest, the stability that the levels
+give its struts, and the iterated homogenization against the full image of particles made
+of lamellae.
+
+*About two minutes.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -243,5 +257,6 @@ tutorial_fibres
 tutorial_honeycombs
 tutorial_plates
 tutorial_mre
+tutorial_hierarchy
 tutorial_interface
 ```

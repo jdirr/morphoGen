@@ -3,7 +3,8 @@ module beyond mechanics, on a morphology of the workspace — the transport of a
 potential (heat, electricity, dielectrics, magnetism, diffusion), the flow of a fluid
 through its pores with the sound absorbed by a layer of it, the dynamic moduli of a
 viscoelastic composite, and the band structure of light and of sound in a periodic
-morphology (photonic and sonic crystals). Each runs the functions of
+morphology (photonic and sonic crystals), the magnetorheological elastomers and the
+magnetic domains of ferromagnets (micromagnetics). Each runs the functions of
 :mod:`morphogen.homogenization` that the guide to the physics (docs/physics.md)
 describes, on the voxels of the morphology."""
 
@@ -21,9 +22,9 @@ tab(
     "diffusivity) between their bounds, the flow through its pores (Darcy's permeability) "
     "with the acoustic parameters and the sound absorption of a layer of it, the "
     "storage and loss moduli of a viscoelastic composite over a range of frequencies, "
-    "the band structures of light and of sound in a periodic morphology, and the "
+    "the band structures of light and of sound in a periodic morphology, the "
     "magnetization, magnetostriction and stiffening in a field of a magnetorheological "
-    "elastomer.",
+    "elastomer, and the magnetic domains of a ferromagnet along a hysteresis loop.",
     order=62,
 )
 
@@ -791,3 +792,207 @@ def magnetorheological(p: dict, ctx) -> dict:
     ctx.figure(fig, "responses", "the magnetization, the magnetostriction and the "
                "magnetorheological effect of the elastomer")  # fmt: skip
     return {"values": values, "title": "Magnetorheological elastomer"}
+
+
+#: The ferromagnets of the tool of the domains: their saturation (A/m), exchange (J/m),
+#: anisotropy (J/m³) and its law
+MAGNETS = {
+    "ndfeb": (1.28e6, 7.7e-12, 4.3e6, "uniaxial"),
+    "cobalt": (1.40e6, 3.0e-11, 4.5e5, "uniaxial"),
+    "iron": (1.71e6, 2.1e-11, 4.8e4, "cubic"),
+    "permalloy": (8.6e5, 1.3e-11, 0.0, "uniaxial"),
+}
+MAGNET_CHOICES = (
+    ("ndfeb", "Nd2Fe14B: hard, uniaxial"),
+    ("cobalt", "cobalt: uniaxial"),
+    ("iron", "iron: soft, cubic"),
+    ("permalloy", "permalloy: soft, no anisotropy"),
+    ("custom", "the values below"),
+)
+SPECIMENS = (
+    ("medium", "an infinite medium (or a long rod along the field)"),
+    ("sphere", "a sphere (demagnetizing factors 1/3)"),
+    ("film", "a thin film normal to z (its factor 1 along z)"),
+)
+
+
+def _domain_cell(p: dict):
+    """The voxels of the magnet of the tool of the domains, its grains and their
+    orientations (none for particles)."""
+    import morphogen as mg
+
+    n = int(p["voxels"])
+    if not 8 <= n <= 96:
+        raise ValueError("voxels per edge: from 8 to 96")
+    size = float(p["size"]) * 1e-9
+    if not size > 0:
+        raise ValueError("size of the cell: positive (nm)")
+    domain = mg.Domain.cube(size, periodic=True)
+    if p["arrangement"] == "workspace":
+        item = p.get("source")
+        if not item:
+            raise ValueError("morphology: choose one of the workspace (its phase 1 the magnet)")
+        micro = item["micro"]
+        image = micro.voxelize(shape=n)
+        image = type(image)(image.data, size / max(image.shape), periodic=True)
+        grains = orientations = None
+        if getattr(micro, "orientations", None) is not None and hasattr(micro, "labels"):
+            grains = micro.labels(grid=micro.voxelize(shape=n).grid()).data
+            orientations = micro.orientations
+        return image, grains, orientations
+    if p["arrangement"] == "grains":
+        count = int(p["grains"])
+        if not 1 <= count <= 200:
+            raise ValueError("grains: from 1 to 200")
+        model = mg.models.Voronoi(n_cells=count, crystal_orientations=True)
+        micro = model.generate(domain, seed=int(p["seed"]))
+        image = micro.voxelize(shape=n)
+        labels = micro.labels(shape=n).data
+        return image, labels, micro.orientations
+    fraction = float(p["fraction"])
+    if not 0.0 < fraction < 0.6:
+        raise ValueError("volume fraction of the particles: between 0 and 0.6")
+    radius = float(p["radius"]) * 1e-9
+    model = mg.models.HardcoreSpheres(radius=radius, volume_fraction=fraction)
+    micro = model.generate(domain, seed=int(p["seed"]))
+    return micro.voxelize(shape=n), None, None
+
+
+@tool(
+    "magnetic_domains",
+    "physics",
+    "Magnetic domains",
+    "The magnetic domains of a ferromagnetic microstructure and their evolution along a "
+    "hysteresis loop, by micromagnetics on its voxels: the exchange (the Laplacian of the "
+    "magnetization, between grains a share of it), the magnetocrystalline anisotropy of "
+    "each grain along its orientation (uniaxial or cubic), the applied field and the "
+    "demagnetizing field of the magnetization (FFT), of a specimen of a given shape. At "
+    "each field the domains relax to a state of least energy (the damping of the "
+    "Landau-Lifshitz-Gilbert equation, by steps of Barzilai and Borwein) from those of the "
+    "field before: the loop, its coercive field and remanence, the domains at the "
+    "remanence and the reversal, and their evolution along the loop. Grains of a "
+    "polycrystal with random easy axes, magnetic particles in a nonmagnetic matrix, or a "
+    "morphology of the workspace (its phase 1 the magnet).",
+    [
+        Field("arrangement", "choice", "grains", choices=(
+            ("grains", "grains of a polycrystal, their easy axes at random"),
+            ("particles", "magnetic particles in a nonmagnetic matrix"),
+            ("workspace", "a morphology of the workspace (its phase 1 the magnet)"),
+        )),
+        Field("source", "item", label="morphology", when={"arrangement": ["workspace"]},
+              none="none"),
+        Field("grains", "int", 8, label="number of grains", when={"arrangement": ["grains"]}),
+        Field("coupling", "float", 1.0, label="exchange between the grains",
+              doc="a share of that inside a grain: 0 decouples them (a nonmagnetic boundary)",
+              when={"arrangement": ["grains", "workspace"]}),
+        Field("fraction", "float", 0.3, label="volume fraction of the particles",
+              when={"arrangement": ["particles"]}),
+        Field("radius", "float", 8.0, label="radius of the particles", unit="nm",
+              when={"arrangement": ["particles"]}),
+        Field("size", "float", 64.0, label="edge of the cell", unit="nm"),
+        Field("voxels", "int", 24, label="voxels per edge",
+              doc="finer than the exchange length of the magnet"),
+        Field("magnet", "choice", "ndfeb", choices=MAGNET_CHOICES),
+        Field("saturation", "float", 1.0e6, label="saturation magnetization", unit="A/m",
+              when={"magnet": ["custom"]}),
+        Field("exchange", "float", 1.0e-11, label="exchange stiffness", unit="J/m",
+              when={"magnet": ["custom"]}),
+        Field("anisotropy", "float", 1.0e5, label="anisotropy constant", unit="J/m^3",
+              when={"magnet": ["custom"]}),
+        Field("law", "choice", "uniaxial", choices=(("uniaxial", "uniaxial"),
+                                                     ("cubic", "cubic")),
+              when={"magnet": ["custom"]}),
+        Field("field", "float", 2.0, label="highest applied field μ0H", unit="T"),
+        Field("steps", "int", 16, label="steps from the highest field to its opposite"),
+        Field("direction", "choice", "z", choices=(("x", "x"), ("y", "y"), ("z", "z"))),
+        Field("specimen", "choice", "medium", choices=SPECIMENS),
+        Field("seed", "int", 1),
+        Field("video", "bool", False,
+              doc="a video of the domains along the loop (the export makes it from its frames)"),
+    ],
+    order=6,
+    groups=(("Microstructure", "arrangement"), ("Magnet", "magnet"), ("Loop", "field")),
+    menu="Magnetism",
+)  # fmt: skip
+def magnetic_domains(p: dict, ctx) -> dict:
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.magnetics import MU0
+    from morphogen.homogenization.micromagnetics import (
+        Ferromagnet,
+        domain_colours,
+        hysteresis,
+        loop_fields,
+    )
+
+    if p["magnet"] == "custom":
+        magnet = Ferromagnet(float(p["saturation"]), float(p["exchange"]),
+                             float(p["anisotropy"]), p["law"])  # fmt: skip
+    else:
+        magnet = Ferromagnet(*MAGNETS[p["magnet"]])
+    steps = int(p["steps"])
+    top = float(p["field"]) / MU0
+    if not (2 <= steps <= 40 and top > 0):
+        raise ValueError("loop: a positive highest field and 2 to 40 steps")
+    ctx.progress(0.05, "the voxels of the magnet")
+    image, grains, orientations = _domain_cell(p)
+    h = float(image.spacing[0])
+    if h > 2.0 * magnet.exchange_length:
+        import warnings
+
+        warnings.warn(f"voxels of {h * 1e9:.2g} nm, coarser than twice the exchange length "
+                      f"of the magnet ({magnet.exchange_length * 1e9:.2g} nm): the walls are "
+                      "not resolved", stacklevel=2)  # fmt: skip
+    specimen = {"medium": None, "sphere": [1 / 3, 1 / 3, 1 / 3], "film": [0.0, 0.0, 1.0]}
+    direction = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
+    fields = loop_fields(top, steps, direction[p["direction"]])
+    coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    ctx.progress(0.1, "the hysteresis loop")
+    # the states of the descending branch, and those of the loop back on small cells
+    keep = range(len(fields)) if max(image.shape) <= 48 else range(steps + 1)
+    loop = hysteresis(image, {1: magnet}, fields, grains=grains, orientations=orientations,
+                      coupling=coupling, demagnetizing=specimen[p["specimen"]],
+                      tol=1e-4, maxiter=20000, keep=list(keep))  # fmt: skip
+    rows = [{"μ0H (T)": float(b * MU0), "M/Ms along the field": float(m),
+             "relaxation iterations": int(i)}
+            for b, m, i in zip(loop.along, loop.magnetization, loop.iterations,
+                               strict=True)]  # fmt: skip
+    ctx.table(rows, "loop", "the magnetization along the field at each field of the loop")
+    values = {
+        "coercive field μ0Hc (T)": loop.coercivity * MU0,
+        "remanence Mr/Ms": loop.remanence,
+        "anisotropy field μ0HK (T)": magnet.anisotropy_field * MU0,
+        "exchange length (nm)": magnet.exchange_length * 1e9,
+        "voxel (nm)": h * 1e9,
+    }
+    ctx.progress(0.9, "the figures")
+    fig = Figure(figsize=(5.0, 3.8), layout="constrained")
+    ax = fig.subplots()
+    ax.plot(loop.along * MU0, loop.magnetization, "o-", ms=3)
+    ax.axhline(0.0, color="0.6", lw=0.6)
+    ax.axvline(0.0, color="0.6", lw=0.6)
+    ax.set_xlabel("applied field μ0H (T)")
+    ax.set_ylabel("M / Ms along the field")
+    ax.grid(True, lw=0.4, alpha=0.5)
+    ctx.figure(fig, "loop", "the hysteresis loop")
+    magnetic = np.asarray(image.data) == 1
+    mid = image.shape[2] // 2
+    picks = {"saturated": 0, "remanence": steps // 2,
+             "reversal": int(np.argmin(np.abs(loop.magnetization[: steps + 1])))}  # fmt: skip
+    fig = Figure(figsize=(9.6, 3.4), layout="constrained")
+    for ax, (name, k) in zip(fig.subplots(1, 3), picks.items(), strict=True):
+        state = loop.states[loop.kept.index(k)]
+        ax.imshow(np.transpose(domain_colours(state[:, :, mid], magnetic[:, :, mid]),
+                               (1, 0, 2)), origin="lower", interpolation="nearest")  # fmt: skip
+        ax.set_title(f"{name}: μ0H = {loop.along[k] * MU0:.2f} T", fontsize=9)
+        ax.set_axis_off()
+    ctx.figure(fig, "domains", "the domains in the middle section normal to z (hue: the "
+               "direction in the plane; white up, black down)")  # fmt: skip
+    frames = []
+    for state in loop.states:
+        rgb = domain_colours(state[:, :, mid], magnetic[:, :, mid])
+        big = np.kron(np.transpose(rgb, (1, 0, 2))[::-1], np.ones((8, 8, 1)))
+        frames.append((255 * big).astype(np.uint8))
+    ctx.video(frames, "domains", "the domains along the loop", fps=6, mode="loop",
+              wanted=bool(p.get("video")))  # fmt: skip
+    return {"values": values, "title": "Magnetic domains"}

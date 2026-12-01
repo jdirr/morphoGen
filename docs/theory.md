@@ -17,7 +17,7 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
@@ -16194,6 +16194,73 @@ voxels of its cell (its texture) within 5 % of the voxels of its exact interface
 octet truss whose struts are cubic lattices along them: cubic, softer than the octet
 truss of their solid.
 
+## 138. Micromagnetics of microstructures: magnetic domains and their evolution in a field (`homogenization.micromagnetics`)
+
+**The energy.** A ferromagnetic phase has a saturation magnetization `Ms`, an exchange
+stiffness `A` and a magnetocrystalline anisotropy `K1`, uniaxial along the third axis of
+the crystal frame of each grain or cubic along its three axes. Its magnetization `M = Ms
+m`, `|m| = 1`, takes the states of least energy (Brown 1963; Aharoni 1996)
+
+    E = ∫ [A |∇m|² + f_K(m) − μ0 Ms m·H_a − (μ0/2) Ms m·H_d] dV,
+
+`f_K = K1 (1 − (m·u)²)` (uniaxial, `u` the easy axis) or `K1 (m1²m2² + m2²m3² + m3²m1²)`
+(cubic, in the axes of the crystal), `H_a` the applied field and `H_d` the demagnetizing
+field, which the magnetization itself makes: `curl H_d = 0`, `div(H_d + M) = 0`. Its
+lengths are the exchange length `l_ex = sqrt(2A / μ0 Ms²)` and the width of Bloch's wall
+`δ = sqrt(A / K1)`; the voxels must be finer than both.
+
+**The voxels.** On the voxels of a periodic cell the exchange is the discrete Laplacian
+`(2 / μ0 Ms) Σ_faces A_f (m_j − m_i) / h²`, `A_f` the harmonic mean of the stiffnesses of
+the two voxels of a face, zero where one of them is not magnetic and a fraction
+`coupling` of it between two grains (the exchange through their boundary). The
+demagnetizing field is the projection of the magnetization on the gradients, in Fourier
+space
+
+    Ĥ_d(k) = −k (k·M̂(k)) / |k|²   (k ≠ 0),    H̄_d = −N ⟨M⟩,
+
+the operator of Moulinec and Suquet's magnetostatics, symmetric, its energy `(μ0/2) Σ_k
+|k·M̂|² / |k|²` positive; its mean that of the specimen, `N` its demagnetizing tensor
+(zero for an infinite medium or a long rod along the field, `1/3` for a sphere, `diag(0,
+0, 1)` for a thin film normal to z). The effective field `H_eff = −(1 / μ0 Ms) δE/δm` is
+their sum with the anisotropy field (`(2K1 / μ0 Ms) (m·u) u`, uniaxial) and the applied
+field.
+
+**Relaxation and dynamics.** The Landau-Lifshitz-Gilbert equation
+
+    dm/dt = −γ0 / (1 + α²) [m × H_eff + α m × (m × H_eff)]
+
+is integrated by adaptive steps of Bogacki and Shampine (third order, the error estimate of
+the embedded second order kept below a tolerance on `m`, `m` normalized after each step):
+the precession and the damping of the domains in time. Its damping alone, `dm/dτ = (m ×
+H_eff) × m`, is the steepest descent of the energy on the sphere; the steps of Barzilai and
+Borwein (alternately `s·s / s·y` and `s·y / y·y`, `s` the change of `m` and `y` that of the
+gradient) and the update of Exl et al. (2014)
+
+    m ← [(1 − τ² |m × H|² / 4) m + τ (m × H) × m] / (1 + τ² |m × H|² / 4),
+
+which keeps `|m| = 1`, relax the domains to a state of least energy until the torque `|m ×
+H_eff|` is a tolerance of `Ms`. A hysteresis loop relaxes the domains at each field from
+those of the field before: the magnetization along the field, its remanence `M_r` (at zero
+field on the descending branch) and its coercive field `H_c` (where the magnetization along
+the field vanishes).
+
+**Checked** (`tests/test_micromagnetics.py`). The effective field against the derivatives
+of the energy by finite differences, every term together (two phases, uniaxial and cubic,
+grains, a demagnetizing tensor; `10⁻⁵`). A uniform uniaxial cell in a field at 10° and 30°
+from its easy axis: the switching field of Stoner and Wohlfarth `H_K (cos^(2/3) ψ + sin^(2/3)
+ψ)^(−3/2)` within a step of the loop, its remanence `cos ψ`. Two domains along a row of
+voxels: two Bloch walls of the energy `4 sqrt(A K1)` each (1 %, four voxels a width `δ`),
+without magnetic charge, of the profile `tanh(x / δ)` (0.03). Layers magnetized across
+them: the demagnetizing field `−Ms (1 − f)` inside and `Ms f` outside, to the rounding;
+with the tensor of a thin film, `−Ms` and 0. A uniform magnet tilted by 30° in a field: its
+precession at `γ0 H / (1 + α²)` and its damping, `tan(θ/2)` decaying as `exp(−α γ0 H t /
+(1 + α²))`, after three turns (`2 × 10⁻⁵`). Thirty grains of Nd₂Fe₁₄B of random easy axes
+(the guide to the physics): decoupled (`coupling = 0`), the remanence of independent
+particles of Stoner and Wohlfarth, 0.52 against 1/2, and a coercive field of 0.41 `H_K`
+(0.48 for infinitely many); coupled by their exchange, the enhanced remanence of
+nanocrystalline magnets (0.67) and a coercive field ten times lower, nucleated at the
+boundaries of the grains (Kneller & Hawig 1991).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17308,3 +17375,15 @@ See [specification.md](specification.md#14-references). In addition:
   112, 11502–11507.
 * Bensoussan, A., Lions, J.-L., Papanicolaou, G. (1978). *Asymptotic Analysis for Periodic
   Structures*. North-Holland.
+* Brown, W. F. (1963). *Micromagnetics*. Interscience.
+* Aharoni, A. (1996). *Introduction to the Theory of Ferromagnetism*. Oxford University
+  Press.
+* Stoner, E. C., Wohlfarth, E. P. (1948). A mechanism of magnetic hysteresis in
+  heterogeneous alloys. *Phil. Trans. R. Soc. Lond. A* 240, 599–642.
+* Exl, L., Bance, S., Reichel, F., Schrefl, T., Stimming, H. P., Mauser, N. J. (2014).
+  LaBonte's method revisited: an effective steepest descent method for micromagnetic
+  energy minimization. *J. Appl. Phys.* 115, 17D118.
+* Vansteenkiste, A., Leliaert, J., Dvornik, M., Helsen, M., Garcia-Sanchez, F., Van
+  Waeyenberge, B. (2014). The design and verification of MuMax3. *AIP Advances* 4, 107133.
+* Kneller, E. F., Hawig, R. (1991). The exchange-spring magnet: a new material principle
+  for permanent magnets. *IEEE Trans. Magn.* 27, 3588–3600.

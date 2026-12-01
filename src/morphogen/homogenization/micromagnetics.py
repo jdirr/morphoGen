@@ -1,0 +1,509 @@
+"""Micromagnetics of microstructures: magnetic domains and their evolution in a field
+(theory.md §138).
+
+A ferromagnetic phase (:class:`Ferromagnet`) has a saturation magnetization ``Ms``
+(A/m), an exchange stiffness ``A`` (J/m) and a magnetocrystalline anisotropy ``K1``
+(J/m³): uniaxial, its easy axis the third axis of the crystal frame of each grain, or
+cubic along the three axes of that frame. Its magnetization ``M = Ms m``, ``|m| = 1``,
+takes the states of least micromagnetic energy (Brown 1963; Aharoni 1996)::
+
+    E = ∫ [A |∇m|² + f_K(m) − μ0 Ms m·H_a − (μ0/2) Ms m·H_d] dV,
+
+the exchange, the anisotropy (uniaxial ``f_K = K1 (1 − (m·u)²)``, cubic ``f_K = K1
+(m1²m2² + m2²m3² + m3²m1²)`` in the axes of the crystal), the energy of the applied field
+``H_a`` and the magnetostatic energy of the demagnetizing field ``H_d``, which the
+magnetization itself makes (``div(H_d + M) = 0``, ``curl H_d = 0``).
+
+On the voxels of a periodic cell the exchange is the discrete Laplacian of ``m`` (the
+harmonic mean of the stiffnesses of two neighbours, none across a voxel that is not
+magnetic, and a fraction ``coupling`` of it between two grains: their exchange through
+their boundary), and the demagnetizing field the FFT projection ``Ĥ_d(k) = −k (k·M̂(k)) /
+|k|²`` of the magnetization (Moulinec & Suquet's operator of magnetostatics), its mean
+``−N ⟨M⟩`` that of the specimen (``N`` its demagnetizing tensor: zero in an infinite
+medium or a long rod along the field, 1/3 in a sphere, ``diag(0, 0, 1)`` in a thin film
+normal to z). The effective field ``H_eff = −(1 / μ0 Ms) δE/δm`` drives the
+Landau-Lifshitz-Gilbert equation::
+
+    dm/dt = −γ0 / (1 + α²) [m × H_eff + α m × (m × H_eff)],
+
+integrated in time by adaptive steps of Bogacki and Shampine (:meth:`Micromagnet.llg`:
+the precession and the damping of the domains), and its damping alone — the steepest
+descent of the energy on the sphere — by the steps of Barzilai and Borwein (Exl et al.
+2014) until the torque ``|m × H_eff|`` falls below a tolerance (:meth:`Micromagnet.relax`).
+:func:`hysteresis` relaxes the domains at each field of a loop: the magnetization along
+the field, the remanence and the coercive field, and the domains along the loop.
+
+Exact references: the coherent rotation of Stoner and Wohlfarth (a uniform cell: its
+switching field ``H_K (cos^(2/3) ψ + sin^(2/3) ψ)^(−3/2)``, ``H_K = 2 K1 / μ0 Ms``); Bloch's
+wall (``m3 = tanh(x / δ)``, ``δ = sqrt(A / K1)``, its energy ``4 sqrt(A K1)`` per unit
+area); layers magnetized across them (``H_d = −(M − ⟨M⟩)``); the precession and the
+damping of a uniform magnetization (Larmor's frequency ``γ0 H / 2π``, ``tan(θ/2)``
+decaying as ``exp(−α γ0 H t / (1 + α²))``).
+
+References: W. F. Brown, Micromagnetics (1963); A. Aharoni, Introduction to the Theory
+of Ferromagnetism (1996); E. C. Stoner, E. P. Wohlfarth, Phil. Trans. R. Soc. A 240
+(1948) 599; L. Exl, S. Bance, F. Reichel, T. Schrefl, H. P. Stimming, N. J. Mauser,
+J. Appl. Phys. 115 (2014) 17D118; A. Vansteenkiste, J. Leliaert, M. Dvornik, M. Helsen,
+F. Garcia-Sanchez, B. Van Waeyenberge, AIP Advances 4 (2014) 107133 (MuMax3).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from morphogen.homogenization.magnetics import MU0
+from morphogen.stopping import checkpoint
+
+#: The gyromagnetic ratio of the electron times μ0 (m/(A s))
+GAMMA0 = 2.211e5
+#: The laws of the magnetocrystalline anisotropy
+ANISOTROPIES = ("uniaxial", "cubic")
+
+
+@dataclass(frozen=True)
+class Ferromagnet:
+    """A ferromagnetic phase: its ``saturation`` magnetization ``Ms`` (A/m), its
+    ``exchange`` stiffness ``A`` (J/m), its ``anisotropy`` constant ``K1`` (J/m³; negative
+    for a cubic phase whose easy axes are the diagonals) and the ``law`` of its anisotropy
+    (:data:`ANISOTROPIES`), along the axes of the crystal of each grain."""
+
+    saturation: float
+    exchange: float
+    anisotropy: float = 0.0
+    law: str = "uniaxial"
+
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.saturation) and self.saturation > 0):
+            raise ValueError("Ferromagnet.saturation: a positive magnetization (A/m)")
+        if not (math.isfinite(self.exchange) and self.exchange >= 0):
+            raise ValueError("Ferromagnet.exchange: a stiffness of zero or more (J/m)")
+        if not math.isfinite(self.anisotropy):
+            raise ValueError("Ferromagnet.anisotropy: a finite constant (J/m^3)")
+        if self.law not in ANISOTROPIES:
+            raise ValueError(f"Ferromagnet.law: one of {ANISOTROPIES}")
+
+    @property
+    def exchange_length(self) -> float:
+        """``sqrt(2 A / μ0 Ms²)``: the voxels must be finer than it."""
+        return math.sqrt(2.0 * self.exchange / (MU0 * self.saturation**2))
+
+    @property
+    def anisotropy_field(self) -> float:
+        """``H_K = 2 |K1| / μ0 Ms``: the switching field of a uniaxial single domain along
+        its easy axis."""
+        return 2.0 * abs(self.anisotropy) / (MU0 * self.saturation)
+
+    @property
+    def wall_width(self) -> float:
+        """``δ = sqrt(A / |K1|)`` of Bloch's wall (``m3 = tanh(x / δ)``; inf without
+        anisotropy)."""
+        return math.sqrt(self.exchange / abs(self.anisotropy)) if self.anisotropy else math.inf
+
+    @property
+    def wall_energy(self) -> float:
+        """``4 sqrt(A |K1|)``: the energy of a unit area of Bloch's wall (J/m²)."""
+        return 4.0 * math.sqrt(self.exchange * abs(self.anisotropy))
+
+
+def _shift(a: np.ndarray, step: int, axis: int) -> np.ndarray:
+    return np.roll(a, step, axis=axis)
+
+
+class Micromagnet:
+    """The micromagnetic problem of a voxel image (periodic): the ferromagnetic phases of
+    ``magnets`` (phase -> :class:`Ferromagnet`; the other phases are not magnetic), the
+    orientations of the crystals of its ``grains`` (a label image and the Bunge angles of
+    each label; none: the axes of the sample), the exchange ``coupling`` between two grains
+    (a fraction of that inside a grain) and the ``demagnetizing`` tensor of the specimen
+    (3 numbers, its diagonal, or 3 x 3; zero by default: an infinite medium)."""
+
+    def __init__(self, image, magnets: dict, *, grains=None, orientations=None,
+                 coupling: float = 1.0, demagnetizing=None,
+                 vacuum: float = MU0) -> None:  # fmt: skip
+        from morphogen.orientations import euler_to_matrix
+
+        phase = np.asarray(image.data)
+        if phase.dtype.kind not in "iub":
+            raise ValueError("micromagnetics: an image of phases, not of partial volumes")
+        self.shape = tuple(int(n) for n in phase.shape)
+        self.spacing = np.asarray(image.spacing, dtype=float).reshape(3)
+        self.vacuum = float(vacuum)
+        self.coupling = float(coupling)
+        if not 0.0 <= self.coupling <= 1.0:
+            raise ValueError("coupling: the share of the exchange between grains, 0 to 1")
+        unknown = [p for p in magnets if not isinstance(magnets[p], Ferromagnet)]
+        if unknown:
+            raise ValueError(f"magnets: Ferromagnet of each magnetic phase, not of {unknown}")
+        ms = np.zeros(self.shape)
+        exchange = np.zeros(self.shape)
+        k1 = np.zeros(self.shape)
+        cubic = np.zeros(self.shape, dtype=bool)
+        for p, magnet in magnets.items():
+            inside = phase == int(p)
+            ms[inside] = magnet.saturation
+            exchange[inside] = magnet.exchange
+            k1[inside] = magnet.anisotropy
+            cubic[inside] = magnet.law == "cubic"
+        self.magnetic = ms > 0
+        if not self.magnetic.any():
+            raise ValueError("micromagnetics: no voxel of a ferromagnetic phase")
+        self.ms, self.k1, self.cubic = ms, k1, cubic
+        # the frames of the crystals: rows the axes of the crystal in those of the sample
+        frames = np.broadcast_to(np.eye(3), (*self.shape, 3, 3)).copy()
+        labels = None
+        if grains is not None and orientations is not None:
+            labels = np.asarray(grains, dtype=np.int64).reshape(self.shape)
+            g = euler_to_matrix(np.asarray(orientations, dtype=float).reshape(-1, 3))
+            frames = g[np.clip(labels, 0, len(g) - 1)]
+        self.frames = frames
+        # the exchange of each voxel with its neighbour at +1 along each axis (J/m), its
+        # harmonic mean, a share between grains, none with a voxel that is not magnetic
+        self.links = []
+        for axis in range(3):
+            other = _shift(exchange, -1, axis)
+            both = (exchange > 0) & (other > 0)
+            mean = np.where(both, 2.0 * exchange * other / np.where(both, exchange + other,
+                                                                     1.0), 0.0)  # fmt: skip
+            if labels is not None and self.coupling < 1.0:
+                across = labels != _shift(labels, -1, axis)
+                mean = np.where(across, self.coupling * mean, mean)
+            self.links.append(mean)
+        n = np.zeros((3, 3)) if demagnetizing is None else np.asarray(demagnetizing, float)
+        self.demagnetizing = np.diag(n) if n.ndim == 1 else n.reshape(3, 3)
+        lengths = self.spacing * np.array(self.shape)
+        k = [2.0 * np.pi * np.fft.fftfreq(n_, d=1.0) / (h * 1.0) for n_, h in
+             zip(self.shape[:2], self.spacing[:2], strict=True)]  # fmt: skip
+        k.append(2.0 * np.pi * np.fft.rfftfreq(self.shape[2], d=1.0) / self.spacing[2])
+        kx, ky, kz = np.meshgrid(*k, indexing="ij")
+        self._k = np.stack([kx, ky, kz])
+        k2 = kx**2 + ky**2 + kz**2
+        k2[0, 0, 0] = 1.0
+        self._k2 = k2
+        self.volume = float(np.prod(lengths))
+        self.voxel = float(np.prod(self.spacing))
+
+    # -- the fields ----------------------------------------------------------------------
+
+    def demag_field(self, m: np.ndarray) -> np.ndarray:
+        """The demagnetizing field of the magnetization ``Ms m`` (shape + (3,), A/m)."""
+        magnetization = m * self.ms[..., None]
+        spectrum = np.fft.rfftn(magnetization, axes=(0, 1, 2))
+        dot = np.einsum("i...,...i->...", self._k, spectrum)
+        field_k = -self._k * (dot / self._k2)[None]
+        field_k[:, 0, 0, 0] = 0.0
+        out = np.stack([np.fft.irfftn(field_k[i], s=self.shape, axes=(0, 1, 2))
+                        for i in range(3)], axis=-1)  # fmt: skip
+        mean = magnetization.reshape(-1, 3).mean(axis=0)
+        return out - self.demagnetizing @ mean
+
+    def exchange_field(self, m: np.ndarray) -> np.ndarray:
+        """``(2 / μ0 Ms) div(A grad m)`` on the voxels (A/m)."""
+        acc = np.zeros_like(m)
+        for axis in range(3):
+            h2 = self.spacing[axis] ** 2
+            link = self.links[axis][..., None]  # with the neighbour at +1
+            back = _shift(self.links[axis], 1, axis)[..., None]  # with the one at -1
+            acc += (link * (_shift(m, -1, axis) - m) + back * (_shift(m, 1, axis) - m)) / h2
+        safe = np.where(self.magnetic, self.ms, 1.0)
+        return 2.0 * acc / (self.vacuum * safe[..., None]) * self.magnetic[..., None]
+
+    def anisotropy_field(self, m: np.ndarray) -> np.ndarray:
+        """``−(1 / μ0 Ms) ∂f_K/∂m`` (A/m)."""
+        local = np.einsum("...ij,...j->...i", self.frames, m)  # in the axes of the crystal
+        safe = np.where(self.magnetic, self.ms, 1.0)
+        scale = (2.0 * self.k1 / (self.vacuum * safe))[..., None]
+        uni = np.zeros_like(local)
+        uni[..., 2] = local[..., 2]
+        sq = local**2
+        cub = -local * (sq.sum(axis=-1, keepdims=True) - sq)
+        h_local = scale * np.where(self.cubic[..., None], cub, uni)
+        return np.einsum("...ji,...j->...i", self.frames, h_local) * self.magnetic[..., None]
+
+    def field(self, m: np.ndarray, applied) -> np.ndarray:
+        """The effective field ``H_eff`` of the magnetization ``m`` in the ``applied`` field
+        (3 components, A/m), on the magnetic voxels (zero elsewhere)."""
+        h = (self.exchange_field(m) + self.anisotropy_field(m) + self.demag_field(m)
+             + np.asarray(applied, dtype=float))  # fmt: skip
+        return h * self.magnetic[..., None]
+
+    def energies(self, m: np.ndarray, applied) -> dict[str, float]:
+        """The energies of the cell (J): ``exchange``, ``anisotropy``, ``zeeman``,
+        ``demagnetizing`` and their ``total``; and their densities per unit volume (J/m³,
+        ``*_density``)."""
+        mu0 = self.vacuum
+        weight = self.ms[..., None] * self.voxel
+        out = {
+            "exchange": float(-0.5 * mu0 * np.sum(weight * m * self.exchange_field(m))),
+            "zeeman": float(-mu0 * np.sum(weight * m * np.asarray(applied, dtype=float))),
+            "demagnetizing": float(-0.5 * mu0 * np.sum(weight * m * self.demag_field(m))),
+        }
+        local = np.einsum("...ij,...j->...i", self.frames, m)
+        sq = local**2
+        uni = 1.0 - sq[..., 2]
+        cub = sq[..., 0] * sq[..., 1] + sq[..., 1] * sq[..., 2] + sq[..., 2] * sq[..., 0]
+        density = self.k1 * np.where(self.cubic, cub, uni) * self.magnetic
+        out["anisotropy"] = float(np.sum(density) * self.voxel)
+        out["total"] = sum(out[k] for k in ("exchange", "anisotropy", "zeeman", "demagnetizing"))
+        out.update({f"{k}_density": v / self.volume for k, v in list(out.items())})
+        return out
+
+    def mean(self, m: np.ndarray) -> np.ndarray:
+        """The mean magnetization ``⟨M⟩`` of the cell (A/m)."""
+        return (m * self.ms[..., None]).reshape(-1, 3).mean(axis=0)
+
+    # -- the states ----------------------------------------------------------------------
+
+    def initial(self, kind="random", seed=None) -> np.ndarray:
+        """A first state: ``random`` (a direction drawn at each voxel), a direction (3
+        numbers: uniform), or an array of the shape of the image and 3."""
+        if isinstance(kind, str):
+            if kind != "random":
+                raise ValueError("initial: 'random', a direction or an array")
+            rng = np.random.default_rng(seed)
+            m = rng.normal(size=(*self.shape, 3))
+        else:
+            m = np.asarray(kind, dtype=float)
+            m = np.broadcast_to(m, (*self.shape, 3)).copy()
+        return self._normalized(m)
+
+    def _normalized(self, m: np.ndarray) -> np.ndarray:
+        norm = np.linalg.norm(m, axis=-1, keepdims=True)
+        out = m / np.where(norm > 0, norm, 1.0)
+        out[~self.magnetic] = 0.0
+        return out
+
+    def torque(self, m: np.ndarray, h: np.ndarray) -> float:
+        """The largest ``|m × H_eff|`` over the voxels, relative to the largest ``Ms``."""
+        largest = float(np.sqrt(np.max(np.sum(np.cross(m, h) ** 2, axis=-1))))
+        return largest / float(self.ms.max())
+
+    def relax(self, m, applied, *, tol: float = 1e-5, maxiter: int = 20000):
+        """The state of least energy near ``m`` in the ``applied`` field: the damping alone
+        (the steepest descent on the sphere) by the steps of Barzilai and Borwein (Exl et
+        al. 2014), each step ``m ← [(1 − τ²|m×H|²/4) m + τ (m×H)×m] / (1 + τ²|m×H|²/4)``
+        (which keeps ``|m| = 1``), until the torque is ``tol`` times the largest ``Ms``.
+        Returns the state and the number of iterations."""
+        m = self._normalized(np.array(m, dtype=float))
+        h = self.field(m, applied)
+        tau = 1e-2 / max(float(np.max(np.abs(h))), 1e-30)
+        previous = None
+        for iteration in range(1, int(maxiter) + 1):
+            if iteration % 50 == 0:
+                checkpoint()
+            d = h - np.sum(m * h, axis=-1, keepdims=True) * m  # (m × H) × m
+            if self.torque(m, h) <= tol:
+                return m, iteration - 1
+            if previous is not None:
+                s = m - previous[0]
+                y = previous[1] - d  # the change of the gradient (−d)
+                sy = float(np.sum(s * y))
+                if sy > 0:
+                    tau = float(np.sum(s * s)) / sy if iteration % 2 else sy / float(
+                        np.sum(y * y))  # fmt: skip
+                tau = min(max(tau, 1e-6 / float(self.ms.max())), 1e3 / float(self.ms.max()))
+            previous = (m, d)
+            c2 = (0.25 * tau**2) * np.sum(d * d, axis=-1, keepdims=True)
+            # (|m| = 1 in exact arithmetic; normalized against the rounding, which the
+            # stiff exchange of fine voxels would amplify)
+            m = self._normalized(((1.0 - c2) * m + tau * d) / (1.0 + c2))
+            h = self.field(m, applied)
+        raise RuntimeError(f"micromagnetics: no equilibrium after {maxiter} iterations "
+                           f"(torque {self.torque(m, h):.3g}); refine the voxels below the "
+                           "exchange length, or raise maxiter")  # fmt: skip
+
+    def llg(self, m, applied, duration: float, *, damping: float = 0.02,
+            gamma: float = GAMMA0, tol: float = 1e-5, frames: int = 0,
+            max_steps: int = 200000):  # fmt: skip
+        """The Landau-Lifshitz-Gilbert dynamics of ``m`` in the ``applied`` field (a
+        constant, or a function of time) over ``duration`` (s), with the ``damping`` α:
+        explicit adaptive steps of Bogacki and Shampine (the largest change of ``m`` in a
+        step kept to ``tol``), ``m`` normalized at each step. :class:`Dynamics`: the
+        times, the mean magnetization at each step, and ``frames`` states at even times."""
+        field_of = applied if callable(applied) else (lambda t: applied)
+        m = self._normalized(np.array(m, dtype=float))
+        factor = gamma / (1.0 + damping**2)
+
+        def rate(t, state):
+            h = self.field(state, field_of(t))
+            mxh = np.cross(state, h)
+            return -factor * (mxh + damping * np.cross(state, mxh)) * self.magnetic[..., None]
+
+        t = 0.0
+        times, means, kept, kept_times = [0.0], [self.mean(m)], [], []
+        marks = list(np.linspace(0.0, duration, int(frames))) if frames else []
+        if marks and marks[0] <= 0.0:
+            kept.append(m.copy())
+            kept_times.append(0.0)
+            marks.pop(0)
+        k1 = rate(t, m)
+        dt = tol / max(float(np.max(np.abs(k1))), 1e-30)  # a change of m of tol
+        for step in range(int(max_steps)):
+            if t >= duration * (1.0 - 1e-12):
+                break
+            if step % 100 == 0:
+                checkpoint()
+            dt = min(dt, duration - t)
+            k2 = rate(t + 0.5 * dt, m + 0.5 * dt * k1)
+            k3 = rate(t + 0.75 * dt, m + 0.75 * dt * k2)
+            new = m + dt * (2.0 * k1 + 3.0 * k2 + 4.0 * k3) / 9.0
+            k4 = rate(t + dt, new)
+            error = dt * (-5.0 * k1 / 72.0 + k2 / 12.0 + k3 / 9.0 - k4 / 8.0)
+            err = float(np.max(np.abs(error)))
+            if err <= tol:
+                t += dt
+                m = self._normalized(new)
+                k1 = rate(t, m)  # (first same as last, after the normalization)
+                times.append(t)
+                means.append(self.mean(m))
+                while marks and t >= marks[0] - 1e-15 * duration:
+                    kept.append(m.copy())
+                    kept_times.append(t)
+                    marks.pop(0)
+            dt *= min(5.0, max(0.2, 0.9 * (tol / max(err, 1e-300)) ** (1.0 / 3.0)))
+        else:
+            raise RuntimeError(f"llg: {max_steps} steps before the end of the time")
+        return Dynamics(np.array(times), np.array(means), m, np.array(kept_times),
+                        kept)  # fmt: skip
+
+
+@dataclass
+class Dynamics:
+    """The Landau-Lifshitz-Gilbert dynamics of a cell (:meth:`Micromagnet.llg`): the
+    ``times`` of its steps, the mean magnetization at each (n x 3, A/m), the ``final``
+    state, and the ``states`` kept at the ``frame_times``."""
+
+    times: np.ndarray
+    means: np.ndarray
+    final: np.ndarray
+    frame_times: np.ndarray
+    states: list = field(default_factory=list)
+
+
+@dataclass
+class Hysteresis:
+    """A hysteresis loop of a cell (:func:`hysteresis`): the applied ``fields`` (n x 3,
+    A/m), the mean magnetization at each (n x 3, A/m), the relaxation ``iterations`` and
+    the ``energies`` of each state, the ``states`` kept (the magnetization of the voxels at
+    the fields of ``kept``) and the saturation ``ms`` (the mean of the magnets' over the
+    cell)."""
+
+    fields: np.ndarray
+    magnetizations: np.ndarray
+    iterations: np.ndarray
+    energies: list
+    states: list
+    kept: list
+    ms: float
+
+    @property
+    def direction(self) -> np.ndarray:
+        norms = np.linalg.norm(self.fields, axis=1)
+        unit = self.fields[int(np.argmax(norms))] / max(float(norms.max()), 1e-300)
+        return unit
+
+    @property
+    def along(self) -> np.ndarray:
+        """The applied fields along their direction (A/m)."""
+        return self.fields @ self.direction
+
+    @property
+    def magnetization(self) -> np.ndarray:
+        """The mean magnetization along the field, over its saturation."""
+        return (self.magnetizations @ self.direction) / self.ms
+
+    def _crossing(self, values: np.ndarray, at: np.ndarray, branch: slice):
+        v, x = values[branch], at[branch]
+        for i in range(len(v) - 1):
+            if v[i] == 0.0:
+                return float(x[i])
+            if v[i] * v[i + 1] < 0.0:
+                return float(x[i] + (x[i + 1] - x[i]) * v[i] / (v[i] - v[i + 1]))
+        return math.nan
+
+    def _descending(self) -> slice:
+        h = self.along
+        top = int(np.argmax(h))
+        low = top + int(np.argmin(h[top:]))
+        return slice(top, low + 1)
+
+    @property
+    def coercivity(self) -> float:
+        """The field at which the magnetization along it vanishes on the descending
+        branch (its magnitude; NaN when it does not)."""
+        return abs(self._crossing(self.magnetization, self.along, self._descending()))
+
+    @property
+    def remanence(self) -> float:
+        """The magnetization along the field at zero field on the descending branch, over
+        the saturation."""
+        branch = self._descending()
+        h, m = self.along[branch], self.magnetization[branch]  # (the fields decreasing)
+        return float(np.interp(0.0, h[::-1], m[::-1]))
+
+    def entries(self) -> dict[str, float]:
+        out = {"coercivity": self.coercivity, "remanence": self.remanence}
+        for k, (h, m) in enumerate(zip(self.along, self.magnetization, strict=True)):
+            out[f"field_{k + 1}"] = float(h)
+            out[f"magnetization_{k + 1}"] = float(m)
+        return out
+
+
+def loop_fields(amplitude: float, steps: int = 20, direction=(0.0, 0.0, 1.0)) -> np.ndarray:
+    """The fields of a hysteresis loop: from ``amplitude`` to ``−amplitude`` and back
+    along ``direction``, ``steps`` intervals each way (n x 3, A/m)."""
+    unit = np.asarray(direction, dtype=float).reshape(3)
+    unit = unit / np.linalg.norm(unit)
+    down = np.linspace(1.0, -1.0, int(steps) + 1)
+    values = np.concatenate([down, -down[1:]]) * float(amplitude)
+    return values[:, None] * unit[None, :]
+
+
+def hysteresis(image, magnets: dict, fields, *, grains=None, orientations=None,
+               coupling: float = 1.0, demagnetizing=None, initial=None, seed=None,
+               tol: float = 1e-5, maxiter: int = 20000, keep=None,
+               vacuum: float = MU0) -> Hysteresis:  # fmt: skip
+    """The hysteresis loop of a voxel image along the applied ``fields`` (n x 3, A/m;
+    :func:`loop_fields`): the domains relaxed at each field from those of the field
+    before (:meth:`Micromagnet.relax`), the first from ``initial`` (by default saturated
+    along the first field; ``random``, a direction or an array). ``keep``: the indices of
+    the fields whose states (the magnetization of the voxels) are kept (all by default
+    for loops of 41 fields or fewer). :class:`Hysteresis`."""
+    cell = Micromagnet(image, magnets, grains=grains, orientations=orientations,
+                       coupling=coupling, demagnetizing=demagnetizing, vacuum=vacuum)  # fmt: skip
+    fields = np.atleast_2d(np.asarray(fields, dtype=float))
+    if fields.shape[1] != 3:
+        raise ValueError("fields: one applied field (3 components, A/m) per row")
+    first = fields[0] if initial is None else initial
+    if initial is None and not np.any(first):
+        first = (0.0, 0.0, 1.0)
+    m = cell.initial(first, seed=seed)
+    keep = list(range(len(fields))) if keep is None and len(fields) <= 41 else list(keep or [])
+    means, iterations, energies, states = [], [], [], []
+    for k, h in enumerate(fields):
+        m, used = cell.relax(m, h, tol=tol, maxiter=maxiter)
+        means.append(cell.mean(m))
+        iterations.append(used)
+        energies.append(cell.energies(m, h))
+        if k in keep:
+            states.append(m.copy())
+    ms = float(cell.ms.mean())
+    return Hysteresis(fields, np.array(means), np.array(iterations), energies, states, keep, ms)
+
+
+def domain_colours(m: np.ndarray, magnetic: np.ndarray | None = None) -> np.ndarray:
+    """The colours of a section of the magnetization (``m``: nx x ny x 3): its direction
+    in the plane as the hue, its component out of the plane as the lightness (white
+    up, black down); grey where it is not magnetic. RGB in [0, 1]."""
+    import colorsys
+
+    m = np.asarray(m, dtype=float)
+    hue = (np.arctan2(m[..., 1], m[..., 0]) / (2.0 * np.pi)) % 1.0
+    light = 0.5 + 0.45 * np.clip(m[..., 2], -1.0, 1.0)
+    rgb = np.vectorize(colorsys.hls_to_rgb)(hue, light, np.full(hue.shape, 0.9))
+    out = np.stack(rgb, axis=-1)
+    if magnetic is not None:
+        out[~np.asarray(magnetic, dtype=bool)] = 0.6
+    return out

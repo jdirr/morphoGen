@@ -1798,6 +1798,35 @@ morphogen.homogenization.mfront.compile_mfront(source, *, directory=None)
 morphogen.homogenization.mfront.declared_symmetric(library, behaviour)
 morphogen.homogenization.mfront.info()
 morphogen.homogenization.mfront.load_behaviour(spec, *, finite)
+morphogen.homogenization.micromagnetics.ANISOTROPIES
+morphogen.homogenization.micromagnetics.Dynamics(times, means, final, frame_times, states=<factory>)
+morphogen.homogenization.micromagnetics.Ferromagnet(saturation, exchange, anisotropy=0.0, law='uniaxial')
+morphogen.homogenization.micromagnetics.Ferromagnet.anisotropy_field
+morphogen.homogenization.micromagnetics.Ferromagnet.exchange_length
+morphogen.homogenization.micromagnetics.Ferromagnet.wall_energy
+morphogen.homogenization.micromagnetics.Ferromagnet.wall_width
+morphogen.homogenization.micromagnetics.GAMMA0
+morphogen.homogenization.micromagnetics.Hysteresis(fields, magnetizations, iterations, energies, states, kept, ms)
+morphogen.homogenization.micromagnetics.Hysteresis.along
+morphogen.homogenization.micromagnetics.Hysteresis.coercivity
+morphogen.homogenization.micromagnetics.Hysteresis.direction
+morphogen.homogenization.micromagnetics.Hysteresis.entries(self)
+morphogen.homogenization.micromagnetics.Hysteresis.magnetization
+morphogen.homogenization.micromagnetics.Hysteresis.remanence
+morphogen.homogenization.micromagnetics.Micromagnet(image, magnets, *, grains=None, orientations=None, coupling=1.0, demagnetizing=None, vacuum=1.2566370614359173e-06)
+morphogen.homogenization.micromagnetics.Micromagnet.anisotropy_field(self, m)
+morphogen.homogenization.micromagnetics.Micromagnet.demag_field(self, m)
+morphogen.homogenization.micromagnetics.Micromagnet.energies(self, m, applied)
+morphogen.homogenization.micromagnetics.Micromagnet.exchange_field(self, m)
+morphogen.homogenization.micromagnetics.Micromagnet.field(self, m, applied)
+morphogen.homogenization.micromagnetics.Micromagnet.initial(self, kind='random', seed=None)
+morphogen.homogenization.micromagnetics.Micromagnet.llg(self, m, applied, duration, *, damping=0.02, gamma=221100.0, tol=1e-05, frames=0, max_steps=200000)
+morphogen.homogenization.micromagnetics.Micromagnet.mean(self, m)
+morphogen.homogenization.micromagnetics.Micromagnet.relax(self, m, applied, *, tol=1e-05, maxiter=20000)
+morphogen.homogenization.micromagnetics.Micromagnet.torque(self, m, h)
+morphogen.homogenization.micromagnetics.domain_colours(m, magnetic=None)
+morphogen.homogenization.micromagnetics.hysteresis(image, magnets, fields, *, grains=None, orientations=None, coupling=1.0, demagnetizing=None, initial=None, seed=None, tol=1e-05, maxiter=20000, keep=None, vacuum=1.2566370614359173e-06)
+morphogen.homogenization.micromagnetics.loop_fields(amplitude, steps=20, direction=(0.0, 0.0, 1.0))
 morphogen.homogenization.networks.BATCH
 morphogen.homogenization.networks.FrameStiffness(stiffness, stretching, bending, torsion, affine, gram, fluctuations, mean_length, density, dimension, shear=None)
 morphogen.homogenization.networks.FrameStiffness.affinity(self, axis=0)
@@ -3908,6 +3937,7 @@ morphogen.models.hierarchy.HierarchicalStructure(domain, parts, levels, texture=
 morphogen.models.hierarchy.HierarchicalStructure.contains(self, points)
 morphogen.models.hierarchy.HierarchicalStructure.depth
 morphogen.models.hierarchy.HierarchicalStructure.elements(self, k)
+morphogen.models.hierarchy.HierarchicalStructure.frame_at(self, point, k)
 morphogen.models.hierarchy.HierarchicalStructure.implicit_phases(self)
 morphogen.models.hierarchy.HierarchicalStructure.level_set(self, shape=None, *, voxel_size=None, grid=None, depth=None)
 morphogen.models.hierarchy.HierarchicalStructure.level_set_at(self, points, reach=inf, depth=None)
@@ -3919,7 +3949,7 @@ morphogen.models.hierarchy.HierarchicalStructure.sizes(self)
 morphogen.models.hierarchy.HierarchicalStructure.summary(self)
 morphogen.models.hierarchy.HierarchicalStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1, depth=None)
 morphogen.models.hierarchy.HierarchicalStructure.window(self, lower, upper)
-morphogen.models.hierarchy.HierarchicalStructure.zoom(self, resolution=200, cells=3.0, axis=2, seed=0)
+morphogen.models.hierarchy.HierarchicalStructure.zoom(self, resolution=200, cells=1.5, axis=2)
 morphogen.models.hierarchy.Hierarchy(models=(), cells=None, scales=None, frames=None, fills=None, pores=None, generations=1, ratio=0.1, texture=32)
 morphogen.models.hierarchy.Hierarchy.active_phases(self)
 morphogen.models.hierarchy.Hierarchy.from_config(cls, cfg)

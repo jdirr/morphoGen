@@ -36,6 +36,7 @@ FIBRES = DOCS / "tutorial_fibres.md"
 HONEYCOMBS = DOCS / "tutorial_honeycombs.md"
 PLATES = DOCS / "tutorial_plates.md"
 MRE = DOCS / "tutorial_mre.md"
+HIERARCHY = DOCS / "tutorial_hierarchy.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -144,7 +145,16 @@ SMALLER_MRE = {
     "fields = np.array([1e5, 2e5, 3e5, 4e5])": "fields = np.array([1e5, 2e5])",
     "omega = np.logspace(-3, 3, 4)": "omega = np.logspace(-3, 3, 2)",
 }
+#: Those of the hierarchical structures: three levels, coarser cells and sections, the
+#: lamellae of the particles twice as thick
+SMALLER_HIERARCHY = {
+    "generations=3, ratio=0.2": "generations=2, ratio=0.2",
+    "shape=32)": "shape=16)",
+    "lattices.zoom(resolution=240)": "lattices.zoom(resolution=60)",
+    "for period in (0.1, 0.05):": "for period in (0.2, 0.1):",
+}
 PAGES = {
+    HIERARCHY: SMALLER_HIERARCHY,
     PLANE: SMALLER_PLANE,
     FIBRES: SMALLER_FIBRES,
     HONEYCOMBS: {},
@@ -745,3 +755,23 @@ def test_plates_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["heated"]["thermal_resultants"][0] == pytest.approx(-2.494e-3, rel=1e-3)
     assert ns["pressed"] == pytest.approx([0.649, 0.648, 0.610], abs=2e-3)  # (clamped squares)
     assert ns["warmed"] == pytest.approx([243.7, 226.7, 185.9], abs=0.1)
+
+
+@pytest.mark.slow
+def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
+    """Hierarchical structures: the solid of the levels, the product of theirs; their
+    moduli fall from the smallest level up; the struts of a lattice of lattices carry
+    more than solid struts of their mass before buckling, the more so with more levels;
+    the iterated law of particles of lamellae within a percent of their full image; the
+    figure."""
+    ns = _run(HIERARCHY, tmp_path, monkeypatch)
+    law, model = ns["law"], ns["model"]
+    levels = law.levels
+    assert len(levels) == 3 and law.effective.fractions[1] == pytest.approx(
+        model.theory()["volume_fraction"], rel=0.3)  # (the cells of 16 voxels)  # fmt: skip
+    moduli = [level.entries()["E1"] for level in levels]
+    assert moduli[0] < moduli[1] < moduli[2] < 70e9
+    gains = [lv.entries()["E3"] / (70e9 * lv.fractions[1] ** 2) for lv in levels[1:]]
+    assert gains[1] > 1.5 and gains[0] > gains[1]
+    assert ns["e_iterated"] == pytest.approx(ns["e_direct"], rel=0.01)
+    assert (tmp_path / "hierarchy_zoom.png").is_file()

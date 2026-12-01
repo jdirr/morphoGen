@@ -267,6 +267,53 @@ that nearly touch, where the forces concentrate. The [tutorial on magnetorheolog
 elastomers](tutorial_mre.md) compares chains of iron spheres with a cubic lattice and
 adds a viscoelastic silicone.
 
+### Magnetic domains: micromagnetics
+
+Below the scale of its grains, a ferromagnet is not uniformly magnetized: domains of
+different directions, separated by walls, lower the energy of its demagnetizing field,
+and they move, turn and nucleate as the applied field changes — its hysteresis. On the
+voxels of a periodic cell, `morphogen.homogenization.micromagnetics` minimizes the
+micromagnetic energy of each `Ferromagnet` phase (its saturation magnetization, exchange
+stiffness and uniaxial or cubic anisotropy, along the orientation of each grain): the
+exchange between neighbouring voxels (a share of it between two grains), the anisotropy,
+the applied field and the demagnetizing field of the magnetization by FFT, its mean that
+of the shape of the specimen (theory notes §138). `hysteresis` relaxes the domains at
+each field of a loop from those of the field before: the loop, its coercive field, its
+remanence and the domains along it; `Micromagnet.llg` follows their precession and their
+damping in time (the Landau-Lifshitz-Gilbert equation).
+
+```python
+from morphogen.homogenization.micromagnetics import Ferromagnet, hysteresis, loop_fields
+
+ndfeb = Ferromagnet(saturation=1.28e6, exchange=7.7e-12, anisotropy=4.3e6)  # SI units
+grains = mg.models.Voronoi(n_cells=30, crystal_orientations=True).generate(
+    mg.Domain.cube(32e-9, periodic=True), seed=5
+)  # thirty grains of 10 nm, their easy axes at random
+magnet, labels = grains.voxelize(shape=16), grains.labels(shape=16).data  # voxels of 2 nm
+loops = {}
+for coupling in (0.0, 1.0):  # the grains decoupled (a nonmagnetic boundary), then coupled
+    loops[coupling] = hysteresis(
+        magnet,
+        {1: ndfeb},
+        loop_fields(6e6, 12),  # from 6 MA/m to -6 MA/m along z, and back
+        grains=labels,
+        orientations=grains.orientations,
+        coupling=coupling,
+    )
+    loop = loops[coupling]
+    print(coupling, loop.coercivity / ndfeb.anisotropy_field, loop.remanence)
+```
+
+Decoupled, the grains reverse one by one as the particles of Stoner and Wohlfarth: a
+remanence of half the saturation (0.52) and a coercive field of 0.41 `H_K` (0.48 for
+infinitely many independent grains). Coupled by their exchange, they turn together near
+the remanence, which rises to 0.67, and reverse at a tenth of `H_K`, nucleated at their
+boundaries: the remanence enhancement of nanocrystalline magnets (Kneller & Hawig 1991).
+The voxels must be finer than the exchange length `sqrt(2A / μ0 Ms²)` and the width of
+the walls `sqrt(A / K1)`: cells of tens of nanometres, a few grains of a hard magnet or
+the particles of a soft one. The tool *Magnetic domains* of the interface (tab Physics)
+draws the loop and the domains along it.
+
 ### Couplings in time: heat, a species and the strains they cause
 
 Where the stimulus takes time to reach the phases, the fields are followed in the volume
