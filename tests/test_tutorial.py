@@ -154,6 +154,8 @@ SMALLER_HIERARCHY = {
     "lattices.zoom(resolution=240)": "lattices.zoom(resolution=60)",
     "for period in (0.1, 0.05):": "for period in (0.2, 0.1):",
     "densities = np.geomspace(1e-4, 1e-2, 5)": "densities = np.geomspace(1e-3, 1e-2, 2)",
+    "shape=[64, 48]).entries()": "shape=[32, 24]).entries()",
+    "section(lower, upper, (480, 480))": "section(lower, upper, (120, 120))",
 }
 #: Those of the magnetic domains: a smaller platelet, a coarser loop
 SMALLER_DOMAINS = {
@@ -774,7 +776,9 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     the octet truss of struts of cubic lattices buckles first, in shear, below an octet
     truss of solid struts of its mass; optimal hierarchies of one and two octet trusses
     buckle as the powers 2 and 1.5 of their solid fraction; the iterated law of particles
-    of lamellae within a percent of their full image; the figures."""
+    of lamellae within a percent of their full image; the voids of the resin of a fabric
+    (a branch), 15 % of its resin, cost its moduli across more than those along its
+    plane; the figures."""
     ns = _run(HIERARCHY, tmp_path, monkeypatch)
     law, model = ns["law"], ns["model"]
     levels = law.levels
@@ -790,7 +794,12 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     assert ns["slopes"][1] == pytest.approx(2.0, abs=0.01)
     assert ns["slopes"][2] == pytest.approx(1.5, abs=0.06)
     assert ns["e_iterated"] == pytest.approx(ns["e_direct"], rel=0.01)
-    for name in ("hierarchy_zoom.png", "hierarchy_buckling.png"):
+    dense, porous = ns["moduli"]["dense resin"], ns["moduli"]["porous resin"]
+    assert porous["fraction_0"] == pytest.approx(0.15 * dense["fraction_0"], rel=0.1)
+    assert 0.9 < porous["E1"] / dense["E1"] < 0.99
+    assert porous["E3"] / dense["E3"] < 0.85 and porous["G31"] / dense["G31"] < 0.85
+    assert dense["level_1_E3"] > 0.5 * 230.0  # (the tows, along their fibres)
+    for name in ("hierarchy_zoom.png", "hierarchy_buckling.png", "hierarchy_tree.png"):
         assert (tmp_path / name).is_file(), name
 
 

@@ -6,11 +6,11 @@ and Farr (2012) showed what this buys: a member made of a lattice is stiffer aga
 buckling than a solid member of the same mass, and the gain multiplies with the levels.
 This tutorial builds a lattice of lattices four levels deep with the model `hierarchy`,
 looks inside it, homogenizes it level by level ([theory notes](theory.md), §137), finds
-the level that buckles first and the hierarchies that buckle last, and checks the
-iterated homogenization against the full voxel image of grains made of lamellae.
+the level that buckles first and the hierarchies that buckle last, checks the iterated
+homogenization against the full voxel image of grains made of lamellae, and grows a tree:
+a fabric whose tows are bundles of fibres and whose resin holds voids.
 
-The snippets follow each other in one session and take about two and a half minutes in
-all.
+The snippets follow each other in one session and take about three minutes in all.
 
 ## 1. Four levels
 
@@ -211,7 +211,86 @@ The lamellae of a particle are cut at its surface, where the laminate is no long
 uniform: the iterated law misses that layer, about a period thick, and the gap falls
 with the period — the scales separate.
 
-## 6. In a configuration
+## 6. A tree: a fabric in a porous resin
+
+The levels of a chain each fill one phase of the level above; `branches` fill its other
+phases with other models — a tree. A plain weave of carbon tows in an epoxy: its tows are
+bundles of fibres along them (the next level of the chain, in the frame of the segments
+of its yarns, `grains`), and its resin between the tows holds voids, the spheres of a
+Boolean model (a branch filling the phase 0 of the weave, at the scale of the fibres).
+The phases of each model become phases of the hierarchy: the matrix of the bundles is the
+resin, 2 (`pores`), and the branch renames its matrix 2 and its spheres 0, the voids
+(`phases: {0: 2, 1: 0}`). Each level and each branch is homogenized before the phase it
+fills: the bundles and the porous resin, then the fabric.
+
+```python
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Rectangle
+
+weave = {"type": "woven_textile", "weave": "plain", "warp_spacing": 2.0, "yarn_width": 1.6,
+         "yarn_thickness": 0.4, "merge_yarns": True}  # fmt: skip
+tows = {"type": "long_fibers", "radius": 0.1, "volume_fraction": 0.55, "min_gap": 0.03}
+voids = {"type": "boolean_spheres", "radius": 0.08, "volume_fraction": 0.15}
+resin = {"model": voids, "fill": 0, "scale": 0.05, "cell": 1.0, "phases": {0: 2, 1: 0}}
+carbon, epoxy = Material(young=230.0, poisson=0.2), Material(young=3.5, poisson=0.35)
+box = mg.Domain(size=(4.0, 4.0, 1.0), periodic=True)
+fabrics, moduli = {}, {}
+for name, branches, materials in (
+    ("dense resin", [], {0: epoxy, 1: carbon, 2: epoxy}),
+    ("porous resin", [resin], {0: Material(void=True), 1: carbon, 2: epoxy}),
+):
+    fabric_model = Hierarchy(models=[weave, tows], cells=[1.0], scales=[0.05],
+                             frames=["grains"], pores=[2], branches=branches)  # fmt: skip
+    fabrics[name] = fabric_model.generate(box, seed=1)
+    moduli[name] = homogenize_levels(fabrics[name], materials, shape=[64, 48]).entries()
+    e = moduli[name]
+    print(f"{name}: E1 {e['E1']:.1f} GPa, E3 {e['E3']:.2f} GPa, G31 {e['G31']:.2f} GPa",
+          f"(the tows: {e['level_1_E3']:.0f} GPa along them)")  # fmt: skip
+print(f"voids: {moduli['porous resin']['fraction_0']:.1%} of the fabric")
+
+fabric = fabrics["porous resin"]
+
+
+def section(lower, upper, pixels, depth=None):  # the phases in the plane y = 1
+    u, w = (np.linspace(lo, hi, n) for lo, hi, n in zip(lower, upper, pixels))
+    U, W = np.meshgrid(u, w, indexing="ij")
+    points = np.stack([U, np.ones_like(U), W], axis=-1).reshape(-1, 3)
+    return fabric.phases_at(points, depth=depth).reshape(pixels)
+
+
+lower, upper = (1.63, 0.64), (1.87, 0.88)  # a window across the top of a tow
+colours = ListedColormap(["white", "#3b3b3b", "#d9b26f"])  # voids, fibres, resin
+fig, (left, right) = plt.subplots(1, 2, figsize=(10.0, 3.4), width_ratios=[2.6, 1.0],
+                                  layout="constrained")  # fmt: skip
+weave_phases = section((0.0, 0.0), (4.0, 1.0), (800, 200), depth=0)  # tows 1, resin 0
+left.imshow(np.where(weave_phases == 1, 1, 2).T, origin="lower", cmap=colours, vmin=0,
+            vmax=2, extent=(0, 4, 0, 1), interpolation="nearest")  # fmt: skip
+left.add_patch(Rectangle(lower, upper[0] - lower[0], upper[1] - lower[1], fill=False,
+                         ec="crimson", lw=1.2))  # fmt: skip
+left.set_title("the weave: tows of fibres in a porous resin", fontsize=10)
+right.imshow(section(lower, upper, (480, 480)).T, origin="lower", cmap=colours, vmin=0,
+             vmax=2, extent=(lower[0], upper[0], lower[1], upper[1]),
+             interpolation="nearest")  # fmt: skip
+right.set_title("inside: fibres, resin and voids", fontsize=10)
+for ax in (left, right):
+    ax.set_xlabel("x")
+left.set_ylabel("z")
+fig.savefig("hierarchy_tree.png", dpi=110)
+```
+
+```{image} _static/tutorial/hierarchy_tree.png
+:alt: a section of a plain weave of tows in a porous resin, and inside it the fibres of a tow and the voids of the resin
+:class: tutorial-figure
+```
+
+The voids, 7.6 % of the fabric, cost 5 % of its modulus in the plane, which its fibres
+carry, but a quarter of its modulus and of its shear modulus across, which its resin
+carries. The cells of the bundles, of 48 voxels, resolve a fibre by ten voxels across:
+coarser voxels join neighbouring fibres by bridges, which stiffen the tows across them.
+The fibres turn with each segment of the yarns, and their pattern breaks where two
+segments meet: the frame of an element is the same all over it.
+
+## 7. In a configuration
 
 The template `hierarchy` is the octet truss of cubic lattices of cubic lattices of the
 [gallery](gallery.md); a configuration of a model `hierarchy` homogenizes its levels one
@@ -229,8 +308,10 @@ morphogen run hierarchy.yaml
 * Any model is a level: fibres of fibrils (`hardcore_fibers` in the members of
   `boolean_cylinders`), porous walls (`boolean_spheres` filling the phase 1 of a TPMS),
   grains of lamellae, the tows of a woven textile filled with fibres along them (the
-  frame `grains` of its yarns, `merge_yarns`); `fills` puts a level in another phase than 1, `pores` gives the
-  pores of a level a phase of their own.
+  frame `grains` of its yarns, `merge_yarns`); `branches` fill the other phases with
+  other models, hierarchies too (section 6); `fills` puts a level in another phase than
+  1, `pores` gives the pores of a level a phase of their own, `maps` renames the phases
+  of the models of the levels.
 * The tool *Hierarchy, level by level* of the interface (tab Mechanics) homogenizes a
   hierarchy of the workspace, shows its levels one inside the other and, for a hierarchy
   of lattices of struts, the stress at which each level buckles.

@@ -33,6 +33,14 @@ others, each element carries its frame to its periodic images.
 above it, in the same frame: self-similar structures (an octet truss whose struts are
 octet trusses, and so on).
 
+``branches`` fill other phases of the levels with other models: the levels form a tree.
+A branch is a model in its periodic cell that fills the phase ``fill`` of the level
+``level`` of the chain (0: the first; not the phase that the next level of the chain
+fills), at its ``scale``, in its ``frame``, its phase 0 given the phase ``pores`` — the
+tows of a fabric made of fibres and its matrix of a porous resin, the osteons of a bone
+and its interstitial lamellae. A branch, as any level, may be a hierarchy itself: the
+tree has any depth.
+
 The phases: those of each level; the phase of the level above that a level fills is
 replaced by the phases of that level, its phase 0 (the pores of the level) given the
 phase ``pores`` (0 by default: the pores of every level the same phase); the other
@@ -305,6 +313,9 @@ class _Reader:
 
     def _detect(self) -> None:
         probe = self.micro.domain.lower[None, :] + 0.5 * self.micro.domain.lengths[None, :]
+        if hasattr(self.micro, "phases_at"):  # (a hierarchy nested in a level)
+            self.mode = "phases_at"
+            return
         phases = self.micro.implicit_phases()
         if phases == [0, 1]:
             for mode in ("contains", "level_set"):
@@ -326,6 +337,8 @@ class _Reader:
 
     def _read(self, mode: str, pts: np.ndarray) -> np.ndarray:
         micro = self.micro
+        if mode == "phases_at":
+            return np.asarray(micro.phases_at(pts), dtype=np.uint8)
         if mode == "contains":
             return np.asarray(micro.contains(pts), dtype=bool).astype(np.uint8)
         if mode == "level_set":
@@ -369,7 +382,8 @@ class Level:
     it ``fill``s, the phase of its ``pores``, the random ``shift`` of its cell, and the
     rotation of each element of the level above (``rotations``: the rows of each the axes
     of the cell in the frame of the level above; None in the global frame) with a
-    random shift of each (``shifts``)."""
+    random shift of each (``shifts``); ``mapping``, the phase of the hierarchy of each
+    phase of its model (by default its own number, ``pores`` for its phase 0)."""
 
     cell: np.ndarray
     scale: float
@@ -379,6 +393,21 @@ class Level:
     shift: np.ndarray
     rotations: np.ndarray | None = None
     shifts: np.ndarray | None = None
+    mapping: dict | None = None
+
+    def label(self, phase: int) -> int:
+        """The phase of the hierarchy of a phase of the model of the level."""
+        if self.mapping and int(phase) in self.mapping:
+            return int(self.mapping[int(phase)])
+        return int(self.pores) if int(phase) == 0 else int(phase)
+
+    def relabel(self, raw: np.ndarray) -> np.ndarray:
+        """The phases of the hierarchy of the phases of the model (an array of them)."""
+        table = np.arange(256, dtype=np.uint8)
+        table[0] = self.pores
+        for model_phase, phase in (self.mapping or {}).items():
+            table[int(model_phase)] = int(phase)
+        return table[np.asarray(raw, dtype=np.uint8)]
 
     def to_dict(self) -> dict:
         out = {"cell": self.cell.tolist(), "scale": self.scale, "frame": self.frame,
@@ -386,6 +415,8 @@ class Level:
         if self.rotations is not None:
             out["rotations"] = self.rotations.reshape(-1, 9).tolist()
             out["shifts"] = self.shifts.tolist()
+        if self.mapping:
+            out["mapping"] = {str(k): int(v) for k, v in self.mapping.items()}
         return out
 
     @classmethod
@@ -400,7 +431,28 @@ class Level:
             np.asarray(data["shift"], dtype=float),
             None if rotations is None else np.asarray(rotations, dtype=float).reshape(-1, 3, 3),
             None if rotations is None else np.asarray(data["shifts"], dtype=float),
+            {int(k): int(v) for k, v in data["mapping"].items()} if data.get("mapping") else None,
         )
+
+
+@dataclass
+class Branch:
+    """A branch of a hierarchy: the realization ``part`` of its model in its cell, which
+    fills a phase of the level ``at`` of the chain (0: the first) as its :class:`Level`
+    says (the phase it fills, its scale, frame and pores, the rotations of the elements of
+    that level)."""
+
+    at: int
+    level: Level
+    part: Microstructure
+
+    def to_dict(self) -> dict:
+        return {"at": self.at, "level": self.level.to_dict(), "part": self.part.to_dict()}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Branch:
+        return cls(int(data["at"]), Level.from_dict(data["level"]),
+                   Microstructure.from_dict(data["part"]))  # fmt: skip
 
 
 def _random_rotations(rng: np.random.Generator, n: int) -> np.ndarray:
@@ -459,14 +511,21 @@ class HierarchicalStructure(Microstructure):
 
     kind = "hierarchy"
 
-    def __init__(self, domain: Domain, parts, levels, texture: int = 32, **kwargs) -> None:
+    def __init__(self, domain: Domain, parts, levels, texture: int = 32, branches=(),
+                 **kwargs) -> None:  # fmt: skip
         super().__init__(domain, **kwargs)
         self.parts = list(parts)
         self.levels = list(levels)
         if len(self.parts) != len(self.levels) + 1:
             raise ValueError("a hierarchy: one level below each realization but the first")
         self.texture = int(texture)
+        self.branches = [b if isinstance(b, Branch) else Branch.from_dict(b) for b in branches]
+        for b in self.branches:
+            if not 0 <= b.at <= len(self.levels):
+                raise ValueError(f"a branch at the level {b.at}: one of the chain's (0 to "
+                                 f"{len(self.levels)})")  # fmt: skip
         self._readers = [_Reader(p, self.texture) for p in self.parts]
+        self._branch_readers = [_Reader(b.part, self.texture) for b in self.branches]
         self._elements: dict[int, _Elements] = {}
 
     @property
@@ -511,14 +570,18 @@ class HierarchicalStructure(Microstructure):
     def local(self, k: int, points: np.ndarray) -> np.ndarray:
         """The coordinates in the cell of level ``k`` (1 or more) of points of the level
         above it (in its own coordinates), all of them in the phase that level fills."""
-        level = self.levels[k - 1]
+        return self._to_cell(self.levels[k - 1], k - 1, points)
+
+    def _to_cell(self, level: Level, at: int, points: np.ndarray) -> np.ndarray:
+        """The coordinates in the cell of a ``level`` (of the chain, or of a branch) of
+        points of the level ``at`` of the chain that holds it (in its own coordinates)."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
         if level.rotations is None:
             return pts / level.scale + level.shift
-        above = self.parts[k - 1].domain
+        above = self.parts[at].domain
         if above.periodic:
             pts = above.wrap(pts)
-        element, origin = self.elements(k - 1).of(pts)
+        element, origin = self.elements(at).of(pts)
         alone = element < 0  # (rounding at the surface of an element: the first one)
         element = np.where(alone, 0, element)
         if np.any(alone):
@@ -542,6 +605,7 @@ class HierarchicalStructure(Microstructure):
         raw = np.asarray(self._readers[0](pts), dtype=np.uint8)  # the phases of the level
         phase = raw.copy()
         index, local = np.arange(len(pts)), pts
+        reached = [(index, local, raw)]  # the points of each level of the chain
         for k in range(1, depth + 1):
             level = self.levels[k - 1]
             keep = raw == level.fill
@@ -550,7 +614,18 @@ class HierarchicalStructure(Microstructure):
                 break
             local = self.local(k, local)
             raw = np.asarray(self._readers[k](local), dtype=np.uint8)
-            phase[index] = np.where(raw == 0, np.uint8(level.pores), raw)
+            phase[index] = level.relabel(raw)
+            reached.append((index, local, raw))
+        for branch, reader in zip(self.branches, self._branch_readers, strict=True):
+            if branch.at >= min(depth, len(reached)):  # (not resolved at this depth)
+                continue
+            index, local, raw = reached[branch.at]
+            keep = raw == branch.level.fill
+            if not np.any(keep):
+                continue
+            values = np.asarray(reader(self._to_cell(branch.level, branch.at, local[keep])),
+                                dtype=np.uint8)  # fmt: skip
+            phase[index[keep]] = branch.level.relabel(values)
         return phase
 
     def contains(self, points) -> np.ndarray:
@@ -676,16 +751,20 @@ class HierarchicalStructure(Microstructure):
         return out
 
     def implicit_phases(self) -> list[int]:
-        phases = set(self.parts[0].implicit_phases())
-        for k, level in enumerate(self.levels, start=1):
-            below = set(self.parts[k].implicit_phases())
-            phases.discard(level.fill)
-            phases |= {level.pores if p == 0 else p for p in below}
-        return sorted(phases)
+        out: set[int] = set()
+        for a, part in enumerate(self.parts):
+            raw = set(part.implicit_phases())
+            if a < len(self.levels):  # (filled by the next level of the chain)
+                raw.discard(self.levels[a].fill)
+            raw -= {b.level.fill for b in self.branches if b.at == a}
+            out |= {self.levels[a - 1].label(p) if a else p for p in raw}
+        for b in self.branches:
+            out |= {b.level.label(p) for p in b.part.implicit_phases()}
+        return sorted(out)
 
     def _binary(self) -> bool:
-        return self.implicit_phases() == [0, 1] and all(
-            lv.fill == 1 and lv.pores == 0 for lv in self.levels
+        return not self.branches and self.implicit_phases() == [0, 1] and all(
+            lv.fill == 1 and lv.pores == 0 and not lv.mapping for lv in self.levels
         ) and all(p.implicit_phases() == [0, 1] for p in self.parts)  # fmt: skip
 
     @property
@@ -739,23 +818,45 @@ class HierarchicalStructure(Microstructure):
         out = {"levels": self.depth + 1}
         if self.levels:
             out["smallest_cell"] = float(self.levels[-1].cell.min() * sizes[-1])
+        if self.branches:
+            out["branches"] = len(self.branches)
         return out
 
     def _geometry(self) -> dict:
-        return {
+        out = {
             "parts": [p.to_dict() for p in self.parts],
             "levels": [lv.to_dict() for lv in self.levels],
             "texture": self.texture,
         }
+        if self.branches:
+            out["branches"] = [b.to_dict() for b in self.branches]
+        return out
 
     @classmethod
     def _from_geometry(cls, domain, geometry, **kwargs):
         parts = [Microstructure.from_dict(d) for d in geometry["parts"]]
         levels = [Level.from_dict(d) for d in geometry["levels"]]
-        return cls(domain, parts, levels, int(geometry.get("texture", 32)), **kwargs)
+        branches = [Branch.from_dict(d) for d in geometry.get("branches", [])]
+        return cls(domain, parts, levels, int(geometry.get("texture", 32)), branches,
+                   **kwargs)  # fmt: skip
 
 
 # -- the model --------------------------------------------------------------------------------
+
+
+def _mapping(value, name: str) -> dict[int, int] | None:
+    """A mapping {phase of a model: phase of the hierarchy}, checked (None: none)."""
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError(f"{name}: a mapping {{phase of the model: phase of the hierarchy}}")
+    try:
+        out = {int(k): int(v) for k, v in value.items()}
+    except (TypeError, ValueError):
+        raise ValueError(f"{name}: phases are integers") from None
+    if any(not (0 <= k <= 255 and 0 <= v <= 255) for k, v in out.items()):
+        raise ValueError(f"{name}: phases from 0 to 255")
+    return out or None
 
 
 def _cell_of(model: Model, value) -> np.ndarray:
@@ -803,6 +904,11 @@ class Hierarchy(Model):
     pores: tuple | None = param(
         None, doc="The phase given to the phase 0 of each level after the first (default 0)",
         kind="ints")  # fmt: skip
+    maps: tuple | None = param(
+        None, doc="The phases of the hierarchy of the phases of the model of each level after "
+        "the first: a mapping {phase of the model: phase of the hierarchy} (or null) per "
+        "level; the others keep their numbers, the phase 0 that of 'pores'",
+        kind="json")  # fmt: skip
     generations: int = param(
         1, doc="Copies of the last level, each 'ratio' times smaller than the one above it",
         kind="int")  # fmt: skip
@@ -810,6 +916,11 @@ class Hierarchy(Model):
     texture: int = param(
         32, doc="Voxels along the cell of a level whose model has no point queries", kind="int"
     )
+    branches: tuple | None = param(
+        None, doc="Other models filling other phases of the levels (a tree): mappings of a "
+        "'model' (a mapping with its 'type'; a hierarchy too), the 'fill' phase of the level "
+        "'level' that it fills (0: the first), and its 'scale', 'cell', 'frame' and 'pores' "
+        "as those of a level", kind="json")  # fmt: skip
 
     @staticmethod
     def _lists(values: dict) -> dict:
@@ -837,10 +948,12 @@ class Hierarchy(Model):
         if len(self.models) < 2:
             raise ValueError("models: two levels at least")
         n = len(self.models) - 1
-        for name in ("cells", "scales", "frames", "fills", "pores"):
+        for name in ("cells", "scales", "frames", "fills", "pores", "maps"):
             value = getattr(self, name)
             if value is not None and len(value) != n:
                 raise ValueError(f"{name}: one value per level after the first ({n})")
+        for k, mapping in enumerate(self.maps or ()):
+            _mapping(mapping, f"maps[{k}]")
         for frame in self.frames or ():
             if frame not in FRAMES:
                 raise ValueError(f"frames: each one of {FRAMES}, got {frame!r}")
@@ -858,6 +971,8 @@ class Hierarchy(Model):
             raise ValueError("texture: from 4 to 512 voxels")
         for k in range(n):
             _cell_of(self.models[k + 1], None if self.cells is None else self.cells[k])
+        if self.branches is not None:
+            self.branch_levels()  # (checks them)
 
     def levels(self) -> list[tuple[Model, Level]]:
         """The model and the :class:`Level` of each level after the first (``generations``
@@ -873,11 +988,59 @@ class Hierarchy(Model):
                 1 if self.fills is None else int(self.fills[k]),
                 0 if self.pores is None else int(self.pores[k]),
                 np.zeros(3),
+                mapping=None if self.maps is None else _mapping(self.maps[k], f"maps[{k}]"),
             )))  # fmt: skip
         model, last = out[-1]
         for _ in range(self.generations - 1):
             out.append((model, Level(last.cell.copy(), float(self.ratio), last.frame,
-                                     last.fill, last.pores, np.zeros(3))))  # fmt: skip
+                                     last.fill, last.pores, np.zeros(3),
+                                     mapping=last.mapping)))  # fmt: skip
+        return out
+
+    def branch_levels(self) -> list[tuple[int, Model, Level]]:
+        """The level of the chain that each branch fills, its model and its
+        :class:`Level` (before its random shifts and frames), checked."""
+        from morphogen.models.base import model_from_config
+
+        chain = self.levels()
+        fills = {(k, level.fill) for k, (_, level) in enumerate(chain)}
+        out, seen = [], set()
+        for i, spec in enumerate(self.branches or ()):
+            if not isinstance(spec, dict) or "model" not in spec or "fill" not in spec:
+                raise ValueError(f"branches[{i}]: a mapping with a 'model' and the 'fill' "
+                                 "phase that it fills")  # fmt: skip
+            unknown = sorted(set(spec) - {"model", "fill", "level", "scale", "cell", "frame",
+                                          "pores", "phases"})  # fmt: skip
+            if unknown:
+                raise ValueError(f"branches[{i}]: unknown keys {unknown}")
+            at, fill = int(spec.get("level", 0)), int(spec["fill"])
+            if not 0 <= at <= len(chain):
+                raise ValueError(f"branches[{i}].level: a level of the chain, 0 to {len(chain)}")
+            if (at, fill) in fills:
+                raise ValueError(f"branches[{i}]: the phase {fill} of the level {at} is that "
+                                 "the next level of the chain fills")  # fmt: skip
+            if (at, fill) in seen:
+                raise ValueError(f"branches[{i}]: the phase {fill} of the level {at} has a "
+                                 "branch already")  # fmt: skip
+            seen.add((at, fill))
+            raw = spec["model"]
+            model = raw if isinstance(raw, Model) else model_from_config(raw)
+            frame = str(spec.get("frame", "global"))
+            if frame not in FRAMES:
+                raise ValueError(f"branches[{i}].frame: one of {FRAMES}, got {frame!r}")
+            scale = float(spec.get("scale", 1.0))
+            pores = int(spec.get("pores", 0))
+            if not (math.isfinite(scale) and scale > 0):
+                raise ValueError(f"branches[{i}].scale: a positive value")
+            if not (0 <= fill <= 255 and 0 <= pores <= 255):
+                raise ValueError(f"branches[{i}]: phases from 0 to 255")
+            if not model.supports_periodic:
+                raise ValueError(f"branches[{i}]: the model {model.name!r} has no periodic "
+                                 "cell")  # fmt: skip
+            mapping = _mapping(spec.get("phases"), f"branches[{i}].phases")
+            level = Level(_cell_of(model, spec.get("cell")), scale, frame, fill, pores,
+                          np.zeros(3), mapping=mapping)  # fmt: skip
+            out.append((at, model, level))
         return out
 
     @property
@@ -889,19 +1052,22 @@ class Hierarchy(Model):
         for model, level in self.levels():
             out.pop(level.fill, None)
             for phase, name in model.active_phases().items():
-                key = level.pores if phase == 0 else phase
-                out.setdefault(key, f"{name} ({model.name})")
+                out.setdefault(level.label(phase), f"{name} ({model.name})")
+        for _, model, level in self.branch_levels():
+            out.pop(level.fill, None)
+            for phase, name in model.active_phases().items():
+                out.setdefault(level.label(phase), f"{name} ({model.name})")
         return dict(sorted(out.items()))
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> HierarchicalStructure:
         self._check_domain(domain)
         rng, seed_info = make_rng(seed)
         levels = self.levels()
+        branch_levels = self.branch_levels()
         count = len(levels) + 2
-        if seed_info is not None:  # children of the seed sequence: reproducible
-            seeds = list(seed_from_description(seed_info).spawn(count))
-        else:
-            seeds = list(rng.spawn(count))
+        source = seed_from_description(seed_info) if seed_info is not None else rng
+        seeds = list(source.spawn(count))  # (children of the seed sequence: reproducible)
+        extra = list(source.spawn(len(branch_levels) + 1)) if branch_levels else []
         parts = [self.models[0].generate(domain, seeds[0])]
         for k, (model, level) in enumerate(levels, start=1):
             cell = Domain(size=tuple(level.cell), periodic=True, unit=domain.unit)
@@ -923,15 +1089,32 @@ class Hierarchy(Model):
             if level.frame != "global":
                 _frames(level, parts[k - 1], _Elements(parts[k - 1]), frames)
             out_levels.append(level)
-        return HierarchicalStructure(domain, parts, out_levels, self.texture, model=self,
-                                     seed=seed_info)  # fmt: skip
+        branches = []
+        if branch_levels:
+            twigs = np.random.default_rng(extra[-1])
+            for i, (at, model, level) in enumerate(branch_levels):
+                cell = Domain(size=tuple(level.cell), periodic=True, unit=domain.unit)
+                part = model.generate(cell, extra[i])
+                box = parts[at].domain
+                if level.frame == "global" and box.periodic:
+                    tiles = box.lengths / (level.cell * level.scale)
+                    if np.any(np.abs(tiles - np.rint(tiles)) > 1e-6 * np.maximum(tiles, 1.0)):
+                        raise ValueError(f"the branch {i}: its cell at its scale does not "
+                                         "tile the periodic box of its level")  # fmt: skip
+                level.shift = twigs.uniform(0.0, 1.0, 3) * level.cell
+                if level.frame != "global":
+                    _frames(level, parts[at], _Elements(parts[at]), twigs)
+                branches.append(Branch(at, level, part))
+        return HierarchicalStructure(domain, parts, out_levels, self.texture, branches,
+                                     model=self, seed=seed_info)  # fmt: skip
 
     def theory(self, domain: Domain | None = None) -> dict[str, float]:
         """The volume fraction of the phase 1 of a hierarchy whose levels fill their phase
         1, and its specific surface, from those of the levels (independent: see the
         module), when they are known."""
         levels = self.levels()
-        if any(level.fill != 1 or level.pores == 1 for _, level in levels):
+        if self.branches or any(level.fill != 1 or level.pores == 1 or level.mapping
+                                for _, level in levels):  # fmt: skip
             return {}
         values = []
         try:

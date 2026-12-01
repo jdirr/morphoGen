@@ -92,31 +92,47 @@ class LevelLaw:
 class HierarchyLaw:
     """The effective laws of the levels of a hierarchy, homogenized from the smallest up
     (:func:`homogenize_levels`): ``levels[0]`` is that of the first level, the effective
-    law of the whole structure."""
+    law of the whole structure; ``branches``, the effective law of each branch (a
+    :class:`LevelLaw`, or the :class:`HierarchyLaw` of a branch that is a hierarchy), in
+    the order of the branches of the structure (None for a branch not homogenized)."""
 
     levels: list[LevelLaw]
+    branches: list = field(default_factory=list)
 
     @property
     def effective(self) -> LevelLaw:
         return self.levels[0]
 
     def entries(self) -> dict[str, float]:
-        """The entries of the effective law, and those of each level below the first
-        (``level_k_E1``...)."""
+        """The entries of the effective law, those of each level below the first
+        (``level_k_E1``...) and those of each branch (``branch_i_E1``...)."""
         out = dict(self.effective.entries())
         for law in self.levels[1:]:
             out.update({f"level_{law.level}_{k}": v for k, v in law.entries().items()})
+        for i, law in enumerate(self.branches):
+            if law is None:
+                continue
+            top = law.effective if isinstance(law, HierarchyLaw) else law
+            out.update({f"branch_{i}_{k}": v for k, v in top.entries().items()})
         return out
 
     def to_dict(self) -> dict:
         out: dict = {"entries": self.entries()}
         for law in self.levels:
-            out[f"level_{law.level}"] = {
-                "shape": list(law.shape),
-                "tensors": {k: v.tolist() for k, v in law.tensors.items()},
-                "fractions": {str(k): v for k, v in law.fractions.items()},
-            }
+            out[f"level_{law.level}"] = _law_dict(law)
+        for i, law in enumerate(self.branches):
+            if law is not None:
+                out[f"branch_{i}"] = (law.to_dict() if isinstance(law, HierarchyLaw)
+                                      else _law_dict(law))  # fmt: skip
         return out
+
+
+def _law_dict(law: LevelLaw) -> dict:
+    return {
+        "shape": list(law.shape),
+        "tensors": {k: v.tolist() for k, v in law.tensors.items()},
+        "fractions": {str(k): v for k, v in law.fractions.items()},
+    }
 
 
 def _material(tensors: dict[str, np.ndarray], density: float | None) -> Material:
@@ -176,16 +192,37 @@ def homogenize_levels(structure, materials: dict[int, Material], *,
         names.insert(0, "stiffness")
     last = structure.depth if depth is None else max(0, min(int(depth), structure.depth))
     shapes = _shapes(shape, last + 1)
+    options = {"solver": solver, "tol": tol, "maxiter": maxiter, "device": device}
+    branches = list(getattr(structure, "branches", []))
+    resolved = [depth is None or b.at + 1 <= int(depth) for b in branches]
+    branch_laws: list = [None] * len(branches)
     laws: list[LevelLaw] = []
     effective: Material | None = None
     inner: dict[int, float] = {}  # the fractions of the phases in the cell of the level below
     for k in range(last, -1, -1):
         part = structure.parts[k]
-        grid = part.grid(shape=shapes[k])
-        raw = np.asarray(part.voxelize(grid=grid).data, dtype=np.uint8)
-        pores = structure.levels[k - 1].pores if k >= 1 else 0
+        above = structure.levels[k - 1] if k >= 1 else None  # (the labels of its phases)
         fill = structure.levels[k].fill if k < last else None
         below = structure.levels[k] if k < last else None
+        twigs = [i for i, b in enumerate(branches) if b.at == k and resolved[i]]
+        if _nested(part):  # (a hierarchy as a level: homogenized by its own levels)
+            if fill is not None or twigs:
+                raise NotImplementedError(f"level {k}: a hierarchy as a level of a chain: "
+                                          "its last, without branches")  # fmt: skip
+            law = homogenize_levels(part, _mapped(materials, above), properties=names,
+                                    shape=shapes[k], **options)  # fmt: skip
+            top = law.effective
+            fractions = _relabelled(top.fractions, above)
+            effective, inner = top.material, dict(sorted(fractions.items()))
+            laws.append(LevelLaw(k, top.shape, inner, top.tensors, top.density, effective,
+                                 top.results))  # fmt: skip
+            continue
+        for i in twigs:  # the branches of this level, homogenized first
+            branch_laws[i] = _branch_law(branches[i], materials, names, shapes[min(k + 1, last)],
+                                         options)  # fmt: skip
+        filled = {branches[i].level.fill: i for i in twigs}
+        grid = part.grid(shape=shapes[k])
+        raw = np.asarray(part.voxelize(grid=grid).data, dtype=np.uint8)
         phases = [int(p) for p in np.unique(raw)]
         table: dict[int, Material] = {}
         fractions: dict[int, float] = {}
@@ -196,36 +233,125 @@ def homogenize_levels(structure, materials: dict[int, Material], *,
                 for label, f in inner.items():
                     fractions[label] = fractions.get(label, 0.0) + share * f
                 continue
-            label = pores if p == 0 else p
+            if p in filled:
+                law = branch_laws[filled[p]]
+                top = law.effective if isinstance(law, HierarchyLaw) else law
+                table[p] = top.material
+                for label, f in top.fractions.items():
+                    fractions[label] = fractions.get(label, 0.0) + share * f
+                continue
+            label = above.label(p) if above is not None else p
             if label not in materials:
                 raise ValueError(f"level {k}: no material for the phase {label} of the "
                                  f"hierarchy (materials of {sorted(materials)})")  # fmt: skip
             table[p] = materials[label]
             fractions[label] = fractions.get(label, 0.0) + share
+        # the frames of the elements of the level in the phases that levels fill: label 0
+        # the axes of the cell, then the rotations of the elements for each such phase
+        turned = [(fill, below)] if below is not None and below.rotations is not None else []
+        turned += [(branches[i].level.fill, branches[i].level) for i in twigs
+                   if branches[i].level.rotations is not None]  # fmt: skip
+        turned = [(phase, level) for phase, level in turned if phase in phases]
         grains = orientations = None
-        if below is not None and below.rotations is not None and fill in phases:
-            inside = raw == fill
-            pts = grid.center_points().reshape(*raw.shape, 3)[inside]
-            element, _ = structure.elements(k).of(pts)
-            labels = np.zeros(raw.shape, dtype=np.int64)
-            labels[inside] = np.where(element < 0, 0, element)
-            grains = labels
-            orientations = matrix_to_euler(below.rotations)
+        if turned:
+            centres = grid.center_points().reshape(*raw.shape, 3)
+            grains = np.zeros(raw.shape, dtype=np.int64)
+            blocks, offset = [np.zeros((1, 3))], 1
+            for phase, level in turned:
+                inside = raw == phase
+                element, _ = structure.elements(k).of(centres[inside])
+                grains[inside] = offset + np.where(element < 0, 0, element)
+                blocks.append(matrix_to_euler(level.rotations))
+                offset += len(level.rotations)
+            orientations = np.concatenate(blocks)
         image = VoxelImage.from_grid(raw, grid, name="phase")
-        out = homogenize(image, table, properties=names, solver=solver, tol=tol,
-                         maxiter=maxiter, grains=grains, orientations=orientations,
-                         device=device)  # fmt: skip
-        tensors = {name: np.asarray(out[f"{name}.periodic"]["tensor"], dtype=float)
-                   for name in names}  # fmt: skip
-        densities = [m.density for m in table.values() if m is not None and not m.void]
-        density = None
-        if all(d is not None for d in densities) and densities:
-            density = float(sum(np.mean(raw == p) * (0.0 if table[p].void else table[p].density)
-                                for p in phases))  # fmt: skip
-        effective = _material(tensors, density)
-        inner = dict(sorted(fractions.items()))
-        results = {f"{name}.periodic": out[f"{name}.periodic"] for name in names}
-        laws.append(LevelLaw(k, tuple(int(n) for n in raw.shape), inner, tensors, density,
-                             effective, results))  # fmt: skip
+        out = homogenize(image, table, properties=names, grains=grains,
+                         orientations=orientations, **options)  # fmt: skip
+        law = _level_law(k, raw, table, phases, out, names, fractions)
+        effective, inner = law.material, law.fractions
+        laws.append(law)
         log.info("hierarchy: level %d homogenized on %s voxels", k, raw.shape)
-    return HierarchyLaw(laws[::-1])
+    return HierarchyLaw(laws[::-1], branch_laws)
+
+
+def _nested(part) -> bool:
+    """Whether the realization of a level is a hierarchy itself."""
+    return hasattr(part, "parts") and hasattr(part, "levels") and hasattr(part, "phases_at")
+
+
+def _mapped(materials: dict[int, Material], level) -> dict[int, Material]:
+    """The materials of the phases of the model of a level (None: of the hierarchy), by
+    the phases of the hierarchy that they are (:meth:`~morphogen.models.hierarchy.Level.
+    label`)."""
+    if level is None:
+        return dict(materials)
+    out = {}
+    for phase in range(256):
+        label = level.label(phase)
+        if label in materials:
+            out[phase] = materials[label]
+    return out
+
+
+def _relabelled(fractions: dict[int, float], level) -> dict[int, float]:
+    """The fractions of the phases of a level's model as those of the hierarchy."""
+    out: dict[int, float] = {}
+    for phase, value in fractions.items():
+        label = level.label(phase) if level is not None else phase
+        out[label] = out.get(label, 0.0) + value
+    return dict(sorted(out.items()))
+
+
+def _level_law(k, raw, table, phases, out, names, fractions, where=None) -> LevelLaw:
+    """The law of a cell from the results of its homogenization."""
+    tensors = {name: np.asarray(out[f"{name}.periodic"]["tensor"], dtype=float)
+               for name in names}  # fmt: skip
+    densities = [m.density for m in table.values() if m is not None and not m.void]
+    density = None
+    if all(d is not None for d in densities) and densities:
+        density = float(sum(np.mean(raw == p) * (0.0 if table[p].void else table[p].density)
+                            for p in phases))  # fmt: skip
+    results = {f"{name}.periodic": out[f"{name}.periodic"] for name in names}
+    try:
+        material = _material(tensors, density)
+    except ValueError as error:  # (a cell whose solid does not hold together)
+        raise ValueError(f"{where or f'level {k}'}: its effective law: {error} — do its "
+                         "solid phases hold together across its cell? (the materials of "
+                         f"its phases: {_names(table)})") from error  # fmt: skip
+    return LevelLaw(k, tuple(int(n) for n in raw.shape), dict(sorted(fractions.items())),
+                    tensors, density, material, results)  # fmt: skip
+
+
+def _names(table: dict) -> str:
+    return ", ".join(f"{p}: {'void' if m is None or m.void else 'solid'}"
+                     for p, m in sorted(table.items()))  # fmt: skip
+
+
+def _branch_law(branch, materials, names, shape, options):
+    """The effective law of a branch of a hierarchy, its phase 0 its phase ``pores``: a
+    :class:`HierarchyLaw` for a branch that is a hierarchy, else the :class:`LevelLaw` of
+    its cell (the fractions in the phases of the hierarchy)."""
+    from morphogen.homogenization.apparent import homogenize
+
+    mats = _mapped(materials, branch.level)
+    part = branch.part
+    if _nested(part):
+        law = homogenize_levels(part, mats, properties=names, shape=shape, **options)
+        law.effective.fractions = _relabelled(law.effective.fractions, branch.level)
+        return law
+    grid = part.grid(shape=shape)
+    raw = np.asarray(part.voxelize(grid=grid).data, dtype=np.uint8)
+    phases = [int(p) for p in np.unique(raw)]
+    missing = [p for p in phases if p not in mats]
+    if missing:
+        raise ValueError(f"a branch: no material for its phases {missing}")
+    table = {p: mats[p] for p in phases}
+    fractions: dict[int, float] = {}
+    for p in phases:
+        label = branch.level.label(p)
+        fractions[label] = fractions.get(label, 0.0) + float(np.mean(raw == p))
+    image = VoxelImage.from_grid(raw, grid, name="phase")
+    out = homogenize(image, table, properties=names, **options)
+    return _level_law(branch.at + 1, raw, table, phases, out, names, fractions,
+                      where=f"the branch filling the phase {branch.level.fill} of level "
+                      f"{branch.at}")  # fmt: skip

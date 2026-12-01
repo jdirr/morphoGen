@@ -456,7 +456,9 @@ print(stability.weakest, [level.factor for level in stability.levels])  # its cr
 
 In a configuration, the model `hierarchy` and the method `levels` (the template
 `hierarchy`); the [tutorial](tutorial_hierarchy.md) goes four levels deep, and finds the
-hierarchies that buckle last (`optimal_levels`).
+hierarchies that buckle last (`optimal_levels`). Other phases take other models with
+`branches` (a tree), each `{model, fill, level, scale, cell, frame, phases}`; a branch
+may be a hierarchy itself.
 
 ### ... see the magnetic domains of a microstructure, and its hysteresis loop?
 

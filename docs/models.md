@@ -247,7 +247,10 @@ a phase of the level above (`fills`, phase 1 by default) — any model, at its o
 above by its `frames`: `global`, `members` (along the struts and fibres of the level
 above, each member its own frame), `grains` (the orientation of each grain of a
 polycrystal, of each segment of the yarns of a woven textile — fibres along its tows —,
-or of each leaf of dead leaves) or `random`. `generations` repeats the last level, `ratio` times smaller each
+or of each leaf of dead leaves) or `random`. `branches` fill the other phases of the
+levels with other models, hierarchies too (a tree: the tows of a fabric made of fibres
+and its matrix of a porous resin), and `maps` (or the `phases` of a branch) rename the
+phases of their models as phases of the hierarchy. `generations` repeats the last level, `ratio` times smaller each
 time: a self-similar, fractal structure. Rayneau-Kirkhope's lattices replace each strut
 by a frame of struts (`hierarchical_lattice`); a hierarchy fills each strut with a
 lattice running along it, as the nanolattices of Meza et al. do:

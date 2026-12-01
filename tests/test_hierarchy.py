@@ -297,6 +297,120 @@ def test_laminates_of_laminates_exactly():
     assert json.loads(json.dumps(law.to_dict()))["level_1"]["shape"] == [20, 20, 20]
 
 
+TREE = {
+    1: Material(young=10.0, poisson=0.25, conductivity=10.0),
+    2: Material(young=3.0, poisson=0.35, conductivity=3.0),
+    3: Material(young=2.0, poisson=0.3, conductivity=2.0),
+    4: Material(young=5.0, poisson=0.2, conductivity=5.0),
+}
+
+
+def test_the_branches_of_a_tree_exactly():
+    """A tree: layers normal to x whose phase 1 is filled by layers normal to y (the
+    chain) and whose phase 0 by layers normal to z (a branch); the phases at points those
+    of each, the phases of the tree, the realization written and read back; the
+    stiffness and the conductivity those of the iterated formula of lamination (each
+    branch the laminate of its cell, then the laminate of both) to the rounding."""
+    branch = {"model": layers(2, 0.4), "fill": 0, "level": 0, "scale": 0.1, "cell": 1.0,
+              "pores": 3}  # fmt: skip
+    model = Hierarchy(models=[layers(0, 0.5), layers(1)], cells=[1.0], scales=[0.1],
+                      pores=[2], branches=[branch])  # fmt: skip
+    tree = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    assert tree.implicit_phases() == [1, 2, 3] and tree.summary()["branches"] == 1
+    assert set(model.active_phases()) == {1, 2, 3}
+    points = np.random.default_rng(1).uniform(0.0, 1.0, (4000, 3))
+    found, first = tree.phases_at(points), tree.phases_at(points, depth=0)
+    assert set(first) == {0, 1}  # (the first level alone)
+    assert set(found[first == 0]) == {1, 3} and set(found[first == 1]) == {1, 2}
+    again = Microstructure.from_dict(json.loads(json.dumps(tree.to_dict())))
+    np.testing.assert_array_equal(again.phases_at(points), found)
+    law = homogenize_levels(tree, TREE, properties=["stiffness", "conductivity_tensor"],
+                            shape=20, tol=1e-12)  # fmt: skip
+    c = {p: np.asarray(m.matrix("elastic")) for p, m in TREE.items()}
+    k = {p: np.asarray(m.matrix("thermal")) for p, m in TREE.items()}
+    chain, twig = law.levels[1], law.branches[0]
+    f1, fb = chain.fractions[1], twig.fractions[1]
+    c1, k1 = backus([c[1], c[2]], [f1, 1 - f1], 1), maxwell([k[1], k[2]], [f1, 1 - f1], 1)
+    cb, kb = backus([c[1], c[3]], [fb, 1 - fb], 2), maxwell([k[1], k[3]], [fb, 1 - fb], 2)
+    np.testing.assert_allclose(twig.stiffness, cb, atol=1e-12 * np.abs(cb).max())
+    f0 = 0.5  # (the layers of the first level)
+    c0 = backus([cb, c1], [f0, 1 - f0], 0)
+    k0 = maxwell([kb, k1], [f0, 1 - f0], 0)
+    np.testing.assert_allclose(law.effective.stiffness, c0, atol=1e-12 * np.abs(c0).max())
+    np.testing.assert_allclose(law.effective.tensors["conductivity_tensor"], k0, atol=1e-11)
+    fractions = law.effective.fractions
+    assert fractions[3] == pytest.approx(f0 * (1 - fb), rel=1e-12)
+    assert fractions[2] == pytest.approx((1 - f0) * (1 - f1), rel=1e-12)
+    assert sum(fractions.values()) == pytest.approx(1.0, rel=1e-12)
+    assert {"branch_0_E3", "level_1_E2"} <= set(law.entries())
+
+
+def test_a_branch_that_is_a_hierarchy():
+    """A branch that is a hierarchy itself (layers normal to z whose phase 1 is filled by
+    layers normal to x): its phases at points, and its law the iterated lamination of its
+    own levels, the tree's that of both branches to the rounding."""
+    nested = {"type": "hierarchy", "models": [layers(2, 0.4), layers(0, 0.5)],
+              "cells": [1.0], "scales": [0.1], "pores": [4]}  # fmt: skip
+    model = Hierarchy(models=[layers(0, 0.5), layers(1)], cells=[1.0], scales=[0.1],
+                      pores=[2], branches=[{"model": nested, "fill": 0, "scale": 0.1,
+                                            "cell": 1.0, "pores": 3}])  # fmt: skip
+    tree = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    assert tree.implicit_phases() == [1, 2, 3, 4]
+    points = np.random.default_rng(2).uniform(0.0, 1.0, (4000, 3))
+    found = tree.phases_at(points)
+    assert set(found[tree.phases_at(points, depth=0) == 0]) == {1, 3, 4}
+    law = homogenize_levels(tree, TREE, shape=20, tol=1e-12)
+    c = {p: np.asarray(m.matrix("elastic")) for p, m in TREE.items()}
+    twig = law.branches[0]  # (the law of a hierarchy)
+    inner = backus([c[1], c[4]], [0.5, 0.5], 0)
+    cb = backus([c[3], inner], [0.6, 0.4], 2)
+    np.testing.assert_allclose(twig.effective.stiffness, cb, atol=1e-12 * np.abs(cb).max())
+    c1 = backus([c[1], c[2]], [0.3, 0.7], 1)
+    c0 = backus([cb, c1], [0.5, 0.5], 0)
+    np.testing.assert_allclose(law.effective.stiffness, c0, atol=1e-12 * np.abs(c0).max())
+    assert law.effective.fractions[4] == pytest.approx(0.5 * 0.4 * 0.5, rel=1e-12)
+
+
+def test_the_phases_of_the_levels_mapped():
+    """The phases of the model of a level renamed as phases of the hierarchy: the layers of
+    the chain's level made of the phases 4 and 2 (maps), those of the branch of the
+    phases 3 and 1 swapped (phases); the phases at points, the phases of the tree and its
+    law those of the laminates of the renamed phases to the rounding."""
+    branch = {"model": layers(2, 0.4), "fill": 0, "scale": 0.1, "cell": 1.0,
+              "phases": {0: 1, 1: 3}}  # fmt: skip
+    model = Hierarchy(models=[layers(0, 0.5), layers(1)], cells=[1.0], scales=[0.1],
+                      pores=[2], maps=[{1: 4}], branches=[branch])  # fmt: skip
+    tree = model.generate(mg.Domain.cube(1.0, periodic=True), seed=4)
+    assert tree.implicit_phases() == [1, 2, 3, 4]
+    points = np.random.default_rng(3).uniform(0.0, 1.0, (4000, 3))
+    found, first = tree.phases_at(points), tree.phases_at(points, depth=0)
+    assert set(found[first == 0]) == {1, 3} and set(found[first == 1]) == {2, 4}
+    law = homogenize_levels(tree, TREE, shape=20, tol=1e-12)
+    c = {p: np.asarray(m.matrix("elastic")) for p, m in TREE.items()}
+    cb = backus([c[3], c[1]], [0.4, 0.6], 2)  # (its layers of phase 1 are the phase 3)
+    c1 = backus([c[4], c[2]], [0.3, 0.7], 1)
+    c0 = backus([cb, c1], [0.5, 0.5], 0)
+    np.testing.assert_allclose(law.effective.stiffness, c0, atol=1e-12 * np.abs(c0).max())
+    assert law.effective.fractions[4] == pytest.approx(0.5 * 0.3, rel=1e-12)
+    with pytest.raises(ValueError, match="maps"):
+        Hierarchy(models=[layers(0, 0.5), layers(1)], cells=[1.0], maps=[{1: 300}])
+
+
+def test_the_errors_of_the_branches():
+    base = {"models": [layers(0, 0.5), layers(1)], "cells": [1.0], "scales": [0.1]}
+    z = layers(2)
+    for branch, match in (({"model": z, "fill": 1}, "next level of the chain fills"),
+                          ({"model": z}, "fill"),
+                          ({"model": z, "fill": 0, "level": 5}, "level"),
+                          ({"model": z, "fill": 0, "frame": "sideways"}, "frame"),
+                          ({"model": z, "fill": 0, "colour": 1}, "unknown keys")):  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            Hierarchy(**base, branches=[branch])
+    twice = [{"model": layers(2), "fill": 0}, {"model": layers(1), "fill": 0}]
+    with pytest.raises(ValueError, match="already"):
+        Hierarchy(**base, branches=twice)
+
+
 def test_the_law_of_a_turned_grain():
     """A single grain whose cell is a laminate: the law of the grain is the law of the
     laminate turned by the orientation of the grain."""

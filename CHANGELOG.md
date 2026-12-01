@@ -16,6 +16,17 @@ four or five levels deep, homogenized level by level. The entries of each theme,
 
 ### Hierarchical structures
 
+* Hierarchies as trees: `branches` fill other phases of the levels with other models,
+  each in its cell, at its scale, in its frame (the elements of its level turning it), a
+  hierarchy too — the tows of a fabric made of fibres and its matrix of a porous resin;
+  `maps` (and the `phases` of a branch) rename the phases of the model of a level as
+  phases of the hierarchy (the spheres of a Boolean model its voids). Points, phases,
+  realizations written and read back, and `homogenize_levels` (each branch first, its
+  law that of the phase it fills, turned in each element; the identity frame for the
+  phases that nothing fills, which the first element turned before): exact against the
+  iterated lamination of two branches and of a branch that is a hierarchy (rank three).
+  A level read by the points of a hierarchy nested in it (`phases_at`).
+
 * The yarns of a woven textile are elements of a hierarchy: each segment of a yarn a
   grain of its own orientation (its third axis along the segment, its first across the
   width of the yarn) for the frame `grains`, a member along it for the frame `members` —

@@ -16182,6 +16182,23 @@ the FFT solver gives on the voxels of layers. Where the scales are close, the le
 interact near the boundaries of the members, and a voxel image of a few levels (`depth`)
 measures the error.
 
+**Trees.** The levels of the chain each fill one phase of the level above; `branches`
+fill its other phases with other models: a branch is a model in its periodic cell, at
+its scale, in its frame, which fills the phase `f` of the level `a` of the chain (not the
+phase that level `a + 1` fills), the elements of level `a` turning it as they turn the
+next level. A branch may be a hierarchy itself: the tree has any depth and any
+breadth — the tows of a fabric made of fibres and its matrix of a porous resin, the
+osteons of a bone and its interstitial lamellae. The phases of the model of a level or
+of a branch become phases of the hierarchy by its mapping (`maps`, `phases`: by default
+its own numbers, its phase 0 that of `pores`): the spheres of a Boolean model in a
+branch the voids of the hierarchy, its matrix the resin of the tows. A point of the
+phase `f` of level `a` takes the phase of the branch at its local coordinates, resolved
+from the depth `a + 1`. The homogenization of level `a` takes the effective law of each
+branch (that of its cell; for a branch that is a hierarchy, that of its own levels) as
+the material of the phase it fills, turned in each element by the rotation of the
+branch: the grains of the solver are then the elements of each phase that a level or a
+branch fills, the identity elsewhere.
+
 **Checked** (`tests/test_hierarchy.py`). Layers normal to x whose layers of phase 1 are
 layers normal to y: the stiffness and the conductivity of each level, those of Backus'
 and Maxwell's averages of the layers below, to `10⁻¹²`, the fractions of the phases of
@@ -16195,7 +16212,12 @@ and in that of the members; a realization written and read back the same; the fu
 of phase 1 negative exactly in phase 1, at points and on grids; a level read on the
 voxels of its cell (its texture) within 5 % of the voxels of its exact interfaces. An
 octet truss whose struts are cubic lattices along them: cubic, softer than the octet
-truss of their solid.
+truss of their solid. Trees: layers normal to x whose phase 1 is filled by layers normal
+to y and whose phase 0 by layers normal to z (a branch) — the phases at points those of
+each, the realization written and read back, and the stiffness and the conductivity
+those of the iterated lamination of the two branches (`10⁻¹²`); a branch that is a
+hierarchy (layers of layers): the lamination of rank three (`10⁻¹²`); the phases of the
+levels renamed (`maps`, `phases`): the laminates of the renamed phases (`10⁻¹²`).
 
 **Buckling, level by level** (`homogenization.hierarchy_buckling`). When every level is a
 lattice of struts and every level but the first lies along the struts above (the frame
