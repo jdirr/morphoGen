@@ -816,6 +816,94 @@ SPECIMENS = (
 )
 
 
+#: The demagnetizing tensors of the specimens of the tool of the domains, and the axes
+SHAPES = {"medium": None, "sphere": [1 / 3, 1 / 3, 1 / 3], "film": [0.0, 0.0, 1.0]}
+DIRECTIONS = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
+
+
+def _domain_reversal(p: dict, ctx, magnet) -> dict:
+    """The tool of the domains in time: the magnet saturated along the field (relaxed at
+    the field ``field``), then the opposite field applied at once, followed by the
+    Landau-Lifshitz-Gilbert equation over ``duration`` (at a ``temperature``, with the
+    thermal field of Brown)."""
+    from matplotlib.figure import Figure
+
+    from morphogen.homogenization.magnetics import MU0
+    from morphogen.homogenization.micromagnetics import Micromagnet, domain_colours
+
+    top = float(p["field"]) / MU0
+    duration = float(p.get("duration") or 0.5) * 1e-9
+    damping = float(p.get("damping") or 0.1)
+    temperature = float(p.get("temperature") or 0.0)
+    if not (top > 0 and 0.0 < duration <= 20e-9 and 0.0 < damping <= 2.0
+            and temperature >= 0.0):  # fmt: skip
+        raise ValueError("reversal: a positive field, a duration up to 20 ns, a damping in "
+                         "(0, 2] and a temperature of zero or more")  # fmt: skip
+    ctx.progress(0.05, "the voxels of the magnet")
+    image, grains, orientations = _domain_cell(p)
+    coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
+    cell = Micromagnet(image, {1: magnet}, grains=grains, orientations=orientations,
+                       coupling=coupling, demagnetizing=SHAPES[p["specimen"]])  # fmt: skip
+    axis = np.asarray(DIRECTIONS[p["direction"]])
+    ctx.progress(0.1, "the saturated domains")
+    start, _ = cell.relax(cell.initial(tuple(axis)), top * axis, tol=1e-4, maxiter=20000)
+    ctx.progress(0.3, "the reversal in time")
+    try:
+        run = cell.llg(start, -top * axis, duration, damping=damping, tol=1e-4, frames=25,
+                       temperature=temperature, seed=int(p["seed"]),
+                       max_steps=400000)  # fmt: skip
+    except RuntimeError as exc:
+        raise ValueError(f"reversal: {exc}; a shorter duration, coarser voxels or a "
+                         "smaller cell") from None  # fmt: skip
+    ms = float(cell.ms[cell.magnetic].mean()) * float(np.mean(cell.magnetic))
+    along = run.means @ axis / ms
+    crossed = np.flatnonzero(along[:-1] * along[1:] <= 0.0)
+    values = {
+        "M/Ms along the field at the end": float(along[-1]),
+        "anisotropy field μ0HK (T)": magnet.anisotropy_field * MU0,
+        "voxel (nm)": float(image.spacing[0]) * 1e9,
+        "steps": len(run.times) - 1,
+    }
+    if crossed.size:
+        values["time of the reversal (ps)"] = float(run.times[crossed[0] + 1]) * 1e12
+    picked = list(range(0, len(run.times), max(1, len(run.times) // 200)))
+    if picked[-1] != len(run.times) - 1:
+        picked.append(len(run.times) - 1)  # (the end, always)
+    rows = [{"time (ps)": float(run.times[k]) * 1e12, "M/Ms along the field": float(along[k])}
+            for k in picked]  # fmt: skip
+    ctx.table(rows, "reversal", "the magnetization along the field against the time")
+    ctx.progress(0.9, "the figures")
+    fig = Figure(figsize=(5.0, 3.6), layout="constrained")
+    ax = fig.subplots()
+    ax.plot(run.times * 1e9, along, lw=1.0)
+    ax.axhline(0.0, color="0.6", lw=0.6)
+    ax.set_xlabel("time (ns)")
+    ax.set_ylabel("M / Ms along the field")
+    ax.grid(True, lw=0.4, alpha=0.5)
+    ctx.figure(fig, "reversal", "the magnetization along the field after the field is "
+               "reversed")  # fmt: skip
+    magnetic = np.asarray(image.data) == 1
+    mid = image.shape[2] // 2
+    count = len(run.states)
+    picks = sorted({0, count // 4, count // 2, count - 1})
+    fig = Figure(figsize=(3.0 * len(picks), 3.4), layout="constrained")
+    for ax, k in zip(np.atleast_1d(fig.subplots(1, len(picks))), picks, strict=True):
+        ax.imshow(np.transpose(domain_colours(run.states[k][:, :, mid], magnetic[:, :, mid]),
+                               (1, 0, 2)), origin="lower", interpolation="nearest")  # fmt: skip
+        ax.set_title(f"t = {run.frame_times[k] * 1e12:.0f} ps", fontsize=9)
+        ax.set_axis_off()
+    ctx.figure(fig, "domains", "the domains in the middle section normal to z as they "
+               "reverse (hue: the direction in the plane; white up, black down)")  # fmt: skip
+    frames = []
+    for state in run.states:
+        rgb = domain_colours(state[:, :, mid], magnetic[:, :, mid])
+        big = np.kron(np.transpose(rgb, (1, 0, 2))[::-1], np.ones((8, 8, 1)))
+        frames.append((255 * big).astype(np.uint8))
+    ctx.video(frames, "domains", "the domains in time", fps=8, mode="loop",
+              wanted=bool(p.get("video")))  # fmt: skip
+    return {"values": values, "title": "Magnetic domains in time"}
+
+
 def _domain_cell(p: dict):
     """The voxels of the magnet of the tool of the domains, its grains and their
     orientations (none for particles)."""
@@ -872,7 +960,11 @@ def _domain_cell(p: dict):
     "field before: the loop, its coercive field and remanence, the domains at the "
     "remanence and the reversal, and their evolution along the loop. Grains of a "
     "polycrystal with random easy axes, magnetic particles in a nonmagnetic matrix, or a "
-    "morphology of the workspace (its phase 1 the magnet).",
+    "morphology of the workspace (its phase 1 the magnet). Or their evolution in time: "
+    "saturated along the field, the domains under the opposite field applied at once, by "
+    "the Landau-Lifshitz-Gilbert equation (their precession and their damping, at a "
+    "temperature their thermal fluctuations): the magnetization along the field against "
+    "the time, the domains as they reverse, and their video.",
     [
         Field("arrangement", "choice", "grains", choices=(
             ("grains", "grains of a polycrystal, their easy axes at random"),
@@ -902,8 +994,20 @@ def _domain_cell(p: dict):
         Field("law", "choice", "uniaxial", choices=(("uniaxial", "uniaxial"),
                                                      ("cubic", "cubic")),
               when={"magnet": ["custom"]}),
-        Field("field", "float", 2.0, label="highest applied field μ0H", unit="T"),
-        Field("steps", "int", 16, label="steps from the highest field to its opposite"),
+        Field("evolution", "choice", "loop", choices=(
+            ("loop", "a hysteresis loop: the domains at rest at each field"),
+            ("reversal", "a reversal in time: saturated, then the opposite field at once"),
+        )),
+        Field("field", "float", 2.0, label="highest applied field μ0H", unit="T",
+              doc="of the loop; of a reversal, the field opposite to the saturation"),
+        Field("steps", "int", 16, label="steps from the highest field to its opposite",
+              when={"evolution": ["loop"]}),
+        Field("duration", "float", 0.5, label="duration of the reversal", unit="ns",
+              when={"evolution": ["reversal"]}),
+        Field("damping", "float", 0.1, label="damping α", when={"evolution": ["reversal"]}),
+        Field("temperature", "float", 0.0, label="temperature", unit="K",
+              doc="0: no thermal fluctuations; above, Brown's thermal field (small steps)",
+              when={"evolution": ["reversal"]}),
         Field("direction", "choice", "z", choices=(("x", "x"), ("y", "y"), ("z", "z"))),
         Field("specimen", "choice", "medium", choices=SPECIMENS),
         Field("seed", "int", 1),
@@ -911,7 +1015,8 @@ def _domain_cell(p: dict):
               doc="a video of the domains along the loop (the export makes it from its frames)"),
     ],
     order=6,
-    groups=(("Microstructure", "arrangement"), ("Magnet", "magnet"), ("Loop", "field")),
+    groups=(("Microstructure", "arrangement"), ("Magnet", "magnet"),
+            ("Loop or reversal", "evolution")),
     menu="Magnetism",
 )  # fmt: skip
 def magnetic_domains(p: dict, ctx) -> dict:
@@ -930,6 +1035,8 @@ def magnetic_domains(p: dict, ctx) -> dict:
                              float(p["anisotropy"]), p["law"])  # fmt: skip
     else:
         magnet = Ferromagnet(*MAGNETS[p["magnet"]])
+    if p.get("evolution", "loop") == "reversal":
+        return _domain_reversal(p, ctx, magnet)
     steps = int(p["steps"])
     top = float(p["field"]) / MU0
     if not (2 <= steps <= 40 and top > 0):
@@ -943,15 +1050,13 @@ def magnetic_domains(p: dict, ctx) -> dict:
         warnings.warn(f"voxels of {h * 1e9:.2g} nm, coarser than twice the exchange length "
                       f"of the magnet ({magnet.exchange_length * 1e9:.2g} nm): the walls are "
                       "not resolved", stacklevel=2)  # fmt: skip
-    specimen = {"medium": None, "sphere": [1 / 3, 1 / 3, 1 / 3], "film": [0.0, 0.0, 1.0]}
-    direction = {"x": (1.0, 0.0, 0.0), "y": (0.0, 1.0, 0.0), "z": (0.0, 0.0, 1.0)}
-    fields = loop_fields(top, steps, direction[p["direction"]])
+    fields = loop_fields(top, steps, DIRECTIONS[p["direction"]])
     coupling = float(p.get("coupling") or 1.0) if p["arrangement"] != "particles" else 1.0
     ctx.progress(0.1, "the hysteresis loop")
     # the states of the descending branch, and those of the loop back on small cells
     keep = range(len(fields)) if max(image.shape) <= 48 else range(steps + 1)
     loop = hysteresis(image, {1: magnet}, fields, grains=grains, orientations=orientations,
-                      coupling=coupling, demagnetizing=specimen[p["specimen"]],
+                      coupling=coupling, demagnetizing=SHAPES[p["specimen"]],
                       tol=1e-4, maxiter=20000, keep=list(keep))  # fmt: skip
     rows = [{"μ0H (T)": float(b * MU0), "M/Ms along the field": float(m),
              "relaxation iterations": int(i)}

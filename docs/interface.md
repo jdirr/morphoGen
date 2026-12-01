@@ -228,7 +228,10 @@ The workspace is saved to a folder and opened again in another session (**Save�
   domains*, menu Magnetism: grains of random easy axes coupled by a share of their
   exchange, particles in a nonmagnetic matrix, or a morphology of the workspace; its loop,
   coercive field and remanence, its domains at saturation, remanence and reversal, and
-  their evolution along the loop);
+  their evolution along the loop; or their evolution in time, saturated and then under the
+  opposite field applied at once — their precession, their damping and, at a temperature,
+  their thermal fluctuations —, the magnetization against the time, the domains as they
+  reverse and their video);
 * **Couplings**: transient diffusion into a morphology (uptake curve, the fields of the
   times in 3D, the effective diffusivity), the thermal oxidation of an epoxy plate (Ernault et al.) and
   of a morphology in its volume (the oxidized layer around impermeable phases), and

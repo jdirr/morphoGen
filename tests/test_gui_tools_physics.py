@@ -261,3 +261,25 @@ def test_the_magnetic_domains(tmp_path):
     assert {f["title"] for f in res["figures"]} >= {"the hysteresis loop"}
     _fails(session, "magnetic_domains", {"arrangement": "grains", "voxels": 4},
            "voxels per edge")  # fmt: skip
+
+
+def test_the_magnetic_domains_in_time(tmp_path):
+    """A cube of cobalt grains saturated along z, then under the opposite field of 1 T
+    (above their anisotropy field of 0.64 T): their magnetization along the field reverses
+    within half a nanosecond, its time recorded, the domains drawn as they reverse; at
+    300 K too; a duration out of range is refused."""
+    session = api.Session(tmp_path)
+    params = {"arrangement": "grains", "grains": 2, "voxels": 8, "size": 16.0,
+              "magnet": "cobalt", "evolution": "reversal", "field": 1.0, "duration": 0.5,
+              "damping": 0.2, "seed": 1}  # fmt: skip
+    res = _run(session, "magnetic_domains", params)
+    values = res["values"]
+    assert values["M/Ms along the field at the end"] < -0.9
+    assert 0.0 < values["time of the reversal (ps)"] < 500.0
+    rows = _table_of(res, "the magnetization along the field against the time")
+    assert rows[0]["M/Ms along the field"] > 0.9 and rows[0]["time (ps)"] == 0.0
+    titles = {f["title"] for f in res["figures"]}
+    assert any("reversed" in t for t in titles) and any("as they reverse" in t for t in titles)
+    hot = _run(session, "magnetic_domains", {**params, "temperature": 300.0, "duration": 0.1})
+    assert hot["values"]["steps"] > 10
+    _fails(session, "magnetic_domains", {**params, "duration": 50.0}, "duration")

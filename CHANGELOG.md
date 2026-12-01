@@ -117,7 +117,10 @@ four or five levels deep, homogenized level by level. The entries of each theme,
   and Boltzmann's `⟨m_z²⟩` with an anisotropy (0.2 %); `dipolar=False` leaves out the
   magnetostatic field between the voxels (independent particles); the tutorial of magnetic
   domains shows a cube of ferrite that the heat flips and the superparamagnetism of 512
-  cubes against Langevin (a section and a figure). Public interface:
+  cubes against Langevin (a section and a figure); the tool *Magnetic domains* follows
+  the domains in time too (`evolution: reversal`: saturated, then the opposite field at
+  once, at a temperature or not — the magnetization against the time, the domains as
+  they reverse, their video). Public interface:
   `Material(ferromagnet=...)`, `homogenize(..., micromagnetics=...)`,
   `micromagnetic_options`, `run_hysteresis`, `Hysteresis.rows` and `to_dict`.
 

@@ -207,7 +207,8 @@ of Heun converge to Boltzmann's as their length, within half a percent by defaul
 ## Where next
 
 * The tool *Magnetic domains* of the interface (tab Physics) draws the loop of a
-  polycrystal, of particles or of a morphology of the workspace, and the domains along it.
+  polycrystal, of particles or of a morphology of the workspace, and the domains along it,
+  or their reversal in time after the field is reversed (at a temperature too).
 * `demagnetizing=` gives a specimen its shape (a sphere, a thin film), `Micromagnet.llg`
   a field that changes in time (a function of time) and, with a `temperature`, the
   thermal fluctuations of the domains (superparamagnetism, thermally activated
