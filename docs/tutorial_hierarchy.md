@@ -5,11 +5,12 @@ a member at one scale is a structure at the next. Lakes (1993) and Rayneau-Kirkh
 and Farr (2012) showed what this buys: a member made of a lattice is stiffer against
 buckling than a solid member of the same mass, and the gain multiplies with the levels.
 This tutorial builds a lattice of lattices four levels deep with the model `hierarchy`,
-looks inside it, homogenizes it level by level ([theory notes](theory.md), §137), weighs
-the stability of its members, and checks the iterated homogenization against the full
-voxel image of grains made of lamellae.
+looks inside it, homogenizes it level by level ([theory notes](theory.md), §137), finds
+the level that buckles first and the hierarchies that buckle last, and checks the
+iterated homogenization against the full voxel image of grains made of lamellae.
 
-The snippets follow each other in one session and take about two minutes in all.
+The snippets follow each other in one session and take about two and a half minutes in
+all.
 
 ## 1. Four levels
 
@@ -106,11 +107,72 @@ for level in law.levels[1:]:
 ```
 
 The gain grows with the levels inside a strut: 2.5 times for the struts of the third level
-(one cubic lattice), 4.8 for those of the second, 8.4 for those of the octet truss — as
-long as the struts of the smallest level do not buckle first, which their slenderness
-decides.
+(one cubic lattice), 4.8 for those of the second, 8.4 for those of the octet truss — for
+a column rigid in shear, and as long as the levels inside it do not buckle first: the
+next section weighs both.
 
-## 4. Particles of lamellae, against their full image
+## 4. Which level buckles first
+
+Each level is a frame of beams whose struts are made of the level below
+(`level_buckling`): their modulus along them and their shear modulus are those of the
+lattice inside them, and the stress of their most compressed fibre is the load of that
+lattice, along its axis. Under a compression along z, every level buckles at its own
+stress:
+
+```python
+from morphogen.homogenization.hierarchy_buckling import level_buckling, optimal_levels
+
+stability = level_buckling(lattices, 70e9, 0.33)  # aluminium, a compression along z
+for level in stability.levels:
+    print(f"level {level.level} ({level.kind}): buckles under {level.factor / 1e6:.3g} MPa;",
+          f"its struts E = {level.modulus / 1e9:.3g} GPa, G = {level.shear / 1e9:.2g} GPa")  # fmt: skip
+solid = optimal_levels(["octet"], stability.relative_density, 70e9, 0.33)
+print(f"one octet truss of solid struts at {stability.relative_density:.2%} of solid:",
+      f"{solid.factor / 1e6:.3g} MPa")  # fmt: skip
+```
+
+The octet truss buckles first, at 0.012 MPa, nine times below an octet truss of solid
+struts of the same 0.5 % of solid. Its struts are stiff along them but soft in shear —
+a cubic lattice shears by the bending of its struts, its shear modulus a three
+hundredth of its modulus along them —, and a column soft in shear buckles in shear
+(Engesser's load `P_E / (1 + P_E / κGA)`): thirteen times below Euler's load of the same
+column rigid in shear (`timoshenko=False`). A hierarchy pays with lattices stiff in shear
+inside its struts: octet trusses of octet trusses. `optimal_levels` takes the solid
+fractions of the levels that make the structure buckle under the largest stress — here
+both levels together (the octet truss buckles in the modes of one cell: `sampling=1` is
+exact for it, and quicker):
+
+```python
+densities = np.geomspace(1e-4, 1e-2, 5)
+fig, ax = plt.subplots(figsize=(5.0, 3.6), layout="constrained")
+critical = {}
+for n, style, label in ((1, "s--", "octet truss of solid struts"),
+                        (2, "o-", "octet truss of octet trusses")):  # fmt: skip
+    critical[n] = [optimal_levels(["octet"] * n, f, 70e9, 0.33, sampling=1,
+                                  elements=2).factor / 1e6 for f in densities]  # fmt: skip
+    ax.loglog(densities, critical[n], style, ms=4, label=label)
+slopes = {n: np.log(c[-1] / c[0]) / np.log(densities[-1] / densities[0])
+          for n, c in critical.items()}  # fmt: skip
+print("slopes:", {n: round(float(v), 2) for n, v in slopes.items()})
+ax.set_xlabel("solid fraction")
+ax.set_ylabel("critical stress (MPa)")
+ax.grid(True, which="both", lw=0.4, alpha=0.4)
+ax.legend(frameon=False)
+fig.savefig("hierarchy_buckling.png", dpi=110)
+```
+
+```{image} _static/tutorial/hierarchy_buckling.png
+:alt: the critical stress of optimal octet trusses of one and two levels against their solid fraction
+:class: tutorial-figure
+```
+
+The critical stress of solid struts falls as the square of the solid fraction (Gibson
+and Ashby's elastic buckling of stretch-dominated lattices), that of the hierarchy of two
+levels as its power 1.5 (Lakes 1993: `(n + 1) / n` for `n` levels): seventeen times more
+at 0.01 % of solid, half as much again at 1 %. A third level pays only at far lower
+fractions: each level costs a knock-down of its own, which the steeper slope must repay.
+
+## 5. Particles of lamellae, against their full image
 
 The iterated homogenization is exact when the scales separate. Particles made of
 lamellae — clay tactoids, pearlite nodules — check it at scales that a voxel image still
@@ -142,7 +204,7 @@ The lamellae of a particle are cut at its surface, where the laminate is no long
 uniform: the iterated law misses that layer, about a period thick, and the gap falls
 with the period — the scales separate.
 
-## 5. In a configuration
+## 6. In a configuration
 
 The template `hierarchy` is the octet truss of cubic lattices of cubic lattices of the
 [gallery](gallery.md); a configuration of a model `hierarchy` homogenizes its levels one
@@ -162,6 +224,8 @@ morphogen run hierarchy.yaml
   grains of lamellae; `fills` puts a level in another phase than 1, `pores` gives the
   pores of a level a phase of their own.
 * The tool *Hierarchy, level by level* of the interface (tab Mechanics) homogenizes a
-  hierarchy of the workspace and shows its levels one inside the other.
+  hierarchy of the workspace, shows its levels one inside the other and, for a hierarchy
+  of lattices of struts, the stress at which each level buckles.
 * [Theory notes](theory.md) §137: the frames, the theory of independent levels, the
-  iterated homogenization and its checks against laminates of laminates.
+  iterated homogenization and its checks against laminates of laminates, the buckling
+  level by level.

@@ -334,8 +334,8 @@ def test_the_method_levels_in_runs(tmp_path):
 
 def test_the_tool_of_the_interface(tmp_path):
     """The tool Hierarchy, level by level: the moduli of each level fall with the solid,
-    the first that of the whole; its figures; a morphology that is not a hierarchy is
-    refused."""
+    the first that of the whole; the stress at which each level of a hierarchy of
+    lattices buckles; its figures; a morphology that is not a hierarchy is refused."""
     from morphogen.gui import api, tools
     from morphogen.gui.tools import ToolJob
 
@@ -364,6 +364,11 @@ def test_the_tool_of_the_interface(tmp_path):
     assert [r["level"] for r in rows] == [0, 1]
     assert 0.0 < rows[0]["E1"] < rows[1]["E3"] < 1.0 and rows[0]["k11"] > 0.0
     assert {f["title"].split(" ")[1] for f in result["figures"]} >= {"moduli", "levels"}
+    # a hierarchy of lattices: the stress at which each level buckles, the least of them
+    values = result["values"]
+    critical = values["critical stress (compression along z)"]
+    assert critical == pytest.approx(min(r["buckles under"] for r in rows), rel=1e-5)
+    assert values["weakest level"] in (0, 1)
     names = [t["name"] for t in tools.catalog()["tools"] if t["tab"] == "mechanics"]
     assert "hierarchy_levels" in names
     with pytest.raises(ValueError, match="not a hierarchical structure"):

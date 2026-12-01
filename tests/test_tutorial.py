@@ -153,6 +153,7 @@ SMALLER_HIERARCHY = {
     "shape=32)": "shape=16)",
     "lattices.zoom(resolution=240)": "lattices.zoom(resolution=60)",
     "for period in (0.1, 0.05):": "for period in (0.2, 0.1):",
+    "densities = np.geomspace(1e-4, 1e-2, 5)": "densities = np.geomspace(1e-3, 1e-2, 2)",
 }
 #: Those of the magnetic domains: a smaller platelet, a coarser loop
 SMALLER_DOMAINS = {
@@ -769,8 +770,10 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     """Hierarchical structures: the solid of the levels, the product of theirs; their
     moduli fall from the smallest level up; the struts of a lattice of lattices carry
     more than solid struts of their mass before buckling, the more so with more levels;
-    the iterated law of particles of lamellae within a percent of their full image; the
-    figure."""
+    the octet truss of struts of cubic lattices buckles first, in shear, below an octet
+    truss of solid struts of its mass; optimal hierarchies of one and two octet trusses
+    buckle as the powers 2 and 1.5 of their solid fraction; the iterated law of particles
+    of lamellae within a percent of their full image; the figures."""
     ns = _run(HIERARCHY, tmp_path, monkeypatch)
     law, model = ns["law"], ns["model"]
     levels = law.levels
@@ -780,8 +783,14 @@ def test_hierarchy_tutorial_snippets(tmp_path, monkeypatch):
     assert moduli[0] < moduli[1] < moduli[2] < 70e9
     gains = [lv.entries()["E3"] / (70e9 * lv.fractions[1] ** 2) for lv in levels[1:]]
     assert gains[1] > 1.5 and gains[0] > gains[1]
+    # the octet truss of struts of cubic lattices buckles first, in shear, below solid struts
+    stability = ns["stability"]
+    assert stability.weakest == 0 and ns["solid"].factor > 5 * stability.factor
+    assert ns["slopes"][1] == pytest.approx(2.0, abs=0.01)
+    assert ns["slopes"][2] == pytest.approx(1.5, abs=0.06)
     assert ns["e_iterated"] == pytest.approx(ns["e_direct"], rel=0.01)
-    assert (tmp_path / "hierarchy_zoom.png").is_file()
+    for name in ("hierarchy_zoom.png", "hierarchy_buckling.png"):
+        assert (tmp_path / name).is_file(), name
 
 
 @pytest.mark.slow

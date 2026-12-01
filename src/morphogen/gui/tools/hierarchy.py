@@ -1,7 +1,8 @@
 """The tool of the hierarchical structures: a hierarchy of the workspace (a realization of
 the model ``hierarchy``), homogenized level by level from the smallest
 (:mod:`morphogen.homogenization.hierarchy`), with the sections of its levels one inside
-the other."""
+the other and, for a hierarchy of lattices of struts, the stress at which each level
+buckles (:mod:`morphogen.homogenization.hierarchy_buckling`)."""
 
 from __future__ import annotations
 
@@ -50,6 +51,22 @@ def _materials(micro, given, conductivities) -> dict:
     return out
 
 
+def _stability(micro, materials):
+    """The buckling level by level of a hierarchy of lattices of struts under a unit
+    compression along z, its struts of the material of phase 1; None when its levels are
+    not all lattices of solid struts along the struts above, or phase 1 is a void."""
+    from morphogen.homogenization.hierarchy_buckling import lattice_levels, level_buckling
+
+    solid = materials.get(1)
+    if solid is None or solid.void or solid.young is None:
+        return None
+    try:
+        specs = lattice_levels(micro)
+    except ValueError:
+        return None
+    return level_buckling(specs, float(solid.young), float(solid.poisson))
+
+
 @tool(
     "hierarchy_levels",
     "mechanics",
@@ -61,7 +78,10 @@ def _materials(micro, given, conductivities) -> dict:
     "conductivity the material of the phase it fills in the level above, turned along "
     "each member or grain of that level — exact for laminates of laminates and wherever "
     "the scales separate. The moduli of each level, their fall from level to level with "
-    "the solid fraction, and the sections of the levels one inside the other.",
+    "the solid fraction, and the sections of the levels one inside the other. For a "
+    "hierarchy of lattices of struts (each level along the struts above), the compression "
+    "along z at which each level buckles — frames of beams whose struts have the moduli of "
+    "the lattice inside them — and the weakest level.",
     [
         Field("source", "item", label="hierarchy", required=True, needs=("hierarchy",)),
         Field("materials", "materials", of="source",
@@ -73,6 +93,9 @@ def _materials(micro, given, conductivities) -> dict:
         Field("depth", "int", label="deepest level homogenized",
               doc="blank: all; the phase that the next level fills then keeps its material"),
         Field("sections", "bool", True, label="sections of the levels one inside the other"),
+        Field("buckling", "bool", True, label="buckling of the levels",
+              doc="a hierarchy of lattices of struts: the compression along z at which each "
+                  "level buckles, its struts of the solid of phase 1 at the last level"),
     ],
     order=6.5,  # (after the linear tensors, before the frames of beams)
     menu="Linear elasticity",
@@ -108,6 +131,10 @@ def hierarchy_levels(p: dict, ctx) -> dict:
             if key in entries:
                 row[f"k{i + 1}{i + 1}"] = entries[key]
         rows.append(row)
+    stability = _stability(micro, materials) if p.get("buckling", True) else None
+    if stability is not None:
+        for row, level in zip(rows, stability.levels, strict=False):
+            row["buckles under"] = level.factor
     ctx.table(rows, "levels", "the effective law of each level, the first that of the whole")
     top = law.effective.entries()
     values = {"levels": len(law.levels)}
@@ -115,6 +142,9 @@ def hierarchy_levels(p: dict, ctx) -> dict:
     solid = sum(v for k, v in law.effective.fractions.items()
                 if k in materials and not materials[k].void)  # fmt: skip
     values["solid fraction"] = solid
+    if stability is not None:
+        values["critical stress (compression along z)"] = stability.factor
+        values["weakest level"] = stability.weakest
     ctx.progress(0.7, "the figures")
     try:
         import matplotlib

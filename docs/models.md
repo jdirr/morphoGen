@@ -271,6 +271,11 @@ law comes level by level from the smallest (`morphogen.homogenization.hierarchy.
 homogenize_levels`, the method `levels` of a configuration, template `hierarchy`): the
 stiffness of each cell is the material of the phase it fills in the level above, turned
 along each member — exact for laminates of laminates, and wherever the scales separate.
+A hierarchy of lattices of struts buckles level by level
+(`morphogen.homogenization.hierarchy_buckling.level_buckling`: the frame of beams of each
+level, its struts of the moduli of the lattice inside them, under the stress of the
+struts above), and `optimal_levels` takes the solid fractions of its levels that make it
+buckle under the largest stress.
 
 ## Woven textiles
 

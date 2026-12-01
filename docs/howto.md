@@ -445,8 +445,18 @@ law = homogenize_levels(nested, aluminium, shape=16)  # the cubic cell, then the
 print(law.effective.entries()["E1"], law.levels[1].entries()["E3"])  # the whole, a strut
 ```
 
+Which level buckles first, when every level is a lattice of struts along the struts above:
+
+```python
+from morphogen.homogenization.hierarchy_buckling import level_buckling
+
+stability = level_buckling(nested, 70.0, 0.33)  # under a compression along z
+print(stability.weakest, [level.factor for level in stability.levels])  # its critical stresses
+```
+
 In a configuration, the model `hierarchy` and the method `levels` (the template
-`hierarchy`); the [tutorial](tutorial_hierarchy.md) goes four levels deep.
+`hierarchy`); the [tutorial](tutorial_hierarchy.md) goes four levels deep, and finds the
+hierarchies that buckle last (`optimal_levels`).
 
 ### ... see the magnetic domains of a microstructure, and its hysteresis loop?
 

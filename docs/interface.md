@@ -141,7 +141,10 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   along z in generalized plane strain, the mesh drawn; for misaligned fibres, the axial
   modulus, conductivity and expansion of the ply from the section turned along the
   segments of its fibres: Voigt, the layers and Reuss) or
-  by extended finite elements (XFEM) on a grid cut by the level set; the stiffness of a
+  by extended finite elements (XFEM) on a grid cut by the level set; a hierarchical
+  structure homogenized level by level from the smallest, its levels one inside the
+  other and, for a hierarchy of lattices of struts, the compression at which each level
+  buckles (*Hierarchy, level by level*); the stiffness of a
   plate periodic in its plane (Kirchhoff and Love: its matrices A, B and D, its membrane
   and bending moduli, the strains and curvatures of the free plate under a change of
   temperature), skins stacked over the section of the morphology (a sandwich over a

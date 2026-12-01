@@ -16194,6 +16194,45 @@ voxels of its cell (its texture) within 5 % of the voxels of its exact interface
 octet truss whose struts are cubic lattices along them: cubic, softer than the octet
 truss of their solid.
 
+**Buckling, level by level** (`homogenization.hierarchy_buckling`). When every level is a
+lattice of struts and every level but the first lies along the struts above (the frame
+`members`), a strut of level `k` is a column of the lattice of level `k + 1`. Each level
+is a periodic frame of Timoshenko beams (the frames of §45), its struts of the moduli of
+the lattice inside them along their axis — `E_k = 1 / S₃₃` and `G_k = 1 / S₄₄` of its
+effective compliance (the solid for the last level) —: `EA`, `EI` and `GJ` from `E_k` and
+`G_k`, the transverse shear `κ G_k A` (`κ = 6/7`). The stiffness passes up, from the last
+level to the first. The load passes down: under the macroscopic stress `Σ`, the frame of
+level 0 takes the strain `S₀ : Σ`, and the stress of the most compressed fibre of its
+struts, `σ₀ = max(−N / A + |M| r / I)` over the beams and their ends, is the uniaxial
+compression of the lattice of level 1 along its axis; per unit of `Σ`, level `k` carries
+`σ₀ σ₁ … σ_{k−1}` (each `σ_j` for a unit compression of level `j`). Level `k` buckles at
+the factor `λ_k = λ_k* / (σ₀ … σ_{k−1})`, `λ_k*` the least factor of the linear buckling
+of its frame under its unit load, over the Bloch waves `(n/m) b` of its cubic cell
+(`n ∈ {0, …, m−1}³`; `m = 2` by default: the periodic modes of two cells along each axis,
+which hold the alternate modes); the structure buckles at `min_k λ_k`, its weakest level.
+For stretch-dominated lattices each level knocks the modulus down by a factor of its solid
+fraction `ρ_k` and buckles under a stress `∝ E_{k+1} ρ_k` in its struts: the levels of an
+optimal hierarchy share the solid fraction `ρ = ∏ ρ_k` and its critical stress scales as
+`E ρ^((n+1)/n)` with `n` levels (Lakes 1993) — `ρ²` for one level (Gibson & Ashby's
+elastic buckling of stretch-dominated lattices), `ρ^1.5` for two. `optimal_levels` finds
+the fractions `ρ_k` of a given `ρ` that maximize `min_k λ_k` (a bounded search over the
+logarithm of `ρ₀` for two levels, the simplex of Nelder and Mead beyond). A lattice soft
+in shear inside a strut — a cubic lattice, which shears by the bending of its struts, `G
+∝ E ρ²` — makes a column that buckles in shear, at Engesser's `P_E / (1 + P_E / κGA)`
+(Timoshenko & Gere 1961): the hierarchy pays with lattices stiff in shear at each level.
+
+**Checked** (`tests/test_hierarchy_buckling.py`). One level: the linear buckling of its
+frame under the strain of the stress (`10⁻¹⁰`). Two levels: the struts of the first of
+the moduli of the lattice of the second, its factor that of its frame of such struts,
+that of the second its critical stress over the fibre stress of the first (`10⁻¹⁰`); the
+fibre stress without the moments the axial stress. The columns of a cubic lattice under a
+compression along them buckle in alternate cells at Euler's load of a pinned column of
+the length of the cell (0.5 %), at Engesser's with the shear of Timoshenko's beams, four
+times below the periodic mode of one cell. Optimal octet trusses: the exponent 2.000 for
+one level, 1.47 for two (`ρ` from 2.5 × 10⁻⁴ to 10⁻³, the struts of finite slenderness;
+1.5 asymptotically), both levels buckling together; five times the critical stress of
+one level at 10⁻³. The levels of a model `hierarchy` of lattices and of its realization.
+
 ## 138. Micromagnetics of microstructures: magnetic domains and their evolution in a field (`homogenization.micromagnetics`)
 
 **The energy.** A ferromagnetic phase has a saturation magnetization `Ms`, an exchange

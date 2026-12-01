@@ -16,6 +16,25 @@ four or five levels deep, homogenized level by level. The entries of each theme,
 
 ### Hierarchical structures
 
+* The buckling of hierarchical lattices of struts, level by level
+  (`homogenization.hierarchy_buckling`, theory.md §137): each level a periodic frame of
+  Timoshenko beams whose struts have the moduli of the lattice inside them along their
+  axis (its modulus, and its shear modulus for their torsion and transverse shear), the
+  stiffness passed up from the smallest level, the stress of the most compressed fibre
+  of the struts passed down as the load of the lattice inside them; each level buckles at
+  a factor of the macroscopic stress, the least over the Bloch waves of the corners of
+  its Brillouin zone (`level_buckling`: the weakest level), and `optimal_levels` takes the
+  solid fractions of the levels that make the structure buckle under the largest stress.
+  Exact against the frame of one level and the moduli and stresses passed between two,
+  Euler's load of the pinned columns of a cubic lattice (its alternate mode, which the
+  periodic mode of one cell misses four times over) and Engesser's with their shear;
+  optimal octet trusses buckle as `ρ²` with one level and `ρ^1.47` with two (Lakes'
+  `ρ^1.5`). The tutorial of hierarchies weighs it: its octet truss of struts of cubic
+  lattices buckles first, in shear (a cubic lattice shears by the bending of its struts),
+  nine times below an octet truss of solid struts of its mass, and an octet truss of
+  octet trusses carries seventeen times more at 10⁻⁴ of solid (a figure); a recipe.
+  Public interface: the module `homogenization.hierarchy_buckling`.
+
 * The tutorial *Hierarchical structures, four levels deep*: an octet truss of cubic
   lattices of cubic lattices of cubic lattices, its levels one inside the other, its
   stiffness level by level (1.5 × 10⁻⁵ of that of aluminium at 0.2 % of solid), the
