@@ -440,8 +440,8 @@ cubic = {"type": "strut_lattice", "cell": "cubic", "cell_size": 1.0, "strut_radi
 lattices = mg.models.Hierarchy(models=[octet, cubic], scales=[0.1], frames=["members"])
 nested = lattices.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
 print(nested.phases_at([[0.25, 0.25, 0.5]]), nested.sizes())  # every level, at any point
-solid = {0: Material(void=True), 1: Material(young=70.0, poisson=0.33)}
-law = homogenize_levels(nested, solid, shape=16)  # the cubic cell, then the octet truss
+aluminium = {0: Material(void=True), 1: Material(young=70.0, poisson=0.33)}
+law = homogenize_levels(nested, aluminium, shape=16)  # the cubic cell, then the octet truss
 print(law.effective.entries()["E1"], law.levels[1].entries()["E3"])  # the whole, a strut
 ```
 
