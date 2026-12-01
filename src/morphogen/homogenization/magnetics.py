@@ -4,7 +4,7 @@ ferromagnetic phases and the effective magnetization curve of a periodic cell.
 Without currents the field is a gradient, ``H = H_bar - grad psi`` (the applied mean field
 and the gradient of a periodic potential), and the induction is solenoidal, ``div B = 0``.
 A linear phase has ``B = mu H`` (its ``permeability``); a soft ferromagnetic one (iron,
-carbonyl iron powders, ferrites) is magnetized along the field and saturates,
+carbonyl iron powders, ferrites) is magnetized along the field and saturates::
 
     B = mu0 (H + M(H)),    M = m(h) H / h,    h = |H|,
 
