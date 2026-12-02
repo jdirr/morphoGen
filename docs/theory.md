@@ -17463,7 +17463,18 @@ hundred iterations in random directions, 2.4 minutes on four processes), certifi
 directions on eight realizations shared with its start: per unit area of solid, its modulus
 +12 %, its peak stress +1 %, its work −2 % (its CVaR −6 %), D of the work 0.18 [0.11, 0.25]
 against 0.15 [0.09, 0.23] — the work no better than that of its start within the noise of so
-short a run, where the paper's improvements took a thousand iterations.
+short a run. From the uniform start of the paper on 48 × 48 pixels ($\ell$ = 2.5 pixels,
+600 iterations in random directions, 35 minutes on four processes), the objective rises from
+0.66 to about 2.7 of its reference once $\beta$ reaches 128, and a closed-cell, polydisperse
+foam grows: 8 pores per cell, their diameters dispersed by 50 %, $\mu_2$ = 5.3, its walls of
+uneven thickness (coefficient of variation 0.24) — the motifs that Berkovich & Buehler
+describe. Certified in twelve directions on eight realizations, per unit area of solid: its
+work depends on the direction as little as a Voronoi foam's (D 0.100 against 0.101; the
+squashed honeycomb 0.154, squares 0.192), but it is 10 % below the foam's and 22 % below the
+honeycomb's (CVaR −9 % and −23 %), above that of squares (+15 %), and its modulus and peak
+stress depend more on the direction (D 0.22 and 0.12, against 0.03 and 0.01 for the foam).
+The rivalry with the bioinspired cells that the paper reports, after a thousand iterations
+on 100 × 100 pixels, is not reached at this size.
 
 ## References
 

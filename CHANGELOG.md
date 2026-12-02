@@ -25,7 +25,9 @@
   *Fracture of a cell in every direction* (Fracture) of the interface. The stiffness rises
   steadily under the optimizer; the work, rugged, needs the long runs of the paper (1000
   iterations on 100 × 100 pixels): short runs keep the network of a warm start without
-  improving on it. Public interface: `morphogen.fracture` (`FractureCell`, `CohesiveSolid`,
+  improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a
+  closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi
+  foam's (D 0.10) but stays 10 % below it. Public interface: `morphogen.fracture` (`FractureCell`, `CohesiveSolid`,
   `CellFracture`, `Disorder`, `FractureRose`, `fracture_rose`, `direction_dependence`,
   `direction_strain`, `path_gradient`, `ROSE`), `morphogen.optimization` (`optimize_fracture`,
   `FractureDesign`, `cvar`), `morphogen.analysis` (`motif_cell`, `cellular_descriptors`,

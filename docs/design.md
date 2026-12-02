@@ -119,7 +119,10 @@ objective jumps. Berkovich and Buehler ran 1000 iterations on 100 × 100 pixels.
 pixels and a hundred iterations, the designs keep their cellular network but need not
 improve on their start. From a uniform grey, the pixels of low density hold the strain of
 the window without breaking (their strength floor over their stiffness), so that short runs
-stay grey; a warm start from a canonical motif avoids that stage.
+stay grey; a warm start from a canonical motif avoids that stage. On 48 × 48 pixels and 600
+iterations from the uniform start (35 minutes on four processes), a closed-cell polydisperse
+foam grows whose work depends on the direction as little as a Voronoi foam's (D 0.10), yet
+10 % below the foam's and 22 % below a squashed honeycomb's ([theory.md](theory.md) §153).
 
 ## Inverse design of active structures
 
