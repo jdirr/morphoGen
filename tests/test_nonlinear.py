@@ -374,7 +374,7 @@ def test_homogenize_paths(tmp_path):
     image = mg.image.VoxelImage(np.zeros((4, 4, 4), dtype=np.uint8))
     with pytest.raises(ValueError, match="conforming mesh"):  # images: FFT, periodic only
         homogenize(image, mats, bcs=["kubc"], properties=[], paths=paths)
-    with pytest.raises(ValueError, match="periodic or kinematic"):
+    with pytest.raises(ValueError, match="antipodal or kinematic"):
         NonlinearFEProblem(mesh, mats, "subc")
     # command line, on a mesh file
     mesh_file = tmp_path / "box.vtu"
@@ -415,7 +415,7 @@ def test_configuration_paths():
         ({"loadings": {"tension": {"strain": {"11": 0.01}}}}, "both a loading and a path"),
         ({"nonlinear": {"tol": 1}}, "unknown"),
         ({"boundary_conditions": ["subc"], "materials": {0: {"young": 1, "poisson": 0.3}}},
-         "periodic or kubc"),
+         "periodic, antipodal or kubc"),
         ({"method": "fft", "boundary_conditions": ["kubc"]}, "the FFT solver is periodic"),
         ({"nonlinear": {"integration": "simpson"}}, "integration"),
     ]  # fmt: skip

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+* Spherical volume elements, after Glüge, Weber & Bertram (2012) and Glüge & Weber (2013)
+  ([docs/rve.md](docs/rve.md#spherical-volume-elements), [docs/theory.md](docs/theory.md)
+  §154). The antipodal boundary conditions (`antipodal`, aliases `antipodic`, `abc`): on a
+  volume element symmetric with respect to its centre, the same fluctuation at each point of
+  the boundary and at its antipode, opposite tractions there; the mean strain is the
+  macroscopic one and Hill's lemma holds for any microstructure, the stiffness lies between
+  the static and the kinematic ones (equal to the kinematic one for a centrosymmetric
+  microstructure). Meshes of the ball (`morphogen.mesh.ball_mesh`: the Kuhn triangulation
+  of a cube mapped radially, every node of the sphere with its antipode, 4- or 10-node
+  elements with the sphere's mid-edge nodes on it); the conditions on any mesh of a ball or
+  a box, matched or interpolated in the faces, for the elastic, transport and nonlinear
+  problems (loading paths in small and finite strains). The logarithmic anisotropy of a
+  stiffness and its part that is not cubic (`log_anisotropy`, `cubic_log_anisotropy`).
+  Balls and cubes cut out of one microstructure at common centres (`morphogen.rve.spherical`):
+  on the composite of Glüge et al., the periodic cube of one inclusion diameter has a cubic
+  anisotropy (a = 0.163, a_c = 0.032, Zener ratio 0.82) that the ball under antipodal
+  conditions does not have (a = a_c = 0.039, Zener ratio 1.00). Public interface:
+  `morphogen.mesh.ball` (`ball_mesh`, `is_ball`, `region_centre`, `BALL`),
+  `morphogen.homogenization.fe.antipodal_map`, `morphogen.homogenization.postprocess`
+  (`log_anisotropy`, `cubic_log_anisotropy`), `morphogen.rve.spherical` (`shape_study`,
+  `ShapeStudy`, `spherical_window`, `cubic_window`, `window`, `phases_at`,
+  `isotropic_moduli`, `stiffness_measures`, `SHAPES`, `SHAPE_CONDITIONS`); the boundary
+  condition `antipodal`.
 * Cells of the plane designed for their fracture, after Berkovich & Buehler (2026,
   stochastic fracture topology optimization; [docs/design.md](docs/design.md#cells-designed-for-their-fracture),
   [docs/theory.md](docs/theory.md) §152–153). Periodic cells of pixels that break by the

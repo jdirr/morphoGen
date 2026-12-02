@@ -1135,7 +1135,7 @@ def homogenize(
                     tensor, _ = conductivity_tensor(problem)
                     out[f"{prop}.{bc}"] = {"tensor": tensor, "mean": float(np.trace(tensor) / 3)}
         if named_paths and (not ntfa or ntfa.get("full_field")):
-            if bc not in ("periodic", "kubc"):
+            if bc not in ("periodic", "kubc", "antipodal"):
                 log.info("loading paths skipped for %s conditions", bc)
                 continue
             if isinstance(sample, TriMesh) and bc != "periodic":

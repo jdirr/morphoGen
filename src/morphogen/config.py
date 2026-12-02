@@ -1257,9 +1257,10 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
                 f"{name}: the interfaces of the phases, or the contact of the walls of the "
                 "pores (homogenization.nonlinear.contact), not both"
             )
-    if paths and not ({"periodic", "kubc"} & set(bcs)):
+    if paths and not ({"periodic", "kubc", "antipodal"} & set(bcs)):
         raise ConfigError(
-            "homogenization.paths: loading paths are solved under periodic or kubc conditions"
+            "homogenization.paths: loading paths are solved under periodic, antipodal or kubc "
+            "conditions"
         )
     device = str(data.get("device", "cpu"))
     if device not in DEVICES:
@@ -2470,7 +2471,7 @@ def _path_quantity(item: str, homog: HomogenizationSpec) -> str:
                 f"rve.properties: {item!r}: no step of the path {q.path!r} ends at the time "
                 f"{q.time:g} (the steps end at {[float(f'{t:.6g}') for t in ends]})"
             )
-    solved = [b for b in homog.boundary_conditions if b in ("periodic", "kubc")]
+    solved = [b for b in homog.boundary_conditions if b in ("periodic", "kubc", "antipodal")]
     if q.bc is not None and q.bc not in solved:
         raise ConfigError(
             f"rve.properties: {item!r}: the paths are solved under {solved} conditions"
@@ -2600,8 +2601,10 @@ def _result_group(section: str, of: str, homog: HomogenizationSpec | None) -> tu
             f"{homog.boundary_conditions}"
         )
     if key in homog.paths:
-        if bc not in ("periodic", "kubc"):
-            raise ConfigError(f"{section}.of: loading paths are followed under periodic or kubc")
+        if bc not in ("periodic", "kubc", "antipodal"):
+            raise ConfigError(
+                f"{section}.of: loading paths are followed under periodic, antipodal or kubc"
+            )
         if homog.ntfa and not homog.ntfa.get("full_field"):
             raise ConfigError(f"{section}.of: the paths are followed by the NTFA model only")
         return "path", "path"

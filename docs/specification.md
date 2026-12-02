@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.272 |
+| Version | 1.273 |
 | Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -389,6 +389,9 @@ centred on morphological modelling.
 | Delivered | FR-H57 (`fracture.pfczm`, `fracture.disorder`, `fracture.directions`, [theory.md](theory.md) §152): the cell of pixels on a torus, the degradation of the linear softening law with $a_1$ of each pixel, the Rankine driving force and its history, projected Newton under the bounds of the damage, the modulus of the damaged cell at the end of each step; the adjoint of the whole path (elastic solves, maxima, damages with their active sets frozen) against central differences to $10^{-7}$; the multipliers by the Fourier modes of the torus; `fracture_rose` and `direction_dependence` |
 | Delivered | FR-O8 (`optimization.fracture`, a section `fracture_design` of `morphogen optimize`, the template `optimize_fracture`, [theory.md](theory.md) §153): CVaR over batches of realizations and random directions, the grey penalty, the periodic filter and the sensitivity filter, MMA with a move limit and an exact shift of the volume, the gated continuation, the minimum of the local volume, warm starts, processes; the stiffness rises steadily under it; the work, rugged, needs the long runs of the paper (1000 iterations on 100 × 100 pixels): short ones keep the network of a warm start without improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi foam's (D 0.10) but stays 10 % below it |
 | Delivered | FR-M10 (`analysis.motifs`: `motif_cell`, `cellular_descriptors`, `nearest_motif`), FR-I12 (the tools *Fracture design of a cell* and *Fracture of a cell in every direction*) |
+| Spherical volume elements (2026-12-02) | The volume elements of Glüge, Weber & Bertram (2012): balls cut out of a microstructure that is not periodic, each point of their sphere coupled to its antipode, and the anisotropy that the shape and the conditions give to the apparent stiffness. |
+| Delivered | FR-H58 (`mesh.ball`, `homogenization.fe.antipodal_map`, the condition `antipodal`, [theory.md](theory.md) §154): meshes of the ball symmetric with respect to their centre (4- and 10-node), the antipodal conditions on any mesh of a centrosymmetric region (matched antipodes, else interpolated in the faces) for the elastic, transport and nonlinear problems; the mean strain exact, the stiffness between the static and the kinematic ones, equal to the kinematic one for a centrosymmetric microstructure |
+| Delivered | FR-V8 (`rve.spherical`, `postprocess.log_anisotropy`, `postprocess.cubic_log_anisotropy`): balls and cubes cut out of one microstructure at common centres and element size, solved under their conditions; the logarithmic anisotropy, its non-cubic part and the Zener ratio of the mean stiffness; the rows of the statistical analysis of sizes |
 
 ## 4. Scope
 
@@ -507,6 +510,7 @@ version, 0.1).
 | FR-V5 | Fit of external tables (CSV), e.g. apparent moduli from FE/FFT codes or image measurements | M | 1 |
 | FR-V6 | Bootstrap confidence intervals of γ, K and V_RVE (phase 2); detection of several scaling regimes (Bironeau 2016) | C | 2 |
 | FR-V7 | RVE statistics of nonlinear responses: quantities of the curves of loading paths (a component of the strain or stress, a mean of a phase, the cumulated plastic strain, at the end of the path or of one of its steps: the flow stress at given strains) analysed as the apparent properties, in configurations and by `morphogen fit` | S | 2c |
+| FR-V8 | Spherical and cubical volume elements cut out of a microstructure that is not periodic, at the same centres and element size (optionally of a target fraction); per shape, condition and size, the statistics of the isotropic moduli, the logarithmic anisotropy of the windows and of their mean stiffness, its part that is not cubic and its Zener ratio; the rows of the statistical analysis of sizes | S | 1d |
 
 ### 5.5 Exports and interoperability
 
@@ -625,6 +629,7 @@ version, 0.1).
 | FR-H55 | Assemblies of beams with deformable sections in contact and friction (Durville): the beams, their contact by intermediate geometries whether they touch along lines or cross at points, Coulomb's friction with its history | S | 1d |
 | FR-H56 | Homogenization of strands: the cell of a strand periodic along its axis under the strains of a beam (tension, torsion, bending), its resultants and tangent stiffness, the bending with friction under tension (stick, slip, hysteresis); against the thin-rod theory and Papailiou's bounds; in the runs and the interface | S | 1d |
 | FR-H57 | Fracture of periodic cells of the plane by the phase-field cohesive zone model (strength and toughness independent of the regularization length): densities, a solid of correlated lognormal strength and toughness, a uniaxial strain along a direction, the work, peak stress and modulus, the exact derivatives of the whole path; the fracture in twelve directions on shared realizations and its dependence on the direction (D corrected for the noise, the swing) | S | 1d |
+| FR-H58 | Antipodal boundary conditions on volume elements symmetric with respect to their centre (balls, boxes): the same fluctuation at antipodes, opposite tractions; meshes of the ball whose sphere's nodes come in antipodal pairs; Hill's lemma for any microstructure; elastic, transport and nonlinear problems | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1490,6 +1495,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.270 | 2026-12-02 | The fracture of periodic cells of the plane by the phase-field cohesive zone model, their solid disordered, the exact derivatives of the path; their fracture in every direction (FR-H57, §3.12) |
 | 1.271 | 2026-12-02 | Cells designed for their fracture: stochastic fracture topology optimization (FR-O8, §3.12) |
 | 1.272 | 2026-12-02 | Canonical cellular motifs and their descriptors; the tools of the interface (FR-M10, FR-I12, §3.12) |
+| 1.273 | 2026-12-02 | Spherical volume elements: antipodal conditions, the logarithmic anisotropy of the apparent stiffness, balls against cubes (FR-H58, FR-V8, §3.12) |
 
 ## 14. References
 

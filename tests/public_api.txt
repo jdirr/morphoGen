@@ -1610,6 +1610,7 @@ morphogen.homogenization.fe.N_ELASTIC
 morphogen.homogenization.fe.N_THERMAL
 morphogen.homogenization.fe.Reduction(t, indptr, indices)
 morphogen.homogenization.fe.Reduction.of(cls, t, indptr, indices)
+morphogen.homogenization.fe.antipodal_map(mesh, centre=None)
 morphogen.homogenization.fe.assemble(mesh, nd, mat, matrices, integration='full')
 morphogen.homogenization.fe.element_colours(elements, n_nodes)
 morphogen.homogenization.fe.integration_of(value)
@@ -2216,9 +2217,11 @@ morphogen.homogenization.postprocess.PLANE_ORDER
 morphogen.homogenization.postprocess.VOIGT_ORDER
 morphogen.homogenization.postprocess.anisotropy(stiffness)
 morphogen.homogenization.postprocess.compliance(stiffness)
+morphogen.homogenization.postprocess.cubic_log_anisotropy(stiffness, axes=None)
 morphogen.homogenization.postprocess.directional_modulus(stiffness, angles, *, plane=(0, 1), plane_strain=True)
 morphogen.homogenization.postprocess.effective_density(fractions, materials)
 morphogen.homogenization.postprocess.engineering_constants(stiffness)
+morphogen.homogenization.postprocess.log_anisotropy(stiffness)
 morphogen.homogenization.postprocess.matrix_entries(matrix, prefix)
 morphogen.homogenization.postprocess.normalized_values(values, fractions, materials)
 morphogen.homogenization.postprocess.notation(stiffness)
@@ -3504,6 +3507,7 @@ morphogen.mesh: TetMesh
 morphogen.mesh: TriMesh
 morphogen.mesh: VoxelMesh
 morphogen.mesh: adaptive_mesh
+morphogen.mesh: ball_mesh
 morphogen.mesh: conforming_mesh
 morphogen.mesh: curved_mesh
 morphogen.mesh: curved_triangles
@@ -3515,6 +3519,10 @@ morphogen.mesh: plane_mesh
 morphogen.mesh: polyhedral_mesh
 morphogen.mesh: surface_mesh
 morphogen.mesh: voxel_mesh
+morphogen.mesh.ball.BALL
+morphogen.mesh.ball.ball_mesh(radius=0.5, divisions=16, *, centre=(0.0, 0.0, 0.0), order=1, phase=0)
+morphogen.mesh.ball.is_ball(mesh)
+morphogen.mesh.ball.region_centre(mesh)
 morphogen.mesh.cells.REF_LUMEN
 morphogen.mesh.cells.cell_lumens(micro)
 morphogen.mesh.cells.cells_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=2.0, z=None, phases='all', order=1, curved=None, periodic=None, executable=None, workdir=None, timeout=None)
@@ -5349,6 +5357,7 @@ morphogen.results.write_records(records, path, keys=None)
 morphogen.rve: ScalingLaw
 morphogen.rve: Series
 morphogen.rve: SeriesAnalysis
+morphogen.rve: ShapeStudy
 morphogen.rve: SizeStatistics
 morphogen.rve: StudyOptions
 morphogen.rve: StudyReport
@@ -5357,6 +5366,7 @@ morphogen.rve: WindowTensors
 morphogen.rve: analyze_series
 morphogen.rve: analyze_statistics
 morphogen.rve: analyze_study
+morphogen.rve: cubic_window
 morphogen.rve: discrepancy
 morphogen.rve: ensemble_statistics
 morphogen.rve: fit_scaling_law
@@ -5367,6 +5377,8 @@ morphogen.rve: point_variance_multiphase
 morphogen.rve: rve_table
 morphogen.rve: rve_volume_classic
 morphogen.rve: series_from_rows
+morphogen.rve: shape_study
+morphogen.rve: spherical_window
 morphogen.rve: tensor_statistics
 morphogen.rve: tensors_from_rows
 morphogen.rve: window_statistics
@@ -5401,6 +5413,19 @@ morphogen.rve.scaling.point_variance_multiphase(fractions, values)
 morphogen.rve.scaling.rve_table(law, mean, eps_rel=(0.01, 0.05), n=(1, 10), *, dimension=3)
 morphogen.rve.scaling.rve_volume_classic(point_var, integral_range, eps_rel, mean, n=1)
 morphogen.rve.scaling.window_statistics(image, window_sizes, *, phase=1, spacing=None, shifts=1, periodic=None)
+morphogen.rve.spherical.SHAPES
+morphogen.rve.spherical.SHAPE_CONDITIONS
+morphogen.rve.spherical.ShapeStudy(rows=<factory>, phase=1, meshes=<factory>)
+morphogen.rve.spherical.ShapeStudy.groups(self)
+morphogen.rve.spherical.ShapeStudy.series_rows(self, properties=('young_modulus', 'bulk_modulus', 'shear_modulus'))
+morphogen.rve.spherical.ShapeStudy.table(self)
+morphogen.rve.spherical.cubic_window(micro, edge, *, centre=None, divisions=16, order=1)
+morphogen.rve.spherical.isotropic_moduli(stiffness)
+morphogen.rve.spherical.phases_at(micro, points)
+morphogen.rve.spherical.shape_study(micro, materials, sizes, *, shapes=('ball', 'cube'), bcs=None, realizations=10, element_size=None, order=1, equal_volume=False, phase=1, target_fraction=None, fraction_tolerance=0.005, max_draws=200, seed=None, solver='auto', tol=1e-08)
+morphogen.rve.spherical.spherical_window(micro, diameter, *, centre=None, divisions=16, order=1)
+morphogen.rve.spherical.stiffness_measures(stiffness)
+morphogen.rve.spherical.window(micro, shape, size, **options)
 morphogen.rve.study.CONDUCTIVITY_NOTATION
 morphogen.rve.study.META_COLUMNS
 morphogen.rve.study.Series(property, bc, volume, value, response=None, dimension=3)
