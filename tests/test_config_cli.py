@@ -46,6 +46,14 @@ def test_all_templates_are_valid(tmp_path):
             with pytest.raises(ConfigError, match="morphogen optimize"):
                 load_config(data)
             continue
+        if "fracture_design" in data:
+            from morphogen.optimization.fracture import load_fracture_config
+
+            design = load_fracture_config(data, base_dir=tmp_path)
+            assert design.settings["objective"] in ("work", "peak", "modulus"), name
+            with pytest.raises(ConfigError, match="morphogen optimize"):
+                load_config(data)
+            continue
         cfg = load_config(data, base_dir=tmp_path)
         assert cfg.model.name in mg.list_models(), name
 

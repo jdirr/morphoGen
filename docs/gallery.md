@@ -3239,6 +3239,30 @@ morphogen optimize optimize_conductivity.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-optimize-fracture
+
+```{image} _static/gallery/optimize_fracture.png
+:alt: optimize_fracture
+:loading: lazy
+```
+
+**`optimize_fracture`** — A planar cell designed for its fracture in random directions, its solid of random strength and toughness (stochastic fracture topology optimization, Berkovich & Buehler 2026), then certified in twelve directions; 2 x 2 cells.
+
+```bash
+morphogen template optimize_fracture -o optimize_fracture.yaml
+morphogen optimize optimize_fracture.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/optimize_fracture.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Laser-architectured sheets

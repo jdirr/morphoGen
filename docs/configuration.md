@@ -488,6 +488,44 @@ outputs:
   check_refinement: 2        # constants of the design on a grid twice as fine (0: none)
 ```
 
+The cells of the plane designed for their fracture ([design.md](design.md#cells-designed-for-their-fracture))
+are run by `morphogen optimize` too, from a section `fracture_design`:
+
+```yaml
+fracture_design:
+  grid: [48, 48]             # required: pixels of the cell along x and y
+  width: 1.0                 # of the cell (pixels of side width / nx)
+  objective: work            # work | peak | modulus
+  direction: random          # an angle in degrees, or random (one per realization)
+  volume_fraction: 0.35
+  solid: {young: 210, poisson: 0.3, toughness: 8.0e-4, strength: 0.32, length: 0.05,
+          plane: strain}     # the phase-field cohesive zone model
+  disorder: {correlation_length: 0.15, strength_cov: 0.25, toughness_cov: 0.25,
+             cross_correlation: 0.75}   # false: a deterministic solid
+  batch: 4                   # realizations per iteration
+  alpha: 0.5                 # the CVaR: the mean of the weakest half
+  iterations: 300
+  move: 0.012                # largest step of a variable per iteration
+  filter_radius: 2.5         # pixels
+  gray: 0.04                 # penalty of the grey densities
+  beta_start: 1.0            # sharpness of the projection, times beta_factor up to beta_max
+  path: {strain: 0.02, steps: 20, sweeps: 2}
+  local_volume: [6, 0.15]    # optional: every disk of 6 pixels at least 15 % solid
+  initial: squashed_honeycomb   # optional: a warm start from a canonical motif
+  certify: {realizations: 8, steps: 40, sweeps: 3}   # the rose of the design, 12 directions
+  motifs: true               # its descriptors and nearest canonical motif
+seed: 1
+jobs: 4                      # processes for the realizations of a batch
+outputs:
+  directory: out/fracture
+  name: cell
+  image: [vti]               # the black-and-white design
+  density: [npy]             # the densities
+```
+
+Results: `fracture_design.json` (settings, summary, certification and motifs),
+`history.csv` and `rose.csv`.
+
 Laser-architectured sheets have their own configuration files (`morphogen laser`,
 [laser.md](laser.md)): a `laser_sheet` section (the material, a preset or a mapping
 `preset` + changes; the `treatment` and its `alloying`; the `configuration`, single or

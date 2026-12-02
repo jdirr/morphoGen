@@ -2303,10 +2303,58 @@ def cmd_learn(args) -> int:
     return 0
 
 
+def cmd_fracture_design(args) -> int:
+    """The fracture design of a periodic cell of the plane from a configuration file (a
+    section ``fracture_design``)."""
+    from morphogen.optimization.fracture import load_fracture_config, run_fracture_design
+
+    cfg = load_fracture_config(args.config)
+    if args.output is not None:
+        cfg.directory = Path(args.output)
+    if args.seed is not None:
+        cfg.seed = args.seed
+
+    def progress(iteration, record):
+        log.info(
+            "iteration %d: loss %.6g, volume %.4f, beta %.3g, change %.3g", iteration,
+            record["loss"], record["volume"], record["beta"], record["change"],
+        )  # fmt: skip
+
+    design, rose, motifs, outdir = run_fracture_design(cfg, callback=progress)
+    summary = design.summary()
+    print(f"results written to {outdir}")
+    print(
+        f"{design.iterations} iterations, {design.time_s:.1f} s; solid fraction "
+        f"{summary['solid_fraction']:.4f} (black and white: {summary['binary_fraction']:.4f}, "
+        f"grey {summary['gray_fraction']:.3f}), final loss {summary['final_loss']:.6g}"
+    )
+    if rose is not None:
+        cert = rose.summary()
+        print(f"in {len(rose.directions)} directions (per unit area of solid):")
+        for q in ("modulus", "peak", "work"):
+            c = cert[q]
+            print(
+                f"{q:>10s}: mean {c['mean']:.6g}, worst direction {c['worst_direction']:g} deg "
+                f"({c['worst_mean']:.6g}), CVaR 0.5 {c['cvar50']:.6g}, D {c['D']:.3f}, swing "
+                f"{c['swing']:.3f}"
+            )
+    if motifs is not None:
+        d = motifs["descriptors"]
+        print(
+            f"nearest motif: {motifs['motif']}; {d['pores']:g} pores per cell, "
+            f"{d['neighbours']:.2f} neighbours, mu2 {d['mu2']:.2f}, walls CV {d['wall_cv']:.2f}, "
+            f"anisotropy {d['anisotropy']:.2f}"
+        )
+    return 0
+
+
 def cmd_optimize(args) -> int:
     """Topology optimization of a periodic cell from a configuration file."""
+    from morphogen.config import read_config_file
     from morphogen.optimization.run import load_optimization_config, run_optimization
 
+    if "fracture_design" in read_config_file(args.config):
+        return cmd_fracture_design(args)
     cfg = load_optimization_config(args.config)
     if args.output is not None:
         cfg.directory = Path(args.output)
@@ -4130,9 +4178,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser(
         "optimize",
-        help="topology optimization of a periodic cell (inverse homogenization, FFT solver)",
+        help="topology optimization of a periodic cell (inverse homogenization, FFT solver; "
+        "or the fracture design of a cell of the plane)",
     )
-    p.add_argument("config", help="configuration file with an 'optimization' section")
+    p.add_argument(
+        "config", help="configuration file with an 'optimization' or 'fracture_design' section"
+    )
     p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
     p.add_argument("--seed", type=int, help="seed (random initial designs)")
     p.add_argument("--threads", type=int, help="number of threads")

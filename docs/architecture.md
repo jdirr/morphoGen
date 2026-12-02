@@ -281,6 +281,9 @@ src/morphogen/
     topology.py        CellOptimization (objectives; OC, MMA, BESO, HCA), CellDesign
                        (hinges, re-evaluation on a finer grid), count_hinges
     run.py             optimization configuration files and outputs
+    fracture.py        stochastic fracture topology optimization of cells of the plane
+                       (the CVaR of their work over a disordered solid and random
+                       directions), its configuration files (fracture_design)
   iga/               isogeometric analysis and shape optimization
     basis.py           B-spline functions and derivatives, knot vectors, the operators
                        of their refinement (knots inserted, degree raised)
@@ -340,6 +343,12 @@ src/morphogen/
                        consistent tangents, the Newton solve of the standard model), a
                        section per kind, morphoGen's Voigt order inside
   fracture/          fracture
+    pfczm.py           FractureCell: periodic cells of the plane of pixels that break by
+                       the phase-field cohesive zone model (Wu & Nguyen), their densities,
+                       a uniaxial strain along a direction, the exact adjoint of the path
+    disorder.py        Disorder: correlated lognormal strength and toughness on the torus
+    directions.py      fracture_rose (twelve directions on shared realizations),
+                       direction_dependence (D corrected for the noise, the swing)
     cohesive.py        cohesive zone elements: laws (bilinear mixed-mode, exponential,
                        the contact of lips), Coulomb's friction of their broken share
                        (radial return, slip and dissipation of each point), interface
@@ -548,6 +557,9 @@ src/morphogen/
                        L^(-t/nu), the error of the threshold propagated by the same
                        images shifted, a sweep above it optionally)
     cells.py           cell volumes, adjacency, neighbours (negative labels ignored)
+    motifs.py          canonical cells of the plane (hexagons, squashed honeycomb,
+                       squares, triangles, kagome, running bond, Voronoi foam), the
+                       morphometric descriptors of a cellular design, the nearest motif
     fractal.py         box-counting dimension
     morphology.py      chords, granulometry and local thickness, Euler characteristic,
                        Minkowski densities, geodesic distances and tortuosity
