@@ -57,9 +57,22 @@ scaling law
 boundary conditions
   Of the problem solved on a volume: kinematic uniform (`kubc`: the displacements of
   the macroscopic strain on the boundary), static uniform (`subc`: the tractions of the
-  macroscopic stress), `mixed`, and `periodic`. On the same volume the apparent
-  stiffness under `subc` is below the periodic one, itself below that under `kubc`;
-  the three meet as the volume grows ([theory notes](theory.md), §10).
+  macroscopic stress), `mixed`, `periodic`, and {term}`antipodal conditions`. On the same
+  volume the apparent stiffness under `subc` is below the periodic one, itself below that
+  under `kubc`; the three meet as the volume grows ([theory notes](theory.md), §10).
+
+antipodal conditions
+  The {term}`boundary conditions` of a volume symmetric about its centre, a ball say,
+  that couple each point of its boundary to its antipode: the same fluctuation of the
+  displacement, opposite tractions. The mean strain is the macroscopic one whatever the
+  microstructure, periodic or not (Glüge et al. 2012; [theory notes](theory.md), §154).
+
+attenuation
+  The decay of the amplitude of a wave along its path, `exp(-α x)`: `α = -Im k` (nepers
+  per unit length) of its complex wavenumber. The homogenized medium of viscoelastic
+  phases attenuates by dissipation (its inverse quality factor `1/Q = Im M / Re M`); a
+  periodic medium also by scattering, in its band gaps (`wave_attenuation`,
+  `bloch_attenuation`; [theory notes](theory.md), §155).
 
 contrast
   The ratio of a property between two phases. The larger it is, the more iterations the

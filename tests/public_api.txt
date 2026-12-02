@@ -1207,6 +1207,7 @@ morphogen.homogenization: Apparent
 morphogen.homogenization: BandStructure
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
+morphogen.homogenization: BlochAttenuation
 morphogen.homogenization: CoupledProblem
 morphogen.homogenization: Coupling
 morphogen.homogenization: Crossland
@@ -1244,6 +1245,7 @@ morphogen.homogenization: Sines
 morphogen.homogenization: Solution
 morphogen.homogenization: SpaceFrame
 morphogen.homogenization: Viscoelasticity
+morphogen.homogenization: WaveAttenuation
 morphogen.homogenization: XFEMElasticProblem
 morphogen.homogenization: XFEMThermalProblem
 morphogen.homogenization: YieldLineMoments
@@ -1253,6 +1255,7 @@ morphogen.homogenization: apparent_bulk_modulus
 morphogen.homogenization: apparent_conductivity
 morphogen.homogenization: apparent_shear_modulus
 morphogen.homogenization: band_structure
+morphogen.homogenization: bloch_attenuation
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
@@ -1267,6 +1270,7 @@ morphogen.homogenization: homogenize
 morphogen.homogenization: homogenized_buckling
 morphogen.homogenization: isotropic_projection
 morphogen.homogenization: isotropy_errors
+morphogen.homogenization: laminate_bloch
 morphogen.homogenization: laminate_buckling
 morphogen.homogenization: laminate_waves
 morphogen.homogenization: long_wavelength_speeds
@@ -1282,6 +1286,7 @@ morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
 morphogen.homogenization: permeability_tensor
 morphogen.homogenization: plane_permeability
+morphogen.homogenization: plane_waves
 morphogen.homogenization: plate_band_structure
 morphogen.homogenization: plate_buckling
 morphogen.homogenization: plate_cell
@@ -1300,6 +1305,7 @@ morphogen.homogenization: surface_absorption
 morphogen.homogenization: swelling_tensor
 morphogen.homogenization: thermal_expansion
 morphogen.homogenization: train_ntfa
+morphogen.homogenization: wave_attenuation
 morphogen.homogenization.acoustics.Fluid(density=1.204, viscosity=1.81e-05, heat_ratio=1.4, prandtl=0.71, pressure=101325.0)
 morphogen.homogenization.acoustics.Fluid.impedance
 morphogen.homogenization.acoustics.Fluid.sound_speed
@@ -1367,6 +1373,32 @@ morphogen.homogenization.apparent.shear_isotropy(tensor)
 morphogen.homogenization.apparent.stiffness_tensor(problem)
 morphogen.homogenization.apparent.thermal_expansion(problem)
 morphogen.homogenization.apparent.thermal_isotropy(vector, axis=0)
+morphogen.homogenization.attenuation.BlochAttenuation(frequencies, period, axis, multipliers, polarizations, coherence)
+morphogen.homogenization.attenuation.BlochAttenuation.attenuation
+morphogen.homogenization.attenuation.BlochAttenuation.longitudinal
+morphogen.homogenization.attenuation.BlochAttenuation.of(self, kind='P', **options)
+morphogen.homogenization.attenuation.BlochAttenuation.phase_velocity
+morphogen.homogenization.attenuation.BlochAttenuation.wave(self, kind='P', *, coherence=0.5)
+morphogen.homogenization.attenuation.BlochAttenuation.wavenumbers
+morphogen.homogenization.attenuation.MODES
+morphogen.homogenization.attenuation.STEMS
+morphogen.homogenization.attenuation.WaveAttenuation(frequencies, directions, density, moduli, polarizations, isotropic)
+morphogen.homogenization.attenuation.WaveAttenuation.attenuation
+morphogen.homogenization.attenuation.WaveAttenuation.entries(self)
+morphogen.homogenization.attenuation.WaveAttenuation.inverse_quality
+morphogen.homogenization.attenuation.WaveAttenuation.isotropic_waves(self)
+morphogen.homogenization.attenuation.WaveAttenuation.loss_per_wavelength
+morphogen.homogenization.attenuation.WaveAttenuation.phase_velocity
+morphogen.homogenization.attenuation.WaveAttenuation.quality
+morphogen.homogenization.attenuation.WaveAttenuation.to_dict(self)
+morphogen.homogenization.attenuation.WaveAttenuation.wavelengths
+morphogen.homogenization.attenuation.WaveAttenuation.wavenumbers
+morphogen.homogenization.attenuation.bloch_attenuation(mesh, materials, frequencies, *, axis=0, count=6, dtemp=0.0, integration='full')
+morphogen.homogenization.attenuation.christoffel(stiffness, direction)
+morphogen.homogenization.attenuation.laminate_bloch(layers, frequencies, *, wave='p', axis=2, dtemp=0.0)
+morphogen.homogenization.attenuation.mean_density(sample, materials)
+morphogen.homogenization.attenuation.plane_waves(stiffness, density, frequencies=None, directions=None)
+morphogen.homogenization.attenuation.wave_attenuation(sample, materials, frequencies, *, directions=None, dtemp=0.0, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto', integration='full')
 morphogen.homogenization.behaviours.CRYSTAL
 morphogen.homogenization.behaviours.ELASTIC
 morphogen.homogenization.behaviours.HILL
@@ -1722,12 +1754,14 @@ morphogen.homogenization.harmonic.PronySeries.complex(self, omega)
 morphogen.homogenization.harmonic.PronySeries.instantaneous
 morphogen.homogenization.harmonic.PronySeries.relaxation(self, times)
 morphogen.homogenization.harmonic.complex_conductivity(image, materials, frequencies, *, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto')
+morphogen.homogenization.harmonic.complex_laws(matrices, viscous, omega, dtemp=0.0)
 morphogen.homogenization.harmonic.dynamic_stiffness(image, materials, frequencies, *, dtemp=0.0, grains=None, orientations=None, tol=1e-08, maxiter=None, solver='auto', integration='full')
 morphogen.homogenization.harmonic.effective_index(image, indices, wavelengths=1.0, *, tol=1e-08, maxiter=None, solver='auto')
 morphogen.homogenization.harmonic.effective_viscoelasticity(response, *, per_decade=3, density=None)
 morphogen.homogenization.harmonic.entry_names(prop, count)
 morphogen.homogenization.harmonic.harmonic_tensor(image, laws, mat, layout=('potential',), *, tol=1e-08, maxiter=None)
 morphogen.homogenization.harmonic.prony_series(frequencies, moduli, *, per_decade=3, times=None)
+morphogen.homogenization.harmonic.viscous_rows(problem, materials)
 morphogen.homogenization.hierarchy.HierarchyLaw(levels, branches=<factory>)
 morphogen.homogenization.hierarchy.HierarchyLaw.effective
 morphogen.homogenization.hierarchy.HierarchyLaw.entries(self)

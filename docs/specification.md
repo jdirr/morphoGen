@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.273 |
+| Version | 1.274 |
 | Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -392,6 +392,8 @@ centred on morphological modelling.
 | Spherical volume elements (2026-12-02) | The volume elements of Glüge, Weber & Bertram (2012): balls cut out of a microstructure that is not periodic, each point of their sphere coupled to its antipode, and the anisotropy that the shape and the conditions give to the apparent stiffness. |
 | Delivered | FR-H58 (`mesh.ball`, `homogenization.fe.antipodal_map`, the condition `antipodal`, [theory.md](theory.md) §154): meshes of the ball symmetric with respect to their centre (4- and 10-node), the antipodal conditions on any mesh of a centrosymmetric region (matched antipodes, else interpolated in the faces) for the elastic, transport and nonlinear problems; the mean strain exact, the stiffness between the static and the kinematic ones, equal to the kinematic one for a centrosymmetric microstructure |
 | Delivered | FR-V8 (`rve.spherical`, `postprocess.log_anisotropy`, `postprocess.cubic_log_anisotropy`): balls and cubes cut out of one microstructure at common centres and element size, solved under their conditions; the logarithmic anisotropy, its non-cubic part and the Zener ratio of the mean stiffness; the rows of the statistical analysis of sizes |
+| Attenuation of waves (2026-12-02) | The waves of a homogenized viscoelastic medium: their speed and their attenuation by the dissipation of the phases, and the damped Bloch waves of the periodic cell that also scatter. |
+| Delivered | FR-H59 (`homogenization.attenuation`, the harmonic property `wave_attenuation`, [theory.md](theory.md) §155): the Christoffel problem of the complex stiffness and the mean density (the phase velocity, attenuation, inverse quality factor and loss per wavelength of each wave along any direction; the P and S waves of the isotropic part, entries of the tables and of RVE studies); the damped Bloch waves of the mesh of a cell along an axis by wave finite elements (condensation on the faces, the quadratic eigenproblem, the waves that decay, their polarization and coherence); the exact waves across a laminate (Rytov) |
 
 ## 4. Scope
 
@@ -630,6 +632,7 @@ version, 0.1).
 | FR-H56 | Homogenization of strands: the cell of a strand periodic along its axis under the strains of a beam (tension, torsion, bending), its resultants and tangent stiffness, the bending with friction under tension (stick, slip, hysteresis); against the thin-rod theory and Papailiou's bounds; in the runs and the interface | S | 1d |
 | FR-H57 | Fracture of periodic cells of the plane by the phase-field cohesive zone model (strength and toughness independent of the regularization length): densities, a solid of correlated lognormal strength and toughness, a uniaxial strain along a direction, the work, peak stress and modulus, the exact derivatives of the whole path; the fracture in twelve directions on shared realizations and its dependence on the direction (D corrected for the noise, the swing) | S | 1d |
 | FR-H58 | Antipodal boundary conditions on volume elements symmetric with respect to their centre (balls, boxes): the same fluctuation at antipodes, opposite tractions; meshes of the ball whose sphere's nodes come in antipodal pairs; Hill's lemma for any microstructure; elastic, transport and nonlinear problems | S | 1d |
+| FR-H59 | Attenuation of waves in homogenized viscoelastic media: the plane waves of the effective complex stiffness and mean density along any direction (phase velocity, attenuation, quality factor); the damped Bloch waves of a periodic cell along an axis (dissipation and scattering) by wave finite elements, checked against the exact waves of laminates | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1496,6 +1499,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.271 | 2026-12-02 | Cells designed for their fracture: stochastic fracture topology optimization (FR-O8, §3.12) |
 | 1.272 | 2026-12-02 | Canonical cellular motifs and their descriptors; the tools of the interface (FR-M10, FR-I12, §3.12) |
 | 1.273 | 2026-12-02 | Spherical volume elements: antipodal conditions, the logarithmic anisotropy of the apparent stiffness, balls against cubes (FR-H58, FR-V8, §3.12) |
+| 1.274 | 2026-12-02 | Attenuation of waves in homogenized viscoelastic media; damped Bloch waves (FR-H59, §3.12) |
 
 ## 14. References
 

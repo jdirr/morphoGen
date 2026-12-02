@@ -1192,6 +1192,12 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
             "homogenization: static uniform (subc) conditions cannot be applied to porous "
             "media (Dirrenberger et al. 2014); use 'mixed'"
         )
+    if "wave_attenuation" in props and any(
+        not m.void and m.density is None for m in materials.values()
+    ):
+        raise ConfigError(
+            "homogenization.properties: 'wave_attenuation' needs the density of each solid material"
+        )
     loadings_raw = data.get("loadings") or {}
     if not isinstance(loadings_raw, dict):
         raise ConfigError("homogenization.loadings: a mapping name -> loading")
@@ -1270,7 +1276,8 @@ def _homogenization(data, base: Path | None = None) -> HomogenizationSpec:
     if not mean_temperature > 0.0:
         raise ConfigError("homogenization.mean_temperature: an absolute temperature (K)")
     spectra = {}
-    for key, needed in (("frequencies", ("dynamic_stiffness", "complex_conductivity")),
+    harmonic_frequencies = ("dynamic_stiffness", "complex_conductivity", "wave_attenuation")
+    for key, needed in (("frequencies", harmonic_frequencies),
                         ("wavelengths", ("refractive_index",))):  # fmt: skip
         values = data.get(key)
         if values is not None:

@@ -200,7 +200,8 @@ homogenization:        # apparent properties of every realization
                # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
                # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
-               # (fft): dynamic_stiffness, complex_conductivity, refractive_index;
+               # (fft): dynamic_stiffness, complex_conductivity, refractive_index,
+               # wave_attenuation (the waves of the homogenized medium: densities);
                # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
                # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
                # their first-order reversal curves, homogenization.micromagnetics); flow
@@ -243,7 +244,8 @@ homogenization:        # apparent properties of every realization
                # unit viscosity), resistance (1 / permeance), open_area, thickness;
                # plate_inertance (the same): length (the mass of the potential flow per
                # unit area over the density), conductivity, tortuosity, end_correction
-  frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
+  frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity,
+                             # wave_attenuation
   applied_fields: [1.0e3, 1.0e5, 1.0e6]   # magnetization_curve: the applied mean fields
                        # (A/m: magnitudes along x, or vectors [Hx, Hy, Hz]); the tetrahedral
                        # mesh of the whole cell (finite elements), its saturating phases
@@ -435,7 +437,8 @@ rve:                   # turns the run into an RVE study
                # quantities of the paths: <path>.<quantity>[@<time>][.<bc>], tension.S11@5,
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,
-               # dynamic_stiffness.shear_loss_1, poroelastic.biot_coefficient,
+               # dynamic_stiffness.shear_loss_1, wave_attenuation.s_attenuation_1,
+               # poroelastic.biot_coefficient,
                # hydraulic_permeability.mean, acoustic.tortuosity, plate_stiffness.A11
                # (plate_stiffness.bending_E1, .swelling_kappa1 ...: the windows of a
                # plate of mesh.plate by their areas);

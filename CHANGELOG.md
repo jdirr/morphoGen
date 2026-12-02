@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+* Attenuation of waves in homogenized viscoelastic media
+  ([docs/physics.md](docs/physics.md#attenuation-of-waves), [docs/theory.md](docs/theory.md)
+  §155). The effective complex stiffness of a cell and its mean density make a viscoelastic
+  medium whose plane waves come from the Christoffel tensor of the complex stiffness: along
+  any direction, the phase velocity, the attenuation (nepers per unit length), the inverse
+  quality factor and the loss per wavelength of the quasi-longitudinal and the two
+  quasi-transverse waves (`plane_waves`, `wave_attenuation` on voxel images and meshes of
+  periodic cells); the harmonic property `wave_attenuation` of `homogenize`, of the
+  configurations and of the command line gives those of the P and S waves of the isotropic
+  part at each frequency (`wave_attenuation.p_attenuation_1`, `.s_inverse_quality_2` ...),
+  for the tables and the statistics of RVE studies. The homogenized medium attenuates by
+  dissipation only: the damped Bloch waves of the mesh of a periodic cell along an axis
+  (`bloch_attenuation`, by wave finite elements: the cell condensed on its faces, the
+  quadratic eigenproblem of the waves that decay, their polarization and coherence) add the
+  scattering, and tend to the homogenized waves as (kL)²; across a laminate they are those
+  of Rytov's transfer matrices (`laminate_bloch`) to 1e-7, Bragg's attenuation in its band
+  gaps included. Public interface: `morphogen.homogenization.attenuation` (`plane_waves`,
+  `wave_attenuation`, `WaveAttenuation`, `bloch_attenuation`, `BlochAttenuation`,
+  `laminate_bloch`, `christoffel`, `mean_density`, `MODES`, `STEMS`), also from
+  `morphogen.homogenization`; `morphogen.homogenization.harmonic` (`viscous_rows`,
+  `complex_laws`); the harmonic property `wave_attenuation`.
 * Spherical volume elements, after Glüge, Weber & Bertram (2012) and Glüge & Weber (2013)
   ([docs/rve.md](docs/rve.md#spherical-volume-elements), [docs/theory.md](docs/theory.md)
   §154). The antipodal boundary conditions (`antipodal`, aliases `antipodic`, `abc`): on a
