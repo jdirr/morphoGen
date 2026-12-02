@@ -91,6 +91,23 @@ materials:
       the elastic constants at room temperature (Featherston and Neighbours); the other
       values those of the element (CRC).
 
+  niobium_crystal:
+    title: niobium (single crystal)
+    category: crystal
+    description: body-centred cubic niobium
+    aliases: [nb_crystal]
+    temperature: 27 °C
+    cubic: 246 134 28.7 GPa
+    density: 8570 kg/m^3
+    conductivity: 53.7 W/(m K)
+    expansion: 7.3 ppm/K
+    specific_heat: 265 J/(kg K)
+    electrical_conductivity: 6.58 MS/m
+    sources: [bolef_1961, crc]
+    note: >-
+      the elastic constants at 27 °C (Bolef); Zener's ratio 2 C44 / (C11 - C12) = 0.51,
+      below 1 as in few cubic metals. The other values those of the element (CRC).
+
   silver_crystal:
     title: silver (single crystal)
     category: crystal

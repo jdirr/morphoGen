@@ -1,0 +1,192 @@
+# The biological materials of the library of materials of morphoGen (docs/library.md):
+# mineralized tissues (bone, teeth, shells), wood and silks, at room temperature, wet
+# (tissues) or at 12 % moisture content (wood). Their properties vary from one individual,
+# tree or site to the next, with age and with water: the values of the material studied
+# should replace these. Bone and wood are orthotropic in their axes 1, 2, 3, the axis 3
+# along the bone or the grain. Soft tissues (tendon, ligament, cartilage, skin) are not
+# here: their behaviour, nonlinear and viscoelastic, is a law of their own
+# (docs/behaviours.md).
+materials:
+  cortical_bone:
+    title: cortical bone (human femur)
+    category: biological
+    description: >-
+      compact bone of the diaphysis of the human femur, wet, orthotropic in its radial (1),
+      circumferential (2) and longitudinal (3) axes
+    aliases: [compact_bone]
+    orthotropic:
+      young_1: 12.0 GPa
+      young_2: 13.4 GPa
+      young_3: 20.0 GPa
+      shear_23: 6.23 GPa
+      shear_13: 5.61 GPa
+      shear_12: 4.53 GPa
+      poisson_12: 0.376
+      poisson_13: 0.222
+      poisson_23: 0.235
+    density: 1900 kg/m^3
+    tensile_strength: 133 MPa
+    compressive_strength: 193 MPa
+    sources: [ashman_1984, reilly_burstein_1975, typical]
+    note: >-
+      the technical constants of Ashman et al. by continuous ultrasonic waves, whose
+      stiffness they measured (C11 18.0, C22 20.2, C33 27.6, C44 6.23, C55 5.61, C66 4.52,
+      C12 9.98, C13 10.1, C23 10.7 GPa); the strengths along the axis of the bone (Reilly
+      and Burstein: across it 51 MPa in tension and 133 MPa in compression); the density
+      typical of cortical bone (1.8 to 2.0 g/cm^3).
+
+  trabecular_bone_tissue:
+    title: trabecular bone tissue (human femur)
+    category: biological
+    description: >-
+      the mineralized tissue of the trabeculae of cancellous bone, wet: the solid phase of
+      the images of trabecular bone (not the porous bone itself)
+    aliases: [trabecular_tissue, cancellous_bone_tissue]
+    young: 18.0 GPa
+    poisson: 0.3
+    density: 1900 kg/m^3
+    sources: [bayraktar_2004, typical]
+    note: >-
+      the modulus of the tissue of human femurs by finite element models of specimens
+      fitted to their mechanical tests (Bayraktar et al.: 18.0 ± 2.8 GPa, against 19.9 ±
+      1.8 GPa for the cortical tissue of the same donors); Poisson's ratio 0.3, assumed as
+      such models do; the density typical of bone tissue.
+
+  dentin:
+    title: dentin (human)
+    category: biological
+    description: the mineralized tissue of the bulk of human teeth, under the enamel, wet
+    aliases: [dentine]
+    young: 22.5 GPa
+    poisson: 0.3
+    density: 2100 kg/m^3
+    sources: [kinney_2003, typical]
+    note: >-
+      the middle of the ranges of Young's modulus (20 to 25 GPa) and of the shear modulus
+      (7 to 10 GPa) of the critical review of Kinney et al.; Poisson's ratio 0.3 gives a
+      shear modulus of 8.7 GPa, within theirs. The density typical of dentin.
+
+  enamel:
+    title: enamel (human)
+    category: biological
+    description: >-
+      the outer layer of the crowns of teeth, the hardest tissue of the body: rods of
+      crystals of apatite
+    aliases: [tooth_enamel]
+    young: 80 GPa
+    poisson: 0.3
+    density: 2950 kg/m^3
+    sources: [habelitz_2001, typical]
+    note: >-
+      the mean of its moduli along and across its rods by nanoindentation (87.5 and 72.2
+      GPa, Habelitz et al.), as an isotropic tissue; Poisson's ratio 0.3, assumed. The
+      density typical of enamel.
+
+  nacre:
+    title: nacre (mother of pearl)
+    category: biological
+    description: >-
+      the layers of tablets of aragonite bound by organic matter of the shells of molluscs
+      (the pearl oyster Pinctada), wet
+    aliases: [mother_of_pearl]
+    young: 60 GPa
+    poisson: 0.3
+    density: 2700 kg/m^3
+    tensile_strength: 140 MPa
+    sources: [jackson_1988, typical]
+    note: >-
+      wet nacre of Pinctada (Jackson et al.; dry, 70 GPa and 170 MPa; its work of fracture
+      350 to 1240 J/m^2 with the span and the water); Poisson's ratio 0.3, assumed; the
+      density typical of nacre. Its tablets are the aragonite of the library.
+
+  sitka_spruce:
+    title: Sitka spruce (clear wood)
+    category: wood
+    description: >-
+      Picea sitchensis, a softwood, at 12 % moisture content, orthotropic in its radial
+      (1), tangential (2) and longitudinal (3, the grain) axes
+    aliases: [spruce, picea_sitchensis]
+    temperature: 20 °C
+    orthotropic:
+      young_1: 0.927 GPa
+      young_2: 0.511 GPa
+      young_3: 11.9 GPa
+      shear_23: 0.725 GPa
+      shear_13: 0.760 GPa
+      shear_12: 0.0356 GPa
+      poisson_12: 0.435
+      poisson_31: 0.372
+      poisson_32: 0.467
+    density: 450 kg/m^3
+    flexural_strength: 70 MPa
+    compressive_strength: 38.7 MPa
+    sources: [wood_handbook_2010]
+    note: >-
+      E_L the modulus of elasticity of the Wood Handbook (10.8 GPa, in bending) increased
+      by 10 %, as it says, to remove the deflection of shear; E_R, E_T, G_LR, G_LT, G_RT
+      its ratios to E_L (0.078, 0.043, 0.064, 0.061, 0.003); the Poisson's ratios mu_RT,
+      mu_LR, mu_LT (the minor ones measured, mu_TR, mu_RL, mu_TL = 0.245, 0.040, 0.025,
+      differ from those of the symmetry of the stiffness, as usual in wood); the density
+      of its specific gravity 0.40 at 12 % moisture content; the modulus of rupture and the
+      compressive strength along the grain.
+
+  douglas_fir:
+    title: Douglas-fir, coast (clear wood)
+    category: wood
+    description: >-
+      Pseudotsuga menziesii, a softwood, at 12 % moisture content, orthotropic in its
+      radial (1), tangential (2) and longitudinal (3, the grain) axes
+    aliases: [pseudotsuga_menziesii]
+    temperature: 20 °C
+    orthotropic:
+      young_1: 1.00 GPa
+      young_2: 0.737 GPa
+      young_3: 14.7 GPa
+      shear_23: 1.15 GPa
+      shear_13: 0.943 GPa
+      shear_12: 0.103 GPa
+      poisson_12: 0.390
+      poisson_31: 0.292
+      poisson_32: 0.449
+    density: 540 kg/m^3
+    flexural_strength: 85 MPa
+    compressive_strength: 49.9 MPa
+    sources: [wood_handbook_2010]
+    note: >-
+      E_L the modulus of elasticity of the Wood Handbook (13.4 GPa, in bending) increased
+      by 10 %, as it says, to remove the deflection of shear; E_R, E_T, G_LR, G_LT, G_RT
+      its ratios to E_L (0.068, 0.050, 0.064, 0.078, 0.007); the Poisson's ratios mu_RT,
+      mu_LR, mu_LT (mu_TR, mu_RL, mu_TL measured 0.374, 0.036, 0.029); the density of its
+      specific gravity 0.48 at 12 % moisture content; the modulus of rupture and the
+      compressive strength along the grain.
+
+  spider_dragline_silk:
+    title: spider dragline silk (Araneus diadematus)
+    category: fibre
+    description: the major ampullate silk of the garden spider, its safety line
+    aliases: [dragline_silk, spider_silk]
+    young: 10 GPa
+    poisson: 0.3
+    density: 1300 kg/m^3
+    tensile_strength: 1.1 GPa
+    elongation: 27 %
+    sources: [gosline_1999, typical]
+    note: >-
+      the initial modulus, strength and extensibility of Gosline et al. (its toughness
+      some 160 MJ/m^3, more than that of aramid fibres); isotropic, Poisson's ratio 0.3
+      assumed (the fibre itself is anisotropic); the density typical of silk.
+
+  silkworm_silk:
+    title: silkworm silk (Bombyx mori)
+    category: fibre
+    description: the cocoon silk of the domestic silkworm
+    aliases: [bombyx_mori_silk]
+    young: 7 GPa
+    poisson: 0.3
+    density: 1300 kg/m^3
+    tensile_strength: 0.6 GPa
+    elongation: 18 %
+    sources: [gosline_1999, typical]
+    note: >-
+      the initial modulus, strength and extensibility that Gosline et al. compare with
+      spider silks; isotropic, Poisson's ratio 0.3 assumed; the density typical of silk.

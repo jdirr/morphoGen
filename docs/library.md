@@ -3,11 +3,13 @@
 The phases of a microstructure are made of materials: an epoxy and the glass of its
 fibres, a ferritic steel and its cementite, a titanium alloy and its pores. morphoGen has
 a library of these constituent materials (`morphogen.library`): metals and alloys, single
-crystals, ceramics and glasses, polymers and elastomers, fibres and fluids, each with its
-properties and the references they come from. A phase takes a material of the library by
-its name, in Python, in configuration files, on the command line and in the graphical
-interface, and its properties are then those of every computation: the elastic constants
-(isotropic, of a crystal in its axes, or of a fibre about its axis), the density, the
+crystals and the minerals of rocks and shells, rocks, ceramics and glasses, polymers and
+elastomers, fibres, biological tissues and woods, and fluids, each with its properties and
+the references they come from. A phase takes a material of the library by its name, in
+Python, in configuration files, on the command line and in the graphical interface, and its
+properties are then those of every computation: the elastic constants (isotropic, of a
+crystal in its axes, of a fibre about its axis, or orthotropic in the axes of a bone or a
+wood), the density, the
 thermal conductivity and expansion, the electrical conductivity, the permittivity and the
 permeability, the refractive index — and, on request, a behaviour of its own.
 
@@ -21,31 +23,46 @@ library and replace some of its values, and a user may add files of materials of
 
 | Category | Materials | Names |
 |---|---|---|
-| metal | 18 | `aluminium`, `aluminium_2024_t3`, `aluminium_6061_t6`, `aluminium_7075_t6`, `copper`, `gold`, `inconel_718`, `iron`, `magnesium`, `magnesium_az31b`, `nickel`, `silver`, `stainless_304`, `stainless_316l`, `steel_s235`, `steel_s355`, `titanium_ti6al4v`, `tungsten` |
-| crystal | 15 | `aluminium_crystal`, `cobalt_crystal`, `copper_crystal`, `diamond`, `gold_crystal`, `hydroxyapatite_crystal`, `ice_crystal`, `iron_crystal`, `magnesium_crystal`, `nickel_crystal`, `silicon_crystal`, `silver_crystal`, `titanium_crystal`, `tungsten_crystal`, `zirconium_crystal` |
+| metal | 19 | `aluminium`, `aluminium_2024_t3`, `aluminium_6061_t6`, `aluminium_7075_t6`, `copper`, `gold`, `inconel_718`, `iron`, `magnesium`, `magnesium_az31b`, `nickel`, `niobium`, `silver`, `stainless_304`, `stainless_316l`, `steel_s235`, `steel_s355`, `titanium_ti6al4v`, `tungsten` |
+| crystal | 23 | `aluminium_crystal`, `aragonite_crystal`, `calcite_crystal`, `cobalt_crystal`, `copper_crystal`, `corundum_crystal`, `diamond`, `gold_crystal`, `halite_crystal`, `hydroxyapatite_crystal`, `ice_crystal`, `iron_crystal`, `magnesium_crystal`, `nickel_crystal`, `niobium_crystal`, `olivine_crystal`, `periclase_crystal`, `quartz_crystal`, `silicon_crystal`, `silver_crystal`, `titanium_crystal`, `tungsten_crystal`, `zirconium_crystal` |
 | ceramic | 3 | `alumina`, `silicon_carbide`, `zirconia_3y` |
 | glass | 3 | `borosilicate_glass`, `fused_silica`, `soda_lime_glass` |
+| rock | 5 | `basalt`, `granite`, `limestone`, `marble`, `sandstone` |
 | polymer | 10 | `abs`, `epoxy`, `epoxy_3501_6`, `pla`, `pmma`, `polycarbonate`, `polyethylene_hd`, `polypropylene`, `polystyrene`, `ptfe` |
 | elastomer | 2 | `natural_rubber`, `pdms_sylgard_184` |
-| fibre | 4 | `carbon_as4`, `carbon_t300`, `e_glass`, `s2_glass` |
+| fibre | 6 | `carbon_as4`, `carbon_t300`, `e_glass`, `s2_glass`, `silkworm_silk`, `spider_dragline_silk` |
+| biological | 5 | `cortical_bone`, `dentin`, `enamel`, `nacre`, `trabecular_bone_tissue` |
+| wood | 2 | `douglas_fir`, `sitka_spruce` |
 | fluid | 2 | `air`, `water` |
 
 The metals are polycrystals without texture, isotropic. The single crystals give their
 elastic constants in their own axes (cubic `C11, C12, C44`; hexagonal `C11, C12, C13,
-C33, C44`, the axis c along the axis 3): the grains of a polycrystal turn them by their
-orientations. The carbon fibres are transversely isotropic about their axis, the axis 3 of
-their material, which the tows of woven textiles turn along their paths (and the aligned
-fibres of a unidirectional tow keep along its axis). The fluids carry no stress: their materials hold their transport
+C33, C44`, the axis c along the axis 3; trigonal `C11, C12, C13, C14, C33, C44`, the axis
+c along the axis 3 and a diad along the axis 1; orthorhombic `C11, C12, C13, C22, C23,
+C33, C44, C55, C66` in the axes of the crystal): the grains of a polycrystal turn them by
+their orientations. Among them are the minerals of rocks and shells — quartz and calcite
+(trigonal), aragonite and olivine (orthorhombic), corundum, periclase and halite — whose
+Hill averages are the moduli of their aggregates without texture. The rocks are isotropic,
+typical values of their class (a granite, a basalt, a sandstone, a limestone, a marble):
+a rock varies by a factor of two or more with its porosity, cracks, saturation and
+weathering, and its note gives the ranges. Cortical bone is orthotropic in its radial (1),
+circumferential (2) and longitudinal (3) axes, from the technical constants measured by
+Ashman et al.; the woods are orthotropic in their radial (1), tangential (2) and
+longitudinal (3) axes, at 12 % moisture (the Wood Handbook); the tissues of trabecular
+bone, dentin, enamel and nacre are isotropic, and the silks are fibres. The carbon fibres
+are transversely isotropic about their axis, the axis 3 of their material, which the tows
+of woven textiles turn along their paths (and the aligned fibres of a unidirectional tow
+keep along its axis). The fluids carry no stress: their materials hold their transport
 coefficients, and air gives the acoustics of porous media its fluid. The names are found in
 any case, with spaces or hyphens for the underscores, and by their aliases
-(`Aluminum 6061-T6`, `ti64`, `t300`, `hdpe`, `pyrex`...).
+(`Aluminum 6061-T6`, `ti64`, `t300`, `hdpe`, `pyrex`, `quartz`, `sapphire`...).
 
 Each material holds the values that its sources give, among these, in SI units (the
 permittivity and the permeability relative to the vacuum):
 
 | Value | What it is |
 |---|---|
-| `young`, `poisson` (or `bulk`, `shear`); `cubic`, `hexagonal`, `transversely_isotropic`, `stiffness` | the elastic constants |
+| `young`, `poisson` (or `bulk`, `shear`); `cubic`, `hexagonal`, `trigonal`, `orthorhombic`, `transversely_isotropic`, `orthotropic`, `stiffness` | the elastic constants |
 | `density` | the density |
 | `conductivity`, `expansion`, `specific_heat` | the thermal conductivity, the coefficient of linear thermal expansion, the specific heat |
 | `electrical_conductivity`, `permittivity`, `permeability`, `refractive_index` | the electrical conductivity, the relative permittivity and permeability, the refractive index `n` or `(n, k)` |
@@ -54,14 +71,16 @@ permittivity and the permeability relative to the vacuum):
 | `melting_point`, `glass_transition` | the temperatures of melting (the solidus of alloys) and of glass transition |
 | `viscosity`, `sound_speed`, `heat_ratio`, `prandtl`, `pressure` | the fluids: their viscosity, speed of sound, ratio of the specific heats, Prandtl number, pressure |
 
-and derives others: the isotropic moduli of a crystal (the Hill average over uniform
-orientations: its polycrystal without texture) and of a fibre (its Young's modulus and
-Poisson's ratio along its axis), the volumetric heat capacity `rho c_p`, the thermal
+and derives others: the isotropic moduli of a crystal or of an orthotropic material (the
+Hill average over uniform orientations: for a crystal, its polycrystal without texture) and
+of a fibre (its Young's modulus and Poisson's ratio along its axis), the volumetric heat
+capacity `rho c_p`, the thermal
 diffusivity `k / (rho c_p)`, and the fracture energy of the toughness in plane strain,
 `G_c = K_IC^2 (1 - nu^2) / E`. The [theory notes](theory.md#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library)
 check the values against each other: the single crystals against the polycrystals of the
-same metals, the fibres against their engineering constants, the fluids against the gas of
-the acoustics.
+same metals, the fibres against their engineering constants, the crystals of lower symmetry
+against their symmetry, cortical bone against the stiffness measured, the woods against
+their engineering constants, the fluids against the gas of the acoustics.
 
 ## In Python
 
@@ -224,5 +243,10 @@ ASM, Kaye and Laby), the standards of steels and glasses (EN 10025, EN 1993, EN 
 A240), the measures of the elastic constants of single crystals (Simmons and Wang, and the
 papers of each crystal), the evaluations of ceramics of Munro, the constituents of the
 World-Wide Failure Exercise (Soden, Hinton and Kaddour), the data of producers (fibres,
-glasses, silicone) and of IAPWS (water); the polymers are typical values of their class,
-which the material of a study should replace.
+glasses, silicone) and of IAPWS (water), the measures of the elastic constants of minerals
+(Bechmann and Ogi et al. for quartz, Chen et al. for calcite, Liu et al. for aragonite,
+Abramson et al. for olivine, Wachtman et al. for corundum, Spetzler for periclase), of bone,
+teeth, nacre and silks (Ashman et al., Reilly and Burstein, Bayraktar et al., Kinney et al.,
+Habelitz et al., Jackson et al., Gosline et al.), and the Wood Handbook of the Forest
+Products Laboratory; the polymers and the rocks are typical values of their class, which
+the material of a study should replace.

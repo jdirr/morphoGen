@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.274 |
+| Version | 1.275 |
 | Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -394,6 +394,8 @@ centred on morphological modelling.
 | Delivered | FR-V8 (`rve.spherical`, `postprocess.log_anisotropy`, `postprocess.cubic_log_anisotropy`): balls and cubes cut out of one microstructure at common centres and element size, solved under their conditions; the logarithmic anisotropy, its non-cubic part and the Zener ratio of the mean stiffness; the rows of the statistical analysis of sizes |
 | Attenuation of waves (2026-12-02) | The waves of a homogenized viscoelastic medium: their speed and their attenuation by the dissipation of the phases, and the damped Bloch waves of the periodic cell that also scatter. |
 | Delivered | FR-H59 (`homogenization.attenuation`, the harmonic property `wave_attenuation`, [theory.md](theory.md) §155): the Christoffel problem of the complex stiffness and the mean density (the phase velocity, attenuation, inverse quality factor and loss per wavelength of each wave along any direction; the P and S waves of the isotropic part, entries of the tables and of RVE studies); the damped Bloch waves of the mesh of a cell along an axis by wave finite elements (condensation on the faces, the quadratic eigenproblem, the waves that decay, their polarization and coherence); the exact waves across a laminate (Rytov) |
+| Minerals, rocks and biological materials (2026-12-02) | The library of materials fed from the literature, beyond the materials of engineering: the minerals of rocks and shells, rocks, and biological materials (bone, teeth, nacre, wood, silks), with the elastic forms they need. |
+| Delivered | FR-H60 (`morphogen.library`, [theory.md](theory.md) §126): the elastic forms `trigonal` (six constants, the axis c along 3 and a diad along 1), `orthorhombic` (nine constants) and `orthotropic` (the engineering constants of bone and wood, one Poisson's ratio of each pair, the other from the symmetry), their Hill averages; 7 minerals (quartz and calcite, trigonal; aragonite and olivine, orthorhombic; corundum; periclase and halite, cubic) from the measures of their constants, niobium (polycrystal and crystal, for the Cu-Nb composites), 5 rocks (typical values of their class, with their ranges), cortical bone (orthotropic, Ashman et al.), the tissues of trabecular bone, dentin, enamel and nacre, two woods (orthotropic, the Wood Handbook) and two silks: 80 materials in 11 categories; checked: the symmetries of quartz and aragonite under the turns that keep them, the Hill averages between the bounds, the niobium crystal against its polycrystal (0.3 %), the stiffness of cortical bone against the one measured (0.54 %), the woods against their engineering constants |
 
 ## 4. Scope
 
@@ -633,6 +635,7 @@ version, 0.1).
 | FR-H57 | Fracture of periodic cells of the plane by the phase-field cohesive zone model (strength and toughness independent of the regularization length): densities, a solid of correlated lognormal strength and toughness, a uniaxial strain along a direction, the work, peak stress and modulus, the exact derivatives of the whole path; the fracture in twelve directions on shared realizations and its dependence on the direction (D corrected for the noise, the swing) | S | 1d |
 | FR-H58 | Antipodal boundary conditions on volume elements symmetric with respect to their centre (balls, boxes): the same fluctuation at antipodes, opposite tractions; meshes of the ball whose sphere's nodes come in antipodal pairs; Hill's lemma for any microstructure; elastic, transport and nonlinear problems | S | 1d |
 | FR-H59 | Attenuation of waves in homogenized viscoelastic media: the plane waves of the effective complex stiffness and mean density along any direction (phase velocity, attenuation, quality factor); the damped Bloch waves of a periodic cell along an axis (dissipation and scattering) by wave finite elements, checked against the exact waves of laminates | S | 1d |
+| FR-H60 | The library of materials beyond engineering: minerals (crystals of trigonal and orthorhombic symmetry), rocks, and biological materials (bone, teeth, nacre, wood, silks), orthotropic where they are, from the literature, with their sources | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1500,6 +1503,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.272 | 2026-12-02 | Canonical cellular motifs and their descriptors; the tools of the interface (FR-M10, FR-I12, §3.12) |
 | 1.273 | 2026-12-02 | Spherical volume elements: antipodal conditions, the logarithmic anisotropy of the apparent stiffness, balls against cubes (FR-H58, FR-V8, §3.12) |
 | 1.274 | 2026-12-02 | Attenuation of waves in homogenized viscoelastic media; damped Bloch waves (FR-H59, §3.12) |
+| 1.275 | 2026-12-02 | The library of materials: minerals, rocks, biological materials; trigonal, orthorhombic and orthotropic forms (FR-H60, §3.12) |
 
 ## 14. References
 

@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+* The library of materials beyond engineering ([docs/library.md](docs/library.md),
+  [docs/theory.md](docs/theory.md) §126): minerals, rocks and biological materials from the
+  literature, 80 materials in 11 categories. The elastic forms `trigonal` (`C11, C12, C13,
+  C14, C33, C44`, the axis c along 3 and a diad along 1), `orthorhombic` (`C11, C12, C13,
+  C22, C23, C33, C44, C55, C66`) and `orthotropic` (the engineering constants `young_1..3`,
+  `shear_23, shear_13, shear_12` and one Poisson's ratio `poisson_ij` of each pair, the other
+  from the symmetry of the compliance), in the files of the library and in the users' files,
+  with their Hill averages. The minerals of rocks and shells (category `crystal`): quartz and
+  calcite (trigonal), aragonite and olivine (orthorhombic), corundum (`sapphire`), periclase
+  and halite, from the measures of their elastic constants; niobium, as a polycrystal and as
+  a crystal, for the Cu-Nb composites. Five rocks (`rock`: granite, basalt, sandstone,
+  limestone, marble), typical values of their class with the ranges in their notes. The
+  biological materials (`biological`, `wood`, `fibre`): cortical bone, orthotropic (the
+  technical constants of Ashman et al., whose measured stiffness they give within 0.54 %),
+  the tissues of trabecular bone, dentin, enamel and nacre, Sitka spruce and Douglas fir
+  (orthotropic, the Wood Handbook at 12 % moisture), spider dragline and silkworm silks.
+  Public interface: `morphogen.library.CRYSTAL_CONSTANTS`, `morphogen.library.ORTHOTROPIC`,
+  `morphogen.library.entries.crystal_stiffness`, `orthotropic_stiffness`; the forms
+  `trigonal`, `orthorhombic` and `orthotropic` of the entries. Also corrected: the moduli
+  among the engineering constants of a fibre were printed without their unit in SI units.
 * Attenuation of waves in homogenized viscoelastic media
   ([docs/physics.md](docs/physics.md#attenuation-of-waves), [docs/theory.md](docs/theory.md)
   §155). The effective complex stiffness of a cell and its mean density make a viscoelastic

@@ -1,7 +1,8 @@
 """The library of materials (morphogen.library): its units, its entries and their values
 checked against each other and against theory (the single crystals against the
 polycrystals of the same metals, the fibres against their engineering constants, the
-fluids against the gases of the acoustics), the materials it gives the computations in
+crystals of lower symmetry against their symmetry, bone and wood against the constants
+measured, the fluids against the gases of the acoustics), the materials it gives the computations in
 Python, in configurations, on the command line and in the interface, and the libraries of
 the users (docs/library.md, theory.md §126)."""
 
@@ -90,9 +91,9 @@ def test_every_entry_gives_its_material():
     """Every material of the library gives a Material, in SI units and in GPa (the same
     values divided by 10^9 for the stresses, the others the same); its sources are known
     references; its names are found in any case and spelling."""
-    assert len(LIBRARY) >= 50
+    assert len(LIBRARY) >= 75
     assert {"metal", "crystal", "ceramic", "glass", "polymer", "elastomer", "fibre",
-            "fluid"} <= set(LIBRARY.categories)  # fmt: skip
+            "fluid", "rock", "biological", "wood"} <= set(LIBRARY.categories)  # fmt: skip
     for e in LIBRARY:
         si, gpa = e.material(), e.material("GPa")
         assert e.sources and all(s in LIBRARY.sources for s in e.sources)
@@ -125,7 +126,7 @@ def test_the_crystals_average_to_the_polycrystals():
     pairs = {"aluminium": "aluminium_crystal", "copper": "copper_crystal",
              "iron": "iron_crystal", "tungsten": "tungsten_crystal",
              "silver": "silver_crystal", "gold": "gold_crystal",
-             "magnesium": "magnesium_crystal"}  # fmt: skip
+             "magnesium": "magnesium_crystal", "niobium": "niobium_crystal"}  # fmt: skip
     for poly, crystal in pairs.items():
         young, poisson = young_poisson(*LIBRARY[crystal].moduli("hill"))
         assert LIBRARY[poly].value("young") == pytest.approx(young, rel=0.02), poly
@@ -159,6 +160,88 @@ def test_the_fibres_keep_their_engineering_constants():
         assert e.value("young", "GPa") == c["axial_young"] / 1e9 and m.symmetry == "hexagonal"
         assert np.allclose(np.diag(m.expansion_tensor()), [*e.values["expansion"][:1] * 2,
                                                             e.values["expansion"][1]])  # fmt: skip
+
+
+def test_minerals_bone_and_wood_in_their_axes():
+    """The crystals of lower symmetry and the orthotropic materials: the trigonal stiffness
+    of quartz kept by a third of a turn about its axis c and a half turn about its diad,
+    not by a sixth; the orthorhombic one of aragonite kept by the half turns about its three
+    axes, not by a quarter; the stiffness of the technical constants of cortical bone
+    within 0.6 % of the one Ashman et al. measured; the engineering constants of wood given
+    back to round-off, its minor Poisson's ratios those of the symmetry; the errors."""
+
+    def turned(material, euler):
+        return np.asarray(material.matrix("elastic", euler=euler))
+
+    quartz = LIBRARY["quartz_crystal"].material("GPa")
+    c = turned(quartz, None)
+    assert LIBRARY["quartz"].symmetry == "trigonal" and c[0, 3] == -17.91 == -c[1, 3] == c[4, 5]
+    assert c[5, 5] == pytest.approx((86.74 - 6.99) / 2, rel=1e-12)
+    assert np.allclose(turned(quartz, [120, 0, 0]), c, atol=1e-10)
+    assert np.allclose(turned(quartz, [0, 180, 0]), c, atol=1e-10)
+    assert np.abs(turned(quartz, [60, 0, 0]) - c).max() > 30.0  # 2 |C14|: not hexagonal
+    aragonite = LIBRARY["aragonite"].material("GPa")
+    c = turned(aragonite, None)
+    for euler in ([180, 0, 0], [0, 180, 0], [90, 180, 90]):
+        assert np.allclose(turned(aragonite, euler), c, atol=1e-10)
+    assert np.abs(turned(aragonite, [90, 0, 0]) - c).max() > 50.0
+    assert (c[0, 0], c[1, 1], c[2, 2], c[1, 2], c[4, 4]) == (171.1, 110.1, 98.4, 41.9, 24.2)
+    # the Hill average of each crystal between the bounds, its bulk modulus exact for cubic
+    for name in ("quartz", "calcite", "aragonite", "olivine", "sapphire", "periclase", "halite"):
+        (kv, gv), (kh, gh), (kr, gr) = (LIBRARY[name].moduli(a) for a in ("voigt", "hill", "reuss"))
+        assert kr <= kh <= kv and gr <= gh <= gv, name
+    c11, c12, _ = LIBRARY["halite"].elasticity[1]
+    assert LIBRARY["halite"].moduli()[0] == pytest.approx((c11 + 2 * c12) / 3, rel=1e-12)
+    # cortical bone: Ashman's measured stiffness from its technical constants
+    measured = {(0, 0): 18.0, (1, 1): 20.2, (2, 2): 27.6, (3, 3): 6.23, (4, 4): 5.61,
+                (5, 5): 4.52, (0, 1): 9.98, (0, 2): 10.1, (1, 2): 10.7}  # fmt: skip
+    bone = np.asarray(LIBRARY["cortical_bone"].material("GPa").matrix("elastic"))
+    for (i, j), value in measured.items():
+        assert bone[i, j] == pytest.approx(value, rel=0.006), (i, j)
+    assert LIBRARY["cortical_bone"].symmetry == "orthotropic"
+    assert bone[0, 3] == bone[2, 5] == 0.0
+    # wood: its constants given back, the minor Poisson's ratios of the symmetry
+    for name, minor in (("sitka_spruce", 0.040), ("douglas_fir", 0.036)):
+        entry = LIBRARY[name]
+        constants = entry.elasticity[1]
+        s = np.linalg.inv(entry.material("GPa").matrix("elastic"))
+        young = [constants[f"young_{i}"] / 1e9 for i in (1, 2, 3)]
+        assert np.allclose(1.0 / np.diag(s)[:3], young, rtol=1e-12)
+        shear = [constants[f"shear_{p}"] / 1e9 for p in ("23", "13", "12")]
+        assert np.allclose(1.0 / np.diag(s)[3:], shear, rtol=1e-12)
+        assert -s[2, 0] / s[2, 2] == pytest.approx(constants["poisson_31"], rel=1e-12)  # nu_LR
+        assert -s[2, 1] / s[2, 2] == pytest.approx(constants["poisson_32"], rel=1e-12)  # nu_LT
+        assert -s[0, 1] / s[0, 0] == pytest.approx(constants["poisson_12"], rel=1e-12)  # nu_RT
+        nu_rl = -s[0, 2] / s[0, 0]
+        assert nu_rl == pytest.approx(constants["poisson_31"] * young[0] / young[2], rel=1e-12)
+        assert 0.4 < nu_rl / minor < 0.8  # the measured nu_RL is larger, as usual in wood
+    rows = {r["property"]: r for r in LIBRARY["sitka_spruce"].rows("GPa")}
+    assert rows["young_3"]["value"] == 11.9 and rows["poisson_31"]["unit"] == ""
+    assert {r["property"]: r["unit"] for r in LIBRARY["carbon_t300"].rows()}["axial_young"] == "Pa"
+    assert "Hill" in rows["young"]["description"]
+    rows = {r["property"]: r for r in LIBRARY["calcite"].rows("GPa")}
+    assert rows["C14"]["value"] == -20.0 and rows["C33"]["unit"] == "GPa"
+    # the errors of the new forms
+    base = {"title": "x", "category": "crystal", "sources": ["typical"]}
+    orthotropic = {"young_1": 1.0, "young_2": 2.0, "young_3": 3.0, "shear_23": 1.0,
+                   "shear_13": 1.0, "shear_12": 1.0, "poisson_12": 0.2, "poisson_13": 0.2,
+                   "poisson_23": 0.2}  # fmt: skip
+    entry = lib.Entry.from_mapping("x", {**base, "orthotropic": orthotropic})
+    assert entry.symmetry == "orthotropic" and entry.isotropic is False
+    for bad in ({k: v for k, v in orthotropic.items() if k != "poisson_23"},
+                {**orthotropic, "poisson_32": 0.1}, {**orthotropic, "poisson_12": 2.0},
+                {**orthotropic, "young_4": 1.0}):  # fmt: skip
+        with pytest.raises(ValueError, match="orthotropic"):
+            lib.Entry.from_mapping("x", {**base, "orthotropic": bad})
+    with pytest.raises(ValueError, match="trigonal: 6 constants"):
+        lib.Entry.from_mapping("x", {**base, "trigonal": "86.7 7.0 11.9 107.2 57.9 GPa"})
+    with pytest.raises(ValueError, match="trigonal: the constants of a stable crystal"):
+        lib.Entry.from_mapping("x", {**base, "trigonal": "86.7 7.0 11.9 -60 107.2 57.9 GPa"})
+    with pytest.raises(ValueError, match="two values"):
+        lib.Entry.from_mapping("x", {**base, "orthorhombic": [3, 1, 1, 3, 1, 3, 1, 1, 1],
+                                     "conductivity": [1.0, 2.0]})  # fmt: skip
+    trigonal = {**base, "trigonal": [3, 1, 1, 0.5, 3, 1], "expansion": [1e-6, 2e-6]}
+    assert lib.Entry.from_mapping("x", trigonal).symmetry == "trigonal"
 
 
 def test_derived_values():

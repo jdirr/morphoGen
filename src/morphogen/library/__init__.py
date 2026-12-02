@@ -1,6 +1,7 @@
 """The library of materials: the constituents of microstructures by name — metals and
-alloys, single crystals, ceramics and glasses, polymers and elastomers, fibres, fluids —
-with their properties and the references they come from, for the computations.
+alloys, single crystals and minerals, rocks, ceramics and glasses, polymers and
+elastomers, fibres, biological tissues and woods, fluids — with their properties and the
+references they come from, for the computations.
 
 The phases of a study take a material of the library by its name, in Python,
 in configuration files, on the command line and in the graphical interface; its
@@ -60,10 +61,12 @@ from __future__ import annotations
 
 from morphogen.library.entries import (
     BEHAVIOURS,
+    CRYSTAL_CONSTANTS,
     DATA,
     DERIVED,
     ELASTIC,
     ENVIRONMENT,
+    ORTHOTROPIC,
     PROPERTIES,
     TRANSVERSE,
     Entry,
@@ -77,11 +80,13 @@ from morphogen.library.units import KINDS, Units, quantity
 
 __all__ = [
     "BEHAVIOURS",
+    "CRYSTAL_CONSTANTS",
     "DATA",
     "DERIVED",
     "ELASTIC",
     "ENVIRONMENT",
     "KINDS",
+    "ORTHOTROPIC",
     "PROPERTIES",
     "TRANSVERSE",
     "Entry",
