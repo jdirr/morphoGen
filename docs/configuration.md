@@ -64,7 +64,8 @@ outputs:
   image: [vti, vtk, mhd, npz, npy, tif]
   labels: [vti]        # tessellations: cell labels
   level_set: [vti]
-  mesh: {formats: [inp, msh, vtu], phases: [1]}   # voxel hexahedra
+  mesh: {formats: [inp, msh, vtu], phases: [1]}   # voxel hexahedra; also k (LS-DYNA) and
+                       # ans (ANSYS APDL), with the elastic materials of the run
   conforming_mesh: [vtu, inp, msh, mesh, xdmf, mail]   # tetrahedra (needs the mesh section);
                        # the triangles of the plane: vtu, inp (plane strain elements), msh,
                        # mesh and the formats of meshio
@@ -87,7 +88,10 @@ outputs:
                        # dual: the flow through the mesh on its polyhedral dual,
                        # velocity: the flow periodic along the axis at this filtration
                        # velocity, convection: linear | linearUpwind}
-  surface: [stl]
+  surface: [stl]       # or {formats: [stl, 3mf, step], phases: all | [0, 1], unit:
+                       # millimeter}: the closed bodies of the phases asked for, which
+                       # share their interfaces and tile the box; 3MF (one file, a
+                       # material per body) and STEP (a solid per connected piece)
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
   shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
@@ -101,6 +105,12 @@ analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cel
                        # union of spheres exactly: exact_V_V, exact_S_V, exact_M_V, exact_chi_V),
                        # exact_grains (the grains of a tessellation on its exact cells; the
                        # grains of seeds against their seeds)
+printability:          # the checks of additive manufacturing of every realization, on its
+  build: +z            # voxels (needs the voxels section): the direction of the build
+  min_wall: 0.3        # the thinnest wall the process builds; min_hole: the narrowest
+  min_hole: 0.5        # channel that drains; overhang_angle: 45 (from the horizontal);
+                       # <name>_<index>_printability.json and the columns printability.*
+                       # (printable, overhang_fraction, islands, trapped_voids...)
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |

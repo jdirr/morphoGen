@@ -12,6 +12,12 @@ writer from the object and the suffix of the file.
 ## File formats
 
 * Volumes: VTK (`.vti`, legacy `.vtk` for FFT codes), XDMF, MetaImage, NumPy, TIFF.
+* Voxel and tetrahedral meshes for LS-DYNA (`.k`: nodes and solid elements in the fixed
+  fields of the keyword format, a part per phase with its section and its elastic
+  material, the node sets of the faces) and for ANSYS Mechanical APDL (`.ans`, read by
+  `/INPUT`: SOLID185, SOLID285 or SOLID187 elements, the materials, the components of the
+  faces), `morphogen.io.structural`, [theory notes](theory.md) §146; ANSYS Workbench reads
+  the Abaqus inputs below as external models too.
 * Conforming tetrahedral meshes and hexahedral voxel meshes, with phase, grain and
   face sets: Abaqus/CalculiX `.inp` (with orientations, sections and the materials of
   the phases: elastic, the nonlinear ones as MFront laws), Gmsh `.msh`,
@@ -49,7 +55,12 @@ writer from the object and the suffix of the file.
   Code_Aster (`morphogen mfront`), checked against morphoGen's own kernels; the user's
   own MFront laws go to AMITEX and Abaqus inputs too, in small or finite strains
   (every phase an MFront law then, Hencky's elasticity for the elastic ones).
-* Watertight STL surfaces for additive manufacturing.
+* Watertight surfaces for additive manufacturing and CAD (`outputs.surface`,
+  `morphogen.io.printing`, [theory notes](theory.md) §145): STL; the bodies of several
+  phases, which share their interfaces and tile the box (`phases: all`), as one 3MF
+  package with a material per body for multi-material printing; and STEP files (AP214) of
+  solids, each connected piece a manifold solid of planar faces bounded by shared edges,
+  read as solids by OpenCascade (FreeCAD) at the volumes of their surfaces.
 * Particles for the discrete element method (`morphogen.io.dem`, `export(...,
   particles=k)`, `morphogen export --particles k`): one phase without its matrix, a
   closed surface per particle (STL solids or files, OBJ objects, VTU), whole across

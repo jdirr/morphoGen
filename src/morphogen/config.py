@@ -37,8 +37,8 @@ from morphogen.library import materials_record
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
 
-SURFACE_FORMATS = ("stl",)
-MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail")
+SURFACE_FORMATS = ("stl", "3mf", "step")
+MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail", "k", "ans")
 HOMOGENIZATION_METHODS = ("auto", "fe", "fft", "xfem", "levels")
 #: Formats of the tables of a run besides .csv (outputs.tables), of the figures and the
 #: videos of the visualization section (the 3D views of VTK are bitmaps)
@@ -217,6 +217,11 @@ class OutputSpec:
     periodic_pairs: bool = False
     periodic_equations: bool = False
     surface: list[str] = field(default_factory=list)
+    #: the phases whose bodies the surfaces are ("all", or a list), or None (the phase 1
+    #: of two phases, each phase but the last of more)
+    surface_phases: list[int] | str | None = None
+    #: the unit of the coordinates of 3MF and STEP files
+    surface_unit: str = "millimeter"
     damask: bool = False
     neper: bool = False
     database: Path | None = None
@@ -685,6 +690,9 @@ class RunConfig:
     visualization: VisualizationSpec | None = None
     threads: int | None = None
     source: dict = field(default_factory=dict)
+    #: the checks of printability of each realization (the options of
+    #: morphogen.analysis.printability.printability), or None
+    printability: dict | None = None
 
 
 def read_config_file(path) -> dict:
@@ -917,6 +925,25 @@ def _outputs(data, base: Path) -> OutputSpec:
         "shell_section",
     }
     _check_keys("outputs", data, allowed)
+    surface = data.get("surface")
+    surface_phases, surface_unit = None, "millimeter"
+    if isinstance(surface, dict):
+        _check_keys("outputs.surface", surface, {"formats", "phases", "unit"})
+        surface_phases = surface.get("phases")
+        surface_unit = str(surface.get("unit", "millimeter"))
+        surface = surface.get("formats", ["stl"])
+        if surface_phases is not None and surface_phases != "all":
+            if isinstance(surface_phases, (str, int)) or not all(
+                isinstance(k, int) and 0 <= k <= 255 for k in surface_phases
+            ):
+                raise ConfigError("outputs.surface.phases: 'all' or a list of phases")
+            surface_phases = [int(k) for k in surface_phases]
+        from morphogen.io.printing import UNITS_3MF, UNITS_STEP
+
+        if surface_unit not in UNITS_3MF:
+            raise ConfigError(f"outputs.surface.unit: one of {list(UNITS_3MF)}")
+        if "step" in surface and surface_unit not in UNITS_STEP:
+            raise ConfigError(f"outputs.surface.unit: for STEP, one of {list(UNITS_STEP)}")
     mesh = data.get("mesh")
     phases = None
     if isinstance(mesh, dict):
@@ -949,7 +976,9 @@ def _outputs(data, base: Path) -> OutputSpec:
         periodic_equations=bool(data.get("periodic_equations", False)),
         damask=bool(data.get("damask", False)),
         neper=bool(data.get("neper", False)),
-        surface=_list_of("outputs.surface", data.get("surface"), SURFACE_FORMATS),
+        surface=_list_of("outputs.surface", surface, SURFACE_FORMATS),
+        surface_phases=surface_phases,
+        surface_unit=surface_unit,
         database=database,
         tables=[
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
@@ -3084,6 +3113,33 @@ def _model_paths(model, base: Path):
     return out
 
 
+def _printability(data) -> dict | None:
+    """The options of the checks of printability (``true``: the defaults)."""
+    if data is None or data is False:
+        return None
+    if data is True:
+        return {}
+    if not isinstance(data, dict):
+        raise ConfigError("printability: true, or a mapping of its options")
+    from morphogen.analysis.printability import DIRECTIONS
+
+    _check_keys("printability", data, {"build", "min_wall", "min_hole", "overhang_angle",
+                                       "tolerance"})  # fmt: skip
+    out = dict(data)
+    if str(out.get("build", "+z")) not in DIRECTIONS:
+        raise ConfigError(f"printability.build: one of {list(DIRECTIONS)}")
+    for key in ("min_wall", "min_hole"):
+        if out.get(key) is not None:
+            out[key] = _positive_float(f"printability.{key}", out[key])
+    angle = float(out.get("overhang_angle", 45.0))
+    if not 0.0 < angle < 90.0:
+        raise ConfigError("printability.overhang_angle: between 0 and 90 degrees")
+    tolerance = float(out.get("tolerance", 0.01))
+    if not 0.0 <= tolerance < 1.0:
+        raise ConfigError("printability.tolerance: between 0 and 1")
+    return out
+
+
 def load_config(source, *, base_dir=None) -> RunConfig:
     """Validate a configuration given as a file path or a mapping."""
     if isinstance(source, (str, Path)):
@@ -3108,6 +3164,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         "visualization",
         "threads",
         "version",
+        "printability",
     }
     if "optimization" in data and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
@@ -3156,6 +3213,9 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         if missing:
             raise ConfigError(f"diffusion.phases: no properties for phase(s) {missing}")
     mesh = _mesh(data["mesh"]) if data.get("mesh") is not None else None
+    printability = _printability(data.get("printability"))
+    if printability is not None and voxels is None:
+        raise ConfigError("printability: give the voxel grid (voxels section)")
     outputs = _outputs(data.get("outputs") or {}, base)
     from morphogen.morphology.measures import EXACT_MEASURES
 
@@ -3325,4 +3385,5 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         visualization=viz,
         threads=threads,
         source=data,
+        printability=printability,
     )

@@ -12,17 +12,17 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
-| Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM |
+| Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
 
 ## 1. Boolean models
@@ -220,6 +220,9 @@ The solid is $\{\varphi \le t\}$ (network) or $\{|\varphi| \le t\}$ (sheet).
   exactly ½: $\varphi$ is odd under a symmetry of the lattice (inversion, or the
   translation by $(\pi,\pi,\pi)$ for Schwarz P).
 * The level-set field is the first-order distance $(\varphi - t)/|\nabla\varphi|$.
+
+Six more surfaces (Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y),
+the network on the other side of the surface and graded TPMS: §140.
 
 ## 7. Strut lattices
 
@@ -16570,6 +16573,442 @@ S. Whitaker, Transp. Porous Media 25 (1996) 27; M. Firdaouss, J.-L. Guermond,
 P. Le Quéré, J. Fluid Mech. 343 (1997) 331; D. Lasseux, A. A. Abbasian Arani,
 A. Ahmadi, Phys. Fluids 23 (2011) 073103.
 
+## 140. TPMS: ten surfaces, their two networks and their gradients (`models.tpms`)
+
+**The surfaces.** Besides the four of §6, the nodal approximations of Lord & Mackay (2003)
+(the zeros of truncated Fourier series, von Schnering & Nesper 1991), with
+$A = \sin 2X\cos Y\sin Z + \sin X\sin 2Y\cos Z + \cos X\sin Y\sin 2Z$ and
+$B = \cos 2X\cos 2Y + \cos 2Y\cos 2Z + \cos 2Z\cos 2X$:
+
+| surface | `surface` | $\varphi(X, Y, Z)$ |
+|---|---|---|
+| Schoen's I-WP (Schoen 1970) | `schoen_iwp` | $2(\cos X\cos Y + \cos Y\cos Z + \cos Z\cos X) - (\cos 2X + \cos 2Y + \cos 2Z)$ |
+| Schoen's F-RD (Schoen 1970) | `schoen_frd` | $4\cos X\cos Y\cos Z - B$ |
+| Fischer–Koch S (Fischer & Koch 1987) | `fischer_koch_s` | $\cos 2X\sin Y\cos Z + \cos X\cos 2Y\sin Z + \sin X\cos Y\cos 2Z$ |
+| lidinoid (Lidin & Larsson 1990) | `lidinoid` | $\tfrac12 A - \tfrac12 B + 0.15$ |
+| split P | `split_p` | $1.1A - 0.2B - 0.4(\cos 2X + \cos 2Y + \cos 2Z)$ |
+| I2-Y (Schoen 1970) | `i2_y` | $-2A + B$ |
+
+Every function has the period $2\pi$ along each axis (one cubic cell of edge $a$) and the
+cubic symmetry of the cyclic permutation of the axes; their derivatives, for the
+first-order distance, are written out (`kernels.implicit`), checked against central
+differences. They are approximations: the mean curvature $H$ of their zero sets, sampled on
+the surfaces, vanishes on average for the balanced surfaces but not everywhere: its
+root mean square, in units of $2\pi/a$, is about 0.02 (gyroid), 0.03 (D), 0.10 (P), 0.12
+(Neovius), 0.15 (Fischer–Koch S), 0.22 (I-WP), 0.33 (F-RD), 0.34 (split P), 0.45 (I2-Y) and
+0.54 (lidinoid). The zero sets are those of the published forms, whose constants (the
+0.15 of the lidinoid) place the surface; a solid given by its volume fraction is placed by
+its level instead.
+
+**The two networks.** A level $t$ cuts space into the network $\{\varphi \le t\}$
+(`network`), the sheet $\{|\varphi| \le t\}$ (`sheet`) and the other network
+$\{\varphi \ge t\}$ (`upper_network`: Microgen's upper skeletal).
+With $F$ the distribution of $\varphi$ over the cell (sampled at $96^3$ points), a
+fraction $f$ is the level $F^{-1}(f)$ of the network, $F^{-1}(1 - f)$ of the other one,
+and the quantile $f$ of $|\varphi|$ for the sheet; the first-order distance is
+$(\varphi - t)/|\nabla\varphi|$, $(|\varphi| - t)/|\nabla\varphi|$ or
+$(t - \varphi)/|\nabla\varphi|$. The other network at $f$ is the complement of the network
+at $1 - f$. On a balanced surface, $\varphi$ is odd under a symmetry of the lattice (the
+translation by half a cell for Schwarz P, Neovius), $F$ is symmetric and the two networks
+at a fraction are alike, at opposite levels (the network of Schwarz P moved by
+$(a/2, a/2, a/2)$, voxel for voxel); I-WP, F-RD, the lidinoid, split P and I2-Y are not:
+their two networks differ (the levels at a fraction are not opposite), and $\varphi \le 0$
+fills 0.469, 0.432, 0.385, 0.509 and 0.445 of their cells.
+
+**Graded TPMS.** `fraction_gradient` $(f_0, \dots, f_{m-1})$ gives the volume fraction at
+$m$ equally spaced positions from the lower to the upper face of a non-periodic domain
+along `gradient_axis`, interpolated linearly: $f(s)$, $s \in [0, 1]$ (two values: the
+linear gradient; more: any piecewise-linear profile). Each
+position takes the level of its fraction, $t(s) = F^{-1}(f(s))$ (tabulated at 64 points per
+interval of the profile and interpolated), so that a slab across the gradient, thin
+before the length of the gradient but a cell or more thick, has the fraction $f(s)$ of its
+position, and the sample the mean of the profile,
+$\bar f = \sum_j (f_j + f_{j+1})/(2(m - 1))$. The function of the solid is
+$\varphi - t(s)$ (or $|\varphi| - t(s)$, $t(s) - \varphi$), and its first-order distance
+divides it by $|\nabla\varphi \mp t'(s)\,e_\text{axis}|$, the slope of the level
+included.
+
+Validated in `tests/test_tpms_surfaces.py`: the published forms at a point; the derivatives
+against central differences, the cyclic symmetry and the period; for each surface and
+solid at a fraction 0.3, the fraction of the voxels (within 0.012 at 48 voxels per cell),
+the level set negative exactly on the solid voxels, the points and the periodic tiles; the
+other network the complement of the network at $1 - f$; Schwarz P's other network its
+network moved by half a cell, the levels of I-WP and the lidinoid not opposite; the
+fractions of slabs one cell thick within 0.02 of linear and tent profiles (sheet gyroid),
+the mean fraction of the theory, an I-WP graded along $z$; the slope of the level set of a
+graded split P, of median 1 within 5 % across its surface; a graded realization written
+and read back, and run from a configuration to its STL surface.
+
+## 141. Spinodoids: levels of sums of waves of one wavelength (`models.spinodoid`)
+
+Cahn (1965) described the early spinodal decomposition by a Gaussian random field whose
+spectrum is concentrated on the fastest wavelength; Soyarslan et al. (2018) and Kumar et
+al. (2020) made it a family of architected materials, the spinodoids:
+
+$$
+\varphi(x) = \sqrt{2/N}\sum_{i=1}^N \cos(k_i\cdot x + \gamma_i), \qquad
+|k_i| = \beta = 2\pi/\lambda,
+$$
+
+$N$ waves (`n_waves`, 1000 by default) of wavelength $\lambda$ (`wavelength`), of phases
+$\gamma_i$ uniform in $[0, 2\pi)$ and of directions $n_i = k_i/\beta$ uniform on the unit
+sphere, or within cones of half-angles $(\theta_1, \theta_2, \theta_3)$ about the axes
+(`cone_angles`, degrees: a direction within the cone of one axis at least,
+$|n\cdot e_a| \ge \cos\theta_a$; $(90, 90, 90)$ isotropic, $(15, 0, 0)$ lamellar,
+$(0, 15, 15)$ columnar, $(15, 15, 15)$ cubic; Kumar et al. 2020). The field has the mean 0
+and the variance 1 ($2/N \cdot N \cdot \tfrac12$), its values are nearly normal for many
+waves, and the solid is a side of a level as for the TPMS (§140): the network
+$\{\varphi \le t\}$, the sheet $\{|\varphi| \le t\}$, the other network
+$\{\varphi \ge t\}$, at $t = \Phi^{-1}(f)$, $\Phi^{-1}((1 + f)/2)$ or $\Phi^{-1}(1 - f)$
+for a volume fraction $f$ ($\Phi$ the normal law); `fraction_gradient` grades the level
+along an axis as in §140, with the slope of the level in the first-order distance
+$f/|\nabla f|$.
+
+**Rice's formula.** The gradient of the field has the second moments
+$\Lambda = E[\nabla\varphi\,\nabla\varphi^T] = \frac1N\sum_i k_i k_i^T$ ($\beta^2 E[n n^T]$,
+$\beta^2/3$ times the identity for isotropic waves). The mean number of crossings of the
+level $t$ per unit length along a direction $d$ is
+$\pi^{-1}\sqrt{d^T\Lambda d}\,e^{-t^2/2}$ (Rice 1944), and by Cauchy–Crofton (§8) the
+specific surface of the level is twice its mean over the directions:
+
+$$
+S_V(t) = \frac{2}{\pi}\,e^{-t^2/2}\,\big\langle\sqrt{d^T\Lambda d}\big\rangle_d
+\qquad\Big(= \frac{2\beta}{\pi\sqrt3}\,e^{-t^2/2}\ \text{for isotropic waves}\Big),
+$$
+
+and a sheet has two such surfaces, at $\pm t$. `theory()` gives it with the moments of the
+cones (on 20 000 directions of a Fibonacci sphere).
+
+**Periodic boxes.** The waves are then modes of the box, $k = 2\pi m/L$, those whose length
+lies in the shell $|k|/\beta \in [1 - w/2, 1 + w/2]$ (`bandwidth` $w$, 0.2) and whose
+direction lies in the cones, one of each pair $\pm m$, $N$ of them at most drawn at random:
+93 modes in a box of 4 wavelengths, 261 in a box of 6. The realization is periodic and
+its moments $\Lambda$ those of its modes.
+
+**Evaluation.** On a grid, each plane of voxels across $x$ is
+$\mathrm{Re}\,[(E_y\,\mathrm{diag}(u))\,E_z^T]$, $u_i = \sqrt{2/N}\,e^{i(k_{i,x}x +
+\gamma_i)}$ and $E_y$, $E_z$ the factors $e^{ik_{i,y}y}$, $e^{ik_{i,z}z}$ of the waves at the
+rows and columns of voxels: a product of complex matrices (a 96³ grid of 1000 waves in
+0.1 s), the gradient by $ik_a$. At points, the sum of the waves and of their gradients.
+
+Validated in `tests/test_spinodoid.py`: for the three solids of isotropic waves at a
+fraction 0.3, the fraction of the voxels (within 0.015) and the specific surface of Rice's
+formula (within 4 %; 1 to 2 % measured), the level set negative exactly on the solid voxels
+and equal to its values at points; the mean 0, variance 1 and moments $\beta^2/3$ of the
+field and of its gradient, the slope of the level set of median 1 within 5 % across its
+surface; the modes of a periodic box in the shell, the field periodic, the fraction and
+the surface of the theory; lamellar waves (thin chords along $x$: less than 0.3 of the
+others) and columnar ones (long chords along $x$: more than 3 times), Rice's surface of
+their cones within 5 %, the moments of isotropic and narrow cones, Rice's closed form; a
+graded sheet whose slabs follow the profile within 0.025, written and read back; the
+levels of the normal law and the errors; a run from a configuration to its STL surface.
+
+## 142. Hybrid architectures: two models blended across a transition (`models.hybrid`)
+
+Multi-morphology architectures pass from one structure to another within a part: a
+gyroid into a Schwarz P along a beam, a strut lattice at the core of a cylinder and a TPMS
+around it. Yang et al. (2014) blend the functions of two TPMS with a sigmoid of the
+position; `hybrid` blends any two models with implicit functions (§75), each solid the set
+where its function $\varphi_i$ (negative inside, a signed or first-order distance) is
+negative:
+
+$$
+\varphi = \alpha\,\tilde\varphi_1 + (1 - \alpha)\,\tilde\varphi_2, \qquad
+\alpha = \frac{1}{1 + e^{G/w}}, \qquad \tilde\varphi_i = D\tanh(\varphi_i/D),
+$$
+
+$G$ the signed distance to the surface of the transition (`transition`): a plane across
+an axis ($G = x_a - x_0$, `position`, by default the middle of the domain), a cylinder about
+an axis ($G = r - R$) or a sphere ($G = |x - c| - R$; `radius` by default a quarter of the
+smallest edge across the axis, `center` the centre of the domain); $w$ the `width` of the
+transition ($\alpha$ goes from 0.9 to 0.1 over $4.4w$, a sharpness $1/w$).
+The first model lies below the plane, inside the cylinder or the sphere ($G < 0$,
+$\alpha \to 1$), the second beyond.
+
+**Bounded functions.** Blending distances rather than the raw functions of the TPMS makes
+the two terms comparable for any pair of models; but a first-order distance
+$(\varphi - t)/|\nabla\varphi|$ grows without bound near the critical points of $\varphi$,
+far from its surface (4 cells for a gyroid at a fraction 0.2), and would outweigh the
+other model there. The bound $D\tanh(\varphi/D)$ keeps the zero set and the slope at the
+surface ($D\tanh(x/D) = x - x^3/3D^2 + \dots$) and caps the values at $D$ (`scale`, by
+default the larger median $|\varphi_i|$ of the two realizations on 4096 points of the
+domain). The slope of the blend is then at most
+
+$$
+L \le \max(L_1, L_2) + \frac{D}{2w},
+$$
+
+as $|\tilde\varphi_1 - \tilde\varphi_2| \le 2D$ and $|\nabla\alpha| \le 1/4w$: the bound
+that the exact measures (§104) and meshes (§75) use. Where $\alpha$ is within $10^{-6}$ of 1 or 0,
+the hybrid is the first or the second model, voxel for voxel. Within the transition the
+blend of two sheets is thinner than either (their walls do not overlap): the fraction of a
+gyroid sheet blended into a Schwarz P sheet, both at 0.25, falls to about 0.19 there; wider
+transitions smooth it. The blend is not periodic.
+
+Validated in `tests/test_hybrid.py`: a gyroid sheet into a Schwarz P sheet along $z$,
+equal to each model voxel for voxel far from the plane, the weight the sigmoid of the
+distance, the level set negative exactly on the solid voxels and the points; an octet
+lattice inside a cylinder and a sphere within a gyroid, the core the lattice, the bound of
+the slope, a realization read back; the bounded functions (the same signs, the same values
+near the surfaces, the blend within $D$); the default position, radius, centre and scale,
+the errors; a run from a configuration to its STL surface.
+
+## 143. Parts ready to print: infills in shapes, with shells, skins and supports (`models.part`)
+
+The other models fill boxes; a part fills a shape, with the solid walls that make it a
+specimen or a component (sandwich panels, beams, cylinders): with $s$ the signed
+distance to the shape (negative inside) and $\varphi$ the function of the infill (any
+model with a level set of its phase 1, generated in the domain), the function of the part
+is
+
+$$
+\psi = \max\big(s,\ \min(\varphi,\ -s - e,\ \pi_\text{skins},\ \pi_\text{supports})\big),
+$$
+
+the infill, the shell of thickness $e$ along the boundary of the shape ($-e \le s \le 0$,
+`shell`), the skins of a sandwich (plates of thicknesses $(t_-, t_+)$ at the faces of the
+domain along `skin_axis`, $\pi = \min(x_a - (a_- + t_-),\ (a_+ - t_+) - x_a)$) and the
+supports of a beam (the same along `support_axis`), all cut by the shape. Maxima and
+minima of signed distances are signed distances where the closest points do not change
+sides, and bounds of the distance elsewhere: the slope of $\psi$ is at most
+$\max(1, L_\varphi)$.
+
+**The shapes.** `box` (the domain), `cylinder` and `tube` about `axis` between the faces
+of the domain along it ($s$ the distance to a capped cylinder: with $\rho = r - R$, or
+$\max(r - R, R_i - r)$ for the tube, and $\zeta = |x_a - c_a| - H/2$,
+$s = |(\rho, \zeta)^+| + \min(\max(\rho, \zeta), 0)$, exact), `sphere`
+($|x - c| - R$), all of radius $R$ inscribed in the domain by default (the inner radius of
+a tube half of it), and `mesh`, a closed triangle surface from a file (STL, binary or
+ASCII; OBJ, PLY, OFF... through meshio), its coincident vertices merged, scaled and
+centred into the domain with `fit` (its largest extent 96 % of the domain's).
+
+**The distance to a surface** (`mesh.distance`) is tabulated on a grid of `resolution`
+nodes along the longest edge of the domain (with a margin of two nodes): the inside is the
+parity of the crossings of the columns of nodes with the triangles (§100, the columns off
+the nodes by $10^{-6}$ of a cell, so that none meets an edge), the distance exact within a
+band of three nodes of each triangle (or the thickness of the shell, and two more) — the
+closest point of a triangle by its Voronoi regions (Ericson 2005) — and the Euclidean
+distance transform of the inside beyond. Between the nodes it is interpolated
+trilinearly: within $10^{-2}$ of the exact distance to a torus near its surface for nodes
+an eighth of its tube radius apart, the error of the surface itself included. A surface
+whose edges are not each shared by two triangles draws a warning (its inside may be
+wrong).
+
+**Conformal TPMS.** A tube or a column is better filled by cells that wrap around its
+axis than by cells cut by its wall. With `cells_around` $n$, the TPMS of §140 is evaluated
+in the cylindrical coordinates $(r, \theta, s)$ about `cylinder_axis` through
+`cylinder_center`: $X = 2\pi r/a_1$, $Y = n\theta$, $Z = 2\pi s/a_3$. The function is
+invariant by the rotation of $2\pi/n$ about the axis; its gradient, for the first-order
+distance, is $\varphi_X\,(2\pi/a_1)\,e_r + \varphi_Y\,(n/r)\,e_\theta +
+\varphi_Z\,(2\pi/a_3)\,e_s$, the cells growing with the radius along $e_\theta$ (their
+fraction is that of the straight cell where the cell is thin before the radius).
+
+Validated in `tests/test_part.py`: a sandwich of plates of 0.25 and 0.125 with the
+supports of a beam of 0.5, full where they lie, the infill between; a cylinder, a tube
+and a sphere with shells of 0.1, nothing beyond the shape, the shell full, their exact
+volumes (and on the grid within 3 %), the level set and the points; the distance to a torus
+read from a binary STL, within $10^{-2}$ near its surface, of the right sign, interpolated;
+an ASCII STL, a fitted surface, the warning of an open one; a torus filled with a gyroid
+and a shell, its volume within 2 %; a gyroid of 16 cells around $z$ invariant by the
+rotation of one cell, the slope of its level set of median 1 within 5 %, a Schwarz P
+around $x$, a tube filled with them; the errors; a column with end plates from a
+configuration to its STL surface.
+
+## 144. Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (`models.lattice`)
+
+**Two more cells** (fractional coordinates of the cubic cell):
+
+* `octahedral`: the regular octahedron of the face centres (the inner octahedron of the
+  octet truss, §7), 12 struts of length $\sqrt2/2$; the octahedra of neighbouring cells
+  share their vertices, each node joins 8 struts, and Maxwell's count of the periodic
+  framework (§17) finds no floppy macroscopic strain: stretching-dominated.
+* `rhombic_dodecahedron`: the edges of the Voronoi cells of the fcc lattice — each
+  tetrahedral site ($x_i \in \{1/4, 3/4\}$) joined to its four octahedral sites (the body
+  centre and the middles of the edges) at $\sqrt3/4$ — 32 struts per cell, nodes of 4 and 8
+  struts (mean $16/3$), bending-dominated (five floppy strains); the cell of many bone
+  scaffolds.
+
+**Reinforcements.** `reinforcement: edges` adds the four edges of the cube along
+`reinforcement_axis` (each shared by four cells: one strut of length $a$ per cell; the bcc-z
+and fcc-z cells of the literature on additive manufacturing), `axis` the strut through the
+centre of the cell from face to face (on a bcc lattice the
+two are the same lattice, moved by $(a/2, a/2, a/2)$). They add a length $a$ per cell
+and stiffen the lattice along the axis.
+
+**Curved struts.** `curvature` $\kappa$ bends each strut whose middle lies inside the cell
+(not on its faces, where neighbouring cells would bend it both ways, and not through its
+centre, where no direction is singled out) into the circular arc through its ends of
+sagitta $h = |\kappa| L$, bulging away from the centre of the cell (toward it if
+$\kappa < 0$): with $u$ the direction of the strut, $n$ the unit vector of the part of
+$m - c$ normal to it ($m$ the middle, $c$ the centre of the cell), the radius is
+$R = (L^2/4 + h^2)/2h$, the centre of the circle $m - n\,(R - h)\,\mathrm{sign}\,\kappa$
+and the half-angle $\arcsin(L/2R)$; the arc is cut into `arc_segments` straight pieces,
+whose round caps join smoothly. Bent struts spread the stress of the nodes.
+
+**Custom cells.** `cell: custom` takes `struts`, each the fractional coordinates of its two
+ends; the struts shared with neighbouring cells may be given once or in each cell (the
+duplicates of the lattice are removed).
+
+The volume fraction of every cell is solved as before (§7): voxel estimates of the union
+of the struts, the closed form of the cubic cell; a reinforced, curved or custom cell is
+cached under its specification (`CellSpec`), a named cell under its name. The rigidity of
+the frames (§17) takes the two new cells; the buckling of hierarchical lattices (§137)
+takes named cells only.
+
+Validated in `tests/test_lattice_families.py`: the struts of the two cells, their lengths
+per cell ($12\sqrt2/2$, $32\sqrt3/4$), their coordinations and rigidity, the fraction of thin
+struts $\pi r^2 L_V$ within 10 %, the fraction of a realization within 0.01; the length
+added by the reinforcements, the axis strut through the centre, the radius of a reinforced
+fcc lattice smaller than the plain one, its edges along $z$ solid; the arcs through the
+ends, of the sagitta asked for, outward and inward, the struts on the faces left straight,
+a curved octahedron at its fraction; a custom octet equal to the octet, a custom cube to
+the cubic lattice voxel for voxel, a reinforced curved lattice read back; the errors.
+
+## 145. Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP (`mesh.surface`, `io.printing`)
+
+**Bodies that tile the box.** A part printed in several materials is a set of closed
+bodies that share their interfaces exactly. Marching cubes (Lorensen & Cline 1987) on the
+implicit function of each phase gives the same interface points to complementary
+functions ($\varphi$ and $-\varphi$ cross zero at the same point of each edge), but the
+caps that close each body at the faces of the box do not match: on the voxel centres, the
+crossing of an edge from the last centre to a padding far outside lies near the centre,
+and each body joins its interface to the face by its own oblique wall (the solid and the
+void of a sheet gyroid on $32^3$ voxels add up to 0.993 of the box).
+`phase_surfaces` samples the functions at the nodes of the grid, the faces of the box
+included (`node_grid`: $n + 1$ centres from face to face), pads them by the mirror
+$\ell + |\varphi - \ell|$ about the level $\ell$ — the crossing of the padded edges half a
+cell out of the faces, on the side of the body only — moves those crossings back onto the
+faces, drops the walls it flattens and merges the vertices that meet. The caps of
+complementary bodies are then the two sides of the same zero curves on each face, and
+the bodies tile the box: closed (each edge of two triangles), their volumes adding up to
+the box within $10^{-12}$, their interior vertices the same (sheet and network TPMS, an
+octet lattice). Layers with more than two phases tile it within the resolution of their
+thinnest layers.
+
+**Layers of a TPMS** (`tpms_layers`). With the variable $v$ of the variant ($\varphi$,
+$|\varphi|$ or $-\varphi$, §140) and the fractions $f_k$ of the layers, the bounds
+$t_k = F_v^{-1}(f_1 + \dots + f_k)$ (the quantiles of $v$ over the cell) make the phase
+$k$ the band $t_{k-1} < v \le t_k$ ($t_0 = -\infty$) and the phase 0 the rest $v > t_n$
+(none when the fractions add up to 1): from a sheet, the sheet and then the layers on both
+of its sides; from a network, the network
+and the layers around it. The function of the band $k$ is the first-order distance
+$\max(t_{k-1} - v,\ v - t_k)/|\nabla\varphi|$, and adjacent bands share their zero sets.
+
+**3MF** (3MF Consortium, core specification 1.3). A ZIP package of three parts (the
+content types, the relationships, the model `3D/3dmodel.model`), the model a resource of
+base materials (one per body: its name and display colour) and an object of type `model`
+per body, its vertices and triangles (counter-clockwise seen from outside) and its
+material (`pid`, `pindex`), each placed in the build; the unit of the coordinates is the
+model's (`millimeter` by default). A slicer prints each body in its own material.
+
+**STEP** (ISO 10303-21 and the schema of AP214, `AUTOMOTIVE_DESIGN`). Each body a
+product (product, formation, definition, shape) and a shape representation in a context of
+length units (`SI_UNIT(.MILLI.,.METRE.)`). `kind="solid"` (the default) writes each
+connected piece of a body (its faces joined by their vertices) as a
+`MANIFOLD_SOLID_BREP`: a `CLOSED_SHELL` of `ADVANCED_FACE`s, each a `PLANE` (through its
+first vertex, along its outward normal) bounded by an `EDGE_LOOP` of three
+`ORIENTED_EDGE`s, each `EDGE_CURVE` (a `LINE` between two `VERTEX_POINT`s) shared by the
+two faces of the edge; `kind="faceted"`, lighter, writes `FACETED_BREP`s of
+`FACE_SURFACE`s bounded by `POLY_LOOP`s of shared points, which readers take as shells.
+OpenCascade 7.8 (the kernel of FreeCAD) reads the solids as valid solids at the volumes
+of their surfaces within $10^{-9}$: the three pieces of a gyroid sheet cut by its box, its
+void, an octet lattice of 63 168 faces.
+
+Validated in `tests/test_printing.py`: the solid and the complement of a sheet gyroid, of
+the network of an I-WP and of an octet lattice, closed, their volumes adding up to the box
+within $10^{-12}$, the same interior vertices; the nodes of a grid; the layers of a gyroid
+(fractions within 0.01, the bands, the functions of the three phases negative exactly on
+their voxels and at points, the three bodies tiling the box within $10^{-3}$, read back);
+a 3MF package of two bodies, its parts, names, colours, unit and meshes read back; the
+STEP files of the two kinds, their entities (an `EDGE_CURVE` per edge), the faceted bodies
+read back at their volumes; OpenCascade's solid of an octet lattice (where `cadquery-ocp`
+is installed); the surfaces of a run: the STL of the solid by default, the bodies of every
+phase as STL, 3MF and STEP, the errors of the configuration.
+
+## 146. Meshes for LS-DYNA and ANSYS (`io.structural`)
+
+The voxel meshes (8-node bricks) and the tetrahedral meshes of morphoGen go to the codes of
+structures with their phases and their elastic materials (morphoGen writes Abaqus inputs
+with periodic constraint equations already).
+
+**LS-DYNA** (`.k`, the keyword format of its manual): `*NODE` (numbers in 8 columns,
+coordinates in 16) and `*ELEMENT_SOLID` (the number, the part and eight nodes in 8 columns
+each: 80 columns), a 4-node tetrahedron as a degenerate brick repeating its fourth node
+($n_1\,n_2\,n_3\,n_4\,n_4\,n_4\,n_4\,n_4$); a `*PART` per phase (`pid = phase + 1`) with
+its `*SECTION_SOLID` (ELFORM 1, the one-point brick; 10, the one-point tetrahedron) and,
+for an isotropic elastic material, its `*MAT_ELASTIC` (density — 1 when none is given —,
+Young's modulus, Poisson's ratio), these cards in the free format of commas that LS-DYNA
+reads; the nodes of the six faces of the box as `*SET_NODE_LIST_TITLE` (`X0` to `Z1`), for
+the boundary conditions. Linear elements only (the 10-node tetrahedra are refused).
+
+**ANSYS Mechanical APDL** (`.ans`, commands of `/PREP7` read by `/INPUT`): the element type
+(`SOLID185`, the 8-node brick; `SOLID285`, the 4-node tetrahedron; `SOLID187`, the 10-node
+tetrahedron), the isotropic elastic materials (`MP,EX`, `MP,PRXY`, `MP,DENS`; `MAT = phase
++ 1`), a command `N` per node and `EN` per element (`EMORE` for its nodes beyond eight),
+`TYPE` and `MAT` before the elements of each phase, and the components of the nodes of the
+faces selected by their location (`NSEL,S,LOC`, `CM,X0,NODE`...).
+
+The node orders are those of morphoGen's meshes, which are Abaqus's and those of the three
+element types: the lower face of a brick counter-clockwise seen from inside then its upper
+face; the middles of the edges of a 10-node tetrahedron in the order 1-2, 2-3, 3-1, 1-4,
+2-4, 3-4. The units are those of the mesh and of the materials, as given. The files are
+written to the formats of the manuals of the two codes, checked by their own reader
+(LS-DYNA's) and their structure; neither code runs here.
+
+Validated in `tests/test_structural.py`: a voxel mesh of two phases written for LS-DYNA and
+read back node for node and element for element, its parts, materials, sections, node sets
+and columns; 4-node tetrahedra repeating their fourth node, the comment of a phase without
+material, quadratic tetrahedra refused; the APDL input of the bricks (element type,
+materials, a command per node and per element, the components of the faces), of linear and
+quadratic tetrahedra (SOLID285, SOLID187 with `EMORE`); a run that writes both.
+
+## 147. Printability by additive manufacturing (`analysis.printability`)
+
+Before a part is printed, a slicer or a process engineer checks that each of its layers
+stands on the one below and that its features are within reach of the process.
+`printability` makes these checks on the voxels and the surface of a realization (its
+implicit surface) or of an image (the surface of the signed distance of its voxels,
+smoothed over one voxel), built along a direction $b$ of the six of the axes.
+
+**Walls and holes.** The local thickness of the solid at a point is the diameter of the
+largest ball within the solid that contains it (Hildebrand & Rüegsegger 1997; §21); the
+walls thinner than the thinnest the process builds (`min_wall`: about 0.3 mm in laser
+powder-bed fusion, 0.5 mm in stereolithography) are a share of the solid, and the local
+thickness of the void against the narrowest channel that drains (`min_hole`) a share of
+the void. The thinnest walls and holes are the first percentiles of their thickness over
+their volumes (the slivers that the faces of the box cut from a TPMS do not set them). A
+voxel image resolves a thickness of three voxels at least: thinner walls are flagged.
+
+**Overhangs.** A face of outward normal $n$ facing down ($n\cdot b < 0$) makes the angle
+$\arccos(-n\cdot b)$ with the horizontal; below the self-supporting angle $\theta_c$
+(`overhang_angle`, 45° by default) it needs supports: $-n\cdot b > \cos\theta_c$. The faces
+lying on the build plate (the face of the box where the build starts) are supported. The
+share of the overhangs in the area of the surface off the plate is computed for the six
+directions; the one with the fewest is proposed. On a horizontal cylinder of radius $R$ and
+length $L$ the faces within 45° of straight down are a quarter of its side, a share
+$\tfrac14\,2\pi RL/(2\pi RL + 2\pi R^2)$ of its surface (0.208 for $R = 2$, $L = 10$); the
+surface of its level set gives 0.194 on $64^3$ voxels and 0.202 on $128^3$. The terraces
+of the surface of the voxels themselves give half of it (their facets are horizontal,
+vertical or at 45°, on the threshold): the smoothed signed distance of a voxel image gives
+0.198.
+
+**Islands and trapped powder.** The components of the solid connected by their faces
+(6-connectivity) that do not reach the layer of the build plate grow on nothing; the
+components of the void that reach no face of the box are closed cavities whose powder or
+resin cannot drain. The part is printable with no island, no trapped void and thin walls
+below `tolerance` of its solid (1 %); it needs supports when its overhangs exceed
+`tolerance` of its surface.
+
+Validated in `tests/test_printability.py`: the overhangs of the smooth surface of a
+horizontal cylinder converging to the share of the quarter of its side, those of its
+voxels within 0.015 of it, none along its axis, which is proposed, the cylinder an island,
+its median wall its diameter within 0.5; a plate with a cube hollowed by a closed cavity
+and a floating cube (one island, one trapped void, the share of the cavity; built from
+the top, two islands); the walls of a sheet gyroid under-resolved on coarse voxels,
+resolved on fine ones, thin walls and narrow holes against the process; a sandwich of a
+gyroid between skins printable without islands nor trapped voids; a run writing the report
+and its columns, the errors of the configuration.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -17723,3 +18162,37 @@ See [specification.md](specification.md#14-references). In addition:
 * Lasseux, D., Abbasian Arani, A. A., Ahmadi, A. (2011). On the stationary macroscopic
   inertial effects for one phase flow in ordered and disordered porous media. *Phys.
   Fluids* 23, 073103.
+* Schoen, A. H. (1970). Infinite periodic minimal surfaces without self-intersections.
+  *NASA Technical Note* D-5541.
+* von Schnering, H. G., Nesper, R. (1991). Nodal surfaces of Fourier series: fundamental
+  invariants of structured matter. *Z. Phys. B* 83, 407–412.
+* Fischer, W., Koch, E. (1987). On 3-periodic minimal surfaces. *Z. Kristallogr.* 179,
+  31–52.
+* Lidin, S., Larsson, S. (1990). Bonnet transformation of infinite periodic minimal
+  surfaces with hexagonal symmetry. *J. Chem. Soc., Faraday Trans.* 86, 769–775.
+* Lord, E. A., Mackay, A. L. (2003). Periodic minimal surfaces of cubic symmetry. *Curr.
+  Sci.* 85, 346–362.
+* Cahn, J. W. (1965). Phase separation by spinodal decomposition in isotropic systems.
+  *J. Chem. Phys.* 42, 93–99.
+* Rice, S. O. (1944). Mathematical analysis of random noise. *Bell Syst. Tech. J.* 23,
+  282–332.
+* Soyarslan, C., Bargmann, S., Pradas, M., Weissmüller, J. (2018). 3D stochastic
+  bicontinuous microstructures: generation, topology and elasticity. *Acta Mater.* 149,
+  326–340.
+* Kumar, S., Tan, S., Zheng, L., Kochmann, D. M. (2020). Inverse-designed spinodoid
+  metamaterials. *npj Comput. Mater.* 6, 73.
+* Yang, N., Quan, Z., Zhang, D., Tian, Y. (2014). Multi-morphology transition
+  hybridization CAD design of minimal surface porous structures for use in tissue
+  engineering. *Comput.-Aided Des.* 56, 11–21.
+* Ericson, C. (2005). *Real-Time Collision Detection*. Morgan Kaufmann, San Francisco.
+* Lorensen, W. E., Cline, H. E. (1987). Marching cubes: a high resolution 3D surface
+  construction algorithm. *Comput. Graph.* 21, 163–169.
+* 3MF Consortium (2022). *3D Manufacturing Format, core specification and reference
+  guide*, version 1.3.
+* ISO 10303-21 (2016). *Industrial automation systems and integration — Product data
+  representation and exchange — Part 21: Implementation methods: clear text encoding of
+  the exchange structure*.
+* Livermore Software Technology (2023). *LS-DYNA keyword user's manual*, volumes I and II,
+  R14.
+* ANSYS, Inc. (2023). *Mechanical APDL command reference* and *element reference*, release
+  2023 R2.

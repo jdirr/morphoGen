@@ -2,6 +2,97 @@
 
 ## Unreleased
 
+* The tab **Additive manufacturing** of the interface (section Create): *Part for
+  printing* designs a part in one form — a TPMS of the ten surfaces, a strut lattice or a
+  spinodoid at a volume fraction or graded, in a box, a cylinder, a tube or a sphere, with
+  a shell, skins and supports — adds its morphology to the workspace, checks its
+  printability and writes its bodies as STL, 3MF and STEP (the void as a second body for
+  two materials); *Printability* checks any morphology of the workspace. The bodies of
+  complementary phases give the nodes of their interfaces to one phase (a part cut by the
+  faces of its box tiles it too).
+* Printability by additive manufacturing ([docs/theory.md](docs/theory.md) §147,
+  `morphogen.analysis.printability`, the section `printability:` of a run): the thinnest
+  walls against the process (`min_wall`) and the resolution of the voxels, the narrowest
+  holes against drainage (`min_hole`), the overhangs below the self-supporting angle along
+  the six directions of the axes (the best proposed), the islands that do not reach the
+  build plate and the closed cavities that trap powder; `printable`, `needs_supports` and
+  the reasons; a JSON report per realization and the columns `printability.*`. Public
+  interface: `morphogen.analysis.printability` (`printability`, `Printability`,
+  `DIRECTIONS`).
+* Meshes for LS-DYNA and ANSYS ([docs/theory.md](docs/theory.md) §146,
+  `morphogen.io.structural`): the voxel and tetrahedral meshes as LS-DYNA keyword files
+  (`.k`: nodes and solid elements in fixed fields, a part per phase with its section and
+  its `*MAT_ELASTIC`, the node sets of the faces) and as ANSYS Mechanical APDL inputs
+  (`.ans`: SOLID185, SOLID285 or SOLID187, the materials, the components of the faces),
+  from `io.save_mesh` and the outputs `mesh` and `conforming_mesh` of a run (with the
+  elastic materials of its homogenization). Public interface:
+  `morphogen.io.structural` (`write_lsdyna`, `write_ansys`, `read_lsdyna`).
+* Bodies for additive manufacturing and CAD ([docs/theory.md](docs/theory.md) §145):
+  `outputs.surface: {formats: [stl, 3mf, step], phases: all, unit: millimeter}` writes
+  the closed bodies of the phases asked for, which share their interfaces and tile the
+  box (`morphogen.mesh.surface.phase_surfaces`: the functions at the nodes, faces
+  included, mirrored beyond them); one 3MF package with a material per body, for
+  multi-material printing (`morphogen.io.printing.write_3mf`, `read_3mf`); STEP files
+  (AP214) of solids, each connected piece a manifold solid of planar faces bounded by
+  shared edges, which OpenCascade reads as valid solids at their volumes, or of faceted
+  shells (`write_step`). Layers of TPMS (`tpms_layers`): phases of several materials in
+  the bands of the levels of a surface or a network. The closed surfaces merge the
+  vertices of their caps (one vertex where they meet). Templates `graded_tpms`,
+  `spinodoid`, `hybrid`, `part` and `tpms_layers`, and a family *Additive manufacturing*
+  in the gallery. Public interface: `TPMSLayers`, `TPMSLayersStructure`,
+  `morphogen.io.printing`, `morphogen.mesh.surface.phase_surfaces`, `node_grid` and
+  `merge_vertices`, the keyword `caps` of `surface_mesh`.
+* Strut lattices ([docs/theory.md](docs/theory.md) §144): the cells `octahedral` (the
+  octahedra of the face centres, stretching-dominated) and `rhombic_dodecahedron` (the
+  Voronoi cells of the fcc lattice, bending-dominated); `reinforcement: edges` or `axis`
+  along `reinforcement_axis` (bcc-z, fcc-z, reinforced octet and octahedral cells);
+  `curvature`, the struts inside the cell bent into circular arcs of a sagitta (curved
+  octahedra); `cell: custom` with its `struts`. The volume fraction is solved for all of
+  them; the rigidity of the frames takes the two new cells. Public interface: the
+  parameters `struts`, `reinforcement`, `reinforcement_axis`, `curvature` and
+  `arc_segments` of `StrutLattice`, `StrutLattice.spec`, and in `morphogen.models.lattice`
+  `CellSpec`, `as_spec` and `REINFORCEMENTS`.
+* Parts ready to print (`part`, [docs/theory.md](docs/theory.md) §143): any two-phase model
+  filling a box, a cylinder, a tube, a sphere or a closed surface read from a file (STL,
+  binary or ASCII, or OBJ, PLY... through meshio; `fit` scales it into the domain), with a
+  solid shell along the boundary (`shell`), the skins of a sandwich panel (`skins`) and the
+  supports of a beam (`supports`). The signed distance to a closed triangle surface on a
+  grid (`morphogen.mesh.distance`): exact near the surface, its inside by the parity of
+  crossings. Conformal TPMS (`tpms` with `cells_around`, `cylinder_axis`,
+  `cylinder_center`): cells wrapped around an axis, for tubes and columns. Public
+  interface: `Part`, `PartStructure`, `morphogen.mesh.distance` (`read_surface`,
+  `signed_distance_grid`, `interpolate`, `fitted`, `merged`, `is_closed`), and the keywords
+  `cells_around`, `cylinder_axis` and `cylinder_center` of `TPMS` and `TPMSStructure`.
+* Hybrid architectures (`hybrid`, [docs/theory.md](docs/theory.md) §142): two models blended
+  across a plane, a cylinder or a sphere (`transition`, `position`, `radius`, `center`), the
+  first below the plane or inside, the second beyond, by a sigmoid of the distance to the
+  surface of width `width` (Yang et al. 2014): a gyroid into a Schwarz P along a beam, a
+  strut lattice at the core of a cylinder in a TPMS. Any two models with implicit
+  functions: their functions bounded by `scale` (`D tanh(phi / D)`) before they are
+  blended, so that a first-order distance that grows far from its surface does not
+  outweigh the other model; the slope of the blend bounded for the exact measures and
+  meshes. Public interface: `Hybrid`, `HybridStructure`.
+* Spinodoids (`spinodoid`, [docs/theory.md](docs/theory.md) §141): the level of a sum of
+  waves of one wavelength (Cahn 1965; Soyarslan et al. 2018; Kumar et al. 2020), their
+  directions uniform on the sphere or within cones about the axes (`cone_angles`:
+  isotropic, lamellar, columnar, cubic), the network, the sheet or the other network at a
+  level of the normal law, a volume fraction or a profile of fractions (graded); in a
+  periodic box the modes of a shell about the wavelength (a periodic realization). The
+  theory gives the specific surface of Rice's formula, which the realizations meet within
+  1 to 2 %. Public interface: `Spinodoid`, `SpinodoidStructure` and, in
+  `morphogen.models.spinodoid`, `level_of_fraction`, `in_cones`, `cone_moments` and
+  `rice_surface`.
+* TPMS (`tpms`, [docs/theory.md](docs/theory.md) §140): ten surfaces, with Schoen's I-WP
+  and F-RD, Fischer–Koch S, the lidinoid, split P and I2-Y (the nodal forms of Lord &
+  Mackay 2003) beside the gyroid, Schwarz P and D and Neovius; the network on the other side
+  of the surface (`variant: upper_network`), which differs from the network on the surfaces
+  that are not balanced; graded TPMS (`fraction_gradient: [0.15, 0.45]`, `gradient_axis`):
+  the volume fraction at equally spaced positions along an axis of a non-periodic domain,
+  interpolated linearly, each position at the level of its fraction, the slope of the level
+  in the distance of the surface. Public interface: `TPMS(fraction_gradient=...,
+  gradient_axis=...)`, `TPMS.graded_levels`, `TPMS.mean_fraction`, the keywords `levels`
+  and `gradient_axis` of `TPMSStructure`, and in `morphogen.models.tpms` `SURFACES`,
+  `VARIANTS`, `level_of_fraction` and `fraction_of_level`.
 * Forchheimer's law through OpenFOAM (`morphogen.io.forchheimer`, `morphogen openfoam
   forchheimer`, [docs/theory.md](docs/theory.md) §139): as the Reynolds number grows,
   inertia adds a drag to Darcy's and the apparent permeability of the pores falls. A case

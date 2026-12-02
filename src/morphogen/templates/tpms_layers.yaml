@@ -1,0 +1,24 @@
+# An interpenetrating composite of three materials: the layers of a gyroid, its sheet (20 %)
+# and the layer of 30 % about it, the rest a third material; the closed bodies of the three
+# phases, which share their surfaces and tile the box, in one 3MF file (a material per
+# body, for multi-material printing) and as STEP solids.
+model:
+  type: tpms_layers
+  surface: gyroid
+  variant: sheet                 # sheet: layers about the surface; network: about a network
+  cell_size: 5.0
+  fractions: [0.2, 0.3]          # the fractions of the layers (phases 1, 2); phase 0 the rest
+domain:
+  size: 10.0
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.125
+outputs:
+  directory: out/tpms_layers
+  name: layers
+  surface:
+    formats: [3mf, step]
+    phases: all                  # the bodies of every phase
+    unit: millimeter
+analysis: [volume_fraction]

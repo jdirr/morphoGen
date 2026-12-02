@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.253 |
+| Version | 1.262 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -358,6 +358,24 @@ centred on morphological modelling.
 |---|---|
 | Forchheimer's law through OpenFOAM (2026-12-01) | The inertia of the flow through the pores: periodic flows at finite Reynolds numbers, run by OpenFOAM, and the laws of the weak inertia and of Forchheimer fitted to them. |
 | Delivered | FR-E19 (`io.openfoam`, `morphogen openfoam forchheimer`, `outputs.openfoam.velocity`, [theory.md](theory.md) §139): the flow periodic along its axis too (a cyclic pair, the pressure fixed at one cell), driven to a filtration velocity by `meanVelocityForce` for both lines of OpenFOAM (OpenCFD's `fvOptions`, the Foundation's `fvConstraints`, put in place by `Allrun`), its pressure gradient read from the log of the solver, its apparent permeability and its convergence (the residuals, or a flow that no longer changes); the sweep `forchheimer`: a creeping flow (Darcy's permeability), periodic flows at the Reynolds numbers asked for, the failed and unsteady flows reported and left out, Forchheimer's law (`k_F`, `β`, `c_F = β √k`) and the weak inertia (`k / k_app − 1 = A Re²`) fitted, the exponents from flow to flow, `forchheimer.json` and `forchheimer.csv`; the scheme of the convection; the periodic flow in the tool *OpenFOAM case*; verified by laws standing in for OpenFOAM (10⁻⁹) and by OpenFOAM v2412 itself: the permeability of a slit at every Reynolds number (10⁻⁶), the weak inertia (exponent 2) and the stronger inertia of staggered rods |
+| Additive manufacturing: TPMS (2026-12-01) | The surfaces of Schoen, Fischer–Koch and Lidin, the other network of a surface, graded TPMS. |
+| Delivered | FR-G29 (`tpms`, [theory.md](theory.md) §140): six more nodal surfaces (Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y; Lord & Mackay 2003), their derivatives for the first-order distance; the network `upper_network` on the other side of the level; `fraction_gradient` along `gradient_axis`, the level of each position that of its fraction (any piecewise-linear profile, in non-periodic domains) |
+| Additive manufacturing: spinodoids (2026-12-01) | The stochastic architectures of Kumar et al. (2020): isotropic or anisotropic, uniform or graded. |
+| Delivered | FR-G30 (`spinodoid`, [theory.md](theory.md) §141): `n_waves` waves of a `wavelength`, directions uniform or within `cone_angles` (lamellar, columnar, cubic), random phases; the three solids at a level of the normal law, graded by `fraction_gradient`; the modes of a shell of `bandwidth` in periodic boxes; the specific surface by Rice's formula; grids by products of complex matrices |
+| Additive manufacturing: hybrids (2026-12-01) | Multi-morphology architectures: any two models blended into each other. |
+| Delivered | FR-G31 (`hybrid`, [theory.md](theory.md) §142): `transition` linear, cylindrical or spherical, `position`, `radius`, `center` and `width` (the sigmoid of Yang et al. 2014), the functions bounded by `scale` before they are blended, each model where the weight is 0 or 1, the slope bounded by `max(L_1, L_2) + D / 2w` |
+| Additive manufacturing: parts (2026-12-01) | Specimens and components rather than boxes: sandwich panels, beams, cylinders and tubes, and the infill of any part. |
+| Delivered | FR-G32 (`part`, `mesh.distance`, `tpms` `cells_around`, [theory.md](theory.md) §143): `shape` box, cylinder, tube, sphere or mesh (`mesh`, `fit`, `resolution`), `shell`, `skins` and `supports` along their axes, the function of the part a maximum and minima of signed distances; the distance to a closed surface exact near it (Ericson's closest points), its inside by the parity of the columns; the cells of a TPMS wrapped around an axis |
+| Additive manufacturing: strut lattices (2026-12-01) | The families of the literature on printed lattices: octahedral, reinforced along an axis (bcc-z, fcc-z), curved, rhombic dodecahedron, cells of one's own struts. |
+| Delivered | FR-G33 (`strut_lattice` `cell: octahedral`, `rhombic_dodecahedron`, `custom` with `struts`, `reinforcement`, `curvature`, `CellSpec`, [theory.md](theory.md) §144): the two cells, their rigidity in the frames; reinforcements `edges` and `axis`; circular arcs of a sagitta, outward or inward, in straight pieces; custom cells; the fractions solved for every cell |
+| Additive manufacturing: bodies, 3MF and STEP (2026-12-01) | Multi-material parts and the files of slicers and CAD programs: 3MF and STEP solids beside STL. |
+| Delivered | FR-G34, FR-E20 (`tpms_layers`, `mesh.surface.phase_surfaces`, `io.printing`, `outputs.surface: {formats, phases, unit}`, [theory.md](theory.md) §145): the bodies of the phases tiling the box (nodes with the faces, mirrored padding, merged vertices); layers of TPMS; 3MF with base materials; STEP solids (AP214, `MANIFOLD_SOLID_BREP` of planar `ADVANCED_FACE`s) read by OpenCascade as valid solids at their volumes, or faceted shells |
+| Additive manufacturing: LS-DYNA and ANSYS (2026-12-01) | The voxel and tetrahedral meshes of morphoGen for two more codes of structures. |
+| Delivered | FR-E21 (`io.structural.write_lsdyna`, `write_ansys`, the mesh formats `k` and `ans` of `outputs.mesh` and `outputs.conforming_mesh`, [theory.md](theory.md) §146) |
+| Additive manufacturing: printability (2026-12-01) | The checks of a part before it is printed: walls, holes, overhangs, islands, trapped powder. |
+| Delivered | FR-M9 (`analysis.printability`, the section `printability` of a run, [theory.md](theory.md) §147): local thickness of the solid and of the void (first percentiles and medians), overhangs of the implicit surface or of the smoothed distance of the voxels, islands and trapped voids, the best of the six directions; checked against a horizontal cylinder |
+| Additive manufacturing: the interface (2026-12-01) | The design of a part, its checks and its files in one screen. |
+| Delivered | FR-I10 (the tab Additive manufacturing of the section Create: the tools *Part for printing* and *Printability*); the bodies of complementary phases keep the nodes of their interfaces once |
 
 ## 4. Scope
 
@@ -433,6 +451,12 @@ version, 0.1).
 | FR-G26 | Spinodal decomposition by the Cahn–Hilliard equation (semi-implicit spectral), at a fraction of the lever rule and an age of its coarsening | S | 3d |
 | FR-G27 | Grains grown from seeds (MicroStructPy): ellipsoidal seeds of laws of sizes and shapes, at random or aligned, the seeds of each phase of their own laws, broken down into spheres and placed within an overlap tolerance; the grain of a seed the union of the Laguerre cells of its spheres, meshed as one subdomain; amorphous phases merged into one region, voids left out of the meshes; ellipses in the plane (columnar grains); boxes and rectangles; the grains verified against their seeds on their exact cells, with their figures and a tool of the interface | S | 3d |
 | FR-G28 | Plate lattices: plates on the {100}, {110} and {111} planes of the cubic lattices and their mixtures, given by thicknesses or an exact relative density, the isotropic ratios of the mixtures; their exact density, specific surface and convex pieces; the stiffness of the membranes at low density | S | 3d |
+| FR-G29 | TPMS: ten surfaces (gyroid, Schwarz P and D, Neovius, Schoen's I-WP and F-RD, Fischer–Koch S, the lidinoid, split P, I2-Y), the networks on either side of a level and the sheet, at a level, a volume fraction or a profile of the volume fraction along an axis (graded TPMS) | S | 1d |
+| FR-G30 | Spinodoids: the levels of sums of waves of one wavelength in random directions, on the sphere or within cones about the axes, the network, the sheet or the other network at a level, a fraction or a profile of fractions, periodic in periodic boxes; their specific surface by Rice's formula | S | 1d |
+| FR-G31 | Hybrid architectures: two models with implicit functions blended across a plane, a cylinder or a sphere by a sigmoid of the distance to it, their bounded functions mixed continuously; a bound of the slope of the blend | S | 1d |
+| FR-G32 | Parts ready to print: any two-phase model filling a box, a cylinder, a tube, a sphere or a closed surface read from a file, with a shell along its boundary, the skins of a sandwich and the supports of a beam; the signed distance to closed triangle surfaces; TPMS whose cells wrap around an axis (conformal TPMS) | S | 1d |
+| FR-G33 | Strut lattices: the octahedral and rhombic dodecahedral cells, struts added along an axis (the edges of the cube or its axis), struts curved into circular arcs, custom cells of struts given by their ends | S | 1d |
+| FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
 
 ### 5.2 Representations
 
@@ -455,6 +479,7 @@ version, 0.1).
 | FR-M6 | Identification of a morphological model from an image or a volume: candidates fitted by their closed forms to the fraction and the specific surface, simulated on voxels of the size of the image, calibrated and ranked by the shapes of the covariance and of the contact distributions; from a volume or from one section (stereology) | S | 3d |
 | FR-M7 | Segmentation of grey-level images and stacks: Otsu's thresholds (one or several), smoothing and equalization, the particles and the ellipsoids of their moments, the laws of their sizes, the scores of a segmentation against a reference | S | 3d |
 | FR-M8 | Reconstruction from descriptors by gradient descent: the cells relaxed, the two-point probability at every lag and the lineal paths with their exact gradients, towards the closed forms of a model of random sets or the measures of an image; a volume from a planar section | S | 3d |
+| FR-M9 | Printability by additive manufacturing: the thinnest walls and holes against the process and the resolution, the overhangs along the six directions of the axes, the islands of the solid off the build plate, the closed cavities trapping powder; a verdict and its reasons, in the runs | S | 1d |
 
 ### 5.4 RVE statistics
 
@@ -491,6 +516,8 @@ version, 0.1).
 | FR-E17 | VIMSEO: the computations of morphoGen as its models (configurations, exact morphological densities with their closed forms as references), for the verification of the code and of the solutions, the validation, the uncertainties and the calibration (optional dependency, Python 3.10 to 3.12) | C | 3d |
 | FR-E18 | Meshes of the plane: triangular meshes (three or six nodes) of the structures invariant across a plane, the exact polygons of the tessellations of coplanar germs (columnar grains) graded from their small features, the sections of any structure in a plane, matching periodic sides; the plane elements of Abaqus and CalculiX, Gmsh, VTK and Medit files read back | S | 3d |
 | FR-E19 | Forchheimer's law through OpenFOAM: the flows through the pores periodic along their axis and driven to a filtration velocity at finite Reynolds numbers, run by OpenFOAM, and the laws of the weak inertia and of Forchheimer fitted to them (`morphogen openfoam forchheimer`); verified with OpenFOAM itself where it is installed | S | 1d |
+| FR-E20 | Bodies for additive manufacturing and CAD: the closed surfaces of the phases asked for, which share their interfaces and tile their box; 3MF packages of several bodies, a material per body; STEP files of solids (manifold solid boundary representations) or faceted shells | S | 1d |
+| FR-E21 | Voxel and tetrahedral meshes for LS-DYNA (keyword files: parts, sections, elastic materials, the node sets of the faces) and ANSYS Mechanical APDL (inputs: element types, materials, nodes, elements, the components of the faces) | S | 1d |
 
 ### 5.6 Interfaces
 
@@ -504,6 +531,7 @@ version, 0.1).
 | FR-I7 | Videos (3b): .mp4 (ffmpeg), .gif or PNG frames, played once, in a loop or back and forth; sections sweeping through a voxel image and the three orthogonal sections (Avizo-like), turntables of phases and meshes, cross-sections sweeping through a mesh and fields animated with a magnified displacement, coloured by matplotlib colormaps on a fixed range (3D views rendered off screen by VTK) | S | 3b |
 | FR-I8 | The whole chain in one configuration (3b): from the morphological model to its voxel image, conforming mesh and the fields of the homogenization; the `visualization` section draws figures (bitmaps, vector graphics, TikZ) and videos of the first realizations: sections and orthoslices of the image and its labels, views, turntables and sweeps of the mesh coloured by phase, the fields of properties, loadings and loading paths (at every step) on the deformed mesh (magnified, total or fluctuation, cut by a plane) or the voxels, the curves of the paths, colour bars on fixed ranges; `outputs.tables` writes the tables as .txt and .xlsx; missing dependencies (VTK, ffmpeg) are reported before the run; the template `workflow`; `morphogen export` converts images, meshes with their fields, geometries and tables to other formats, figures and videos | S | 3b |
 | FR-I9 | The workspace and the results in the page (0.7): a cross and an Undo on each item; the fields of the loading paths in 3D step by step without an external viewer, videos on demand only; an editor of the laws of the sizes in the forms | S | 3c |
+| FR-I10 | A tab of additive manufacturing in the interface: a part designed in one form (architecture, fraction or gradient, shape, shell, skins, supports), its printability and its files (STL, 3MF, STEP); the printability of any morphology | S | 1d |
 | FR-I5 | Parameter metadata (description, kind, unit, default) available programmatically, for the command line, the documentation and the future GUI | S | 1 |
 
 ### 5.7 Batch and HPC
@@ -1419,6 +1447,15 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.251 | 2026-12-01 | Micromagnetics: the magnetoelastic interaction of the domains (FR-H54, §3.11) |
 | 1.252 | 2026-12-01 | Micromagnetics: first-order reversal curves and their FORC diagrams (FR-H54, §3.11) |
 | 1.253 | 2026-12-01 | Forchheimer's law through OpenFOAM: periodic flows at finite Reynolds numbers, the weak inertia and Forchheimer's law fitted (FR-E19, §3.12) |
+| 1.254 | 2026-12-01 | TPMS: ten surfaces, the other network and graded TPMS (FR-G29, §3.12) |
+| 1.255 | 2026-12-01 | Spinodoids: sums of waves of one wavelength, cones, grading, Rice's surface (FR-G30, §3.12) |
+| 1.256 | 2026-12-01 | Hybrid architectures: two models blended across a plane, a cylinder or a sphere (FR-G31, §3.12) |
+| 1.257 | 2026-12-01 | Parts ready to print: shapes, shells, skins, supports, closed surfaces from files, conformal TPMS (FR-G32, §3.12) |
+| 1.258 | 2026-12-01 | Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (FR-G33, §3.12) |
+| 1.259 | 2026-12-01 | Bodies that tile their box, layers of TPMS, 3MF and STEP (FR-G34, FR-E20, §3.12) |
+| 1.260 | 2026-12-01 | Meshes for LS-DYNA and ANSYS (FR-E21, §3.12) |
+| 1.261 | 2026-12-01 | Printability by additive manufacturing (FR-M9, §3.12) |
+| 1.262 | 2026-12-01 | The tab Additive manufacturing of the interface (FR-I10, §3.12) |
 
 ## 14. References
 

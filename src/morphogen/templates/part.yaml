@@ -1,0 +1,25 @@
+# A part ready to print: a sandwich beam, its core a gyroid sheet at 15 % relative density
+# between skins of 1 mm, with solid supports of 4 mm at its ends; its surface as STL and as
+# a STEP solid. Cylinders, tubes, spheres and closed surfaces of one's own are filled alike
+# (shape: cylinder, with a shell; shape: mesh, mesh: part.stl, fit: true).
+model:
+  type: part
+  shape: box                     # box | cylinder | tube | sphere | mesh
+  skins: [1.0, 1.0]              # plates at the lower and upper faces along skin_axis
+  skin_axis: 2
+  supports: [4.0, 4.0]           # blocks at the ends along support_axis
+  support_axis: 0
+  infill: {type: tpms, surface: gyroid, variant: sheet, cell_size: 4.0, volume_fraction: 0.15}
+domain:
+  size: [40.0, 10.0, 8.0]
+  periodic: false
+  unit: mm
+voxels:
+  voxel_size: 0.1
+outputs:
+  directory: out/part
+  name: beam
+  surface:
+    formats: [stl, step]
+    unit: millimeter
+analysis: [volume_fraction]

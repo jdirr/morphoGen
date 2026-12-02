@@ -196,14 +196,16 @@ MODEL_FAMILIES = {
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
-        "scale_rich_network", "tpms", "fractal_sponge", "microgen",
+        "scale_rich_network", "tpms", "tpms_layers", "spinodoid", "fractal_sponge", "microgen",
     ),
     "Bio-inspired": ("nacre", "bouligand", "osteons"),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
         "aggregation", "branching", "spinodal",
     ),
-    "Assemblies and combinations": ("tile_assembly", "combination", "coating", "hierarchy"),
+    "Assemblies and combinations": (
+        "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy",
+    ),
 }  # fmt: skip
 
 

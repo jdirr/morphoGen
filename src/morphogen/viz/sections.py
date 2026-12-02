@@ -79,6 +79,7 @@ from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
+from morphogen.models.hybrid import HybridStructure
 from morphogen.models.image import ImageStructure
 from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
@@ -88,13 +89,15 @@ from morphogen.models.nacre import NacreStructure
 from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalStructure
 from morphogen.models.nested_grains import NestedGrainStructure
 from morphogen.models.osteons import OsteonStructure
+from morphogen.models.part import PartStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
+from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.textile import TextileStructure
-from morphogen.models.tpms import TPMSStructure
+from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
 from morphogen.models.transparent import TransparentDeadLeaves
 from morphogen.models.union import PrimitiveUnion
 from morphogen.viz.png import PALETTE, label_colors
@@ -132,6 +135,10 @@ _AXES = "xyz"
 _POINTWISE = (
     PrimitiveUnion,
     TPMSStructure,
+    TPMSLayersStructure,
+    SpinodoidStructure,
+    HybridStructure,
+    PartStructure,
     Tessellation,
     GaussianField,
     LatticeField,

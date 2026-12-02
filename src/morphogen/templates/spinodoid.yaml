@@ -1,0 +1,22 @@
+# A spinodoid (Kumar et al. 2020): the level of a sum of 1000 waves of one wavelength whose
+# directions lie within cones of 30 degrees about the three axes (a cubic spinodoid), a
+# network at 40 % relative density; its specific surface against Rice's formula.
+model:
+  type: spinodoid
+  wavelength: 2.0
+  n_waves: 1000
+  cone_angles: [30, 30, 30]      # 90, 90, 90: isotropic; 15, 0, 0: lamellar; 0, 15, 15: columnar
+  variant: network               # network | sheet | upper_network
+  volume_fraction: 0.4
+domain:
+  size: 10.0
+  periodic: false
+  unit: mm
+seed: 3
+voxels:
+  voxel_size: 0.1
+outputs:
+  directory: out/spinodoid
+  name: spinodoid
+  surface: [stl]
+analysis: [volume_fraction, specific_surface]

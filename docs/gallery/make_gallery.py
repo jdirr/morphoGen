@@ -328,16 +328,37 @@ FAMILIES = [
         ],
     ),
     (
-        "TPMS",
+        "TPMS and spinodoids",
         "Triply periodic minimal surfaces, as sheets or networks (the stiffness of the "
-        "gyroid is under Linear homogenization).",
+        "gyroid is under Linear homogenization), and the stochastic spinodoids.",
         [
             ("tpms", "A sheet gyroid at 20 % relative density, with its watertight STL "
              "surface."),
+            ("spinodoid", "A cubic spinodoid: the level of a sum of 1000 waves of one "
+             "wavelength within cones of 30° about the axes (Kumar et al. 2020), at 40 %, "
+             "its specific surface against Rice's formula."),
             ("microgen", "A sheet of Schoen's I-WP surface built by "
              "[Microgen](https://github.com/3MAH/microgen) (3MAH), which morphoGen calls: "
              "any shape of Microgen with a field (TPMS, spinodoids, primitives) is taken as "
              "a model (needs the package microgen; cite Microgen when you use it)."),
+        ],
+    ),
+    (
+        "Additive manufacturing",
+        "Architectures made into parts: graded and blended, filling shapes with walls and "
+        "skins, in layers of several materials, written as STL, 3MF and STEP.",
+        [
+            ("graded_tpms", "A sheet of Schoen's I-WP graded from 10 % to 40 % relative "
+             "density along z, each height at the level of its fraction, written as STL and "
+             "as a STEP solid."),
+            ("hybrid", "A gyroid sheet that turns into a Schwarz P sheet along a beam, the "
+             "two blended across its middle by a sigmoid (Yang et al. 2014)."),
+            ("part", "A sandwich beam ready to print: a gyroid core between skins, with "
+             "solid supports at its ends, written as STL and as a STEP solid (cylinders, "
+             "tubes, spheres and closed surfaces of one's own are filled alike)."),
+            ("tpms_layers", "A composite of three materials in the layers of a gyroid: the "
+             "closed bodies of the three phases share their surfaces and tile the box, in one "
+             "3MF file for multi-material printing and as STEP solids."),
         ],
     ),
     (

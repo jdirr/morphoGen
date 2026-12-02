@@ -340,8 +340,9 @@ def lattice_levels(hierarchy) -> list[tuple]:
         if getattr(sub, "wall_thickness", None) and k < len(subs) - 1:
             raise ValueError(f"level {k}: solid struts (no wall_thickness): tubes at the "
                              "last level only")  # fmt: skip
-        if sub.cell not in SPACE_LATTICES:
-            raise ValueError(f"level {k}: one of the frames {sorted(SPACE_LATTICES)}")
+        if sub.cell not in SPACE_LATTICES or not sub.spec.plain:
+            raise ValueError(f"level {k}: one of the frames {sorted(SPACE_LATTICES)} (neither "
+                             "reinforced nor curved)")  # fmt: skip
         if k > 0 and below[k - 1][1].frame != "members":
             raise ValueError(f"level {k}: its cell along the struts above (frame 'members')")
         size = float(getattr(sub, "cell_size", None) or 1.0)

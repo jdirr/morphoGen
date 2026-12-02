@@ -22,7 +22,16 @@
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (MicroStructPy): the Laguerre
                              cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
-``tpms``                     Gyroid, Schwarz P/D, Neovius sheet or network lattices
+``tpms``                     TPMS of ten surfaces (gyroid, Schwarz P/D, Neovius, I-WP, F-RD,
+                             Fischer-Koch S, lidinoid, split P, I2-Y): sheets, networks, graded
+``tpms_layers``              Layers of a TPMS: bands of its levels, phases of several materials
+                             (interpenetrating phase composites)
+``spinodoid``                Spinodoids: levels of sums of waves of one wavelength in random
+                             directions or cones (Kumar et al. 2020), graded
+``hybrid``                   Two models blended across a plane, a cylinder or a sphere
+                             (multi-morphology architectures)
+``part``                     A part ready to print: an infill in a box, cylinder, tube,
+                             sphere or closed surface, with shell, skins and supports
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
 ``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
                              {111} planes (cubic, bcc, fcc) and their isotropic mixtures
@@ -116,6 +125,7 @@ from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, Sphere
 from morphogen.models.hierarchical import HierarchicalLattice
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
+from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
@@ -140,16 +150,18 @@ from morphogen.models.nested import (
 )
 from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
+from morphogen.models.part import Part, PartStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
+from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
-from morphogen.models.tpms import TPMS, TPMSStructure
+from morphogen.models.tpms import TPMS, TPMSLayers, TPMSLayersStructure, TPMSStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.union import PrimitiveUnion
 
@@ -188,6 +200,8 @@ __all__ = [
     "HierarchicalStructure",
     "Hierarchy",
     "Honeycomb",
+    "Hybrid",
+    "HybridStructure",
     "ImageModel",
     "ImageStructure",
     "Laguerre",
@@ -208,6 +222,8 @@ __all__ = [
     "OpenFoam",
     "OsteonStructure",
     "Osteons",
+    "Part",
+    "PartStructure",
     "PenetrableSpheres",
     "PlateLattice",
     "PlateLatticeStructure",
@@ -229,7 +245,11 @@ __all__ = [
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",
+    "Spinodoid",
+    "SpinodoidStructure",
     "StrutLattice",
+    "TPMSLayers",
+    "TPMSLayersStructure",
     "TPMSStructure",
     "Tessellation",
     "TextileStructure",
