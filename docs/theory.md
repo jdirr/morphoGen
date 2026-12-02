@@ -16602,7 +16602,7 @@ its level instead.
 
 **The two networks.** A level $t$ cuts space into the network $\{\varphi \le t\}$
 (`network`), the sheet $\{|\varphi| \le t\}$ (`sheet`) and the other network
-$\{\varphi \ge t\}$ (`upper_network`: Top6Meta's exoskeletal, Microgen's upper skeletal).
+$\{\varphi \ge t\}$ (`upper_network`: Microgen's upper skeletal).
 With $F$ the distribution of $\varphi$ over the cell (sampled at $96^3$ points), a
 fraction $f$ is the level $F^{-1}(f)$ of the network, $F^{-1}(1 - f)$ of the other one,
 and the quantile $f$ of $|\varphi|$ for the sheet; the first-order distance is
@@ -16618,7 +16618,7 @@ fills 0.469, 0.432, 0.385, 0.509 and 0.445 of their cells.
 **Graded TPMS.** `fraction_gradient` $(f_0, \dots, f_{m-1})$ gives the volume fraction at
 $m$ equally spaced positions from the lower to the upper face of a non-periodic domain
 along `gradient_axis`, interpolated linearly: $f(s)$, $s \in [0, 1]$ (two values: the
-linear gradient of Top6Meta's FG type 1; more: any piecewise-linear profile). Each
+linear gradient; more: any piecewise-linear profile). Each
 position takes the level of its fraction, $t(s) = F^{-1}(f(s))$ (tabulated at 64 points per
 interval of the profile and interpolated), so that a slab across the gradient, thin
 before the length of the gradient but a cell or more thick, has the fraction $f(s)$ of its
@@ -16721,7 +16721,7 @@ $G$ the signed distance to the surface of the transition (`transition`): a plane
 an axis ($G = x_a - x_0$, `position`, by default the middle of the domain), a cylinder about
 an axis ($G = r - R$) or a sphere ($G = |x - c| - R$; `radius` by default a quarter of the
 smallest edge across the axis, `center` the centre of the domain); $w$ the `width` of the
-transition ($\alpha$ goes from 0.9 to 0.1 over $4.4w$; Top6Meta's sharpness $k$ is $1/w$).
+transition ($\alpha$ goes from 0.9 to 0.1 over $4.4w$, a sharpness $1/w$).
 The first model lies below the plane, inside the cylinder or the sphere ($G < 0$,
 $\alpha \to 1$), the second beyond.
 
@@ -16756,7 +16756,7 @@ the errors; a run from a configuration to its STL surface.
 ## 143. Parts ready to print: infills in shapes, with shells, skins and supports (`models.part`)
 
 The other models fill boxes; a part fills a shape, with the solid walls that make it a
-specimen or a component (Top6Meta's sandwiches, beams and cylinders): with $s$ the signed
+specimen or a component (sandwich panels, beams, cylinders): with $s$ the signed
 distance to the shape (negative inside) and $\varphi$ the function of the infill (any
 model with a level set of its phase 1, generated in the domain), the function of the part
 is
@@ -16831,7 +16831,7 @@ configuration to its STL surface.
 **Reinforcements.** `reinforcement: edges` adds the four edges of the cube along
 `reinforcement_axis` (each shared by four cells: one strut of length $a$ per cell; the bcc-z
 and fcc-z cells of the literature on additive manufacturing), `axis` the strut through the
-centre of the cell from face to face (Top6Meta's reinforced octahedron; on a bcc lattice the
+centre of the cell from face to face (on a bcc lattice the
 two are the same lattice, moved by $(a/2, a/2, a/2)$). They add a length $a$ per cell
 and stiffen the lattice along the axis.
 
@@ -16843,8 +16843,7 @@ $\kappa < 0$): with $u$ the direction of the strut, $n$ the unit vector of the p
 $m - c$ normal to it ($m$ the middle, $c$ the centre of the cell), the radius is
 $R = (L^2/4 + h^2)/2h$, the centre of the circle $m - n\,(R - h)\,\mathrm{sign}\,\kappa$
 and the half-angle $\arcsin(L/2R)$; the arc is cut into `arc_segments` straight pieces,
-whose round caps join smoothly. Bent octahedra are Top6Meta's circular octahedra, which
-spread the stress of the nodes.
+whose round caps join smoothly. Bent struts spread the stress of the nodes.
 
 **Custom cells.** `cell: custom` takes `struts`, each the fractional coordinates of its two
 ends; the struts shared with neighbouring cells may be given once or in each cell (the
@@ -16862,7 +16861,7 @@ struts $\pi r^2 L_V$ within 10 %, the fraction of a realization within 0.01; the
 added by the reinforcements, the axis strut through the centre, the radius of a reinforced
 fcc lattice smaller than the plain one, its edges along $z$ solid; the arcs through the
 ends, of the sagitta asked for, outward and inward, the struts on the faces left straight,
-a circular octahedron at its fraction; a custom octet equal to the octet, a custom cube to
+a curved octahedron at its fraction; a custom octet equal to the octet, a custom cube to
 the cubic lattice voxel for voxel, a reinforced curved lattice read back; the errors.
 
 ## 145. Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP (`mesh.surface`, `io.printing`)
@@ -16891,7 +16890,7 @@ $|\varphi|$ or $-\varphi$, §140) and the fractions $f_k$ of the layers, the bou
 $t_k = F_v^{-1}(f_1 + \dots + f_k)$ (the quantiles of $v$ over the cell) make the phase
 $k$ the band $t_{k-1} < v \le t_k$ ($t_0 = -\infty$) and the phase 0 the rest $v > t_n$
 (none when the fractions add up to 1): from a sheet, the sheet and then the layers on both
-of its sides (Top6Meta's layered composites of 2 to 9 layers); from a network, the network
+of its sides; from a network, the network
 and the layers around it. The function of the band $k$ is the first-order distance
 $\max(t_{k-1} - v,\ v - t_k)/|\nabla\varphi|$, and adjacent bands share their zero sets.
 
@@ -16911,10 +16910,9 @@ first vertex, along its outward normal) bounded by an `EDGE_LOOP` of three
 `ORIENTED_EDGE`s, each `EDGE_CURVE` (a `LINE` between two `VERTEX_POINT`s) shared by the
 two faces of the edge; `kind="faceted"`, lighter, writes `FACETED_BREP`s of
 `FACE_SURFACE`s bounded by `POLY_LOOP`s of shared points, which readers take as shells.
-OpenCascade 7.8 (the kernel of FreeCAD and of Top6Meta's STEP export) reads the solids
-as valid solids at the volumes of their surfaces within $10^{-9}$: the three pieces of a
-gyroid sheet cut by its box, its void, an octet lattice of 63 168 faces — where Top6Meta
-writes the shell of its STL and no STEP of its strut lattices.
+OpenCascade 7.8 (the kernel of FreeCAD) reads the solids as valid solids at the volumes
+of their surfaces within $10^{-9}$: the three pieces of a gyroid sheet cut by its box, its
+void, an octet lattice of 63 168 faces.
 
 Validated in `tests/test_printing.py`: the solid and the complement of a sheet gyroid, of
 the network of an I-WP and of an octet lattice, closed, their volumes adding up to the box
@@ -16930,9 +16928,8 @@ phase as STL, 3MF and STEP, the errors of the configuration.
 ## 146. Meshes for LS-DYNA and ANSYS (`io.structural`)
 
 The voxel meshes (8-node bricks) and the tetrahedral meshes of morphoGen go to the codes of
-structures with their phases and their elastic materials (Top6Meta's AM+ edition exports
-voxel meshes for Abaqus and ANSYS; morphoGen writes Abaqus inputs with periodic constraint
-equations already).
+structures with their phases and their elastic materials (morphoGen writes Abaqus inputs
+with periodic constraint equations already).
 
 **LS-DYNA** (`.k`, the keyword format of its manual): `*NODE` (numbers in 8 columns,
 coordinates in 16) and `*ELEMENT_SOLID` (the number, the part and eight nodes in 8 columns
@@ -16968,11 +16965,10 @@ quadratic tetrahedra (SOLID285, SOLID187 with `EMORE`); a run that writes both.
 ## 147. Printability by additive manufacturing (`analysis.printability`)
 
 Before a part is printed, a slicer or a process engineer checks that each of its layers
-stands on the one below and that its features are within reach of the process; Top6Meta
-sells these checks as its AM+ edition. `printability` makes them on the voxels and the
-surface of a realization (its implicit surface) or of an image (the surface of the signed
-distance of its voxels, smoothed over one voxel), built along a direction $b$ of the six
-of the axes.
+stands on the one below and that its features are within reach of the process.
+`printability` makes these checks on the voxels and the surface of a realization (its
+implicit surface) or of an image (the surface of the signed distance of its voxels,
+smoothed over one voxel), built along a direction $b$ of the six of the axes.
 
 **Walls and holes.** The local thickness of the solid at a point is the diameter of the
 largest ball within the solid that contains it (Hildebrand & Rüegsegger 1997; §21); the

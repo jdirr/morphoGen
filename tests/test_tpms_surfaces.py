@@ -163,7 +163,7 @@ def test_graded_levels_and_errors():
     with pytest.raises(ValueError, match="gradient_axis"):
         TPMS(fraction_gradient=(0.2, 0.4), gradient_axis=3)
     with pytest.raises(ValueError, match="variant"):
-        TPMS(variant="exoskeletal", volume_fraction=0.3)
+        TPMS(variant="skeleton", volume_fraction=0.3)
 
 
 def test_graded_in_a_configuration(tmp_path):

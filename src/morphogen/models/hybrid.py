@@ -11,10 +11,9 @@ width: a plane across an axis (``linear``, ``G = x_a - position``), a cylinder a
 axis (``cylindrical``, ``G = r - radius``) or a sphere (``spherical``, ``G = |x - c| -
 radius``). The first model lies below the plane, inside the cylinder or the sphere, the
 second beyond; within a few widths of the surface the two functions mix and the two
-architectures merge into each other continuously (Top6Meta's hybrids, after the blending
-of level sets of Yang et al. 2014). Blending distances rather than raw functions makes any
-two models with implicit functions mix alike, a gyroid with a strut lattice as well as two
-TPMS.
+architectures merge into each other continuously (the blending of level sets of Yang et
+al. 2014). Blending distances rather than raw functions makes any two models with implicit
+functions mix alike, a gyroid with a strut lattice as well as two TPMS.
 
 Before they are blended, the functions are bounded, ``D tanh(phi_i / D)``: their zero
 sets and their slopes at the surfaces are kept, while their values far from the surfaces,

@@ -74,7 +74,7 @@ def test_reinforcements():
 def test_curved_struts():
     """Struts inside the cell bent into circular arcs: the pieces on the circle through
     the ends, of the sagitta asked for, bulging away from the centre; the struts on the
-    faces and through the centre straight; a circular octahedron at a fraction."""
+    faces and through the centre straight; a curved octahedron at a fraction."""
     spec = CellSpec("octahedral", curvature=0.2, segments=8)
     pieces = unit_cell_struts(spec)
     assert len(pieces) == 12 * 8

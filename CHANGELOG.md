@@ -46,7 +46,7 @@
   octahedra of the face centres, stretching-dominated) and `rhombic_dodecahedron` (the
   Voronoi cells of the fcc lattice, bending-dominated); `reinforcement: edges` or `axis`
   along `reinforcement_axis` (bcc-z, fcc-z, reinforced octet and octahedral cells);
-  `curvature`, the struts inside the cell bent into circular arcs of a sagitta (circular
+  `curvature`, the struts inside the cell bent into circular arcs of a sagitta (curved
   octahedra); `cell: custom` with its `struts`. The volume fraction is solved for all of
   them; the rigidity of the frames takes the two new cells. Public interface: the
   parameters `struts`, `reinforcement`, `reinforcement_axis`, `curvature` and

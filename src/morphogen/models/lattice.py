@@ -326,7 +326,7 @@ class StrutLattice(Model):
     adds the four ``edges`` of the cube along ``reinforcement_axis``, or its ``axis``
     from face to face (bcc-z, fcc-z, reinforced octet and octahedral cells), and
     ``curvature`` bends the struts inside the cell into circular arcs (the sagitta over
-    the length; the circular octahedron). Give the strut
+    the length; a curved octahedron). Give the strut
     radius or the target relative density (solid volume fraction). With
     ``wall_thickness``, the struts are hollow tubes: their union minus the union of their
     bores (which join at the nodes).
