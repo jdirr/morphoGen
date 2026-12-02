@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+* Stranded structures and cables, with the contact between their wires after the works
+  of Damien Durville. Models `strand` and `wire_rope` ([docs/theory.md](docs/theory.md)
+  §148): layers of helical wires about a core, cross-lay or equal lay (Seale and filler
+  wires in the valleys of the layer below), on the layers below or closed side by side, or
+  at given radii and lay angles; ropes of strands laid about a core strand (an
+  independent wire rope core, a fibre core, none), each wire along a nested helix in the
+  Frenet frame of its strand, regular or Lang's lay; periodic along their axis in
+  periodic domains (`cell_length`, `rope_cell_length`), their phases by layer, the exact
+  distances to their wires within the sag of their polylines. Beams of deformable
+  sections in contact and friction (§149–150, `morphogen.beams`): Durville's first-order
+  kinematics (the centre and two directors of each section), quadratic elements, Newton's
+  method with linear conditions; contact elements on the intermediate geometries of pairs
+  of beams, whether they touch along lines or cross at points (found exactly), a
+  regularized penalty and Coulomb's friction with its history. Homogenization of strands
+  (§151, `morphogen.homogenization.strands`, Saadat & Durville 2023): the cell of a strand
+  under the macroscopic strains of a beam (tension, two curvatures, twist) by screw
+  motions, its resultants and tangent stiffness, against the thin-rod theory (Costello)
+  and Papailiou's bounds of the bending stiffness: the strand of Utting & Jones within 1 %
+  in tension and bending, the two crossing layers of Saadat & Durville within 1 %; bent
+  under tension with friction, the wires stick, then slide, and leave the hysteresis of
+  their slips. In the runs, the section `strand_mechanics:` (its materials, friction,
+  tension, elements and a cycle of bending: the columns `strand.*`, a report and the curve
+  of the bending); in the interface, the tab **Cables** and its tool *Strand mechanics*.
+  Templates `strand` (with a figure of its result in the gallery) and `wire_rope`.
+  Public interface: `morphogen.models` (`Strand`, `StrandStructure`, `WireRope`,
+  `RopeStructure`), `morphogen.models.strand` (`Layer`, `StrandGeometry`, `RopeGeometry`,
+  `HelicalWire`, `NestedWire`, `solve_strand`, `solve_rope`, `cell_length`,
+  `rope_cell_length`, `closure_radius`, `same_lay_distance`, `layers_from_config`),
+  `morphogen.beams` (`elements.Fibre`, `elements.Material`, `elements.fibre_forces`,
+  `assembly.Assembly`, `assembly.Constraints`, `assembly.solve`, `contact.Contact`,
+  `contact.ContactSettings`), `morphogen.homogenization.strands` (`StrandCell`,
+  `strand_cell`, `strand_mechanics`, `StrandMechanics`, `thin_rod_strand`,
+  `bending_bounds`, `screw`).
 * The tab **Additive manufacturing** of the interface (section Create): *Part for
   printing* designs a part in one form — a TPMS of the ten surfaces, a strut lattice or a
   spinodoid at a volume fraction or graded, in a box, a cylinder, a tube or a sphere, with

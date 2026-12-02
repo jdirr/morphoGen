@@ -111,6 +111,18 @@ printability:          # the checks of additive manufacturing of every realizati
   min_hole: 0.5        # channel that drains; overhang_angle: 45 (from the horizontal);
                        # <name>_<index>_printability.json and the columns printability.*
                        # (printable, overhang_fraction, islands, trapped_voids...)
+strand_mechanics:      # the mechanics of the cell of a model strand (theory §149-151): its
+  materials: {young: 210000.0, poisson: 0.3}   # wires beams of deformable sections in
+  friction: 0.2        # contact and Coulomb's friction (Durville); materials: one for all,
+  tension: 1.0e-3      # or by phase {1: {young, poisson}, 2: ...}; tension: the axial
+  elements_per_lay: 24 # strain that presses the wires before the tangent; contact_stiffness:
+  contact_stiffness: 1.0   # of the penalty, relative to E times the spacing of the elements;
+  bending: {curvature: 1.0e-4, steps: 5, cycle: true}   # optional: bent under the tension
+                       # (cycle: back to the opposite curvature and up again);
+                       # <name>_<index>_strand.json (the tangent stiffness against the thin
+                       # rods and Papailiou's bounds), <name>_<index>_strand_bending.csv and
+                       # the columns strand.* (axial_stiffness, torsional_stiffness,
+                       # bending_stiffness_1, thin_rod_*, bending_least, bending_most...)
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |

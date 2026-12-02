@@ -64,8 +64,13 @@ COLOURS = 128
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
+    "strand", "wire_rope",
 }  # fmt: skip
 SURFACE_VOXELS = 256
+#: The templates of :data:`SURFACE` seen as the surface of all their phases but the matrix
+#: (the wires of all the layers of a strand), and on more voxels along the longest edge
+#: than :data:`SURFACE_VOXELS` (a long rope of thin wires)
+SOLID = {"strand": SURFACE_VOXELS, "wire_rope": 512}
 #: The templates whose card also shows a result of their run, and how it is drawn:
 #: ``path`` (the stress of a loading path against its strain; ``stretch``: against the
 #: stretch, the nominal stress; ``time``: against the time, on a logarithmic axis;
@@ -75,6 +80,7 @@ SURFACE_VOXELS = 256
 #: ``flow`` (the speeds of the flows across and along the fibres of a mesh of the plane),
 #: ``hysteresis`` (the domains of a section near the coercive field, beside the loop)
 RESULTS = {
+    "strand": {"kind": "strand"},
     "homogenization_viscoplastic": {
         "kind": "path",
         "labels": ["tension", "relaxation", "unloading"],
@@ -247,6 +253,21 @@ FAMILIES = [
              "voids, the spheres of a Boolean model (the model hierarchy, a branch filling "
              "the resin): its stiffness level by level, the bundles and the porous resin "
              "first."),
+        ],
+    ),
+    (
+        "Strands and ropes",
+        "Helical wires in layers about a core, periodic along the axis, and ropes of strands "
+        "laid about a core strand; the mechanics of the cell of a strand, its wires in "
+        "contact and friction.",
+        [
+            ("strand", "A spiral strand of 19 wires (Saadat & Durville 2023), its outer layer "
+             "laid the other way: its wires beams whose sections deform, in contact and "
+             "friction (Durville); its stiffness in tension and torsion against the thin "
+             "rods, and a cycle of bending under tension, the wires sticking then sliding."),
+            ("wire_rope", "A wire rope 6x7 with an independent wire rope core: six strands "
+             "of seven wires laid about a core strand, each wire along a nested helix "
+             "(regular lay)."),
         ],
     ),
     (
@@ -951,17 +972,19 @@ def _flat(micro, canvas, axis: int = 2, fraction: float = 0.5) -> np.ndarray:
     return out
 
 
-def _surface(micro, canvas) -> np.ndarray:
+def _surface(micro, canvas, solid: int | None = None) -> np.ndarray:
     """RGBA (uint8) of the surface of the phase 1 of a microstructure seen in 3D, on a
     transparent background (:func:`morphogen.viz.video.turntable_frames`: VTK off screen,
-    on :data:`SURFACE_VOXELS` voxels along the longest edge)."""
+    on :data:`SURFACE_VOXELS` voxels along the longest edge); with ``solid``, that of all
+    its phases but the matrix, on ``solid`` voxels along the longest edge."""
     from morphogen.image import VoxelImage
     from morphogen.viz.video import turntable_frames
 
-    voxels = micro.voxelize(shape=SURFACE_VOXELS)
+    voxels = micro.voxelize(shape=solid or SURFACE_VOXELS)
     # the axes (x, z, -y), so that the camera of the turntable, which looks along -z with
     # y up before turning, sees the box from the side x+, y-, z+ with z up, as the faces
-    data = np.flip(np.transpose(voxels.data, (0, 2, 1)), axis=2)
+    data = voxels.data if solid is None else (voxels.data > 0).astype(np.uint8)
+    data = np.flip(np.transpose(data, (0, 2, 1)), axis=2)
     sx, sy, sz = voxels.spacing
     turned = VoxelImage(np.ascontiguousarray(data), spacing=(sx, sz, sy))
     size = (canvas[0] * SUPERSAMPLE, canvas[1] * SUPERSAMPLE)
@@ -971,15 +994,17 @@ def _surface(micro, canvas) -> np.ndarray:
     return _downsampled(rgb, alpha)
 
 
-def image(micro, canvas=CANVAS, *, surface: bool = False, section=None) -> np.ndarray:
+def image(micro, canvas=CANVAS, *, surface: bool = False, section=None,
+          solid: int | None = None) -> np.ndarray:  # fmt: skip
     """RGBA (uint8) of the image of a microstructure: three faces of its box, the x-y
     section of a planar structure (thinner than a twentieth of its width, as the
-    interface takes them), with ``surface`` the surface of its phase 1 in 3D, or with
-    ``section`` (the axis and the position of a plane, as a fraction of the box) that
-    section: the one that a template with ``voxels.section`` studies."""
+    interface takes them), with ``surface`` the surface of its phase 1 in 3D (``solid``:
+    of all its phases but the matrix, on that many voxels), or with ``section`` (the axis
+    and the position of a plane, as a fraction of the box) that section: the one that a
+    template with ``voxels.section`` studies."""
     lengths = np.asarray(micro.domain.lengths, dtype=float)
     if surface:
-        return _surface(micro, canvas)
+        return _surface(micro, canvas, solid)
     if section is not None:
         return _flat(micro, canvas, *section)
     if lengths[2] < 0.05 * lengths[:2].max():
@@ -1419,6 +1444,54 @@ def _hysteresis(left, right, name: str, outdir: Path) -> None:
     _axes(right, "applied field μ0H (T)", "M / Ms along it")
 
 
+def _strand(left, right, name: str, outdir: Path) -> None:
+    """The mechanics of the cell of a strand (``strand_mechanics``): the bending moment
+    against the curvature under tension (left: the way there and the cycle, with the slopes
+    of Papailiou's bounds, the wires sliding and stuck), and the stiffnesses of the cell in
+    tension, coupling and torsion over those of the thin rods (right)."""
+    import csv
+    import json
+
+    stem = config(name)["outputs"]["name"]
+    with next(outdir.glob(f"{stem}_*_strand_bending.csv")).open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    kappa = 1e3 * np.array([float(r["curvature"]) for r in rows])  # 1/m
+    moment = 1e-6 * np.array([float(r["moment_1"]) for r in rows])  # kN m
+    report = json.loads(next(outdir.glob(f"{stem}_*_strand.json")).read_text(encoding="utf-8"))
+    least, most = (1e-9 * v for v in report["bending_bounds"])  # kN m2
+    turn = int(np.argmax(kappa))
+    parts = ((slice(0, turn + 1), "loading"), (slice(turn, None), "cycle"))
+    for k, (part, label) in enumerate(parts):
+        left.plot(kappa[part], moment[part], "-o", ms=3.0, lw=2.2, color=CURVES[k], label=label)
+    span = np.array([kappa.min(), kappa.max()])
+    left.plot(span, least * span, "--", lw=1.4, color=CURVES[2], label="sliding")
+    reach = float(np.max(np.abs(moment))) / most
+    left.plot([-reach, reach], [-most * reach, most * reach], ":", lw=1.8, color=CURVES[3],
+              label="stuck")  # fmt: skip
+    legend = left.legend(
+        frameon=False,
+        fontsize=9.5,
+        loc="lower center",
+        ncol=4,
+        bbox_to_anchor=(0.5, 1.0),
+        handlelength=1.3,
+        columnspacing=0.9,
+    )
+    for text in legend.get_texts():
+        text.set_color(INK)
+    _axes(left, "curvature (1/m)", "moment (kN m)")
+    k, rods = np.array(report["tangent"]["values"]), np.array(report["thin_rods"]["values"])
+    ratios = [k[0, 0] / rods[0, 0], 0.5 * (k[0, 3] + k[3, 0]) / (0.5 * (rods[0, 1] + rods[1, 0])),
+              k[3, 3] / rods[1, 1]]  # fmt: skip
+    x = np.arange(3)
+    right.bar(x, ratios, 0.55, color=CURVES[0])
+    right.axhline(1.0, color=INK, lw=1.0)
+    right.set_xticks(x, ["N / ε", "N / τ", "M / τ"])
+    right.set_ylim(0.8, 1.1)
+    _axes(right, "", "cell / thin rods")
+    right.tick_params(axis="x", labelsize=11)
+
+
 def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     """RGBA of the figure of the result of a template of :data:`RESULTS`, from the files
     of its run in ``outdir``."""
@@ -1457,6 +1530,9 @@ def result_image(name: str, outdir: Path, canvas=RESULT_CANVAS) -> np.ndarray:
     elif options["kind"] == "hysteresis":
         left, right = fig.subplots(1, 2, width_ratios=(1.0, 1.25))
         _hysteresis(left, right, name, outdir)
+    elif options["kind"] == "strand":
+        left, right = fig.subplots(1, 2, width_ratios=(1.4, 1.0))
+        _strand(left, right, name, outdir)
     else:
         _curve(fig.subplots(), name, outdir, options)
     drawn = FigureCanvasAgg(fig)
@@ -1483,7 +1559,8 @@ def render(name: str) -> tuple[int, float]:
         size = save_png(laser_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     micro = realization(name)
-    rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro))
+    rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),
+                 solid=SOLID.get(name))  # fmt: skip
     size = save_png(rgba, IMAGES / f"{name}.png")
     return size, time.perf_counter() - t0
 

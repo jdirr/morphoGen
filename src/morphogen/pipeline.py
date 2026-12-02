@@ -616,6 +616,8 @@ def _process(
         values.update(_diffuse(image, cfg.diffusion, stem, outdir))
     if cfg.printability is not None:
         values.update(_printability(micro, cfg, stem, outdir))
+    if cfg.strand_mechanics is not None:
+        values.update(_strand_mechanics(micro, cfg, stem, outdir))
     fe_rows: list[dict] = []
     results = None
     if homog is not None and homogenize:
@@ -911,6 +913,49 @@ def _printability(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
     out["printability.needs_supports"] = float(report.needs_supports)
     out["printability.best_overhang_fraction"] = report.orientations[report.best_build]
     return out
+
+
+def _strand_mechanics(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
+    """The mechanics of the cell of a strand (``strand_mechanics``,
+    :func:`~morphogen.homogenization.strands.strand_mechanics`): its wires of the materials
+    of their phases, the shortest periodic cell of the layers of the realization; the
+    report ``<stem>_strand.json`` (the tangent stiffness, the thin-rod theory, Papailiou's
+    bounds), the curve of its bending ``<stem>_strand_bending.csv`` and the values
+    ``strand.<name>`` of its row."""
+    from morphogen.beams.elements import Material as WireMaterial
+    from morphogen.homogenization.strands import RESULTANTS, STRAINS, strand_mechanics
+
+    options = dict(cfg.strand_mechanics)
+    table = options.pop("materials")
+    geometry = micro.geometry
+    phases = micro.wire_phases()
+    mats = [WireMaterial(**(table["all"] if "all" in table else table[p])) for p in phases]
+    res = strand_mechanics(geometry, mats, **options,
+                           progress=lambda f, text: log.info("strand: %s", text))  # fmt: skip
+    report = {
+        "entries": res.entries(),
+        "tangent": {
+            "rows": list(RESULTANTS),
+            "columns": list(STRAINS),
+            "values": res.tangent.tolist(),
+        },
+        "thin_rods": {
+            "rows": ["force", "torque"],
+            "columns": ["axial", "twist"],
+            "values": res.thin_rods.tolist(),
+        },
+        "bending_bounds": list(res.bounds),
+        "geometry": res.cell.geometry.summary(),
+    }
+    (outdir / f"{stem}_strand.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if res.curve:
+        write_rows(outdir / f"{stem}_strand_bending.csv", res.curve)
+        for fmt in cfg.outputs.tables:
+            write_table(outdir / f"{stem}_strand_bending.{fmt}", res.curve)
+    log.info("strand: tension %.5g, torsion %.5g, bending %.5g (thin rods %.5g, %.5g)",
+             res.tangent[0, 0], res.tangent[3, 3], res.tangent[1, 1], res.thin_rods[0, 0],
+             res.thin_rods[1, 1])  # fmt: skip
+    return {f"strand.{k}": v for k, v in res.entries().items()}
 
 
 def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, vox) -> None:

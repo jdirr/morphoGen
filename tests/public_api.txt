@@ -329,6 +329,50 @@ morphogen.automata.tilings.make_tiling(name, size, cell_size=1.0, *, dims=2, per
 morphogen.automata.tilings.penrose_edge(cell_size=1.0)
 morphogen.automata.tilings.tile_edge(name, cell_size=1.0)
 morphogen.automata.tilings.window_stars(samples=1048576, rng=None)
+morphogen.beams.assembly.Assembly(fibres)
+morphogen.beams.assembly.Assembly.dof(self, fibre, node, field_, component)
+morphogen.beams.assembly.Assembly.fibre_slice(self, k)
+morphogen.beams.assembly.Assembly.initial(self)
+morphogen.beams.assembly.Assembly.internal(self, q, tangent=True)
+morphogen.beams.assembly.Assembly.node(self, fibre, node)
+morphogen.beams.assembly.Constraints(fixed=<factory>, slaves=<factory>, springs=<factory>, linear=<factory>)
+morphogen.beams.assembly.Constraints.linear_matrix(self, n_dofs)
+morphogen.beams.assembly.Constraints.maps(self, n_dofs)
+morphogen.beams.assembly.Constraints.spring_terms(self, u, n_dofs)
+morphogen.beams.assembly.Solution(q, u, forces, iterations, residuals, converged)
+morphogen.beams.assembly.solve(assembly, constraints, u0=None, external=None, extra=None, tolerance=1e-09, max_iterations=40)
+morphogen.beams.contact.Contact(assembly, settings=<factory>, images=<factory>, joints=<factory>, elements=<factory>, stiffness=<factory>, history=<factory>)
+morphogen.beams.contact.Contact.adapt(self, q)
+morphogen.beams.contact.Contact.detect(self, q, previous=None, reference=None, reference_images=None)
+morphogen.beams.contact.Contact.forces(self, q, tangent=True)
+morphogen.beams.contact.Contact.image_gradient(self, q)
+morphogen.beams.contact.Contact.move_images(self, images)
+morphogen.beams.contact.Contact.state(self, q)
+morphogen.beams.contact.Contact.store(self, q)
+morphogen.beams.contact.Contact.summary(self, q)
+morphogen.beams.contact.ContactElements(fi, ti, xi_i, fj, tj, xi_j, rot, shift, normal, image, zone, weight, slip0, x0i, x0j)
+morphogen.beams.contact.ContactElements.empty()
+morphogen.beams.contact.ContactElements.n
+morphogen.beams.contact.ContactSettings(proximity=1.25, spacing=0.5, stiffness=1.0, regularization=1e-06, penetration=None, friction=0.0, reversible=0.0001, angles=(10.0, 30.0))
+morphogen.beams.contact.IDENTITY
+morphogen.beams.contact.centreline(q_fibre, t)
+morphogen.beams.elements.ANGULAR
+morphogen.beams.elements.Fibre(nodes, g1, g2, radius, material, name='')
+morphogen.beams.elements.Fibre.area
+morphogen.beams.elements.Fibre.element_lengths(self)
+morphogen.beams.elements.Fibre.initial(self)
+morphogen.beams.elements.Fibre.n_elements
+morphogen.beams.elements.Fibre.n_nodes
+morphogen.beams.elements.Fibre.reference(self)
+morphogen.beams.elements.GAUSS
+morphogen.beams.elements.Material(young, poisson=0.3)
+morphogen.beams.elements.Material.c0(self)
+morphogen.beams.elements.Material.cos(self)
+morphogen.beams.elements.Material.lame
+morphogen.beams.elements.RADIAL
+morphogen.beams.elements.disc_quadrature(radius, radial=3, angular=8)
+morphogen.beams.elements.fibre_forces(fibre, q, tangent=True)
+morphogen.beams.elements.shape_functions(xi)
 morphogen.config.AMITEX_OPTIONS
 morphogen.config.BITMAP_FORMATS
 morphogen.config.CODE_ASTER_OPTIONS
@@ -359,7 +403,7 @@ morphogen.config.OPENFOAM_OPTIONS
 morphogen.config.OutputSpec(directory=Path('morphogen_output'), name='sample', geometry=<factory>, image=<factory>, labels=<factory>, level_set=<factory>, mesh=<factory>, mesh_phases=None, conforming_mesh=<factory>, periodic_pairs=False, periodic_equations=False, surface=<factory>, surface_phases=None, surface_unit='millimeter', damask=False, neper=False, database=None, amitex=None, code_aster=None, openfoam=None, tables=<factory>, shell_section=False)
 morphogen.config.OutputSpec.needs_voxels
 morphogen.config.RVESpec(method='ensemble', sizes=<factory>, realizations=<factory>, size=None, window_sizes=<factory>, properties=<factory>, relative_errors=<factory>, n_realizations=<factory>, gamma=None, min_volume=None, max_volume=None, bootstrap=1000, weights='none', shifts=1)
-morphogen.config.RunConfig(model, domain, seed=None, realizations=1, voxels=None, mesh=None, outputs=<factory>, analysis=<factory>, rve=None, homogenization=None, diffusion=None, visualization=None, threads=None, source=<factory>, printability=None)
+morphogen.config.RunConfig(model, domain, seed=None, realizations=1, voxels=None, mesh=None, outputs=<factory>, analysis=<factory>, rve=None, homogenization=None, diffusion=None, visualization=None, threads=None, source=<factory>, printability=None, strand_mechanics=None)
 morphogen.config.STRESS_UNITS
 morphogen.config.SURFACE_FORMATS
 morphogen.config.TABLE_FORMATS
@@ -2155,6 +2199,22 @@ morphogen.homogenization.solvers.gmres(apply, precondition, rhs, tol, maxiter, r
 morphogen.homogenization.solvers.minres(apply, precondition, rhs, tol, maxiter)
 morphogen.homogenization.solvers.norm(a)
 morphogen.homogenization.solvers.times(a, b)
+morphogen.homogenization.strands.RESULTANTS
+morphogen.homogenization.strands.STRAINS
+morphogen.homogenization.strands.StrandCell(geometry, materials, elements_per_lay=24, contact=<factory>, spring=1e-06)
+morphogen.homogenization.strands.StrandCell.constraints(self, strain)
+morphogen.homogenization.strands.StrandCell.resultants(self, sol, cons, strain)
+morphogen.homogenization.strands.StrandCell.step(self, strain, fixed_points=4, tolerance=1e-07)
+morphogen.homogenization.strands.StrandCell.stiffness(self, strain=0.0001)
+morphogen.homogenization.strands.StrandCell.tangent(self, h=1e-06, strains=(0, 1, 2, 3))
+morphogen.homogenization.strands.StrandCell.tension(self, strain, steps=4, twist=0.0)
+morphogen.homogenization.strands.StrandMechanics(cell, tangent, thin_rods, bounds, tension, curve=<factory>)
+morphogen.homogenization.strands.StrandMechanics.entries(self)
+morphogen.homogenization.strands.bending_bounds(geometry, materials)
+morphogen.homogenization.strands.screw(strain, length)
+morphogen.homogenization.strands.strand_cell(layers, materials, length=None, **kwargs)
+morphogen.homogenization.strands.strand_mechanics(layers, materials, *, length=None, friction=0.0, tension=0.0001, elements_per_lay=24, contact_stiffness=1.0, curvature=None, steps=10, cycle=False, progress=None)
+morphogen.homogenization.strands.thin_rod_strand(geometry, materials)
 morphogen.homogenization.unidirectional.Hill(k, l, n, m, p)
 morphogen.homogenization.unidirectional.Hill.stiffness
 morphogen.homogenization.unidirectional.TRANSVERSE_SHEAR
@@ -3697,6 +3757,7 @@ morphogen.models: RandomLattice
 morphogen.models: RandomWalkFibers
 morphogen.models: ReactionDiffusionModel
 morphogen.models: Reconstruction
+morphogen.models: RopeStructure
 morphogen.models: ScaleRichBeams
 morphogen.models: ScaleRichNetwork
 morphogen.models: ScaleRichPlates
@@ -3709,6 +3770,8 @@ morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
 morphogen.models: Spinodoid
 morphogen.models: SpinodoidStructure
+morphogen.models: Strand
+morphogen.models: StrandStructure
 morphogen.models: StrutLattice
 morphogen.models: TPMSLayers
 morphogen.models: TPMSLayersStructure
@@ -3720,6 +3783,7 @@ morphogen.models: TilingField
 morphogen.models: TransparentDeadLeaves
 morphogen.models: TransparentDeadLeavesModel
 morphogen.models: Voronoi
+morphogen.models: WireRope
 morphogen.models: WovenTextile
 morphogen.models: calibrate_seeds
 morphogen.models: get_model
@@ -4603,6 +4667,94 @@ morphogen.models.spinodoid.cone_moments(angles)
 morphogen.models.spinodoid.in_cones(n, angles)
 morphogen.models.spinodoid.level_of_fraction(variant, fraction)
 morphogen.models.spinodoid.rice_surface(second_moments, level)
+morphogen.models.strand.DEFAULT_LAYERS
+morphogen.models.strand.DEFAULT_ROPE_STRAND
+morphogen.models.strand.DIRECTIONS
+morphogen.models.strand.HelicalWire(radius, R, c, offset, layer, rank)
+morphogen.models.strand.HelicalWire.curvature
+morphogen.models.strand.HelicalWire.frames(self, z)
+morphogen.models.strand.HelicalWire.heights(self, lower, upper, sag=0.001)
+morphogen.models.strand.HelicalWire.straight
+morphogen.models.strand.HelicalWire.stretch
+morphogen.models.strand.Layer(wires, radius, lay_length=inf, direction=1, helix_radius=None, offset=0.0, phase=None, lay_angle=None)
+morphogen.models.strand.Layer.pitch
+morphogen.models.strand.Layer.to_dict(self)
+morphogen.models.strand.MAX_NODES
+morphogen.models.strand.NestedWire(radius, Rs, cs, phis, R, c, offset, layer, strand, rank)
+morphogen.models.strand.NestedWire.curvature
+morphogen.models.strand.NestedWire.frames(self, z)
+morphogen.models.strand.NestedWire.heights(self, lower, upper, sag=0.001)
+morphogen.models.strand.NestedWire.stretch
+morphogen.models.strand.RopeGeometry(core, strand, strands, helix_radius, lay_length, status, length)
+morphogen.models.strand.RopeGeometry.lay_angle
+morphogen.models.strand.RopeGeometry.layers
+morphogen.models.strand.RopeGeometry.metal_area
+morphogen.models.strand.RopeGeometry.n_wires
+morphogen.models.strand.RopeGeometry.outer_radius
+morphogen.models.strand.RopeGeometry.summary(self)
+morphogen.models.strand.RopeGeometry.surface_length
+morphogen.models.strand.RopeGeometry.wires(self)
+morphogen.models.strand.RopeStructure(domain, geometry, axis=2, merge=False, **kwargs)
+morphogen.models.strand.RopeStructure.phase_names
+morphogen.models.strand.RopeStructure.summary(self)
+morphogen.models.strand.RopeStructure.wire_phases(self)
+morphogen.models.strand.SAG
+morphogen.models.strand.Strand(layers=({'wires': 1, 'radius': 0.53}, {'wires': 6, 'radius': 0.5, 'lay_length': 20.0, 'direction': 'Z'}), axis=2, merge=False, tolerance=0.1)
+morphogen.models.strand.Strand.active_phases(self)
+morphogen.models.strand.Strand.cell_length(self, tolerance=0.01)
+morphogen.models.strand.Strand.expected_count(self, domain)
+morphogen.models.strand.Strand.generate(self, domain, seed=None)
+morphogen.models.strand.Strand.geometry(self, domain=None)
+morphogen.models.strand.Strand.theory(self, domain=None)
+morphogen.models.strand.StrandGeometry(layers, status, overlaps, changes, length)
+morphogen.models.strand.StrandGeometry.lay_angles
+morphogen.models.strand.StrandGeometry.metal_area
+morphogen.models.strand.StrandGeometry.n_wires
+morphogen.models.strand.StrandGeometry.outer_radius
+morphogen.models.strand.StrandGeometry.radii
+morphogen.models.strand.StrandGeometry.summary(self)
+morphogen.models.strand.StrandGeometry.surface_length
+morphogen.models.strand.StrandGeometry.wires(self)
+morphogen.models.strand.StrandStructure(domain, geometry, axis=2, merge=False, **kwargs)
+morphogen.models.strand.StrandStructure.cell_phases
+morphogen.models.strand.StrandStructure.center
+morphogen.models.strand.StrandStructure.contains(self, points)
+morphogen.models.strand.StrandStructure.implicit_phases(self)
+morphogen.models.strand.StrandStructure.label_of(self, points)
+morphogen.models.strand.StrandStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.strand.StrandStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.strand.StrandStructure.level_set_at(self, points, reach=inf)
+morphogen.models.strand.StrandStructure.matrix_label
+morphogen.models.strand.StrandStructure.n_labels
+morphogen.models.strand.StrandStructure.n_segments
+morphogen.models.strand.StrandStructure.orientations
+morphogen.models.strand.StrandStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.strand.StrandStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.strand.StrandStructure.phase_names
+morphogen.models.strand.StrandStructure.phase_of(self, points)
+morphogen.models.strand.StrandStructure.phases_at(self, points)
+morphogen.models.strand.StrandStructure.polylines(self)
+morphogen.models.strand.StrandStructure.segments(self)
+morphogen.models.strand.StrandStructure.summary(self)
+morphogen.models.strand.StrandStructure.to_global(self, local)
+morphogen.models.strand.StrandStructure.to_local(self, points)
+morphogen.models.strand.StrandStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.strand.StrandStructure.wire_phases(self)
+morphogen.models.strand.TOLERANCE
+morphogen.models.strand.WireRope(strand=({'wires': 1, 'radius': 0.5}, {'wires': 6, 'radius': 0.48, 'lay_length': 15.0, 'direction': 'S'}), strands=6, lay_length=45.0, direction='Z', core='strand', helix_radius=None, axis=2, merge=False, tolerance=0.1)
+morphogen.models.strand.WireRope.active_phases(self)
+morphogen.models.strand.WireRope.cell_length(self, tolerance=0.01)
+morphogen.models.strand.WireRope.expected_count(self, domain)
+morphogen.models.strand.WireRope.generate(self, domain, seed=None)
+morphogen.models.strand.WireRope.geometry(self, domain=None)
+morphogen.models.strand.WireRope.theory(self, domain=None)
+morphogen.models.strand.cell_length(layers, tolerance=0.01, multiples=120)
+morphogen.models.strand.closure_radius(wires, radius, pitch)
+morphogen.models.strand.layers_from_config(spec)
+morphogen.models.strand.rope_cell_length(strand, strands, lay_length, core=None, helix_radius=None, tolerance=0.01, multiples=60)
+morphogen.models.strand.same_lay_distance(ra, rb, c, deltas)
+morphogen.models.strand.solve_rope(strand, strands, lay_length, direction=1, core=None, helix_radius=None, length=None, tolerance=0.1)
+morphogen.models.strand.solve_strand(layers, length=None, tolerance=0.1)
 morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Laguerre.generate(self, domain, seed=None)
 morphogen.models.tessellation.Laguerre.theory(self, domain=None)

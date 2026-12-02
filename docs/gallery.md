@@ -711,6 +711,71 @@ morphogen run hierarchy_fabric.yaml
 
 ::::
 
+## Strands and ropes
+
+Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-strand
+
+```{image} _static/gallery/strand.png
+:alt: strand
+:loading: lazy
+```
+
+```{image} _static/gallery/strand_result.png
+:alt: the result of strand
+:loading: lazy
+```
+
+**`strand`** — A spiral strand of 19 wires (Saadat & Durville 2023), its outer layer laid the other way: its wires beams whose sections deform, in contact and friction (Durville); its stiffness in tension and torsion against the thin rods, and a cycle of bending under tension, the wires sticking then sliding.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template strand -o strand.yaml
+morphogen run strand.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/strand.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-wire-rope
+
+```{image} _static/gallery/wire_rope.png
+:alt: wire_rope
+:loading: lazy
+```
+
+**`wire_rope`** — A wire rope 6x7 with an independent wire rope core: six strands of seven wires laid about a core strand, each wire along a nested helix (regular lay).
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template wire_rope -o wire_rope.yaml
+morphogen run wire_rope.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/wire_rope.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
 ## Tessellations
 
 Mosaics of cells: polycrystals, computed or measured, multiphase mosaics and closed cells.

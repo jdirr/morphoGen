@@ -58,6 +58,7 @@ tests:
         - morphogen
         - morphogen.analysis
         - morphogen.automata
+        - morphogen.beams
         - morphogen.contact
         - morphogen.coupling
         - morphogen.design

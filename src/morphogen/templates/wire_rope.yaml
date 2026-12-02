@@ -1,0 +1,27 @@
+# A wire rope 6x7 with an independent wire rope core (IWRC): six strands of seven wires
+# laid Z about a core strand of seven, each strand regular lay (its wires laid S, the way
+# opposite to the rope's). Each wire follows a nested helix, a helix about the axis of its
+# strand in the Frenet frame of the helix of that axis; the strands close side by side
+# about the core. Over a cell of 52.5 mm, periodic along z, the lay length of the rope and
+# those of the layers of its strands along their axes are whole numbers of periods; the
+# phases are those of the layers of the core strand, then those of the strands.
+model:
+  type: wire_rope
+  strand:
+    - {wires: 1, radius: 0.5}
+    - {wires: 6, radius: 0.48, lay_length: 15.0, direction: S}
+  strands: 6
+  lay_length: 45.0           # mm, of the strands about the axis of the rope
+  direction: Z
+  core: strand               # the same strand on the axis; or the layers of another; or none
+domain:
+  size: [10.0, 10.0, 52.5]   # the shortest periodic cell along the axis (WireRope.cell_length)
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.05
+outputs:
+  directory: out/wire_rope
+  name: wire_rope
+  surface: {formats: [stl], phases: [1, 2, 3, 4]}   # the wires of the core strand and of the strands
+analysis: [volume_fraction, specific_surface]

@@ -95,6 +95,7 @@ from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.spinodoid import SpinodoidStructure
+from morphogen.models.strand import StrandStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.textile import TextileStructure
 from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
@@ -155,6 +156,7 @@ _POINTWISE = (
     PlateLatticeStructure,
     MicrogenStructure,
     TextileStructure,
+    StrandStructure,
     ImageStructure,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
