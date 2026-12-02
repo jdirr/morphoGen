@@ -49,8 +49,10 @@ def _infill(p: dict) -> dict:
     """The configuration of the architecture of the form."""
     family = p["family"]
     graded = bool(p.get("graded"))
+    axis = p.get("gradient_axis")
+    axis = 2 if axis in (None, "") else int(axis)
     fractions = {"fraction_gradient": [float(p["fraction"]), float(p["fraction_top"])],
-                 "gradient_axis": int(p.get("gradient_axis") or 2)} if graded else {
+                 "gradient_axis": axis} if graded else {
         "volume_fraction": float(p["fraction"])}  # fmt: skip
     if family == "tpms":
         return {"type": "tpms", "surface": p["surface"], "variant": p["variant"],
