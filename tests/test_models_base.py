@@ -241,6 +241,7 @@ CONFIGS = {
         },
         False,
     ),
+    "coextrusion": ({"stages": 2, "elements": 7, "fractions": [0.4, 0.2, 0.15, 0.25]}, False),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

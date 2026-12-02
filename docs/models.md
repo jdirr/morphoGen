@@ -50,6 +50,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `woven_textile` | Woven composites: warp and weft tows of elliptic, lenticular or power-ellipse sections along crimped paths, 2D weaves (plain, twill, satin, basket) in plies and 3D weaves (orthogonal, layer-to-layer and through-thickness angle interlocks) of any binding depth, with or without stuffer warps; the variability of the tows along their paths (their centrelines, widths and thicknesses, as measured by tomography), periodic, correlated between neighbours; the tows a partition of their union, each segment with the orientation of its material for anisotropic tows, the tows from their fibres and matrix (composite cylinders), meshed from their exact geometry for the finite elements, each element turned with its tow; nominal fractions, crimps and thickness in closed form |
 | `strand` | Stranded structures: layers of helical wires about a straight core, laid Z or S, cross-lay (each layer on the envelope of the one below, its wires crossing those below at points) or equal lay (Seale and filler wires in the valleys of the layer below, touching two of its wires), closed side by side or at given radii and lay angles; periodic along the axis of a periodic domain (the lay lengths of each lay made whole numbers of their periods in the cell); the phases by layer or merged; the exact distances to the tubes of the wires; the mechanics of the cell of a strand, its wires beams in contact and friction (Durville), in the runs (`strand_mechanics`) and the interface (tab Cables) |
 | `wire_rope` | Ropes of strands (wire ropes, cables of strands): `strands` strands of given layers laid in helices about a core strand (an independent wire rope core, the layers of another strand, or none), on the core or closed side by side, regular or Lang's lay; each wire along a nested helix, a helix about the axis of its strand in the Frenet frame of the helix of that axis; periodic along the axis (the lay of the rope and those of the layers of its strands); the phases of the layers of the core strand, then of the strands |
+| `coextrusion` | Wires of accumulative drawing and bundling (Cu-Nb conductors): `elements` hexagonal elements (85) stacked and drawn `stages` times, `elements^stages` filaments in a hierarchy of channels (Cu-0 between the filaments, Cu-k between the bundles of stage k, the jacket), at the volume fractions of the phases and the diameter of the wire; co-cylindrical filaments (tubes about cores); a prism along the axis. Its multiscale homogenization (textured polycrystals, composite cylinders scale by scale, the size effects of the channels on conduction and strength, the proof stress) in the runs (`coextrusion`) |
 
 ### Tessellations and polycrystals
 
@@ -413,6 +414,44 @@ res.curve  # the moment against the curvature: the hysteresis of the slips
 In a run, the section `strand_mechanics:` of a configuration does the same for each
 realization (the template `strand`, [configuration](configuration.md)), and the tab
 Cables of the interface for a strand of the workspace.
+
+## Wires of accumulative drawing and bundling
+
+`coextrusion` stacks the section of a wire drawn and bundled `stages` times ([theory
+notes](theory.md) §156): a filament of niobium in its channel of copper Cu-0, `elements`
+such hexagons (85: a hexagonal patch less its six corners; 7, 19, 37, 55, 61, 91…) in the
+channel Cu-1 of a hexagon of the next stage, and so on, the last patch in the jacket:
+`elements**stages` filaments. The `fractions` of the filaments and of the channels Cu-0 …
+Cu-n fix the sizes of the stacking for the `diameter` of the wire (by default the smallest
+side of the box across its `axis`); `core` makes the filaments tubes about cores of copper
+(co-cylindrical wires). Phases: 0 outside the wire, 1 the filaments, `2 + k` the channels
+Cu-k (the last one the jacket), `n + 3` the cores. The wire is a prism along its axis: a box
+thin along it is enough.
+
+```python
+import morphogen as mg
+from morphogen.homogenization.coextrusion import hierarchical_wire, polycrystal_material
+from morphogen.library import material
+
+model = mg.models.Coextrusion(
+    stages=2, elements=85, fractions=(0.447, 0.152, 0.175, 0.226), diameter=0.29
+)
+micro = model.generate(mg.Domain(size=(0.3, 0.3, 0.003), periodic=False, unit="mm"))
+micro.summary()  # 7225 filaments 2.28 µm across; channels 0.319, 2.98 and 17.4 µm wide
+
+# the polycrystals H0: <110> niobium, <111> and <100> copper, grains of aspect 10
+niobium = material("niobium_crystal", "GPa")
+copper = material("copper_crystal", "GPa")
+nb = polycrystal_material(niobium, [(1.0, (1, 1, 0), 10.0)], aspect=10.0)
+cu = polycrystal_material(copper, [(0.8, (1, 1, 1), 10.0), (0.2, (1, 0, 0), 10.0)], aspect=10.0)
+wire = hierarchical_wire(nb, cu, model.fractions)  # the scales H1, H2 and the wire S
+wire.constants()["S"]  # E1, nu12, K23, mu12, mu23 (GPa); the thermal conductivities
+```
+
+In a run, the section `coextrusion:` of a configuration homogenizes the wire with the
+textures of each phase, the electrical conductivities of its channels narrowed by the
+scattering of the electrons on their walls, their strengths and the proof stress of the
+wire (the template `coextruded_wire`, [configuration](configuration.md)).
 
 ## Plate lattices
 

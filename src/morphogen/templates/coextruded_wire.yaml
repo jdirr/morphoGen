@@ -1,0 +1,40 @@
+# A Cu-Nb nanocomposite conductor of accumulative drawing and bundling (Gu et al. 2019):
+# a niobium rod in a copper tube is drawn, cut into 85 hexagonal elements, stacked into a
+# new copper tube and drawn again, twice: 85^2 = 7225 niobium filaments in their channels
+# Cu-0, the bundles of 85 in their channels Cu-1, all in the jacket Cu-2, a wire of
+# 0.29 mm. Its multiscale homogenization (coextrusion): the textured polycrystals of the
+# phases (H0, self-consistent), the zones of its stages (H1, H2) and the wire (S) by
+# composite cylinders; its electrical conductivities with the size effect of the narrow
+# channels on the electrons (Dingle, Thilly), the yield stresses of the channels (Orowan's
+# bowing) and the proof stress of the wire in tension.
+model:
+  type: coextrusion
+  stages: 2
+  elements: 85
+  fractions: [0.447, 0.152, 0.175, 0.226]   # Nb, Cu-0, Cu-1, the jacket Cu-2 (Medy 2016)
+  diameter: 0.29
+  axis: 2                                    # the wire along z
+domain:
+  size: [0.3, 0.3, 0.003]   # a slice of the wire, prismatic along its axis
+  periodic: false
+  unit: mm
+outputs:
+  directory: out/coextruded_wire
+  name: wire
+coextrusion:
+  materials:
+    units: GPa
+    1: niobium_crystal         # the filaments
+    2: copper_crystal          # the channels Cu-0; Cu-1 and the jacket Cu-2 take it too
+  textures:                    # fibre textures along the wire, 10 degrees of spread (FWHM)
+    1: [{direction: [1, 1, 0], spread: 10}]
+    2: [{direction: [1, 1, 1], share: 0.70, spread: 10}, {direction: [1, 0, 0], share: 0.30, spread: 10}]
+    3: [{direction: [1, 1, 1], share: 0.90, spread: 10}, {direction: [1, 0, 0], share: 0.10, spread: 10}]
+    4: [{direction: [1, 1, 1], share: 0.81, spread: 10}, {direction: [1, 0, 0], share: 0.19, spread: 10}]
+  grain_aspect: 10             # grains elongated along the wire
+  conduction:                  # the cold-drawn metals, the mean free paths of their electrons
+    1: {bulk: 6.0 MS/m, free_path_product: niobium}
+    2: {bulk: 56.8 MS/m, free_path_product: copper}
+  strength:
+    1: elastic                 # the niobium stays elastic (above 2 GPa)
+    2: {bulk: 350 MPa, shear_modulus: 42.5 GPa, burgers: 0.256 nm, alpha: 0.6}

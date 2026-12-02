@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+* Wires of accumulative drawing and bundling, after Gu et al. (2017a, b, 2019)
+  ([docs/models.md](docs/models.md#wires-of-accumulative-drawing-and-bundling),
+  [docs/theory.md](docs/theory.md) §156). The model `coextrusion`: the Cu-Nb conductors of
+  pulsed magnets, `elements` hexagonal elements (85) stacked and drawn `stages` times, the
+  `elements^stages` niobium filaments in a hierarchy of copper channels (Cu-0 between the
+  filaments, Cu-k between the bundles of the stage k, the jacket), the sizes of the stacking
+  from the volume fractions and the diameter of the wire (the channels of the wire of 85²
+  filaments of Gu et al. within 4 %), the patches turned to fit their hexagons, co-cylindrical
+  filaments (niobium tubes about copper cores). Its multiscale homogenization: the textured
+  polycrystals of the phases by the self-consistent scheme of spheroidal grains (Hill's
+  polarization tensor of spheroids in anisotropic media by a graded quadrature, fibre
+  textures of von Mises–Fisher spreads; Gu et al.'s polycrystals within 0.16 %), the scales
+  of the wire by composite cylinders one after the other and the coated filaments by the
+  (n + 1)-phase model of Hervé & Zaoui (Gu et al.'s chain within 0.06 %), the electrical
+  conductivities with the size effect of the narrow channels (Dingle's law as Thilly extends
+  it, the mean free paths from ρℓ), the yield stresses of the channels by Orowan's bowing,
+  the iso-strain flow of the wire in tension and its proof stress. In the runs, the section
+  `coextrusion` (`<name>_<index>_coextrusion.json`, the columns `coextrusion.*`), the
+  template `coextruded_wire` (the wire of 85² filaments of 0.29 mm, 1.5 s) and its card in
+  the gallery (the family Strands, ropes and wires). Public interface:
+  `morphogen.models.Coextrusion`, `CoextrudedStructure` (kind `coextrusion`),
+  `morphogen.models.coextrusion` (`wire_sizes`, `WireSizes`, `patch_nodes`, `patch_share`,
+  `best_turn`); `morphogen.homogenization.polycrystal` (`polarization_tensor`,
+  `eshelby_tensor`, `self_consistent`, `SelfConsistent`, `fibre_texture`,
+  `texture_stiffnesses`, `transversely_isotropic`, `to_mandel`, `from_mandel`);
+  `morphogen.homogenization.coextrusion` (`hierarchical_wire`, `HierarchicalWire`,
+  `polycrystal_material`, `size_conductivity`, `orowan_strength`, `axial_flow`,
+  `proof_stress`, `gu_constants`, `from_gu`, `FREE_PATH_PRODUCTS`);
+  `morphogen.homogenization.unidirectional` (`coated_cylinders`, `coated_transverse_shear`);
+  `morphogen.config.COEXTRUSION_KEYS` and `RunConfig.coextrusion`. Changed:
+  `composite_cylinders` takes a matrix of transversely isotropic conductivity (its
+  transverse conductivity across the fibres, its axial one along them), which it refused.
 * The library of materials beyond engineering ([docs/library.md](docs/library.md),
   [docs/theory.md](docs/theory.md) §126): minerals, rocks and biological materials from the
   literature, 80 materials in 11 categories. The elastic forms `trigonal` (`C11, C12, C13,

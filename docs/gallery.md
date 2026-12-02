@@ -711,9 +711,9 @@ morphogen run hierarchy_fabric.yaml
 
 ::::
 
-## Strands and ropes
+## Strands, ropes and wires
 
-Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction.
+Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction; the conductors of accumulative drawing and bundling, their filaments in a hierarchy of channels homogenized scale by scale.
 
 ::::{container} gallery
 
@@ -768,6 +768,30 @@ morphogen run wire_rope.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/wire_rope.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-coextruded-wire
+
+```{image} _static/gallery/coextruded_wire.png
+:alt: coextruded_wire
+:loading: lazy
+```
+
+**`coextruded_wire`** — A Cu-Nb conductor of accumulative drawing and bundling (Gu et al. 2019): 85^2 niobium filaments in copper channels, the bundles of 85 in theirs, in a jacket; its textured polycrystals, its stages and the wire homogenized one after the other, the conductivities with the size effect of the narrow channels, the proof stress in tension.
+
+```bash
+morphogen template coextruded_wire -o coextruded_wire.yaml
+morphogen run coextruded_wire.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/coextruded_wire.yaml
 :language: yaml
 ```
 

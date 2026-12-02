@@ -618,6 +618,8 @@ def _process(
         values.update(_printability(micro, cfg, stem, outdir))
     if cfg.strand_mechanics is not None:
         values.update(_strand_mechanics(micro, cfg, stem, outdir))
+    if cfg.coextrusion is not None:
+        values.update(_coextrusion(micro, cfg, stem, outdir))
     fe_rows: list[dict] = []
     results = None
     if homog is not None and homogenize:
@@ -956,6 +958,101 @@ def _strand_mechanics(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
              res.tangent[0, 0], res.tangent[3, 3], res.tangent[1, 1], res.thin_rods[0, 0],
              res.thin_rods[1, 1])  # fmt: skip
     return {f"strand.{k}": v for k, v in res.entries().items()}
+
+
+def _finite(value):
+    """A number for JSON: None for an infinite one (a phase that stays elastic)."""
+    return None if value is None or not np.isfinite(value) else float(value)
+
+
+def _coextrusion(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
+    """The multiscale homogenization of a wire of accumulative drawing and bundling
+    (``coextrusion``, :mod:`morphogen.homogenization.coextrusion`): the polycrystals of its
+    phases (H0: their textures, their grains), the zones H1 ... Hn of its stages and the
+    wire S (Gu's constants, the electrical conductivities across and along the wire with
+    the size effects of the widths of the phases), and the flow of the wire in tension
+    with its proof stress (iso-strain, the yield stresses of the phases); the report
+    ``<stem>_coextrusion.json`` and the values ``coextrusion.<name>`` of the wire S."""
+    import dataclasses
+
+    from morphogen.homogenization.coextrusion import (
+        axial_flow,
+        gu_constants,
+        hierarchical_wire,
+        orowan_strength,
+        polycrystal_material,
+        proof_stress,
+        size_conductivity,
+    )
+    from morphogen.homogenization.unidirectional import hill_moduli
+
+    options = cfg.coextrusion
+    model, sizes, n = micro.model, micro.sizes, micro.stages
+    core = float(model.core)
+    stacking = {1: sizes.tube if core > 0.0 else sizes.filament}
+    stacking.update({2 + k: w for k, w in enumerate(sizes.channels)})
+    if core > 0.0:
+        stacking[n + 3] = sizes.core
+    widths = {**stacking, **options["widths"]}
+    f = np.asarray(model.fractions, dtype=float)
+    f = f / f.sum()
+    fractions = {1: f[0] * (1.0 - core), **{2 + k: f[1 + k] for k in range(n + 1)}}
+    if core > 0.0:
+        fractions[n + 3] = f[0] * core
+    phases = sorted(stacking)
+    names = model.active_phases()
+    h0, rows = {}, {}
+    for p in phases:
+        material = options["materials"][p]
+        bare = dataclasses.replace(material, conductivity=None, conductivities=None,
+                                   electrical_conductivity=None, expansion=None)  # fmt: skip
+        poly = polycrystal_material(bare, options["textures"].get(p),
+                                    aspect=options["grain_aspect"])  # fmt: skip
+        rule = options["conduction"].get(p)
+        own = material.electrical_conductivity
+        bulk = sigma = None
+        if rule is not None:
+            bulk = rule["bulk"]
+            sigma = size_conductivity(bulk, widths[p], rule["free_path"])
+        elif own is not None and np.allclose(own, np.ravel(own)[0]):
+            bulk = sigma = float(np.ravel(own)[0])
+        h0[p] = dataclasses.replace(poly, conductivity=sigma)
+        rows[p] = {"name": names[p], "fraction": float(fractions[p]), "width": float(widths[p]),
+                   "width_of_the_stacking": float(stacking[p]),
+                   **gu_constants(hill_moduli(poly)),
+                   "electrical_conductivity_bulk": bulk, "electrical_conductivity": sigma,
+                   "free_path": rule["free_path"] if rule is not None else None}  # fmt: skip
+    wire = hierarchical_wire(h0[1], [h0[2 + k] for k in range(n + 1)], model.fractions,
+                             core=h0.get(n + 3), core_share=core,
+                             transverse_shear=options["transverse_shear"])  # fmt: skip
+    scales = wire.constants()
+    report = {"units": {**options["units"], "length_metres": options["length_unit"]},
+              "geometry": sizes.to_dict(), "phases": {str(p): rows[p] for p in phases},
+              "scales": scales}  # fmt: skip
+    values = {f"coextrusion.{k}": v for k, v in scales["S"].items()}
+    if options["strength"] is not None:
+        strengths = {}
+        for p in phases:
+            rule = options["strength"][p]
+            strengths[p] = (orowan_strength(widths[p], **rule) if isinstance(rule, dict)
+                            else float(rule))  # fmt: skip
+            rows[p]["strength"] = _finite(strengths[p])
+        moduli = [rows[p]["E1"] for p in phases]
+        limits = [strengths[p] for p in phases]
+        shares = [fractions[p] for p in phases]
+        proof = proof_stress(moduli, limits, shares)
+        strains = np.linspace(0.0, 0.02, 41)
+        report["proof_stress"] = _finite(proof)
+        flow = axial_flow(moduli, limits, shares, strains)
+        report["flow"] = {"strain": strains.tolist(), "stress": flow.tolist()}
+        values["coextrusion.proof_stress"] = proof
+    (outdir / f"{stem}_coextrusion.json").write_text(json.dumps(report, indent=2),
+                                                      encoding="utf-8")  # fmt: skip
+    s = scales["S"]
+    log.info("coextrusion: %d filaments, E1 %.5g, conductivity along %s, proof stress %s",
+             micro.n_filaments, s["E1"], s.get("conductivity_axial", "-"),
+             values.get("coextrusion.proof_stress", "-"))  # fmt: skip
+    return values
 
 
 def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, vox) -> None:

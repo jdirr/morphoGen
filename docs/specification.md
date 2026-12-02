@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.275 |
+| Version | 1.276 |
 | Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -396,6 +396,9 @@ centred on morphological modelling.
 | Delivered | FR-H59 (`homogenization.attenuation`, the harmonic property `wave_attenuation`, [theory.md](theory.md) §155): the Christoffel problem of the complex stiffness and the mean density (the phase velocity, attenuation, inverse quality factor and loss per wavelength of each wave along any direction; the P and S waves of the isotropic part, entries of the tables and of RVE studies); the damped Bloch waves of the mesh of a cell along an axis by wave finite elements (condensation on the faces, the quadratic eigenproblem, the waves that decay, their polarization and coherence); the exact waves across a laminate (Rytov) |
 | Minerals, rocks and biological materials (2026-12-02) | The library of materials fed from the literature, beyond the materials of engineering: the minerals of rocks and shells, rocks, and biological materials (bone, teeth, nacre, wood, silks), with the elastic forms they need. |
 | Delivered | FR-H60 (`morphogen.library`, [theory.md](theory.md) §126): the elastic forms `trigonal` (six constants, the axis c along 3 and a diad along 1), `orthorhombic` (nine constants) and `orthotropic` (the engineering constants of bone and wood, one Poisson's ratio of each pair, the other from the symmetry), their Hill averages; 7 minerals (quartz and calcite, trigonal; aragonite and olivine, orthorhombic; corundum; periclase and halite, cubic) from the measures of their constants, niobium (polycrystal and crystal, for the Cu-Nb composites), 5 rocks (typical values of their class, with their ranges), cortical bone (orthotropic, Ashman et al.), the tissues of trabecular bone, dentin, enamel and nacre, two woods (orthotropic, the Wood Handbook) and two silks: 80 materials in 11 categories; checked: the symmetries of quartz and aragonite under the turns that keep them, the Hill averages between the bounds, the niobium crystal against its polycrystal (0.3 %), the stiffness of cortical bone against the one measured (0.54 %), the woods against their engineering constants |
+| Wires of accumulative drawing and bundling (2026-12-02) | The Cu-Nb conductors of pulsed magnets after Gu et al. (2017a, b, 2019): niobium filaments in a hierarchy of copper channels, drawn and bundled again and again; their multiscale homogenization from the textured polycrystals of the phases to the wire, with the size effects of the channels on conduction and strength. |
+| Delivered | FR-G36 (`coextrusion`, [theory.md](theory.md) §156): `stages` stages of bundling of `elements` hexagonal elements (hexagonal patches, or less their six corners: 85), the sizes of the stacking from the volume fractions of the filaments and of the channels Cu-0 … Cu-n and the diameter of the wire, the patches turned by 0 or 30° to fit their hexagon, refused when they do not fit; co-cylindrical filaments (tubes about cores); the phase of a point found stage by stage (the nearest node of each lattice); checked: the channels of the wire of 85² filaments of Gu et al. (2019) within 4 %, the first scales of the co-cylindrical wire of 85³ within 12 %, the voxels against the fractions of the theory (2·10⁻³) and the filaments counted |
+| Delivered | FR-H61 (`homogenization.polycrystal`, `homogenization.coextrusion`, `homogenization.unidirectional.coated_cylinders`, the section `coextrusion` of a run, the template `coextruded_wire`, [theory.md](theory.md) §156): Hill's polarization tensor of spheroids in anisotropic media (graded quadrature, aspects 0.01 to ∞), the self-consistent polycrystal of spheroidal grains, fibre textures (von Mises–Fisher spreads), transversely isotropic projections; the chain of composite cylinders H1 … Hn, S (Hashin–Rosen, Christensen–Lo), coated filaments by the (n + 1)-phase model of Hervé & Zaoui (Michell's functions, the energy condition), the transverse conduction of transversely isotropic matrices; Dingle's size effect on conduction (Thilly's form, the mean free paths from ρℓ), Orowan's strength of the channels, the iso-strain flow and the proof stress; checked: Eshelby's tensors (10⁻¹²), Hershey's polycrystals (10⁻¹⁰), perfect <100> and <111> fibres exact, Gu et al. (2017a) Tables 4 and 5 within 0.16 % and 0.06 %, the finite elements of hexagonal arrays (0.003 %), Gu et al. (2017b) Table 2 within 10⁻³ |
 
 ## 4. Scope
 
@@ -478,6 +481,7 @@ version, 0.1).
 | FR-G33 | Strut lattices: the octahedral and rhombic dodecahedral cells, struts added along an axis (the edges of the cube or its axis), struts curved into circular arcs, custom cells of struts given by their ends | S | 1d |
 | FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
 | FR-G35 | Stranded structures: strands of helical wires in layers (cross-lay, equal lay, given radii and lay angles) and ropes of strands about a core strand (nested helices), periodic along their axis, their phases by layer, exact distances to their wires | S | 1d |
+| FR-G36 | Wires of accumulative drawing and bundling: filaments in a hierarchy of channels (Cu-Nb conductors), the sizes of the stacking from the volume fractions and the diameter of the wire, co-cylindrical filaments | S | 1d |
 
 ### 5.2 Representations
 
@@ -636,6 +640,7 @@ version, 0.1).
 | FR-H58 | Antipodal boundary conditions on volume elements symmetric with respect to their centre (balls, boxes): the same fluctuation at antipodes, opposite tractions; meshes of the ball whose sphere's nodes come in antipodal pairs; Hill's lemma for any microstructure; elastic, transport and nonlinear problems | S | 1d |
 | FR-H59 | Attenuation of waves in homogenized viscoelastic media: the plane waves of the effective complex stiffness and mean density along any direction (phase velocity, attenuation, quality factor); the damped Bloch waves of a periodic cell along an axis (dissipation and scattering) by wave finite elements, checked against the exact waves of laminates | S | 1d |
 | FR-H60 | The library of materials beyond engineering: minerals (crystals of trigonal and orthorhombic symmetry), rocks, and biological materials (bone, teeth, nacre, wood, silks), orthotropic where they are, from the literature, with their sources | S | 1d |
+| FR-H61 | Multiscale homogenization of wires of accumulative drawing and bundling: textured polycrystals of spheroidal grains (self-consistent), composite and coated cylinders scale by scale, the size effects of the channels on the electrical conductivity and on the yield stress, the proof stress of the wire; against Gu et al. (2017, 2019) | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1504,6 +1509,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.273 | 2026-12-02 | Spherical volume elements: antipodal conditions, the logarithmic anisotropy of the apparent stiffness, balls against cubes (FR-H58, FR-V8, §3.12) |
 | 1.274 | 2026-12-02 | Attenuation of waves in homogenized viscoelastic media; damped Bloch waves (FR-H59, §3.12) |
 | 1.275 | 2026-12-02 | The library of materials: minerals, rocks, biological materials; trigonal, orthorhombic and orthotropic forms (FR-H60, §3.12) |
+| 1.276 | 2026-12-02 | Wires of accumulative drawing and bundling (Cu-Nb) and their multiscale homogenization: textured polycrystals, composite and coated cylinders, size effects on conduction and strength (FR-G36, FR-H61, §3.12) |
 
 ## 14. References
 

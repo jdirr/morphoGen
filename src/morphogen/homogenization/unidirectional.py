@@ -47,10 +47,33 @@ and Poisson's ratio follow from ``k`` alone,
 composite follows from its compliance (Levin 1967; Rosen & Hashin 1970): ``alpha = <alpha> +
 (S - <S>) (S_f - S_m)^-1 (alpha_f - alpha_m)``, ``<.>`` the means over the phases.
 
-**Conduction.** Along the fibres the conductivities add, ``K_L = v_f K_f,L + v_m K_m``
-(exact); across them the assemblage gives Hashin's ``K_T = K_m + v_f / (1 / (K_f,T - K_m) +
-v_m / (2 K_m))``, the lower Hashin–Shtrikman bound of two dimensions when the fibres conduct
-better.
+**Conduction.** Along the fibres the conductivities add, ``K_L = v_f K_f,L + v_m K_m,L``
+(exact); across them the assemblage gives Hashin's ``K_T = K_m,T + v_f / (1 / (K_f,T -
+K_m,T) + v_m / (2 K_m,T))``, the lower Hashin–Shtrikman bound of two dimensions when the
+fibres conduct better.
+
+**Coated fibres** (:func:`coated_cylinders`): a core in coaxial layers, the outermost the
+matrix (Hervé & Zaoui 1995, the "(n + 1)-phase model"). A composite cylinder of the
+assemblage loaded in the modes of ``k``, ``l``, ``n``, ``p`` or of the conduction leaves the
+field outside unperturbed when it is replaced by its effective medium: those moduli of the
+coated fibres are those of :func:`composite_cylinders` folded from the core outwards, each
+step the cylinders within in the next layer. The transverse shear needs the layers all at
+once: in the transverse shear of the plane, each layer ``i`` (its moduli ``m_i`` and
+``kappa_i = 1 + 2 m_i / k_i`` of plane strain) carries Michell's stress function ``(A r^2 +
+B r^4 + C r^-2 + D) cos 2 theta``, the displacements
+
+    2 m u_r = -2 A r + (kappa - 3) B r^3 + 2 C r^-3 + (kappa + 1) D r^-1,
+    2 m u_theta = 2 A r + (kappa + 3) B r^3 + 2 C r^-3 - (kappa - 1) D r^-1
+
+and the tractions ``sigma_rr = -2 A - 6 C r^-4 - 4 D r^-2``, ``sigma_rtheta = 2 A + 6 B r^2 -
+6 C r^-4 - 2 D r^-2``, continuous across the interfaces, the core regular (``C = D = 0``).
+The coated fibre lies in the effective medium (its modulus ``m``) under a shear at infinity
+(``B = 0``); Eshelby's energy condition of the generalized self-consistent scheme cancels
+the term of the effective medium that decays slowest (``D = 0``): a determinant of the
+columns ``A``, ``C`` of the effective medium and of the two solutions of the core carried
+to the outer radius, quadratic in ``1 / m`` (``kappa`` of the effective medium does not
+enter), whose root between the moduli of the layers is ``m`` — Christensen & Lo's for two
+phases.
 """
 
 from __future__ import annotations
@@ -249,11 +272,10 @@ def composite_cylinders(
     conductivity = None
     kf, km = _conductivities(fibre), _conductivities(matrix)
     if kf is not None and km is not None:
-        if km[0] != km[1]:
-            raise ValueError("composite_cylinders: a matrix of isotropic conductivity")
-        kt_f, kl_f, k_m = kf[0], kf[1], km[0]
-        across = k_m if kt_f == k_m else k_m + vf / (1.0 / (kt_f - k_m) + vm / (2.0 * k_m))
-        conductivity = (float(across), float(vf * kl_f + vm * k_m))
+        # across: the plane problem of the transverse conductivities; along: their axial ones
+        kt_f, kl_f, kt_m, kl_m = kf[0], kf[1], km[0], km[1]
+        across = kt_m if kt_f == kt_m else kt_m + vf / (1.0 / (kt_f - kt_m) + vm / (2.0 * kt_m))
+        conductivity = (float(across), float(vf * kl_f + vm * kl_m))
     expansion = None
     if fibre.expansion is not None and matrix.expansion is not None:
         sf, sm = (np.linalg.inv(_stiffness_of(x)) for x in (fibre, matrix))
@@ -264,6 +286,99 @@ def composite_cylinders(
         a = mean_a + (s - mean_s) @ np.linalg.pinv(sf - sm, rcond=1e-12) @ (af - am)
         expansion = (float(a[0]), float(a[2]))
     return Unidirectional(vf, moduli, conductivity, expansion, transverse_shear)
+
+
+def _michell(m: float, kappa: float, r: float) -> np.ndarray:
+    """The displacements and tractions ``(u_r, u_theta, sigma_rr, sigma_rtheta)`` (rows) of
+    the coefficients ``(A, B, C, D)`` (columns) of Michell's stress function of the
+    transverse shear at the radius ``r``, in a layer of moduli ``m``, ``kappa``."""
+    return np.array([
+        [-2.0 * r / (2.0 * m), (kappa - 3.0) * r**3 / (2.0 * m), 2.0 / r**3 / (2.0 * m),
+         (kappa + 1.0) / r / (2.0 * m)],
+        [2.0 * r / (2.0 * m), (kappa + 3.0) * r**3 / (2.0 * m), 2.0 / r**3 / (2.0 * m),
+         -(kappa - 1.0) / r / (2.0 * m)],
+        [-2.0, 0.0, -6.0 / r**4, -4.0 / r**2],
+        [2.0, 6.0 * r**2, -6.0 / r**4, -2.0 / r**2],
+    ])  # fmt: skip
+
+
+def coated_transverse_shear(layers, fractions) -> float:
+    """The transverse shear modulus of coated fibres by the generalized self-consistent
+    scheme (Hervé & Zaoui 1995): ``layers`` the :class:`Hill` moduli of the core, of its
+    coatings and of the matrix, from the axis outwards, ``fractions`` their volume fractions
+    (see the module)."""
+    hills = [x if isinstance(x, Hill) else hill_moduli(x) for x in layers]
+    f = np.asarray(fractions, dtype=float)
+    if len(hills) < 2 or f.shape != (len(hills),) or np.any(f < 0.0) or not f.sum() > 0.0:
+        raise ValueError("coated_transverse_shear: two layers or more, one fraction each")
+    f = f / f.sum()
+    keep = f > 0.0
+    hills, f = [h for h, k in zip(hills, keep, strict=True) if k], f[keep]
+    if len(hills) == 1:
+        return float(hills[0].m)
+    radii = np.sqrt(np.cumsum(f))
+    radii[-1] = 1.0
+    h = hills[0]
+    state = _michell(h.m, 1.0 + 2.0 * h.m / h.k, radii[0])[:, :2]  # the two regular solutions
+    for h, inner, outer in zip(hills[1:], radii[:-1], radii[1:], strict=True):
+        kappa = 1.0 + 2.0 * h.m / h.k
+        coefficients = np.linalg.solve(_michell(h.m, kappa, inner), state)
+        state = _michell(h.m, kappa, outer) @ coefficients
+        state /= np.abs(state).max(axis=0)
+    moduli = np.array([x.m for x in hills])
+
+    def condition(x: float) -> float:  # x = 1 / m of the effective medium (radius 1)
+        column_a = np.array([-x, x, -2.0, 2.0])
+        column_c = np.array([x, x, -6.0, -6.0])
+        return float(np.linalg.det(np.column_stack([column_a, column_c, state])))
+
+    scale = 1.0 / moduli.mean()
+    values = [condition(x) for x in (0.0, scale, 2.0 * scale)]
+    c0 = values[0]
+    c2 = (values[2] - 2.0 * values[1] + values[0]) / (2.0 * scale**2)
+    c1 = (values[1] - values[0]) / scale - c2 * scale
+    roots = np.roots([c2, c1, c0]) if abs(c2) > 1e-300 else np.array([-c0 / c1])
+    roots = roots[np.abs(roots.imag) <= 1e-9 * np.abs(roots).max()].real
+    shears = 1.0 / roots[roots > 0.0]
+    lo, hi = moduli.min(), moduli.max()
+    inside = shears[(shears >= lo * (1.0 - 1e-9)) & (shears <= hi * (1.0 + 1e-9))]
+    if not len(inside):  # pragma: no cover (no such layers)
+        raise ValueError("coated_transverse_shear: no root between the moduli of the layers")
+    return float(np.clip(inside[0], lo, hi))
+
+
+def coated_cylinders(phases, fractions, *, transverse_shear: str = "gscs") -> Unidirectional:
+    """Coated fibres: ``phases`` the core, its coatings and the matrix (isotropic, or
+    transversely isotropic about the axis 3), from the axis outwards, ``fractions`` their
+    volume fractions (normalized). ``k``, ``l``, ``n``, ``p``, the conductivities and the
+    thermal expansions those of the composite cylinder assemblage, :func:`composite_cylinders`
+    folded outwards (exact for the assemblage); ``m`` of the generalized self-consistent
+    scheme of the layers (:func:`coated_transverse_shear`; ``transverse_shear="gscs"``) or of
+    the fold (``"lower"`` or ``"upper"``: Hashin's bounds of each step, not bounds of the
+    coated fibres). Two phases: :func:`composite_cylinders`."""
+    phases = list(phases)
+    f = np.asarray(fractions, dtype=float)
+    if len(phases) < 2 or f.shape != (len(phases),) or np.any(f < 0.0) or not f.sum() > 0.0:
+        raise ValueError("coated_cylinders: two phases or more, one fraction each")
+    if transverse_shear not in TRANSVERSE_SHEAR:
+        raise ValueError(f"transverse_shear: one of {', '.join(TRANSVERSE_SHEAR)}")
+    f = f / f.sum()
+    inner, within = phases[0], f[0]
+    result = None
+    for phase, share in zip(phases[1:], f[1:], strict=True):
+        total = within + share
+        if total == 0.0:
+            continue
+        result = composite_cylinders(inner, phase, within / total,
+                                     transverse_shear=transverse_shear)  # fmt: skip
+        inner, within = result.material(), total
+    if transverse_shear != "gscs" or len(phases) == 2 or np.count_nonzero(f) < 3:
+        return Unidirectional(float(1.0 - f[-1]), result.moduli, result.conductivity,
+                              result.expansion, transverse_shear)  # fmt: skip
+    m = coated_transverse_shear(phases, f)
+    moduli = Hill(result.moduli.k, result.moduli.l, result.moduli.n, m, result.moduli.p)
+    return Unidirectional(float(1.0 - f[-1]), moduli, result.conductivity, result.expansion,
+                          transverse_shear)  # fmt: skip
 
 
 def hill_relations(fibre: Material, matrix: Material, fibre_fraction: float, k: float):

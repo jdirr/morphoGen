@@ -83,6 +83,8 @@
                              cross-lay or equal lay (Seale, filler), periodic along the axis
 ``wire_rope``                Ropes of strands laid about a core strand (wire ropes, cables
                              of strands): wires along nested helices, regular or Lang's lay
+``coextrusion``              Wires of accumulative drawing and bundling (Cu-Nb conductors):
+                             filaments in hierarchical channels, bundled stage after stage
 ``spinodal``                 Spinodal decomposition by the Cahn-Hilliard equation, at an age of
                              the coarsening of its pattern
 ``microgen``                 A shape of Microgen (3MAH): TPMS sheets and skeletons, spinodoids,
@@ -111,6 +113,7 @@ from morphogen.models.base import (
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
+from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.models.design import RandomLattice, TileAssembly
@@ -186,6 +189,8 @@ __all__ = [
     "ClusteredSpheres",
     "CoatedStructure",
     "Coating",
+    "CoextrudedStructure",
+    "Coextrusion",
     "Combination",
     "Combined",
     "CoxSpheres",

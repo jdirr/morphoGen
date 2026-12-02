@@ -247,6 +247,26 @@ hierarchical structure
   effective law comes {term}`level by level <iterated homogenization>`
   ([theory notes](theory.md), §137).
 
+accumulative drawing and bundling
+  A wire drawn, cut into hexagonal elements, stacked into a tube and drawn again, stage
+  after stage: the Cu-Nb conductors of pulsed magnets, millions of niobium filaments in a
+  hierarchy of copper channels of nanometres to micrometres. The model `coextrusion`
+  stacks its section; its scales are homogenized {term}`one after the other <iterated
+  homogenization>`, with the {term}`size effect` of its channels ([theory
+  notes](theory.md), §156).
+
+size effect
+  A property that depends on the size of a phase and not only on its fraction: the
+  conductivity of a channel narrower than the mean free path of its electrons (Dingle's
+  law), the yield stress of a channel that its dislocations cross by bowing between its
+  walls (Orowan) ([theory notes](theory.md), §156).
+
+self-consistent scheme
+  The estimate in which each grain, or each phase, is an inclusion in the effective medium
+  itself, solved for it by iteration: Hershey's polycrystal of cubic crystals, the
+  textured polycrystals of drawn wires of elongated grains ([theory notes](theory.md),
+  §156).
+
 iterated homogenization
   The homogenization of a hierarchical structure from its smallest scale up: the
   effective law of each level is the material of the phase it fills in the level above.

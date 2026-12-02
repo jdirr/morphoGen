@@ -125,6 +125,30 @@ strand_mechanics:      # the mechanics of the cell of a model strand (theory §1
                        # rods and Papailiou's bounds), <name>_<index>_strand_bending.csv and
                        # the columns strand.* (axial_stiffness, torsional_stiffness,
                        # bending_stiffness_1, thin_rod_*, bending_least, bending_most...)
+coextrusion:           # the wire of a model coextrusion homogenized scale by scale (theory
+  materials:           # §156): materials as in homogenization.materials, 1 the filaments,
+    units: GPa         # 2 the channels Cu-0 (Cu-1 ... Cu-n and the cores take its material
+    1: niobium_crystal # and its options unless given); crystals become polycrystals (H0)
+    2: copper_crystal  # of their textures, transversely isotropic about the wire
+  textures:            # by phase, fibre components: direction along the wire ([1, 1, 1];
+    1: [{direction: [1, 1, 0], spread: 10}]   # null: random), share, spread (FWHM, deg)
+    2: [{direction: [1, 1, 1], share: 0.7, spread: 10}, {direction: [1, 0, 0], share: 0.3}]
+  grain_aspect: 10     # the grains spheroids elongated along the wire (1: equiaxed; inf)
+  conduction:          # the size effect of the channels on the electrons (Dingle, Thilly):
+    1: {bulk: 6.0 MS/m, free_path_product: niobium}   # bulk (default: the electrical
+    2: {bulk: 56.8 MS/m, free_path_product: copper}   # conductivity of the material) and
+                       # free_path (a length) or free_path_product (rho l in Ohm m^2, or
+                       # copper | niobium); without it, the conductivity of the material
+  strength:            # by phase: a yield stress, elastic, or Orowan's bowing in the
+    1: elastic         # channel: {bulk, shear_modulus, burgers, alpha: 0.6}; the proof
+    2: {bulk: 350 MPa, shear_modulus: 42.5 GPa, burgers: 0.256 nm}   # stress of the wire
+                       # in tension, its phases strained as one
+                       # widths: {phase: width} instead of those of the stacking;
+                       # length_unit (default: domain.unit); transverse_shear: gscs |
+                       # lower | upper; <name>_<index>_coextrusion.json (the phases H0,
+                       # the scales H1 ... Hn, S, the flow) and the columns coextrusion.*
+                       # (E1, nu12, K23, mu12, mu23, conductivity_axial,
+                       # conductivity_transverse, proof_stress)
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |

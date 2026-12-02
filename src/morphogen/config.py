@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import math
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -696,6 +697,9 @@ class RunConfig:
     #: the mechanics of the cell of a strand (the options of
     #: morphogen.homogenization.strands.strand_mechanics, its materials by phase), or None
     strand_mechanics: dict | None = None
+    #: the multiscale homogenization of a wire of accumulative drawing and bundling (the
+    #: options of :func:`_coextrusion`, its materials by phase), or None
+    coextrusion: dict | None = None
 
 
 def read_config_file(path) -> dict:
@@ -3232,6 +3236,232 @@ def _strand_mechanics(data, model) -> dict | None:
     return out
 
 
+#: the keys of the section ``coextrusion``
+COEXTRUSION_KEYS = ("materials", "textures", "grain_aspect", "conduction", "strength", "widths",
+                    "length_unit", "transverse_shear")  # fmt: skip
+
+
+def _coextrusion_phase(where: str, key, phases) -> int:
+    """A phase of the wire of a model 'coextrusion', from a key of a mapping by phase."""
+    try:
+        phase = int(key)
+    except (TypeError, ValueError):
+        raise ConfigError(f"{where}: phases are integers, not {key!r}") from None
+    if phase not in phases:
+        raise ConfigError(f"{where}: phase {phase} is not one of the wire ({phases}; 0 is "
+                          "outside it)")  # fmt: skip
+    return phase
+
+
+def _coextrusion_value(where: str, value, kind: str, factor: float, *, infinite=False) -> float:
+    """A positive value of the section ``coextrusion``: a number in the unit of SI value
+    ``factor`` (that of the materials, or the unit of length), or a string of a number and
+    its unit (``"350 MPa"``, ``"0.256 nm"``); with ``infinite``, ``inf`` or ``elastic``."""
+    from morphogen.library.units import quantity
+
+    if infinite and (value in ("elastic", "inf") or (isinstance(value, float)
+                                                       and value == math.inf)):  # fmt: skip
+        return math.inf
+    try:
+        out = quantity(value, kind) / factor if isinstance(value, str) else float(value)
+    except (TypeError, ValueError):
+        out = -1.0
+    if isinstance(value, bool) or not (math.isfinite(out) and out > 0.0):
+        hint = ", inf or elastic" if infinite else ""
+        raise ConfigError(f"{where}: a positive number, or a number and its unit{hint}; got "
+                          f"{value!r}")  # fmt: skip
+    return out
+
+
+def _coextrusion(data, model, domain: Domain) -> dict | None:
+    """The options of the multiscale homogenization of a wire of accumulative drawing and
+    bundling (``coextrusion``, :mod:`morphogen.homogenization.coextrusion`): the
+    ``materials`` of its phases (as ``homogenization.materials`` reads them; the channels
+    Cu-1 ... Cu-n and the cores take the material of the channels Cu-0, phase 2, and its
+    options, unless given), the fibre ``textures`` of those given as crystals (by phase, a
+    list of components: ``direction`` along the wire, ``share``, ``spread`` in degrees;
+    a direction ``null``: random), the ``grain_aspect`` of their grains along the wire, the
+    size effects on the ``conduction`` (by phase: the ``bulk`` conductivity, by default the
+    electrical conductivity of the material, and ``free_path`` or ``free_path_product``,
+    ``rho l`` in Ohm m^2 or the name of a metal of
+    :data:`~morphogen.homogenization.coextrusion.FREE_PATH_PRODUCTS`) and on the
+    ``strength`` (by phase: a yield stress, ``elastic``, or Orowan's law: ``bulk``,
+    ``shear_modulus``, ``burgers``, ``alpha``), the ``widths`` of the phases instead of
+    those of the stacking, the ``length_unit`` of the domain (default: ``domain.unit``) and
+    the ``transverse_shear`` of the assemblages (``gscs``, ``lower``, ``upper``). Numbers are
+    in the units of the materials (``materials.units``: the stresses, the conductivities)
+    and the lengths in ``length_unit``; a string gives a value with its unit."""
+    if data is None or data is False:
+        return None
+    if not isinstance(data, dict):
+        raise ConfigError(f"coextrusion: a mapping of its options ({', '.join(COEXTRUSION_KEYS)})")
+    if getattr(model, "name", None) != "coextrusion":
+        raise ConfigError("coextrusion: the wire of a model 'coextrusion' (accumulative "
+                          "drawing and bundling)")  # fmt: skip
+    _check_keys("coextrusion", data, set(COEXTRUSION_KEYS), {"materials"})
+    from morphogen.homogenization.coextrusion import FREE_PATH_PRODUCTS
+    from morphogen.homogenization.unidirectional import TRANSVERSE_SHEAR
+    from morphogen.library import Units, split_options
+    from morphogen.library.units import KINDS
+
+    raw = data["materials"]
+    try:
+        given = materials_from_config(raw)
+        units = Units.parse(split_options(raw)[1].get("units"))
+    except ValueError as exc:
+        raise ConfigError(f"coextrusion.{exc}") from None
+    phases = [p for p in model.active_phases() if p != 0]
+    for p in given:
+        _coextrusion_phase("coextrusion.materials", p, phases)
+    missing = [p for p in (1, 2) if p not in given]
+    if missing:
+        raise ConfigError(f"coextrusion.materials: none for phase(s) {missing} (1 the "
+                          "filaments, 2 the channels Cu-0)")  # fmt: skip
+    #: the phases that take the material of the channels Cu-0 (and its options)
+    inherit = [p for p in phases if p not in given]
+    materials = {p: given.get(p, given[2]) for p in phases}
+    for p, m in materials.items():
+        if m.void or not m.elastic:
+            raise ConfigError(f"coextrusion.materials.{p}: an elastic solid")
+
+    def by_phase(name: str) -> dict:
+        value = data.get(name) or {}
+        if not isinstance(value, dict):
+            raise ConfigError(f"coextrusion.{name}: a mapping by phase")
+        out = {_coextrusion_phase(f"coextrusion.{name}", k, phases): v for k, v in value.items()}
+        if 2 in out:
+            out.update({p: out[2] for p in inherit if p not in out})
+        return out
+
+    textures = {}
+    for p, comps in by_phase("textures").items():
+        where = f"coextrusion.textures.{p}"
+        if materials[p].stiffness is None:
+            raise ConfigError(f"{where}: the texture of a crystal (a material of stiffness)")
+        comps = [comps] if isinstance(comps, dict) else comps
+        if not isinstance(comps, list) or not comps:
+            raise ConfigError(f"{where}: a list of components (direction, share, spread)")
+        out = []
+        for i, comp in enumerate(comps):
+            at = f"{where}[{i}]"
+            if not isinstance(comp, dict):
+                raise ConfigError(f"{at}: a mapping of direction, share, spread")
+            _check_keys(at, comp, {"direction", "share", "spread"})
+            direction = comp.get("direction")
+            if direction is not None:
+                try:
+                    d = np.asarray(direction, dtype=float)
+                except (TypeError, ValueError):
+                    d = np.zeros(0)
+                if d.shape != (3,) or not np.all(np.isfinite(d)) or not np.linalg.norm(d) > 0:
+                    raise ConfigError(
+                        f"{at}.direction: the indices of the direction of the crystal along "
+                        "the wire ([1, 1, 1]), or null (random)"
+                    )
+                direction = tuple(float(x) for x in d)
+            share = _positive_float(f"{at}.share", comp.get("share", 1.0))
+            spread = comp.get("spread", 0.0)
+            if isinstance(spread, bool) or not isinstance(spread, (int, float)) or not (
+                    0.0 <= spread <= 180.0):  # fmt: skip
+                raise ConfigError(f"{at}.spread: the full width at half maximum, in degrees")
+            out.append((share, direction, float(spread)))
+        textures[p] = out
+    aspect = data.get("grain_aspect", 1.0)
+    try:
+        aspect = float(aspect) if not isinstance(aspect, bool) else -1.0
+    except (TypeError, ValueError):
+        aspect = -1.0
+    if not aspect > 0.0:
+        raise ConfigError("coextrusion.grain_aspect: the length of the grains along the wire "
+                          "over their width, a positive number (inf: columns)")  # fmt: skip
+    lengths = {name.replace("u", "µ"): v for name, v in KINDS["length"][1].items()}
+    lengths.update(KINDS["length"][1])
+    length_unit = data.get("length_unit")
+    if length_unit is None and domain.unit in lengths:
+        length_unit = domain.unit
+    if isinstance(length_unit, str) and length_unit in lengths:
+        length_unit = lengths[length_unit]
+    elif length_unit is not None:
+        if isinstance(length_unit, str):
+            raise ConfigError(f"coextrusion.length_unit: one of {', '.join(KINDS['length'][1])}"
+                              ", or the positive number of metres of the unit")  # fmt: skip
+        length_unit = _positive_float("coextrusion.length_unit", length_unit)
+    stress = units.factor("stress")
+    sigma = units.factor("electrical_conductivity")
+
+    def unit_of_lengths(where: str) -> float:
+        if length_unit is None:
+            raise ConfigError(
+                f"{where}: the unit of the lengths of the domain (coextrusion.length_unit, "
+                "or domain.unit: m, mm, um...)"
+            )
+        return length_unit
+
+    def length(where: str, value) -> float:
+        return _coextrusion_value(where, value, "length", unit_of_lengths(where))
+
+    widths = {p: length(f"coextrusion.widths.{p}", v) for p, v in by_phase("widths").items()}
+    conduction = {}
+    for p, spec in by_phase("conduction").items():
+        where = f"coextrusion.conduction.{p}"
+        if not isinstance(spec, dict):
+            raise ConfigError(f"{where}: a mapping of bulk and free_path or free_path_product")
+        _check_keys(where, spec, {"bulk", "free_path", "free_path_product"})
+        own = materials[p].electrical_conductivity
+        if "bulk" in spec:
+            bulk = _coextrusion_value(f"{where}.bulk", spec["bulk"], "electrical_conductivity",
+                                      sigma)  # fmt: skip
+        elif own is not None and np.allclose(own, np.ravel(own)[0]):
+            bulk = float(np.ravel(own)[0])
+        else:
+            raise ConfigError(f"{where}.bulk: the conductivity of the bulk metal (none, or "
+                              "not isotropic, in its material)")  # fmt: skip
+        if ("free_path" in spec) == ("free_path_product" in spec):
+            raise ConfigError(f"{where}: free_path or free_path_product (one of them)")
+        if "free_path" in spec:
+            path = length(f"{where}.free_path", spec["free_path"])
+        else:
+            product = spec["free_path_product"]
+            if isinstance(product, str):
+                if product not in FREE_PATH_PRODUCTS:
+                    raise ConfigError(f"{where}.free_path_product: rho l in Ohm m^2, or one "
+                                      f"of {sorted(FREE_PATH_PRODUCTS)}")  # fmt: skip
+                product = FREE_PATH_PRODUCTS[product]
+            product = _positive_float(f"{where}.free_path_product", product)
+            # l = (rho l) sigma_bulk in metres, then in the unit of the lengths
+            path = product * bulk * sigma / unit_of_lengths(where)
+        conduction[p] = {"bulk": bulk, "free_path": path}
+    strength = None
+    if data.get("strength") is not None:
+        strength = {}
+        rules = by_phase("strength")
+        missing = [p for p in phases if p not in rules]
+        if missing:
+            raise ConfigError(f"coextrusion.strength: none for phase(s) {missing}")
+        for p, spec in rules.items():
+            where = f"coextrusion.strength.{p}"
+            if not isinstance(spec, dict):
+                strength[p] = _coextrusion_value(where, spec, "stress", stress, infinite=True)
+                continue
+            _check_keys(where, spec, {"bulk", "shear_modulus", "burgers", "alpha"},
+                        {"bulk", "shear_modulus", "burgers"})  # fmt: skip
+            strength[p] = {
+                "bulk": _coextrusion_value(f"{where}.bulk", spec["bulk"], "stress", stress),
+                "shear_modulus": _coextrusion_value(f"{where}.shear_modulus",
+                                                    spec["shear_modulus"], "stress", stress),
+                "burgers": length(f"{where}.burgers", spec["burgers"]),
+                "alpha": _positive_float(f"{where}.alpha", spec.get("alpha", 0.6)),
+            }  # fmt: skip
+    shear = data.get("transverse_shear", "gscs")
+    if shear not in TRANSVERSE_SHEAR:
+        raise ConfigError(f"coextrusion.transverse_shear: one of {', '.join(TRANSVERSE_SHEAR)}")
+    names = {"stress": units.name("stress"),
+             "electrical_conductivity": units.name("electrical_conductivity")}  # fmt: skip
+    return {"materials": materials, "textures": textures, "grain_aspect": aspect,
+            "conduction": conduction, "strength": strength, "widths": widths,
+            "length_unit": length_unit, "transverse_shear": shear, "units": names}  # fmt: skip
+
+
 def load_config(source, *, base_dir=None) -> RunConfig:
     """Validate a configuration given as a file path or a mapping."""
     if isinstance(source, (str, Path)):
@@ -3258,6 +3488,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         "version",
         "printability",
         "strand_mechanics",
+        "coextrusion",
     }
     if ("optimization" in data or "fracture_design" in data) and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
@@ -3310,6 +3541,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     if printability is not None and voxels is None:
         raise ConfigError("printability: give the voxel grid (voxels section)")
     strand = _strand_mechanics(data.get("strand_mechanics"), model)
+    coextrusion = _coextrusion(data.get("coextrusion"), model, domain)
     outputs = _outputs(data.get("outputs") or {}, base)
     from morphogen.morphology.measures import EXACT_MEASURES
 
@@ -3481,4 +3713,5 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         source=data,
         printability=printability,
         strand_mechanics=strand,
+        coextrusion=coextrusion,
     )

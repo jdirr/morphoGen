@@ -256,10 +256,11 @@ FAMILIES = [
         ],
     ),
     (
-        "Strands and ropes",
+        "Strands, ropes and wires",
         "Helical wires in layers about a core, periodic along the axis, and ropes of strands "
         "laid about a core strand; the mechanics of the cell of a strand, its wires in "
-        "contact and friction.",
+        "contact and friction; the conductors of accumulative drawing and bundling, their "
+        "filaments in a hierarchy of channels homogenized scale by scale.",
         [
             ("strand", "A spiral strand of 19 wires (Saadat & Durville 2023), its outer layer "
              "laid the other way: its wires beams whose sections deform, in contact and "
@@ -268,6 +269,11 @@ FAMILIES = [
             ("wire_rope", "A wire rope 6x7 with an independent wire rope core: six strands "
              "of seven wires laid about a core strand, each wire along a nested helix "
              "(regular lay)."),
+            ("coextruded_wire", "A Cu-Nb conductor of accumulative drawing and bundling (Gu "
+             "et al. 2019): 85^2 niobium filaments in copper channels, the bundles of 85 in "
+             "theirs, in a jacket; its textured polycrystals, its stages and the wire "
+             "homogenized one after the other, the conductivities with the size effect of "
+             "the narrow channels, the proof stress in tension."),
         ],
     ),
     (
