@@ -179,6 +179,12 @@ morphogen.analysis.power_laws.CANDIDATES
 morphogen.analysis.power_laws.PowerLawTail(exponent, x_min, n_tail, error, ks, discrete)
 morphogen.analysis.power_laws.PowerLawTail.to_dict(self)
 morphogen.analysis.power_laws.power_law_tail(values, *, x_min=None, discrete=False, min_tail=10)
+morphogen.analysis.printability.DIRECTIONS
+morphogen.analysis.printability.Printability(build, voxel_size, min_wall, min_hole, overhang_angle, solid_fraction, wall_min, wall_median, thin_fraction, hole_min, hole_median, narrow_fraction, surface_area, overhang_area, overhang_fraction, orientations, best_build, components, islands, island_fraction, trapped_voids, trapped_fraction, under_resolved, printable, needs_supports, warnings=<factory>)
+morphogen.analysis.printability.Printability.summary(self)
+morphogen.analysis.printability.Printability.to_dict(self)
+morphogen.analysis.printability.RESOLVED
+morphogen.analysis.printability.printability(source, *, shape=None, voxel_size=None, build='+z', min_wall=None, min_hole=None, overhang_angle=45.0, tolerance=0.01)
 morphogen.analysis.random_sets.Capacity(element, sizes, values, volume_fraction)
 morphogen.analysis.random_sets.Capacity.complement
 morphogen.analysis.random_sets.Capacity.contact_distribution(self)
@@ -353,7 +359,7 @@ morphogen.config.OPENFOAM_OPTIONS
 morphogen.config.OutputSpec(directory=Path('morphogen_output'), name='sample', geometry=<factory>, image=<factory>, labels=<factory>, level_set=<factory>, mesh=<factory>, mesh_phases=None, conforming_mesh=<factory>, periodic_pairs=False, periodic_equations=False, surface=<factory>, surface_phases=None, surface_unit='millimeter', damask=False, neper=False, database=None, amitex=None, code_aster=None, openfoam=None, tables=<factory>, shell_section=False)
 morphogen.config.OutputSpec.needs_voxels
 morphogen.config.RVESpec(method='ensemble', sizes=<factory>, realizations=<factory>, size=None, window_sizes=<factory>, properties=<factory>, relative_errors=<factory>, n_realizations=<factory>, gamma=None, min_volume=None, max_volume=None, bootstrap=1000, weights='none', shifts=1)
-morphogen.config.RunConfig(model, domain, seed=None, realizations=1, voxels=None, mesh=None, outputs=<factory>, analysis=<factory>, rve=None, homogenization=None, diffusion=None, visualization=None, threads=None, source=<factory>)
+morphogen.config.RunConfig(model, domain, seed=None, realizations=1, voxels=None, mesh=None, outputs=<factory>, analysis=<factory>, rve=None, homogenization=None, diffusion=None, visualization=None, threads=None, source=<factory>, printability=None)
 morphogen.config.STRESS_UNITS
 morphogen.config.SURFACE_FORMATS
 morphogen.config.TABLE_FORMATS

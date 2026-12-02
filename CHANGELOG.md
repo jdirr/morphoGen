@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* Printability by additive manufacturing ([docs/theory.md](docs/theory.md) §147,
+  `morphogen.analysis.printability`, the section `printability:` of a run): the thinnest
+  walls against the process (`min_wall`) and the resolution of the voxels, the narrowest
+  holes against drainage (`min_hole`), the overhangs below the self-supporting angle along
+  the six directions of the axes (the best proposed), the islands that do not reach the
+  build plate and the closed cavities that trap powder; `printable`, `needs_supports` and
+  the reasons; a JSON report per realization and the columns `printability.*`. Public
+  interface: `morphogen.analysis.printability` (`printability`, `Printability`,
+  `DIRECTIONS`).
 * Meshes for LS-DYNA and ANSYS ([docs/theory.md](docs/theory.md) §146,
   `morphogen.io.structural`): the voxel and tetrahedral meshes as LS-DYNA keyword files
   (`.k`: nodes and solid elements in fixed fields, a part per phase with its section and

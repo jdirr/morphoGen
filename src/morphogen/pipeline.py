@@ -614,6 +614,8 @@ def _process(
         ).get(1, 0.0)
     if cfg.diffusion is not None:
         values.update(_diffuse(image, cfg.diffusion, stem, outdir))
+    if cfg.printability is not None:
+        values.update(_printability(micro, cfg, stem, outdir))
     fe_rows: list[dict] = []
     results = None
     if homog is not None and homogenize:
@@ -890,6 +892,25 @@ def _voxel_outputs(
     if out.surface:
         _surface_outputs(micro, out, grid, stem, outdir, several, vox)
     return image, labels
+
+
+def _printability(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
+    """The checks of printability of a realization on the voxels of the run: the report
+    ``<stem>_printability.json`` and the values of its row."""
+    from morphogen.analysis.printability import printability
+
+    report = printability(micro, **cfg.voxels.kwargs(), **cfg.printability)
+    (outdir / f"{stem}_printability.json").write_text(
+        json.dumps(report.to_dict(), indent=2), encoding="utf-8"
+    )
+    keys = ("overhang_fraction", "wall_min", "wall_median", "thin_fraction", "hole_min",
+            "narrow_fraction", "islands", "island_fraction", "trapped_voids",
+            "trapped_fraction")  # fmt: skip
+    out = {f"printability.{k}": getattr(report, k) for k in keys if getattr(report, k) is not None}
+    out["printability.printable"] = float(report.printable)
+    out["printability.needs_supports"] = float(report.needs_supports)
+    out["printability.best_overhang_fraction"] = report.orientations[report.best_build]
+    return out
 
 
 def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, vox) -> None:

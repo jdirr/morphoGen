@@ -105,6 +105,12 @@ analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cel
                        # union of spheres exactly: exact_V_V, exact_S_V, exact_M_V, exact_chi_V),
                        # exact_grains (the grains of a tessellation on its exact cells; the
                        # grains of seeds against their seeds)
+printability:          # the checks of additive manufacturing of every realization, on its
+  build: +z            # voxels (needs the voxels section): the direction of the build
+  min_wall: 0.3        # the thinnest wall the process builds; min_hole: the narrowest
+  min_hole: 0.5        # channel that drains; overhang_angle: 45 (from the horizontal);
+                       # <name>_<index>_printability.json and the columns printability.*
+                       # (printable, overhang_fraction, islands, trapped_voids...)
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |

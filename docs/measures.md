@@ -160,6 +160,17 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   seeds, fractions of the phases; `morphogen.viz.figures.seed_figure` draws them; the tool
   *Grains and their seeds* of the interface; [theory notes](theory.md) §116, §117).
 
+## Printability for additive manufacturing
+
+`morphogen.analysis.printability.printability(micro or image, build="+z", min_wall=...,
+min_hole=..., overhang_angle=45)` checks a part before printing it
+([theory notes](theory.md) §147): the thinnest walls against the process and the
+resolution of the voxels, the narrowest holes against the drainage of powder or resin, the
+overhangs (and the direction of the six that has the fewest), the islands of the solid
+that do not reach the build plate and the closed cavities that trap powder; `printable`,
+`needs_supports` and the warnings that say why. A run does it for each realization with a
+section `printability:` (the report as JSON, its values in the results).
+
 ## Crystallographic textures and orientation maps
 
 `morphogen.texture` and `morphogen.io.ebsd` handle the orientations of polycrystals: the

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.260 |
+| Version | 1.261 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -372,6 +372,8 @@ centred on morphological modelling.
 | Delivered | FR-G34, FR-E20 (`tpms_layers`, `mesh.surface.phase_surfaces`, `io.printing`, `outputs.surface: {formats, phases, unit}`, [theory.md](theory.md) §145): the bodies of the phases tiling the box (nodes with the faces, mirrored padding, merged vertices); layers of TPMS; 3MF with base materials; STEP solids (AP214, `MANIFOLD_SOLID_BREP` of planar `ADVANCED_FACE`s) read by OpenCascade as valid solids at their volumes, or faceted shells |
 | Additive manufacturing: LS-DYNA and ANSYS (2026-12-01) | The voxel meshes of the AM+ edition of Top6Meta, for two more codes of structures. |
 | Delivered | FR-E21 (`io.structural.write_lsdyna`, `write_ansys`, the mesh formats `k` and `ans` of `outputs.mesh` and `outputs.conforming_mesh`, [theory.md](theory.md) §146) |
+| Additive manufacturing: printability (2026-12-01) | The checks of Top6Meta's AM+ edition, before printing. |
+| Delivered | FR-M9 (`analysis.printability`, the section `printability` of a run, [theory.md](theory.md) §147): local thickness of the solid and of the void (first percentiles and medians), overhangs of the implicit surface or of the smoothed distance of the voxels, islands and trapped voids, the best of the six directions; checked against a horizontal cylinder |
 
 ## 4. Scope
 
@@ -475,6 +477,7 @@ version, 0.1).
 | FR-M6 | Identification of a morphological model from an image or a volume: candidates fitted by their closed forms to the fraction and the specific surface, simulated on voxels of the size of the image, calibrated and ranked by the shapes of the covariance and of the contact distributions; from a volume or from one section (stereology) | S | 3d |
 | FR-M7 | Segmentation of grey-level images and stacks: Otsu's thresholds (one or several), smoothing and equalization, the particles and the ellipsoids of their moments, the laws of their sizes, the scores of a segmentation against a reference | S | 3d |
 | FR-M8 | Reconstruction from descriptors by gradient descent: the cells relaxed, the two-point probability at every lag and the lineal paths with their exact gradients, towards the closed forms of a model of random sets or the measures of an image; a volume from a planar section | S | 3d |
+| FR-M9 | Printability by additive manufacturing: the thinnest walls and holes against the process and the resolution, the overhangs along the six directions of the axes, the islands of the solid off the build plate, the closed cavities trapping powder; a verdict and its reasons, in the runs | S | 1d |
 
 ### 5.4 RVE statistics
 
@@ -1448,6 +1451,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.258 | 2026-12-01 | Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (FR-G33, §3.12) |
 | 1.259 | 2026-12-01 | Bodies that tile their box, layers of TPMS, 3MF and STEP (FR-G34, FR-E20, §3.12) |
 | 1.260 | 2026-12-01 | Meshes for LS-DYNA and ANSYS (FR-E21, §3.12) |
+| 1.261 | 2026-12-01 | Printability by additive manufacturing (FR-M9, §3.12) |
 
 ## 14. References
 
