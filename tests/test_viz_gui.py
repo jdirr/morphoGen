@@ -359,7 +359,8 @@ process.stdout.write(JSON.stringify(found));
         "PHASE  field": ["fracture/phase_field", None, None],
         "abaqus": ["interop/abaqus_input", None, None],
         "paris": ["fracture/crack_growth", "paris_C", None],
-        "stl": ["export", "surface (.stl)", None],
+        "stl": ["printing/printable_part", "formats", "stl"],
+        "surface stl": ["export", "surface (.stl)", None],
         "export": ["export", None, None],
     }
     nothing = ["xyzzy", "", "  ", "omparisons"]

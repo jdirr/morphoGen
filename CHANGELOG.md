@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* The tab **Additive manufacturing** of the interface (section Create): *Part for
+  printing* designs a part in one form — a TPMS of the ten surfaces, a strut lattice or a
+  spinodoid at a volume fraction or graded, in a box, a cylinder, a tube or a sphere, with
+  a shell, skins and supports — adds its morphology to the workspace, checks its
+  printability and writes its bodies as STL, 3MF and STEP (the void as a second body for
+  two materials); *Printability* checks any morphology of the workspace. The bodies of
+  complementary phases give the nodes of their interfaces to one phase (a part cut by the
+  faces of its box tiles it too).
 * Printability by additive manufacturing ([docs/theory.md](docs/theory.md) §147,
   `morphogen.analysis.printability`, the section `printability:` of a run): the thinnest
   walls against the process (`min_wall`) and the resolution of the voxels, the narrowest

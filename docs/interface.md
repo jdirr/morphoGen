@@ -23,7 +23,8 @@ the workspace holds items not saved.
 
 The forms of every model open filled with its example configuration (its template: parameters and domain), so that
 any model runs as it opens. Its menus follow the work in four sections, each with its
-tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies),
+tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies,
+Additive manufacturing),
 **Characterize** (Statistics), **Simulate** (Linear homogenization, Materials, Mechanics,
 Learning, Fracture, Contact, Nonlocal damage, Stability, Physics, Couplings, Explicit
 dynamics) and **Export & compare**
@@ -89,6 +90,16 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    aggregation), the animation of their formation with the share of the cells changed
    at each step; for the network models with `frame_stiffness`, the stiffness of their
    frame of beams in a table of its own and in the card of the morphology;
+* **Additive manufacturing**: *Part for printing*, a part designed in one form: an
+  architecture (a TPMS of the ten surfaces, a strut lattice of the nine cells, a spinodoid
+  in its cones) at a volume fraction or graded along an axis, filling a box, a cylinder, a
+  tube or a sphere with a shell, the skins of a sandwich and the supports of a beam; its
+  morphology joins the workspace, its printability is checked (the verdict, the thinnest
+  walls, the overhangs of the six build directions, the islands and the trapped voids,
+  with the reasons) and its bodies are written as STL, 3MF (a material per body) and STEP
+  solids, the void as a second body for two materials; *Printability*, the same checks
+  of any morphology of the workspace along a build direction
+  ([theory notes](theory.md) Â§147);
 * **Statistics**: the size of the representative volume element of the model of a
   morphology, by the ensemble or the window method (its windows also shifted around a
   periodic realization), for its volume fraction or apparent moduli (the variance fitted

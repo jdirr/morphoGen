@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.261 |
+| Version | 1.262 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -374,6 +374,8 @@ centred on morphological modelling.
 | Delivered | FR-E21 (`io.structural.write_lsdyna`, `write_ansys`, the mesh formats `k` and `ans` of `outputs.mesh` and `outputs.conforming_mesh`, [theory.md](theory.md) §146) |
 | Additive manufacturing: printability (2026-12-01) | The checks of Top6Meta's AM+ edition, before printing. |
 | Delivered | FR-M9 (`analysis.printability`, the section `printability` of a run, [theory.md](theory.md) §147): local thickness of the solid and of the void (first percentiles and medians), overhangs of the implicit surface or of the smoothed distance of the voxels, islands and trapped voids, the best of the six directions; checked against a horizontal cylinder |
+| Additive manufacturing: the interface (2026-12-01) | Top6Meta's design and export in one screen, with the checks and the files beyond it. |
+| Delivered | FR-I10 (the tab Additive manufacturing of the section Create: the tools *Part for printing* and *Printability*); the bodies of complementary phases keep the nodes of their interfaces once |
 
 ## 4. Scope
 
@@ -529,6 +531,7 @@ version, 0.1).
 | FR-I7 | Videos (3b): .mp4 (ffmpeg), .gif or PNG frames, played once, in a loop or back and forth; sections sweeping through a voxel image and the three orthogonal sections (Avizo-like), turntables of phases and meshes, cross-sections sweeping through a mesh and fields animated with a magnified displacement, coloured by matplotlib colormaps on a fixed range (3D views rendered off screen by VTK) | S | 3b |
 | FR-I8 | The whole chain in one configuration (3b): from the morphological model to its voxel image, conforming mesh and the fields of the homogenization; the `visualization` section draws figures (bitmaps, vector graphics, TikZ) and videos of the first realizations: sections and orthoslices of the image and its labels, views, turntables and sweeps of the mesh coloured by phase, the fields of properties, loadings and loading paths (at every step) on the deformed mesh (magnified, total or fluctuation, cut by a plane) or the voxels, the curves of the paths, colour bars on fixed ranges; `outputs.tables` writes the tables as .txt and .xlsx; missing dependencies (VTK, ffmpeg) are reported before the run; the template `workflow`; `morphogen export` converts images, meshes with their fields, geometries and tables to other formats, figures and videos | S | 3b |
 | FR-I9 | The workspace and the results in the page (0.7): a cross and an Undo on each item; the fields of the loading paths in 3D step by step without an external viewer, videos on demand only; an editor of the laws of the sizes in the forms | S | 3c |
+| FR-I10 | A tab of additive manufacturing in the interface: a part designed in one form (architecture, fraction or gradient, shape, shell, skins, supports), its printability and its files (STL, 3MF, STEP); the printability of any morphology | S | 1d |
 | FR-I5 | Parameter metadata (description, kind, unit, default) available programmatically, for the command line, the documentation and the future GUI | S | 1 |
 
 ### 5.7 Batch and HPC
@@ -1452,6 +1455,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.259 | 2026-12-01 | Bodies that tile their box, layers of TPMS, 3MF and STEP (FR-G34, FR-E20, §3.12) |
 | 1.260 | 2026-12-01 | Meshes for LS-DYNA and ANSYS (FR-E21, §3.12) |
 | 1.261 | 2026-12-01 | Printability by additive manufacturing (FR-M9, §3.12) |
+| 1.262 | 2026-12-01 | The tab Additive manufacturing of the interface (FR-I10, §3.12) |
 
 ## 14. References
 

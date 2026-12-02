@@ -159,8 +159,18 @@ def phase_surfaces(micro, phases, grid: Grid) -> dict[int, SurfaceMesh]:
     with ``caps="centres"``. Adjacent phases share their interfaces, their caps tile the
     faces of the box, and their volumes add up to its volume."""
     nodes = node_grid(grid)
+    phases = [int(k) for k in phases]
+    fields = {k: micro.phase_level_set(k, grid=nodes) for k in phases}
+    # the nodes on an interface (a function exactly zero: the faces of a part, the planes
+    # of a cut) go to one phase, the one most inside: complementary bodies keep them once
+    stack = np.stack([np.asarray(fields[k].data, dtype=np.float32) for k in phases])
+    owner = np.argmin(stack, axis=0)
+    tiny = np.float32(1e-6 * float(np.min(grid.spacing)))
     out = {}
-    for k in phases:
-        field = micro.phase_level_set(int(k), grid=nodes)
-        out[int(k)] = surface_mesh(field, closed=True, caps="centres")
+    for i, k in enumerate(phases):
+        data = stack[i].copy()
+        zero = data == 0.0
+        data[zero & (owner == i)] = -tiny
+        data[zero & (owner != i)] = tiny
+        out[k] = surface_mesh(fields[k].with_data(data), closed=True, caps="centres")
     return out
