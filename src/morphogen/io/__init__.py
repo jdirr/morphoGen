@@ -178,8 +178,9 @@ def save_mesh(mesh, path, **options) -> Path:
     """A mesh written to a file whose extension gives the format: a surface mesh as .stl,
     .3mf or .step (:mod:`morphogen.io.printing`), a tetrahedral mesh as .inp, .msh, .vtu,
     .mesh, .xdmf (FEniCSx) or .mail (Code_Aster), a triangular mesh of the plane as .inp,
-    .msh, .vtu or .mesh, a voxel mesh as .inp, .msh or .vtu, and any of them in the other
-    formats of meshio."""
+    .msh, .vtu or .mesh, a voxel mesh as .inp, .msh or .vtu, voxel and tetrahedral meshes
+    as .k (LS-DYNA) and .ans (ANSYS APDL, :mod:`morphogen.io.structural`), and any of them
+    in the other formats of meshio."""
     ext = _ext(path)
     if isinstance(mesh, SurfaceMesh):
         if ext == "stl":
@@ -195,6 +196,10 @@ def save_mesh(mesh, path, **options) -> Path:
         if ext in writers:
             return writers[ext](path, mesh, **options)
         return write_meshio(path, mesh)
+    if ext in ("k", "ans") and isinstance(mesh, (TetMesh, VoxelMesh)):
+        from morphogen.io.structural import write_ansys, write_lsdyna
+
+        return (write_lsdyna if ext == "k" else write_ansys)(path, mesh, **options)
     if isinstance(mesh, TetMesh):
         writers = {
             "inp": write_inp_tet,

@@ -565,6 +565,8 @@ def _process(
                 extra = {"materials": homog.materials}
                 if not plane:
                     extra["kinematics"] = _kinematics(homog)
+            elif fmt in ("k", "ans") and homog is not None:
+                extra = {"materials": homog.materials}
             target = outdir / f"{stem}_{kind}.{fmt}"
             try:
                 io.save_mesh(mesh, target, **extra)
@@ -877,7 +879,10 @@ def _voxel_outputs(
             if labels is not None and _oriented(micro, homog):
                 extra["orientations"] = micro.orientations
         for fmt in out.mesh:
-            io.save_mesh(mesh, outdir / f"{stem}.{fmt}", **(extra if fmt == "inp" else {}))
+            options = extra if fmt == "inp" else {}
+            if fmt in ("k", "ans") and "materials" in extra:
+                options = {"materials": extra["materials"]}
+            io.save_mesh(mesh, outdir / f"{stem}.{fmt}", **options)
         if out.periodic_pairs:
             io.write_periodic_pairs(outdir / f"{stem}_periodic.csv", mesh)
         if out.periodic_equations and image.periodic and out.mesh_phases is None:

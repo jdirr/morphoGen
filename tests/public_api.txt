@@ -2709,6 +2709,10 @@ morphogen.io.solvers.write_damask(stem, grains, orientations, grain_phases=None,
 morphogen.io.solvers.write_fenicsx(path, mesh)
 morphogen.io.solvers.write_neper(stem, tessellation)
 morphogen.io.solvers.write_periodic_equations(path, mesh, *, physics='elastic')
+morphogen.io.structural.FACE_NAMES
+morphogen.io.structural.read_lsdyna(path)
+morphogen.io.structural.write_ansys(path, mesh, *, materials=None)
+morphogen.io.structural.write_lsdyna(path, mesh, *, materials=None, title='morphoGen')
 morphogen.io.tables.FORMATS
 morphogen.io.tables.as_columns(table, header=None)
 morphogen.io.tables.read_table(path, sheet=0)

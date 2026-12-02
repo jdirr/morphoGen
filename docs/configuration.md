@@ -64,7 +64,8 @@ outputs:
   image: [vti, vtk, mhd, npz, npy, tif]
   labels: [vti]        # tessellations: cell labels
   level_set: [vti]
-  mesh: {formats: [inp, msh, vtu], phases: [1]}   # voxel hexahedra
+  mesh: {formats: [inp, msh, vtu], phases: [1]}   # voxel hexahedra; also k (LS-DYNA) and
+                       # ans (ANSYS APDL), with the elastic materials of the run
   conforming_mesh: [vtu, inp, msh, mesh, xdmf, mail]   # tetrahedra (needs the mesh section);
                        # the triangles of the plane: vtu, inp (plane strain elements), msh,
                        # mesh and the formats of meshio

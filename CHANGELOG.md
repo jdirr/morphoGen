@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+* Meshes for LS-DYNA and ANSYS ([docs/theory.md](docs/theory.md) §146,
+  `morphogen.io.structural`): the voxel and tetrahedral meshes as LS-DYNA keyword files
+  (`.k`: nodes and solid elements in fixed fields, a part per phase with its section and
+  its `*MAT_ELASTIC`, the node sets of the faces) and as ANSYS Mechanical APDL inputs
+  (`.ans`: SOLID185, SOLID285 or SOLID187, the materials, the components of the faces),
+  from `io.save_mesh` and the outputs `mesh` and `conforming_mesh` of a run (with the
+  elastic materials of its homogenization). Public interface:
+  `morphogen.io.structural` (`write_lsdyna`, `write_ansys`, `read_lsdyna`).
 * Bodies for additive manufacturing and CAD ([docs/theory.md](docs/theory.md) §145):
   `outputs.surface: {formats: [stl, 3mf, step], phases: all, unit: millimeter}` writes
   the closed bodies of the phases asked for, which share their interfaces and tile the

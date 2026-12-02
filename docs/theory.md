@@ -22,7 +22,7 @@ them by these numbers (§75); by theme:
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
-| Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP |
+| Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
 
 ## 1. Boolean models
@@ -16927,6 +16927,44 @@ read back at their volumes; OpenCascade's solid of an octet lattice (where `cadq
 is installed); the surfaces of a run: the STL of the solid by default, the bodies of every
 phase as STL, 3MF and STEP, the errors of the configuration.
 
+## 146. Meshes for LS-DYNA and ANSYS (`io.structural`)
+
+The voxel meshes (8-node bricks) and the tetrahedral meshes of morphoGen go to the codes of
+structures with their phases and their elastic materials (Top6Meta's AM+ edition exports
+voxel meshes for Abaqus and ANSYS; morphoGen writes Abaqus inputs with periodic constraint
+equations already).
+
+**LS-DYNA** (`.k`, the keyword format of its manual): `*NODE` (numbers in 8 columns,
+coordinates in 16) and `*ELEMENT_SOLID` (the number, the part and eight nodes in 8 columns
+each: 80 columns), a 4-node tetrahedron as a degenerate brick repeating its fourth node
+($n_1\,n_2\,n_3\,n_4\,n_4\,n_4\,n_4\,n_4$); a `*PART` per phase (`pid = phase + 1`) with
+its `*SECTION_SOLID` (ELFORM 1, the one-point brick; 10, the one-point tetrahedron) and,
+for an isotropic elastic material, its `*MAT_ELASTIC` (density — 1 when none is given —,
+Young's modulus, Poisson's ratio), these cards in the free format of commas that LS-DYNA
+reads; the nodes of the six faces of the box as `*SET_NODE_LIST_TITLE` (`X0` to `Z1`), for
+the boundary conditions. Linear elements only (the 10-node tetrahedra are refused).
+
+**ANSYS Mechanical APDL** (`.ans`, commands of `/PREP7` read by `/INPUT`): the element type
+(`SOLID185`, the 8-node brick; `SOLID285`, the 4-node tetrahedron; `SOLID187`, the 10-node
+tetrahedron), the isotropic elastic materials (`MP,EX`, `MP,PRXY`, `MP,DENS`; `MAT = phase
++ 1`), a command `N` per node and `EN` per element (`EMORE` for its nodes beyond eight),
+`TYPE` and `MAT` before the elements of each phase, and the components of the nodes of the
+faces selected by their location (`NSEL,S,LOC`, `CM,X0,NODE`...).
+
+The node orders are those of morphoGen's meshes, which are Abaqus's and those of the three
+element types: the lower face of a brick counter-clockwise seen from inside then its upper
+face; the middles of the edges of a 10-node tetrahedron in the order 1-2, 2-3, 3-1, 1-4,
+2-4, 3-4. The units are those of the mesh and of the materials, as given. The files are
+written to the formats of the manuals of the two codes, checked by their own reader
+(LS-DYNA's) and their structure; neither code runs here.
+
+Validated in `tests/test_structural.py`: a voxel mesh of two phases written for LS-DYNA and
+read back node for node and element for element, its parts, materials, sections, node sets
+and columns; 4-node tetrahedra repeating their fourth node, the comment of a phase without
+material, quadratic tetrahedra refused; the APDL input of the bricks (element type,
+materials, a command per node and per element, the components of the faces), of linear and
+quadratic tetrahedra (SOLID285, SOLID187 with `EMORE`); a run that writes both.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18110,3 +18148,7 @@ See [specification.md](specification.md#14-references). In addition:
 * ISO 10303-21 (2016). *Industrial automation systems and integration — Product data
   representation and exchange — Part 21: Implementation methods: clear text encoding of
   the exchange structure*.
+* Livermore Software Technology (2023). *LS-DYNA keyword user's manual*, volumes I and II,
+  R14.
+* ANSYS, Inc. (2023). *Mechanical APDL command reference* and *element reference*, release
+  2023 R2.

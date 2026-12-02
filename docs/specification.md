@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.259 |
+| Version | 1.260 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -370,6 +370,8 @@ centred on morphological modelling.
 | Delivered | FR-G33 (`strut_lattice` `cell: octahedral`, `rhombic_dodecahedron`, `custom` with `struts`, `reinforcement`, `curvature`, `CellSpec`, [theory.md](theory.md) §144): the two cells, their rigidity in the frames; reinforcements `edges` and `axis`; circular arcs of a sagitta, outward or inward, in straight pieces; custom cells; the fractions solved for every cell |
 | Additive manufacturing: bodies, 3MF and STEP (2026-12-01) | Multi-material parts and the files of slicers and CAD programs, beyond Top6Meta's STL and faceted STEP. |
 | Delivered | FR-G34, FR-E20 (`tpms_layers`, `mesh.surface.phase_surfaces`, `io.printing`, `outputs.surface: {formats, phases, unit}`, [theory.md](theory.md) §145): the bodies of the phases tiling the box (nodes with the faces, mirrored padding, merged vertices); layers of TPMS; 3MF with base materials; STEP solids (AP214, `MANIFOLD_SOLID_BREP` of planar `ADVANCED_FACE`s) read by OpenCascade as valid solids at their volumes, or faceted shells |
+| Additive manufacturing: LS-DYNA and ANSYS (2026-12-01) | The voxel meshes of the AM+ edition of Top6Meta, for two more codes of structures. |
+| Delivered | FR-E21 (`io.structural.write_lsdyna`, `write_ansys`, the mesh formats `k` and `ans` of `outputs.mesh` and `outputs.conforming_mesh`, [theory.md](theory.md) §146) |
 
 ## 4. Scope
 
@@ -510,6 +512,7 @@ version, 0.1).
 | FR-E18 | Meshes of the plane: triangular meshes (three or six nodes) of the structures invariant across a plane, the exact polygons of the tessellations of coplanar germs (columnar grains) graded from their small features, the sections of any structure in a plane, matching periodic sides; the plane elements of Abaqus and CalculiX, Gmsh, VTK and Medit files read back | S | 3d |
 | FR-E19 | Forchheimer's law through OpenFOAM: the flows through the pores periodic along their axis and driven to a filtration velocity at finite Reynolds numbers, run by OpenFOAM, and the laws of the weak inertia and of Forchheimer fitted to them (`morphogen openfoam forchheimer`); verified with OpenFOAM itself where it is installed | S | 1d |
 | FR-E20 | Bodies for additive manufacturing and CAD: the closed surfaces of the phases asked for, which share their interfaces and tile their box; 3MF packages of several bodies, a material per body; STEP files of solids (manifold solid boundary representations) or faceted shells | S | 1d |
+| FR-E21 | Voxel and tetrahedral meshes for LS-DYNA (keyword files: parts, sections, elastic materials, the node sets of the faces) and ANSYS Mechanical APDL (inputs: element types, materials, nodes, elements, the components of the faces) | S | 1d |
 
 ### 5.6 Interfaces
 
@@ -1444,6 +1447,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.257 | 2026-12-01 | Parts ready to print: shapes, shells, skins, supports, closed surfaces from files, conformal TPMS (FR-G32, §3.12) |
 | 1.258 | 2026-12-01 | Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (FR-G33, §3.12) |
 | 1.259 | 2026-12-01 | Bodies that tile their box, layers of TPMS, 3MF and STEP (FR-G34, FR-E20, §3.12) |
+| 1.260 | 2026-12-01 | Meshes for LS-DYNA and ANSYS (FR-E21, §3.12) |
 
 ## 14. References
 

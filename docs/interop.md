@@ -12,6 +12,12 @@ writer from the object and the suffix of the file.
 ## File formats
 
 * Volumes: VTK (`.vti`, legacy `.vtk` for FFT codes), XDMF, MetaImage, NumPy, TIFF.
+* Voxel and tetrahedral meshes for LS-DYNA (`.k`: nodes and solid elements in the fixed
+  fields of the keyword format, a part per phase with its section and its elastic
+  material, the node sets of the faces) and for ANSYS Mechanical APDL (`.ans`, read by
+  `/INPUT`: SOLID185, SOLID285 or SOLID187 elements, the materials, the components of the
+  faces), `morphogen.io.structural`, [theory notes](theory.md) §146; ANSYS Workbench reads
+  the Abaqus inputs below as external models too.
 * Conforming tetrahedral meshes and hexahedral voxel meshes, with phase, grain and
   face sets: Abaqus/CalculiX `.inp` (with orientations, sections and the materials of
   the phases: elastic, the nonlinear ones as MFront laws), Gmsh `.msh`,
