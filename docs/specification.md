@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.258 |
+| Version | 1.259 |
 | Date | 2026-12-01 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -368,6 +368,8 @@ centred on morphological modelling.
 | Delivered | FR-G32 (`part`, `mesh.distance`, `tpms` `cells_around`, [theory.md](theory.md) §143): `shape` box, cylinder, tube, sphere or mesh (`mesh`, `fit`, `resolution`), `shell`, `skins` and `supports` along their axes, the function of the part a maximum and minima of signed distances; the distance to a closed surface exact near it (Ericson's closest points), its inside by the parity of the columns; the cells of a TPMS wrapped around an axis |
 | Additive manufacturing: strut lattices (2026-12-01) | The families of Top6Meta's strut module (octahedral, reinforced, circular) and of the literature on printed lattices (bcc-z, fcc-z, rhombic dodecahedron). |
 | Delivered | FR-G33 (`strut_lattice` `cell: octahedral`, `rhombic_dodecahedron`, `custom` with `struts`, `reinforcement`, `curvature`, `CellSpec`, [theory.md](theory.md) §144): the two cells, their rigidity in the frames; reinforcements `edges` and `axis`; circular arcs of a sagitta, outward or inward, in straight pieces; custom cells; the fractions solved for every cell |
+| Additive manufacturing: bodies, 3MF and STEP (2026-12-01) | Multi-material parts and the files of slicers and CAD programs, beyond Top6Meta's STL and faceted STEP. |
+| Delivered | FR-G34, FR-E20 (`tpms_layers`, `mesh.surface.phase_surfaces`, `io.printing`, `outputs.surface: {formats, phases, unit}`, [theory.md](theory.md) §145): the bodies of the phases tiling the box (nodes with the faces, mirrored padding, merged vertices); layers of TPMS; 3MF with base materials; STEP solids (AP214, `MANIFOLD_SOLID_BREP` of planar `ADVANCED_FACE`s) read by OpenCascade as valid solids at their volumes, or faceted shells |
 
 ## 4. Scope
 
@@ -448,6 +450,7 @@ version, 0.1).
 | FR-G31 | Hybrid architectures: two models with implicit functions blended across a plane, a cylinder or a sphere by a sigmoid of the distance to it, their bounded functions mixed continuously; a bound of the slope of the blend | S | 1d |
 | FR-G32 | Parts ready to print: any two-phase model filling a box, a cylinder, a tube, a sphere or a closed surface read from a file, with a shell along its boundary, the skins of a sandwich and the supports of a beam; the signed distance to closed triangle surfaces; TPMS whose cells wrap around an axis (conformal TPMS) | S | 1d |
 | FR-G33 | Strut lattices: the octahedral and rhombic dodecahedral cells, struts added along an axis (the edges of the cube or its axis), struts curved into circular arcs, custom cells of struts given by their ends | S | 1d |
+| FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
 
 ### 5.2 Representations
 
@@ -506,6 +509,7 @@ version, 0.1).
 | FR-E17 | VIMSEO: the computations of morphoGen as its models (configurations, exact morphological densities with their closed forms as references), for the verification of the code and of the solutions, the validation, the uncertainties and the calibration (optional dependency, Python 3.10 to 3.12) | C | 3d |
 | FR-E18 | Meshes of the plane: triangular meshes (three or six nodes) of the structures invariant across a plane, the exact polygons of the tessellations of coplanar germs (columnar grains) graded from their small features, the sections of any structure in a plane, matching periodic sides; the plane elements of Abaqus and CalculiX, Gmsh, VTK and Medit files read back | S | 3d |
 | FR-E19 | Forchheimer's law through OpenFOAM: the flows through the pores periodic along their axis and driven to a filtration velocity at finite Reynolds numbers, run by OpenFOAM, and the laws of the weak inertia and of Forchheimer fitted to them (`morphogen openfoam forchheimer`); verified with OpenFOAM itself where it is installed | S | 1d |
+| FR-E20 | Bodies for additive manufacturing and CAD: the closed surfaces of the phases asked for, which share their interfaces and tile their box; 3MF packages of several bodies, a material per body; STEP files of solids (manifold solid boundary representations) or faceted shells | S | 1d |
 
 ### 5.6 Interfaces
 
@@ -1439,6 +1443,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.256 | 2026-12-01 | Hybrid architectures: two models blended across a plane, a cylinder or a sphere (FR-G31, §3.12) |
 | 1.257 | 2026-12-01 | Parts ready to print: shapes, shells, skins, supports, closed surfaces from files, conformal TPMS (FR-G32, §3.12) |
 | 1.258 | 2026-12-01 | Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells (FR-G33, §3.12) |
+| 1.259 | 2026-12-01 | Bodies that tile their box, layers of TPMS, 3MF and STEP (FR-G34, FR-E20, §3.12) |
 
 ## 14. References
 

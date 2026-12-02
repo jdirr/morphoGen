@@ -97,7 +97,7 @@ from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.textile import TextileStructure
-from morphogen.models.tpms import TPMSStructure
+from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
 from morphogen.models.transparent import TransparentDeadLeaves
 from morphogen.models.union import PrimitiveUnion
 from morphogen.viz.png import PALETTE, label_colors
@@ -135,6 +135,7 @@ _AXES = "xyz"
 _POINTWISE = (
     PrimitiveUnion,
     TPMSStructure,
+    TPMSLayersStructure,
     SpinodoidStructure,
     HybridStructure,
     PartStructure,

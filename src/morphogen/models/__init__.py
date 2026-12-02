@@ -24,6 +24,8 @@
 ``gaussian_excursion``       Excursion set of a Gaussian random field
 ``tpms``                     TPMS of ten surfaces (gyroid, Schwarz P/D, Neovius, I-WP, F-RD,
                              Fischer-Koch S, lidinoid, split P, I2-Y): sheets, networks, graded
+``tpms_layers``              Layers of a TPMS: bands of its levels, phases of several materials
+                             (interpenetrating phase composites)
 ``spinodoid``                Spinodoids: levels of sums of waves of one wavelength in random
                              directions or cones (Kumar et al. 2020), graded
 ``hybrid``                   Two models blended across a plane, a cylinder or a sphere
@@ -159,7 +161,7 @@ from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
-from morphogen.models.tpms import TPMS, TPMSStructure
+from morphogen.models.tpms import TPMS, TPMSLayers, TPMSLayersStructure, TPMSStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.union import PrimitiveUnion
 
@@ -246,6 +248,8 @@ __all__ = [
     "Spinodoid",
     "SpinodoidStructure",
     "StrutLattice",
+    "TPMSLayers",
+    "TPMSLayersStructure",
     "TPMSStructure",
     "Tessellation",
     "TextileStructure",

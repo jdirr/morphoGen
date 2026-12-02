@@ -66,6 +66,7 @@ CONFIGS = {
         True,
     ),
     "spinodoid": ({"wavelength": 2.0, "volume_fraction": 0.4, "n_waves": 200}, True),
+    "tpms_layers": ({"cell_size": 4.0, "fractions": [0.2, 0.3]}, True),
     "part": (
         {
             "infill": {"type": "tpms", "cell_size": 4.0, "volume_fraction": 0.3},

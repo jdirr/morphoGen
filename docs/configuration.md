@@ -87,7 +87,10 @@ outputs:
                        # dual: the flow through the mesh on its polyhedral dual,
                        # velocity: the flow periodic along the axis at this filtration
                        # velocity, convection: linear | linearUpwind}
-  surface: [stl]
+  surface: [stl]       # or {formats: [stl, 3mf, step], phases: all | [0, 1], unit:
+                       # millimeter}: the closed bodies of the phases asked for, which
+                       # share their interfaces and tile the box; 3MF (one file, a
+                       # material per body) and STEP (a solid per connected piece)
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
   shell_section: true  # the homogenized plate of each realization as a section of Abaqus'

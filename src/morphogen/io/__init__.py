@@ -175,14 +175,19 @@ def load_image(path, name: str | None = None) -> VoxelImage:
 
 
 def save_mesh(mesh, path, **options) -> Path:
-    """A mesh written to a file whose extension gives the format: a surface mesh as .stl, a
-    tetrahedral mesh as .inp, .msh, .vtu, .mesh, .xdmf (FEniCSx) or .mail (Code_Aster), a
-    triangular mesh of the plane as .inp, .msh, .vtu or .mesh, a voxel mesh as .inp, .msh or
-    .vtu, and any of them in the other formats of meshio."""
+    """A mesh written to a file whose extension gives the format: a surface mesh as .stl,
+    .3mf or .step (:mod:`morphogen.io.printing`), a tetrahedral mesh as .inp, .msh, .vtu,
+    .mesh, .xdmf (FEniCSx) or .mail (Code_Aster), a triangular mesh of the plane as .inp,
+    .msh, .vtu or .mesh, a voxel mesh as .inp, .msh or .vtu, and any of them in the other
+    formats of meshio."""
     ext = _ext(path)
     if isinstance(mesh, SurfaceMesh):
         if ext == "stl":
             return write_stl(path, mesh, **options)
+        if ext in ("3mf", "step", "stp"):
+            from morphogen.io.printing import write_3mf, write_step
+
+            return (write_3mf if ext == "3mf" else write_step)(path, mesh, **options)
         return write_meshio(path, mesh)
     if isinstance(mesh, TriMesh):
         writers = {"inp": write_inp_tri, "msh": write_msh_tri, "vtu": write_vtu_tri,

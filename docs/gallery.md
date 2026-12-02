@@ -1308,9 +1308,9 @@ morphogen run level_set_foam.yaml
 
 ::::
 
-## TPMS
+## TPMS and spinodoids
 
-Triply periodic minimal surfaces, as sheets or networks (the stiffness of the gyroid is under Linear homogenization).
+Triply periodic minimal surfaces, as sheets or networks (the stiffness of the gyroid is under Linear homogenization), and the stochastic spinodoids.
 
 ::::{container} gallery
 
@@ -1341,6 +1341,32 @@ morphogen run tpms.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-spinodoid
+
+```{image} _static/gallery/spinodoid.png
+:alt: spinodoid
+:loading: lazy
+```
+
+**`spinodoid`** — A cubic spinodoid: the level of a sum of 1000 waves of one wavelength within cones of 30° about the axes (Kumar et al. 2020), at 40 %, its specific surface against Rice's formula.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template spinodoid -o spinodoid.yaml
+morphogen run spinodoid.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/spinodoid.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-microgen
 
 ```{image} _static/gallery/microgen.png
@@ -1358,6 +1384,118 @@ morphogen run microgen.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/microgen.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
+## Additive manufacturing
+
+Architectures made into parts: graded and blended, filling shapes with walls and skins, in layers of several materials, written as STL, 3MF and STEP.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-graded-tpms
+
+```{image} _static/gallery/graded_tpms.png
+:alt: graded_tpms
+:loading: lazy
+```
+
+**`graded_tpms`** — A sheet of Schoen's I-WP graded from 10 % to 40 % relative density along z, each height at the level of its fraction, written as STL and as a STEP solid.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template graded_tpms -o graded_tpms.yaml
+morphogen run graded_tpms.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/graded_tpms.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hybrid
+
+```{image} _static/gallery/hybrid.png
+:alt: hybrid
+:loading: lazy
+```
+
+**`hybrid`** — A gyroid sheet that turns into a Schwarz P sheet along a beam, the two blended across its middle by a sigmoid (Yang et al. 2014).
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template hybrid -o hybrid.yaml
+morphogen run hybrid.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hybrid.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-part
+
+```{image} _static/gallery/part.png
+:alt: part
+:loading: lazy
+```
+
+**`part`** — A sandwich beam ready to print: a gyroid core between skins, with solid supports at its ends, written as STL and as a STEP solid (cylinders, tubes, spheres and closed surfaces of one's own are filled alike).
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template part -o part.yaml
+morphogen run part.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/part.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-tpms-layers
+
+```{image} _static/gallery/tpms_layers.png
+:alt: tpms_layers
+:loading: lazy
+```
+
+**`tpms_layers`** — A composite of three materials in the layers of a gyroid: the closed bodies of the three phases share their surfaces and tile the box, in one 3MF file for multi-material printing and as STEP solids.
+
+*Needs scikit-image (extra `surface`).*
+
+```bash
+morphogen template tpms_layers -o tpms_layers.yaml
+morphogen run tpms_layers.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/tpms_layers.yaml
 :language: yaml
 ```
 

@@ -105,7 +105,7 @@ from morphogen.homogenization.xfem import LevelSetSample
 from morphogen.image import VoxelImage
 from morphogen.io.tables import write_table
 from morphogen.mesh.conforming import conforming_mesh
-from morphogen.mesh.surface import surface_mesh
+from morphogen.mesh.surface import phase_surfaces, surface_mesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh, plane_mesh
 from morphogen.mesh.voxel import voxel_mesh
@@ -882,18 +882,48 @@ def _voxel_outputs(
             io.write_periodic_pairs(outdir / f"{stem}_periodic.csv", mesh)
         if out.periodic_equations and image.periodic and out.mesh_phases is None:
             io.write_periodic_equations(outdir / f"{stem}_equations.inp", mesh)
-    for fmt in out.surface:
-        if several:  # the surface of each phase but the last (that of the others together)
-            for k in micro.implicit_phases()[:-1]:
-                field = micro.phase_level_set(k, grid=grid)
-                io.save_mesh(surface_mesh(field), outdir / f"{stem}_phase{k}.{fmt}")
-            continue
+    if out.surface:
+        _surface_outputs(micro, out, grid, stem, outdir, several, vox)
+    return image, labels
+
+
+def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, vox) -> None:
+    """The closed surfaces of a realization: by default, that of the phase 1 of two phases,
+    or of each phase but the last; with ``outputs.surface.phases``, the bodies of the
+    phases asked for (``all``: every phase), which tile the box
+    (:func:`morphogen.mesh.surface.phase_surfaces`). STL: a file per surface; 3MF and
+    STEP: one file of all the bodies, each phase a body of its own material."""
+    from morphogen.io.printing import write_3mf, write_step
+
+    phases = out.surface_phases
+    if phases is not None:
+        chosen = micro.implicit_phases() if phases == "all" else [int(k) for k in phases]
+        bodies = phase_surfaces(micro, chosen, grid)
+        names = {k: micro.model.active_phases().get(k, f"phase {k}") if micro.model else
+                 f"phase {k}" for k in chosen}  # fmt: skip
+    elif several:  # the surface of each phase but the last (that of the others together)
+        chosen = micro.implicit_phases()[:-1]
+        bodies = {k: surface_mesh(micro.phase_level_set(k, grid=grid)) for k in chosen}
+        names = {k: f"phase {k}" for k in chosen}
+    else:
         try:
             field = micro.level_set(grid=grid)
         except NotImplementedError:
             field = micro.voxelize(grid=grid, supersampling=max(2, vox.supersampling))
-        io.save_mesh(surface_mesh(field), outdir / f"{stem}.{fmt}")
-    return image, labels
+        bodies, names = {1: surface_mesh(field)}, {1: "solid"}
+    single = phases is None and not several
+    for fmt in out.surface:
+        if fmt == "3mf":
+            write_3mf(outdir / f"{stem}.3mf", [(names[k], b) for k, b in bodies.items()],
+                      unit=out.surface_unit)  # fmt: skip
+        elif fmt == "step":
+            write_step(outdir / f"{stem}.step", [(names[k], b) for k, b in bodies.items()],
+                       unit=out.surface_unit)  # fmt: skip
+        elif single:
+            io.save_mesh(bodies[1], outdir / f"{stem}.{fmt}")
+        else:
+            for k, body in bodies.items():
+                io.save_mesh(body, outdir / f"{stem}_phase{k}.{fmt}")
 
 
 def _measure_names():

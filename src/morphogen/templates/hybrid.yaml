@@ -1,0 +1,22 @@
+# A hybrid architecture: a gyroid sheet that turns into a Schwarz P sheet along x, both at
+# 20 % relative density, blended by a sigmoid of width 1.5 mm across the middle of the
+# beam (Yang et al. 2014), its watertight surface written as STL.
+model:
+  type: hybrid
+  transition: linear             # linear | cylindrical | spherical
+  axis: 0
+  width: 1.5
+  models:
+    - {type: tpms, surface: gyroid, variant: sheet, cell_size: 5.0, volume_fraction: 0.2}
+    - {type: tpms, surface: schwarz_p, variant: sheet, cell_size: 5.0, volume_fraction: 0.2}
+domain:
+  size: [30.0, 10.0, 10.0]
+  periodic: false
+  unit: mm
+voxels:
+  voxel_size: 0.15
+outputs:
+  directory: out/hybrid
+  name: hybrid
+  surface: [stl]
+analysis: [volume_fraction]

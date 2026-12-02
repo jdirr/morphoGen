@@ -20,7 +20,7 @@ from scipy import ndimage
 
 from morphogen.domain import Grid
 from morphogen.kernels.meshes import surface_parity
-from morphogen.mesh.surface import SurfaceMesh
+from morphogen.mesh.surface import SurfaceMesh, merge_vertices
 
 #: Nodes about each triangle whose distance is exact.
 BAND = 3
@@ -102,15 +102,9 @@ def _band_distances(vertices, faces, origin, spacing, band, out):
 
 def merged(surface: SurfaceMesh, tolerance: float = 1e-9) -> SurfaceMesh:
     """The surface with its coincident vertices merged (within ``tolerance`` of the size
-    of its box) and its degenerate faces removed."""
-    v = np.asarray(surface.vertices, dtype=float)
-    size = float(np.ptp(v, axis=0).max()) if len(v) else 1.0
-    keys = np.round(v / (tolerance * max(size, 1e-300))).astype(np.int64)
-    _, first, inverse = np.unique(keys, axis=0, return_index=True, return_inverse=True)
-    faces = inverse.reshape(-1)[np.asarray(surface.faces, dtype=np.int64)]
-    a, b, c = faces[:, 0], faces[:, 1], faces[:, 2]
-    good = (a != b) & (b != c) & (a != c)
-    return SurfaceMesh(v[first], faces[good])
+    of its box) and its degenerate faces removed (:func:`morphogen.mesh.surface.
+    merge_vertices`)."""
+    return merge_vertices(surface, tolerance)
 
 
 def is_closed(surface: SurfaceMesh) -> bool:

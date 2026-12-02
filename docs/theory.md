@@ -22,7 +22,7 @@ them by these numbers (§75); by theme:
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
-| Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM |
+| Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
 
 ## 1. Boolean models
@@ -16865,6 +16865,68 @@ ends, of the sagitta asked for, outward and inward, the struts on the faces left
 a circular octahedron at its fraction; a custom octet equal to the octet, a custom cube to
 the cubic lattice voxel for voxel, a reinforced curved lattice read back; the errors.
 
+## 145. Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP (`mesh.surface`, `io.printing`)
+
+**Bodies that tile the box.** A part printed in several materials is a set of closed
+bodies that share their interfaces exactly. Marching cubes (Lorensen & Cline 1987) on the
+implicit function of each phase gives the same interface points to complementary
+functions ($\varphi$ and $-\varphi$ cross zero at the same point of each edge), but the
+caps that close each body at the faces of the box do not match: on the voxel centres, the
+crossing of an edge from the last centre to a padding far outside lies near the centre,
+and each body joins its interface to the face by its own oblique wall (the solid and the
+void of a sheet gyroid on $32^3$ voxels add up to 0.993 of the box).
+`phase_surfaces` samples the functions at the nodes of the grid, the faces of the box
+included (`node_grid`: $n + 1$ centres from face to face), pads them by the mirror
+$\ell + |\varphi - \ell|$ about the level $\ell$ — the crossing of the padded edges half a
+cell out of the faces, on the side of the body only — moves those crossings back onto the
+faces, drops the walls it flattens and merges the vertices that meet. The caps of
+complementary bodies are then the two sides of the same zero curves on each face, and
+the bodies tile the box: closed (each edge of two triangles), their volumes adding up to
+the box within $10^{-12}$, their interior vertices the same (sheet and network TPMS, an
+octet lattice). Layers with more than two phases tile it within the resolution of their
+thinnest layers.
+
+**Layers of a TPMS** (`tpms_layers`). With the variable $v$ of the variant ($\varphi$,
+$|\varphi|$ or $-\varphi$, §140) and the fractions $f_k$ of the layers, the bounds
+$t_k = F_v^{-1}(f_1 + \dots + f_k)$ (the quantiles of $v$ over the cell) make the phase
+$k$ the band $t_{k-1} < v \le t_k$ ($t_0 = -\infty$) and the phase 0 the rest $v > t_n$
+(none when the fractions add up to 1): from a sheet, the sheet and then the layers on both
+of its sides (Top6Meta's layered composites of 2 to 9 layers); from a network, the network
+and the layers around it. The function of the band $k$ is the first-order distance
+$\max(t_{k-1} - v,\ v - t_k)/|\nabla\varphi|$, and adjacent bands share their zero sets.
+
+**3MF** (3MF Consortium, core specification 1.3). A ZIP package of three parts (the
+content types, the relationships, the model `3D/3dmodel.model`), the model a resource of
+base materials (one per body: its name and display colour) and an object of type `model`
+per body, its vertices and triangles (counter-clockwise seen from outside) and its
+material (`pid`, `pindex`), each placed in the build; the unit of the coordinates is the
+model's (`millimeter` by default). A slicer prints each body in its own material.
+
+**STEP** (ISO 10303-21 and the schema of AP214, `AUTOMOTIVE_DESIGN`). Each body a
+product (product, formation, definition, shape) and a shape representation in a context of
+length units (`SI_UNIT(.MILLI.,.METRE.)`). `kind="solid"` (the default) writes each
+connected piece of a body (its faces joined by their vertices) as a
+`MANIFOLD_SOLID_BREP`: a `CLOSED_SHELL` of `ADVANCED_FACE`s, each a `PLANE` (through its
+first vertex, along its outward normal) bounded by an `EDGE_LOOP` of three
+`ORIENTED_EDGE`s, each `EDGE_CURVE` (a `LINE` between two `VERTEX_POINT`s) shared by the
+two faces of the edge; `kind="faceted"`, lighter, writes `FACETED_BREP`s of
+`FACE_SURFACE`s bounded by `POLY_LOOP`s of shared points, which readers take as shells.
+OpenCascade 7.8 (the kernel of FreeCAD and of Top6Meta's STEP export) reads the solids
+as valid solids at the volumes of their surfaces within $10^{-9}$: the three pieces of a
+gyroid sheet cut by its box, its void, an octet lattice of 63 168 faces — where Top6Meta
+writes the shell of its STL and no STEP of its strut lattices.
+
+Validated in `tests/test_printing.py`: the solid and the complement of a sheet gyroid, of
+the network of an I-WP and of an octet lattice, closed, their volumes adding up to the box
+within $10^{-12}$, the same interior vertices; the nodes of a grid; the layers of a gyroid
+(fractions within 0.01, the bands, the functions of the three phases negative exactly on
+their voxels and at points, the three bodies tiling the box within $10^{-3}$, read back);
+a 3MF package of two bodies, its parts, names, colours, unit and meshes read back; the
+STEP files of the two kinds, their entities (an `EDGE_CURVE` per edge), the faceted bodies
+read back at their volumes; OpenCascade's solid of an octet lattice (where `cadquery-ocp`
+is installed); the surfaces of a run: the STL of the solid by default, the bodies of every
+phase as STL, 3MF and STEP, the errors of the configuration.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18041,3 +18103,10 @@ See [specification.md](specification.md#14-references). In addition:
   hybridization CAD design of minimal surface porous structures for use in tissue
   engineering. *Comput.-Aided Des.* 56, 11–21.
 * Ericson, C. (2005). *Real-Time Collision Detection*. Morgan Kaufmann, San Francisco.
+* Lorensen, W. E., Cline, H. E. (1987). Marching cubes: a high resolution 3D surface
+  construction algorithm. *Comput. Graph.* 21, 163–169.
+* 3MF Consortium (2022). *3D Manufacturing Format, core specification and reference
+  guide*, version 1.3.
+* ISO 10303-21 (2016). *Industrial automation systems and integration — Product data
+  representation and exchange — Part 21: Implementation methods: clear text encoding of
+  the exchange structure*.

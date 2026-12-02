@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+* Bodies for additive manufacturing and CAD ([docs/theory.md](docs/theory.md) §145):
+  `outputs.surface: {formats: [stl, 3mf, step], phases: all, unit: millimeter}` writes
+  the closed bodies of the phases asked for, which share their interfaces and tile the
+  box (`morphogen.mesh.surface.phase_surfaces`: the functions at the nodes, faces
+  included, mirrored beyond them); one 3MF package with a material per body, for
+  multi-material printing (`morphogen.io.printing.write_3mf`, `read_3mf`); STEP files
+  (AP214) of solids, each connected piece a manifold solid of planar faces bounded by
+  shared edges, which OpenCascade reads as valid solids at their volumes, or of faceted
+  shells (`write_step`). Layers of TPMS (`tpms_layers`): phases of several materials in
+  the bands of the levels of a surface or a network. The closed surfaces merge the
+  vertices of their caps (one vertex where they meet). Templates `graded_tpms`,
+  `spinodoid`, `hybrid`, `part` and `tpms_layers`, and a family *Additive manufacturing*
+  in the gallery. Public interface: `TPMSLayers`, `TPMSLayersStructure`,
+  `morphogen.io.printing`, `morphogen.mesh.surface.phase_surfaces`, `node_grid` and
+  `merge_vertices`, the keyword `caps` of `surface_mesh`.
 * Strut lattices ([docs/theory.md](docs/theory.md) §144): the cells `octahedral` (the
   octahedra of the face centres, stretching-dominated) and `rhombic_dodecahedron` (the
   Voronoi cells of the fcc lattice, bending-dominated); `reinforcement: edges` or `axis`

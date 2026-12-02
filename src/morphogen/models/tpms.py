@@ -367,3 +367,190 @@ class TPMS(Model):
         if self.fraction_gradient is not None:
             return {"volume_fraction": self.mean_fraction()}
         return {"level": self.iso_level, "volume_fraction": self.solid_fraction()}
+
+
+@register_kind
+class TPMSLayersStructure(Microstructure):
+    """Layers of a TPMS: the phase ``k`` (1 to ``n``) the band ``t_{k-1} < v <= t_k`` of
+    the variable ``v`` of the variant (``phi``, ``|phi|`` or ``-phi``), the phase 0 beyond
+    ``t_n`` (see :class:`TPMSLayers`)."""
+
+    kind = "tpms_layers"
+
+    def __init__(self, domain, surface, variant, bounds, cell_size, **kwargs):
+        super().__init__(domain, **kwargs)
+        self.surface = surface
+        self.variant = variant
+        self.bounds = np.asarray(bounds, dtype=float)
+        self.cell_size = np.asarray(as_triplet(cell_size, "cell_size", positive=True))
+        self._code = implicit.SURFACES[surface]
+        self._k = 2.0 * np.pi / self.cell_size
+
+    def _variable(self, phi, grad):
+        v = np.abs(phi) if self.variant == "sheet" else (-phi if self.variant ==
+                                                         "upper_network" else phi)  # fmt: skip
+        return v, np.maximum(grad, 1e-12)
+
+    def _on_grid(self, grid: Grid):
+        phi = np.empty(grid.shape)
+        grad = np.empty(grid.shape)
+        shape = np.array(grid.shape, dtype=np.int64)
+        implicit.tpms_fields(self._code, self._k, self.domain.lower, np.zeros(6), grid.origin,
+                             grid.spacing, shape, phi, grad)  # fmt: skip
+        return self._variable(phi, grad)
+
+    def _at(self, points):
+        pts = np.ascontiguousarray(points, dtype=float).reshape(-1, 3)
+        phi = np.empty(len(pts))
+        grad = np.empty(len(pts))
+        implicit.tpms_fields_points(self._code, self._k, self.domain.lower, np.zeros(6), pts,
+                                    phi, grad)  # fmt: skip
+        return self._variable(phi, grad)
+
+    def _phases(self, v) -> np.ndarray:
+        k = np.searchsorted(self.bounds, v, side="left") + 1
+        return np.where(k > len(self.bounds), 0, k).astype(np.uint8)
+
+    def _function(self, phase: int, v, g):
+        if phase == 0:
+            return (self.bounds[-1] - v) / g
+        upper = v - self.bounds[phase - 1]
+        if phase == 1:
+            return upper / g
+        return np.maximum(self.bounds[phase - 2] - v, upper) / g
+
+    def implicit_phases(self) -> list[int]:
+        return list(range(len(self.bounds) + 1))
+
+    def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        if int(supersampling) != 1:
+            raise ValueError("tpms_layers: one sample per voxel (several phases)")
+        v, _ = self._on_grid(grid)
+        return VoxelImage.from_grid(self._phases(v), grid, name="phase",
+                                    metadata=self.image_metadata())  # fmt: skip
+
+    def phase_level_set(self, phase, shape=None, *, voxel_size=None, grid: Grid | None = None):
+        """The first-order distance of the band of a phase."""
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        v, g = self._on_grid(grid)
+        data = self._function(phase, v, g).astype(np.float32)
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        v, g = self._at(points)
+        return {k: self._function(k, v, g) for k in self.implicit_phases()}
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        v, g = self._at(points)
+        return self._function(1, v, g)
+
+    def contains(self, points) -> np.ndarray:
+        return self.level_set_at(points) <= 0.0
+
+    def phases_at(self, points) -> np.ndarray:
+        """The phase of each point."""
+        v, _ = self._at(points)
+        return self._phases(v)
+
+    #: First-order distances: a margin for the curvature of the bands
+    lipschitz = 1.5
+
+    def summary(self) -> dict:
+        return {"surface": self.surface, "layers": len(self.bounds)}
+
+    def _geometry(self) -> dict:
+        return {"surface": self.surface, "variant": self.variant,
+                "bounds": self.bounds.tolist(), "cell_size": self.cell_size.tolist()}  # fmt: skip
+
+    @classmethod
+    def _from_geometry(cls, domain, geometry, **kwargs):
+        return cls(domain, geometry["surface"], geometry["variant"], geometry["bounds"],
+                   geometry["cell_size"], **kwargs)  # fmt: skip
+
+
+@register
+@dataclass(frozen=True)
+class TPMSLayers(Model):
+    """Layers of a TPMS for composites of several materials (interpenetrating phases):
+    the phase ``k`` of ``fractions`` (1 to ``n``) the band of the levels of the variable of
+    the variant whose volume fraction is ``fractions[k-1]``, nested from the surface
+    (``sheet``: the sheet, then the layers on both of its sides) or from one side
+    (``network``: the network, then the layers around it); the phase 0 the rest.
+    Adjacent layers share their surfaces: their closed surfaces tile the box
+    (:func:`morphogen.mesh.surface.phase_surfaces`)."""
+
+    name = "tpms_layers"
+    phases: ClassVar[dict[int, str]] = {0: "matrix", 1: "layer 1"}
+    has_level_set: ClassVar[bool] = False
+    count_label = "unit cells"
+
+    surface: str = param("gyroid", doc="The surface (as in tpms)", kind="str")
+    cell_size: float | tuple = param(
+        1.0, doc="Edge of the unit cell (one value or three)", kind="vector", unit="length"
+    )
+    variant: str = param(
+        "sheet",
+        doc="'sheet' (layers about the surface), 'network' or 'upper_network' (layers about a "
+        "network)",
+        kind="str",
+    )
+    fractions: tuple[float, ...] = param(
+        (0.2, 0.2), doc="Volume fraction of each layer (phases 1, 2...); sum at most 1",
+        kind="floats",
+    )  # fmt: skip
+
+    def _validate(self) -> None:
+        if self.surface not in implicit.SURFACES:
+            raise ValueError(f"surface: expected one of {list(SURFACES)}, got {self.surface!r}")
+        if self.variant not in implicit.MODES:
+            raise ValueError(f"variant: expected one of {list(VARIANTS)}, got {self.variant!r}")
+        as_triplet(self.cell_size, "cell_size", positive=True)
+        f = np.asarray(self.fractions, dtype=float)
+        if len(f) < 1 or len(f) > 254:
+            raise ValueError("fractions: between 1 and 254 layers")
+        if np.any(f <= 0.0) or f.sum() > 1.0 + 1e-12:
+            raise ValueError("fractions: positive, summing to at most 1")
+
+    def active_phases(self) -> dict[int, str]:
+        out = {k + 1: f"layer {k + 1}" for k in range(len(self.fractions))}
+        if sum(self.fractions) < 1.0 - 1e-12:
+            out[0] = "matrix"
+        return out
+
+    def bounds(self) -> np.ndarray:
+        """The upper level of each layer: the quantiles of the variable at the cumulated
+        fractions."""
+        cumulated = np.minimum(np.cumsum(np.asarray(self.fractions, dtype=float)), 1.0)
+        values = _side(_unit_cell_values(implicit.SURFACES[self.surface]), self.variant)
+        out = np.quantile(values, cumulated)
+        if cumulated[-1] >= 1.0 - 1e-12:
+            out[-1] = np.inf
+        return out
+
+    def generate(self, domain: Domain, seed: SeedLike = None) -> TPMSLayersStructure:
+        _, seed_info = make_rng(seed)
+        cell = np.array(as_triplet(self.cell_size, "cell_size", positive=True))
+        if domain.periodic:
+            ratio = domain.lengths / cell
+            if np.any(np.abs(ratio - np.rint(ratio)) > 1e-6 * np.maximum(ratio, 1.0)):
+                raise ValueError(
+                    "tpms_layers: a periodic domain must contain a whole number of unit cells"
+                )
+        return TPMSLayersStructure(domain, self.surface, self.variant, self.bounds(),
+                                   tuple(cell), model=self, seed=seed_info)  # fmt: skip
+
+    def expected_count(self, domain: Domain) -> float:
+        return domain.volume / float(np.prod(np.broadcast_to(self.cell_size, 3)))
+
+    def theory(self, domain: Domain | None = None) -> dict[str, float]:
+        out = {f"volume_fraction_{k + 1}": float(f) for k, f in enumerate(self.fractions)}
+        out["volume_fraction_0"] = float(max(0.0, 1.0 - sum(self.fractions)))
+        out["volume_fraction"] = out["volume_fraction_1"]
+        return out

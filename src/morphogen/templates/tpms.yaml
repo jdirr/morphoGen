@@ -1,8 +1,9 @@
 # Sheet gyroid at 20 % relative density (architected material for additive manufacturing).
 model:
   type: tpms
-  surface: gyroid              # gyroid | schwarz_p | schwarz_d | neovius
-  variant: sheet               # sheet | network
+  surface: gyroid              # gyroid | schwarz_p | schwarz_d | neovius | schoen_iwp |
+                               # schoen_frd | fischer_koch_s | lidinoid | split_p | i2_y
+  variant: sheet               # sheet | network | upper_network
   cell_size: 5.0
   volume_fraction: 0.2
 domain:

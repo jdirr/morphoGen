@@ -295,6 +295,29 @@ def tpms_points(code, mode, levels, axis, lo, length, k, offset, frame, pts, out
 
 
 @njit(parallel=True, cache=True)
+def tpms_fields(code, k, offset, frame, grid_lo, spacing, shape, phi, grad):
+    """``phi`` and ``|grad phi|`` at voxel centres."""
+    for i in prange(shape[0]):
+        x = grid_lo[0] + (i + 0.5) * spacing[0]
+        for j in range(shape[1]):
+            y = grid_lo[1] + (j + 0.5) * spacing[1]
+            for kk in range(shape[2]):
+                z = grid_lo[2] + (kk + 0.5) * spacing[2]
+                v, gx, gy, gz = _value_gradient(code, k, offset, frame, x, y, z)
+                phi[i, j, kk] = v
+                grad[i, j, kk] = math.sqrt(gx * gx + gy * gy + gz * gz)
+
+
+@njit(parallel=True, cache=True)
+def tpms_fields_points(code, k, offset, frame, pts, phi, grad):
+    """``phi`` and ``|grad phi|`` at points."""
+    for p in prange(pts.shape[0]):
+        v, gx, gy, gz = _value_gradient(code, k, offset, frame, pts[p, 0], pts[p, 1], pts[p, 2])
+        phi[p] = v
+        grad[p] = math.sqrt(gx * gx + gy * gy + gz * gz)
+
+
+@njit(parallel=True, cache=True)
 def tpms_cell_values(code, n, out):
     """``phi`` at the centres of an ``n^3`` grid of one period ``[0, 2 pi)^3``."""
     h = 2.0 * math.pi / n
