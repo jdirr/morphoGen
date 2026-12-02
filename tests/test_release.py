@@ -18,12 +18,15 @@ RECIPE = ROOT / "packaging" / "conda-forge" / "recipe.yaml"
 PAPER = ROOT / "paper"
 
 #: The conda-forge packages of the PyPI packages of the extras that differ by name; None:
-#: none (pymmg: the package mmg puts mmg3d on the PATH; cupy brings its CUDA libraries)
+#: none (pymmg: the package mmg puts mmg3d on the PATH; cupy brings its CUDA libraries;
+#: rhino3dm and ghhops-server: from PyPI only)
 CONDA = {
     "matplotlib": "matplotlib-base",
     "cupy-cuda13x": "cupy",
     "pymmg": None,
     "cuda-toolkit": None,
+    "rhino3dm": None,
+    "ghhops-server": None,
 }
 #: The extras of the tools of development, not of the uses of the package
 TOOLS = {"test", "docs", "dev", "all"}

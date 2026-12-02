@@ -2443,6 +2443,38 @@ morphogen.interop.blender.run_blender(scene, *, blender=None, python=None, timeo
 morphogen.interop.blender.settle(micro, phase=1, *, folder, blender=None, python=None, height=None, **options)
 morphogen.interop.blender.write_blender(folder, micro, phase=1, *, shape=64, exact=None, frames=250, height=2.0, gravity=9.81, friction=0.5, restitution=0.1, density=1.0, substeps=20, iterations=40, collision='CONVEX_HULL', scene_size=10.0, save_blend=True)
 morphogen.interop.blender.write_blender_scene(folder, micro, phases=None, *, size=None, shape=64, surfaces='mesh', fluid=None, axis=0, resolution=64, velocity=1.0, buffer=0.25, frames=100, viscosity=None, bake=False, scene_size=2.0, save_blend=True)
+morphogen.interop.cad.CELLS
+morphogen.interop.cad.FORMATS
+morphogen.interop.cad.FilledBody(micro, part, body, config)
+morphogen.interop.cad.FilledBody.body_volume
+morphogen.interop.cad.FilledBody.part_volume
+morphogen.interop.cad.FilledBody.volume_fraction
+morphogen.interop.cad.PROGRAMS
+morphogen.interop.cad.REQUEST_KEYS
+morphogen.interop.cad.SURFACES
+morphogen.interop.cad.UNITS
+morphogen.interop.cad.VARIANTS
+morphogen.interop.cad.body_printability(body, resolution=128, *, build='+z', **options)
+morphogen.interop.cad.default_folder(program)
+morphogen.interop.cad.fill(body, infill, *, shell=0.0, resolution=128, folder=None, progress=None)
+morphogen.interop.cad.hosts_folder()
+morphogen.interop.cad.infill_config(architecture, cell_size, volume_fraction, variant='sheet')
+morphogen.interop.cad.install(program, target=None, python=None)
+morphogen.interop.cad.placed(surface, box)
+morphogen.interop.cad.run_request(path, progress=<function _progress>)
+morphogen.interop.grasshopper.CATEGORY
+morphogen.interop.grasshopper.ROOT
+morphogen.interop.grasshopper.curves_of(axes)
+morphogen.interop.grasshopper.hops_app(app=None)
+morphogen.interop.grasshopper.infill_component(body, architecture, variant, cell_size, fraction, shell, resolution)
+morphogen.interop.grasshopper.lattice_component(cell, cell_size, fraction, origin, size, resolution)
+morphogen.interop.grasshopper.mesh_of(surface)
+morphogen.interop.grasshopper.model_component(config, origin, size, periodic, seed, resolution)
+morphogen.interop.grasshopper.printability_component(body, resolution, build, min_wall, min_hole)
+morphogen.interop.grasshopper.serve(host='127.0.0.1', port=5000)
+morphogen.interop.grasshopper.strand_component(layers, length, resolution)
+morphogen.interop.grasshopper.surface_of(mesh)
+morphogen.interop.grasshopper.tpms_component(surface, variant, cell_size, fraction, origin, size, resolution)
 morphogen.interop.microgen.from_microgen(shape, domain, *, description=None)
 morphogen.interop.microgen.from_pyvista(grid, *, phase='phase', periodic=False)
 morphogen.interop.microgen.to_microgen(micro, phase=1, *, reach=None, shape=64)
@@ -2766,6 +2798,14 @@ morphogen.io.radioss.read_radioss_listing(path)
 morphogen.io.radioss.read_radioss_th(path)
 morphogen.io.radioss.run_name(text)
 morphogen.io.radioss.write_radioss(directory, mesh, materials, loading, *, name='morphogen', units=None, frames=50, history=1000, time_step=None, length_scale=1.0, phase_names=None, title='')
+morphogen.io.rhino.AXIS_KINDS
+morphogen.io.rhino.Axis(kind, points, radius, phase=1, name='')
+morphogen.io.rhino.UNITS_3DM
+morphogen.io.rhino.member_axes(micro, *, clip=True)
+morphogen.io.rhino.micro_3dm(path, micro, *, grid=None, shape=None, voxel_size=None, phases=None, bodies=True, axes=True, unit='millimeter', version=7)
+morphogen.io.rhino.read_3dm(path, *, layer=None, unit='millimeter')
+morphogen.io.rhino.read_3dm_axes(path)
+morphogen.io.rhino.write_3dm(path, bodies=(), *, axes=(), unit='millimeter', colors=None, metadata=None, version=7)
 morphogen.io.shells.abaqus_section(result, *, elset='PLATE', comment=None)
 morphogen.io.shells.read_abaqus_section(path)
 morphogen.io.shells.write_abaqus_section(path, result, *, elset='PLATE', comment=None)

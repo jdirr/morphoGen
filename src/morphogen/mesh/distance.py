@@ -116,9 +116,14 @@ def is_closed(surface: SurfaceMesh) -> bool:
 
 
 def read_surface(path) -> SurfaceMesh:
-    """A triangle surface from a file: STL (binary or ASCII) by morphoGen, other formats
+    """A triangle surface from a file: STL (binary or ASCII) by morphoGen, the meshes of a
+    Rhino file (3DM, :func:`morphogen.io.rhino.read_3dm`, in millimetres), other formats
     (OBJ, PLY, OFF...) by meshio; merged (:func:`merged`)."""
     path = Path(path)
+    if path.suffix.lower() == ".3dm":
+        from morphogen.io.rhino import read_3dm
+
+        return read_3dm(path)
     if path.suffix.lower() == ".stl":
         raw = path.read_bytes()
         n = int(np.frombuffer(raw, dtype="<u4", count=1, offset=80)[0]) if len(raw) >= 84 else -1

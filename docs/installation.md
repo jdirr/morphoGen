@@ -115,6 +115,14 @@ unknown (*More info*, then *Run anyway*). A folder that runs without Python
 (`morphoGen.exe` on Windows, `morphoGen.app` on macOS) is built with PyInstaller by the
 recipe of `packaging/desktop` in the repository, which also makes the installer.
 
+**Rhino, Grasshopper and Autodesk Fusion.** `python -m pip install "morphogen[rhino]"`
+adds McNeel's `rhino3dm` (the files of Rhino) and `ghhops-server` (the components of
+Grasshopper through Hops, `morphogen hops`); in a conda environment, install them with pip
+(they are not on conda-forge). `morphogen cad install fusion` and `morphogen cad install
+rhino` copy the add-in of Fusion and the script of Rhino, which run morphoGen in the
+Python that installed them ([Rhino, Grasshopper and Autodesk
+Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)).
+
 **OpenRadioss.** The explicit dynamic simulations run OpenRadioss, a
 separate program: `morphogen radioss install` downloads its latest release from GitHub
 (Linux x86-64 and ARM, Windows) into `~/morphogen/openradioss`, where morphoGen finds it

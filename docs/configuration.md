@@ -88,10 +88,12 @@ outputs:
                        # dual: the flow through the mesh on its polyhedral dual,
                        # velocity: the flow periodic along the axis at this filtration
                        # velocity, convection: linear | linearUpwind}
-  surface: [stl]       # or {formats: [stl, 3mf, step], phases: all | [0, 1], unit:
+  surface: [stl]       # or {formats: [stl, 3mf, step, 3dm], phases: all | [0, 1], unit:
                        # millimeter}: the closed bodies of the phases asked for, which
                        # share their interfaces and tile the box; 3MF (one file, a
-                       # material per body) and STEP (a solid per connected piece)
+                       # material per body), STEP (a solid per connected piece) and 3DM
+                       # (Rhino: a layer per body, the axes of the struts, fibres and
+                       # wires as curves with their radii; needs morphogen[rhino])
   database: null       # SQLite file recording the run and its results (results.py)
   tables: [txt, xlsx]  # the tables of the run in these formats too (besides .csv)
   shell_section: true  # the homogenized plate of each realization as a section of Abaqus'
@@ -528,6 +530,9 @@ template `laser_corrugated` is the reference case of the thesis with its optimiz
 | `morphogen openfoam read DIR [--json] [-o CSV]` | the results of a case run by OpenFOAM: the flow rate, the mean velocity and Darcy's permeability, or the effective diffusivity and its ratio to that of the phase; the verdict of `checkMesh` |
 | `morphogen openfoam forchheimer SAMPLE [--reynolds RE...] [--fit-from RE] [--viscosity NU] [--phases P...] [--axis 0\|1\|2] [--lateral symmetryPlane\|cyclic] [--convection linear\|linearUpwind] [--iterations N] [--voxels N\|--size H] [--periodic] [-o DIR] [--json]` | Forchheimer's law of the pores of a periodic sample, by OpenFOAM: a creeping flow (Darcy's permeability `k`) and periodic flows at the Reynolds numbers `U √k / ν` (default 0.1 0.3 1 3 10), run, read and fitted: `k_F`, `β` and `c_F = β √k` from `--fit-from` (default 1), the weak inertia `k / k_app − 1 = A Re²` below, the exponents from flow to flow; the flows that do not converge left out; `forchheimer.json` and `forchheimer.csv` |
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
+| `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
+| `morphogen cad run REQUEST.json` | the request of the add-in or of the script: the body put back in its unit, filled, the part written beside it (STL, 3MF, STEP, 3DM) with `result.json` (the volumes and their ratio, the printability, or the error); the lines `progress <fraction> <text>` follow the steps |
+| `morphogen hops [--host HOST] [--port PORT]` | the components of Grasshopper served through Hops at `http://HOST:PORT/morphogen/<name>` (model, tpms, lattice, infill, strand, printability; `pip install "morphogen[rhino]"`) |
 | `morphogen mfront --material P=...\|--materials FILE [--kinematics small\|finite] [--name NAME] [-o DIR]` | the MFront sources of the nonlinear materials (`<name>Phase<p>.mfront`; no underscore, for Abaqus; the learned laws too), with the command that compiles them for an interface |
 | `morphogen amitex read DIR [--name NAME] [--json] [-o CSV]` | the results of the runs of an export: averages, apparent stiffness and its compliance (JSON: `stiffness`, `compliance`, `notation`) and moduli (a row appended to a CSV table, for `morphogen fit`: `C11` ... `C66`, `S11` ... `S66`) |
 | `morphogen db add\|list\|keys\|export\|remove [ITEMS] [--db FILE] [--where COND...] [-o CSV]` | database of the runs: add run directories, list them, the keys of their records, export the records, remove runs |

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+* Rhino, Grasshopper and Autodesk Fusion ([docs/interop.md](docs/interop.md#rhino-grasshopper-and-autodesk-fusion),
+  the extra `morphogen[rhino]`: McNeel's `rhino3dm` and `ghhops-server`). Rhino files
+  (`morphogen.io.rhino`, `outputs.surface: {formats: [3dm]}`): the bodies of the phases on
+  a layer each, the axes of the members as curves with the radius of each in its user
+  text (the struts of lattices, the axes of fibres, the wires of strands and ropes; spheres
+  as exact spheres), the model in the document's user text; the meshes of a file read back
+  in a unit of length, so that the model `part` fills a body drawn in Rhino (`mesh:
+  body.3dm`). Components of Grasshopper served through Hops (`morphogen hops`,
+  `morphogen.interop.grasshopper`): `model`, `tpms`, `lattice`, `infill`, `strand` and
+  `printability`. A command of Autodesk Fusion (the add-in `MorphoGen`, its command
+  *morphoGen infill* in the panel Create of the Solid tab) and a script of Rhino 8 that
+  fill a body of the program with a TPMS, a strut lattice or a spinodoid inside a shell
+  and bring the part back as a mesh (or a STEP solid in Fusion), installed by `morphogen
+  cad install fusion|rhino`; they run morphoGen in its own Python through a bridge
+  (`morphogen cad run REQUEST.json`, `morphogen.interop.cad`: the body put back in its
+  unit by its box or by the unit of a 3DM document, filled, the part and `result.json`
+  written back, the printability of a body resting on its build plate; Escape or
+  *Cancel* stops it); `morphogen info` shows the versions of rhino3dm and ghhops-server.
+  Public interface: `morphogen.io.rhino` (`write_3dm`, `micro_3dm`, `read_3dm`,
+  `read_3dm_axes`, `member_axes`, `Axis`, `UNITS_3DM`),
+  `morphogen.interop.cad` (`run_request`, `fill`, `FilledBody`, `infill_config`,
+  `placed`, `body_printability`, `install`, `default_folder`, `hosts_folder`),
+  `morphogen.interop.grasshopper` (`hops_app`, `serve`, the functions of the components,
+  `mesh_of`, `surface_of`, `curves_of`).
 * Stranded structures and cables, with the contact between their wires after the works
   of Damien Durville. Models `strand` and `wire_rope` ([docs/theory.md](docs/theory.md)
   §148): layers of helical wires about a core, cross-lay or equal lay (Seale and filler
