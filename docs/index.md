@@ -27,7 +27,7 @@ package, a command line and a graphical interface in the web browser; free softw
 [![the excursion of a Gaussian field](_static/gallery/gaussian_excursion.png)](gallery.md#dead-leaves-gaussian-fields-and-reconstructions)
 [![fibres packed without overlap](_static/gallery/random_walk_fibers.png)](gallery.md#fibres-and-layers)
 [![a lattice of struts](_static/gallery/strut_lattice.png)](gallery.md#foams-and-lattices)
-[![a gyroid](_static/gallery/tpms.png)](gallery.md#tpms)
+[![a gyroid](_static/gallery/tpms.png)](gallery.md#tpms-and-spinodoids)
 [![trabecular bone](_static/gallery/trabecular_bone.png)](gallery.md#bio-inspired)
 [![a pattern of reaction and diffusion](_static/gallery/reaction_diffusion.png)](gallery.md#automata-and-tilings)
 :::
