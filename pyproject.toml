@@ -73,6 +73,9 @@ gpu = ["cupy-cuda13x>=14", "cuda-toolkit[cudart,nvrtc,cufft]==13.*"]
 # their verification, validation and uncertainties (morphogen.interop.vimseo); VIMSEO runs
 # on Python 3.10 to 3.12.
 vimseo = ["vimseo>=0.1.7; python_version < '3.13'"]
+# Rhino and Grasshopper: Rhino files (3DM) through McNeel's rhino3dm, and the components of
+# Grasshopper served through Hops (ghhops-server, which imports werkzeug).
+rhino = ["rhino3dm>=8.4", "ghhops-server>=1.5", "werkzeug>=2.0"]
 # scikit-fem: independent finite element reference in the tests; pytest-xdist runs them
 # in parallel (`-n auto`).
 test = ["pytest>=8.0", "pytest-xdist>=3.6", "scikit-fem>=10"]

@@ -60,7 +60,9 @@ writer from the object and the suffix of the file.
   phases, which share their interfaces and tile the box (`phases: all`), as one 3MF
   package with a material per body for multi-material printing; and STEP files (AP214) of
   solids, each connected piece a manifold solid of planar faces bounded by shared edges,
-  read as solids by OpenCascade (FreeCAD) at the volumes of their surfaces.
+  read as solids by OpenCascade (FreeCAD) at the volumes of their surfaces; and Rhino
+  files (3DM, [Rhino, Grasshopper and Autodesk Fusion](#rhino-grasshopper-and-autodesk-fusion)):
+  the bodies on a layer each, the axes of the members as curves with their radii.
 * Particles for the discrete element method (`morphogen.io.dem`, `export(...,
   particles=k)`, `morphogen export --particles k`): one phase without its matrix, a
   closed surface per particle (STL solids or files, OBJ objects, VTU), whole across
@@ -130,6 +132,79 @@ back ([optional](installation.md#optional-components); morphoGen never requires 
   segments moved, or the particles of their surfaces, `MeshParticles`, voxelized by the
   parity of the crossings of their columns) to measure and homogenize; the `.blend` scene
   to look at, render or go on with in Blender.
+
+## Rhino, Grasshopper and Autodesk Fusion
+
+The architectures of morphoGen in the CAD programs of designers: Rhino files, components
+of Grasshopper, and a command of Rhino and of Fusion that fills a body of the program
+(`pip install "morphogen[rhino]"` for Rhino and Grasshopper: McNeel's `rhino3dm` and
+`ghhops-server`).
+
+* **Rhino files** (`morphogen.io.rhino`, `outputs.surface: {formats: [3dm]}`). The bodies
+  of the phases of a realization, which tile its box, as closed meshes on a layer each
+  (named and coloured as the phase), and the axes of its members on a sub-layer: the
+  struts of strut lattices and the axes of fibres as lines, the wires of strands and ropes
+  as polylines, the radius of each in its user text, spheres as exact spheres; the model,
+  the domain and morphoGen's version in the document's user text; in millimetres or
+  another unit (`micro_3dm`, `write_3dm`). From the axes, Rhino and Grasshopper rebuild
+  exact pipes and spheres (`Pipe`). `read_3dm` reads the meshes of a file back (the render
+  meshes that Rhino saves with polysurfaces too), in a unit of length: a body drawn in
+  Rhino is filled by the model `part` (`shape: mesh`, `mesh: body.3dm`).
+* **Grasshopper** (`morphogen hops`, `morphogen.interop.grasshopper`). Hops, McNeel's
+  component that calls a server over HTTP (Rhino 7 and 8), becomes a component of
+  morphoGen when given its address, `http://localhost:5000/morphogen/<name>`: `model` (any
+  model, its configuration in JSON or YAML text, in a box given by a point and a vector:
+  the bodies of its phases, their names, the axes of its members and their radii, the
+  centres and radii of its spheres), `tpms` (a TPMS by surface, solid, cell size and
+  fraction: its body), `lattice` (a strut lattice: its struts, their radii and its body),
+  `infill` (a closed mesh filled inside a shell: the part, its volume fraction in the body
+  and its printability), `strand` (the layers of a strand: its wires as polylines, their
+  radii and the bodies of its layers) and `printability` (the checks of a closed mesh).
+  A component runs while Grasshopper waits: its option *Asynchronous* keeps the canvas
+  responsive, and the timeout of Hops (in the preferences of Grasshopper) can be raised
+  for fine resolutions.
+* **Rhino** (`morphogen cad install rhino`). The script `morphogen_rhino.py`, run in Rhino 8
+  (`_-RunPythonScript`, or the ScriptEditor), fills a closed polysurface or mesh of the
+  document with a TPMS, a strut lattice or a spinodoid inside a shell and adds the part on
+  the layer `morphoGen`.
+* **Autodesk Fusion** (`morphogen cad install fusion`). The add-in `MorphoGen`, copied into
+  the folder of the add-ins of Fusion (Windows, macOS) and started from *Utilities ›
+  Add-Ins*, adds the command *morphoGen infill* to the *Create* panel of the *Solid* tab: a
+  solid body of the design filled with an architecture (the TPMS of eight surfaces, eight
+  strut cells, spinodoids; the solid of a TPMS; the cell size, the volume fraction, the
+  shell, the resolution) and brought back as a mesh body (in a base feature of a parametric
+  design) or a STEP solid, its printability reported.
+
+The add-in of Fusion and the script of Rhino run in the program's own Python, which cannot
+load morphoGen (Rhino 8 runs CPython 3.9): they export the body into a folder of its own
+with a request (JSON) and start `python -m morphogen cad run request.json` in the Python
+where morphoGen is installed, recorded by `morphogen cad install` (`settings.json`; the
+bridge `morphogen_bridge.py` beside them). `morphogen.interop.cad.run_request` puts the
+body back in the unit of the request by its box (whatever unit the program exported it
+in), or by the unit of the document of a 3DM file, fills it (the model `part`, `shape:
+mesh`) and writes the part (STL, 3MF, STEP, 3DM)
+and `result.json` (the files, the volumes of the body and of the part and their ratio, its
+printability, or the error). A STEP file of a fine part (hundreds of thousands of facets)
+is slow to write and to import: the mesh body is the default of Fusion.
+
+```bash
+pip install "morphogen[rhino]"
+morphogen hops                   # the components of Grasshopper, http://localhost:5000/morphogen/...
+morphogen cad install fusion     # the add-in, in Fusion's folder of add-ins
+morphogen cad install rhino      # the script, in Documents/morphoGen/rhino
+```
+
+```python
+from morphogen.io.rhino import micro_3dm, read_3dm
+
+micro_3dm("lattice.3dm", micro)  # the bodies on their layers, the struts with their radii
+body = read_3dm("body.3dm")  # a body drawn in Rhino, as a surface (millimetres)
+```
+
+The add-in of Fusion and the script of Rhino could not be run in Fusion or Rhino in the
+tests of morphoGen (they run on Windows and macOS): the tests check them as Python, their
+manifest, and the bridge that they call, on bodies written in centimetres as Fusion may
+write them.
 
 ## AMITEX_FFTP and MFront
 

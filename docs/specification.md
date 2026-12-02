@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.266 |
+| Version | 1.269 |
 | Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -381,6 +381,10 @@ centred on morphological modelling.
 | Delivered | FR-H55 (`beams.elements`, `beams.assembly`, `beams.contact`, [theory.md](theory.md) §149–150): beams of deformable sections (Durville's first-order kinematics, the centre and two directors, the exact inverse of the map of each point of the section, Poisson's locking removed), quadratic elements, Newton's method with linear conditions by Lagrange's multipliers; contact and Coulomb's friction between beams by intermediate geometries, the particles toward the other section, the normals blended by the angle between the beams, the crossings found exactly, a regularized penalty and friction, the fixed point of the elements |
 | Delivered | FR-H56 (`homogenization.strands`, the section `strand_mechanics` of a run, [theory.md](theory.md) §151): the cell of a strand under the macroscopic strains of a beam (Saadat & Durville 2023), periodic conditions by screw motions exact at finite strains, the averaging conditions; the resultants with the work of the contacts across its faces; the tangent stiffness at a state; the thin-rod theory (Costello) and Papailiou's bounds; validated on the strand of Utting & Jones and the two layers of Saadat & Durville |
 | Delivered | FR-I11 (the tab Cables of the interface: the tool *Strand mechanics*) |
+| Rhino, Grasshopper and Autodesk Fusion (2026-12-02) | The architectures of morphoGen in the CAD programs of designers: Rhino files, components of Grasshopper, and a command of Fusion and of Rhino that fills a body of the program. |
+| Delivered | FR-E22 (`io.rhino`, `outputs.surface: {formats: [3dm]}`, [interop.md](interop.md#rhino-grasshopper-and-autodesk-fusion)): the bodies of the phases on a layer each, the axes of the members (struts, fibres, wires, spheres) with their radii, the model in the document's user text; the meshes of a 3DM file read back in a unit (the model `part` of a body drawn in Rhino) |
+| Delivered | FR-E23 (`interop.grasshopper`, `morphogen hops`): the components `model`, `tpms`, `lattice`, `infill`, `strand` and `printability` served through Hops, their inputs and outputs Grasshopper's (rhino3dm); checked through the protocol of Hops and over HTTP |
+| Delivered | FR-E24 (`interop.cad`, `morphogen cad install fusion\|rhino`, `morphogen cad run`): the add-in of Fusion (the command *morphoGen infill*: a solid body filled with a TPMS, a strut lattice or a spinodoid inside a shell, brought back as a mesh body or a STEP solid) and the script of Rhino 8, which run morphoGen in its own Python through a bridge (a request, the body put back in its unit by its box, the part and its result written back); the bridge checked on bodies written in centimetres |
 
 ## 4. Scope
 
@@ -524,6 +528,9 @@ version, 0.1).
 | FR-E19 | Forchheimer's law through OpenFOAM: the flows through the pores periodic along their axis and driven to a filtration velocity at finite Reynolds numbers, run by OpenFOAM, and the laws of the weak inertia and of Forchheimer fitted to them (`morphogen openfoam forchheimer`); verified with OpenFOAM itself where it is installed | S | 1d |
 | FR-E20 | Bodies for additive manufacturing and CAD: the closed surfaces of the phases asked for, which share their interfaces and tile their box; 3MF packages of several bodies, a material per body; STEP files of solids (manifold solid boundary representations) or faceted shells | S | 1d |
 | FR-E21 | Voxel and tetrahedral meshes for LS-DYNA (keyword files: parts, sections, elastic materials, the node sets of the faces) and ANSYS Mechanical APDL (inputs: element types, materials, nodes, elements, the components of the faces) | S | 1d |
+| FR-E22 | Rhino files (3DM): the bodies of the phases on layers, the axes of the members as curves with their radii, the model in the user text; the meshes of a file read back (a body drawn in Rhino filled) | S | 1d |
+| FR-E23 | Components of Grasshopper (Hops): any model, TPMS, strut lattices, the infill of a closed mesh, strands, printability, their inputs and outputs Grasshopper's geometry | S | 1d |
+| FR-E24 | A command of Autodesk Fusion and of Rhino that fills a body of the program with an architecture of morphoGen inside a shell, morphoGen running in its own Python, the part brought back as a mesh or a solid | S | 1d |
 
 ### 5.6 Interfaces
 
@@ -1469,6 +1476,9 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.264 | 2026-12-02 | Beams of deformable sections in contact and friction after Durville (FR-H55, §3.12) |
 | 1.265 | 2026-12-02 | Homogenization of strands: tension, torsion and bending of a periodic cell, in the runs (FR-H56, §3.12) |
 | 1.266 | 2026-12-02 | The tab Cables of the interface (FR-I11, §3.12) |
+| 1.267 | 2026-12-02 | Rhino files: bodies on layers, the axes of the members, read back (FR-E22, §3.12) |
+| 1.268 | 2026-12-02 | Components of Grasshopper through Hops (FR-E23, §3.12) |
+| 1.269 | 2026-12-02 | The add-in of Autodesk Fusion and the script of Rhino, through a bridge (FR-E24, §3.12) |
 
 ## 14. References
 

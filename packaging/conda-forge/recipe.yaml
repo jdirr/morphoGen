@@ -40,7 +40,8 @@ requirements:
     - numba >=0.60
     - pyyaml >=6.0
   # the optional dependencies (the extras of the PyPI package), when installed; for the
-  # extra mesh (pymmg, not on conda-forge), the package mmg puts mmg3d on the PATH
+  # extra mesh (pymmg, not on conda-forge), the package mmg puts mmg3d on the PATH; the
+  # extra rhino's rhino3dm and ghhops-server are not on conda-forge (pip installs them)
   run_constraints:
     - scikit-image >=0.22  # surface
     - tifffile >=2024.1  # io
@@ -51,6 +52,7 @@ requirements:
     - pywebview >=5.0  # desktop (the stand-alone application)
     - cupy >=14  # gpu (cupy-cuda13x on PyPI; conda-forge's brings its CUDA libraries)
     - vimseo >=0.1.7  # vimseo (Python 3.10 to 3.12; from PyPI)
+    - werkzeug >=2.0  # rhino (with rhino3dm and ghhops-server, from PyPI)
 
 tests:
   - python:

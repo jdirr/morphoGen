@@ -2591,6 +2591,39 @@ def cmd_zmat(args) -> int:
     return 0
 
 
+def cmd_cad(args) -> int:
+    """morphoGen in CAD programs: a request of the add-in of Fusion or of the script of
+    Rhino run (a body filled), or the add-in and the script installed."""
+    from morphogen.interop import cad
+
+    if args.action == "run":
+        try:
+            result = cad.run_request(args.request)
+        except Exception as exc:  # the error is in result.json for the program
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({k: v for k, v in result.items() if k != "model"}, indent=2))
+        return 0
+    target = cad.install(args.program, args.target, args.python)
+    if args.program == "fusion":
+        print(f"the add-in of Fusion installed in {target}: in Fusion, Utilities > Add-Ins "
+              "(Shift+S), tab Add-Ins, run MorphoGen; the command morphoGen infill is in the "
+              "Create panel of the Solid tab")  # fmt: skip
+    else:
+        print(f"the script of Rhino installed in {target}: in Rhino 8, run "
+              f"_-RunPythonScript \"{target / 'morphogen_rhino.py'}\" (or open it in the "
+              "ScriptEditor); for Grasshopper: morphogen hops")  # fmt: skip
+    return 0
+
+
+def cmd_hops(args) -> int:
+    """morphoGen's components of Grasshopper served through Hops."""
+    from morphogen.interop.grasshopper import serve
+
+    serve(args.host, args.port)
+    return 0
+
+
 def cmd_gui(args) -> int:
     """Graphical interface in the web browser."""
     from morphogen.gui import serve
@@ -2937,8 +2970,23 @@ def cmd_info(args) -> int:
         print(f"{'mfront':>10s}: MGIS without the mfront generator (compiled libraries only)")
     else:
         print(f"{'mfront':>10s}: TFEL {behaviours['tfel']} and MGIS ({behaviours['mfront']})")
+    print(f"{'rhino':>10s}: {_rhino_info()}")
     print(f"{'models':>10s}: {', '.join(list_models())}")
     return 0
+
+
+def _rhino_info() -> str:
+    """The versions of rhino3dm and ghhops-server (Rhino files, Grasshopper), or how to
+    install them."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    found = []
+    for name in ("rhino3dm", "ghhops-server"):
+        try:
+            found.append(f"{name} {version(name)}")
+        except PackageNotFoundError:
+            pass
+    return ", ".join(found) or 'not installed (pip install "morphogen[rhino]")'
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -4229,6 +4277,35 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--coverage", action="store_true", help="the coverage of Z-mat (Markdown)")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_zmat)
+
+    p = sub.add_parser(
+        "cad",
+        help="morphoGen in CAD programs: install the add-in of Autodesk Fusion or the script "
+        "of Rhino (install fusion|rhino), and run the requests they write (run REQUEST.json: "
+        "a body filled with an architecture inside a shell, the part written back)",
+    )
+    actions = p.add_subparsers(dest="action", required=True)
+    run = actions.add_parser("run", help="fill the body of a request (JSON)")
+    run.add_argument("request", help="the request written by the add-in or the script")
+    run.set_defaults(func=cmd_cad)
+    inst = actions.add_parser("install", help="install the add-in of Fusion or the script of Rhino")
+    inst.add_argument("program", choices=("fusion", "rhino"), help="the program")
+    inst.add_argument(
+        "--target",
+        help="the folder (default: the add-ins of Fusion, or Documents/morphoGen/rhino)",
+    )
+    inst.add_argument("--python", help="the Python that runs morphoGen (default: this one)")
+    inst.set_defaults(func=cmd_cad)
+
+    p = sub.add_parser(
+        "hops",
+        help="morphoGen's components of Grasshopper served through Hops (model, tpms, lattice, "
+        "infill, strand, printability at http://HOST:PORT/morphogen/<name>; needs "
+        "'morphogen[rhino]')",
+    )
+    p.add_argument("--host", default="127.0.0.1", help="the address served (default 127.0.0.1)")
+    p.add_argument("--port", type=int, default=5000, help="the port (default 5000, Hops')")
+    p.set_defaults(func=cmd_hops)
 
     p = sub.add_parser("gui", help="graphical interface in the web browser (local server)")
     p.add_argument("--port", type=int, default=8765, help="port of the local server")

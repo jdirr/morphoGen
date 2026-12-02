@@ -224,7 +224,9 @@ def test_cli_commands(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["name"] == "tpms"
     assert cli.main(["template", "tpms", "-o", str(tmp_path / "t.yaml")]) == 0
     assert load_config(tmp_path / "t.yaml").model.name == "tpms"
-    assert cli.main(["info"]) == 0 and "numba" in capsys.readouterr().out
+    assert cli.main(["info"]) == 0
+    out = capsys.readouterr().out
+    assert "numba" in out and "     rhino: " in out
     assert cli.main(["run", str(tmp_path / "missing.yaml")]) == 2
     assert "error:" in capsys.readouterr().err
 

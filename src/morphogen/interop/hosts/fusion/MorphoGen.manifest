@@ -1,0 +1,13 @@
+{
+	"autodeskProduct": "Fusion360",
+	"type": "addin",
+	"id": "6f3e1c2a-8b47-4d9e-a5c1-2e7b9d04f3a6",
+	"author": "morphoGen",
+	"description": {
+		"": "Fill a body with an architecture of morphoGen (a TPMS, a strut lattice or a spinodoid) inside a shell, and bring the part back as a mesh body or a STEP solid."
+	},
+	"version": "1.0.0",
+	"runOnStartup": true,
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

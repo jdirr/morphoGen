@@ -37,7 +37,7 @@ from morphogen.library import materials_record
 from morphogen.models.base import Model, get_model, model_from_config
 from morphogen.rve.study import TENSOR_PROPERTIES
 
-SURFACE_FORMATS = ("stl", "3mf", "step")
+SURFACE_FORMATS = ("stl", "3mf", "step", "3dm")
 MESH_FORMATS = ("inp", "msh", "vtu", "xdmf", "med", "mesh", "mail", "k", "ans")
 HOMOGENIZATION_METHODS = ("auto", "fe", "fft", "xfem", "levels")
 #: Formats of the tables of a run besides .csv (outputs.tables), of the figures and the

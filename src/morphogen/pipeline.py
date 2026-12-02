@@ -963,7 +963,9 @@ def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, v
     or of each phase but the last; with ``outputs.surface.phases``, the bodies of the
     phases asked for (``all``: every phase), which tile the box
     (:func:`morphogen.mesh.surface.phase_surfaces`). STL: a file per surface; 3MF and
-    STEP: one file of all the bodies, each phase a body of its own material."""
+    STEP: one file of all the bodies, each phase a body of its own material; 3DM (Rhino):
+    one file of the bodies on their layers and the axes of the members of the structure
+    (:func:`morphogen.io.rhino.member_axes`)."""
     from morphogen.io.printing import write_3mf, write_step
 
     phases = out.surface_phases
@@ -990,6 +992,16 @@ def _surface_outputs(micro, out, grid, stem: str, outdir: Path, several: bool, v
         elif fmt == "step":
             write_step(outdir / f"{stem}.step", [(names[k], b) for k, b in bodies.items()],
                        unit=out.surface_unit)  # fmt: skip
+        elif fmt == "3dm":  # Rhino: the bodies on their layers, the axes of the members
+            from morphogen.io.rhino import member_axes, write_3dm
+
+            write_3dm(
+                outdir / f"{stem}.3dm",
+                [(names[k], b) for k, b in bodies.items()],
+                axes=member_axes(micro),
+                unit=out.surface_unit,
+                metadata={"model": micro.model.to_config()} if micro.model else None,
+            )
         elif single:
             io.save_mesh(bodies[1], outdir / f"{stem}.{fmt}")
         else:

@@ -46,6 +46,8 @@ laser treatment (`morphogen.laser`) and explicit dynamics with OpenRadioss
 Code_Aster, OpenFOAM, AMITEX_FFTP, MFront, Z-set, Gmsh, Neper, DAMASK, FEniCSx and
 ParaView; particles to the codes of discrete elements (LMGC90, LAMMPS, YADE), scenes to
 Blender, voxel images to JAX and PyTorch, shapes to and from Microgen (3MAH); the
+architectures to the designers' CAD programs, Rhino files, components of Grasshopper
+(Hops) and a command of Autodesk Fusion and of Rhino that fills a body with them; the
 simulations to VIMSEO, for the demonstration of their credibility (verification,
 validation, uncertainties).
 
