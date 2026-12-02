@@ -79,6 +79,10 @@
                              or power-ellipse sections along crimped paths, 2D weaves
                              (plain, twill, satin, basket) and 3D weaves (orthogonal,
                              layer-to-layer, through-thickness angle interlock)
+``strand``                   Stranded structures: helical wires in layers about a core,
+                             cross-lay or equal lay (Seale, filler), periodic along the axis
+``wire_rope``                Ropes of strands laid about a core strand (wire ropes, cables
+                             of strands): wires along nested helices, regular or Lang's lay
 ``spinodal``                 Spinodal decomposition by the Cahn-Hilliard equation, at an age of
                              the coarsening of its pattern
 ``microgen``                 A shape of Microgen (3MAH): TPMS sheets and skeletons, spinodoids,
@@ -158,6 +162,7 @@ from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
+from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
@@ -235,6 +240,7 @@ __all__ = [
     "RandomWalkFibers",
     "ReactionDiffusionModel",
     "Reconstruction",
+    "RopeStructure",
     "ScaleRichBeams",
     "ScaleRichNetwork",
     "ScaleRichPlates",
@@ -247,6 +253,8 @@ __all__ = [
     "SpinodalStructure",
     "Spinodoid",
     "SpinodoidStructure",
+    "Strand",
+    "StrandStructure",
     "StrutLattice",
     "TPMSLayers",
     "TPMSLayersStructure",
@@ -258,6 +266,7 @@ __all__ = [
     "TransparentDeadLeaves",
     "TransparentDeadLeavesModel",
     "Voronoi",
+    "WireRope",
     "WovenTextile",
     "calibrate_seeds",
     "get_model",

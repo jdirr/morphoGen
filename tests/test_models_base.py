@@ -221,6 +221,26 @@ CONFIGS = {
         },
         True,
     ),
+    "strand": (
+        {
+            "layers": [
+                {"wires": 1, "radius": 0.5},
+                {"wires": 6, "radius": 0.45, "lay_length": 12.0},
+                {"wires": 12, "radius": 0.45, "lay_length": 20.0, "direction": "S"},
+            ]
+        },
+        False,
+    ),
+    "wire_rope": (
+        {
+            "strand": [
+                {"wires": 1, "radius": 0.3},
+                {"wires": 6, "radius": 0.29, "lay_length": 9.0, "direction": "S"},
+            ],
+            "lay_length": 30.0,
+        },
+        False,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

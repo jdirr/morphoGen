@@ -39,10 +39,11 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-53 models of random and architected media: Boolean models, packings, fibres,
+55 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
-strut and plate lattices, foams, triply periodic surfaces, woven textiles, bio-inspired
-structures, images segmented into their phases; periodic or not, combined, nested;
+strut and plate lattices, foams, triply periodic surfaces, woven textiles, strands and wire
+ropes, bio-inspired structures, images segmented into their phases; periodic or not,
+combined, nested;
 hierarchical structures of any models four or five levels deep, chains or trees; and
 the shapes of Microgen (3MAH).
 ::::

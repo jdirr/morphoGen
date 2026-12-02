@@ -1,0 +1,36 @@
+# A spiral strand of 19 wires (Saadat & Durville 2023): a straight core, six wires laid Z
+# on it and twelve laid S on those, each outer wire crossing the wires below at points.
+# Its lay lengths, 228.44 and 456.88 mm, share the period 38.07 mm: one cell of the strand,
+# periodic along z. Its mechanics (strand_mechanics): the wires are beams whose sections
+# deform (Durville's first-order kinematics), in contact and Coulomb friction with one
+# another (the contact elements of intermediate geometries, the crossings found exactly);
+# under the macroscopic strains of a beam (Saadat & Durville), stretched by a tension that
+# presses the wires on one another, then the tangent stiffness of the strand in tension,
+# torsion and bending (against the thin-rod theory of its wires and Papailiou's bounds),
+# and a cycle of bending under that tension: the wires stick, then slide (the hysteresis).
+model:
+  type: strand
+  layers:
+    - {wires: 1, radius: 2.675}                                # the core
+    - {wires: 6, radius: 2.59, lay_length: 228.44, direction: Z}
+    - {wires: 12, radius: 2.59, lay_length: 456.88, direction: S}
+domain:
+  size: [27.0, 27.0, 38.0733]  # one period of the lay lengths along the axis
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.25
+outputs:
+  directory: out/strand
+  name: strand
+  surface: {formats: [stl], phases: [1, 2, 3]}   # the wires of the core and of both layers
+analysis: [volume_fraction]
+strand_mechanics:
+  materials: {young: 210000.0, poisson: 0.3}   # steel (MPa), all the wires
+  friction: 0.2
+  tension: 1.0e-3            # the axial strain before the bending (a force of about 89 kN)
+  elements_per_lay: 24       # quadratic elements per lay length of each wire
+  bending:
+    curvature: 1.0e-4        # 1/mm: a radius of 10 m
+    steps: 5
+    cycle: true              # back to the opposite curvature and up again

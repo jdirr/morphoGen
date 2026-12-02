@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 53 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 55 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -48,6 +48,8 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `delaunay_network` | Fibre networks on the edges of the periodic Delaunay triangulation of Poisson or hard-core points (Ban et al. 2016), in space or in a plane, cross-linked at every node (15.5 fibres per node in space, 6 in a plane), with the stiffness of their frame of beams |
 | `random_laminate` | Layers of random thicknesses with holes through the thin layers (nanolayered films, Bironeau et al. 2016) |
 | `woven_textile` | Woven composites: warp and weft tows of elliptic, lenticular or power-ellipse sections along crimped paths, 2D weaves (plain, twill, satin, basket) in plies and 3D weaves (orthogonal, layer-to-layer and through-thickness angle interlocks) of any binding depth, with or without stuffer warps; the variability of the tows along their paths (their centrelines, widths and thicknesses, as measured by tomography), periodic, correlated between neighbours; the tows a partition of their union, each segment with the orientation of its material for anisotropic tows, the tows from their fibres and matrix (composite cylinders), meshed from their exact geometry for the finite elements, each element turned with its tow; nominal fractions, crimps and thickness in closed form |
+| `strand` | Stranded structures: layers of helical wires about a straight core, laid Z or S, cross-lay (each layer on the envelope of the one below, its wires crossing those below at points) or equal lay (Seale and filler wires in the valleys of the layer below, touching two of its wires), closed side by side or at given radii and lay angles; periodic along the axis of a periodic domain (the lay lengths of each lay made whole numbers of their periods in the cell); the phases by layer or merged; the exact distances to the tubes of the wires; the mechanics of the cell of a strand, its wires beams in contact and friction (Durville), in the runs (`strand_mechanics`) and the interface (tab Cables) |
+| `wire_rope` | Ropes of strands (wire ropes, cables of strands): `strands` strands of given layers laid in helices about a core strand (an independent wire rope core, the layers of another strand, or none), on the core or closed side by side, regular or Lang's lay; each wire along a nested helix, a helix about the axis of its strand in the Frenet frame of the helix of that axis; periodic along the axis (the lay of the rope and those of the layers of its strands); the phases of the layers of the core strand, then of the strands |
 
 ### Tessellations and polycrystals
 
@@ -346,6 +348,71 @@ homogenization:
         matrix: {young: 3.5, poisson: 0.35}
         fibre_fraction: 0.6
 ```
+
+## Strands and ropes
+
+`strand` lays wires in layers about a straight core ([theory notes](theory.md) §148):
+`layers` from the axis out, each `wires` wires of one `radius` (or `diameter`) laid in
+helices of `lay_length` (or `lay_angle`, degrees) in the `direction` Z (right-handed) or S.
+A layer lies on the envelope of the one below (cross-lay: its wires cross those below at
+points), or, of the lay of the layer below and twice its wires or as many, in its valleys
+(equal lay: Seale and filler strands, its wires touching two below along lines); it closes
+side by side when its wires touch before, and a `helix_radius` places it anywhere (the
+overlaps reported). In a periodic domain the lay lengths are made periodic along the axis,
+each lay a whole number of its periods (the wires of a layer of `n` wires repeat after a
+period over `n`); `Strand.cell_length` gives the shortest such cell.
+
+```python
+import morphogen as mg
+
+strand = mg.models.Strand(
+    layers=[
+        {"wires": 1, "radius": 2.675},
+        {"wires": 6, "radius": 2.59, "lay_length": 228.44},
+        {"wires": 12, "radius": 2.59, "lay_length": 456.88, "direction": "S"},
+    ]
+)
+length = strand.cell_length()  # 38.07: one period of both layers
+micro = strand.generate(mg.Domain(size=(27, 27, length), periodic=True))
+micro.summary()  # radii, lay angles, statuses, metal area
+```
+
+`wire_rope` lays `strands` strands of `strand` layers about a core strand (`core:
+strand`, the same strand; the layers of another; or `none`), each wire along a nested
+helix — a helix about the axis of its strand in the Frenet frame of the helix of that axis
+— regular lay when the outer layer of the strands runs the other way, Lang's lay when it
+runs the same way. Its cell (`WireRope.cell_length`) repeats the rope after a whole number
+of the periods of its strands, each strand the next one.
+
+The mechanics of a strand ([theory notes](theory.md) §149–151) treats its wires as beams
+whose sections deform, in contact and Coulomb's friction (the elements of contact of
+Durville, on the intermediate geometries of the pairs of wires), in its cell periodic along
+its axis under the strains of a beam (Saadat & Durville 2023): its tangent stiffness in
+tension, torsion and bending against the thin-rod theory, and its bending under tension
+with friction, the wires sticking then sliding:
+
+```python
+from morphogen.beams.elements import Material
+from morphogen.homogenization.strands import strand_mechanics
+
+res = strand_mechanics(
+    micro.geometry,
+    Material(210e3, 0.3),
+    friction=0.2,
+    tension=1e-3,
+    curvature=1e-4,
+    steps=5,
+    cycle=True,
+)
+res.tangent  # d(N, M1, M2, M3) / d(axial strain, curvatures, twist)
+res.thin_rods  # tension and torsion by the thin rods (Costello)
+res.bounds  # Papailiou's bounds of the bending stiffness
+res.curve  # the moment against the curvature: the hysteresis of the slips
+```
+
+In a run, the section `strand_mechanics:` of a configuration does the same for each
+realization (the template `strand`, [configuration](configuration.md)), and the tab
+Cables of the interface for a strand of the workspace.
 
 ## Plate lattices
 

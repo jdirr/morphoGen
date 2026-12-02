@@ -693,6 +693,9 @@ class RunConfig:
     #: the checks of printability of each realization (the options of
     #: morphogen.analysis.printability.printability), or None
     printability: dict | None = None
+    #: the mechanics of the cell of a strand (the options of
+    #: morphogen.homogenization.strands.strand_mechanics, its materials by phase), or None
+    strand_mechanics: dict | None = None
 
 
 def read_config_file(path) -> dict:
@@ -3140,6 +3143,85 @@ def _printability(data) -> dict | None:
     return out
 
 
+def _strand_mechanics(data, model) -> dict | None:
+    """The options of the mechanics of the cell of a strand (``strand_mechanics``): the
+    ``materials`` of its wires (``young`` and ``poisson``, one for all, or by phase), the
+    ``friction`` between them, the axial strain ``tension`` that presses them before the
+    tangent, the ``elements_per_lay`` of each wire, the ``contact_stiffness`` (relative to
+    that of a line contact) and, optionally, a ``bending`` (``curvature``, ``steps``,
+    ``cycle``)."""
+    if data is None or data is False:
+        return None
+    if not isinstance(data, dict):
+        raise ConfigError("strand_mechanics: a mapping of its options (materials, friction, "
+                          "tension, elements_per_lay, contact_stiffness, bending)")  # fmt: skip
+    if getattr(model, "name", None) != "strand":
+        raise ConfigError("strand_mechanics: the cell of a model 'strand' (the strands of a "
+                          "rope one by one)")  # fmt: skip
+    _check_keys("strand_mechanics", data, {"materials", "friction", "tension",
+                                           "elements_per_lay", "contact_stiffness",
+                                           "bending"}, {"materials"})  # fmt: skip
+    raw = data["materials"]
+    if not isinstance(raw, dict) or not raw:
+        raise ConfigError("strand_mechanics.materials: young and poisson, or a mapping phase "
+                          "-> young and poisson")  # fmt: skip
+    single = "young" in raw
+    by_phase = {"all": raw} if single else raw
+    materials = {}
+    for phase, spec in by_phase.items():
+        where = "strand_mechanics.materials" + ("" if single else f".{phase}")
+        if not isinstance(spec, dict):
+            raise ConfigError(f"{where}: young and poisson")
+        _check_keys(where, spec, {"young", "poisson"}, {"young"})
+        young = _positive_float(f"{where}.young", spec["young"])
+        poisson = float(spec.get("poisson", 0.3))
+        if not -1.0 < poisson < 0.5:
+            raise ConfigError(f"{where}.poisson: between -1 and 0.5")
+        try:
+            key = "all" if single else int(phase)
+        except (TypeError, ValueError):
+            raise ConfigError(
+                f"strand_mechanics.materials: phases are integers, not {phase!r}"
+            ) from None
+        materials[key] = {"young": young, "poisson": poisson}
+    if not single:
+        wanted = sorted(p for p in model.active_phases() if p != 0)
+        missing = [p for p in wanted if p not in materials]
+        if missing:
+            raise ConfigError(f"strand_mechanics.materials: none for the wires of phase(s) "
+                              f"{missing}")  # fmt: skip
+    out: dict = {"materials": materials}
+    friction = float(data.get("friction", 0.0))
+    if not 0.0 <= friction <= 2.0:
+        raise ConfigError("strand_mechanics.friction: a coefficient from 0 to 2")
+    out["friction"] = friction
+    tension = float(data.get("tension", 1e-4))
+    if not 0.0 < tension < 0.1:
+        raise ConfigError("strand_mechanics.tension: an axial strain between 0 and 0.1")
+    out["tension"] = tension
+    out["elements_per_lay"] = _positive_int("strand_mechanics.elements_per_lay",
+                                            data.get("elements_per_lay", 24))  # fmt: skip
+    if out["elements_per_lay"] < 6:
+        raise ConfigError("strand_mechanics.elements_per_lay: 6 or more")
+    out["contact_stiffness"] = _positive_float("strand_mechanics.contact_stiffness",
+                                               data.get("contact_stiffness", 1.0))  # fmt: skip
+    bending = data.get("bending")
+    if bending is not None:
+        if not isinstance(bending, dict):
+            raise ConfigError("strand_mechanics.bending: a mapping of curvature, steps, cycle")
+        _check_keys("strand_mechanics.bending", bending, {"curvature", "steps", "cycle"},
+                    {"curvature"})  # fmt: skip
+        out["curvature"] = _positive_float("strand_mechanics.bending.curvature",
+                                           bending["curvature"])  # fmt: skip
+        out["steps"] = _positive_int("strand_mechanics.bending.steps", bending.get("steps", 10))
+        if out["steps"] > 200:
+            raise ConfigError("strand_mechanics.bending.steps: at most 200")
+        if not isinstance(bending.get("cycle", False), bool):
+            raise ConfigError("strand_mechanics.bending.cycle: true or false")
+        out["cycle"] = bool(bending.get("cycle", False))
+    return out
+
+
 def load_config(source, *, base_dir=None) -> RunConfig:
     """Validate a configuration given as a file path or a mapping."""
     if isinstance(source, (str, Path)):
@@ -3165,6 +3247,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         "threads",
         "version",
         "printability",
+        "strand_mechanics",
     }
     if "optimization" in data and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
@@ -3216,6 +3299,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     printability = _printability(data.get("printability"))
     if printability is not None and voxels is None:
         raise ConfigError("printability: give the voxel grid (voxels section)")
+    strand = _strand_mechanics(data.get("strand_mechanics"), model)
     outputs = _outputs(data.get("outputs") or {}, base)
     from morphogen.morphology.measures import EXACT_MEASURES
 
@@ -3386,4 +3470,5 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         threads=threads,
         source=data,
         printability=printability,
+        strand_mechanics=strand,
     )

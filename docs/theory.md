@@ -12,15 +12,15 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -17009,6 +17009,298 @@ resolved on fine ones, thin walls and narrow holes against the process; a sandwi
 gyroid between skins printable without islands nor trapped voids; a run writing the report
 and its columns, the errors of the configuration.
 
+## 148. Stranded structures: strands and ropes of helical wires (`models.strand`)
+
+A strand is laid layer upon layer from its axis out (`strand`): the layer $k$ holds $n_k$
+wires of radius $r_k$ whose centrelines are helices of radius $R_k$ and lay length $p_k$
+about the axis, right-handed (Z lay) or left-handed (S lay), the wire $j$ at the angle
+$\varphi_k + 2\pi j/n_k \pm 2\pi z/p_k$ at the height $z$; a first layer of one wire is the
+straight core. The lay angle $\alpha_k$ between a wire and the axis has $\tan\alpha_k = 2\pi
+R_k/p_k$ (or gives the lay length, `lay_angle`); across the axis the section of a wire is
+about an ellipse of half axes $r_k$ and $r_k/\cos\alpha_k$ (Costello 1990).
+
+**Radii.** Unless it is given, a layer lies on the layers below: the smallest $R_k$ at
+which its wires enter neither the wires below nor each other. Two helices on coaxial
+cylinders are nowhere closer than the difference of their radii,
+$|x_a - x_b|^2 = R_a^2 + R_b^2 - 2R_aR_b\cos(\theta_a - \theta_b) + (z_a - z_b)^2 \ge (R_a -
+R_b)^2$, and helices of different lay lengths or directions cross, where they are that
+close: a wire of a crossing layer lies on the envelope of the layer below, $R_k = R_j + r_j +
+r_k$. Helices of the same lay (equal lay: the parallel-lay strands of Seale, Warrington,
+filler wires) share a screw symmetry and keep their distance, the least over the shift $u$
+along the axis of
+$$
+d^2(u) = R_a^2 + R_b^2 - 2R_aR_b\cos(\delta + 2\pi u/p) + u^2
+$$
+($\delta$ the angle between them at a height; $|u| \le R_a + R_b$ beyond which $u^2$
+alone exceeds $d^2(0)$): sampled and refined by Newton's method; a wire sinks into the
+valley between two wires below, to the radius where it touches them, and the wires of a
+layer touch side by side (a closed layer) where two neighbours, $2\pi/n_k$ apart, are $2
+r_k$ apart ($r_k/\sin(\pi/n_k)$ when straight, farther when laid). The status of each layer
+says which condition holds it; given radii report the depth by which the wires enter each
+other (the mechanics separates them, §150).
+
+**Period.** A layer is invariant under the screw motion of a translation $p_k/n_k$ and a
+turn of $2\pi/n_k$, its cross-section under the translation alone: in a cell periodic
+along the axis, of length $L$, the lay length of each group of layers of one lay becomes $g
+L/m$ ($g$ the greatest common divisor of their numbers of wires, $m$ the nearest whole
+number), within `tolerance` of the one asked for (the groups of equal lay stay equal), and
+the wires that leave the cell at one face enter it at the other as other wires of their
+layer. `cell_length` gives the shortest cell within a tolerance (for a 1+6+12 strand of lay
+lengths 20 and 35: $7 \times 20/6 = 8 \times 35/12 = 23.33$, exact).
+
+**Ropes.** In a rope (`wire_rope`) $n_s$ strands are laid about a core strand (or none),
+the axis of each a helix of radius $R_s$ and lay length $P$ about the axis of the rope, and
+each wire a helix about the axis of its strand in the Frenet frame $(T, N, B)$ of that
+helix: $W = S + R(\cos\psi\,N + \sin\psi\,B)$, $\psi = \psi_0 + 2\pi\sigma/p$, $\sigma$ the
+arc length of the axis of the strand (Lee 1991; Elata, Eshel & Jayatilaka 2004: the
+nested helices). The strands lie on the core (their envelopes touching it) or close side
+by side as the wires of a layer do, their envelopes for wires. Periodic along the axis,
+after the period $P/n_s$ each strand is the next one: the lay lengths of its layers along
+its own axis become whole fractions of the length of that axis in the cell, $n_k (L/\cos
+\alpha_s)/m$.
+
+**Wires and measures.** Each wire is a polyline along its centreline whose chords sag by
+less than a thousandth of its radius, its tube the union of the capsules of its segments:
+the signed distance to it is that to the polyline less the radius, exact within the sag,
+the pieces of a wire that leaves the cell joining the next wire across the face. The phase
+of a wire is that of its layer (the core 1, the next layers 2, 3...; `merge`: all 1), the
+matrix 0; each segment a label, the axis 3 of its material along it and the axis 1 toward
+the axis of the strand (anisotropic wires: the fibres of synthetic ropes). The volume of a
+tube is $\pi r^2$ times its length, that of a helix $1/\cos\alpha$ times the length of the
+axis: the area of the metal across the axis is $\sum_k n_k\pi r_k^2/\cos\alpha_k$, its share
+of the circle of the envelope the fill factor, and the volume fraction of a cell that area
+over the area of the cross-section of the cell.
+
+Validated in `tests/test_strand.py`: straight wires packed hexagonally; the closure of a
+layer, its neighbours at twice the radius of their wires; a crossing layer on the envelope
+below; the outer wires of a Seale strand in the valleys, at the sum of the radii from the
+wires below to $10^{-6}$; given radii and their overlaps; lay angles; periodic lay lengths
+and the shortest cells; the distances to the wires of a 1+6+12 strand against the exact
+distances to its helices (within the sag, $5\times 10^{-4}$ of the radius); the voxels
+against the area of its metal (0.5 %); a rope.
+
+## 149. Beams of deformable sections: the first-order kinematics of Durville (`beams.elements`)
+
+The wires are beams whose sections stay plane but deform in their plane (Durville 1998,
+2021): the particle of material coordinates $(\xi_1, \xi_2)$ in the section (a disc of
+radius $\rho$) and $s$ along the fibre is placed by the centre of the section and two
+directors, neither unit nor orthogonal,
+$$
+x(\xi_1, \xi_2, s) = r(s) + \xi_\alpha\,g_\alpha(s),
+$$
+nine degrees of freedom per node and no rotation (the large rotations need no
+parametrization). The initial configuration $X = R + \xi_\alpha G_\alpha$ (a helix, a straight
+line) is free of stress. At a particle, the covariant vectors are $a = (g_1, g_2, r' +
+\xi_\alpha g_\alpha')$ now and $A = (G_1, G_2, R' + \xi_\alpha G_\alpha')$ initially; with
+$\Phi = [A_1\,A_2\,A_3]$, $F = [a_1\,a_2\,a_3]\,\Phi^{-1}$ and the Green-Lagrange strain $E =
+(F^TF - I)/2$, taken in the orthonormal frame $Q$ of the initial section (its axis 3 along
+the fibre): $\hat E = (M^T c M - I)/2$, $M = \Phi^{-1}Q$, $c_{ij} = a_i\cdot a_j$. Durville
+expands $\Phi^{-1}$ to first order to integrate polynomials over the section; here
+$\Phi$ is inverted at each point of a quadrature of the section, exactly.
+
+**Poisson locking and the law.** The strain of the section is uniform across it: the
+transverse strains cannot follow the axial strain that varies across the section in
+bending, and a Saint-Venant-Kirchhoff law locks (too stiff by $(1-\nu)/((1+\nu)(1-2\nu))$).
+Durville's remedy keeps Poisson's coupling for the strain of the centre of the section,
+$\hat E_0 = \hat E(0)$, and drops it for the parts that vary across it:
+$$
+w = \tfrac12\,\hat E_0 : C_0 : \hat E_0 \int dA + \int \tfrac12\,(\hat E - \hat E_0) :
+C_{os} : (\hat E - \hat E_0)\,dA,
+$$
+$C_0$ the isotropic law (Lamé's $\lambda$, $\mu$), $C_{os}$ the Young modulus on the normal
+strains and, unlike Durville's $E$ on all of them, the shear modulus on the shears: a
+straight wire has then the stiffnesses $EA$ in tension (its section contracting by $\nu$),
+$EI$ in bending, $GJ$ in torsion (a circular section does not warp) and $GA$ in shear. The
+energy is a potential: the tangent is symmetric.
+
+**Elements.** Three nodes, quadratic along the fibre (Durville); two points of Gauss
+(reduced, against shear and membrane locking); over the disc a product of three points of
+Gauss-Legendre in the radius and eight in the angle (exact for the polynomials of the
+strains). With $f_q = Fe_q$ (the columns of $FQ$) and $b_J = M^T C_J$ ($C_{iJ}$ the
+coefficient of the nodal vector $J$ in $a_i$), the gradient of the strain is $\partial\hat
+E_{pq}/\partial q_J = (b_{Jp}f_q + b_{Jq}f_p)/2$ and the geometric tangent $(b_J\cdot\hat S
+b_K)\,I$; the forces and the tangents are products of small matrices over all the points.
+
+Validated in `tests/test_beams.py`: a straight beam in tension ($EA$ within $10^{-4}$, its
+section contracting by $\nu$), torsion ($GJ$, $10^{-6}$) and bending ($EI$, $10^{-6}$); a
+cantilever whose end turns by a quarter of a turn bends into a quarter of a circle (the end
+on the arc within $5\times10^{-3}$ of the radius, the moment $EI\theta/L$ within
+$10^{-3}$); the forces of a helical fibre, free of stress at rest, the derivatives of its
+energy and its tangent that of its forces.
+
+## 150. Contact and friction between beams: intermediate geometries (`beams.contact`)
+
+The contact between fibres is that of Durville (2010, 2012, 2021): linear between the
+surfaces of the beams, discrete along an *intermediate geometry* — the mean of the two
+portions of fibres in contact — whose normal planes pair the sections of the two fibres
+symmetrically, whether they cross at a point or touch along a line.
+
+**Elements.** Two fibres (or a fibre and the piece of a wire in an image of a periodic
+cell, §151) are close where their centrelines are nearer than $\delta_{prox} = 1.25\,(r_I +
+r_J)$. Contact elements stand at fixed abscissas of the first fibre of the pair, half the
+shorter element of the two fibres apart (two quadratic centrelines meet twice at most per
+element): at an anchor close to the other fibre, the mean of the two points and of the two
+tangents define the intermediate point $x_{int}$ and its tangent $t_{int}$, and the plane
+normal to $t_{int}$ through $x_{int}$ cuts each centreline at a section ($(r(s) -
+x_{int})\cdot t_{int} = 0$, by Newton's method; beyond an end of a fibre, on the wire that
+continues it across the face of the cell). On each section, the particle of the contour
+farthest toward the centre of the other section — the support point of the deformed
+section, an ellipse, $\xi = \rho\,(g_1\cdot D, g_2\cdot D)/|(g_1\cdot D, g_2\cdot D)|$, $D$
+the vector between the centres (Durville) — is the candidate: the pair of particles is the
+element. Along the direction between the centres, and not along the normal, so that two
+sections side by side across a crossing do not touch: measured along the normal of a
+crossing, the distance between helices on coaxial cylinders, at an angle $\Delta\theta$
+apart about the axis, falls short of the difference of their radii by $(R_2 - R_1)(1 -
+\cos\Delta\theta/2)$ — overlaps of 3 % of the radii, at rest, between the crossing layers
+of a strand. Anchored elements keep their number from one configuration to the next: the
+fixed point below converges.
+
+**Crossings.** Where two fibres cross, or roll over one another nearly parallel, they touch
+at a point that the spacing of the anchors misses: on each run of the elements of a pair,
+the one where the distance between the centrelines dips is moved to the exact point of
+least distance (Newton's method on the two abscissas with the curvatures of the
+centrelines, which alone fix the point along fibres nearly parallel; a step of
+Gauss-Newton where the Hessian is not positive; the best point when the steps go back and
+forth over a node, where the tangents of quadratic elements jump; across a face, onto the
+wire that continues it). The runs of a line contact, of a constant distance, keep their
+anchors.
+
+**Normal.** The direction between the centres $N_1$ suits parallel fibres; the cross
+product of the tangents $N_2$ suits fibres that cross; $N_3 = (t\times D)\times t$ ($t$ the
+mean tangent, $D$ the vector between the centres) stays normal to both as they become
+parallel. The normal is $N_3$ below the angle $\theta_1$ (10°) between the fibres, $N_2$
+beyond $\theta_2$ (30°), a linear blend between; the gap is $g_N = (x_J - x_I)\cdot N$.
+
+**Contact.** A regularized penalty: no force for $g_N \ge 0$, $k\,g_N^2/(2p_{reg})$ below
+the depth $p_{reg}$, $k(|g_N| - p_{reg}/2)$ beyond. Durville controls each zone by a
+depth: its stiffness is adapted so that its largest penetration is a target $p_{max}$ (1 %
+of the radius), robust under the forces of entangled media. In the homogenization of a
+strand at small strains, that depth exceeds the elastic motions of the wires (a tenth of a
+micrometre at $10^{-4}$): the stiffness of the penalty is by default that of a line contact
+between elastic cylinders, about $E$ per unit length ($k = E\,h$, $h$ the spacing of the
+elements), the regularization $10^{-6}$ of the radius, the adaptation an option
+(`penetration`).
+
+**Friction.** Coulomb's law regularized: the relative tangential displacement of the
+particles over a step, added to the reversible part $g_{T,rev}$ of the step before, is
+elastic up to $u_{rev}$ ($10^{-4}$ of the radius), $R_T = \mu R_N g_T/u_{rev}$, and slides
+beyond, $R_T = \mu R_N\,g_T/|g_T|$; the reversible part, stored at the end of a step in the
+frame of the element with the abscissas of its particles, is interpolated onto the
+elements of the next step. The tangent of the friction holds its dependence on the normal
+force ($-\mu k\,\hat g_T\otimes N$, not symmetric); in sliding it keeps only the restoring
+term $\mu R_N/|g_T|\,(I - N\otimes N)$ (the adapted tangent of Durville), which damps the
+onset of the slips.
+
+**Algorithm.** The elements and their normals come from geometric constructions without
+derivatives: they are fixed during the iterations of Newton, determined again after each
+solution, the friction from the start of the step (a fixed point, Durville 2021 §3.4).
+Only the elements that press enter the forces and the tangent; the tangent of the contact
+is exact for fixed elements (checked against finite differences).
+
+## 151. Homogenization of strands: tension, torsion and bending of a periodic cell (`homogenization.strands`)
+
+The beam behaviour of a strand — its stiffnesses in tension and torsion and their coupling,
+its bending, hysteretic under friction — comes from a cell of the strand periodic along its
+axis (Saadat & Durville 2023), its wires beams of deformable sections (§149) in contact and
+friction (§150).
+
+**The cell.** The wires of a strand periodic over the length $L$ of the cell (§148), each
+a fibre of quadratic elements along its helix (24 per lay length, at most four diameters
+long), its directors the unit normal toward the axis and the binormal. The end of a wire at
+the face $z = L$ is the start of another wire of its layer (or of itself) translated by
+$L$: the joints of the cell.
+
+**Macroscopic strains.** The strand deforms as a beam: an axial strain $\varepsilon$ and
+the curvatures $k = (\kappa_1, \kappa_2, \tau)$ about the axes $x$, $y$, $z$ ($\tau$ the
+twist), uniform along it, carry each section of its axis onto the next by a screw motion;
+over the cell, $x \mapsto Rx + d$ with $R = \exp(L[k]_\times)$ and $d = (1 + \varepsilon)
+\int_0^L \exp(s[k]_\times)\,e_3\,ds$ (the axis a helix, a circle or a straight line). The
+periodic conditions tie the end of each wire to the start of the next by that motion, $x_e
+= Rx_s + d$ and $g_e = Rg_s$, exact at finite strains: the fluctuations are periodic.
+
+**Averaging conditions.** The conditions leave free the motions that keep the screw: the
+cell may slide toward the centre of its curvature, which shortens its arc under a tension
+$N$ and lowers its energy by $N\kappa L$ per unit of the slide — the curvature would no
+longer be that of the axis through the centroids. Lagrange's multipliers hold the centroid
+of the first section (weighted by the areas of the wires) on the axis. Without friction each
+layer slides along its helices and turns about the axis on the layers below at no cost, and
+a straight wire spins about itself: the mean slide and turn of the first section of each
+layer, and the spin of the core, are held at zero too — the slides of bending, which vary
+around the strand, stay free. (Saadat & Durville damp the rigid motions by a viscosity.)
+
+**Resultants.** The axial force and the moments are the virtual work of the forces that the
+ends of the wires transmit through the conditions, per unit length: $N = (1/L)\sum f\cdot
+\partial u_e/\partial\varepsilon$, $M_i = (1/L)\sum f\cdot\partial u_e/\partial k_i$, and of
+the contacts across the faces, whose images move with the strains, $(1/L)\sum \nabla_X
+\Pi\cdot\partial X/\partial k_i$ ($X = S^g x$ a particle carried by the image $g$): for an
+elastic cell, the derivatives of its energy per unit length (without the second term, the
+side contacts of a closed layer, whose normals turn about the axis, leave the coupling of
+tension and torsion unsymmetric).
+
+**Tangent.** The tangent stiffness $\partial(N, M)/\partial(\varepsilon, k)$ at a state
+(Saadat & Durville 2023, eq. 63, the condensation of the tangent of the cell) by central
+differences of the equilibria of the cell under small changes of its strains, its contact
+elements and their slips held: that of the elastic potential of the elements, symmetric
+without friction; with friction, the mean of the stiffnesses of loading and unloading. The
+differences of steps of the whole algorithm would mix the stiffness with the changes of
+the elements between two fixed points.
+
+**Thin rods.** `thin_rod_strand` gives the linear stiffness from the thin-rod theory of the
+helical wires (Costello 1990): a wire of lay angle $\beta$ on a helix of radius $r$ strains
+by $\xi = \varepsilon\cos^2\beta + r\tau\sin\beta\cos\beta + (\Delta r/r)\sin^2\beta$ ($\Delta
+r$ the contraction of the layers below and of the wire itself by Poisson's effect); its
+helix changes its curvature $\sin^2\beta/r$ and its torsion $\sin\beta\cos\beta/r$, so that
+its tension $T = EA\xi$, its bending and twisting moments $G' = EI\Delta\kappa$ and $H =
+GJ\Delta\tau$ and Love's shear force $N' = H\kappa - G'\tau$ give the force and the torque on
+the strand, $F = \sum (T\cos\beta + N'\sin\beta)$ and $M = \sum (Tr\sin\beta - N'r\cos\beta
++ H\cos\beta + G'\sin\beta)$. Papailiou's bounds of the bending stiffness: the wires sliding
+freely, $EI_{min} = EI_{core} + \sum EI_{wire}\cos\beta$; stuck together, $EI_{max} =
+EI_{min} + \sum E A_{wire} y^2\cos^3\beta$ ($y$ the distance of a wire from the neutral
+axis).
+
+**The strand of Utting & Jones** (a core of 2.675 mm and six wires of 2.59 mm at a lay
+length of 228.44 mm, $E$ = 210 GPa, $\nu$ = 0.3; the 1-layer cell of Saadat & Durville). The
+cell of one period, 38.07 mm, without friction, its tangent under a tension of $10^{-4}$:
+$k_{\varepsilon\varepsilon}$ = 30.14 MN against 30.30 by the thin rods (−0.5 %),
+$k_{\varepsilon\tau} = k_{\tau\varepsilon}$ = 19.33 MN mm (symmetric within $10^{-9}$; the
+thin rods 18.5 and 19.5), $k_{\tau\tau}$ = 56.7 MN mm² (56.1, +1.1 %), the bending 52.32 MN
+mm² (Papailiou's $EI_{min}$ 52.52, −0.4 %). Bent under a tension of 30.2 kN without
+friction: 51.7 MN mm² at every curvature from $2\times 10^{-7}$ to $10^{-4}$ mm⁻¹. With
+friction ($\mu$ = 0.2): stiff at first (316 MN mm² up to $2\times 10^{-6}$ mm⁻¹, every wire
+stuck; $EI_{max}$ = 409, the reversible slips of the regularized friction its compliance),
+then sliding toward $EI_{min}$ (51.85 from $10^{-4}$, −1.3 %); taken back to zero curvature,
+a moment of −2.4 N m is left: the hysteresis of the bending of strands.
+
+**Two layers** (Saadat & Durville: twelve wires of 2.59 mm at 456.88 mm on the strand
+above, the same period). Laid the other way (S), each outer wire crosses those below at
+points, every 25 mm, which the contact finds exactly: $k_{\varepsilon\varepsilon}$ = 80.81
+MN against 81.49 (−0.8 %), $k_{\tau\tau}$ = 243.3 MN mm² against 241.4 (+0.8 %), the
+coupling −57.04 MN mm against the mean −57.51 of the thin rods (−0.8 %), alike with twice
+the elements. Laid the same way (Z), the outer wires run nearly parallel to those below
+(their lay angles 8.17° and 8.24°) and rest on their crowns only every 76 mm, two cells
+apart: between, they sag toward the axis under their tension ($p\,\ell^4/384EI$, a hundredth
+of a millimetre, against the contraction $\nu r\varepsilon$ of a ten-thousandth that the thin
+rods assume) and the strand is 8.5 % softer in tension, 5.7 % in torsion than the thin rods
+— the continuous support of the layers that the thin rods assume fails. A strand of finer
+wires laid at 18° (1+6+12 of 0.5 mm, lay lengths 20 and 40 mm crossing): 4 % softer in
+tension than the thin rods, as its 1+6 alone (3 %): at such lay angles the beams with
+deformable sections and the linearized thin rods part by a few percent; the stiffness of the
+contacts (relative to $E h$) of 1, 10 and 100 brings it from 0.94 to 0.96 (point contacts:
+the penalty, not Hertz's law, gives their compliance).
+
+The template `strand` (the two layers crossing, $\mu$ = 0.2, a tension of $10^{-3}$, a
+cycle of bending to $\pm 10^{-4}$ mm⁻¹): $k_{\varepsilon\varepsilon}$ −0.6 %, $k_{\tau\tau}$
++2.9 % (the wires stuck), the bending 1.87 GN mm² stuck, 0.91 over the first step, 0.135
+(0.96 $EI_{min}$) sliding, the loop of the hysteresis closed after one cycle.
+
+Validated in `tests/test_beams.py`: two beams crossing at right angles, the contact at the
+exact crossing and its force that of the supports; the screw motions; the cell of the
+strand of Utting & Jones, its tangent symmetric, in tension and torsion against the thin
+rods (1 to 3 %), in bending Papailiou's least stiffness (1 %); bent without friction, that
+stiffness within 3 % at two curvatures; with friction, stuck (more than four times
+$EI_{min}$, less than $EI_{max}$), then sliding ($EI_{min}$ within 2 %), and the moment left
+at zero curvature; the two layers crossing against the thin rods within 2 %.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18196,3 +18488,24 @@ See [specification.md](specification.md#14-references). In addition:
   R14.
 * ANSYS, Inc. (2023). *Mechanical APDL command reference* and *element reference*, release
   2023 R2.
+* Costello, G. A. (1990). *Theory of Wire Rope*. Springer, New York.
+* Durville, D. (1998). Modélisation du comportement mécanique de câbles métalliques.
+  *Rev. Eur. Éléments Finis* 7, 9–22.
+* Durville, D. (2010). Simulation of the mechanical behaviour of woven fabrics at the scale
+  of fibers. *Int. J. Mater. Form.* 3, 1241–1251.
+* Durville, D. (2012). Contact-friction modeling within elastic beam assemblies: an
+  application to knot tightening. *Comput. Mech.* 49, 687–707.
+* Durville, D. (2021). *Contribution à la modélisation et à la simulation du comportement
+  mécanique de milieux enchevêtrés*. Habilitation à diriger des recherches, Université
+  Paris-Saclay (HAL tel-04185449).
+* Elata, D., Eshel, R., Jayatilaka, A. (2004). A mechanical model for the response of wire
+  ropes. *Int. J. Mech. Sci.* 46, 1295–1314.
+* Lee, W. K. (1991). An insight into wire rope geometry. *Int. J. Solids Struct.* 28,
+  471–490.
+* Papailiou, K. O. (1997). On the bending stiffness of transmission line conductors.
+  *IEEE Trans. Power Deliv.* 12, 1576–1588.
+* Saadat, M. A., Durville, D. (2023). A mixed stress-strain driven computational
+  homogenization of spiral strands. *Comput. Struct.* 279, 106981.
+* Utting, W. S., Jones, N. (1987). The response of wire rope strands to axial tensile loads
+  — Part I. Experimental results and theoretical predictions. *Int. J. Mech. Sci.* 29,
+  605–619.

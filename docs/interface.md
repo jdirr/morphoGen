@@ -26,8 +26,8 @@ any model runs as it opens. Its menus follow the work in four sections, each wit
 tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies,
 Additive manufacturing),
 **Characterize** (Statistics), **Simulate** (Linear homogenization, Materials, Mechanics,
-Learning, Fracture, Contact, Nonlocal damage, Stability, Physics, Couplings, Explicit
-dynamics) and **Export & compare**
+Learning, Fracture, Contact, Cables, Nonlocal damage, Stability, Physics, Couplings,
+Explicit dynamics) and **Export & compare**
 (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
@@ -220,6 +220,13 @@ The workspace is saved to a folder and opened again in another session (**Save�
   Bloch-wave stability that tells the cell needed; the bifurcation along a nonlinear
   path in finite strains (the pattern transformation of a square array of holes) and the
   post-bifurcated branch; the Bloch-wave band structure of a morphology and its gaps;
+* **Cables**: *Strand mechanics*, the cell of a strand of the workspace (or of layers
+  given in the form; by default the strand of Utting & Jones), its wires beams whose
+  sections deform in contact and Coulomb's friction (Durville): stretched by a tension
+  that presses its wires, its tangent stiffness in tension, torsion and bending against
+  the thin-rod theory and Papailiou's bounds, and, bent under that tension, the moment
+  against the curvature, in a cycle: the wires stick, slide, and leave the hysteresis of
+  their slips ([theory notes](theory.md) §149–151);
 * **Nonlocal damage**: the microfoam model of metallic foams (Dillard, Forest & Ienny),
   micromorphic ductile damage with the stress triaxiality (Rice & Tracey, Johnson &
   Cook, Lemaitre) and micromorphic damage of quasi-brittle solids, on notched plates,

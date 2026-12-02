@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.262 |
-| Date | 2026-12-01 |
+| Version | 1.266 |
+| Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
 
@@ -376,6 +376,11 @@ centred on morphological modelling.
 | Delivered | FR-M9 (`analysis.printability`, the section `printability` of a run, [theory.md](theory.md) §147): local thickness of the solid and of the void (first percentiles and medians), overhangs of the implicit surface or of the smoothed distance of the voxels, islands and trapped voids, the best of the six directions; checked against a horizontal cylinder |
 | Additive manufacturing: the interface (2026-12-01) | The design of a part, its checks and its files in one screen. |
 | Delivered | FR-I10 (the tab Additive manufacturing of the section Create: the tools *Part for printing* and *Printability*); the bodies of complementary phases keep the nodes of their interfaces once |
+| Stranded structures and cables (2026-12-02) | Strands and wire ropes, and their mechanics with the contact between their wires after the works of Durville: wires that are beams whose sections deform, in contact and friction, in a cell of a strand periodic along its axis. |
+| Delivered | FR-G35 (`strand`, `wire_rope`, [theory.md](theory.md) §148): layers of helical wires about a core, cross-lay or equal lay (Seale, filler: in the valleys of the layer below), on the layers below or closed side by side, periodic along the axis by the common divisors of the numbers of wires of each lay; ropes of strands laid about a core strand, each wire along a nested helix in the Frenet frame of its strand; the exact distance to the tubes of the wires within the sag of their polylines; the metal area by the lengths of the helices |
+| Delivered | FR-H55 (`beams.elements`, `beams.assembly`, `beams.contact`, [theory.md](theory.md) §149–150): beams of deformable sections (Durville's first-order kinematics, the centre and two directors, the exact inverse of the map of each point of the section, Poisson's locking removed), quadratic elements, Newton's method with linear conditions by Lagrange's multipliers; contact and Coulomb's friction between beams by intermediate geometries, the particles toward the other section, the normals blended by the angle between the beams, the crossings found exactly, a regularized penalty and friction, the fixed point of the elements |
+| Delivered | FR-H56 (`homogenization.strands`, the section `strand_mechanics` of a run, [theory.md](theory.md) §151): the cell of a strand under the macroscopic strains of a beam (Saadat & Durville 2023), periodic conditions by screw motions exact at finite strains, the averaging conditions; the resultants with the work of the contacts across its faces; the tangent stiffness at a state; the thin-rod theory (Costello) and Papailiou's bounds; validated on the strand of Utting & Jones and the two layers of Saadat & Durville |
+| Delivered | FR-I11 (the tab Cables of the interface: the tool *Strand mechanics*) |
 
 ## 4. Scope
 
@@ -457,6 +462,7 @@ version, 0.1).
 | FR-G32 | Parts ready to print: any two-phase model filling a box, a cylinder, a tube, a sphere or a closed surface read from a file, with a shell along its boundary, the skins of a sandwich and the supports of a beam; the signed distance to closed triangle surfaces; TPMS whose cells wrap around an axis (conformal TPMS) | S | 1d |
 | FR-G33 | Strut lattices: the octahedral and rhombic dodecahedral cells, struts added along an axis (the edges of the cube or its axis), struts curved into circular arcs, custom cells of struts given by their ends | S | 1d |
 | FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
+| FR-G35 | Stranded structures: strands of helical wires in layers (cross-lay, equal lay, given radii and lay angles) and ropes of strands about a core strand (nested helices), periodic along their axis, their phases by layer, exact distances to their wires | S | 1d |
 
 ### 5.2 Representations
 
@@ -532,6 +538,7 @@ version, 0.1).
 | FR-I8 | The whole chain in one configuration (3b): from the morphological model to its voxel image, conforming mesh and the fields of the homogenization; the `visualization` section draws figures (bitmaps, vector graphics, TikZ) and videos of the first realizations: sections and orthoslices of the image and its labels, views, turntables and sweeps of the mesh coloured by phase, the fields of properties, loadings and loading paths (at every step) on the deformed mesh (magnified, total or fluctuation, cut by a plane) or the voxels, the curves of the paths, colour bars on fixed ranges; `outputs.tables` writes the tables as .txt and .xlsx; missing dependencies (VTK, ffmpeg) are reported before the run; the template `workflow`; `morphogen export` converts images, meshes with their fields, geometries and tables to other formats, figures and videos | S | 3b |
 | FR-I9 | The workspace and the results in the page (0.7): a cross and an Undo on each item; the fields of the loading paths in 3D step by step without an external viewer, videos on demand only; an editor of the laws of the sizes in the forms | S | 3c |
 | FR-I10 | A tab of additive manufacturing in the interface: a part designed in one form (architecture, fraction or gradient, shape, shell, skins, supports), its printability and its files (STL, 3MF, STEP); the printability of any morphology | S | 1d |
+| FR-I11 | A tab of cables in the interface: the mechanics of a strand of the workspace or of given layers (its stiffness against the thin rods, its bending under tension with friction) | S | 1d |
 | FR-I5 | Parameter metadata (description, kind, unit, default) available programmatically, for the command line, the documentation and the future GUI | S | 1 |
 
 ### 5.7 Batch and HPC
@@ -602,6 +609,8 @@ version, 0.1).
 | FR-H52 | Magnetorheological elastomers: chains of particles along a field as a model, a template, a tutorial and a tool of the interface | S | 1d |
 | FR-H53 | Hierarchical (recursive, multiscale, fractal) structures: any model nested in the phase of another at four or five scales, oriented along the members or grains of the level above, resolved at any point; their effective law level by level from the smallest; in the runs and the interface | S | 2d |
 | FR-H54 | Micromagnetics of microstructures: the magnetic domains of ferromagnetic phases (exchange, anisotropy along the grains, applied and demagnetizing fields) on voxels, their relaxation and their dynamics, hysteresis loops (coercive field, remanence); in the interface | S | 1d |
+| FR-H55 | Assemblies of beams with deformable sections in contact and friction (Durville): the beams, their contact by intermediate geometries whether they touch along lines or cross at points, Coulomb's friction with its history | S | 1d |
+| FR-H56 | Homogenization of strands: the cell of a strand periodic along its axis under the strains of a beam (tension, torsion, bending), its resultants and tangent stiffness, the bending with friction under tension (stick, slip, hysteresis); against the thin-rod theory and Papailiou's bounds; in the runs and the interface | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -1456,6 +1465,10 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.260 | 2026-12-01 | Meshes for LS-DYNA and ANSYS (FR-E21, §3.12) |
 | 1.261 | 2026-12-01 | Printability by additive manufacturing (FR-M9, §3.12) |
 | 1.262 | 2026-12-01 | The tab Additive manufacturing of the interface (FR-I10, §3.12) |
+| 1.263 | 2026-12-02 | Stranded structures: strands and wire ropes of helical wires (FR-G35, §3.12) |
+| 1.264 | 2026-12-02 | Beams of deformable sections in contact and friction after Durville (FR-H55, §3.12) |
+| 1.265 | 2026-12-02 | Homogenization of strands: tension, torsion and bending of a periodic cell, in the runs (FR-H56, §3.12) |
+| 1.266 | 2026-12-02 | The tab Cables of the interface (FR-I11, §3.12) |
 
 ## 14. References
 
