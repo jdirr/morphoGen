@@ -66,7 +66,7 @@ SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
-    "interlocked_tetrahedra", "jacks",
+    "interlocked_tetrahedra", "jacks", "aperiodic_tiling",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -439,6 +439,22 @@ FAMILIES = [
              "ln 20 / ln 3."),
             ("level_set_foam", "An open-cell copper foam as a level set of distance fields "
              "of packed ellipsoids (Degdeg & Dirrenberger 2026)."),
+        ],
+    ),
+    (
+        "Aperiodic tilings",
+        "Struts along the edges of tilings that cover the plane or space without any "
+        "period: quasi-periodic rhombi and rhombohedra and their periodic approximants, "
+        "pinwheel triangles, and the aperiodic monotiles.",
+        [
+            ("aperiodic_tiling", "The cubic approximant 1/1 of the icosahedral tiling of "
+             "golden rhombohedra (Ammann, Kramer and Neri), two periods along each axis, at "
+             "10 % relative density, with the stiffness of its frame of beams."),
+            ("penrose_lattice", "A window of a Penrose lattice in the plane: struts along "
+             "the edges of the thick and thin rhombi of de Bruijn's pentagrid."),
+            ("hat_lattice", "A lattice of hats, the aperiodic monotile of Smith, Myers, "
+             "Kaplan and Goodman-Strauss (2024): a window of a large supertile of its "
+             "metatiles, one hat in 1 + τ⁴ reflected."),
         ],
     ),
     (

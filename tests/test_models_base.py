@@ -91,6 +91,7 @@ CONFIGS = {
         {"cell": "cubic+fcc", "cell_size": 4.0, "volume_fraction": 0.2, "isotropic": True},
         True,
     ),
+    "aperiodic_tiling": ({"tiling": "icosahedral", "edge": 2.0, "radius": 0.3}, False),
     "cellular_automaton": ({"rule": "conserved", "volume_fraction": 0.4, "steps": 5}, True),
     "activator_inhibitor": (
         {"activation_radius": 1.5, "inhibition_radius": 3.0, "steps": 4},

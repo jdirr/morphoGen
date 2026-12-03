@@ -198,6 +198,7 @@ MODEL_FAMILIES = {
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
         "scale_rich_network", "tpms", "tpms_layers", "spinodoid", "fractal_sponge", "microgen",
     ),
+    "Aperiodic tilings": ("aperiodic_tiling",),
     "Metallic alloys": (
         "precipitates", "superalloy", "harmonic", "steel", "titanium", "widmanstatten",
         "defective_polycrystal", "dendrites",

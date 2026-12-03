@@ -619,6 +619,43 @@
   functions of the phases at any point for the exact meshes, contacts). The template
   `precipitates`, its card in the gallery, the family *Metallic alloys* of the interface.
 
+### Aperiodic tilings
+
+* The model `aperiodic_tiling`, a new family of the models: struts along the edges of
+  tilings that cover the plane or space without any period, spherocylinders of a radius
+  (or of a volume fraction solved on each realization, one radius per strut with a
+  distribution) and spheres at the vertices. The thick and thin rhombi of Penrose, the
+  squares and rhombi of Ammann–Beenker and the golden rhombohedra of the icosahedral
+  tiling, by the dual method of the automata, in non-periodic domains or as their periodic
+  approximants (`approximant`, `period()`); the pinwheel triangles of Conway and Radin by
+  substitution, turned at random, in infinitely many orientations; the aperiodic monotiles
+  of Smith, Myers, Kaplan and Goodman-Strauss (2024), the hat (by the substitution of its
+  metatiles H, T, P, F; one hat in 1 + τ⁴ reflected) and the spectre (by that of its nine
+  clusters; never reflected), windows of large supertiles. Planar tilings are networks in
+  the middle plane, or layers of prisms joined at every vertex (`dimension: 3`). The
+  framework of the struts in the metadata, the stiffness of its frame of beams on the
+  approximants (`frame_stiffness`), the counts of tiles of each kind, the coordination and
+  the length of the struts per unit area or volume in the summary, and `theory()` the
+  closed forms of the infinite tilings (`L_A = P / 2a`, as many vertices as tiles for
+  rhombi, 4 or 6 struts at a vertex). Exact: the counts of the approximants per period (94
+  Penrose rhombi of order 3, 58 thick and 36 thin; 41 Ammann–Beenker tiles of order 2; 20
+  prolate and 12 oblate rhombohedra in the cubic 1/1); 4, 25, 169 and 1156 hats per H
+  metatile, 1, 3, 22 and 147 of them reflected; 9, 71 and 559 spectres per cluster; each
+  point of a patch of pinwheel triangles, hats or spectres in one tile. The offsets of the
+  grids are drawn on their torus and the tiling translated with them, so that the windows
+  of a domain are stationary: the struts per unit volume of icosahedral windows of 8 to 16
+  edges within one or two standard errors of their value (with the offsets of the automata
+  alone, up to 4.5 % off, depending on the size of the box); the tiles and struts per unit
+  area of planar windows within 0.8 % and 0.3 %, those of hats and spectres within 0.4 %
+  ([theory notes](docs/theory.md) §189). The templates `aperiodic_tiling` (the cubic
+  approximant 1/1 at 10 %, with the stiffness of its frame), `penrose_lattice` and
+  `hat_lattice` (windows in the plane), their cards in the gallery, the family *Aperiodic
+  tilings* in the interface.
+* `Tiling.edges` (`morphogen.automata.tilings`): the edges of the cells of the tilings of
+  the automata, each once, their vertices numbered exactly (by their integer indices for
+  the quasi-periodic tilings, on the torus of an approximant), and `star`, the vectors of
+  their grids.
+
 ## 1.2.0 — 2026-12-01
 
 Periodic plates through their thickness — their stiffness, transverse shear, conductance,

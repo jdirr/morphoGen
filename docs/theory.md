@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§189](#189-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
@@ -21542,6 +21542,137 @@ aligned spheroids packed densely, their axes kept; the five Platonic solids mixe
 near equal, at their fraction, none overlapping; a window holding the images of the grains,
 its voxels near the fraction; the round trip of the volumes of the grains.
 
+## 189. Aperiodic tilings as strut lattices (`aperiodic_tiling`)
+
+**The struts.** The edges of an aperiodic tiling become struts: spherocylinders of radius
+$r$ along every edge, spheres of `node_ratio` $\times\, r$ at the vertices, as the open
+foams of §30; the radius is given, or solved on each realization for a volume fraction (a
+distribution draws one radius per strut, its scale solved). The nodes and struts form a
+framework, kept in the metadata, whose frame of beams (§23, §45) gives the stiffness of
+the periodic approximants (`frame_stiffness`). The tilings are those of §14, by the dual
+method (Penrose rhombi, Ammann–Beenker squares and rhombi, golden rhombohedra), and the
+substitution tilings below (pinwheel triangles, hats and spectres). The edges of a tiling of §14 (`Tiling.edges`) are the sides of
+its rhombi and the twelve edges of its rhombohedra, each once: their ends are numbered by
+their integer indices in $\mathbb Z^n$, without tolerance, on the torus of an approximant
+too, whose bars then carry the periods they cross. A planar tiling is a network in the
+middle plane $z$ of the domain, as the planar networks of `delaunay_network` (§23), or a
+stack of copies `layer_height` apart joined at every vertex (`dimension: 3`): prisms over
+the tiles, quasi-periodic in their planes and periodic along their axis, the struts of
+decagonal and octagonal quasicrystals.
+
+**Stationary windows.** Write $T_\gamma = \{\sum_j \lceil x \cdot e_j + \gamma_j \rceil
+e_j\}$ for the tiling of offsets $\gamma$. Offsets moved by integers $m_j$ move it by
+$\sum_j m_j e_j$; moved by $(u \cdot e_j)_j$ they leave it unchanged (the grid moves under
+itself, and the meshes keep their vertices). The translate $T'_\gamma = T_\gamma - \sum_j
+\gamma_j e_j$ therefore depends on $\gamma$ modulo $\mathbb Z^n$ only, and a translation of
+space by $\frac{n}{d}\,u$ moves $\gamma$ by $-(u \cdot e_j)_j$ on the torus $\mathbb
+R^n/\mathbb Z^n$: a linear flow, whose only invariant law is the uniform one when no
+integer vector $m$ but those of the constraint has $\sum_j m_j e_j = 0$ (the four vectors of
+Ammann–Beenker and the six of the icosahedron are independent over $\mathbb Q$; the five of
+the pentagrid sum to 0, and only their multiples). Offsets drawn uniformly on $[0, 1)^n$
+thus give the translation-invariant law of the tiling, whose windows in a fixed domain are
+stationary samples. Penrose tilings keep $\sum_j \gamma_j = 0$: four offsets uniform on
+$[0, 1)$ and the fifth their opposite sum, uniform on the torus of that hyperplane, which
+holds the flow since $\sum_j e_j = 0$. A realization is $\ell\,T'_\gamma$ (`offsets_of`),
+generated over the domain enlarged by two edges and the translation. The centred offsets
+of §14 ($u - \bar u$) alone keep the origin of the grid at the centre of the domain and
+sample the translations unevenly: the length of the struts per unit volume of icosahedral
+patches then depends on the size of the cube; with the translation it does not.
+
+| Cube (edges) | Centred offsets: $L_V / L_V^\infty$ | With the translation |
+|---|---|---|
+| 8 | 0.998 ± 0.002 | 0.993 ± 0.006 |
+| 10 | 1.045 ± 0.003 | 1.006 ± 0.004 |
+| 12 | 1.016 ± 0.003 | 1.005 ± 0.004 |
+| 16 | 0.975 ± 0.002 | 1.000 ± 0.002 |
+
+(means of 8 and 10 realizations, ± their standard errors; $L_V^\infty = 4.617$ per squared
+edge). On planar patches of 10, 14 and 20 edges (12 realizations), the length per unit area
+lies within 0.3 % of its value for Penrose and Ammann–Beenker rhombi, and the tiles per
+unit area within 0.8 %. An approximant is shifted uniformly on its torus.
+
+**Closed forms.** A tiling by tiles of mean area $a$ and perimeter $P$ shares each side
+between two tiles: its edges are $L_A = P/2a$ long per unit area. A rhombus tiling has as
+many vertices as tiles and four edges at a vertex on average ($E = 2F$ and Euler's $V - E +
+F = 0$ per unit area); the golden rhombohedra six (§14: the 24 stars give the coordination
+6), $L_V = 3\ell/v$ for a mean volume $v$; layers $h$ apart, $L_V = 2\ell/(ah) + 1/a$, six
+edges at a vertex. For unit edges: Penrose rhombi $a = (\tau\sin 72° + \sin 36°)/(1 +
+\tau) = 0.8123$, $L_A = 2.462$; Ammann–Beenker tiles $a = 2/(1 + \sqrt2) = 0.8284$, $L_A
+= 2.414$; golden rhombohedra $v = 0.6498$, $L_V = 4.617$; pinwheel triangles $a = 1$, $P =
+3 + \sqrt5$, $L_A = \tau^2 = 2.618$. Thin struts take the fraction $\pi E[R^2] L_V$ of the
+volume to first order, and $2E[R] L_A$ of the section of a planar network (`theory`: the
+values of the infinite tiling; an approximant differs by its phason strain).
+
+**Approximants.** The struts of an approximant make a periodic framework: per period, as
+many nodes as tiles and two struts per rhombus or three per rhombohedron (Penrose order 3:
+94 tiles, 58 thick and 36 thin, 188 struts; Ammann–Beenker order 2: 41 tiles, 82 struts; the
+cubic approximant 1/1: 32 rhombohedra, 20 prolate and 12 oblate, 96 struts), the counts of
+§14. Rhombus and rhombohedron tilings are linkages: the tiles of a zone (those that share
+an edge direction $e_j$, the dual of the lines or planes of the grid $j$) keep their shapes
+when the edges $e_j$ of the zone turn together, which strains the frame without stretching
+a strut. Four struts at a vertex in the plane and six in space are half Maxwell's counts
+(§23): the frames carry these strains by the bending of their struts (pin-jointed, the
+Penrose approximants have zero moduli, Stenull & Lubensky 2014; the struts of Penrose
+tilings are bending-dominated, the struts joining the centres of their tiles
+stretching-dominated, Rosa et al. 2025). For struts of radius
+0.03 edge, the frame of the approximant 1/1 has $C_{11} = 6.96$, $C_{12} = 5.53$ and
+$C_{44} = 0.98 \times 10^{-5} E_s$ ($E_s$ the modulus of the struts), a bulk modulus six to
+eight times its shear moduli, 0.3 % of the energy of a uniaxial stress in stretching; the
+approximant 2/1, a Zener ratio $2C_{44}/(C_{11} - C_{12})$ of 0.83 against 1.37 for the 1/1.
+The rectangular Penrose approximants approach the fivefold symmetry of their limit, which is
+isotropic in the plane: $C_{22}/C_{11} = 1.59$, 0.84, 1.07 and 0.97 for the orders 2 to 5.
+
+**The pinwheel tiling** (Radin 1994, after Conway). The right triangle of legs 1 and 2
+(`edge` the short leg) splits into five triangles $1/\sqrt5$ as large: the altitude from
+its right angle cuts off one of them, and the other part, twice as large, is two isosceles
+triangles, each split along its axis into a pair of mirror images (`pinwheel_children`).
+Each triangle has two children of its hand and three of the other (the substitution matrix
+$\begin{pmatrix}2 & 3\\3 & 2\end{pmatrix}$, whose Perron vector gives the two hands equal
+frequencies), and the angle $\arctan\frac12$ between a child and its parent, irrational
+with $\pi$, makes the orientations of the tiles infinitely many (Radin 1994). A realization
+is a supertile of the level whose inscribed disc holds twice the half-diagonal of the
+domain, substituted level by level (the triangles whose circumscribed disc misses the
+domain dropped), its centre drawn uniformly in that disc and the tiling turned by a uniform
+angle: the law of the realizations is isotropic, and their windows are those of a large
+supertile. The tiling is not edge to edge (the short leg of a triangle meets half the long
+leg of another): the sides are split at the vertices of their neighbours, where struts end
+on others (T-junctions, `polygon_framework`). Measured on 16 × 16 patches (6 realizations):
+the tiles and the length of the struts per unit area within 0.8 % and 0.4 % of $1$ and
+$\tau^2$; each point of a patch in exactly one triangle; the hands in equal shares within
+the sampling error.
+
+**The hat and the spectre** (Smith, Myers, Kaplan & Goodman-Strauss 2024a, 2024b). The
+hat, eight kites of the [3.4.6.4] Laves tiling (sides 1 and $\sqrt3$, area $8\sqrt3$ for unit
+short sides), tiles the plane only aperiodically, with reflected copies. Its metatiles H,
+T, P and F hold four, one, two and two hats; a substitution glues 29 metatiles side to side
+into a patch, through whose key points the outlines of the next level are drawn (their
+shapes converge, the inflation $\tau^2$ in length): 4, 25, 169 and 1156 hats per H (squares
+of Fibonacci numbers), 1, 3, 22 and 147 of them reflected. The substitution matrix
+$\begin{pmatrix}3&1&2&2\\1&0&0&0\\3&0&1&1\\3&0&2&3\end{pmatrix}$ (rows and columns H,
+T, P, F), of eigenvalue $\tau^4$, gives the frequencies $\frac13 : \frac76 - \frac{\sqrt5}2 :
+\sqrt5 - 2 : \frac{3 - \sqrt5}2$ of the metatiles and the share $\frac12 - \frac{\sqrt5}6 =
+0.127$ of the reflected hats ($\tau^4$ hats for one reflected). The spectre, Tile(1,1) of
+fourteen unit edges and area $3 + 3\sqrt3$, tiles the plane only aperiodically without its
+mirror image: the Mystic (two spectres, the second turned by 30° about the eighth vertex of
+the first) and eight single spectres are placed by four key points and seven turns, each
+level the mirror image of the one below (mirrored back at the end): 9, 71, 559 and 4401
+spectres per cluster ($x_{n+1} = 8x_n - x_{n-1}$, the inflation $4 + \sqrt{15}$ in area),
+those turned by 30° a share $(5 - \sqrt{15})/10 = 0.113$. The data of the metatiles,
+clusters, turns and key points are those of Kaplan's programs hatviz and spectre (BSD
+license); the code is written anew. Both tilings are edge to edge (the hat with the middle
+of its side of length 2 as a vertex): $L_A = P/2a = (4 + 3\sqrt3)/8\sqrt3 = 0.664$ and
+$7/(3 + 3\sqrt3) = 0.854$ per unit short side. Most of their vertices join two tiles and two
+struts at an angle (seven in ten): their networks are chains of kinked struts, of mean
+coordination 7/3 for spectres (six vertices and seven struts per tile). A realization is a
+supertile substituted until a disc of the half-diagonal of the domain fits in it (its
+boundary the sides of a single tile), centred on a tile drawn among those that leave room
+for it, and turned by a uniform angle, as for the pinwheel. Checked: each point of a patch
+in exactly one tile; the counts above; the length of the struts per unit area of 8 windows
+of 24 × 24 edges within 0.4 % of its value for both; the reflected hats of 60 discs of
+radius 12, 0.122 of 2,019 hats against 0.127. Lattices of hats, turtles and spectres have
+nearly isotropic moduli (Naji & Abu Al-Rub 2024), and their samples a size of their own to
+represent them (Clarke, Moat & Jowers 2024).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -21797,6 +21928,8 @@ See [specification.md](specification.md#14-references). In addition:
   Stat. Prob.* 4, 223–239.
 * Elser, V., Henley, C. L. (1985). Crystal and quasicrystal structures in Al-Mn-Si
   alloys. *Phys. Rev. Lett.* 55, 2883–2886.
+* Clarke, D. J., Moat, R., Jowers, I. (2024). Identification of mechanically
+  representative samples for aperiodic honeycombs. *Mater. Today Commun.* 38, 108505.
 * Entin-Wohlman, O., Kléman, M., Pavlovitch, A. (1988). Penrose tiling approximants.
   *J. Phys. France* 49, 587–598.
 * Eymard, R., Gallouët, T., Herbin, R. (2000). Finite volume methods. In Ciarlet, P. G.,
@@ -21831,11 +21964,23 @@ See [specification.md](specification.md#14-references). In addition:
   obtained by projection. *Acta Cryst. A* 40, 580–587.
 * Maxwell, J. C. (1864). On the calculation of the equilibrium and stiffness of frames.
   *Phil. Mag.* 27, 294–299.
+* Naji, M. M., Abu Al-Rub, R. K. (2024). Effective elastic properties of novel aperiodic
+  monotile-based lattice metamaterials. *Mater. Des.* 244, 113102.
 * Meakin, P. (1983). Diffusion-controlled cluster formation in 2–6-dimensional space.
   *Phys. Rev. A* 27, 1495–1507.
 * Pearson, J. E. (1993). Complex patterns in a simple system. *Science* 261, 189–192.
 * Pellegrino, S., Calladine, C. R. (1986). Matrix analysis of statically and
   kinematically indeterminate frameworks. *Int. J. Solids Struct.* 22, 409–428.
+* Radin, C. (1994). The pinwheel tilings of the plane. *Ann. Math.* 139, 661–702.
+* Rosa, M. I. N., Karapiperis, K., Radi, K., Pescialli, E., Kochmann, D. M. (2025). Enhanced
+  deformability through distributed buckling in stiff quasicrystalline architected
+  materials. *Adv. Mater.* 37, 2505125.
+* Smith, D., Myers, J. S., Kaplan, C. S., Goodman-Strauss, C. (2024a). An aperiodic
+  monotile. *Combin. Theory* 4(1), #6.
+* Smith, D., Myers, J. S., Kaplan, C. S., Goodman-Strauss, C. (2024b). A chiral aperiodic
+  monotile. *Combin. Theory* 4(2), #13.
+* Stenull, O., Lubensky, T. C. (2014). Penrose tilings as jammed solids. *Phys. Rev.
+  Lett.* 113, 158301.
 * Sigmund, O. (1994). Materials with prescribed constitutive parameters: an inverse
   homogenization problem. *Int. J. Solids Struct.* 31, 2313–2329.
 * Socolar, J. E. S., Steinhardt, P. J. (1986). Quasicrystals. II. Unit-cell

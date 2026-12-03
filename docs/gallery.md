@@ -1941,6 +1941,86 @@ morphogen run level_set_foam.yaml
 
 ::::
 
+## Aperiodic tilings
+
+Struts along the edges of tilings that cover the plane or space without any period: quasi-periodic rhombi and rhombohedra and their periodic approximants, pinwheel triangles, and the aperiodic monotiles.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-aperiodic-tiling
+
+```{image} _static/gallery/aperiodic_tiling.png
+:alt: aperiodic_tiling
+:loading: lazy
+```
+
+**`aperiodic_tiling`** — The cubic approximant 1/1 of the icosahedral tiling of golden rhombohedra (Ammann, Kramer and Neri), two periods along each axis, at 10 % relative density, with the stiffness of its frame of beams.
+
+```bash
+morphogen template aperiodic_tiling -o aperiodic_tiling.yaml
+morphogen run aperiodic_tiling.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/aperiodic_tiling.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-penrose-lattice
+
+```{image} _static/gallery/penrose_lattice.png
+:alt: penrose_lattice
+:loading: lazy
+```
+
+**`penrose_lattice`** — A window of a Penrose lattice in the plane: struts along the edges of the thick and thin rhombi of de Bruijn's pentagrid.
+
+```bash
+morphogen template penrose_lattice -o penrose_lattice.yaml
+morphogen run penrose_lattice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/penrose_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-hat-lattice
+
+```{image} _static/gallery/hat_lattice.png
+:alt: hat_lattice
+:loading: lazy
+```
+
+**`hat_lattice`** — A lattice of hats, the aperiodic monotile of Smith, Myers, Kaplan and Goodman-Strauss (2024): a window of a large supertile of its metatiles, one hat in 1 + τ⁴ reflected.
+
+```bash
+morphogen template hat_lattice -o hat_lattice.yaml
+morphogen run hat_lattice.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hat_lattice.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
 ## TPMS and spinodoids
 
 Triply periodic minimal surfaces, as sheets or networks (the stiffness of the gyroid is under Linear homogenization), and the stochastic spinodoids.

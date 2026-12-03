@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.297 |
+| Version | 1.298 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -427,6 +427,8 @@ centred on morphological modelling.
 | Delivered | FR-G59 (`interlocking`, the templates `interlocked_tetrahedra`, `interlocked_panel` and `osteomorphic`, [theory.md](theory.md) §187): blocks as the half spaces of faces tilted in turn over the edges of square (a checkerboard of quarter turns) or hexagonal tilings, whole or cut by the faces of the layer, with joints and stacked layers; the tetrahedra, cubes and octahedra as exact cases, their contacts (polygons clipped by Sutherland & Hodgman) and shares of the slab; the linear programs of the translations that show a block held; osteomorphic blocks in rows in the bond of bricks, their ends the surfaces of a curved contact, labelled point by point |
 | Granular media (2026-12-03) | Discrete assemblies: packings of grains of convex shapes, of the Platonic solids and of arms (jacks, tetrapods), random, dense or on lattices, and their contacts, coordination, fabric and order. |
 | Delivered | FR-G60 (`granular`, the templates `granular_spheres`, `platonic_solids` and `jacks`, [theory.md](theory.md) §188): grains of the convex shapes of the particle engine and grains of arms (jacks of a volume in closed form, tetrapods by Monte Carlo) of a law of equivalent diameters and a mixture of shapes; random sequential addition, hard-particle Monte Carlo by growth (turned or kept aligned), lattices with a disorder; their exact volumes, contacts by GJK, coordination, fabric tensor, nematic order; windows of periodic packings; the fractions of reference of jammed and densest packings |
+| Aperiodic tilings (2026-12-01) | A new family of models: aperiodic tilings, and their extension to space. |
+| Delivered | FR-G61 (`aperiodic_tiling`, [theory.md](theory.md) §189): struts along the edges of the Penrose rhombi, the Ammann–Beenker tiles and the golden rhombohedra of the icosahedral tiling (the dual method of the automata, FR-A1), their windows placed uniformly in the tiling by offsets drawn on their torus with the translation that goes with them (stationary realizations), their periodic approximants for periodic boxes; the pinwheel triangles by substitution, in infinitely many orientations, and the aperiodic monotiles of Smith, Myers, Kaplan and Goodman-Strauss (2024), hats and spectres, by the substitutions of their clusters; planar networks or layers of prisms; the closed forms of the tiles and struts per unit area or volume; the stiffness of the frames of the approximants |
 
 ## 4. Scope
 
@@ -534,6 +536,7 @@ version, 0.1).
 | FR-G58 | Pre-cracked media: penny-shaped, elliptic, disc or polygonal cracks of a law of sizes (a truncated power law) and of normals (sets of joints of Fisher's law), at a crack density, an area per unit volume or a number, intersecting or apart; their intersections, clusters and percolation, and the moduli of the cracked solid (non-interacting cracks, self-consistent scheme) | S | 1d |
 | FR-G59 | Topologically interlocked layers: blocks of faces tilted in turn over square or hexagonal tilings (the tetrahedra, cubes and octahedra that interlock among them), osteomorphic blocks of curved contacts in rows; joints, stacked layers; their contacts, shares and the proof that each block is held | S | 1d |
 | FR-G60 | Discrete assemblies: packings of grains of convex shapes (the Platonic solids among them) and of arms (jacks, tetrapods), of laws of sizes and mixtures of shapes, random, dense or on lattices, turned at random or aligned; their contacts, coordination, fabric and order | S | 1d |
+| FR-G61 | Aperiodic tilings: struts along the edges of quasi-periodic tilings of the plane and of space (Penrose, Ammann–Beenker, icosahedral) and of substitution tilings (pinwheel, hat, spectre), stationary windows or periodic approximants, planar or stacked in layers; the closed forms of their tiles and struts | S | 3d |
 
 ### 5.2 Representations
 
@@ -1585,6 +1588,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.295 | 2026-12-03 | Cracked media: networks of cracks of laws of sizes and normals, their intersections, percolation and moduli; the truncated power law (FR-G58, §3.12) |
 | 1.296 | 2026-12-03 | Interlocked media: blocks of tilted faces over tilings, the Platonic layers, osteomorphic blocks (FR-G59, §3.12) |
 | 1.297 | 2026-12-03 | Granular media: packings of convex grains, Platonic solids, jacks and tetrapods; contacts, coordination, fabric (FR-G60, §3.12) |
+| 1.298 | 2026-12-03 | Aperiodic tilings: struts on quasi-periodic, pinwheel, hat and spectre tilings, stationary windows and periodic approximants (FR-G61, §3.12) |
 
 ## 14. References
 

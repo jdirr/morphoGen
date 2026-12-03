@@ -35,6 +35,8 @@
 ``strut_lattice``            Cubic, BCC, FCC and octet strut lattices
 ``plate_lattice``            Plate lattices: closed cells of plates on the {100}, {110} and
                              {111} planes (cubic, bcc, fcc) and their isotropic mixtures
+``aperiodic_tiling``         Struts along the edges of aperiodic tilings: Penrose rhombi,
+                             Ammann-Beenker tiles, golden rhombohedra; periodic approximants
 ``cellular_automaton``       Two-phase structure grown by a cellular automaton from noise
 ``activator_inhibitor``      Turing-like patterns of Young's activator-inhibitor automaton
 ``reaction_diffusion``       Turing patterns of the Gray-Scott reaction-diffusion system
@@ -143,6 +145,7 @@ along principal axes preserving volumes (:mod:`morphogen.models.affine`).
 """
 
 from morphogen.models.affine import AffineStructure, Anisotropy
+from morphogen.models.aperiodic import AperiodicTiling
 from morphogen.models.automata import (
     ActivatorInhibitorModel,
     CellularAutomatonModel,
@@ -253,6 +256,7 @@ __all__ = [
     "AffineStructure",
     "AggregationModel",
     "Anisotropy",
+    "AperiodicTiling",
     "BoneRemodelling",
     "BooleanCylinders",
     "BooleanSpheres",

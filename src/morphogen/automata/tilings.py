@@ -62,6 +62,7 @@ import math
 import numpy as np
 from numba import njit, prange
 from scipy import sparse
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from morphogen.automata.lattice import NEIGHBOURHOODS
@@ -175,6 +176,14 @@ REACH = {
     "fcc": 4.0 ** (1 / 3),
     "icosahedral": math.sqrt(3.0 + 6.0 / math.sqrt(5.0)) * tile_edge("icosahedral"),
 }
+
+
+def star(name: str) -> np.ndarray:
+    """Unit vectors ``e_j`` of the grids of a quasi-periodic tiling (rows), which are the
+    edges of its tiles: at angles ``2 pi j / 5`` (Penrose) or ``pi j / 4``
+    (Ammann-Beenker) in the plane, along the six fivefold axes of the icosahedron in
+    space."""
+    return _star(name)
 
 
 def _star(name: str) -> np.ndarray:
@@ -735,6 +744,45 @@ class Tiling:
             return self.origin + s["corner"][i] + _CUBE @ s["frames"][s["triple"][i]]
         return self.centres[i] + s["prototype"] * s["scale"]
 
+    def edges(self) -> tuple[np.ndarray, np.ndarray]:
+        """The edges of the cells, each once: their two ends ``(e, 2, 3)`` and the numbers
+        of their vertices ``(e, 2)``. Planar tilings: the sides of the polygons of the
+        cells, in the middle plane of the box (``dims=2``); golden rhombohedra: their twelve
+        edges. The vertices of the quasi-periodic tilings are numbered exactly (their
+        integer indices), those of the regular ones by their positions. The ends of an
+        edge of a periodic tiling are those of one of its cells: the edge may cross a face
+        of the box, its vertices being numbered on the torus. Prisms (``dims=3`` of the
+        planar tilings) and the ``bcc`` and ``fcc`` lattices have no edges here."""
+        if self._plane is not None:
+            if self.dims != 2:
+                raise ValueError("edges: planar tilings of a single layer (dims=2)")
+            p = self._plane
+            ptr = p["poly_ptr"]
+            owner = np.repeat(np.arange(len(p["centres"])), np.diff(ptr))
+            xy = (p["centres"][owner] + p["poly"]) * p["scale"][:2] + self.origin[:2]
+            corners = np.c_[xy, np.full(len(xy), self.centres[0, 2])]
+            nxt = np.arange(len(corners)) + 1
+            nxt[ptr[1:] - 1] = ptr[:-1]
+            ids = p.get("vertex_ids")
+            if ids is None:
+                box = p["box"] * p["scale"][:2] if self.periodic else None
+                ids = _position_ids(xy - self.origin[:2], box, 1e-6 * self.circumradius)
+            a, b, ia, ib = corners, corners[nxt], ids, ids[nxt]
+        elif "frames" in self._solid:
+            s = self._solid
+            f = s["frames"][s["triple"]]
+            pts = (s["corner"] + self.origin)[:, None, :] + np.einsum("vk,nkj->nvj", _CUBE, f)
+            ends = _PARALLELEPIPED_EDGES
+            a, b = pts[:, ends[:, 0]].reshape(-1, 3), pts[:, ends[:, 1]].reshape(-1, 3)
+            ids = s["vertex_ids"]
+            ia, ib = ids[:, ends[:, 0]].ravel(), ids[:, ends[:, 1]].ravel()
+        else:
+            raise ValueError(f"edges: not defined for the {self.name} lattice")
+        key = np.sort(np.c_[ia, ib], axis=1)
+        _, first = np.unique(key, axis=0, return_index=True)
+        first.sort()
+        return np.stack([a[first], b[first]], axis=1), np.c_[ia, ib][first].astype(np.int64)
+
     @property
     def circumradius(self) -> float:
         """Largest distance from a cell centre to its vertices."""
@@ -903,6 +951,20 @@ class Tiling:
                 key = _canonical(seq)
             out[key] = out.get(key, 0) + 1
         return out
+
+
+def _position_ids(points: np.ndarray, box, tol: float) -> np.ndarray:
+    """Number of the vertex at each of ``points``: the points closer than ``tol`` (across
+    the faces of a periodic ``box``, None otherwise) are the same vertex."""
+    pts = np.asarray(points, dtype=float)
+    if box is not None:
+        box = np.asarray(box, dtype=float)
+        pts = np.mod(pts, box)
+        pts = np.where(pts >= box, 0.0, pts)  # rounding up to the box itself
+    pairs = cKDTree(pts, boxsize=box).query_pairs(tol, output_type="ndarray")
+    n = len(pts)
+    graph = sparse.coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(n, n))
+    return connected_components(graph, directed=False)[1].astype(np.int64)
 
 
 def _canonical(seq: tuple[int, ...]) -> tuple[int, ...]:

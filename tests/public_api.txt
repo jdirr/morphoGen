@@ -357,6 +357,7 @@ morphogen.automata.tilings.Tiling.circumradius
 morphogen.automata.tilings.Tiling.colours(self, indptr, indices)
 morphogen.automata.tilings.Tiling.counts(self, state, indptr, indices)
 morphogen.automata.tilings.Tiling.diffusion_weights(self)
+morphogen.automata.tilings.Tiling.edges(self)
 morphogen.automata.tilings.Tiling.face_measures(self)
 morphogen.automata.tilings.Tiling.interface_density(self, state)
 morphogen.automata.tilings.Tiling.locate(self, points)
@@ -371,6 +372,7 @@ morphogen.automata.tilings.approximant_grid(name, order)
 morphogen.automata.tilings.approximant_period(name, order, cell_size=1.0)
 morphogen.automata.tilings.make_tiling(name, size, cell_size=1.0, *, dims=2, periodic=True, origin=(0.0, 0.0, 0.0), offsets=None, rng=None, approximant=None)
 morphogen.automata.tilings.penrose_edge(cell_size=1.0)
+morphogen.automata.tilings.star(name)
 morphogen.automata.tilings.tile_edge(name, cell_size=1.0)
 morphogen.automata.tilings.window_stars(samples=1048576, rng=None)
 morphogen.beams.assembly.Assembly(fibres)
@@ -4086,6 +4088,7 @@ morphogen.models: ActivatorInhibitorModel
 morphogen.models: AffineStructure
 morphogen.models: AggregationModel
 morphogen.models: Anisotropy
+morphogen.models: AperiodicTiling
 morphogen.models: BoneRemodelling
 morphogen.models: BooleanCylinders
 morphogen.models: BooleanSpheres
@@ -4252,6 +4255,43 @@ morphogen.models.affine.anisotropic(cls)
 morphogen.models.affine.anisotropy_from_config(value, name='anisotropy')
 morphogen.models.affine.invariant_theory(values)
 morphogen.models.affine.reference_domain(anisotropy, domain, name='model')
+morphogen.models.aperiodic.AperiodicTiling(tiling='penrose', edge=1.0, radius=None, volume_fraction=None, node_ratio=1.0, dimension=None, layer_height=None, approximant=None, offsets=None, *, frame_stiffness=False)
+morphogen.models.aperiodic.AperiodicTiling.expected_count(self, domain)
+morphogen.models.aperiodic.AperiodicTiling.framework(self, domain, rng)
+morphogen.models.aperiodic.AperiodicTiling.generate(self, domain, seed=None)
+morphogen.models.aperiodic.AperiodicTiling.height
+morphogen.models.aperiodic.AperiodicTiling.offsets_of(self, rng)
+morphogen.models.aperiodic.AperiodicTiling.period(self, order=None)
+morphogen.models.aperiodic.AperiodicTiling.spatial
+morphogen.models.aperiodic.AperiodicTiling.stacked
+morphogen.models.aperiodic.AperiodicTiling.theory(self, domain=None)
+morphogen.models.aperiodic.GRIDS
+morphogen.models.aperiodic.HAT_CHILDREN
+morphogen.models.aperiodic.HAT_RULES
+morphogen.models.aperiodic.MEASURES
+morphogen.models.aperiodic.MULTIGRID
+morphogen.models.aperiodic.PATCHES
+morphogen.models.aperiodic.PERIMETERS
+morphogen.models.aperiodic.SHARES
+morphogen.models.aperiodic.SPATIAL
+morphogen.models.aperiodic.SPECTRE_KEYS
+morphogen.models.aperiodic.SPECTRE_RULES
+morphogen.models.aperiodic.SPECTRE_TURNS
+morphogen.models.aperiodic.SUBSTITUTION
+morphogen.models.aperiodic.TILES
+morphogen.models.aperiodic.TILINGS
+morphogen.models.aperiodic.clipped_length(start, end, lower, upper)
+morphogen.models.aperiodic.edge_framework(ends, ids, box, origin, periodic)
+morphogen.models.aperiodic.hat_patch(radius, edge, rng)
+morphogen.models.aperiodic.hat_supertile(levels, metatile='H')
+morphogen.models.aperiodic.mean_tile(name)
+morphogen.models.aperiodic.pinwheel_children(triangles)
+morphogen.models.aperiodic.pinwheel_patch(radius, edge, rng)
+morphogen.models.aperiodic.polygon_framework(polygons, tol)
+morphogen.models.aperiodic.spectre_patch(radius, edge, rng)
+morphogen.models.aperiodic.spectre_supertile(levels, cluster='Delta')
+morphogen.models.aperiodic.spectre_transforms(levels)
+morphogen.models.aperiodic.stacked_framework(plane, layers, height, z0, periodic)
 morphogen.models.automata.ActivatorInhibitorModel(cell_size=1.0, dimension=3, smoothing=0.0, activation_radius=2.0, inhibition_radius=5.0, inhibition_weight=None, volume_fraction=None, initial_fraction=0.5, steps=15, lattice='square', approximant=None)
 morphogen.models.automata.ActivatorInhibitorModel.generate(self, domain, seed=None)
 morphogen.models.automata.ActivatorInhibitorModel.theory(self, domain=None)

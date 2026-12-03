@@ -1,0 +1,25 @@
+# Struts along the edges of the golden rhombohedra of the icosahedral tiling (Ammann, Kramer
+# and Neri): its cubic approximant 1/1, two periods along each axis (32 rhombohedra per
+# period, 20 prolate and 12 oblate), at 10 % relative density, with the stiffness of its
+# frame of beams. A non-periodic domain takes a window of the quasi-periodic tiling itself;
+# the planar tilings (penrose, ammann_beenker, pinwheel) are networks in the middle plane z,
+# or are stacked in layers with dimension: 3.
+model:
+  type: aperiodic_tiling
+  tiling: icosahedral          # penrose | ammann_beenker | icosahedral | pinwheel
+  edge: 1.0
+  volume_fraction: 0.1         # or radius: 0.08
+  approximant: 1               # periodic domains: the order of the periodic approximant
+  frame_stiffness: true
+domain:
+  size: 5.505527681884694      # two periods of the approximant 1/1: 4 tau^2 / sqrt(2 + tau) edges
+  periodic: true
+seed: 1
+voxels:
+  voxel_size: 0.025
+outputs:
+  directory: out/aperiodic_tiling
+  name: icosahedral
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]
