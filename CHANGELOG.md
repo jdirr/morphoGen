@@ -28,7 +28,10 @@
   iterations on 100 × 100 pixels): short runs keep the network of a warm start without
   improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a
   closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi
-  foam's (D 0.10) but stays 10 % below it. Public interface: `morphogen.fracture` (`FractureCell`, `CohesiveSolid`,
+  foam's (D 0.10) but stays 10 % below it; at the size of the paper (100 × 100 pixels, 1000
+  iterations, 4.5 hours on four processes), the foam's work beats the honeycombs' and the
+  Voronoi foam's by 10 to 22 % (that of its worst direction by 22 to 63 %) and depends the
+  least on the direction (D 0.086), its stiffness and strength 12 to 29 % lower. Public interface: `morphogen.fracture` (`FractureCell`, `CohesiveSolid`,
   `CellFracture`, `Disorder`, `FractureRose`, `fracture_rose`, `direction_dependence`,
   `direction_strain`, `path_gradient`, `ROSE`), `morphogen.optimization` (`optimize_fracture`,
   `FractureDesign`, `cvar`), `morphogen.analysis` (`motif_cell`, `cellular_descriptors`,

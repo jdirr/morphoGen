@@ -126,7 +126,13 @@ the window without breaking (their strength floor over their stiffness), so that
 stay grey; a warm start from a canonical motif avoids that stage. On 48 × 48 pixels and 600
 iterations from the uniform start (35 minutes on four processes), a closed-cell polydisperse
 foam grows whose work depends on the direction as little as a Voronoi foam's (D 0.10), yet
-10 % below the foam's and 22 % below a squashed honeycomb's ([theory.md](theory.md) §153).
+10 % below the foam's and 22 % below a squashed honeycomb's. At the size of the paper
+(100 × 100 pixels, `solid={"length": 0.025}`, 1000 iterations from the uniform start in
+random directions: 4.5 hours on four processes), the foam that grows, without symmetry,
+beats the honeycombs and the Voronoi foam: its work by 10 to 22 %, the work of its worst
+direction by 22 to 63 %, and its work depends the least on the direction (D 0.086). Its
+stiffness and its strength, which the objective ignores, are 12 to 29 % lower
+([theory.md](theory.md) §153).
 
 ## Inverse design of active structures
 

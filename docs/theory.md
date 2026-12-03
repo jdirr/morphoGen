@@ -17473,8 +17473,32 @@ work depends on the direction as little as a Voronoi foam's (D 0.100 against 0.1
 squashed honeycomb 0.154, squares 0.192), but it is 10 % below the foam's and 22 % below the
 honeycomb's (CVaR −9 % and −23 %), above that of squares (+15 %), and its modulus and peak
 stress depend more on the direction (D 0.22 and 0.12, against 0.03 and 0.01 for the foam).
-The rivalry with the bioinspired cells that the paper reports, after a thousand iterations
-on 100 × 100 pixels, is not reached at this size.
+The rivalry with the bioinspired cells that the paper reports is not reached at this size.
+
+**At the size of the paper.** On 100 × 100 pixels ($\ell$ = 2.5 pixels), from the uniform
+start, 1000 iterations in random directions (the defaults otherwise; 4 h 32 min on four
+processes, with a checkpoint every ten iterations), the objective (its mean over 25
+iterations) falls from 0.86 of its reference to about 0.6 while the projection sharpens,
+rises once $\beta$ reaches 128 (at the 241st iteration) and levels off at about 3.1 over the
+last 300 iterations; 1.4 % of the pixels stay grey. The cell is a closed-cell foam of 27 pores, large ones ringed by small
+ones — their diameters dispersed by 60 %, $\mu_2$ = 4.5 — on walls of uneven thickness
+(coefficient of variation 0.25), without symmetry: none of its rotations and reflections
+covers more than 51 % of its solid under any translation, as for a Voronoi foam of random
+seeds (55 %), against 100 % for the honeycombs. Certified in twelve directions on eight
+realizations against the canonical cells at its solid fraction (the regular honeycomb on
+100 × 173 pixels, the squashed honeycomb, a Voronoi foam), per unit area of solid: its work
+is the largest, 22 % above the regular honeycomb's, 10 % above the squashed honeycomb's and
+14 % above the foam's, its CVaR 34 %, 14 % and 15 % above theirs, the mean of its worst
+direction 63 %, 38 % and 22 % above theirs; and it depends the least on the direction (D
+0.086 [0, 0.16], a swing of 1.33; the honeycombs 0.236 [0.13, 0.33] and 0.178 [0.13, 0.22],
+the foam 0.106 [0.02, 0.17]: the design and the foam alike within the noise of eight
+realizations), as in the paper (D 0.10). The design pays for its work in stiffness and
+strength, which its objective ignores: its modulus is 28 % below the honeycombs' and 15 %
+below the foam's, its peak stress 27 to 29 % and 12 % below, and both depend on the
+direction more than those of the canonical cells (D 0.15 and 0.07, against 0.01 to 0.04;
+0.075 and 0.02 for the cell of the paper). By the descriptors its nearest motif is kagome
+(a distance of 5.0; the foam 5.8): its small pores, between walls shorter than twice the
+mean wall, lower the count of neighbours and the valence (4 each).
 
 ## References
 

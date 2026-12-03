@@ -11,7 +11,9 @@
 # peak stress and the work; rose.csv) and its nearest canonical motif given. A demonstration,
 # a few minutes on four cores at 32 x 32 pixels and 100 iterations: the objective of four
 # realizations is noisy and so short a run need not improve on its start; the designs of the
-# paper took 100 x 100 pixels (length: 0.025) and 1000 iterations.
+# paper took 100 x 100 pixels (length: 0.025) and 1000 iterations from a uniform start (no
+# initial, beta_start 1): 4.5 hours on four cores, where checkpoint: true lets the run go on
+# after a stop.
 fracture_design:
   grid: [32, 32]
   objective: work
