@@ -21,6 +21,7 @@ morphogen: rve
 morphogen: set_num_threads
 morphogen: texture
 morphogen.analysis: MEASURES
+morphogen.analysis: MOTIFS
 morphogen.analysis: AxisCovariance
 morphogen.analysis: AxisFunction
 morphogen.analysis: Betti
@@ -52,6 +53,7 @@ morphogen.analysis: burn_along
 morphogen.analysis: cell_adjacency
 morphogen.analysis: cell_neighbors
 morphogen.analysis: cell_volumes
+morphogen.analysis: cellular_descriptors
 morphogen.analysis: choquet_capacity
 morphogen.analysis: chord_lengths
 morphogen.analysis: closing
@@ -81,6 +83,8 @@ morphogen.analysis: measure
 morphogen.analysis: minkowski
 morphogen.analysis: minkowski_curves
 morphogen.analysis: morphological_covariance
+morphogen.analysis: motif_cell
+morphogen.analysis: nearest_motif
 morphogen.analysis: opening
 morphogen.analysis: particle_sizes
 morphogen.analysis: percolation_anisotropy
@@ -148,6 +152,11 @@ morphogen.analysis.morphology.granulometry(image, phase=1, radii=None, *, period
 morphogen.analysis.morphology.local_thickness(image, phase=1, *, periodic=None)
 morphogen.analysis.morphology.mean_chord_length(image, phase=1, *, periodic=None)
 morphogen.analysis.morphology.minkowski(image, phase=1, *, periodic=None)
+morphogen.analysis.motifs.MOTIFS
+morphogen.analysis.motifs.SHAPE_DESCRIPTORS
+morphogen.analysis.motifs.cellular_descriptors(binary, *, width=1.0)
+morphogen.analysis.motifs.motif_cell(name, shape=(100, 100), *, fraction=0.35, cells=2, seeds=16, width=1.0, seed=None)
+morphogen.analysis.motifs.nearest_motif(binary, *, width=1.0, motifs=('hexagon', 'squashed_honeycomb', 'square', 'triangular', 'kagome', 'running_bond', 'voronoi'), cells=2, descriptors=('pore_cv', 'neighbours', 'mu2', 'wall_cv', 'anisotropy', 'pores'), seed=0)
 morphogen.analysis.particles.Particles(labels, volumes, centroids, weights, volume)
 morphogen.analysis.particles.Particles.count
 morphogen.analysis.particles.Particles.density(self, edges=None)
@@ -897,18 +906,24 @@ morphogen.dynamics.results.read_frames(directory, manifest, mesh, paths)
 morphogen.dynamics.results.summary(result)
 morphogen.dynamics.results.write_frames(result, folder, *, prefix='frame')
 morphogen.dynamics.results.write_tables(result, folder)
+morphogen.fracture: ROSE
 morphogen.fracture: XFEM
 morphogen.fracture: Advance
 morphogen.fracture: Bilinear
+morphogen.fracture: CellFracture
 morphogen.fracture: CohesiveCell
 morphogen.fracture: CohesiveProblem
 morphogen.fracture: CohesiveResult
+morphogen.fracture: CohesiveSolid
 morphogen.fracture: Contact
 morphogen.fracture: Crack
 morphogen.fracture: CrackSolution
+morphogen.fracture: Disorder
 morphogen.fracture: DuctileGrowth
 morphogen.fracture: Exponential
 morphogen.fracture: FinitePhaseFieldProblem
+morphogen.fracture: FractureCell
+morphogen.fracture: FractureRose
 morphogen.fracture: FrontGrowth
 morphogen.fracture: Interfaces
 morphogen.fracture: KinkedCrack
@@ -929,9 +944,12 @@ morphogen.fracture: crack_mesh
 morphogen.fracture: cut_mesh
 morphogen.fracture: dcb_beam_theory
 morphogen.fracture: dcb_specimen
+morphogen.fracture: direction_dependence
+morphogen.fracture: direction_strain
 morphogen.fracture: dissipation
 morphogen.fracture: energy_release_rate
 morphogen.fracture: face_forces
+morphogen.fracture: fracture_rose
 morphogen.fracture: insert_interfaces
 morphogen.fracture: inside_elements
 morphogen.fracture: interface_law
@@ -944,6 +962,7 @@ morphogen.fracture: material_groups
 morphogen.fracture: material_nodes
 morphogen.fracture: open_cell
 morphogen.fracture: open_crack
+morphogen.fracture: path_gradient
 morphogen.fracture: phase_field_fracture
 morphogen.fracture: phase_mesh
 morphogen.fracture: phases_at
@@ -1008,6 +1027,20 @@ morphogen.fracture.cohesive.lip_tractions(nodes, interfaces, displacement, law, 
 morphogen.fracture.cohesive.plus(a, b)
 morphogen.fracture.cohesive.traction(law, separation, history=0.0, slip=None)
 morphogen.fracture.cohesive.turon_strength(young, energy, element_size, elements=3)
+morphogen.fracture.directions.FractureRose(directions, modulus, peak, work, solid_fraction, strain, curves, damage=<factory>)
+morphogen.fracture.directions.FractureRose.dependence(self, quantity, **kwargs)
+morphogen.fracture.directions.FractureRose.summary(self)
+morphogen.fracture.directions.FractureRose.values(self, quantity, specific=True)
+morphogen.fracture.directions.QUANTITIES
+morphogen.fracture.directions.ROSE
+morphogen.fracture.directions.direction_dependence(values, *, resamples=2000, seed=20261012)
+morphogen.fracture.directions.fracture_rose(density, *, width=1.0, solid=None, disorder=None, directions=(0.0, 15.0, 30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 135.0, 150.0, 165.0), realizations=8, strain=0.02, steps=40, sweeps=3, seed=None, jobs=1, progress=None)
+morphogen.fracture.disorder.Disorder(correlation_length=0.15, strength_cov=0.25, toughness_cov=0.25, cross_correlation=0.75, energy_fraction=0.99)
+morphogen.fracture.disorder.Disorder.from_config(cls, spec)
+morphogen.fracture.disorder.Disorder.gaussian_correlation
+morphogen.fracture.disorder.Disorder.sample(self, shape, spacing, count=1, seed=None)
+morphogen.fracture.disorder.Disorder.spectrum(self, shape, spacing)
+morphogen.fracture.disorder.lognormal_sigma(cov)
 morphogen.fracture.ductile.DuctileGrowth(cracks, loads, tip, far, work, factors, angles, history, solutions=<factory>, advances=<factory>)
 morphogen.fracture.ductile.DuctileGrowth.resistance(self)
 morphogen.fracture.ductile.DuctileGrowth.rows(self)
@@ -1091,6 +1124,25 @@ morphogen.fracture.periodic.SERIES
 morphogen.fracture.periodic.WINDOW
 morphogen.fracture.periodic.interface_law(spec, young, size)
 morphogen.fracture.periodic.open_cell(mesh, faces='phases', *, periodic=True)
+morphogen.fracture.pfczm.CellFracture(direction, strain, stress, modulus, damage, damage_field, solid_fraction, factorizations=0, _tape=None)
+morphogen.fracture.pfczm.CellFracture.peak
+morphogen.fracture.pfczm.CellFracture.specific_peak
+morphogen.fracture.pfczm.CellFracture.specific_work
+morphogen.fracture.pfczm.CellFracture.summary(self)
+morphogen.fracture.pfczm.CellFracture.work
+morphogen.fracture.pfczm.CohesiveSolid(young=210.0, poisson=0.3, toughness=0.0008, strength=0.32, length=0.025, plane='strain', residual=1e-09, young_floor=1e-09, toughness_floor=0.05, strength_floor=0.02, exponent=3.0)
+morphogen.fracture.pfczm.CohesiveSolid.characteristic_length
+morphogen.fracture.pfczm.CohesiveSolid.elasticity(self)
+morphogen.fracture.pfczm.CohesiveSolid.fields(self, density, strength=None, toughness=None)
+morphogen.fracture.pfczm.CohesiveSolid.from_config(cls, spec)
+morphogen.fracture.pfczm.FractureCell(shape, width=1.0, solid=None, *, damage_tol=1e-10, damage_iterations=60)
+morphogen.fracture.pfczm.FractureCell.gradient(self, result, objective='work', *, temperature=0.05, scale=None, fields=False)
+morphogen.fracture.pfczm.FractureCell.objective(self, result, objective='work', *, temperature=0.05, scale=None)
+morphogen.fracture.pfczm.FractureCell.run(self, density, direction=0.0, *, strain=0.02, steps=20, sweeps=2, strength=None, toughness=None, record=False)
+morphogen.fracture.pfczm.OBJECTIVES
+morphogen.fracture.pfczm.PLANES
+morphogen.fracture.pfczm.direction_strain(direction)
+morphogen.fracture.pfczm.path_gradient(cell, density, direction, strength, toughness, path, objective='work', temperature=0.05, scale=None)
 morphogen.fracture.phasefield.MODELS
 morphogen.fracture.phasefield.PhaseField(toughness, length, model='AT2', split='spectral', residual=1e-06, irreversibility='bound')
 morphogen.fracture.phasefield.PhaseField.critical_stress(self, modulus)
@@ -5081,16 +5133,19 @@ morphogen.optimization: OBJECTIVES
 morphogen.optimization: CellDesign
 morphogen.optimization: CellOptimization
 morphogen.optimization: DensityFilter
+morphogen.optimization: FractureDesign
 morphogen.optimization: MorphingDesign
 morphogen.optimization: MorphingOptimization
 morphogen.optimization: MorphingTarget
 morphogen.optimization: PeriodicCell
 morphogen.optimization: Symmetry
 morphogen.optimization: count_hinges
+morphogen.optimization: cvar
 morphogen.optimization: hat_filter
 morphogen.optimization: heaviside
 morphogen.optimization: initial_density
 morphogen.optimization: load_optimization_config
+morphogen.optimization: optimize_fracture
 morphogen.optimization: run_optimization
 morphogen.optimization: tensor_properties
 morphogen.optimization.cell.ELASTIC_CASES
@@ -5107,6 +5162,18 @@ morphogen.optimization.filters.Symmetry(shape, kind='none')
 morphogen.optimization.filters.Symmetry.transpose(self, x)
 morphogen.optimization.filters.heaviside(x, beta, eta=0.5)
 morphogen.optimization.filters.heaviside_derivative(x, beta, eta=0.5)
+morphogen.optimization.fracture.FRACTURE_SETTINGS
+morphogen.optimization.fracture.FractureDesign(density, design, history=<factory>, reference=1.0, settings=<factory>, iterations=0, time_s=0.0)
+morphogen.optimization.fracture.FractureDesign.binary(self, threshold=None)
+morphogen.optimization.fracture.FractureDesign.solid_fraction
+morphogen.optimization.fracture.FractureDesign.summary(self)
+morphogen.optimization.fracture.FractureDesignConfig(settings, certify, motifs, seed, jobs, directory, name, image, density, source)
+morphogen.optimization.fracture.IMAGE_FORMATS
+morphogen.optimization.fracture.XMIN
+morphogen.optimization.fracture.cvar(values, alpha=0.5, *, worst='low')
+morphogen.optimization.fracture.load_fracture_config(source, *, base_dir=None)
+morphogen.optimization.fracture.optimize_fracture(shape=(48, 48), *, width=1.0, solid=None, disorder=None, objective='work', direction=0.0, volume_fraction=0.35, batch=4, alpha=0.5, iterations=200, move=0.012, filter_radius=2.5, gray=0.04, beta_start=1.0, beta_factor=1.5, beta_max=128.0, gate=0.005, beta_patience=8, beta_interval=20, strain=0.02, steps=20, sweeps=2, local_volume=None, initial=None, dip=0.5, smooth_gradient=True, temperature=0.05, seed=None, jobs=1, checkpoint=None, checkpoint_every=10, resume=False, callback=None)
+morphogen.optimization.fracture.run_fracture_design(cfg, callback=None)
 morphogen.optimization.mma.MMA(n, m, xmin, xmax, *, move=0.5, asyinit=0.5, asyincr=1.2, asydecr=0.7, c=1000.0)
 morphogen.optimization.mma.MMA.reset(self)
 morphogen.optimization.mma.MMA.update(self, x, f0, df0, fval, dfdx)

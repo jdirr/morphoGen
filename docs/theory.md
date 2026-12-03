@@ -17301,6 +17301,205 @@ stiffness within 3 % at two curvatures; with friction, stuck (more than four tim
 $EI_{min}$, less than $EI_{max}$), then sliding ($EI_{min}$ within 2 %), and the moment left
 at zero curvature; the two layers crossing against the thin rods within 2 %.
 
+## 152. Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path (`fracture.pfczm`, `fracture.disorder`)
+
+A cellular solid breaks by cracks through its walls; how far it stretches before, and how
+much work it takes, depends on its layout. The cells of Berkovich & Buehler (2026) break by
+the phase-field cohesive zone model of Wu (2017) and Wu & Nguyen (2018), whose strength and
+toughness are those of the solid whatever the regularization length.
+
+**The cell.** A grid of $n_x \times n_y$ square pixels of side $h$ on a torus, bilinear
+elements with four Gauss points, a density $\rho$ per pixel. Under the macroscopic strain
+$e\,\hat\varepsilon$ the displacement is $e\,\hat\varepsilon\,x + u$, $u$ periodic, and the
+energy of the cell
+
+$$
+\Pi(u, d) = \int (\omega(d) + k)\,E\,\psi_1(e\hat\varepsilon + \nabla_s u)\,dA
++ \int \frac{G_c}{\pi}\Big(\frac{2d - d^2}{\ell} + \ell\,|\nabla d|^2\Big)\,dA,
+\qquad
+\omega(d) = \frac{(1-d)^2}{(1-d)^2 + a_1 d\,(1 - d/2)},
+$$
+
+$a_1 = 4\ell_{ch}/(\pi\ell)$, $\ell_{ch} = E G_c / f_t^2$ (Irwin's length) of each pixel,
+$\psi_1$ the elastic energy at unit modulus (plane strain, or plane stress), $k$ a residual
+stiffness ($10^{-9}$). In one dimension the damage band opens by the linear softening law of
+a cohesive crack, $\sigma = f_t (1 - w/w_c)$, $w_c = 2G_c/f_t$, for any $\ell$ small against
+$\ell_{ch}$. The whole stress is degraded; the damage is driven by the Rankine measure of
+the undamaged stress, $Y = \langle\sigma_1\rangle_+^2 / (2E)$ ($\sigma_1$ the largest
+principal stress in the plane), through its history $H = \max Y$ (irreversibility) and the
+bound $d_{prev} \le d \le 1$: it starts where $\sigma_1 = f_t$ ($\omega'(0) = -a_1$).
+
+**Densities and disorder.** $E = E_{min} + (E_0 - E_{min})\rho^3$, $G_c = m_G\,(G_{min} +
+(G_0 - G_{min})\rho^3)$, $f_t = m_f\,(f_{min} + (f_0 - f_{min})\rho^3)$, the floors
+$10^{-9}E_0$, $0.05\,G_0$, $0.02\,f_0$. The multipliers $m = \exp(s z - s^2/2)$, $s^2 =
+\ln(1 + c_v^2)$, are lognormal of unit mean ($c_v = 0.25$), $z$ standard Gaussian fields of
+covariance $\exp(-\tfrac{\pi}{4}(r/\ell_c)^2)$ ($\ell_c = 0.15$ of the cell), periodized:
+on the torus the covariance is diagonal in the Fourier basis, its harmonics the modes of the
+Karhunen–Loève expansion, and a field is white noise filtered by the square root of the
+spectrum, kept down to 99 % of its energy and rescaled to a unit variance. The two Gaussian
+fields have the correlation $\ln(1 + \varrho\,c_f c_G)/(s_f s_G)$ (0.756) that gives the
+multipliers theirs, $\varrho = 0.75$.
+
+**The path.** The uniaxial strain along a direction $\varphi$, $\hat\varepsilon = n \otimes
+n$, is ramped to $e = 0.02$ in steps of a few staggered sweeps: the history of the
+fluctuation of the damage before the sweep, the damage that minimizes its energy under its
+bounds (projected Newton with a backtracking line search, to a projected gradient of
+$10^{-10}$ of its scale), and, when it has moved, the fluctuation of the new damage (sparse
+factors of the stiffness, node 0 held by a spring, exact under the self-equilibrated loads of
+the cell). At fixed damage the cell is linear: the stress along the loading at the end of a
+step is $r_n = e_n\,C(d_n)$, $C(d) = \hat\varepsilon : \mathbb C^{hom}(d) : \hat\varepsilon$
+($n\cdot\Sigma\cdot n$, Hill's macroscopic stress). The work $W = \int r\,de$
+(trapezoids from the origin), the peak $\max r_n$ and the modulus $C(0)$ are those of the
+cell per unit area; per unit area of solid, divided by its solid fraction.
+
+**The derivatives.** The objective $J = \sum_n c_n r_n$ (the work), a smooth maximum $s\tau
+\ln \overline{\exp(r_n/(s\tau))}$ (the peak) or $C(0)$ is differentiated backwards along the
+whole path. The modulus of each step needs no adjoint: $C(d)$ is the least elastic energy
+over the fluctuations, $\partial C / \partial p = \sum (\partial (gE)/\partial p)\,
+\varepsilon : D_1 : \varepsilon\,w$ at its fluctuation. Each elastic solve $K(d)u = -f(d)$
+has its adjoint $K\lambda = \bar u$, the cotangent of $u$ from the histories that used it.
+Each maximum $H' = \max(H, Y)$ passes the cotangent to the branch it took. Each damage
+$d'$, stationary on its free nodes $F$ with its active set frozen, gives $\nabla^2_{FF}\Phi
+\,\mu = \bar d'_F$, then $\bar p \mathrel{-}= (\partial g_F / \partial p)^T\mu$ for the
+history, the toughness and $a_1$ of the pixels, and $\bar d_{prev} = \bar d'_L -
+\nabla^2_{LF}\Phi\,\mu$ on the nodes held at their lower bound. The cotangents of $E$, $G_c$
+and $f_t$ follow by $a_1$, then those of the densities. The derivatives are exact for the
+discrete path, almost everywhere: where a branch of a maximum or an active set changes, the
+path has a kink. Berkovich & Buehler optimized with derivatives smoothed through these
+primitives (straight-through estimators) and checked them against the exact adjoint;
+morphoGen uses the exact one.
+
+Validated in `tests/test_fracture_design.py`: the modulus of a solid cell along any
+direction is $\hat\varepsilon : \mathbb C : \hat\varepsilon$ ($C_{11}$ in plane strain);
+a band of weaker strength starts a crack across the cell, the stress peaking between the two
+strengths and falling to a few percent of its peak; the derivatives of the work, the peak
+and the modulus with respect to the densities, and of the work with respect to the strength
+and toughness of a pixel, those of central differences to $10^{-7}$ (on a cell of 10 × 10
+pixels, disordered, broken along 0 and 30 degrees). On 40 × 40 pixels, a column of strength
+$0.9 f_0$ gives the peak 0.314 for $\ell = 0.0625$ and $\ell = 0.1$ alike and works within
+4 % of each other: the band spans several pixels of stronger solid, and the work, about
+0.8 $G_c$ per unit length of crack, is below $G_c$ because the Rankine measure exceeds the
+energy that the band releases under the lateral constraint of the uniaxial strain ($C_{11}/E
+= 1.35$ in plane strain at $\nu = 0.3$). The multipliers have their mean, coefficients of
+variation and correlation within their sampling errors, and are as correlated across the
+sides of the cell as within it.
+
+## 153. Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs (`optimization.fracture`, `fracture.directions`, `analysis.motifs`)
+
+**The design** (Berkovich & Buehler 2026). The variables $x \in [10^{-3}, 1]$ of the pixels
+are filtered (periodic linear hat of radius 2.5 pixels) and projected (Heaviside of
+threshold 1/2 and sharpness $\beta$) into the densities of §152. Each iteration draws fresh
+realizations of the disorder — and, for a cell alike in every direction, a direction of
+loading for each, uniform on $[0, 180°)$ — and minimizes
+
+$$
+L = \mathrm{CVaR}_{0.5}\Big(-\frac{J_s}{J_{ref}}\Big) + 0.04 \cdot 4\,\overline{\rho(1-\rho)},
+$$
+
+the mean of the losses of the weakest half of four realizations (the conditional value at
+risk; Rockafellar & Uryasev 2000) plus a penalty of the grey densities, $J_{ref}$ the
+objective of a fixed realization at the initial design. The derivatives of each realization
+(§152), through the projection and the filter, are smoothed by the filter (the sensitivity
+filter); the method of moving asymptotes moves each variable by at most 0.012 under the
+volume constraint, and a uniform shift of the variables restores the volume of the densities
+exactly. $\beta$ grows by 1.5 from 1 once the design has settled (8 iterations at least,
+then a step of the variables below $5\cdot10^{-3}$, or 20 iterations). An optional minimum of
+the local volume — the mean density over the disks of 6 pixels, a smooth minimum of exponent
+16, at least 0.15 (Wu, Aage, Westermann & Sigmund 2018) — keeps any wall from standing
+alone. The initial design is uniform with a Gaussian dip at the centre (a uniform cell under
+a uniform strain has nothing to break first), or a canonical motif (a warm start). The
+realizations of a batch run in processes of their own.
+
+**The dependence on the direction.** A cell is run along twelve directions (0 to 165°) on
+the same realizations of its disorder: they differ by the loading alone. For the values
+$Y_{ki}$ of the direction $k$ and the realization $i$, $X = \ln Y$, the variance of the means
+of the directions, $V = \overline{(m_k - \bar m)^2}$, holds the noise of the realizations,
+$N = \overline{R_{ki}^2}/(n - 1)$ with $R$ the residuals $X - m$ centred over the directions,
+realization by realization (what the pairing removes); $D^2 = V - N$, $D = \sqrt{\max(D^2,
+0)}$: the spread of the log means over the directions, corrected for the noise of $n$
+realizations (0.1: about 10 %), with a bootstrap of the realizations for its interval
+(centred, widened by $t_{0.975,n-1}/z_{0.975}$). A deterministic quantity (the modulus) has
+its plain spread. The swing is the largest mean over the smallest. Berkovich & Buehler found
+their cell designed in random directions with $D = 0.075$, 0.02 and 0.10 for the modulus,
+the peak stress and the work, every reference cell (hexagons, honeycombs, Voronoi foams...)
+above 0.19 for one of them at least — without any point symmetry — and their prints
+confirmed it (12 directions).
+
+**Motifs.** The canonical cells are drawn on the pixels of the design at its solid fraction:
+walls of uniform thickness about the boundaries of Voronoi cells of lattices of seeds (the
+regular honeycomb, on a rectangle $\sqrt 3$ times as high as wide; the squashed honeycomb of
+a staggered square lattice; a foam of random seeds) or about segments (squares, triangles,
+kagome — the triangles of the midpoints of the edges of a triangular lattice — and the
+courses of bricks of a running bond), their thickness that whose fraction of pixels comes
+nearest to the target. The descriptors of a black-and-white cell: its pores (the components
+of the void on the torus, counted on a 2 × 2 supercell), their diameters (mean and
+coefficient of variation), the neighbours of each pore beyond a wall longer than twice the
+mean wall (the solid pixels given to their nearest pore), their variance $\mu_2$ (the
+topological disorder of Lewis and Aboav) and the mean valence of the junctions $2\langle
+n\rangle/(\langle n\rangle - 2)$ (Euler on the torus), the local thickness of the walls (mean
+and coefficient of variation) and the anisotropy $(\lambda_1 - \lambda_2)/(\lambda_1 +
+\lambda_2)$ of the structure tensor of the solid. The nearest motif is the least distance in
+the descriptors standardized by their spread over the motifs. Berkovich & Buehler compared
+their designs to the canonical motifs and to random structures by such morphometrics, by the
+embeddings of an image model and by the blind labels of language models: closed-cell,
+trivalent, polydisperse foams, of walls of uneven thickness; morphoGen keeps to the
+morphometric descriptors.
+
+**What runs here.** The descriptors tell the motifs apart: six neighbours and junctions of
+valence 3 for honeycombs and the running bond ($\mu_2 = 0$), four of valence 4 for squares,
+three of valence 6 for triangles, four for kagome ($\mu_2 = 2$, its triangles and hexagons),
+a Voronoi foam disordered ($\mu_2 \approx 1$, the diameters of its pores dispersed by 25 %)
+and nearest to the foam. The work of a cell is a rugged function of its design: a crack
+takes another path, and the objective jumps; the stiffness, smooth, rises steadily under the
+same optimizer (nearly fivefold in 25 iterations on 16 × 16 pixels). Berkovich & Buehler ran 1000
+iterations on 100 × 100 pixels on graphics processors. On 32 × 32 pixels and one or two
+hundred iterations, from a uniform grey, the design stays grey, or turns into walls that no
+longer cross the loading: the pixels of low density hold the 2 % of the window without
+breaking — their strength floor $0.02 f_0$ over their stiffness $\rho^3 E_0$ — and store
+elastic energy, which the sharper projection then takes away. A warm start from a squashed
+honeycomb at $\beta = 8$ keeps the network of walls, whose junctions the optimization rounds
+into fillets. The template `optimize_fracture` (32 × 32 pixels, $\ell$ = 2.5 pixels, a
+hundred iterations in random directions, 2.4 minutes on four processes), certified in twelve
+directions on eight realizations shared with its start: per unit area of solid, its modulus
++12 %, its peak stress +1 %, its work −2 % (its CVaR −6 %), D of the work 0.18 [0.11, 0.25]
+against 0.15 [0.09, 0.23] — the work no better than that of its start within the noise of so
+short a run. From the uniform start of the paper on 48 × 48 pixels ($\ell$ = 2.5 pixels,
+600 iterations in random directions, 35 minutes on four processes), the objective rises from
+0.66 to about 2.7 of its reference once $\beta$ reaches 128, and a closed-cell, polydisperse
+foam grows: 8 pores per cell, their diameters dispersed by 50 %, $\mu_2$ = 5.3, its walls of
+uneven thickness (coefficient of variation 0.24) — the motifs that Berkovich & Buehler
+describe. Certified in twelve directions on eight realizations, per unit area of solid: its
+work depends on the direction as little as a Voronoi foam's (D 0.100 against 0.101; the
+squashed honeycomb 0.154, squares 0.192), but it is 10 % below the foam's and 22 % below the
+honeycomb's (CVaR −9 % and −23 %), above that of squares (+15 %), and its modulus and peak
+stress depend more on the direction (D 0.22 and 0.12, against 0.03 and 0.01 for the foam).
+The rivalry with the bioinspired cells that the paper reports is not reached at this size.
+
+**At the size of the paper.** On 100 × 100 pixels ($\ell$ = 2.5 pixels), from the uniform
+start, 1000 iterations in random directions (the defaults otherwise; 4 h 32 min on four
+processes, with a checkpoint every ten iterations), the objective (its mean over 25
+iterations) falls from 0.86 of its reference to about 0.6 while the projection sharpens,
+rises once $\beta$ reaches 128 (at the 241st iteration) and levels off at about 3.1 over the
+last 300 iterations; 1.4 % of the pixels stay grey. The cell is a closed-cell foam of 27 pores, large ones ringed by small
+ones — their diameters dispersed by 60 %, $\mu_2$ = 4.5 — on walls of uneven thickness
+(coefficient of variation 0.25), without symmetry: none of its rotations and reflections
+covers more than 51 % of its solid under any translation, as for a Voronoi foam of random
+seeds (55 %), against 100 % for the honeycombs. Certified in twelve directions on eight
+realizations against the canonical cells at its solid fraction (the regular honeycomb on
+100 × 173 pixels, the squashed honeycomb, a Voronoi foam), per unit area of solid: its work
+is the largest, 22 % above the regular honeycomb's, 10 % above the squashed honeycomb's and
+14 % above the foam's, its CVaR 34 %, 14 % and 15 % above theirs, the mean of its worst
+direction 63 %, 38 % and 22 % above theirs; and it depends the least on the direction (D
+0.086 [0, 0.16], a swing of 1.33; the honeycombs 0.236 [0.13, 0.33] and 0.178 [0.13, 0.22],
+the foam 0.106 [0.02, 0.17]: the design and the foam alike within the noise of eight
+realizations), as in the paper (D 0.10). The design pays for its work in stiffness and
+strength, which its objective ignores: its modulus is 28 % below the honeycombs' and 15 %
+below the foam's, its peak stress 27 to 29 % and 12 % below, and both depend on the
+direction more than those of the canonical cells (D 0.15 and 0.07, against 0.01 to 0.04;
+0.075 and 0.02 for the cell of the paper). By the descriptors its nearest motif is kagome
+(a distance of 5.0; the foam 5.8): its small pores, between walls shorter than twice the
+mean wall, lower the count of neighbours and the valence (4 each).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18509,3 +18708,16 @@ See [specification.md](specification.md#14-references). In addition:
 * Utting, W. S., Jones, N. (1987). The response of wire rope strands to axial tensile loads
   — Part I. Experimental results and theoretical predictions. *Int. J. Mech. Sci.* 29,
   605–619.
+
+* Berkovich, J. A., Buehler, M. J. (2026). Isotropic failure without symmetry: stochastic
+  fracture topology optimization converges on and rivals bioinspired architected materials.
+  arXiv:2611.41498. Code: https://github.com/lamm-mit/crax (Apache 2.0).
+* Rockafellar, R. T., Uryasev, S. (2000). Optimization of conditional value-at-risk.
+  *J. Risk* 2, 21–41.
+* Wu, J.-Y. (2017). A unified phase-field theory for the mechanics of damage and
+  quasi-brittle failure. *J. Mech. Phys. Solids* 103, 72–99.
+* Wu, J.-Y., Nguyen, V. P. (2018). A length scale insensitive phase-field damage model for
+  brittle fracture. *J. Mech. Phys. Solids* 119, 20–42.
+* Wu, J., Aage, N., Westermann, R., Sigmund, O. (2018). Infill optimization for additive
+  manufacturing — approaching bone-like porous structures. *IEEE Trans. Vis. Comput. Graph.*
+  24, 1127–1140.

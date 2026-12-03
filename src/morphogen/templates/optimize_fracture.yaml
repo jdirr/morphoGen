@@ -1,0 +1,40 @@
+# Fracture design of a periodic cell of the plane (Berkovich & Buehler 2026): the phase-field
+# cohesive zone model of a solid whose strength and toughness vary at random (lognormal of
+# coefficient of variation 0.25, correlated over 0.15 of the cell, correlated with each other
+# at 0.75), under a uniaxial strain to 2 % along a direction drawn at random for each
+# realization. Each iteration draws four realizations and minimizes the conditional value at
+# risk of their work (the mean of the two weakest) with the exact derivatives of their loading
+# paths, the method of moving asymptotes (a step of 0.012 at most) and a sharpening
+# projection. A warm start from a squashed honeycomb keeps a network of walls; the design is
+# then certified in twelve directions on eight fresh realizations (fracture_design.json, the
+# section certification: the mean, the worst direction, the CVaR and D of the modulus, the
+# peak stress and the work; rose.csv) and its nearest canonical motif given. A demonstration,
+# a few minutes on four cores at 32 x 32 pixels and 100 iterations: the objective of four
+# realizations is noisy and so short a run need not improve on its start; the designs of the
+# paper took 100 x 100 pixels (length: 0.025) and 1000 iterations from a uniform start (no
+# initial, beta_start 1): 4.5 hours on four cores, where checkpoint: true lets the run go on
+# after a stop.
+fracture_design:
+  grid: [32, 32]
+  objective: work
+  direction: random
+  volume_fraction: 0.35
+  solid: {young: 210, poisson: 0.3, toughness: 8.0e-4, strength: 0.32, length: 0.078}
+  disorder: {correlation_length: 0.15, strength_cov: 0.25, toughness_cov: 0.25,
+             cross_correlation: 0.75}
+  initial: squashed_honeycomb
+  beta_start: 8
+  batch: 4
+  alpha: 0.5
+  iterations: 100
+  move: 0.012
+  path: {strain: 0.02, steps: 20, sweeps: 2}
+  certify: {realizations: 8, steps: 40, sweeps: 3}
+  motifs: true
+seed: 2026
+jobs: 4
+outputs:
+  directory: out/optimize_fracture
+  name: cell
+  image: [vti]
+  density: [npy]

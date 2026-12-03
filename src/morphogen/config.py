@@ -3249,7 +3249,7 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         "printability",
         "strand_mechanics",
     }
-    if "optimization" in data and "model" not in data:
+    if ("optimization" in data or "fracture_design" in data) and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
     _check_keys("configuration", data, allowed, {"model"})
     try:

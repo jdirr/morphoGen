@@ -67,6 +67,73 @@ The same from a configuration file: `morphogen template optimize_auxetic -o
 auxetic.yaml`, then `morphogen optimize auxetic.yaml`; in three dimensions, the template
 `optimize_auxetic_3d` (a cell auxetic along its three axes, on 24³ voxels).
 
+## Cells designed for their fracture
+
+`morphogen.optimization.fracture` designs periodic cells of the plane for the way they
+break (stochastic fracture topology optimization; Berkovich & Buehler 2026, [theory.md](theory.md)
+§152–153). The cell breaks by the phase-field cohesive zone model
+(`morphogen.fracture.pfczm`: the strength and the toughness of the solid independent, the
+peak stress and the work insensitive to the regularization length), its solid disordered
+(`morphogen.fracture.disorder`: lognormal strength and toughness, correlated in space and
+with each other), under a uniaxial strain along a direction, fixed or drawn at random. Each
+iteration draws fresh realizations and minimizes the conditional value at risk of their
+work (or peak stress): the design is made for its weak tail, not its mean. The derivatives
+are exact, by the adjoint of the whole loading path (checked against finite differences).
+
+```python
+from morphogen.optimization import optimize_fracture
+from morphogen.fracture import fracture_rose
+
+design = optimize_fracture(
+    (48, 48),
+    solid={"length": 0.05},  # E 210, G_c 8e-4, f_t 0.32 by default (l_ch = 1.64 cells)
+    direction="random",  # a direction per realization: alike in every direction
+    batch=4,
+    alpha=0.5,  # the mean of the two weakest of four realizations
+    initial="squashed_honeycomb",
+    beta_start=8,  # a warm start from a network of walls
+    iterations=300,
+    move=0.012,
+    jobs=4,
+    seed=1,
+)
+rose = fracture_rose(design.binary(), solid={"length": 0.05}, realizations=8, jobs=4)
+print(rose.summary()["work"])  # mean, worst direction, CVaR 0.5, D and swing
+```
+
+A long run writes its state with `checkpoint="state.npz"` (every `checkpoint_every`
+iterations) and, started again with `resume=True`, goes on from it exactly as if it had
+never stopped: the same realizations, the same design.
+
+`fracture_rose` certifies any cell in twelve directions on shared realizations: the
+modulus, the peak stress and the work of each, and `D`, the spread of their log means over
+the directions corrected for the noise of the realizations (0.1: about 10 %).
+`morphogen.analysis.motifs` draws the canonical cells (hexagons, squashed honeycomb,
+squares, triangles, kagome, running bond, Voronoi foam) at a solid fraction and gives the
+descriptors of a cellular design (its pores, their neighbours and topological disorder,
+the thickness of its walls and its anisotropy) and the motif it is nearest to.
+
+From a configuration file: `morphogen template optimize_fracture -o fracture.yaml`, then
+`morphogen optimize fracture.yaml` (a section `fracture_design`,
+[configuration.md](configuration.md)); in the interface, the tools *Fracture design of a
+cell* (Design) and *Fracture of a cell in every direction* (Fracture).
+
+The work of a cell is a rugged function of its design: a crack takes another path, and the
+objective jumps. Berkovich and Buehler ran 1000 iterations on 100 × 100 pixels. On 32 × 32
+pixels and a hundred iterations, the designs keep their cellular network but need not
+improve on their start. From a uniform grey, the pixels of low density hold the strain of
+the window without breaking (their strength floor over their stiffness), so that short runs
+stay grey; a warm start from a canonical motif avoids that stage. On 48 × 48 pixels and 600
+iterations from the uniform start (35 minutes on four processes), a closed-cell polydisperse
+foam grows whose work depends on the direction as little as a Voronoi foam's (D 0.10), yet
+10 % below the foam's and 22 % below a squashed honeycomb's. At the size of the paper
+(100 × 100 pixels, `solid={"length": 0.025}`, 1000 iterations from the uniform start in
+random directions: 4.5 hours on four processes), the foam that grows, without symmetry,
+beats the honeycombs and the Voronoi foam: its work by 10 to 22 %, the work of its worst
+direction by 22 to 63 %, and its work depends the least on the direction (D 0.086). Its
+stiffness and its strength, which the objective ignores, are 12 to 29 % lower
+([theory.md](theory.md) §153).
+
 ## Inverse design of active structures
 
 `morphogen.optimization.MorphingOptimization` places two materials that expand

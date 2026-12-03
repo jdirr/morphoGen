@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.269 |
+| Version | 1.272 |
 | Date | 2026-12-02 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -385,6 +385,10 @@ centred on morphological modelling.
 | Delivered | FR-E22 (`io.rhino`, `outputs.surface: {formats: [3dm]}`, [interop.md](interop.md#rhino-grasshopper-and-autodesk-fusion)): the bodies of the phases on a layer each, the axes of the members (struts, fibres, wires, spheres) with their radii, the model in the document's user text; the meshes of a 3DM file read back in a unit (the model `part` of a body drawn in Rhino) |
 | Delivered | FR-E23 (`interop.grasshopper`, `morphogen hops`): the components `model`, `tpms`, `lattice`, `infill`, `strand` and `printability` served through Hops, their inputs and outputs Grasshopper's (rhino3dm); checked through the protocol of Hops and over HTTP |
 | Delivered | FR-E24 (`interop.cad`, `morphogen cad install fusion\|rhino`, `morphogen cad run`): the add-in of Fusion (the command *morphoGen infill*: a solid body filled with a TPMS, a strut lattice or a spinodoid inside a shell, brought back as a mesh body or a STEP solid) and the script of Rhino 8, which run morphoGen in its own Python through a bridge (a request, the body put back in its unit by its box, the part and its result written back); the bridge checked on bodies written in centimetres |
+| Cells designed for their fracture (2026-12-02) | The stochastic fracture topology optimization of Berkovich & Buehler (2026): cells of the plane whose solid breaks by the phase-field cohesive zone model, disordered in strength and toughness, designed for the weak tail of their work in fixed or random directions, and certified in twelve directions. |
+| Delivered | FR-H57 (`fracture.pfczm`, `fracture.disorder`, `fracture.directions`, [theory.md](theory.md) §152): the cell of pixels on a torus, the degradation of the linear softening law with $a_1$ of each pixel, the Rankine driving force and its history, projected Newton under the bounds of the damage, the modulus of the damaged cell at the end of each step; the adjoint of the whole path (elastic solves, maxima, damages with their active sets frozen) against central differences to $10^{-7}$; the multipliers by the Fourier modes of the torus; `fracture_rose` and `direction_dependence` |
+| Delivered | FR-O8 (`optimization.fracture`, a section `fracture_design` of `morphogen optimize`, the template `optimize_fracture`, [theory.md](theory.md) §153): CVaR over batches of realizations and random directions, the grey penalty, the periodic filter and the sensitivity filter, MMA with a move limit and an exact shift of the volume, the gated continuation, the minimum of the local volume, warm starts, processes, checkpoints from which a stopped run goes on exactly; the stiffness rises steadily under it; the work, rugged, needs the long runs of the paper (1000 iterations on 100 × 100 pixels): short ones keep the network of a warm start without improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi foam's (D 0.10) but stays 10 % below it; at the size of the paper (100 × 100 pixels, 1000 iterations, 4.5 h on four processes) the foam's work beats the honeycombs' and the Voronoi foam's by 10 to 22 % (that of its worst direction by 22 to 63 %) and depends the least on the direction (D 0.086), its stiffness and strength 12 to 29 % lower |
+| Delivered | FR-M10 (`analysis.motifs`: `motif_cell`, `cellular_descriptors`, `nearest_motif`), FR-I12 (the tools *Fracture design of a cell* and *Fracture of a cell in every direction*) |
 
 ## 4. Scope
 
@@ -490,6 +494,7 @@ version, 0.1).
 | FR-M7 | Segmentation of grey-level images and stacks: Otsu's thresholds (one or several), smoothing and equalization, the particles and the ellipsoids of their moments, the laws of their sizes, the scores of a segmentation against a reference | S | 3d |
 | FR-M8 | Reconstruction from descriptors by gradient descent: the cells relaxed, the two-point probability at every lag and the lineal paths with their exact gradients, towards the closed forms of a model of random sets or the measures of an image; a volume from a planar section | S | 3d |
 | FR-M9 | Printability by additive manufacturing: the thinnest walls and holes against the process and the resolution, the overhangs along the six directions of the axes, the islands of the solid off the build plate, the closed cavities trapping powder; a verdict and its reasons, in the runs | S | 1d |
+| FR-M10 | Cellular motifs of the plane: the canonical cells (hexagons, squashed honeycomb, squares, triangles, kagome, running bond, Voronoi foam) at a solid fraction, the morphometric descriptors of a cellular design (pores, neighbours, topological disorder, valence, walls, anisotropy) and its nearest motif | S | 1d |
 
 ### 5.4 RVE statistics
 
@@ -546,6 +551,7 @@ version, 0.1).
 | FR-I9 | The workspace and the results in the page (0.7): a cross and an Undo on each item; the fields of the loading paths in 3D step by step without an external viewer, videos on demand only; an editor of the laws of the sizes in the forms | S | 3c |
 | FR-I10 | A tab of additive manufacturing in the interface: a part designed in one form (architecture, fraction or gradient, shape, shell, skins, supports), its printability and its files (STL, 3MF, STEP); the printability of any morphology | S | 1d |
 | FR-I11 | A tab of cables in the interface: the mechanics of a strand of the workspace or of given layers (its stiffness against the thin rods, its bending under tension with friction) | S | 1d |
+| FR-I12 | The fracture design of a cell of the plane and the fracture of a cell in every direction in the interface (the tabs Design and Fracture) | S | 1d |
 | FR-I5 | Parameter metadata (description, kind, unit, default) available programmatically, for the command line, the documentation and the future GUI | S | 1 |
 
 ### 5.7 Batch and HPC
@@ -618,6 +624,7 @@ version, 0.1).
 | FR-H54 | Micromagnetics of microstructures: the magnetic domains of ferromagnetic phases (exchange, anisotropy along the grains, applied and demagnetizing fields) on voxels, their relaxation and their dynamics, hysteresis loops (coercive field, remanence); in the interface | S | 1d |
 | FR-H55 | Assemblies of beams with deformable sections in contact and friction (Durville): the beams, their contact by intermediate geometries whether they touch along lines or cross at points, Coulomb's friction with its history | S | 1d |
 | FR-H56 | Homogenization of strands: the cell of a strand periodic along its axis under the strains of a beam (tension, torsion, bending), its resultants and tangent stiffness, the bending with friction under tension (stick, slip, hysteresis); against the thin-rod theory and Papailiou's bounds; in the runs and the interface | S | 1d |
+| FR-H57 | Fracture of periodic cells of the plane by the phase-field cohesive zone model (strength and toughness independent of the regularization length): densities, a solid of correlated lognormal strength and toughness, a uniaxial strain along a direction, the work, peak stress and modulus, the exact derivatives of the whole path; the fracture in twelve directions on shared realizations and its dependence on the direction (D corrected for the noise, the swing) | S | 1d |
 
 ### 5.9 Cellular automata and lattice growth
 
@@ -653,6 +660,7 @@ version, 0.1).
 | FR-O5 | Designs exported as lattice microstructures (level set from the densities) for meshing and finite element validation; configuration files and `morphogen optimize` | M | 3a |
 | FR-O6 | Validation against exact solutions, finite differences and Hashin–Shtrikman bounds; black-and-white designs checked for hinges (voxels touching only along an edge or at a corner) and re-evaluated on a finer grid | M | 3a |
 | FR-O7 | Inverse design of active structures: layouts of two materials (and voids) that expand with a stimulus, for target displacements at equilibrium or along a diffusion in time, with exact adjoint sensitivities verified against finite differences | S | 3d |
+| FR-O8 | Cells of the plane designed for their fracture (stochastic fracture topology optimization): the conditional value at risk of their work, peak stress or modulus over realizations of a disordered solid and directions drawn at random, the exact derivatives of the paths, the method of moving asymptotes with a gated continuation of the projection, a minimum of the local volume, warm starts from canonical motifs; configuration files (`fracture_design`), processes and checkpoints | S | 1d |
 
 ### 5.12 Results database and Ashby charts
 
@@ -1479,6 +1487,9 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.267 | 2026-12-02 | Rhino files: bodies on layers, the axes of the members, read back (FR-E22, §3.12) |
 | 1.268 | 2026-12-02 | Components of Grasshopper through Hops (FR-E23, §3.12) |
 | 1.269 | 2026-12-02 | The add-in of Autodesk Fusion and the script of Rhino, through a bridge (FR-E24, §3.12) |
+| 1.270 | 2026-12-02 | The fracture of periodic cells of the plane by the phase-field cohesive zone model, their solid disordered, the exact derivatives of the path; their fracture in every direction (FR-H57, §3.12) |
+| 1.271 | 2026-12-02 | Cells designed for their fracture: stochastic fracture topology optimization (FR-O8, §3.12) |
+| 1.272 | 2026-12-02 | Canonical cellular motifs and their descriptors; the tools of the interface (FR-M10, FR-I12, §3.12) |
 
 ## 14. References
 

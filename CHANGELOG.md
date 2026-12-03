@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+* Cells of the plane designed for their fracture, after Berkovich & Buehler (2026,
+  stochastic fracture topology optimization; [docs/design.md](docs/design.md#cells-designed-for-their-fracture),
+  [docs/theory.md](docs/theory.md) §152–153). Periodic cells of pixels that break by the
+  phase-field cohesive zone model of Wu and Nguyen (`morphogen.fracture.pfczm`: the strength
+  and the toughness of the solid independent, the peak stress and the work insensitive to
+  the regularization length; plane strain or plane stress), their densities by SIMP, their
+  solid disordered in strength and toughness (`morphogen.fracture.disorder`: correlated
+  lognormal multipliers by the Fourier modes of the torus), under a uniaxial strain along
+  any direction: the work, the peak stress and the modulus, and their exact derivatives with
+  respect to the densities, the strength and the toughness of each pixel, by the adjoint of
+  the whole loading path (checked against finite differences). Their design
+  (`morphogen.optimization.fracture.optimize_fracture`): the conditional value at risk of
+  the work (or peak stress, or modulus) over fresh realizations and random directions, the
+  method of moving asymptotes, the gated continuation of the projection, a minimum of the
+  local volume, warm starts from canonical motifs, processes, checkpoints from which a
+  stopped run goes on exactly; from a configuration file (a
+  section `fracture_design` of `morphogen optimize`, the template `optimize_fracture`). Their
+  fracture in twelve directions on shared realizations and its dependence on the direction
+  (`morphogen.fracture.directions`: `fracture_rose`, `direction_dependence`: D corrected for
+  the noise, the swing). The canonical cellular motifs and the descriptors of a cellular
+  design (`morphogen.analysis.motifs`). The tools *Fracture design of a cell* (Design) and
+  *Fracture of a cell in every direction* (Fracture) of the interface. The stiffness rises
+  steadily under the optimizer; the work, rugged, needs the long runs of the paper (1000
+  iterations on 100 × 100 pixels): short runs keep the network of a warm start without
+  improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a
+  closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi
+  foam's (D 0.10) but stays 10 % below it; at the size of the paper (100 × 100 pixels, 1000
+  iterations, 4.5 hours on four processes), the foam's work beats the honeycombs' and the
+  Voronoi foam's by 10 to 22 % (that of its worst direction by 22 to 63 %) and depends the
+  least on the direction (D 0.086), its stiffness and strength 12 to 29 % lower. Public interface: `morphogen.fracture` (`FractureCell`, `CohesiveSolid`,
+  `CellFracture`, `Disorder`, `FractureRose`, `fracture_rose`, `direction_dependence`,
+  `direction_strain`, `path_gradient`, `ROSE`), `morphogen.optimization` (`optimize_fracture`,
+  `FractureDesign`, `cvar`), `morphogen.analysis` (`motif_cell`, `cellular_descriptors`,
+  `nearest_motif`, `MOTIFS`).
 * Rhino, Grasshopper and Autodesk Fusion ([docs/interop.md](docs/interop.md#rhino-grasshopper-and-autodesk-fusion),
   the extra `morphogen[rhino]`: McNeel's `rhino3dm` and `ghhops-server`). Rhino files
   (`morphogen.io.rhino`, `outputs.surface: {formats: [3dm]}`): the bodies of the phases on
