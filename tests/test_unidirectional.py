@@ -21,6 +21,8 @@ from morphogen.homogenization import Material, homogenize
 from morphogen.homogenization.postprocess import engineering_constants
 from morphogen.homogenization.unidirectional import (
     Hill,
+    coated_cylinders,
+    coated_transverse_shear,
     composite_cylinders,
     fibre_directions,
     hill_moduli,
@@ -117,6 +119,48 @@ def test_conductivities_and_expansions():
     f, m = hill_moduli(CARBON), hill_moduli(EPOXY)
     slope = (tow.moduli.l - m.l) / (tow.moduli.k - m.k)
     assert slope == pytest.approx((f.l - m.l) / (f.k - m.k), rel=1e-12)
+
+
+def test_coated_cylinders():
+    """Fibres in a coating (three phases): the composite cylinders folded from the core
+    outwards, exact for k, l, n, p and the conductivities; the transverse shear of the
+    generalized self-consistent scheme of the layers (Hervé & Zaoui), that of Christensen &
+    Lo when the coating is of the fibre or of the matrix, and growing with the stiffness of
+    the coating; transversely isotropic layers; a layer of no fraction left out."""
+    coating = Material(young=10.0, poisson=0.3, conductivity=0.5, expansion=30e-6)
+    fractions = [0.4, 0.15, 0.45]
+    r = coated_cylinders([GLASS, coating, EPOXY], fractions)
+    inner = composite_cylinders(GLASS, coating, 0.4 / 0.55)
+    folded = composite_cylinders(inner.material(), EPOXY, 0.55)
+    for name in ("k", "l", "n", "p"):
+        assert getattr(r.moduli, name) == pytest.approx(getattr(folded.moduli, name), rel=1e-12)
+    assert r.conductivity == pytest.approx(folded.conductivity, rel=1e-12)
+    assert r.fibre_fraction == pytest.approx(0.55)
+    as_fibre = coated_cylinders([GLASS, GLASS, EPOXY], fractions)
+    as_matrix = coated_cylinders([GLASS, EPOXY, EPOXY], fractions)
+    lo_fibre = composite_cylinders(GLASS, EPOXY, 0.55)
+    lo_matrix = composite_cylinders(GLASS, EPOXY, 0.4)
+    assert as_fibre.moduli.m == pytest.approx(lo_fibre.moduli.m, rel=1e-10)
+    assert as_matrix.moduli.m == pytest.approx(lo_matrix.moduli.m, rel=1e-10)
+    assert lo_matrix.moduli.m < r.moduli.m < lo_fibre.moduli.m
+    stiffer = coated_cylinders([GLASS, Material(young=30.0, poisson=0.3), EPOXY], fractions)
+    assert r.moduli.m < stiffer.moduli.m < lo_fibre.moduli.m
+    # the layers as Hill's moduli, the fractions normalized, a layer of no fraction
+    layers = [hill_moduli(m) for m in (GLASS, coating, EPOXY)]
+    assert coated_transverse_shear(layers, [8, 3, 9]) == pytest.approx(r.moduli.m, rel=1e-12)
+    skipped = coated_cylinders([GLASS, coating, EPOXY], [0.55, 0.0, 0.45])
+    assert skipped.moduli.m == pytest.approx(lo_fibre.moduli.m, rel=1e-10)
+    tow = coated_cylinders([CARBON, coating, EPOXY], fractions)
+    assert tow.conductivity[1] == pytest.approx(0.4 * 50.0 + 0.15 * 0.5 + 0.45 * 0.2)
+    bare = composite_cylinders(CARBON, EPOXY, 0.55)
+    assert tow.moduli.m < bare.moduli.m and tow.moduli.n < bare.moduli.n
+    for scheme in ("lower", "upper"):  # the transverse shear of the fold
+        other = coated_cylinders([GLASS, coating, EPOXY], fractions, transverse_shear=scheme)
+        core = composite_cylinders(GLASS, coating, 0.4 / 0.55, transverse_shear=scheme)
+        again = composite_cylinders(core.material(), EPOXY, 0.55, transverse_shear=scheme)
+        assert other.moduli.m == pytest.approx(again.moduli.m, rel=1e-12)
+    with pytest.raises(ValueError):
+        coated_cylinders([GLASS, EPOXY], [0.5])
 
 
 def test_tows_as_materials():

@@ -203,6 +203,13 @@ class TetMesh:
         ``keep`` of this one; ``numbers``: the new numbers of its nodes, -1 for those
         that are left out)."""
         sel = slice(None) if keep is None else keep
+        metadata = dict(self.metadata)
+        if keep is None and metadata.get("region") and metadata.get("volume"):
+            # all the elements of a region that they fill, moved: the volume of the region
+            # is theirs (not for a porous mesh, whose region is larger than its elements)
+            before = float(np.abs(self.volumes()).sum())
+            if abs(before - float(metadata["volume"])) <= 1e-9 * float(metadata["volume"]):
+                metadata["volume"] = float(np.abs(element_volumes(nodes, elements)).sum())
         sharp, sharp_pieces = self.sharp, self.sharp_pieces
         if sharp is not None and numbers is not None:
             moved = numbers[sharp]
@@ -216,7 +223,7 @@ class TetMesh:
             lower=self.lower,
             upper=self.upper,
             periodic=self.periodic,
-            metadata=dict(self.metadata),
+            metadata=metadata,
             cell=None if self.cell is None else self.cell[sel],
             orientations=self.orientations,
             whole=self.whole,
@@ -244,6 +251,11 @@ class TetMesh:
 
     @property
     def box_volume(self) -> float:
+        """The volume of the volume element: that of the box, or that of the region of
+        the mesh recorded when it was made (``metadata["volume"]`` of the meshes of a
+        ball, :func:`~morphogen.mesh.ball.ball_mesh`), over which the solvers average."""
+        if self.metadata.get("region") and self.metadata.get("volume"):
+            return float(self.metadata["volume"])
         return float(np.prod(self.size))
 
     def volumes(self) -> np.ndarray:

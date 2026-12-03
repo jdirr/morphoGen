@@ -268,14 +268,19 @@ KINDS = {
     "dynamic_stiffness": "stiffness",
     "complex_conductivity": "conductivity",
     "refractive_index": "permittivity",
+    "wave_attenuation": "waves",
 }
 
 
 def entry_names(prop: str, count: int) -> tuple[str, ...]:
-    """The names of the scalar entries (:meth:`HarmonicResponse.entries`) of a harmonic
-    property (``dynamic_stiffness``, ``complex_conductivity``, ``refractive_index``) at
-    ``count`` frequencies or wavelengths, numbered from 1: the columns of the tables of
-    results and the quantities of the statistics of RVE studies."""
+    """The names of the scalar entries (:meth:`HarmonicResponse.entries`, and
+    :meth:`~morphogen.homogenization.attenuation.WaveAttenuation.entries` of the waves) of
+    a harmonic property (``dynamic_stiffness``, ``complex_conductivity``,
+    ``refractive_index``, ``wave_attenuation``) at ``count`` frequencies or wavelengths,
+    numbered from 1: the columns of the tables of results and the quantities of the
+    statistics of RVE studies."""
+    from morphogen.homogenization.attenuation import STEMS
+
     if prop not in KINDS:
         raise ValueError(f"harmonic property: one of {tuple(KINDS)}, got {prop!r}")
     stems = {
@@ -283,6 +288,7 @@ def entry_names(prop: str, count: int) -> tuple[str, ...]:
                       "young_storage", "young_loss", "shear_tan_delta"),
         "conductivity": ("conductivity", "permittivity"),
         "permittivity": ("index", "extinction"),
+        "waves": STEMS,
     }[KINDS[prop]]  # fmt: skip
     return tuple(f"{stem}_{k}" for k in range(1, int(count) + 1) for stem in stems)
 
@@ -597,6 +603,20 @@ def _mesh_stiffness(mesh: TetMesh, materials, freqs, dtemp, tol, maxiter, solver
                                maxiter=maxiter, integration=integration)  # fmt: skip
     if problem.empty:
         raise ValueError("dynamic stiffness: no material carries the mesh")
+    viscous = viscous_rows(problem, materials)
+    if not viscous:
+        log.info("dynamic stiffness: no viscoelastic phase, the stiffness is real")
+    tensors = np.zeros((freqs.size, 6, 6), dtype=complex)
+    iterations = np.zeros(freqs.size, dtype=int)
+    for i, omega in enumerate(freqs):
+        laws = complex_laws(problem.table.matrices, viscous, omega, dtemp)
+        tensors[i], iterations[i] = _mesh_tensor(problem, problem.mat, laws)
+    return HarmonicResponse("stiffness", freqs, tensors, iterations)
+
+
+def viscous_rows(problem, materials: dict[int, Material]) -> list:
+    """The viscoelastic phases of the elastic problem of a mesh (its pores left out): the
+    rows of its table of laws that each one holds, with its material."""
     viscous = []
     for p in np.unique(problem.mesh.phase):
         m = materials[int(p)]
@@ -604,18 +624,19 @@ def _mesh_stiffness(mesh: TetMesh, materials, freqs, dtemp, tol, maxiter, solver
             continue
         rows = np.unique(problem.mat[problem.mesh.phase == p])
         viscous.append((rows[rows >= 0], m))
-    if not viscous:
-        log.info("dynamic stiffness: no viscoelastic phase, the stiffness is real")
-    tensors = np.zeros((freqs.size, 6, 6), dtype=complex)
-    iterations = np.zeros(freqs.size, dtype=int)
-    for i, omega in enumerate(freqs):
-        laws = problem.table.matrices.astype(complex)
-        for rows, m in viscous:
-            k, g = m.viscoelasticity.complex_moduli(omega, *bulk_shear(m.young, m.poisson), dtemp)
-            lame = k - 2.0 * g / 3.0
-            laws[rows] = lame * isotropic_matrix(1.0, 0.0) + g * isotropic_matrix(0.0, 1.0)
-        tensors[i], iterations[i] = _mesh_tensor(problem, problem.mat, laws)
-    return HarmonicResponse("stiffness", freqs, tensors, iterations)
+    return viscous
+
+
+def complex_laws(matrices: np.ndarray, viscous: list, omega: float, dtemp: float = 0.0):
+    """The laws of a table (rows x 6 x 6) at the angular frequency ``omega``, those of its
+    ``viscous`` rows (:func:`viscous_rows`) at the complex moduli of their Prony series (at
+    the change of temperature ``dtemp``)."""
+    laws = np.asarray(matrices).astype(complex)
+    for rows, m in viscous:
+        k, g = m.viscoelasticity.complex_moduli(omega, *bulk_shear(m.young, m.poisson), dtemp)
+        lame = k - 2.0 * g / 3.0
+        laws[rows] = lame * isotropic_matrix(1.0, 0.0) + g * isotropic_matrix(0.0, 1.0)
+    return laws
 
 
 def _mesh_transport(mesh: TetMesh, materials, physics, solver, tol, maxiter):

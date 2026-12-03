@@ -8,6 +8,10 @@ elastic constants (``young`` and ``poisson``, ``bulk`` and ``shear``, ``cubic``,
 ``hexagonal``, ``transversely_isotropic`` or ``stiffness``), its other properties
 (:data:`PROPERTIES`) and its behaviours (:data:`BEHAVIOURS`), each value a number in SI
 units or a string of the number and its unit (:func:`~morphogen.library.units.quantity`).
+The elastic constants of a crystal are those of its symmetry in its axes
+(:data:`CRYSTAL_CONSTANTS`: cubic, hexagonal, trigonal, orthorhombic), those of a material
+with axes of its own its engineering constants (``transversely_isotropic`` about its axis 3,
+:data:`TRANSVERSE`; ``orthotropic`` in its axes 1, 2, 3, :data:`ORTHOTROPIC`).
 """
 
 from __future__ import annotations
@@ -78,14 +82,32 @@ TENSORS = ("conductivity", "expansion", "electrical_conductivity", "permittivity
 #: Material` holds (the others are given by :meth:`Entry.value`)
 MATERIAL = ("density", *TENSORS, "refractive_index")
 #: The forms of the elastic constants of an entry
-ELASTIC = ("young", "poisson", "bulk", "shear", "cubic", "hexagonal", "transversely_isotropic",
-           "stiffness")  # fmt: skip
+ELASTIC = ("young", "poisson", "bulk", "shear", "cubic", "hexagonal", "trigonal", "orthorhombic",
+           "transversely_isotropic", "orthotropic", "stiffness")  # fmt: skip
+#: The elastic constants of a crystal of each symmetry in its axes (Voigt's order 11, 22,
+#: 33, 23, 31, 12): cubic; hexagonal, its axis c along the axis 3 (C66 = (C11 - C12) / 2);
+#: trigonal of the classes 32, 3m and -3m, its axis c along the axis 3 and its axis 1
+#: along a diad (C24 = -C14, C56 = C14, C66 = (C11 - C12) / 2); orthorhombic in the axes
+#: of its three diads
+CRYSTAL_CONSTANTS: dict[str, tuple[str, ...]] = {
+    "cubic": ("C11", "C12", "C44"),
+    "hexagonal": ("C11", "C12", "C13", "C33", "C44"),
+    "trigonal": ("C11", "C12", "C13", "C14", "C33", "C44"),
+    "orthorhombic": ("C11", "C12", "C13", "C22", "C23", "C33", "C44", "C55", "C66"),
+}
 #: The engineering constants of a material transversely isotropic about its axis 3 (the
 #: fibres): its axial and transverse Young's moduli, the axial Poisson's ratio (the
 #: transverse contraction of an axial tension), the axial shear modulus (planes that hold
 #: the axis), and the transverse shear modulus or Poisson's ratio
 TRANSVERSE = ("axial_young", "transverse_young", "axial_poisson", "axial_shear",
               "transverse_shear", "transverse_poisson")  # fmt: skip
+#: The engineering constants of a material orthotropic in its axes 1, 2, 3: its Young's
+#: moduli, its shear moduli (of the planes 23, 13 and 12), and one Poisson's ratio of each
+#: pair, ``poisson_ij`` the contraction along j of a tension along i (``nu_ji = nu_ij E_j /
+#: E_i``): the wood of a tree (its radial, tangential and longitudinal axes), a bone
+ORTHOTROPIC = ("young_1", "young_2", "young_3", "shear_23", "shear_13", "shear_12",
+               "poisson_12", "poisson_21", "poisson_13", "poisson_31", "poisson_23",
+               "poisson_32")  # fmt: skip
 #: The behaviours an entry may give its material on request (in the form of the
 #: configurations: :meth:`~morphogen.homogenization.laws.Hyperelasticity.from_config`,
 #: :meth:`~morphogen.homogenization.behaviours.Plasticity.from_config`), and their
@@ -142,21 +164,87 @@ def _transverse_stiffness(c: dict) -> tuple[float, ...]:
     return tuple(float(d[i, j]) for i, j in ((0, 0), (0, 1), (0, 2), (2, 2), (3, 3)))
 
 
+def crystal_stiffness(kind: str, values) -> np.ndarray:
+    """The stiffness (6 x 6, Voigt's order 11, 22, 33, 23, 31, 12) of a crystal of the
+    symmetry ``kind`` from its constants in its axes (:data:`CRYSTAL_CONSTANTS`)."""
+    c = dict(zip(CRYSTAL_CONSTANTS[kind], values, strict=True))
+    d = np.zeros((6, 6))
+    if kind == "orthorhombic":
+        for name, value in c.items():
+            i, j = int(name[1]) - 1, int(name[2]) - 1
+            d[i, j] = d[j, i] = value
+        return d
+    d[0, 0] = d[1, 1] = c["C11"]
+    d[0, 1] = d[1, 0] = c["C12"]
+    d[3, 3] = d[4, 4] = c["C44"]
+    if kind == "cubic":
+        d[2, 2], d[5, 5] = c["C11"], c["C44"]
+        d[0, 2] = d[2, 0] = d[1, 2] = d[2, 1] = c["C12"]
+        return d
+    d[2, 2] = c["C33"]
+    d[0, 2] = d[2, 0] = d[1, 2] = d[2, 1] = c["C13"]
+    d[5, 5] = 0.5 * (c["C11"] - c["C12"])
+    if kind == "trigonal":
+        d[0, 3] = d[3, 0] = d[4, 5] = d[5, 4] = c["C14"]
+        d[1, 3] = d[3, 1] = -c["C14"]
+    return d
+
+
+def orthotropic_stiffness(constants: dict) -> np.ndarray:
+    """The stiffness (6 x 6) of an orthotropic material in its axes from its engineering
+    constants (:data:`ORTHOTROPIC`): the inverse of its compliance, ``S_ii = 1 / E_i``,
+    ``S_ij = -nu_ij / E_i``, ``S_44 = 1 / G_23``, ``S_55 = 1 / G_13``, ``S_66 = 1 /
+    G_12``."""
+    young = [constants[f"young_{i}"] for i in (1, 2, 3)]
+    s = np.zeros((6, 6))
+    s[[0, 1, 2], [0, 1, 2]] = [1.0 / e for e in young]
+    for i, j in ((1, 2), (1, 3), (2, 3)):
+        nu = constants.get(f"poisson_{i}{j}")
+        if nu is None:  # given the other of the pair
+            nu = constants[f"poisson_{j}{i}"] * young[i - 1] / young[j - 1]
+        s[i - 1, j - 1] = s[j - 1, i - 1] = -nu / young[i - 1]
+    for k, plane in enumerate(("23", "13", "12")):
+        s[3 + k, 3 + k] = 1.0 / constants[f"shear_{plane}"]
+    if np.linalg.eigvalsh(s).min() <= 0.0:
+        raise ValueError("orthotropic: the constants of a stable material")
+    return np.linalg.inv(s)
+
+
+def _orthotropic(raw) -> dict:
+    """The engineering constants of an orthotropic material in SI units, checked."""
+    needed = ("young_1", "young_2", "young_3", "shear_23", "shear_13", "shear_12")
+    pairs = [{f"poisson_{i}{j}", f"poisson_{j}{i}"} for i, j in ("12", "13", "23")]
+    if (not isinstance(raw, dict) or set(raw) - set(ORTHOTROPIC) or not set(needed) <= set(raw)
+            or any(len(p & set(raw)) != 1 for p in pairs)):  # fmt: skip
+        raise ValueError(
+            "orthotropic: young_1, young_2, young_3, shear_23, shear_13, shear_12, and "
+            "poisson_12 or poisson_21, poisson_13 or poisson_31, poisson_23 or poisson_32"
+        )
+    c = {k: quantity(raw[k], "ratio" if k.startswith("poisson") else "stress")
+         for k in ORTHOTROPIC if k in raw}  # fmt: skip
+    _positive("orthotropic", tuple(c[k] for k in needed))
+    orthotropic_stiffness(c)
+    return c
+
+
 def _elasticity(data: dict) -> tuple | None:
     """The elastic constants of an entry, in SI units: ``("isotropic", (E, nu))``,
-    ``("cubic", (c11, c12, c44))``, ``("hexagonal", (c11, c12, c13, c33, c44))``,
-    ``("transversely_isotropic", {constants})`` or ``("stiffness", 6 x 6)``."""
+    ``("cubic", (c11, c12, c44))``, ``("hexagonal", (c11, c12, c13, c33, c44))``, those of
+    the other crystals (``trigonal``, ``orthorhombic``: :data:`CRYSTAL_CONSTANTS`),
+    ``("transversely_isotropic", {constants})``, ``("orthotropic", {constants})`` or
+    ``("stiffness", 6 x 6)``."""
     from morphogen.homogenization.materials import Material, young_poisson
 
     given = [k for k in ELASTIC if k in data]
     if not given:
         return None
     pairs = ({"young", "poisson"}, {"bulk", "shear"})
-    if set(given) not in [*pairs, {"cubic"}, {"hexagonal"}, {"transversely_isotropic"},
-                          {"stiffness"}]:  # fmt: skip
+    alone = [{k} for k in ELASTIC if k not in ("young", "poisson", "bulk", "shear")]
+    if set(given) not in [*pairs, *alone]:
         raise ValueError(
             "the elastic constants: young and poisson, bulk and shear, cubic, hexagonal, "
-            f"transversely_isotropic or stiffness (one of them), got {', '.join(given)}"
+            "trigonal, orthorhombic, transversely_isotropic, orthotropic or stiffness (one "
+            f"of them), got {', '.join(given)}"
         )
     if "young" in given:
         young, poisson = quantity(data["young"], "stress"), quantity(data["poisson"], "ratio")
@@ -190,8 +278,10 @@ def _elasticity(data: dict) -> tuple | None:
                                              c["axial_shear"]))  # fmt: skip
         _transverse_stiffness(c)
         return ("transversely_isotropic", c)
+    if kind == "orthotropic":
+        return ("orthotropic", _orthotropic(data[kind]))
     values = quantity(data[kind], "stress")
-    count = {"cubic": 3, "hexagonal": 5, "stiffness": 36}[kind]
+    count = len(CRYSTAL_CONSTANTS[kind]) if kind in CRYSTAL_CONSTANTS else 36
     values = values if isinstance(values, tuple) else (values,)
     if len(values) != count:
         raise ValueError(f"{kind}: {count} constants, got {len(values)}")
@@ -199,9 +289,14 @@ def _elasticity(data: dict) -> tuple | None:
         Material.cubic(*values)  # positive definite
     elif kind == "hexagonal":
         Material.hexagonal(*values)
-    else:
+    elif kind == "stiffness":
         values = tuple(tuple(values[6 * i : 6 * i + 6]) for i in range(6))
         Material.anisotropic(values)
+    else:
+        try:
+            Material.anisotropic(crystal_stiffness(kind, values))
+        except ValueError:
+            raise ValueError(f"{kind}: the constants of a stable crystal") from None
     return (kind, values)
 
 
@@ -358,7 +453,8 @@ class Entry:
     @property
     def symmetry(self) -> str:
         """The symmetry of its elasticity: ``isotropic``, ``cubic``, ``hexagonal``,
-        ``transversely_isotropic`` or ``anisotropic`` (``none`` for a fluid)."""
+        ``trigonal``, ``orthorhombic``, ``transversely_isotropic``, ``orthotropic`` or
+        ``anisotropic`` (``none`` for a fluid)."""
         if self.elasticity is None:
             return "none"
         return {"stiffness": "anisotropic"}.get(self.elasticity[0], self.elasticity[0])
@@ -454,6 +550,10 @@ class Entry:
             return {"young": young / stress, "poisson": poisson}
         if kind == "transversely_isotropic":
             return {"hexagonal": [v / stress for v in _transverse_stiffness(values)]}
+        if kind == "orthotropic":
+            return {"stiffness": (orthotropic_stiffness(values) / stress).tolist()}
+        if kind in ("trigonal", "orthorhombic"):
+            return {"stiffness": (crystal_stiffness(kind, values) / stress).tolist()}
         if kind == "stiffness":
             return {"stiffness": [[v / stress for v in row] for row in values]}
         return {kind: [v / stress for v in values]}
@@ -462,7 +562,9 @@ class Entry:
         """The material of the entry as a mapping of the configurations
         (:meth:`~morphogen.homogenization.materials.Material.from_config`), its values in
         ``units``: its elastic constants (those of a crystal in its axes, those of a
-        transversely isotropic material as hexagonal ones about the axis 3), its density,
+        transversely isotropic material as hexagonal ones about the axis 3, those of a
+        trigonal or orthorhombic crystal and of an orthotropic material as their stiffness
+        in their axes), its density,
         its conductivities, expansion, electrical conductivity, permittivity, permeability
         and refractive index; with ``behaviour``, that one of its behaviours. ``isotropic``:
         a crystal or an anisotropic material as the polycrystal of its Hill average
@@ -529,23 +631,22 @@ class Entry:
             kind, values = self.elasticity
             stress = units.factor("stress")
             axes = "the axes of the crystal"
-            if kind == "transversely_isotropic":
-                for key in TRANSVERSE:
+            if kind in ("transversely_isotropic", "orthotropic"):
+                for key in TRANSVERSE if kind == "transversely_isotropic" else ORTHOTROPIC:
                     if key in values:
-                        scale = 1.0 if key.endswith("poisson") else stress
-                        rows.append(_row(key, values[key] / scale,
-                                         "" if scale == 1.0 else units.name("stress"),
-                                         _TRANSVERSE_NAMES[key]))  # fmt: skip
+                        modulus = "poisson" not in key
+                        rows.append(_row(key, values[key] / (stress if modulus else 1.0),
+                                         units.name("stress") if modulus else "",
+                                         _ENGINEERING_NAMES[key]))  # fmt: skip
+            if kind == "transversely_isotropic":
                 kind, values = "hexagonal", _transverse_stiffness(values)
                 axes = "the axes of the fibre, its axis 3 along it"
-            if kind in ("cubic", "hexagonal"):
-                names = {"cubic": ("C11", "C12", "C44"),
-                         "hexagonal": ("C11", "C12", "C13", "C33", "C44")}[kind]  # fmt: skip
-                for n, v in zip(names, values, strict=True):
+            if kind in CRYSTAL_CONSTANTS:
+                for n, v in zip(CRYSTAL_CONSTANTS[kind], values, strict=True):
                     rows.append(_row(n, v / stress, units.name("stress"),
                                      f"elastic constant in {axes}"))  # fmt: skip
             note = "" if self.isotropic else " (Hill's average over the orientations)"
-            for key in () if kind == "hexagonal" and self.symmetry != "hexagonal" else (
+            for key in () if self.symmetry == "transversely_isotropic" else (
                     "young", "poisson", "bulk", "shear"):  # fmt: skip
                 rows.append(_row(key, self.value(key, units), self.unit(key, units),
                                  DERIVED[key][1] + note))  # fmt: skip
@@ -561,13 +662,21 @@ class Entry:
         return rows
 
 
-#: What the engineering constants of a transversely isotropic material are
-_TRANSVERSE_NAMES = {
+#: What the engineering constants of a transversely isotropic or orthotropic material are
+_ENGINEERING_NAMES = {
     "axial_young": "Young's modulus along the axis",
     "transverse_young": "Young's modulus across the axis",
     "axial_poisson": "Poisson's ratio of a tension along the axis",
     "axial_shear": "shear modulus of the planes that hold the axis",
     "transverse_poisson": "Poisson's ratio of the transverse plane",
+    **{f"young_{i}": f"Young's modulus along the axis {i}" for i in "123"},
+    **{f"shear_{p}": f"shear modulus of the plane {p}" for p in ("23", "13", "12")},
+    **{
+        f"poisson_{i}{j}": f"Poisson's ratio: the contraction along {j} of a tension along {i}"
+        for i in "123"
+        for j in "123"
+        if i != j
+    },
 }
 
 
@@ -606,10 +715,10 @@ def _check_values(values: dict, elasticity) -> None:
     for key, value in values.items():
         if key in TENSORS:
             n = len(value) if isinstance(value, tuple) else 1
-            if n == 2 and kind not in ("hexagonal", "transversely_isotropic"):
+            if n == 2 and kind not in ("hexagonal", "trigonal", "transversely_isotropic"):
                 raise ValueError(
-                    f"{key}: two values (the transverse plane, the axis) for a hexagonal or "
-                    "transversely isotropic material"
+                    f"{key}: two values (the transverse plane, the axis) for a hexagonal, "
+                    "trigonal or transversely isotropic material"
                 )
             if n == 3 and kind in (None, "isotropic", "cubic"):
                 raise ValueError(f"{key}: three principal values for an anisotropic material")

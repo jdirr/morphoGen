@@ -351,6 +351,11 @@ CONFIGS = {
         },
         False,
     ),
+    "coextrusion": ({"stages": 2, "elements": 7, "fractions": [0.4, 0.2, 0.15, 0.25]}, False),
+    "accumulative_stacking": (
+        {"stages": 2, "stack": 2, "fractions": [0.2, 0.4, 0.25, 0.15], "particle": "cube"},
+        False,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

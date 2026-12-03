@@ -12,15 +12,15 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
-| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
+| Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
-| Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell |
-| Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
+| Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale |
+| Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
-| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries |
+| Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
@@ -13192,8 +13192,9 @@ transverse plane of a transversely isotropic fibre is isotropic, of moduli `k`, 
 
 or Hashin's lower or upper bound, `m_m + v_f / (1/(m_f − m_m) + v_m (k_m + 2m_m)/(2 m_m
 (k_m + m_m)))` and the same with the phases exchanged (`transverse_shear`). Along the fibres
-the conductivities add, across them `K_T = K_m + v_f / (1/(K_f,T − K_m) + v_m/2K_m)`
-(Hashin's assemblage, Maxwell's form in two dimensions). The thermal expansions follow from
+the axial conductivities add, across them the transverse ones give `K_T = K_m,T + v_f /
+(1/(K_f,T − K_m,T) + v_m/2K_m,T)` (Hashin's assemblage, Maxwell's form in two dimensions;
+a matrix may be transversely isotropic, §156). The thermal expansions follow from
 the compliance by Levin's relation for two phases (Levin 1967; Rosen & Hashin 1970), `α =
 ⟨α⟩ + (S − ⟨S⟩)(S_f − S_m)⁻¹(α_f − α_m)` (a pseudo-inverse: phases of equal moduli give
 `⟨α⟩`). Glass in epoxy (72 GPa, 0.22; 3.5 GPa, 0.35) at 0.5: `E_L` = 37.8, `E_T` = 9.67,
@@ -15295,9 +15296,33 @@ C_{12})/2$), which the material keeps (`hexagonal`), and must be positive defini
 Young's modulus and Poisson's ratio are those along the axis, $E_L$ and $\nu_{LT}$; its
 conductivity and expansion, two values, those of the transverse plane and of the axis.
 
-**Derived values.** The isotropic moduli of a crystal are those of its Hill average over
-uniform orientations (§20: $K_H = (K_V + K_R)/2$, $G_H = (G_V + G_R)/2$, then $E = 9KG/(3K +
-G)$, $\nu = (3K - 2G)/(2(3K + G))$), the moduli of its polycrystal without texture. The
+**Crystals of lower symmetry.** A trigonal crystal of the classes 32, 3m and $\bar 3$m, its
+axis c along the axis 3 and a diad along the axis 1, has six constants: $C_{22} = C_{11}$,
+$C_{23} = C_{13}$, $C_{55} = C_{44}$, $C_{66} = (C_{11} - C_{12})/2$ and $C_{14}$, with
+$C_{24} = -C_{14}$ and $C_{56} = C_{14}$ (the sign of $C_{14}$ follows the sense of the
+diad chosen). A third of a turn about c keeps it, and a half turn about the diad; a sixth
+of a turn about c, a half turn composed with a third, changes the signs of $C_{14}$,
+$C_{24}$ and $C_{56}$ — unlike a hexagonal crystal, which it keeps. An
+orthorhombic crystal has nine in its axes: $C_{11}, C_{22}, C_{33}, C_{12}, C_{13}, C_{23},
+C_{44}, C_{55}, C_{66}$. Both must be positive definite.
+
+**Orthotropic materials.** A bone or a wood, orthotropic in its axes 1, 2, 3, is given by
+its engineering constants: its Young's moduli $E_i$, its shear moduli $G_{23}, G_{13},
+G_{12}$, and one Poisson's ratio of each pair, $\nu_{ij}$ the contraction along $j$ of a
+tension along $i$; the other of the pair follows from the symmetry of the compliance,
+$\nu_{ij}/E_i = \nu_{ji}/E_j$:
+
+$$S_{ii} = \frac{1}{E_i},\quad S_{ij} = -\frac{\nu_{ij}}{E_i}\ (i \ne j \le 3),\quad
+S_{44} = \frac{1}{G_{23}},\quad S_{55} = \frac{1}{G_{13}},\quad S_{66} = \frac{1}{G_{12}},$$
+
+$C = S^{-1}$ positive definite. Of a wood (1 radial, 2 tangential, 3 longitudinal), the
+library keeps the Poisson's ratios of the larger strains, $\nu_{LR}$, $\nu_{LT}$ and
+$\nu_{RT}$, the others small and measured less precisely.
+
+**Derived values.** The isotropic moduli of a crystal or of an orthotropic material are those
+of its Hill average over uniform orientations (§20: $K_H = (K_V + K_R)/2$, $G_H = (G_V +
+G_R)/2$, then $E = 9KG/(3K + G)$, $\nu = (3K - 2G)/(2(3K + G))$): for a crystal, the moduli
+of its polycrystal without texture. The
 fracture energy of a toughness is Irwin's, in plane strain, $G_c = K_{IC}^2(1 - \nu^2)/E$
 (27.9 J/m² for the alumina of Munro, 7.7 J/m² for a soda-lime glass, 43.6 kJ/m² for
 Ti-6Al-4V); the volumetric heat capacity $\rho c_p$ and the thermal diffusivity $k/(\rho
@@ -15318,11 +15343,40 @@ and 0.01 in Poisson's ratio, between the bounds of Voigt and Reuss:
 | silver | 70.8 | 81.2 | 91.4 | 0.369 | 82.7 | 0.367 | +1.8 % |
 | magnesium | 44.6 | 44.7 | 44.8 | 0.289 | 44.7 | 0.291 | 0.0 % |
 | nickel | 203.7 | 223.0 | 241.7 | 0.294 | 199.5 | 0.312 | −10.5 % |
+| niobium | 100.0 | 105.2 | 110.4 | 0.398 | 104.9 | 0.397 | −0.3 % |
 
 (gold's polycrystal is the Hill average of its crystal); nickel's demagnetized polycrystal is
 softer than its crystal, whose constants were measured magnetized to saturation — the
 $\Delta E$ effect of the ferromagnets, some 10 % in nickel. The stiffness of the carbon fibres
-gives back their five engineering constants to round-off. Air gives the acoustics its
+gives back their five engineering constants to round-off.
+
+The trigonal stiffness of quartz is kept by a third of a turn about its axis c and a half
+turn about its diad, to round-off, and changed by a sixth of a turn by $2|C_{14}|$ =
+35.8 GPa; the orthorhombic one of aragonite is kept by the half turns about its three axes
+and changed by a quarter of a turn about c. The minerals have their Hill averages between
+the bounds (the bulk modulus of a cubic crystal is the same in the three, $(C_{11} +
+2C_{12})/3$), their aggregates without texture the moduli and the speeds of waves of
+
+| Mineral | Symmetry | $K_H$ (GPa) | $G_H$ | $E_R$ | $E_H$ | $E_V$ | $\nu_H$ | $v_P$ (km/s) | $v_S$ | $A_U$ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| quartz | trigonal | 37.8 | 44.4 | 90.3 | 95.8 | 101.1 | 0.077 | 6.05 | 4.10 | 0.83 |
+| calcite | trigonal | 76.1 | 32.8 | 74.9 | 86.0 | 97.0 | 0.312 | 6.65 | 3.48 | 1.73 |
+| aragonite | orthorhombic | 68.9 | 35.8 | 87.6 | 91.5 | 95.4 | 0.279 | 6.31 | 3.50 | 0.53 |
+| olivine | orthorhombic | 129.4 | 78.0 | 191.2 | 194.9 | 198.6 | 0.249 | 8.34 | 4.82 | 0.23 |
+| corundum | trigonal | 251.1 | 163.4 | 397.2 | 402.7 | 408.2 | 0.233 | 10.85 | 6.40 | 0.17 |
+| periclase | cubic | 162.8 | 131.1 | 304.5 | 310.1 | 315.6 | 0.183 | 9.71 | 6.05 | 0.23 |
+| halite | cubic | 24.5 | 14.6 | 36.0 | 36.5 | 37.0 | 0.252 | 4.51 | 2.60 | 0.16 |
+
+($A_U$ the universal anisotropy index of §27): the very low Poisson's ratio of quartz, the
+strong anisotropy of calcite. The sintered alumina of Munro (416 GPa) lies above even the
+Voigt bound of corundum, 408 GPa: its value, the higher of the measures of dense alumina,
+is kept as it is. The stiffness of cortical bone from its technical constants is the one
+Ashman et al. measured within 0.54 % (their constants are rounded); its Hill average, $E$ =
+14.6 GPa, $\nu$ = 0.325, is that of an osteonal bone of random orientation. The stiffness
+of the woods gives back their nine engineering constants to round-off; their minor Poisson's
+ratios follow from the symmetry, $\nu_{RL} = \nu_{LR}E_R/E_L$ = 0.029 for Sitka spruce
+(0.020 for Douglas fir) where the handbook measured 0.040 (0.036): the measures of wood keep
+the symmetry of its compliance only roughly. Air gives the acoustics its
 `Fluid`, morphoGen's `AIR`: its speed of sound $\sqrt{\gamma P_0/\rho_0} = 343.25$ m/s against
 343.2 m/s, its Prandtl number $\eta c_p/k = 0.711$ against 0.71; water's $\rho c^2 = 2.19$ GPa
 is its adiabatic bulk modulus, its $\eta c_p/k = 7.00$ its Prandtl number. Spheres of E-glass
@@ -17300,6 +17354,821 @@ rods (1 to 3 %), in bending Papailiou's least stiffness (1 %); bent without fric
 stiffness within 3 % at two curvatures; with friction, stuck (more than four times
 $EI_{min}$, less than $EI_{max}$), then sliding ($EI_{min}$ within 2 %), and the moment left
 at zero curvature; the two layers crossing against the thin rods within 2 %.
+
+## 152. Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path (`fracture.pfczm`, `fracture.disorder`)
+
+A cellular solid breaks by cracks through its walls; how far it stretches before, and how
+much work it takes, depends on its layout. The cells of Berkovich & Buehler (2026) break by
+the phase-field cohesive zone model of Wu (2017) and Wu & Nguyen (2018), whose strength and
+toughness are those of the solid whatever the regularization length.
+
+**The cell.** A grid of $n_x \times n_y$ square pixels of side $h$ on a torus, bilinear
+elements with four Gauss points, a density $\rho$ per pixel. Under the macroscopic strain
+$e\,\hat\varepsilon$ the displacement is $e\,\hat\varepsilon\,x + u$, $u$ periodic, and the
+energy of the cell
+
+$$
+\Pi(u, d) = \int (\omega(d) + k)\,E\,\psi_1(e\hat\varepsilon + \nabla_s u)\,dA
++ \int \frac{G_c}{\pi}\Big(\frac{2d - d^2}{\ell} + \ell\,|\nabla d|^2\Big)\,dA,
+\qquad
+\omega(d) = \frac{(1-d)^2}{(1-d)^2 + a_1 d\,(1 - d/2)},
+$$
+
+$a_1 = 4\ell_{ch}/(\pi\ell)$, $\ell_{ch} = E G_c / f_t^2$ (Irwin's length) of each pixel,
+$\psi_1$ the elastic energy at unit modulus (plane strain, or plane stress), $k$ a residual
+stiffness ($10^{-9}$). In one dimension the damage band opens by the linear softening law of
+a cohesive crack, $\sigma = f_t (1 - w/w_c)$, $w_c = 2G_c/f_t$, for any $\ell$ small against
+$\ell_{ch}$. The whole stress is degraded; the damage is driven by the Rankine measure of
+the undamaged stress, $Y = \langle\sigma_1\rangle_+^2 / (2E)$ ($\sigma_1$ the largest
+principal stress in the plane), through its history $H = \max Y$ (irreversibility) and the
+bound $d_{prev} \le d \le 1$: it starts where $\sigma_1 = f_t$ ($\omega'(0) = -a_1$).
+
+**Densities and disorder.** $E = E_{min} + (E_0 - E_{min})\rho^3$, $G_c = m_G\,(G_{min} +
+(G_0 - G_{min})\rho^3)$, $f_t = m_f\,(f_{min} + (f_0 - f_{min})\rho^3)$, the floors
+$10^{-9}E_0$, $0.05\,G_0$, $0.02\,f_0$. The multipliers $m = \exp(s z - s^2/2)$, $s^2 =
+\ln(1 + c_v^2)$, are lognormal of unit mean ($c_v = 0.25$), $z$ standard Gaussian fields of
+covariance $\exp(-\tfrac{\pi}{4}(r/\ell_c)^2)$ ($\ell_c = 0.15$ of the cell), periodized:
+on the torus the covariance is diagonal in the Fourier basis, its harmonics the modes of the
+Karhunen–Loève expansion, and a field is white noise filtered by the square root of the
+spectrum, kept down to 99 % of its energy and rescaled to a unit variance. The two Gaussian
+fields have the correlation $\ln(1 + \varrho\,c_f c_G)/(s_f s_G)$ (0.756) that gives the
+multipliers theirs, $\varrho = 0.75$.
+
+**The path.** The uniaxial strain along a direction $\varphi$, $\hat\varepsilon = n \otimes
+n$, is ramped to $e = 0.02$ in steps of a few staggered sweeps: the history of the
+fluctuation of the damage before the sweep, the damage that minimizes its energy under its
+bounds (projected Newton with a backtracking line search, to a projected gradient of
+$10^{-10}$ of its scale), and, when it has moved, the fluctuation of the new damage (sparse
+factors of the stiffness, node 0 held by a spring, exact under the self-equilibrated loads of
+the cell). At fixed damage the cell is linear: the stress along the loading at the end of a
+step is $r_n = e_n\,C(d_n)$, $C(d) = \hat\varepsilon : \mathbb C^{hom}(d) : \hat\varepsilon$
+($n\cdot\Sigma\cdot n$, Hill's macroscopic stress). The work $W = \int r\,de$
+(trapezoids from the origin), the peak $\max r_n$ and the modulus $C(0)$ are those of the
+cell per unit area; per unit area of solid, divided by its solid fraction.
+
+**The derivatives.** The objective $J = \sum_n c_n r_n$ (the work), a smooth maximum $s\tau
+\ln \overline{\exp(r_n/(s\tau))}$ (the peak) or $C(0)$ is differentiated backwards along the
+whole path. The modulus of each step needs no adjoint: $C(d)$ is the least elastic energy
+over the fluctuations, $\partial C / \partial p = \sum (\partial (gE)/\partial p)\,
+\varepsilon : D_1 : \varepsilon\,w$ at its fluctuation. Each elastic solve $K(d)u = -f(d)$
+has its adjoint $K\lambda = \bar u$, the cotangent of $u$ from the histories that used it.
+Each maximum $H' = \max(H, Y)$ passes the cotangent to the branch it took. Each damage
+$d'$, stationary on its free nodes $F$ with its active set frozen, gives $\nabla^2_{FF}\Phi
+\,\mu = \bar d'_F$, then $\bar p \mathrel{-}= (\partial g_F / \partial p)^T\mu$ for the
+history, the toughness and $a_1$ of the pixels, and $\bar d_{prev} = \bar d'_L -
+\nabla^2_{LF}\Phi\,\mu$ on the nodes held at their lower bound. The cotangents of $E$, $G_c$
+and $f_t$ follow by $a_1$, then those of the densities. The derivatives are exact for the
+discrete path, almost everywhere: where a branch of a maximum or an active set changes, the
+path has a kink. Berkovich & Buehler optimized with derivatives smoothed through these
+primitives (straight-through estimators) and checked them against the exact adjoint;
+morphoGen uses the exact one.
+
+Validated in `tests/test_fracture_design.py`: the modulus of a solid cell along any
+direction is $\hat\varepsilon : \mathbb C : \hat\varepsilon$ ($C_{11}$ in plane strain);
+a band of weaker strength starts a crack across the cell, the stress peaking between the two
+strengths and falling to a few percent of its peak; the derivatives of the work, the peak
+and the modulus with respect to the densities, and of the work with respect to the strength
+and toughness of a pixel, those of central differences to $10^{-7}$ (on a cell of 10 × 10
+pixels, disordered, broken along 0 and 30 degrees). On 40 × 40 pixels, a column of strength
+$0.9 f_0$ gives the peak 0.314 for $\ell = 0.0625$ and $\ell = 0.1$ alike and works within
+4 % of each other: the band spans several pixels of stronger solid, and the work, about
+0.8 $G_c$ per unit length of crack, is below $G_c$ because the Rankine measure exceeds the
+energy that the band releases under the lateral constraint of the uniaxial strain ($C_{11}/E
+= 1.35$ in plane strain at $\nu = 0.3$). The multipliers have their mean, coefficients of
+variation and correlation within their sampling errors, and are as correlated across the
+sides of the cell as within it.
+
+## 153. Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs (`optimization.fracture`, `fracture.directions`, `analysis.motifs`)
+
+**The design** (Berkovich & Buehler 2026). The variables $x \in [10^{-3}, 1]$ of the pixels
+are filtered (periodic linear hat of radius 2.5 pixels) and projected (Heaviside of
+threshold 1/2 and sharpness $\beta$) into the densities of §152. Each iteration draws fresh
+realizations of the disorder — and, for a cell alike in every direction, a direction of
+loading for each, uniform on $[0, 180°)$ — and minimizes
+
+$$
+L = \mathrm{CVaR}_{0.5}\Big(-\frac{J_s}{J_{ref}}\Big) + 0.04 \cdot 4\,\overline{\rho(1-\rho)},
+$$
+
+the mean of the losses of the weakest half of four realizations (the conditional value at
+risk; Rockafellar & Uryasev 2000) plus a penalty of the grey densities, $J_{ref}$ the
+objective of a fixed realization at the initial design. The derivatives of each realization
+(§152), through the projection and the filter, are smoothed by the filter (the sensitivity
+filter); the method of moving asymptotes moves each variable by at most 0.012 under the
+volume constraint, and a uniform shift of the variables restores the volume of the densities
+exactly. $\beta$ grows by 1.5 from 1 once the design has settled (8 iterations at least,
+then a step of the variables below $5\cdot10^{-3}$, or 20 iterations). An optional minimum of
+the local volume — the mean density over the disks of 6 pixels, a smooth minimum of exponent
+16, at least 0.15 (Wu, Aage, Westermann & Sigmund 2018) — keeps any wall from standing
+alone. The initial design is uniform with a Gaussian dip at the centre (a uniform cell under
+a uniform strain has nothing to break first), or a canonical motif (a warm start). The
+realizations of a batch run in processes of their own.
+
+**The dependence on the direction.** A cell is run along twelve directions (0 to 165°) on
+the same realizations of its disorder: they differ by the loading alone. For the values
+$Y_{ki}$ of the direction $k$ and the realization $i$, $X = \ln Y$, the variance of the means
+of the directions, $V = \overline{(m_k - \bar m)^2}$, holds the noise of the realizations,
+$N = \overline{R_{ki}^2}/(n - 1)$ with $R$ the residuals $X - m$ centred over the directions,
+realization by realization (what the pairing removes); $D^2 = V - N$, $D = \sqrt{\max(D^2,
+0)}$: the spread of the log means over the directions, corrected for the noise of $n$
+realizations (0.1: about 10 %), with a bootstrap of the realizations for its interval
+(centred, widened by $t_{0.975,n-1}/z_{0.975}$). A deterministic quantity (the modulus) has
+its plain spread. The swing is the largest mean over the smallest. Berkovich & Buehler found
+their cell designed in random directions with $D = 0.075$, 0.02 and 0.10 for the modulus,
+the peak stress and the work, every reference cell (hexagons, honeycombs, Voronoi foams...)
+above 0.19 for one of them at least — without any point symmetry — and their prints
+confirmed it (12 directions).
+
+**Motifs.** The canonical cells are drawn on the pixels of the design at its solid fraction:
+walls of uniform thickness about the boundaries of Voronoi cells of lattices of seeds (the
+regular honeycomb, on a rectangle $\sqrt 3$ times as high as wide; the squashed honeycomb of
+a staggered square lattice; a foam of random seeds) or about segments (squares, triangles,
+kagome — the triangles of the midpoints of the edges of a triangular lattice — and the
+courses of bricks of a running bond), their thickness that whose fraction of pixels comes
+nearest to the target. The descriptors of a black-and-white cell: its pores (the components
+of the void on the torus, counted on a 2 × 2 supercell), their diameters (mean and
+coefficient of variation), the neighbours of each pore beyond a wall longer than twice the
+mean wall (the solid pixels given to their nearest pore), their variance $\mu_2$ (the
+topological disorder of Lewis and Aboav) and the mean valence of the junctions $2\langle
+n\rangle/(\langle n\rangle - 2)$ (Euler on the torus), the local thickness of the walls (mean
+and coefficient of variation) and the anisotropy $(\lambda_1 - \lambda_2)/(\lambda_1 +
+\lambda_2)$ of the structure tensor of the solid. The nearest motif is the least distance in
+the descriptors standardized by their spread over the motifs. Berkovich & Buehler compared
+their designs to the canonical motifs and to random structures by such morphometrics, by the
+embeddings of an image model and by the blind labels of language models: closed-cell,
+trivalent, polydisperse foams, of walls of uneven thickness; morphoGen keeps to the
+morphometric descriptors.
+
+**What runs here.** The descriptors tell the motifs apart: six neighbours and junctions of
+valence 3 for honeycombs and the running bond ($\mu_2 = 0$), four of valence 4 for squares,
+three of valence 6 for triangles, four for kagome ($\mu_2 = 2$, its triangles and hexagons),
+a Voronoi foam disordered ($\mu_2 \approx 1$, the diameters of its pores dispersed by 25 %)
+and nearest to the foam. The work of a cell is a rugged function of its design: a crack
+takes another path, and the objective jumps; the stiffness, smooth, rises steadily under the
+same optimizer (nearly fivefold in 25 iterations on 16 × 16 pixels). Berkovich & Buehler ran 1000
+iterations on 100 × 100 pixels on graphics processors. On 32 × 32 pixels and one or two
+hundred iterations, from a uniform grey, the design stays grey, or turns into walls that no
+longer cross the loading: the pixels of low density hold the 2 % of the window without
+breaking — their strength floor $0.02 f_0$ over their stiffness $\rho^3 E_0$ — and store
+elastic energy, which the sharper projection then takes away. A warm start from a squashed
+honeycomb at $\beta = 8$ keeps the network of walls, whose junctions the optimization rounds
+into fillets. The template `optimize_fracture` (32 × 32 pixels, $\ell$ = 2.5 pixels, a
+hundred iterations in random directions, 2.4 minutes on four processes), certified in twelve
+directions on eight realizations shared with its start: per unit area of solid, its modulus
++12 %, its peak stress +1 %, its work −2 % (its CVaR −6 %), D of the work 0.18 [0.11, 0.25]
+against 0.15 [0.09, 0.23] — the work no better than that of its start within the noise of so
+short a run. From the uniform start of the paper on 48 × 48 pixels ($\ell$ = 2.5 pixels,
+600 iterations in random directions, 35 minutes on four processes), the objective rises from
+0.66 to about 2.7 of its reference once $\beta$ reaches 128, and a closed-cell, polydisperse
+foam grows: 8 pores per cell, their diameters dispersed by 50 %, $\mu_2$ = 5.3, its walls of
+uneven thickness (coefficient of variation 0.24) — the motifs that Berkovich & Buehler
+describe. Certified in twelve directions on eight realizations, per unit area of solid: its
+work depends on the direction as little as a Voronoi foam's (D 0.100 against 0.101; the
+squashed honeycomb 0.154, squares 0.192), but it is 10 % below the foam's and 22 % below the
+honeycomb's (CVaR −9 % and −23 %), above that of squares (+15 %), and its modulus and peak
+stress depend more on the direction (D 0.22 and 0.12, against 0.03 and 0.01 for the foam).
+The rivalry with the bioinspired cells that the paper reports is not reached at this size.
+
+**At the size of the paper.** On 100 × 100 pixels ($\ell$ = 2.5 pixels), from the uniform
+start, 1000 iterations in random directions (the defaults otherwise; 4 h 32 min on four
+processes, with a checkpoint every ten iterations), the objective (its mean over 25
+iterations) falls from 0.86 of its reference to about 0.6 while the projection sharpens,
+rises once $\beta$ reaches 128 (at the 241st iteration) and levels off at about 3.1 over the
+last 300 iterations; 1.4 % of the pixels stay grey. The cell is a closed-cell foam of 27 pores, large ones ringed by small
+ones — their diameters dispersed by 60 %, $\mu_2$ = 4.5 — on walls of uneven thickness
+(coefficient of variation 0.25), without symmetry: none of its rotations and reflections
+covers more than 51 % of its solid under any translation, as for a Voronoi foam of random
+seeds (55 %), against 100 % for the honeycombs. Certified in twelve directions on eight
+realizations against the canonical cells at its solid fraction (the regular honeycomb on
+100 × 173 pixels, the squashed honeycomb, a Voronoi foam), per unit area of solid: its work
+is the largest, 22 % above the regular honeycomb's, 10 % above the squashed honeycomb's and
+14 % above the foam's, its CVaR 34 %, 14 % and 15 % above theirs, the mean of its worst
+direction 63 %, 38 % and 22 % above theirs; and it depends the least on the direction (D
+0.086 [0, 0.16], a swing of 1.33; the honeycombs 0.236 [0.13, 0.33] and 0.178 [0.13, 0.22],
+the foam 0.106 [0.02, 0.17]: the design and the foam alike within the noise of eight
+realizations), as in the paper (D 0.10). The design pays for its work in stiffness and
+strength, which its objective ignores: its modulus is 28 % below the honeycombs' and 15 %
+below the foam's, its peak stress 27 to 29 % and 12 % below, and both depend on the
+direction more than those of the canonical cells (D 0.15 and 0.07, against 0.01 to 0.04;
+0.075 and 0.02 for the cell of the paper). By the descriptors its nearest motif is kagome
+(a distance of 5.0; the foam 5.8): its small pores, between walls shorter than twice the
+mean wall, lower the count of neighbours and the valence (4 each).
+
+## 154. Spherical volume elements: antipodal conditions, the anisotropy of the shape (`mesh.ball`, `rve.spherical`, the condition `antipodal`)
+
+**The conditions** (Glüge, Weber & Bertram 2012, who call them periodic; Glüge & Weber
+2013, antipodic). A volume element $\Omega$ symmetric with respect to its centre $c$ has, at
+each point $x^+$ of its boundary, an antipode $x^- = 2c - x^+$ whose normal is opposite,
+$n^- = -n^+$ — on a sphere, the only point with that normal. The antipodal conditions,
+
+$$
+u(x^+) - u(x^-) = E\,(x^+ - x^-), \qquad t(x^+) + t(x^-) = 0,
+$$
+
+give the fluctuation $w = u - E(x - c)$ the same value at antipodes. The mean strain is
+then the macroscopic one, $\langle\varepsilon\rangle = E + \frac{1}{V}\int_{\partial\Omega^+}
+\mathrm{sym}\big((w^+ - w^-)\otimes n^+\big)\,dA = E$, and
+$\langle\sigma:\varepsilon\rangle - \Sigma:E = \frac1V\int_{\partial\Omega}(t - \Sigma n)
+\cdot w\,dA = 0$ by the opposite tractions: Hill's lemma holds whatever the
+microstructure, periodic or not. The admissible fluctuations hold the constants
+(translations: one node fixed) and no rotation ($W(x - c)$ is odd). Their spaces nest —
+$w = 0$ on $\partial\Omega$ (kinematic) within the antipodal ones within all fields (static:
+tractions $\Sigma n$) — and so do the energies: $C_{subc} \le C_{antipodal} \le C_{kubc}$ as
+quadratic forms. On a box, the periodic conditions pair a point with its translate, the
+antipodal ones with its reflection through the centre: another set of conditions on the
+same cube, with the same lemma.
+
+**A microstructure symmetric about the centre.** If $C(2c - x) = C(x)$, the antipodal
+conditions are the kinematic ones: with $w$, $-w(2c - x)$ solves the problem too (the
+affine part is odd), so that $w(x) = w_0 - w(2c - x)$ up to a constant, and with
+$w^+ = w^-$ the fluctuation is constant on the boundary. The antipodal conditions relax
+the kinematic ones only through the part of the microstructure that is not centrosymmetric:
+a ball about a centred inclusion is solved as under kinematic conditions (to round-off), an
+off-centre inclusion falls strictly between the static and the kinematic stiffness.
+
+**The meshes.** The ball is the image of the cube $[-1, 1]^3$ meshed by its Kuhn
+triangulation (six tetrahedra per cube of a grid, the diagonal reflected along the odd
+cubes, §11) by the radial map $x \mapsto x\,|x|_\infty / |x|_2$, which sends each cube centred
+at the origin onto the sphere of its radius. The triangulation is symmetric with respect to
+the centre for any number of divisions $n$: the reflection of the cube of index $i$ is that
+of index $n - 1 - i$, whose diagonal is the reflection of the first one's (the parities of
+$i$ and $n - 1 - i$ differ for $n$ even, agree for $n$ odd, and either way the two diagonals
+coincide). The grid coordinates $(2i - n)/n$ are exact opposites and the map is odd: the
+nodes of the sphere come in exact antipodal pairs. Of the maps of the cube onto the ball,
+the radial one keeps the elements of the corners fattest: the smallest quality stays about
+0.25 under refinement (0.30, 0.26, 0.24 at 8, 16, 24 divisions), where the elliptic map
+falls to 0.05 at 16 divisions and Laplacian smoothing raises the mean quality but lowers
+the smallest. With 10-node elements the mid-edge nodes of the sphere are projected onto it:
+the volume of a mesh of 10 divisions is that of the ball to $2\cdot10^{-5}$ (4-node: 1.2 %).
+The averages are taken over the volume of the mesh, recorded with it (and that of its
+elements when they are moved), over which the mean strain is exactly $E$: the integral of
+$\mathrm{sym}(u \otimes n)$ over the surface of a heterogeneous ball gives it to $10^{-13}$.
+
+**The map of the conditions.** The nodes of the boundary on the positive side of the
+centre (the first coordinate of $x - c$ that is not zero is positive) are slaves; a slave
+with a node at its antipode takes its value (the balls, and the Kuhn triangulation of a box,
+symmetric as well). The others are interpolated with the shape functions of the face of the
+boundary nearest to their antipode (the closest point of each candidate triangle), and the
+slaves interpolated on faces that hold other slaves — about the plane that separates the two
+sides — are resolved together: $w_s = A w_s + B w_m$, $w_s = (I - A)^{-1} B w_m$. A slave
+whose antipode lies off the boundary (a pore meets the surface there) stays free.
+Interpolated conditions are approximate, as are periodic conditions on faces that do not
+match: the mean of $w \otimes n$ over the surface no longer vanishes, and a homogeneous ball
+whose upper cap is turned by 0.02 rad is off by 2 % (exact under kinematic conditions). The
+reduction $w = T w_m$ is that of the periodic conditions, for the elastic and transport
+problems and for the loading paths (plasticity, finite strains; the damage regularized on
+the reduced unknowns). A ball refuses periodic and mixed conditions, defined on the faces of
+a box.
+
+**Anisotropy.** Glüge et al. measure the anisotropy of a stiffness by the direction of its
+logarithm: in an orthonormal basis of the symmetric tensors (Mandel), $\tilde C = C /
+\det(C)^{1/6}$ and $D = \ln\tilde C / |\ln\tilde C|$,
+
+$$
+a = \Big|D - (P_1 :: D)\,P_1 - \tfrac15 (P_2 :: D)\,P_2\Big|, \qquad
+a_c = \Big|D - (P_1 :: D)\,P_1 - \tfrac12 (P_2^c :: D)\,P_2^c - \tfrac13 (P_3^c :: D)\,P_3^c\Big|,
+$$
+
+with the isotropic projectors $P_1 = \frac13 I \otimes I$, $P_2 = \mathbb I - P_1$ and the
+cubic eigenprojectors of axes $d_i$, $P_2^c = \sum_i d_i^{\otimes 4} - P_1$ (rank 2: the
+deviatoric strains along the axes) and $P_3^c = \mathbb I - \sum_i d_i^{\otimes 4}$ (rank 3:
+their shears) — the factors 1/2 and 1/3 are their ranks. $a$ lies in $[0, 1]$ and is the
+same for $C$, $\alpha C$, $C^{-1}$ ($D \to -D$) and any rotation of $C$; $a_c \le a$, and
+$a / a_c$ tells how much of the anisotropy is cubic. For a cubic stiffness the eigenvalues
+are $k_1 = C_{11} + 2C_{12}$, $k_2 = C_{11} - C_{12}$, $k_3 = 2C_{44}$ and the Zener ratio
+$Z = k_3 / k_2$. Copper ($C_{11}, C_{12}, C_{44}$ = 168.4, 121.4, 75.4 GPa): $a = 0.690$,
+$a_c = 0$ in its axes, $Z = 3.2$.
+
+**The windows.** `spherical_window` and `cubic_window` cut a ball (diameter $D$) or a cube
+(edge $D$, or of the ball's volume) out of one realization of a microstructure, each element
+in the phase at its centroid, as Glüge et al. assign the materials at the integration points
+of a mesh blind to the interfaces: at the same element size, what differs is the shape and
+the conditions. `shape_study` solves the balls (antipodal, kinematic, static) and the cubes
+(periodic, antipodal, kinematic, static) at the same random centres, optionally keeping the
+centres whose ball holds the target fraction within a tolerance (0.3 within 0.005 in the
+paper), and gives, per shape, condition and size, the statistics of the isotropic moduli,
+the mean anisotropy of a window and the measures of the mean stiffness — the anisotropy
+left once the windows are averaged, that of the shape and the conditions. Its rows feed the
+statistical analysis of §13 (one series per shape and condition).
+
+**What runs here.** The case of Glüge et al.: a matrix ($E$ = 5000, $\nu$ = 0.4) holding
+30 % of stiff spheres ($E$ = 50 000, $\nu$ = 0.3) of diameter 1, hard-core in a box of edge
+12, cut into balls and cubes of size $D$ = 1, 2, 3 (diameter, edge) at ten common centres,
+six 4-node elements per unit length: 210 problems in 97 s. The mean Young's moduli are ordered
+as the energies — at $D$ = 3, 9410 (static), 10 824 (antipodal), 12 703 (kinematic) for the
+balls, 9628, 10 958 and 12 931 for the cubes, 11 027 under periodic conditions — and their
+dispersion falls with the volume: 7.3 % for the ball of $D$ = 3 (volume 14), between the
+9.1 % and 5.6 % of the periodic cubes of volume 8 and 27. Averaged over the ten windows, the
+stiffness of the periodic cube of $D$ = 1 is anisotropic, and its anisotropy is cubic:
+$a$ = 0.163, $a_c$ = 0.032, $Z$ = 0.82 (Glüge et al., for their smallest periodic cube:
+0.198, 0.019, 0.765); that of the ball under antipodal conditions is not: $a = a_c$ = 0.039,
+$Z$ = 1.00. At $D$ = 2 and 3 the periodic cube keeps $a / a_c$ = 1.3 and 2.0, $Z$ = 0.97 and
+0.95, where the antipodal ball has $a \approx a_c \approx 0.02$ and $Z$ = 1.00 and 0.99 —
+what is left in the mean of ten windows. The other conditions on the same cubes leave $Z$
+between 0.97 and 0.99 ($a$ = 0.025, $a_c$ = 0.022 under antipodal conditions at $D$ = 1):
+the cubic anisotropy of the small periodic cube comes from the pairing of faces that differ
+more than from its shape.
+
+Glüge and Weber (2013) weighed the cost: at the same volume the sphere has 19.4 % less
+surface, hence fewer coupled nodes; with a direct solver, periodic or antipodal coupling
+multiplied the time of an iteration by about 3 (sphere) to 5 (cube) over kinematic
+conditions, an iterative solver hardly noticed it (1.2 and 1.1), and the faster convergence
+of the coupled conditions paid for it with either solver and shape. Their hexahedral meshes
+of the sphere needed 1.7 times more nodes per volume, which almost cancelled its advantage
+but for the small volume elements. Here the ball of diameter $D$ and the cube of edge $D$ are
+the same grid of $n^3$ cubes of six tetrahedra, the ball's elements smaller in the ratio of
+the volumes, $\pi / 6$.
+
+## 155. Attenuation of waves in homogenized viscoelastic media; damped Bloch waves (`homogenization.attenuation`, the property `wave_attenuation`)
+
+**The homogenized medium.** At the angular frequency $\omega$ (the time dependence
+$e^{i\omega t}$), the problem of the cell without inertia gives the effective complex
+stiffness $C^*(\omega)$ of viscoelastic phases (§62): the regime of wavelengths much longer
+than the cell. With the mean density $\bar\rho = \langle\rho\rangle$ (pores weigh nothing),
+the homogenized medium $\operatorname{div}(C^* : \nabla u) + \omega^2 \bar\rho\, u = 0$ carries
+the plane waves $u = p\, e^{i(\omega t - k\, n\cdot x)}$ of the Christoffel problem
+
+$$
+\Gamma^*(n)\, p = M^* p, \qquad \Gamma^*_{ik} = C^*_{ijkl}\, n_j n_l, \qquad
+M^* = \bar\rho\, \omega^2 / k^2 .
+$$
+
+$\Gamma^* = N C^* N^T$ in Voigt's notation ($N$ the $3 \times 6$ matrix of $n$) is complex
+symmetric; its eigenvalues are the moduli of the three waves: the quasi-longitudinal one,
+whose polarization is nearest to $n$, and the two quasi-transverse ones ($K^* + \frac43 G^*$
+and $G^*$ twice in an isotropic medium). The loss $\operatorname{Im} M^* \ge 0$ (the work of
+a cycle is dissipated), so that the root $k = \omega \sqrt{\bar\rho / M^*}$ of positive real
+part has $\operatorname{Im} k \le 0$: the wave decays along $n$. Its phase velocity
+$v = \omega / \operatorname{Re} k$, its attenuation $\alpha = -\operatorname{Im} k$ (nepers
+per unit length; 8.686 dB a neper), its inverse quality factor
+$Q^{-1} = \operatorname{Im} M^* / \operatorname{Re} M^*$ and its loss per wavelength
+$\alpha\lambda = 2\pi\alpha / \operatorname{Re} k$; for weak losses
+$k \approx (\omega / v)(1 - i / 2Q)$, $\alpha \approx \omega / 2Qv$ and
+$\alpha\lambda \approx \pi / Q$ (Carcione 2015). The entries of the property `wave_attenuation` are those of
+the P and S waves of the isotropic part of $C^*$ (its bulk and shear moduli, §62), at each
+frequency.
+
+**Its limit.** The homogenized medium does not scatter: its attenuation is that of the
+dissipation alone. The next orders of the homogenization of waves add a dispersion and a
+scattering of relative order $(kL)^2$, $L$ the period: the waves of the cell itself tell
+where the homogenized ones stop holding.
+
+**Damped Bloch waves.** A cell periodic along the axis $e$ (period $L$) and across it guides
+the Bloch waves $u(x + L e) = \lambda\, u(x)$, $\lambda = e^{-ikL}$, of zero wavenumber across
+the axis. Its finite elements (the stiffness $K^*(\omega)$ of the laws of the phases at
+$\omega$, the consistent mass $M$) give the dynamic stiffness $D = K^* - \omega^2 M$, periodic
+across the axis (the map of §11 on the faces parallel to it), condensed on its faces normal to
+the axis, left and right:
+
+$$
+\begin{pmatrix} f_L \\ f_R \end{pmatrix} =
+\begin{pmatrix} D_{LL} & D_{LR} \\ D_{RL} & D_{RR} \end{pmatrix}
+\begin{pmatrix} q_L \\ q_R \end{pmatrix}, \qquad
+D_{BB} - D_{BI} D_{II}^{-1} D_{IB} .
+$$
+
+The next cell continues the displacement, $q_R = \lambda q_L$, and balances the forces,
+$f_R = -\lambda f_L$:
+
+$$
+\big(\lambda^2 D_{LR} + \lambda (D_{LL} + D_{RR}) + D_{RL}\big)\, q_L = 0 ,
+$$
+
+a quadratic eigenproblem solved through its companion pencil, twice the size of a face
+(Mace et al. 2005; Waki, Mace & Brennan 2009, who weigh its conditioning). $D$ is symmetric:
+the eigenvalues come in pairs $(\lambda, 1/\lambda)$, the waves going forward and back. Of each
+pair the one that decays along $e$, $|\lambda| < 1$, is kept, or on the unit circle (no loss)
+the one of positive phase velocity; $k = i \ln\lambda / L$, its real part in the first
+Brillouin zone, and $\alpha = -\ln|\lambda| / L$. At low frequency the least attenuated waves
+are the three plane waves, whose mean displacement over the face is their polarization; the
+other waves, evanescent, move the face about it: their coherence
+$|\langle q \rangle| / \langle |q|^2 \rangle^{1/2}$ (the means by the mass matrix of the face,
+whose corner functions integrate to zero on 6-node triangles) is small. The P (S) wave is
+the least attenuated coherent one (coherence above one half) whose mean displacement is
+nearer to the axis than across it (farther). Each frequency
+factorizes the interior of the cell and solves a dense eigenproblem of twice the degrees of
+freedom of a face: cells of a few thousand nodes.
+
+**Rytov's laminate.** Across layers of thicknesses $h_i$, the state $(u, \sigma)$ is carried
+by
+
+$$
+T_i = \begin{pmatrix} \cos k_i h_i & \sin(k_i h_i) / \omega Z_i \\
+-\omega Z_i \sin k_i h_i & \cos k_i h_i \end{pmatrix}, \qquad
+k_i = \omega\sqrt{\rho_i / M_i}, \quad Z_i = \sqrt{\rho_i M_i},
+$$
+
+complex for viscoelastic layers, $\det T_i = 1$; the Bloch multipliers of a period are the
+eigenvalues of $T = T_n \cdots T_1$, $\lambda + 1/\lambda = \operatorname{tr} T$ (Rytov 1956;
+§44 for elastic layers). At long wavelengths $k \to \omega \sqrt{\bar\rho \sum_i f_i / M_i}$,
+the Reuss mean of the wave moduli: that of the homogenized laminate across its layers. Where
+$|\operatorname{tr} T| > 2$ in an elastic laminate, $\lambda$ is real: a band gap, where the
+wave decays without loss.
+
+**What runs here.** Against Rytov: a period of two layers normal to $x$ (5/8 of a
+viscoelastic phase, 3/8 of an elastic one), sixteen cubes of 10-node tetrahedra along it, give the
+damped P and S Bloch waves of the transfer matrices to $10^{-7}$ at three frequencies, the
+three plane waves of coherence 1, the next one below one half; with 4-node elements the
+error, below $2 \times 10^{-4}$, falls as $h^2$ (a ratio of 4.0 from 16 to 32 cubes). In
+the first band gap of an elastic laminate (halves of stiffness ratio 20 and density ratio
+3), $\lambda$ is real and negative and its attenuation is Rytov's to $10^{-5}$, where the
+homogenized medium has none.
+
+A polymer ($E$ = 3 GPa, $\nu$ = 0.35, $\rho$ = 1.2 g/cm³; shear relaxations of strengths
+0.3, 0.3 and 0.2 at 0.1, 1 and 10 µs, a bulk one of 0.2 at 1 µs) holding 30 % of glass
+spheres ($E$ = 70 GPa, $\nu$ = 0.22, $\rho$ = 2.5 g/cm³; hard-core, of radius 0.18 mm in a
+periodic cube of 1 mm, 12³ voxels, 10 368 4-node tetrahedra): its homogenized waves at nine
+frequencies from 0.01 to 100 rad/µs take 51 s. From the relaxed to the unrelaxed regime the
+P velocity rises from 2.13 to 2.66 km/s, the S one from 1.02 to 1.49 km/s. The glass halves
+the loss of the S wave and flattens its peak ($Q^{-1}$ at most 0.187, against 0.438 for the
+polymer alone) but adds to that of the P wave at low frequencies (0.018 against 0.014 at
+0.01 rad/µs, 0.092 against 0.084 at 0.1 rad/µs): around the stiff spheres, the compression
+of the composite shears the polymer, whose shear is the lossier mode. This small cell is not
+isotropic: its S moduli along the three axes differ by 12 % at low frequency (2.5 % at
+high frequency, where the contrast falls) — what the statistics of RVEs (§13) weigh.
+
+Along $x$, the damped Bloch waves of the same cell (eight waves at four frequencies, 58 s,
+the factorization of its complex interior first) agree with the homogenized plane waves at
+long wavelengths and part from them as $(kL)^2$: the relative gap of $k$ is
+$1.3 \times 10^{-5}$, $8.3 \times 10^{-4}$, $6.5 \times 10^{-3}$ and $2.4 \times 10^{-2}$
+for the P wave at $kL$ = 0.044, 0.40, 1.14 and 2.26 (about $0.005\,(kL)^2$), and
+$2.6 \times 10^{-5}$, $1.5 \times 10^{-3}$ and $1.7 \times 10^{-2}$ for the S wave at
+$kL$ = 0.094, 0.80 and 2.26 (about $0.003\,(kL)^2$). At $kL \approx 2.3$ the Bloch P wave is
+27 % more attenuated than the homogenized one (the S wave 10 %): the dynamics of the cell —
+the inertia of the glass, the approach of the edge of the first Brillouin zone — which the
+homogenized medium ignores. At 6 rad/µs the S wave has $kL$ = 4.4 > π: its Bloch wavenumber
+folds back into the first zone, and no homogenized medium describes it. The coherence of the
+three plane waves stays above 0.95 up to $kL \approx 2.3$, that of the next waves between
+0.15 and 0.57.
+
+## 156. Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale (`models.coextrusion`, `homogenization.coextrusion`, `homogenization.polycrystal`)
+
+**The process.** The coils of pulsed magnets need conductors both strong and conducting:
+Cu-Nb nanocomposite wires, drawn and bundled again and again (accumulative drawing and
+bundling; Thilly 2000; Thilly et al. 2002; Dubois 2010; Medy 2016). A rod of niobium in a
+tube of copper is drawn, cut into $N_e$ hexagonal elements (85: the hexagonal patch of five
+rings, 91 hexagons, less its six corners), stacked into a new tube of copper and drawn
+again; $n$ stages give $N_e^n$ filaments in a hierarchy of channels: Cu-0 between the
+filaments (the first tubes), Cu-$k$ between the bundles of the stage $k$, the last tube,
+Cu-$n$, the jacket of the wire. A co-cylindrical wire starts from a rod of copper in a tube
+of niobium in a tube of copper: each filament is a tube of niobium about a core of copper
+(Cu-f). The drawing scales the section down and keeps its shape: the model `coextrusion` is
+the stacking, at the size of the wire.
+
+**The geometry.** The volume fractions fix the sizes. With $F_k$ the fraction of the
+filaments and of the channels Cu-0 … Cu-$(k-1)$ ($F_0$ that of the filaments,
+$F_{n+1} = 1$) and $\phi_k = F_k / F_{k+1}$ the share of its inner patch (of its filament,
+$k = 0$) in a hexagon of the stage $k$, the widths $w_k$ of the hexagons across their flats
+and the diameters of the filaments and of their cores are
+
+$$
+N_e\, \frac{\sqrt 3}{2}\, w_{n-1}^2 = F_n\, \frac{\pi D^2}{4}, \qquad
+w_{k-1} = w_k \sqrt{\phi_k / N_e}, \qquad
+d_0 = w_0 \sqrt{2\sqrt 3\, \phi_0 / \pi}, \qquad d_c = d_0 \sqrt c ,
+$$
+
+$D$ the diameter of the wire and $c$ the share of the core in a filament. A point of the
+section finds its hexagon of each stage from the last one down: the nearest node of a
+triangular lattice (rounded in cube coordinates); a node outside the patch puts the point in
+the channel of that stage. The patch is turned in its hexagon by 0 or 30°, whichever lets it
+cover the more: 85 elements cover at most 0.882 of their hexagon at 30° (0.850 at 0°), 55
+elements 0.859 at 0°. A patch of too large a share is refused (its channels too thin), as is
+a patch of the wire too large for its disc (85 elements cover at most 0.890 of it: a jacket
+of 11 % at least). Between two patches the channel has the mean width
+$\delta_k = (1 - \phi_k)\, w_k / 2$ (its area in a hexagon over half the perimeter, each
+wall shared by two hexagons), the jacket the thickness
+$\tfrac{D}{2}\big(1 - \sqrt{1 - f_{\mathrm{Cu}\text{-}n}}\big)$: the widths of the size
+effects below.
+
+Against the wire of 85² filaments of 0.29 mm of Gu et al. (2019, Table 2: niobium 44.7 %,
+Cu-0 15.2 %, Cu-1 17.5 %, Cu-2 22.6 %): the channels Cu-0, Cu-1 and the jacket are 0.319,
+2.98 and 17.43 µm wide, against their 0.310, 3.09 and 17.65 µm (within 4 %); the filaments
+are 2.28 µm across, where they give the niobium a width of 1.94 µm. The co-cylindrical wire
+of 85³ filaments of 0.506 mm (Gu et al. 2017a: the filaments 25.3 % of the wire, their cores
+4.5 %, Cu-0 to Cu-3 17.7, 9.6, 19.9 and 27.5 %): the walls of the tubes 94 nm (88 for Gu et
+al.), the cores 137 nm (130), Cu-0 83 nm (93) and Cu-1 375 nm (360); their outer channels,
+3.9 and 21.1 µm against our 6.1 and 37.6 µm, are not those of the fractions at this
+diameter (a jacket of 21.1 µm is 16 % of a wire of 0.506 mm, not 27.5 %). The voxels of a
+co-cylindrical wire of 19² filaments (1000 × 1200 pixels) have the fractions of the theory
+within $2 \times 10^{-3}$, its 361 tubes and 361 cores counted.
+
+**H0, the polycrystals.** Drawn copper keeps $\langle 111\rangle$ and $\langle 100\rangle$
+fibres along the wire, drawn niobium a $\langle 110\rangle$ fibre, and their grains are
+elongated along it. A phase given as a cubic crystal is the self-consistent polycrystal
+(Hershey 1954; Kröner 1958; Hill 1965) of spheroidal grains of aspect $a$ along the wire,
+each grain $i$ (its stiffness $C_i$ turned in the sample, its share $w_i$) a spheroid in
+the effective medium,
+
+$$
+A_i = \big[I + P(C) : (C_i - C)\big]^{-1}, \qquad
+C = \langle C_i : A_i \rangle : \langle A_i \rangle^{-1},
+$$
+
+in Mandel's notation (products of 6 × 6 matrices), iterated from Voigt's mean. Hill's
+polarization tensor of the spheroid of semi-axes $(1, 1, a)$ in the anisotropic medium
+(Willis 1977; Mura 1987),
+
+$$
+P_{ijkl} = \frac{1}{4\pi} \int_{|\xi| = 1}
+\frac{a\, \big(\xi_j N_{ik}(\xi)\, \xi_l\big)_{(ij)(kl)}}{\big(1 + (a^2 - 1)\,\xi_3^2\big)^{3/2}}\,
+dS, \qquad N(\xi) = (C_{ijkl}\, \xi_j \xi_l)^{-1},
+$$
+
+loses its weight by the change of variable $s = a t / \sqrt{1 + (a^2 - 1) t^2}$ of the
+cosine $t = \xi_3$: Gauss–Legendre in $s$, the trapezoidal rule in the azimuth (spectral for
+a periodic integrand). The integrand turns over a layer of $s$ of width $1/a^2$ near 1 for a
+long grain (of width $a$ near 0 for a flat one): the intervals of the rule grow from it in a
+geometric progression of ratio 10, of 16 nodes each, with 64 azimuths; $a = \infty$ is the
+cylinder ($t = 0$). A fibre component spreads the crystal direction about the axis by a von
+Mises–Fisher law, $\kappa = \ln 2 / (1 - \cos(\Delta / 2))$ for a full width at half
+maximum $\Delta$, each crystal spun about the axis (five spins or more make the aggregate
+transversely isotropic: a tensor of order four invariant by a turn of $2\pi/5$ about an axis
+is invariant by any); the stiffness is projected on the transversely isotropic ones about
+the wire.
+
+Checks: Eshelby's tensors of the sphere and of the circular cylinder in an isotropic medium
+within $10^{-12}$ of their closed forms; for spheroids of aspects 0.01 to 100 in niobium,
+the default rule within $10^{-10}$ of a finer one; the untextured polycrystals of copper and
+niobium, the root of Hershey's cubic within $10^{-10}$. A perfect fibre of
+$\langle 100\rangle$ or $\langle 111\rangle$ has the Young's modulus of the crystal along it
+exactly, whatever the shape of the grains: about an axis of order 4 or 3 the strain of the
+crystal under a tension along it is transversely isotropic, the same in every grain of the
+fibre, and the uniform stress is compatible (not about the axis of order 2 of
+$\langle 110\rangle$). The textured polycrystals of Gu et al. (2017a, Table 4: copper of
+37 % $\langle 100\rangle$ spread by 10.8°, 58 % $\langle 111\rangle$ by 9.25° and 5 %
+random; niobium of 99 % $\langle 110\rangle$ by 6.5° and 1 % random), equiaxed or of aspect
+100: their five constants within 0.16 %.
+
+**H1 … Hn and S, the composite cylinders.** Each scale, transversely isotropic about the
+wire, is the zone of the scale below in the channel of its stage: a composite cylinder
+assemblage (§110) of transversely isotropic phases (Hashin 1979), $k$, $l$, $n$, $p$ and the
+conductivities exact for the assemblage, the transverse shear $m$ that of the generalized
+self-consistent scheme (Christensen & Lo 1979): the mean-field chain of Gu et al. (2017a).
+Across the filaments the transverse conductivities of the phases enter Hashin's formula
+(§110); along them the axial ones add. The filaments of a co-cylindrical wire are coated
+fibres, the core in its tube in Cu-0: the "(n + 1)-phase model" of Hervé & Zaoui (1995).
+$k$, $l$, $n$, $p$ and the conductivities fold from the core outwards (in those modes a
+composite cylinder replaced by its effective medium leaves the field outside it unchanged);
+the transverse shear takes the layers at once. In each layer, Michell's stress function
+$(A r^2 + B r^4 + C r^{-2} + D) \cos 2\theta$; the core regular ($C = D = 0$), the
+displacements and the tractions continuous across the interfaces, the coated fibre in the
+effective medium of modulus $m$ under a shear at infinity, and the energy condition of the
+scheme (the term of the effective medium that decays slowest, $D$, vanishes): a determinant
+of order four, quadratic in $1/m$, whose root between the moduli of the layers is $m$.
+Coatings of the moduli of the core or of the matrix give Christensen & Lo's within
+$10^{-10}$. The wire S is one composite cylinder, the zone Hn in its jacket: its axial
+modulus and conductivity are those of the wire, its transverse moduli those of a bundle of
+such wires.
+
+Checks: the co-cylindrical wire of 85³ filaments of Gu et al. (2017a, Table 5: its scales
+H1, H2, H3 by the generalized self-consistent scheme, from their polycrystals of Table 4):
+the five constants of each scale within 0.06 %, and the axial Young's modulus of the wire,
+132.1 GPa, against the 131.2 GPa (± 5 %) measured under X-rays in tension (130.6 GPa for Gu
+et al.). The scale H1 of the wire of 85² filaments (the niobium, 0.746 of it, in Cu-0)
+against the finite elements of its periodic hexagonal array (curved quadratic triangles,
+§119): the five elastic constants within 0.003 % (the elastic contrast of the copper and of
+the niobium is low, and every estimate nearly agrees), the axial conductivity exact, the
+transverse one 1.5 % below Hashin's (an upper bound here, the matrix conducting ten times
+better; 3.3 % below at 0.818, the share of the scale H2 of the co-cylindrical wire).
+
+**Size effects on conduction.** The electrons of a channel narrower than their mean free
+path scatter on its walls: Dingle's law of thin wires (Dingle 1950), as Thilly (2000)
+extends it to the channels of the wires and Gu et al. (2017b) use it, $\kappa = \delta / \ell$,
+
+$$
+\frac{\sigma}{\sigma_{\mathrm{bulk}}} =
+\begin{cases}
+\kappa - \tfrac{3}{8}\, \kappa^2 \big(\ln(1/\kappa) + 1.059\big), & \kappa < 0.467, \\
+(1 + 1/\kappa)^{-1}, & 0.467 \le \kappa \le 3, \\
+1 - 3/(4\kappa), & \kappa > 3,
+\end{cases}
+$$
+
+continuous at $\kappa = 3$, within 0.07 % at 0.467. The mean free path of the bulk metal is
+proportional to its conductivity, $\ell = (\rho\ell)\, \sigma_{\mathrm{bulk}}$, $\rho\ell$ a
+constant of the metal: $6.6 \times 10^{-16}$ Ω m² for copper and $8.7 \times 10^{-16}$ Ω m²
+for niobium (Thilly 2000), $\ell$ = 37.5 nm in drawn copper of 56.8 MS/m, 5.2 nm in niobium
+of 6.0 MS/m. The width $\delta$ is that of the stacking: $\delta_k$ for the channel Cu-$k$,
+the thickness of the jacket, the diameter of a filament, the wall $(d_0 - d_c)/2$ of a tube,
+the diameter of a core. The conductivities of the channels of Gu et al. (2017b, Table 2:
+nine widths from 51 nm to 33 µm) agree within $10^{-3}$ µΩ⁻¹ cm⁻¹, the rounding of their
+widths; their niobium filaments keep the conductivity of the bulk, 1.2 % above the law.
+
+**Size effects on strength.** A dislocation crosses a channel by bowing between its walls
+(Orowan's stress; Thilly et al. 2009),
+
+$$
+\sigma_y = \sigma_0 + \alpha \mu\, \frac{b}{\delta}\, \ln \frac{\delta}{b},
+$$
+
+$\mu$ = 42.5 GPa, $b$ = 0.256 nm, $\alpha$ = 0.6 for copper and $\sigma_0$ = 350 MPa, that
+of the wide channels of drawn copper: 499.5 MPa for the channels Cu-0 of 310 nm, the 500 MPa
+of Gu et al. (2019). Along its axis the wire strains as one: each phase elastic (its axial
+Young's modulus $E_i$) up to its yield stress, then perfectly plastic, the stress of the
+wire their mean,
+
+$$
+\Sigma(\varepsilon) = \sum_i f_i\, \operatorname{sign}(\varepsilon)\,
+\min\big(E_i |\varepsilon|, \sigma_{y,i}\big),
+$$
+
+and its proof stress where $\Sigma(\varepsilon) = \bar E\, (\varepsilon - 0.002)$,
+$\bar E = \sum_i f_i E_i$, solved in closed form on the pieces of the curve (concave,
+piecewise linear). The niobium stays elastic (its yield stress is above 2 GPa). This flow
+ignores the residual stresses of the drawing, the hardening of the phases and their
+transverse stresses.
+
+**What runs here.** The section `coextrusion` of a run ([configuration](configuration.md))
+homogenizes the wire of the model `coextrusion` scale by scale: the materials of its phases
+(names of the library, stiffnesses, crystals), their fibre textures and the shape of their
+grains, their bulk conductivities and the mean free paths of their electrons (or the
+products $\rho\ell$), their strengths (Orowan's or given) and the widths of their channels
+(those of the stacking, or given). Its report gives the phases (H0, with their widths,
+conductivities and strengths), the scales and the flow; the record, the constants of the
+wire. The template `coextruded_wire`, the wire of 85² filaments of 0.29 mm of Gu et al.
+(2019; the textures of their Table 2, spread by 10°, grains of aspect 10), runs in 1.5 s.
+Its polycrystals H0 have the axial Young's moduli 95.4 GPa (niobium), 151.3 GPa (Cu-0, 70 %
+of $\langle 111\rangle$), 174.9 GPa (Cu-1, 90 %) and 164.2 GPa (the jacket, 81 %); the
+scales H1 and H2, 109.8 and 124.8 GPa; the wire, $E_1$ = 133.8 GPa, $\nu_{12}$ = 0.349,
+$K_{23}$ = 168.4 GPa, $\mu_{12}$ = 40.1 GPa and $\mu_{23}$ = 43.2 GPa, where Gu et al.
+(2019) measured 140 GPa. The size effects leave the niobium at 5.99 MS/m, the channels Cu-0
+(319 nm) at 51.8 MS/m, Cu-1 at 56.3 MS/m and the jacket at 56.7 MS/m; the wire conducts
+33.2 MS/m along its axis (57 % IACS) and 25.9 MS/m across it. The channels yield at 496,
+371 and 354 MPa, and the proof stress of the wire is 449 MPa, against the 650 MPa measured
+(Gu et al. 2019, by the criterion of Thilly et al. 2009): phases strained as one without
+their residual stresses fall short. The models of Gu et al. (2019) without residual stresses
+have the modulus of the wire but not its yield: they identify the residual stresses of the
+drawing, the niobium stretched along the wire by 125 MPa and the copper compressed.
+
+## 157. Coextrusion in three dimensions: twisted wires, accumulative stacking (`models.coextrusion`, `models.stacking`)
+
+**The question.** Drawing shrinks the section of a wire and stretches its length: the wire
+of §156 is a prism, one section all along its axis, a two-dimensional microstructure. The
+idea of the process, a hierarchy of elements assembled and reduced stage after stage, gives
+three-dimensional microstructures in four ways: twisting the elements, stacking them in
+three dimensions, printing the coextruded filament along a path, letting the filaments break
+up. The first two are models here; the other two are discussed at the end.
+
+**Twisted wires.** A wire twisted about its axis, or a bundle twisted before it is stacked
+again and drawn through a hexagonal die (which restores the hexagon of the element and turns
+the patch inside it), turns its filaments into helices: multifilamentary superconductors
+(Nb-Ti, Nb₃Sn) are twisted so that the changing fields do not couple their filaments
+(Wilson 1983), and rotational printing lays the fibres of a filament along helices (Raney et
+al. 2018). With $L_k$ the lay length of the patch of the stage $k$ (the length over which it
+turns once about the centre of its element; $L_n$ that of the wire), the section at the
+height $z$ is that of the straight wire with each patch turned by $2\pi z/L_k$ about the
+centre $c$ of its element, right-handed for $L_k > 0$. A point of the section finds its
+element of each stage from the last one down, as in §156, after being turned back by the
+angle of each patch:
+
+$$
+x \leftarrow c + R\!\left(-\frac{2\pi z}{L_k}\right)(x - c).
+$$
+
+The filaments follow nested helices, of helix angle $\arctan(2\pi r/L_k)$ at the distance $r$
+from the axis of their patch; each section keeps the volume fractions of the straight wire,
+and the wire is periodic along its axis when its lay lengths are commensurate. Drawing after
+the twist stretches the lay length as the inverse of the area of the section: the lay lengths
+of the model are those of the final wire. A patch that turns inside a hexagon of fixed
+orientation sweeps the circle about it, of radius $R\,w_{k-1}$, with $R$ the distance of the
+farthest corner of the patch from its centre in widths of its hexagons ($R^2 = 7/3$ for 7
+elements, $19/3$ for 19, $79/3$ for 85). It stays inside its hexagon of width $w_k$ when
+$2R\,w_{k-1} \le w_k$, that is when it covers a share
+
+$$
+\phi_k = N_e\,\frac{w_{k-1}^2}{w_k^2} \le \frac{N_e}{4R^2}
+$$
+
+of the hexagon at most: 0.75 for the whole patches (7, 19, 37, 61, 91 elements), 0.79 for 55
+and 0.81 for 85, where a straight patch of 85 covers up to 0.88. The patch of the wire turns
+in its round jacket, without such a limit. The model `coextrusion` takes the lay lengths
+`twist` (the wire first) and refuses a twisted patch that would cross the sides of its
+hexagon.
+
+**Accumulative stacking.** The three-dimensional counterpart of the bundling stacks cubes: a
+particle (a ball or a cube) in a cube of the matrix is the element of the stage 0, of width
+$w_0$; $m \times m \times m$ elements stacked and wrapped in a wall of the matrix make an
+element of the stage 1, $m^3$ of those in a new wall an element of the stage 2, and so on:
+$n$ stages give $m^{3n}$ particles in a hierarchy of walls, W-0 between the particles, W-$k$
+between the stacks of the stage $k$, the last, W-$n$, the can of the sample. Plastic
+deformation keeps the volume: drawing shrinks a section and stretches a length, rolling thins
+a sheet and spreads it, nothing shrinks a body in all three directions. The stages of a
+stacking are therefore made at their own sizes: cubes cut, stacked and consolidated
+(diffusion bonding, hot isostatic pressing of a canned stack), powders of coated particles
+pressed, granulated, coated and pressed again, elements printed with several materials
+(Skylar-Scott et al. 2019), or particles assembled into clusters of clusters. Without the
+reduction of the drawing the hierarchy spans $m^n$ from the elements of the stage 0 to the
+sample, and the particles are made at their final size. In one dimension, accumulative roll
+bonding stacks and rolls sheets (Saito et al. 1998; the Cu-Nb nanolaminates, Carpenter et
+al. 2012); an interlayer added at each cycle would make a hierarchy of layers.
+
+With $F_k$ the fraction of the particles and of the walls W-0 … W-$(k-1)$ ($F_0$ that of the
+particles, $F_{n+1} = 1$) and $\phi_k = F_k / F_{k+1}$ the share of its inner stack (of its
+particle, $k = 0$) in an element of the stage $k$, the sample of side $L$ has
+
+$$
+(m\,w_{n-1})^3 = F_n\,L^3, \qquad w_{k-1} = \frac{w_k\,\phi_k^{1/3}}{m}, \qquad
+d_0 = w_0 \left(\frac{6\,\phi_0}{\pi}\right)^{1/3} \text{ (balls)}, \qquad
+a_0 = w_0\,\phi_0^{1/3} \text{ (cubes)}.
+$$
+
+Two neighbouring stacks of the stage $k$ are $t_k = w_k\,(1 - \phi_k^{1/3})$ apart (the
+thickness of the walls W-$k$), the can is $(L - m\,w_{n-1})/2$ thick and the balls are
+$w_0 - d_0$ apart at their closest ($\phi_0 \le \pi/6$). A wall costs more volume in three
+dimensions than in two: walls of a twentieth of the width of their element leave
+$0.95^3 = 0.857$ of it to the stack inside, against about $0.95^2 = 0.903$ of a hexagon to
+its patch, and the particles fill $F_0 = \prod_k \phi_k$ of the sample, a fraction that falls
+faster with the stages than that of the filaments of a wire. Without a can (its fraction 0)
+the stacks fill the cube: a sample that fills a cubic box is the periodic tiling of one
+element of its last stage.
+
+The elements are cubes on cubic lattices: a point lies in the stack of a stage when each of
+its coordinates does, and finds its element along each axis by itself. Along an axis, from
+the last stage down, the coordinate $u$ from the centre of the stack either leaves it
+($|u| > m\,w_k/2$: the wall of the stage above) or moves to the centre of its element,
+
+$$
+u \leftarrow u + \frac{m\,w_k}{2} - \left(i + \tfrac{1}{2}\right) w_k, \qquad
+i = \left\lfloor \frac{u + m\,w_k/2}{w_k} \right\rfloor;
+$$
+
+the phase of the point is the wall of the highest stage it leaves along one of its three
+axes, or, in an element of the stage 0 along all three, the particle or W-0. The image of a
+box takes one such pass over the centres of its voxels along each axis. Phases: 0 outside the
+sample, 1 the particles, $2 + k$ the walls W-$k$ (the last the can).
+
+**The microstructures.** The particles sit on a simple cubic lattice, gathered in cubes of
+$m^3$, these in cubes of $m^3$, and so on: clusters of clusters, as in a Cantor dust of a
+finite number of levels. With walls in the same proportion at every stage the arrangement is
+self-similar over the stages, of dimension $3 \ln m / \ln(m\,\phi^{-1/3})$, below 3 (2.2 for
+the template `accumulative_stacking`, from its elements of the stage 0 to those of its last
+stage). The matrix is a hierarchy of closed cells, cubic cells
+within cubic cells, connected about isolated particles; with cubes and thin walls W-0, a
+three-dimensional brick and mortar with joints of several thicknesses; with the roles of the
+phases exchanged (the walls of the reinforcing metal), a hierarchical closed-cell lattice.
+
+**Homogenization.** Without a can the sample is a periodic cell, and the FFT of its voxels
+gives its stiffness and its conductivity (cubic symmetry). The template
+`accumulative_stacking`, 512 balls of niobium in three stages of $2 \times 2 \times 2$
+(5.07 % of niobium on $128^3$ voxels, 29 s), conducts 53.19 MS/m, 0.04 % below the
+Hashin–Shtrikman upper bound (53.21 MS/m), the bound of the coated spheres whose coating
+conducts: walls of copper at every stage carry the current around isolated particles,
+whatever their hierarchy. Its bulk and shear moduli, 137.12 and 47.88 GPa, lie at the
+bounds within 0.02 % (the contrast of the two metals is low), its Zener ratio 0.9995. The
+hierarchy shows through the sizes of its phases: the walls are films, whose conductivity the
+scattering of the electrons on their faces lowers (Fuchs 1938; Sondheimer 1952; the
+counterpart of the wires of Dingle in §156) and whose strength rises as they thin, and the
+walls of each stage, of their own thickness, are materials of their own. The route of §156,
+scale by scale, has a spherical counterpart: each stage a stack of the homogenized stage
+below in its wall, as a coated sphere, by the assemblage of composite spheres of Hashin
+(1962) for the bulk modulus and the conductivity, and the generalized self-consistent scheme
+(Christensen & Lo 1979) or the $n$-layered spheres (Hervé & Zaoui 1993) for the shear. It is
+not implemented here, and a cube of stacks is a sphere only on average.
+
+**Printing coextruded filaments.** Multicore–shell nozzles print a coextruded filament along
+a toolpath, its section a hierarchy of cores and shells (Mueller et al. 2018); rotating
+nozzles lay helical fibres in it (Raney et al. 2018); multimaterial multinozzle heads switch
+its materials along the path (Skylar-Scott et al. 2019). The hierarchy of the section then
+follows the path of the woodpile, the lattice or the spiral that the filament builds: the
+struts of a lattice with the section of a wire, a nesting in the spirit of §137 that is not a
+model here.
+
+**Breaking up the filaments.** Annealed, a drawn filament is unstable: capillarity grows the
+undulations of its radius longer than its circumference (Rayleigh 1878), the fastest of
+wavelength $\lambda = 2\sqrt{2}\,\pi\,r \approx 8.89\,r$ when the matter moves along the
+interface (Nichols & Mullins 1965), and the filament breaks into a chain of balls of diameter
+$(6\,r^2\lambda)^{1/3} \approx 1.88\,d_0$, one every $\lambda$. Chains of balls along the
+wire, in the hierarchy of its channels, would be a third three-dimensional microstructure of
+the process. They fit in the hexagons of the stage 0 only when $1.88\,d_0 \le w_0$, a share
+$\phi_0 \le 0.26$ of the hexagon: the filaments of the wires of §156 ($\phi_0 = 0.75$,
+$d_0 = 0.91\,w_0$) cannot break into such balls without touching their neighbours, and their
+breakup stays an undulation or gives particles elongated along the wire. Not a model here.
+
+**What runs here.** `coextrusion` takes `twist`, the lay lengths of the stages, the wire
+first (a number twists the wire alone, a negative one to the left); its summary gives the
+helix angles at the rims of the twisted patches, and its images are computed slice by slice.
+`accumulative_stacking` takes `stages`, `stack` ($m$), `fractions` (the particles, then the
+walls W-0 … W-$n$, the last the can, possibly 0), `particle` (`ball` or `cube`), the `size`
+and the `center` of the sample; its summary gives the widths of the elements and the
+thicknesses of the walls. Both describe their phases by implicit functions, which the
+conforming meshes cut and the sections sample on their plane. Those of the stacking are exact
+signed distances: the elements of a stage fill the product of the stacks of the stage along
+the three axes, whose signed distance follows from the signed distances $s_a$ along each axis
+(the largest inside, $\sqrt{\sum_a \max(s_a, 0)^2}$ outside), the nearest particle is the
+nearest along each axis, and a wall W-$k$, the elements of the stage $k$ less those of the
+stage $k - 1$, takes the larger of their two functions, the second turned over. Those of the
+wire are distances in its section, to the outline of the patch that the element of the stage
+above holds or to the disc of the filament: exact near the interfaces and, away from them, no
+less than the distance to the sides of that element plus the narrowest channel, beyond which
+the patches of the other elements lie (continuous lower bounds of the distances); those of a
+twisted wire turn with its patches, their slopes along the axis below $\sqrt{1 + v^2}$, with
+$v$ the speed of the turns. The tests check the twisted sections against the straight ones
+turned along each axis and a lay length further, the bundles of a stage turned about their
+centres, the fractions of each twisted section, the sizes of the stackings, their fractions
+by random points, their $m^{3n}$ particles counted, the periodicity of a sample without a can,
+and the implicit functions: their values at known points, their signs against the phases,
+never farther than the sampled points of the other phases, the same on grids and at points,
+those of a twisted wire the functions of the straight one at the points turned back.
 
 ## 158. Tissue grown in the pores of scaffolds (`tissue_growth`)
 
@@ -20829,6 +21698,106 @@ See [specification.md](specification.md#14-references). In addition:
 * Utting, W. S., Jones, N. (1987). The response of wire rope strands to axial tensile loads
   — Part I. Experimental results and theoretical predictions. *Int. J. Mech. Sci.* 29,
   605–619.
+
+* Berkovich, J. A., Buehler, M. J. (2026). Isotropic failure without symmetry: stochastic
+  fracture topology optimization converges on and rivals bioinspired architected materials.
+  arXiv:2611.41498. Code: https://github.com/lamm-mit/crax (Apache 2.0).
+* Rockafellar, R. T., Uryasev, S. (2000). Optimization of conditional value-at-risk.
+  *J. Risk* 2, 21–41.
+* Wu, J.-Y. (2017). A unified phase-field theory for the mechanics of damage and
+  quasi-brittle failure. *J. Mech. Phys. Solids* 103, 72–99.
+* Wu, J.-Y., Nguyen, V. P. (2018). A length scale insensitive phase-field damage model for
+  brittle fracture. *J. Mech. Phys. Solids* 119, 20–42.
+* Wu, J., Aage, N., Westermann, R., Sigmund, O. (2018). Infill optimization for additive
+  manufacturing — approaching bone-like porous structures. *IEEE Trans. Vis. Comput. Graph.*
+  24, 1127–1140.
+
+* Glüge, R., Weber, M., Bertram, A. (2012). Comparison of spherical and cubical
+  statistical volume elements with respect to convergence, anisotropy, and localization
+  behavior. *Comput. Mater. Sci.* 63, 91–104.
+* Glüge, R., Weber, M. (2013). Numerical properties of spherical and cubical
+  representative volume elements with different boundary conditions. *Tech. Mech.* 33,
+  97–103.
+* Zener, C. (1948). *Elasticity and Anelasticity of Metals*. University of Chicago Press.
+
+* Rytov, S. M. (1956). Acoustical properties of a thinly laminated medium. *Sov. Phys.
+  Acoust.* 2, 68–80.
+* Mace, B. R., Duhamel, D., Brennan, M. J., Hinke, L. (2005). Finite element prediction of
+  wave motion in structural waveguides. *J. Acoust. Soc. Am.* 117, 2835–2843.
+* Waki, Y., Mace, B. R., Brennan, M. J. (2009). Numerical issues concerning the wave and
+  finite element method for free and forced vibrations of waveguides. *J. Sound Vib.* 327,
+  92–108.
+* Carcione, J. M. (2015). *Wave Fields in Real Media: Wave Propagation in Anisotropic,
+  Anelastic, Porous and Electromagnetic Media*, 3rd ed. Elsevier.
+
+* Dingle, R. B. (1950). The electrical conductivity of thin wires. *Proc. R. Soc. Lond. A*
+  201, 545–560.
+* Dubois, J.-B. (2010). *Conducteurs nanocomposites métalliques élaborés par déformation
+  plastique sévère : formation et stabilité thermo-mécanique des nanostructures, propriétés
+  induites*. PhD thesis, Université de Poitiers.
+* Gu, T., Castelnau, O., Forest, S., Hervé-Luanco, E., Lecouturier, F., Proudhon, H.,
+  Thilly, L. (2017a). Multiscale modeling of the elastic behavior of architectured and
+  nanostructured Cu–Nb composite wires. *Int. J. Solids Struct.* 121, 148–162.
+* Gu, T., Medy, J.-R., Volpi, F., Castelnau, O., Forest, S., Hervé-Luanco, E., Lecouturier,
+  F., Proudhon, H., Renault, P.-O., Thilly, L. (2017b). Multiscale modeling of the
+  anisotropic electrical conductivity of architectured and nanostructured Cu-Nb composite
+  wires and experimental comparison. *Acta Mater.* 141, 131–141.
+* Gu, T., Medy, J.-R., Klosek, V., Castelnau, O., Forest, S., Hervé-Luanco, E.,
+  Lecouturier-Dupouy, F., Proudhon, H., Renault, P.-O., Thilly, L., Villechaise, P. (2019).
+  Multiscale modeling of the elasto-plastic behavior of architectured and nanostructured
+  Cu-Nb composite wires and comparison with neutron diffraction experiments. *Int. J. Plast.*
+  122, 1–30.
+* Hershey, A. V. (1954). The elasticity of an isotropic aggregate of anisotropic cubic
+  crystals. *J. Appl. Mech.* 21, 236–240.
+* Hervé, E., Zaoui, A. (1995). Elastic behaviour of multiply coated fibre-reinforced
+  composites. *Int. J. Eng. Sci.* 33, 1419–1433.
+* Hill, R. (1965). A self-consistent mechanics of composite materials. *J. Mech. Phys.
+  Solids* 13, 213–222.
+* Kröner, E. (1958). Berechnung der elastischen Konstanten des Vielkristalls aus den
+  Konstanten des Einkristalls. *Z. Phys.* 151, 504–518.
+* Medy, J.-R. (2016). *Évaluation des effets de taille et d'architecture sur les propriétés
+  mécaniques et électriques de fils composites métalliques cuivre/niobium fabriqués par
+  déformation plastique sévère*. PhD thesis, Université de Poitiers.
+* Mura, T. (1987). *Micromechanics of Defects in Solids*, 2nd ed. Martinus Nijhoff,
+  Dordrecht.
+* Thilly, L. (2000). *Exploration théorique et expérimentale de fils nanocomposites continus
+  présentant des propriétés extrêmes de conductivité électrique et de limite élastique*.
+  PhD thesis, INSA Toulouse.
+* Thilly, L., Veron, M., Ludwig, O., Lecouturier, F., Peyrade, J. P., Askénazy, S. (2002).
+  High-strength materials: in-situ investigations of dislocation behaviour in Cu–Nb
+  multifilamentary nanostructured composites. *Philos. Mag. A* 82, 925–942.
+* Thilly, L., Van Petegem, S., Renault, P.-O., Lecouturier, F., Vidal, V., Schmitt, B.,
+  Van Swygenhoven, H. (2009). A new criterion for elasto-plastic transition in
+  nanomaterials: application to size and composite effects on Cu–Nb nanocomposite wires.
+  *Acta Mater.* 57, 3157–3169.
+* Willis, J. R. (1977). Bounds and self-consistent estimates for the overall properties of
+  anisotropic composites. *J. Mech. Phys. Solids* 25, 185–202.
+* Carpenter, J. S., Vogel, S. C., LeDonne, J. E., Hammon, D. L., Beyerlein, I. J., Mara,
+  N. A. (2012). Bulk texture evolution of Cu–Nb nanolamellar composites during accumulative
+  roll bonding. *Acta Mater.* 60, 1576–1586.
+* Fuchs, K. (1938). The conductivity of thin metallic films according to the electron theory
+  of metals. *Math. Proc. Camb. Philos. Soc.* 34, 100–108.
+* Hashin, Z. (1962). The elastic moduli of heterogeneous materials. *J. Appl. Mech.* 29,
+  143–150.
+* Hervé, E., Zaoui, A. (1993). n-Layered inclusion-based micromechanical modelling. *Int. J.
+  Eng. Sci.* 31, 1–10.
+* Mueller, J., Raney, J. R., Shea, K., Lewis, J. A. (2018). Architected lattices with high
+  stiffness and toughness via multicore–shell 3D printing. *Adv. Mater.* 30, 1705001.
+* Nichols, F. A., Mullins, W. W. (1965). Surface- (interface-) and volume-diffusion
+  contributions to morphological changes driven by capillarity. *Trans. Metall. Soc. AIME*
+  233, 1840–1848.
+* Raney, J. R., Compton, B. G., Mueller, J., Ober, T. J., Shea, K., Lewis, J. A. (2018).
+  Rotational 3D printing of damage-tolerant composites with programmable mechanics. *Proc.
+  Natl. Acad. Sci. USA* 115, 1198–1203.
+* Rayleigh, Lord (1878). On the instability of jets. *Proc. Lond. Math. Soc.* 10, 4–13.
+* Saito, Y., Tsuji, N., Utsunomiya, H., Sakai, T., Hong, R. G. (1998). Ultra-fine grained
+  bulk aluminum produced by accumulative roll-bonding (ARB) process. *Scripta Mater.* 39,
+  1221–1227.
+* Skylar-Scott, M. A., Mueller, J., Visser, C. W., Lewis, J. A. (2019). Voxelated soft matter
+  via multimaterial multinozzle 3D printing. *Nature* 575, 330–335.
+* Sondheimer, E. H. (1952). The mean free path of electrons in metals. *Adv. Phys.* 1, 1–42.
+* Wilson, M. N. (1983). *Superconducting Magnets*. Clarendon Press, Oxford.
+
 * Bidan, C. M., Kommareddy, K. P., Rumpler, M., Kollmannsberger, P., Bréchet, Y. J. M.,
   Fratzl, P., Dunlop, J. W. C. (2012). How linear tension converts to curvature: geometric
   control of bone tissue growth. *PLoS ONE* 7, e36336.

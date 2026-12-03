@@ -2,6 +2,162 @@
 
 ## Unreleased
 
+* Coextrusion in three dimensions ([docs/models.md](docs/models.md#accumulative-stacking),
+  [docs/theory.md](docs/theory.md) §157, the answer to how the bundling of wires extends to
+  three dimensions and what microstructures it makes). Twisted wires: `twist` of the model
+  `coextrusion`, the lay lengths of the stages (the wire first), each patch turned about the
+  centre of its element by `2 pi z / L` (right-handed for `L > 0`), the filaments along
+  nested helices, each section with the volume fractions of the straight wire; a twisted
+  patch refused when it would cross the sides of its hexagon (a share `N_e / (4 R^2)` at
+  most: 0.75 for the whole patches, 0.81 for 85); the helix angles in the summary, the
+  images slice by slice. The model `accumulative_stacking`: the three-dimensional
+  counterpart of the bundling, `stack^3` elements (balls or cubes of the particle phase in
+  cubes of the matrix) stacked `stages` times in a hierarchy of walls W-0 … W-n (the last
+  the can, possibly none: a periodic sample), the sizes from the volume fractions, the phase
+  of a point found axis by axis; the template `accumulative_stacking` (512 balls of niobium
+  in copper walls, three stages of 2 x 2 x 2, its stiffness and conductivity by FFT in 29 s,
+  0.04 % below the Hashin–Shtrikman bound) and its card in the gallery. The implicit
+  functions of all the phases of the wires, straight or twisted (distances in the section,
+  exact near the interfaces), and of the stackings (exact signed distances), which the
+  conforming meshes cut and the sections sample on their plane; the points of a periodic
+  box brought back into it. The printing of coextruded filaments and the breakup of the
+  filaments by capillarity discussed (the Rayleigh balls of 1.88 filament diameters do not
+  fit in the dense wires of Gu et al.). Public interface:
+  `morphogen.models.AccumulativeStacking`, `StackedStructure` (kind `accumulative_stacking`),
+  `morphogen.models.stacking` (`stack_sizes`, `StackSizes`),
+  `morphogen.models.coextrusion.patch_radius` and `patch_outline`, `Coextrusion.twist` and
+  `.pitches()`, `CoextrudedStructure(pitches=...)` and `.twisted`.
+
+* Wires of accumulative drawing and bundling, after Gu et al. (2017a, b, 2019)
+  ([docs/models.md](docs/models.md#wires-of-accumulative-drawing-and-bundling),
+  [docs/theory.md](docs/theory.md) §156). The model `coextrusion`: the Cu-Nb conductors of
+  pulsed magnets, `elements` hexagonal elements (85) stacked and drawn `stages` times, the
+  `elements^stages` niobium filaments in a hierarchy of copper channels (Cu-0 between the
+  filaments, Cu-k between the bundles of the stage k, the jacket), the sizes of the stacking
+  from the volume fractions and the diameter of the wire (the channels of the wire of 85²
+  filaments of Gu et al. within 4 %), the patches turned to fit their hexagons, co-cylindrical
+  filaments (niobium tubes about copper cores). Its multiscale homogenization: the textured
+  polycrystals of the phases by the self-consistent scheme of spheroidal grains (Hill's
+  polarization tensor of spheroids in anisotropic media by a graded quadrature, fibre
+  textures of von Mises–Fisher spreads; Gu et al.'s polycrystals within 0.16 %), the scales
+  of the wire by composite cylinders one after the other and the coated filaments by the
+  (n + 1)-phase model of Hervé & Zaoui (Gu et al.'s chain within 0.06 %), the electrical
+  conductivities with the size effect of the narrow channels (Dingle's law as Thilly extends
+  it, the mean free paths from ρℓ), the yield stresses of the channels by Orowan's bowing,
+  the iso-strain flow of the wire in tension and its proof stress. In the runs, the section
+  `coextrusion` (`<name>_<index>_coextrusion.json`, the columns `coextrusion.*`), the
+  template `coextruded_wire` (the wire of 85² filaments of 0.29 mm, 1.5 s) and its card in
+  the gallery (the family Strands, ropes and wires). Public interface:
+  `morphogen.models.Coextrusion`, `CoextrudedStructure` (kind `coextrusion`),
+  `morphogen.models.coextrusion` (`wire_sizes`, `WireSizes`, `patch_nodes`, `patch_share`,
+  `best_turn`); `morphogen.homogenization.polycrystal` (`polarization_tensor`,
+  `eshelby_tensor`, `self_consistent`, `SelfConsistent`, `fibre_texture`,
+  `texture_stiffnesses`, `transversely_isotropic`, `to_mandel`, `from_mandel`);
+  `morphogen.homogenization.coextrusion` (`hierarchical_wire`, `HierarchicalWire`,
+  `polycrystal_material`, `size_conductivity`, `orowan_strength`, `axial_flow`,
+  `proof_stress`, `gu_constants`, `from_gu`, `FREE_PATH_PRODUCTS`);
+  `morphogen.homogenization.unidirectional` (`coated_cylinders`, `coated_transverse_shear`);
+  `morphogen.config.COEXTRUSION_KEYS` and `RunConfig.coextrusion`. Changed:
+  `composite_cylinders` takes a matrix of transversely isotropic conductivity (its
+  transverse conductivity across the fibres, its axial one along them), which it refused.
+* The library of materials beyond engineering ([docs/library.md](docs/library.md),
+  [docs/theory.md](docs/theory.md) §126): minerals, rocks and biological materials from the
+  literature, 80 materials in 11 categories. The elastic forms `trigonal` (`C11, C12, C13,
+  C14, C33, C44`, the axis c along 3 and a diad along 1), `orthorhombic` (`C11, C12, C13,
+  C22, C23, C33, C44, C55, C66`) and `orthotropic` (the engineering constants `young_1..3`,
+  `shear_23, shear_13, shear_12` and one Poisson's ratio `poisson_ij` of each pair, the other
+  from the symmetry of the compliance), in the files of the library and in the users' files,
+  with their Hill averages. The minerals of rocks and shells (category `crystal`): quartz and
+  calcite (trigonal), aragonite and olivine (orthorhombic), corundum (`sapphire`), periclase
+  and halite, from the measures of their elastic constants; niobium, as a polycrystal and as
+  a crystal, for the Cu-Nb composites. Five rocks (`rock`: granite, basalt, sandstone,
+  limestone, marble), typical values of their class with the ranges in their notes. The
+  biological materials (`biological`, `wood`, `fibre`): cortical bone, orthotropic (the
+  technical constants of Ashman et al., whose measured stiffness they give within 0.54 %),
+  the tissues of trabecular bone, dentin, enamel and nacre, Sitka spruce and Douglas fir
+  (orthotropic, the Wood Handbook at 12 % moisture), spider dragline and silkworm silks.
+  Public interface: `morphogen.library.CRYSTAL_CONSTANTS`, `morphogen.library.ORTHOTROPIC`,
+  `morphogen.library.entries.crystal_stiffness`, `orthotropic_stiffness`; the forms
+  `trigonal`, `orthorhombic` and `orthotropic` of the entries. Also corrected: the moduli
+  among the engineering constants of a fibre were printed without their unit in SI units.
+* Attenuation of waves in homogenized viscoelastic media
+  ([docs/physics.md](docs/physics.md#attenuation-of-waves), [docs/theory.md](docs/theory.md)
+  §155). The effective complex stiffness of a cell and its mean density make a viscoelastic
+  medium whose plane waves come from the Christoffel tensor of the complex stiffness: along
+  any direction, the phase velocity, the attenuation (nepers per unit length), the inverse
+  quality factor and the loss per wavelength of the quasi-longitudinal and the two
+  quasi-transverse waves (`plane_waves`, `wave_attenuation` on voxel images and meshes of
+  periodic cells); the harmonic property `wave_attenuation` of `homogenize`, of the
+  configurations and of the command line gives those of the P and S waves of the isotropic
+  part at each frequency (`wave_attenuation.p_attenuation_1`, `.s_inverse_quality_2` ...),
+  for the tables and the statistics of RVE studies. The homogenized medium attenuates by
+  dissipation only: the damped Bloch waves of the mesh of a periodic cell along an axis
+  (`bloch_attenuation`, by wave finite elements: the cell condensed on its faces, the
+  quadratic eigenproblem of the waves that decay, their polarization and coherence) add the
+  scattering, and tend to the homogenized waves as (kL)²; across a laminate they are those
+  of Rytov's transfer matrices (`laminate_bloch`) to 1e-7, Bragg's attenuation in its band
+  gaps included. Public interface: `morphogen.homogenization.attenuation` (`plane_waves`,
+  `wave_attenuation`, `WaveAttenuation`, `bloch_attenuation`, `BlochAttenuation`,
+  `laminate_bloch`, `christoffel`, `mean_density`, `MODES`, `STEMS`), also from
+  `morphogen.homogenization`; `morphogen.homogenization.harmonic` (`viscous_rows`,
+  `complex_laws`); the harmonic property `wave_attenuation`.
+* Spherical volume elements, after Glüge, Weber & Bertram (2012) and Glüge & Weber (2013)
+  ([docs/rve.md](docs/rve.md#spherical-volume-elements), [docs/theory.md](docs/theory.md)
+  §154). The antipodal boundary conditions (`antipodal`, aliases `antipodic`, `abc`): on a
+  volume element symmetric with respect to its centre, the same fluctuation at each point of
+  the boundary and at its antipode, opposite tractions there; the mean strain is the
+  macroscopic one and Hill's lemma holds for any microstructure, the stiffness lies between
+  the static and the kinematic ones (equal to the kinematic one for a centrosymmetric
+  microstructure). Meshes of the ball (`morphogen.mesh.ball_mesh`: the Kuhn triangulation
+  of a cube mapped radially, every node of the sphere with its antipode, 4- or 10-node
+  elements with the sphere's mid-edge nodes on it); the conditions on any mesh of a ball or
+  a box, matched or interpolated in the faces, for the elastic, transport and nonlinear
+  problems (loading paths in small and finite strains). The logarithmic anisotropy of a
+  stiffness and its part that is not cubic (`log_anisotropy`, `cubic_log_anisotropy`).
+  Balls and cubes cut out of one microstructure at common centres (`morphogen.rve.spherical`):
+  on the composite of Glüge et al., the periodic cube of one inclusion diameter has a cubic
+  anisotropy (a = 0.163, a_c = 0.032, Zener ratio 0.82) that the ball under antipodal
+  conditions does not have (a = a_c = 0.039, Zener ratio 1.00). Public interface:
+  `morphogen.mesh.ball` (`ball_mesh`, `is_ball`, `region_centre`, `BALL`),
+  `morphogen.homogenization.fe.antipodal_map`, `morphogen.homogenization.postprocess`
+  (`log_anisotropy`, `cubic_log_anisotropy`), `morphogen.rve.spherical` (`shape_study`,
+  `ShapeStudy`, `spherical_window`, `cubic_window`, `window`, `phases_at`,
+  `isotropic_moduli`, `stiffness_measures`, `SHAPES`, `SHAPE_CONDITIONS`); the boundary
+  condition `antipodal`.
+* Cells of the plane designed for their fracture, after Berkovich & Buehler (2026,
+  stochastic fracture topology optimization; [docs/design.md](docs/design.md#cells-designed-for-their-fracture),
+  [docs/theory.md](docs/theory.md) §152–153). Periodic cells of pixels that break by the
+  phase-field cohesive zone model of Wu and Nguyen (`morphogen.fracture.pfczm`: the strength
+  and the toughness of the solid independent, the peak stress and the work insensitive to
+  the regularization length; plane strain or plane stress), their densities by SIMP, their
+  solid disordered in strength and toughness (`morphogen.fracture.disorder`: correlated
+  lognormal multipliers by the Fourier modes of the torus), under a uniaxial strain along
+  any direction: the work, the peak stress and the modulus, and their exact derivatives with
+  respect to the densities, the strength and the toughness of each pixel, by the adjoint of
+  the whole loading path (checked against finite differences). Their design
+  (`morphogen.optimization.fracture.optimize_fracture`): the conditional value at risk of
+  the work (or peak stress, or modulus) over fresh realizations and random directions, the
+  method of moving asymptotes, the gated continuation of the projection, a minimum of the
+  local volume, warm starts from canonical motifs, processes, checkpoints from which a
+  stopped run goes on exactly; from a configuration file (a
+  section `fracture_design` of `morphogen optimize`, the template `optimize_fracture`). Their
+  fracture in twelve directions on shared realizations and its dependence on the direction
+  (`morphogen.fracture.directions`: `fracture_rose`, `direction_dependence`: D corrected for
+  the noise, the swing). The canonical cellular motifs and the descriptors of a cellular
+  design (`morphogen.analysis.motifs`). The tools *Fracture design of a cell* (Design) and
+  *Fracture of a cell in every direction* (Fracture) of the interface. The stiffness rises
+  steadily under the optimizer; the work, rugged, needs the long runs of the paper (1000
+  iterations on 100 × 100 pixels): short runs keep the network of a warm start without
+  improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a
+  closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi
+  foam's (D 0.10) but stays 10 % below it; at the size of the paper (100 × 100 pixels, 1000
+  iterations, 4.5 hours on four processes), the foam's work beats the honeycombs' and the
+  Voronoi foam's by 10 to 22 % (that of its worst direction by 22 to 63 %) and depends the
+  least on the direction (D 0.086), its stiffness and strength 12 to 29 % lower. Public interface: `morphogen.fracture` (`FractureCell`, `CohesiveSolid`,
+  `CellFracture`, `Disorder`, `FractureRose`, `fracture_rose`, `direction_dependence`,
+  `direction_strain`, `path_gradient`, `ROSE`), `morphogen.optimization` (`optimize_fracture`,
+  `FractureDesign`, `cvar`), `morphogen.analysis` (`motif_cell`, `cellular_descriptors`,
+  `nearest_motif`, `MOTIFS`).
 * Rhino, Grasshopper and Autodesk Fusion ([docs/interop.md](docs/interop.md#rhino-grasshopper-and-autodesk-fusion),
   the extra `morphogen[rhino]`: McNeel's `rhino3dm` and `ghhops-server`). Rhino files
   (`morphogen.io.rhino`, `outputs.surface: {formats: [3dm]}`): the bodies of the phases on

@@ -163,8 +163,8 @@ class _FFTProblem(MacroscopicLoadings):
         if boundary_condition(bc) != "periodic":
             raise ValueError(
                 "the FFT solver of voxel images uses periodic boundary conditions; for "
-                "kubc, mixed or subc conditions, mesh the microstructure (finite elements, "
-                "see morphogen.mesh.conforming)"
+                "kubc, mixed, subc or antipodal conditions, mesh the microstructure (finite "
+                "elements, see morphogen.mesh.conforming and morphogen.mesh.ball)"
             )
         if image.data.dtype.kind not in "iub":
             raise ValueError("homogenization needs an integer phase image")

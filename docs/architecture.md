@@ -272,6 +272,15 @@ src/morphogen/
                        the radii of the layers, their periods along the axis; ropes of
                        strands, each wire along a nested helix in the Frenet frame of its
                        strand; the tubes of the wires as polylines within a sag)
+    coextrusion.py     Coextrusion -> CoextrudedStructure (wires of accumulative drawing
+                       and bundling: hexagonal patches of elements stacked stage by
+                       stage, the sizes of the stacking from the volume fractions,
+                       co-cylindrical filaments; the phase of a point found stage by
+                       stage, the nearest node of each lattice; twisted stages, each
+                       patch turned about the centre of its element)
+    stacking.py        AccumulativeStacking -> StackedStructure (the stacking in three
+                       dimensions: cubes of stack^3 elements, particles in a hierarchy
+                       of walls and a can; the phase of a point found axis by axis)
     microgen.py        Microgen -> MicrogenStructure (a shape of Microgen 2, 3MAH: its
                        field at any point, the inside voxelized, meshed, saved and read
                        back with the description of the shape)
@@ -311,6 +320,9 @@ src/morphogen/
     topology.py        CellOptimization (objectives; OC, MMA, BESO, HCA), CellDesign
                        (hinges, re-evaluation on a finer grid), count_hinges
     run.py             optimization configuration files and outputs
+    fracture.py        stochastic fracture topology optimization of cells of the plane
+                       (the CVaR of their work over a disordered solid and random
+                       directions), its configuration files (fracture_design)
   iga/               isogeometric analysis and shape optimization
     basis.py           B-spline functions and derivatives, knot vectors, the operators
                        of their refinement (knots inserted, degree raised)
@@ -370,6 +382,12 @@ src/morphogen/
                        consistent tangents, the Newton solve of the standard model), a
                        section per kind, morphoGen's Voigt order inside
   fracture/          fracture
+    pfczm.py           FractureCell: periodic cells of the plane of pixels that break by
+                       the phase-field cohesive zone model (Wu & Nguyen), their densities,
+                       a uniaxial strain along a direction, the exact adjoint of the path
+    disorder.py        Disorder: correlated lognormal strength and toughness on the torus
+    directions.py      fracture_rose (twelve directions on shared realizations),
+                       direction_dependence (D corrected for the noise, the swing)
     cohesive.py        cohesive zone elements: laws (bilinear mixed-mode, exponential,
                        the contact of lips), Coulomb's friction of their broken share
                        (radial return, slip and dissipation of each point), interface
@@ -580,6 +598,9 @@ src/morphogen/
                        L^(-t/nu), the error of the threshold propagated by the same
                        images shifted, a sweep above it optionally)
     cells.py           cell volumes, adjacency, neighbours (negative labels ignored)
+    motifs.py          canonical cells of the plane (hexagons, squashed honeycomb,
+                       squares, triangles, kagome, running bond, Voronoi foam), the
+                       morphometric descriptors of a cellular design, the nearest motif
     fractal.py         box-counting dimension
     morphology.py      chords, granulometry and local thickness, Euler characteristic,
                        Minkowski densities, geodesic distances and tortuosity
@@ -794,6 +815,15 @@ src/morphogen/
                        screw motions, averaging conditions, the fixed point of the
                        contact, resultants, tangent), strand_mechanics (stiffness,
                        Papailiou's bounds, bending cycles), thin_rod_strand (Costello)
+    polycrystal.py     Hill's polarization tensor of spheroids in anisotropic media
+                       (graded quadrature), the self-consistent polycrystal of
+                       spheroidal grains, fibre textures, transversely isotropic
+                       projections
+    coextrusion.py     the multiscale homogenization of wires of accumulative drawing
+                       and bundling: the polycrystals H0, the composite and coated
+                       cylinders H1 ... Hn, S; Dingle's size effect on conduction,
+                       Orowan's strength of the channels, the iso-strain flow and
+                       the proof stress
     plate_buckling.py  the local buckling of periodic plates under membrane forces and
                        changes of temperature or of content (held in their plane or
                        flat): the Bloch buckling of their cells (the initial-stress
@@ -1437,7 +1467,7 @@ style.
 | `test_conforming.py` | MMG meshes: tiling, mirrored meshes of symmetric cells (exact symmetries, matching faces, the group of a 2 x 2 array of holes), volume fractions, exact faces, matching periodic faces and exact PBC, porous lattices, exports (VTU, INP, MSH, Medit) and readers |
 | `test_iga.py` | B-spline functions against the recurrence of Cox and de Boor, their derivatives and the embeddings of their refinements; exact arcs, refined patches and assemblies; the patch test (plane strain, plane stress, a solid); Lamé's thick-walled cylinder (orders 3 and 2, 4 and 3) and Kirsch's plate with a hole; the effective tensors of a homogeneous cell, of a laminate (elasticity, conduction) and of a cell with a hole, against the curved finite elements of the solid (slow); cells of any lattice (other cuts of the same cell, strips with gaps, a cell and its neighbour), the square and hexagonal arrays of holes against the series of Perrins et al. and the isotropy of the hexagonal one, the sheet with alternating holes (exact fraction, symmetries of the square, the square array with circles, Poisson's ratio against the ligaments; against the FFT solver, slow) |
 | `test_iga_optimization.py` | the design and its geometries (linear maps, symmetric radial variables); the analytical shape derivatives of the tensor and of the fraction of a cell (elasticity, conduction) and of the compliance and the area of a structure against central differences; the hole of largest bulk modulus against the bound of Hashin and Shtrikman (Vigdergauz; SLSQP and MMA); the hole of a plate under biaxial tension against the ellipse (slow); folded designs and the history of the kept iterates; variables linked by the symmetries of a pattern (images and directions, periods, derivatives, errors); the holes of an auxetic sheet found again from their effective constants; its lowest Poisson's ratio at a given stiffness, with linear constraints |
-| `test_implicit.py` | the implicit geometry of every model: for the 67 models, the shapes of Microgen and 19 other configurations of several phases, an implicit function of each phase whose sign is that of the voxel image on two grids and which partition the points; the Menger sponge on the grid of its cubes, two cells and their boundary layer against their planes, leaves and a transparent leaf against their spheres; the interpolation on the background mesh; the conforming mesh of a coated sphere (three phases cut one after the other: volumes, matching faces, the phases kept, finite elements against the FFT solver), cells of three phases meshed by their grains, coated hard spheres (slow) |
+| `test_implicit.py` | the implicit geometry of every model: for the 69 models, the shapes of Microgen and 19 other configurations of several phases, an implicit function of each phase whose sign is that of the voxel image on two grids and which partition the points; the Menger sponge on the grid of its cubes, two cells and their boundary layer against their planes, leaves and a transparent leaf against their spheres; the interpolation on the background mesh; the conforming mesh of a coated sphere (three phases cut one after the other: volumes, matching faces, the phases kept, finite elements against the FFT solver), cells of three phases meshed by their grains, coated hard spheres (slow) |
 | `test_radioss.py` | the inputs of OpenRadioss read back card by card against the columns of the Radioss Reference Guide (units, nodes, bricks and tetrahedra oriented for Radioss, their mid-side nodes on their edges, parts, the solid property, LAW1, LAW36 with its yield curves at the rates of Norton's viscosity, LAW2, node groups, held and driven faces, the anchor of free faces, a shear, an impact on a rigid wall, the self contact, the time histories and their sampling, the Engine input, the length scale); the model (units, materials, loadings, time steps); the listings, time histories and legacy VTK grids (ASCII and binary, classic and VTK 5.1) |
 | `test_dynamics.py` | the installation of OpenRadioss found (the paths, the environment, the permissions restored), runs with a stand-in of OpenRadioss (`fake_openradioss.py`): the curves of a bar against its modulus, the forces from the time history or the animations, the frames for the 3D view, a shear, an impact, the failures of the Starter, the stops, the conversions; a release installed from a GitHub API served locally (the archive of each system, no member leaving its folder); the command line |
 | `test_gui_tools_dynamics.py` | the tab Explicit dynamics: the inputs written without OpenRadioss (engineering units, the materials of the fields and of the JSON), the errors, a dynamic test with the stand-in (its summary in MPa and MJ/m³, the curves in morphoGen's components compared with another run, the 3D view of its last frame), the results read back, the installation found, an impact |
@@ -1556,6 +1586,9 @@ style.
 | `test_textile.py` | woven textiles: the interlacing matrices of the 2D weaves; the half cosines and their arc lengths against quadratures, the rounded rises of binders; the areas of the sections by Monte Carlo; the crossings, crimp and fractions of a plain weave; the partition of interpenetrating yarns; the orthogonal weave (exact fractions, the crimp of its binders) and the angle interlocks; periodicity, windows, stacking axes, shifted plies; the functions of the phases at points and on grids; polydisperse yarns; round trips; the FFT stiffness of tows turned along their paths against the same tows in the axes of the sample; the conforming mesh of the exact geometry (the route, matching periodic faces, the volume of each phase within the Hausdorff distance times the area of its interfaces, a label of its phase and the orientation of its segment per element), the finite elements of oriented tows against the same tows in the axes of the sample (10⁻⁸) and against the FFT solver (6 %) |
 | `test_cad_interop.py` | Rhino, Grasshopper and Fusion: a strut lattice as a 3DM file (its body's volume, its struts clipped to the box with their radii, the model in the user text, the file read in centimetres), spheres as exact spheres, the wires of a strand as polylines; a run writing a 3DM file; a body drawn in Rhino filled by the model part; a request of the bridge (a box written in centimetres put back by its box, the part's volume fraction, its printability, an error in result.json); the printability of a box on its build plate; the add-in and the script installed and compiled, the bridge running morphoGen in a process of its own; the components of Grasshopper through the protocol of Hops and over HTTP |
 | `test_strand.py` | strands and ropes: the radii of the layers (hexagonal packing, closure, envelope, the valleys of equal lay touching two wires exactly), lay angles and periodic cells, the exact distances to the wires within the sag, the voxels against the metal area, merged phases, axes, round trips; ropes: closed or on the core, the wires at the top face of a cell those at its bottom face, the voxels against the lengths of the nested helices |
+| `test_coextrusion.py` | wires of accumulative drawing and bundling: the hexagonal patches and their turns, the sizes of the stacking against the widths of Gu et al. (2017, 2019), the voxels against the fractions of the theory and the filaments counted, the wire in its box; Dingle's size effect against Gu et al. (2017, Table 2) and Orowan's strength; the iso-strain flow and the proof stress in closed form; the chain of composite and coated cylinders against Gu et al. (2017, Table 5); the polycrystals of the phases; the assemblage against the finite elements of hexagonal arrays; the section `coextrusion` of a run, its errors, the template; the twisted wires against the straight ones turned, along each axis, the bundles of a stage about their centres, the twisted patches inside their hexagons |
+| `test_stacking.py` | accumulative stacking: the sizes of the stacking (the stacks and the particles cover their fractions exactly), the phases of random points and of the voxels against the theory, the particles counted, the point queries, the periodic sample without a can, the round trips, the boxes and the errors |
+| `test_self_consistent.py` | polycrystals: Mandel's matrices; Eshelby's tensors of the sphere and of the cylinder in closed form, of slender and flat spheroids at their limits, along any axis; the graded quadrature of the polarization of spheroids against a finer one; Hershey's polycrystals; fibre textures (perfect <100> and <111> fibres exact); the textured polycrystals of Gu et al. (2017, Table 4) |
 | `test_beams.py` | beams of deformable sections: E A, ν, G J, E I of a straight beam; the elastica of a quarter turn; forces and tangent of a helical fibre against finite differences; two beams crossing at right angles (the contact at the exact crossing, its force that of the supports); screw motions; the strand of Utting & Jones (its tangent symmetric, against the thin rods and Papailiou's least stiffness; bending without friction; with friction: stick, slip and the moment left at zero curvature); two layers crossing against the thin rods |
 | `test_nested_grains.py` | grains with subgrains, or filled with another structure: the subgrains refine the grains and hold their germs, the nearest germ of the grain by brute force, the number of germs (exact without turns); laths and anisotropic grains of a window; the misorientations of their laws, the angle between two subgrains of one grain against products of random rotations and the boundaries of an image; lamellae turned with the crystals of their grains; spheres in the grains of one phase at their fraction; one realization cut by the grains; periodicity, round trips, partial volumes, errors; copper polycrystals with subgrains by FFT (the exact bulk modulus, subgrains turned by nothing and by 0.01°); the subgrains as exact convex pieces (the box partitioned, points in the pieces of their subgrains and phases, Monte Carlo volumes; a grain-boundary phase, laths and anisotropic grains of windows), their exact mesh with the crystals of the elements and its bulk modulus by finite elements; the functions of filled grains at any point (signs, continuity across the faces of the grains, grids) and their exact mesh |
 | `test_seeded_grains.py` | grains grown from seeds: the spheres of the breakdown of ellipsoids touching them at the nearest points in closed form and inside them, their coverage; the overlap tolerance of Hart and Rimoli; seeds placed within the tolerance, crowded seeds left out or placed; the grains of spheres filling the box with the volumes of their seeds, periodic or not; elongated and flat seeds giving grains of their shapes along their axes; the labels, the table, the realization saved and read back, the export to Neper refused; the exact surfaces, the elements of crack meshes and the conforming mesh by grain |

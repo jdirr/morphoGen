@@ -95,6 +95,11 @@
                              cross-lay or equal lay (Seale, filler), periodic along the axis
 ``wire_rope``                Ropes of strands laid about a core strand (wire ropes, cables
                              of strands): wires along nested helices, regular or Lang's lay
+``coextrusion``              Wires of accumulative drawing and bundling (Cu-Nb conductors):
+                             filaments in hierarchical channels, bundled stage after stage
+``accumulative_stacking``    Accumulative stacking, the 3D counterpart of the bundling:
+                             particles in a hierarchy of walls, cubes of m^3 elements stacked
+                             stage after stage
 ``spinodal``                 Spinodal decomposition by the Cahn-Hilliard equation, at an age of
                              the coarsening of its pattern
 ``microgen``                 A shape of Microgen (3MAH): TPMS sheets and skeletons, spinodoids,
@@ -123,6 +128,7 @@ from morphogen.models.base import (
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
+from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
@@ -179,6 +185,7 @@ from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
+from morphogen.models.stacking import AccumulativeStacking, StackedStructure
 from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.sutures import Suture, SutureStructure
@@ -197,6 +204,7 @@ from morphogen.models.wood import WoodCells, WoodCellStructure
 __all__ = [
     "EBSD",
     "TPMS",
+    "AccumulativeStacking",
     "ActivatorInhibitorModel",
     "AffineStructure",
     "AggregationModel",
@@ -211,6 +219,8 @@ __all__ = [
     "ClusteredSpheres",
     "CoatedStructure",
     "Coating",
+    "CoextrudedStructure",
+    "Coextrusion",
     "Combination",
     "Combined",
     "CoxSpheres",
@@ -287,6 +297,7 @@ __all__ = [
     "SpinodalStructure",
     "Spinodoid",
     "SpinodoidStructure",
+    "StackedStructure",
     "StaggeredComposite",
     "StaggeredStructure",
     "Strand",

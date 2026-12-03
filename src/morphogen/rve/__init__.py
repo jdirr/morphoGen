@@ -13,6 +13,10 @@
   FFT solver (:class:`WindowTensors`: their mean mutual energies), and their statistics.
 * :mod:`morphogen.rve.report`: Markdown, LaTeX and JSON reports, figures, the table of the
   mean tensors per volume (``rve_stiffness.csv``).
+* :mod:`morphogen.rve.spherical`: balls and cubes cut from a microstructure, the balls
+  under antipodal conditions (Glüge, Weber and Bertram 2012), and the comparison of the
+  shapes (:func:`shape_study`: the statistics of their moduli, the logarithmic
+  anisotropy of their mean stiffness).
 """
 
 from morphogen.rve.scaling import (
@@ -27,6 +31,7 @@ from morphogen.rve.scaling import (
     rve_volume_classic,
     window_statistics,
 )
+from morphogen.rve.spherical import ShapeStudy, cubic_window, shape_study, spherical_window
 from morphogen.rve.study import (
     Series,
     SeriesAnalysis,
@@ -48,6 +53,7 @@ __all__ = [
     "ScalingLaw",
     "Series",
     "SeriesAnalysis",
+    "ShapeStudy",
     "SizeStatistics",
     "StudyOptions",
     "StudyReport",
@@ -56,6 +62,7 @@ __all__ = [
     "analyze_series",
     "analyze_statistics",
     "analyze_study",
+    "cubic_window",
     "discrepancy",
     "ensemble_statistics",
     "fit_scaling_law",
@@ -66,6 +73,8 @@ __all__ = [
     "rve_table",
     "rve_volume_classic",
     "series_from_rows",
+    "shape_study",
+    "spherical_window",
     "tensor_statistics",
     "tensors_from_rows",
     "window_statistics",

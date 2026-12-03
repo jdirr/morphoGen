@@ -17,7 +17,11 @@ which advances and kinks on its own (:mod:`morphogen.fracture.surface`); and the
 brittle fracture of voxel images by the
 phase-field method, whose cracks start, branch and merge without being tracked
 (:mod:`morphogen.fracture.phasefield`; in finite strains, the rubbers and soft solids of
-:mod:`morphogen.fracture.phasefield_finite`)."""
+:mod:`morphogen.fracture.phasefield_finite`); the periodic cells of the plane that break by the
+phase-field cohesive zone model, their solid disordered in strength and toughness, with the
+exact derivatives of their loading paths (:mod:`morphogen.fracture.pfczm`,
+:mod:`morphogen.fracture.disorder`), and their fracture in every direction
+(:mod:`morphogen.fracture.directions`)."""
 
 from morphogen.fracture.bulk import PointBulk
 from morphogen.fracture.cohesive import (
@@ -34,6 +38,13 @@ from morphogen.fracture.cohesive import (
     traction,
     turon_strength,
 )
+from morphogen.fracture.directions import (
+    ROSE,
+    FractureRose,
+    direction_dependence,
+    fracture_rose,
+)
+from morphogen.fracture.disorder import Disorder
 from morphogen.fracture.ductile import (
     DuctileGrowth,
     dissipation,
@@ -79,6 +90,13 @@ from morphogen.fracture.mixed import (
     through_voids,
 )
 from morphogen.fracture.periodic import CohesiveCell, interface_law, open_cell
+from morphogen.fracture.pfczm import (
+    CellFracture,
+    CohesiveSolid,
+    FractureCell,
+    direction_strain,
+    path_gradient,
+)
 from morphogen.fracture.phasefield import (
     PhaseField,
     PhaseFieldProblem,
@@ -98,18 +116,24 @@ from morphogen.fracture.toughness import (
 )
 
 __all__ = [
+    "ROSE",
     "XFEM",
     "Advance",
     "Bilinear",
+    "CellFracture",
     "CohesiveCell",
     "CohesiveProblem",
     "CohesiveResult",
+    "CohesiveSolid",
     "Contact",
     "Crack",
     "CrackSolution",
+    "Disorder",
     "DuctileGrowth",
     "Exponential",
     "FinitePhaseFieldProblem",
+    "FractureCell",
+    "FractureRose",
     "FrontGrowth",
     "Interfaces",
     "KinkedCrack",
@@ -130,9 +154,12 @@ __all__ = [
     "cut_mesh",
     "dcb_beam_theory",
     "dcb_specimen",
+    "direction_dependence",
+    "direction_strain",
     "dissipation",
     "energy_release_rate",
     "face_forces",
+    "fracture_rose",
     "insert_interfaces",
     "inside_elements",
     "interface_law",
@@ -145,6 +172,7 @@ __all__ = [
     "material_nodes",
     "open_cell",
     "open_crack",
+    "path_gradient",
     "phase_field_fracture",
     "phase_mesh",
     "phases_at",

@@ -74,8 +74,10 @@ def test_catalog_and_forms(tmp_path):
     fracture = [t for t in catalog["tools"] if t["tab"] == "fracture"]
     assert [t["name"] for t in fracture] == [
         "crack_factors", "crack_growth", "front_growth", "polycrystal_crack",
-        "cohesive_zones", "phase_field"]  # fmt: skip
-    assert [t["menu"] for t in fracture] == ["Cracks"] * 4 + ["Cohesive zones", "Phase field"]
+        "cohesive_zones", "phase_field", "fracture_rose"]  # fmt: skip
+    assert [t["menu"] for t in fracture] == ["Cracks"] * 4 + ["Cohesive zones"] + [
+        "Phase field"
+    ] * 2
     for t in fracture:  # the conditions of a field refer to the fields before it
         names = []
         for f in t["fields"]:

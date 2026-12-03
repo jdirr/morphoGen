@@ -33,6 +33,12 @@ from morphogen.analysis.morphology import (
     mean_chord_length,
     minkowski,
 )
+from morphogen.analysis.motifs import (
+    MOTIFS,
+    cellular_descriptors,
+    motif_cell,
+    nearest_motif,
+)
 from morphogen.analysis.particles import Particles, particle_sizes
 from morphogen.analysis.percolation import (
     DirectionalPercolation,
@@ -90,6 +96,7 @@ from morphogen.analysis.topology import (
 
 __all__ = [
     "MEASURES",
+    "MOTIFS",
     "AxisCovariance",
     "AxisFunction",
     "Betti",
@@ -122,6 +129,7 @@ __all__ = [
     "cell_adjacency",
     "cell_neighbors",
     "cell_volumes",
+    "cellular_descriptors",
     "choquet_capacity",
     "chord_lengths",
     "closing",
@@ -151,6 +159,8 @@ __all__ = [
     "minkowski",
     "minkowski_curves",
     "morphological_covariance",
+    "motif_cell",
+    "nearest_motif",
     "opening",
     "particle_sizes",
     "percolation_anisotropy",

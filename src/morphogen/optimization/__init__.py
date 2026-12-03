@@ -11,11 +11,15 @@
   (``morphogen optimize``);
 * :mod:`morphogen.optimization.morphing`: the inverse design of active structures, the
   layout of materials that expand with a stimulus for target shapes at equilibrium or in
-  time.
+  time;
+* :mod:`morphogen.optimization.fracture`: the cells of the plane designed for their fracture,
+  stochastic fracture topology optimization (Berkovich & Buehler 2026): the conditional value
+  at risk of their work over realizations of a disordered solid and random directions.
 """
 
 from morphogen.optimization.cell import PeriodicCell
 from morphogen.optimization.filters import DensityFilter, Symmetry, heaviside
+from morphogen.optimization.fracture import FractureDesign, cvar, optimize_fracture
 from morphogen.optimization.mma import MMA
 from morphogen.optimization.morphing import (
     MorphingDesign,
@@ -41,16 +45,19 @@ __all__ = [
     "CellDesign",
     "CellOptimization",
     "DensityFilter",
+    "FractureDesign",
     "MorphingDesign",
     "MorphingOptimization",
     "MorphingTarget",
     "PeriodicCell",
     "Symmetry",
     "count_hinges",
+    "cvar",
     "hat_filter",
     "heaviside",
     "initial_density",
     "load_optimization_config",
+    "optimize_fracture",
     "run_optimization",
     "tensor_properties",
 ]

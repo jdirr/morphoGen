@@ -203,6 +203,73 @@ def anisotropy(stiffness) -> dict[str, float]:
     }
 
 
+def _normalized_log(stiffness) -> np.ndarray | None:
+    """``D = ln(C / det(C)^(1/6)) / |ln(C / det(C)^(1/6))|`` of a Voigt stiffness, in
+    Mandel notation (6 x 6, orthonormal basis of the symmetric tensors): the direction of
+    the logarithm of the stiffness of unit determinant; None when the stiffness is a
+    multiple of the identity (its logarithm zero)."""
+    c = np.asarray(stiffness, dtype=float)
+    if c.shape != (6, 6):
+        raise ValueError(f"stiffness: a 6 x 6 matrix, got shape {c.shape}")
+    mandel = _W[:, None] * c * _W[None, :]
+    w, q = np.linalg.eigh(0.5 * (mandel + mandel.T))
+    if not w[0] > 0:
+        raise ValueError("the logarithmic anisotropy needs a positive definite stiffness")
+    logs = np.log(w)
+    logs -= logs.mean()  # unit determinant
+    norm = float(np.sqrt((logs**2).sum()))
+    if norm <= 1e-14 * max(1.0, float(np.abs(np.log(w)).max())):
+        return None
+    return (q * (logs / norm)) @ q.T
+
+
+def _cubic_projectors(axes=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The eigenprojectors of the cubic stiffnesses of axes ``d_i`` (rows of ``axes``, by
+    default those of the frame), in Mandel notation: ``P1 = I (x) I / 3`` (dilatation),
+    ``P2 = sum_i d_i (x) d_i (x) d_i (x) d_i - P1`` (the two deviatoric strains along the
+    axes) and ``P3 = I - P1 - P2`` (the three shears of the axes)."""
+    d = np.eye(3) if axes is None else np.asarray(axes, dtype=float).reshape(3, 3)
+    d = d / np.linalg.norm(d, axis=1, keepdims=True)
+    unit = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+    p1 = np.outer(unit, unit) / 3.0
+    # the Mandel vectors of the dyads d_i (x) d_i
+    m = np.stack([d[:, 0] ** 2, d[:, 1] ** 2, d[:, 2] ** 2, d[:, 1] * d[:, 2],
+                  d[:, 2] * d[:, 0], d[:, 0] * d[:, 1]], axis=1) * _W  # fmt: skip
+    diagonal = m.T @ m
+    return p1, diagonal - p1, np.eye(6) - diagonal
+
+
+def log_anisotropy(stiffness) -> float:
+    """The logarithmic measure of anisotropy of Glüge, Weber and Bertram (2012, eq. 58):
+    ``a = |D - (P1 :: D) P1 - (P2 :: D) P2 / 5|``, with ``D`` the direction of the
+    logarithm of the stiffness of unit determinant (:func:`_normalized_log`) and ``P1``,
+    ``P2`` the isotropic projectors: the norm of the part of ``D`` that is not isotropic,
+    between 0 (isotropy) and 1, the same for the stiffness, its multiples and its
+    compliance. Voigt stiffness (order 11 22 33 23 31 12, engineering shears)."""
+    d = _normalized_log(stiffness)
+    if d is None:
+        return 0.0
+    p1, _, _ = _cubic_projectors()
+    p2 = np.eye(6) - p1
+    rest = d - (p1 * d).sum() * p1 - (p2 * d).sum() * p2 / 5.0
+    return float(np.linalg.norm(rest))
+
+
+def cubic_log_anisotropy(stiffness, axes=None) -> float:
+    """The logarithmic anisotropy that is not cubic, of cubic axes ``axes`` (rows; by
+    default those of the frame, the edges of a cubic volume element): ``a_c = |D -
+    (P1 :: D) P1 - (P2c :: D) P2c / 2 - (P3c :: D) P3c / 3|`` (Glüge et al. 2012, eq. 62),
+    with the eigenprojectors of the cubic stiffnesses (:func:`_cubic_projectors`; ``a_c
+    <= a``). The ratio ``a / a_c`` tells how much of the anisotropy of a stiffness is
+    cubic, that of the shape of a cube under periodic conditions."""
+    d = _normalized_log(stiffness)
+    if d is None:
+        return 0.0
+    p1, p2, p3 = _cubic_projectors(axes)
+    rest = d - (p1 * d).sum() * p1 - (p2 * d).sum() * p2 / 2.0 - (p3 * d).sum() * p3 / 3.0
+    return float(np.linalg.norm(rest))
+
+
 def solid_fraction(fractions: dict[int, float], materials: dict[int, Material]) -> float:
     """Volume fraction of the phases that are not voids."""
     return float(sum(f for p, f in fractions.items() if not materials[p].void))

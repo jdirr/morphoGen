@@ -65,7 +65,7 @@ COLOURS = 128
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
-    "strand", "wire_rope",
+    "strand", "wire_rope", "accumulative_stacking",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -260,10 +260,12 @@ FAMILIES = [
         ],
     ),
     (
-        "Strands and ropes",
+        "Strands, ropes and wires",
         "Helical wires in layers about a core, periodic along the axis, and ropes of strands "
         "laid about a core strand; the mechanics of the cell of a strand, its wires in "
-        "contact and friction.",
+        "contact and friction; the conductors of accumulative drawing and bundling, their "
+        "filaments in a hierarchy of channels homogenized scale by scale, and their "
+        "three-dimensional counterpart, particles stacked in a hierarchy of walls.",
         [
             ("strand", "A spiral strand of 19 wires (Saadat & Durville 2023), its outer layer "
              "laid the other way: its wires beams whose sections deform, in contact and "
@@ -272,6 +274,15 @@ FAMILIES = [
             ("wire_rope", "A wire rope 6x7 with an independent wire rope core: six strands "
              "of seven wires laid about a core strand, each wire along a nested helix "
              "(regular lay)."),
+            ("coextruded_wire", "A Cu-Nb conductor of accumulative drawing and bundling (Gu "
+             "et al. 2019): 85^2 niobium filaments in copper channels, the bundles of 85 in "
+             "theirs, in a jacket; its textured polycrystals, its stages and the wire "
+             "homogenized one after the other, the conductivities with the size effect of "
+             "the narrow channels, the proof stress in tension."),
+            ("accumulative_stacking", "Accumulative stacking, the three-dimensional "
+             "counterpart of the bundling: 512 niobium balls in a hierarchy of copper walls, "
+             "2 x 2 x 2 elements stacked three times (clusters of clusters); periodic "
+             "without a can, its stiffness and conductivity by FFT."),
         ],
     ),
     (
@@ -670,6 +681,10 @@ FAMILIES = [
              "axes, near -0.14 on 24^3 voxels (method of moving asymptotes)."),
             ("optimize_conductivity", "A 3D cell of maximal conductivity at 30 % of solid "
              "(hybrid cellular automaton)."),
+            ("optimize_fracture", "A planar cell designed for its fracture in random "
+             "directions, its solid of random strength and toughness (stochastic fracture "
+             "topology optimization, Berkovich & Buehler 2026), then certified in twelve "
+             "directions; 2 x 2 cells."),
         ],
     ),
     (
@@ -720,7 +735,15 @@ def is_laser(spec: dict) -> bool:
 
 
 def is_optimization(spec: dict) -> bool:
-    return "optimization" in spec and "model" not in spec and not is_laser(spec)
+    return (
+        ("optimization" in spec or "fracture_design" in spec)
+        and "model" not in spec
+        and (not is_laser(spec))
+    )
+
+
+def is_fracture_design(spec: dict) -> bool:
+    return "fracture_design" in spec
 
 
 def commands(name: str, spec: dict) -> list[str]:
@@ -1067,6 +1090,28 @@ def save_png(rgba: np.ndarray, path: Path, colours: int = COLOURS) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     picture.save(path, optimize=True)
     return path.stat().st_size
+
+
+def fracture_design_image(name: str, canvas=CANVAS) -> np.ndarray:
+    """RGBA of a fracture design: its black-and-white cell, 2 x 2 (the design run, without
+    its certification)."""
+    from morphogen.optimization.fracture import load_fracture_config, optimize_fracture
+
+    cfg = load_fracture_config(TEMPLATES / f"{name}.yaml")
+    design = optimize_fracture(seed=cfg.seed, jobs=cfg.jobs, **cfg.settings)
+    cells = np.tile(design.binary(), (2, 2))
+    width, height = canvas
+    nx, ny = cells.shape
+    side = min(width, height) - 16
+    xi = np.minimum((np.arange(side) + 0.5) * nx / side, nx - 1).astype(int)
+    yi = np.minimum((np.arange(side) + 0.5) * ny / side, ny - 1).astype(int)
+    view = cells[np.ix_(xi, yi[::-1])].T
+    out = np.zeros((height, width, 4), dtype=np.uint8)
+    top, left = (height - side) // 2, (width - side) // 2
+    tile = np.where(view[..., None] > 0, np.array([52, 78, 120, 255]),
+                    np.array([236, 240, 245, 255]))  # fmt: skip
+    out[top : top + side, left : left + side] = tile.astype(np.uint8)
+    return out
 
 
 def laser_image(name: str, canvas=CANVAS) -> np.ndarray:
@@ -1600,6 +1645,9 @@ def render(name: str) -> tuple[int, float]:
     t0 = time.perf_counter()
     if is_laser(config(name)):
         size = save_png(laser_image(name), IMAGES / f"{name}.png")
+        return size, time.perf_counter() - t0
+    if is_fracture_design(config(name)):
+        size = save_png(fracture_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
     micro = realization(name)
     rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),

@@ -1,9 +1,16 @@
 # The references of the library of materials of morphoGen (docs/library.md): the sources
 # that its entries cite by their keys.
 sources:
+  abramson_1997: >-
+    E. H. Abramson, J. M. Brown, L. J. Slutsky and J. Zaug, The elastic constants of San
+    Carlos olivine to 17 GPa, Journal of Geophysical Research 102 (1997) 12253-12263.
   agy_s2: >-
     AGY, S-2 Glass fiber: high-strength, high-modulus glass fibre, product information
     (the pristine fibre at 23 °C).
+  ashman_1984: >-
+    R. B. Ashman, S. C. Cowin, W. C. Van Buskirk and J. C. Rice, A continuous wave
+    technique for the measurement of the elastic properties of cortical bone, Journal of
+    Biomechanics 17 (1984) 349-361.
   asm_1: >-
     ASM Handbook, Volume 1: Properties and Selection: Irons, Steels, and High-Performance
     Alloys, ASM International, Materials Park OH, 1990.
@@ -14,6 +21,20 @@ sources:
     ASTM A240/A240M, Standard Specification for Chromium and Chromium-Nickel Stainless Steel
     Plate, Sheet, and Strip for Pressure Vessels and for General Applications, ASTM
     International (the minimum tensile properties of the annealed grades).
+  bayraktar_2004: >-
+    H. H. Bayraktar, E. F. Morgan, G. L. Niebur, G. E. Morris, E. K. Wong and T. M.
+    Keaveny, Comparison of the elastic and yield properties of human femoral trabecular and
+    cortical bone tissue, Journal of Biomechanics 37 (2004) 27-35.
+  bechmann_1958: >-
+    R. Bechmann, Elastic and piezoelectric constants of alpha-quartz, Physical Review 110
+    (1958) 1060-1061.
+  bolef_1961: >-
+    D. I. Bolef, Elastic constants of single crystals of the bcc transition elements V,
+    Nb, and Ta, Journal of Applied Physics 32 (1961) 100-105.
+  chen_2001: >-
+    C.-C. Chen, C.-C. Lin, L.-G. Liu, S. V. Sinogeikin and J. D. Bass, Elasticity of
+    single-crystal calcite and rhodochrosite by Brillouin spectroscopy, American
+    Mineralogist 86 (2001) 1525-1529.
   corning_7980: >-
     Corning Incorporated, HPFS Fused Silica Standard Grade 7980, product information.
   crc: >-
@@ -43,6 +64,13 @@ sources:
     P. H. Gammon, H. Kiefte, M. J. Clouter and W. W. Denner, Elastic constants of artificial
     and natural ice samples by Brillouin spectroscopy, Journal of Glaciology 29 (1983)
     433-460.
+  gosline_1999: >-
+    J. M. Gosline, P. A. Guerette, C. S. Ortlepp and K. N. Savage, The mechanical design
+    of spider silks: from fibroin sequence to mechanical function, Journal of Experimental
+    Biology 202 (1999) 3295-3303.
+  habelitz_2001: >-
+    S. Habelitz, S. J. Marshall, G. W. Marshall and M. Balooch, Mechanical properties of
+    human dental enamel on the nanometre scale, Archives of Oral Biology 46 (2001) 173-183.
   hexcel_as4: >-
     Hexcel, HexTow AS4 carbon fiber, product data sheet.
   hopcroft_2010: >-
@@ -53,6 +81,9 @@ sources:
     (the density, specific heat and speed of sound of water), R12-08 (its viscosity),
     R15-11 (its thermal conductivity) and R8-97 (its static dielectric constant), at 20 °C
     and 0.101325 MPa.
+  jackson_1988: >-
+    A. P. Jackson, J. F. V. Vincent and R. M. Turner, The mechanical design of nacre,
+    Proceedings of the Royal Society of London B 234 (1988) 415-440.
   johnston_2014: >-
     I. D. Johnston, D. K. McCluskey, C. K. L. Tan and M. C. Tracey, Mechanical
     characterization of bulk Sylgard 184 for microfluidics and microengineering, Journal of
@@ -63,6 +94,16 @@ sources:
   kaye_laby: >-
     G. W. C. Kaye and T. H. Laby, Tables of Physical and Chemical Constants, 16th ed.,
     Longman, Harlow, 1995 (the elastic moduli of polycrystalline metals).
+  kinney_2003: >-
+    J. H. Kinney, S. J. Marshall and G. W. Marshall, The mechanical properties of human
+    dentin: a critical review and re-evaluation of the dental literature, Critical Reviews
+    in Oral Biology and Medicine 14 (2003) 13-29.
+  kittel_2005: >-
+    C. Kittel, Introduction to Solid State Physics, 8th ed., Wiley, Hoboken NJ, 2005 (the
+    adiabatic elastic stiffness constants of cubic crystals at room temperature, chapter 3).
+  liu_2005: >-
+    L.-G. Liu et al., Elasticity of single-crystal aragonite by Brillouin spectroscopy,
+    Physics and Chemistry of Minerals 32 (2005) 97-102.
   mcskimin_1955: >-
     H. J. McSkimin, Measurement of the elastic constants of single crystal cobalt, Journal
     of Applied Physics 26 (1955) 406-409.
@@ -83,6 +124,10 @@ sources:
     experiment for incompressible rubberlike solids, Proceedings of the Royal Society of
     London A 326 (1972) 565-584 (the vulcanized natural rubber of L. R. G. Treloar, Trans.
     Faraday Soc. 40 (1944) 59-70).
+  ogi_2006: >-
+    H. Ogi et al., Elastic, anelastic, and piezoelectric coefficients of alpha-quartz
+    determined by resonance ultrasound spectroscopy, Journal of Applied Physics 100 (2006)
+    053511.
   overton_1955: >-
     W. C. Overton and J. Gaffney, Temperature variation of the elastic constants of cubic
     elements. I. Copper, Physical Review 98 (1955) 969-977.
@@ -92,6 +137,9 @@ sources:
   rayne_1961: >-
     J. A. Rayne and B. S. Chandrasekhar, Elastic constants of iron from 4.2 to 300 K,
     Physical Review 122 (1961) 1714-1716.
+  reilly_burstein_1975: >-
+    D. T. Reilly and A. H. Burstein, The elastic and ultimate properties of compact bone
+    tissue, Journal of Biomechanics 8 (1975) 393-405.
   schott_borofloat: >-
     SCHOTT AG, BOROFLOAT 33, the properties of the glass, data sheet.
   simmons_wang_1971: >-
@@ -105,6 +153,9 @@ sources:
     and loading conditions for a range of fibre-reinforced composite laminates, Composites
     Science and Technology 58 (1998) 1011-1022 (the fibres and matrices of the World-Wide
     Failure Exercise).
+  spetzler_1969: >-
+    H. A. W. Spetzler, Equation of state of polycrystalline and single crystal MgO to 8
+    kilobars and 800 K, PhD thesis, California Institute of Technology, Pasadena, 1969.
   toray_t300: >-
     Toray Composite Materials America, TORAYCA T300 standard modulus carbon fiber,
     technical data sheet.
@@ -113,3 +164,20 @@ sources:
     manufacturers (e.g. M. F. Ashby, Materials Selection in Mechanical Design, 4th ed.,
     Butterworth-Heinemann, Oxford, 2011); the grades of a class differ, and the values of
     the material used should replace these where they matter.
+  typical_rocks: >-
+    Typical values of the class of rock, within the ranges of the handbooks of rock
+    mechanics and of petrophysics (e.g. R. E. Goodman, Introduction to Rock Mechanics, 2nd
+    ed., Wiley, New York, 1989; J. C. Jaeger, N. G. W. Cook and R. W. Zimmerman,
+    Fundamentals of Rock Mechanics, 4th ed., Blackwell, Oxford, 2007; J. H. Schön, Physical
+    Properties of Rocks, 2nd ed., Elsevier, Amsterdam, 2015); a rock varies with its
+    minerals, porosity, cracks, saturation, confinement and bedding, and the values of the
+    rock studied should replace these.
+  wachtman_1960: >-
+    J. B. Wachtman, W. E. Tefft, D. G. Lam and R. P. Stinchfield, Elastic constants of
+    synthetic single crystal corundum at room temperature, Journal of Research of the
+    National Bureau of Standards 64A (1960) 213-228.
+  wood_handbook_2010: >-
+    Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material, General
+    Technical Report FPL-GTR-190, U.S. Department of Agriculture, Forest Service, Madison
+    WI, 2010 (chapter 5: the elastic ratios, Poisson's ratios and strengths of clear wood at
+    12 % moisture content).

@@ -211,7 +211,10 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   path (the curve, the strength, the work of fracture, the damage field); the growth of a
   crack front in 3D (an elliptical crack inclined to the tension inside a block: K_I,
   K_II, K_III along its curved front against Irwin and Kassir & Sih, each point of the
-  front advancing and kinking on its own);
+  front advancing and kinking on its own); the fracture of a cell of the plane in twelve
+  directions (*Fracture of a cell in every direction*: a canonical motif or a section of a
+  morphology, the phase-field cohesive zone model of a disordered solid, the modulus, peak
+  stress and work of each direction, their dependence on it D and their swing);
 * **Stability**: the post-bifurcated patterns of a lattice frame (honeycomb,
   triangular, square, kagome; cubic, bcc, octet, Kelvin, diamond and pyrochlore space
   frames) or of a
@@ -287,9 +290,13 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
    collection, `steps.pvd`), mesh and configuration (to rerun it with `morphogen run`),
    drawn without solving again. No tool writes a video unless asked;
 * **Design**: the rule of a cellular automaton whose structures match a morphology of
-  the workspace (a genetic search over its birth and survival sets), and the rigidity of
+  the workspace (a genetic search over its birth and survival sets), the rigidity of
   strut lattices as their struts are removed (the mechanisms, states of self-stress and
-  floppy strains of Maxwell and Calladine: stretching- or bending-dominated);
+  floppy strains of Maxwell and Calladine: stretching- or bending-dominated), and the
+  fracture design of a cell of the plane (*Fracture design of a cell*: a solid of random
+  strength and toughness, the conditional value at risk of its work in fixed or random
+  directions, from a uniform grey or a canonical motif; the design, its history, its rose
+  in twelve directions and its nearest motif);
 * **Optimize**: topology optimization, drawn live, from a void ball, noise, or a
    morphology or simulation of the workspace (its densities, its solid material); the
    design joins the workspace as a morphology (its level set: the densities about 1/2),
