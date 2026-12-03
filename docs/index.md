@@ -222,6 +222,7 @@ Library of materials <library>
 properties
 Guide to the physics <physics>
 behaviours
+Generalized continua <continua>
 fracture
 rve
 design

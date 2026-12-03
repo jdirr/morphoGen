@@ -37,6 +37,7 @@ the steps of a study:
 | | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
 | | [`morphogen.fracture`](api/morphogen.fracture.rst) | cohesive zones, cracks and their growth, the phase field |
 | | [`morphogen.contact`](api/morphogen.contact.rst) | contact, self-contact and friction of the surfaces of a mesh |
+| | [`morphogen.continua`](api/morphogen.continua.rst) | generalized continua: Cosserat, microstretch, microstrain, micromorphic and second gradient media, their crystal plasticity and their homogenization |
 | | [`morphogen.micromorphic`](api/morphogen.micromorphic.rst) | micromorphic continua: the microfoam model, micromorphic damage |
 | | [`morphogen.coupling`](api/morphogen.coupling.rst) | transient diffusion, oxidation, ageing, hygromorphs, and the thermo-chemo-elastic fields in time |
 | | [`morphogen.learning`](api/morphogen.learning.rst) | behaviours learned from data |
