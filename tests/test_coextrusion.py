@@ -15,6 +15,7 @@ import numpy as np
 import pytest
 import yaml
 from scipy import ndimage
+from scipy.spatial.transform import Rotation
 
 import morphogen as mg
 from morphogen.config import ConfigError, load_config
@@ -32,11 +33,12 @@ from morphogen.homogenization.coextrusion import (
 from morphogen.homogenization.materials import Material
 from morphogen.homogenization.unidirectional import Hill, composite_cylinders, hill_moduli
 from morphogen.mesh.conforming import mmg_executable
-from morphogen.models import Microstructure
+from morphogen.models import Microstructure, model_from_config
 from morphogen.models.coextrusion import (
     Coextrusion,
     best_turn,
     patch_nodes,
+    patch_radius,
     patch_share,
     wire_sizes,
 )
@@ -178,6 +180,90 @@ def test_the_wire_fits_its_box():
     image = along_x.generate(mg.Domain(size=(0.05, 1.0, 1.0), periodic=False)).voxelize(
         shape=(2, 100, 100))  # fmt: skip
     assert np.array_equal(image.data[0], image.data[1])
+
+
+def test_twisted_wires():
+    """A twisted wire, along each axis: its section at ``z`` is that of the straight wire
+    turned by ``2 pi z / L`` about the axis (right-handed for ``L > 0``), the same again a
+    lay length further; the twist of a stage below turns each bundle about its own centre;
+    each section keeps the volume fractions of the straight wire."""
+    fractions = (0.38, 0.2, 0.22, 0.2)
+    rng = np.random.default_rng(0)
+    for axis in (0, 1, 2):
+        size = [1.0, 1.0, 1.0]
+        size[axis] = 2.0
+        domain = mg.Domain(size=tuple(size), periodic=False)
+        straight = Coextrusion(stages=2, elements=19, fractions=fractions, axis=axis)
+        reference = straight.generate(domain)
+        points = rng.uniform(0.0, 1.0, (20000, 3))
+        points[:, axis] = 0.0
+        centre = np.full(3, 0.5)
+        centre[axis] = 0.0
+        unit = np.eye(3)[axis]
+        for lay in (2.0, -3.0):
+            wire = Coextrusion(stages=2, elements=19, fractions=fractions, axis=axis,
+                               twist=lay).generate(domain)  # fmt: skip
+            assert wire.twisted and wire.pitches == (lay, 0.0)
+            for z in (0.3, 1.1):
+                turn = Rotation.from_rotvec(2.0 * math.pi * z / lay * unit)
+                moved = turn.apply(points - centre) + centre
+                moved[:, axis] = z
+                assert np.array_equal(wire.phases_at(moved), reference.phases_at(points))
+                moved[:, axis] = z + abs(lay)
+                assert np.array_equal(wire.phases_at(moved), reference.phases_at(points))
+    # the bundles of the first stage turn about their own centres
+    domain = mg.Domain(size=(1.0, 1.0, 1.0), periodic=False)
+    reference = Coextrusion(stages=2, elements=19, fractions=fractions).generate(domain)
+    wire = Coextrusion(stages=2, elements=19, fractions=fractions, twist=(0.0, 0.5))
+    micro = wire.generate(domain)
+    width = micro.sizes.elements[1]
+    centres = patch_nodes(19) @ np.array([[width, 0.5 * width], [0.0, 0.5 * 3**0.5 * width]]).T
+    pick = centres[rng.integers(0, 19, 20000)] + 0.5
+    radius = 0.49 * width * np.sqrt(rng.uniform(0.0, 1.0, 20000))
+    phi = rng.uniform(0.0, 2.0 * math.pi, 20000)
+    plane = pick + np.column_stack([radius * np.cos(phi), radius * np.sin(phi)])
+    for z in (0.1, 0.35):
+        angle = 2.0 * math.pi * z / 0.5
+        c, s = math.cos(angle), math.sin(angle)
+        d = plane - pick
+        moved = pick + np.column_stack([c * d[:, 0] - s * d[:, 1], s * d[:, 0] + c * d[:, 1]])
+        at = np.column_stack([moved, np.full(len(moved), z)])
+        before = np.column_stack([plane, np.zeros(len(plane))])
+        assert np.array_equal(micro.phases_at(at), reference.phases_at(before))
+    # the sections keep their volume fractions; the helix angles at the rims of the patches
+    image = Coextrusion(stages=2, elements=19, fractions=fractions, twist=(1.5, -0.4)).generate(
+        domain).voxelize(shape=(300, 300, 3))  # fmt: skip
+    theory = wire.theory(domain)
+    for k in range(3):
+        for phase in (1, 2, 3, 4):
+            measured = float(np.mean(image.data[:, :, k] == phase))
+            assert measured == pytest.approx(theory[f"volume_fraction_{phase}"], abs=4e-3)
+    summary = micro.summary()
+    rim = patch_radius(19) * micro.sizes.elements[0]  # the patch of the hexagons of stage 0
+    assert summary["helix_angle_0"] == 0.0
+    assert summary["helix_angle_1"] == pytest.approx(
+        math.degrees(math.atan(2.0 * math.pi * rim / 0.5)))  # fmt: skip
+    # the round trips of the model and of the realization
+    assert model_from_config(wire.to_config()) == wire
+    assert model_from_config({"type": "coextrusion", "twist": 2.0}).pitches() == (2.0, 0.0)
+    back = Microstructure.from_dict(json.loads(json.dumps(micro.to_dict())))
+    assert back.pitches == micro.pitches
+    assert np.array_equal(back.voxelize(shape=(60, 60, 4)).data,
+                          micro.voxelize(shape=(60, 60, 4)).data)  # fmt: skip
+
+
+def test_twisted_patches_fit_their_hexagons():
+    """A twisted patch turns in the circle inscribed in its hexagon: a share of
+    ``N_e / (4 R^2)`` of the hexagon at most (0.75 for 19 elements, 0.81 for 85)."""
+    assert 19 / (4 * patch_radius(19) ** 2) == pytest.approx(0.75)
+    assert 85 / (4 * patch_radius(85) ** 2) == pytest.approx(255 / 316)  # R^2 = 79 / 3
+    Coextrusion(stages=2, elements=19, fractions=(0.4, 0.2, 0.15, 0.25), twist=1.0)
+    with pytest.raises(ValueError, match="crosses its sides"):  # the share 0.8 of stage 1
+        Coextrusion(stages=2, elements=19, fractions=(0.4, 0.2, 0.15, 0.25), twist=(1.0, 1.0))
+    with pytest.raises(ValueError, match="at most 2 finite lay lengths"):
+        Coextrusion(stages=2, elements=19, fractions=(0.4, 0.2, 0.15, 0.25), twist=(1, 2, 3))
+    with pytest.raises(ValueError, match="finite lay lengths"):
+        Coextrusion(twist=math.inf)
 
 
 def test_size_effects():

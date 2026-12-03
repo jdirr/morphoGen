@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.276 |
-| Date | 2026-12-02 |
+| Version | 1.277 |
+| Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
 
@@ -399,6 +399,8 @@ centred on morphological modelling.
 | Wires of accumulative drawing and bundling (2026-12-02) | The Cu-Nb conductors of pulsed magnets after Gu et al. (2017a, b, 2019): niobium filaments in a hierarchy of copper channels, drawn and bundled again and again; their multiscale homogenization from the textured polycrystals of the phases to the wire, with the size effects of the channels on conduction and strength. |
 | Delivered | FR-G36 (`coextrusion`, [theory.md](theory.md) §156): `stages` stages of bundling of `elements` hexagonal elements (hexagonal patches, or less their six corners: 85), the sizes of the stacking from the volume fractions of the filaments and of the channels Cu-0 … Cu-n and the diameter of the wire, the patches turned by 0 or 30° to fit their hexagon, refused when they do not fit; co-cylindrical filaments (tubes about cores); the phase of a point found stage by stage (the nearest node of each lattice); checked: the channels of the wire of 85² filaments of Gu et al. (2019) within 4 %, the first scales of the co-cylindrical wire of 85³ within 12 %, the voxels against the fractions of the theory (2·10⁻³) and the filaments counted |
 | Delivered | FR-H61 (`homogenization.polycrystal`, `homogenization.coextrusion`, `homogenization.unidirectional.coated_cylinders`, the section `coextrusion` of a run, the template `coextruded_wire`, [theory.md](theory.md) §156): Hill's polarization tensor of spheroids in anisotropic media (graded quadrature, aspects 0.01 to ∞), the self-consistent polycrystal of spheroidal grains, fibre textures (von Mises–Fisher spreads), transversely isotropic projections; the chain of composite cylinders H1 … Hn, S (Hashin–Rosen, Christensen–Lo), coated filaments by the (n + 1)-phase model of Hervé & Zaoui (Michell's functions, the energy condition), the transverse conduction of transversely isotropic matrices; Dingle's size effect on conduction (Thilly's form, the mean free paths from ρℓ), Orowan's strength of the channels, the iso-strain flow and the proof stress; checked: Eshelby's tensors (10⁻¹²), Hershey's polycrystals (10⁻¹⁰), perfect <100> and <111> fibres exact, Gu et al. (2017a) Tables 4 and 5 within 0.16 % and 0.06 %, the finite elements of hexagonal arrays (0.003 %), Gu et al. (2017b) Table 2 within 10⁻³ |
+| Coextrusion in three dimensions (2026-12-03) | The bundling of wires carried into three dimensions: wires twisted stage by stage, their filaments along nested helices; particles stacked in cubes of elements stage after stage, in a hierarchy of walls; the printing of coextruded filaments and the breakup of the filaments discussed. |
+| Delivered | FR-G37 (`coextrusion` with `twist`, `accumulative_stacking`, the template `accumulative_stacking`, [theory.md](theory.md) §157): the lay lengths of the twists of the stages, each patch turned about the centre of its element by `2 pi z / L` (right-handed for `L > 0`), refused when it would cross the sides of its hexagon (a share `N_e / (4 R^2)` at most); the samples of `stages` stages of `stack^3` elements, balls or cubes in walls W-0 … W-n (the last the can, possibly none: a periodic sample), their sizes from the volume fractions, the phase of a point found axis by axis; checked: the twisted sections against the straight ones turned along each axis, a lay length further, the bundles of a stage about their centres, the fractions of each section (4·10⁻³), the sizes of the stackings, their fractions by random points (3·10⁻³), `stack^(3 stages)` particles counted, the periodicity without a can; the FFT conductivity of the template 0.04 % below the Hashin–Shtrikman bound |
 
 ## 4. Scope
 
@@ -482,6 +484,7 @@ version, 0.1).
 | FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
 | FR-G35 | Stranded structures: strands of helical wires in layers (cross-lay, equal lay, given radii and lay angles) and ropes of strands about a core strand (nested helices), periodic along their axis, their phases by layer, exact distances to their wires | S | 1d |
 | FR-G36 | Wires of accumulative drawing and bundling: filaments in a hierarchy of channels (Cu-Nb conductors), the sizes of the stacking from the volume fractions and the diameter of the wire, co-cylindrical filaments | S | 1d |
+| FR-G37 | Coextrusion in three dimensions: wires twisted stage by stage (nested helices, the twisted patches inside their hexagons) and the accumulative stacking of particles in cubes of elements, in a hierarchy of walls, periodic without a can | S | 1d |
 
 ### 5.2 Representations
 
@@ -1510,6 +1513,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.274 | 2026-12-02 | Attenuation of waves in homogenized viscoelastic media; damped Bloch waves (FR-H59, §3.12) |
 | 1.275 | 2026-12-02 | The library of materials: minerals, rocks, biological materials; trigonal, orthorhombic and orthotropic forms (FR-H60, §3.12) |
 | 1.276 | 2026-12-02 | Wires of accumulative drawing and bundling (Cu-Nb) and their multiscale homogenization: textured polycrystals, composite and coated cylinders, size effects on conduction and strength (FR-G36, FR-H61, §3.12) |
+| 1.277 | 2026-12-03 | Coextrusion in three dimensions: twisted wires and the accumulative stacking of particles in a hierarchy of walls (FR-G37, §3.12) |
 
 ## 14. References
 

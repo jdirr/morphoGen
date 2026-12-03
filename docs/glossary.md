@@ -253,7 +253,9 @@ accumulative drawing and bundling
   hierarchy of copper channels of nanometres to micrometres. The model `coextrusion`
   stacks its section; its scales are homogenized {term}`one after the other <iterated
   homogenization>`, with the {term}`size effect` of its channels ([theory
-  notes](theory.md), §156).
+  notes](theory.md), §156). Twisted, its filaments follow nested helices; stacked in cubes
+  rather than bundled, its three-dimensional counterpart is the model
+  `accumulative_stacking`, particles in a hierarchy of walls (§157).
 
 size effect
   A property that depends on the size of a phase and not only on its fraction: the

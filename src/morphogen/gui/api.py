@@ -205,6 +205,7 @@ MODEL_FAMILIES = {
     ),
     "Assemblies and combinations": (
         "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy",
+        "accumulative_stacking",
     ),
 }  # fmt: skip
 

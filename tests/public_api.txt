@@ -3854,6 +3854,7 @@ morphogen.micromorphic.space.MixedSpace.new_matrix_data(self)
 morphogen.micromorphic.space.PathResult(loads, reactions, iterations, values, state, fields=<factory>, states=<factory>, time_s=0.0)
 morphogen.models: EBSD
 morphogen.models: TPMS
+morphogen.models: AccumulativeStacking
 morphogen.models: ActivatorInhibitorModel
 morphogen.models: AffineStructure
 morphogen.models: AggregationModel
@@ -3936,6 +3937,7 @@ morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
 morphogen.models: Spinodoid
 morphogen.models: SpinodoidStructure
+morphogen.models: StackedStructure
 morphogen.models: Strand
 morphogen.models: StrandStructure
 morphogen.models: StrutLattice
@@ -4070,7 +4072,7 @@ morphogen.models.branching.BranchingNetwork.kill_distance
 morphogen.models.branching.BranchingNetwork.theory(self, domain=None)
 morphogen.models.branching.ROOT_POSITIONS
 morphogen.models.branching.murray_radii(parents, tip, exponent)
-morphogen.models.coextrusion.CoextrudedStructure(domain, axis, center, sizes, elements, turns, **kwargs)
+morphogen.models.coextrusion.CoextrudedStructure(domain, axis, center, sizes, elements, turns, pitches=(), **kwargs)
 morphogen.models.coextrusion.CoextrudedStructure.contains(self, points)
 morphogen.models.coextrusion.CoextrudedStructure.implicit_phases(self)
 morphogen.models.coextrusion.CoextrudedStructure.n_filaments
@@ -4078,11 +4080,13 @@ morphogen.models.coextrusion.CoextrudedStructure.phase_names
 morphogen.models.coextrusion.CoextrudedStructure.phases_at(self, points)
 morphogen.models.coextrusion.CoextrudedStructure.stages
 morphogen.models.coextrusion.CoextrudedStructure.summary(self)
+morphogen.models.coextrusion.CoextrudedStructure.twisted
 morphogen.models.coextrusion.CoextrudedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.models.coextrusion.Coextrusion(stages=2, elements=85, fractions=(0.447, 0.152, 0.175, 0.226), core=0.0, diameter=None, center=None, turn=0.0, axis=2)
+morphogen.models.coextrusion.Coextrusion(stages=2, elements=85, fractions=(0.447, 0.152, 0.175, 0.226), core=0.0, diameter=None, center=None, turn=0.0, twist=None, axis=2)
 morphogen.models.coextrusion.Coextrusion.active_phases(self)
 morphogen.models.coextrusion.Coextrusion.expected_count(self, domain)
 morphogen.models.coextrusion.Coextrusion.generate(self, domain, seed=None)
+morphogen.models.coextrusion.Coextrusion.pitches(self)
 morphogen.models.coextrusion.Coextrusion.sizes(self, domain)
 morphogen.models.coextrusion.Coextrusion.theory(self, domain=None)
 morphogen.models.coextrusion.Coextrusion.wire_diameter(self, domain)
@@ -4093,6 +4097,7 @@ morphogen.models.coextrusion.WireSizes.to_dict(self)
 morphogen.models.coextrusion.WireSizes.tube
 morphogen.models.coextrusion.best_turn(elements)
 morphogen.models.coextrusion.patch_nodes(elements)
+morphogen.models.coextrusion.patch_radius(elements)
 morphogen.models.coextrusion.patch_share(elements, turn, container='hexagon')
 morphogen.models.coextrusion.wire_sizes(diameter, stages, fractions, elements=85, core=0.0)
 morphogen.models.combination.Combination(operation='union', models=(), inclusion_phases=None)
@@ -4858,6 +4863,29 @@ morphogen.models.spinodoid.cone_moments(angles)
 morphogen.models.spinodoid.in_cones(n, angles)
 morphogen.models.spinodoid.level_of_fraction(variant, fraction)
 morphogen.models.spinodoid.rice_surface(second_moments, level)
+morphogen.models.stacking.AccumulativeStacking(stages=2, stack=3, fractions=(0.2, 0.45, 0.2, 0.15), particle='ball', size=None, center=None)
+morphogen.models.stacking.AccumulativeStacking.active_phases(self)
+morphogen.models.stacking.AccumulativeStacking.expected_count(self, domain)
+morphogen.models.stacking.AccumulativeStacking.generate(self, domain, seed=None)
+morphogen.models.stacking.AccumulativeStacking.side(self, domain)
+morphogen.models.stacking.AccumulativeStacking.sizes(self, domain)
+morphogen.models.stacking.AccumulativeStacking.theory(self, domain=None)
+morphogen.models.stacking.OUTSIDE
+morphogen.models.stacking.PARTICLES
+morphogen.models.stacking.PARTICLE_SHAPES
+morphogen.models.stacking.StackSizes(side, stack, shape, elements, particle, walls, shares)
+morphogen.models.stacking.StackSizes.from_dict(cls, data)
+morphogen.models.stacking.StackSizes.to_dict(self)
+morphogen.models.stacking.StackedStructure(domain, center, sizes, **kwargs)
+morphogen.models.stacking.StackedStructure.contains(self, points)
+morphogen.models.stacking.StackedStructure.implicit_phases(self)
+morphogen.models.stacking.StackedStructure.n_particles
+morphogen.models.stacking.StackedStructure.phase_names
+morphogen.models.stacking.StackedStructure.phases_at(self, points)
+morphogen.models.stacking.StackedStructure.stages
+morphogen.models.stacking.StackedStructure.summary(self)
+morphogen.models.stacking.StackedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.stacking.stack_sizes(side, stages, fractions, stack=3, particle='ball')
 morphogen.models.strand.DEFAULT_LAYERS
 morphogen.models.strand.DEFAULT_ROPE_STRAND
 morphogen.models.strand.DIRECTIONS

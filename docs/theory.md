@@ -12,7 +12,7 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing |
@@ -17976,6 +17976,162 @@ their residual stresses fall short. The models of Gu et al. (2019) without resid
 have the modulus of the wire but not its yield: they identify the residual stresses of the
 drawing, the niobium stretched along the wire by 125 MPa and the copper compressed.
 
+## 157. Coextrusion in three dimensions: twisted wires, accumulative stacking (`models.coextrusion`, `models.stacking`)
+
+**The question.** Drawing shrinks the section of a wire and stretches its length: the wire
+of §156 is a prism, one section all along its axis, a two-dimensional microstructure. The
+idea of the process, a hierarchy of elements assembled and reduced stage after stage, gives
+three-dimensional microstructures in four ways: twisting the elements, stacking them in
+three dimensions, printing the coextruded filament along a path, letting the filaments break
+up. The first two are models here; the other two are discussed at the end.
+
+**Twisted wires.** A wire twisted about its axis, or a bundle twisted before it is stacked
+again and drawn through a hexagonal die (which restores the hexagon of the element and turns
+the patch inside it), turns its filaments into helices: multifilamentary superconductors
+(Nb-Ti, Nb₃Sn) are twisted so that the changing fields do not couple their filaments
+(Wilson 1983), and rotational printing lays the fibres of a filament along helices (Raney et
+al. 2018). With $L_k$ the lay length of the patch of the stage $k$ (the length over which it
+turns once about the centre of its element; $L_n$ that of the wire), the section at the
+height $z$ is that of the straight wire with each patch turned by $2\pi z/L_k$ about the
+centre $c$ of its element, right-handed for $L_k > 0$. A point of the section finds its
+element of each stage from the last one down, as in §156, after being turned back by the
+angle of each patch:
+
+$$
+x \leftarrow c + R\!\left(-\frac{2\pi z}{L_k}\right)(x - c).
+$$
+
+The filaments follow nested helices, of helix angle $\arctan(2\pi r/L_k)$ at the distance $r$
+from the axis of their patch; each section keeps the volume fractions of the straight wire,
+and the wire is periodic along its axis when its lay lengths are commensurate. Drawing after
+the twist stretches the lay length as the inverse of the area of the section: the lay lengths
+of the model are those of the final wire. A patch that turns inside a hexagon of fixed
+orientation sweeps the circle about it, of radius $R\,w_{k-1}$, with $R$ the distance of the
+farthest corner of the patch from its centre in widths of its hexagons ($R^2 = 7/3$ for 7
+elements, $19/3$ for 19, $79/3$ for 85). It stays inside its hexagon of width $w_k$ when
+$2R\,w_{k-1} \le w_k$, that is when it covers a share
+
+$$
+\phi_k = N_e\,\frac{w_{k-1}^2}{w_k^2} \le \frac{N_e}{4R^2}
+$$
+
+of the hexagon at most: 0.75 for the whole patches (7, 19, 37, 61, 91 elements), 0.79 for 55
+and 0.81 for 85, where a straight patch of 85 covers up to 0.88. The patch of the wire turns
+in its round jacket, without such a limit. The model `coextrusion` takes the lay lengths
+`twist` (the wire first) and refuses a twisted patch that would cross the sides of its
+hexagon.
+
+**Accumulative stacking.** The three-dimensional counterpart of the bundling stacks cubes: a
+particle (a ball or a cube) in a cube of the matrix is the element of the stage 0, of width
+$w_0$; $m \times m \times m$ elements stacked and wrapped in a wall of the matrix make an
+element of the stage 1, $m^3$ of those in a new wall an element of the stage 2, and so on:
+$n$ stages give $m^{3n}$ particles in a hierarchy of walls, W-0 between the particles, W-$k$
+between the stacks of the stage $k$, the last, W-$n$, the can of the sample. Plastic
+deformation keeps the volume: drawing shrinks a section and stretches a length, rolling thins
+a sheet and spreads it, nothing shrinks a body in all three directions. The stages of a
+stacking are therefore made at their own sizes: cubes cut, stacked and consolidated
+(diffusion bonding, hot isostatic pressing of a canned stack), powders of coated particles
+pressed, granulated, coated and pressed again, elements printed with several materials
+(Skylar-Scott et al. 2019), or particles assembled into clusters of clusters. Without the
+reduction of the drawing the hierarchy spans $m^n$ from the elements of the stage 0 to the
+sample, and the particles are made at their final size. In one dimension, accumulative roll
+bonding stacks and rolls sheets (Saito et al. 1998; the Cu-Nb nanolaminates, Carpenter et
+al. 2012); an interlayer added at each cycle would make a hierarchy of layers.
+
+With $F_k$ the fraction of the particles and of the walls W-0 … W-$(k-1)$ ($F_0$ that of the
+particles, $F_{n+1} = 1$) and $\phi_k = F_k / F_{k+1}$ the share of its inner stack (of its
+particle, $k = 0$) in an element of the stage $k$, the sample of side $L$ has
+
+$$
+(m\,w_{n-1})^3 = F_n\,L^3, \qquad w_{k-1} = \frac{w_k\,\phi_k^{1/3}}{m}, \qquad
+d_0 = w_0 \left(\frac{6\,\phi_0}{\pi}\right)^{1/3} \text{ (balls)}, \qquad
+a_0 = w_0\,\phi_0^{1/3} \text{ (cubes)}.
+$$
+
+Two neighbouring stacks of the stage $k$ are $t_k = w_k\,(1 - \phi_k^{1/3})$ apart (the
+thickness of the walls W-$k$), the can is $(L - m\,w_{n-1})/2$ thick and the balls are
+$w_0 - d_0$ apart at their closest ($\phi_0 \le \pi/6$). A wall costs more volume in three
+dimensions than in two: walls of a twentieth of the width of their element leave
+$0.95^3 = 0.857$ of it to the stack inside, against about $0.95^2 = 0.903$ of a hexagon to
+its patch, and the particles fill $F_0 = \prod_k \phi_k$ of the sample, a fraction that falls
+faster with the stages than that of the filaments of a wire. Without a can (its fraction 0)
+the stacks fill the cube: a sample that fills a cubic box is the periodic tiling of one
+element of its last stage.
+
+The elements are cubes on cubic lattices: a point lies in the stack of a stage when each of
+its coordinates does, and finds its element along each axis by itself. Along an axis, from
+the last stage down, the coordinate $u$ from the centre of the stack either leaves it
+($|u| > m\,w_k/2$: the wall of the stage above) or moves to the centre of its element,
+
+$$
+u \leftarrow u + \frac{m\,w_k}{2} - \left(i + \tfrac{1}{2}\right) w_k, \qquad
+i = \left\lfloor \frac{u + m\,w_k/2}{w_k} \right\rfloor;
+$$
+
+the phase of the point is the wall of the highest stage it leaves along one of its three
+axes, or, in an element of the stage 0 along all three, the particle or W-0. The image of a
+box takes one such pass over the centres of its voxels along each axis. Phases: 0 outside the
+sample, 1 the particles, $2 + k$ the walls W-$k$ (the last the can).
+
+**The microstructures.** The particles sit on a simple cubic lattice, gathered in cubes of
+$m^3$, these in cubes of $m^3$, and so on: clusters of clusters, as in a Cantor dust of a
+finite number of levels. With walls in the same proportion at every stage the arrangement is
+self-similar over the stages, of dimension $3 \ln m / \ln(m\,\phi^{-1/3})$, below 3 (2.2 for
+the template `accumulative_stacking`, from its elements of the stage 0 to those of its last
+stage). The matrix is a hierarchy of closed cells, cubic cells
+within cubic cells, connected about isolated particles; with cubes and thin walls W-0, a
+three-dimensional brick and mortar with joints of several thicknesses; with the roles of the
+phases exchanged (the walls of the reinforcing metal), a hierarchical closed-cell lattice.
+
+**Homogenization.** Without a can the sample is a periodic cell, and the FFT of its voxels
+gives its stiffness and its conductivity (cubic symmetry). The template
+`accumulative_stacking`, 512 balls of niobium in three stages of $2 \times 2 \times 2$
+(5.07 % of niobium on $128^3$ voxels, 29 s), conducts 53.19 MS/m, 0.04 % below the
+Hashin–Shtrikman upper bound (53.21 MS/m), the bound of the coated spheres whose coating
+conducts: walls of copper at every stage carry the current around isolated particles,
+whatever their hierarchy. Its bulk and shear moduli, 137.12 and 47.88 GPa, lie at the
+bounds within 0.02 % (the contrast of the two metals is low), its Zener ratio 0.9995. The
+hierarchy shows through the sizes of its phases: the walls are films, whose conductivity the
+scattering of the electrons on their faces lowers (Fuchs 1938; Sondheimer 1952; the
+counterpart of the wires of Dingle in §156) and whose strength rises as they thin, and the
+walls of each stage, of their own thickness, are materials of their own. The route of §156,
+scale by scale, has a spherical counterpart: each stage a stack of the homogenized stage
+below in its wall, as a coated sphere, by the assemblage of composite spheres of Hashin
+(1962) for the bulk modulus and the conductivity, and the generalized self-consistent scheme
+(Christensen & Lo 1979) or the $n$-layered spheres (Hervé & Zaoui 1993) for the shear. It is
+not implemented here, and a cube of stacks is a sphere only on average.
+
+**Printing coextruded filaments.** Multicore–shell nozzles print a coextruded filament along
+a toolpath, its section a hierarchy of cores and shells (Mueller et al. 2018); rotating
+nozzles lay helical fibres in it (Raney et al. 2018); multimaterial multinozzle heads switch
+its materials along the path (Skylar-Scott et al. 2019). The hierarchy of the section then
+follows the path of the woodpile, the lattice or the spiral that the filament builds: the
+struts of a lattice with the section of a wire, a nesting in the spirit of §137 that is not a
+model here.
+
+**Breaking up the filaments.** Annealed, a drawn filament is unstable: capillarity grows the
+undulations of its radius longer than its circumference (Rayleigh 1878), the fastest of
+wavelength $\lambda = 2\sqrt{2}\,\pi\,r \approx 8.89\,r$ when the matter moves along the
+interface (Nichols & Mullins 1965), and the filament breaks into a chain of balls of diameter
+$(6\,r^2\lambda)^{1/3} \approx 1.88\,d_0$, one every $\lambda$. Chains of balls along the
+wire, in the hierarchy of its channels, would be a third three-dimensional microstructure of
+the process. They fit in the hexagons of the stage 0 only when $1.88\,d_0 \le w_0$, a share
+$\phi_0 \le 0.26$ of the hexagon: the filaments of the wires of §156 ($\phi_0 = 0.75$,
+$d_0 = 0.91\,w_0$) cannot break into such balls without touching their neighbours, and their
+breakup stays an undulation or gives particles elongated along the wire. Not a model here.
+
+**What runs here.** `coextrusion` takes `twist`, the lay lengths of the stages, the wire
+first (a number twists the wire alone, a negative one to the left); its summary gives the
+helix angles at the rims of the twisted patches, and its images are computed slice by slice.
+`accumulative_stacking` takes `stages`, `stack` ($m$), `fractions` (the particles, then the
+walls W-0 … W-$n$, the last the can, possibly 0), `particle` (`ball` or `cube`), the `size`
+and the `center` of the sample; its summary gives the widths of the elements and the
+thicknesses of the walls. The tests check the twisted sections against the straight ones
+turned along each axis and a lay length further, the bundles of a stage turned about their
+centres, the fractions of each twisted section, the sizes of the stackings, their fractions
+by random points, their $m^{3n}$ particles counted and the periodicity of a sample without
+a can.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19258,3 +19414,28 @@ See [specification.md](specification.md#14-references). In addition:
   *Acta Mater.* 57, 3157–3169.
 * Willis, J. R. (1977). Bounds and self-consistent estimates for the overall properties of
   anisotropic composites. *J. Mech. Phys. Solids* 25, 185–202.
+* Carpenter, J. S., Vogel, S. C., LeDonne, J. E., Hammon, D. L., Beyerlein, I. J., Mara,
+  N. A. (2012). Bulk texture evolution of Cu–Nb nanolamellar composites during accumulative
+  roll bonding. *Acta Mater.* 60, 1576–1586.
+* Fuchs, K. (1938). The conductivity of thin metallic films according to the electron theory
+  of metals. *Math. Proc. Camb. Philos. Soc.* 34, 100–108.
+* Hashin, Z. (1962). The elastic moduli of heterogeneous materials. *J. Appl. Mech.* 29,
+  143–150.
+* Hervé, E., Zaoui, A. (1993). n-Layered inclusion-based micromechanical modelling. *Int. J.
+  Eng. Sci.* 31, 1–10.
+* Mueller, J., Raney, J. R., Shea, K., Lewis, J. A. (2018). Architected lattices with high
+  stiffness and toughness via multicore–shell 3D printing. *Adv. Mater.* 30, 1705001.
+* Nichols, F. A., Mullins, W. W. (1965). Surface- (interface-) and volume-diffusion
+  contributions to morphological changes driven by capillarity. *Trans. Metall. Soc. AIME*
+  233, 1840–1848.
+* Raney, J. R., Compton, B. G., Mueller, J., Ober, T. J., Shea, K., Lewis, J. A. (2018).
+  Rotational 3D printing of damage-tolerant composites with programmable mechanics. *Proc.
+  Natl. Acad. Sci. USA* 115, 1198–1203.
+* Rayleigh, Lord (1878). On the instability of jets. *Proc. Lond. Math. Soc.* 10, 4–13.
+* Saito, Y., Tsuji, N., Utsunomiya, H., Sakai, T., Hong, R. G. (1998). Ultra-fine grained
+  bulk aluminum produced by accumulative roll-bonding (ARB) process. *Scripta Mater.* 39,
+  1221–1227.
+* Skylar-Scott, M. A., Mueller, J., Visser, C. W., Lewis, J. A. (2019). Voxelated soft matter
+  via multimaterial multinozzle 3D printing. *Nature* 575, 330–335.
+* Sondheimer, E. H. (1952). The mean free path of electrons in metals. *Adv. Phys.* 1, 1–42.
+* Wilson, M. N. (1983). *Superconducting Magnets*. Clarendon Press, Oxford.

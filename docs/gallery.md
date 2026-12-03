@@ -713,7 +713,7 @@ morphogen run hierarchy_fabric.yaml
 
 ## Strands, ropes and wires
 
-Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction; the conductors of accumulative drawing and bundling, their filaments in a hierarchy of channels homogenized scale by scale.
+Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction; the conductors of accumulative drawing and bundling, their filaments in a hierarchy of channels homogenized scale by scale, and their three-dimensional counterpart, particles stacked in a hierarchy of walls.
 
 ::::{container} gallery
 
@@ -792,6 +792,30 @@ morphogen run coextruded_wire.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/coextruded_wire.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-accumulative-stacking
+
+```{image} _static/gallery/accumulative_stacking.png
+:alt: accumulative_stacking
+:loading: lazy
+```
+
+**`accumulative_stacking`** — Accumulative stacking, the three-dimensional counterpart of the bundling: 512 niobium balls in a hierarchy of copper walls, 2 x 2 x 2 elements stacked three times (clusters of clusters); periodic without a can, its stiffness and conductivity by FFT.
+
+```bash
+morphogen template accumulative_stacking -o accumulative_stacking.yaml
+morphogen run accumulative_stacking.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/accumulative_stacking.yaml
 :language: yaml
 ```
 

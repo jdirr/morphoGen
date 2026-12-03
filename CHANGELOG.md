@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+* Coextrusion in three dimensions ([docs/models.md](docs/models.md#accumulative-stacking),
+  [docs/theory.md](docs/theory.md) §157, the answer to how the bundling of wires extends to
+  three dimensions and what microstructures it makes). Twisted wires: `twist` of the model
+  `coextrusion`, the lay lengths of the stages (the wire first), each patch turned about the
+  centre of its element by `2 pi z / L` (right-handed for `L > 0`), the filaments along
+  nested helices, each section with the volume fractions of the straight wire; a twisted
+  patch refused when it would cross the sides of its hexagon (a share `N_e / (4 R^2)` at
+  most: 0.75 for the whole patches, 0.81 for 85); the helix angles in the summary, the
+  images slice by slice. The model `accumulative_stacking`: the three-dimensional
+  counterpart of the bundling, `stack^3` elements (balls or cubes of the particle phase in
+  cubes of the matrix) stacked `stages` times in a hierarchy of walls W-0 … W-n (the last
+  the can, possibly none: a periodic sample), the sizes from the volume fractions, the phase
+  of a point found axis by axis; the template `accumulative_stacking` (512 balls of niobium
+  in copper walls, three stages of 2 x 2 x 2, its stiffness and conductivity by FFT in 29 s,
+  0.04 % below the Hashin–Shtrikman bound) and its card in the gallery. The printing of
+  coextruded filaments and the breakup of the filaments by capillarity discussed (the
+  Rayleigh balls of 1.88 filament diameters do not fit in the dense wires of Gu et al.).
+  Public interface: `morphogen.models.AccumulativeStacking`, `StackedStructure` (kind
+  `accumulative_stacking`), `morphogen.models.stacking` (`stack_sizes`, `StackSizes`),
+  `morphogen.models.coextrusion.patch_radius`, `Coextrusion.twist` and `.pitches()`,
+  `CoextrudedStructure(pitches=...)` and `.twisted`.
+
 * Wires of accumulative drawing and bundling, after Gu et al. (2017a, b, 2019)
   ([docs/models.md](docs/models.md#wires-of-accumulative-drawing-and-bundling),
   [docs/theory.md](docs/theory.md) §156). The model `coextrusion`: the Cu-Nb conductors of

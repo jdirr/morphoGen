@@ -34,6 +34,18 @@ A point of the section finds its element of each stage from the last one down: t
 of a lattice that holds it is the nearest node of the lattice (rounded in cube coordinates),
 a node outside the patch puts the point in the channel of that stage.
 
+**Twisted wires.** Twisted before it is bundled again, or at its final size, a wire turns its
+filaments into helices (the twisted multifilamentary conductors; the rotational printing of
+filaments): ``twist`` gives the lay lengths ``L``, the wire first, over which the patch of
+each stage turns once about the axis of the element that holds it — the patch of the last
+stage about the axis of the wire, each patch below about the centre of its hexagon. The
+section at ``z`` along the axis is that of the straight wire with each patch turned by
+``2 pi z / L`` (right-handed for ``L > 0``): the filaments follow nested helices, of helix
+angle ``atan(2 pi r / L)`` at the distance ``r`` from the axis of their patch, and the
+volume fractions are those of the straight wire. A twisted patch must fit in the circle
+inscribed in its hexagon: a share of ``N_e / (4 R^2)`` of the hexagon at most, ``R`` the
+radius of the patch in widths of its hexagons (0.81 for 85 elements, 0.75 for 7, 19, 37).
+
 Phases: 0 outside the wire, 1 the filaments (the niobium tubes of a co-cylindrical wire),
 ``2 + k`` the channels ``Cu-k`` (``k = 0 ... n``, the last the jacket), ``n + 3`` the cores.
 """
@@ -50,7 +62,7 @@ from morphogen._utils import check_positive
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
-from morphogen.models.planar import pixel_centres, plane_axes
+from morphogen.models.planar import axis_centres, pixel_centres, plane_axes
 from morphogen.seeding import SeedLike, make_rng
 
 OUTSIDE, FILAMENTS = 0, 1
@@ -127,6 +139,15 @@ def best_turn(elements: int) -> float:
     """The turn (0 or 30 degrees, in radians) of a patch in its hexagon that lets it cover
     the most."""
     return max((0.0, math.pi / 6.0), key=lambda t: patch_share(elements, t))
+
+
+def patch_radius(elements: int) -> float:
+    """The radius of the circle about a patch of ``elements`` hexagons of width 1 (the
+    farthest of their corners from its centre): a twisted patch turns within it."""
+    nodes = patch_nodes(elements)
+    centres = nodes @ _lattice(0.0, 1.0).T
+    corners = (centres[:, None, :] + _hexagon_vertices(0.0, 1.0)[None]).reshape(-1, 2)
+    return float(np.hypot(corners[:, 0], corners[:, 1]).max())
 
 
 @dataclass(frozen=True)
@@ -223,11 +244,12 @@ def _nearest(points: np.ndarray, theta: float, width: float) -> np.ndarray:
 class CoextrudedStructure(Microstructure):
     """A wire of accumulative drawing and bundling along ``axis``: its centre in the
     cross-section, its sizes (:class:`WireSizes`), the number of elements of a bundle, the
-    turns of the lattices of its stages (radians, the last stage first)."""
+    turns of the lattices of its stages (radians, the last stage first) and the lay lengths
+    of their twists (the last stage first; 0: straight)."""
 
     kind = "coextrusion"
 
-    def __init__(self, domain, axis, center, sizes, elements, turns, **kwargs):
+    def __init__(self, domain, axis, center, sizes, elements, turns, pitches=(), **kwargs):
         super().__init__(domain, **kwargs)
         self.axis = int(axis)
         self.center = np.asarray(center, dtype=float).reshape(2)
@@ -236,6 +258,8 @@ class CoextrudedStructure(Microstructure):
             float(sizes["core"]), tuple(sizes["channels"]), tuple(sizes["shares"]))  # fmt: skip
         self.elements = int(elements)
         self.turns = tuple(float(t) for t in turns)
+        pitches = tuple(float(x) for x in pitches)
+        self.pitches = pitches + (0.0,) * (len(self.turns) - len(pitches))
         nodes = patch_nodes(self.elements)
         span = int(np.abs(nodes).max()) + 1
         self._patch = np.zeros((2 * span + 1, 2 * span + 1), dtype=bool)
@@ -251,6 +275,10 @@ class CoextrudedStructure(Microstructure):
         return self.elements**self.stages
 
     @property
+    def twisted(self) -> bool:
+        return any(x != 0.0 for x in self.pitches)
+
+    @property
     def phase_names(self) -> dict[int, str]:
         if self.model is not None:
             return self.model.active_phases()
@@ -263,19 +291,34 @@ class CoextrudedStructure(Microstructure):
         out[ok] = self._patch[nodes[ok, 0] + s, nodes[ok, 1] + s]
         return out
 
-    def _phases(self, plane: np.ndarray) -> np.ndarray:
-        """The phase of each point of the cross-section (see the module)."""
+    def _phases(self, plane: np.ndarray, along=None) -> np.ndarray:
+        """The phase of each point of the cross-section (see the module), at the coordinates
+        ``along`` the axis (twisted wires)."""
         n = self.stages
         local = np.asarray(plane, dtype=float).reshape(-1, 2) - self.center
         out = np.full(len(local), OUTSIDE, dtype=np.uint8)
         alive = np.flatnonzero(np.hypot(local[:, 0], local[:, 1]) <= 0.5 * self.sizes.diameter)
         p = local[alive]
+        z = None
+        if self.twisted:
+            z = np.zeros(len(local)) if along is None else np.broadcast_to(
+                np.asarray(along, dtype=float).reshape(-1), (len(local),))  # fmt: skip
+            z = z[alive]
+        # the turns about the axis are right-handed: (b, c) = (x, z) about y turns the other way
+        hand = -1.0 if self.axis == 1 else 1.0
         for level in range(n - 1, -1, -1):  # the hexagons of stage `level`
             theta, width = self.turns[n - 1 - level], self.sizes.elements[level]
+            pitch = self.pitches[n - 1 - level]
+            if pitch != 0.0:  # the patch turned by 2 pi z / L: the point turned back
+                angle = hand * 2.0 * np.pi * z / pitch
+                c, s = np.cos(angle), np.sin(angle)
+                p = np.column_stack([c * p[:, 0] + s * p[:, 1], c * p[:, 1] - s * p[:, 0]])
             nodes = _nearest(p, theta, width)
             inside = self._in_patch(nodes)
             out[alive[~inside]] = 2 + level + 1  # the channel of the stage above
             alive, p, nodes = alive[inside], p[inside], nodes[inside]
+            if z is not None:
+                z = z[inside]
             p = p - nodes @ _lattice(theta, width).T
         rho = np.hypot(p[:, 0], p[:, 1])
         phase = np.where(rho <= 0.5 * self.sizes.filament, FILAMENTS, 2)
@@ -286,21 +329,26 @@ class CoextrudedStructure(Microstructure):
 
     def contains(self, points) -> np.ndarray:
         """Whether points lie in the filaments (phase 1)."""
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        return self._phases(pts[:, list(plane_axes(self.axis))]) == FILAMENTS
+        return self.phases_at(points) == FILAMENTS
 
     def phases_at(self, points) -> np.ndarray:
         """The phase of each point of space (rows of ``points``)."""
         pts = np.asarray(points, dtype=float).reshape(-1, 3)
-        return self._phases(pts[:, list(plane_axes(self.axis))])
+        return self._phases(pts[:, list(plane_axes(self.axis))], pts[:, self.axis])
 
     def implicit_phases(self) -> list[int]:
         return sorted(self.phase_names)
 
     def _image(self, grid: Grid) -> np.ndarray:
         plane, shape = pixel_centres(grid, plane_axes(self.axis))
-        image = self._phases(plane).reshape(shape)
-        out = np.broadcast_to(image[:, :, None], (*shape, grid.shape[self.axis]))
+        if not self.twisted:  # a prism along the axis
+            image = self._phases(plane).reshape(shape)
+            out = np.broadcast_to(image[:, :, None], (*shape, grid.shape[self.axis]))
+        else:  # slice by slice
+            levels = axis_centres(grid, self.axis)
+            out = np.empty((*shape, len(levels)), dtype=np.uint8)
+            for i, z in enumerate(levels):
+                out[:, :, i] = self._phases(plane, z).reshape(shape)
         return np.ascontiguousarray(np.moveaxis(out, 2, self.axis))
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
@@ -319,19 +367,27 @@ class CoextrudedStructure(Microstructure):
 
     def summary(self) -> dict:
         s = self.sizes
-        return {"n_filaments": self.n_filaments, "stages": self.stages,
-                "filament_diameter": s.filament, "core_diameter": s.core,
-                **{f"channel_width_{k}": w for k, w in enumerate(s.channels)}}  # fmt: skip
+        out = {"n_filaments": self.n_filaments, "stages": self.stages,
+               "filament_diameter": s.filament, "core_diameter": s.core,
+               **{f"channel_width_{k}": w for k, w in enumerate(s.channels)}}  # fmt: skip
+        if self.twisted:  # the helix angles at the rims of the twisted patches (degrees)
+            radius = patch_radius(self.elements)
+            for j, pitch in enumerate(self.pitches):
+                r = radius * s.elements[self.stages - 1 - j]
+                angle = math.degrees(math.atan(2.0 * math.pi * r / abs(pitch))) if pitch else 0.0
+                out[f"helix_angle_{j}"] = angle
+        return out
 
     def _geometry(self) -> dict:
         return {"axis": self.axis, "center": self.center.tolist(),
                 "sizes": self.sizes.to_dict(), "elements": self.elements,
-                "turns": list(self.turns)}  # fmt: skip
+                "turns": list(self.turns), "pitches": list(self.pitches)}  # fmt: skip
 
     @classmethod
     def _from_geometry(cls, domain, geometry, **kwargs):
         return cls(domain, geometry["axis"], geometry["center"], geometry["sizes"],
-                   geometry["elements"], geometry["turns"], **kwargs)  # fmt: skip
+                   geometry["elements"], geometry["turns"], geometry.get("pitches", ()),
+                   **kwargs)  # fmt: skip
 
 
 @register
@@ -371,6 +427,10 @@ class Coextrusion(Model):
         None, doc="Centre of the wire in the cross-section (default: that of the box)",
         kind="floats", unit="length")  # fmt: skip
     turn: float = param(0.0, doc="Turn of the bundles of the last stage (degrees)")
+    twist: float | tuple | None = param(
+        None, doc="Lay lengths of the twists, the wire first: each patch turns once about the "
+        "axis of its element over its length (a number: the wire alone; 0: straight; "
+        "negative: left-handed)", kind="vector", unit="length")  # fmt: skip
     axis: int = param(2, doc="Axis of the wire (0: x, 1: y, 2: z)", kind="int")
 
     def _validate(self) -> None:
@@ -390,7 +450,26 @@ class Coextrusion(Model):
             raise ValueError("center: two coordinates in the cross-section")
         if self.axis not in (0, 1, 2):
             raise ValueError("axis: 0, 1 or 2")
-        wire_sizes(1.0, self.stages, self.fractions, self.elements, self.core)
+        sizes = wire_sizes(1.0, self.stages, self.fractions, self.elements, self.core)
+        pitches = self.pitches()
+        radius = patch_radius(self.elements)
+        for k in range(1, self.stages):  # the patch in the hexagon of stage k, turning
+            if pitches[self.stages - k] != 0.0 and radius * sizes.elements[k - 1] > (
+                    0.5 * sizes.elements[k] * (1.0 + 1e-12)):  # fmt: skip
+                raise ValueError(
+                    f"twist: the patch of {self.elements} hexagons turning in a hexagon of "
+                    f"stage {k} crosses its sides (the channels Cu-{k} too thin: its share "
+                    f"at most {self.elements / (4.0 * radius**2):.3g})"
+                )
+
+    def pitches(self) -> tuple[float, ...]:
+        """The lay lengths of the twists of the stages (the wire first; 0: straight)."""
+        if self.twist is None:
+            return (0.0,) * self.stages
+        values = (self.twist,) if np.ndim(self.twist) == 0 else tuple(self.twist)
+        if len(values) > self.stages or any(not math.isfinite(float(x)) for x in values):
+            raise ValueError(f"twist: at most {self.stages} finite lay lengths, the wire first")
+        return tuple(float(x) for x in values) + (0.0,) * (self.stages - len(values))
 
     def active_phases(self) -> dict[int, str]:
         n = self.stages
@@ -429,7 +508,7 @@ class Coextrusion(Model):
         turn = best_turn(self.elements)
         turns = [math.radians(self.turn) + k * turn for k in range(self.stages)]
         return CoextrudedStructure(domain, self.axis, center, sizes, self.elements, turns,
-                                   model=self, seed=seed_info)  # fmt: skip
+                                   self.pitches(), model=self, seed=seed_info)  # fmt: skip
 
     def expected_count(self, domain: Domain) -> float:
         """The number of filaments of the wire."""
