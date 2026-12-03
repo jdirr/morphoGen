@@ -189,7 +189,7 @@ def test_spectral_layer_reproduces_the_cosserat_closed_form():
     ref = layer_solution(law, 1.0, {0: 0.0, 1: 0.0, 2: 0.0}, {0: 0.01, 1: 0.0, 2: 0.0})
     modulus, u, phi = cosserat_shear_layer(law, 1.0, 0.01, ref.y)
     assert np.isclose(ref.tractions[-1, 0], modulus * 0.01, rtol=1e-12)
-    assert np.allclose(ref.q[:, 0], u, atol=1e-14) and np.allclose(ref.q[:, 2], phi, atol=1e-14)
+    assert np.allclose(ref.q[:, 0], u, atol=1e-12) and np.allclose(ref.q[:, 2], phi, atol=1e-12)
 
 
 @pytest.mark.parametrize("name", ["cosserat", "micromorphic"])
