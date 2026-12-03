@@ -29,7 +29,7 @@ Every study follows the same four steps.
    | Sample | Made by | Solver | Boundary conditions |
    |---|---|---|---|
    | voxel image (`VoxelImage`) | `micro.voxelize(shape=...)` | FFT-preconditioned conjugate gradients on trilinear voxels (CPU or GPU) | periodic |
-   | conforming mesh (`TetMesh`) | `mg.mesh.conforming_mesh(micro, ...)` | finite elements: 4-node tetrahedra, or 10-node ones (`order=2`) with curved edges on the interfaces | kinematic uniform (`kubc`), static uniform (`subc`), `mixed`, `periodic` |
+   | conforming mesh (`TetMesh`) | `mg.mesh.conforming_mesh(micro, ...)` | finite elements: 4-node tetrahedra, or 10-node ones (`order=2`) with curved edges on the interfaces | kinematic uniform (`kubc`), static uniform (`subc`), `mixed`, `periodic`; `antipodal` on a ball (`mg.mesh.ball_mesh`) or a box ([spherical volume elements](rve.md#spherical-volume-elements)) |
    | level set on a grid (`LevelSetSample`) | `LevelSetSample.of(micro, shape)` | extended finite elements: a regular grid cut by the interfaces | periodic |
    | mesh of the plane (`TriMesh`) | `mg.mesh.plane_mesh(micro, ...)`: the columnar grains of seeds of the plane, the section of any structure | finite elements of the plane: 3- or 6-node triangles, generalized plane strain or plane strain; loading paths on its layer in space | `kubc`, `subc`, `periodic` (paths: `periodic`) |
 
@@ -417,6 +417,44 @@ from morphogen.homogenization.harmonic import dynamic_stiffness, effective_visco
 spectrum = dynamic_stiffness(image, {0: resin, 1: glass}, np.logspace(-3, 3, 13))
 composite = effective_viscoelasticity(spectrum)  # its instantaneous moduli, its relaxation
 print(composite.viscoelasticity, composite.fit["shear"].error)  # the terms, the misfit
+```
+
+### Attenuation of waves
+
+The complex stiffness of a cell and its mean density make a homogeneous viscoelastic
+medium, whose plane waves along a direction come from the Christoffel tensor of the
+complex stiffness: their phase velocity, their attenuation `α` (nepers per unit length:
+the amplitude decays as `exp(-α x)`), their inverse quality factor `1/Q` and their loss
+per wavelength (about `π/Q`). `wave_attenuation` computes them on a voxel image or on the
+mesh of a periodic cell (the materials need a density), along the axes or any
+directions, with the P and S waves of the isotropic part of the stiffness; in a
+configuration, `properties: [wave_attenuation]` with its `frequencies` gives their
+entries (`wave_attenuation.p_attenuation_1`, `.s_inverse_quality_2` ...) to the tables
+and to the statistics of RVE studies.
+
+The homogenized medium does not scatter: its attenuation is that of the dissipation
+alone, for wavelengths much longer than the cell. `bloch_attenuation` computes the damped
+Bloch waves of the mesh of a periodic cell along an axis by wave finite elements: the
+complex wavenumbers of the waves that decay along it, the dissipation and the scattering
+together. They tend to the homogenized waves at long wavelengths and part from them as
+`(kL)²`; in the band gap of an elastic laminate they attenuate without dissipating.
+`laminate_bloch` gives the exact waves across a laminate (Rytov's transfer matrices).
+
+```python
+from morphogen.homogenization import bloch_attenuation, wave_attenuation
+from morphogen.homogenization.bloch import voxel_tet_mesh
+
+relaxation = {"shear": [[0.3, 1e-7], [0.3, 1e-6], [0.2, 1e-5]], "bulk": [[0.2, 1e-6]]}
+resin = Material(young=3e9, poisson=0.35, density=1200.0, viscoelasticity=relaxation)
+glass = Material(young=70e9, poisson=0.22, density=2500.0)
+omega = np.logspace(4, 8, 9)  # rad/s
+waves = wave_attenuation(image, {0: resin, 1: glass}, omega)  # along x, y, z
+print(waves.phase_velocity[:, 0], waves.attenuation[:, 0])  # P, S1, S2 along x
+print(waves.inverse_quality[:, 0], waves.loss_per_wavelength[:, 0])
+
+cell = voxel_tet_mesh(image)  # a mesh whose opposite faces match
+bloch = bloch_attenuation(cell, {0: resin, 1: glass}, omega[:3], axis=0)
+print(bloch.of("P")["attenuation"], bloch.of("S")["velocity"])  # scattering included
 ```
 
 ### Waves in periodic media

@@ -188,7 +188,7 @@ MODEL_FAMILIES = {
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
         "random_walk_fibers", "long_fibers", "cross_linked_fibers", "delaunay_network",
-        "random_laminate", "woven_textile", "strand", "wire_rope",
+        "random_laminate", "woven_textile", "strand", "wire_rope", "coextrusion",
     ),
     "Tessellations and foams": (
         "voronoi", "laguerre", "seeded_laguerre", "nested_grains", "ebsd", "open_foam",
@@ -203,13 +203,18 @@ MODEL_FAMILIES = {
         "defective_polycrystal", "dendrites",
     ),
     "Cracked, interlocked and granular media": ("cracks", "interlocking", "granular"),
-    "Bio-inspired": ("nacre", "bouligand", "osteons"),
+    "Bio-inspired": (
+        "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
+        "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",
+        "crossed_lamellar", "tubules", "foam_core_tube", "swelling_honeycomb",
+    ),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
         "aggregation", "branching", "spinodal",
     ),
     "Assemblies and combinations": (
-        "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy",
+        "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy", "graded",
+        "accumulative_stacking",
     ),
 }  # fmt: skip
 

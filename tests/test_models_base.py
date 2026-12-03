@@ -198,6 +198,116 @@ CONFIGS = {
         {"radius": {"type": "uniform", "low": 0.8, "high": 1.2}, "cement_thickness": 0.1},
         False,
     ),
+    "tissue_growth": (
+        {
+            "pore": "cross",
+            "pore_size": 3.0,
+            "spacing": 4.0,
+            "rate": 0.05,
+            "time": 6.0,
+            "lag": 2.0,
+            "cell_size": 0.25,
+        },
+        True,
+    ),
+    "prismatic_layer": (
+        {
+            "radius": 1.0,
+            "coarsening": 0.5,
+            "wall_thickness": 0.1,
+            "cell_size": 0.125,
+            "precoarsening": 2.0,
+            "misorientation": 5.0,
+        },
+        True,
+    ),
+    "wood_cells": (
+        {
+            "cell_size": [2.0, 1.6],
+            "middle_lamella": 0.1,
+            "s1_thickness": 0.05,
+            "s2_thickness": 0.2,
+            "s3_thickness": 0.05,
+            "ray_fraction": 0.2,
+        },
+        True,
+    ),
+    "tesserae": (
+        {"tiling": "voronoi", "tile_size": 1.5, "joint_width": 0.1, "tile_thickness": 2.0},
+        True,
+    ),
+    "suture": ({"wavelength": 1.0, "amplitude": 0.4, "seam_thickness": 0.1}, True),
+    "bone_remodelling": ({"cell_size": 1.0, "steps": 6, "resorption": 0.1, "slope": 1e-4}, True),
+    "staggered_composite": (
+        {
+            "tablet_length": 2.0,
+            "tablet_thickness": 0.6,
+            "interface_thickness": 0.15,
+            "disorder": 0.05,
+        },
+        True,
+    ),
+    "crossed_lamellar": (
+        {
+            "lamella_thickness": {"type": "lognormal", "mean": 1.0, "std": 0.4},
+            "lath_thickness": 0.6,
+            "interface_thickness": 0.1,
+            "lath_interface": 0.05,
+            "irregularity": 0.3,
+        },
+        True,
+    ),
+    "tubules": (
+        {
+            "tubule_size": 1.0,
+            "tubule_fraction": 0.35,
+            "aspect_ratio": 1.3,
+            "lumen_ratio": 0.3,
+            "lamellae": 2,
+            "lamella_angles": [30.0, -30.0],
+            "sectors": 4,
+        },
+        True,
+    ),
+    "foam_core_tube": (
+        {
+            "radius": 3.5,
+            "cortex_thickness": 0.35,
+            "cell_size": 1.0,
+            "wall_thickness": 0.12,
+            "size_gradient": 0.5,
+            "layer_fractions": [0.3, 0.7],
+            "sectors": 4,
+            "stiffeners": 4,
+            "stiffener_depth": 0.4,
+        },
+        True,
+    ),
+    "swelling_honeycomb": (
+        {
+            "wall_length": 1.0,
+            "length_ratio": 1.5,
+            "angle": 50.0,
+            "wall_thickness": 0.15,
+            "lining": 0.15,
+            "gradient": 0.1,
+        },
+        True,
+    ),
+    "graded": (
+        {
+            "model": {
+                "type": "tpms",
+                "surface": "gyroid",
+                "cell_size": 4.0,
+                "volume_fraction": 0.3,
+            },
+            "parameter": "volume_fraction",
+            "values": [0.15, 0.45],
+            "bands": 4,
+        },
+        True,
+    ),
     "open_foam": ({"n_cells": 20, "strut_radius": 0.25, "relaxation": 2}, True),
     "delaunay_network": ({"n_points": 40, "radius": 0.15, "regularity": 0.5}, True),
     "level_set_foam": (
@@ -239,6 +349,11 @@ CONFIGS = {
             ],
             "lay_length": 30.0,
         },
+        False,
+    ),
+    "coextrusion": ({"stages": 2, "elements": 7, "fractions": [0.4, 0.2, 0.15, 0.25]}, False),
+    "accumulative_stacking": (
+        {"stages": 2, "stack": 2, "fractions": [0.2, 0.4, 0.25, 0.15], "particle": "cube"},
         False,
     ),
     "precipitates": (
@@ -421,6 +536,22 @@ def test_config_and_json_round_trips(name):
     # same seed, same realization; another seed, another one
     again = model.generate(mg.Domain.cube(8.0, periodic=periodic), seed=3).voxelize(shape=24)
     assert np.array_equal(again.data, a.data)
+
+
+def test_a_list_of_numbers_takes_one_number():
+    """A parameter that is a list of numbers takes one number as the list of it (a
+    configuration that writes ``lamella_angles: 30``), and keeps it a list."""
+    model = model_from_config({"type": "tubules", "tubule_size": 1.0, "lamella_angles": 30})
+    assert model.lamella_angles == (30.0,)
+    assert model.to_config()["lamella_angles"] == [30.0]
+    layer = model_from_config({"type": "crossed_lamellar", "lamella_thickness": 1.0,
+                               "layers": 90})  # fmt: skip
+    assert layer.layers == (90.0,)
+    assert model_from_config({"type": "tile_assembly", "degrees": 2}).degrees == (2,)
+    with pytest.raises(ValueError, match=r"model\.lamella_angles"):
+        model_from_config({"type": "tubules", "tubule_size": 1.0, "lamella_angles": "x"})
+    with pytest.raises(ValueError, match=r"model\.lamella_angles"):
+        model_from_config({"type": "tubules", "tubule_size": 1.0, "lamella_angles": True})
 
 
 def test_configuration_errors():

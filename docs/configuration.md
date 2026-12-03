@@ -125,6 +125,30 @@ strand_mechanics:      # the mechanics of the cell of a model strand (theory §1
                        # rods and Papailiou's bounds), <name>_<index>_strand_bending.csv and
                        # the columns strand.* (axial_stiffness, torsional_stiffness,
                        # bending_stiffness_1, thin_rod_*, bending_least, bending_most...)
+coextrusion:           # the wire of a model coextrusion homogenized scale by scale (theory
+  materials:           # §156): materials as in homogenization.materials, 1 the filaments,
+    units: GPa         # 2 the channels Cu-0 (Cu-1 ... Cu-n and the cores take its material
+    1: niobium_crystal # and its options unless given); crystals become polycrystals (H0)
+    2: copper_crystal  # of their textures, transversely isotropic about the wire
+  textures:            # by phase, fibre components: direction along the wire ([1, 1, 1];
+    1: [{direction: [1, 1, 0], spread: 10}]   # null: random), share, spread (FWHM, deg)
+    2: [{direction: [1, 1, 1], share: 0.7, spread: 10}, {direction: [1, 0, 0], share: 0.3}]
+  grain_aspect: 10     # the grains spheroids elongated along the wire (1: equiaxed; inf)
+  conduction:          # the size effect of the channels on the electrons (Dingle, Thilly):
+    1: {bulk: 6.0 MS/m, free_path_product: niobium}   # bulk (default: the electrical
+    2: {bulk: 56.8 MS/m, free_path_product: copper}   # conductivity of the material) and
+                       # free_path (a length) or free_path_product (rho l in Ohm m^2, or
+                       # copper | niobium); without it, the conductivity of the material
+  strength:            # by phase: a yield stress, elastic, or Orowan's bowing in the
+    1: elastic         # channel: {bulk, shear_modulus, burgers, alpha: 0.6}; the proof
+    2: {bulk: 350 MPa, shear_modulus: 42.5 GPa, burgers: 0.256 nm}   # stress of the wire
+                       # in tension, its phases strained as one
+                       # widths: {phase: width} instead of those of the stacking;
+                       # length_unit (default: domain.unit); transverse_shear: gscs |
+                       # lower | upper; <name>_<index>_coextrusion.json (the phases H0,
+                       # the scales H1 ... Hn, S, the flow) and the columns coextrusion.*
+                       # (E1, nu12, K23, mu12, mu23, conductivity_axial,
+                       # conductivity_transverse, proof_stress)
 homogenization:        # apparent properties of every realization
   method: auto         # fe (mesh section) | fft (voxels, periodic) | xfem (the level set
                        # of the model cut by the grid of the voxels section, periodic) |
@@ -200,7 +224,8 @@ homogenization:        # apparent properties of every realization
                # diffusivity and their tensors (<name>_tensor); weak couplings: swelling,
                # poroelastic; strong couplings (fft): piezoelectric, piezomagnetic,
                # magnetoelectroelastic, magnetoelectric, thermoelectric; harmonic regimes
-               # (fft): dynamic_stiffness, complex_conductivity, refractive_index;
+               # (fft): dynamic_stiffness, complex_conductivity, refractive_index,
+               # wave_attenuation (the waves of the homogenized medium: densities);
                # magnetism: magnetization_curve, magnetostriction, field_stiffening (fe),
                # hysteresis, reversal_curves (fft: the magnetic domains, their loop and
                # their first-order reversal curves, homogenization.micromagnetics); flow
@@ -243,7 +268,8 @@ homogenization:        # apparent properties of every realization
                # unit viscosity), resistance (1 / permeance), open_area, thickness;
                # plate_inertance (the same): length (the mass of the potential flow per
                # unit area over the density), conductivity, tortuosity, end_correction
-  frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity
+  frequencies: [0.1, 10.0]   # angular frequencies of dynamic_stiffness, complex_conductivity,
+                             # wave_attenuation
   applied_fields: [1.0e3, 1.0e5, 1.0e6]   # magnetization_curve: the applied mean fields
                        # (A/m: magnitudes along x, or vectors [Hx, Hy, Hz]); the tetrahedral
                        # mesh of the whole cell (finite elements), its saturating phases
@@ -435,7 +461,8 @@ rve:                   # turns the run into an RVE study
                # quantities of the paths: <path>.<quantity>[@<time>][.<bc>], tension.S11@5,
                # tension.strength, tension.work (and .fracture_energy with a fracture);
                # named results: <property>.<result>[.<bc>], piezoelectric.e33,
-               # dynamic_stiffness.shear_loss_1, poroelastic.biot_coefficient,
+               # dynamic_stiffness.shear_loss_1, wave_attenuation.s_attenuation_1,
+               # poroelastic.biot_coefficient,
                # hydraulic_permeability.mean, acoustic.tortuosity, plate_stiffness.A11
                # (plate_stiffness.bending_E1, .swelling_kappa1 ...: the windows of a
                # plate of mesh.plate by their areas);

@@ -192,7 +192,9 @@ def test_models_by_family():
 def test_forms_read_back_the_examples():
     """The page writes each example value in its field and reads it back as it is (its own
     functions, run by Node): a list typed in a JSON field ("0.012, 0.012", the tube radii of
-    hierarchical_lattice) is a list again, not text that the model refuses."""
+    hierarchical_lattice) is a list again, not text that the model refuses; a list of numbers
+    of one value ("0", the layer angles of foam_core_tube) is a list of one, and one number
+    for a list ("0.05", the scales of hierarchy) the list of it, which the model takes."""
     page = (resources.files("morphogen") / "gui" / "index.html").read_text(encoding="utf-8")
     script = "\n".join(
         re.search(rf"^function {name}\(.*?^}}", page, re.M | re.S).group(0)
@@ -221,7 +223,13 @@ process.stdout.write(JSON.stringify(read));
         check=True,
     )
     for field, value in zip(fields, json.loads(run.stdout), strict=True):
-        assert value == field["value"], field
+        expected = field["value"]
+        if field["kind"] in ("floats", "ints") and not isinstance(expected, list):
+            expected = [expected]  # one number for a list: the list of it
+        assert value == expected, field
+    one = [f for f in fields if isinstance(f["value"], list) and len(f["value"]) == 1]
+    assert ["foam_core_tube", "layer_angles", "floats"] in [[f["model"], f["name"],
+                                                            f["kind"]] for f in one]  # fmt: skip
     assert ["hierarchical_lattice", "tube_radius", "json"] in [
         [f["model"], f["name"], f["kind"]] for f in fields if isinstance(f["value"], list)
     ]

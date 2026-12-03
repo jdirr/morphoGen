@@ -20,6 +20,14 @@ conduction), constrained by the boundary conditions of :mod:`morphogen.homogeniz
     not passed exactly), reported in the log. On porous meshes whose opposite faces
     differ (voxel meshes of a pore phase), a node whose image falls in a pore of the
     opposite face lies on a free surface, and stays free.
+``antipodal``
+    ``w`` takes the same value at the points ``x`` and ``2 c - x`` of the boundary of a
+    volume element symmetric with respect to its centre ``c``: a ball
+    (:func:`morphogen.mesh.ball.ball_mesh`, the spherical volume elements of Glüge et al.
+    2012) or a box (:func:`antipodal_map`). The normals at antipodes are opposite, the
+    tractions there too: the average strain is the macroscopic one and Hill's lemma
+    holds, without a periodic microstructure. Translations are free, rotations are not
+    (an odd field), as with periodic conditions.
 
 Meshes of whole periodic cells (polycrystals, ``mesh.whole``) are bounded by pairs of
 translated facets instead of the faces of the box: ``w`` takes the same value at the
@@ -51,6 +59,7 @@ import time
 import numpy as np
 import scipy.sparse as sp
 from numba import njit, prange
+from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
 from morphogen.homogenization.core import (
@@ -70,6 +79,7 @@ from morphogen.homogenization.solvers import (
     norm,
     times,
 )
+from morphogen.mesh.ball import is_ball, region_centre
 from morphogen.mesh.tetra import TET_EDGES, TetMesh
 
 log = logging.getLogger("morphogen")
@@ -1107,6 +1117,126 @@ def _free_classes(mesh: TetMesh, loose: np.ndarray, slave_of: np.ndarray,
     return out
 
 
+def _closest_on_triangles(points: np.ndarray, triangles: np.ndarray):
+    """The point of each candidate triangle (m x k x 3 corners x 3) nearest to each point
+    (m x 3): its barycentric coordinates (m x k x 3) and its distance (m x k)."""
+    p = points[:, None, :]
+    a = triangles[..., 0, :]
+    v0, v1, v2 = triangles[..., 1, :] - a, triangles[..., 2, :] - a, p - a
+    d00, d01, d11 = (v0 * v0).sum(-1), (v0 * v1).sum(-1), (v1 * v1).sum(-1)
+    d20, d21 = (v2 * v0).sum(-1), (v2 * v1).sum(-1)
+    den = np.where(np.abs(d00 * d11 - d01 * d01) > 0, d00 * d11 - d01 * d01, 1e-300)
+    l1 = (d11 * d20 - d01 * d21) / den
+    l2 = (d00 * d21 - d01 * d20) / den
+    bary = np.stack([1.0 - l1 - l2, l1, l2], axis=-1)
+    inside = bary.min(axis=-1) >= 0.0
+    gap = np.linalg.norm(p - (a + l1[..., None] * v0 + l2[..., None] * v1), axis=-1)
+    edge_gap = np.full(gap.shape, np.inf)
+    edge_bary = np.zeros_like(bary)
+    for i in range(3):  # the nearest point of each edge
+        j = (i + 1) % 3
+        start, d = triangles[..., i, :], triangles[..., j, :] - triangles[..., i, :]
+        t = np.clip(((p - start) * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-300), 0.0, 1.0)
+        dist = np.linalg.norm(p - start - t[..., None] * d, axis=-1)
+        better = dist < edge_gap
+        edge_gap = np.where(better, dist, edge_gap)
+        on_edge = np.zeros_like(bary)
+        on_edge[..., i], on_edge[..., j] = 1.0 - t, t
+        edge_bary = np.where(better[..., None], on_edge, edge_bary)
+    return np.where(inside[..., None], bary, edge_bary), np.where(inside, gap, edge_gap)
+
+
+def antipodal_map(mesh: TetMesh, centre=None) -> tuple[sp.csr_matrix, np.ndarray, dict]:
+    """Matrix T (nodes x masters) with ``w = T w_masters`` for antipodal fluctuations: the
+    same value at the points ``x`` and ``2 c - x`` of the boundary of a volume element
+    symmetric with respect to its centre ``c`` (a ball, a box; by default the centre of
+    the ball of the mesh, or of its box), whose normals there are opposite (Glüge, Weber
+    and Bertram 2012).
+
+    The nodes of the boundary on the positive side of the centre (the first coordinate of
+    ``x - c`` that is not zero is positive) are slaves. A slave with a node at its
+    antipode takes its value (the meshes of :func:`morphogen.mesh.ball.ball_mesh` match
+    exactly, and the meshes of a box by its Kuhn triangulation); the others are
+    interpolated with the shape functions of the face of the boundary nearest to their
+    antipode (a surface whose mesh is not symmetric: an approximation, as the periodic
+    conditions on non-matching faces). A slave whose antipode lies off the boundary,
+    farther than a quarter of the longest edge of the nearest face, stays free: a pore
+    meets the surface at its antipode. The slaves interpolated on faces that hold other
+    slaves (about the plane that separates the two sides) are resolved together. Returns
+    T, the master nodes and the counts ``matched``, ``interpolated`` and ``free`` of the
+    slaves.
+    """
+    n = mesh.n_nodes
+    c = region_centre(mesh) if centre is None else np.asarray(centre, dtype=float).reshape(3)
+    faces = mesh.outer_faces()
+    counts = {"matched": 0, "interpolated": 0, "free": 0}
+    if not len(faces):
+        return sp.identity(n, format="csr"), np.arange(n), counts
+    boundary = np.unique(faces)
+    y = mesh.nodes[boundary] - c
+    tol = mesh.tolerance()
+    sign = np.zeros(len(boundary))
+    undecided = np.ones(len(boundary), dtype=bool)
+    for d in range(3):  # the sign of the first coordinate that is not zero
+        s = np.where(np.abs(y[:, d]) > tol, np.sign(y[:, d]), 0.0)
+        hit = undecided & (s != 0)
+        sign[hit] = s[hit]
+        undecided &= s == 0
+    side = np.zeros(n)
+    side[boundary] = sign
+    slaves, targets = boundary[sign > 0], c - y[sign > 0]
+    gap, near = cKDTree(mesh.nodes[boundary]).query(targets)
+    partner = boundary[near]
+    matched = (gap <= 1e-7 * float(np.max(mesh.size))) & (side[partner] < 0)
+    rows, cols, vals = [slaves[matched]], [partner[matched]], [np.ones(int(matched.sum()))]
+    constrained = np.zeros(n, dtype=bool)
+    constrained[slaves[matched]] = True
+    counts["matched"] = int(matched.sum())
+    rest, points = slaves[~matched], targets[~matched]
+    if rest.size:
+        corners = mesh.nodes[faces[:, :3]]
+        k = min(12, len(faces))
+        _, cand = cKDTree(corners.mean(axis=1)).query(points, k=k)
+        cand = cand.reshape(len(points), k)
+        bary, dist = _closest_on_triangles(points, corners[cand])
+        best = np.argmin(dist, axis=1)
+        idx = np.arange(len(points))
+        chosen, lam, dist = cand[idx, best], bary[idx, best], dist[idx, best]
+        tri = corners[chosen]
+        edge = np.linalg.norm(tri - np.roll(tri, 1, axis=1), axis=-1).max(axis=1)
+        held = dist <= 0.25 * edge
+        counts["free"] = int((~held).sum())
+        counts["interpolated"] = int(held.sum())
+        w = _face_weights(mesh.order, lam[held])
+        rows.append(np.repeat(rest[held], w.shape[1]))
+        cols.append(faces[chosen[held]].ravel())
+        vals.append(w.ravel())
+        constrained[rest[held]] = True
+    rows, cols, vals = np.concatenate(rows), np.concatenate(cols), np.concatenate(vals)
+    masters = np.flatnonzero(~constrained)
+    tied = np.flatnonzero(constrained)
+    pos_m = np.full(n, -1)
+    pos_m[masters] = np.arange(masters.size)
+    pos_s = np.full(n, -1)
+    pos_s[tied] = np.arange(tied.size)
+    r = pos_s[rows]
+    free = pos_m[cols] >= 0
+    shape = (tied.size, masters.size)
+    b = sp.csr_matrix((vals[free], (r[free], pos_m[cols[free]])), shape=shape)
+    a = sp.csr_matrix((vals[~free], (r[~free], pos_s[cols[~free]])), shape=(tied.size,) * 2)
+    if a.nnz:  # slaves interpolated on faces holding slaves: w_s = A w_s + B w_m
+        x = sp.csr_matrix(spsolve((sp.identity(tied.size) - a).tocsc(), b.tocsc()))
+        x.data[np.abs(x.data) < 1e-14] = 0.0
+        x.eliminate_zeros()
+    else:
+        x = b
+    x = x.tocoo()
+    rows = np.concatenate([masters, tied[x.row]])
+    cols = np.concatenate([np.arange(masters.size), x.col])
+    vals = np.concatenate([np.ones(masters.size), x.data])
+    return sp.csr_matrix((vals, (rows, cols)), shape=(n, masters.size)), masters, counts
+
+
 def _distance_to_triangles(points: np.ndarray, triangles: np.ndarray):
     """The distance from each point (m x 2) to the nearest of its candidate triangles
     (m x k x 3 x 2: zero inside one) and the longest edge of that triangle."""
@@ -1230,6 +1360,16 @@ class _FEProblem(MacroscopicLoadings):
                 raise ValueError(f"{type(self).__name__}: physics {kind}, got {physics!r}")
             self.physics = physics
         self.bc = boundary_condition(bc)
+        if is_ball(mesh) and self.bc in ("periodic", "mixed"):
+            raise ValueError(
+                f"{self.bc} conditions are defined on the faces of a box: a ball takes "
+                "antipodal, kinematic (kubc) or static (subc) conditions"
+            )
+        if self.bc == "antipodal" and mesh.whole and not is_ball(mesh):
+            raise ValueError(
+                "antipodal conditions need a volume element symmetric with respect to its "
+                "centre: a ball (morphogen.mesh.ball.ball_mesh) or a box (cells='box')"
+            )
         if self.bc == "mixed" and mesh.whole:
             raise ValueError(
                 "mixed boundary conditions are defined on the faces of the box: mesh the "
@@ -1337,11 +1477,24 @@ class _FEProblem(MacroscopicLoadings):
         dof that each reduced unknown represents."""
         nd = self.nd
         n = self.mesh.n_nodes
-        if key[0] in ("periodic", "plate"):  # (a plate: periodic along x and y only)
+        if key[0] == "antipodal":
+            t_nodes, masters, counts = antipodal_map(self.mesh)
+            if counts["interpolated"] or counts["free"]:
+                log.warning(
+                    "antipodal conditions on a boundary whose nodes are not symmetric with "
+                    "respect to its centre: %d of %d nodes interpolated, %d free (a pore "
+                    "at their antipode); the results are approximate. Mesh a ball with "
+                    "morphogen.mesh.ball.ball_mesh.",
+                    counts["interpolated"],
+                    counts["interpolated"] + counts["matched"] + counts["free"],
+                    counts["free"],
+                )
+        elif key[0] in ("periodic", "plate"):  # (a plate: periodic along x and y only)
             t_nodes, masters, counts = periodic_map(
                 self.mesh, (0, 1) if key[0] == "plate" else (0, 1, 2)
             )
-            if counts["interpolated"]:
+        if key[0] in ("periodic", "plate", "antipodal"):
+            if key[0] != "antipodal" and counts["interpolated"]:
                 log.warning(
                     "periodic conditions on non-matching faces: %d of %d nodes interpolated "
                     "(%d outside the opposite face); the results are approximate. Mesh "
@@ -1364,7 +1517,7 @@ class _FEProblem(MacroscopicLoadings):
 
     def _reduce(self, key, k, t, rep) -> sp.csr_matrix:
         """Reduced matrix ``T^T K T`` (regularized for porous media)."""
-        periodic = key[0] in ("periodic", "plate")
+        periodic = key[0] in ("periodic", "plate", "antipodal")
         reduced = (t.T @ k @ t).tocsr() if periodic else k[rep][:, rep].tocsr()
         return self._regularized(reduced)
 
@@ -1523,7 +1676,7 @@ class FEElasticProblem(_FEProblem):
             m = np.zeros((n, 3))
             m[:, c] = 1.0
             modes.append(m)
-        if self.bc != "periodic":
+        if self.bc not in ("periodic", "antipodal"):  # (rotations: odd, not admissible)
             for a, b in ((0, 1), (1, 2), (2, 0)):
                 r = np.zeros((n, 3))
                 r[:, a] = -x[:, b]

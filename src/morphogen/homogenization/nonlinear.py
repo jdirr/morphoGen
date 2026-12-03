@@ -2539,10 +2539,10 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         super().__init__(
             mesh, materials, bc, solver=solver, tol=tol, maxiter=maxiter, integration=integration
         )
-        if self.bc not in ("periodic", "kubc"):
+        if self.bc not in ("periodic", "kubc", "antipodal"):
             raise ValueError(
-                "loading paths: periodic or kinematic (kubc) boundary conditions; static "
-                "and mixed conditions prescribe the strain or the stress only"
+                "loading paths: periodic, antipodal or kinematic (kubc) boundary conditions; "
+                "static and mixed conditions prescribe the strain or the stress only"
             )
         self._path_options(newton_tol, max_newton, max_cuts, kinematics, tangent)
         self.materials = materials
@@ -2574,7 +2574,7 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         from scipy.sparse.linalg import splu
 
         from morphogen.homogenization.bloch import MASS, mass_matrix
-        from morphogen.homogenization.fe import assemble, periodic_map
+        from morphogen.homogenization.fe import antipodal_map, assemble, periodic_map
 
         mesh = self.mesh
         count = mesh.n_elements
@@ -2591,8 +2591,8 @@ class NonlinearFEProblem(_PathSolver, FEElasticProblem):
         stiffness = assemble(mesh, 1, np.zeros(count, dtype=np.int64), np.eye(3)[None])
         operator = mass_matrix(mesh, np.ones(count)) + length**2 * stiffness
         reduce = None
-        if self.bc == "periodic":
-            reduce = periodic_map(mesh)[0]
+        if self.bc in ("periodic", "antipodal"):
+            reduce = (periodic_map if self.bc == "periodic" else antipodal_map)(mesh)[0]
             operator = reduce.T @ operator @ reduce
         factor = splu(sp.csc_matrix(operator))
 

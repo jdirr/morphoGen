@@ -681,8 +681,8 @@ function readForm(container) {
     const v = el.value.trim();
     if (!v) continue;
     if (kind === "float" || kind === "fraction" || kind === "int") out[name] = Number(v);
-    else if (kind === "floats" || kind === "vector") out[name] = numbers(v).length > 1 ? numbers(v) : Number(v);
-    else if (kind === "ints") out[name] = numbers(v);
+    else if (kind === "floats" || kind === "ints") out[name] = numbers(v);  // lists, even of one
+    else if (kind === "vector") out[name] = numbers(v).length > 1 ? numbers(v) : Number(v);
     else if (kind === "str") out[name] = v;
     else { try { out[name] = JSON.parse(v); } catch { out[name] = jsonless(v); } }
   }

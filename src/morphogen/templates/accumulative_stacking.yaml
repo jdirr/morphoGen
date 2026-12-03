@@ -1,0 +1,31 @@
+# Accumulative stacking, the three-dimensional counterpart of accumulative drawing and
+# bundling: a niobium ball in a cube of copper, 2 x 2 x 2 such elements stacked in a wall
+# of copper, 2 x 2 x 2 of those stacked again, and again: 2^9 = 512 particles in a
+# hierarchy of walls, W-0 between the particles, W-1 and W-2 between the stacks of the
+# first and second stages, the thicker the later. Without a can the stacks fill the
+# cube: the sample is periodic, its stiffness and conductivity computed by FFT (cubic
+# symmetry; the walls carry the current around the particles).
+model:
+  type: accumulative_stacking
+  stages: 3
+  stack: 2                                # 2 x 2 x 2 elements a stage
+  fractions: [0.05, 0.19, 0.30, 0.46, 0]  # Nb, the walls W-0, W-1 and W-2, no can
+  particle: ball                          # or cube
+domain:
+  size: 1.0
+  periodic: true
+voxels:
+  shape: 128                              # 7 voxels across a ball, 2.6 across W-0
+homogenization:
+  method: fft
+  materials:                              # GPa, MS/m
+    0: void                               # outside the sample (none: it fills the box)
+    1: {young: 105.0, poisson: 0.40, conductivity: 6.0}    # niobium
+    2: {young: 130.0, poisson: 0.34, conductivity: 56.8}   # copper, the walls W-0
+    3: {young: 130.0, poisson: 0.34, conductivity: 56.8}   # copper, the walls W-1
+    4: {young: 130.0, poisson: 0.34, conductivity: 56.8}   # copper, the walls W-2
+  properties: [stiffness, conductivity]
+outputs:
+  directory: out/accumulative_stacking
+  name: stacking
+analysis: [phase_fractions]

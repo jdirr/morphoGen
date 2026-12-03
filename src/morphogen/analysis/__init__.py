@@ -69,6 +69,7 @@ from morphogen.analysis.random_sets import (
     morphological_covariance,
     opening,
 )
+from morphogen.analysis.scattering import Scattering, scattering
 from morphogen.analysis.stereology import (
     Sections,
     Unfolding,
@@ -116,6 +117,7 @@ __all__ = [
     "PoreSizes",
     "PowerLawTail",
     "RigidityThreshold",
+    "Scattering",
     "Sections",
     "Unfolding",
     "betti_numbers",
@@ -171,6 +173,7 @@ __all__ = [
     "radial_distribution",
     "rigidity_threshold",
     "saltykov_matrix",
+    "scattering",
     "section_euler_density",
     "section_scales",
     "section_sizes",

@@ -51,7 +51,8 @@ TEMPLATES = ROOT / "src" / "morphogen" / "templates"
 SEED = 1
 #: The templates without a seed whose model is random (their command gives ``--seed``);
 #: the others without one are deterministic, which :func:`realization` checks
-RANDOM_WITHOUT_SEED = {"bouligand", "homogenization_mixed_loading", "nacre", "osteons", "wood"}
+RANDOM_WITHOUT_SEED = {"bouligand", "homogenization_mixed_loading", "nacre", "osteons", "tesserae",
+                       "wood"}  # fmt: skip
 #: Pixels of the images (width, height), and the factor of their supersampling
 CANVAS = (560, 476)
 SUPERSAMPLE = 2
@@ -64,8 +65,12 @@ COLOURS = 128
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
-    "strand", "wire_rope", "rock_cracks", "joint_sets", "interlocked_tetrahedra", "jacks",
+    "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
+    "interlocked_tetrahedra", "jacks",
 }  # fmt: skip
+#: The templates whose faces are coloured by their labels in every phase (each lath of
+#: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
+BY_LABELS = {"crossed_lamellar"}
 SURFACE_VOXELS = 256
 #: The templates of :data:`SURFACE` seen as the surface of another phase than 1 (the cracks
 #: of a rock, phase 0 in its matrix)
@@ -259,10 +264,12 @@ FAMILIES = [
         ],
     ),
     (
-        "Strands and ropes",
+        "Strands, ropes and wires",
         "Helical wires in layers about a core, periodic along the axis, and ropes of strands "
         "laid about a core strand; the mechanics of the cell of a strand, its wires in "
-        "contact and friction.",
+        "contact and friction; the conductors of accumulative drawing and bundling, their "
+        "filaments in a hierarchy of channels homogenized scale by scale, and their "
+        "three-dimensional counterpart, particles stacked in a hierarchy of walls.",
         [
             ("strand", "A spiral strand of 19 wires (Saadat & Durville 2023), its outer layer "
              "laid the other way: its wires beams whose sections deform, in contact and "
@@ -271,6 +278,15 @@ FAMILIES = [
             ("wire_rope", "A wire rope 6x7 with an independent wire rope core: six strands "
              "of seven wires laid about a core strand, each wire along a nested helix "
              "(regular lay)."),
+            ("coextruded_wire", "A Cu-Nb conductor of accumulative drawing and bundling (Gu "
+             "et al. 2019): 85^2 niobium filaments in copper channels, the bundles of 85 in "
+             "theirs, in a jacket; its textured polycrystals, its stages and the wire "
+             "homogenized one after the other, the conductivities with the size effect of "
+             "the narrow channels, the proof stress in tension."),
+            ("accumulative_stacking", "Accumulative stacking, the three-dimensional "
+             "counterpart of the bundling: 512 niobium balls in a hierarchy of copper walls, "
+             "2 x 2 x 2 elements stacked three times (clusters of clusters); periodic "
+             "without a can, its stiffness and conductivity by FFT."),
         ],
     ),
     (
@@ -501,6 +517,43 @@ FAMILIES = [
              "lines, remodelled one after another."),
             ("trabecular_bone", "Trabecular bone or an open-cell foam: struts on the edges "
              "of relaxed, elongated Voronoi cells."),
+            ("tissue_growth", "Bone tissue grown for 21 days into the square channels of a "
+             "scaffold, at a speed proportional to the curvature of its surface where it is "
+             "concave: the corners fill first, the surface rounds off (Bidan et al. 2013)."),
+            ("bone_remodelling", "Trabecular bone of a vertebra shaped by its remodelling: "
+             "packets of bone resorbed at random at its surface and deposited where the "
+             "strain under the load is high open a dense block into trabeculae along the "
+             "load, which coarsen (Dunlop et al. 2009; Hartmann et al. 2011)."),
+            ("prismatic_layer", "The prismatic layer of the shell of Pinna nobilis: calcite "
+             "prisms in organic walls whose sections coarsen along the growth axis as a "
+             "polycrystal under grain growth (Bayerlein et al. 2014)."),
+            ("wood_cells", "Spruce latewood: tracheids whose double walls are a middle "
+             "lamella and S1, S2 and S3 layers wound at their microfibril angles, each layer "
+             "turned by its fibrils for homogenization."),
+            ("tesserae", "The tessellated cartilage of sharks and rays: mineralized tiles "
+             "joined by fibrous joints over a core of cartilage (Jayasankar et al. 2017)."),
+            ("suture", "A suture of the turtle shell: bony plates interlocked along a zigzag "
+             "by a seam of collagen, the teeth locking in bending (Krauss et al. 2009)."),
+            ("staggered_composite", "The mineral platelets of a collagen fibril as a "
+             "tension-shear chain: platelets thirty times longer than thick in a running "
+             "bond, their positions disordered as in Abid et al. (2018), homogenized by FFT "
+             "against the model of Jäger and Fratzl."),
+            ("crossed_lamellar", "The crossed-lamellar shell of the conch: three macrolayers "
+             "0/90/0 of lamellae whose laths of aragonite dip by 45 degrees in turn, homogenized "
+             "by FFT against the laminate of laminates (Li et al. 2017)."),
+            ("tubules", "The wall of a horse hoof: elliptical tubules around their medullae, their "
+             "lamellae wound in helices, half of the wall in an intertubular matrix, each sector "
+             "of each lamella turned by its keratin filaments (Wang et al. 2016)."),
+            ("foam_core_tube", "The quill of the American porcupine: a cortex of keratin around "
+             "a foam of closed cells that grow from 45 to 81 um towards its centre, homogenized "
+             "by FFT along the quill (Wang et al. 2016)."),
+            ("swelling_honeycomb", "The wet keel of an ice plant seed capsule: elongated "
+             "hexagonal cells whose lignified walls hold a swollen cellulosic layer, which opens "
+             "them across their long axis (Harrington et al. 2011)."),
+            ("graded", "The stem of a palm graded in density from its centre to its "
+             "periphery: the excursion of one Gaussian field in 16 rings whose solid fraction "
+             "grows as the square of the radius, 2.44 times as stiff in bending as a uniform "
+             "stem of the same mass (Liu et al. 2017)."),
         ],
     ),
     (
@@ -980,13 +1033,14 @@ def _projection(azimuth: float = 38.0, elevation: float = 28.0) -> np.ndarray:
     return np.array([right, up])
 
 
-def _axonometry(micro, canvas, resolution: int) -> np.ndarray:
-    """RGBA (uint8) of three faces of the box of a microstructure in axonometry."""
+def _axonometry(micro, canvas, resolution: int, kind: str | None = None) -> np.ndarray:
+    """RGBA (uint8) of three faces of the box of a microstructure in axonometry, coloured
+    as ``kind`` says (as :func:`_colour_kind` chooses by default)."""
     from morphogen.viz import sections as vs
 
     lengths = np.asarray(micro.domain.lengths, dtype=float)
     cuts = [vs.section(micro, axis, fraction, resolution) for axis, fraction, *_ in FACES]
-    kind = _colour_kind(micro, cuts)
+    kind = kind or _colour_kind(micro, cuts)
     proj = _projection()
     corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)]) * lengths
     screen = corners @ proj.T
@@ -1091,13 +1145,15 @@ def _surface(micro, canvas, solid: int | None = None, phase: int = 1) -> np.ndar
 
 
 def image(micro, canvas=CANVAS, *, surface: bool = False, section=None,
-          solid: int | None = None, phase: int = 1) -> np.ndarray:  # fmt: skip
+          solid: int | None = None, kind: str | None = None,
+          phase: int = 1) -> np.ndarray:  # fmt: skip
     """RGBA (uint8) of the image of a microstructure: three faces of its box, the x-y
     section of a planar structure (thinner than a twentieth of its width, as the
     interface takes them), with ``surface`` the surface of its phase 1 (or ``phase``) in 3D
     (``solid``: of all its phases but the matrix, on that many voxels), or with ``section``
     (the axis and the position of a plane, as a fraction of the box) that section: the one
-    that a template with ``voxels.section`` studies."""
+    that a template with ``voxels.section`` studies; ``kind``: the colours of the faces of a
+    box (:func:`_colour_kind`)."""
     lengths = np.asarray(micro.domain.lengths, dtype=float)
     if surface:
         return _surface(micro, canvas, solid, phase)
@@ -1106,7 +1162,7 @@ def image(micro, canvas=CANVAS, *, surface: bool = False, section=None,
     if lengths[2] < 0.05 * lengths[:2].max():
         return _flat(micro, canvas)
     resolution = int(1.6 * max(canvas))
-    return _axonometry(micro, canvas, resolution)
+    return _axonometry(micro, canvas, resolution, kind)
 
 
 def save_png(rgba: np.ndarray, path: Path, colours: int = COLOURS) -> int:
@@ -1681,7 +1737,8 @@ def render(name: str) -> tuple[int, float]:
         return size, time.perf_counter() - t0
     micro = realization(name)
     rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),
-                 solid=SOLID.get(name), phase=SURFACE_PHASE.get(name, 1))  # fmt: skip
+                 solid=SOLID.get(name), kind="labels" if name in BY_LABELS else None,
+                 phase=SURFACE_PHASE.get(name, 1))  # fmt: skip
     size = save_png(rgba, IMAGES / f"{name}.png")
     return size, time.perf_counter() - t0
 

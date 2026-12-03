@@ -157,6 +157,26 @@ materials:
       the elastic moduli of the Hill average of the single crystal of Neighbours and
       Alers; the other values those of the element (CRC).
 
+  niobium:
+    title: niobium (pure, annealed)
+    category: metal
+    description: high-purity niobium, annealed polycrystal
+    aliases: [nb]
+    temperature: 20 °C
+    young: 104.9 GPa
+    poisson: 0.397
+    density: 8570 kg/m^3
+    conductivity: 53.7 W/(m K)
+    expansion: 7.3 ppm/K
+    specific_heat: 265 J/(kg K)
+    electrical_conductivity: 6.58 MS/m
+    melting_point: 2750 K
+    sources: [kaye_laby, crc]
+    note: >-
+      the elastic moduli of the annealed polycrystal (Kaye and Laby); the other values
+      those of the element (CRC). With copper, the phases of the nanocomposite Cu-Nb
+      wires made by accumulative drawing and bundling.
+
   aluminium_6061_t6:
     title: aluminium alloy 6061-T6
     category: metal

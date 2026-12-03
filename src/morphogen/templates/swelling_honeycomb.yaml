@@ -1,0 +1,37 @@
+# The hygroscopic keel of the ice plant Delosperma nakurense when wet (Harrington et al.
+# 2011), in micrometres: cells 84.4 um long along x and 24.4 um high along y (Table 1),
+# prisms along the keel (z), their lignified walls taken 2 um thick, their lumens filled by
+# the swollen cellulosic inner layer (CIL). The hexagons have h/l = 3.764 at 42.36 degrees
+# from y, the cells of these lengths whose anisotropy of Gibson and Ashby is the 30 of the
+# article (Eq. 1); three periods of the honeycomb, twelve cells, the walls 10.4 % of the
+# section. The walls: 1 GPa and 0.3 (moist cell walls, after Guiducci et al. 2014); the
+# CIL: 10 MPa and 0.45, swelling isotropically by a unit strain (the thermal analogue). The
+# FFT solver gives E = 69.9 MPa along x, 26.1 MPa along y and 114 MPa along z, and the
+# swelling strains -0.117 along x, 2.17 along y and 0.121 along z for a unit swelling of
+# the CIL: the walls turn its isotropic swelling into an opening of the cells across their
+# long axis, the motion of the keel. With two phases, these strains are those of Levin's
+# relation of the stiffness. About 20 s.
+model:
+  type: swelling_honeycomb
+  wall_length: 16.511          # um: the inclined walls (l)
+  length_ratio: 3.764          # the long walls, h = 62.15 um
+  angle: 42.363                # degrees from y
+  wall_thickness: 2.0          # um
+  fill: true                   # the swollen CIL fills the lumens (phase 2)
+seed: 1
+domain:
+  size: [146.5485, 146.4, 0.5] # three periods: 2 (h + l sin(theta)) by 6 l cos(theta)
+  periodic: true
+  unit: um
+voxels:
+  voxel_size: 0.5
+homogenization:
+  method: fft
+  materials:                   # GPa
+    1: {young: 1.0, poisson: 0.3}                     # the lignified walls
+    2: {young: 0.01, poisson: 0.45, expansion: 1.0}   # the CIL, a unit swelling
+  properties: [stiffness, thermal_expansion]
+outputs:
+  directory: out/swelling_honeycomb
+  name: wet_keel
+analysis: [volume_fraction]

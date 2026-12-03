@@ -1,0 +1,46 @@
+# The suture of the carapace of the red-eared slider turtle (Krauss et al. 2009), in
+# micrometres: two bony plates joined along a zigzag 1400 um deep (amplitude 700 um) of
+# pitch 230 um by a seam of collagen 17.25 um thick (Krauss's narrowest gap, w = epsilon
+# D / 2 with epsilon = 0.15), the mineral of the bone graded over 40 um on each side of
+# the seam (two bands, phases 2 and 3). The theory gives the arc length of the zigzag,
+# 12.2 times its pitch (the area of the interface per unit area of its mean plane), the
+# seam fraction (0.102, as the voxels have it), and the rotation and the deflection per
+# span at which the teeth lock in three-point bending (0.0070: 70 um over 10 mm, as in
+# Krauss et al.). The stiffness of the cell (FFT, 230 x 500 voxels, four across the seam):
+# 8.6 GPa along the line of the suture, 13.7 GPa across it, 15.1 GPa through the plates
+# (the average of the phases: the seam runs through them). Without the graded bone, 9.1,
+# 16.7 and 18.0 GPa: across its line the suture is stiffer than a flat seam of the same
+# thickness (16.2 GPa) though it holds twelve times as much seam, its slender teeth
+# shearing the seam along their flanks, and the two closed forms for thin seams bracket
+# it (16.66 and 16.91 GPa, SutureStructure.interface_compliance).
+model:
+  type: suture
+  waveform: triangle           # or trapezoid, sine, jigsaw, hierarchical
+  wavelength: 230.0            # the pitch of the teeth
+  amplitude: 700.0             # half the depth of the interdigitation
+  seam_thickness: 17.25
+  gradient_width: 40.0         # graded bone on each side of the seam
+  gradient_steps: 2
+  fiber_angle: 30.0            # the collagen fibres oblique to the flanks (labels)
+  spacing: 2000.0              # one suture across the box, the plates 2 mm wide
+  line: 0                      # the suture line along x, the teeth along y
+  axis: 2                      # the thickness of the plates (inclination: 0)
+seed: 12                       # the suture line across the middle of the box
+domain:
+  size: [920.0, 2000.0, 4.0]   # four pitches, one suture; a section of the plates
+  periodic: true
+  unit: um
+voxels:
+  voxel_size: 4.0
+homogenization:
+  method: fft
+  materials:
+    0: {young: 20.0, poisson: 0.3}       # bone of the plates (GPa)
+    1: {young: 0.5, poisson: 0.3}        # the collagen seam
+    2: {young: 10.0, poisson: 0.3}       # bone next to the seam, the least mineralized
+    3: {young: 15.0, poisson: 0.3}
+  properties: [stiffness]
+outputs:
+  directory: out/suture
+  name: turtle_suture
+analysis: [phase_fractions]

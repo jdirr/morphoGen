@@ -1,0 +1,106 @@
+# The rocks of the library of materials of morphoGen (docs/library.md): typical values of
+# intact rocks (without joints), dry, at room temperature and pressure, isotropic. A rock
+# varies with its minerals, porosity, cracks, saturation, confinement and the direction of
+# its bedding or foliation: the values of the rock studied should replace these. Its
+# minerals are crystals of the library (quartz, calcite...).
+materials:
+  granite:
+    title: granite
+    category: rock
+    description: coarse-grained plutonic rock of quartz, feldspars and micas
+    temperature: 20 °C
+    young: 60 GPa
+    poisson: 0.25
+    density: 2650 kg/m^3
+    conductivity: 3.0 W/(m K)
+    expansion: 8 ppm/K
+    specific_heat: 790 J/(kg K)
+    compressive_strength: 200 MPa
+    tensile_strength: 10 MPa
+    toughness: 1.5 MPa m^1/2
+    sources: [typical_rocks]
+    note: >-
+      typical of intact granites: E 40 to 70 GPa, nu 0.2 to 0.3, a uniaxial compressive
+      strength of 100 to 250 MPa, a tensile (Brazilian) strength of 7 to 25 MPa, K_IC 1 to
+      2.5 MPa m^1/2. Their microcracks bring their static moduli below the Hill average of
+      their minerals.
+
+  basalt:
+    title: basalt
+    category: rock
+    description: fine-grained volcanic rock of plagioclase and pyroxene
+    temperature: 20 °C
+    young: 70 GPa
+    poisson: 0.25
+    density: 2900 kg/m^3
+    conductivity: 1.7 W/(m K)
+    expansion: 6 ppm/K
+    specific_heat: 840 J/(kg K)
+    compressive_strength: 250 MPa
+    tensile_strength: 14 MPa
+    toughness: 2.0 MPa m^1/2
+    sources: [typical_rocks]
+    note: >-
+      typical of dense basalts: E 50 to 100 GPa, nu 0.2 to 0.3, a uniaxial compressive
+      strength of 100 to 350 MPa, a tensile strength of 10 to 20 MPa; vesicular basalts are
+      lighter and softer.
+
+  sandstone:
+    title: sandstone
+    category: rock
+    description: sedimentary rock of cemented grains of sand, mostly quartz, porous
+    temperature: 20 °C
+    young: 15 GPa
+    poisson: 0.2
+    density: 2300 kg/m^3
+    conductivity: 2.5 W/(m K)
+    expansion: 10 ppm/K
+    specific_heat: 800 J/(kg K)
+    compressive_strength: 70 MPa
+    tensile_strength: 4 MPa
+    toughness: 0.6 MPa m^1/2
+    sources: [typical_rocks]
+    note: >-
+      typical of sandstones of some 15 % porosity: E 5 to 30 GPa, nu 0.1 to 0.3, a uniaxial
+      compressive strength of 20 to 170 MPa, a tensile strength of 1 to 10 MPa; their
+      moduli and strength fall with their porosity, and with water.
+
+  limestone:
+    title: limestone
+    category: rock
+    description: sedimentary rock of calcite, of little porosity
+    temperature: 20 °C
+    young: 50 GPa
+    poisson: 0.25
+    density: 2600 kg/m^3
+    conductivity: 2.5 W/(m K)
+    expansion: 6 ppm/K
+    specific_heat: 840 J/(kg K)
+    compressive_strength: 100 MPa
+    tensile_strength: 7 MPa
+    toughness: 1.0 MPa m^1/2
+    sources: [typical_rocks]
+    note: >-
+      typical of dense limestones: E 10 to 80 GPa (the porous and chalky ones the lower),
+      nu 0.2 to 0.3, a uniaxial compressive strength of 30 to 250 MPa, a tensile strength of
+      3 to 10 MPa.
+
+  marble:
+    title: marble
+    category: rock
+    description: metamorphic rock of recrystallized calcite (or dolomite)
+    temperature: 20 °C
+    young: 55 GPa
+    poisson: 0.25
+    density: 2700 kg/m^3
+    conductivity: 2.8 W/(m K)
+    expansion: 7 ppm/K
+    specific_heat: 880 J/(kg K)
+    compressive_strength: 100 MPa
+    tensile_strength: 8 MPa
+    toughness: 1.0 MPa m^1/2
+    sources: [typical_rocks]
+    note: >-
+      typical of marbles: E 40 to 80 GPa, nu 0.2 to 0.3, a uniaxial compressive strength of
+      60 to 150 MPa, a tensile strength of 5 to 12 MPa; the anisotropic expansion of its
+      calcite grains opens their boundaries on heating, which weakens it.

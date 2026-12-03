@@ -1,0 +1,44 @@
+# The crossed-lamellar shell of the conch Strombus gigas (Li et al. 2017, Fig. 1b and
+# Table 1; Meyers et al. 2008), in micrometres: three macrolayers 0/90/0 through the
+# thickness of the shell (z); in each, first-order lamellae normal to the shell, 20 um thick
+# on average (5 to 60 um), of uneven thickness, with wavy boundaries; in each lamella, laths
+# 10 um thick that dip by 45 degrees, in opposite directions from one lamella to the next,
+# so that the laths of neighbouring lamellae cross at right angles. Each lath is a crystal
+# of aragonite (Liu et al. 2005), its axis c along the lath and its axis a across the
+# first-order lamella (the setting of this example); the organic matter, 0.1 to 1 wt%, is
+# left out. The FFT solver gives E = 112.1 GPa along x, 127.6 GPa along y and 96.1 GPa
+# across the shell; the laminate of laminates (each macrolayer the laminate of its two
+# families of lamellae, then the stack of the macrolayers:
+# CrossedLamellarStructure.laminate_stiffness) gives 112.5, 128.7 and 96.1 GPa, the
+# lamellae being half as thick as the macrolayers. About 10 s.
+model:
+  type: crossed_lamellar
+  lamella_thickness: {type: lognormal, mean: 20.0, std: 8.0}   # um: the first-order lamellae
+  lath_thickness: {type: lognormal, mean: 10.0, std: 4.0}      # the laths (second order)
+  layers: [0, 90, 0]           # the lamellae of the outer, middle and inner layers: x, y, x
+  dip: 45.0                    # the laths at 45 degrees to the shell, crossing at 90
+  irregularity: 0.3            # wavy boundaries of the first-order lamellae
+seed: 3
+domain:
+  size: [160.0, 160.0, 120.0]  # macrolayers 40 um thick
+  periodic: true
+  unit: um
+voxels:
+  voxel_size: 2.0
+homogenization:
+  method: fft
+  materials:                   # GPa: aragonite (Liu et al. 2005), turned by each lath
+    1: &aragonite
+      stiffness:
+        - [171.1, 60.3, 27.8, 0, 0, 0]
+        - [60.3, 110.1, 41.9, 0, 0, 0]
+        - [27.8, 41.9, 98.4, 0, 0, 0]
+        - [0, 0, 0, 39.3, 0, 0]
+        - [0, 0, 0, 0, 24.2, 0]
+        - [0, 0, 0, 0, 0, 40.2]
+    2: *aragonite                # the lamellae whose laths dip the other way
+  properties: [stiffness]
+outputs:
+  directory: out/crossed_lamellar
+  name: conch
+analysis: [volume_fraction]

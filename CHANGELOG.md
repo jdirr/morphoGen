@@ -2,120 +2,128 @@
 
 ## Unreleased
 
-* Discrete assemblies (the model `granular`; [docs/models.md](docs/models.md#granular-assemblies),
-  [docs/theory.md](docs/theory.md) §183): packings of grains of a law of equivalent diameters
-  and of a shape or a mixture of shapes — the convex shapes of the particle engine (spheres,
-  ellipsoids, cuboids, cylinders, the Platonic solids and other polyhedra) and grains of arms
-  (jacks, the knucklebones of the game: three orthogonal capsules, their volume in closed form;
-  tetrapods) — placed at random, packed densely by hard-particle Monte Carlo (now with a
-  rotation step that can be zero: grains kept aligned) or on the sites of a lattice; their
-  exact volumes, contacts, mean coordination, fabric tensor and orientational order, the
-  reference fractions of jammed and densest packings; windows of periodic packings. The
-  templates `granular_spheres`, `platonic_solids` and `jacks` and their cards in the gallery.
+* Coextrusion in three dimensions ([docs/models.md](docs/models.md#accumulative-stacking),
+  [docs/theory.md](docs/theory.md) §157, the answer to how the bundling of wires extends to
+  three dimensions and what microstructures it makes). Twisted wires: `twist` of the model
+  `coextrusion`, the lay lengths of the stages (the wire first), each patch turned about the
+  centre of its element by `2 pi z / L` (right-handed for `L > 0`), the filaments along
+  nested helices, each section with the volume fractions of the straight wire; a twisted
+  patch refused when it would cross the sides of its hexagon (a share `N_e / (4 R^2)` at
+  most: 0.75 for the whole patches, 0.81 for 85); the helix angles in the summary, the
+  images slice by slice. The model `accumulative_stacking`: the three-dimensional
+  counterpart of the bundling, `stack^3` elements (balls or cubes of the particle phase in
+  cubes of the matrix) stacked `stages` times in a hierarchy of walls W-0 … W-n (the last
+  the can, possibly none: a periodic sample), the sizes from the volume fractions, the phase
+  of a point found axis by axis; the template `accumulative_stacking` (512 balls of niobium
+  in copper walls, three stages of 2 x 2 x 2, its stiffness and conductivity by FFT in 29 s,
+  0.04 % below the Hashin–Shtrikman bound) and its card in the gallery. The implicit
+  functions of all the phases of the wires, straight or twisted (distances in the section,
+  exact near the interfaces), and of the stackings (exact signed distances), which the
+  conforming meshes cut and the sections sample on their plane; the points of a periodic
+  box brought back into it. The printing of coextruded filaments and the breakup of the
+  filaments by capillarity discussed (the Rayleigh balls of 1.88 filament diameters do not
+  fit in the dense wires of Gu et al.). Public interface:
+  `morphogen.models.AccumulativeStacking`, `StackedStructure` (kind `accumulative_stacking`),
+  `morphogen.models.stacking` (`stack_sizes`, `StackSizes`),
+  `morphogen.models.coextrusion.patch_radius` and `patch_outline`, `Coextrusion.twist` and
+  `.pitches()`, `CoextrudedStructure(pitches=...)` and `.twisted`.
 
-* Pre-cracked media and topologically interlocked layers (the models `cracks` and
-  `interlocking`; [docs/models.md](docs/models.md#cracked-and-interlocked-media),
-  [docs/theory.md](docs/theory.md) §181–182). Networks of cracks as in rocks, concretes and
-  ceramics: flat oblate spheroids (penny-shaped or elliptic), discs or polygonal prisms of a
-  law of diameters and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a
-  crack density, an area per unit volume or a number, as a Poisson network or apart; the
-  crack density of Budiansky & O'Connell, P32 and porosity of a realization, the
-  intersections of its cracks (exact, by GJK) against the excluded volume of flat convex
-  cracks, its clusters and the axes along which they wrap around the periodic box, the moduli
-  of the cracked solid for non-interacting cracks (from the crack density tensors) and by the
-  self-consistent scheme. A truncated power law of sizes (`{type: power_law, exponent, low,
-  high}`) for every model. Interlocked layers: blocks whose faces over the edges of a square or
-  hexagonal tiling are tilted in turn (the tetrahedra, cubes and octahedra that interlock as
-  exact cases), whole or cut by the faces of the layer, with joints and stacked layers, their
-  contacts and shares, the linear programs that show each block held; osteomorphic blocks in
-  rows whose curved ends hold each between its two neighbours. The point queries of particles
-  longer than half a periodic box by a tree of their images (fifty times faster in thin
-  boxes). The templates `rock_cracks`, `joint_sets`, `interlocked_tetrahedra`,
-  `interlocked_panel` and `osteomorphic`, and their family of cards in the gallery.
-
-* Microstructures of solidification (the model `dendrites`;
-  [docs/models.md](docs/models.md#dendrites-and-cells-of-solidification),
-  [docs/theory.md](docs/theory.md) §180): columnar dendrites (trunks at the density of a
-  hexagonal array of the primary spacing, in columnar grains of one crystal each, their
-  secondary and tertiary arms along the ⟨100⟩ of the crystal at their spacings), equiaxed
-  dendrites (six primary arms along the ⟨100⟩ of each crystal and their branches, stopped
-  short of the boundaries of their grains), at a solid fraction solved by their radii, the
-  interdendritic space a phase of its own; the columnar cells of rapid solidification with
-  their segregated walls, in grains whose cells share their crystal. The point queries of the
-  structures of particles go primitive by primitive (the clumps of thousands of arms). The
-  templates `columnar_dendrites`, `equiaxed_dendrites` and `solidification_cells` and their
-  cards in the gallery.
-
-* Polycrystals with defects (the model `defective_polycrystal`;
-  [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §179):
-  grains of a law of sizes with populations of pores and precipitates on their sites — in the
-  grains (any shape, on the variants of the crystal of their grain, outside zones free of
-  precipitates along the boundaries), on the boundaries (lenses of two caps meeting at a
-  dihedral angle, along the normals of the faces: the cavities of creep, the precipitates of
-  the boundaries), along the triple lines (needles) and at the quadruple points (spheres) —
-  placed without overlap by random sequential addition of candidates on the sites; films and
-  cracks on a fraction of the area of the boundaries, all of them or those across a direction.
-  The template `defective_polycrystal` and its card in the gallery.
-
-* Steels, titanium alloys and Widmanstätten structures: polycrystals transformed into finer
-  units (the models `steel`, `titanium` and `widmanstatten`; [docs/models.md](docs/models.md#steels-titanium-alloys-and-widmanstätten-structures),
-  [docs/theory.md](docs/theory.md) §175–178). The orientation relationships of
-  Kurdjumov–Sachs, Nishiyama–Wassermann and Burgers and their variants (`morphogen.variants`:
-  24, 12 and 12, their groups of a parent plane, the pairs of the smallest disorientation).
-  Parent grains of a law of sizes and of their crystals, each taking a constituent by volume
-  (`morphogen.models.transformed`): grains, colonies of lamellae, the hierarchy of lath
-  martensite (packets on the close-packed planes, blocks of variant pairs, sub-blocks, laths,
-  films between them, inclined carbides), plates on habit planes, layers along the boundaries;
-  every unit a label with its phase and crystal, for the crystal plasticity of the
-  realizations. Steels: ferrite, pearlite, lath martensite, upper and lower bainite, retained
-  austenite, allotriomorphs. Titanium alloys: lamellar colonies and basketweave of the Burgers
-  variants with ribs of β and grain-boundary α, bimodal, equiaxed, α' martensite, β.
-  Widmanstätten structures: sideplates grown from the boundaries and the intersecting plates of
-  octahedrites. The fractions of the phases in closed form. The templates `ferrite_pearlite`,
-  `lath_martensite`, `titanium_lamellar`, `titanium_bimodal`, `widmanstatten` and
-  `octahedrite`, their cards in the gallery (the grains of every phase of their units
-  coloured).
-
-* Harmonic structures (the model `harmonic`; [docs/models.md](docs/models.md#harmonic-structures),
-  [docs/theory.md](docs/theory.md) §174): the bimodal and ordered grain sizes of metals sintered
-  from powders milled at their surface (Ameyama and coworkers). The particles of the powder are
-  the cells of a Laguerre tessellation of packed spheres of a law of diameters; the shell of
-  each, the layer within a thickness of its boundary (or of the thickness that makes a volume
-  fraction), is divided into fine grains, which join across the particles into a network
-  around the cores of coarse grains, each core divided among grains of its own particle; each
-  grain has its crystal orientation; the cores and shells are two phases with exact implicit
-  functions, for the exact meshes. The template `harmonic` and its card in the gallery.
-
-* The γ/γ' structure of nickel-based superalloys (the model `superalloy`;
-  [docs/models.md](docs/models.md#the-γγ-structure-of-superalloys), [docs/theory.md](docs/theory.md)
-  §173): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the
-  crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge
-  and position and kept a smallest channel apart; rafted after creep into plates across the
-  load (N-type) or rods along it (P-type); tertiary γ' in the channels. The fraction
-  (e/P)³ Γ(1 + 1/p)³/Γ(1 + 3/p), the channel width and the specific surface in closed form
-  (the area of superellipsoids, `models.particles.superellipsoid_area`, also that of the
-  rounded cuboids of `precipitates`). The template `superalloy` and its card in the gallery.
-
-* Precipitates in a matrix, the first of the models of metallic alloys (the model
-  `precipitates`; [docs/models.md](docs/models.md#precipitates), [docs/theory.md](docs/theory.md)
-  §171–172). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,
-  rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent
-  diameters and of aspect ratios; turned at random, aligned with the crystal of the matrix,
-  on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β''
-  along <100>) or after a law of their axes, with a scatter; placed at random at least a gap
-  apart, as a Boolean model, on a cubic, bcc, fcc or hexagonal lattice with a disorder, in
-  clusters (Matérn), in rows or in bands. The law `lsw` of the distributions: the sizes of
-  precipitates coarsened by Ostwald ripening (Lifshitz & Slyozov 1961; Wagner 1961). Their
-  specific surface, mean width, number of sections per unit area of a plane, mean free path
-  and Poisson spacing in closed form; the spacing and gaps of the neighbours of a
-  realization. Beneath them, convex particles and their clumps for any model
-  (`morphogen.models.particles`, `morphogen.kernels.convex`): their 1-Lipschitz implicit
-  functions, their exact distances by the algorithm of Gilbert, Johnson & Keerthi, random
-  sequential addition with an exact gap, hard-particle Monte Carlo packing by growth and
-  uniaxial compaction, and the structure `particles` (voxels, labels and orientations,
-  functions of the phases at any point for the exact meshes, contacts). The template
-  `precipitates`, its card in the gallery, the family *Metallic alloys* of the interface.
-
+* Wires of accumulative drawing and bundling, after Gu et al. (2017a, b, 2019)
+  ([docs/models.md](docs/models.md#wires-of-accumulative-drawing-and-bundling),
+  [docs/theory.md](docs/theory.md) §156). The model `coextrusion`: the Cu-Nb conductors of
+  pulsed magnets, `elements` hexagonal elements (85) stacked and drawn `stages` times, the
+  `elements^stages` niobium filaments in a hierarchy of copper channels (Cu-0 between the
+  filaments, Cu-k between the bundles of the stage k, the jacket), the sizes of the stacking
+  from the volume fractions and the diameter of the wire (the channels of the wire of 85²
+  filaments of Gu et al. within 4 %), the patches turned to fit their hexagons, co-cylindrical
+  filaments (niobium tubes about copper cores). Its multiscale homogenization: the textured
+  polycrystals of the phases by the self-consistent scheme of spheroidal grains (Hill's
+  polarization tensor of spheroids in anisotropic media by a graded quadrature, fibre
+  textures of von Mises–Fisher spreads; Gu et al.'s polycrystals within 0.16 %), the scales
+  of the wire by composite cylinders one after the other and the coated filaments by the
+  (n + 1)-phase model of Hervé & Zaoui (Gu et al.'s chain within 0.06 %), the electrical
+  conductivities with the size effect of the narrow channels (Dingle's law as Thilly extends
+  it, the mean free paths from ρℓ), the yield stresses of the channels by Orowan's bowing,
+  the iso-strain flow of the wire in tension and its proof stress. In the runs, the section
+  `coextrusion` (`<name>_<index>_coextrusion.json`, the columns `coextrusion.*`), the
+  template `coextruded_wire` (the wire of 85² filaments of 0.29 mm, 1.5 s) and its card in
+  the gallery (the family Strands, ropes and wires). Public interface:
+  `morphogen.models.Coextrusion`, `CoextrudedStructure` (kind `coextrusion`),
+  `morphogen.models.coextrusion` (`wire_sizes`, `WireSizes`, `patch_nodes`, `patch_share`,
+  `best_turn`); `morphogen.homogenization.polycrystal` (`polarization_tensor`,
+  `eshelby_tensor`, `self_consistent`, `SelfConsistent`, `fibre_texture`,
+  `texture_stiffnesses`, `transversely_isotropic`, `to_mandel`, `from_mandel`);
+  `morphogen.homogenization.coextrusion` (`hierarchical_wire`, `HierarchicalWire`,
+  `polycrystal_material`, `size_conductivity`, `orowan_strength`, `axial_flow`,
+  `proof_stress`, `gu_constants`, `from_gu`, `FREE_PATH_PRODUCTS`);
+  `morphogen.homogenization.unidirectional` (`coated_cylinders`, `coated_transverse_shear`);
+  `morphogen.config.COEXTRUSION_KEYS` and `RunConfig.coextrusion`. Changed:
+  `composite_cylinders` takes a matrix of transversely isotropic conductivity (its
+  transverse conductivity across the fibres, its axial one along them), which it refused.
+* The library of materials beyond engineering ([docs/library.md](docs/library.md),
+  [docs/theory.md](docs/theory.md) §126): minerals, rocks and biological materials from the
+  literature, 80 materials in 11 categories. The elastic forms `trigonal` (`C11, C12, C13,
+  C14, C33, C44`, the axis c along 3 and a diad along 1), `orthorhombic` (`C11, C12, C13,
+  C22, C23, C33, C44, C55, C66`) and `orthotropic` (the engineering constants `young_1..3`,
+  `shear_23, shear_13, shear_12` and one Poisson's ratio `poisson_ij` of each pair, the other
+  from the symmetry of the compliance), in the files of the library and in the users' files,
+  with their Hill averages. The minerals of rocks and shells (category `crystal`): quartz and
+  calcite (trigonal), aragonite and olivine (orthorhombic), corundum (`sapphire`), periclase
+  and halite, from the measures of their elastic constants; niobium, as a polycrystal and as
+  a crystal, for the Cu-Nb composites. Five rocks (`rock`: granite, basalt, sandstone,
+  limestone, marble), typical values of their class with the ranges in their notes. The
+  biological materials (`biological`, `wood`, `fibre`): cortical bone, orthotropic (the
+  technical constants of Ashman et al., whose measured stiffness they give within 0.54 %),
+  the tissues of trabecular bone, dentin, enamel and nacre, Sitka spruce and Douglas fir
+  (orthotropic, the Wood Handbook at 12 % moisture), spider dragline and silkworm silks.
+  Public interface: `morphogen.library.CRYSTAL_CONSTANTS`, `morphogen.library.ORTHOTROPIC`,
+  `morphogen.library.entries.crystal_stiffness`, `orthotropic_stiffness`; the forms
+  `trigonal`, `orthorhombic` and `orthotropic` of the entries. Also corrected: the moduli
+  among the engineering constants of a fibre were printed without their unit in SI units.
+* Attenuation of waves in homogenized viscoelastic media
+  ([docs/physics.md](docs/physics.md#attenuation-of-waves), [docs/theory.md](docs/theory.md)
+  §155). The effective complex stiffness of a cell and its mean density make a viscoelastic
+  medium whose plane waves come from the Christoffel tensor of the complex stiffness: along
+  any direction, the phase velocity, the attenuation (nepers per unit length), the inverse
+  quality factor and the loss per wavelength of the quasi-longitudinal and the two
+  quasi-transverse waves (`plane_waves`, `wave_attenuation` on voxel images and meshes of
+  periodic cells); the harmonic property `wave_attenuation` of `homogenize`, of the
+  configurations and of the command line gives those of the P and S waves of the isotropic
+  part at each frequency (`wave_attenuation.p_attenuation_1`, `.s_inverse_quality_2` ...),
+  for the tables and the statistics of RVE studies. The homogenized medium attenuates by
+  dissipation only: the damped Bloch waves of the mesh of a periodic cell along an axis
+  (`bloch_attenuation`, by wave finite elements: the cell condensed on its faces, the
+  quadratic eigenproblem of the waves that decay, their polarization and coherence) add the
+  scattering, and tend to the homogenized waves as (kL)²; across a laminate they are those
+  of Rytov's transfer matrices (`laminate_bloch`) to 1e-7, Bragg's attenuation in its band
+  gaps included. Public interface: `morphogen.homogenization.attenuation` (`plane_waves`,
+  `wave_attenuation`, `WaveAttenuation`, `bloch_attenuation`, `BlochAttenuation`,
+  `laminate_bloch`, `christoffel`, `mean_density`, `MODES`, `STEMS`), also from
+  `morphogen.homogenization`; `morphogen.homogenization.harmonic` (`viscous_rows`,
+  `complex_laws`); the harmonic property `wave_attenuation`.
+* Spherical volume elements, after Glüge, Weber & Bertram (2012) and Glüge & Weber (2013)
+  ([docs/rve.md](docs/rve.md#spherical-volume-elements), [docs/theory.md](docs/theory.md)
+  §154). The antipodal boundary conditions (`antipodal`, aliases `antipodic`, `abc`): on a
+  volume element symmetric with respect to its centre, the same fluctuation at each point of
+  the boundary and at its antipode, opposite tractions there; the mean strain is the
+  macroscopic one and Hill's lemma holds for any microstructure, the stiffness lies between
+  the static and the kinematic ones (equal to the kinematic one for a centrosymmetric
+  microstructure). Meshes of the ball (`morphogen.mesh.ball_mesh`: the Kuhn triangulation
+  of a cube mapped radially, every node of the sphere with its antipode, 4- or 10-node
+  elements with the sphere's mid-edge nodes on it); the conditions on any mesh of a ball or
+  a box, matched or interpolated in the faces, for the elastic, transport and nonlinear
+  problems (loading paths in small and finite strains). The logarithmic anisotropy of a
+  stiffness and its part that is not cubic (`log_anisotropy`, `cubic_log_anisotropy`).
+  Balls and cubes cut out of one microstructure at common centres (`morphogen.rve.spherical`):
+  on the composite of Glüge et al., the periodic cube of one inclusion diameter has a cubic
+  anisotropy (a = 0.163, a_c = 0.032, Zener ratio 0.82) that the ball under antipodal
+  conditions does not have (a = a_c = 0.039, Zener ratio 1.00). Public interface:
+  `morphogen.mesh.ball` (`ball_mesh`, `is_ball`, `region_centre`, `BALL`),
+  `morphogen.homogenization.fe.antipodal_map`, `morphogen.homogenization.postprocess`
+  (`log_anisotropy`, `cubic_log_anisotropy`), `morphogen.rve.spherical` (`shape_study`,
+  `ShapeStudy`, `spherical_window`, `cubic_window`, `window`, `phases_at`,
+  `isotropic_moduli`, `stiffness_measures`, `SHAPES`, `SHAPE_CONDITIONS`); the boundary
+  condition `antipodal`.
 * Cells of the plane designed for their fracture, after Berkovich & Buehler (2026,
   stochastic fracture topology optimization; [docs/design.md](docs/design.md#cells-designed-for-their-fracture),
   [docs/theory.md](docs/theory.md) §152–153). Periodic cells of pixels that break by the
@@ -329,6 +337,258 @@
 * The DOI that Zenodo gave to 1.2.0, 10.5281/zenodo.24715723, in `CITATION.cff` and
   `docs/citing.md`, in place of that of 1.0.0; the DOI of each version in
   `docs/release.md`.
+* A list of numbers takes one number: in configurations, `lamella_angles: 30` is the list
+  `[30.0]`; in the forms of the interface, one number in the field of a list was read as a
+  number, which the model refused, and is read as a list.
+
+### Biological materials
+
+* `tissue_growth`: bone tissue grown into the pores of a scaffold, its surface moving into
+  the medium at `rate` times its curvature where it is concave (Rumpler et al. 2008; Bidan
+  et al. 2012, 2013), by a level-set method on the lattice of the computation. Channels of
+  circular, square, triangular, hexagonal or cross-shaped section, spherical cavities, or
+  the pores of any model (`scaffold`: honeycombs, TPMS, lattices); after a `lag`, for a
+  culture `time`; the phases medium, scaffold and tissue, the age of the tissue at each
+  cell (its properties graded by it) and the kinetics. Exact: circles after R^2 = R0^2 - 2
+  lambda t within 0.07 %, every convex pore filled at 2 pi lambda whatever its shape
+  (0.9994, 1.0002 and 0.9992 of it for squares, triangles and hexagons), crosses twice as
+  fast at first; the experiments of Bidan et al. reproduced (0.020 mm^2/day in squares, a
+  circle of 1 mm closed in 25.4 days).
+* `bone_remodelling`: trabecular bone shaped by its remodelling (Weinkamer et al. 2004;
+  Dunlop et al. 2009; Hartmann et al. 2011): the cells of a lattice of bone and marrow
+  resorbed at random at its surface and deposited with a probability set by the mechanical
+  stimulus of their bone neighbours (the linear, step, Frost and linear 2 rules of Dunlop
+  et al.), the strains by the FFT solver under a macroscopic stress; from a dense block, a
+  column or any model; the age and the calcium content of each cell (the BMDD), the
+  history of BV/TV, BS/TV and the remodelling events; the random renewal of Hartmann et
+  al. as a control. Checked: a steady volume fraction independent of the start, at the
+  closed form of Hartmann et al. with the measured surfaces (within 2.2 %); 7.4 % more
+  bone for 10 % more load (8 % in Dunlop et al.); trabeculae along the load; exponential
+  ages and the reference BMDD of healthy adults for the random renewal. The surfaces are
+  rougher than in the articles, the volume fraction about twice theirs.
+* `prismatic_layer`: the prismatic layer of mollusc shells (*Pinna nobilis*, Bayerlein et
+  al. 2014), calcite prisms in organic walls whose sections coarsen from the periostracum
+  toward the nacre as a two-dimensional polycrystal under normal grain growth, the height
+  playing the part of time: the threshold dynamics of many grains (Esedoglu and Otto
+  2015, `automata.grain_growth`), the prisms followed from section to section, tapering
+  and ending, each a crystal of calcite. Checked: the law of von Neumann and Mullins (slope
+  0.99 of its value), six sides on average (5.970 to 6.000), the mean area linear in the
+  height, a self-similar distribution of the radius, triple junctions at 120 degrees (median
+  120.3); the coarsening of the shells measured by Bayerlein et al. as the template.
+* `wood_cells`: wood cells along the grain, tracheids in radial files or hexagonal fibres,
+  whose double walls are a compound middle lamella and the S1, S2 and S3 layers of each
+  cell wound at their microfibril angles (right-handed helices: the halves of a wall an
+  angle-ply), with growth rings, rays and vessels (Fratzl and Weinkamer 2007; Eder et al.
+  2013; Malek and Gibson 2017). Each layer of each face of each cell is a grain whose
+  orientation turns its transversely isotropic material along the fibrils, for
+  `homogenize(..., grains=..., orientations=...)`. Exact fractions (the relative densities
+  of balsa of Malek and Gibson reproduced), the axial modulus of the laminate theory of the
+  walls (`axial_modulus`), which the FFT solver meets within 0.8 %; its fall with the
+  microfibril angle (11.3 to 2.3 GPa from 5 to 50 degrees, dry).
+* `tesserae`: the tessellated cartilage of sharks and rays (Jayasankar et al. 2017), tiles
+  of regular tilings or of Voronoi and Laguerre cells joined by fibrous joints, each joint
+  a grain whose fibres cross it, over a core of cartilage under the perichondrium; the
+  exact fractions of the regular tiles, the rule of mixtures of the article
+  (`rule_of_mixtures`).
+* `suture`: sutures of skulls and of the shell of turtles (Krauss et al. 2009), bony plates
+  joined by a seam of collagen along a waveform (zigzag, trapezoid, sine, jigsaw, teeth on
+  teeth), inclined, graded, its fibres oriented; the exact fraction of the seam, the
+  deflection at which the teeth lock in bending (70.2 and 148.3 um for the two turtles of
+  Krauss et al.), the compliance of a thin seam (`interface_compliance`), which the FFT
+  solver meets.
+* `staggered_composite`: staggered tablets or platelets in a thin compliant matrix, the
+  tension-shear chain of nacre and of the mineralized collagen fibril, in the running bond,
+  columnar, stepped (the Hodge-Petruska array of collagen) and sheet arrangements with the
+  positional disorder of Abid et al. (2018), end gaps of matrix or of a filler phase, in 2D
+  or 3D; each periodic realization gives its statistics and its shear-lag modulus, a network
+  of one degree of freedom per tablet, elastic or beyond the yield of its interfaces. Exact
+  fractions whatever the disorder; the network meets Eq. 8 of Abid et al. to round-off and
+  their Fig. 13a within 0.02 (0.983 and 0.887 of the running bond at a disorder of 0.05 and
+  0.125, 0.75 for columnar nacre, 2/3 for sheet nacre), the first yield, peaks and ductility
+  ratios of their two-row cell (Eqs. 9, 10 and 17) and the localization that the disorder
+  precipitates (r = 0.047 at 0.125, 0.04 in the article); Eq. 5 of Jäger and Fratzl,
+  generalized to the overlap ratio and to the end gaps, against the FFT solver. Their Fig. 8
+  (0.88 at a disorder of 0.05) is not reproduced.
+* `crossed_lamellar`: the crossed-lamellar structure of mollusc shells, macrolayers 0/90
+  through the thickness (the 0/90/0 of the conch), first-order lamellae of random
+  thicknesses with wavy boundaries, laths dipping in turn by plus or minus the dip,
+  organic matter between the lamellae and between the laths, the frame of each lath for
+  anisotropic crystals (Li et al. 2017; Meyers et al. 2008). Exact fractions; the
+  stiffness of a realization as a laminate of laminates (Backus 1962), which the FFT
+  solver meets to round-off for one macrolayer, and within 1 to 0.2 % for 0/90/0 as the
+  lamellae thin from the thickness of the macrolayers to a quarter of it.
+* `tubules`: aligned tubules in an intertubular matrix, the hoof wall, horn and dentin
+  (Chen et al. 2012; Wang et al. 2016; Meyers et al. 2008): elliptical tubules placed
+  without overlap by random sequential addition, their fraction graded across the section,
+  each a lumen in a wall of concentric lamellae whose filaments wind in helices, the frame
+  of each sector of each lamella and of the matrix for anisotropic keratin. Exact
+  fractions; along the tubules the rule of mixtures, which the FFT solver meets to
+  round-off; across them the composite cylinders nested twice, within 1 % of the FFT
+  solver for circular tubules; the short-fibre modulus of Kitchener and Vincent (1.92 GPa
+  for wet horn, 1.9 in the article). The hoof wall of the template, its keratin turned
+  by its filaments, is 17 % less stiff across the minor axes of its tubules than along
+  them (10 to 40 % measured on horse hooves).
+* `foam_core_tube`: foam-core tubes, the porcupine quills, the rachis of feathers and the
+  toucan beak (Wang et al. 2016; Sullivan et al. 2017; Chen et al. 2012): a cortex of layers
+  of fibres, around the tube, along it or in helices, inside a circle or a rounded rectangle,
+  around a foam of cells closed in the section (the Laguerre cells of a random sequential
+  addition) that grow towards the centre, with radial stiffeners; the frame of each sector of
+  each layer for anisotropic keratin. Exact fractions (polygons cut by discs) and section
+  moments (Eqs. 6 and 7 of Sullivan et al. for the circle); along the tube the rule of
+  mixtures, which the FFT solver meets to round-off; the local buckling of a thin tube (Eq. 9
+  of Wang et al.) and of a tube filled with an elastic foam (Karam and Gibson; Chen et al.,
+  Eqs. 1.6 and 1.7), the modulus of closed-cell foams (Gibson and Ashby, Eq. 1.2). The foam
+  of the African quill under its cortex raises its local buckling by 1.42 (1.40 measured,
+  whole quill over cortex).
+* `swelling_honeycomb`: swelling honeycombs, the hygroscopic keels of ice plant seed
+  capsules (Harrington et al. 2011) and the pressurized honeycombs they inspired (Guiducci
+  et al. 2014, 2015): the hexagonal cells of Gibson and Ashby, re-entrant or diamond, their
+  walls lined or filled by a swelling layer, the height of the cells graded across the
+  section, each cell a label. Exact fractions; the moduli of Gibson and Ashby and Eq. 1 of
+  Harrington et al. (the article does not give the geometry of its anisotropies of 5,500 and
+  30: the cells of the lengths of its Table 1 that give them have h/l = 5.82 and 3.76), the
+  cyclic polygons that end the inflation of cells with inextensible walls (the T tile 57 %
+  larger, the diamond cells square: -0.271 and +1.923, the limit of Eq. 3.6), the Laplace law
+  of the walls and its divergence (24.8 MPa), Levin's relation of the swelling of filled
+  cells, which the FFT solver meets to 1e-12. The wet keel of the template swells 2.17 times
+  the free swelling of its cellulosic layer across its cells, -0.12 along them.
+* `graded`: any model of the registry whose number varies across the domain, the functional
+  gradients of biological materials (Liu et al. 2017): linear, power, exponential, stepwise and
+  sigmoidal profiles along an axis or in rings around it, each band a realization of the model
+  at the value of its middle, the bands sharing their seed (the same germs, cells and fields
+  where the parameter does not change them) or drawn each on its own; the labels of the bands
+  offset with their orientations, the implicit functions of their phases glued where a phase
+  crosses their faces. The flexural rigidity of radially graded sections: the palm stem of the
+  article, 2^3.5 / 4.5 = 2.51 (about 2.5 in the article), which the rings of a gyroid graded
+  as the square of the radius approach as they thin (2.30, 2.46 and 2.50 for 4, 8 and 16
+  rings, the staircases of the profile).
+* `analysis.scattering`: the small-angle scattering of an image, its intensity, invariant
+  (exact on the voxels) and Porod's law, the T parameter of the mineral particles of bone
+  (Fratzl 1994, 2003), the detector of a beam along an axis and its azimuthal profile; the
+  measure `scattering` of configurations. The T parameter of randomly coloured Voronoi
+  cells does not depend on their fraction (0.864 and 0.865 at 0.3 and 0.5 against 0.866).
+* The templates `tissue_growth`, `bone_remodelling`, `prismatic_layer`, `wood_cells`,
+  `tesserae`, `suture`, `staggered_composite`, `crossed_lamellar`, `tubules`,
+  `foam_core_tube`, `swelling_honeycomb` and `graded`, their cards in the gallery, and the
+  models in the families *Bio-inspired* and *Assemblies and combinations* of the interface
+  ([theory notes](docs/theory.md) §158 to §170); the sections of their structures computed
+  on their planes, without their volumes (`morphogen.viz.sections`).
+
+### Metallic alloys, cracked, interlocked and granular media
+
+* Discrete assemblies (the model `granular`; [docs/models.md](docs/models.md#granular-assemblies),
+  [docs/theory.md](docs/theory.md) §183): packings of grains of a law of equivalent diameters
+  and of a shape or a mixture of shapes — the convex shapes of the particle engine (spheres,
+  ellipsoids, cuboids, cylinders, the Platonic solids and other polyhedra) and grains of arms
+  (jacks, the knucklebones of the game: three orthogonal capsules, their volume in closed form;
+  tetrapods) — placed at random, packed densely by hard-particle Monte Carlo (now with a
+  rotation step that can be zero: grains kept aligned) or on the sites of a lattice; their
+  exact volumes, contacts, mean coordination, fabric tensor and orientational order, the
+  reference fractions of jammed and densest packings; windows of periodic packings. The
+  templates `granular_spheres`, `platonic_solids` and `jacks` and their cards in the gallery.
+
+* Pre-cracked media and topologically interlocked layers (the models `cracks` and
+  `interlocking`; [docs/models.md](docs/models.md#cracked-and-interlocked-media),
+  [docs/theory.md](docs/theory.md) §181–182). Networks of cracks as in rocks, concretes and
+  ceramics: flat oblate spheroids (penny-shaped or elliptic), discs or polygonal prisms of a
+  law of diameters and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a
+  crack density, an area per unit volume or a number, as a Poisson network or apart; the
+  crack density of Budiansky & O'Connell, P32 and porosity of a realization, the
+  intersections of its cracks (exact, by GJK) against the excluded volume of flat convex
+  cracks, its clusters and the axes along which they wrap around the periodic box, the moduli
+  of the cracked solid for non-interacting cracks (from the crack density tensors) and by the
+  self-consistent scheme. A truncated power law of sizes (`{type: power_law, exponent, low,
+  high}`) for every model. Interlocked layers: blocks whose faces over the edges of a square or
+  hexagonal tiling are tilted in turn (the tetrahedra, cubes and octahedra that interlock as
+  exact cases), whole or cut by the faces of the layer, with joints and stacked layers, their
+  contacts and shares, the linear programs that show each block held; osteomorphic blocks in
+  rows whose curved ends hold each between its two neighbours. The point queries of particles
+  longer than half a periodic box by a tree of their images (fifty times faster in thin
+  boxes). The templates `rock_cracks`, `joint_sets`, `interlocked_tetrahedra`,
+  `interlocked_panel` and `osteomorphic`, and their family of cards in the gallery.
+
+* Microstructures of solidification (the model `dendrites`;
+  [docs/models.md](docs/models.md#dendrites-and-cells-of-solidification),
+  [docs/theory.md](docs/theory.md) §180): columnar dendrites (trunks at the density of a
+  hexagonal array of the primary spacing, in columnar grains of one crystal each, their
+  secondary and tertiary arms along the ⟨100⟩ of the crystal at their spacings), equiaxed
+  dendrites (six primary arms along the ⟨100⟩ of each crystal and their branches, stopped
+  short of the boundaries of their grains), at a solid fraction solved by their radii, the
+  interdendritic space a phase of its own; the columnar cells of rapid solidification with
+  their segregated walls, in grains whose cells share their crystal. The point queries of the
+  structures of particles go primitive by primitive (the clumps of thousands of arms). The
+  templates `columnar_dendrites`, `equiaxed_dendrites` and `solidification_cells` and their
+  cards in the gallery.
+
+* Polycrystals with defects (the model `defective_polycrystal`;
+  [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §179):
+  grains of a law of sizes with populations of pores and precipitates on their sites — in the
+  grains (any shape, on the variants of the crystal of their grain, outside zones free of
+  precipitates along the boundaries), on the boundaries (lenses of two caps meeting at a
+  dihedral angle, along the normals of the faces: the cavities of creep, the precipitates of
+  the boundaries), along the triple lines (needles) and at the quadruple points (spheres) —
+  placed without overlap by random sequential addition of candidates on the sites; films and
+  cracks on a fraction of the area of the boundaries, all of them or those across a direction.
+  The template `defective_polycrystal` and its card in the gallery.
+
+* Steels, titanium alloys and Widmanstätten structures: polycrystals transformed into finer
+  units (the models `steel`, `titanium` and `widmanstatten`; [docs/models.md](docs/models.md#steels-titanium-alloys-and-widmanstätten-structures),
+  [docs/theory.md](docs/theory.md) §175–178). The orientation relationships of
+  Kurdjumov–Sachs, Nishiyama–Wassermann and Burgers and their variants (`morphogen.variants`:
+  24, 12 and 12, their groups of a parent plane, the pairs of the smallest disorientation).
+  Parent grains of a law of sizes and of their crystals, each taking a constituent by volume
+  (`morphogen.models.transformed`): grains, colonies of lamellae, the hierarchy of lath
+  martensite (packets on the close-packed planes, blocks of variant pairs, sub-blocks, laths,
+  films between them, inclined carbides), plates on habit planes, layers along the boundaries;
+  every unit a label with its phase and crystal, for the crystal plasticity of the
+  realizations. Steels: ferrite, pearlite, lath martensite, upper and lower bainite, retained
+  austenite, allotriomorphs. Titanium alloys: lamellar colonies and basketweave of the Burgers
+  variants with ribs of β and grain-boundary α, bimodal, equiaxed, α' martensite, β.
+  Widmanstätten structures: sideplates grown from the boundaries and the intersecting plates of
+  octahedrites. The fractions of the phases in closed form. The templates `ferrite_pearlite`,
+  `lath_martensite`, `titanium_lamellar`, `titanium_bimodal`, `widmanstatten` and
+  `octahedrite`, their cards in the gallery (the grains of every phase of their units
+  coloured).
+
+* Harmonic structures (the model `harmonic`; [docs/models.md](docs/models.md#harmonic-structures),
+  [docs/theory.md](docs/theory.md) §174): the bimodal and ordered grain sizes of metals sintered
+  from powders milled at their surface (Ameyama and coworkers). The particles of the powder are
+  the cells of a Laguerre tessellation of packed spheres of a law of diameters; the shell of
+  each, the layer within a thickness of its boundary (or of the thickness that makes a volume
+  fraction), is divided into fine grains, which join across the particles into a network
+  around the cores of coarse grains, each core divided among grains of its own particle; each
+  grain has its crystal orientation; the cores and shells are two phases with exact implicit
+  functions, for the exact meshes. The template `harmonic` and its card in the gallery.
+
+* The γ/γ' structure of nickel-based superalloys (the model `superalloy`;
+  [docs/models.md](docs/models.md#the-γγ-structure-of-superalloys), [docs/theory.md](docs/theory.md)
+  §173): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the
+  crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge
+  and position and kept a smallest channel apart; rafted after creep into plates across the
+  load (N-type) or rods along it (P-type); tertiary γ' in the channels. The fraction
+  (e/P)³ Γ(1 + 1/p)³/Γ(1 + 3/p), the channel width and the specific surface in closed form
+  (the area of superellipsoids, `models.particles.superellipsoid_area`, also that of the
+  rounded cuboids of `precipitates`). The template `superalloy` and its card in the gallery.
+
+* Precipitates in a matrix, the first of the models of metallic alloys (the model
+  `precipitates`; [docs/models.md](docs/models.md#precipitates), [docs/theory.md](docs/theory.md)
+  §171–172). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,
+  rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent
+  diameters and of aspect ratios; turned at random, aligned with the crystal of the matrix,
+  on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β''
+  along <100>) or after a law of their axes, with a scatter; placed at random at least a gap
+  apart, as a Boolean model, on a cubic, bcc, fcc or hexagonal lattice with a disorder, in
+  clusters (Matérn), in rows or in bands. The law `lsw` of the distributions: the sizes of
+  precipitates coarsened by Ostwald ripening (Lifshitz & Slyozov 1961; Wagner 1961). Their
+  specific surface, mean width, number of sections per unit area of a plane, mean free path
+  and Poisson spacing in closed form; the spacing and gaps of the neighbours of a
+  realization. Beneath them, convex particles and their clumps for any model
+  (`morphogen.models.particles`, `morphogen.kernels.convex`): their 1-Lipschitz implicit
+  functions, their exact distances by the algorithm of Gilbert, Johnson & Keerthi, random
+  sequential addition with an exact gap, hard-particle Monte Carlo packing by growth and
+  uniaxial compaction, and the structure `particles` (voxels, labels and orientations,
+  functions of the phases at any point for the exact meshes, contacts). The template
+  `precipitates`, its card in the gallery, the family *Metallic alloys* of the interface.
 
 ## 1.2.0 — 2026-12-01
 

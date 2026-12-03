@@ -711,9 +711,9 @@ morphogen run hierarchy_fabric.yaml
 
 ::::
 
-## Strands and ropes
+## Strands, ropes and wires
 
-Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction.
+Helical wires in layers about a core, periodic along the axis, and ropes of strands laid about a core strand; the mechanics of the cell of a strand, its wires in contact and friction; the conductors of accumulative drawing and bundling, their filaments in a hierarchy of channels homogenized scale by scale, and their three-dimensional counterpart, particles stacked in a hierarchy of walls.
 
 ::::{container} gallery
 
@@ -768,6 +768,54 @@ morphogen run wire_rope.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/wire_rope.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-coextruded-wire
+
+```{image} _static/gallery/coextruded_wire.png
+:alt: coextruded_wire
+:loading: lazy
+```
+
+**`coextruded_wire`** — A Cu-Nb conductor of accumulative drawing and bundling (Gu et al. 2019): 85^2 niobium filaments in copper channels, the bundles of 85 in theirs, in a jacket; its textured polycrystals, its stages and the wire homogenized one after the other, the conductivities with the size effect of the narrow channels, the proof stress in tension.
+
+```bash
+morphogen template coextruded_wire -o coextruded_wire.yaml
+morphogen run coextruded_wire.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/coextruded_wire.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-accumulative-stacking
+
+```{image} _static/gallery/accumulative_stacking.png
+:alt: accumulative_stacking
+:loading: lazy
+```
+
+**`accumulative_stacking`** — Accumulative stacking, the three-dimensional counterpart of the bundling: 512 niobium balls in a hierarchy of copper walls, 2 x 2 x 2 elements stacked three times (clusters of clusters); periodic without a can, its stiffness and conductivity by FFT.
+
+```bash
+morphogen template accumulative_stacking -o accumulative_stacking.yaml
+morphogen run accumulative_stacking.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/accumulative_stacking.yaml
 :language: yaml
 ```
 
@@ -2421,6 +2469,294 @@ morphogen run trabecular_bone.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/trabecular_bone.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-tissue-growth
+
+```{image} _static/gallery/tissue_growth.png
+:alt: tissue_growth
+:loading: lazy
+```
+
+**`tissue_growth`** — Bone tissue grown for 21 days into the square channels of a scaffold, at a speed proportional to the curvature of its surface where it is concave: the corners fill first, the surface rounds off (Bidan et al. 2013).
+
+```bash
+morphogen template tissue_growth -o tissue_growth.yaml
+morphogen run tissue_growth.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/tissue_growth.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-bone-remodelling
+
+```{image} _static/gallery/bone_remodelling.png
+:alt: bone_remodelling
+:loading: lazy
+```
+
+**`bone_remodelling`** — Trabecular bone of a vertebra shaped by its remodelling: packets of bone resorbed at random at its surface and deposited where the strain under the load is high open a dense block into trabeculae along the load, which coarsen (Dunlop et al. 2009; Hartmann et al. 2011).
+
+```bash
+morphogen template bone_remodelling -o bone_remodelling.yaml
+morphogen run bone_remodelling.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/bone_remodelling.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-prismatic-layer
+
+```{image} _static/gallery/prismatic_layer.png
+:alt: prismatic_layer
+:loading: lazy
+```
+
+**`prismatic_layer`** — The prismatic layer of the shell of Pinna nobilis: calcite prisms in organic walls whose sections coarsen along the growth axis as a polycrystal under grain growth (Bayerlein et al. 2014).
+
+```bash
+morphogen template prismatic_layer -o prismatic_layer.yaml
+morphogen run prismatic_layer.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/prismatic_layer.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-wood-cells
+
+```{image} _static/gallery/wood_cells.png
+:alt: wood_cells
+:loading: lazy
+```
+
+**`wood_cells`** — Spruce latewood: tracheids whose double walls are a middle lamella and S1, S2 and S3 layers wound at their microfibril angles, each layer turned by its fibrils for homogenization.
+
+```bash
+morphogen template wood_cells -o wood_cells.yaml
+morphogen run wood_cells.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/wood_cells.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-tesserae
+
+```{image} _static/gallery/tesserae.png
+:alt: tesserae
+:loading: lazy
+```
+
+**`tesserae`** — The tessellated cartilage of sharks and rays: mineralized tiles joined by fibrous joints over a core of cartilage (Jayasankar et al. 2017).
+
+```bash
+morphogen template tesserae -o tesserae.yaml
+morphogen run tesserae.yaml --seed 1
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/tesserae.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-suture
+
+```{image} _static/gallery/suture.png
+:alt: suture
+:loading: lazy
+```
+
+**`suture`** — A suture of the turtle shell: bony plates interlocked along a zigzag by a seam of collagen, the teeth locking in bending (Krauss et al. 2009).
+
+```bash
+morphogen template suture -o suture.yaml
+morphogen run suture.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/suture.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-staggered-composite
+
+```{image} _static/gallery/staggered_composite.png
+:alt: staggered_composite
+:loading: lazy
+```
+
+**`staggered_composite`** — The mineral platelets of a collagen fibril as a tension-shear chain: platelets thirty times longer than thick in a running bond, their positions disordered as in Abid et al. (2018), homogenized by FFT against the model of Jäger and Fratzl.
+
+```bash
+morphogen template staggered_composite -o staggered_composite.yaml
+morphogen run staggered_composite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/staggered_composite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-crossed-lamellar
+
+```{image} _static/gallery/crossed_lamellar.png
+:alt: crossed_lamellar
+:loading: lazy
+```
+
+**`crossed_lamellar`** — The crossed-lamellar shell of the conch: three macrolayers 0/90/0 of lamellae whose laths of aragonite dip by 45 degrees in turn, homogenized by FFT against the laminate of laminates (Li et al. 2017).
+
+```bash
+morphogen template crossed_lamellar -o crossed_lamellar.yaml
+morphogen run crossed_lamellar.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/crossed_lamellar.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-tubules
+
+```{image} _static/gallery/tubules.png
+:alt: tubules
+:loading: lazy
+```
+
+**`tubules`** — The wall of a horse hoof: elliptical tubules around their medullae, their lamellae wound in helices, half of the wall in an intertubular matrix, each sector of each lamella turned by its keratin filaments (Wang et al. 2016).
+
+```bash
+morphogen template tubules -o tubules.yaml
+morphogen run tubules.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/tubules.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-foam-core-tube
+
+```{image} _static/gallery/foam_core_tube.png
+:alt: foam_core_tube
+:loading: lazy
+```
+
+**`foam_core_tube`** — The quill of the American porcupine: a cortex of keratin around a foam of closed cells that grow from 45 to 81 um towards its centre, homogenized by FFT along the quill (Wang et al. 2016).
+
+```bash
+morphogen template foam_core_tube -o foam_core_tube.yaml
+morphogen run foam_core_tube.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/foam_core_tube.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-swelling-honeycomb
+
+```{image} _static/gallery/swelling_honeycomb.png
+:alt: swelling_honeycomb
+:loading: lazy
+```
+
+**`swelling_honeycomb`** — The wet keel of an ice plant seed capsule: elongated hexagonal cells whose lignified walls hold a swollen cellulosic layer, which opens them across their long axis (Harrington et al. 2011).
+
+```bash
+morphogen template swelling_honeycomb -o swelling_honeycomb.yaml
+morphogen run swelling_honeycomb.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/swelling_honeycomb.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-graded
+
+```{image} _static/gallery/graded.png
+:alt: graded
+:loading: lazy
+```
+
+**`graded`** — The stem of a palm graded in density from its centre to its periphery: the excursion of one Gaussian field in 16 rings whose solid fraction grows as the square of the radius, 2.44 times as stiff in bending as a uniform stem of the same mass (Liu et al. 2017).
+
+```bash
+morphogen template graded -o graded.yaml
+morphogen run graded.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/graded.yaml
 :language: yaml
 ```
 

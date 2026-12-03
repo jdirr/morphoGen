@@ -1,0 +1,41 @@
+# The mineral platelets of the mineralized collagen fibril as a tension-shear chain (the
+# model of Jäger and Fratzl, Fratzl and Weinkamer 2007, section 5.3), in nanometres:
+# platelets 2 nm thick and 60 nm long (aspect ratio 30) in a running bond, 2 nm of collagen
+# between the rows (phi = 0.5) and 2 nm between their ends, their positions disordered by
+# Delta rho / rho_bar = 0.05 (Abid et al. 2018, Eq. 19); 3 x 46 platelets. The tablets take
+# 0.4839 of the volume, exactly phi (1 - g / P). Mineral of 100 GPa and collagen of 0.26 GPa
+# (G = 0.1 GPa), the inputs of the worked example of Fratzl and Weinkamer with the shear
+# modulus for which their Eq. 5 gives the k = 5.4 they print (their inputs as printed give
+# k = 1.44 and 35 GPa): Eq. 5 gives 9.3 GPa (k = 5.44; 9.2 GPa, k = 5.51, with the end
+# gaps). The FFT (0.5 nm voxels, four across the interfaces) gives 12.9 GPa along the
+# platelets, 0.68 GPa across them and a shear modulus of 0.20 GPa: the collagen in the end
+# gaps carries part of the load beside the shear chain, about phi E_M P / g = 4 GPa for
+# rigid platelets, and the shear spreads beyond the ends of the overlaps, which are only 15
+# times as long as the interfaces are thick; Eq. 5 counts neither. The shear-lag network of
+# the realization (StaggeredStructure.shear_lag, rigid platelets) gives 11.1 GPa, 0.989 of
+# the regular running bond. About 30 s.
+model:
+  type: staggered_composite
+  tablet_length: 60.0          # nm: the platelets (rho = 30)
+  tablet_thickness: 2.0
+  interface_thickness: 2.0     # collagen between the rows: phi = 0.5
+  end_gap: 2.0                 # collagen between the ends of the platelets of a row
+  arrangement: running_bond    # or columnar, stepped, sheet
+  disorder: 0.05               # Delta rho / rho_bar
+seed: 7
+domain:
+  size: [186.0, 184.0, 0.5]    # 3 platelets of pitch 62 nm per row, 46 rows of 4 nm
+  periodic: true
+  unit: nm
+voxels:
+  voxel_size: 0.5
+homogenization:
+  method: fft
+  materials:
+    0: {young: 0.26, poisson: 0.3}     # collagen (GPa): G = 0.1 GPa
+    1: {young: 100.0, poisson: 0.3}    # mineral platelets
+  properties: [stiffness]
+outputs:
+  directory: out/staggered_composite
+  name: collagen_platelets
+analysis: [volume_fraction]
