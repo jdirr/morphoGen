@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 63 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 65 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -72,6 +72,13 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §172) |
 | `defective_polycrystal` | Polycrystals with defects on their sites: pores and precipitates in the grains (any shape, on the variants of their grain, outside zones free of precipitates), on the boundaries (lenses of a dihedral angle along the normals of the faces), along the triple lines (needles) and at the quadruple points (spheres), without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction ([theory notes](theory.md) §173) |
 | `dendrites` | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings), equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction, the interdendritic space a phase; the columnar cells of rapid solidification with their walls ([below](#dendrites-and-cells-of-solidification), [theory notes](theory.md) §174) |
+
+### Cracked, interlocked and granular media
+
+| Model | Description |
+|---|---|
+| `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §175) |
+| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §176) |
 
 ### Random functions and reconstructions
 
@@ -550,6 +557,75 @@ equiaxed = mg.models.Dendrites(morphology="equiaxed", secondary_spacing=15.0, gr
 cells = mg.models.Dendrites(morphology="cellular", primary_spacing=1.0, wall_thickness=0.1,
                            grain_size=20.0)  # the cells of laser powder-bed fusion
 ```
+
+## Cracked and interlocked media
+
+`cracks` draws the cracks of rocks, concretes and ceramics as flat bodies in a matrix
+([theory notes](theory.md) §175): oblate spheroids (`spheroid`, the penny-shaped cracks of the
+mechanics of cracked solids, elliptic for an `elongation` below 1), `disc` or `polygon`
+(the polygonal fractures of discrete fracture networks), of a law of diameters and an
+aperture (`aspect_ratio`, over the diameter), their normals of a law of axes, at a crack
+density, an area per unit volume or a number, as a Poisson network (`placement: poisson`,
+the cracks intersect) or apart (`separated`, at least `gap` apart). The cracks are the phase
+0, the matrix the phase 1; a crack is a label.
+
+```python
+import morphogen as mg
+
+rock = mg.models.Cracks(
+    shape="spheroid",
+    diameter={"type": "power_law", "exponent": 3.0, "low": 0.1, "high": 0.35},
+    aspect_ratio=0.05,  # the aperture over the diameter
+    crack_density=0.3,  # (2 / π V) Σ A² / P, N <a³> / V for circular cracks
+)
+micro = rock.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+micro.summary()  # crack density, P32, porosity, intersections, clusters, percolation, moduli
+rock.theory()  # the same in closed form, and the self-consistent moduli
+label, sizes, wraps = micro.clusters()  # the clusters and the axes they wrap around
+joints = mg.models.Cracks(
+    shape="polygon", sides=6, p32=1.5,
+    diameter={"type": "power_law", "exponent": 3.5, "low": 1.5, "high": 4.5},
+    normals={"type": "mixture", "weights": [0.4, 0.3, 0.3], "laws": [
+        {"type": "von_mises_fisher", "kappa": 40, "axis": [0, 0, 1]},  # bedding
+        {"type": "von_mises_fisher", "kappa": 25, "axis": [1, 0, 0]},
+        {"type": "von_mises_fisher", "kappa": 25, "axis": [0.5, 0.866, 0]},
+    ]},
+)
+```
+
+The summary of a realization gives its crack density, its area of cracks per unit volume, its
+porosity, the mean number of intersections of a crack (against the excluded volume of the
+theory for a Poisson network), the shares of the isolated cracks and of the largest cluster,
+the axes along which the network percolates, and the Young's, shear and bulk moduli of the
+cracked solid over those of the matrix for non-interacting cracks (`poisson_ratio` of the
+matrix); `CrackNetwork.effective_moduli` gives them for another Poisson's ratio. The sizes of
+`{type: power_law, exponent, low, high}` (any model that takes a law of sizes) follow a
+truncated power law.
+
+`interlocking` builds the layers of topologically interlocked blocks ([theory
+notes](theory.md) §176), held by a frame about them: `tilted` blocks over a `square` or
+`hexagonal` tiling of a `tile_size` (the distance between neighbouring centres), their faces
+tilted by `tilt` in turn around the tile, cut by the two faces of the layer (`thickness`);
+the Platonic `tetrahedron`, `cube` and `octahedron`, whole or cut; or `osteomorphic` blocks
+of a length, `width` and curved ends of an `amplitude`, in rows in the bond of bricks.
+`joint` opens joints between the blocks, `layers` stacks layers (each shifted by half a tile),
+`offset` shifts the tiling over the box. The blocks are labels of the phase 1, the joints and
+the space about them the phase 0.
+
+```python
+tetrahedra = mg.models.Interlocking(block="tetrahedron", tile_size=1.0, joint=0.02)
+tetrahedra.theory()  # block volume, contact on half of each face, 2/3 of the slab, held
+panel = mg.models.Interlocking(block="tilted", tiling="hexagonal", tilt=20.0,
+                               thickness=0.5, joint=0.02, layers=2)
+layer = panel.generate(mg.Domain((3.0, 3.4641016151377544, 1.0), periodic=True), seed=1)
+bones = mg.models.Interlocking(block="osteomorphic", tile_size=1.0, width=0.5,
+                               thickness=0.4, amplitude=0.12, joint=0.02)
+```
+
+A periodic box spans whole periods of the tiling (squares: twice the tile along x and y;
+hexagons: the tile along x and √3 times it along y; osteomorphic blocks: their length and
+twice the width of the rows); layers that fill a periodic box are shifted by half a layer,
+so that its faces cut their middles.
 
 ## Strands and ropes
 

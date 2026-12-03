@@ -324,6 +324,28 @@ def bounding_radius(code: int, params, table: PolyhedronTable | None = None, pol
     return out
 
 
+def outer_radius(code: int, params, table: PolyhedronTable | None = None, poly=None):
+    """The radius ``r_out`` of each primitive such that its implicit function is at least
+    ``|y| - r_out`` at the point ``y`` of its frame: its bounding radius for the shapes of an
+    exact signed distance, that of the box (the cylinder of a lens) whose signed distance
+    bounds the function of the others (:func:`morphogen.kernels.convex.local_function`)."""
+    par = np.asarray(params, dtype=float).reshape(-1, 4)
+    a, b, c, _ = par.T
+    if code in (K.ELLIPSOID, K.SUPERELLIPSOID):
+        return np.sqrt(a**2 + b**2 + c**2)
+    if code == K.LENS:
+        return np.sqrt(a**2 + c**2)
+    if code != K.POLYHEDRON:
+        return bounding_radius(code, params, table, poly)
+    polys = np.broadcast_to(np.asarray(poly, dtype=np.int64), a.shape)
+    out = np.empty(len(a))
+    for i, k in enumerate(polys):
+        v, _ = table.polyhedron(int(k))
+        w = np.abs(v * par[i, :3]).max(axis=0)  # the far corner of the bounding box
+        out[i] = float(np.linalg.norm(w))
+    return out
+
+
 def inner_radius(code: int, params, table: PolyhedronTable | None = None, poly=None):
     """The radius of a sphere about its centre that each primitive holds."""
     par = np.asarray(params, dtype=float).reshape(-1, 4)
@@ -611,6 +633,14 @@ class Bodies:
         for code in np.unique(self.codes):
             m = self.codes == code
             out[m] = inner_radius(int(code), self.params[m], self.table, self.poly[m])
+        return out
+
+    def outer_radii(self) -> np.ndarray:
+        """The outer radius of each primitive (:func:`outer_radius`)."""
+        out = np.zeros(self.n_primitives)
+        for code in np.unique(self.codes):
+            m = self.codes == code
+            out[m] = outer_radius(int(code), self.params[m], self.table, self.poly[m])
         return out
 
     def body_radii(self) -> np.ndarray:
@@ -1280,6 +1310,7 @@ class ParticleStructure(Microstructure):
                 b.rotations,
                 np.array([index[int(p)] for p in b.phases], dtype=np.int64),
                 *b.kernel_args(),
+                b.outer_radii(),
                 *self._kernel_grid(grid),
                 float(band),
                 out,
@@ -1317,7 +1348,8 @@ class ParticleStructure(Microstructure):
     # -- points ---------------------------------------------------------------------------
 
     def _primitives(self):
-        """The world centres, axes, bodies and radii (bounding, inner) of the primitives."""
+        """The world centres, axes, bodies and radii (bounding, inner, outer) of the
+        primitives."""
         if getattr(self, "_prims", None) is None:
             b = self.bodies
             centres, axes = (
@@ -1330,19 +1362,20 @@ class ParticleStructure(Microstructure):
                 owner,
                 b.primitive_radii(),
                 b.inner_radii(),
+                b.outer_radii(),
             )
         return self._prims
 
     def _candidates(self, pts: np.ndarray, reach: float):
         """The primitives whose functions may fall below ``reach`` at each point (CSR): within
-        ``r (1 + reach / r_in)`` of their centres (see
+        ``min(r (1 + reach / r_in), r_out + reach)`` of their centres (see
         :func:`morphogen.kernels.convex.function_grid`), with the periodic shifts that bring
         them nearest."""
         n = len(pts)
-        centres, _, _, prad, pin = self._primitives()
+        centres, _, _, prad, pin, pout = self._primitives()
         if not len(centres):
             return np.zeros(n + 1, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros((0, 3))
-        radii = prad * (1.0 + float(reach) / pin)
+        radii = np.minimum(prad * (1.0 + float(reach) / pin), pout + float(reach))
         rmax = float(radii.max())
         periodic = bool(self.domain.periodic)
         lower = np.asarray(self.domain.lower, dtype=float)
@@ -1380,31 +1413,38 @@ class ParticleStructure(Microstructure):
         return ptr, prim, np.ascontiguousarray(shift)
 
     def _all_images(self, pts, radii):
-        """The candidates of primitives as long as half the box: each of their images that
-        comes within their radius of the point."""
+        """The candidates of primitives as long as half the box: each of their periodic
+        images that comes within their radius of the point (a tree of the images of the
+        primitives over the shifts that can bring them within reach of the box)."""
         centres = self._primitives()[0]
         lengths = np.asarray(self.domain.lengths, dtype=float)
-        m = np.ceil(radii.max() / lengths).astype(int) + 1
+        lower = np.asarray(self.domain.lower, dtype=float)
+        rmax = float(radii.max())
+        # images within rmax of the box, for points within rmax of it
+        span = np.maximum(np.max(np.abs(pts - lower - 0.5 * lengths), axis=0), 0.5 * lengths)
+        m = np.ceil((span + 0.5 * lengths + rmax) / lengths).astype(int)
         shifts = (
             np.stack(
                 np.meshgrid(*[np.arange(-k, k + 1) for k in m], indexing="ij"), axis=-1
             ).reshape(-1, 3)
             * lengths
         )
-        rows_p, rows_s, rows_o = [], [], []
-        step = max(1, 2_000_000 // max(len(centres), 1))  # points at once: bounded memory
-        for s in shifts:
-            for k0 in range(0, len(pts), step):
-                block = pts[k0 : k0 + step]
-                d = np.linalg.norm(block[:, None, :] - (centres[None, :, :] + s), axis=2)
-                i, j = np.nonzero(d <= radii[None, :])
-                rows_o.append(i + k0)
-                rows_p.append(j)
-                rows_s.append(np.broadcast_to(s, (len(i), 3)))
-        owner = np.concatenate(rows_o)
-        order = np.argsort(owner, kind="stable")
-        prim = np.concatenate(rows_p)[order]
-        shift = np.concatenate(rows_s)[order]
+        n_p = len(centres)
+        images = (centres[None, :, :] + shifts[:, None, :]).reshape(-1, 3)
+        tree = cKDTree(images)
+        lists = tree.query_ball_point(pts, rmax, return_sorted=False)
+        counts = np.fromiter((len(x) for x in lists), dtype=np.int64, count=len(pts))
+        total = int(counts.sum())
+        image = (
+            np.fromiter(itertools.chain.from_iterable(lists), dtype=np.int64, count=total)
+            if total
+            else np.zeros(0, dtype=np.int64)
+        )
+        owner = np.repeat(np.arange(len(pts)), counts)
+        prim = image % n_p
+        shift = shifts[image // n_p]
+        keep = np.linalg.norm(images[image] - pts[owner], axis=1) <= radii[prim]
+        prim, owner, shift = prim[keep], owner[keep], shift[keep]
         counts = np.bincount(owner, minlength=len(pts))
         return (
             np.concatenate([[0], np.cumsum(counts)]),
@@ -1427,7 +1467,7 @@ class ParticleStructure(Microstructure):
         ptr, prim, shift = self._candidates(pts, reach)
         holder = np.full(len(pts), -1, dtype=np.int64)
         if len(prim):
-            centres, axes, owner, _, _ = self._primitives()
+            centres, axes, owner, _, _, _ = self._primitives()
             holder = K.functions_at_primitives(
                 pts,
                 ptr,

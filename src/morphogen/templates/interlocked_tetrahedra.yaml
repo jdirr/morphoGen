@@ -1,0 +1,22 @@
+# A layer of topologically interlocked tetrahedra (Dyskin et al. 2003; Kanel-Belov et al.
+# 2010): regular tetrahedra whose middle sections tile the plane in squares, each a quarter
+# turn of its four neighbours, two of which hold it against moves up and two against moves
+# down; joints of 2 % of the tile between them. The whole layer is held by a frame about it.
+model:
+  type: interlocking
+  block: tetrahedron
+  tile_size: 1.0                   # the side of the middle squares
+  joint: 0.02
+  offset: [0.5, 0.5]               # the blocks whole in the box (by none, cut through their middles)
+domain:
+  size: [4.0, 4.0, 1.5]
+  periodic: true
+seed: 1
+voxels:
+  shape: [192, 192, 72]
+outputs:
+  directory: out/interlocked_tetrahedra
+  name: tetrahedra
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

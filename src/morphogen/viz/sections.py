@@ -83,6 +83,7 @@ from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
 from morphogen.models.hybrid import HybridStructure
 from morphogen.models.image import ImageStructure
+from morphogen.models.interlocking import OsteomorphicLayer
 from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
@@ -143,6 +144,7 @@ _POINTWISE = (
     DefectivePolycrystal,
     HarmonicStructure,
     TransformedStructure,
+    OsteomorphicLayer,
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,

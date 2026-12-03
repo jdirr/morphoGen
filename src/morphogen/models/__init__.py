@@ -109,6 +109,12 @@
                              quadruple points, free zones, films and cracks on boundaries
 ``dendrites``                Microstructures of solidification: columnar and equiaxed dendrites
                              of their primary, secondary and tertiary arm spacings, cells
+``cracks``                   Pre-cracked media: penny-shaped, elliptic or polygonal cracks of
+                             a law of sizes and normals (sets of joints), intersecting or
+                             apart; crack density, clusters, percolation, effective moduli
+``interlocking``             Topologically interlocked layers: blocks of tilted faces on
+                             square or hexagonal tilings (tetrahedra, cubes, octahedra),
+                             osteomorphic blocks of curved contacts
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -134,6 +140,7 @@ from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.combination import Combination, Combined
+from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.models.defects import DefectivePolycrystal, DefectivePolycrystalModel
 from morphogen.models.dendrites import Dendrites
@@ -156,6 +163,7 @@ from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
+from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
@@ -221,6 +229,8 @@ __all__ = [
     "Combination",
     "Combined",
     "CoxSpheres",
+    "CrackNetwork",
+    "Cracks",
     "CrossLinkedFibers",
     "CurvedFibers",
     "DeadLeaves",
@@ -246,6 +256,7 @@ __all__ = [
     "HybridStructure",
     "ImageModel",
     "ImageStructure",
+    "Interlocking",
     "Laguerre",
     "Laminate",
     "LatticeField",
@@ -262,6 +273,7 @@ __all__ = [
     "NestedGrains",
     "NucleationGrowthModel",
     "OpenFoam",
+    "OsteomorphicLayer",
     "OsteonStructure",
     "Osteons",
     "Part",

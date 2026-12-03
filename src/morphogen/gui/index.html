@@ -605,7 +605,7 @@ function buildForm(container, model) {
 }
 // the parameters that are distributions (radii, lengths, thicknesses...): monodisperse (one
 // value) or polydisperse (a law: uniform, log-normal, normal, discrete, the LSW law of
-// coarsened precipitates), written as the JSON of the configuration in a hidden field,
+// coarsened precipitates, a truncated power law), written as the JSON of the configuration in a hidden field,
 // which readForm reads as any other
 const DIST_LAWS = {
   constant: ["monodisperse", [["value", "size"]]],
@@ -614,6 +614,7 @@ const DIST_LAWS = {
   normal: ["polydisperse: normal (truncated)", [["mean", "mean"], ["std", "std. dev."], ["low", "low (opt.)"], ["high", "high (opt.)"]]],
   discrete: ["polydisperse: discrete sizes", [["values", "sizes"], ["weights", "weights"]]],
   lsw: ["polydisperse: coarsened (Lifshitz-Slyozov-Wagner)", [["mean", "mean"]]],
+  power_law: ["polydisperse: truncated power law", [["exponent", "exponent"], ["low", "low"], ["high", "high"]]],
 };
 function distOf(v) {  // a value of a distribution (a number or a mapping) as {type, fields}
   if (v === null || v === undefined || v === "") return {type: "constant", fields: {}};
@@ -665,7 +666,7 @@ function bindDist(box) {  // the editor follows its law and its fields into the 
       Object.assign(f, {constant: {value: r(m)}, uniform: {low: r(0.8 * m), high: r(1.2 * m)},
         lognormal: {mean: r(m), std: r(0.2 * m)}, normal: {mean: r(m), std: r(0.2 * m)},
         discrete: {values: `${r(0.8 * m)}, ${r(1.2 * m)}`, weights: "0.5, 0.5"},
-        lsw: {mean: r(m)}}[type.value]);
+        lsw: {mean: r(m)}, power_law: {exponent: 3, low: r(0.5 * m), high: r(5 * m)}}[type.value]);
     }
     box.querySelector(".dist-fields").innerHTML = distFields(type.value, f, box.dataset.hint);
     write();

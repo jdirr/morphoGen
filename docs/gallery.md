@@ -1382,6 +1382,134 @@ morphogen run solidification_cells.yaml
 
 ::::
 
+## Cracked, interlocked and granular media
+
+Media of separate pieces: rocks broken by networks of cracks, layers of blocks that hold one another, packings of grains.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-rock-cracks
+
+```{image} _static/gallery/rock_cracks.png
+:alt: rock_cracks
+:loading: lazy
+```
+
+**`rock_cracks`** — Microcracks in a rock: penny-shaped cracks of isotropic normals and sizes of a truncated power law at the crack density 0.3 of Budiansky and O'Connell, free to intersect: their clusters, their percolation and the moduli of the cracked rock.
+
+```bash
+morphogen template rock_cracks -o rock_cracks.yaml
+morphogen run rock_cracks.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/rock_cracks.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-joint-sets
+
+```{image} _static/gallery/joint_sets.png
+:alt: joint_sets
+:loading: lazy
+```
+
+**`joint_sets`** — A fractured rock mass: three sets of hexagonal joints of Fisher's law about their poles, their sizes of a truncated power law, at 1.5 m2 of fractures per m3.
+
+```bash
+morphogen template joint_sets -o joint_sets.yaml
+morphogen run joint_sets.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/joint_sets.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-interlocked-tetrahedra
+
+```{image} _static/gallery/interlocked_tetrahedra.png
+:alt: interlocked_tetrahedra
+:loading: lazy
+```
+
+**`interlocked_tetrahedra`** — A layer of interlocked tetrahedra, each a quarter turn of its four neighbours, two of which hold it against moves up and two against moves down.
+
+```bash
+morphogen template interlocked_tetrahedra -o interlocked_tetrahedra.yaml
+morphogen run interlocked_tetrahedra.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/interlocked_tetrahedra.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-interlocked-panel
+
+```{image} _static/gallery/interlocked_panel.png
+:alt: interlocked_panel
+:loading: lazy
+```
+
+**`interlocked_panel`** — A panel of interlocked truncated cubes standing on a body diagonal, their middle sections the hexagons of a tiling: a colour per block.
+
+```bash
+morphogen template interlocked_panel -o interlocked_panel.yaml
+morphogen run interlocked_panel.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/interlocked_panel.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-osteomorphic
+
+```{image} _static/gallery/osteomorphic.png
+:alt: osteomorphic
+:loading: lazy
+```
+
+**`osteomorphic`** — Two layers of osteomorphic blocks in the bond of bricks: their curved ends, convex and concave in turn, hold each block between its two neighbours along its row.
+
+```bash
+morphogen template osteomorphic -o osteomorphic.yaml
+morphogen run osteomorphic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/osteomorphic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
 ## Foams and lattices
 
 Architected materials: strut and plate lattices, regular or not, hierarchical lattices, fractal sponges and foams.

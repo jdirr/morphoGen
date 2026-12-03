@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+* Pre-cracked media and topologically interlocked layers (the models `cracks` and
+  `interlocking`; [docs/models.md](docs/models.md#cracked-and-interlocked-media),
+  [docs/theory.md](docs/theory.md) §175–176). Networks of cracks as in rocks, concretes and
+  ceramics: flat oblate spheroids (penny-shaped or elliptic), discs or polygonal prisms of a
+  law of diameters and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a
+  crack density, an area per unit volume or a number, as a Poisson network or apart; the
+  crack density of Budiansky & O'Connell, P32 and porosity of a realization, the
+  intersections of its cracks (exact, by GJK) against the excluded volume of flat convex
+  cracks, its clusters and the axes along which they wrap around the periodic box, the moduli
+  of the cracked solid for non-interacting cracks (from the crack density tensors) and by the
+  self-consistent scheme. A truncated power law of sizes (`{type: power_law, exponent, low,
+  high}`) for every model. Interlocked layers: blocks whose faces over the edges of a square or
+  hexagonal tiling are tilted in turn (the tetrahedra, cubes and octahedra that interlock as
+  exact cases), whole or cut by the faces of the layer, with joints and stacked layers, their
+  contacts and shares, the linear programs that show each block held; osteomorphic blocks in
+  rows whose curved ends hold each between its two neighbours. The point queries of particles
+  longer than half a periodic box by a tree of their images (fifty times faster in thin
+  boxes). The templates `rock_cracks`, `joint_sets`, `interlocked_tetrahedra`,
+  `interlocked_panel` and `osteomorphic`, and their family of cards in the gallery.
+
 * Microstructures of solidification (the model `dendrites`;
   [docs/models.md](docs/models.md#dendrites-and-cells-of-solidification),
   [docs/theory.md](docs/theory.md) §174): columnar dendrites (trunks at the density of a

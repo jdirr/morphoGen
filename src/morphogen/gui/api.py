@@ -202,6 +202,7 @@ MODEL_FAMILIES = {
         "precipitates", "superalloy", "harmonic", "steel", "titanium", "widmanstatten",
         "defective_polycrystal", "dendrites",
     ),
+    "Cracked, interlocked and granular media": ("cracks", "interlocking"),
     "Bio-inspired": ("nacre", "bouligand", "osteons"),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",

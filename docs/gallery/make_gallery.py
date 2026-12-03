@@ -64,9 +64,12 @@ COLOURS = 128
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
-    "strand", "wire_rope",
+    "strand", "wire_rope", "rock_cracks", "joint_sets", "interlocked_tetrahedra",
 }  # fmt: skip
 SURFACE_VOXELS = 256
+#: The templates of :data:`SURFACE` seen as the surface of another phase than 1 (the cracks
+#: of a rock, phase 0 in its matrix)
+SURFACE_PHASE = {"rock_cracks": 0, "joint_sets": 0}
 #: The templates of :data:`SURFACE` seen as the surface of all their phases but the matrix
 #: (the wires of all the layers of a strand), and on more voxels along the longest edge
 #: than :data:`SURFACE_VOXELS` (a long rope of thin wires)
@@ -350,6 +353,28 @@ FAMILIES = [
             ("solidification_cells", "The cellular structure of laser powder-bed fusion: "
              "columnar cells of 1 um with segregated walls, in grains whose cells share their "
              "crystal."),
+        ],
+    ),
+    (
+        "Cracked, interlocked and granular media",
+        "Media of separate pieces: rocks broken by networks of cracks, layers of blocks that "
+        "hold one another, packings of grains.",
+        [
+            ("rock_cracks", "Microcracks in a rock: penny-shaped cracks of isotropic normals "
+             "and sizes of a truncated power law at the crack density 0.3 of Budiansky and "
+             "O'Connell, free to intersect: their clusters, their percolation and the moduli "
+             "of the cracked rock."),
+            ("joint_sets", "A fractured rock mass: three sets of hexagonal joints of Fisher's "
+             "law about their poles, their sizes of a truncated power law, at 1.5 m2 of "
+             "fractures per m3."),
+            ("interlocked_tetrahedra", "A layer of interlocked tetrahedra, each a quarter turn "
+             "of its four neighbours, two of which hold it against moves up and two against "
+             "moves down."),
+            ("interlocked_panel", "A panel of interlocked truncated cubes standing on a body "
+             "diagonal, their middle sections the hexagons of a tiling: a colour per block."),
+            ("osteomorphic", "Two layers of osteomorphic blocks in the bond of bricks: their "
+             "curved ends, convex and concave in turn, hold each block between its two "
+             "neighbours along its row."),
         ],
     ),
     (
@@ -1031,18 +1056,23 @@ def _flat(micro, canvas, axis: int = 2, fraction: float = 0.5) -> np.ndarray:
     return out
 
 
-def _surface(micro, canvas, solid: int | None = None) -> np.ndarray:
-    """RGBA (uint8) of the surface of the phase 1 of a microstructure seen in 3D, on a
-    transparent background (:func:`morphogen.viz.video.turntable_frames`: VTK off screen,
-    on :data:`SURFACE_VOXELS` voxels along the longest edge); with ``solid``, that of all
-    its phases but the matrix, on ``solid`` voxels along the longest edge."""
+def _surface(micro, canvas, solid: int | None = None, phase: int = 1) -> np.ndarray:
+    """RGBA (uint8) of the surface of the phase 1 (or ``phase``) of a microstructure seen in
+    3D, on a transparent background (:func:`morphogen.viz.video.turntable_frames`: VTK off
+    screen, on :data:`SURFACE_VOXELS` voxels along the longest edge); with ``solid``, that
+    of all its phases but the matrix, on ``solid`` voxels along the longest edge."""
     from morphogen.image import VoxelImage
     from morphogen.viz.video import turntable_frames
 
     voxels = micro.voxelize(shape=solid or SURFACE_VOXELS)
     # the axes (x, z, -y), so that the camera of the turntable, which looks along -z with
     # y up before turning, sees the box from the side x+, y-, z+ with z up, as the faces
-    data = voxels.data if solid is None else (voxels.data > 0).astype(np.uint8)
+    if solid is not None:
+        data = (voxels.data > 0).astype(np.uint8)
+    elif phase != 1:
+        data = (voxels.data == phase).astype(np.uint8)
+    else:
+        data = voxels.data
     data = np.flip(np.transpose(data, (0, 2, 1)), axis=2)
     sx, sy, sz = voxels.spacing
     turned = VoxelImage(np.ascontiguousarray(data), spacing=(sx, sz, sy))
@@ -1054,16 +1084,16 @@ def _surface(micro, canvas, solid: int | None = None) -> np.ndarray:
 
 
 def image(micro, canvas=CANVAS, *, surface: bool = False, section=None,
-          solid: int | None = None) -> np.ndarray:  # fmt: skip
+          solid: int | None = None, phase: int = 1) -> np.ndarray:  # fmt: skip
     """RGBA (uint8) of the image of a microstructure: three faces of its box, the x-y
     section of a planar structure (thinner than a twentieth of its width, as the
-    interface takes them), with ``surface`` the surface of its phase 1 in 3D (``solid``:
-    of all its phases but the matrix, on that many voxels), or with ``section`` (the axis
-    and the position of a plane, as a fraction of the box) that section: the one that a
-    template with ``voxels.section`` studies."""
+    interface takes them), with ``surface`` the surface of its phase 1 (or ``phase``) in 3D
+    (``solid``: of all its phases but the matrix, on that many voxels), or with ``section``
+    (the axis and the position of a plane, as a fraction of the box) that section: the one
+    that a template with ``voxels.section`` studies."""
     lengths = np.asarray(micro.domain.lengths, dtype=float)
     if surface:
-        return _surface(micro, canvas, solid)
+        return _surface(micro, canvas, solid, phase)
     if section is not None:
         return _flat(micro, canvas, *section)
     if lengths[2] < 0.05 * lengths[:2].max():
@@ -1644,7 +1674,7 @@ def render(name: str) -> tuple[int, float]:
         return size, time.perf_counter() - t0
     micro = realization(name)
     rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),
-                 solid=SOLID.get(name))  # fmt: skip
+                 solid=SOLID.get(name), phase=SURFACE_PHASE.get(name, 1))  # fmt: skip
     size = save_png(rgba, IMAGES / f"{name}.png")
     return size, time.perf_counter() - t0
 

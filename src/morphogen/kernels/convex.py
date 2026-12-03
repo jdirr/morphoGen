@@ -28,7 +28,13 @@ inside the lenses and polyhedra the distance to the surface, outside a lower bou
 largest of the signed distances to the spheres and planes whose intersection they are); for
 ellipsoids and superellipsoids, the smallest semi-axis times the excess of their (power) norm
 over 1, ``min(a, b, c) (|y / s|_p - 1)``, which is 1-Lipschitz for ``p >= 2`` since the norm
-``|u|_p`` is at most ``|u|_2``.
+``|u|_p`` is at most ``|u|_2``. Outside the ellipsoids, superellipsoids, lenses and polyhedra,
+the function is the larger of that and the signed distance to their bounding box (the
+cylinder of a lens): both bound the distance from below, so does the larger, and it stays
+1-Lipschitz, its zero set and its values inside unchanged. Every function is thus at least
+``|y| - r_out`` (``r_out`` the radius of the bounding box, the outer radius), which bounds
+where a flat primitive (a crack, a plate) can fall below a level better than its inner
+radius does.
 
 The support function of a convex set ``K`` gives the point of ``K`` farthest along a direction
 ``u``: ``s_K(u) = argmax_{x in K} u . x`` (:func:`local_support`). That of the Minkowski
@@ -65,6 +71,27 @@ GJK_TOLERANCE = 1e-10
 
 
 @njit(cache=True)
+def _box_distance(x, y, z, lx, ly, lz, hx, hy, hz):
+    """The signed distance from ``(x, y, z)`` to the box ``[lx, hx] x [ly, hy] x [lz, hz]``."""
+    cx, cy, cz = 0.5 * (lx + hx), 0.5 * (ly + hy), 0.5 * (lz + hz)
+    qx = abs(x - cx) - 0.5 * (hx - lx)
+    qy = abs(y - cy) - 0.5 * (hy - ly)
+    qz = abs(z - cz) - 0.5 * (hz - lz)
+    ox, oy, oz = max(qx, 0.0), max(qy, 0.0), max(qz, 0.0)
+    return math.sqrt(ox * ox + oy * oy + oz * oz) + min(max(qx, max(qy, qz)), 0.0)
+
+
+@njit(cache=True)
+def _cylinder_distance(x, y, z, a, c):
+    """The signed distance from ``(x, y, z)`` to the cylinder of radius ``a`` and half
+    height ``c`` about the third axis."""
+    dr = math.sqrt(x * x + y * y) - a
+    dz = abs(z) - c
+    orr, oz = max(dr, 0.0), max(dz, 0.0)
+    return min(max(dr, dz), 0.0) + math.sqrt(orr * orr + oz * oz)
+
+
+@njit(cache=True)
 def local_function(code, a, b, c, p, poly, x, y, z, verts, vstart, vcount, planes, pstart, pcount):
     """The implicit function of a shape at the point ``(x, y, z)`` of its frame (see the
     module)."""
@@ -72,23 +99,20 @@ def local_function(code, a, b, c, p, poly, x, y, z, verts, vstart, vcount, plane
         return math.sqrt(x * x + y * y + z * z) - a
     if code == ELLIPSOID:
         n = math.sqrt((x / a) ** 2 + (y / b) ** 2 + (z / c) ** 2)
-        return (n - 1.0) * min(a, min(b, c))
+        return max((n - 1.0) * min(a, min(b, c)), _box_distance(x, y, z, -a, -b, -c, a, b, c))
     if code == SUPERELLIPSOID:
         rx, ry, rz = abs(x) / a, abs(y) / b, abs(z) / c
         m = max(rx, max(ry, rz))
         if m == 0.0:
             return -min(a, min(b, c))
         n = m * ((rx / m) ** p + (ry / m) ** p + (rz / m) ** p) ** (1.0 / p)
-        return (n - 1.0) * min(a, min(b, c))
+        return max((n - 1.0) * min(a, min(b, c)), _box_distance(x, y, z, -a, -b, -c, a, b, c))
     if code == BOX:
         qx, qy, qz = abs(x) - a, abs(y) - b, abs(z) - c
         ox, oy, oz = max(qx, 0.0), max(qy, 0.0), max(qz, 0.0)
         return math.sqrt(ox * ox + oy * oy + oz * oz) + min(max(qx, max(qy, qz)), 0.0)
     if code == CYLINDER:
-        dr = math.sqrt(x * x + y * y) - a
-        dz = abs(z) - c
-        orr, oz = max(dr, 0.0), max(dz, 0.0)
-        return min(max(dr, dz), 0.0) + math.sqrt(orr * orr + oz * oz)
+        return _cylinder_distance(x, y, z, a, c)
     if code == CAPSULE:
         t = min(max(z, -c), c)
         return math.sqrt(x * x + y * y + (z - t) ** 2) - a
@@ -96,14 +120,21 @@ def local_function(code, a, b, c, p, poly, x, y, z, verts, vstart, vcount, plane
         radius = (a * a + c * c) / (2.0 * c)
         off = radius - c
         rho2 = x * x + y * y
-        return max(math.sqrt(rho2 + (z + off) ** 2), math.sqrt(rho2 + (z - off) ** 2)) - radius
+        f = max(math.sqrt(rho2 + (z + off) ** 2), math.sqrt(rho2 + (z - off) ** 2)) - radius
+        return max(f, _cylinder_distance(x, y, z, a, c))
     # POLYHEDRON: the planes n . u <= d of the unit polyhedron, u = y / (a, b, c)
     best = -np.inf
     for k in range(pstart[poly], pstart[poly] + pcount[poly]):
         mx, my, mz = planes[k, 0] / a, planes[k, 1] / b, planes[k, 2] / c
         norm = math.sqrt(mx * mx + my * my + mz * mz)
         best = max(best, (mx * x + my * y + mz * z - planes[k, 3]) / norm)
-    return best
+    lx = ly = lz = np.inf
+    hx = hy = hz = -np.inf
+    for k in range(vstart[poly], vstart[poly] + vcount[poly]):
+        vx, vy, vz = a * verts[k, 0], b * verts[k, 1], c * verts[k, 2]
+        lx, ly, lz = min(lx, vx), min(ly, vy), min(lz, vz)
+        hx, hy, hz = max(hx, vx), max(hy, vy), max(hz, vz)
+    return max(best, _box_distance(x, y, z, lx, ly, lz, hx, hy, hz))
 
 
 @njit(cache=True)
@@ -1532,6 +1563,7 @@ def function_grid(
     ppoly,
     prad,
     pin,
+    pout,
     origin,
     spacing,
     shape,
@@ -1548,11 +1580,12 @@ def function_grid(
 ):
     """The smallest implicit function of the bodies of each phase at the centres of the voxels
     (``out[phase]``, initialized by the caller to ``band``; the last row: of all the bodies),
-    wherever it is below ``band``: within ``r (1 + band / r_in)`` of the centre of each
-    primitive (``r`` and ``r_in`` its bounding and inner radii; the set where the function of
-    a convex primitive is below ``t`` lies in the primitive scaled by ``1 + t / r_in`` about
-    its centre, the function of an intersection of half-spaces and balls holding the ball
-    of radius ``r_in`` being the largest of their signed distances)."""
+    wherever it is below ``band``: within ``min(r (1 + band / r_in), r_out + band)`` of the
+    centre of each primitive (``r``, ``r_in`` and ``r_out`` its bounding, inner and outer
+    radii; the set where the function of a convex primitive is below ``t`` lies in the
+    primitive scaled by ``1 + t / r_in`` about its centre, the function of an intersection of
+    half-spaces and balls holding the ball of radius ``r_in`` being the largest of their
+    signed distances; and every function is at least ``|y| - r_out``)."""
     Rw = np.empty((3, 3))
     cw = np.empty(3)
     last = out.shape[0] - 1
@@ -1567,7 +1600,7 @@ def function_grid(
                     + brot[b, k, 2] * poff[p, 2]
                 )
             _compose(brot[b], prot[p], Rw)
-            r = prad[p] * (1.0 + band / pin[p])
+            r = min(prad[p] * (1.0 + band / pin[p]), pout[p] + band)
             f0, l0 = _image_range(cw[0], r, origin[0], spacing[0], shape[0], period[0], periodic)
             f1, l1 = _image_range(cw[1], r, origin[1], spacing[1], shape[1], period[1], periodic)
             f2, l2 = _image_range(cw[2], r, origin[2], spacing[2], shape[2], period[2], periodic)

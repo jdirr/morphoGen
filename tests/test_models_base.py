@@ -344,6 +344,28 @@ CONFIGS = {
         },
         True,
     ),
+    "cracks": (
+        {
+            "shape": "polygon",
+            "sides": 5,
+            "diameter": {"type": "power_law", "exponent": 3.0, "low": 1.0, "high": 3.0},
+            "aspect_ratio": 0.05,
+            "crack_density": 0.2,
+            "normals": {"type": "von_mises_fisher", "kappa": 10.0, "axis": [0.0, 0.0, 1.0]},
+        },
+        True,
+    ),
+    "interlocking": (
+        {
+            "block": "tilted",
+            "tile_size": 2.0,
+            "tilt": 20.0,
+            "thickness": 1.0,
+            "joint": 0.05,
+            "layers": 2,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

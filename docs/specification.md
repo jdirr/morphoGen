@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.285 |
+| Version | 1.287 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -405,6 +405,10 @@ centred on morphological modelling.
 | Delivered | FR-G54 (`defective_polycrystal`, the template `defective_polycrystal`, [theory.md](theory.md) §173): the faces, triple lines and quadruple points of the exact cells and points uniform on them; populations of particles placed by random sequential addition of candidates on their sites (GJK), lenses of a dihedral angle along the normals of the faces, needles along the triple lines, spheres at the quadruple points, any shape in the bulk on the variants of its grain outside zones free of precipitates; films and cracks on a fraction of the area of the boundaries, all or those across a direction |
 | Alloys: solidification (2026-12-03) | The microstructures of solidification: columnar and equiaxed dendrites of their primary, secondary and tertiary arm spacings, the eutectic between them, and the cells of rapid solidification. |
 | Delivered | FR-G55 (`dendrites`, the templates `columnar_dendrites`, `equiaxed_dendrites` and `solidification_cells`, [theory.md](theory.md) §174): dendrites as clumps of capsules along the ⟨100⟩ of their crystals; columnar trunks at the density of a hexagonal array of the primary spacing in columnar grains, secondary and tertiary arms at their spacings; equiaxed dendrites whose arms stop short of the boundaries of their grains (exact ray casts in the Voronoi cells, every periodic image); a solid fraction by the radii; cells as the prisms of coplanar germs with walls, in columnar grains; the faster point queries of clumps, primitive by primitive |
+| Cracked media (2026-12-03) | Pre-cracked media as in rocks, concretes and ceramics: networks of penny-shaped, elliptic or polygonal cracks of laws of sizes and normals, their density, intersections, percolation and the moduli of the cracked solid. |
+| Delivered | FR-G56 (`cracks`, the law `power_law`, the templates `rock_cracks` and `joint_sets`, [theory.md](theory.md) §175): cracks as flat spheroids, discs or polygonal prisms of the particle engine, of a law of diameters (a truncated power law) and of normals (isotropic, Fisher's sets, mixtures), at a crack density, P32 or a number, as a Poisson network or apart; the crack density of Budiansky & O'Connell, P32 and porosity of a realization; the intersections by GJK, the clusters and their wrapping around the periodic box; the excluded volume of flat convex cracks; the moduli of non-interacting cracks from the crack density tensors and the self-consistent scheme; the point queries of long bodies in thin periodic boxes by a tree of their images |
+| Interlocked media (2026-12-03) | Topologically interlocked layers of blocks held by their neighbours: blocks of faces tilted in turn over square or hexagonal tilings, the interlocking Platonic solids, osteomorphic blocks of curved contacts. |
+| Delivered | FR-G57 (`interlocking`, the templates `interlocked_tetrahedra`, `interlocked_panel` and `osteomorphic`, [theory.md](theory.md) §176): blocks as the half spaces of faces tilted in turn over the edges of square (a checkerboard of quarter turns) or hexagonal tilings, whole or cut by the faces of the layer, with joints and stacked layers; the tetrahedra, cubes and octahedra as exact cases, their contacts (polygons clipped by Sutherland & Hodgman) and shares of the slab; the linear programs of the translations that show a block held; osteomorphic blocks in rows in the bond of bricks, their ends the surfaces of a curved contact, labelled point by point |
 
 ## 4. Scope
 
@@ -495,6 +499,8 @@ version, 0.1).
 | FR-G53 | Widmanstätten structures: plates of a thickness and spacing on the habit planes of the variants of a relationship or of a family of the parent grains, as sideplates grown within a length of the boundaries or as the intersecting plates of every plane of the family; allotriomorphs along the boundaries | S | 1d |
 | FR-G54 | Polycrystals with defects: populations of pores and precipitates in the grains (outside zones free of precipitates, on the variants of their grain), on the boundaries (lenses of a dihedral angle), along the triple lines and at the quadruple points, without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction | S | 1d |
 | FR-G55 | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings) and equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction; the columnar cells of rapid solidification with their walls | S | 1d |
+| FR-G56 | Pre-cracked media: penny-shaped, elliptic, disc or polygonal cracks of a law of sizes (a truncated power law) and of normals (sets of joints of Fisher's law), at a crack density, an area per unit volume or a number, intersecting or apart; their intersections, clusters and percolation, and the moduli of the cracked solid (non-interacting cracks, self-consistent scheme) | S | 1d |
+| FR-G57 | Topologically interlocked layers: blocks of faces tilted in turn over square or hexagonal tilings (the tetrahedra, cubes and octahedra that interlock among them), osteomorphic blocks of curved contacts in rows; joints, stacked layers; their contacts, shares and the proof that each block is held | S | 1d |
 
 ### 5.2 Representations
 
@@ -1522,6 +1528,8 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.283 | 2026-12-03 | Alloys: Widmanstätten sideplates and the intersecting plates of octahedrites (FR-G53, §3.12) |
 | 1.284 | 2026-12-03 | Alloys: polycrystals with defects on their sites, films and cracks on chosen boundaries (FR-G54, §3.12) |
 | 1.285 | 2026-12-03 | Alloys: columnar and equiaxed dendrites of their arm spacings, the cells of rapid solidification (FR-G55, §3.12) |
+| 1.286 | 2026-12-03 | Cracked media: networks of cracks of laws of sizes and normals, their intersections, percolation and moduli; the truncated power law (FR-G56, §3.12) |
+| 1.287 | 2026-12-03 | Interlocked media: blocks of tilted faces over tilings, the Platonic layers, osteomorphic blocks (FR-G57, §3.12) |
 
 ## 14. References
 

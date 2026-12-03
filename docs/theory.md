@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§174](#174-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§174](#174-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§175](#175-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§176](#176-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures |
 
 ## 1. Boolean models
 
@@ -18050,6 +18050,173 @@ their boundaries by the gap along them, along the ⟨100⟩ of their crystals; a
 0.5 within 0.02; cells as prisms along z, their walls at $2t/\lambda_1$ within 15 %, the
 geometry back from its dictionary.
 
+## 175. Pre-cracked media: networks of cracks (`models.cracks`, `distributions.PowerLaw`)
+
+Rocks, concretes and ceramics hold cracks long before they break: the microcracks of a granite,
+the joints of a rock mass in sets of one orientation, the fractures that carry the flow of an
+aquifer. The model `cracks` draws them as flat convex bodies in a matrix, with the measures
+that rock mechanics and the mechanics of cracked solids use: their density, the intersections
+of their network, its percolation and the moduli of the cracked solid.
+
+**Cracks.** A crack is an oblate spheroid of semi-axes $a$, $b = e\,a$ and $c$ (the
+penny-shaped crack of Eshelby and of Budiansky & O'Connell, elliptic for an elongation
+$e < 1$), a flat cylinder (a disc) or a flat prism on a regular polygon inscribed in the
+circle of radius $a$ (the polygonal fractures of discrete fracture networks, Dershowitz &
+Einstein 1988), its aperture $2c$ a part of its diameter $2a$. Its normal follows a law of
+axes (§2): isotropic, the law of Fisher (1953) about the pole of a set of
+joints, of density $\kappa e^{\kappa\cos\theta}/(4\pi\sinh\kappa)$ in the angle $\theta$ to
+the pole, or a mixture of several sets (Priest 1993); it is turned at random about its normal.
+The diameters follow any law, in particular the truncated power law of the fractures of rocks
+over decades of sizes (Bonnet et al. 2001): the density $C x^{-\alpha}$ on $[x_0, x_1]$, with
+$C = (1-\alpha)/(x_1^{1-\alpha} - x_0^{1-\alpha})$ and the moments
+$E[X^k] = C\,(x_1^{k+1-\alpha} - x_0^{k+1-\alpha})/(k+1-\alpha)$ ($C\ln(x_1/x_0)$ when
+$k + 1 = \alpha$; log-uniform for $\alpha = 1$), drawn by inverting its distribution function
+$F(x) = (x^{1-\alpha} - x_0^{1-\alpha})/(x_1^{1-\alpha} - x_0^{1-\alpha})$
+(`{type: power_law, exponent, low, high}`). The centres are a Poisson process, the cracks
+free to intersect, or a random sequential addition, no two cracks closer than a gap (the
+distance of their bodies by the algorithm of Gilbert, Johnson & Keerthi, §165).
+
+**Density.** With $A$ and $P$ the area and perimeter of the midplane of a crack, the crack
+density of Budiansky & O'Connell (1976) is $\varepsilon = (2/\pi V)\sum A^2/P$, which is
+$N\langle a^3\rangle/V$ for circular cracks of radii $a$; the area of the cracks per unit
+volume (one face) $P_{32} = \sum A/V$; their porosity $\sum v/V$ ($1 - e^{-n E[v]}$ for a
+Poisson network of $n$ cracks per unit volume). A realization of a target $\varepsilon$ or
+$P_{32}$ draws sizes until the sum of the measures of its cracks reaches the target times the
+volume (within the last crack), so that the density of every realization is the target. The
+perimeter of an ellipse of semi-axes $a$ and $b$ is that of Ramanujan's second formula,
+$\pi(a+b)\,[1 + 3h/(10 + \sqrt{4 - 3h})]$ with $h = ((a-b)/(a+b))^2$.
+
+**Intersections.** Two cracks meet when the centre of one falls in the excluded volume of the
+other, the volume of the Minkowski sum of the first and of the reflection of the second. For
+flat convex cracks of normals at the angle $\gamma$, the mixed volumes of the sum give
+$V_{ex} = A_1 w_2(n_1) + A_2 w_1(n_2)$, $w_2(n_1)$ the width of the second crack along the
+normal of the first: $\sin\gamma$ times its width in its plane along the line of the planes,
+whose mean over the turns of the crack in its plane is $P_2/\pi$ (Cauchy), so that $V_{ex} = \sin\gamma\,(A_1P_2 + A_2P_1)/\pi$ — $4\pi a^3\sin\gamma$ for two discs of
+radius $a$, $\pi^2a^3$ on average over isotropic normals ($\langle\sin\gamma\rangle = \pi/4$;
+Charlaix 1984). A crack of a Poisson network of $n$ cracks per unit volume, of sizes and
+normals independent, meets on average
+$$\rho' = n\,\frac{2\langle\sin\gamma\rangle}{\pi}\,E[A]\,E[P]$$
+others ($n\pi^2\langle a\rangle\langle a^2\rangle$ for isotropic discs), $\langle\sin\gamma
+\rangle = E|n_1\times n_2|$ over two normals of the law (by its rule of quadrature). Expressed
+by $\rho'$, the threshold of percolation of random convex fractures barely depends on their
+shape: near $\rho'_c \approx 2.3$ (Huseby, Thovert & Adler 1997; de Dreuzy, Davy & Bour 2000 for
+laws of sizes). The theory gives $\rho'$ for cracks of no thickness; an aperture adds a little.
+
+**Clusters and percolation.** The intersections found exactly (the bodies closer than a
+billionth of their radius, by GJK) join the cracks into clusters (a search through their
+graph). In a periodic box, each crack reached by the search takes a position, that of the crack
+it was reached from plus the displacement between their nearest images; a cluster that reaches
+a crack again at a position that differs by a period wraps around the box along that axis: an
+infinite cluster of the periodic medium, which percolates (the criterion of wrapping of Newman
+& Ziff 2001). In a box that is not periodic, a cluster percolates along an axis when it holds
+cracks across each of its two faces.
+
+**Moduli of the cracked solid.** A circular crack of radius $a$ in an isotropic matrix of
+Young's modulus $E_0$ and Poisson's ratio $\nu_0$ opens under a normal traction $\sigma$ by
+$\langle b\rangle = 16(1-\nu_0^2)a\sigma/(3\pi E_0)$ on average over its area, and slides under
+a shear traction $\tau$ by $32(1-\nu_0^2)a\tau/(3\pi(2-\nu_0)E_0)$. Without interactions
+between the cracks (Kachanov 1992), their extra compliance is
+$$\Delta S_{ijkl} = h\left[\tfrac14(\delta_{ik}\alpha_{jl} + \delta_{il}\alpha_{jk} +
+\delta_{jk}\alpha_{il} + \delta_{jl}\alpha_{ik}) - \tfrac{\nu_0}{2}\beta_{ijkl}\right],\quad
+h = \frac{32(1-\nu_0^2)}{3(2-\nu_0)E_0},$$
+with the crack density tensors $\alpha = (1/V)\sum a^3 n\otimes n$ and $\beta = (1/V)\sum a^3
+n\otimes n\otimes n\otimes n$ (the cracks of other shapes counted as circular cracks of the
+same $A^2/P$). For isotropic normals ($\alpha = \varepsilon I/3$),
+$E_0/E = 1 + 16(1-\nu_0^2)(10-3\nu_0)\varepsilon/(45(2-\nu_0))$, $G_0/G = 1 +
+32(1-\nu_0)(5-\nu_0)\varepsilon/(45(2-\nu_0))$ and $K_0/K = 1 + 16(1-\nu_0^2)\varepsilon/
+(9(1-2\nu_0))$, the last for any law of normals (it depends on $\mathrm{tr}\,\alpha =
+\mathrm{tr}\,\beta = \varepsilon$ alone); across parallel cracks $E_0/E_n = 1 +
+16(1-\nu_0^2)\varepsilon/3$, along them $E = E_0$. The summary of a realization gives the
+moduli of its own tensors along the axes; the theory those of the law of the model. The
+self-consistent scheme of Budiansky & O'Connell (1976) puts each crack in the cracked solid:
+its Poisson's ratio $\bar\nu$ solves
+$\varepsilon = 45(\nu_0-\bar\nu)(2-\bar\nu)/(16(1-\bar\nu^2)(10\nu_0 - 3\nu_0\bar\nu - \bar\nu))$
+(by bisection on $[0, \nu_0]$), then $\bar E/E_0 = 1 - 16(1-\bar\nu^2)(10-3\bar\nu)\varepsilon/
+(45(2-\bar\nu))$, $\bar G/G_0 = 1 - 32(1-\bar\nu)(5-\bar\nu)\varepsilon/(45(2-\bar\nu))$,
+$\bar K/K_0 = 1 - 16(1-\bar\nu^2)\varepsilon/(9(1-2\bar\nu))$, all vanishing at
+$\varepsilon = 9/16$.
+
+Validated in `tests/test_cracks.py`: the crack density of a realization the target within the
+last crack, its $P_{32}$ and porosity the sums over its cracks, the porosity of polygonal
+cracks that of random points within 15 %; the mean number of intersections of Poisson networks
+of spheroids, elliptic pentagons and discs of a set of Fisher's law that of the excluded volume
+within 8 %; a dense network percolating along the three axes and a sparse one along none,
+cracks kept apart that never meet, a ring of three cracks wrapping around the box; the
+isotropic moduli of non-interacting cracks from the tensors of an isotropic rule within 1e-3,
+the bulk modulus of any law exact, the modulus across parallel cracks exact; the Poisson's ratio
+of the self-consistent scheme that of its bulk and shear moduli, its dilute limit that of
+non-interacting cracks; the moments, distribution function and draws of the power law.
+
+## 176. Topologically interlocked structures (`models.interlocking`)
+
+Blocks laid side by side in a layer can hold one another against every move out of their
+places by their shapes alone, the layer held by a frame about it: each block is locked by its
+neighbours, so that a crack that breaks one stops at its faces and a block can be taken out
+only from the edge (Dyskin et al. 2001, 2003; Estrin, Dyskin & Pasternak 2011). The model
+`interlocking` builds such layers.
+
+**Blocks of tilted faces.** On a tiling of the plane by squares or regular hexagons whose
+neighbouring centres are $s$ apart, the face of a block over the edge $k$ of its tile, of
+outward horizontal normal $h_k$, is the plane of outward normal $n_k = \cos\theta\,h_k +
+\sigma_k\sin\theta\,e_z$ through the edge in the midplane of the layer ($n_k\cdot x =
+(s/2)\cos\theta$), tilted by $\theta$ from the normal of the layer, $\sigma_k = \pm1$ in turn
+around the tile: the block narrows upwards across the faces of $\sigma_k = +1$, which hold it
+against upward moves (a move $d$ of the block into its neighbour, $n_k\cdot d > 0$, is
+stopped), and widens across the others, which hold it against downward ones. The face of the
+neighbour over the same edge is the same plane, of normal $-n_k$: on hexagons the faces of
+opposite edges alternate in type, so that all the blocks are alike; on squares the two faces
+of opposite edges are of one type, and the blocks alternate as a checkerboard, each a quarter
+turn of its neighbours. The blocks are the intersections of these half spaces (cut by the two
+faces of the layer, or closed by their tilted faces alone into an edge or a vertex), their
+joints moving every face inwards by half their width.
+
+A block is held when no translation $d$ moves it away from all its neighbours: when $n_k\cdot d
+\le 0$ for all its faces against them has no solution but $d = 0$, which six linear programs
+decide (the largest $\pm d_i$ over $|d_i| \le 1$). Faces tilted in turn hold a block whatever
+the tilt ($n_k + n_{k+1}$ has no horizontal part on hexagons, and the sums of opposite faces
+are $\pm 2\sin\theta\,e_z$ on squares); vertical faces leave it free to slide out of the
+layer, and faces all tilted the same way leave it a slanted slide.
+
+**Platonic solids.** The tetrahedron, the cube and the octahedron interlock this way
+(Dyskin et al. 2003; Kanel-Belov et al. 2010). The regular tetrahedron of edge $2s$ has a
+square middle section of side $s$ between two opposite edges, its faces tilted by
+$\arctan(1/\sqrt2) \approx 35.26°$ from that section's normal: the whole blocks of the square
+tiling at that tilt. The cube of edge $s\sqrt{2/3}$ standing on a body diagonal has a regular
+hexagon of width $s$ across flats as middle section, its faces tilted by the same angle (their
+normals at $\arccos(1/\sqrt3)$ from the diagonal): the whole blocks of the hexagonal tiling. The
+octahedron of edge $2s/\sqrt3$ with a threefold axis across the layer has the same middle
+hexagon, its six slanted faces tilted by $\arctan(1/(2\sqrt2)) \approx 19.47°$ (normals at
+$\arccos(1/3)$ from the axis) and its two others the faces of the layer, $2\sqrt2 s/3$ apart.
+Each slanted face meets the face of the neighbour across it on their common part, the
+intersection of two convex polygons of a plane (clipped by the algorithm of Sutherland &
+Hodgman): half of the face for the tetrahedra (two inverted triangles sharing their middle
+line meet in a rhombus) and the octahedra, a quarter for the cubes (a square and its
+reflection through the middle of a line between the midpoints of two adjacent edges); the
+blocks fill $2/3$, $4/9$ and $8/9$ of the slab of their height.
+
+**Osteomorphic blocks.** Blocks of curved contacts are held by fewer neighbours (Dyskin et al.
+2003): in rows along $x$ of a width $w$, in the bond of bricks, the ends of the blocks of a
+row are the surfaces $x = kL + g(y, z)$, $g = A\sin(\pi z/h)\sin(2\pi y/w)$, $y$ across the row
+from its side and $z$ from the midplane of the layer of thickness $h$. Over $0 < y < w/2$ the
+end slants one way across the layer ($\partial g/\partial z > 0$), over $w/2 < y < w$ the
+other, so that each block is held against upward and downward moves by either neighbour along
+its row, and against moves along $y$ by the changing sign of $\partial g/\partial y$; the
+outward normals of its ends, $\pm(1, -g_y, -g_z)$ normalized, leave it no translation (the same
+linear programs on a grid of them). As the two ends of a block are translates of one another,
+its volume is that of a brick, $Lwh$; with joints of width $t$ along the rows, between them and
+between layers, the blocks fill $(1 - t/L)(1 - t/w)(1 - t/h)$ of the layers. A point belongs to
+the block of the layer, row and place along the row that its coordinates give at once.
+
+Validated in `tests/test_interlocking.py`: the tetrahedra, cubes and octahedra of the
+construction regular (their edges, their volumes), their contacts of a half, a quarter and a
+half of their faces, their shares of the slab $2/3$, $4/9$ and $8/9$, held; blocks of faces
+tilted in turn held, of vertical faces or faces tilted one way free, their contacts shrinking
+with the tilt; two layers of square blocks in a periodic box of the count of the tiling, no two
+blocks nearer than the joint, quarter turns between neighbours, the share of the blocks that of
+the theory at random points within 0.005; osteomorphic blocks on either side of their curved
+ends, of equal volumes within 5 % at random points, held, the share of their stacked layers
+with joints that of the theory.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19314,3 +19481,39 @@ See [specification.md](specification.md#14-references). In addition:
 * Dantzig, J. A., Rappaz, M. (2016). *Solidification*, 2nd ed. EPFL Press.
 * Kurz, W., Fisher, D. J. (1998). *Fundamentals of Solidification*, 4th ed. Trans Tech
   Publications.
+
+* Bonnet, E., Bour, O., Odling, N. E., Davy, P., Main, I., Cowie, P., Berkowitz, B. (2001).
+  Scaling of fracture systems in geological media. *Rev. Geophys.* 39, 347–383.
+* Budiansky, B., O'Connell, R. J. (1976). Elastic moduli of a cracked solid. *Int. J. Solids
+  Struct.* 12, 81–97.
+* Charlaix, E. (1984). Percolation threshold of a random array of discs: a numerical
+  simulation. *J. Phys. A* 17, L795–L798.
+* de Dreuzy, J.-R., Davy, P., Bour, O. (2000). Percolation parameter and percolation-threshold
+  estimates for three-dimensional random ellipses with widely scattered distributions of
+  eccentricity and size. *Phys. Rev. E* 62, 5948–5952.
+* Dershowitz, W. S., Einstein, H. H. (1988). Characterizing rock joint geometry with joint
+  system models. *Rock Mech. Rock Eng.* 21, 21–51.
+* Fisher, R. (1953). Dispersion on a sphere. *Proc. R. Soc. Lond. A* 217, 295–305.
+* Huseby, O., Thovert, J.-F., Adler, P. M. (1997). Geometry and topology of fracture systems.
+  *J. Phys. A* 30, 1415–1444.
+* Kachanov, M. (1992). Effective elastic properties of cracked solids: critical review of
+  some basic concepts. *Appl. Mech. Rev.* 45, 304–335.
+* Newman, M. E. J., Ziff, R. M. (2001). Fast Monte Carlo algorithm for site or bond
+  percolation. *Phys. Rev. E* 64, 016706.
+* Priest, S. D. (1993). *Discontinuity Analysis for Rock Engineering*. Chapman & Hall.
+
+* Dyskin, A. V., Estrin, Y., Kanel-Belov, A. J., Pasternak, E. (2001). Toughening by
+  fragmentation — how topology helps. *Adv. Eng. Mater.* 3, 885–888.
+* Dyskin, A. V., Estrin, Y., Kanel-Belov, A. J., Pasternak, E. (2003). Topological
+  interlocking of platonic solids: a way to new materials and structures. *Philos. Mag.
+  Lett.* 83, 197–203.
+* Dyskin, A. V., Estrin, Y., Pasternak, E., Khor, H. C., Kanel-Belov, A. J. (2003). Fracture
+  resistant structures based on topological interlocking with non-planar contacts. *Adv.
+  Eng. Mater.* 5, 116–119.
+* Estrin, Y., Dyskin, A. V., Pasternak, E. (2011). Topological interlocking as a material
+  design concept. *Mater. Sci. Eng. C* 31, 1189–1194.
+* Kanel-Belov, A. J., Dyskin, A. V., Estrin, Y., Pasternak, E., Ivanov-Pogorelov, I. A.
+  (2010). Interlocking of convex polyhedra: towards a geometric theory of fragmented solids.
+  *Moscow Math. J.* 10, 337–342.
+* Sutherland, I. E., Hodgman, G. W. (1974). Reentrant polygon clipping. *Commun. ACM* 17,
+  32–42.
