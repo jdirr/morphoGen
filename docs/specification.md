@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.272 |
-| Date | 2026-12-02 |
+| Version | 1.278 |
+| Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
 
@@ -389,6 +389,8 @@ centred on morphological modelling.
 | Delivered | FR-H57 (`fracture.pfczm`, `fracture.disorder`, `fracture.directions`, [theory.md](theory.md) §152): the cell of pixels on a torus, the degradation of the linear softening law with $a_1$ of each pixel, the Rankine driving force and its history, projected Newton under the bounds of the damage, the modulus of the damaged cell at the end of each step; the adjoint of the whole path (elastic solves, maxima, damages with their active sets frozen) against central differences to $10^{-7}$; the multipliers by the Fourier modes of the torus; `fracture_rose` and `direction_dependence` |
 | Delivered | FR-O8 (`optimization.fracture`, a section `fracture_design` of `morphogen optimize`, the template `optimize_fracture`, [theory.md](theory.md) §153): CVaR over batches of realizations and random directions, the grey penalty, the periodic filter and the sensitivity filter, MMA with a move limit and an exact shift of the volume, the gated continuation, the minimum of the local volume, warm starts, processes, checkpoints from which a stopped run goes on exactly; the stiffness rises steadily under it; the work, rugged, needs the long runs of the paper (1000 iterations on 100 × 100 pixels): short ones keep the network of a warm start without improving on it, and 600 iterations from a uniform start on 48 × 48 pixels grow a closed-cell polydisperse foam whose work depends on the direction as little as a Voronoi foam's (D 0.10) but stays 10 % below it; at the size of the paper (100 × 100 pixels, 1000 iterations, 4.5 h on four processes) the foam's work beats the honeycombs' and the Voronoi foam's by 10 to 22 % (that of its worst direction by 22 to 63 %) and depends the least on the direction (D 0.086), its stiffness and strength 12 to 29 % lower |
 | Delivered | FR-M10 (`analysis.motifs`: `motif_cell`, `cellular_descriptors`, `nearest_motif`), FR-I12 (the tools *Fracture design of a cell* and *Fracture of a cell in every direction*) |
+| Alloys: precipitates (2026-12-03) | The precipitates of metallic alloys: particles of every shape (spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra) of a law of sizes (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates), turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions or after a law of their axes, placed at random with a smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands. |
+| Delivered | FR-G48 (`precipitates`, `models.particles`, `kernels.convex`, `distributions.LSW`, the template `precipitates`, [theory.md](theory.md) §165–166): bodies of convex primitives and their clumps, their 1-Lipschitz implicit functions, their distances by the algorithm of Gilbert, Johnson & Keerthi (exact; checked against linear and quadratic programming), random sequential addition with an exact gap, hard-particle Monte Carlo packing by growth and uniaxial compaction, the structure `particles` (voxels, labels, orientations, functions of the phases at any point, contacts, the spacing and gaps of the neighbours); the precipitates by equivalent diameters and proportions, their orientations on the variants of {hkl} and <uvw> of the cubic crystal of the matrix, the placements `random`, `boolean`, `lattice`, `clustered`, `rows`, `bands`; the specific surface, the mean width and the sections per unit area, the mean free path and the Poisson spacing in closed form |
 
 ## 4. Scope
 
@@ -471,6 +473,7 @@ version, 0.1).
 | FR-G33 | Strut lattices: the octahedral and rhombic dodecahedral cells, struts added along an axis (the edges of the cube or its axis), struts curved into circular arcs, custom cells of struts given by their ends | S | 1d |
 | FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
 | FR-G35 | Stranded structures: strands of helical wires in layers (cross-lay, equal lay, given radii and lay angles) and ropes of strands about a core strand (nested helices), periodic along their axis, their phases by layer, exact distances to their wires | S | 1d |
+| FR-G48 | Precipitates in a matrix: particles of a shape (spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, polyhedra) of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner among them) and of aspect ratios, oriented at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions or by a law of their axes, placed at random with a smallest distance between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form | S | 1d |
 
 ### 5.2 Representations
 
@@ -1490,6 +1493,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.270 | 2026-12-02 | The fracture of periodic cells of the plane by the phase-field cohesive zone model, their solid disordered, the exact derivatives of the path; their fracture in every direction (FR-H57, §3.12) |
 | 1.271 | 2026-12-02 | Cells designed for their fracture: stochastic fracture topology optimization (FR-O8, §3.12) |
 | 1.272 | 2026-12-02 | Canonical cellular motifs and their descriptors; the tools of the interface (FR-M10, FR-I12, §3.12) |
+| 1.278 | 2026-12-03 | Alloys: precipitates of every shape on the variants of the crystal of their matrix, placed with an exact gap; convex particles and their packing (FR-G48, §3.12) |
 
 ## 14. References
 

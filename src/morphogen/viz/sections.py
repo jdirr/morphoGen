@@ -90,6 +90,7 @@ from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalSt
 from morphogen.models.nested_grains import NestedGrainStructure
 from morphogen.models.osteons import OsteonStructure
 from morphogen.models.part import PartStructure
+from morphogen.models.particles import ParticleStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.scale_rich import ScaleRichStructure
@@ -135,6 +136,7 @@ _AXES = "xyz"
 #: queries, or kernels of the cell centres of any grid).
 _POINTWISE = (
     PrimitiveUnion,
+    ParticleStructure,
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,

@@ -1062,6 +1062,38 @@ morphogen run ebsd.yaml
 
 ::::
 
+## Metallic alloys
+
+Microstructures of alloys: precipitates of every shape on the variants of their matrix, and the structures that their transformations leave.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-precipitates
+
+```{image} _static/gallery/precipitates.png
+:alt: precipitates
+:loading: lazy
+```
+
+**`precipitates`** — Plates of theta prime on the {100} planes of a turned aluminium crystal, their sizes coarsened by Ostwald ripening (the law of Lifshitz, Slyozov and Wagner), placed at random 5 nm apart at least.
+
+```bash
+morphogen template precipitates -o precipitates.yaml
+morphogen run precipitates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/precipitates.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
 ## Foams and lattices
 
 Architected materials: strut and plate lattices, regular or not, hierarchical lattices, fractal sponges and foams.

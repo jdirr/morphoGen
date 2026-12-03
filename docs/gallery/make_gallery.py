@@ -308,6 +308,16 @@ FAMILIES = [
         ],
     ),
     (
+        "Metallic alloys",
+        "Microstructures of alloys: precipitates of every shape on the variants of their "
+        "matrix, and the structures that their transformations leave.",
+        [
+            ("precipitates", "Plates of theta prime on the {100} planes of a turned aluminium "
+             "crystal, their sizes coarsened by Ostwald ripening (the law of Lifshitz, Slyozov "
+             "and Wagner), placed at random 5 nm apart at least."),
+        ],
+    ),
+    (
         "Foams and lattices",
         "Architected materials: strut and plate lattices, regular or not, hierarchical "
         "lattices, fractal sponges and foams.",

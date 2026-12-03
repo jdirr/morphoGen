@@ -241,6 +241,18 @@ CONFIGS = {
         },
         False,
     ),
+    "precipitates": (
+        {
+            "shape": "plate",
+            "aspect_ratio": 0.2,
+            "diameter": {"type": "lsw", "mean": 0.8},
+            "volume_fraction": 0.05,
+            "orientation": "{100}",
+            "crystal": [10.0, 20.0, 30.0],
+            "gap": 0.05,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

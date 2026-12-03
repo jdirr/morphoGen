@@ -1,0 +1,26 @@
+# Plate-shaped precipitates on the {100} planes of the crystal of an aluminium matrix (the
+# theta-prime plates of Al-Cu): discs a twentieth as thick as wide, their equivalent
+# diameters coarsened by Ostwald ripening (the law of Lifshitz, Slyozov and Wagner), placed
+# at random 5 nm apart at least, along the three variants of the crystal turned by its
+# Bunge angles. Lengths in micrometres.
+model:
+  type: precipitates
+  shape: plate
+  aspect_ratio: 0.05               # thickness over diameter
+  diameter: {type: lsw, mean: 0.045}  # equivalent diameters (um)
+  volume_fraction: 0.03
+  orientation: "{100}"             # the normals of the plates on the cube axes of the crystal
+  crystal: [20.0, 35.0, 10.0]      # the orientation of the matrix (degrees)
+  gap: 0.005                       # the smallest distance between two plates (um)
+domain:
+  size: 1.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/precipitates
+  name: plates
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, specific_surface]

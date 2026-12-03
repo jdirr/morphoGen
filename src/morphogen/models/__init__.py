@@ -87,6 +87,10 @@
                              the coarsening of its pattern
 ``microgen``                 A shape of Microgen (3MAH): TPMS sheets and skeletons, spinodoids,
                              primitives, by their fields (needs the package microgen)
+``precipitates``             Precipitates of a shape (spheres, cuboids, plates, needles,
+                             lenses, polyhedra) of a law of sizes, oriented on the variants of
+                             the crystal of the matrix, placed at random with a gap, on a
+                             lattice, in clusters, rows or bands
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -155,7 +159,9 @@ from morphogen.models.nested import (
 from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
+from morphogen.models.particles import ParticleStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
+from morphogen.models.precipitates import Precipitates
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
@@ -229,10 +235,12 @@ __all__ = [
     "Osteons",
     "Part",
     "PartStructure",
+    "ParticleStructure",
     "PenetrableSpheres",
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",
+    "Precipitates",
     "PrimitiveUnion",
     "PrismaticCells",
     "RandomLaminate",

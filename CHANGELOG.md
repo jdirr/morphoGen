@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+* Precipitates in a matrix, the first of the models of metallic alloys (the model
+  `precipitates`; [docs/models.md](docs/models.md#precipitates), [docs/theory.md](docs/theory.md)
+  §165–166). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,
+  rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent
+  diameters and of aspect ratios; turned at random, aligned with the crystal of the matrix,
+  on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β''
+  along <100>) or after a law of their axes, with a scatter; placed at random at least a gap
+  apart, as a Boolean model, on a cubic, bcc, fcc or hexagonal lattice with a disorder, in
+  clusters (Matérn), in rows or in bands. The law `lsw` of the distributions: the sizes of
+  precipitates coarsened by Ostwald ripening (Lifshitz & Slyozov 1961; Wagner 1961). Their
+  specific surface, mean width, number of sections per unit area of a plane, mean free path
+  and Poisson spacing in closed form; the spacing and gaps of the neighbours of a
+  realization. Beneath them, convex particles and their clumps for any model
+  (`morphogen.models.particles`, `morphogen.kernels.convex`): their 1-Lipschitz implicit
+  functions, their exact distances by the algorithm of Gilbert, Johnson & Keerthi, random
+  sequential addition with an exact gap, hard-particle Monte Carlo packing by growth and
+  uniaxial compaction, and the structure `particles` (voxels, labels and orientations,
+  functions of the phases at any point for the exact meshes, contacts). The template
+  `precipitates`, its card in the gallery, the family *Metallic alloys* of the interface.
+
 * Cells of the plane designed for their fracture, after Berkovich & Buehler (2026,
   stochastic fracture topology optimization; [docs/design.md](docs/design.md#cells-designed-for-their-fracture),
   [docs/theory.md](docs/theory.md) §152–153). Periodic cells of pixels that break by the

@@ -24,6 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates |
 
 ## 1. Boolean models
 
@@ -17500,6 +17501,178 @@ direction more than those of the canonical cells (D 0.15 and 0.07, against 0.01 
 (a distance of 5.0; the foam 5.8): its small pores, between walls shorter than twice the
 mean wall, lower the count of neighbours and the valence (4 each).
 
+## 165. Convex particles and their clumps: implicit functions, GJK, placement and packing (`models.particles`, `kernels.convex`)
+
+The particles of the models of alloys and of discrete assemblies (§166–§177) are bodies made
+of one convex primitive or a clump of several, each a shape in its own frame,
+$x = c + R\,y$ ($c$ its centre, the columns of $R$ its axes in the sample): a sphere, an
+ellipsoid of semi-axes $(a, b, c)$, a superellipsoid
+$|y_1/a|^p + |y_2/b|^p + |y_3/c|^p \le 1$ ($p \ge 2$: a cuboid rounded at its edges, a box
+as $p \to \infty$), a box, a cylinder (a disc, a rod), a capsule (a needle), a biconvex
+lens (the intersection of two balls of radius $R = (a^2 + c^2)/2c$, of rim radius $a$ and
+half thickness $c$), or a convex polyhedron of a table (the five Platonic solids, the
+cuboctahedron, the truncated octahedron, the rhombic dodecahedron, or one's own),
+stretched by $(a, b, c)$ along its axes. A primitive of a clump is placed in the frame of
+its body ($c_b + R_b o_p$, axes $R_b Q_p$).
+
+**Implicit functions.** Each shape has a function $\varphi$ negative inside, zero on its
+surface and 1-Lipschitz (§11): the signed distance for spheres, boxes, cylinders and
+capsules; for lenses and polyhedra, the largest of the signed distances to the balls and
+half-spaces they are the intersection of (the distance inside, a lower bound outside); for
+ellipsoids and superellipsoids $\varphi = \min(a, b, c)\,(\|y/s\|_p - 1)$, 1-Lipschitz since
+$\|u\|_p \le \|u\|_2$ for $p \ge 2$ (a lower bound of the distance outside). The function of
+the phase of a set of bodies is the smallest over them, that of the matrix minus the
+smallest over all. Since a primitive holds the ball of its inner radius $r_\mathrm{in}$
+about its centre and its function is a largest of signed distances to sets that hold that
+ball, the set $\{\varphi \le t\}$ lies in the primitive scaled by $1 + t/r_\mathrm{in}$
+about its centre: the functions below a band $t$ are found within
+$r\,(1 + t/r_\mathrm{in})$ of the centres ($r$ the bounding radius), and those of the
+points and of the voxels near the interfaces are exact whatever the elongation of the
+shapes.
+
+**Distances (Gilbert, Johnson & Keerthi 1988).** The support function of a convex set $K$
+gives its point farthest along a direction $u$, $s_K(u) = \arg\max_{x\in K} u\cdot x$: in
+closed form for every shape (a superellipsoid: $y_i = s_i\,\mathrm{sgn}(w_i)|w_i|^{q-1}/
+\|w\|_q^{q-1}$, $w = s\circ u$, $q = p/(p-1)$; a lens: the point of a cap or of the rim
+circle by the angle of $u$ to the axis; a polyhedron: its farthest vertex). The distance
+of two convex sets $A$ and $B$ is the norm of the point of $A - B$ nearest the origin,
+$s_{A-B}(u) = s_A(u) - s_B(-u)$; GJK approaches it by simplices of support points, the
+point $v$ of each simplex nearest the origin (Ericson 2005, §5.1) and $w = s_{A-B}(-v)$
+giving the bounds $v\cdot w/|v| \le d \le |v|$: a test against a gap $g$ ends as soon as one
+of them settles it, a distance as soon as they agree within $10^{-10}$ (or 5 % for the
+lower bounds of the packing), and two shapes overlap when a tetrahedron of the simplex
+holds the origin. The distance of two bodies is the smallest over the pairs of their
+primitives, the pairs whose inner balls overlap at once 0 and those whose bounding balls
+are farther than the gap skipped.
+
+**Random sequential addition.** The bodies of fixed axes are placed one after another (the
+largest first), each at the first trial centre where it comes no closer than $g$ to those
+already placed (linked cells at least as large as the largest distance of interaction;
+the nearest periodic images): a hard-core process whose gap is exact for any shapes; the
+trials are uniform in the box, or drawn about the centre of a cluster, along a row or in a
+band (§166).
+
+**Packing by growth.** Denser assemblies come from hard-particle Monte Carlo: placed at
+random at the scale $s_0$ that fills a quarter of the box, the bodies are moved (a random
+translation and a rotation about a random axis, rejected when it brings the body into
+contact with another; the steps adapted to an acceptance near a third) and grown, each by a
+part $\gamma$ of its clearance $d$ (a lower bound of its distance to the nearest body)
+over its bounding radius $r$, $s' = s + \gamma\,(d - \varepsilon)/r$: scaled about its
+centre by $s'/s$, the body moves within $(s' - s)\,r < d$ of itself, so that no growth
+needs a test ($\varepsilon = 10^{-9}\,r_\max$ above the round-off of the distances). Each
+body grows as its neighbours leave it room, and no single contact holds the others back as
+an affine compression of the box does; slow growths ($\gamma$ small) let the assembly
+rearrange and pack denser, fast ones jam it sooner (cubes: 0.56 at $\gamma = 0.02$, 0.46
+at 0.1, for 200 cubes). The packing stops when every body has its size, or when the mean
+scale has not grown by $10^{-5}$ in a number of sweeps (jammed; the bodies left smaller).
+A uniaxial compaction compresses the box along one axis instead, by trial affine
+compressions $e^{-u\delta}$ rejected when they make two bodies overlap (the isobaric moves
+of an infinite pressure), $\delta$ adapted to their acceptance.
+
+**Rasterization.** The voxels whose centres a body's primitives hold take its label (the
+bodies, then the matrix); a periodic box sees the images of the bodies through its faces.
+
+Validated in `tests/test_convex_particles.py`: the distances of spheres, boxes (turned
+too), ellipsoids, cylinders, capsules and lenses whose nearest points are known; 150
+random pairs of Platonic solids: overlapping exactly when the linear programme of their
+half-spaces has an interior point, at the distance of the quadratic programme over the
+convex combinations of their vertices within $10^{-6}$; the volumes and areas of the
+Platonic solids by their edges, the mean widths of the tetrahedron ($3\ell\arccos(-1/3)/
+2\pi$), the cube, the cylinder and the capsule, the volumes of the lens and of the rounded
+cuboid between its ellipsoid and its box, the areas of ellipsoids against Legendre's
+closed form of the spheroid; bodies of seven shapes placed with a gap of 0.1: no two
+closer than 0.099, the voxels at their exact volumes within 1 % (supersampled too), the
+functions of the points negative exactly on them, 1-Lipschitz, those of the grid of the
+sign of its voxels, the geometry back from its dictionary; equal spheres grown to 0.5
+without overlap, their contacts at the distances of their centres; cubes compressed along
+one axis, the box shorter along it only, without overlap; the variants of the cubic
+families.
+
+## 166. Precipitates (`models.precipitates`, `distributions.LSW`)
+
+The model `precipitates` places particles of a shape (§165) in a matrix: their
+**equivalent diameters** $d$ (the diameter of the sphere of the same volume) of any law,
+the semi-axes of a particle $s\,(\alpha, \beta, \gamma)$ with $s^3 V_1 = \pi d^3/6$ ($V_1$
+the volume of the shape at the unit scale), and its proportions an aspect ratio (a plate,
+a rod or a lens: its thickness or length over its diameter; a needle, a capsule, its whole
+length over its diameter) or its relative semi-axes. Their number comes from the volume
+fraction (sizes drawn until their volumes come closest to $f V$), a number density or a
+number.
+
+**Coarsened sizes.** Ostwald ripening drives the radii towards the law of Lifshitz &
+Slyozov (1961) and Wagner (1961): $u = r/\bar r$ of density
+
+$$
+h(u) = \tfrac49\,u^2\Big(\frac{3}{3+u}\Big)^{7/3}\Big(\frac{3/2}{3/2-u}\Big)^{11/3}
+\exp\Big(-\frac{u}{3/2-u}\Big), \qquad 0 \le u < 3/2,
+$$
+
+whose integral and mean are 1: the law `lsw` of a mean (of radii or of diameters alike),
+drawn by the inverse of its distribution function on 4097 nodes, its moments by
+Gauss–Legendre quadrature.
+
+**Orientations.** `random` draws uniform rotations (unit quaternions uniform on the
+3-sphere); `aligned` gives each particle the axes of the crystal of the matrix
+(`crystal`, Bunge angles: the axes $g^T$ for $g$ the passive rotation, crystal $= g$
+sample) or of the box; a family of the cubic crystal ($\{100\}$, $\{110\}$, $\{111\}$,
+$\{112\}$, $\langle uvw\rangle$...) puts the third axis of each particle (the normal of a
+plate, the axis of a needle) along one of its variants with equal probabilities, its
+first axis along a cube axis or a $\langle110\rangle$ of the plane of the variant — the
+$\theta'$ plates of Al–Cu and the $\gamma''$ discs of Inconel 718 on $\{100\}$ (three
+variants), the T1 and $\eta'$ plates on $\{111\}$ (four), the $\beta''$ needles of
+Al–Mg–Si along $\langle100\rangle$; a law of directions (`axis_law`) draws the third axes
+instead (a fibre texture), each particle turned at random about it; `spread` turns every
+particle by a normal law of angles about a random axis.
+
+**Placements.** `random`: random sequential addition with the gap $g$ (§165), the
+smallest distance between the surfaces of two precipitates; `boolean`: independent
+centres; `lattice`: the sites of a cubic, bcc, fcc or hexagonal lattice of whole cells in
+the box, each moved by up to half the `disorder` times the side of the cells along each
+axis and kept $g$ away from the others, the sizes scaled together to the fraction;
+`clustered`: a Matérn cluster process, each particle uniform in the ball of `cluster_radius`
+about the centre of its cluster (`cluster_size` particles each on average; a particle
+that finds no room in its cluster after a thousand trials goes to another); `rows`: along
+lines parallel to an axis placed at random across it, at a mean `spacing` along them
+(precipitates on dislocations, stringers); `bands`: in slabs across an axis, of period
+`spacing` and width `band_width` (segregation bands). The non-periodic windows are cut from a
+periodic box larger by two bounding radii and the gap.
+
+**Theory.** For the number density $n_V = f/E[v]$, $E[v] = \pi E[d^3]/6$:
+
+* the specific surface $S_V = n_V\,A_1\,(\pi/6V_1)^{2/3}E[d^2]$ ($A_1$ the area at the unit
+  scale; the shapes of a closed-form area), and the mean free path of the matrix, its mean
+  chord, $\lambda = 4(1-f)/S_V$;
+* the mean width $\bar w$, the mean caliper diameter ($2/4\pi$ times the integral of the
+  support function over the directions: on a Fibonacci sphere of 5810 points, exact for
+  polyhedra within $10^{-4}$; $d$ for spheres, $3\ell/2$ for cubes of edge $\ell$,
+  $(\pi r + H)/2$ for cylinders, $2r + H/2$ for capsules), and the number of sections per
+  unit area of a plane, $N_A = n_V\,E[\bar w]$ (exact for isotropic orientations, or
+  averaged over the directions of the planes), whose spacing is $N_A^{-1/2}$ (the spacing
+  of the obstacles of Orowan in a slip plane);
+* the mean distance from a point of a Poisson process to the nearest other,
+  $\Gamma(4/3)(4\pi n_V/3)^{-1/3} \approx 0.554\,n_V^{-1/3}$ (dilute random precipitates);
+* a Boolean placement: the fraction $1 - e^{-n_V E[v]}$ and the surface
+  $n_V E[A]\,e^{-n_V E[v]}$ (§1).
+
+The realization gives its exact fraction (the volumes of its bodies), the distance of each
+precipitate to its nearest neighbour, centre to centre and surface to surface (GJK among
+its eight nearest centres): the spacing and the gaps of the realization.
+
+Validated in `tests/test_precipitates.py`: spheres at 15 % with a gap of 0.01 within half a
+sphere of the fraction, no gap below 0.01, their voxels at their exact volume, their
+specific surface within the discretization of their number, the mean free path and the
+nearest distance of the theory; random plates whose calipers along the axes average to the
+mean width within 3 %, cut by planes as many times as the sections per unit area within
+6 %; plates on $\{100\}$ of a turned crystal, their normals on its three cube axes, all
+three used, cuboids aligned with the crystal, needles on the six $\langle110\rangle$,
+scattered plates within their spread; an fcc lattice of whole cells whose centres stay
+within the disorder of its sites at the fraction, clusters whose neighbours are closer
+than those of random precipitates, rows on few lines, bands holding every centre, a
+Boolean model at $1 - e^{-f}$; the law LSW (its integral and mean 1, its third moment,
+drawn sizes within a Kolmogorov distance of 0.01, scaled), the largest equivalent diameter
+3/2 of the mean; a window that is not periodic at the fraction, a configuration and the
+errors of the parameters.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18721,3 +18894,11 @@ See [specification.md](specification.md#14-references). In addition:
 * Wu, J., Aage, N., Westermann, R., Sigmund, O. (2018). Infill optimization for additive
   manufacturing — approaching bone-like porous structures. *IEEE Trans. Vis. Comput. Graph.*
   24, 1127–1140.
+
+* Gilbert, E. G., Johnson, D. W., Keerthi, S. S. (1988). A fast procedure for computing
+  the distance between complex objects in three-dimensional space. *IEEE J. Robot. Autom.*
+  4, 193–203.
+* Lifshitz, I. M., Slyozov, V. V. (1961). The kinetics of precipitation from
+  supersaturated solid solutions. *J. Phys. Chem. Solids* 19, 35–50.
+* Wagner, C. (1961). Theorie der Alterung von Niederschlägen durch Umlösen
+  (Ostwald-Reifung). *Z. Elektrochem.* 65, 581–591.

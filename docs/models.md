@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 55 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 56 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -59,6 +59,12 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (MicroStructPy: Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
 | `ebsd` | Measured polycrystals: windows of an orientation map (EBSD: `.ang` and `.ctf` files), its grains found from the disorientations of its points, each with its mean orientation |
+
+### Metallic alloys
+
+| Model | Description |
+|---|---|
+| `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §165–166) |
 
 ### Random functions and reconstructions
 
@@ -348,6 +354,56 @@ homogenization:
         matrix: {young: 3.5, poisson: 0.35}
         fibre_fraction: 0.6
 ```
+
+## Precipitates
+
+`precipitates` places particles of a shape in a matrix ([theory notes](theory.md)
+§165–166): their sizes are equivalent diameters (`diameter`, any law; `{type: lsw, mean:
+...}` the law of Lifshitz, Slyozov and Wagner of precipitates coarsened by Ostwald
+ripening), their proportions an `aspect_ratio` (a plate or a lens: thickness over
+diameter; a rod or a needle: length over diameter) or relative semi-axes (`axes`), the
+cuboids rounded by an `exponent`. They are turned at random, `aligned` with the crystal of
+the matrix (`crystal`, Bunge angles) or put on the variants of a family of its planes or
+directions — the third axis of each, the normal of a plate or the axis of a needle, along
+one of them — and placed at random at least `gap` apart (their distances exact, by the
+algorithm of Gilbert, Johnson & Keerthi), as a Boolean model, on a `lattice` with a
+`disorder`, in clusters, in rows or in bands:
+
+```python
+import morphogen as mg
+
+# theta-prime plates on the {100} planes of a turned aluminium crystal (micrometres)
+plates = mg.models.Precipitates(
+    shape="plate",
+    aspect_ratio=0.05,  # thickness over diameter
+    diameter={"type": "lsw", "mean": 0.045},  # equivalent diameters, coarsened
+    volume_fraction=0.03,
+    orientation="{100}",
+    crystal=[20.0, 35.0, 10.0],
+    gap=0.005,  # the smallest distance between two plates
+)
+micro = plates.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+spacing, gaps = micro.nearest()  # centre to centre, surface to surface (exact)
+print(micro.summary(), gaps.min())
+print(plates.theory())  # S_V, mean width, sections per area, mean free path...
+# needles along <100> in clusters, rounded cubes on a lattice, spheres in bands
+needles = mg.models.Precipitates(
+    shape="needle", diameter=0.02, volume_fraction=0.01, orientation="<100>",
+    placement="clustered", cluster_radius=0.08, cluster_size=10,
+)
+cubes = mg.models.Precipitates(
+    shape="cuboid", exponent=8, diameter=0.1, volume_fraction=0.2,
+    orientation="aligned", placement="lattice", disorder=0.1,
+)
+bands = mg.models.Precipitates(
+    diameter=0.03, volume_fraction=0.05, placement="bands", spacing=0.2, band_width=0.05,
+)
+```
+
+The realization is a structure of particles (`ParticleStructure`): its labels are the
+precipitates then the matrix, each with its phase and orientation (the matrix that of its
+crystal), so that the crystals of an FFT simulation turn with them; its phases have
+implicit functions at any point for the exact meshes.
 
 ## Strands and ropes
 
