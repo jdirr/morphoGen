@@ -1,0 +1,33 @@
+# The calcitic prismatic layer of the shell of the fan mussel Pinna nobilis, in
+# micrometres: prisms of calcite in organic walls 1 um thick, whose sections coarsen from
+# the periostracum toward the nacre (along z) as a two-dimensional polycrystal under
+# normal grain growth (Bayerlein et al. 2014). A window of the main body of the layer,
+# 0.5 mm high: the mean radius of the prisms grows from 24.3 to about 26.8 um (5 um per
+# mm; 3.1 to 5.5 measured on three shells), the smaller prisms lose their sides one by
+# one, taper and end, and the distribution of the radius over its mean stays the same.
+# Each prism is labelled, a crystal of calcite whose c-axis runs along z (the run
+# manifest gives the theory: the mean area at the base and at the top, the constant of
+# von Neumann-Mullins); the walls take about 4 % of the volume.
+model:
+  type: prismatic_layer
+  radius: 26.0                 # radius of the mean area at the base (a mean radius of 24.3)
+  coarsening: 0.9              # growth of the mean area per unit height (um^2 per um)
+  wall_thickness: 1.0          # the organic envelopes of the prisms
+  regularity: 0.7              # germs of the first cells (the organic pattern of the periostracum)
+  precoarsening: 3.0           # the base of the window already self-similar
+  misorientation: 0.0          # c-axes along z (an RMS angle in degrees)
+  cell_size: 3.25              # radius / 8: the cells of the computation
+domain:
+  size: [250.0, 250.0, 500.0]  # some 30 prisms in the section of the base
+  periodic: false
+  unit: um
+seed: 2014
+voxels:
+  voxel_size: 1.0              # the walls of 1 um (they keep their thickness at any resolution)
+outputs:
+  directory: out/prismatic_layer
+  name: pinna
+  geometry: [json]             # the sections, the prisms, their orientations and ends
+  labels: [vti]                # the prisms
+  image: [vti]
+analysis: [volume_fraction, cells]

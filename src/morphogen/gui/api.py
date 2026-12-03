@@ -198,13 +198,17 @@ MODEL_FAMILIES = {
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
         "scale_rich_network", "tpms", "tpms_layers", "spinodoid", "fractal_sponge", "microgen",
     ),
-    "Bio-inspired": ("nacre", "bouligand", "osteons"),
+    "Bio-inspired": (
+        "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
+        "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",
+        "crossed_lamellar", "tubules", "foam_core_tube", "swelling_honeycomb",
+    ),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",
         "aggregation", "branching", "spinodal",
     ),
     "Assemblies and combinations": (
-        "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy",
+        "tile_assembly", "combination", "hybrid", "part", "coating", "hierarchy", "graded",
     ),
 }  # fmt: skip
 

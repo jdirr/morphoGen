@@ -1,0 +1,40 @@
+# The stem of the palm Iriartea gigantea, graded in density from its centre to its periphery
+# (Liu et al. 2017, p. 485 and Fig. 14a), in millimetres: a relative density growing as the
+# square of the radius makes the local modulus grow as its fifth power (E as the density to
+# the power 2.5) and the flexural rigidity about 2.5 times that of a uniform stem of the same
+# radius and mass, 2^3.5 / 4.5 = 2.51 in closed form. Here a porous solid, the excursion of
+# one Gaussian field (correlation length 0.25 mm) above thresholds that fall from the axis
+# outward: 16 rings of solid fraction 0.6 (r / R)^2 at their middles (the same field in
+# each, seeds shared), in a stem of radius R = 10 mm (a periodic box of 20 x 20 x 2 mm, its
+# corners at the fraction of the last ring). The run gives a solid fraction of 0.3567
+# against 0.3560 expected (the rings and the corners). Its rings, measured again from the
+# geometry (GradedStructure.band_fractions), lie within 0.028 of the profile (the
+# fluctuations of one field over rings 2.5 correlation lengths wide) and give EI / EI_uniform
+# = 2.44 (GradedStructure.bending_gain, E as the density to the power 2.5) against 2.50 for
+# the staircase of the 16 rings and 2.51 in closed form; other realizations give 2.43 to
+# 2.57. About 2 s.
+model:
+  type: graded
+  model:
+    type: gaussian_excursion
+    correlation_length: 0.25   # mm
+    volume_fraction: 0.3
+  parameter: volume_fraction
+  profile: power               # 0.6 t^2, t = r / R
+  values: [0.0, 0.6]
+  exponent: 2.0
+  bands: 16                    # rings 0.625 mm wide
+  radial: true
+  axis: 2                      # the axis of the stem
+seed: 1
+domain:
+  size: [20.0, 20.0, 2.0]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.1
+outputs:
+  directory: out/graded
+  name: palm_stem
+  geometry: [json]             # the rings, to measure them again (bending_gain)
+analysis: [volume_fraction]

@@ -215,6 +215,34 @@ src/morphogen/
     honeycomb.py       Honeycomb -> PrismaticCells (honeycombs; wood: RadialFiles,
                        WoodRays between the files)
     osteons.py         Osteons -> OsteonStructure (dead leaves of cylinders)
+    tissue.py          TissueGrowth -> TissueStructure (a LatticeField: tissue grown into
+                       pores by curvature, level set; the age of the tissue)
+    remodelling.py     BoneRemodelling -> RemodelledBone (a LatticeField: cells of bone
+                       resorbed and deposited at the surface under the stimulus of the FFT
+                       solver; the age and the calcium content of each cell, the history)
+    prismatic.py       PrismaticLayer -> PrismaticStructure (sections coarsening along
+                       the growth axis, prisms, walls, crystal orientations)
+    wood.py            WoodCells -> WoodCellStructure (cells along the grain, layered
+                       walls at their microfibril angles, rings, rays, vessels; a label
+                       and an orientation per layer of each face)
+    tesserae.py        Tesserae -> TesseraeStructure (tiles and oriented joints, core,
+                       perichondrium)
+    sutures.py         Suture -> SutureStructure (interdigitated seams, graded bands,
+                       oriented fibres)
+    staggered.py       StaggeredComposite -> StaggeredStructure (tablets staggered in rows,
+                       the arrangements and disorder of Abid et al.; the shear-lag network
+                       of a realization, elastic or beyond the yield of its interfaces)
+    crossed_lamellar.py CrossedLamellar -> CrossedLamellarStructure (macrolayers of
+                       first-order lamellae, laths dipping in turn; the laminate of
+                       laminates of a realization)
+    tubules.py         Tubules -> TubuleStructure (elliptical tubules placed without
+                       overlap, lumens, helical lamellae; the nested composite cylinders)
+    foam_core.py       FoamCoreTube -> FoamCoreStructure (a fibrous cortex around a foam
+                       of closed cells; section moments, local buckling of the tube)
+    swelling.py        SwellingHoneycomb -> SwellingStructure (hexagonal cells of Gibson
+                       and Ashby lined by a swelling layer; cyclic polygons, Levin)
+    graded.py          Graded -> GradedStructure (any model graded across the domain in
+                       bands; the flexural rigidity of radially graded sections)
     foam.py            OpenFoam -> PrimitiveUnion (edges of periodic Voronoi cells,
                        Lloyd relaxation, anisotropy); DelaunayNetwork -> PrimitiveUnion
                        (fibres on the edges of periodic Delaunay triangulations of
@@ -267,6 +295,8 @@ src/morphogen/
                        neighbourhoods, face measures, point location
     growth.py          nucleation and growth (event-driven), Potts grain growth,
                        DLA / Eden / ballistic aggregation
+    grain_growth.py    threshold dynamics of many grains (Esedoglu-Otto): normal grain
+                       growth of a planar tessellation, its grains followed in time
   design/            combinatorial design
     tiles.py           TileSet (labelled faces, rotations, geometry), polarized blocks,
                        pipe tiles
@@ -519,6 +549,8 @@ src/morphogen/
     basic.py           volume and phase fractions
     surface.py         Crofton specific surface (3 or 13 directions)
     covariance.py      covariance along axes, 3D covariance maps
+    scattering.py      small-angle scattering: intensity, invariant, Porod's law, the T
+                       parameter, detector patterns and their azimuthal profiles
     connectivity.py    connected components, percolation, periodic merging; the wrapping of a phase around the periodic box (wrapping)
     percolation.py     the forest fire (burning) of a phase from a face, compiled, and
                        its chemical distance; percolation thresholds of families of
@@ -1405,7 +1437,7 @@ style.
 | `test_conforming.py` | MMG meshes: tiling, mirrored meshes of symmetric cells (exact symmetries, matching faces, the group of a 2 x 2 array of holes), volume fractions, exact faces, matching periodic faces and exact PBC, porous lattices, exports (VTU, INP, MSH, Medit) and readers |
 | `test_iga.py` | B-spline functions against the recurrence of Cox and de Boor, their derivatives and the embeddings of their refinements; exact arcs, refined patches and assemblies; the patch test (plane strain, plane stress, a solid); Lamé's thick-walled cylinder (orders 3 and 2, 4 and 3) and Kirsch's plate with a hole; the effective tensors of a homogeneous cell, of a laminate (elasticity, conduction) and of a cell with a hole, against the curved finite elements of the solid (slow); cells of any lattice (other cuts of the same cell, strips with gaps, a cell and its neighbour), the square and hexagonal arrays of holes against the series of Perrins et al. and the isotropy of the hexagonal one, the sheet with alternating holes (exact fraction, symmetries of the square, the square array with circles, Poisson's ratio against the ligaments; against the FFT solver, slow) |
 | `test_iga_optimization.py` | the design and its geometries (linear maps, symmetric radial variables); the analytical shape derivatives of the tensor and of the fraction of a cell (elasticity, conduction) and of the compliance and the area of a structure against central differences; the hole of largest bulk modulus against the bound of Hashin and Shtrikman (Vigdergauz; SLSQP and MMA); the hole of a plate under biaxial tension against the ellipse (slow); folded designs and the history of the kept iterates; variables linked by the symmetries of a pattern (images and directions, periods, derivatives, errors); the holes of an auxetic sheet found again from their effective constants; its lowest Poisson's ratio at a given stiffness, with linear constraints |
-| `test_implicit.py` | the implicit geometry of every model: for the 55 models, the shapes of Microgen and 19 other configurations of several phases, an implicit function of each phase whose sign is that of the voxel image on two grids and which partition the points; the Menger sponge on the grid of its cubes, two cells and their boundary layer against their planes, leaves and a transparent leaf against their spheres; the interpolation on the background mesh; the conforming mesh of a coated sphere (three phases cut one after the other: volumes, matching faces, the phases kept, finite elements against the FFT solver), cells of three phases meshed by their grains, coated hard spheres (slow) |
+| `test_implicit.py` | the implicit geometry of every model: for the 67 models, the shapes of Microgen and 19 other configurations of several phases, an implicit function of each phase whose sign is that of the voxel image on two grids and which partition the points; the Menger sponge on the grid of its cubes, two cells and their boundary layer against their planes, leaves and a transparent leaf against their spheres; the interpolation on the background mesh; the conforming mesh of a coated sphere (three phases cut one after the other: volumes, matching faces, the phases kept, finite elements against the FFT solver), cells of three phases meshed by their grains, coated hard spheres (slow) |
 | `test_radioss.py` | the inputs of OpenRadioss read back card by card against the columns of the Radioss Reference Guide (units, nodes, bricks and tetrahedra oriented for Radioss, their mid-side nodes on their edges, parts, the solid property, LAW1, LAW36 with its yield curves at the rates of Norton's viscosity, LAW2, node groups, held and driven faces, the anchor of free faces, a shear, an impact on a rigid wall, the self contact, the time histories and their sampling, the Engine input, the length scale); the model (units, materials, loadings, time steps); the listings, time histories and legacy VTK grids (ASCII and binary, classic and VTK 5.1) |
 | `test_dynamics.py` | the installation of OpenRadioss found (the paths, the environment, the permissions restored), runs with a stand-in of OpenRadioss (`fake_openradioss.py`): the curves of a bar against its modulus, the forces from the time history or the animations, the frames for the 3D view, a shear, an impact, the failures of the Starter, the stops, the conversions; a release installed from a GitHub API served locally (the archive of each system, no member leaving its folder); the command line |
 | `test_gui_tools_dynamics.py` | the tab Explicit dynamics: the inputs written without OpenRadioss (engineering units, the materials of the fields and of the JSON), the errors, a dynamic test with the stand-in (its summary in MPa and MJ/m³, the curves in morphoGen's components compared with another run, the 3D view of its last frame), the results read back, the installation found, an impact |
@@ -1550,6 +1582,19 @@ style.
 | `test_microgen.py` | Microgen: a TPMS sheet of the model against the shape built by Microgen, voxels its sign, saved and read back, spinodoids seeded; a sphere placed and a box turned; the errors; the phases of morphoGen as shapes of Microgen (the implicit function of a phase, the grid's interpolated), meshed by Microgen and back; tetrahedral meshes of 4 and 10 nodes through PyVista both ways |
 | `test_blender.py` | Blender: the scene (spheres inside the walls, the box, the script); the transforms read back (translations, a capsule turned, surfaces moved; the window up to the top); particles given by closed surfaces (their voxels those of the spheres they approximate, across the periodic faces; their function; round trips); with `bpy`, hard spheres settled on the floor inside the walls overlapping by less than 1 % of their radius, fibres kept and lower; the scene of a microstructure (closed surfaces of the phases and their volumes, the fluid along x and z, the marching cubes without MMG), the grids of Mantaflow read back, the archive of the tab Export; with Blender, the scene built and a flow baked (nil in the obstacles) |
 | `test_alloys.py` | alloys: the description (the composition normalized, the matrix the rest, JSON and YAML round trips, its errors); the scales (60 precipitates by the third moment of the truncated law, 64 grains, the particles as inclusions); the moduli of each scale within the Hashin–Shtrikman bounds of its phases, a dual-phase steel of cubic ferrite crystals; `morphogen alloy` |
+| `test_tissue_growth.py` | tissue grown in pores by curvature: circles after R^2 = R0^2 - 2 lambda t and their closure, convex pores (squares, triangles, hexagons) at 2 pi lambda, crosses twice as fast at first, spheres in space, a channel computed in 3D as in the plane, the pores of honeycombs and of hard-core spheres, convex solids that grow nothing, the ages against the fronts, the experiments of Bidan et al.; round trips |
+| `test_bone_remodelling.py` | bone remodelling: the rules of Dunlop et al. (Table 1); prisms along the load, the same steady volume fraction from a thin column, a thick one and a dense block, at the closed form of Hartmann et al. with the surfaces measured, and the rate of their Eq. 2; the volume fraction linear in the load (7.4 % more bone for 10 % more load); trabeculae along the load (fabric tensor), in the plane and in space; exponential ages and the BMDD of a random renewal; round trips |
+| `test_prismatic_layer.py` | the prismatic layer: von Neumann-Mullins (slope and intercept at six sides), six sides on average, the mean area linear in the height, the self-similar distribution of the radius, the angles of the triple junctions, the walls and their thickness, the prisms followed through the sections, the orientations; round trips |
+| `test_wood_cells.py` | wood cells: the exact fractions of the layers (closed forms, periodic boxes, rings, rays, vessels against random points), the relative densities of balsa (Malek and Gibson, Table 6), the orientations of the layers (angles, tangents, mirrored halves of the walls), the FFT homogenization against the laminate theory of the walls, the fall of the axial modulus with the microfibril angle; round trips |
+| `test_tesserae.py` | tesserae: the exact fractions of tiles and joints of the regular tilings (Jayasankar et al., Table A.1), the rule of mixtures of the article, the orientations of the joints, Voronoi and Laguerre tiles, core and perichondrium, the FFT homogenization between the bounds; round trips |
+| `test_sutures.py` | sutures: the seam fraction from the arc length of each waveform against random points, the locking deflection of Krauss et al. (70 and 150 um), the compliance of thin seams against the exact laminate and the FFT solver, graded bands, oriented fibres, inclined and hierarchical teeth; round trips |
+| `test_staggered_composite.py` | staggered composites: the exact fractions of regular cells and disordered boxes, the arrangements and the Hodge-Petruska array, the statistics of the disorder (Abid et al., Eqs. 20 to 22) and its truncation, the shear-lag network against Eq. 8, the steps, the sheet and Fig. 13a of Abid et al., the FFT solver against Eq. 8 and Eq. 5 of Jäger and Fratzl, the two-row cell beyond yield (Eqs. 9, 10, 17) and the localization that the disorder precipitates |
+| `test_crossed_lamellar.py` | crossed-lamellar structures: the hierarchy of the conch, the exact fractions against random points (periodic or not, wavy lamellae), the point queries, labels and implicit functions, no seam across periodic faces, the dip of a single periodic layer, the undulation that keeps the thicknesses, their statistics, the laminate of one layer against the FFT solver to round-off and the laminate of laminates of 0/90/0 as the lamellae thin, the laminates of isotropic layers, the theory and the expected laminate, the errors |
+| `test_tubules.py` | tubular composites: the short fibres of Kitchener and Vincent, the hoof wall and the frames of its lamellae, the exact fractions against random points (periodic or not, graded), the point queries, labels and signed distances, no seam across periodic faces, the gradient of the fraction, the rule of mixtures along the tubules against the FFT solver to round-off and the nested cylinders across them, their limits, the anisotropy of the hoof wall of oriented keratin, the errors |
+| `test_foam_core.py` | foam-core tubes: the local buckling of thin tubes (Eq. 9 of Wang et al.) and of foam-filled ones (Karam and Gibson), the closed-cell foams of Gibson and Ashby, the section moments, the exact fractions against random points, the point queries, labels and implicit functions, the fibres of the layers, the gradient of the cells, the stiffeners, the rule of mixtures along the tube against the FFT solver, the errors |
+| `test_swelling_honeycomb.py` | swelling honeycombs: the moduli of Gibson and Ashby and Eq. 1 of Harrington et al., the cells of Table 1, the cyclic polygons, the Born lattice and the Laplace law of Guiducci et al., the exact fractions of convex and re-entrant cells, the point queries, labels and implicit functions, the gradient of the rows, Levin's relation of the swelling against the FFT solver, the errors |
+| `test_graded.py` | graded models: the profiles of Liu et al., the flexural rigidity of the palm stem and its staircases, the rings of a graded gyroid, gradients through the thickness, the faces of the bands (shared or independent seeds), the implicit functions and sections against the voxels, the labels of the bands, the fractions against random points, the errors |
+| `test_scattering.py` | small-angle scattering: the invariant exact on the voxels, Porod's law against the specific surface, the T parameter of coloured Voronoi cells independent of their fraction, the detector of aligned fibres, windowed images, the named measure |
 
 Principles:
 

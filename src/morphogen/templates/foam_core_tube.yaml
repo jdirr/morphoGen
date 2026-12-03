@@ -1,0 +1,48 @@
+# The quill of the American porcupine (Wang et al. 2016, Figs. 26 to 28, after Yang and
+# McKittrick 2013), in micrometres: a cortex of keratin around a foam of closed cells, no
+# stiffeners, about 1.6 mm across (a reading of the scale bar of Fig. 26e). The cortex is 33.6
+# um thick: a/t = 23.3, the ratio for which Eq. 9 of the article gives its 26.0 MPa of local
+# buckling for E = 1 GPa and nu = 0.3 (foam_core.local_buckling_stress: 25.96 MPa; 20.5 MPa
+# measured on the cortex alone). The cells are 45 um wide next to the cortex and 81 um at the
+# centre, as the cells of this quill grow towards its centre; their walls, 4 um thick, are an
+# assumption (the articles do not give them). The keratin is isotropic, as in Eq. 9 (E = 1
+# GPa, nu = 0.3), the same in the cortex and in the walls of the cells.
+#
+# The realization holds 698 cells, 54 um wide on average, those of the inner third of the
+# core 1.47 times as wide as those of the outer third. The cortex takes 0.0646 of the box and
+# the walls of the cells 0.1026 (exact fractions; 0.0647 and 0.1026 on the voxels), a
+# relative density of 0.142 for the foam. Along the quill (z) the FFT solver gives E3 =
+# 0.1673 GPa, the rule of mixtures of the voxels to 3e-9 (0.1672 GPa with the exact
+# fractions); the voxels of 8 um sample the walls of 4 um without bias, which this modulus
+# needs, but do not resolve them. The quill is free across: its moduli across it vanish
+# (5e-5 GPa, the void around it). The closed forms of the module: the foam of the African
+# quill (27.4 MPa, Fig. 28b) under this cortex raises its local buckling from 26.0 to 61.5 MPa
+# by Karam and Gibson (Chen et al. 2012, Eq. 1.6; foam_core.foam_filled_buckling), against
+# 62.9 MPa measured on the whole quill. About 5 s.
+model:
+  type: foam_core_tube
+  radius: 800.0                # um: the quill, 1.6 mm across
+  cortex_thickness: 33.6       # a/t = 23.3
+  cell_size: 45.0              # the cells next to the cortex
+  size_gradient: 0.8           # 81 um at the centre
+  wall_thickness: 4.0          # (an assumption)
+  layer_angles: [0.0]          # the fibres along the quill (the middle layer of Fig. 27)
+seed: 1
+domain:
+  size: [1600.0, 1600.0, 8.0]  # a slab along the quill (prisms)
+  periodic: true
+  unit: um
+voxels:
+  voxel_size: 8.0
+homogenization:
+  method: fft
+  tolerance: 1.0e-4            # enough for E3; the moduli across, which vanish, converge slowly
+  materials:                   # GPa
+    0: void                    # outside the quill and the lumens of the cells
+    1: &keratin {young: 1.0, poisson: 0.3}   # the cortex
+    2: *keratin                # the walls of the cells
+  properties: [stiffness]
+outputs:
+  directory: out/foam_core_tube
+  name: american_quill
+analysis: [volume_fraction]

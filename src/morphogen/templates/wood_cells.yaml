@@ -1,0 +1,41 @@
+# Spruce latewood: tracheids in radial files (x radial, y tangential, the grain along z),
+# short radially and thick-walled. Each double wall is a compound middle lamella and, on
+# each side, the S1, S2 and S3 layers of its cell, wound around the cell at their
+# microfibril angles: right-handed helices for positive angles, so that the two halves of a
+# wall are mirrored (an angle-ply). Each layer of each face of each cell is a grain of the
+# image, turned so that the axis 3 of its transversely isotropic material (hexagonal) runs
+# along its fibrils; the middle lamella is isotropic. Along the grain the walls stretch in
+# their plane: the laminate theory of the walls gives E_L = 26.5 GPa at the relative
+# density 0.59 (14.4 GPa with the S2 at 30 degrees), as the FFT solver does on these
+# voxels (26.5 GPa); across the grain E_R = 2.9 and E_T = 5.3 GPa, the thick walls of the
+# flattened cells stiffening the tangential direction.
+model:
+  type: wood_cells
+  arrangement: rectangular     # radial files of tracheids (or hexagonal: hardwood fibres)
+  cell_size: [15.0, 30.0]      # um, radial and tangential: latewood, flattened radially
+  file_shift: 0.5              # each file half a cell from the previous one (default: at random)
+  middle_lamella: 0.5          # the compound middle lamella, shared by the two cells
+  s1_thickness: 0.25           # the layers of each cell
+  s2_thickness: 2.75
+  s3_thickness: 0.25
+  mfa: 10.0                    # microfibril angle of the S2 (degrees)
+  s1_angle: -70.0
+  s3_angle: 70.0
+domain:
+  size: [30.0, 60.0, 0.5]      # two cells radially, two files; prisms along z: a thin slab
+  periodic: true
+voxels:
+  voxel_size: 0.25             # each layer whole voxels thick
+homogenization:
+  method: fft
+  materials:                   # GPa, after Malek and Gibson 2017, Table 5 (moisture 6 %)
+    0: void                                               # lumens
+    1: {young: 7.08, poisson: 0.34}                       # compound middle lamella
+    2: {hexagonal: [8.66, 3.029, 2.396, 44.722, 2.905]}   # S1: E_L 43.7, E_T 7.5, G_LT 2.9
+    3: {hexagonal: [9.829, 3.422, 2.716, 60.634, 3.315]}  # S2: E_L 59.5, E_T 8.6, G_LT 3.3
+    4: {hexagonal: [9.121, 3.177, 2.521, 55.524, 3.19]}   # S3: E_L 54.5, E_T 8.0, G_LT 3.2
+  properties: [stiffness]
+outputs:
+  directory: out/wood_cells
+  name: wood_cells
+analysis: [volume_fraction]

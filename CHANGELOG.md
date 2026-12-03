@@ -181,6 +181,142 @@
 * The DOI that Zenodo gave to 1.2.0, 10.5281/zenodo.24715723, in `CITATION.cff` and
   `docs/citing.md`, in place of that of 1.0.0; the DOI of each version in
   `docs/release.md`.
+* A list of numbers takes one number: in configurations, `lamella_angles: 30` is the list
+  `[30.0]`; in the forms of the interface, one number in the field of a list was read as a
+  number, which the model refused, and is read as a list.
+
+### Biological materials
+
+* `tissue_growth`: bone tissue grown into the pores of a scaffold, its surface moving into
+  the medium at `rate` times its curvature where it is concave (Rumpler et al. 2008; Bidan
+  et al. 2012, 2013), by a level-set method on the lattice of the computation. Channels of
+  circular, square, triangular, hexagonal or cross-shaped section, spherical cavities, or
+  the pores of any model (`scaffold`: honeycombs, TPMS, lattices); after a `lag`, for a
+  culture `time`; the phases medium, scaffold and tissue, the age of the tissue at each
+  cell (its properties graded by it) and the kinetics. Exact: circles after R^2 = R0^2 - 2
+  lambda t within 0.07 %, every convex pore filled at 2 pi lambda whatever its shape
+  (0.9994, 1.0002 and 0.9992 of it for squares, triangles and hexagons), crosses twice as
+  fast at first; the experiments of Bidan et al. reproduced (0.020 mm^2/day in squares, a
+  circle of 1 mm closed in 25.4 days).
+* `bone_remodelling`: trabecular bone shaped by its remodelling (Weinkamer et al. 2004;
+  Dunlop et al. 2009; Hartmann et al. 2011): the cells of a lattice of bone and marrow
+  resorbed at random at its surface and deposited with a probability set by the mechanical
+  stimulus of their bone neighbours (the linear, step, Frost and linear 2 rules of Dunlop
+  et al.), the strains by the FFT solver under a macroscopic stress; from a dense block, a
+  column or any model; the age and the calcium content of each cell (the BMDD), the
+  history of BV/TV, BS/TV and the remodelling events; the random renewal of Hartmann et
+  al. as a control. Checked: a steady volume fraction independent of the start, at the
+  closed form of Hartmann et al. with the measured surfaces (within 2.2 %); 7.4 % more
+  bone for 10 % more load (8 % in Dunlop et al.); trabeculae along the load; exponential
+  ages and the reference BMDD of healthy adults for the random renewal. The surfaces are
+  rougher than in the articles, the volume fraction about twice theirs.
+* `prismatic_layer`: the prismatic layer of mollusc shells (*Pinna nobilis*, Bayerlein et
+  al. 2014), calcite prisms in organic walls whose sections coarsen from the periostracum
+  toward the nacre as a two-dimensional polycrystal under normal grain growth, the height
+  playing the part of time: the threshold dynamics of many grains (Esedoglu and Otto
+  2015, `automata.grain_growth`), the prisms followed from section to section, tapering
+  and ending, each a crystal of calcite. Checked: the law of von Neumann and Mullins (slope
+  0.99 of its value), six sides on average (5.970 to 6.000), the mean area linear in the
+  height, a self-similar distribution of the radius, triple junctions at 120 degrees (median
+  120.3); the coarsening of the shells measured by Bayerlein et al. as the template.
+* `wood_cells`: wood cells along the grain, tracheids in radial files or hexagonal fibres,
+  whose double walls are a compound middle lamella and the S1, S2 and S3 layers of each
+  cell wound at their microfibril angles (right-handed helices: the halves of a wall an
+  angle-ply), with growth rings, rays and vessels (Fratzl and Weinkamer 2007; Eder et al.
+  2013; Malek and Gibson 2017). Each layer of each face of each cell is a grain whose
+  orientation turns its transversely isotropic material along the fibrils, for
+  `homogenize(..., grains=..., orientations=...)`. Exact fractions (the relative densities
+  of balsa of Malek and Gibson reproduced), the axial modulus of the laminate theory of the
+  walls (`axial_modulus`), which the FFT solver meets within 0.8 %; its fall with the
+  microfibril angle (11.3 to 2.3 GPa from 5 to 50 degrees, dry).
+* `tesserae`: the tessellated cartilage of sharks and rays (Jayasankar et al. 2017), tiles
+  of regular tilings or of Voronoi and Laguerre cells joined by fibrous joints, each joint
+  a grain whose fibres cross it, over a core of cartilage under the perichondrium; the
+  exact fractions of the regular tiles, the rule of mixtures of the article
+  (`rule_of_mixtures`).
+* `suture`: sutures of skulls and of the shell of turtles (Krauss et al. 2009), bony plates
+  joined by a seam of collagen along a waveform (zigzag, trapezoid, sine, jigsaw, teeth on
+  teeth), inclined, graded, its fibres oriented; the exact fraction of the seam, the
+  deflection at which the teeth lock in bending (70.2 and 148.3 um for the two turtles of
+  Krauss et al.), the compliance of a thin seam (`interface_compliance`), which the FFT
+  solver meets.
+* `staggered_composite`: staggered tablets or platelets in a thin compliant matrix, the
+  tension-shear chain of nacre and of the mineralized collagen fibril, in the running bond,
+  columnar, stepped (the Hodge-Petruska array of collagen) and sheet arrangements with the
+  positional disorder of Abid et al. (2018), end gaps of matrix or of a filler phase, in 2D
+  or 3D; each periodic realization gives its statistics and its shear-lag modulus, a network
+  of one degree of freedom per tablet, elastic or beyond the yield of its interfaces. Exact
+  fractions whatever the disorder; the network meets Eq. 8 of Abid et al. to round-off and
+  their Fig. 13a within 0.02 (0.983 and 0.887 of the running bond at a disorder of 0.05 and
+  0.125, 0.75 for columnar nacre, 2/3 for sheet nacre), the first yield, peaks and ductility
+  ratios of their two-row cell (Eqs. 9, 10 and 17) and the localization that the disorder
+  precipitates (r = 0.047 at 0.125, 0.04 in the article); Eq. 5 of Jäger and Fratzl,
+  generalized to the overlap ratio and to the end gaps, against the FFT solver. Their Fig. 8
+  (0.88 at a disorder of 0.05) is not reproduced.
+* `crossed_lamellar`: the crossed-lamellar structure of mollusc shells, macrolayers 0/90
+  through the thickness (the 0/90/0 of the conch), first-order lamellae of random
+  thicknesses with wavy boundaries, laths dipping in turn by plus or minus the dip,
+  organic matter between the lamellae and between the laths, the frame of each lath for
+  anisotropic crystals (Li et al. 2017; Meyers et al. 2008). Exact fractions; the
+  stiffness of a realization as a laminate of laminates (Backus 1962), which the FFT
+  solver meets to round-off for one macrolayer, and within 1 to 0.2 % for 0/90/0 as the
+  lamellae thin from the thickness of the macrolayers to a quarter of it.
+* `tubules`: aligned tubules in an intertubular matrix, the hoof wall, horn and dentin
+  (Chen et al. 2012; Wang et al. 2016; Meyers et al. 2008): elliptical tubules placed
+  without overlap by random sequential addition, their fraction graded across the section,
+  each a lumen in a wall of concentric lamellae whose filaments wind in helices, the frame
+  of each sector of each lamella and of the matrix for anisotropic keratin. Exact
+  fractions; along the tubules the rule of mixtures, which the FFT solver meets to
+  round-off; across them the composite cylinders nested twice, within 1 % of the FFT
+  solver for circular tubules; the short-fibre modulus of Kitchener and Vincent (1.92 GPa
+  for wet horn, 1.9 in the article). The hoof wall of the template, its keratin turned
+  by its filaments, is 17 % less stiff across the minor axes of its tubules than along
+  them (10 to 40 % measured on horse hooves).
+* `foam_core_tube`: foam-core tubes, the porcupine quills, the rachis of feathers and the
+  toucan beak (Wang et al. 2016; Sullivan et al. 2017; Chen et al. 2012): a cortex of layers
+  of fibres, around the tube, along it or in helices, inside a circle or a rounded rectangle,
+  around a foam of cells closed in the section (the Laguerre cells of a random sequential
+  addition) that grow towards the centre, with radial stiffeners; the frame of each sector of
+  each layer for anisotropic keratin. Exact fractions (polygons cut by discs) and section
+  moments (Eqs. 6 and 7 of Sullivan et al. for the circle); along the tube the rule of
+  mixtures, which the FFT solver meets to round-off; the local buckling of a thin tube (Eq. 9
+  of Wang et al.) and of a tube filled with an elastic foam (Karam and Gibson; Chen et al.,
+  Eqs. 1.6 and 1.7), the modulus of closed-cell foams (Gibson and Ashby, Eq. 1.2). The foam
+  of the African quill under its cortex raises its local buckling by 1.42 (1.40 measured,
+  whole quill over cortex).
+* `swelling_honeycomb`: swelling honeycombs, the hygroscopic keels of ice plant seed
+  capsules (Harrington et al. 2011) and the pressurized honeycombs they inspired (Guiducci
+  et al. 2014, 2015): the hexagonal cells of Gibson and Ashby, re-entrant or diamond, their
+  walls lined or filled by a swelling layer, the height of the cells graded across the
+  section, each cell a label. Exact fractions; the moduli of Gibson and Ashby and Eq. 1 of
+  Harrington et al. (the article does not give the geometry of its anisotropies of 5,500 and
+  30: the cells of the lengths of its Table 1 that give them have h/l = 5.82 and 3.76), the
+  cyclic polygons that end the inflation of cells with inextensible walls (the T tile 57 %
+  larger, the diamond cells square: -0.271 and +1.923, the limit of Eq. 3.6), the Laplace law
+  of the walls and its divergence (24.8 MPa), Levin's relation of the swelling of filled
+  cells, which the FFT solver meets to 1e-12. The wet keel of the template swells 2.17 times
+  the free swelling of its cellulosic layer across its cells, -0.12 along them.
+* `graded`: any model of the registry whose number varies across the domain, the functional
+  gradients of biological materials (Liu et al. 2017): linear, power, exponential, stepwise and
+  sigmoidal profiles along an axis or in rings around it, each band a realization of the model
+  at the value of its middle, the bands sharing their seed (the same germs, cells and fields
+  where the parameter does not change them) or drawn each on its own; the labels of the bands
+  offset with their orientations, the implicit functions of their phases glued where a phase
+  crosses their faces. The flexural rigidity of radially graded sections: the palm stem of the
+  article, 2^3.5 / 4.5 = 2.51 (about 2.5 in the article), which the rings of a gyroid graded
+  as the square of the radius approach as they thin (2.30, 2.46 and 2.50 for 4, 8 and 16
+  rings, the staircases of the profile).
+* `analysis.scattering`: the small-angle scattering of an image, its intensity, invariant
+  (exact on the voxels) and Porod's law, the T parameter of the mineral particles of bone
+  (Fratzl 1994, 2003), the detector of a beam along an axis and its azimuthal profile; the
+  measure `scattering` of configurations. The T parameter of randomly coloured Voronoi
+  cells does not depend on their fraction (0.864 and 0.865 at 0.3 and 0.5 against 0.866).
+* The templates `tissue_growth`, `bone_remodelling`, `prismatic_layer`, `wood_cells`,
+  `tesserae`, `suture`, `staggered_composite`, `crossed_lamellar`, `tubules`,
+  `foam_core_tube`, `swelling_honeycomb` and `graded`, their cards in the gallery, and the
+  models in the families *Bio-inspired* and *Assemblies and combinations* of the interface
+  ([theory notes](docs/theory.md) §152 to §164); the sections of their structures computed
+  on their planes, without their volumes (`morphogen.viz.sections`).
 
 ## 1.2.0 — 2026-12-01
 

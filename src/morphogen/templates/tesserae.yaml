@@ -1,0 +1,38 @@
+# The tessellated cartilage of a ray (Jayasankar et al. 2017), in micrometres: hexagonal
+# tesserae of 400 um (the square root of the area of a cell) joined by fibrous joints 20 um
+# wide, the collagen fibres of each joint normal to its edge. The joints are transversely
+# isotropic, 1.5 GPa along their fibres (the tensile modulus of tendon) and 0.05 GPa across
+# them (the compressive modulus of the periodontal ligament), each turned by the
+# orientation of its label (its fibres along the third axis of the crystal); the tiles 35
+# GPa. The box holds whole hexagons (one by two periods of their lattice, four tiles), the
+# mat across it: the joints take 9.1 % of it, as the regular tiling has it (Table A.1 of
+# Jayasankar et al.; the theory gives the side of the tiles, 236.6 um, and t / sqrt(A) =
+# 0.026). Its in-plane stiffness (FFT, 149 x 172 voxels, four across the joints): 12.6 and
+# 12.2 GPa along x and y (isotropic, as the hexagonal symmetry has it, to the staircase of
+# the voxels on the oblique joints), two thirds of the modified rule of mixtures of
+# Jayasankar et al. (18.3 GPa), which ignores the shear of the oblique joints; through the
+# mat 31.8 GPa (the average of the phases), while it shears out of its plane at 0.5 GPa,
+# by the shear of its joints.
+model:
+  type: tesserae
+  tiling: hexagonal            # or square, triangular, voronoi, laguerre
+  tile_size: 400.0
+  joint_width: 20.0
+  # core_thickness: 500.0      # a cartilage core below the tiles (phase 2), and
+  # perichondrium_thickness: 20.0   # the perichondrium over them (phase 3)
+domain:
+  size: [744.4831, 859.6559, 5.0]   # 1 x 2 periods of the hexagons: whole tiles
+  periodic: true
+  unit: um
+voxels:
+  voxel_size: 5.0
+homogenization:
+  method: fft
+  materials:
+    0: {hexagonal: [0.05, 0.0, 0.0, 1.5, 0.025]}   # joints: c11 c12 c13 c33 c44 (GPa), fibres along c
+    1: {young: 35.0, poisson: 0.3}                 # mineralized tiles
+  properties: [stiffness]
+outputs:
+  directory: out/tesserae
+  name: ray_tesserae
+analysis: [volume_fraction]

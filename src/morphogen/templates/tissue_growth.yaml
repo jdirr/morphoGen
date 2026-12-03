@@ -1,0 +1,35 @@
+# Bone-like tissue grown by pre-osteoblasts (MC3T3-E1) in the square channels of a
+# hydroxyapatite scaffold, in millimetres and days: the large pores of Bidan et al. (2013),
+# of perimeter 6.28 mm (sides of 1.571 mm), on a square array 2.5 mm apart. The surface of
+# the tissue moves into the medium at lambda times its curvature where it is concave
+# (Rumpler et al. 2008): the tissue fills the corners first, never the flat walls, and its
+# surface rounds off. lambda = 0.020 / (2 pi) mm^2/day: any convex pore then gains
+# 0.020 mm^2 of tissue a day, as measured in the squares between days 4 and 14, after a lag
+# of 4 days while the cells settle; at day 21, 0.34 mm^2 in each pore (the run manifest
+# gives the closed forms: tissue area, closure time, circularity). pore: cross (arms of a
+# third of the width, the same perimeter) grows twice faster at first; pore: circle,
+# pore_size 1.0 and rate 0.0045 are the circular pores of Bidan et al. (2012). The age of
+# the tissue (the time since its surface passed) is kept in the geometry, to grade its
+# properties: the youngest along the surface.
+model:
+  type: tissue_growth
+  pore: square                 # circle, square, triangle, hexagon, cross; sphere in 3D
+  pore_size: 1.571             # mm: the side of the squares (perimeter 6.28 mm)
+  spacing: 2.5                 # mm between the centres of the channels
+  rate: 0.00318                # lambda, mm^2/day: 0.020 / (2 pi)
+  time: 21.0                   # days of culture
+  lag: 4.0                     # days before the tissue grows
+  cell_size: 0.03125           # mm: 50 cells across a pore
+domain:
+  size: [5.0, 5.0, 0.03125]    # two by two channels, a slice one cell thick
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  shape: [160, 160, 1]         # one voxel per cell: the lattice itself
+outputs:
+  directory: out/tissue_growth
+  name: scaffold
+  geometry: [json]             # the distances, the arrival times (ages), the kinetics
+  image: [vti]
+analysis: [phase_fractions]
