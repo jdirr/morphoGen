@@ -311,6 +311,30 @@ CONFIGS = {
         },
         True,
     ),
+    "defective_polycrystal": (
+        {
+            "grain_size": 3.0,
+            "defects": [
+                {
+                    "kind": "pores",
+                    "site": "faces",
+                    "diameter": 0.4,
+                    "fraction": 0.004,
+                    "dihedral_angle": 120,
+                },
+                {
+                    "kind": "precipitates",
+                    "site": "bulk",
+                    "diameter": 0.3,
+                    "fraction": 0.01,
+                    "pfz": 0.2,
+                },
+                {"kind": "films", "fraction": 0.3, "thickness": 0.1},
+                {"kind": "cracks", "fraction": 0.1, "thickness": 0.08},
+            ],
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

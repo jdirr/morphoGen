@@ -338,6 +338,9 @@ FAMILIES = [
              "Kurdjumov-Sachs variants."),
             ("octahedrite", "The Widmanstätten pattern of an iron meteorite: kamacite plates on "
              "the four {111} planes of a crystal of taenite."),
+            ("defective_polycrystal", "A polycrystal damaged by creep: cavities on the "
+             "boundaries, carbides along the triple lines, plates of precipitates outside "
+             "their free zones, microcracks on the boundaries across the load."),
         ],
     ),
     (

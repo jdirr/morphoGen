@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects |
 
 ## 1. Boolean models
 
@@ -17942,6 +17942,59 @@ from the boundaries, at $t/s$ within 0.02 nearer; the four families of an octahe
 of a KS variant on its own $\{111\}$, their union between the fraction of independent families
 and the sum of theirs.
 
+## 173. Polycrystals with defects: pores, precipitates, films and cracks on their sites (`models.defects`)
+
+The defects of a polycrystal sit on its sites: in the grains, on the faces between two of
+them, along the triple lines of three, at the quadruple points of four. The model
+`defective_polycrystal` draws grains (a Laguerre tessellation of packed spheres of a law of
+equivalent diameters, §169) and populations of defects on them.
+
+**Sites.** The faces of the exact cells of the tessellation in its box (§19) that separate two
+grains are the boundaries, with their areas and normals; their edges shared by three faces or
+more are the triple lines; their vertices shared by six faces or more, the quadruple points
+(about 27/4 per grain in a Poisson–Voronoi tessellation, 2 × 27.07/8). Points uniform on the
+boundaries are drawn by face (with the probability of its area), by triangle of its fan (of
+its area) and by barycentric coordinates; on the triple lines, by edge (of its length) and
+along it.
+
+**Particles.** A population of pores or precipitates of a law of equivalent diameters, at a
+volume fraction or a number density, is placed by random sequential addition of candidates:
+four times as many as wanted, each drawn on the site of the population with its own axes,
+kept in a random order when it overlaps none of the particles kept before (of this
+population or the earlier ones; GJK, §165), until the number is reached (the summary tells
+those missing when the sites are full). On the faces, a pore or precipitate wetting the
+boundary is a lens of two spherical caps meeting at the dihedral angle $\psi$ of the
+boundary ($\cos(\psi/2) = \gamma_b / 2\gamma_s$): of radius $R$, each cap at the distance
+$R\cos(\psi/2)$ from the boundary, its rim of radius $R\sin(\psi/2)$, its height
+$R(1 - \cos(\psi/2))$, so that its thickness over its diameter is $\tan(\psi/4)$ (a sphere
+at 180°) and its volume over that of the sphere of its rim
+$(1 - \cos\tfrac\psi2)^2(2 + \cos\tfrac\psi2) / 2\sin^3\tfrac\psi2$; its axis along the normal
+of its face (the cavities of creep, the precipitates of the boundaries). Along the triple
+lines, needles along the line; at the quadruple points, spheres; in the bulk, any shape
+(§166), turned at random, along the axes of the crystal of its grain or on the variants of a
+family of it (`orientation: "{100}"`), at least `pfz` from the boundaries (the zones free of
+precipitates, depleted of solute by the boundaries).
+
+**Films and cracks.** A fraction of the area of the boundaries — the boundaries between two
+grains drawn at random, by pairs of grains (a boundary cut by the faces of the box is several
+facets of one pair), among all or those whose normal is within an angle of a direction (the
+boundaries across a load, where creep cavitates and cracks) — until their area comes closest
+to it, is covered by a layer of a thickness about their plane: the points within half of it
+of the nearest face of their grain, when that face is chosen. A film is a phase of its own
+(a liquid wetting the boundaries, a segregation), a crack a void.
+
+The phases: 0 voids (pores and cracks), 1 grains, 2 precipitates, 3 films; the labels: the
+grains, the particles, the films and the cracks, each with its crystal.
+
+Validated in `tests/test_defects.py`: points drawn on the faces at distance zero of the
+boundaries, the midpoints of the triple lines on faces, the number of quadruple points per
+grain; lenses on the faces at the dihedral angle (their aspect $\tan(\psi/4)$, the theory),
+centred on the faces, at the fraction asked within 5 %, needles on the triple lines, no
+two particles overlapping, voids in the image; plates of the $\{100\}$ variants of their
+grains, none within the free zone; cracks only on boundaries within 30° of being across z,
+films on 30 % of the area of the boundaries within 0.05; the four phases of the image, the
+geometry back from its dictionary, the errors.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19197,3 +19250,8 @@ See [specification.md](specification.md#14-references). In addition:
   crystallography of lath martensite in alloy steels. *Acta Mater.* 54, 5323–5331.
 * Nishiyama, Z. (1934). X-ray investigation of the mechanism of the transformation from face
   centred cubic lattice to body centred cubic. *Sci. Rep. Tohoku Univ.* 23, 637–664.
+
+* Hull, D., Rimmer, D. E. (1959). The growth of grain-boundary voids under stress. *Philos.
+  Mag.* 4, 673–687.
+* Smith, C. S. (1948). Grains, phases, and interfaces: an interpretation of microstructure.
+  *Trans. AIME* 175, 15–51.

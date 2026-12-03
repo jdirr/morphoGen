@@ -104,6 +104,9 @@
 ``widmanstatten``            Widmanstätten plates on the habit planes of their parent grains:
                              sideplates grown from the boundaries, or the intersecting plates
                              of a family (octahedrites), allotriomorphs
+``defective_polycrystal``    Polycrystals with defects: pores and precipitates in the grains,
+                             on their faces (lenses of a dihedral angle), triple lines and
+                             quadruple points, free zones, films and cracks on boundaries
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -130,6 +133,7 @@ from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
+from morphogen.models.defects import DefectivePolycrystal, DefectivePolycrystalModel
 from morphogen.models.design import RandomLattice, TileAssembly
 from morphogen.models.ebsd import EBSD
 from morphogen.models.fibers import (
@@ -218,6 +222,8 @@ __all__ = [
     "CurvedFibers",
     "DeadLeaves",
     "DeadLeavesModel",
+    "DefectivePolycrystal",
+    "DefectivePolycrystalModel",
     "DelaunayNetwork",
     "DistanceFieldFoam",
     "FractalSponge",

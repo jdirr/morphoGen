@@ -883,6 +883,33 @@ def rsa_bodies(
 
 
 @njit(cache=True)
+def accept_bodies(pos, rot, brad, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box,
+                  periodic, lo, h, nc, head, nxt, gap, order, accepted, wanted, verts, vstart,
+                  vcount):  # fmt: skip
+    """Random sequential addition of candidate bodies, each at its own centre and axes: in
+    ``order``, a candidate is kept when it comes no closer than ``gap`` to those kept (and to
+    the bodies already listed in the cells), until ``wanted`` are kept. Marks them in
+    ``accepted`` and links them into the cells; returns their number."""
+    n = pos.shape[0]
+    ones = np.ones(n)
+    kept = 0
+    for t in range(order.shape[0]):
+        if kept >= wanted:
+            break
+        b = order[t]
+        if _overlaps_any(b, pos[b], rot[b], 1.0, n, pos, rot, ones, brad, box, periodic, lo, h,
+                         nc, head, nxt, start, count, poff, prot, pcode, ppar, ppoly, prad, pin,
+                         gap, verts, vstart, vcount):  # fmt: skip
+            continue
+        accepted[b] = True
+        cell = _cell_index(pos[b], lo, h, nc, periodic)
+        nxt[b] = head[cell]
+        head[cell] = b
+        kept += 1
+    return kept
+
+
+@njit(cache=True)
 def any_overlap(
     pos,
     rot,

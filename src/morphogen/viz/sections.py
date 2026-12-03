@@ -76,6 +76,7 @@ from morphogen.domain import Domain, Grid
 from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.combination import Combined
 from morphogen.models.deadleaves import DeadLeaves
+from morphogen.models.defects import DefectivePolycrystal
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.harmonic import HarmonicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
@@ -139,6 +140,7 @@ _AXES = "xyz"
 _POINTWISE = (
     PrimitiveUnion,
     ParticleStructure,
+    DefectivePolycrystal,
     HarmonicStructure,
     TransformedStructure,
     TPMSStructure,

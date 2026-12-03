@@ -1284,6 +1284,30 @@ morphogen run octahedrite.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-defective-polycrystal
+
+```{image} _static/gallery/defective_polycrystal.png
+:alt: defective_polycrystal
+:loading: lazy
+```
+
+**`defective_polycrystal`** — A polycrystal damaged by creep: cavities on the boundaries, carbides along the triple lines, plates of precipitates outside their free zones, microcracks on the boundaries across the load.
+
+```bash
+morphogen template defective_polycrystal -o defective_polycrystal.yaml
+morphogen run defective_polycrystal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/defective_polycrystal.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices

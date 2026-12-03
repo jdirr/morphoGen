@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* Polycrystals with defects (the model `defective_polycrystal`;
+  [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §173):
+  grains of a law of sizes with populations of pores and precipitates on their sites — in the
+  grains (any shape, on the variants of the crystal of their grain, outside zones free of
+  precipitates along the boundaries), on the boundaries (lenses of two caps meeting at a
+  dihedral angle, along the normals of the faces: the cavities of creep, the precipitates of
+  the boundaries), along the triple lines (needles) and at the quadruple points (spheres) —
+  placed without overlap by random sequential addition of candidates on the sites; films and
+  cracks on a fraction of the area of the boundaries, all of them or those across a direction.
+  The template `defective_polycrystal` and its card in the gallery.
+
 * Steels, titanium alloys and Widmanstätten structures: polycrystals transformed into finer
   units (the models `steel`, `titanium` and `widmanstatten`; [docs/models.md](docs/models.md#steels-titanium-alloys-and-widmanstätten-structures),
   [docs/theory.md](docs/theory.md) §169–172). The orientation relationships of

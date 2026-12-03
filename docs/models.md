@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 61 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 62 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -70,6 +70,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `steel` | Steels in their prior austenite grains: polygonal ferrite, pearlite (colonies of lamellae of ferrite and cementite of a spacing and a fraction), lath martensite (packets on the close-packed planes of the austenite, blocks of pairs of Kurdjumov–Sachs or Nishiyama–Wassermann variants, sub-blocks, laths, films of retained austenite), upper and lower bainite (sheaves of laths, films or inclined carbides), retained austenite, allotriomorphs; every unit with its crystal ([below](#steels-titanium-alloys-and-widmanstätten-structures), [theory notes](theory.md) §169–170) |
 | `titanium` | Titanium alloys in their prior β grains: lamellar colonies and basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (intergranular β), α' martensite, β; every unit with its crystal ([theory notes](theory.md) §171) |
 | `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §172) |
+| `defective_polycrystal` | Polycrystals with defects on their sites: pores and precipitates in the grains (any shape, on the variants of their grain, outside zones free of precipitates), on the boundaries (lenses of a dihedral angle along the normals of the faces), along the triple lines (needles) and at the quadruple points (spheres), without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction ([theory notes](theory.md) §173) |
 
 ### Random functions and reconstructions
 
@@ -501,6 +502,20 @@ sideplates = mg.models.Widmanstatten(pattern="sideplates", growth_length=30.0,
                                      allotriomorph_thickness=4.0)
 octahedrite = mg.models.Widmanstatten(pattern="intersecting", grain_size=100.0,
                                       plate_thickness=1.0, spacing=5.0)
+# a polycrystal damaged by creep: cavities on the boundaries, carbides on the triple lines,
+# plates outside their free zones, microcracks on the boundaries across the load
+damaged = mg.models.DefectivePolycrystalModel(
+    grain_size=40.0,
+    defects=[
+        {"kind": "pores", "site": "faces", "diameter": 4.0, "fraction": 0.004,
+         "dihedral_angle": 120},
+        {"kind": "precipitates", "site": "edges", "diameter": 3.0, "fraction": 0.002},
+        {"kind": "precipitates", "site": "bulk", "shape": "plate", "aspect_ratio": 0.15,
+         "diameter": 2.0, "fraction": 0.01, "orientation": "{100}", "pfz": 3.0},
+        {"kind": "cracks", "fraction": 0.15, "thickness": 1.0, "normal": [0, 0, 1],
+         "angle": 30},
+    ],
+)
 
 from morphogen import variants
 

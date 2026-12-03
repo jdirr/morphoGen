@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.283 |
+| Version | 1.284 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -401,6 +401,8 @@ centred on morphological modelling.
 | Delivered | FR-G52 (`titanium`, the templates `titanium_lamellar` and `titanium_bimodal`, [theory.md](theory.md) §171): colonies of α lamellae of one Burgers variant each on the {110} of the β parallel to their basal plane (or a habit family), ribs of β of the crystal of the parent, grain-boundary α of a variant; basketweave colonies of a few lamellae; primary α among transformed β; intergranular β; α' in packets; the fraction of β in closed form |
 | Alloys: Widmanstätten structures (2026-12-03) | Plates of a product on the habit planes of their parent grains: sideplates grown from the boundaries (Widmanstätten ferrite), plates of every plane of a family across the grains (the octahedrites of iron meteorites), allotriomorphs. |
 | Delivered | FR-G53 (`widmanstatten`, the templates `widmanstatten` and `octahedrite`, [theory.md](theory.md) §172): colonies of parallel plates of a thickness and spacing on the habit planes of the variants of a relationship (KS, NW, Burgers) or of a family, within a growth length of the boundaries; the intersecting families of a habit family, each of a variant on its plane; allotriomorphs along the boundaries |
+| Alloys: polycrystals with defects (2026-12-03) | Pores and precipitates in the grains, on their boundaries, triple lines and quadruple points, zones free of precipitates, films and cracks on chosen boundaries. |
+| Delivered | FR-G54 (`defective_polycrystal`, the template `defective_polycrystal`, [theory.md](theory.md) §173): the faces, triple lines and quadruple points of the exact cells and points uniform on them; populations of particles placed by random sequential addition of candidates on their sites (GJK), lenses of a dihedral angle along the normals of the faces, needles along the triple lines, spheres at the quadruple points, any shape in the bulk on the variants of its grain outside zones free of precipitates; films and cracks on a fraction of the area of the boundaries, all or those across a direction |
 
 ## 4. Scope
 
@@ -489,6 +491,7 @@ version, 0.1).
 | FR-G51 | Steels: prior austenite grains of a law of sizes, each ferrite, pearlite (colonies of lamellae of a spacing and a cementite fraction), lath martensite (packets on the close-packed planes, blocks of variant pairs, sub-blocks, laths, films of retained austenite), upper or lower bainite (sheaves, films or inclined carbides) or retained austenite in given fractions, with allotriomorphs; every unit with its crystal, the variants of Kurdjumov–Sachs or Nishiyama–Wassermann of its prior grain | S | 1d |
 | FR-G52 | Titanium alloys: prior β grains of a law of sizes transformed into lamellar colonies or basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (α with intergranular β), α' martensite or β; every unit with its crystal | S | 1d |
 | FR-G53 | Widmanstätten structures: plates of a thickness and spacing on the habit planes of the variants of a relationship or of a family of the parent grains, as sideplates grown within a length of the boundaries or as the intersecting plates of every plane of the family; allotriomorphs along the boundaries | S | 1d |
+| FR-G54 | Polycrystals with defects: populations of pores and precipitates in the grains (outside zones free of precipitates, on the variants of their grain), on the boundaries (lenses of a dihedral angle), along the triple lines and at the quadruple points, without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction | S | 1d |
 
 ### 5.2 Representations
 
@@ -1514,6 +1517,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.281 | 2026-12-03 | Alloys: steels (ferrite, pearlite, lath martensite, bainite, retained austenite) and the variants of their orientation relationships (FR-G51, §3.12) |
 | 1.282 | 2026-12-03 | Alloys: titanium alloys, lamellar, basketweave, bimodal, equiaxed, martensitic (FR-G52, §3.12) |
 | 1.283 | 2026-12-03 | Alloys: Widmanstätten sideplates and the intersecting plates of octahedrites (FR-G53, §3.12) |
+| 1.284 | 2026-12-03 | Alloys: polycrystals with defects on their sites, films and cracks on chosen boundaries (FR-G54, §3.12) |
 
 ## 14. References
 

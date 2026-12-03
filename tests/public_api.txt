@@ -3809,6 +3809,8 @@ morphogen.models: CrossLinkedFibers
 morphogen.models: CurvedFibers
 morphogen.models: DeadLeaves
 morphogen.models: DeadLeavesModel
+morphogen.models: DefectivePolycrystal
+morphogen.models: DefectivePolycrystalModel
 morphogen.models: DelaunayNetwork
 morphogen.models: DistanceFieldFoam
 morphogen.models: FractalSponge
@@ -4061,6 +4063,38 @@ morphogen.models.deadleaves.DeadLeavesModel.phase_fraction(self, phase)
 morphogen.models.deadleaves.DeadLeavesModel.same_leaf_probability(self, h, direction=None)
 morphogen.models.deadleaves.DeadLeavesModel.theory(self, domain=None)
 morphogen.models.deadleaves.SHAPES
+morphogen.models.defects.DefectivePolycrystal(domain, grains, particles, film_pairs, film_thickness, crack_pairs, crack_thickness, particle_orientations=None, **kwargs)
+morphogen.models.defects.DefectivePolycrystal.cell_phases
+morphogen.models.defects.DefectivePolycrystal.contains(self, points)
+morphogen.models.defects.DefectivePolycrystal.crack_label
+morphogen.models.defects.DefectivePolycrystal.film_label
+morphogen.models.defects.DefectivePolycrystal.implicit_phases(self)
+morphogen.models.defects.DefectivePolycrystal.label_of(self, points)
+morphogen.models.defects.DefectivePolycrystal.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.defects.DefectivePolycrystal.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.defects.DefectivePolycrystal.n_grains
+morphogen.models.defects.DefectivePolycrystal.n_particles
+morphogen.models.defects.DefectivePolycrystal.orientations
+morphogen.models.defects.DefectivePolycrystal.phase_at(self, points)
+morphogen.models.defects.DefectivePolycrystal.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.defects.DefectivePolycrystal.summary(self)
+morphogen.models.defects.DefectivePolycrystal.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.defects.DefectivePolycrystalModel(grain_size=Constant(value=20.0), texture=None, defects=())
+morphogen.models.defects.DefectivePolycrystalModel.active_phases(self)
+morphogen.models.defects.DefectivePolycrystalModel.expected_count(self, domain)
+morphogen.models.defects.DefectivePolycrystalModel.generate(self, domain, seed=None)
+morphogen.models.defects.DefectivePolycrystalModel.populations(self)
+morphogen.models.defects.DefectivePolycrystalModel.theory(self, domain=None)
+morphogen.models.defects.FILM
+morphogen.models.defects.GRAIN
+morphogen.models.defects.PRECIPITATE
+morphogen.models.defects.Population(kind, site='bulk', diameter=<factory>, fraction=None, number_density=None, shape='sphere', aspect_ratio=None, orientation='random', dihedral_angle=180.0, pfz=0.0, thickness=0.0, normal=None, angle=90.0)
+morphogen.models.defects.Population.check(self, name)
+morphogen.models.defects.Population.from_config(cls, cfg, name)
+morphogen.models.defects.Population.to_config(self)
+morphogen.models.defects.SITES
+morphogen.models.defects.VOID
+morphogen.models.defects.nearest_faces(tess, points, reach)
 morphogen.models.design.ASSEMBLY_METHODS
 morphogen.models.design.MAX_RIGIDITY_NODES
 morphogen.models.design.PARENT_COORDINATION
