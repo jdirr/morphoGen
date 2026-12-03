@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Harmonic structures (the model `harmonic`; [docs/models.md](docs/models.md#harmonic-structures),
+  [docs/theory.md](docs/theory.md) §168): the bimodal and ordered grain sizes of metals sintered
+  from powders milled at their surface (Ameyama and coworkers). The particles of the powder are
+  the cells of a Laguerre tessellation of packed spheres of a law of diameters; the shell of
+  each, the layer within a thickness of its boundary (or of the thickness that makes a volume
+  fraction), is divided into fine grains, which join across the particles into a network
+  around the cores of coarse grains, each core divided among grains of its own particle; each
+  grain has its crystal orientation; the cores and shells are two phases with exact implicit
+  functions, for the exact meshes. The template `harmonic` and its card in the gallery.
+
 * The γ/γ' structure of nickel-based superalloys (the model `superalloy`;
   [docs/models.md](docs/models.md#the-γγ-structure-of-superalloys), [docs/theory.md](docs/theory.md)
   §167): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the

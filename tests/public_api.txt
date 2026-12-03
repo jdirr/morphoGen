@@ -3817,6 +3817,8 @@ morphogen.models: GaussianExcursion
 morphogen.models: GaussianField
 morphogen.models: HardcoreFibers
 morphogen.models: HardcoreSpheres
+morphogen.models: Harmonic
+morphogen.models: HarmonicStructure
 morphogen.models: HierarchicalLattice
 morphogen.models: HierarchicalStructure
 morphogen.models: Hierarchy
@@ -4163,6 +4165,9 @@ morphogen.models.gaussian.GaussianField.values_at(self, points)
 morphogen.models.gaussian.GaussianField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.gaussian.K_CUTOFF
 morphogen.models.gaussian.MARGIN
+morphogen.models.grains.nearest_of_parent(tree, germ_parents, query, parents, k0=8)
+morphogen.models.grains.periodic_tree(points, lower, lengths, periodic)
+morphogen.models.grains.query_points(points, lower, lengths, periodic)
 morphogen.models.growth.AggregationModel(cell_size=1.0, dimension=3, smoothing=0.0, process='dla', geometry='cluster', n_seeds=1, volume_fraction=None, sticking=1.0, *, anisotropy=None)
 morphogen.models.growth.AggregationModel.generate(self, domain, seed=None)
 morphogen.models.growth.AggregationModel.theory(self, domain=None)
@@ -4190,6 +4195,29 @@ morphogen.models.hardcore.SphereChains.generate(self, domain, seed=None)
 morphogen.models.hardcore.SphereChains.theory(self, domain=None)
 morphogen.models.hardcore.grown_packing(radii, box, rng, *, growth_rate=0.01, max_events=None)
 morphogen.models.hardcore.largest_first(radii, box, gap, rng, max_attempts)
+morphogen.models.harmonic.Harmonic(particle_diameter=Constant(value=1.0), shell_thickness=None, shell_fraction=None, fine_grain_size=0.05, coarse_grain_size=0.3, packing_fraction=0.35, crystal_orientations=True, texture=None)
+morphogen.models.harmonic.Harmonic.expected_count(self, domain)
+morphogen.models.harmonic.Harmonic.generate(self, domain, seed=None)
+morphogen.models.harmonic.Harmonic.mean_particle_volume(self)
+morphogen.models.harmonic.Harmonic.theory(self, domain=None)
+morphogen.models.harmonic.HarmonicStructure(domain, particles, shell, coarse, coarse_particle, fine, orientations=None, **kwargs)
+morphogen.models.harmonic.HarmonicStructure.cell_phases
+morphogen.models.harmonic.HarmonicStructure.contains(self, points)
+morphogen.models.harmonic.HarmonicStructure.implicit_phases(self)
+morphogen.models.harmonic.HarmonicStructure.label_of(self, points)
+morphogen.models.harmonic.HarmonicStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.harmonic.HarmonicStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.harmonic.HarmonicStructure.level_set_at(self, points, reach=inf)
+morphogen.models.harmonic.HarmonicStructure.n_coarse
+morphogen.models.harmonic.HarmonicStructure.n_fine
+morphogen.models.harmonic.HarmonicStructure.n_grains
+morphogen.models.harmonic.HarmonicStructure.orientations
+morphogen.models.harmonic.HarmonicStructure.phase_at(self, points)
+morphogen.models.harmonic.HarmonicStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.harmonic.HarmonicStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.harmonic.HarmonicStructure.shell_fraction(self, samples=200000, seed=0)
+morphogen.models.harmonic.HarmonicStructure.summary(self)
+morphogen.models.harmonic.HarmonicStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.hierarchical.CONNECTIONS
 morphogen.models.hierarchical.HierarchicalLattice(cell_size=1.0, generations=1, cells=4, tube_radius=0.01, wall_thickness=None, connections='nn+nnn')
 morphogen.models.hierarchical.HierarchicalLattice.bonds(self)

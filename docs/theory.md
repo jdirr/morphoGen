@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures |
 
 ## 1. Boolean models
 
@@ -17736,6 +17736,58 @@ of the theory; cuboids scattered in size and position, none two closer than the 
 channel, each within the displacement of its site; tertiary spheres at 1 %, all at their
 radius and the channel from the cuboids and apart, three phases in the image; the errors.
 
+## 168. Harmonic structures: networks of fine grains around cores of coarse grains (`models.harmonic`)
+
+Ameyama and coworkers make metals of a bimodal but ordered grain size, the harmonic
+structures, by milling powder particles, which deforms their surface severely, then
+sintering them: the surface of each particle recrystallizes into fine grains, its core keeps
+coarse ones, and the fine-grained shells of neighbouring particles join into a network that
+runs through the whole material around islands of coarse grains (Fujiwara & Ameyama 2015;
+Vajpai et al. 2016). The network gives the strength of the fine grains, the islands the
+ductility of the coarse ones.
+
+**Particles.** The powder particles are the cells of a Laguerre tessellation of packed spheres
+(§4, `germs: packing`): as many cells as the domain holds particles of the mean volume
+$\pi E[D^3]/6$, $D$ the equivalent diameters of a law, the spheres of relative sizes $D/2$
+packed to `packing_fraction` (0.35) by random sequential addition, the largest first, so that
+the cells follow the sizes of their spheres (Fan et al. 2004).
+
+**Shells and cores.** The shell of a particle is the part of its cell within $t$ of its
+boundary, its core the rest: a point $x$ of cell $i$ is in the shell when its distance to the
+boundary of the cell, $\min_{j}\,(p_j(x) - p_i(x))/2|g_j - g_i|$ over the neighbours of the
+power distances $p$ (§22), is below $t$. A `shell_fraction` $f$ sets $t$ as the $f$-quantile
+of the distances of 200 000 random points of the realization to the boundaries of their
+cells. Since each core is the inner parallel body of a convex polyhedron, of volume at least
+$V - tA$ (its area $A$), the shell fraction is at most $2tS_V$, $S_V$ the area of the faces
+per unit volume (each face shared by two particles), and equal to it to first order in $t$;
+the summary gives $S_V$ measured on the exact cells and that first order; the theory, the
+fraction $1 - E[(D-2t)^3]/E[D^3]$ of spherical particles, a little below that of their
+polyhedra.
+
+**Grains.** The fine grains are the Voronoi cells of germs uniform in the shells, of the
+intensity $6/\pi d_f^3$ of grains of equivalent diameter $d_f$ (the germs of a Poisson process
+of that intensity over the box that fall in the shells); the coarse grains, those of germs
+uniform in the cores, of $6/\pi d_c^3$, each core divided among the germs of its own particle
+only — the nearest germ of the same particle (the k nearest germs of all particles, k doubled
+until one of the particle is among them; `models.grains`), so that the grains of a core end
+at its boundary; a particle without a germ of its core is one grain, of its own germ. Each
+grain has a crystal orientation, uniform or of a texture; the phases are 1 the cores and 2
+the shells, the labels the coarse grains then the fine ones.
+
+**Implicit functions.** The function of the shells is the distance to the boundary of the
+particle less $t$ (exact within the reach of the boundary distance, 1-Lipschitz), that of the
+cores its opposite: the exact meshes follow the interfaces of the network, each element taking
+the grain of its centre.
+
+Validated in `tests/test_harmonic_structures.py`: the shells at 35 % within 0.006 at points
+other than those that solved their thickness, below $2tS_V$, and at it within 5 % for thin
+shells; the label of each point a fine grain in the shells and a coarse grain of its own
+particle in the cores, the nearest of its germs, the fine germs in the shells, the number of
+fine grains that of their intensity over the shells; on a voxel image, the shells one network
+across the faces of the box (99 % of them in one component) and the cores as many islands as
+the particles; the functions of the two phases of their signs, 1-Lipschitz; the geometry back
+from its dictionary.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18970,3 +19022,9 @@ See [specification.md](specification.md#14-references). In addition:
   chemistry, microstructure and properties. *J. Propuls. Power* 22, 361–374.
 * Reed, R. C. (2006). *The Superalloys: Fundamentals and Applications*. Cambridge
   University Press.
+
+* Fujiwara, H., Ameyama, K. (2015). Harmonic structure design: a strategy for outstanding
+  mechanical properties in structural materials. *Mater. Sci. Forum* 830–831, 3–8.
+* Vajpai, S. K., Ota, M., Watanabe, T., Maeda, R., Sekiguchi, T., Kusaka, T., Ameyama, K.
+  (2016). The development of high performance Ti-6Al-4V alloy via a unique microstructural
+  design with bimodal grain size distribution. *Metall. Mater. Trans. A* 46, 903–914.

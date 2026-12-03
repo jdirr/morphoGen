@@ -94,6 +94,8 @@
 ``superalloy``               The gamma/gamma-prime structure of nickel-based superalloys:
                              rounded cuboids on the cubic array of the crystal, separated by
                              channels of a width; rafted; tertiary precipitates
+``harmonic``                 Harmonic structures: powder particles with shells of fine grains
+                             joined into a network around cores of coarse grains
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -133,6 +135,7 @@ from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
+from morphogen.models.harmonic import Harmonic, HarmonicStructure
 from morphogen.models.hierarchical import HierarchicalLattice
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
@@ -211,6 +214,8 @@ __all__ = [
     "GaussianField",
     "HardcoreFibers",
     "HardcoreSpheres",
+    "Harmonic",
+    "HarmonicStructure",
     "HierarchicalLattice",
     "HierarchicalStructure",
     "Hierarchy",

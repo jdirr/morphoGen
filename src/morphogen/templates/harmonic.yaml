@@ -1,0 +1,23 @@
+# A harmonic structure (Ameyama and coworkers): metal powder particles of about 100 um, milled
+# at their surface then sintered, whose shells of fine grains (8 um) join into a network across
+# the whole material around cores of coarse grains (30 um); the shells 40 % of the volume.
+# Phase 1: the coarse grains of the cores; phase 2: the fine grains of the shells; each grain
+# with its crystal orientation. Lengths in micrometres.
+model:
+  type: harmonic
+  particle_diameter: {type: lognormal, mean: 100.0, std: 15.0}
+  shell_fraction: 0.4
+  fine_grain_size: 8.0
+  coarse_grain_size: 30.0
+domain:
+  size: 300.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 128
+outputs:
+  directory: out/harmonic
+  name: harmonic
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, cells]

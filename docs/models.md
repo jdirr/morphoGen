@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 57 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 58 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -66,6 +66,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §165–166) |
 | `superalloy` | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge and position a smallest channel apart; rafted after creep into plates across the load (N-type) or rods along it (P-type); tertiary γ' in the channels; the fraction, the channel width and the specific surface in closed form ([below](#the-γγ-structure-of-superalloys), [theory notes](theory.md) §167) |
+| `harmonic` | Harmonic structures: powder particles of a law of diameters (a Laguerre tessellation of packed spheres) whose shells of fine grains, of a thickness or a volume fraction, join into a network around cores of coarse grains, each core divided among grains of its own particle; crystal orientations per grain; the cores and the shells two phases with exact implicit functions ([below](#harmonic-structures), [theory notes](theory.md) §168) |
 
 ### Random functions and reconstructions
 
@@ -434,6 +435,29 @@ rafted = mg.models.Superalloy(edge=0.45, channel_width=0.08, rafting="N", raft_l
 # a turned crystal in a window: the array along its cube axes
 turned = mg.models.Superalloy(edge=0.45, volume_fraction=0.6, crystal=[30.0, 20.0, 10.0])
 window = turned.generate(mg.Domain.cube(2.0, periodic=False), seed=1)
+```
+
+## Harmonic structures
+
+`harmonic` draws the harmonic structures of metals sintered from milled powders
+([theory notes](theory.md) §168): the particles of the powder (`particle_diameter`, a
+number or a law), the shell of fine grains of each (`shell_thickness`, or the
+`shell_fraction` of the volume), and the sizes of the fine and coarse grains:
+
+```python
+import morphogen as mg
+
+model = mg.models.Harmonic(
+    particle_diameter={"type": "lognormal", "mean": 100.0, "std": 15.0},  # micrometres
+    shell_fraction=0.4,
+    fine_grain_size=8.0,
+    coarse_grain_size=30.0,
+)
+micro = model.generate(mg.Domain.cube(300.0, periodic=True), seed=1)
+print(micro.summary())  # particles, grains, shell thickness and fraction, 2 t S_V
+image = micro.voxelize(shape=128)  # 1: the cores of coarse grains, 2: the network of shells
+grains = micro.labels(shape=128)  # the coarse grains, then the fine ones
+orientations = micro.orientations  # one crystal per grain
 ```
 
 ## Strands and ropes

@@ -265,6 +265,15 @@ CONFIGS = {
         },
         True,
     ),
+    "harmonic": (
+        {
+            "particle_diameter": {"type": "lognormal", "mean": 2.5, "std": 0.3},
+            "shell_fraction": 0.35,
+            "fine_grain_size": 0.5,
+            "coarse_grain_size": 1.2,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

@@ -319,6 +319,9 @@ FAMILIES = [
              "rounded cuboids of gamma prime at 60 % on the cubic array of the crystal, "
              "scattered in size and position, the gamma channels 50 nm wide, tertiary "
              "precipitates in them."),
+            ("harmonic", "A harmonic structure: powder particles of 100 um whose shells of "
+             "fine grains join into a network around cores of coarse grains, the shells 40 % "
+             "of the volume."),
         ],
     ),
     (

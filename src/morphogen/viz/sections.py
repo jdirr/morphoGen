@@ -77,6 +77,7 @@ from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.combination import Combined
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.gaussian import GaussianField
+from morphogen.models.harmonic import HarmonicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
 from morphogen.models.hybrid import HybridStructure
@@ -137,6 +138,7 @@ _AXES = "xyz"
 _POINTWISE = (
     PrimitiveUnion,
     ParticleStructure,
+    HarmonicStructure,
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,

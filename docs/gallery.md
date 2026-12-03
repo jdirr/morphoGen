@@ -1116,6 +1116,30 @@ morphogen run superalloy.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-harmonic
+
+```{image} _static/gallery/harmonic.png
+:alt: harmonic
+:loading: lazy
+```
+
+**`harmonic`** — A harmonic structure: powder particles of 100 um whose shells of fine grains join into a network around cores of coarse grains, the shells 40 % of the volume.
+
+```bash
+morphogen template harmonic -o harmonic.yaml
+morphogen run harmonic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/harmonic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices
