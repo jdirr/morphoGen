@@ -315,7 +315,7 @@
   `tesserae`, `suture`, `staggered_composite`, `crossed_lamellar`, `tubules`,
   `foam_core_tube`, `swelling_honeycomb` and `graded`, their cards in the gallery, and the
   models in the families *Bio-inspired* and *Assemblies and combinations* of the interface
-  ([theory notes](docs/theory.md) §152 to §164); the sections of their structures computed
+  ([theory notes](docs/theory.md) §158 to §170); the sections of their structures computed
   on their planes, without their volumes (`morphogen.viz.sections`).
 
 ## 1.2.0 — 2026-12-01

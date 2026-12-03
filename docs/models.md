@@ -266,7 +266,7 @@ tablets of nacre and of the collagen fibril, the crossed lamellae of mollusc she
 the tubules of hoof, horn and dentin, the foam-core tubes of quills, feathers and beaks,
 and the swelling cells of the keels of ice plants; any model can be graded across a
 section as they are. Each is checked against the closed forms and the measurements of
-the articles it follows (theory notes §152 to §156, §158 to §164); the small-angle
+the articles it follows (theory notes §158 to §162, §164 to §170); the small-angle
 scattering of their images
 ([measures](measures.md)) gives the T parameter of their particles and the orientation of
 their fibres.

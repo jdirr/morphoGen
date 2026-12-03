@@ -12,10 +12,10 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§152](#152-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§153](#153-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§154](#154-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§155](#155-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§156](#156-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§158](#158-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§159](#159-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§160](#160-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§161](#161-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§162](#162-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§163](#163-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§164](#164-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§157](#157-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014) |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves |
@@ -17301,7 +17301,7 @@ stiffness within 3 % at two curvatures; with friction, stuck (more than four tim
 $EI_{min}$, less than $EI_{max}$), then sliding ($EI_{min}$ within 2 %), and the moment left
 at zero curvature; the two layers crossing against the thin rods within 2 %.
 
-## 152. Tissue grown in the pores of scaffolds (`tissue_growth`)
+## 158. Tissue grown in the pores of scaffolds (`tissue_growth`)
 
 *The law.* Pre-osteoblasts (MC3T3-E1) cultured in the prismatic channels of hydroxyapatite
 plates lay down bone-like tissue first in the concave corners of the pores, never on their
@@ -17426,7 +17426,7 @@ the cells in the tissue underestimates a layer thinner than half a cell along th
 by 9 % in square pores 14 % filled with 50 cells across, where the area from the level set
 (the `pore_tissue` of the kinetics) is within 0.3 %.
 
-## 153. Prismatic layers of mollusc shells (`prismatic_layer`, `automata.grain_growth`)
+## 159. Prismatic layers of mollusc shells (`prismatic_layer`, `automata.grain_growth`)
 
 **The layer.** Between the organic periostracum and the inner nacre, the shell of the fan
 mussel *Pinna nobilis* is a layer a few millimetres thick of calcite prisms, tens of
@@ -17612,7 +17612,7 @@ prism, the same order); the walls take 3.8 % of the volume (of a periodic slab o
 260 µm), as a wall of 1 µm around prisms of 25 µm of radius would. The window of the
 template, 250 by 250 by 500 µm on voxels of 1 µm, is generated in 7 s.
 
-## 154. Wood cells: layered walls wound at the microfibril angle (`wood_cells`)
+## 160. Wood cells: layered walls wound at the microfibril angle (`wood_cells`)
 
 **The material.** Wood is a cellular solid of long prismatic cells along the grain (L), the
 tracheids of softwoods and the fibres of hardwoods, about 15 to 40 μm wide (Fratzl &
@@ -17811,7 +17811,7 @@ between 5 and 50° (4 to 6 dry, 9 to 14 wet), the softened modulus at 5 and 50°
 0.7 to 1.4 GPa) and the wet single fibres per wall area at 10 and 45° (20 to 40 and 1 to 5
 GPa).
 
-## 155. Tesserae: the tessellated cartilage of sharks and rays (`models.tesserae`)
+## 161. Tesserae: the tessellated cartilage of sharks and rays (`models.tesserae`)
 
 **The structure.** The skeleton of sharks and rays is of unmineralized cartilage wrapped
 in a mat of mineralized tiles, the tesserae, some 200 to 500 µm wide in adults, four- to
@@ -17987,7 +17987,7 @@ GPa, joints of 1.5 and 0.05 GPa along and across their fibres, $G_{LT} = 0.025$ 
 joints take 9.1 % of the mat, its in-plane moduli are 12.6 and 12.2 GPa, two thirds of the
 rule (18.3 GPa), 31.8 GPa through it, and it shears out of its plane at 0.5 GPa.
 
-## 156. Sutures: interdigitated seams between bony plates (`models.sutures`)
+## 162. Sutures: interdigitated seams between bony plates (`models.sutures`)
 
 **The structure.** The bones of the skull and the plates of the turtle carapace meet at
 sutures: their edges interdigitate and a seam of unmineralized collagen, some tens of
@@ -18224,7 +18224,7 @@ GPa for 16.74 GPa, the flanks being nearly parallel; the suture is stiffer acros
 than a flat seam of the same thickness (16.21 GPa) though it holds twelve times as much
 seam, and far softer along it (9.05 GPa against 19.84).
 
-## 157. Small-angle scattering of images: the T parameter of bone (`analysis.scattering`)
+## 163. Small-angle scattering of images: the T parameter of bone (`analysis.scattering`)
 
 **The intensity.** A two-phase medium, the indicator $\chi$ of a phase of volume fraction
 $\varphi$ and a contrast $\Delta\rho$ of scattering length density with the rest, scatters
@@ -18272,7 +18272,7 @@ Crofton estimate of the realization and 8 % of the closed form; fibres along $x$
 along $q_y$ with more than 90 % of the intensity within 10° of it for a beam along $z$, a
 ring for a beam along the fibres; a windowed image within 10 % of $T$.
 
-## 158. Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus (`bone_remodelling`)
+## 164. Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus (`bone_remodelling`)
 
 *The process.* Bone is renewed through life by its remodelling: osteoclasts resorb packets
 of bone at its surface and osteoblasts deposit new ones, in trabecular bone half-cylindrical
@@ -18499,7 +18499,7 @@ does not grade its stiffness); a synchronous sweep where the articles pick the s
 boxes of a few trabeculae in the tests, a few millimetres needing $10^6$ to $10^7$ cells and
 hours of computation.
 
-## 159. Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril (`models.staggered`)
+## 165. Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril (`models.staggered`)
 
 **The structure.** Stiff tablets or platelets staggered in rows and bonded by thin layers of a
 compliant matrix carry a tensile load along their length by the shear of the matrix between the
@@ -18770,7 +18770,7 @@ $\sigma_0$). A run at 0.025 takes about two minutes: the soft hardening ($H/G = 
 10^{-4}$) asks for some 10 000 steps, while the localization comes after some 300 to 800 steps
 at 0.125.
 
-## 160. Crossed-lamellar structures: the alternating laths of mollusc shells (`models.crossed_lamellar`)
+## 166. Crossed-lamellar structures: the alternating laths of mollusc shells (`models.crossed_lamellar`)
 
 **The structure.** The crossed-lamellar structure makes most of the shells of gastropods and
 bivalves, in more than 90 % of the species of molluscs; it is aragonite with very little organic
@@ -18930,7 +18930,7 @@ GPa; the laminate of laminates of the realization 112.5, 128.7 and 96.1 GPa (0.3
 each sign take 0.489, 0.527 and 0.536 of the three macrolayers. Voxels of 1 µm change the
 moduli by 0.01 GPa.
 
-## 161. Tubular composites: the tubules of hoof, horn and dentin (`models.tubules`)
+## 167. Tubular composites: the tubules of hoof, horn and dentin (`models.tubules`)
 
 **The structure.** The hoof and the horn of ungulates and the dentin of teeth are fibre
 composites whose fibres are tubules. The hoof wall of the horse holds tubules about 220 × 140
@@ -19040,7 +19040,7 @@ along their minor axes: 17 % less stiff across the minor axes, within the 2 to 3
 10 to 40 % of horse hooves (Wang et al. 2016), and as stiff across the major axes. With the
 walls along the tubules (all lamellae at 0 degrees), 3.07, 2.92 and 2.46 GPa.
 
-## 162. Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak (`models.foam_core`)
+## 168. Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak (`models.foam_core`)
 
 **The structure.** Porcupine quills are tubes of α-keratin, a stiff cortex around a core of
 closed-cell foam, an assembly that keeps the flexural strength of the quill for little weight
@@ -19087,7 +19087,7 @@ $t$ (equal by default), whose fibres wind at the angles $\mu_k$ of `layer_angles
 nearest point of a point, the sector $k$ around the angle $2\pi k/S$ from $u$ (the four flat
 walls of a rectangle each in one sector when $S$ is a multiple of 4). Each sector is a label
 whose frame has its axis 1 along $\mathbf n$ and its axis 3 along the fibres $\mathbf f =
-\cos\mu\,\mathbf z + \sin\mu\,\mathbf z\times\mathbf n$, as the lamellae of the tubules (§161).
+\cos\mu\,\mathbf z + \sin\mu\,\mathbf z\times\mathbf n$, as the lamellae of the tubules (§167).
 `stiffeners` radial walls of thickness `stiffener_thickness` (phase 2) start on the cortex at
 the angles $\theta_0 + 2\pi k/n$ ($\theta_0$ at random) and reach `stiffener_depth` of the way
 to the centre, each the half-strip $\{s \ge s_k, |w| \le h/2\}$ of the core in its axes.
@@ -19137,7 +19137,7 @@ exactly. A cortex of layers turned by their fibres, stretched along the tube and
 its wall (a periodic tube does not twist), is a laminate in its plane: $A = \sum_k\phi_kQ_k(\mu_k)$
 over the plane-stress stiffnesses of the layers in the axes (axis, tangent) of the wall and
 $E_c = A_{11} - A_{12}^2/A_{22}$ (`cortex_axial_modulus`, the formula of the walls of wood cells,
-§154): exact for isotropic layers, a thin-wall estimate for the others. The section of the
+§160): exact for isotropic layers, a thin-wall estimate for the others. The section of the
 cortex has the area $A$, the second moments $I_u = \int v^2\,dA$, $I_v = \int u^2\,dA$ and the
 polar moment $J = I_u + I_v$ (`section_moments`): for the circle of outer radius $R$ and inner
 radius $R_i = R - t$,
@@ -19239,7 +19239,7 @@ alone, Eq. 1.2 would need a relative density of 0.011 for 27.4 MPa with walls of
 below the 0.14 of the walls assumed here: the walls of these foams are thinner, or carry their
 solid in their edges, which the articles do not measure.
 
-## 163. Swelling honeycombs: the hygroscopic keels of ice plant seed capsules (`models.swelling`)
+## 169. Swelling honeycombs: the hygroscopic keels of ice plant seed capsules (`models.swelling`)
 
 **The structure.** The seed capsule of the ice plant *Delosperma nakurense* keeps its seeds
 in five chambers under five valves, which unfold outwards and backwards over about 150 degrees
@@ -19439,7 +19439,7 @@ layer, whereas the keel cells open fourfold (Table 1); such strains, the opening
 pressurized cells by bending and the divergence of the Laplace law need finite strains (the
 loading paths of the nonlinear solvers) and are not reproduced.
 
-## 164. Graded models: functional gradients of biological materials (`models.graded`)
+## 170. Graded models: functional gradients of biological materials (`models.graded`)
 
 **The structure.** Biological materials vary their composition and their structure across
 their sections: the arrangement, the distribution, the dimensions and the orientation of their
