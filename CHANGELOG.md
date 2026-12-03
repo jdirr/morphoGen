@@ -16,13 +16,17 @@
   the can, possibly none: a periodic sample), the sizes from the volume fractions, the phase
   of a point found axis by axis; the template `accumulative_stacking` (512 balls of niobium
   in copper walls, three stages of 2 x 2 x 2, its stiffness and conductivity by FFT in 29 s,
-  0.04 % below the Hashin–Shtrikman bound) and its card in the gallery. The printing of
-  coextruded filaments and the breakup of the filaments by capillarity discussed (the
-  Rayleigh balls of 1.88 filament diameters do not fit in the dense wires of Gu et al.).
-  Public interface: `morphogen.models.AccumulativeStacking`, `StackedStructure` (kind
-  `accumulative_stacking`), `morphogen.models.stacking` (`stack_sizes`, `StackSizes`),
-  `morphogen.models.coextrusion.patch_radius`, `Coextrusion.twist` and `.pitches()`,
-  `CoextrudedStructure(pitches=...)` and `.twisted`.
+  0.04 % below the Hashin–Shtrikman bound) and its card in the gallery. The implicit
+  functions of all the phases of the wires, straight or twisted (distances in the section,
+  exact near the interfaces), and of the stackings (exact signed distances), which the
+  conforming meshes cut and the sections sample on their plane; the points of a periodic
+  box brought back into it. The printing of coextruded filaments and the breakup of the
+  filaments by capillarity discussed (the Rayleigh balls of 1.88 filament diameters do not
+  fit in the dense wires of Gu et al.). Public interface:
+  `morphogen.models.AccumulativeStacking`, `StackedStructure` (kind `accumulative_stacking`),
+  `morphogen.models.stacking` (`stack_sizes`, `StackSizes`),
+  `morphogen.models.coextrusion.patch_radius` and `patch_outline`, `Coextrusion.twist` and
+  `.pitches()`, `CoextrudedStructure(pitches=...)` and `.twisted`.
 
 * Wires of accumulative drawing and bundling, after Gu et al. (2017a, b, 2019)
   ([docs/models.md](docs/models.md#wires-of-accumulative-drawing-and-bundling),

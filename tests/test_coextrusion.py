@@ -4,7 +4,8 @@ the sizes of the stacking against the widths of Gu et al. (2017, 2019), the phas
 voxels against the theory, the chain of composite cylinders against Gu et al. (2017,
 Table 5) and the finite elements of hexagonal arrays of filaments, Dingle's size effect
 against Gu et al. (2017, Table 2) and Orowan's strength, the flow of phases strained as
-one, the section ``coextrusion`` of a run."""
+one, the twisted wires, the implicit functions of the phases, the section ``coextrusion``
+of a run."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import numpy as np
 import pytest
 import yaml
 from scipy import ndimage
+from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
 import morphogen as mg
@@ -42,6 +44,7 @@ from morphogen.models.coextrusion import (
     patch_share,
     wire_sizes,
 )
+from morphogen.models.implicit import band_of
 from morphogen.pipeline import run
 
 #: The filamentary wire of 85^2 filaments of Gu et al. (2019, Table 2): Nb, Cu-0, Cu-1, Cu-2
@@ -264,6 +267,66 @@ def test_twisted_patches_fit_their_hexagons():
         Coextrusion(stages=2, elements=19, fractions=(0.4, 0.2, 0.15, 0.25), twist=(1, 2, 3))
     with pytest.raises(ValueError, match="finite lay lengths"):
         Coextrusion(twist=math.inf)
+
+
+def test_implicit_functions_of_the_wire():
+    """The implicit functions of the phases of a wire, distances in its section: their
+    values at known points, negative in the phase of each point and nowhere else, never
+    farther than the points of the other phases, nor much nearer near the interfaces, the
+    same at the centres of the voxels as on the grid; those of a twisted wire, the
+    functions of the straight one turned with its patch, within their bound of slopes."""
+    model = Coextrusion(stages=2, elements=19, fractions=(0.4, 0.2, 0.15, 0.25), core=0.3)
+    domain = mg.Domain(size=(1.0, 1.2, 0.5), periodic=False)
+    micro = model.generate(domain)
+    s = micro.sizes
+    rim = 0.5 * s.diameter - patch_radius(19) * s.elements[1]  # the thinnest jacket
+    points = np.array([[0.5, 0.6, 0.1], [1.0 - 0.25 * rim, 0.6, 0.2], [0.5, 1.12, 0.3]])
+    f = micro.phase_level_sets_at(points)
+    assert sorted(f) == micro.implicit_phases() == [0, 1, 2, 3, 4, 5]
+    assert micro.phases_at(points).tolist() == [5, 4, 0]
+    assert (f[5][0], f[1][0]) == pytest.approx((-0.5 * s.core, 0.5 * s.core))  # the centre
+    assert (f[4][1], f[0][1]) == pytest.approx((-0.25 * rim, 0.25 * rim))  # in the jacket
+    assert (f[0][2], f[4][2]) == pytest.approx((-0.02, 0.02))  # outside the wire
+    rng = np.random.default_rng(4)
+    lower, lengths = domain.lower[:2], domain.lengths[:2]
+    plane = lower + rng.uniform(0.0, 1.0, (3000, 2)) * lengths
+    cloud = lower - 0.1 + rng.uniform(0.0, 1.0, (300_000, 2)) * (lengths + 0.2)
+    pts = np.column_stack([plane, rng.uniform(0.0, 0.5, len(plane))])
+    phases = micro.phases_at(pts)
+    labels = micro.phases_at(np.column_stack([cloud, np.zeros(len(cloud))]))
+    for k, value in micro.phase_level_sets_at(pts).items():
+        assert np.array_equal(value < 0.0, phases == k), k
+        inside = cKDTree(cloud[labels == k]).query(plane)[0]
+        outside = cKDTree(cloud[labels != k]).query(plane)[0]
+        nearest = np.where(phases == k, outside, inside)  # an upper bound of the distance
+        assert np.all(np.abs(value) <= nearest + 1e-12), k
+        near = np.abs(value) < 0.002  # the narrowest channels: 0.0028 and 0.0049
+        assert np.mean(nearest[near] - np.abs(value[near])) < 0.003, k  # the cloud's spacing
+    grid = micro.grid((41, 47, 3))
+    band = band_of(grid)
+    at = micro.phase_level_sets_at(grid.center_points(), band)
+    image = micro.voxelize(grid=grid).data.ravel()
+    for k in micro.implicit_phases():
+        sampled = np.asarray(micro.phase_level_set(k, grid=grid).data, dtype=float).ravel()
+        assert np.allclose(at[k], sampled, atol=1e-6 * band) and np.array_equal(
+            sampled < 0.0, image == k)  # fmt: skip
+    assert micro.lipschitz == 1.0
+    # a twisted wire: the functions of the straight one, the points turned back
+    straight = Coextrusion(stages=1, elements=7, fractions=(0.4, 0.3, 0.3)).generate(domain)
+    twisted = Coextrusion(stages=1, elements=7, fractions=(0.4, 0.3, 0.3), twist=1.5)
+    twisted = twisted.generate(domain)
+    angle = 2.0 * math.pi * pts[:, 2] / 1.5
+    c, s = np.cos(angle), np.sin(angle)
+    d = plane - [0.5, 0.6]
+    back = np.column_stack([0.5 + c * d[:, 0] + s * d[:, 1], 0.6 + c * d[:, 1] - s * d[:, 0],
+                            pts[:, 2]])  # fmt: skip
+    a, b = twisted.phase_level_sets_at(pts), straight.phase_level_sets_at(back)
+    assert all(np.allclose(a[k], b[k], atol=1e-12) for k in a)
+    step = rng.normal(size=pts.shape)
+    step /= np.linalg.norm(step, axis=1)[:, None]
+    moved = twisted.phase_level_sets_at(pts + 1e-7 * step)
+    slope = max(float(np.max(np.abs(moved[k] - a[k]))) for k in a) / 1e-7
+    assert 1.0 < slope <= twisted.lipschitz
 
 
 def test_size_effects():

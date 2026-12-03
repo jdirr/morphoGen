@@ -18126,11 +18126,25 @@ helix angles at the rims of the twisted patches, and its images are computed sli
 `accumulative_stacking` takes `stages`, `stack` ($m$), `fractions` (the particles, then the
 walls W-0 … W-$n$, the last the can, possibly 0), `particle` (`ball` or `cube`), the `size`
 and the `center` of the sample; its summary gives the widths of the elements and the
-thicknesses of the walls. The tests check the twisted sections against the straight ones
+thicknesses of the walls. Both describe their phases by implicit functions, which the
+conforming meshes cut and the sections sample on their plane. Those of the stacking are exact
+signed distances: the elements of a stage fill the product of the stacks of the stage along
+the three axes, whose signed distance follows from the signed distances $s_a$ along each axis
+(the largest inside, $\sqrt{\sum_a \max(s_a, 0)^2}$ outside), the nearest particle is the
+nearest along each axis, and a wall W-$k$, the elements of the stage $k$ less those of the
+stage $k - 1$, takes the larger of their two functions, the second turned over. Those of the
+wire are distances in its section, to the outline of the patch that the element of the stage
+above holds or to the disc of the filament: exact near the interfaces and, away from them, no
+less than the distance to the sides of that element plus the narrowest channel, beyond which
+the patches of the other elements lie (continuous lower bounds of the distances); those of a
+twisted wire turn with its patches, their slopes along the axis below $\sqrt{1 + v^2}$, with
+$v$ the speed of the turns. The tests check the twisted sections against the straight ones
 turned along each axis and a lay length further, the bundles of a stage turned about their
 centres, the fractions of each twisted section, the sizes of the stackings, their fractions
-by random points, their $m^{3n}$ particles counted and the periodicity of a sample without
-a can.
+by random points, their $m^{3n}$ particles counted, the periodicity of a sample without a can,
+and the implicit functions: their values at known points, their signs against the phases,
+never farther than the sampled points of the other phases, the same on grids and at points,
+those of a twisted wire the functions of the straight one at the points turned back.
 
 ## References
 

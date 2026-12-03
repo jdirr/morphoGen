@@ -46,6 +46,13 @@ volume fractions are those of the straight wire. A twisted patch must fit in the
 inscribed in its hexagon: a share of ``N_e / (4 R^2)`` of the hexagon at most, ``R`` the
 radius of the patch in widths of its hexagons (0.81 for 85 elements, 0.75 for 7, 19, 37).
 
+**Implicit functions.** The phases are described by distances in the section: to the outline
+of the patch that the element of the stage above holds (:func:`patch_outline`), or to the disc
+of the filament, exact near the interfaces and, away from them, no less than the distance to
+the sides of that element plus the narrowest channel, beyond which the patches of the other
+elements lie (lower bounds of the distances); a channel is the hexagons of its stage less
+those of the stage below. Those of a twisted wire turn with its patches.
+
 Phases: 0 outside the wire, 1 the filaments (the niobium tubes of a co-cylindrical wire),
 ``2 + k`` the channels ``Cu-k`` (``k = 0 ... n``, the last the jacket), ``n + 3`` the cores.
 """
@@ -148,6 +155,51 @@ def patch_radius(elements: int) -> float:
     centres = nodes @ _lattice(0.0, 1.0).T
     corners = (centres[:, None, :] + _hexagon_vertices(0.0, 1.0)[None]).reshape(-1, 2)
     return float(np.hypot(corners[:, 0], corners[:, 1]).max())
+
+
+def patch_outline(elements: int, turn: float = 0.0, width: float = 1.0):
+    """The outline of a patch of ``elements`` hexagons of width ``width``, its lattice turned
+    by ``turn`` radians, about its centre: the sides of its hexagons that face no other
+    hexagon of the patch, as the ends of these segments (two arrays of n x 2)."""
+    nodes = patch_nodes(elements)
+    present = {(int(i), int(j)) for i, j in nodes}
+    centres = nodes @ _lattice(turn, width).T
+    steps = ((1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1))  # at turn + 60 s degrees
+    radius = width / _SQ3
+    starts, ends = [], []
+    for (i, j), centre in zip(nodes.tolist(), centres, strict=True):
+        for s, (di, dj) in enumerate(steps):
+            if (i + di, j + dj) not in present:  # the side facing the neighbour s
+                beta = turn + s * math.pi / 3.0
+                a, b = beta - math.pi / 6.0, beta + math.pi / 6.0
+                starts.append(centre + radius * np.array([math.cos(a), math.sin(a)]))
+                ends.append(centre + radius * np.array([math.cos(b), math.sin(b)]))
+    return np.array(starts), np.array(ends)
+
+
+def _segments_distance(points: np.ndarray, starts: np.ndarray, ends: np.ndarray,
+                       chunk: int = 4096) -> np.ndarray:  # fmt: skip
+    """The distance of each point (n x 2) to the nearest of the segments."""
+    sx, sy = starts[:, 0], starts[:, 1]
+    ex, ey = ends[:, 0] - sx, ends[:, 1] - sy
+    length2 = ex * ex + ey * ey
+    out = np.empty(len(points))
+    for s in range(0, len(points), chunk):
+        qx = points[s : s + chunk, 0, None] - sx
+        qy = points[s : s + chunk, 1, None] - sy
+        t = np.clip((qx * ex + qy * ey) / length2, 0.0, 1.0)
+        qx -= t * ex
+        qy -= t * ey
+        out[s : s + chunk] = np.sqrt(np.min(qx * qx + qy * qy, axis=1))
+    return out
+
+
+def _sides(p: np.ndarray, turn: float, width: float) -> np.ndarray:
+    """The distance of points of a hexagon of a lattice turned by ``turn`` (coordinates from
+    its centre) to its sides."""
+    angles = turn + np.arange(3) * np.pi / 3.0
+    normals = np.stack([np.cos(angles), np.sin(angles)])
+    return 0.5 * width - np.max(np.abs(p @ normals), axis=1)
 
 
 @dataclass(frozen=True)
@@ -265,6 +317,8 @@ class CoextrudedStructure(Microstructure):
         self._patch = np.zeros((2 * span + 1, 2 * span + 1), dtype=bool)
         self._patch[nodes[:, 0] + span, nodes[:, 1] + span] = True
         self._span = span
+        self._outlines: dict = {}
+        self._fields = None
 
     @property
     def stages(self) -> int:
@@ -291,6 +345,27 @@ class CoextrudedStructure(Microstructure):
         out[ok] = self._patch[nodes[ok, 0] + s, nodes[ok, 1] + s]
         return out
 
+    def _heights(self, along, count: int) -> np.ndarray | None:
+        """The coordinates along the axis of ``count`` points (twisted wires; None for a
+        straight one)."""
+        if not self.twisted:
+            return None
+        if along is None:
+            return np.zeros(count)
+        return np.broadcast_to(np.asarray(along, dtype=float).reshape(-1), (count,))
+
+    def _untwist(self, p: np.ndarray, z, level: int) -> np.ndarray:
+        """The points ``p`` of an element (coordinates from its centre) at the heights ``z``
+        turned back by the turn of the patch of the hexagons of stage ``level`` it holds."""
+        pitch = self.pitches[self.stages - 1 - level]
+        if pitch == 0.0:
+            return p
+        # the turns about the axis are right-handed: (b, c) = (x, z) about y turns the other way
+        hand = -1.0 if self.axis == 1 else 1.0
+        angle = hand * 2.0 * np.pi * z / pitch
+        c, s = np.cos(angle), np.sin(angle)
+        return np.column_stack([c * p[:, 0] + s * p[:, 1], c * p[:, 1] - s * p[:, 0]])
+
     def _phases(self, plane: np.ndarray, along=None) -> np.ndarray:
         """The phase of each point of the cross-section (see the module), at the coordinates
         ``along`` the axis (twisted wires)."""
@@ -299,20 +374,12 @@ class CoextrudedStructure(Microstructure):
         out = np.full(len(local), OUTSIDE, dtype=np.uint8)
         alive = np.flatnonzero(np.hypot(local[:, 0], local[:, 1]) <= 0.5 * self.sizes.diameter)
         p = local[alive]
-        z = None
-        if self.twisted:
-            z = np.zeros(len(local)) if along is None else np.broadcast_to(
-                np.asarray(along, dtype=float).reshape(-1), (len(local),))  # fmt: skip
+        z = self._heights(along, len(local))
+        if z is not None:
             z = z[alive]
-        # the turns about the axis are right-handed: (b, c) = (x, z) about y turns the other way
-        hand = -1.0 if self.axis == 1 else 1.0
         for level in range(n - 1, -1, -1):  # the hexagons of stage `level`
             theta, width = self.turns[n - 1 - level], self.sizes.elements[level]
-            pitch = self.pitches[n - 1 - level]
-            if pitch != 0.0:  # the patch turned by 2 pi z / L: the point turned back
-                angle = hand * 2.0 * np.pi * z / pitch
-                c, s = np.cos(angle), np.sin(angle)
-                p = np.column_stack([c * p[:, 0] + s * p[:, 1], c * p[:, 1] - s * p[:, 0]])
+            p = self._untwist(p, z, level)  # the patch turned by 2 pi z / L: the point back
             nodes = _nearest(p, theta, width)
             inside = self._in_patch(nodes)
             out[alive[~inside]] = 2 + level + 1  # the channel of the stage above
@@ -331,25 +398,217 @@ class CoextrudedStructure(Microstructure):
         """Whether points lie in the filaments (phase 1)."""
         return self.phases_at(points) == FILAMENTS
 
+    def _points(self, points) -> np.ndarray:
+        """Points of space (rows), brought back into the box of a periodic domain."""
+        pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        return self.domain.wrap(pts) if self.domain.periodic else pts
+
     def phases_at(self, points) -> np.ndarray:
         """The phase of each point of space (rows of ``points``)."""
-        pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        pts = self._points(points)
         return self._phases(pts[:, list(plane_axes(self.axis))], pts[:, self.axis])
 
-    def implicit_phases(self) -> list[int]:
-        return sorted(self.phase_names)
+    def _section(self, grid: Grid):
+        """The centres of the pixels of the cross-section of a grid, their image's shape and
+        the coordinates of its slices along the axis (brought back into a periodic box)."""
+        axes = plane_axes(self.axis)
+        plane, shape = pixel_centres(grid, axes)
+        levels = axis_centres(grid, self.axis)
+        if self.domain.periodic:
+            lower, lengths = self.domain.lower, self.domain.lengths
+            plane = lower[list(axes)] + np.mod(plane - lower[list(axes)], lengths[list(axes)])
+            levels = lower[self.axis] + np.mod(levels - lower[self.axis], lengths[self.axis])
+        return plane, shape, levels
 
     def _image(self, grid: Grid) -> np.ndarray:
-        plane, shape = pixel_centres(grid, plane_axes(self.axis))
+        plane, shape, levels = self._section(grid)
         if not self.twisted:  # a prism along the axis
             image = self._phases(plane).reshape(shape)
             out = np.broadcast_to(image[:, :, None], (*shape, grid.shape[self.axis]))
         else:  # slice by slice
-            levels = axis_centres(grid, self.axis)
             out = np.empty((*shape, len(levels)), dtype=np.uint8)
             for i, z in enumerate(levels):
                 out[:, :, i] = self._phases(plane, z).reshape(shape)
         return np.ascontiguousarray(np.moveaxis(out, 2, self.axis))
+
+    # -- implicit functions ----------------------------------------------------------------
+
+    def implicit_phases(self) -> list[int]:
+        n = self.stages
+        return [OUTSIDE, FILAMENTS, *range(2, 3 + n)] + ([n + 3] if self.sizes.core > 0.0
+                                                          else [])  # fmt: skip
+
+    def _outline(self, level: int):
+        """The outline of the patch of the hexagons of stage ``level`` about the centre of
+        the element that holds it (:func:`patch_outline`)."""
+        if level not in self._outlines:
+            turn = self.turns[self.stages - 1 - level]
+            self._outlines[level] = patch_outline(self.elements, turn, self.sizes.elements[level])
+        return self._outlines[level]
+
+    def _gap(self, level: int) -> float:
+        """The narrowest channel between the sides of a hexagon of stage ``level >= 1`` and
+        the patch it holds (its outline's farthest corner from them; for a twisted patch,
+        from its circle: whatever its turn), a lower bound of their distance."""
+        s, inner = self.sizes, level - 1
+        if self.pitches[self.stages - 1 - inner] != 0.0:
+            return 0.5 * s.elements[level] - patch_radius(self.elements) * s.elements[inner]
+        corners = np.vstack(self._outline(inner))
+        reach = 0.5 * s.elements[level] - _sides(corners, self.turns[self.stages - 1 - level],
+                                                 s.elements[level])  # fmt: skip
+        return 0.5 * s.elements[level] - float(reach.max())
+
+    def _sets(self, plane: np.ndarray, along=None) -> dict:
+        """The signed functions of the nested sets of the cross-section at its points
+        (negative inside): ``"wire"`` the disc of the wire; ``k`` the hexagons of stage
+        ``k`` (the patch of the wire for the last stage; below, the patches in the hexagons
+        of stage ``k + 1``); ``"filaments"`` and ``"cores"`` the discs in the hexagons of
+        stage 0. The distance in the section to the outline of the patch, or to the disc,
+        in the element of the stage above that holds the point; within an element, no less
+        than its distance to the sides of the element plus the narrowest channel
+        (:meth:`_gap`), beyond which the patches of the other elements lie, and outside
+        them, the function of the elements plus that channel: exact signed distances near
+        the boundaries of the sets, lower bounds of the distances away from them, and
+        continuous."""
+        n, s = self.stages, self.sizes
+        local = np.asarray(plane, dtype=float).reshape(-1, 2) - self.center
+        sets: dict = {"wire": np.hypot(local[:, 0], local[:, 1]) - 0.5 * s.diameter}
+        z = self._heights(along, len(local))
+        alive = np.arange(len(local))
+        p, sides = local, None
+        for level in range(n - 1, -1, -1):  # the hexagons of stage `level`
+            theta, width = self.turns[n - 1 - level], s.elements[level]
+            g = np.empty(len(local))
+            if sides is not None:  # outside the hexagons of the stage above
+                g[:] = sets[level + 1] + self._gap(level + 1)
+            p = self._untwist(p, z, level)
+            nodes = _nearest(p, theta, width)
+            inside = self._in_patch(nodes)
+            dist = _segments_distance(p, *self._outline(level))
+            signed = np.where(inside, -dist, dist)
+            g[alive] = signed if sides is None else np.minimum(
+                signed, sides + self._gap(level + 1))  # fmt: skip
+            sets[level] = g
+            alive, p, nodes = alive[inside], p[inside], nodes[inside]
+            if z is not None:
+                z = z[inside]
+            p = p - nodes @ _lattice(theta, width).T
+            sides = _sides(p, theta, width)
+        rho = np.hypot(p[:, 0], p[:, 1])
+        for key, diameter in (("filaments", s.filament), ("cores", s.core)):
+            gap = 0.5 * (s.elements[0] - diameter)
+            g = sets[0] + gap
+            g[alive] = np.minimum(rho - 0.5 * diameter, sides + gap)
+            sets[key] = g
+        return sets
+
+    def _combine(self, sets: dict, phases) -> dict[int, np.ndarray]:
+        """The implicit functions of ``phases`` from those of the nested sets
+        (:meth:`_sets`): the channels ``Cu-k``, the hexagons of stage ``k`` (the disc of
+        the wire for the jacket) less those of stage ``k - 1`` (less the filaments for
+        ``Cu-0``): the larger of the two functions, the second turned over."""
+        n = self.stages
+        out = {}
+        for phase in phases:
+            if phase == OUTSIDE:
+                out[phase] = -sets["wire"]
+            elif phase == FILAMENTS:
+                out[phase] = sets["filaments"] if self.sizes.core <= 0.0 else np.maximum(
+                    sets["filaments"], -sets["cores"])  # fmt: skip
+            elif phase == n + 3:
+                out[phase] = sets["cores"]
+            elif phase == 2:
+                out[phase] = np.maximum(sets[0], -sets["filaments"])
+            else:
+                k = phase - 2
+                out[phase] = np.maximum(sets["wire"] if k == n else sets[k], -sets[k - 1])
+        return out
+
+    def _check_phase(self, phase) -> int:
+        phase = int(phase)
+        if phase not in self.implicit_phases():
+            raise ValueError(f"phase {phase}: the phases are {self.implicit_phases()}")
+        return phase
+
+    def _grid_functions(self, grid: Grid) -> dict[int, np.ndarray]:
+        """The functions of all the phases on the cross-section of a grid (one section for a
+        straight wire, one a slice for a twisted one), clipped to its band (kept for the
+        grid last asked)."""
+        from morphogen.models.implicit import band_of, grid_key
+
+        key = grid_key(grid)
+        if self._fields is not None and self._fields[0] == key:
+            return self._fields[1]
+        band = band_of(grid)
+        plane, shape, levels = self._section(grid)
+        phases = self.implicit_phases()
+
+        def section(z=None):
+            values = self._combine(self._sets(plane, z), phases)
+            return {k: np.clip(v, -band, band).astype(np.float32).reshape(shape)
+                    for k, v in values.items()}  # fmt: skip
+
+        if not self.twisted:
+            fields = section()
+        else:
+            fields = {k: np.empty((*shape, len(levels)), dtype=np.float32) for k in phases}
+            for i, z in enumerate(levels):
+                for k, v in section(z).items():
+                    fields[k][:, :, i] = v
+        self._fields = (key, fields)
+        return fields
+
+    def phase_level_set(
+        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
+    ) -> VoxelImage:
+        """The implicit function of a phase (see :meth:`Microstructure.phase_level_set`):
+        the signed distance in the cross-section to the phase (:meth:`_sets`), clipped to
+        the band of the grid; the same along the axis of a straight wire."""
+        phase = self._check_phase(phase)
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        field = self._grid_functions(grid)[phase]
+        if not self.twisted:
+            field = np.broadcast_to(field[:, :, None], (*field.shape, grid.shape[self.axis]))
+        data = np.ascontiguousarray(np.moveaxis(field, 2, self.axis))
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=self.image_metadata())
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        """The implicit function of the filaments (phase 1)."""
+        return self.phase_level_set(FILAMENTS, shape, voxel_size=voxel_size, grid=grid)
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        """The implicit functions of all the phases at points (:meth:`_sets`), clipped to
+        ``reach``: signed distances in the cross-section at the height of each point."""
+        pts = self._points(points)
+        sets = self._sets(pts[:, list(plane_axes(self.axis))], pts[:, self.axis])
+        reach = float(reach)
+        return {k: np.clip(v, -reach, reach)
+                for k, v in self._combine(sets, self.implicit_phases()).items()}  # fmt: skip
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        """The function of the filaments (phase 1) at points."""
+        return self.phase_level_sets_at(points, reach)[FILAMENTS]
+
+    @property
+    def lipschitz(self) -> float:
+        """1 for a straight wire (signed distances in its section). The functions of a
+        twisted one turn with its patches along the axis, at most at the speed ``v``, the
+        sum over its twisted stages of ``2 pi / |L|`` times the farthest point from the axis
+        of the turn (the corners of the box about the wire, those of the hexagons below):
+        ``sqrt(1 + v^2)``."""
+        if not self.twisted:
+            return 1.0
+        n, s = self.stages, self.sizes
+        axes = list(plane_axes(self.axis))
+        lower, upper = self.domain.lower[axes] - self.center, self.domain.upper[axes] - self.center
+        far = float(np.hypot(*np.maximum(np.abs(lower), np.abs(upper))))
+        speed = 0.0
+        for level in range(n):
+            pitch = self.pitches[n - 1 - level]
+            if pitch != 0.0:
+                arm = far if level == n - 1 else s.elements[level + 1] / _SQ3
+                speed += 2.0 * math.pi / abs(pitch) * arm
+        return math.sqrt(1.0 + speed * speed)
 
     def voxelize(self, shape=None, *, voxel_size=None, grid: Grid | None = None, supersampling=1):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)

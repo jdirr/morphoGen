@@ -4075,7 +4075,12 @@ morphogen.models.branching.murray_radii(parents, tip, exponent)
 morphogen.models.coextrusion.CoextrudedStructure(domain, axis, center, sizes, elements, turns, pitches=(), **kwargs)
 morphogen.models.coextrusion.CoextrudedStructure.contains(self, points)
 morphogen.models.coextrusion.CoextrudedStructure.implicit_phases(self)
+morphogen.models.coextrusion.CoextrudedStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coextrusion.CoextrudedStructure.level_set_at(self, points, reach=inf)
+morphogen.models.coextrusion.CoextrudedStructure.lipschitz
 morphogen.models.coextrusion.CoextrudedStructure.n_filaments
+morphogen.models.coextrusion.CoextrudedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.coextrusion.CoextrudedStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.coextrusion.CoextrudedStructure.phase_names
 morphogen.models.coextrusion.CoextrudedStructure.phases_at(self, points)
 morphogen.models.coextrusion.CoextrudedStructure.stages
@@ -4097,6 +4102,7 @@ morphogen.models.coextrusion.WireSizes.to_dict(self)
 morphogen.models.coextrusion.WireSizes.tube
 morphogen.models.coextrusion.best_turn(elements)
 morphogen.models.coextrusion.patch_nodes(elements)
+morphogen.models.coextrusion.patch_outline(elements, turn=0.0, width=1.0)
 morphogen.models.coextrusion.patch_radius(elements)
 morphogen.models.coextrusion.patch_share(elements, turn, container='hexagon')
 morphogen.models.coextrusion.wire_sizes(diameter, stages, fractions, elements=85, core=0.0)
@@ -4879,7 +4885,11 @@ morphogen.models.stacking.StackSizes.to_dict(self)
 morphogen.models.stacking.StackedStructure(domain, center, sizes, **kwargs)
 morphogen.models.stacking.StackedStructure.contains(self, points)
 morphogen.models.stacking.StackedStructure.implicit_phases(self)
+morphogen.models.stacking.StackedStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stacking.StackedStructure.level_set_at(self, points, reach=inf)
 morphogen.models.stacking.StackedStructure.n_particles
+morphogen.models.stacking.StackedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.stacking.StackedStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.stacking.StackedStructure.phase_names
 morphogen.models.stacking.StackedStructure.phases_at(self, points)
 morphogen.models.stacking.StackedStructure.stages

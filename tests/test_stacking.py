@@ -11,9 +11,11 @@ import math
 import numpy as np
 import pytest
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
 import morphogen as mg
 from morphogen.models import Microstructure, model_from_config
+from morphogen.models.implicit import band_of
 from morphogen.models.stacking import AccumulativeStacking, stack_sizes
 
 FRACTIONS = (0.2, 0.45, 0.2, 0.15)  # the particles, W-0, W-1, the can W-2
@@ -89,6 +91,60 @@ def test_a_sample_without_a_can_is_periodic():
         else:
             assert same.all()
     assert np.all(micro.phases_at(points) > 0)
+
+
+def test_implicit_functions_of_the_stacking():
+    """The implicit functions of the phases, exact signed distances: their values at known
+    points, negative in the phase of each point and nowhere else, never farther than the
+    points of the other phases nor much nearer, the same at the centres of the voxels as on
+    the grid; a sample filling its periodic box has no interface on the faces of the box."""
+    model = AccumulativeStacking(stages=2, stack=3, fractions=FRACTIONS)
+    domain = mg.Domain(size=(1.0, 1.2, 1.1), periodic=False)
+    micro = model.generate(domain)
+    s = micro.sizes
+    r, w0, t1 = 0.5 * s.particle, s.elements[0], s.walls[1]
+    centre = micro.center  # that of the middle particle (3 elements along an edge)
+    points = centre + np.array([[0.0, 0.0, 0.0], [0.5 * w0, 0.0, 0.0],
+                                [1.5 * w0 + 0.25 * t1, 0.0, 0.0], [0.0, -0.55, 0.0]])  # fmt: skip
+    f = micro.phase_level_sets_at(points)
+    assert sorted(f) == micro.implicit_phases() == [0, 1, 2, 3, 4]
+    assert micro.phases_at(points).tolist() == [1, 2, 3, 0]
+    assert (f[1][0], f[2][0]) == pytest.approx((-r, r))  # the centre of a particle
+    assert (f[2][1], f[1][1]) == pytest.approx((r - 0.5 * w0, 0.5 * w0 - r))  # between two
+    assert (f[3][2], f[2][2]) == pytest.approx((-0.25 * t1, 0.25 * t1))  # in a wall W-1
+    assert (f[0][3], f[4][3]) == pytest.approx((-0.05, 0.05))  # outside the sample
+    rng = np.random.default_rng(3)
+    pts = domain.lower + rng.uniform(0.0, 1.0, (4000, 3)) * domain.lengths
+    cloud = domain.lower - 0.1 + rng.uniform(0.0, 1.0, (300_000, 3)) * (domain.lengths + 0.2)
+    phases, labels = micro.phases_at(pts), micro.phases_at(cloud)
+    for k, value in micro.phase_level_sets_at(pts).items():
+        assert np.array_equal(value < 0.0, phases == k), k
+        inside = cKDTree(cloud[labels == k]).query(pts)[0]
+        outside = cKDTree(cloud[labels != k]).query(pts)[0]
+        nearest = np.where(phases == k, outside, inside)  # an upper bound of the distance
+        assert np.all(np.abs(value) <= nearest + 1e-12), k
+        assert np.mean(nearest - np.abs(value)) < 0.012, k  # the spacing of the cloud
+    grid = micro.grid((29, 35, 32))  # no voxel centre on the faces of the sample
+    band = band_of(grid)
+    at = micro.phase_level_sets_at(grid.center_points(), band)
+    image = micro.voxelize(grid=grid).data.ravel()
+    for k in micro.implicit_phases():
+        sampled = np.asarray(micro.phase_level_set(k, grid=grid).data, dtype=float).ravel()
+        assert np.allclose(at[k], sampled, atol=1e-6 * band) and np.array_equal(
+            sampled < 0.0, image == k)  # fmt: skip
+    assert np.array_equal(micro.level_set_at(points), f[1])
+    # a periodic sample without a can: the walls W-1 go on across the faces of the box
+    cubes = AccumulativeStacking(stages=2, stack=2, fractions=(0.15, 0.35, 0.5, 0.0),
+                                 particle="cube").generate(mg.Domain.cube(1.0))  # fmt: skip
+    t1 = cubes.sizes.walls[1]
+    face = np.array([[0.0, 0.25, 0.25], [1.0 - 1e-12, 0.25, 0.25]])
+    assert cubes.phases_at(face).tolist() == [3, 3]
+    assert cubes.phase_level_sets_at(face)[3] == pytest.approx([-0.5 * t1, -0.5 * t1])
+    pts = rng.uniform(0.0, 1.0, (2000, 3))
+    shift = np.array([1.0, -2.0, 3.0])
+    a, b = cubes.phase_level_sets_at(pts), cubes.phase_level_sets_at(pts + shift)
+    assert all(np.allclose(a[k], b[k], atol=1e-9) for k in a)
+    assert np.all(a[0] > 0.0)  # nothing outside the sample
 
 
 def test_round_trips_and_boxes():

@@ -427,7 +427,9 @@ Cu-n fix the sizes of the stacking for the `diameter` of the wire (by default th
 side of the box across its `axis`); `core` makes the filaments tubes about cores of copper
 (co-cylindrical wires). Phases: 0 outside the wire, 1 the filaments, `2 + k` the channels
 Cu-k (the last one the jacket), `n + 3` the cores. The wire is a prism along its axis: a box
-thin along it is enough.
+thin along it is enough. Its phases have implicit functions, distances in the section to the
+outlines of the patches and to the discs (exact near the interfaces), which the conforming
+meshes cut and the sections sample on their plane.
 
 ```python
 import morphogen as mg
@@ -480,7 +482,8 @@ between the particles, W-k between the stacks of stage k, the last one the can o
 The `fractions` of the particles and of the walls W-0 … W-n fix the sizes for the side of the
 sample (`size`, by default the smallest side of the box); a can of fraction 0 leaves the
 stacks filling the cube, a periodic sample in a cubic box. Phases: 0 outside the sample, 1
-the particles, `2 + k` the walls W-k.
+the particles, `2 + k` the walls W-k, whose implicit functions are exact signed distances
+(the conforming meshes, the sections on the plane).
 
 ```python
 model = mg.models.AccumulativeStacking(
