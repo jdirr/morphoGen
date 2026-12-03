@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+* Generalized continua ([docs/continua.md](docs/continua.md), [docs/theory.md](docs/theory.md)
+  §171 to §175). The package `morphogen.continua`: the kinematics of the Cosserat,
+  microstretch, microstrain, micromorphic and second gradient continua and of a scalar
+  micromorphic variable, in space and in plane strain, as linear maps of the primary
+  gradients `(∇u, φ, ∇φ)`; their isotropic laws written as their energies after Forest
+  (2006, tables 2.1 to 2.3, their index misprints corrected: the term `A1 K_iik K_kjj` of
+  Mindlin's micromorphic energy, Mindlin's double stress `τ_ijk = S_jki` of the second
+  gradient with `2 a4 K_kji` and `a5 (K_ijk + K_ikj)`), Eringen's microstretch law, laws of
+  any symmetry as matrices of the measures; mixed elements (quadratic displacements, linear
+  generalized degrees of freedom) on six-node triangles, curved or not, and ten-node
+  tetrahedra, prescribed, periodic and macroscopic conditions, loads of edges, bodies and
+  points, the second gradient by Lagrange multipliers (the strain projected on the
+  continuous linear fields) or by a penalty; closed forms: the sheared Cosserat and second
+  gradient layers, the hole of Kaloni & Ariman, the torsion of Gauthier & Jahsman, the exact
+  layer of any theory by a Chebyshev collocation. Crystal plasticity of the plane, classical,
+  Cosserat and with micromorphic slip, viscoplastic with its consistent tangent, the update
+  by the inverted flow rule; the laminate in single slip of Forest (2006, table 2.4) in closed
+  form (Cosserat and microcurl models of Cordero et al. 2010, their signs corrected; the
+  dislocation model of Forest & Sedláček 2003) and its size effect. Homogenization after
+  Forest (2006, figure 5.1): the effective Cauchy stiffness of cells of any theory, the
+  strain gradient tensors of Cauchy cells by the correctors of the second order (zero for a
+  homogeneous cell), the effective laws of Cosserat and micromorphic cells by linear
+  macroscopic fields with fluctuations of zero mean (Forest, Dendievel & Canova 1999) or by
+  the decoupled scheme of lengths of the order of the structure (Forest 2002); Voigt and
+  Reuss bounds, the bounds of Hashin & Shtrikman, the self-consistent and Mori-Tanaka
+  estimates and Dykhne's result for the scalar gradients. Public interface: the package
+  `morphogen.continua` and its modules `theories`, `elasticity`, `space`, `problem`,
+  `analytical`, `meshes`, `plasticity`, `laminate`, `homogenization`, `estimates`.
+
 * Coextrusion in three dimensions ([docs/models.md](docs/models.md#accumulative-stacking),
   [docs/theory.md](docs/theory.md) §157, the answer to how the bundling of wires extends to
   three dimensions and what microstructures it makes). Twisted wires: `twist` of the model
