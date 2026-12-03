@@ -514,6 +514,7 @@ fracture_design:
   initial: squashed_honeycomb   # optional: a warm start from a canonical motif
   certify: {realizations: 8, steps: 40, sweeps: 3}   # the rose of the design, 12 directions
   motifs: true               # its descriptors and nearest canonical motif
+  checkpoint: true           # the state beside the results: a run started again goes on
 seed: 1
 jobs: 4                      # processes for the realizations of a batch
 outputs:

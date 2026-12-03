@@ -16,7 +16,8 @@
   (`morphogen.optimization.fracture.optimize_fracture`): the conditional value at risk of
   the work (or peak stress, or modulus) over fresh realizations and random directions, the
   method of moving asymptotes, the gated continuation of the projection, a minimum of the
-  local volume, warm starts from canonical motifs, processes; from a configuration file (a
+  local volume, warm starts from canonical motifs, processes, checkpoints from which a
+  stopped run goes on exactly; from a configuration file (a
   section `fracture_design` of `morphogen optimize`, the template `optimize_fracture`). Their
   fracture in twelve directions on shared realizations and its dependence on the direction
   (`morphogen.fracture.directions`: `fracture_rose`, `direction_dependence`: D corrected for

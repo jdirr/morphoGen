@@ -35,8 +35,10 @@ alike in every direction (:mod:`morphogen.fracture.directions`).
 
 from __future__ import annotations
 
+import json
 import logging
 import math
+import os
 import time
 from dataclasses import dataclass, field
 
@@ -130,6 +132,59 @@ class _Disks:
         )
 
 
+def _write_checkpoint(
+    path, *, x, beta, at_beta, iteration, reference, peak_scale, history, rng, opt, shape, batch
+) -> None:
+    """Write the state of a fracture design (atomically: a file beside it, then renamed)."""
+    meta = {
+        "beta": float(beta),
+        "at_beta": int(at_beta),
+        "iteration": int(iteration),
+        "reference": float(reference),
+        "peak_scale": float(peak_scale),
+        "history": history,
+        "rng": rng,
+        "shape": [int(n) for n in shape],
+        "batch": int(batch),
+        "mma_iteration": int(opt.iteration),
+    }
+    arrays = {"x": np.asarray(x), "meta": np.array(json.dumps(meta))}
+    for key in ("xold1", "xold2", "low", "upp"):
+        value = getattr(opt, key)
+        if value is not None:
+            arrays[key] = np.asarray(value)
+    path = os.fspath(path)
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        np.savez(f, **arrays)
+    os.replace(tmp, path)
+
+
+def _read_checkpoint(path, shape, batch) -> dict:
+    """The state written by :func:`_write_checkpoint`, checked against the run that resumes."""
+    with np.load(os.fspath(path), allow_pickle=False) as data:
+        meta = json.loads(str(data["meta"]))
+        if tuple(meta["shape"]) != tuple(shape) or meta["batch"] != batch:
+            raise ValueError(
+                f"resume: the checkpoint {path} is that of a cell {tuple(meta['shape'])} and a "
+                f"batch of {meta['batch']}, not {tuple(shape)} and {batch}"
+            )
+        mma = {key: np.array(data[key]) for key in ("xold1", "xold2", "low", "upp") if key in data}
+        x = np.array(data["x"])
+    mma["iteration"] = meta["mma_iteration"]
+    return {
+        "x": x,
+        "beta": meta["beta"],
+        "at_beta": meta["at_beta"],
+        "iteration": meta["iteration"],
+        "reference": meta["reference"],
+        "peak_scale": meta["peak_scale"],
+        "history": meta["history"],
+        "rng": meta["rng"],
+        "mma": mma,
+    }
+
+
 def optimize_fracture(
     shape=(48, 48),
     *,
@@ -161,6 +216,9 @@ def optimize_fracture(
     temperature: float = 0.05,
     seed: SeedLike = None,
     jobs: int = 1,
+    checkpoint=None,
+    checkpoint_every: int = 10,
+    resume: bool = False,
     callback=None,
 ) -> FractureDesign:
     """Optimize the fracture of a periodic cell of ``shape`` pixels (see the module).
@@ -174,8 +232,12 @@ def optimize_fracture(
     start, best with ``beta_start`` of 8 or so: the design starts from a network of walls), by
     default uniform at ``volume_fraction`` with a centred Gaussian dip of depth ``dip`` times
     it (a uniform cell under a uniform strain has nothing to break first); ``jobs`` processes
-    run the realizations of a batch; ``callback(iteration, record)`` is called after each
-    iteration (a dict of the history's entries), and stops the run if it returns True."""
+    run the realizations of a batch; ``checkpoint``: a file (``.npz``) where the state of the
+    run — its variables, sharpness, asymptotes, random stream, reference and history — is
+    written every ``checkpoint_every`` iterations and at the end; with ``resume``, a run whose
+    checkpoint exists goes on from it as if it had never stopped (the same realizations, the
+    same design); ``callback(iteration, record)`` is called after each iteration (a dict of the
+    history's entries), and stops the run if it returns True."""
     params = {k: v for k, v in locals().items() if k != "jobs"}
     if jobs > 1:
         from morphogen.parallel import process_pool, threads_per_job
@@ -216,6 +278,9 @@ def _optimize(
     smooth_gradient,
     temperature,
     seed,
+    checkpoint,
+    checkpoint_every,
+    resume,
     callback,
 ) -> FractureDesign:
     t_start = time.perf_counter()
@@ -253,7 +318,12 @@ def _optimize(
             lo, hi = (mid, hi) if vol > volume_fraction else (lo, mid)
         return np.clip(x - 0.5 * (lo + hi), XMIN, 1.0)
 
-    if initial is None:
+    state = None
+    if checkpoint is not None and resume and os.path.exists(checkpoint):
+        state = _read_checkpoint(checkpoint, (nx, ny), batch)
+    if state is not None:
+        x = state["x"]
+    elif initial is None:
         xs = (np.arange(nx) + 0.5) * cell.h
         ys = (np.arange(ny) + 0.5) * cell.h
         gx, gy = np.meshgrid(xs, ys, indexing="ij")
@@ -269,8 +339,9 @@ def _optimize(
         x = np.asarray(initial, dtype=float)
         if x.shape != (nx, ny):
             raise ValueError(f"initial: an array {(nx, ny)} of the design variables")
-    beta = float(beta_start)
-    x = shift_to_volume(np.clip(x, XMIN, 1.0), beta)
+    beta = float(beta_start) if state is None else state["beta"]
+    if state is None:
+        x = shift_to_volume(np.clip(x, XMIN, 1.0), beta)
 
     def realizations(count, generator):
         if dis is None:
@@ -284,21 +355,24 @@ def _optimize(
             angles = np.full(count, float(direction))
         return strengths, toughnesses, angles
 
-    # the reference: the objective of a fixed realization at the initial design
-    mon = np.random.default_rng(monitor_seed)
-    ms, mt, ma = realizations(1, mon)
-    rho0 = physical(x, beta)[1]
-    first = cell.run(
-        rho0,
-        float(ma[0]) if random_direction else float(direction),
-        strength=ms[0],
-        toughness=mt[0],
-        **path,
-    )
-    peak_scale = first.peak
-    reference = cell.objective(first, objective, temperature=temperature, scale=peak_scale)[0]
-    if not reference > 0:
-        raise ValueError("optimize_fracture: the initial design carries no load")
+    if state is None:
+        # the reference: the objective of a fixed realization at the initial design
+        mon = np.random.default_rng(monitor_seed)
+        ms, mt, ma = realizations(1, mon)
+        rho0 = physical(x, beta)[1]
+        first = cell.run(
+            rho0,
+            float(ma[0]) if random_direction else float(direction),
+            strength=ms[0],
+            toughness=mt[0],
+            **path,
+        )
+        peak_scale = first.peak
+        reference = cell.objective(first, objective, temperature=temperature, scale=peak_scale)[0]
+        if not reference > 0:
+            raise ValueError("optimize_fracture: the initial design carries no load")
+    else:
+        reference, peak_scale = state["reference"], state["peak_scale"]
     m = 1 if disks is None else 2
     opt = MMA(nx * ny, m, XMIN, 1.0, move=move)
     history: dict[str, list] = {
@@ -317,9 +391,33 @@ def _optimize(
         )
     }
     at_beta = 0
+    start, elapsed = 0, 0.0
+    if state is not None:
+        history, at_beta, start = state["history"], state["at_beta"], state["iteration"]
+        elapsed = history["time"][-1] if history["time"] else 0.0
+        rng.bit_generator.state = state["rng"]
+        for key in ("iteration", "xold1", "xold2", "low", "upp"):
+            setattr(opt, key, state["mma"].get(key))
     tail = max(1, math.ceil(alpha * batch))
-    it = 0
-    for it in range(1, int(iterations) + 1):
+
+    def save(done):
+        _write_checkpoint(
+            checkpoint,
+            x=x,
+            beta=beta,
+            at_beta=at_beta,
+            iteration=done,
+            reference=reference,
+            peak_scale=peak_scale,
+            history=history,
+            rng=rng.bit_generator.state,
+            opt=opt,
+            shape=(nx, ny),
+            batch=batch,
+        )
+
+    it = start
+    for it in range(start + 1, int(iterations) + 1):
         filtered, rho = physical(x, beta)
         strengths, toughnesses, angles = realizations(batch, rng)
         args = [
@@ -388,7 +486,7 @@ def _optimize(
             beta=beta,
             change=change,
             local_volume=lv_value,
-            time=time.perf_counter() - t_start,
+            time=elapsed + time.perf_counter() - t_start,
         )
         for k, v in record.items():
             history[k].append(v)
@@ -408,6 +506,10 @@ def _optimize(
             at_beta = 0
             opt.reset()
             x = shift_to_volume(x, beta)
+        if checkpoint is not None and it % max(1, int(checkpoint_every)) == 0:
+            save(it)
+    if checkpoint is not None:
+        save(it)
     density = physical(x, beta)[1]
     settings = dict(
         shape=[nx, ny],
@@ -440,7 +542,7 @@ def _optimize(
         reference=float(reference),
         settings=settings,
         iterations=it,
-        time_s=time.perf_counter() - t_start,
+        time_s=elapsed + time.perf_counter() - t_start,
     )
 
 
@@ -471,6 +573,7 @@ FRACTURE_SETTINGS = {
     "local_volume",
     "dip",
     "initial",
+    "checkpoint",
     "smooth_gradient",
     "temperature",
     "certify",
@@ -505,7 +608,9 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     mappings of :class:`~morphogen.fracture.pfczm.CohesiveSolid` and
     :class:`~morphogen.fracture.disorder.Disorder`, ``path`` its ``strain``, ``steps`` and
     ``sweeps``, ``initial`` a canonical motif, ``certify`` the keyword arguments of
-    :func:`~morphogen.fracture.directions.fracture_rose`, ``motifs`` true or false), with
+    :func:`~morphogen.fracture.directions.fracture_rose`, ``motifs`` true or false,
+    ``checkpoint`` true to write the state of the run beside its results and go on from it
+    when the run is started again), with
     ``seed``, ``jobs`` and ``outputs`` (``directory``, ``name``, ``image``, ``density``):
     the page *Configuration* of the documentation shows one."""
     from pathlib import Path
@@ -546,6 +651,9 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     else:
         certify = None
     motifs = bool(spec.pop("motifs", False))
+    checkpoint = spec.pop("checkpoint", False)
+    if not isinstance(checkpoint, bool):
+        raise ConfigError("fracture_design.checkpoint: true or false")
     if "local_volume" in spec and spec["local_volume"] is not None:
         lv = spec["local_volume"]
         if np.ndim(lv) != 1 or len(lv) != 2:
@@ -585,6 +693,9 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
     directory = Path(out.get("directory", "morphogen_fracture_design"))
     if not directory.is_absolute():
         directory = base / directory
+    name = str(out.get("name", "cell"))
+    if checkpoint:  # a run stopped goes on from its state when started again
+        settings.update(checkpoint=directory / f"{name}_checkpoint.npz", resume=True)
     return FractureDesignConfig(
         settings=settings,
         certify=certify,
@@ -592,7 +703,7 @@ def load_fracture_config(source, *, base_dir=None) -> FractureDesignConfig:
         seed=seed,
         jobs=jobs,
         directory=directory,
-        name=str(out.get("name", "cell")),
+        name=name,
         image=_list_of("outputs.image", out.get("image"), IMAGE_FORMATS),
         density=_list_of("outputs.density", out.get("density"), IMAGE_FORMATS),
         source=data,
@@ -610,6 +721,8 @@ def run_fracture_design(cfg: FractureDesignConfig, callback=None):
     from morphogen._utils import to_jsonable
     from morphogen.image import VoxelImage
 
+    if cfg.settings.get("checkpoint") is not None:
+        cfg.directory.mkdir(parents=True, exist_ok=True)
     design = optimize_fracture(seed=cfg.seed, jobs=cfg.jobs, callback=callback, **cfg.settings)
     s = cfg.settings
     width = float(s.get("width", 1.0))

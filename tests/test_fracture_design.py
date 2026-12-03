@@ -224,6 +224,30 @@ def test_stochastic_optimization_of_a_small_cell():
         optimize_fracture((12, 12), direction="any")
 
 
+def test_checkpoint_and_resume(tmp_path):
+    """A run stopped after two iterations and resumed from its checkpoint gives the design,
+    the history and the continuation of an uninterrupted run, exactly."""
+    kw = dict(
+        solid={"length": 0.2},
+        batch=2,
+        direction="random",
+        move=0.05,
+        steps=6,
+        seed=5,
+        beta_interval=2,
+        beta_patience=1,
+    )
+    full = optimize_fracture((10, 10), iterations=5, **kw)
+    state = tmp_path / "state.npz"
+    optimize_fracture((10, 10), iterations=2, checkpoint=state, checkpoint_every=1, **kw)
+    resumed = optimize_fracture((10, 10), iterations=5, checkpoint=state, resume=True, **kw)
+    assert np.array_equal(resumed.density, full.density)
+    assert resumed.history["loss"] == full.history["loss"]
+    assert resumed.history["beta"] == full.history["beta"] == [1.0, 1.0, 1.5, 1.5, 2.25]
+    with pytest.raises(ValueError, match="checkpoint"):
+        optimize_fracture((12, 12), iterations=3, checkpoint=state, resume=True, **kw)
+
+
 def test_configuration_and_command(tmp_path, capsys):
     """A section fracture_design run by morphogen optimize: the design, its history, its rose
     and its nearest motif written."""

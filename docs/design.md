@@ -101,6 +101,10 @@ rose = fracture_rose(design.binary(), solid={"length": 0.05}, realizations=8, jo
 print(rose.summary()["work"])  # mean, worst direction, CVaR 0.5, D and swing
 ```
 
+A long run writes its state with `checkpoint="state.npz"` (every `checkpoint_every`
+iterations) and, started again with `resume=True`, goes on from it exactly as if it had
+never stopped: the same realizations, the same design.
+
 `fracture_rose` certifies any cell in twelve directions on shared realizations: the
 modulus, the peak stress and the work of each, and `D`, the spread of their log means over
 the directions corrected for the noise of the realizations (0.1: about 10 %).
