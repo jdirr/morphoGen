@@ -1221,15 +1221,29 @@ print(micro.summary(), gaps.min())
 print(plates.theory())  # S_V, mean width, sections per area, mean free path...
 # needles along <100> in clusters, rounded cubes on a lattice, spheres in bands
 needles = mg.models.Precipitates(
-    shape="needle", diameter=0.02, volume_fraction=0.01, orientation="<100>",
-    placement="clustered", cluster_radius=0.08, cluster_size=10,
+    shape="needle",
+    diameter=0.02,
+    volume_fraction=0.01,
+    orientation="<100>",
+    placement="clustered",
+    cluster_radius=0.08,
+    cluster_size=10,
 )
 cubes = mg.models.Precipitates(
-    shape="cuboid", exponent=8, diameter=0.1, volume_fraction=0.2,
-    orientation="aligned", placement="lattice", disorder=0.1,
+    shape="cuboid",
+    exponent=8,
+    diameter=0.1,
+    volume_fraction=0.2,
+    orientation="aligned",
+    placement="lattice",
+    disorder=0.1,
 )
 bands = mg.models.Precipitates(
-    diameter=0.03, volume_fraction=0.05, placement="bands", spacing=0.2, band_width=0.05,
+    diameter=0.03,
+    volume_fraction=0.05,
+    placement="bands",
+    spacing=0.2,
+    band_width=0.05,
 )
 ```
 
@@ -1309,7 +1323,10 @@ import morphogen as mg
 dp = mg.models.Steel(
     grain_size={"type": "lognormal", "mean": 20.0, "std": 4.0},
     fractions={"ferrite": 0.8, "martensite": 0.2},
-    packet_size=6.0, block_width=1.5, sub_block_width=0.75, lath_width=0.2,
+    packet_size=6.0,
+    block_width=1.5,
+    sub_block_width=0.75,
+    lath_width=0.2,
     film_thickness=0.02,  # retained austenite between the laths
 )
 steel = dp.generate(mg.Domain.cube(60.0, periodic=True), seed=1)
@@ -1317,30 +1334,51 @@ print(dp.theory())  # the fractions of the phases
 labels = steel.labels(shape=200)  # grains, laths, films: one crystal each
 crystals = steel.orientations  # Bunge angles of the labels
 # pearlite, bainite: colonies of lamellae, sheaves with films or inclined carbides
-ferrite_pearlite = mg.models.Steel(fractions={"ferrite": 0.7, "pearlite": 0.3},
-                                   interlamellar_spacing=0.2, cementite_fraction=0.12)
+ferrite_pearlite = mg.models.Steel(
+    fractions={"ferrite": 0.7, "pearlite": 0.3}, interlamellar_spacing=0.2, cementite_fraction=0.12
+)
 lower_bainite = mg.models.Steel(fractions={"bainite": 1.0}, bainite="lower")
 # titanium: colonies of alpha lamellae of the Burgers variants, ribs of beta, alpha at the
 # prior beta boundaries; bimodal, basketweave, equiaxed, martensite
-ti = mg.models.Titanium(microstructure="lamellar", grain_size=150.0, colony_size=50.0,
-                        alpha_thickness=4.0, beta_thickness=1.0, boundary_alpha=3.0)
+ti = mg.models.Titanium(
+    microstructure="lamellar",
+    grain_size=150.0,
+    colony_size=50.0,
+    alpha_thickness=4.0,
+    beta_thickness=1.0,
+    boundary_alpha=3.0,
+)
 # Widmanstätten ferrite growing from allotriomorphs; the octahedral plates of a meteorite
-sideplates = mg.models.Widmanstatten(pattern="sideplates", growth_length=30.0,
-                                     allotriomorph_thickness=4.0)
-octahedrite = mg.models.Widmanstatten(pattern="intersecting", grain_size=100.0,
-                                      plate_thickness=1.0, spacing=5.0)
+sideplates = mg.models.Widmanstatten(
+    pattern="sideplates", growth_length=30.0, allotriomorph_thickness=4.0
+)
+octahedrite = mg.models.Widmanstatten(
+    pattern="intersecting", grain_size=100.0, plate_thickness=1.0, spacing=5.0
+)
 # a polycrystal damaged by creep: cavities on the boundaries, carbides on the triple lines,
 # plates outside their free zones, microcracks on the boundaries across the load
 damaged = mg.models.DefectivePolycrystalModel(
     grain_size=40.0,
     defects=[
-        {"kind": "pores", "site": "faces", "diameter": 4.0, "fraction": 0.004,
-         "dihedral_angle": 120},
+        {
+            "kind": "pores",
+            "site": "faces",
+            "diameter": 4.0,
+            "fraction": 0.004,
+            "dihedral_angle": 120,
+        },
         {"kind": "precipitates", "site": "edges", "diameter": 3.0, "fraction": 0.002},
-        {"kind": "precipitates", "site": "bulk", "shape": "plate", "aspect_ratio": 0.15,
-         "diameter": 2.0, "fraction": 0.01, "orientation": "{100}", "pfz": 3.0},
-        {"kind": "cracks", "fraction": 0.15, "thickness": 1.0, "normal": [0, 0, 1],
-         "angle": 30},
+        {
+            "kind": "precipitates",
+            "site": "bulk",
+            "shape": "plate",
+            "aspect_ratio": 0.15,
+            "diameter": 2.0,
+            "fraction": 0.01,
+            "orientation": "{100}",
+            "pfz": 3.0,
+        },
+        {"kind": "cracks", "fraction": 0.15, "thickness": 1.0, "normal": [0, 0, 1], "angle": 30},
     ],
 )
 
@@ -1373,8 +1411,9 @@ columnar = mg.models.Dendrites(
 cast = columnar.generate(mg.Domain.cube(300.0, periodic=True), seed=1)
 print(cast.summary())  # dendrites, arms, radius scale, solid fraction
 equiaxed = mg.models.Dendrites(morphology="equiaxed", secondary_spacing=15.0, grain_size=120.0)
-cells = mg.models.Dendrites(morphology="cellular", primary_spacing=1.0, wall_thickness=0.1,
-                           grain_size=20.0)  # the cells of laser powder-bed fusion
+cells = mg.models.Dendrites(
+    morphology="cellular", primary_spacing=1.0, wall_thickness=0.1, grain_size=20.0
+)  # the cells of laser powder-bed fusion
 ```
 
 ## Cracked and interlocked media
@@ -1402,13 +1441,19 @@ micro.summary()  # crack density, P32, porosity, intersections, clusters, percol
 rock.theory()  # the same in closed form, and the self-consistent moduli
 label, sizes, wraps = micro.clusters()  # the clusters and the axes they wrap around
 joints = mg.models.Cracks(
-    shape="polygon", sides=6, p32=1.5,
+    shape="polygon",
+    sides=6,
+    p32=1.5,
     diameter={"type": "power_law", "exponent": 3.5, "low": 1.5, "high": 4.5},
-    normals={"type": "mixture", "weights": [0.4, 0.3, 0.3], "laws": [
-        {"type": "von_mises_fisher", "kappa": 40, "axis": [0, 0, 1]},  # bedding
-        {"type": "von_mises_fisher", "kappa": 25, "axis": [1, 0, 0]},
-        {"type": "von_mises_fisher", "kappa": 25, "axis": [0.5, 0.866, 0]},
-    ]},
+    normals={
+        "type": "mixture",
+        "weights": [0.4, 0.3, 0.3],
+        "laws": [
+            {"type": "von_mises_fisher", "kappa": 40, "axis": [0, 0, 1]},  # bedding
+            {"type": "von_mises_fisher", "kappa": 25, "axis": [1, 0, 0]},
+            {"type": "von_mises_fisher", "kappa": 25, "axis": [0.5, 0.866, 0]},
+        ],
+    },
 )
 ```
 
@@ -1434,11 +1479,13 @@ the space about them the phase 0.
 ```python
 tetrahedra = mg.models.Interlocking(block="tetrahedron", tile_size=1.0, joint=0.02)
 tetrahedra.theory()  # block volume, contact on half of each face, 2/3 of the slab, held
-panel = mg.models.Interlocking(block="tilted", tiling="hexagonal", tilt=20.0,
-                               thickness=0.5, joint=0.02, layers=2)
+panel = mg.models.Interlocking(
+    block="tilted", tiling="hexagonal", tilt=20.0, thickness=0.5, joint=0.02, layers=2
+)
 layer = panel.generate(mg.Domain((3.0, 3.4641016151377544, 1.0), periodic=True), seed=1)
-bones = mg.models.Interlocking(block="osteomorphic", tile_size=1.0, width=0.5,
-                               thickness=0.4, amplitude=0.12, joint=0.02)
+bones = mg.models.Interlocking(
+    block="osteomorphic", tile_size=1.0, width=0.5, thickness=0.4, amplitude=0.12, joint=0.02
+)
 ```
 
 A periodic box spans whole periods of the tiling (squares: twice the tile along x and y;
@@ -1469,8 +1516,9 @@ bed = spheres.generate(mg.Domain.cube(10.0, periodic=True), seed=1)
 bed.summary()  # fraction, mean coordination, fabric eigenvalues, order
 rows, z = bed.coordination(0.02)  # the contacts and the number of each grain
 solids = mg.models.Granular(
-    mixture=[{"shape": k} for k in ("tetrahedron", "cube", "octahedron", "dodecahedron",
-                                    "icosahedron")],
+    mixture=[
+        {"shape": k} for k in ("tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron")
+    ],
     volume_fraction=0.45,
 )
 jacks = mg.models.Granular(shape="jack", arm_ratio=0.25, volume_fraction=0.2)
