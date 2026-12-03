@@ -200,7 +200,7 @@ MODEL_FAMILIES = {
     ),
     "Metallic alloys": (
         "precipitates", "superalloy", "harmonic", "steel", "titanium", "widmanstatten",
-        "defective_polycrystal",
+        "defective_polycrystal", "dendrites",
     ),
     "Bio-inspired": ("nacre", "bouligand", "osteons"),
     "Growth and patterns": (

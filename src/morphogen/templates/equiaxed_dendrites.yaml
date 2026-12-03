@@ -1,0 +1,23 @@
+# Equiaxed dendrites: nuclei about 120 um apart, each growing six primary arms along the <100>
+# of its random crystal with secondary arms every 15 um, every arm stopped short of the boundary
+# of its grain (the grains impinging on one another); the radii scaled so that the dendrites fill
+# 55 % of the volume. Lengths in micrometres.
+model:
+  type: dendrites
+  morphology: equiaxed
+  secondary_spacing: 15.0
+  grain_size: 120.0
+  arm_gap: 2.0
+  solid_fraction: 0.55
+domain:
+  size: 300.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/equiaxed_dendrites
+  name: dendrites
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

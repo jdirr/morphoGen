@@ -1688,6 +1688,34 @@ def functions_at(
 
 
 @njit(cache=True)
+def functions_at_primitives(points, cand_ptr, cand_prim, cand_shift, pc, pR, pbody, bphase,
+                            pcode, ppar, ppoly, out, verts, vstart, vcount, planes, pstart,
+                            pcount):  # fmt: skip
+    """As :func:`functions_at`, with candidate primitives (their world centres ``pc`` and axes
+    ``pR``, their bodies ``pbody``) rather than whole bodies: the clumps of many primitives
+    (dendrites) need only those near each point. Returns the body holding each point (-1:
+    none)."""
+    last = out.shape[1] - 1
+    holder = np.full(points.shape[0], -1, dtype=np.int64)
+    for i in range(points.shape[0]):
+        for t in range(cand_ptr[i], cand_ptr[i + 1]):
+            p = cand_prim[t]
+            b = pbody[p]
+            ph = bphase[b]
+            f = world_function(pcode[p], ppar[p], ppoly[p], pc[p, 0] + cand_shift[t, 0],
+                               pc[p, 1] + cand_shift[t, 1], pc[p, 2] + cand_shift[t, 2], pR[p],
+                               points[i, 0], points[i, 1], points[i, 2], verts, vstart, vcount,
+                               planes, pstart, pcount)  # fmt: skip
+            if f < out[i, ph]:
+                out[i, ph] = f
+            if f < out[i, last]:
+                out[i, last] = f
+            if f <= 0.0:
+                holder[i] = b
+    return holder
+
+
+@njit(cache=True)
 def contact_pairs(
     pos,
     rot,

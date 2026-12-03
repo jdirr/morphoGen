@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 62 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 63 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -71,6 +71,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `titanium` | Titanium alloys in their prior β grains: lamellar colonies and basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (intergranular β), α' martensite, β; every unit with its crystal ([theory notes](theory.md) §171) |
 | `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §172) |
 | `defective_polycrystal` | Polycrystals with defects on their sites: pores and precipitates in the grains (any shape, on the variants of their grain, outside zones free of precipitates), on the boundaries (lenses of a dihedral angle along the normals of the faces), along the triple lines (needles) and at the quadruple points (spheres), without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction ([theory notes](theory.md) §173) |
+| `dendrites` | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings), equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction, the interdendritic space a phase; the columnar cells of rapid solidification with their walls ([below](#dendrites-and-cells-of-solidification), [theory notes](theory.md) §174) |
 
 ### Random functions and reconstructions
 
@@ -521,6 +522,33 @@ from morphogen import variants
 
 T, planes = variants.variants("KS")  # the 24 variants and their {111} of the austenite
 print(variants.disorientation_angle("KS", *variants.variant_pairs("KS")[0]))  # 10.53
+```
+
+## Dendrites and cells of solidification
+
+`dendrites` draws the dendrites of solidification as clumps of capsules along the ⟨100⟩ of
+their crystals ([theory notes](theory.md) §174), the interdendritic space (the eutectic, the
+segregated last liquid) as the phase 0: columnar dendrites of a primary spacing λ1 in columnar
+grains, equiaxed dendrites grown from nuclei until they meet, or the cells of rapid
+solidification:
+
+```python
+import morphogen as mg
+
+columnar = mg.models.Dendrites(
+    morphology="columnar",
+    primary_spacing=100.0,  # micrometres
+    secondary_spacing=25.0,
+    tertiary_spacing=8.0,
+    grain_size=250.0,  # columnar grains across the axis
+    axis=2,  # the growth direction
+    solid_fraction=0.7,  # the radii of all the arms scaled to it
+)
+cast = columnar.generate(mg.Domain.cube(300.0, periodic=True), seed=1)
+print(cast.summary())  # dendrites, arms, radius scale, solid fraction
+equiaxed = mg.models.Dendrites(morphology="equiaxed", secondary_spacing=15.0, grain_size=120.0)
+cells = mg.models.Dendrites(morphology="cellular", primary_spacing=1.0, wall_thickness=0.1,
+                           grain_size=20.0)  # the cells of laser powder-bed fusion
 ```
 
 ## Strands and ropes

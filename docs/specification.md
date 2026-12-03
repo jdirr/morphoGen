@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.284 |
+| Version | 1.285 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -403,6 +403,8 @@ centred on morphological modelling.
 | Delivered | FR-G53 (`widmanstatten`, the templates `widmanstatten` and `octahedrite`, [theory.md](theory.md) §172): colonies of parallel plates of a thickness and spacing on the habit planes of the variants of a relationship (KS, NW, Burgers) or of a family, within a growth length of the boundaries; the intersecting families of a habit family, each of a variant on its plane; allotriomorphs along the boundaries |
 | Alloys: polycrystals with defects (2026-12-03) | Pores and precipitates in the grains, on their boundaries, triple lines and quadruple points, zones free of precipitates, films and cracks on chosen boundaries. |
 | Delivered | FR-G54 (`defective_polycrystal`, the template `defective_polycrystal`, [theory.md](theory.md) §173): the faces, triple lines and quadruple points of the exact cells and points uniform on them; populations of particles placed by random sequential addition of candidates on their sites (GJK), lenses of a dihedral angle along the normals of the faces, needles along the triple lines, spheres at the quadruple points, any shape in the bulk on the variants of its grain outside zones free of precipitates; films and cracks on a fraction of the area of the boundaries, all or those across a direction |
+| Alloys: solidification (2026-12-03) | The microstructures of solidification: columnar and equiaxed dendrites of their primary, secondary and tertiary arm spacings, the eutectic between them, and the cells of rapid solidification. |
+| Delivered | FR-G55 (`dendrites`, the templates `columnar_dendrites`, `equiaxed_dendrites` and `solidification_cells`, [theory.md](theory.md) §174): dendrites as clumps of capsules along the ⟨100⟩ of their crystals; columnar trunks at the density of a hexagonal array of the primary spacing in columnar grains, secondary and tertiary arms at their spacings; equiaxed dendrites whose arms stop short of the boundaries of their grains (exact ray casts in the Voronoi cells, every periodic image); a solid fraction by the radii; cells as the prisms of coplanar germs with walls, in columnar grains; the faster point queries of clumps, primitive by primitive |
 
 ## 4. Scope
 
@@ -492,6 +494,7 @@ version, 0.1).
 | FR-G52 | Titanium alloys: prior β grains of a law of sizes transformed into lamellar colonies or basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (α with intergranular β), α' martensite or β; every unit with its crystal | S | 1d |
 | FR-G53 | Widmanstätten structures: plates of a thickness and spacing on the habit planes of the variants of a relationship or of a family of the parent grains, as sideplates grown within a length of the boundaries or as the intersecting plates of every plane of the family; allotriomorphs along the boundaries | S | 1d |
 | FR-G54 | Polycrystals with defects: populations of pores and precipitates in the grains (outside zones free of precipitates, on the variants of their grain), on the boundaries (lenses of a dihedral angle), along the triple lines and at the quadruple points, without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction | S | 1d |
+| FR-G55 | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings) and equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction; the columnar cells of rapid solidification with their walls | S | 1d |
 
 ### 5.2 Representations
 
@@ -1518,6 +1521,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.282 | 2026-12-03 | Alloys: titanium alloys, lamellar, basketweave, bimodal, equiaxed, martensitic (FR-G52, §3.12) |
 | 1.283 | 2026-12-03 | Alloys: Widmanstätten sideplates and the intersecting plates of octahedrites (FR-G53, §3.12) |
 | 1.284 | 2026-12-03 | Alloys: polycrystals with defects on their sites, films and cracks on chosen boundaries (FR-G54, §3.12) |
+| 1.285 | 2026-12-03 | Alloys: columnar and equiaxed dendrites of their arm spacings, the cells of rapid solidification (FR-G55, §3.12) |
 
 ## 14. References
 

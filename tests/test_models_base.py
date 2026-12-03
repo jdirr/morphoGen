@@ -335,6 +335,15 @@ CONFIGS = {
         },
         True,
     ),
+    "dendrites": (
+        {
+            "morphology": "columnar",
+            "primary_spacing": 2.5,
+            "secondary_spacing": 0.8,
+            "grain_size": 5.0,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

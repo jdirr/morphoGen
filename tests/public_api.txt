@@ -3812,6 +3812,7 @@ morphogen.models: DeadLeavesModel
 morphogen.models: DefectivePolycrystal
 morphogen.models: DefectivePolycrystalModel
 morphogen.models: DelaunayNetwork
+morphogen.models: Dendrites
 morphogen.models: DistanceFieldFoam
 morphogen.models: FractalSponge
 morphogen.models: FractalStructure
@@ -4095,6 +4096,11 @@ morphogen.models.defects.Population.to_config(self)
 morphogen.models.defects.SITES
 morphogen.models.defects.VOID
 morphogen.models.defects.nearest_faces(tess, points, reach)
+morphogen.models.dendrites.Dendrites(morphology='columnar', primary_spacing=100.0, secondary_spacing=20.0, tertiary_spacing=0.0, trunk_radius=None, arm_radius=None, tertiary_radius=None, arm_reach=0.9, grain_size=400.0, axis=2, misalignment=0.0, arm_gap=0.0, wall_thickness=5.0, solid_fraction=None)
+morphogen.models.dendrites.Dendrites.expected_count(self, domain)
+morphogen.models.dendrites.Dendrites.generate(self, domain, seed=None)
+morphogen.models.dendrites.Dendrites.theory(self, domain=None)
+morphogen.models.dendrites.MORPHOLOGIES
 morphogen.models.design.ASSEMBLY_METHODS
 morphogen.models.design.MAX_RIGIDITY_NODES
 morphogen.models.design.PARENT_COORDINATION

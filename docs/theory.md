@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§174](#174-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification |
 
 ## 1. Boolean models
 
@@ -17995,6 +17995,61 @@ grains, none within the free zone; cracks only on boundaries within 30° of bein
 films on 30 % of the area of the boundaries within 0.05; the four phases of the image, the
 geometry back from its dictionary, the errors.
 
+## 174. Microstructures of solidification: dendrites and cells (`models.dendrites`)
+
+Metals solidify by dendrites whose arms grow along the ⟨100⟩ of their crystal (of cubic
+metals): trunks or primary arms, secondary arms on their four sides at the secondary arm
+spacing $\lambda_2$, tertiary arms on these at $\lambda_3$; columnar dendrites grow from the
+walls of a mould along the thermal gradient at a primary spacing $\lambda_1$, equiaxed ones
+from nuclei in the melt until they meet (Kurz & Fisher 1998; Dantzig & Rappaz 2016). The
+spacings measure the cooling: $\lambda_2$ coarsens as the cube root of the local solidification
+time, $\lambda_1$ falls with the gradient and the velocity of the front. The model `dendrites`
+draws each dendrite as a clump of capsules (§165) and its interdendritic space, where the
+last liquid becomes eutectic or shrinkage pores, as the phase 0.
+
+**Columnar dendrites.** Their trunks cross the box along the axis of growth, their centres in
+the section a random sequential addition of discs none closer than $0.75\lambda_1$, as many as a
+hexagonal array of spacing $\lambda_1$ holds ($2/\sqrt3\lambda_1^2$ per unit area); the trunks of
+a columnar grain (the Voronoi cells of germs of the grain size in the section) share its
+crystal, its ⟨001⟩ along the axis, turned about it at random (scattered by a misalignment in a
+box that is not periodic). Every $\lambda_2$ along a trunk (from a random phase), four
+secondary arms along $\pm[100]$ and $\pm[010]$ of the crystal reach a part of half the primary
+spacing towards the neighbouring dendrites; every $\lambda_3$ along them, tertiary arms reach
+a part of half the secondary spacing. The trunks are cut in pieces of $\lambda_2$ (short
+primitives, quick queries).
+
+**Equiaxed dendrites.** Their nuclei are a random sequential addition of spheres of 0.3 times
+the grain size (as many as the box holds grains of that size), each with a random crystal and
+six primary arms along $\pm\langle100\rangle$; each arm, secondary and tertiary arm ends short
+of the boundary of the grain of its nucleus (its Voronoi cell) by a gap along its direction:
+the distance $t$ from a point $o$ of the cell along a unit $u$ to the cell's boundary is the
+smallest positive $(|a|^2 - 2a\cdot o)/(2a\cdot u)$ over the germs $a$ of the other cells seen
+from its own ($a\cdot u > 0$; in a periodic box, every image of every germ about the cell), so
+that the dendrites of neighbouring grains impinge on their boundaries.
+
+**Solid fraction.** A target fraction of solid scales the radii of all the capsules by a
+common factor, found by bisection on the fraction of the voxels of a grid of 64 along the
+box (12 halvings of the logarithm of the factor between 0.05 and 5); the summary gives the
+fraction at 50 000 random points.
+
+**Cells.** Rapid solidification (welding, additive manufacturing) grows cells rather than
+dendrites: columnar prisms at a spacing $\lambda_1$, the Voronoi cells of the discs of the
+columnar trunks in the section (coplanar germs of a tessellation: prisms along the axis),
+separated by walls of segregated phase 0 (§22: the points within half their thickness of a
+face between two cells), the cells of a columnar grain sharing its crystal. To first order in
+the thickness $t$ of the walls, their fraction is half the perimeter of a cell times $t$ over
+its area; for the hexagonal cells of spacing $\lambda_1$ (perimeter $2\sqrt3\lambda_1$, area
+$\sqrt3\lambda_1^2/2$) $2t/\lambda_1$ (the cells of random discs a little longer in perimeter).
+
+Validated in `tests/test_dendrites.py`: columnar trunks along z as many as the hexagonal
+density gives, none closer than $0.75\lambda_1$, their secondary arms along the [100] and
+[010] of their crystal at levels exactly $\lambda_2$ apart, their pieces summing to the length
+of the box, the dendrites of a grain sharing its crystal, the solid fraction of the summary
+that of the voxels; equiaxed dendrites whose arms lie in the grains of their nuclei short of
+their boundaries by the gap along them, along the ⟨100⟩ of their crystals; a solid fraction of
+0.5 within 0.02; cells as prisms along z, their walls at $2t/\lambda_1$ within 15 %, the
+geometry back from its dictionary.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19255,3 +19310,7 @@ See [specification.md](specification.md#14-references). In addition:
   Mag.* 4, 673–687.
 * Smith, C. S. (1948). Grains, phases, and interfaces: an interpretation of microstructure.
   *Trans. AIME* 175, 15–51.
+
+* Dantzig, J. A., Rappaz, M. (2016). *Solidification*, 2nd ed. EPFL Press.
+* Kurz, W., Fisher, D. J. (1998). *Fundamentals of Solidification*, 4th ed. Trans Tech
+  Publications.

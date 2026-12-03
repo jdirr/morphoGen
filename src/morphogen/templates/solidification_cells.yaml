@@ -1,0 +1,22 @@
+# The cellular structure of rapid solidification (laser powder-bed fusion): columnar cells of
+# about 1 um along the build direction z, separated by walls of segregated phase 0 (0.1 um), in
+# columnar grains of 20 um across whose cells share their crystal. Lengths in micrometres.
+model:
+  type: dendrites
+  morphology: cellular
+  primary_spacing: 1.0
+  wall_thickness: 0.1
+  grain_size: 20.0
+  axis: 2
+domain:
+  size: 30.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/solidification_cells
+  name: cells
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

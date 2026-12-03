@@ -107,6 +107,8 @@
 ``defective_polycrystal``    Polycrystals with defects: pores and precipitates in the grains,
                              on their faces (lenses of a dihedral angle), triple lines and
                              quadruple points, free zones, films and cracks on boundaries
+``dendrites``                Microstructures of solidification: columnar and equiaxed dendrites
+                             of their primary, secondary and tertiary arm spacings, cells
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -134,6 +136,7 @@ from morphogen.models.branching import BranchingNetwork
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.models.defects import DefectivePolycrystal, DefectivePolycrystalModel
+from morphogen.models.dendrites import Dendrites
 from morphogen.models.design import RandomLattice, TileAssembly
 from morphogen.models.ebsd import EBSD
 from morphogen.models.fibers import (
@@ -225,6 +228,7 @@ __all__ = [
     "DefectivePolycrystal",
     "DefectivePolycrystalModel",
     "DelaunayNetwork",
+    "Dendrites",
     "DistanceFieldFoam",
     "FractalSponge",
     "FractalStructure",

@@ -1308,6 +1308,78 @@ morphogen run defective_polycrystal.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-columnar-dendrites
+
+```{image} _static/gallery/columnar_dendrites.png
+:alt: columnar_dendrites
+:loading: lazy
+```
+
+**`columnar_dendrites`** — Columnar dendrites of a cast alloy: trunks 100 um apart, secondary arms along the <100> of their crystal every 25 um, in columnar grains, the eutectic between them.
+
+```bash
+morphogen template columnar_dendrites -o columnar_dendrites.yaml
+morphogen run columnar_dendrites.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/columnar_dendrites.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-equiaxed-dendrites
+
+```{image} _static/gallery/equiaxed_dendrites.png
+:alt: equiaxed_dendrites
+:loading: lazy
+```
+
+**`equiaxed_dendrites`** — Equiaxed dendrites: six primary arms along the <100> of each crystal and their secondary arms, stopped at the boundaries of their grains.
+
+```bash
+morphogen template equiaxed_dendrites -o equiaxed_dendrites.yaml
+morphogen run equiaxed_dendrites.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/equiaxed_dendrites.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-solidification-cells
+
+```{image} _static/gallery/solidification_cells.png
+:alt: solidification_cells
+:loading: lazy
+```
+
+**`solidification_cells`** — The cellular structure of laser powder-bed fusion: columnar cells of 1 um with segregated walls, in grains whose cells share their crystal.
+
+```bash
+morphogen template solidification_cells -o solidification_cells.yaml
+morphogen run solidification_cells.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/solidification_cells.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices

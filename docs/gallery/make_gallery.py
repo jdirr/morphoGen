@@ -341,6 +341,15 @@ FAMILIES = [
             ("defective_polycrystal", "A polycrystal damaged by creep: cavities on the "
              "boundaries, carbides along the triple lines, plates of precipitates outside "
              "their free zones, microcracks on the boundaries across the load."),
+            ("columnar_dendrites", "Columnar dendrites of a cast alloy: trunks 100 um apart, "
+             "secondary arms along the <100> of their crystal every 25 um, in columnar grains, "
+             "the eutectic between them."),
+            ("equiaxed_dendrites", "Equiaxed dendrites: six primary arms along the <100> of "
+             "each crystal and their secondary arms, stopped at the boundaries of their "
+             "grains."),
+            ("solidification_cells", "The cellular structure of laser powder-bed fusion: "
+             "columnar cells of 1 um with segregated walls, in grains whose cells share their "
+             "crystal."),
         ],
     ),
     (

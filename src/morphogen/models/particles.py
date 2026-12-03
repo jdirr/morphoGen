@@ -1316,62 +1316,101 @@ class ParticleStructure(Microstructure):
 
     # -- points ---------------------------------------------------------------------------
 
-    def _reach_radii(self, reach: float) -> np.ndarray:
-        """The distance from the centre of each body within which its function may fall
-        below ``reach``: ``|o| + r (1 + reach / r_in)`` over its primitives (see
-        :func:`morphogen.kernels.convex.function_grid`)."""
-        b = self.bodies
-        r = np.linalg.norm(b.offsets, axis=1) + b.primitive_radii() * (
-            1.0 + float(reach) / b.inner_radii()
-        )
-        out = np.zeros(len(b))
-        if b.n_primitives:
-            np.maximum.at(out, np.repeat(np.arange(len(b)), b.count), r)
-        return out
+    def _primitives(self):
+        """The world centres, axes, bodies and radii (bounding, inner) of the primitives."""
+        if getattr(self, "_prims", None) is None:
+            b = self.bodies
+            centres, axes = (
+                b.world_primitives() if b.n_primitives else (np.zeros((0, 3)), np.zeros((0, 3, 3)))
+            )
+            owner = np.repeat(np.arange(len(b)), b.count)
+            self._prims = (
+                np.ascontiguousarray(centres),
+                np.ascontiguousarray(axes),
+                owner,
+                b.primitive_radii(),
+                b.inner_radii(),
+            )
+        return self._prims
 
     def _candidates(self, pts: np.ndarray, reach: float):
-        """The bodies whose functions may fall below ``reach`` at each point (CSR), with the
-        periodic shifts that bring them nearest."""
-        b = self.bodies
+        """The primitives whose functions may fall below ``reach`` at each point (CSR): within
+        ``r (1 + reach / r_in)`` of their centres (see
+        :func:`morphogen.kernels.convex.function_grid`), with the periodic shifts that bring
+        them nearest."""
         n = len(pts)
-        if not len(b):
+        centres, _, _, prad, pin = self._primitives()
+        if not len(centres):
             return np.zeros(n + 1, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros((0, 3))
-        radii = self._reach_radii(reach)
+        radii = prad * (1.0 + float(reach) / pin)
         rmax = float(radii.max())
         periodic = bool(self.domain.periodic)
         lower = np.asarray(self.domain.lower, dtype=float)
         lengths = np.asarray(self.domain.lengths, dtype=float)
         if periodic:
-            centres = np.mod(b.centers - lower, lengths)
+            c = np.mod(centres - lower, lengths)
             q = np.mod(pts - lower, lengths)
-            centres[centres >= lengths] = 0.0
+            c[c >= lengths] = 0.0
             q[q >= lengths] = 0.0
-            tree = cKDTree(centres, boxsize=lengths)
+            if rmax >= 0.5 * float(lengths.min()):  # long primitives: every image of each
+                return self._all_images(pts, radii)
+            tree = cKDTree(c, boxsize=lengths)
         else:
-            centres, q = b.centers, pts
+            q = pts
             tree = cKDTree(centres)
         lists = tree.query_ball_point(q, rmax, return_sorted=False)
         counts = np.fromiter((len(x) for x in lists), dtype=np.int64, count=n)
-        ptr = np.concatenate([[0], np.cumsum(counts)])
-        body = (
-            np.fromiter(itertools.chain.from_iterable(lists), dtype=np.int64, count=ptr[-1])
-            if ptr[-1]
+        prim = (
+            np.fromiter(
+                itertools.chain.from_iterable(lists), dtype=np.int64, count=int(counts.sum())
+            )
+            if counts.sum()
             else np.zeros(0, dtype=np.int64)
         )
         owner = np.repeat(np.arange(n), counts)
+        shift = self._shift_of(centres[prim], pts[owner]) if len(prim) else np.zeros((0, 3))
         keep = (
-            np.linalg.norm(
-                self._shift_of(b.centers[body], pts[owner]) + b.centers[body] - pts[owner], axis=1
-            )
-            <= radii[body]
-            if len(body)
+            np.linalg.norm(shift + centres[prim] - pts[owner], axis=1) <= radii[prim]
+            if len(prim)
             else np.zeros(0, dtype=bool)
         )
-        body, owner = body[keep], owner[keep]
+        prim, owner, shift = prim[keep], owner[keep], shift[keep]
         counts = np.bincount(owner, minlength=n)
         ptr = np.concatenate([[0], np.cumsum(counts)])
-        shift = self._shift_of(b.centers[body], pts[owner]) if len(body) else np.zeros((0, 3))
-        return ptr, body, np.ascontiguousarray(shift)
+        return ptr, prim, np.ascontiguousarray(shift)
+
+    def _all_images(self, pts, radii):
+        """The candidates of primitives as long as half the box: each of their images that
+        comes within their radius of the point."""
+        centres = self._primitives()[0]
+        lengths = np.asarray(self.domain.lengths, dtype=float)
+        m = np.ceil(radii.max() / lengths).astype(int) + 1
+        shifts = (
+            np.stack(
+                np.meshgrid(*[np.arange(-k, k + 1) for k in m], indexing="ij"), axis=-1
+            ).reshape(-1, 3)
+            * lengths
+        )
+        rows_p, rows_s, rows_o = [], [], []
+        step = max(1, 2_000_000 // max(len(centres), 1))  # points at once: bounded memory
+        for s in shifts:
+            for k0 in range(0, len(pts), step):
+                block = pts[k0 : k0 + step]
+                d = np.linalg.norm(block[:, None, :] - (centres[None, :, :] + s), axis=2)
+                i, j = np.nonzero(d <= radii[None, :])
+                rows_o.append(i + k0)
+                rows_p.append(j)
+                rows_s.append(np.broadcast_to(s, (len(i), 3)))
+        owner = np.concatenate(rows_o)
+        order = np.argsort(owner, kind="stable")
+        prim = np.concatenate(rows_p)[order]
+        shift = np.concatenate(rows_s)[order]
+        counts = np.bincount(owner, minlength=len(pts))
+        return (
+            np.concatenate([[0], np.cumsum(counts)]),
+            prim.astype(np.int64),
+            np.ascontiguousarray(shift),
+        )
 
     def _shift_of(self, centres, points) -> np.ndarray:
         if not self.domain.periodic:
@@ -1385,21 +1424,19 @@ class ParticleStructure(Microstructure):
         bphases = sorted({int(p) for p in b.phases})
         index = {p: k for k, p in enumerate(bphases)}
         out = np.full((len(pts), len(bphases) + 1), np.inf)
-        ptr, body, shift = self._candidates(pts, reach)
+        ptr, prim, shift = self._candidates(pts, reach)
         holder = np.full(len(pts), -1, dtype=np.int64)
-        if len(body):
-            holder = K.functions_at(
+        if len(prim):
+            centres, axes, owner, _, _ = self._primitives()
+            holder = K.functions_at_primitives(
                 pts,
                 ptr,
-                body,
+                prim,
                 shift,
-                b.centers,
-                b.rotations,
+                centres,
+                axes,
+                owner,
                 np.array([index[int(p)] for p in b.phases], dtype=np.int64),
-                b.start,
-                b.count,
-                b.offsets,
-                b.axes_in_body,
                 b.codes,
                 b.params,
                 b.poly,

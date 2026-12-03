@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+* Microstructures of solidification (the model `dendrites`;
+  [docs/models.md](docs/models.md#dendrites-and-cells-of-solidification),
+  [docs/theory.md](docs/theory.md) §174): columnar dendrites (trunks at the density of a
+  hexagonal array of the primary spacing, in columnar grains of one crystal each, their
+  secondary and tertiary arms along the ⟨100⟩ of the crystal at their spacings), equiaxed
+  dendrites (six primary arms along the ⟨100⟩ of each crystal and their branches, stopped
+  short of the boundaries of their grains), at a solid fraction solved by their radii, the
+  interdendritic space a phase of its own; the columnar cells of rapid solidification with
+  their segregated walls, in grains whose cells share their crystal. The point queries of the
+  structures of particles go primitive by primitive (the clumps of thousands of arms). The
+  templates `columnar_dendrites`, `equiaxed_dendrites` and `solidification_cells` and their
+  cards in the gallery.
+
 * Polycrystals with defects (the model `defective_polycrystal`;
   [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §173):
   grains of a law of sizes with populations of pores and precipitates on their sites — in the
