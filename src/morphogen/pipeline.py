@@ -614,8 +614,12 @@ def _process(
         ).get(1, 0.0)
     if cfg.diffusion is not None:
         values.update(_diffuse(image, cfg.diffusion, stem, outdir))
+    fixed = None
     if cfg.printability is not None:
-        values.update(_printability(micro, cfg, stem, outdir))
+        printed, fixed = _printability(micro, cfg, stem, outdir)
+        values.update(printed)
+    if cfg.outputs.beams or cfg.outputs.toolpath is not None:
+        values.update(_printing_files(micro, cfg, stem, outdir, fixed))
     if cfg.strand_mechanics is not None:
         values.update(_strand_mechanics(micro, cfg, stem, outdir))
     if cfg.coextrusion is not None:
@@ -898,23 +902,78 @@ def _voxel_outputs(
     return image, labels
 
 
-def _printability(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:
-    """The checks of printability of a realization on the voxels of the run: the report
-    ``<stem>_printability.json`` and the values of its row."""
-    from morphogen.analysis.printability import printability
+def _printability(micro, cfg: RunConfig, stem: str, outdir: Path):
+    """The checks of printability of a realization (the section ``printability``): the
+    report ``<stem>_printability.json`` and the values of its row. Without a process, its
+    measures on the voxels of the run; with a ``process``, the findings of its checks
+    (``printability.process.<check>`` and ``..._passed``), the run stopped when ``strict``
+    and the part is not printable, and with ``fixes`` the part made printable, written as
+    ``<stem>_printable.3mf`` with its report ``<stem>_printability_fixed.json``. Returns the
+    values and the voxels of the part made printable (None without fixes)."""
+    from morphogen.analysis.printability import make_printable, printability
 
-    report = printability(micro, **cfg.voxels.kwargs(), **cfg.printability)
-    (outdir / f"{stem}_printability.json").write_text(
-        json.dumps(report.to_dict(), indent=2), encoding="utf-8"
-    )
+    options = dict(cfg.printability)
+    process = options.pop("process", None)
+    limits = options.pop("limits", {})
+    fixes = options.pop("fixes", None) or ()
+    strict = bool(options.pop("strict", False))
+    if process is None:
+        report = printability(micro, **{**cfg.voxels.kwargs(), **options})
+    else:
+        options.setdefault("unit", micro.domain.unit or "mm")
+        report = printability(micro, process, **options, **limits)
+    report.write(outdir / f"{stem}_printability.json")
     keys = ("overhang_fraction", "wall_min", "wall_median", "thin_fraction", "hole_min",
             "narrow_fraction", "islands", "island_fraction", "trapped_voids",
             "trapped_fraction")  # fmt: skip
     out = {f"printability.{k}": getattr(report, k) for k in keys if getattr(report, k) is not None}
     out["printability.printable"] = float(report.printable)
     out["printability.needs_supports"] = float(report.needs_supports)
-    out["printability.best_overhang_fraction"] = report.orientations[report.best_build]
-    return out
+    if report.best_build is not None:
+        out["printability.best_overhang_fraction"] = report.orientations[report.best_build]
+    for f in report.findings:
+        out[f"printability.process.{f.check}_passed"] = float(f.passed)
+        if f.value is not None:
+            out[f"printability.process.{f.check}"] = f.value
+    if strict and not report.printable:
+        failed = [f.check for f in report.findings if f.severity == "error" and not f.passed]
+        raise ValueError(f"{stem}: not printable by {report.process.name} ({', '.join(failed)})")
+    fixed = None
+    if fixes and report.process is not None:
+        from morphogen.io.printing import write_part
+
+        keep = {k: options[k] for k in ("voxel_size", "solid", "max_voxels") if k in options}
+        fixed = make_printable(micro, report.process, fixes=fixes, build=report.build,
+                               unit=report.unit, **keep)  # fmt: skip
+        again = printability(fixed, report.process, unit=report.unit, build=report.build)
+        again.write(outdir / f"{stem}_printability_fixed.json")
+        write_part(fixed, outdir / f"{stem}_printable.3mf", unit=report.unit)
+        out["printability.fixed_printable"] = float(again.printable)
+    return out, fixed
+
+
+def _printing_files(micro, cfg: RunConfig, stem: str, outdir: Path, fixed=None) -> dict:
+    """The printing files of a realization: its struts as a 3MF beam lattice
+    (``outputs.beams``: ``<stem>_beams.3mf``) and its toolpath (``outputs.toolpath``:
+    ``<stem>_toolpath.3mf``, of the part made printable when there is one, by the process of
+    the section ``printability`` unless another is named)."""
+    out = cfg.outputs
+    values: dict = {}
+    unit = micro.domain.unit or "mm"
+    if out.beams:
+        from morphogen.io.printing import write_part
+
+        write_part(micro, outdir / f"{stem}_beams.3mf", beams=True, unit=unit)
+    if out.toolpath is not None:
+        from morphogen.printing.toolpaths import toolpath
+
+        options = dict(out.toolpath)
+        name = (options.pop("process", None) or (cfg.printability or {}).get("process")
+                or "pbf_lb_m")  # fmt: skip
+        path = toolpath(fixed if fixed is not None else micro, name, unit=unit, **options)
+        path.write(outdir / f"{stem}_toolpath.3mf")
+        values["printability.toolpath_layers"] = len(path.layers)
+    return values
 
 
 def _strand_mechanics(micro, cfg: RunConfig, stem: str, outdir: Path) -> dict:

@@ -100,6 +100,11 @@ outputs:
                        # shells, <name>_<index>_section.inp (needs plate_stiffness or
                        # plate_shear): *SHELL GENERAL SECTION of its A, B, D, and with
                        # plate_shear *TRANSVERSE SHEAR STIFFNESS of its F
+  beams: true          # the struts of each realization as a 3MF beam lattice (unions of
+                       # spherocylinders), <name>_<index>_beams.3mf (docs/printing.md)
+  toolpath: {layer: 0.03}  # its toolpath as 3MF, <name>_<index>_toolpath.3mf: true, a
+                       # process, or the options of morphogen.printing.toolpath (process,
+                       # layer, hatch, angle...; the process of printability by default)
 analysis: [volume_fraction, specific_surface, connectivity, phase_fractions, cells]
                        # on the voxels; on the implicit geometry itself, without voxels:
                        # exact_fraction, exact_surface (with the deviations of their
@@ -112,7 +117,15 @@ printability:          # the checks of additive manufacturing of every realizati
   min_wall: 0.3        # the thinnest wall the process builds; min_hole: the narrowest
   min_hole: 0.5        # channel that drains; overhang_angle: 45 (from the horizontal);
                        # <name>_<index>_printability.json and the columns printability.*
-                       # (printable, overhang_fraction, islands, trapped_voids...)
+                       # (printable, overhang_fraction, islands, trapped_voids...).
+                       # With process: lpbf (a process of docs/printing.md, or its name
+                       # alone), the checks of its limits on voxels of a sixth of the
+                       # smallest (voxel_size otherwise, no voxels section needed), its
+                       # limits replaced by keys of their own (min_wall: 0.3 mm,
+                       # overhang: 40...), checks: [walls, struts...], fixes: [trapped,
+                       # islands] (the part made printable: <name>_<index>_printable.3mf),
+                       # strict: true (the run stops at a part that is not printable);
+                       # the columns printability.process.<check> and ..._passed
 strand_mechanics:      # the mechanics of the cell of a model strand (theory §149-151): its
   materials: {young: 210000.0, poisson: 0.3}   # wires beams of deformable sections in
   friction: 0.2        # contact and Coulomb's friction (Durville); materials: one for all,
@@ -598,6 +611,7 @@ template `laser_corrugated` is the reference case of the thesis with its optimiz
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
 | `morphogen cad run REQUEST.json` | the request of the add-in or of the script: the body put back in its unit, filled, the part written beside it (STL, 3MF, STEP, 3DM) with `result.json` (the volumes and their ratio, the printability, or the error); the lines `progress <fraction> <text>` follow the steps |
+| `morphogen printability [FILE] [--list] [--process P] [--limit NAME=VALUE ...] [--unit U] [--voxel-size H] [--build +z\|-z\|+x...] [--solid K] [--seed S] [--realization R] [--fix walls pores trapped unsupported islands] [--output PART.stl\|.3mf] [--beams] [--toolpath PATH.3mf] [--report R.json] [--map M.vti] [--strict] [--json]` | the printability of a part (a configuration, realized as the realization R of its batch run, a geometry `.json` or a voxel image) by an additive manufacturing process (`--list`: the processes and their limits): the findings of its checks, its report and the map of its faults; the part made printable and written as STL or 3MF (its surface, or its struts as beams), its toolpath as 3MF; exit code 1 with `--strict` for a part that is not printable ([printing](printing.md)) |
 | `morphogen hops [--host HOST] [--port PORT]` | the components of Grasshopper served through Hops at `http://HOST:PORT/morphogen/<name>` (model, tpms, lattice, infill, strand, printability; `pip install "morphogen[rhino]"`) |
 | `morphogen mfront --material P=...\|--materials FILE [--kinematics small\|finite] [--name NAME] [-o DIR]` | the MFront sources of the nonlinear materials (`<name>Phase<p>.mfront`; no underscore, for Abaqus; the learned laws too), with the command that compiles them for an interface |
 | `morphogen amitex read DIR [--name NAME] [--json] [-o CSV]` | the results of the runs of an export: averages, apparent stiffness and its compliance (JSON: `stiffness`, `compliance`, `notation`) and moduli (a row appended to a CSV table, for `morphogen fit`: `C11` ... `C66`, `S11` ... `S66`) |

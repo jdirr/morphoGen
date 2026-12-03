@@ -656,6 +656,47 @@
   the quasi-periodic tilings, on the torus of an approximant), and `star`, the vectors of
   their grids.
 
+### Printing by a process
+
+* `morphogen.printing`, the limits of ten additive manufacturing processes in the
+  categories of ISO/ASTM 52900: powder bed fusion of metals by a laser and by an electron
+  beam, of polymers by a laser; vat photopolymerization and two-photon polymerization;
+  material extrusion; material jetting; binder jetting; directed energy deposition of
+  powder and of wire. Each value has its references (52: journal articles, theses,
+  reviewed proceedings, the design guides of machine makers and service bureaus read on
+  1 December 2026; none from a standard, whose design values are not public): layers,
+  walls, struts, holes, escape holes, gaps, beams and nozzles, the self-supporting angle of
+  surfaces and that of struts (30° against 45° in laser powder bed fusion of metals),
+  bridges, slenderness, supports and what a closed cavity keeps. Aliases (`lpbf`, `ebm`,
+  `sls`, `sla`, `2pp`, `fff`, `polyjet`, `ded`...), the values of a machine of one's own
+  (`Process.replace`, `--limit`, a file of processes).
+* The printability of a part by a process: `morphogen.analysis.printability.printability`
+  (also `mg.printing.printability`) takes a `process`, and gives besides the measures of
+  the part (taken without a process, or with `measures=True`) the findings of the checks of
+  the process on its voxels (walls and pores by the opening by a ball, closed cavities,
+  drainage of the voids by pore morphology, loose pieces, overhangs layer by layer with
+  bridges resting on both ends, the build volume) and exactly on the struts of lattices
+  (their diameters, inclinations and slenderness): a report of errors and warnings
+  (`report`, `record`, `write`) with a map of the voxels at fault; `build_directions` ranks
+  the six axes, `make_printable` thickens, fills and removes. Checked on parts whose
+  faults are known ([theory notes](docs/theory.md) §190).
+* 3MF: `morphogen.io.printing.write_3mf` writes, besides the bodies of several materials,
+  the struts of lattices as beam lattices (1.2.0), slices (1.0.2) and toolpaths (Toolpath
+  1.0, with Production 1.2), as text; `read_3mf` reads a package back (its meshes and
+  their materials, lattices, slices and toolpath; `read_3mf_bodies`, its bodies as the
+  former `read_3mf` returned them) and `check_3mf` lists what breaks the rules of the
+  specifications (`mg.io.write_3mf`, `read_3mf`, `check_3mf`). `mg.export` and
+  `write_part` write the surface of a realization or of an image as STL or 3MF, or its
+  struts as a beam lattice, checked and fixed on the way (`printability=`, `beams=True`).
+* `toolpath`: the layers of a part, their contours and hatches for a beam, their
+  perimeters and infill for beads, traced from the implicit function of the realization
+  or its voxels, written as 3MF (`Toolpath.write`).
+* In configurations, the section `printability` with a `process` (its limits, `checks`,
+  `fixes`: the part made printable as `<name>_printable.3mf`, `strict`), the outputs
+  `beams` and `toolpath`; on the command line `morphogen printability`; in the interface,
+  the tool *Printability by a process* of the tab Additive manufacturing; the page
+  [Printing](docs/printing.md).
+
 ## 1.2.0 — 2026-12-01
 
 Periodic plates through their thickness — their stiffness, transverse shear, conductance,

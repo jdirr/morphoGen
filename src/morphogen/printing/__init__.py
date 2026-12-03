@@ -1,0 +1,79 @@
+"""Additive manufacturing of the microstructures: the processes and their limits, and the
+toolpaths of parts; with them, the checks of printability and the fixes of
+:mod:`morphogen.analysis.printability` and the parts written by
+:mod:`morphogen.io.printing`, gathered here.
+
+* :mod:`~morphogen.printing.processes`: the processes and their limits (thinnest wall
+  and strut, narrowest hole, drain opening, self-supporting angle, bridge, layer, beam
+  or nozzle), each with its references, and their values for a machine of one's own;
+* :func:`printability`: what a process cannot build in a part, on its voxels and exactly
+  for the struts of lattices (a :class:`~morphogen.analysis.printability.Printability`,
+  its findings and the map of the voxels at fault); :func:`build_directions` ranks the
+  axes to build along, :func:`make_printable` removes the faults;
+* :func:`write_part`: the part written for printing, its surface as STL or 3MF or its
+  struts as a 3MF beam lattice, checked and fixed on the way (what
+  :func:`morphogen.export` calls for ``.stl`` and ``.3mf``);
+* :mod:`~morphogen.printing.toolpaths`: the toolpaths of a part, layer by layer (the
+  contours and hatches of a beam, the perimeters and infill of beads), written with the
+  Toolpath extension of 3MF (:func:`toolpath`, a :class:`Toolpath`).
+
+::
+
+    import morphogen as mg
+
+    micro = mg.models.StrutLattice(cell="bcc", cell_size=2.0, strut_radius=0.15).generate(
+        mg.Domain(size=10.0, periodic=False, unit="mm"))
+    report = mg.printing.printability(micro, "pbf_lb_m")
+    print(report)                         # the findings, check by check
+    report.write("lattice_printability.json")
+    image = mg.printing.make_printable(micro, "pbf_lb_m", fixes=["islands", "trapped"])
+    mg.printing.toolpath(micro, "pbf_lb_m").write("lattice_toolpath.3mf")
+"""
+
+from morphogen.analysis.printability import (
+    CHECKS,
+    FIXES,
+    LABELS,
+    Finding,
+    Printability,
+    build_directions,
+    make_printable,
+    printability,
+    self_supported,
+)
+from morphogen.io.printing import part_surface, write_part
+from morphogen.printing.processes import (
+    Process,
+    get_process,
+    length_unit,
+    list_processes,
+    load_processes,
+    resolve_process,
+    sources,
+)
+from morphogen.printing.toolpaths import Toolpath, ToolpathLayer, process_kind, toolpath
+
+__all__ = [
+    "CHECKS",
+    "FIXES",
+    "LABELS",
+    "Finding",
+    "Printability",
+    "Process",
+    "Toolpath",
+    "ToolpathLayer",
+    "build_directions",
+    "get_process",
+    "length_unit",
+    "list_processes",
+    "load_processes",
+    "make_printable",
+    "part_surface",
+    "printability",
+    "process_kind",
+    "resolve_process",
+    "self_supported",
+    "sources",
+    "toolpath",
+    "write_part",
+]

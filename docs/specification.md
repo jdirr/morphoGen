@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.298 |
+| Version | 1.299 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -429,6 +429,9 @@ centred on morphological modelling.
 | Delivered | FR-G60 (`granular`, the templates `granular_spheres`, `platonic_solids` and `jacks`, [theory.md](theory.md) §188): grains of the convex shapes of the particle engine and grains of arms (jacks of a volume in closed form, tetrapods by Monte Carlo) of a law of equivalent diameters and a mixture of shapes; random sequential addition, hard-particle Monte Carlo by growth (turned or kept aligned), lattices with a disorder; their exact volumes, contacts by GJK, coordination, fabric tensor, nematic order; windows of periodic packings; the fractions of reference of jammed and densest packings |
 | Aperiodic tilings (2026-12-01) | A new family of models: aperiodic tilings, and their extension to space. |
 | Delivered | FR-G61 (`aperiodic_tiling`, [theory.md](theory.md) §189): struts along the edges of the Penrose rhombi, the Ammann–Beenker tiles and the golden rhombohedra of the icosahedral tiling (the dual method of the automata, FR-A1), their windows placed uniformly in the tiling by offsets drawn on their torus with the translation that goes with them (stationary realizations), their periodic approximants for periodic boxes; the pinwheel triangles by substitution, in infinitely many orientations, and the aperiodic monotiles of Smith, Myers, Kaplan and Goodman-Strauss (2024), hats and spectres, by the substitutions of their clusters; planar networks or layers of prisms; the closed forms of the tiles and struts per unit area or volume; the stiffness of the frames of the approximants |
+| Printing by additive manufacturing (2026-12-01) | The printability of the models as an option of their outputs and exports: the limits of the additive manufacturing processes, specific to each, documented with their sources and parametrized; the toolpaths of a model in the 3MF format. |
+| Delivered | FR-E25 (`morphogen.printing`, `analysis.printability` with a process, `io.printing`, [theory.md](theory.md) §190, [printing.md](printing.md)): ten processes in the categories of ISO/ASTM 52900 (powder bed fusion of metals by a laser and an electron beam, of polymers by a laser; vat and two-photon photopolymerization; material extrusion; material and binder jetting; directed energy deposition of powder and wire), each limit with its references, the self-supporting angle of struts apart from that of surfaces, the values of a machine of one's own; the checks of a part on its voxels (walls, pores, closed cavities, drainage, loose pieces, overhangs and bridges, build volume) and exactly on the struts of lattices, reports and maps of the faults, the build directions ranked, the part made printable; 3MF packages of surfaces, beam lattices, slices and toolpaths (Core 1.4.0, Beam Lattice 1.2.0, Slice 1.0.2, Toolpath 1.0), read back and checked; the toolpaths of a part, contours and hatches of a beam or perimeters and infill of beads; the measures of printability and the 3MF of several bodies joined to them; in `export`, configurations (the section `printability` with a process, the outputs `beams` and `toolpath`), the command `morphogen printability` and the tool *Printability by a process* of the interface |
+| Delivered | FR-I13 (the tool *Printability by a process* of the tab Additive manufacturing: the findings, the sections of the map of the faults, the part made printable and its files, an archive of them all) |
 
 ## 4. Scope
 
@@ -604,6 +607,7 @@ version, 0.1).
 | FR-E22 | Rhino files (3DM): the bodies of the phases on layers, the axes of the members as curves with their radii, the model in the user text; the meshes of a file read back (a body drawn in Rhino filled) | S | 1d |
 | FR-E23 | Components of Grasshopper (Hops): any model, TPMS, strut lattices, the infill of a closed mesh, strands, printability, their inputs and outputs Grasshopper's geometry | S | 1d |
 | FR-E24 | A command of Autodesk Fusion and of Rhino that fills a body of the program with an architecture of morphoGen inside a shell, morphoGen running in its own Python, the part brought back as a mesh or a solid | S | 1d |
+| FR-E25 | Printability by additive manufacturing: the limits of the processes of ISO/ASTM 52900 with their sources, the checks of a part against them (on voxels, and exactly for struts) and its fixes; 3MF packages of surfaces, beam lattices, slices and toolpaths | S | 3d |
 
 ### 5.6 Interfaces
 
@@ -620,6 +624,7 @@ version, 0.1).
 | FR-I10 | A tab of additive manufacturing in the interface: a part designed in one form (architecture, fraction or gradient, shape, shell, skins, supports), its printability and its files (STL, 3MF, STEP); the printability of any morphology | S | 1d |
 | FR-I11 | A tab of cables in the interface: the mechanics of a strand of the workspace or of given layers (its stiffness against the thin rods, its bending under tension with friction) | S | 1d |
 | FR-I12 | The fracture design of a cell of the plane and the fracture of a cell in every direction in the interface (the tabs Design and Fracture) | S | 1d |
+| FR-I13 | The printability of a morphology by an additive manufacturing process in the interface: the process and limits of one's own, the build direction, the fixes and the files for the machine | S | 0.5d |
 | FR-I5 | Parameter metadata (description, kind, unit, default) available programmatically, for the command line, the documentation and the future GUI | S | 1 |
 
 ### 5.7 Batch and HPC
@@ -1589,6 +1594,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.296 | 2026-12-03 | Interlocked media: blocks of tilted faces over tilings, the Platonic layers, osteomorphic blocks (FR-G59, §3.12) |
 | 1.297 | 2026-12-03 | Granular media: packings of convex grains, Platonic solids, jacks and tetrapods; contacts, coordination, fabric (FR-G60, §3.12) |
 | 1.298 | 2026-12-03 | Aperiodic tilings: struts on quasi-periodic, pinwheel, hat and spectre tilings, stationary windows and periodic approximants (FR-G61, §3.12) |
+| 1.299 | 2026-12-03 | Printing by a process: the limits of ten processes with their sources, the checks of a part against them and its fixes, toolpaths, 3MF beam lattices, slices and toolpaths; the measures of printability and the 3MF of the bodies joined to them (FR-E25, FR-I13, §3.12) |
 
 ## 14. References
 

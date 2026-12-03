@@ -175,7 +175,11 @@ resolution of the voxels, the narrowest holes against the drainage of powder or 
 overhangs (and the direction of the six that has the fewest), the islands of the solid
 that do not reach the build plate and the closed cavities that trap powder; `printable`,
 `needs_supports` and the warnings that say why. A run does it for each realization with a
-section `printability:` (the report as JSON, its values in the results).
+section `printability:` (the report as JSON, its values in the results). With a process
+(`printability(part, "lpbf")`), the limits are those of the process, with their
+references, and the report gives the findings of its checks, the map of the voxels at
+fault and the part made printable ([printing](printing.md), [theory notes](theory.md)
+§190).
 
 ## Crystallographic textures and orientation maps
 

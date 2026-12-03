@@ -655,6 +655,14 @@ src/morphogen/
                        the watershed of their distance map, volumes, radii, centres,
                        number per unit volume (frame correction of Miles-Lantuéjoul)
     measures.py        named measures used by configurations and the CLI (connectivity: the faces joined and, periodic, the wrapping around the box; directional_percolation: the crossings and tortuosities along the lattice directions)
+    printability.py    the printability of a part for additive manufacturing: its measures
+                       (local thickness of the walls and holes, overhangs of the surface
+                       by build direction, islands, trapped voids) and, with a process,
+                       the checks of its limits (ball openings of the solid and of the
+                       voids, closed cavities, drainage by pore morphology, islands,
+                       overhangs layer by layer and bridges, the struts of lattices
+                       exactly), the map of the faults, the build directions ranked, the
+                       part made printable (docs/printing.md)
   rve/               statistics of RVE studies
     scaling.py         point variances, ensemble and window statistics, fits, RVE sizes
     study.py           series of properties x boundary conditions (Dirrenberger 2014):
@@ -685,6 +693,13 @@ src/morphogen/
     plates.py          hygromorph multilayers: moisture and curvatures, Timoshenko
     fenicsx.py         diffusion and free swelling of tetrahedral meshes (FEniCSx),
                        curvature of strips
+  printing/          additive manufacturing (docs/printing.md)
+    processes.py       the processes of ISO/ASTM 52900 and their limits, with their
+                       references (data/processes.yaml), aliases, the values of a
+                       machine of one's own
+    toolpaths.py       the layers of a part traced on a grid (signed distance, marching
+                       squares): contours and hatches of a beam, perimeters and infill of
+                       beads
   laser/             architectured sheets by localized laser treatment (docs/laser.md)
     heat.py            moving Gaussian or top-hat beams on a plate, one face or both
                        (quasi-steady integral over the delay, images through the
@@ -1079,6 +1094,11 @@ src/morphogen/
                        points, mean orientations, areas) and their polycrystal; the
                        map that an acquisition would give of a layer of a polycrystal
     tables.py          tables as .csv, .txt and .xlsx (no dependency), read back
+    printing.py        3MF packages written as text, read back and checked: bodies of
+                       several materials (Core 1.4.0), beam lattices (1.2.0), slices
+                       (1.0.2), toolpaths (Toolpath 1.0, with the UUIDs of Production
+                       1.2); STEP solids; the parts of realizations written for printing
+                       (STL or 3MF, checked and fixed on the way)
     rhino.py           Rhino files (3DM, through rhino3dm): the bodies of the phases on
                        layers, the axes of the members (Axis: lines, polylines, spheres,
                        their radii in their user text), the model in the document's user
@@ -1518,6 +1538,10 @@ style.
 | `test_homogenization_pipeline.py` | configuration of meshes and methods, FFT and FE batch runs with fields and meshes, a run on a planar section of its volume (`voxels.section`: the layer of the image, of the level set and of the measures, the stiffness of the layer given to the solver; what refuses it), FE RVE study split across tasks, `homogenize` and `fit` commands |
 | `test_macroscopic.py` | mixed strain and stress loadings, thermal expansion (Levin, Rosen-Hashin), porous media, the post-processing of apparent properties; the stiffness and its compliance in every output (`S C = I`, `S11 = 1/E1`, `S12 = -nu12/E1 = -nu21/E2`, `S44 = 1/G23`, `S55 = 1/G31`, `S66 = 1/G12` in Voigt with engineering shears, on an orthotropic material of three distinct shear moduli: `homogenize`, the columns of a run and the notation of its `run.json`, the labels of the Ashby charts, the text and JSON of `morphogen homogenize`); the directional Young's modulus (isotropic in plane stress and strain, an orthotropic stiffness against the fourth-order tensor turned by each angle, the plane block, other planes, the angles from the second axis, the errors), and along the directions of space (isotropic, the plane stress modulus in a plane of the axes, a cubic crystal along <100> and <111>; the half-sphere of Fibonacci directions) |
 | `test_automata.py` | neighbourhood sizes and sums against brute force, FFT kernel sums, Life notation, glider and blinker, majority and annealing, coarsening, conservation, probabilistic and activator–inhibitor rules (wavelength), updates, histories, Gray–Scott patterns |
+| `test_printability_process.py` | the processes and their units, their sources, a file of processes of one's own; walls and pores at the size of the ball, the corners of blocks, closed cavities and drainage (fused or slow channels), loose pieces, the self-supporting angle of a staircase and of an arm, bridges on two supports against cantilevers and ledges, the lid of a tube; the struts of bcc and cubic lattices exactly, the angle of struts, a part in micrometres; the fixes, struts cut by the box thickened inward; the reports |
+| `test_printing_outputs.py` | surfaces as STL and 3MF, struts as beam lattices, checked and fixed on the way (warnings, strict refusals), the build directions ranked, the outputs of a run, `morphogen printability` |
+| `test_threemf.py` | 3MF packages: a box read back exactly, a cubic lattice as 108 beams on 81 vertices clipped by its box, balls, tapered beams, a periodic cell, slices with holes, a toolpath read back within half a unit; broken packages caught by `check_3mf` |
+| `test_toolpaths.py` | toolpaths: the layers of a box (a rectangle at the compensation, hatches turned by 67° in a zig-zag), options, a tube (loops wound in opposite ways), a lattice (a loop per strut), extrusion (perimeters, infill of the density asked), the kinds of the processes, voxel images, round trips through 3MF |
 | `test_tilings.py` | neighbour counts and symmetry of every lattice (BCC shells 8 + 6, FCC 12 + 6), Voronoi cell volumes, rasterized cell areas and volumes, Penrose ratio of thick to thin rhombi, vertex stars and their frequencies; Ammann–Beenker tiles (ratio √2, equal areas, the six vertex stars and their window frequencies, clipped areas summing to the box's, a disc); golden rhombohedra (volumes, ratio τ, faces shared by two cells, V = C, E = F = 3C, a ball, every point in one cell); the 24 vertex stars of the icosahedral tiling (their frequencies in τ against the identities of the tiling and the shares of the acceptance window, the stars of a patch and of the approximants 5/3 and 8/5, the kinds against the stars up to the 120 symmetries of the icosahedron); the square tiling against the grid automaton, growth from a seed (hexagons, cuboctahedra, rhombic dodecahedra), rules on irregular neighbourhoods, colourings, activator–inhibitor weights, models (JSON, windows, supersampling, frames), inverse design, square realizations unchanged (digests); finite-volume Laplacians (face pyramids, plane waves, homogenized diffusivity of rhombi), Gray–Scott on the square tiling against the grid (round-off), Turing wavelengths on hexagons and triangles, reaction–diffusion models on tilings; periodic approximants of the three quasi-periodic tilings (tiles per period, edges and areas of the tiles, filling the box, every edge or face shared by two cells across the faces of the box, invariance by a period, every point in one cell, no seam in the images, Euler's relation on the torus, tori too small for their cells refused (otherwise the neighbourhoods of the shared sides, edges and faces), the periods, boxes fitted to them and their face measures, refusals, tile ratios and vertex stars converging with the order, the models in periodic boxes and windows, Gray–Scott through the FFT solver) |
 | `test_models_automata.py` | lattice fields of the automaton models: exactness on the lattice, other resolutions, level sets, exact fractions, JSON, windows, planar structures, smoothing, conforming meshes |
 | `test_growth.py` | Voronoi distances, faceted metrics, phantom nuclei, Avrami kinetics, Johnson–Mehl densities, planar kinetics, partial transformations, Potts energy decrease, DLA dimensions, Eden, deposits, models |

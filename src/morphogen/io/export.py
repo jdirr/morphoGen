@@ -4,15 +4,19 @@ suffix of its path, choosing the writer from the object and the suffix.
 =====================  ====================================================================
 object                 suffixes
 =====================  ====================================================================
-voxel image            .vti .vtk .xdmf .mhd .npz .npy .tif (data); .png .svg .pdf .tex
+voxel image            .vti .vtk .xdmf .mhd .npz .npy .tif (data); .stl .3mf (the surface of
+                       its phase 1, ``printability`` as for microstructures); .png .svg .pdf .tex
                        (sections); .csv .txt .xlsx (voxels); .mp4 .gif (``kind``:
                        "sections" along ``axis``, "orthoslices", "turntable")
-mesh (tetrahedra,      .vtu .inp .msh .mesh .xdmf .stl and meshio's (data); .png (a view);
-voxels, surface)       .csv .txt .xlsx (nodes and elements); .mp4 .gif (``kind``:
-                       "turntable", "sweep" along ``axis``, "field" with ``displacement``;
-                       ``field`` colours them)
-microstructure         .json .csv .geo; the others voxelized (``shape``, by default 64,
-                       or ``voxel_size``)
+mesh (tetrahedra,      .vtu .inp .msh .mesh .xdmf .stl and meshio's (data), .3mf .step (a
+voxels, surface)       surface); .png (a view); .csv .txt .xlsx (nodes and elements); .mp4
+                       .gif (``kind``: "turntable", "sweep" along ``axis``, "field" with
+                       ``displacement``; ``field`` colours them)
+microstructure         .json .csv .geo; .stl .3mf (the closed surface of its solid, or with
+                       ``beams=True`` the struts of a lattice as a 3MF beam lattice;
+                       ``printability``: a process, its report beside the file, its
+                       ``fixes``: :func:`morphogen.io.printing.write_part`); the others
+                       voxelized (``shape``, by default 64, or ``voxel_size``)
 particles of a phase   with ``particles=k`` (a microstructure or a voxel image): the phase
 (DEM)                  ``k`` without its matrix (:mod:`morphogen.io.dem`), .stl .obj .vtu
                        .msh (a closed surface per particle, whole across periodic faces;
@@ -141,6 +145,12 @@ def export(obj, path, **options) -> Path | list[Path]:
         phase = options.pop("particles")
         return write_particles(path, obj, 1 if phase is True else int(phase), **options)
     options.pop("particles", None)
+    if isinstance(obj, (Microstructure, VoxelImage)) and (
+        suffix in (".stl", ".3mf") or options.get("printability") is not None
+    ):  # a part for printing: its surface or its beams, checked by a process on request
+        from morphogen.io.printing import write_part
+
+        return write_part(obj, path, **options)
     if isinstance(obj, Microstructure) and suffix not in (".json", ".csv", ".geo"):
         shape, size = options.pop("shape", None), options.pop("voxel_size", None)
         shape = 64 if shape is None and size is None else shape

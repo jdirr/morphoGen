@@ -99,7 +99,13 @@ The workspace is saved to a folder and opened again in another session (**Save�
   with the reasons) and its bodies are written as STL, 3MF (a material per body) and STEP
   solids, the void as a second body for two materials; *Printability*, the same checks
   of any morphology of the workspace along a build direction
-  ([theory notes](theory.md) §147);
+  ([theory notes](theory.md) §147); *Printability by a process*, the checks of the limits
+  of a process or of one's own (thin walls and struts, narrow pores, closed cavities,
+  undrained voids, loose pieces, overhangs, the build volume) on a morphology, the table
+  of the findings, the sections of the map of the faults through the middle of the part,
+  the part made printable by the fixes chosen and its files for the machine (the report,
+  the map, the surface or the struts as 3MF, the toolpath), with an archive of them all
+  ([printing](printing.md), [theory notes](theory.md) §190);
 * **Statistics**: the size of the representative volume element of the model of a
   morphology, by the ensemble or the window method (its windows also shifted around a
   periodic realization), for its volume fraction or apparent moduli (the variance fitted

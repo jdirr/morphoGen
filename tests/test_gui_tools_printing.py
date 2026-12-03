@@ -1,12 +1,17 @@
-"""The tools of the tab Additive manufacturing: a part designed in one form, and the
-printability of a morphology of the workspace."""
+"""The tools of the tab Additive manufacturing: a part designed in one form, the
+printability of a morphology of the workspace, and its printability by a process run on
+small lattices (the findings, the sections of the map of the faults, the part made
+printable and its files: the report, the map, the surface as 3MF, the struts as beams)."""
+
+import json
+import zipfile
 
 import pytest
 
 from morphogen.domain import Domain
 from morphogen.gui import api
 from morphogen.gui.tools import TABS, TOOLS, ToolJob, catalog
-from morphogen.io.printing import read_3mf
+from morphogen.io.printing import read_3mf_bodies
 from morphogen.models.base import model_from_config
 
 
@@ -21,7 +26,10 @@ def _run(session, name, params):
 def test_the_tab():
     catalog()  # the tools are loaded with the catalog
     assert TABS["printing"]["section"] == "create"
-    assert {"printable_part", "printability_check"} <= set(TOOLS)
+    assert {"printable_part", "printability_check", "printability_process"} <= set(TOOLS)
+    tool = next(t for t in catalog()["tools"] if t["name"] == "printability_process")
+    names = {f["name"] for f in tool["fields"]}
+    assert {"source", "process", "build", "fixes", "part", "toolpath"} <= names
 
 
 def test_a_sandwich_panel(tmp_path):
@@ -41,7 +49,7 @@ def test_a_sandwich_panel(tmp_path):
     (item,) = out["items"]
     stored = session.item(item["key"])
     assert stored["model"]["type"] == "part" and stored["model"]["skins"] == [1.0, 1.0]
-    bodies = read_3mf(tmp_path / next(f["url"] for f in out["files"]
+    bodies = read_3mf_bodies(tmp_path / next(f["url"] for f in out["files"]
                                       if f["name"] == "part.3mf").split("/files/")[-1])  # fmt: skip
     assert [b[0] for b in bodies] == ["solid", "void"]
     assert sum(b[1].volume() for b in bodies) == pytest.approx(600.0, rel=1e-9)
@@ -78,3 +86,51 @@ def test_printability_of_a_morphology(tmp_path):
     out = _run(session, "printability_check", {"source": key, "voxels": 48, "build": "-x"})
     assert out["values"]["verdict"] in ("printable", "not printable as it is")
     assert out["values"]["best direction"] in ("+x", "-x", "+y", "-y", "+z", "-z")
+
+
+THIN = {"type": "strut_lattice", "cell": "cubic", "cell_size": 2.0, "strut_radius": 0.1}
+
+
+def _lattice_session(tmp_path, spec, size=4.0):
+    session = api.Session(tmp_path)
+    model = model_from_config(spec)
+    micro = model.generate(Domain(size=size, periodic=False, unit="mm"), 3)
+    key, _ = session.folder()
+    session.add(key, "morphology", model.name, micro=micro, seed=3, model=model.to_config(),
+                domain={"size": size, "periodic": False},
+                phases={str(k): v for k, v in model.active_phases().items()})  # fmt: skip
+    return session, key
+
+
+def test_process_findings_and_files(tmp_path):
+    pytest.importorskip("skimage")
+    session, key = _lattice_session(tmp_path, THIN)
+    result = _run(session, "printability_process", {
+        "source": key, "process": "pbf_lb_m", "voxel_size": 0.05, "part": "3mf",
+        "fixes": ["walls"]})  # fmt: skip
+    assert result["values"]["printable"] is False  # struts of 0.2 mm, walls of the process
+    table = next(t for t in result["tables"] if t["title"].startswith("the findings"))
+    checks = [row[table["columns"].index("check")] for row in table["rows"]]
+    assert "walls" in checks and "struts" in checks
+    assert result["figures"] and result["archive"].endswith(".zip")
+    folder = next(p for p in tmp_path.rglob("*_printing.zip")).parent
+    names = {p.name for p in folder.iterdir()}
+    assert {"strut_lattice_printability.json", "strut_lattice_faults.vti",
+            "strut_lattice.3mf"} <= names  # fmt: skip
+    report = json.loads((folder / "strut_lattice_printability.json").read_text())
+    assert not report["printable"]
+    with zipfile.ZipFile(next(folder.glob("*_printing.zip"))) as zf:
+        assert "strut_lattice.3mf" in zf.namelist()
+
+
+def test_process_limits_of_ones_own(tmp_path):
+    pytest.importorskip("skimage")
+    session, key = _lattice_session(tmp_path, THIN | {"strut_radius": 0.25})
+    result = _run(session, "printability_process", {
+        "source": key, "process": "pbf_lb_m", "voxel_size": 0.05, "min_wall": 0.15,
+        "min_strut": 0.6, "part": "beams"})  # fmt: skip
+    values = result["values"]
+    assert values["walls"] == "passed"  # the struts on the faces, halved: 0.25 mm thick
+    assert values["struts"] == "error"  # struts of 0.5 mm, thinner than 0.6 mm
+    folder = next(p for p in tmp_path.rglob("*_printing.zip")).parent
+    assert (folder / "strut_lattice_beams.3mf").exists()

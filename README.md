@@ -39,6 +39,7 @@ the homogenized plate and their collapse by yield lines): finite elements on con
 | **Break** | the phase field of fracture, cohesive zones, cracks of any front, ductile growth; contact and friction; high-cycle fatigue; strands and cables whose wires are beams in contact and friction (Durville): their stiffness in tension, torsion and bending, and the hysteresis of their bending under tension |
 | **Size the RVE** | the statistics of Kanit et al. (2003): the variance against the volume, the integral range, the volume and the number of realizations for a precision |
 | **Design** | topology optimization of periodic cells, cells of the plane designed for their fracture (a solid of random strength and toughness, their work in every direction: stochastic fracture topology optimization) and their certification in twelve directions, the inverse design of active structures (4D: their shapes along a stimulus), compatible assemblies of building blocks, rigidity of lattices, isogeometric shape optimization |
+| **Print** | the limits of ten additive manufacturing processes with their sources, the printability of a part (thin walls and struts, closed cavities, drainage, overhangs) and the part made printable; its surface, struts, slices and toolpaths written as STL and 3MF |
 
 Two application modules build on this chain: metal sheets architectured by localized
 laser treatment (`morphogen.laser`) and explicit dynamics with OpenRadioss

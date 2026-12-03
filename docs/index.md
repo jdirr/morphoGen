@@ -112,6 +112,14 @@ with defects and their rigidity, holes shaped on their exact geometry, patterns 
 buckling.
 ::::
 
+::::{container} card
+**[Printing](printing.md)**
+
+The limits of additive manufacturing processes with their sources, the printability of a
+part (thin walls, closed cavities, overhangs, struts), the part made printable, and its
+surface, beams, slices and toolpaths written as STL and 3MF.
+::::
+
 :::::
 
 ## Applications and tools
@@ -227,6 +235,7 @@ Generalized continua <continua>
 fracture
 rve
 design
+printing
 ```
 
 ```{toctree}

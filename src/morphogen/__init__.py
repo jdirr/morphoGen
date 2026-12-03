@@ -32,6 +32,7 @@ from morphogen import (
     models,
     morphology,
     orientations,
+    printing,
     rve,
     texture,
 )
@@ -62,6 +63,7 @@ __all__ = [
     "models",
     "morphology",
     "orientations",
+    "printing",
     "rve",
     "set_num_threads",
     "texture",
