@@ -20,6 +20,7 @@ them by these numbers (§75); by theme:
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
+| Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
@@ -21965,3 +21966,348 @@ See [specification.md](specification.md#14-references). In addition:
   applications. *Prog. Mater. Sci.* 88, 467–498.
 * Yang, W., McKittrick, J. (2013). Separating the influence of the cortex and foam on the
   mechanical properties of porcupine quills. *Acta Biomater.* 9, 9065–9074.
+
+## 171. Generalized continua: kinematics and elastic laws (`continua.theories`, `continua.elasticity`)
+
+**Kinematics.** A point carries the displacement $u$ and $n_g$ generalized degrees of
+freedom $\varphi$; its *primary gradients* are $G = (\nabla u, \varphi, \nabla\varphi)$ and
+the measures of every theory are linear in them, $M = T\,G$. The theories (Forest 2006,
+tables 2.1 to 2.3; Eringen 1999): Cauchy ($\varepsilon$); Cosserat, the microrotation
+$\Phi$, $e_{ij} = u_{i,j} + \epsilon_{ijk}\Phi_k$ and $\kappa_{ij} = \Phi_{i,j}$;
+microstretch, $\Phi$ and a microdilatation $\xi$, the measures of Cosserat with $\xi$ and
+$\nabla\xi$; microstrain, a symmetric $\chi$, $\varepsilon$, $\varepsilon - \chi$ and
+$K_{ijk} = \chi_{ij,k}$; micromorphic, the full $\chi$, $\varepsilon$, $\nabla u - \chi$ and
+$\nabla\chi$; second gradient, $\varepsilon$ and $K_{ijk} = \varepsilon_{ij,k}$ (form II of
+Mindlin 1964), its strain relaxed by a symmetric field $\psi$ of the corners; and a scalar
+micromorphic variable with its gradient. The Cosserat deformation is the relative
+deformation of a micromorphic continuum of microdeformation $\chi = -\epsilon\cdot\Phi$.
+Every measure is written in space with its full components; plane strain keeps the
+displacement in the plane, the generalized degrees of freedom that plane strain allows
+($\Phi_3$; $\chi_{11}, \chi_{22}, \chi_{12}$ of the microstrain; $\chi_{11}, \chi_{12},
+\chi_{21}, \chi_{22}$; $\chi_{33} = 0$) and no dependence on $z$.
+
+**Laws.** Each isotropic law is its energy written term by term; its matrix $D$
+($W = \tfrac12 M\cdot D\cdot M$) is the Hessian of that energy, exact by polarization,
+$D_{ab} = W(e_a + e_b) - W(e_a) - W(e_b)$, and the finite elements use $T^{\mathsf T} D T$.
+The tables of Forest (2006) carry misprints, found by a symbolic computation of their
+stresses from their energies:
+
+* table 2.1 (Cosserat): the index form omits $\delta_{ij}$, and the term in $\alpha$ is
+  $\alpha\kappa_{kk}\delta_{ij}$ (printed $\alpha e_{kk}$); on the left of the law of the
+  couple stresses $\tilde\mu$ stands for $\tilde m$;
+* table 2.2 (micromorphic, the eighteen constants of Mindlin): the first term of $K$ in
+  $W$ is $A_1 K_{iik}K_{kjj}$ (printed $K_{kkj}$, three indices $k$); with it, the printed
+  double stress $S_{pqr}$ is the derivative of $W$ on its 27 components (on 12 only as
+  printed);
+* table 2.3 (second gradient): $W$ and the plane matrix $[A]$ are exact; the printed
+  $S_{ijk}$ is Mindlin's double stress with the index of the gradient first,
+  $\tau_{ijk} = S_{jki}$, and its terms read $2a_4K_{kji}$ and $a_5(K_{ijk} + K_{ikj})$
+  (printed $K_{kij}$ and $K_{jik}$; as printed it differs from the derivative on 24 of 27
+  components).
+
+The microstretch law is the Cosserat energy plus $\lambda_0\xi\,\mathrm{tr}\,e +
+\tfrac12\lambda_1\xi^2 + \tfrac12 a_0|\nabla\xi|^2$ (Eringen 1990 without his null
+Lagrangian $b_0$); the microstrain law takes the energy of the strain gradient for
+$\nabla\chi$; the simplified micromorphic law of `morphogen.micromorphic` is Mindlin's with
+$b_1 = \lambda_s$, $b_2 = \mu_s + \mu_c$, $b_3 = \mu_s - \mu_c$, $A_3 = a_\lambda$,
+$A_{10} = 2a_\mu$; the simplified second gradient of one length (Altan & Aifantis 1997)
+is $a_2 = \lambda\ell^2/2$, $a_4 = \mu\ell^2$. A law is stable when its energy is positive
+on the measures that its theory produces (the range of $T$).
+
+**Checked** (`tests/test_continua.py`): the Cosserat stresses, the three stresses of
+Mindlin's law (the corrected table 2.2) and the double stress of the second gradient against
+the derivatives of the energies and the plane matrix $[A]$, all to $10^{-15}$; every law
+symmetric and stable in space and in plane strain; the Cosserat deformation equal to the
+micromorphic relative deformation of $\chi = -\epsilon\cdot\Phi$.
+
+* Altan, B. S., Aifantis, E. C. (1997). On some aspects in the special theory of gradient
+  elasticity. *J. Mech. Behav. Mater.* 8, 231–282.
+* Eringen, A. C. (1990). Theory of thermo-microstretch elastic solids. *Int. J. Eng. Sci.*
+  28, 1291–1301.
+* Eringen, A. C. (1999). *Microcontinuum Field Theories I: Foundations and Solids.*
+  Springer.
+* Forest, S. (2006). *Milieux continus généralisés et matériaux hétérogènes.* Presses de
+  l'École des Mines de Paris.
+* Mindlin, R. D. (1964). Micro-structure in linear elasticity. *Arch. Ration. Mech. Anal.*
+  16, 51–78.
+
+## 172. Mixed elements of generalized continua and their closed forms (`continua.space`, `continua.problem`, `continua.analytical`)
+
+**Elements.** The displacement on the six nodes of quadratic triangles (plane strain) or the
+ten nodes of quadratic tetrahedra, the generalized degrees of freedom on their corners, one
+order lower so that the relative deformations can vanish (as in §50); six-node triangles
+may be curved (isoparametric, the linear functions following the same map); the degree-two
+rules (three and four points). The degrees of freedom are numbered node by node and the
+element matrices $\sum_q w_q B_q^{\mathsf T} T^{\mathsf T} D T B_q$ added in place into the
+sparse pattern of the node graph.
+
+**Conditions.** $U = T_p w + g$: $g$ a macroscopic part, $T_p$ the map of the periodic
+fluctuation (every component of the upper sides takes the unknowns of its translate);
+prescribed degrees of freedom take total values; tractions, couples and double forces by
+Gauss points along the edges, body forces and prestresses at the integration points.
+*Second gradient.* The relaxed strain $\psi$ is tied to $\varepsilon$ by multipliers of the
+same linear space, $\int\rho : (\varepsilon(u) - \psi) = 0$: $\psi$ is the projection of
+$\varepsilon$ on the continuous linear fields (the mixed elements of Shu, King & Fleck 1999
+and Amanatidou & Aravas 2002 relax the gradient the same way), the saddle-point system
+factorized by SuperLU; or a penalty $p(\tfrac12\lambda(\mathrm{tr}\,e)^2 + \mu e:e)$ on
+$e = \varepsilon - \psi$ (Forest 2009). Singular systems are refused (the residual of the
+solution).
+
+**Closed forms.**
+
+* *Sheared Cosserat layer* $0 < y < h$, $u_1(h) = \Gamma h$, $\Phi_3 = 0$ at the walls:
+  $\Phi = -\frac{\tau}{2\mu}\left(1 - \frac{\cosh\omega(y - h/2)}{\cosh\omega h/2}\right)$,
+  $\omega^2 = \frac{4\mu\mu_c}{(\mu + \mu_c)(\beta + \gamma)}$, and the apparent modulus
+  $\tau/\Gamma = \mu/(1 - 2N^2\tanh(\omega h/2)/(\omega h))$, from $\mu$ to $\mu + \mu_c$.
+* *Sheared second gradient layer*, the strain held at the walls: $u'' - \ell^2u'''' = 0$,
+  $\ell^2 = (a_3 + 2a_4 + a_5)/(2\mu)$, the apparent modulus
+  $\mu/(1 - (2\ell/h)\tanh(h/2\ell))$ (as $12\mu\ell^2/h^2$ for thin layers).
+* *Layer of any theory* (`layer_solution`): with $G = Pq' + Qq$ the energy gives
+  $Aq'' + (B - B^{\mathsf T})q' - Cq = 0$ and the tractions $Aq' + Bq$
+  ($A = P^{\mathsf T}HP$, $B = P^{\mathsf T}HQ$, $C = Q^{\mathsf T}HQ$), solved by a
+  Chebyshev collocation (machine precision).
+* *Hole* of radius $a$ in plane strain (Kaloni & Ariman 1967; Mindlin 1963 for $N = 1$):
+  $(3 + F)/(1 + F)$, $F = 8(1 - \nu)N^2/(4 + c^2 + 2cK_0(c)/K_1(c))$, $c = aN/\ell$, $\ell^2 =
+  (\beta + \gamma)/(4\mu)$, $N^2 = \mu_c/(\mu + \mu_c)$. Lale, Zhou & Cusatis (2016) print
+  lengths that vanish with their constants; their table 2 is recovered with these.
+* *Torsion* of a cylinder of radius $r$ (Gauthier & Jahsman 1975; Lakes 1995, eq. 35, whose
+  bracket is unbalanced as printed): $\Omega = 1 + 6(\ell_t/r)^2(1 - \tfrac43\Psi\chi)/(1 -
+  \Psi\chi)$, $\ell_t^2 = \beta/\mu$, $\Psi = 2\beta/(\alpha + 2\beta)$, $\chi =
+  I_1(pr)/(prI_0(pr))$, $p^2 = 4\mu_c/(\alpha + 2\beta)$ (Lakes' constants mapped to these:
+  $\kappa = 2\mu_c$, $\mu_L = \mu - \mu_c$, $\beta_L = \beta - \gamma$, $\gamma_L = \beta +
+  \gamma$, his stresses transposed).
+
+**Checked** (`tests/test_continua.py`):
+
+* a uniform state on a distorted mesh of curved triangles reproduced exactly (the patch
+  test);
+* the sheared Cosserat layer ($\mu = 1$, $\mu_c = 0.5$, $\beta = \gamma = 0.02$, $h = 1$):
+  1.13254, 1.13034, 1.12981 for 8, 16, 32 elements across, against 1.12963 (second order);
+* the layers of the four theories (Cosserat, microstretch, microstrain, Mindlin's
+  micromorphic with all its constants) along $x$ and $y$ against their spectral solutions:
+  tractions and profiles within $2\cdot10^{-3}$ at 16 elements, second order; the same on
+  tetrahedra;
+* the second gradient by multipliers ($a_4 = 0.01$, $h = 0.1$): 13.366, 13.240, 13.209
+  against 13.199 (second order); by penalties of 10², 10³, 10⁴ times the Cauchy stiffness
+  ($h = 0.3$, 64 elements): 2.4975, 2.5195, 2.5218 against 2.5216; on tetrahedra within 1 %;
+* the hole: its concentration on a quarter plate of 40 radii, over that of the classical
+  plate of the same mesh (3.0045), within $7\cdot10^{-4}$ of the formula for $\ell/a$ = 0.3,
+  1, 3 and $N^2$ = 0.2, 0.5, 0.99 (2.2837 against 2.2851 for $\ell = a$, $N^2 = 0.5$);
+  the formula against exact fields to $10^{-10}$;
+* the torsion: a slice of a cylinder of tetrahedra, periodic along its axis and twisted with
+  its microrotation, 2.7483 against 2.7451 (and 1.7818 against 1.7804) at ten rings; the
+  formula against exact fields to $10^{-10}$.
+
+* Amanatidou, E., Aravas, N. (2002). Mixed finite element formulations of strain-gradient
+  elasticity problems. *Comput. Methods Appl. Mech. Eng.* 191, 1723–1751.
+* Forest, S. (2009). Micromorphic approach for gradient elasticity, viscoplasticity, and
+  damage. *J. Eng. Mech.* 135, 117–131.
+* Gauthier, R. D., Jahsman, W. E. (1975). A quest for micropolar elastic constants.
+  *J. Appl. Mech.* 42, 369–374.
+* Kaloni, P. N., Ariman, T. (1967). Stress concentration effects in micropolar elasticity.
+  *Z. Angew. Math. Phys.* 18, 136–141.
+* Lakes, R. (1995). Experimental methods for study of Cosserat elastic solids and other
+  generalized elastic continua. In *Continuum Models for Materials with Microstructure*
+  (H. Mühlhaus, ed.), Wiley, 1–25.
+* Lale, E., Zhou, X., Cusatis, G. (2016). Isogeometric implementation of high order
+  microplane model for the simulation of high order elasticity, softening, and
+  localization. arXiv:1608.06823.
+* Mindlin, R. D. (1963). Influence of couple-stresses on stress concentrations. *Exp.
+  Mech.* 3, 1–7.
+* Shu, J. Y., King, W. E., Fleck, N. A. (1999). Finite elements for materials with strain
+  gradient effects. *Int. J. Numer. Methods Eng.* 44, 373–391.
+
+## 173. Homogenization towards and from generalized continua (`continua.homogenization`)
+
+The schemes of Forest (2006, figure 5.1) link a local medium to a global one by asymptotic
+methods, polynomial expansions or variational estimates (§175). On periodic cells:
+
+**Generalized local media, Cauchy global medium** (`effective_stiffness`). The fluctuations
+of $u = Ex + w$ and of the generalized degrees of freedom periodic, their means free; the
+stiffness from the energies, $C_{ab} = U_a^{\mathsf T}KU_b/|Y|$. This is the scheme HS1 of
+Forest (2002) for micromorphic constituents (lengths of the order of the cell): the
+effective medium is a Cauchy medium whose moduli depend on the ratio of the lengths to the
+cell. Small lengths give back the classical cell only when the elements resolve them: a
+continuous microrotation cannot follow the jump of the rotation at an interface (with
+$\mu_c = 0$ the microrotation decouples and the classical cell is exact).
+
+**Cauchy local medium, second gradient global medium** (`strain_gradient`). The two-scale
+expansion $u = U + N^1 : \nabla U + N^2 \vdots \nabla\nabla U$ (Bakhvalov & Panasenko 1984;
+Boutin 1996; Smyshlyaev & Cherednichenko 2000), its correctors periodic:
+$\mathrm{div}(C : (I + \nabla N^1)) = 0$, $C^h = \langle C:(I + \nabla N^1)\rangle$, then for
+each component of the strain gradient $K_{klr}$ the periodic $N^2$ of
+$\mathrm{div}(C : (\nabla N^2 + N^1\otimes e_r)) + (\sigma^{(kl)}_{\cdot r} - C^h_{\cdot rkl}) = 0$,
+a problem with a prestress and a body force that vanish in a homogeneous cell. The micro
+strain of the macroscopic field $\bar E(y) = E + Ky$ is $\sum_a\varepsilon^{(a)}\bar E_a(y) +
+\{N^1\cdot K\} + \varepsilon(N^2K)$ and the energy of the cell, less that of the homogenized
+medium under the same field, $\tfrac12 E:C^h:E + E\,B\,K + \tfrac12 K\,A\,K$ (in the plane
+the six components $K_{111}, K_{112}, K_{221}, K_{222}, K_{121}, K_{122}$, the matrix $[A]$ of
+table 2.3 by `table()`, the nearest isotropic law by `isotropic_fit()`). Quadratic
+conditions alone leave $C^h\langle yy\rangle$ in $A$ for a homogeneous cell (Forest &
+Trinh 2011; Yvonnet, Auffray & Monchiet 2020); here it vanishes. Along the normal of a
+laminate $A = (M^h)^2\langle y^2/M\rangle - M^h\langle y^2\rangle$ ($M = \lambda + 2\mu$): it
+does not depend on the origin of the moments in a centrosymmetric cell, but changes sign
+between the cell centred on the soft layer and the one centred on the hard layer, which tile
+the same laminate. The moduli are those of a cell (Auffray, Bouchet & Bréchet 2010).
+
+**Generalized local media, generalized global media** (`generalized_cell`).
+
+* `method="periodic"` (Forest, Dendievel & Canova 1999, lengths of the order of the cell):
+  $u = \nabla U\,x + v$, $\varphi = \bar\varphi + \nabla\bar\varphi\,x + \psi$, $v$ and $\psi$
+  periodic, $v$ held at one node and $\psi$ of zero mean (Lagrange multipliers), the energy a
+  quadratic form $H$ of $(\nabla U, \bar\varphi, \nabla\bar\varphi)$ that contains the
+  averaging rule $M = \langle\mu + (\epsilon\sigma)\otimes x\rangle$ and the couplings. The
+  article holds the microrotation at one node: in the limit of fine meshes that point leaves
+  the relative rotation free (the couple modulus of their cell, below, falls as the mesh is
+  refined), hence the mean. For a homogeneous cell the curvature moduli exceed those of the
+  material by an energy of the relative rotation of the linear microrotation against the
+  periodic displacement, that grows as the square of the size of the cell when it is small
+  against the lengths (the analogue of the quadratic conditions of the strain gradient).
+* `method="asymptotic"` (the scheme HS2 of Forest 2002, lengths of the order of the
+  structure, for every theory): the displacement fluctuation under $\nabla U$ and
+  $\bar\varphi$ with the generalized degrees of freedom uniform, then the fluctuation of
+  the generalized degrees of freedom under $\nabla\bar\varphi$ with the energy of their
+  gradients alone (of zero mean); no coupling between the blocks. Forest (2002) prints the
+  relative stress of this scheme without its identity term.
+
+**Checked** (`tests/test_continua_homogenization.py`):
+
+* homogeneous cells: $A = 0$ and $B = 0$ to $10^{-12}$; the asymptotic scheme gives back the
+  law; the periodic one too, but the curvature block, whose excess falls from 0.0165 to
+  0.0043 from a cell of 0.5 to one of 0.25 ($\mu = 0.7$, $\mu_c = 0.3$, $\beta = 0.02$,
+  $\gamma = 0.01$);
+* the laminate (soft $\lambda = 1$, $\mu = 0.5$; hard 10 and 5; half and half): $A_{K222}$ =
+  $-0.185950$ centred on the soft layer, $+0.185950$ on the hard one, the closed form to
+  $10^{-9}$, no coupling; the asymptotic curvature moduli of a Cosserat laminate the
+  arithmetic mean of $\beta + \gamma$ along the layers and the harmonic one across them;
+* the Cauchy cell equal to the solver of the plane (`homogenization.plane`) to $10^{-9}$;
+  Cosserat cells of growing lengths stiffer, monotonically;
+* the plane cell of Forest, Dendievel & Canova (1999, section 4.1: square inclusions, $f$ =
+  60 %, $\ell_c$ = 0.6 and 1.2 mm): the curvature modulus of the asymptotic scheme 88 814
+  MPa mm² against their 88 810; the two schemes agree on $D_{1111}$ = 175 030 and on
+  $(D_{1212} + D_{1221})/2$ = 45 930 to 45 980 MPa (their 159 930 and 42 365; the classical cell of the
+  same mesh gives 172 260); the couple modulus $(D_{1212} - D_{1221})/2$ about 39 600 MPa
+  against their 22 415, and 14 880, 12 810, 11 320 on meshes of 6, 12, 24 elements across the
+  inclusion with the microrotation held at one node.
+
+* Auffray, N., Bouchet, R., Bréchet, Y. (2010). Strain gradient elastic homogenization of
+  bidimensional cellular media. *Int. J. Solids Struct.* 47, 1698–1710.
+* Bakhvalov, N., Panasenko, G. (1984). *Homogenisation: Averaging Processes in Periodic
+  Media.* Kluwer (English edition 1989).
+* Boutin, C. (1996). Microstructural effects in elastic composites. *Int. J. Solids Struct.*
+  33, 1023–1051.
+* Forest, S. (2002). Homogenization methods and the mechanics of generalized continua, part
+  2. *Theor. Appl. Mech.* 28–29, 113–143.
+* Forest, S., Dendievel, R., Canova, G. R. (1999). Estimating the overall properties of
+  heterogeneous Cosserat materials. *Modelling Simul. Mater. Sci. Eng.* 7, 829–840.
+* Forest, S., Pradel, F., Sab, K. (2001). Asymptotic analysis of heterogeneous Cosserat media.
+  *Int. J. Solids Struct.* 38, 4585–4608.
+* Forest, S., Trinh, D. K. (2011). Generalized continua and non-homogeneous boundary
+  conditions in homogenisation methods. *Z. Angew. Math. Mech.* 91, 90–109.
+* Smyshlyaev, V. P., Cherednichenko, K. D. (2000). On rigorous derivation of strain gradient
+  effects in the overall behaviour of periodic heterogeneous media. *J. Mech. Phys. Solids*
+  48, 1325–1357.
+* Yvonnet, J., Auffray, N., Monchiet, V. (2020). Computational second-order homogenization of
+  materials with effective anisotropic strain-gradient behavior. *Int. J. Solids Struct.*
+  191–192, 434–448.
+
+## 174. Generalized continuum crystal plasticity and the laminate in single slip (`continua.plasticity`, `continua.laminate`)
+
+**Crystals of the plane.** Slip systems at angles to $x$ ($m_s$, $n_s$ turned by +90°), the
+plastic deformation $\sum\gamma_s m_s\otimes n_s$, the resolved shear stress $\tau_s =
+\sigma : m_s\otimes n_s$, Norton's flow $\dot\gamma_s = \langle(|\tau_s| - R)/K\rangle^N
+\mathrm{sign}\,\tau_s$, $R = \tau_c + Hp$. Classical crystals; Cosserat crystals (Forest,
+Cailletaud & Sievert 1997; Cordero et al. 2010): the slips in the non-symmetric deformation,
+the full stress in $\tau_s$, the curvature elastic, $m_{31} = (\beta + \gamma)\kappa_{31}$;
+micromorphic slip (Forest 2009): a scalar $\chi$ with $\tfrac12 H_\chi(p - \chi)^2 +
+\tfrac12 A|\nabla\chi|^2$, $R = \tau_c + Hp + H_\chi(p - \chi)$, the balance $\mathrm{div}(A
+\nabla\chi) = -H_\chi(p - \chi)$; for large $H_\chi$, $|\tau + A\Delta\gamma| \le \tau_c$, the
+gradient of internal variable of Forest (2006, table 2.4). The backward Euler update solves
+the inverted flow rule $|\tau_s| - R = K z_s$, $|\Delta\gamma_s| = \Delta t\,z_s^N$, for the
+systems that slip (found by trials, the others held at $z = 0$), from the rate-independent
+slips: well conditioned for large exponents; its consistent tangent and the derivatives of
+the slips by $\chi$ follow from it.
+
+**The laminate** (Forest & Sedláček 2003; Cordero et al. 2010): a soft channel $|x| < s/2$ in
+single slip ($m = e_1$ normal to the interfaces), hard elastic layers of width $h$, period
+$l$, the mean glide $u_1 = \bar\gamma x_2$. *Cosserat*: $\sigma_{12} = \tau_c$ in the channel,
+$\sigma_{21} = \Sigma$ uniform, $2\beta\Phi'' = \sigma_{12} - \sigma_{21}$ gives $\Phi =
+a_sx^2 + d_s$ and $\Sigma = \tau_c - 4\beta_sa_s$, $\Phi = a_h\cosh\omega_h(x - l/2) + d_h$ in
+the hard layer ($\omega_h^2 = 2\mu\mu_c/(\beta_h(\mu + \mu_c))$), $\Sigma = 2\mu_h(\bar\gamma +
+d_h)$; the continuity of $\Phi$ and $m_{31}$ and the periodicity of $u_2$: a linear system of
+five unknowns. The article prints $\sigma_{21} = \tau_c + 4\beta_sa_s$ in its eqs. 42 to 47,
+the opposite sign of its own eqs. 48 to 52, and drops a factor $1/\omega_h$ in eq. 48.
+*Micromorphic slip* (their microcurl model, identical here): $\chi = a_sx^2 + c$, $\gamma =
+\chi - (A/H_\chi)\chi''$, $\chi = a_h\cosh\omega_h(x - l/2)$ in the hard layer ($\omega_h^2 =
+H_\chi/A$), $\Sigma = \tau_c - 2A_sa_s$. Both harden linearly, $\Sigma = \tau_c + H\langle
+\gamma\rangle$, with $H = 12A_sl/(s^3 + 6s^2\frac{A_s}{A_h\omega_h}\coth\frac{\omega_hh}2 +
+12s\frac{A_s}{H_\chi})$ ($A = 2\beta$, $H_\chi = 4\mu\mu_c/(\mu + \mu_c)$ for Cosserat):
+bounded by $\frac{1 - f_s}{f_s}H_\chi$ for small periods, $12A/(f_s^3l^2)$ for large
+couplings (the curl $H^p$ of Gurtin 2002, whose slip and double traction must vanish at an
+elastic interface). Forest & Sedláček take the symmetric part of the stress in the Schmid
+law, which halves the Cosserat modulus. *Dislocations* (Forest & Sedláček 2003, section 2):
+the isostress bowing $\lambda^2\gamma'' = -\bar\tau/\mu$, $\bar\tau = \mu\bar\gamma/(1 +
+s^3/(12\lambda^2 l))$ below the Orowan stress $1.5\mu b/s$. `size_effect` gives the flow
+stress at 0.2 % of slip against the period, its transition length (the inflection of
+$\log\Sigma$ against $\log l$) and its exponent there.
+
+**Checked** (`tests/test_continua_plasticity.py`, 13 tests, 6 s):
+
+* the consistent tangents and the derivatives by $\chi$ of the update of one and two systems
+  against finite differences ($10^{-10}$); homogeneous shear: the stress at $\tau_c$ plus the
+  overstress $K\dot\gamma^{1/N}$, the slip the rest, in two to three Newton iterations;
+* the Cosserat laminate of Cordero et al. (their figure 3: $\mu$ = 35 000 MPa, $\mu_c$ =
+  10⁶ MPa, $\tau_c$ = 40 MPa, $f_s$ = 0.7, $l$ = 1 µm, $\beta_s$ = 10⁻⁵ MPa mm², $\bar\gamma$ =
+  0.01): $\Phi(0)$, $\Phi(s/2)$, the plateau of the hard layer and $\Sigma$ = 0.00865, −0.00818,
+  −0.00935, 45.50 MPa for $\beta_h$ = 10⁻⁵; 0.00619, −0.00300, −0.00939, 43.00 for 10⁻⁷;
+  0.00328, 0.00310, −0.00943, 40.06 for 10⁻¹¹; their table 3 at 1 µm, $H$ = 6393 MPa and
+  $\Sigma$ = 87.9 MPa; its transition length $2.20\cdot10^{-4}$ mm and exponent −0.465
+  (their text prints $2.24\cdot10^{-5}$ mm; their figures 9 and 10 show $2.2\cdot10^{-4}$);
+  the limits of small periods and of large couplings;
+* the elements of the laminate (a strip graded towards the interfaces, viscoplastic
+  crystals of $K$ = 0.04 MPa, $N$ = 20): $\Sigma$ = 45.548 against 45.495 MPa (the
+  overstress), $\langle\gamma\rangle$ = 0.00870 against 0.00870, $\Phi(0)$ = 0.00869 against
+  0.00865 (Cosserat), $\chi(0)$ = 0.01804 against 0.01800 (micromorphic slip), in less than
+  a second each.
+
+* Cordero, N. M., Gaubert, A., Forest, S., Busso, E. P., Gallerneau, F., Kruch, S. (2010).
+  Size effects in generalised continuum crystal plasticity for two-phase laminates.
+  *J. Mech. Phys. Solids* 58, 1963–1994.
+* Forest, S., Cailletaud, G., Sievert, R. (1997). A Cosserat theory for elastoviscoplastic
+  single crystals at finite deformation. *Arch. Mech.* 49, 705–736.
+* Forest, S., Sedláček, R. (2003). Plastic slip distribution in two-phase laminate
+  microstructures: dislocation-based versus generalized-continuum approaches. *Philos.
+  Mag.* 83, 245–276.
+* Gurtin, M. E. (2002). A gradient theory of single-crystal viscoplasticity that accounts for
+  geometrically necessary dislocations. *J. Mech. Phys. Solids* 50, 5–32.
+
+## 175. Bounds and estimates of generalized continua (`continua.estimates`)
+
+In the scaling of the scheme HS2 (§173) the force stresses and the gradients decouple, and
+each cell problem minimizes an energy over periodic fluctuations: the uniform field bounds
+the effective law from above (Voigt), the uniform generalized stress from below (Reuss),
+block by block, in the order of quadratic forms (`voigt_reuss`, the inverses on the range
+common to the phases). The gradient of a scalar generalized degree of freedom (the
+microrotation of the plane Cosserat continuum; the micromorphic variable of the slip) is
+homogenized as a conductivity: the bounds of Hashin & Shtrikman (1962), the self-consistent
+estimate of Bruggeman (1935), the estimate of Mori & Tanaka (1973) for inclusions in a
+matrix, and $\sqrt{k_1k_2}$ for a plane mixture of two phases of equal fractions that play
+symmetric roles (Keller 1964; Dykhne 1971).
+
+**Checked** (`tests/test_continua_estimates.py`): the asymptotic cells of Cosserat and
+micromorphic square inclusions between the Voigt and Reuss bounds; the curvature modulus of
+plane Cosserat cells within the bounds of Hashin & Shtrikman and isotropic in the plane; the
+checkerboard on meshes graded towards the corners of its squares: 0.61, 0.22 and 0.085 %
+above Dykhne's value for a contrast of 4 (8, 16 and 32 elements per side of a square); for a
+contrast of 20 the singularity at the corners slows the convergence (13, 8 and 5 %).
+
+* Bruggeman, D. A. G. (1935). Berechnung verschiedener physikalischer Konstanten von
+  heterogenen Substanzen. *Ann. Phys.* 416, 636–664.
+* Dykhne, A. M. (1971). Conductivity of a two-dimensional two-phase system. *Sov. Phys.
+  JETP* 32, 63–65.
+* Hashin, Z., Shtrikman, S. (1962). A variational approach to the theory of the effective
+  magnetic permeability of multiphase materials. *J. Appl. Phys.* 33, 3125–3131.
+* Keller, J. B. (1964). A theorem on the conductivity of a composite medium. *J. Math. Phys.*
+  5, 548–549.
+* Mori, T., Tanaka, K. (1973). Average stress in matrix and average elastic energy of
+  materials with misfitting inclusions. *Acta Metall.* 21, 571–574.

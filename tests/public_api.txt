@@ -575,6 +575,184 @@ morphogen.contact.surfaces.Surface.rims(self)
 morphogen.contact.surfaces.Surface.size(self, nodes)
 morphogen.contact.surfaces.Surface.subset(self, keep)
 morphogen.contact.surfaces.assemble(meshes, phases=None)
+morphogen.continua: SCHEMES
+morphogen.continua: THEORIES
+morphogen.continua: CauchyElasticity
+morphogen.continua: CosseratElasticity
+morphogen.continua: EffectiveLaw
+morphogen.continua: Elasticity
+morphogen.continua: GeneralElasticity
+morphogen.continua: GeneralizedProblem
+morphogen.continua: GeneralizedSpace
+morphogen.continua: MicromorphicElasticity
+morphogen.continua: MicrostrainElasticity
+morphogen.continua: MicrostretchElasticity
+morphogen.continua: PlasticPath
+morphogen.continua: PlasticProblem
+morphogen.continua: SecondGradientElasticity
+morphogen.continua: SlipCrystal
+morphogen.continua: Solution
+morphogen.continua: StrainGradientTensors
+morphogen.continua: Theory
+morphogen.continua: cosserat_hole_concentration
+morphogen.continua: cosserat_laminate
+morphogen.continua: cosserat_shear_layer
+morphogen.continua: cosserat_torsion_rigidity
+morphogen.continua: dykhne
+morphogen.continua: effective_stiffness
+morphogen.continua: generalized_cell
+morphogen.continua: hashin_shtrikman
+morphogen.continua: layer_solution
+morphogen.continua: micromorphic_laminate
+morphogen.continua: mori_tanaka
+morphogen.continua: second_gradient_matrix_2d
+morphogen.continua: second_gradient_shear_layer
+morphogen.continua: self_consistent
+morphogen.continua: size_effect
+morphogen.continua: strain_gradient
+morphogen.continua: theory
+morphogen.continua: voigt_reuss
+morphogen.continua.analytical.LayerSolution(y, q, tractions, height)
+morphogen.continua.analytical.LayerSolution.at(self, y)
+morphogen.continua.analytical.cosserat_hole_concentration(law, radius)
+morphogen.continua.analytical.cosserat_shear_layer(law, height, shear, y=None)
+morphogen.continua.analytical.cosserat_torsion_rigidity(law, radius)
+morphogen.continua.analytical.layer_solution(law, height, bottom, top, *, dimension=2, axis=1, points=64, loads=None)
+morphogen.continua.analytical.second_gradient_shear_layer(law, height, shear, y=None)
+morphogen.continua.elasticity.CauchyElasticity(stiffness)
+morphogen.continua.elasticity.CauchyElasticity.from_material(cls, material, euler=None)
+morphogen.continua.elasticity.CauchyElasticity.isotropic(cls, lam, mu)
+morphogen.continua.elasticity.CosseratElasticity(lam, mu, mu_c, alpha, beta, gamma)
+morphogen.continua.elasticity.CosseratElasticity.coupling_number
+morphogen.continua.elasticity.CosseratElasticity.plane_length
+morphogen.continua.elasticity.CosseratElasticity.shear_layer_length
+morphogen.continua.elasticity.Elasticity()
+morphogen.continua.elasticity.Elasticity.eigenvalues(self, dimension=3)
+morphogen.continua.elasticity.Elasticity.energy(self, measures)
+morphogen.continua.elasticity.Elasticity.is_positive(self, dimension=3)
+morphogen.continua.elasticity.Elasticity.parameters(self)
+morphogen.continua.elasticity.Elasticity.primary_matrix(self, dimension=3)
+morphogen.continua.elasticity.Elasticity.stress(self, measures)
+morphogen.continua.elasticity.Elasticity.stresses(self, measures)
+morphogen.continua.elasticity.Elasticity.theory
+morphogen.continua.elasticity.GeneralElasticity(kind, stiffness)
+morphogen.continua.elasticity.GeneralElasticity.theory
+morphogen.continua.elasticity.MicromorphicElasticity(lam, mu, b1, b2, b3, g1=0.0, g2=0.0, A1=0.0, A2=0.0, A3=0.0, A4=0.0, A5=0.0, A8=0.0, A10=0.0, A11=0.0, A13=0.0, A14=0.0, A15=0.0)
+morphogen.continua.elasticity.MicromorphicElasticity.simplified(cls, lam, mu, lam_s, mu_s, mu_c, a_lam, a_mu)
+morphogen.continua.elasticity.MicrostrainElasticity(lam, mu, h_lam, h_mu, a1=0.0, a2=0.0, a3=0.0, a4=0.0, a5=0.0)
+morphogen.continua.elasticity.MicrostrainElasticity.gradient_moduli
+morphogen.continua.elasticity.MicrostretchElasticity(lam, mu, mu_c, alpha, beta, gamma, lam0, lam1, a0)
+morphogen.continua.elasticity.SecondGradientElasticity(lam, mu, a1=0.0, a2=0.0, a3=0.0, a4=0.0, a5=0.0, penalty=0.0)
+morphogen.continua.elasticity.SecondGradientElasticity.gradient_moduli
+morphogen.continua.elasticity.SecondGradientElasticity.matrix_2d(self)
+morphogen.continua.elasticity.SecondGradientElasticity.shear_length
+morphogen.continua.elasticity.SecondGradientElasticity.simplified(cls, lam, mu, length, **options)
+morphogen.continua.elasticity.polarize(energy, size)
+morphogen.continua.elasticity.second_gradient_energy(k, a1, a2, a3, a4, a5)
+morphogen.continua.elasticity.second_gradient_matrix_2d(a1, a2, a3, a4, a5)
+morphogen.continua.elasticity.second_gradient_stress(k, a1, a2, a3, a4, a5)
+morphogen.continua.estimates.dykhne(k1, k2)
+morphogen.continua.estimates.hashin_shtrikman(k1, k2, f2, dimension=2)
+morphogen.continua.estimates.mori_tanaka(k_matrix, k_inclusion, f_inclusion, dimension=2)
+morphogen.continua.estimates.self_consistent(k1, k2, f2, dimension=2)
+morphogen.continua.estimates.voigt_reuss(laws, fractions, dimension=2)
+morphogen.continua.homogenization.EffectiveLaw(theory_name, dimension, primary, method)
+morphogen.continua.homogenization.EffectiveLaw.cosserat_moduli(self)
+morphogen.continua.homogenization.EffectiveLaw.law(self)
+morphogen.continua.homogenization.EffectiveLaw.theory
+morphogen.continua.homogenization.GRADIENTS
+morphogen.continua.homogenization.PAIRS
+morphogen.continua.homogenization.SCHEMES
+morphogen.continua.homogenization.StrainGradientTensors(stiffness, coupling, gradient, origin, dimension, correctors=<factory>)
+morphogen.continua.homogenization.StrainGradientTensors.components
+morphogen.continua.homogenization.StrainGradientTensors.isotropic_fit(self)
+morphogen.continua.homogenization.StrainGradientTensors.table(self)
+morphogen.continua.homogenization.effective_stiffness(mesh, materials)
+morphogen.continua.homogenization.generalized_cell(mesh, materials, *, method='periodic')
+morphogen.continua.homogenization.strain_gradient(mesh, materials, origin=None, *, keep=False)
+morphogen.continua.laminate.LaminateSolution(model, stress, mean_slip, hardening, s, h, coefficients)
+morphogen.continua.laminate.LaminateSolution.field(self, x)
+morphogen.continua.laminate.LaminateSolution.slip(self, x)
+morphogen.continua.laminate.cosserat_laminate(mean_shear, s, h, tau_c, mu, mu_c, beta_s, beta_h, *, mu_h=None, mu_c_h=None)
+morphogen.continua.laminate.dislocation_laminate(mean_shear, s, h, mu, length, burgers)
+morphogen.continua.laminate.gradient_plasticity_hardening(a, s, h)
+morphogen.continua.laminate.micromorphic_laminate(mean_shear, s, h, tau_c, mu, h_chi, a_s, a_h, *, h_chi_h=None)
+morphogen.continua.laminate.size_effect(hardening, lengths, slip=0.002, tau_c=0.0)
+morphogen.continua.meshes.disk_mesh(radius, rings=8, *, order=2)
+morphogen.continua.meshes.graded(a, b, n, ratio=1.0)
+morphogen.continua.meshes.plate_with_hole(radius, width, *, radial=24, angular=24, grading=1.15, order=2)
+morphogen.continua.meshes.tensor_mesh(xs, ys, phase=None, *, order=2, periodic=True)
+morphogen.continua.plasticity.PlasticPath(loads, means, reactions, iterations, values, state, fields=<factory>, states=<factory>, time_s=0.0)
+morphogen.continua.plasticity.PlasticProblem(mesh, materials, orientations=None)
+morphogen.continua.plasticity.PlasticProblem.initial_state(self)
+morphogen.continua.plasticity.PlasticProblem.means(self, values, state)
+morphogen.continua.plasticity.PlasticProblem.run(self, loads, prescribed=(), *, macro=None, periodic=(), duration=1.0, tol=1e-08, max_newton=30, max_cuts=10, fields=False)
+morphogen.continua.plasticity.SlipCrystal(elasticity, angles=(0.0,), tau_c=inf, hardening=0.0, viscosity=1.0, exponent=10.0, h_chi=0.0, a_chi=0.0)
+morphogen.continua.plasticity.SlipCrystal.elastic
+morphogen.continua.plasticity.SlipCrystal.kind
+morphogen.continua.plasticity.slip_update(c, p_tensors, eps, gamma_old, p_old, dt, tau_c, hardening, viscosity, exponent, h_chi=0.0, chi=None, tol=1e-12, max_iter=80)
+morphogen.continua.problem.GeneralizedProblem(mesh, materials)
+morphogen.continua.problem.GeneralizedProblem.assemble_with(self, matrices)
+morphogen.continua.problem.GeneralizedProblem.average(self, values, over='box')
+morphogen.continua.problem.GeneralizedProblem.body_load(self, force)
+morphogen.continua.problem.GeneralizedProblem.constraint(self)
+morphogen.continua.problem.GeneralizedProblem.fields_at(self, values, elements, points)
+morphogen.continua.problem.GeneralizedProblem.mean_weights(self, component)
+morphogen.continua.problem.GeneralizedProblem.measures(self, values)
+morphogen.continua.problem.GeneralizedProblem.periodic_solutions(self, macros, loads=None, axes=None, held=None, stiffness=None, means=())
+morphogen.continua.problem.GeneralizedProblem.point_load(self, primary=None, force=None)
+morphogen.continua.problem.GeneralizedProblem.point_values(self, values)
+morphogen.continua.problem.GeneralizedProblem.primary(self, values)
+morphogen.continua.problem.GeneralizedProblem.reduction(self, periodic=())
+morphogen.continua.problem.GeneralizedProblem.size(self, over='box')
+morphogen.continua.problem.GeneralizedProblem.solve(self, prescribed=(), load=None, *, periodic=(), macro=None)
+morphogen.continua.problem.GeneralizedProblem.stiffness(self)
+morphogen.continua.problem.GeneralizedProblem.stresses(self, values)
+morphogen.continua.problem.GeneralizedProblem.weights(self)
+morphogen.continua.problem.Solution(problem, values, multipliers=None, reactions=<factory>, time_s=0.0)
+morphogen.continua.problem.Solution.average(self, over='box')
+morphogen.continua.problem.Solution.displacement(self)
+morphogen.continua.problem.Solution.energy(self)
+morphogen.continua.problem.Solution.generalized(self)
+morphogen.continua.problem.Solution.measures(self)
+morphogen.continua.problem.Solution.primary(self)
+morphogen.continua.problem.Solution.stresses(self)
+morphogen.continua.space.CHUNK
+morphogen.continua.space.CHUNK_SIZE
+morphogen.continua.space.GeneralizedSpace(mesh, n_g)
+morphogen.continua.space.GeneralizedSpace.add(self, first, ke, fe, data, rhs)
+morphogen.continua.space.GeneralizedSpace.boundary_edges(self)
+morphogen.continua.space.GeneralizedSpace.chunk
+morphogen.continua.space.GeneralizedSpace.corners
+morphogen.continua.space.GeneralizedSpace.displacement(self, values)
+morphogen.continua.space.GeneralizedSpace.dofs(self, nodes, components)
+morphogen.continua.space.GeneralizedSpace.edge_load(self, edges, load, points=3)
+morphogen.continua.space.GeneralizedSpace.element_dofs(self)
+morphogen.continua.space.GeneralizedSpace.generalized(self, values)
+morphogen.continua.space.GeneralizedSpace.matrix(self, data)
+morphogen.continua.space.GeneralizedSpace.n_local
+morphogen.continua.space.GeneralizedSpace.n_primary
+morphogen.continua.space.GeneralizedSpace.new_matrix_data(self)
+morphogen.continua.space.GeneralizedSpace.operators(self, part=None, points=None)
+morphogen.continua.space.GeneralizedSpace.point_positions(self, part=None)
+morphogen.continua.space.GeneralizedSpace.points
+morphogen.continua.space.GeneralizedSpace.shape(self, part=None, points=None)
+morphogen.continua.space.GeneralizedSpace.vector(self, displacement=None, generalized=None)
+morphogen.continua.theories.THEORIES
+morphogen.continua.theories.Theory(name, dofs, plane, blocks, stresses, _measures)
+morphogen.continua.theories.Theory.dof_names(self, dimension=3)
+morphogen.continua.theories.Theory.measures(self, primary, dimension=3)
+morphogen.continua.theories.Theory.n_g(self, dimension=3)
+morphogen.continua.theories.Theory.n_measures
+morphogen.continua.theories.Theory.n_primary(self, dimension=3)
+morphogen.continua.theories.Theory.operator(self, dimension=3)
+morphogen.continua.theories.Theory.primary(self, grad_u=None, phi=None, grad_phi=None, dimension=3)
+morphogen.continua.theories.Theory.slices(self)
+morphogen.continua.theories.Theory.split(self, primary, dimension=3)
+morphogen.continua.theories.Theory.unpack(self, values, names=None)
+morphogen.continua.theories.VOIGT
+morphogen.continua.theories.symmetric(voigt)
+morphogen.continua.theories.theory(name)
 morphogen.coupling: ClosedLoopOxidation
 morphogen.coupling: DiffusionResult
 morphogen.coupling: Hydrolysis
