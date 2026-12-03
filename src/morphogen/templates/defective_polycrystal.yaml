@@ -1,0 +1,26 @@
+# A polycrystal damaged by creep: grains of about 40 um with cavities on their boundaries
+# (lenses of a dihedral angle of 120 degrees), carbides at their triple lines, plates of
+# precipitates of the {100} variants of each grain outside zones free of them along the
+# boundaries, and microcracks on the boundaries within 30 degrees of being across the load (z).
+# Phases: 0 voids, 1 grains, 2 precipitates. Lengths in micrometres.
+model:
+  type: defective_polycrystal
+  grain_size: {type: lognormal, mean: 40.0, std: 8.0}
+  defects:
+    - {kind: pores, site: faces, diameter: 4.0, fraction: 0.004, dihedral_angle: 120}
+    - {kind: precipitates, site: edges, diameter: 3.0, fraction: 0.002, aspect_ratio: 4}
+    - {kind: precipitates, site: bulk, shape: plate, aspect_ratio: 0.15, diameter: 2.0,
+       fraction: 0.01, orientation: "{100}", pfz: 3.0}
+    - {kind: cracks, fraction: 0.15, thickness: 1.0, normal: [0, 0, 1], angle: 30}
+domain:
+  size: 200.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/defective_polycrystal
+  name: damaged
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

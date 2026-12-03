@@ -8,6 +8,8 @@ mapping with a ``type`` key::
     radius: {type: lognormal, mean: 1.0, std: 0.3}
     radius: {type: normal, mean: 20.0, std: 13.5}      # truncated to positive values
     radius: {type: discrete, values: [1.0, 2.0], weights: [0.7, 0.3]}
+    radius: {type: lsw, mean: 0.02}   # coarsened precipitates (Lifshitz-Slyozov-Wagner)
+    radius: {type: power_law, exponent: 3.0, low: 0.1, high: 10.0}  # fractures of rocks
 
 Unbounded distributions are truncated at their ``1 - 1e-9`` quantile so that every
 model can bound the extent of its grains (needed to generate unbiased samples).
@@ -321,6 +323,143 @@ class Discrete(Distribution):
         return {"type": "discrete", "values": list(self.values), "weights": list(self.weights)}
 
 
+def _lsw_density(u: np.ndarray) -> np.ndarray:
+    """The density of the radii of the Lifshitz–Slyozov–Wagner law over their mean (the
+    critical radius), on ``[0, 3/2)``."""
+    u = np.asarray(u, dtype=float)
+    out = np.zeros_like(u)
+    m = (u > 0.0) & (u < 1.5)
+    x = u[m]
+    out[m] = (4.0 / 9.0 * x**2 * (3.0 / (3.0 + x)) ** (7.0 / 3.0)
+              * (1.5 / (1.5 - x)) ** (11.0 / 3.0) * np.exp(-x / (1.5 - x)))  # fmt: skip
+    return out
+
+
+def _lsw_table(n: int = 4097) -> tuple[np.ndarray, np.ndarray]:
+    """The nodes of ``[0, 3/2]`` and the distribution function of the LSW law on them."""
+    u = np.linspace(0.0, 1.5, n)
+    f = _lsw_density(u)
+    c = np.concatenate([[0.0], np.cumsum(0.5 * (f[1:] + f[:-1]) * np.diff(u))])
+    return u, c / c[-1]
+
+
+_LSW = _lsw_table()
+
+
+@dataclass(frozen=True)
+class LSW(Distribution):
+    """The law of the sizes of precipitates coarsened by Ostwald ripening (Lifshitz &
+    Slyozov 1961; Wagner 1961): ``u = x / mean`` of density ``h(u) = (4/9) u² (3 / (3 +
+    u))^(7/3) (3/2 / (3/2 - u))^(11/3) exp(-u / (3/2 - u))`` on ``[0, 3/2)``, whose mean is
+    1 and whose largest value is 3/2 (``mean``: the mean size, a radius or a diameter)."""
+
+    mean_value: float
+    kind = "lsw"
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "mean_value", check_positive(self.mean_value, "lsw.mean"))
+
+    def sample(self, rng, n):
+        u, c = _LSW
+        return self.mean_value * np.interp(rng.random(int(n)), c, u)
+
+    def quadrature(self, n=128):
+        x, w = np.polynomial.legendre.leggauss(max(int(n), 64))
+        u = 0.75 * (x + 1.0)
+        w = 0.75 * w * _lsw_density(u)
+        return self.mean_value * u, w / w.sum()
+
+    def moment(self, k):
+        x, w = self.quadrature(256)
+        return float(np.sum(w * x**k))
+
+    def upper(self):
+        return 1.5 * self.mean_value
+
+    def cdf(self, x):
+        u, c = _LSW
+        return np.interp(np.asarray(x, dtype=float) / self.mean_value, u, c)
+
+    def _scaled(self, factor):
+        return LSW(factor * self.mean_value)
+
+    def to_config(self):
+        return {"type": "lsw", "mean": self.mean_value}
+
+
+@dataclass(frozen=True)
+class PowerLaw(Distribution):
+    """A truncated power law (a truncated Pareto law), of density ``C x^(-a)`` on ``[low,
+    high]``: the sizes of the fractures of rocks over decades of scales (Bonnet et al. 2001;
+    ``a`` about 3 to 4 for the radii of fractures in three dimensions), log-uniform for ``a =
+    1``. ``C = (1 - a) / (high^(1-a) - low^(1-a))`` and ``E[X^k] = C (high^(k+1-a) - low^(k+1-a))
+    / (k + 1 - a)`` (``C ln(high / low)`` for ``k + 1 = a``), drawn by inverting its
+    distribution function."""
+
+    exponent: float
+    low: float
+    high: float
+    kind = "power_law"
+
+    def __post_init__(self) -> None:
+        a = float(self.exponent)
+        if not math.isfinite(a):
+            raise ValueError(f"power_law.exponent: a finite number, got {self.exponent!r}")
+        lo = check_positive(self.low, "power_law.low")
+        hi = check_positive(self.high, "power_law.high")
+        if not hi > lo:
+            raise ValueError(f"power_law: high must exceed low, got low={lo}, high={hi}")
+        object.__setattr__(self, "exponent", a)
+        object.__setattr__(self, "low", lo)
+        object.__setattr__(self, "high", hi)
+
+    def _integral(self, p: float) -> float:
+        """``∫ x^(p - 1) dx`` over ``[low, high]``."""
+        if abs(p) < 1e-12:
+            return math.log(self.high / self.low)
+        return (self.high**p - self.low**p) / p
+
+    def sample(self, rng, n):
+        u = rng.random(int(n))
+        p = 1.0 - self.exponent
+        if abs(p) < 1e-12:
+            return self.low * (self.high / self.low) ** u
+        lo, hi = self.low**p, self.high**p
+        return np.clip((lo + u * (hi - lo)) ** (1.0 / p), self.low, self.high)
+
+    def moment(self, k):
+        return self._integral(k + 1.0 - self.exponent) / self._integral(1.0 - self.exponent)
+
+    def upper(self):
+        return self.high
+
+    def quadrature(self, n=128):
+        """Gauss–Legendre nodes in ``ln x``, weighted by ``x^(1-a)``."""
+        t, w = np.polynomial.legendre.leggauss(max(int(n), 64))
+        a, b = math.log(self.low), math.log(self.high)
+        x = np.exp(a + 0.5 * (t + 1.0) * (b - a))
+        w = w * x ** (1.0 - self.exponent)
+        return x, w / w.sum()
+
+    def cdf(self, x):
+        x = np.clip(np.asarray(x, dtype=float), self.low, self.high)
+        p = 1.0 - self.exponent
+        if abs(p) < 1e-12:
+            return np.log(x / self.low) / math.log(self.high / self.low)
+        return (x**p - self.low**p) / (self.high**p - self.low**p)
+
+    def _scaled(self, factor):
+        return PowerLaw(self.exponent, factor * self.low, factor * self.high)
+
+    def to_config(self):
+        return {
+            "type": "power_law",
+            "exponent": self.exponent,
+            "low": self.low,
+            "high": self.high,
+        }
+
+
 def ks_statistic(values, law: Distribution) -> float:
     """The Kolmogorov–Smirnov distance ``sup |F_n - F|`` between the empirical distribution
     of ``values`` and a continuous law (NaN for a constant or a discrete law, whose steps it
@@ -348,7 +487,7 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
     if not isinstance(value, dict) or "type" not in value:
         raise ValueError(
             f"{name}: expected a number or a mapping with a 'type' key "
-            f"(constant, uniform, lognormal, normal, discrete), got {value!r}"
+            f"(constant, uniform, lognormal, normal, discrete, lsw, power_law), got {value!r}"
         )
     cfg = dict(value)
     kind = str(cfg.pop("type")).lower()
@@ -358,6 +497,8 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
         "lognormal": {"mean", "std"},
         "normal": {"mean", "std", "low", "high"},
         "discrete": {"values", "weights"},
+        "lsw": {"mean"},
+        "power_law": {"exponent", "low", "high"},
     }
     if kind not in allowed:
         raise ValueError(
@@ -380,6 +521,10 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
             return TruncatedNormal(
                 cfg["mean"], cfg["std"], cfg.get("low", 0.0), cfg.get("high", math.inf)
             )
+        if kind == "lsw":
+            return LSW(cfg["mean"])
+        if kind == "power_law":
+            return PowerLaw(cfg["exponent"], cfg["low"], cfg["high"])
         return Discrete(tuple(cfg["values"]), tuple(cfg["weights"]))
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name}: {exc}") from None

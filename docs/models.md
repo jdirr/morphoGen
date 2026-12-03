@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 69 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 80 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -60,6 +60,27 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (MicroStructPy: Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
 | `ebsd` | Measured polycrystals: windows of an orientation map (EBSD: `.ang` and `.ctf` files), its grains found from the disorientations of its points, each with its mean orientation |
+
+### Metallic alloys
+
+| Model | Description |
+|---|---|
+| `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §176–177) |
+| `superalloy` | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge and position a smallest channel apart; rafted after creep into plates across the load (N-type) or rods along it (P-type); tertiary γ' in the channels; the fraction, the channel width and the specific surface in closed form ([below](#the-γγ-structure-of-superalloys), [theory notes](theory.md) §178) |
+| `harmonic` | Harmonic structures: powder particles of a law of diameters (a Laguerre tessellation of packed spheres) whose shells of fine grains, of a thickness or a volume fraction, join into a network around cores of coarse grains, each core divided among grains of its own particle; crystal orientations per grain; the cores and the shells two phases with exact implicit functions ([below](#harmonic-structures), [theory notes](theory.md) §179) |
+| `steel` | Steels in their prior austenite grains: polygonal ferrite, pearlite (colonies of lamellae of ferrite and cementite of a spacing and a fraction), lath martensite (packets on the close-packed planes of the austenite, blocks of pairs of Kurdjumov–Sachs or Nishiyama–Wassermann variants, sub-blocks, laths, films of retained austenite), upper and lower bainite (sheaves of laths, films or inclined carbides), retained austenite, allotriomorphs; every unit with its crystal ([below](#steels-titanium-alloys-and-widmanstätten-structures), [theory notes](theory.md) §180–181) |
+| `titanium` | Titanium alloys in their prior β grains: lamellar colonies and basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (intergranular β), α' martensite, β; every unit with its crystal ([theory notes](theory.md) §182) |
+| `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §183) |
+| `defective_polycrystal` | Polycrystals with defects on their sites: pores and precipitates in the grains (any shape, on the variants of their grain, outside zones free of precipitates), on the boundaries (lenses of a dihedral angle along the normals of the faces), along the triple lines (needles) and at the quadruple points (spheres), without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction ([theory notes](theory.md) §184) |
+| `dendrites` | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings), equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction, the interdendritic space a phase; the columnar cells of rapid solidification with their walls ([below](#dendrites-and-cells-of-solidification), [theory notes](theory.md) §185) |
+
+### Cracked, interlocked and granular media
+
+| Model | Description |
+|---|---|
+| `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §186) |
+| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §187) |
+| `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §188) |
 
 ### Random functions and reconstructions
 
@@ -1166,6 +1187,358 @@ homogenization:
         matrix: {young: 3.5, poisson: 0.35}
         fibre_fraction: 0.6
 ```
+
+## Precipitates
+
+`precipitates` places particles of a shape in a matrix ([theory notes](theory.md)
+§176–177): their sizes are equivalent diameters (`diameter`, any law; `{type: lsw, mean:
+...}` the law of Lifshitz, Slyozov and Wagner of precipitates coarsened by Ostwald
+ripening), their proportions an `aspect_ratio` (a plate or a lens: thickness over
+diameter; a rod or a needle: length over diameter) or relative semi-axes (`axes`), the
+cuboids rounded by an `exponent`. They are turned at random, `aligned` with the crystal of
+the matrix (`crystal`, Bunge angles) or put on the variants of a family of its planes or
+directions — the third axis of each, the normal of a plate or the axis of a needle, along
+one of them — and placed at random at least `gap` apart (their distances exact, by the
+algorithm of Gilbert, Johnson & Keerthi), as a Boolean model, on a `lattice` with a
+`disorder`, in clusters, in rows or in bands:
+
+```python
+import morphogen as mg
+
+# theta-prime plates on the {100} planes of a turned aluminium crystal (micrometres)
+plates = mg.models.Precipitates(
+    shape="plate",
+    aspect_ratio=0.05,  # thickness over diameter
+    diameter={"type": "lsw", "mean": 0.045},  # equivalent diameters, coarsened
+    volume_fraction=0.03,
+    orientation="{100}",
+    crystal=[20.0, 35.0, 10.0],
+    gap=0.005,  # the smallest distance between two plates
+)
+micro = plates.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+spacing, gaps = micro.nearest()  # centre to centre, surface to surface (exact)
+print(micro.summary(), gaps.min())
+print(plates.theory())  # S_V, mean width, sections per area, mean free path...
+# needles along <100> in clusters, rounded cubes on a lattice, spheres in bands
+needles = mg.models.Precipitates(
+    shape="needle",
+    diameter=0.02,
+    volume_fraction=0.01,
+    orientation="<100>",
+    placement="clustered",
+    cluster_radius=0.08,
+    cluster_size=10,
+)
+cubes = mg.models.Precipitates(
+    shape="cuboid",
+    exponent=8,
+    diameter=0.1,
+    volume_fraction=0.2,
+    orientation="aligned",
+    placement="lattice",
+    disorder=0.1,
+)
+bands = mg.models.Precipitates(
+    diameter=0.03,
+    volume_fraction=0.05,
+    placement="bands",
+    spacing=0.2,
+    band_width=0.05,
+)
+```
+
+The realization is a structure of particles (`ParticleStructure`): its labels are the
+precipitates then the matrix, each with its phase and orientation (the matrix that of its
+crystal), so that the crystals of an FFT simulation turn with them; its phases have
+implicit functions at any point for the exact meshes.
+
+## The γ/γ' structure of superalloys
+
+`superalloy` arrays rounded cuboids of γ' along the cube axes of the crystal of their
+matrix ([theory notes](theory.md) §178): an `edge` (a number or a law), a `volume_fraction`
+or a `channel_width` (the one sets the other: `f = (e/P)³ Γ(1 + 1/p)³ / Γ(1 + 3/p)` for the
+period `P = e + w`), the `exponent` of their rounding, a `disorder` of their positions and the
+smallest channel `min_channel` between two of them:
+
+```python
+import morphogen as mg
+
+single = mg.models.Superalloy(
+    edge={"type": "lognormal", "mean": 0.45, "std": 0.045},  # micrometres
+    volume_fraction=0.6,
+    exponent=8,
+    disorder=0.3,
+    min_channel=0.01,
+    tertiary_fraction=0.005,  # tertiary gamma prime in the channels (phase 2)
+    tertiary_diameter=0.02,
+)
+print(single.theory())  # channel width, period, specific surface, mean free path
+micro = single.generate(mg.Domain.cube(2.5, periodic=True), seed=1)
+print(micro.summary())  # cuboids, realized fractions, cells and offset of the array
+# rafted after creep under a load along z: plates three periods wide across it
+rafted = mg.models.Superalloy(edge=0.45, channel_width=0.08, rafting="N", raft_length=3)
+# a turned crystal in a window: the array along its cube axes
+turned = mg.models.Superalloy(edge=0.45, volume_fraction=0.6, crystal=[30.0, 20.0, 10.0])
+window = turned.generate(mg.Domain.cube(2.0, periodic=False), seed=1)
+```
+
+## Harmonic structures
+
+`harmonic` draws the harmonic structures of metals sintered from milled powders
+([theory notes](theory.md) §179): the particles of the powder (`particle_diameter`, a
+number or a law), the shell of fine grains of each (`shell_thickness`, or the
+`shell_fraction` of the volume), and the sizes of the fine and coarse grains:
+
+```python
+import morphogen as mg
+
+model = mg.models.Harmonic(
+    particle_diameter={"type": "lognormal", "mean": 100.0, "std": 15.0},  # micrometres
+    shell_fraction=0.4,
+    fine_grain_size=8.0,
+    coarse_grain_size=30.0,
+)
+micro = model.generate(mg.Domain.cube(300.0, periodic=True), seed=1)
+print(micro.summary())  # particles, grains, shell thickness and fraction, 2 t S_V
+image = micro.voxelize(shape=128)  # 1: the cores of coarse grains, 2: the network of shells
+grains = micro.labels(shape=128)  # the coarse grains, then the fine ones
+orientations = micro.orientations  # one crystal per grain
+```
+
+## Steels, titanium alloys and Widmanstätten structures
+
+`steel`, `titanium` and `widmanstatten` fill the grains of a parent phase (the prior
+austenite, the prior β) with the products of their transformations ([theory notes](theory.md)
+§180–183): each parent grain takes a constituent by volume, divided into colonies of
+lamellae, packets of laths or plates on the habit planes of the variants of an orientation
+relationship (`morphogen.variants`: Kurdjumov–Sachs, Nishiyama–Wassermann, Burgers). Every
+unit — a grain, a lamella of a colony, a lath, a film, a plate — is a label with its phase and
+its crystal, so that an FFT simulation of crystal plasticity turns each with its own
+orientation:
+
+```python
+import morphogen as mg
+
+# a dual-phase steel: ferrite and lath martensite (micrometres)
+dp = mg.models.Steel(
+    grain_size={"type": "lognormal", "mean": 20.0, "std": 4.0},
+    fractions={"ferrite": 0.8, "martensite": 0.2},
+    packet_size=6.0,
+    block_width=1.5,
+    sub_block_width=0.75,
+    lath_width=0.2,
+    film_thickness=0.02,  # retained austenite between the laths
+)
+steel = dp.generate(mg.Domain.cube(60.0, periodic=True), seed=1)
+print(dp.theory())  # the fractions of the phases
+labels = steel.labels(shape=200)  # grains, laths, films: one crystal each
+crystals = steel.orientations  # Bunge angles of the labels
+# pearlite, bainite: colonies of lamellae, sheaves with films or inclined carbides
+ferrite_pearlite = mg.models.Steel(
+    fractions={"ferrite": 0.7, "pearlite": 0.3}, interlamellar_spacing=0.2, cementite_fraction=0.12
+)
+lower_bainite = mg.models.Steel(fractions={"bainite": 1.0}, bainite="lower")
+# titanium: colonies of alpha lamellae of the Burgers variants, ribs of beta, alpha at the
+# prior beta boundaries; bimodal, basketweave, equiaxed, martensite
+ti = mg.models.Titanium(
+    microstructure="lamellar",
+    grain_size=150.0,
+    colony_size=50.0,
+    alpha_thickness=4.0,
+    beta_thickness=1.0,
+    boundary_alpha=3.0,
+)
+# Widmanstätten ferrite growing from allotriomorphs; the octahedral plates of a meteorite
+sideplates = mg.models.Widmanstatten(
+    pattern="sideplates", growth_length=30.0, allotriomorph_thickness=4.0
+)
+octahedrite = mg.models.Widmanstatten(
+    pattern="intersecting", grain_size=100.0, plate_thickness=1.0, spacing=5.0
+)
+# a polycrystal damaged by creep: cavities on the boundaries, carbides on the triple lines,
+# plates outside their free zones, microcracks on the boundaries across the load
+damaged = mg.models.DefectivePolycrystalModel(
+    grain_size=40.0,
+    defects=[
+        {
+            "kind": "pores",
+            "site": "faces",
+            "diameter": 4.0,
+            "fraction": 0.004,
+            "dihedral_angle": 120,
+        },
+        {"kind": "precipitates", "site": "edges", "diameter": 3.0, "fraction": 0.002},
+        {
+            "kind": "precipitates",
+            "site": "bulk",
+            "shape": "plate",
+            "aspect_ratio": 0.15,
+            "diameter": 2.0,
+            "fraction": 0.01,
+            "orientation": "{100}",
+            "pfz": 3.0,
+        },
+        {"kind": "cracks", "fraction": 0.15, "thickness": 1.0, "normal": [0, 0, 1], "angle": 30},
+    ],
+)
+
+from morphogen import variants
+
+T, planes = variants.variants("KS")  # the 24 variants and their {111} of the austenite
+print(variants.disorientation_angle("KS", *variants.variant_pairs("KS")[0]))  # 10.53
+```
+
+## Dendrites and cells of solidification
+
+`dendrites` draws the dendrites of solidification as clumps of capsules along the ⟨100⟩ of
+their crystals ([theory notes](theory.md) §185), the interdendritic space (the eutectic, the
+segregated last liquid) as the phase 0: columnar dendrites of a primary spacing λ1 in columnar
+grains, equiaxed dendrites grown from nuclei until they meet, or the cells of rapid
+solidification:
+
+```python
+import morphogen as mg
+
+columnar = mg.models.Dendrites(
+    morphology="columnar",
+    primary_spacing=100.0,  # micrometres
+    secondary_spacing=25.0,
+    tertiary_spacing=8.0,
+    grain_size=250.0,  # columnar grains across the axis
+    axis=2,  # the growth direction
+    solid_fraction=0.7,  # the radii of all the arms scaled to it
+)
+cast = columnar.generate(mg.Domain.cube(300.0, periodic=True), seed=1)
+print(cast.summary())  # dendrites, arms, radius scale, solid fraction
+equiaxed = mg.models.Dendrites(morphology="equiaxed", secondary_spacing=15.0, grain_size=120.0)
+cells = mg.models.Dendrites(
+    morphology="cellular", primary_spacing=1.0, wall_thickness=0.1, grain_size=20.0
+)  # the cells of laser powder-bed fusion
+```
+
+## Cracked and interlocked media
+
+`cracks` draws the cracks of rocks, concretes and ceramics as flat bodies in a matrix
+([theory notes](theory.md) §186): oblate spheroids (`spheroid`, the penny-shaped cracks of the
+mechanics of cracked solids, elliptic for an `elongation` below 1), `disc` or `polygon`
+(the polygonal fractures of discrete fracture networks), of a law of diameters and an
+aperture (`aspect_ratio`, over the diameter), their normals of a law of axes, at a crack
+density, an area per unit volume or a number, as a Poisson network (`placement: poisson`,
+the cracks intersect) or apart (`separated`, at least `gap` apart). The cracks are the phase
+0, the matrix the phase 1; a crack is a label.
+
+```python
+import morphogen as mg
+
+rock = mg.models.Cracks(
+    shape="spheroid",
+    diameter={"type": "power_law", "exponent": 3.0, "low": 0.1, "high": 0.35},
+    aspect_ratio=0.05,  # the aperture over the diameter
+    crack_density=0.3,  # (2 / π V) Σ A² / P, N <a³> / V for circular cracks
+)
+micro = rock.generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+micro.summary()  # crack density, P32, porosity, intersections, clusters, percolation, moduli
+rock.theory()  # the same in closed form, and the self-consistent moduli
+label, sizes, wraps = micro.clusters()  # the clusters and the axes they wrap around
+joints = mg.models.Cracks(
+    shape="polygon",
+    sides=6,
+    p32=1.5,
+    diameter={"type": "power_law", "exponent": 3.5, "low": 1.5, "high": 4.5},
+    normals={
+        "type": "mixture",
+        "weights": [0.4, 0.3, 0.3],
+        "laws": [
+            {"type": "von_mises_fisher", "kappa": 40, "axis": [0, 0, 1]},  # bedding
+            {"type": "von_mises_fisher", "kappa": 25, "axis": [1, 0, 0]},
+            {"type": "von_mises_fisher", "kappa": 25, "axis": [0.5, 0.866, 0]},
+        ],
+    },
+)
+```
+
+The summary of a realization gives its crack density, its area of cracks per unit volume, its
+porosity, the mean number of intersections of a crack (against the excluded volume of the
+theory for a Poisson network), the shares of the isolated cracks and of the largest cluster,
+the axes along which the network percolates, and the Young's, shear and bulk moduli of the
+cracked solid over those of the matrix for non-interacting cracks (`poisson_ratio` of the
+matrix); `CrackNetwork.effective_moduli` gives them for another Poisson's ratio. The sizes of
+`{type: power_law, exponent, low, high}` (any model that takes a law of sizes) follow a
+truncated power law.
+
+`interlocking` builds the layers of topologically interlocked blocks ([theory
+notes](theory.md) §187), held by a frame about them: `tilted` blocks over a `square` or
+`hexagonal` tiling of a `tile_size` (the distance between neighbouring centres), their faces
+tilted by `tilt` in turn around the tile, cut by the two faces of the layer (`thickness`);
+the Platonic `tetrahedron`, `cube` and `octahedron`, whole or cut; or `osteomorphic` blocks
+of a length, `width` and curved ends of an `amplitude`, in rows in the bond of bricks.
+`joint` opens joints between the blocks, `layers` stacks layers (each shifted by half a tile),
+`offset` shifts the tiling over the box. The blocks are labels of the phase 1, the joints and
+the space about them the phase 0.
+
+```python
+tetrahedra = mg.models.Interlocking(block="tetrahedron", tile_size=1.0, joint=0.02)
+tetrahedra.theory()  # block volume, contact on half of each face, 2/3 of the slab, held
+panel = mg.models.Interlocking(
+    block="tilted", tiling="hexagonal", tilt=20.0, thickness=0.5, joint=0.02, layers=2
+)
+layer = panel.generate(mg.Domain((3.0, 3.4641016151377544, 1.0), periodic=True), seed=1)
+bones = mg.models.Interlocking(
+    block="osteomorphic", tile_size=1.0, width=0.5, thickness=0.4, amplitude=0.12, joint=0.02
+)
+```
+
+A periodic box spans whole periods of the tiling (squares: twice the tile along x and y;
+hexagons: the tile along x and √3 times it along y; osteomorphic blocks: their length and
+twice the width of the rows); layers that fill a periodic box are shifted by half a layer,
+so that its faces cut their middles.
+
+## Granular assemblies
+
+`granular` packs grains of convex shapes or of arms ([theory notes](theory.md) §188): a
+`shape` of `morphogen.models.particles` (`sphere`, `spheroid`, `ellipsoid`, `cuboid`, `cube`,
+`plate`, `rod`, `needle`, `lens`, the Platonic solids and other polyhedra) of an
+`aspect_ratio` or relative `axes`, `jack` (three orthogonal arms through the centre, the
+knucklebones of the game) or `tetrapod` (four arms along the directions of a tetrahedron) of
+an `arm_ratio`, or a `mixture` of shapes in shares; their sizes are equivalent diameters of
+any law. The grains are the phase 1, each a label; the void between them the phase 0.
+
+```python
+import morphogen as mg
+
+spheres = mg.models.Granular(
+    shape="sphere",
+    diameter={"type": "lognormal", "mean": 1.0, "std": 0.2},
+    packing="dense",  # hard-particle Monte Carlo: grown to their sizes
+    volume_fraction=0.55,
+)
+bed = spheres.generate(mg.Domain.cube(10.0, periodic=True), seed=1)
+bed.summary()  # fraction, mean coordination, fabric eigenvalues, order
+rows, z = bed.coordination(0.02)  # the contacts and the number of each grain
+solids = mg.models.Granular(
+    mixture=[
+        {"shape": k} for k in ("tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron")
+    ],
+    volume_fraction=0.45,
+)
+jacks = mg.models.Granular(shape="jack", arm_ratio=0.25, volume_fraction=0.2)
+crystal = mg.models.Granular(packing="lattice", lattice="fcc", volume_fraction=0.7)
+flakes = mg.models.Granular(shape="spheroid", aspect_ratio=0.3, orientation="aligned")
+```
+
+`packing: random` places the grains one after another where they overlap none (loose, up to
+the jamming of the addition near 0.38 for spheres); `dense` grows them by hard-particle Monte
+Carlo until they reach their sizes or jam — near 0.55 for spheres with this protocol, below
+the random close packing of 0.64 that slower compressions reach; the summary gives the
+smallest scale reached (1 when every grain has its size); `lattice` puts them on the sites of
+a `cubic`, `bcc`, `fcc` or `hexagonal` lattice at the spacing of the fraction, with a
+`disorder`. `orientation: aligned` keeps the axes of every grain along those of the box. A box
+that is not periodic is a window of the periodic packing, its grains cut by its faces. The
+summary measures the contacts (grains closer than `contact_gap` times their mean diameter),
+the mean coordination, the share of the grains without contact, the eigenvalues of the fabric
+tensor and its component along z, and the nematic order of the axes; the theory gives the
+fraction of the maximally random jammed packing and of the densest known packing of a single
+shape, and the isostatic coordination.
 
 ## Strands and ropes
 

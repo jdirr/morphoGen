@@ -1,0 +1,29 @@
+# Lath martensite (Morito et al.): prior austenite grains of about 30 um, divided into packets
+# on the four close-packed planes of the austenite, blocks of pairs of Kurdjumov-Sachs variants,
+# sub-blocks of the two variants of a pair in turn and laths, with films of retained austenite
+# between the laths. Each lath carries its crystal (its variant in its prior grain), for the
+# crystal plasticity of the steel. Phases: 3 martensite, 5 austenite. The laths are made wider
+# than their usual 0.2 um so that the voxels show them. Lengths in micrometres.
+model:
+  type: steel
+  grain_size: {type: lognormal, mean: 30.0, std: 6.0}
+  fractions: {martensite: 1.0}
+  relationship: KS
+  packet_size: 10.0
+  block_width: 3.0
+  sub_block_width: 1.5
+  lath_width: 0.6
+  lath_spread: 1.0
+  film_thickness: 0.06
+domain:
+  size: 60.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/lath_martensite
+  name: martensite
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

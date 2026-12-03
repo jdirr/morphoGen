@@ -1,0 +1,31 @@
+# A fractured rock mass as a discrete fracture network: three sets of hexagonal fractures,
+# their normals of Fisher's law about the poles of their sets (subhorizontal bedding joints
+# and two subvertical sets 60 degrees apart), their sizes of a truncated power law, at 1.5 m2
+# of fractures per m3 (P32), open by 3 % of their diameter to be seen on the voxels. Lengths
+# in metres.
+model:
+  type: cracks
+  shape: polygon
+  sides: 6
+  diameter: {type: power_law, exponent: 3.5, low: 1.5, high: 4.5}
+  aspect_ratio: 0.03
+  p32: 1.5                         # the area of the fractures per unit volume (1/m)
+  normals:
+    type: mixture
+    laws:
+      - {type: von_mises_fisher, kappa: 40.0, axis: [0.0, 0.0, 1.0]}
+      - {type: von_mises_fisher, kappa: 25.0, axis: [1.0, 0.0, 0.0]}
+      - {type: von_mises_fisher, kappa: 25.0, axis: [0.5, 0.8660254037844386, 0.0]}
+    weights: [0.4, 0.3, 0.3]
+domain:
+  size: 10.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/joint_sets
+  name: fractures
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

@@ -104,6 +104,37 @@
                              the coarsening of its pattern
 ``microgen``                 A shape of Microgen (3MAH): TPMS sheets and skeletons, spinodoids,
                              primitives, by their fields (needs the package microgen)
+``precipitates``             Precipitates of a shape (spheres, cuboids, plates, needles,
+                             lenses, polyhedra) of a law of sizes, oriented on the variants of
+                             the crystal of the matrix, placed at random with a gap, on a
+                             lattice, in clusters, rows or bands
+``superalloy``               The gamma/gamma-prime structure of nickel-based superalloys:
+                             rounded cuboids on the cubic array of the crystal, separated by
+                             channels of a width; rafted; tertiary precipitates
+``harmonic``                 Harmonic structures: powder particles with shells of fine grains
+                             joined into a network around cores of coarse grains
+``steel``                    Steels: ferrite, pearlite (colonies of lamellae), lath martensite
+                             (packets, blocks, sub-blocks, laths, films), bainite and retained
+                             austenite in prior austenite grains, with the variants of KS or NW
+``titanium``                 Titanium alloys: lamellar colonies and basketweave of the Burgers
+                             variants of the prior beta grains, bimodal, equiaxed, martensite
+``widmanstatten``            Widmanstätten plates on the habit planes of their parent grains:
+                             sideplates grown from the boundaries, or the intersecting plates
+                             of a family (octahedrites), allotriomorphs
+``defective_polycrystal``    Polycrystals with defects: pores and precipitates in the grains,
+                             on their faces (lenses of a dihedral angle), triple lines and
+                             quadruple points, free zones, films and cracks on boundaries
+``dendrites``                Microstructures of solidification: columnar and equiaxed dendrites
+                             of their primary, secondary and tertiary arm spacings, cells
+``cracks``                   Pre-cracked media: penny-shaped, elliptic or polygonal cracks of
+                             a law of sizes and normals (sets of joints), intersecting or
+                             apart; crack density, clusters, percolation, effective moduli
+``interlocking``             Topologically interlocked layers: blocks of tilted faces on
+                             square or hexagonal tilings (tetrahedra, cubes, octahedra),
+                             osteomorphic blocks of curved contacts
+``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
+                             cylinders, Platonic solids, jacks and tetrapods, random, dense or
+                             poured; contacts, coordination, fabric, order
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -130,8 +161,11 @@ from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.combination import Combination, Combined
+from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
+from morphogen.models.defects import DefectivePolycrystal, DefectivePolycrystalModel
+from morphogen.models.dendrites import Dendrites
 from morphogen.models.design import RandomLattice, TileAssembly
 from morphogen.models.ebsd import EBSD
 from morphogen.models.fibers import (
@@ -145,13 +179,16 @@ from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.graded import Graded, GradedStructure
+from morphogen.models.granular import Granular, GranularAssembly
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
+from morphogen.models.harmonic import Harmonic, HarmonicStructure
 from morphogen.models.hierarchical import HierarchicalLattice
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
+from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
@@ -176,7 +213,9 @@ from morphogen.models.nested import (
 from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
+from morphogen.models.particles import ParticleStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
+from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
@@ -187,7 +226,9 @@ from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
 from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
+from morphogen.models.steel import Steel
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
+from morphogen.models.superalloy import Superalloy
 from morphogen.models.sutures import Suture, SutureStructure
 from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
@@ -195,10 +236,13 @@ from morphogen.models.tesserae import Tesserae, TesseraeStructure
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
 from morphogen.models.tissue import TissueGrowth, TissueStructure
+from morphogen.models.titanium import Titanium
 from morphogen.models.tpms import TPMS, TPMSLayers, TPMSLayersStructure, TPMSStructure
+from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.tubules import Tubules, TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.widmanstatten import Widmanstatten
 from morphogen.models.wood import WoodCells, WoodCellStructure
 
 __all__ = [
@@ -224,13 +268,18 @@ __all__ = [
     "Combination",
     "Combined",
     "CoxSpheres",
+    "CrackNetwork",
+    "Cracks",
     "CrossLinkedFibers",
     "CrossedLamellar",
     "CrossedLamellarStructure",
     "CurvedFibers",
     "DeadLeaves",
     "DeadLeavesModel",
+    "DefectivePolycrystal",
+    "DefectivePolycrystalModel",
     "DelaunayNetwork",
+    "Dendrites",
     "DistanceFieldFoam",
     "FoamCoreStructure",
     "FoamCoreTube",
@@ -240,8 +289,12 @@ __all__ = [
     "GaussianField",
     "Graded",
     "GradedStructure",
+    "Granular",
+    "GranularAssembly",
     "HardcoreFibers",
     "HardcoreSpheres",
+    "Harmonic",
+    "HarmonicStructure",
     "HierarchicalLattice",
     "HierarchicalStructure",
     "Hierarchy",
@@ -250,6 +303,7 @@ __all__ = [
     "HybridStructure",
     "ImageModel",
     "ImageStructure",
+    "Interlocking",
     "Laguerre",
     "Laminate",
     "LatticeField",
@@ -266,14 +320,17 @@ __all__ = [
     "NestedGrains",
     "NucleationGrowthModel",
     "OpenFoam",
+    "OsteomorphicLayer",
     "OsteonStructure",
     "Osteons",
     "Part",
     "PartStructure",
+    "ParticleStructure",
     "PenetrableSpheres",
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",
+    "Precipitates",
     "PrimitiveUnion",
     "PrismaticCells",
     "PrismaticLayer",
@@ -300,9 +357,11 @@ __all__ = [
     "StackedStructure",
     "StaggeredComposite",
     "StaggeredStructure",
+    "Steel",
     "Strand",
     "StrandStructure",
     "StrutLattice",
+    "Superalloy",
     "Suture",
     "SutureStructure",
     "SwellingHoneycomb",
@@ -318,11 +377,14 @@ __all__ = [
     "TilingField",
     "TissueGrowth",
     "TissueStructure",
+    "Titanium",
+    "TransformedStructure",
     "TransparentDeadLeaves",
     "TransparentDeadLeavesModel",
     "TubuleStructure",
     "Tubules",
     "Voronoi",
+    "Widmanstatten",
     "WireRope",
     "WoodCellStructure",
     "WoodCells",

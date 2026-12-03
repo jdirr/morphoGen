@@ -503,6 +503,122 @@
   ([theory notes](docs/theory.md) §158 to §170); the sections of their structures computed
   on their planes, without their volumes (`morphogen.viz.sections`).
 
+### Metallic alloys, cracked, interlocked and granular media
+
+* Discrete assemblies (the model `granular`; [docs/models.md](docs/models.md#granular-assemblies),
+  [docs/theory.md](docs/theory.md) §188): packings of grains of a law of equivalent diameters
+  and of a shape or a mixture of shapes — the convex shapes of the particle engine (spheres,
+  ellipsoids, cuboids, cylinders, the Platonic solids and other polyhedra) and grains of arms
+  (jacks, the knucklebones of the game: three orthogonal capsules, their volume in closed form;
+  tetrapods) — placed at random, packed densely by hard-particle Monte Carlo (now with a
+  rotation step that can be zero: grains kept aligned) or on the sites of a lattice; their
+  exact volumes, contacts, mean coordination, fabric tensor and orientational order, the
+  reference fractions of jammed and densest packings; windows of periodic packings. The
+  templates `granular_spheres`, `platonic_solids` and `jacks` and their cards in the gallery.
+
+* Pre-cracked media and topologically interlocked layers (the models `cracks` and
+  `interlocking`; [docs/models.md](docs/models.md#cracked-and-interlocked-media),
+  [docs/theory.md](docs/theory.md) §186–187). Networks of cracks as in rocks, concretes and
+  ceramics: flat oblate spheroids (penny-shaped or elliptic), discs or polygonal prisms of a
+  law of diameters and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a
+  crack density, an area per unit volume or a number, as a Poisson network or apart; the
+  crack density of Budiansky & O'Connell, P32 and porosity of a realization, the
+  intersections of its cracks (exact, by GJK) against the excluded volume of flat convex
+  cracks, its clusters and the axes along which they wrap around the periodic box, the moduli
+  of the cracked solid for non-interacting cracks (from the crack density tensors) and by the
+  self-consistent scheme. A truncated power law of sizes (`{type: power_law, exponent, low,
+  high}`) for every model. Interlocked layers: blocks whose faces over the edges of a square or
+  hexagonal tiling are tilted in turn (the tetrahedra, cubes and octahedra that interlock as
+  exact cases), whole or cut by the faces of the layer, with joints and stacked layers, their
+  contacts and shares, the linear programs that show each block held; osteomorphic blocks in
+  rows whose curved ends hold each between its two neighbours. The point queries of particles
+  longer than half a periodic box by a tree of their images (fifty times faster in thin
+  boxes). The templates `rock_cracks`, `joint_sets`, `interlocked_tetrahedra`,
+  `interlocked_panel` and `osteomorphic`, and their family of cards in the gallery.
+
+* Microstructures of solidification (the model `dendrites`;
+  [docs/models.md](docs/models.md#dendrites-and-cells-of-solidification),
+  [docs/theory.md](docs/theory.md) §185): columnar dendrites (trunks at the density of a
+  hexagonal array of the primary spacing, in columnar grains of one crystal each, their
+  secondary and tertiary arms along the ⟨100⟩ of the crystal at their spacings), equiaxed
+  dendrites (six primary arms along the ⟨100⟩ of each crystal and their branches, stopped
+  short of the boundaries of their grains), at a solid fraction solved by their radii, the
+  interdendritic space a phase of its own; the columnar cells of rapid solidification with
+  their segregated walls, in grains whose cells share their crystal. The point queries of the
+  structures of particles go primitive by primitive (the clumps of thousands of arms). The
+  templates `columnar_dendrites`, `equiaxed_dendrites` and `solidification_cells` and their
+  cards in the gallery.
+
+* Polycrystals with defects (the model `defective_polycrystal`;
+  [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §184):
+  grains of a law of sizes with populations of pores and precipitates on their sites — in the
+  grains (any shape, on the variants of the crystal of their grain, outside zones free of
+  precipitates along the boundaries), on the boundaries (lenses of two caps meeting at a
+  dihedral angle, along the normals of the faces: the cavities of creep, the precipitates of
+  the boundaries), along the triple lines (needles) and at the quadruple points (spheres) —
+  placed without overlap by random sequential addition of candidates on the sites; films and
+  cracks on a fraction of the area of the boundaries, all of them or those across a direction.
+  The template `defective_polycrystal` and its card in the gallery.
+
+* Steels, titanium alloys and Widmanstätten structures: polycrystals transformed into finer
+  units (the models `steel`, `titanium` and `widmanstatten`; [docs/models.md](docs/models.md#steels-titanium-alloys-and-widmanstätten-structures),
+  [docs/theory.md](docs/theory.md) §180–183). The orientation relationships of
+  Kurdjumov–Sachs, Nishiyama–Wassermann and Burgers and their variants (`morphogen.variants`:
+  24, 12 and 12, their groups of a parent plane, the pairs of the smallest disorientation).
+  Parent grains of a law of sizes and of their crystals, each taking a constituent by volume
+  (`morphogen.models.transformed`): grains, colonies of lamellae, the hierarchy of lath
+  martensite (packets on the close-packed planes, blocks of variant pairs, sub-blocks, laths,
+  films between them, inclined carbides), plates on habit planes, layers along the boundaries;
+  every unit a label with its phase and crystal, for the crystal plasticity of the
+  realizations. Steels: ferrite, pearlite, lath martensite, upper and lower bainite, retained
+  austenite, allotriomorphs. Titanium alloys: lamellar colonies and basketweave of the Burgers
+  variants with ribs of β and grain-boundary α, bimodal, equiaxed, α' martensite, β.
+  Widmanstätten structures: sideplates grown from the boundaries and the intersecting plates of
+  octahedrites. The fractions of the phases in closed form. The templates `ferrite_pearlite`,
+  `lath_martensite`, `titanium_lamellar`, `titanium_bimodal`, `widmanstatten` and
+  `octahedrite`, their cards in the gallery (the grains of every phase of their units
+  coloured).
+
+* Harmonic structures (the model `harmonic`; [docs/models.md](docs/models.md#harmonic-structures),
+  [docs/theory.md](docs/theory.md) §179): the bimodal and ordered grain sizes of metals sintered
+  from powders milled at their surface (Ameyama and coworkers). The particles of the powder are
+  the cells of a Laguerre tessellation of packed spheres of a law of diameters; the shell of
+  each, the layer within a thickness of its boundary (or of the thickness that makes a volume
+  fraction), is divided into fine grains, which join across the particles into a network
+  around the cores of coarse grains, each core divided among grains of its own particle; each
+  grain has its crystal orientation; the cores and shells are two phases with exact implicit
+  functions, for the exact meshes. The template `harmonic` and its card in the gallery.
+
+* The γ/γ' structure of nickel-based superalloys (the model `superalloy`;
+  [docs/models.md](docs/models.md#the-γγ-structure-of-superalloys), [docs/theory.md](docs/theory.md)
+  §178): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the
+  crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge
+  and position and kept a smallest channel apart; rafted after creep into plates across the
+  load (N-type) or rods along it (P-type); tertiary γ' in the channels. The fraction
+  (e/P)³ Γ(1 + 1/p)³/Γ(1 + 3/p), the channel width and the specific surface in closed form
+  (the area of superellipsoids, `models.particles.superellipsoid_area`, also that of the
+  rounded cuboids of `precipitates`). The template `superalloy` and its card in the gallery.
+
+* Precipitates in a matrix, the first of the models of metallic alloys (the model
+  `precipitates`; [docs/models.md](docs/models.md#precipitates), [docs/theory.md](docs/theory.md)
+  §176–177). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,
+  rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent
+  diameters and of aspect ratios; turned at random, aligned with the crystal of the matrix,
+  on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β''
+  along <100>) or after a law of their axes, with a scatter; placed at random at least a gap
+  apart, as a Boolean model, on a cubic, bcc, fcc or hexagonal lattice with a disorder, in
+  clusters (Matérn), in rows or in bands. The law `lsw` of the distributions: the sizes of
+  precipitates coarsened by Ostwald ripening (Lifshitz & Slyozov 1961; Wagner 1961). Their
+  specific surface, mean width, number of sections per unit area of a plane, mean free path
+  and Poisson spacing in closed form; the spacing and gaps of the neighbours of a
+  realization. Beneath them, convex particles and their clumps for any model
+  (`morphogen.models.particles`, `morphogen.kernels.convex`): their 1-Lipschitz implicit
+  functions, their exact distances by the algorithm of Gilbert, Johnson & Keerthi, random
+  sequential addition with an exact gap, hard-particle Monte Carlo packing by growth and
+  uniaxial compaction, and the structure `particles` (voxels, labels and orientations,
+  functions of the phases at any point for the exact meshes, contacts). The template
+  `precipitates`, its card in the gallery, the family *Metallic alloys* of the interface.
+
 ## 1.2.0 — 2026-12-01
 
 Periodic plates through their thickness — their stiffness, transverse shear, conductance,

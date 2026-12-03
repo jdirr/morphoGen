@@ -1,0 +1,22 @@
+# A panel of interlocked truncated cubes: cubes standing on a body diagonal, their middle
+# sections the regular hexagons of a tiling of the plane, cut by the two faces of a panel
+# 0.6 thick; their slanted faces hold each block against moves out of the panel, three up
+# and three down. A colour per block.
+model:
+  type: interlocking
+  block: cube
+  tile_size: 1.0                   # the width of the hexagons across flats
+  thickness: 0.6
+  joint: 0.02
+domain:
+  size: [3.0, 3.4641016151377544, 0.6]   # whole periods of the tiling: 3 x 2 sqrt(3)
+  periodic: true
+seed: 1
+voxels:
+  shape: [160, 184, 32]
+outputs:
+  directory: out/interlocked_panel
+  name: panel
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

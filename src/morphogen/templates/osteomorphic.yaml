@@ -1,0 +1,26 @@
+# Two layers of osteomorphic blocks (after Dyskin et al. 2003): rows of blocks in the bond of
+# bricks, the ends of each block curved surfaces, convex over half the width of the row and
+# concave over the other half, so that each block is held against every move by its two
+# neighbours along its row. Joints of 2 % of the length between the blocks and the layers.
+model:
+  type: interlocking
+  block: osteomorphic
+  tile_size: 1.0                   # the length of a block along its row
+  width: 0.5
+  thickness: 0.4
+  amplitude: 0.12                  # of the curved ends
+  joint: 0.02
+  layers: 2
+  offset: [0.25, 0.25]             # the faces of the box across the curved ends
+domain:
+  size: [3.0, 2.0, 0.8]
+  periodic: true
+seed: 1
+voxels:
+  shape: [192, 128, 52]
+outputs:
+  directory: out/osteomorphic
+  name: blocks
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

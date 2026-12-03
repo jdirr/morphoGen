@@ -1,0 +1,23 @@
+# A bimodal (duplex) titanium alloy: 40 % of primary alpha grains among grains of transformed
+# beta, whose fine alpha lamellae are Burgers variants of their prior beta grain with ribs of
+# beta between them. Phases: 1 alpha, 2 beta. Lengths in micrometres.
+model:
+  type: titanium
+  microstructure: bimodal
+  grain_size: {type: lognormal, mean: 20.0, std: 4.0}
+  primary_fraction: 0.4
+  colony_size: 12.0
+  alpha_thickness: 1.2
+  beta_thickness: 0.4
+domain:
+  size: 100.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/titanium_bimodal
+  name: bimodal
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

@@ -1,0 +1,25 @@
+# Columnar dendrites of a cast alloy grown along z: trunks 100 um apart (the primary spacing),
+# secondary arms along the <100> of their crystal every 25 um (the secondary spacing), in
+# columnar grains of 250 um across, their radii scaled so that the dendrites fill 70 % of the
+# volume; the interdendritic space (phase 0) holds the eutectic. Each dendrite carries the
+# crystal of its grain. Lengths in micrometres.
+model:
+  type: dendrites
+  morphology: columnar
+  primary_spacing: 100.0
+  secondary_spacing: 25.0
+  grain_size: 250.0
+  axis: 2
+  solid_fraction: 0.7
+domain:
+  size: 300.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/columnar_dendrites
+  name: dendrites
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

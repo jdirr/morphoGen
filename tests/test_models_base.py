@@ -356,6 +356,141 @@ CONFIGS = {
         {"stages": 2, "stack": 2, "fractions": [0.2, 0.4, 0.25, 0.15], "particle": "cube"},
         False,
     ),
+    "precipitates": (
+        {
+            "shape": "plate",
+            "aspect_ratio": 0.2,
+            "diameter": {"type": "lsw", "mean": 0.8},
+            "volume_fraction": 0.05,
+            "orientation": "{100}",
+            "crystal": [10.0, 20.0, 30.0],
+            "gap": 0.05,
+        },
+        True,
+    ),
+    "superalloy": (
+        {
+            "edge": {"type": "lognormal", "mean": 1.0, "std": 0.1},
+            "volume_fraction": 0.6,
+            "exponent": 8.0,
+            "disorder": 0.3,
+            "min_channel": 0.02,
+            "tertiary_fraction": 0.005,
+            "tertiary_diameter": 0.05,
+        },
+        True,
+    ),
+    "harmonic": (
+        {
+            "particle_diameter": {"type": "lognormal", "mean": 2.5, "std": 0.3},
+            "shell_fraction": 0.35,
+            "fine_grain_size": 0.5,
+            "coarse_grain_size": 1.2,
+        },
+        True,
+    ),
+    "steel": (
+        {
+            "grain_size": 3.0,
+            "fractions": {"ferrite": 0.4, "pearlite": 0.3, "martensite": 0.3},
+            "colony_size": 1.5,
+            "interlamellar_spacing": 0.3,
+            "packet_size": 1.5,
+            "block_width": 0.6,
+            "sub_block_width": 0.3,
+            "lath_width": 0.15,
+            "film_thickness": 0.02,
+            "allotriomorph_thickness": 0.2,
+        },
+        True,
+    ),
+    "titanium": (
+        {
+            "microstructure": "lamellar",
+            "grain_size": 4.0,
+            "colony_size": 2.0,
+            "alpha_thickness": 0.4,
+            "beta_thickness": 0.1,
+            "boundary_alpha": 0.2,
+        },
+        True,
+    ),
+    "widmanstatten": (
+        {
+            "grain_size": 4.0,
+            "plate_thickness": 0.3,
+            "spacing": 1.0,
+            "colony_size": 2.0,
+            "growth_length": 1.5,
+            "allotriomorph_thickness": 0.3,
+        },
+        True,
+    ),
+    "defective_polycrystal": (
+        {
+            "grain_size": 3.0,
+            "defects": [
+                {
+                    "kind": "pores",
+                    "site": "faces",
+                    "diameter": 0.4,
+                    "fraction": 0.004,
+                    "dihedral_angle": 120,
+                },
+                {
+                    "kind": "precipitates",
+                    "site": "bulk",
+                    "diameter": 0.3,
+                    "fraction": 0.01,
+                    "pfz": 0.2,
+                },
+                {"kind": "films", "fraction": 0.3, "thickness": 0.1},
+                {"kind": "cracks", "fraction": 0.1, "thickness": 0.08},
+            ],
+        },
+        True,
+    ),
+    "dendrites": (
+        {
+            "morphology": "columnar",
+            "primary_spacing": 2.5,
+            "secondary_spacing": 0.8,
+            "grain_size": 5.0,
+        },
+        True,
+    ),
+    "cracks": (
+        {
+            "shape": "polygon",
+            "sides": 5,
+            "diameter": {"type": "power_law", "exponent": 3.0, "low": 1.0, "high": 3.0},
+            "aspect_ratio": 0.05,
+            "crack_density": 0.2,
+            "normals": {"type": "von_mises_fisher", "kappa": 10.0, "axis": [0.0, 0.0, 1.0]},
+        },
+        True,
+    ),
+    "interlocking": (
+        {
+            "block": "tilted",
+            "tile_size": 2.0,
+            "tilt": 20.0,
+            "thickness": 1.0,
+            "joint": 0.05,
+            "layers": 2,
+        },
+        True,
+    ),
+    "granular": (
+        {
+            "shape": "jack",
+            "arm_ratio": 0.25,
+            "diameter": {"type": "uniform", "low": 0.8, "high": 1.2},
+            "packing": "random",
+            "volume_fraction": 0.15,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

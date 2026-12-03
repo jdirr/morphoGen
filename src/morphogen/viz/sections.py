@@ -82,13 +82,16 @@ from morphogen.models.coextrusion import CoextrudedStructure
 from morphogen.models.combination import Combined
 from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
+from morphogen.models.defects import DefectivePolycrystal
 from morphogen.models.foam_core import FoamCoreStructure
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.graded import GradedStructure
+from morphogen.models.harmonic import HarmonicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
 from morphogen.models.hybrid import HybridStructure
 from morphogen.models.image import ImageStructure
+from morphogen.models.interlocking import OsteomorphicLayer
 from morphogen.models.laminate import Laminate
 from morphogen.models.lattice_field import LatticeField
 from morphogen.models.levelset_foam import DistanceFieldFoam
@@ -98,6 +101,7 @@ from morphogen.models.nested import ClusteredSpheres, CoatedStructure, FractalSt
 from morphogen.models.nested_grains import NestedGrainStructure
 from morphogen.models.osteons import OsteonStructure
 from morphogen.models.part import PartStructure
+from morphogen.models.particles import ParticleStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.prismatic import PrismaticStructure
@@ -113,6 +117,7 @@ from morphogen.models.tessellation import Tessellation
 from morphogen.models.tesserae import TesseraeStructure
 from morphogen.models.textile import TextileStructure
 from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
+from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves
 from morphogen.models.tubules import TubuleStructure
 from morphogen.models.union import PrimitiveUnion
@@ -151,6 +156,11 @@ _AXES = "xyz"
 #: queries, or kernels of the cell centres of any grid).
 _POINTWISE = (
     PrimitiveUnion,
+    ParticleStructure,
+    DefectivePolycrystal,
+    HarmonicStructure,
+    TransformedStructure,
+    OsteomorphicLayer,
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,

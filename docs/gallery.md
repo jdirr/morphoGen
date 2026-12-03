@@ -1110,6 +1110,526 @@ morphogen run ebsd.yaml
 
 ::::
 
+## Metallic alloys
+
+Microstructures of alloys: precipitates of every shape on the variants of their matrix, and the structures that their transformations leave.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-precipitates
+
+```{image} _static/gallery/precipitates.png
+:alt: precipitates
+:loading: lazy
+```
+
+**`precipitates`** — Plates of theta prime on the {100} planes of a turned aluminium crystal, their sizes coarsened by Ostwald ripening (the law of Lifshitz, Slyozov and Wagner), placed at random 5 nm apart at least.
+
+```bash
+morphogen template precipitates -o precipitates.yaml
+morphogen run precipitates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/precipitates.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-superalloy
+
+```{image} _static/gallery/superalloy.png
+:alt: superalloy
+:loading: lazy
+```
+
+**`superalloy`** — The gamma/gamma-prime structure of a nickel-based superalloy: rounded cuboids of gamma prime at 60 % on the cubic array of the crystal, scattered in size and position, the gamma channels 50 nm wide, tertiary precipitates in them.
+
+```bash
+morphogen template superalloy -o superalloy.yaml
+morphogen run superalloy.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/superalloy.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-harmonic
+
+```{image} _static/gallery/harmonic.png
+:alt: harmonic
+:loading: lazy
+```
+
+**`harmonic`** — A harmonic structure: powder particles of 100 um whose shells of fine grains join into a network around cores of coarse grains, the shells 40 % of the volume.
+
+```bash
+morphogen template harmonic -o harmonic.yaml
+morphogen run harmonic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/harmonic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-ferrite-pearlite
+
+```{image} _static/gallery/ferrite_pearlite.png
+:alt: ferrite_pearlite
+:loading: lazy
+```
+
+**`ferrite_pearlite`** — A ferrite-pearlite steel: polygonal ferrite and colonies of lamellae of ferrite and cementite in the prior austenite grains, lined with allotriomorphs of ferrite.
+
+```bash
+morphogen template ferrite_pearlite -o ferrite_pearlite.yaml
+morphogen run ferrite_pearlite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/ferrite_pearlite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-lath-martensite
+
+```{image} _static/gallery/lath_martensite.png
+:alt: lath_martensite
+:loading: lazy
+```
+
+**`lath_martensite`** — Lath martensite: packets on the close-packed planes of the prior austenite, blocks of pairs of Kurdjumov-Sachs variants, sub-blocks and laths, each with its crystal, and films of retained austenite.
+
+```bash
+morphogen template lath_martensite -o lath_martensite.yaml
+morphogen run lath_martensite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/lath_martensite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-titanium-lamellar
+
+```{image} _static/gallery/titanium_lamellar.png
+:alt: titanium_lamellar
+:loading: lazy
+```
+
+**`titanium_lamellar`** — A fully lamellar titanium alloy: colonies of alpha lamellae of the Burgers variants of the prior beta grains, ribs of beta between them, grain-boundary alpha.
+
+```bash
+morphogen template titanium_lamellar -o titanium_lamellar.yaml
+morphogen run titanium_lamellar.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/titanium_lamellar.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-titanium-bimodal
+
+```{image} _static/gallery/titanium_bimodal.png
+:alt: titanium_bimodal
+:loading: lazy
+```
+
+**`titanium_bimodal`** — A bimodal titanium alloy: primary alpha grains among grains of transformed beta, their fine lamellae of Burgers variants.
+
+```bash
+morphogen template titanium_bimodal -o titanium_bimodal.yaml
+morphogen run titanium_bimodal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/titanium_bimodal.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-widmanstatten
+
+```{image} _static/gallery/widmanstatten.png
+:alt: widmanstatten
+:loading: lazy
+```
+
+**`widmanstatten`** — Widmanstätten ferrite: allotriomorphs along the austenite boundaries and sideplates growing from them on the habit planes of Kurdjumov-Sachs variants.
+
+```bash
+morphogen template widmanstatten -o widmanstatten.yaml
+morphogen run widmanstatten.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/widmanstatten.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-octahedrite
+
+```{image} _static/gallery/octahedrite.png
+:alt: octahedrite
+:loading: lazy
+```
+
+**`octahedrite`** — The Widmanstätten pattern of an iron meteorite: kamacite plates on the four {111} planes of a crystal of taenite.
+
+```bash
+morphogen template octahedrite -o octahedrite.yaml
+morphogen run octahedrite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/octahedrite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-defective-polycrystal
+
+```{image} _static/gallery/defective_polycrystal.png
+:alt: defective_polycrystal
+:loading: lazy
+```
+
+**`defective_polycrystal`** — A polycrystal damaged by creep: cavities on the boundaries, carbides along the triple lines, plates of precipitates outside their free zones, microcracks on the boundaries across the load.
+
+```bash
+morphogen template defective_polycrystal -o defective_polycrystal.yaml
+morphogen run defective_polycrystal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/defective_polycrystal.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-columnar-dendrites
+
+```{image} _static/gallery/columnar_dendrites.png
+:alt: columnar_dendrites
+:loading: lazy
+```
+
+**`columnar_dendrites`** — Columnar dendrites of a cast alloy: trunks 100 um apart, secondary arms along the <100> of their crystal every 25 um, in columnar grains, the eutectic between them.
+
+```bash
+morphogen template columnar_dendrites -o columnar_dendrites.yaml
+morphogen run columnar_dendrites.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/columnar_dendrites.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-equiaxed-dendrites
+
+```{image} _static/gallery/equiaxed_dendrites.png
+:alt: equiaxed_dendrites
+:loading: lazy
+```
+
+**`equiaxed_dendrites`** — Equiaxed dendrites: six primary arms along the <100> of each crystal and their secondary arms, stopped at the boundaries of their grains.
+
+```bash
+morphogen template equiaxed_dendrites -o equiaxed_dendrites.yaml
+morphogen run equiaxed_dendrites.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/equiaxed_dendrites.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-solidification-cells
+
+```{image} _static/gallery/solidification_cells.png
+:alt: solidification_cells
+:loading: lazy
+```
+
+**`solidification_cells`** — The cellular structure of laser powder-bed fusion: columnar cells of 1 um with segregated walls, in grains whose cells share their crystal.
+
+```bash
+morphogen template solidification_cells -o solidification_cells.yaml
+morphogen run solidification_cells.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/solidification_cells.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
+## Cracked, interlocked and granular media
+
+Media of separate pieces: rocks broken by networks of cracks, layers of blocks that hold one another, packings of grains.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-rock-cracks
+
+```{image} _static/gallery/rock_cracks.png
+:alt: rock_cracks
+:loading: lazy
+```
+
+**`rock_cracks`** — Microcracks in a rock: penny-shaped cracks of isotropic normals and sizes of a truncated power law at the crack density 0.3 of Budiansky and O'Connell, free to intersect: their clusters, their percolation and the moduli of the cracked rock.
+
+```bash
+morphogen template rock_cracks -o rock_cracks.yaml
+morphogen run rock_cracks.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/rock_cracks.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-joint-sets
+
+```{image} _static/gallery/joint_sets.png
+:alt: joint_sets
+:loading: lazy
+```
+
+**`joint_sets`** — A fractured rock mass: three sets of hexagonal joints of Fisher's law about their poles, their sizes of a truncated power law, at 1.5 m2 of fractures per m3.
+
+```bash
+morphogen template joint_sets -o joint_sets.yaml
+morphogen run joint_sets.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/joint_sets.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-interlocked-tetrahedra
+
+```{image} _static/gallery/interlocked_tetrahedra.png
+:alt: interlocked_tetrahedra
+:loading: lazy
+```
+
+**`interlocked_tetrahedra`** — A layer of interlocked tetrahedra, each a quarter turn of its four neighbours, two of which hold it against moves up and two against moves down.
+
+```bash
+morphogen template interlocked_tetrahedra -o interlocked_tetrahedra.yaml
+morphogen run interlocked_tetrahedra.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/interlocked_tetrahedra.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-interlocked-panel
+
+```{image} _static/gallery/interlocked_panel.png
+:alt: interlocked_panel
+:loading: lazy
+```
+
+**`interlocked_panel`** — A panel of interlocked truncated cubes standing on a body diagonal, their middle sections the hexagons of a tiling: a colour per block.
+
+```bash
+morphogen template interlocked_panel -o interlocked_panel.yaml
+morphogen run interlocked_panel.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/interlocked_panel.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-osteomorphic
+
+```{image} _static/gallery/osteomorphic.png
+:alt: osteomorphic
+:loading: lazy
+```
+
+**`osteomorphic`** — Two layers of osteomorphic blocks in the bond of bricks: their curved ends, convex and concave in turn, hold each block between its two neighbours along its row.
+
+```bash
+morphogen template osteomorphic -o osteomorphic.yaml
+morphogen run osteomorphic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/osteomorphic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-granular-spheres
+
+```{image} _static/gallery/granular_spheres.png
+:alt: granular_spheres
+:loading: lazy
+```
+
+**`granular_spheres`** — A dense granular packing: polydisperse spheres grown by hard-particle Monte Carlo to 55 % of the box, their contacts, coordination and fabric. A colour per grain.
+
+```bash
+morphogen template granular_spheres -o granular_spheres.yaml
+morphogen run granular_spheres.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/granular_spheres.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-platonic-solids
+
+```{image} _static/gallery/platonic_solids.png
+:alt: platonic_solids
+:loading: lazy
+```
+
+**`platonic_solids`** — The five Platonic solids in equal numbers, turned at random and packed to 45 % of the box. A colour per grain.
+
+```bash
+morphogen template platonic_solids -o platonic_solids.yaml
+morphogen run platonic_solids.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/platonic_solids.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-jacks
+
+```{image} _static/gallery/jacks.png
+:alt: jacks
+:loading: lazy
+```
+
+**`jacks`** — Jacks, the knucklebones of the game: three orthogonal arms through the centre of each grain, their arms interlaced at 20 % of the box.
+
+```bash
+morphogen template jacks -o jacks.yaml
+morphogen run jacks.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/jacks.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
 ## Foams and lattices
 
 Architected materials: strut and plate lattices, regular or not, hierarchical lattices, fractal sponges and foams.

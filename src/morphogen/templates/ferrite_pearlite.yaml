@@ -1,0 +1,25 @@
+# A ferrite-pearlite steel: prior austenite grains of about 25 um, 70 % polygonal ferrite and
+# 30 % pearlite, the pearlitic grains in colonies of lamellae of ferrite and cementite (12 % of
+# cementite: the lever rule at the eutectoid), lined with allotriomorphs of ferrite. Phases:
+# 1 ferrite, 2 cementite. The interlamellar spacing is made about three times its usual 0.2 um
+# so that the voxels show the lamellae. Lengths in micrometres.
+model:
+  type: steel
+  grain_size: {type: lognormal, mean: 25.0, std: 5.0}
+  fractions: {ferrite: 0.7, pearlite: 0.3}
+  colony_size: 8.0
+  interlamellar_spacing: {type: lognormal, mean: 0.6, std: 0.1}
+  cementite_fraction: 0.12
+  allotriomorph_thickness: 1.0
+domain:
+  size: 80.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/ferrite_pearlite
+  name: steel
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

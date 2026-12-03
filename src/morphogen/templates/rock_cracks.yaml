@@ -1,0 +1,26 @@
+# Microcracks in a rock: penny-shaped cracks (flat oblate spheroids) of isotropic normals,
+# their diameters of a truncated power law (exponent 3, from 0.1 to 0.35), open by a
+# twentieth of their diameter, at the crack density 0.3 of Budiansky & O'Connell, free to
+# intersect (a Poisson network). Its summary gives the clusters of their intersections, the
+# axes along which they percolate and the moduli of the cracked rock for non-interacting
+# cracks; its theory the self-consistent moduli of Budiansky & O'Connell.
+model:
+  type: cracks
+  shape: spheroid
+  diameter: {type: power_law, exponent: 3.0, low: 0.1, high: 0.35}
+  aspect_ratio: 0.05               # the aperture over the diameter
+  crack_density: 0.3               # N <a^3> / V
+  placement: poisson
+  poisson_ratio: 0.25              # of the intact rock, for the moduli
+domain:
+  size: 1.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/rock_cracks
+  name: cracks
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]
