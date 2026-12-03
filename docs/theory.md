@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§174](#174-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§175](#175-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§176](#176-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§173](#173-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§174](#174-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§175](#175-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§176](#176-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§177](#177-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 
 ## 1. Boolean models
 
@@ -18217,6 +18217,68 @@ the theory at random points within 0.005; osteomorphic blocks on either side of 
 ends, of equal volumes within 5 % at random points, held, the share of their stacked layers
 with joints that of the theory.
 
+## 177. Discrete assemblies: packings of grains, their contacts and fabric (`models.granular`)
+
+Granular media — sands, powders, ballasts, the armour of breakwaters — and the assemblies of
+the discrete element method are sets of grains in contact. The model `granular` packs grains of
+convex shapes (§165) or of arms in a periodic box and measures their contacts.
+
+**Grains.** The convex shapes of the particle engine (spheres, spheroids and ellipsoids, sharp
+or rounded cuboids, cylinders, plates and rods, lenses, the Platonic solids and other
+polyhedra), or grains of arms made of capsules: a jack (the knucklebones of the game of
+jacks) is three orthogonal capsules through its centre, of span $L$ from tip to tip and of
+radius $r = \rho L/2$, their cylinders of half length $h = L/2 - r$; a tetrapod (the armour
+units of breakwaters) four capsules from its centre along the directions of a regular
+tetrahedron, reaching $L/2$. By inclusion and exclusion, with $h \ge r$ the volume of a jack
+is that of its three capsules, $3(2\pi r^2h + 4\pi r^3/3)$, less their three pairwise
+intersections, the bicylinders of Steinmetz $16r^3/3$, plus their triple intersection, the
+tricylinder $8(2-\sqrt2)r^3$; that of a tetrapod, whose arms meet at oblique angles, by Monte
+Carlo (four million points of a fixed seed in the cube about it, within a few $10^{-4}$). The
+sizes are equivalent diameters $d$ of any law, a grain scaled so that its volume is
+$\pi d^3/6$; a mixture draws the shape of each grain by its share in number.
+
+**Packings.** `random`: random sequential addition, each grain placed at random where it
+overlaps none (§165), up to the saturation of the addition (0.384 for equal spheres; Torquato,
+Uche & Stillinger 2006). `dense`: hard-particle Monte Carlo by growth (§165): the grains placed
+small, then moved, turned and grown by a part of their clearance (the exact distance to their
+nearest neighbour) until they reach their sizes or jam; the protocol jams near 0.55 for
+spheres, below the maximally random jammed packing of 0.64 (Torquato, Truskett & Debenedetti
+2000) that slower compressions reach, and a grain jammed short of its size keeps the scale it
+reached (the summary gives the smallest). Aligned grains keep their axes: the Monte Carlo
+turns none. `lattice`: the sites of a cubic, body-centred, face-centred cubic or hexagonal
+lattice of the box at the density of the grains (whole cells along each side), each grain at
+its site moved by up to half a `disorder` of the side of the cells, kept from overlapping
+the others — equal spheres on the face-centred cubic lattice touch at $\pi/\sqrt{18} \approx
+0.7405$, the densest packing (Hales 2005). A box that is not periodic is a window of the
+periodic packing of its size, holding the grains and the periodic images that meet it.
+
+**Contacts and fabric.** Two grains are in contact when the exact distance between them (GJK,
+§165) is below a part of their mean equivalent diameter (`contact_gap`; Monte Carlo packings
+leave small gaps). The mean coordination number is $Z = 2N_c/N$; frictionless jammed packings
+are isostatic, $Z = 2f$ for grains of $f$ degrees of freedom (Alexander 1998): 6 for spheres,
+12 for grains that turn, which ellipsoids approach from below (hypostatic packings, Donev et
+al. 2007). The fabric tensor $F = \langle n\otimes n\rangle$ over the unit vectors $n$ between
+the centres of the grains in contact (Satake 1982; Oda 1982) has trace 1, equals $I/3$ for an
+isotropic packing, and its largest eigenvalue less its smallest measures its anisotropy. The
+nematic order of the axes $u$ of the grains is the largest eigenvalue of $Q = \langle(3u\otimes
+u - I)/2\rangle$, 0 for isotropic axes and 1 for aligned ones. The theory gives the fractions
+of reference of a single shape: of the maximally random jammed packings of spheres (0.64) and
+of the Platonic solids (Jiao & Torquato 2011: tetrahedra 0.763, cubes 0.770, octahedra 0.697,
+dodecahedra 0.716, icosahedra 0.707), and of the densest known packings (spheres
+$\pi/\sqrt{18}$, Hales 2005; tetrahedra $4000/4671$, Chen, Engel & Glotzer 2010; octahedra
+$18/19$, Minkowski 1904; dodecahedra $(5+\sqrt5)/8$ and icosahedra $0.8364$, the densest
+lattices of Betke & Henk 2000; cubes fill space).
+
+Validated in `tests/test_granular.py`: a jack and a tetrapod of equivalent diameter 1 of the
+volume of the sphere of that diameter at random points within 1.5 %, their arms of the radius
+of the closed form; random and dense packings at their fractions within the last grain and
+without overlap, the contacts of the dense one closer than the gap, its coordination their
+count, its fabric of trace 1 near $I/3$; the twelve contacts of every sphere of a face-centred
+cubic packing at 0.7 and its exactly isotropic fabric; aligned cubes on a cubic lattice and
+aligned spheroids packed densely, their axes kept; the five Platonic solids mixed in shares
+near equal, at their fraction, none overlapping; a window holding the images of the grains,
+its voxels near the fraction; the round trip of the volumes of the grains.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19517,3 +19579,26 @@ See [specification.md](specification.md#14-references). In addition:
   *Moscow Math. J.* 10, 337–342.
 * Sutherland, I. E., Hodgman, G. W. (1974). Reentrant polygon clipping. *Commun. ACM* 17,
   32–42.
+
+* Alexander, S. (1998). Amorphous solids: their structure, lattice dynamics and elasticity.
+  *Phys. Rep.* 296, 65–236.
+* Betke, U., Henk, M. (2000). Densest lattice packings of 3-polytopes. *Comput. Geom.* 16,
+  157–186.
+* Chen, E. R., Engel, M., Glotzer, S. C. (2010). Dense crystalline dimer packings of regular
+  tetrahedra. *Discrete Comput. Geom.* 44, 253–280.
+* Donev, A., Connelly, R., Stillinger, F. H., Torquato, S. (2007). Underconstrained jammed
+  packings of nonspherical hard particles: ellipses and ellipsoids. *Phys. Rev. E* 75,
+  051304.
+* Hales, T. C. (2005). A proof of the Kepler conjecture. *Ann. Math.* 162, 1065–1185.
+* Jiao, Y., Torquato, S. (2011). Maximally random jammed packings of Platonic solids:
+  hyperuniform long-range correlations and isostaticity. *Phys. Rev. E* 84, 041309.
+* Minkowski, H. (1904). Dichteste gitterförmige Lagerung kongruenter Körper. *Nachr. Ges.
+  Wiss. Göttingen, Math.-Phys. Kl.*, 311–355.
+* Oda, M. (1982). Fabric tensor for discontinuous geological materials. *Soils Found.* 22(4),
+  96–108.
+* Satake, M. (1982). Fabric tensor in granular materials. In Vermeer, P. A., Luger, H. J.
+  (eds.), *Deformation and Failure of Granular Materials*, 63–68. Balkema.
+* Torquato, S., Truskett, T. M., Debenedetti, P. G. (2000). Is random close packing of spheres
+  well defined? *Phys. Rev. Lett.* 84, 2064–2067.
+* Torquato, S., Uche, O. U., Stillinger, F. H. (2006). Random sequential addition of hard
+  spheres in high Euclidean dimensions. *Phys. Rev. E* 74, 061308.

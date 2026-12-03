@@ -151,7 +151,7 @@ def test_power_law_and_errors():
     assert law.scaled(2.0).to_config() == {"type": "power_law", "exponent": 3.0, "low": 1.0,
                                            "high": 10.0}  # fmt: skip
     window = mg.models.Cracks(diameter=0.2, crack_density=0.3, aspect_ratio=0.02)
-    s = window.generate(mg.Domain.cube(1.0), seed=6)
+    s = window.generate(mg.Domain.cube(1.0, periodic=False), seed=6)
     assert s.summary()["crack_density"] == pytest.approx(0.3, abs=1e-3)
     with pytest.raises(ValueError, match="exactly one"):
         mg.models.Cracks(crack_density=0.1, p32=1.0)

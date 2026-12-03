@@ -115,6 +115,9 @@
 ``interlocking``             Topologically interlocked layers: blocks of tilted faces on
                              square or hexagonal tilings (tetrahedra, cubes, octahedra),
                              osteomorphic blocks of curved contacts
+``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
+                             cylinders, Platonic solids, jacks and tetrapods, random, dense or
+                             poured; contacts, coordination, fabric, order
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -155,6 +158,7 @@ from morphogen.models.fibers import (
 )
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
+from morphogen.models.granular import Granular, GranularAssembly
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.harmonic import Harmonic, HarmonicStructure
@@ -244,6 +248,8 @@ __all__ = [
     "FractalStructure",
     "GaussianExcursion",
     "GaussianField",
+    "Granular",
+    "GranularAssembly",
     "HardcoreFibers",
     "HardcoreSpheres",
     "Harmonic",

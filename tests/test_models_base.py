@@ -366,6 +366,16 @@ CONFIGS = {
         },
         True,
     ),
+    "granular": (
+        {
+            "shape": "jack",
+            "arm_ratio": 0.25,
+            "diameter": {"type": "uniform", "low": 0.8, "high": 1.2},
+            "packing": "random",
+            "volume_fraction": 0.15,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

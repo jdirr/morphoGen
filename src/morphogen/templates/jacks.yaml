@@ -1,0 +1,22 @@
+# An assembly of jacks, the knucklebones (osselets) of the game: three orthogonal arms through
+# the centre of each grain, their diameter a quarter of its span, turned at random and placed
+# without overlap at 20 % of the box, their arms interlaced.
+model:
+  type: granular
+  shape: jack
+  arm_ratio: 0.25                  # the diameter of the arms over the span
+  diameter: 1.0                    # the equivalent diameter
+  packing: dense
+  volume_fraction: 0.2
+domain:
+  size: 5.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/jacks
+  name: jacks
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

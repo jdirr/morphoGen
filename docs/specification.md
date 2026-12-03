@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.287 |
+| Version | 1.288 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -409,6 +409,8 @@ centred on morphological modelling.
 | Delivered | FR-G56 (`cracks`, the law `power_law`, the templates `rock_cracks` and `joint_sets`, [theory.md](theory.md) §175): cracks as flat spheroids, discs or polygonal prisms of the particle engine, of a law of diameters (a truncated power law) and of normals (isotropic, Fisher's sets, mixtures), at a crack density, P32 or a number, as a Poisson network or apart; the crack density of Budiansky & O'Connell, P32 and porosity of a realization; the intersections by GJK, the clusters and their wrapping around the periodic box; the excluded volume of flat convex cracks; the moduli of non-interacting cracks from the crack density tensors and the self-consistent scheme; the point queries of long bodies in thin periodic boxes by a tree of their images |
 | Interlocked media (2026-12-03) | Topologically interlocked layers of blocks held by their neighbours: blocks of faces tilted in turn over square or hexagonal tilings, the interlocking Platonic solids, osteomorphic blocks of curved contacts. |
 | Delivered | FR-G57 (`interlocking`, the templates `interlocked_tetrahedra`, `interlocked_panel` and `osteomorphic`, [theory.md](theory.md) §176): blocks as the half spaces of faces tilted in turn over the edges of square (a checkerboard of quarter turns) or hexagonal tilings, whole or cut by the faces of the layer, with joints and stacked layers; the tetrahedra, cubes and octahedra as exact cases, their contacts (polygons clipped by Sutherland & Hodgman) and shares of the slab; the linear programs of the translations that show a block held; osteomorphic blocks in rows in the bond of bricks, their ends the surfaces of a curved contact, labelled point by point |
+| Granular media (2026-12-03) | Discrete assemblies: packings of grains of convex shapes, of the Platonic solids and of arms (jacks, tetrapods), random, dense or on lattices, and their contacts, coordination, fabric and order. |
+| Delivered | FR-G58 (`granular`, the templates `granular_spheres`, `platonic_solids` and `jacks`, [theory.md](theory.md) §177): grains of the convex shapes of the particle engine and grains of arms (jacks of a volume in closed form, tetrapods by Monte Carlo) of a law of equivalent diameters and a mixture of shapes; random sequential addition, hard-particle Monte Carlo by growth (turned or kept aligned), lattices with a disorder; their exact volumes, contacts by GJK, coordination, fabric tensor, nematic order; windows of periodic packings; the fractions of reference of jammed and densest packings |
 
 ## 4. Scope
 
@@ -501,6 +503,7 @@ version, 0.1).
 | FR-G55 | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings) and equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction; the columnar cells of rapid solidification with their walls | S | 1d |
 | FR-G56 | Pre-cracked media: penny-shaped, elliptic, disc or polygonal cracks of a law of sizes (a truncated power law) and of normals (sets of joints of Fisher's law), at a crack density, an area per unit volume or a number, intersecting or apart; their intersections, clusters and percolation, and the moduli of the cracked solid (non-interacting cracks, self-consistent scheme) | S | 1d |
 | FR-G57 | Topologically interlocked layers: blocks of faces tilted in turn over square or hexagonal tilings (the tetrahedra, cubes and octahedra that interlock among them), osteomorphic blocks of curved contacts in rows; joints, stacked layers; their contacts, shares and the proof that each block is held | S | 1d |
+| FR-G58 | Discrete assemblies: packings of grains of convex shapes (the Platonic solids among them) and of arms (jacks, tetrapods), of laws of sizes and mixtures of shapes, random, dense or on lattices, turned at random or aligned; their contacts, coordination, fabric and order | S | 1d |
 
 ### 5.2 Representations
 
@@ -1530,6 +1533,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.285 | 2026-12-03 | Alloys: columnar and equiaxed dendrites of their arm spacings, the cells of rapid solidification (FR-G55, §3.12) |
 | 1.286 | 2026-12-03 | Cracked media: networks of cracks of laws of sizes and normals, their intersections, percolation and moduli; the truncated power law (FR-G56, §3.12) |
 | 1.287 | 2026-12-03 | Interlocked media: blocks of tilted faces over tilings, the Platonic layers, osteomorphic blocks (FR-G57, §3.12) |
+| 1.288 | 2026-12-03 | Granular media: packings of convex grains, Platonic solids, jacks and tetrapods; contacts, coordination, fabric (FR-G58, §3.12) |
 
 ## 14. References
 

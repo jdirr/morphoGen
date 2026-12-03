@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 65 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 66 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -79,6 +79,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §175) |
 | `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §176) |
+| `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §177) |
 
 ### Random functions and reconstructions
 
@@ -626,6 +627,52 @@ A periodic box spans whole periods of the tiling (squares: twice the tile along 
 hexagons: the tile along x and √3 times it along y; osteomorphic blocks: their length and
 twice the width of the rows); layers that fill a periodic box are shifted by half a layer,
 so that its faces cut their middles.
+
+## Granular assemblies
+
+`granular` packs grains of convex shapes or of arms ([theory notes](theory.md) §177): a
+`shape` of `morphogen.models.particles` (`sphere`, `spheroid`, `ellipsoid`, `cuboid`, `cube`,
+`plate`, `rod`, `needle`, `lens`, the Platonic solids and other polyhedra) of an
+`aspect_ratio` or relative `axes`, `jack` (three orthogonal arms through the centre, the
+knucklebones of the game) or `tetrapod` (four arms along the directions of a tetrahedron) of
+an `arm_ratio`, or a `mixture` of shapes in shares; their sizes are equivalent diameters of
+any law. The grains are the phase 1, each a label; the void between them the phase 0.
+
+```python
+import morphogen as mg
+
+spheres = mg.models.Granular(
+    shape="sphere",
+    diameter={"type": "lognormal", "mean": 1.0, "std": 0.2},
+    packing="dense",  # hard-particle Monte Carlo: grown to their sizes
+    volume_fraction=0.55,
+)
+bed = spheres.generate(mg.Domain.cube(10.0, periodic=True), seed=1)
+bed.summary()  # fraction, mean coordination, fabric eigenvalues, order
+rows, z = bed.coordination(0.02)  # the contacts and the number of each grain
+solids = mg.models.Granular(
+    mixture=[{"shape": k} for k in ("tetrahedron", "cube", "octahedron", "dodecahedron",
+                                    "icosahedron")],
+    volume_fraction=0.45,
+)
+jacks = mg.models.Granular(shape="jack", arm_ratio=0.25, volume_fraction=0.2)
+crystal = mg.models.Granular(packing="lattice", lattice="fcc", volume_fraction=0.7)
+flakes = mg.models.Granular(shape="spheroid", aspect_ratio=0.3, orientation="aligned")
+```
+
+`packing: random` places the grains one after another where they overlap none (loose, up to
+the jamming of the addition near 0.38 for spheres); `dense` grows them by hard-particle Monte
+Carlo until they reach their sizes or jam — near 0.55 for spheres with this protocol, below
+the random close packing of 0.64 that slower compressions reach; the summary gives the
+smallest scale reached (1 when every grain has its size); `lattice` puts them on the sites of
+a `cubic`, `bcc`, `fcc` or `hexagonal` lattice at the spacing of the fraction, with a
+`disorder`. `orientation: aligned` keeps the axes of every grain along those of the box. A box
+that is not periodic is a window of the periodic packing, its grains cut by its faces. The
+summary measures the contacts (grains closer than `contact_gap` times their mean diameter),
+the mean coordination, the share of the grains without contact, the eigenvalues of the fabric
+tensor and its component along z, and the nematic order of the axes; the theory gives the
+fraction of the maximally random jammed packing and of the densest known packing of a single
+shape, and the isostatic coordination.
 
 ## Strands and ropes
 

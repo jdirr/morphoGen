@@ -1508,6 +1508,78 @@ morphogen run osteomorphic.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-granular-spheres
+
+```{image} _static/gallery/granular_spheres.png
+:alt: granular_spheres
+:loading: lazy
+```
+
+**`granular_spheres`** — A dense granular packing: polydisperse spheres grown by hard-particle Monte Carlo to 55 % of the box, their contacts, coordination and fabric. A colour per grain.
+
+```bash
+morphogen template granular_spheres -o granular_spheres.yaml
+morphogen run granular_spheres.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/granular_spheres.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-platonic-solids
+
+```{image} _static/gallery/platonic_solids.png
+:alt: platonic_solids
+:loading: lazy
+```
+
+**`platonic_solids`** — The five Platonic solids in equal numbers, turned at random and packed to 45 % of the box. A colour per grain.
+
+```bash
+morphogen template platonic_solids -o platonic_solids.yaml
+morphogen run platonic_solids.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/platonic_solids.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-jacks
+
+```{image} _static/gallery/jacks.png
+:alt: jacks
+:loading: lazy
+```
+
+**`jacks`** — Jacks, the knucklebones of the game: three orthogonal arms through the centre of each grain, their arms interlaced at 20 % of the box.
+
+```bash
+morphogen template jacks -o jacks.yaml
+morphogen run jacks.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/jacks.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices

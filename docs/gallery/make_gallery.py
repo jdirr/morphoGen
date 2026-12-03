@@ -64,7 +64,7 @@ COLOURS = 128
 SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
-    "strand", "wire_rope", "rock_cracks", "joint_sets", "interlocked_tetrahedra",
+    "strand", "wire_rope", "rock_cracks", "joint_sets", "interlocked_tetrahedra", "jacks",
 }  # fmt: skip
 SURFACE_VOXELS = 256
 #: The templates of :data:`SURFACE` seen as the surface of another phase than 1 (the cracks
@@ -375,6 +375,13 @@ FAMILIES = [
             ("osteomorphic", "Two layers of osteomorphic blocks in the bond of bricks: their "
              "curved ends, convex and concave in turn, hold each block between its two "
              "neighbours along its row."),
+            ("granular_spheres", "A dense granular packing: polydisperse spheres grown by "
+             "hard-particle Monte Carlo to 55 % of the box, their contacts, coordination and "
+             "fabric. A colour per grain."),
+            ("platonic_solids", "The five Platonic solids in equal numbers, turned at random "
+             "and packed to 45 % of the box. A colour per grain."),
+            ("jacks", "Jacks, the knucklebones of the game: three orthogonal arms through the "
+             "centre of each grain, their arms interlaced at 20 % of the box."),
         ],
     ),
     (

@@ -3827,6 +3827,8 @@ morphogen.models: FractalSponge
 morphogen.models: FractalStructure
 morphogen.models: GaussianExcursion
 morphogen.models: GaussianField
+morphogen.models: Granular
+morphogen.models: GranularAssembly
 morphogen.models: HardcoreFibers
 morphogen.models: HardcoreSpheres
 morphogen.models: Harmonic
@@ -4255,6 +4257,36 @@ morphogen.models.gaussian.MARGIN
 morphogen.models.grains.nearest_of_parent(tree, germ_parents, query, parents, k0=8)
 morphogen.models.grains.periodic_tree(points, lower, lengths, periodic)
 morphogen.models.grains.query_points(points, lower, lengths, periodic)
+morphogen.models.granular.ARMED
+morphogen.models.granular.DEFAULT_FRACTION
+morphogen.models.granular.DENSEST
+morphogen.models.granular.GRAIN_SHAPES
+morphogen.models.granular.GrainShape(name, aspect_ratio=None, axes=None, exponent=None, arm_ratio=0.2)
+morphogen.models.granular.GrainShape.bodies(self, diameters, rotations, table, names)
+morphogen.models.granular.GrainShape.polyhedron
+morphogen.models.granular.GrainShape.scales(self, diameters)
+morphogen.models.granular.GrainShape.spec(self)
+morphogen.models.granular.GrainShape.unit_volume(self)
+morphogen.models.granular.Granular(shape='sphere', diameter=Constant(value=1.0), aspect_ratio=None, axes=None, exponent=None, arm_ratio=0.2, mixture=(), packing='dense', orientation='random', lattice='fcc', disorder=0.0, volume_fraction=None, number=None, sweeps=10000, contact_gap=0.02)
+morphogen.models.granular.Granular.expected_count(self, domain)
+morphogen.models.granular.Granular.fraction(self)
+morphogen.models.granular.Granular.generate(self, domain, seed=None)
+morphogen.models.granular.Granular.mean_volume(self)
+morphogen.models.granular.Granular.theory(self, domain=None)
+morphogen.models.granular.GranularAssembly(domain, bodies, grain_volumes=None, grain_shapes=None, shape_names=(), **kwargs)
+morphogen.models.granular.GranularAssembly.coordination(self, contact_gap=0.02)
+morphogen.models.granular.GranularAssembly.describe(self, contact_gap=0.02)
+morphogen.models.granular.GranularAssembly.equivalent_diameters(self)
+morphogen.models.granular.GranularAssembly.fabric(self, contact_gap=0.02)
+morphogen.models.granular.GranularAssembly.order(self)
+morphogen.models.granular.GranularAssembly.volume_fraction(self)
+morphogen.models.granular.MRJ
+morphogen.models.granular.ORIENTATIONS
+morphogen.models.granular.PACKINGS
+morphogen.models.granular.arm_directions(name)
+morphogen.models.granular.arm_template(name, arm_ratio)
+morphogen.models.granular.grain_shapes(model)
+morphogen.models.granular.jack_volume(arm_ratio)
 morphogen.models.growth.AggregationModel(cell_size=1.0, dimension=3, smoothing=0.0, process='dla', geometry='cluster', n_seeds=1, volume_fraction=None, sticking=1.0, *, anisotropy=None)
 morphogen.models.growth.AggregationModel.generate(self, domain, seed=None)
 morphogen.models.growth.AggregationModel.theory(self, domain=None)
@@ -4762,7 +4794,7 @@ morphogen.models.particles.inner_radius(code, params, table=None, poly=None)
 morphogen.models.particles.matrix_quaternions(R)
 morphogen.models.particles.outer_radius(code, params, table=None, poly=None)
 morphogen.models.particles.overlapping(bodies, box, periodic, gap=0.0)
-morphogen.models.particles.pack(bodies, box, *, rng, sweeps, start_fraction=0.25, patience=200, axes=(True, True, True), growth=0.1)
+morphogen.models.particles.pack(bodies, box, *, rng, sweeps, start_fraction=0.25, patience=200, axes=(True, True, True), growth=0.1, turn=0.2)
 morphogen.models.particles.polyhedron_moments(vertices)
 morphogen.models.particles.quaternion_matrices(q)
 morphogen.models.particles.random_addition(bodies, box, *, periodic, gap, rng, max_attempts, order=None, batch=4096, candidates=None, per_body=None)

@@ -1,0 +1,25 @@
+# A dense granular packing: spheres of a log-normal law of diameters, placed small at random
+# and grown to their sizes by hard-particle Monte Carlo until they fill 55 % of the box. The
+# summary gives their contacts (closer than 2 % of their mean diameter), the mean
+# coordination number, the fabric tensor of the contacts and the order of the grains; the
+# theory the fraction of the random close packing of spheres and their isostatic
+# coordination. A colour per grain.
+model:
+  type: granular
+  shape: sphere
+  diameter: {type: lognormal, mean: 1.0, std: 0.2}   # equivalent diameters
+  packing: dense
+  volume_fraction: 0.55
+  contact_gap: 0.02
+domain:
+  size: 10.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/granular_spheres
+  name: packing
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, specific_surface]

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+* Discrete assemblies (the model `granular`; [docs/models.md](docs/models.md#granular-assemblies),
+  [docs/theory.md](docs/theory.md) §177): packings of grains of a law of equivalent diameters
+  and of a shape or a mixture of shapes — the convex shapes of the particle engine (spheres,
+  ellipsoids, cuboids, cylinders, the Platonic solids and other polyhedra) and grains of arms
+  (jacks, the knucklebones of the game: three orthogonal capsules, their volume in closed form;
+  tetrapods) — placed at random, packed densely by hard-particle Monte Carlo (now with a
+  rotation step that can be zero: grains kept aligned) or on the sites of a lattice; their
+  exact volumes, contacts, mean coordination, fabric tensor and orientational order, the
+  reference fractions of jammed and densest packings; windows of periodic packings. The
+  templates `granular_spheres`, `platonic_solids` and `jacks` and their cards in the gallery.
+
 * Pre-cracked media and topologically interlocked layers (the models `cracks` and
   `interlocking`; [docs/models.md](docs/models.md#cracked-and-interlocked-media),
   [docs/theory.md](docs/theory.md) §175–176). Networks of cracks as in rocks, concretes and

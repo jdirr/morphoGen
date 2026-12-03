@@ -1055,11 +1055,13 @@ def pack(
     patience: int = 200,
     axes=(True, True, True),
     growth: float = 0.1,
+    turn: float = 0.2,
 ) -> tuple:
     """Hard-particle Monte Carlo packing of bodies in a periodic box ``[0, box)`` by their
     growth (:func:`morphogen.kernels.convex.grow_bodies`): placed at random at the scale that
     fills ``start_fraction`` of the box (or their own when they fill less), then moved,
-    turned and grown towards their sizes. Returns their centres, axes, scales (1 for the
+    turned (by up to ``turn`` radians at first; none: their axes kept) and grown towards
+    their sizes. Returns their centres, axes, scales (1 for the
     bodies that reached their sizes; fewer when the packing jammed first) and the sweeps
     run."""
     n = len(bodies)
@@ -1104,7 +1106,7 @@ def pack(
         np.asarray(axes, dtype=np.bool_),
         int(sweeps),
         step,
-        0.2,
+        float(turn),
         float(growth),
         int(patience),
         seed,
