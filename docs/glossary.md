@@ -57,9 +57,22 @@ scaling law
 boundary conditions
   Of the problem solved on a volume: kinematic uniform (`kubc`: the displacements of
   the macroscopic strain on the boundary), static uniform (`subc`: the tractions of the
-  macroscopic stress), `mixed`, and `periodic`. On the same volume the apparent
-  stiffness under `subc` is below the periodic one, itself below that under `kubc`;
-  the three meet as the volume grows ([theory notes](theory.md), §10).
+  macroscopic stress), `mixed`, `periodic`, and {term}`antipodal conditions`. On the same
+  volume the apparent stiffness under `subc` is below the periodic one, itself below that
+  under `kubc`; the three meet as the volume grows ([theory notes](theory.md), §10).
+
+antipodal conditions
+  The {term}`boundary conditions` of a volume symmetric about its centre, a ball say,
+  that couple each point of its boundary to its antipode: the same fluctuation of the
+  displacement, opposite tractions. The mean strain is the macroscopic one whatever the
+  microstructure, periodic or not (Glüge et al. 2012; [theory notes](theory.md), §154).
+
+attenuation
+  The decay of the amplitude of a wave along its path, `exp(-α x)`: `α = -Im k` (nepers
+  per unit length) of its complex wavenumber. The homogenized medium of viscoelastic
+  phases attenuates by dissipation (its inverse quality factor `1/Q = Im M / Re M`); a
+  periodic medium also by scattering, in its band gaps (`wave_attenuation`,
+  `bloch_attenuation`; [theory notes](theory.md), §155).
 
 contrast
   The ratio of a property between two phases. The larger it is, the more iterations the
@@ -233,6 +246,28 @@ hierarchical structure
   levels deep, each in the frame of the members or grains of the level above; its
   effective law comes {term}`level by level <iterated homogenization>`
   ([theory notes](theory.md), §137).
+
+accumulative drawing and bundling
+  A wire drawn, cut into hexagonal elements, stacked into a tube and drawn again, stage
+  after stage: the Cu-Nb conductors of pulsed magnets, millions of niobium filaments in a
+  hierarchy of copper channels of nanometres to micrometres. The model `coextrusion`
+  stacks its section; its scales are homogenized {term}`one after the other <iterated
+  homogenization>`, with the {term}`size effect` of its channels ([theory
+  notes](theory.md), §156). Twisted, its filaments follow nested helices; stacked in cubes
+  rather than bundled, its three-dimensional counterpart is the model
+  `accumulative_stacking`, particles in a hierarchy of walls (§157).
+
+size effect
+  A property that depends on the size of a phase and not only on its fraction: the
+  conductivity of a channel narrower than the mean free path of its electrons (Dingle's
+  law), the yield stress of a channel that its dislocations cross by bowing between its
+  walls (Orowan) ([theory notes](theory.md), §156).
+
+self-consistent scheme
+  The estimate in which each grain, or each phase, is an inclusion in the effective medium
+  itself, solved for it by iteration: Hershey's polycrystal of cubic crystals, the
+  textured polycrystals of drawn wires of elongated grains ([theory notes](theory.md),
+  §156).
 
 iterated homogenization
   The homogenization of a hierarchical structure from its smallest scale up: the

@@ -96,8 +96,9 @@ COUPLED = tuple(COUPLINGS)
 #: The properties of a harmonic regime (:mod:`morphogen.homogenization.harmonic`): the
 #: complex stiffness of viscoelastic phases and the complex conductivity of leaky
 #: dielectrics at the ``frequencies`` of :func:`homogenize`, the effective refractive
-#: index at its ``wavelengths``
-HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index")
+#: index at its ``wavelengths``; the speed and the attenuation of the plane waves of the
+#: homogenized viscoelastic medium (:mod:`morphogen.homogenization.attenuation`)
+HARMONIC = ("dynamic_stiffness", "complex_conductivity", "refractive_index", "wave_attenuation")
 #: The nonlinear magnetostatics of the mesh of a periodic cell
 #: (:mod:`morphogen.homogenization.magnetics`): the magnetization curve of its saturating
 #: phases at the ``applied_fields`` of :func:`homogenize`; and its magnetoelastic coupling
@@ -664,9 +665,13 @@ def homogenize(
     of viscoelastic phases, and ``complex_conductivity``, that of leaky dielectrics
     (``sigma + i omega eps``), at the angular ``frequencies``; ``refractive_index``, the
     effective index of the ``refractive_index`` of the materials at the ``wavelengths``
-    (the long-wavelength limit of optics). ``"<property>.periodic"`` maps to the storage
-    and loss parts of the tensors at each frequency and their scalar entries
-    (:meth:`~morphogen.homogenization.harmonic.HarmonicResponse.to_dict`).
+    (the long-wavelength limit of optics); ``wave_attenuation``, the phase velocity, the
+    attenuation and the inverse quality factor of the plane waves of the homogenized
+    viscoelastic medium (its complex stiffness and mean density: the materials need a
+    density) along the axes, and of the P and S waves of the isotropic part of its
+    stiffness (:mod:`~morphogen.homogenization.attenuation`). ``"<property>.periodic"``
+    maps to the storage and loss parts of the tensors at each frequency and their scalar
+    entries (:meth:`~morphogen.homogenization.harmonic.HarmonicResponse.to_dict`).
     ``magnetization_curve`` (:data:`MAGNETIC`; the tetrahedral mesh of the whole cell,
     periodic): the mean induction and magnetization of each of the ``applied_fields``
     (magnitudes along x, or vectors), the phases linear (their permeability) or saturating
@@ -1135,7 +1140,7 @@ def homogenize(
                     tensor, _ = conductivity_tensor(problem)
                     out[f"{prop}.{bc}"] = {"tensor": tensor, "mean": float(np.trace(tensor) / 3)}
         if named_paths and (not ntfa or ntfa.get("full_field")):
-            if bc not in ("periodic", "kubc"):
+            if bc not in ("periodic", "kubc", "antipodal"):
                 log.info("loading paths skipped for %s conditions", bc)
                 continue
             if isinstance(sample, TriMesh) and bc != "periodic":
@@ -1408,9 +1413,15 @@ def _harmonic(sample, materials, prop, frequencies, wavelengths, grains, orienta
         ).to_dict()
     if frequencies is None:
         raise ValueError(f"{prop}: give the angular frequencies")
-    if prop == "dynamic_stiffness":
+    if prop in ("dynamic_stiffness", "wave_attenuation"):
         if mesh:
             mesh["integration"] = integration or "full"
+        if prop == "wave_attenuation":
+            from morphogen.homogenization.attenuation import wave_attenuation
+
+            return wave_attenuation(sample, materials, frequencies, grains=grains,
+                                    orientations=orientations, tol=tol, maxiter=maxiter,
+                                    **mesh).to_dict()  # fmt: skip
         return harmonic.dynamic_stiffness(sample, materials, frequencies, grains=grains,
                                           orientations=orientations, tol=tol, maxiter=maxiter,
                                           **mesh).to_dict()  # fmt: skip

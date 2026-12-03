@@ -12,7 +12,7 @@ from morphogen.homogenization.elements import tensor_to_voigt
 from morphogen.homogenization.materials import TRANSPORT
 from morphogen.homogenization.solvers import SolveInfo
 
-BOUNDARY_CONDITIONS = ("kubc", "subc", "mixed", "periodic")
+BOUNDARY_CONDITIONS = ("kubc", "subc", "mixed", "periodic", "antipodal")
 _ALIASES = {
     "kubc": "kubc",
     "dirichlet": "kubc",
@@ -27,6 +27,9 @@ _ALIASES = {
     "mtbc": "mixed",
     "periodic": "periodic",
     "pbc": "periodic",
+    "antipodal": "antipodal",
+    "antipodic": "antipodal",
+    "abc": "antipodal",
 }
 
 
@@ -36,7 +39,7 @@ def boundary_condition(name: str) -> str:
     if key not in _ALIASES:
         raise ValueError(
             f"unknown boundary condition {name!r}; use one of {BOUNDARY_CONDITIONS} "
-            "(aliases: dirichlet, utg, neumann, uhf, mbc, mtbc, pbc)"
+            "(aliases: dirichlet, utg, neumann, uhf, mbc, mtbc, pbc, antipodic, abc)"
         )
     return _ALIASES[key]
 

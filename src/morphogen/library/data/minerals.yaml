@@ -1,0 +1,109 @@
+# The minerals of the library of materials of morphoGen (docs/library.md): single crystals
+# of the minerals of rocks and of shells, their elastic constants in the axes of the
+# crystal (Voigt order 11 22 33 23 31 12): cubic; trigonal with the axis c along the axis 3
+# and a diad along the axis 1; orthorhombic in the axes of the diads. At room temperature
+# and pressure. The grains of a rock turn them by their orientations; the Hill average of a
+# crystal is the aggregate of its grains without texture, pores or cracks.
+materials:
+  quartz_crystal:
+    title: alpha-quartz (single crystal)
+    category: crystal
+    description: >-
+      trigonal silica SiO2 (class 32), the mineral of granites, sandstones and quartzites,
+      its axis c along the axis 3 and an axis a (a diad) along the axis 1
+    aliases: [quartz, alpha_quartz]
+    temperature: 25 °C
+    trigonal: 86.74 6.99 11.91 -17.91 107.2 57.94 GPa
+    density: 2648 kg/m^3
+    sources: [bechmann_1958, ogi_2006]
+    note: >-
+      the elastic constants C11, C12, C13, C14, C33, C44 (Bechmann, at constant electric
+      field); the resonance spectroscopy of Ogi et al. gives C11, C12, C13 and C14 within
+      0.12 GPa. The sign of C14 follows the hand of the crystal and of its axes; the Hill
+      average does not.
+
+  calcite_crystal:
+    title: calcite (single crystal)
+    category: crystal
+    description: >-
+      trigonal calcium carbonate CaCO3 (class -3m), the mineral of limestones and marbles
+      and of the shells of many organisms, its axis c along the axis 3 and a diad along the
+      axis 1
+    aliases: [calcite]
+    temperature: 25 °C
+    trigonal: 149.4 57.9 53.5 -20.0 85.2 34.1 GPa
+    density: 2710 kg/m^3
+    sources: [chen_2001]
+    note: >-
+      the elastic constants C11, C12, C13, C14, C33, C44 by Brillouin spectroscopy at room
+      conditions (Chen et al.), in agreement with the earlier ultrasonic ones.
+
+  aragonite_crystal:
+    title: aragonite (single crystal)
+    category: crystal
+    description: >-
+      orthorhombic calcium carbonate CaCO3, the mineral of nacre and of corals, in the axes
+      of its diads
+    aliases: [aragonite]
+    temperature: 25 °C
+    orthorhombic: 171.1 60.3 27.8 110.1 41.9 98.4 39.3 24.2 40.2 GPa
+    density: 2930 kg/m^3
+    sources: [liu_2005]
+    note: >-
+      the elastic constants C11, C12, C13, C22, C23, C33, C44, C55, C66 of a natural crystal
+      by Brillouin spectroscopy (Liu et al.).
+
+  olivine_crystal:
+    title: olivine of San Carlos (single crystal)
+    category: crystal
+    description: >-
+      orthorhombic (Mg0.9Fe0.1)2SiO4, the mineral of the upper mantle (peridotites,
+      dunites), in the axes a, b, c of its cell
+    aliases: [olivine, san_carlos_olivine]
+    temperature: 25 °C
+    orthorhombic: 320.5 68.1 71.6 196.5 76.8 233.5 64.0 77.0 78.7 GPa
+    density: 3355 kg/m^3
+    sources: [abramson_1997]
+    note: >-
+      the elastic constants C11, C12, C13, C22, C23, C33, C44, C55, C66 at 1 bar: the
+      intercepts of their linear fits to 17 GPa by impulsive stimulated scattering
+      (Abramson et al.).
+
+  corundum_crystal:
+    title: corundum, sapphire (single crystal)
+    category: crystal
+    description: >-
+      trigonal alpha-alumina Al2O3 (class -3m), sapphire, its axis c along the axis 3 and a
+      diad along the axis 1
+    aliases: [sapphire]
+    temperature: 25 °C
+    trigonal: 496.8 163.6 110.9 -23.5 498.1 147.4 GPa
+    density: 3986 kg/m^3
+    sources: [wachtman_1960]
+    note: >-
+      the elastic constants C11, C12, C13, C14, C33, C44 of a synthetic crystal at room
+      temperature by a resonance method (Wachtman et al.). Its Hill average, a Young's
+      modulus of 403 GPa (Voigt 408, Reuss 397 GPa), is 3 % below that of the sintered
+      alumina of the library (416 GPa), which lies above even the Voigt bound of the crystal.
+
+  periclase_crystal:
+    title: periclase, magnesia (single crystal)
+    category: crystal
+    description: cubic magnesium oxide MgO, of the lower mantle and of refractories
+    aliases: [periclase, mgo_crystal]
+    temperature: 27 °C
+    cubic: 297.4 95.5 156.2 GPa
+    density: 3584 kg/m^3
+    sources: [spetzler_1969]
+    note: the elastic constants C11, C12, C44 at 300 K (Spetzler).
+
+  halite_crystal:
+    title: halite, rock salt (single crystal)
+    category: crystal
+    description: cubic sodium chloride NaCl, the mineral of rock salt and of salt domes
+    aliases: [halite, nacl]
+    temperature: 27 °C
+    cubic: 48.7 12.4 12.6 GPa
+    density: 2165 kg/m^3
+    sources: [kittel_2005]
+    note: the adiabatic elastic constants C11, C12, C44 at 300 K (Kittel).

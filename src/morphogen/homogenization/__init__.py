@@ -14,6 +14,11 @@ Two solvers, chosen by the representation of the sample:
   (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love, and the
   Bloch waves of the cell (:func:`~morphogen.homogenization.bloch.plate_band_structure`).
 
+Under a harmonic excitation the viscoelastic phases have complex moduli
+(:mod:`morphogen.homogenization.harmonic`), and the homogenized medium attenuates its
+waves (:mod:`morphogen.homogenization.attenuation`: the plane waves of its complex
+stiffness, and the damped Bloch waves of the cell that also scatter).
+
 All solve linear elasticity (with thermal expansion) and the transport phenomena of a
 scalar potential: heat and electrical conduction, dielectrics, magnetostatics and
 diffusion (:data:`~morphogen.homogenization.materials.TRANSPORT`). The strong couplings
@@ -67,6 +72,14 @@ from morphogen.homogenization.apparent import (
     make_problem,
     stiffness_tensor,
     thermal_expansion,
+)
+from morphogen.homogenization.attenuation import (
+    BlochAttenuation,
+    WaveAttenuation,
+    bloch_attenuation,
+    laminate_bloch,
+    plane_waves,
+    wave_attenuation,
 )
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.beremin import Beremin, path_beremin
@@ -163,6 +176,7 @@ __all__ = [
     "BandStructure",
     "Beremin",
     "Bifurcation",
+    "BlochAttenuation",
     "CoupledProblem",
     "Coupling",
     "Crossland",
@@ -200,6 +214,7 @@ __all__ = [
     "Solution",
     "SpaceFrame",
     "Viscoelasticity",
+    "WaveAttenuation",
     "XFEMElasticProblem",
     "XFEMThermalProblem",
     "YieldLineMoments",
@@ -209,6 +224,7 @@ __all__ = [
     "apparent_conductivity",
     "apparent_shear_modulus",
     "band_structure",
+    "bloch_attenuation",
     "boundary_condition",
     "bounds",
     "brillouin_path",
@@ -223,6 +239,7 @@ __all__ = [
     "homogenized_buckling",
     "isotropic_projection",
     "isotropy_errors",
+    "laminate_bloch",
     "laminate_buckling",
     "laminate_waves",
     "long_wavelength_speeds",
@@ -238,6 +255,7 @@ __all__ = [
     "path_fatigue",
     "permeability_tensor",
     "plane_permeability",
+    "plane_waves",
     "plate_band_structure",
     "plate_buckling",
     "plate_cell",
@@ -256,4 +274,5 @@ __all__ = [
     "swelling_tensor",
     "thermal_expansion",
     "train_ntfa",
+    "wave_attenuation",
 ]

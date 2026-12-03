@@ -77,3 +77,58 @@ morphogen fit out/rve_crystal_plasticity_fft --property tension.S11@3   # again,
 ```
 
 The template `rve_multiphysics` gives the RVE sizes of several physics at once.
+
+## Spherical volume elements
+
+A microstructure that is not periodic has no periodic conditions: kinematic conditions
+stiffen a small cube, static ones soften it, and periodic conditions forced on a window
+whose opposite faces differ give the cube's shape to its stiffness, a cubic anisotropy
+that an isotropic material does not have. Glüge, Weber and Bertram (2012) cut balls
+instead, and couple each point of their sphere to its antipode, whose normal is opposite:
+the **antipodal conditions** (`antipodal`, aliases `antipodic`, `abc`), the same
+fluctuation at `x` and `2c - x`, opposite tractions there. The mean strain is the
+macroscopic one and Hill's lemma holds for any microstructure; the stiffness lies between
+those of the static and the kinematic conditions; the ball has no edges, no corners and
+19 % less surface than a cube of its volume ([theory §154](theory.md)).
+
+```python
+import morphogen as mg
+from morphogen.homogenization import homogenize
+from morphogen.homogenization.materials import Material
+from morphogen.rve.spherical import shape_study, spherical_window
+
+spheres = mg.get_model("hardcore_spheres")(radius=0.5, volume_fraction=0.3)
+micro = spheres.generate(mg.Domain.cube(12.0, periodic=False), seed=7)
+materials = {0: Material(young=5000.0, poisson=0.4), 1: Material(young=50000.0, poisson=0.3)}
+
+ball = spherical_window(micro, 3.0, divisions=18)  # a TetMesh of a ball
+res = homogenize(ball, materials, bcs=("antipodal", "kubc", "subc"), properties=["stiffness"])
+
+# balls and cubes at the same centres; per shape, condition and size:
+study = shape_study(micro, materials, [1.0, 2.0, 3.0], realizations=10, element_size=1 / 6)
+for g in study.groups():
+    print(g["shape"], g["bc"], g["size"], g["young_modulus_mean"], g["mean_zener_ratio"])
+    print(g["mean_log_anisotropy"], g["mean_cubic_log_anisotropy"])
+```
+
+* `morphogen.mesh.ball_mesh(radius, divisions, centre=..., order=1|2)`: a mesh of the
+  ball symmetric with respect to its centre (every node of the sphere has its antipode;
+  10-node elements put the sphere's mid-edge nodes on it). The averages are taken over
+  the volume of the mesh, recorded with it.
+* The antipodal conditions apply to any mesh of a region symmetric with respect to its
+  centre: a ball, a box (the Kuhn triangulation of `cubic_window` matches its antipodes
+  exactly), with linear, thermal (any transport) and nonlinear problems (loading paths,
+  small or finite strains). Where the nodes of the surface do not match their antipodes,
+  they are interpolated in the faces, an approximation reported in the log.
+* `spherical_window` and `cubic_window` cut a ball or a cube out of a microstructure,
+  each element in the phase at its centroid; `shape_study` solves the balls (antipodal,
+  kubc, subc) and the cubes (periodic, antipodal, kubc, subc) at the same random centres
+  and the same element size, optionally keeping only the windows whose fraction is
+  within a tolerance of a target (Glüge et al.: 0.3 within 0.005).
+* `log_anisotropy` and `cubic_log_anisotropy` (`morphogen.homogenization.postprocess`)
+  measure the anisotropy of a stiffness: 0 for isotropy, at most 1, unchanged by a
+  scaling, an inversion and a rotation; `a_c`, what is left once the cubic anisotropy of
+  given axes is removed. A cube under periodic conditions has `a` several times `a_c`
+  (its anisotropy is cubic) and a Zener ratio below 1; a ball does not.
+* `study.series_rows()` feeds the statistical analysis of the sizes
+  (`morphogen.rve.study.series_from_rows`, one series per shape and condition).
