@@ -364,25 +364,25 @@ from morphogen.models import BoneRemodelling
 # trabecular bone of a vertebra (Dunlop et al. 2009; Hartmann et al. 2011), in mm and years:
 # cells of 17 um, 1.7 MPa along z, a dense start; the probabilities of the linear rule ten
 # times those of the articles (the same balance, ten times fewer steps)
-model = BoneRemodelling(cell_size=0.017, resorption=0.1, slope=1e-4, steps=200,
-                        solve_every=2, smoothing=1.0)
-micro = model.generate(mg.Domain.cube(0.544, unit="mm"), seed=1)   # about 40 s
-print(micro.summary())             # BV/TV 0.32 after 76 years, mean age 3.9 years
+model = BoneRemodelling(
+    cell_size=0.017, resorption=0.1, slope=1e-4, steps=200, solve_every=2, smoothing=1.0
+)
+micro = model.generate(mg.Domain.cube(0.544, unit="mm"), seed=1)  # about 40 s
+print(micro.summary())  # BV/TV 0.32 after 76 years, mean age 3.9 years
 history = micro.attributes["history"]  # BV/TV, BS/TV (79 to 47 /mm: coarsening), events
-ages = micro.age_image()           # years since the deposition of each packet, NaN elsewhere
-calcium, density = micro.bmdd()    # the BMDD (wt% Ca)
+ages = micro.age_image()  # years since the deposition of each packet, NaN elsewhere
+calcium, density = micro.bmdd()  # the BMDD (wt% Ca)
 fabric = mg.analysis.fabric_tensor(micro.voxelize(shape=64))  # main axis z, degree 0.51
-frames = model.evolution(micro.domain, seed=1, frames=10)    # (runs the remodelling again)
+frames = model.evolution(micro.domain, seed=1, frames=10)  # (runs the remodelling again)
 
 # prisms along the load (a plane lattice loaded along its extrusion): A_ss of the closed form
-prisms = BoneRemodelling(dimension=2, axis=2, stress=-3.0, resorption=0.1, slope=1e-4,
-                         steps=400)
+prisms = BoneRemodelling(dimension=2, axis=2, stress=-3.0, resorption=0.1, slope=1e-4, steps=400)
 p = prisms.generate(mg.Domain(size=(48.0, 48.0, 1.0)), seed=2)
 print(prisms.theory()["steady_fraction"])  # 0.199 for flat surfaces; 0.407 with the roughness
 
 # the control: bone renewed at random, exponential ages, the reference BMDD
 control = BoneRemodelling(rule="random", resorption=0.02, steps=800, dimension=2)
-print(control.theory())            # mean age 4 years, BMDD peak 23.0 wt% Ca, 3.0 wide
+print(control.theory())  # mean age 4 years, BMDD peak 23.0 wt% Ca, 3.0 wide
 ```
 
 ```yaml
@@ -698,36 +698,52 @@ from morphogen.models.staggered import InterfaceLaw
 
 # a statistical volume element of nacre-like tablets (Abid et al. 2018): 60 x 60 tablets of
 # aspect ratio 10, Delta rho / rho_bar = 0.05
-nacre = mg.models.StaggeredComposite(tablet_length=10.0, tablet_thickness=1.0,
-                                     interface_thickness=0.1, end_gap=0.0, disorder=0.05)
+nacre = mg.models.StaggeredComposite(
+    tablet_length=10.0, tablet_thickness=1.0, interface_thickness=0.1, end_gap=0.0, disorder=0.05
+)
 micro = nacre.generate(mg.Domain(size=(600.0, 66.0, 1.0)), seed=1)
-print(micro.statistics())        # aspect ratios 10 on average (exact), spread 0.50
-print(micro.shear_lag().ratio)   # 0.984: E / E0, rigid tablets (Fig. 13a of Abid: 0.99)
-print(nacre.theory()["modulus_ratio"])   # 1: the regular running bond
+print(micro.statistics())  # aspect ratios 10 on average (exact), spread 0.50
+print(micro.shear_lag().ratio)  # 0.984: E / E0, rigid tablets (Fig. 13a of Abid: 0.99)
+print(nacre.theory()["modulus_ratio"])  # 1: the regular running bond
 
 # columnar nacre: E / E0 = 4 kappa (1 - kappa) = 0.75 for kappa = 1/4 (Eq. 8)
-columnar = mg.models.StaggeredComposite(arrangement="columnar", overlap=0.25,
-                                        tablet_length=10.0, tablet_thickness=1.0,
-                                        interface_thickness=0.1, end_gap=0.0)
+columnar = mg.models.StaggeredComposite(
+    arrangement="columnar",
+    overlap=0.25,
+    tablet_length=10.0,
+    tablet_thickness=1.0,
+    interface_thickness=0.1,
+    end_gap=0.0,
+)
 print(columnar.theory()["modulus_ratio"], columnar.theory()["strength_ratio"])  # 0.75, 0.5
 
 # beyond the yield of the interfaces (Abid et al., Fig. 2b): the two-row cell of Fig. 5c
-law = InterfaceLaw(shear_modulus=100.0, yield_stress=3.5, hardening=6.0,
-                   softening_strain=1.5, ultimate_strain=2.0)
-cell = mg.models.StaggeredComposite(arrangement="columnar", overlap=0.4, tablet_length=4.0,
-                                    tablet_thickness=1.0, interface_thickness=1 / 9,
-                                    end_gap=0.0).regular_cell()
+law = InterfaceLaw(
+    shear_modulus=100.0, yield_stress=3.5, hardening=6.0, softening_strain=1.5, ultimate_strain=2.0
+)
+cell = mg.models.StaggeredComposite(
+    arrangement="columnar",
+    overlap=0.4,
+    tablet_length=4.0,
+    tablet_thickness=1.0,
+    interface_thickness=1 / 9,
+    end_gap=0.0,
+).regular_cell()
 curve = cell.tension(law)
-print(curve.peak_stress, curve.ductility)   # 18.0 MPa, r = 0.769 (Eq. 17)
+print(curve.peak_stress, curve.ductility)  # 18.0 MPa, r = 0.769 (Eq. 17)
 
 # the mineral platelets of the collagen fibril by FFT, against Eq. 5 (nm, GPa)
-platelets = mg.models.StaggeredComposite(tablet_length=60.0, tablet_thickness=2.0,
-                                         interface_thickness=2.0, end_gap=2.0, disorder=0.05)
+platelets = mg.models.StaggeredComposite(
+    tablet_length=60.0, tablet_thickness=2.0, interface_thickness=2.0, end_gap=2.0, disorder=0.05
+)
 domain = mg.Domain(size=(186.0, 184.0, 0.5), unit="nm")
 image = platelets.generate(domain, seed=7).voxelize(voxel_size=0.5)
-res = homogenize(image, {0: Material(young=0.26, poisson=0.3),
-                         1: Material(young=100.0, poisson=0.3)}, properties=["stiffness"])
-print(res["stiffness.periodic"]["E1"])                          # 13.0 GPa
+res = homogenize(
+    image,
+    {0: Material(young=0.26, poisson=0.3), 1: Material(young=100.0, poisson=0.3)},
+    properties=["stiffness"],
+)
+print(res["stiffness.periodic"]["E1"])  # 13.0 GPa
 print(platelets.tension_shear(100.0, 0.26, 0.1, domain)["modulus"])  # 9.2 GPa (Eq. 5)
 ```
 
@@ -790,12 +806,24 @@ print(micro.statistics()["crossing_angle"])  # 90.0 degrees
 print(micro.phase_fractions())  # {1: 0.489, 2: 0.511}, exact
 
 # laths of aragonite (GPa, Liu et al. 2005), each turned by its label
-aragonite = Material.anisotropic([
-    [171.1, 60.3, 27.8, 0, 0, 0], [60.3, 110.1, 41.9, 0, 0, 0], [27.8, 41.9, 98.4, 0, 0, 0],
-    [0, 0, 0, 39.3, 0, 0], [0, 0, 0, 0, 24.2, 0], [0, 0, 0, 0, 0, 40.2]])
+aragonite = Material.anisotropic(
+    [
+        [171.1, 60.3, 27.8, 0, 0, 0],
+        [60.3, 110.1, 41.9, 0, 0, 0],
+        [27.8, 41.9, 98.4, 0, 0, 0],
+        [0, 0, 0, 39.3, 0, 0],
+        [0, 0, 0, 0, 24.2, 0],
+        [0, 0, 0, 0, 0, 40.2],
+    ]
+)
 image = micro.voxelize(voxel_size=2.0)
-res = homogenize(image, {1: aragonite, 2: aragonite}, properties=["stiffness"],
-                 grains=micro.labels(grid=image.grid()), orientations=micro.orientations)
+res = homogenize(
+    image,
+    {1: aragonite, 2: aragonite},
+    properties=["stiffness"],
+    grains=micro.labels(grid=image.grid()),
+    orientations=micro.orientations,
+)
 print(res["stiffness.periodic"]["E1"])  # 112.0 GPa by FFT
 shell = micro.laminate_stiffness(aragonite)["shell"]  # the laminate of laminates
 print(1.0 / np.linalg.inv(shell)[0, 0])  # 112.5 GPa
@@ -833,8 +861,11 @@ from morphogen.models.tubules import short_fibre_modulus
 # section, in intertubular dentin (Meyers et al. 2008; Zlotnikov et al. 2017), um and GPa
 dentin = mg.models.Tubules(tubule_size=2.5, tubule_fraction=0.2, lumen_ratio=0.4, sectors=1)
 micro = dentin.generate(mg.Domain(size=(25.0, 25.0, 0.5), unit="um"), seed=1)
-materials = {0: Material(young=20.0, poisson=0.3), 1: Material(young=45.0, poisson=0.3),
-             2: Material(void=True)}
+materials = {
+    0: Material(young=20.0, poisson=0.3),
+    1: Material(young=45.0, poisson=0.3),
+    2: Material(void=True),
+}
 print(micro.phase_fractions())  # {0: 0.804, 1: 0.165, 2: 0.031}, exact
 print(micro.axial_modulus(materials))  # 23.50 GPa along the tubules
 image = micro.voxelize(voxel_size=0.1)
@@ -879,8 +910,9 @@ from morphogen.models.foam_core import foam_filled_buckling, local_buckling_stre
 
 # the quill of the American porcupine (Wang et al. 2016), in micrometres: a/t = 23.3, cells
 # 45 um wide next to the cortex and 81 um at the centre, walls of 4 um
-quill = mg.models.FoamCoreTube(radius=800.0, cortex_thickness=33.6, cell_size=45.0,
-                               wall_thickness=4.0, size_gradient=0.8)
+quill = mg.models.FoamCoreTube(
+    radius=800.0, cortex_thickness=33.6, cell_size=45.0, wall_thickness=4.0, size_gradient=0.8
+)
 micro = quill.generate(mg.Domain(size=(1600.0, 1600.0, 5.0), unit="um"), seed=1)
 print(micro.phase_fractions())  # {0: 0.833, 1: 0.0646, 2: 0.1025}, exact
 print(micro.statistics()["n_cells"], micro.statistics()["size_ratio"])  # 698 cells, 1.56
@@ -923,27 +955,37 @@ and Levin's relation of the swelling of filled cells (theory notes, "Swelling ho
 ```python
 import numpy as np
 from morphogen.homogenization import Material, homogenize
-from morphogen.models.swelling import (KEEL_CELLS, cell_for_anisotropy, cell_from_extents,
-                                       cyclic_polygon, levin_expansion)
+from morphogen.models.swelling import (
+    KEEL_CELLS,
+    cell_for_anisotropy,
+    cell_from_extents,
+    cyclic_polygon,
+    levin_expansion,
+)
 
 # the wet cells of the keel (Harrington et al. 2011, Table 1), um: the hexagon of their
 # lengths whose anisotropy of Gibson and Ashby is the 30 of the article (Eq. 1)
 wet = KEEL_CELLS["wet"]
 r, angle = cell_for_anisotropy(30.0, wet["Y"] / wet["X"])
 h, l, _ = cell_from_extents(wet["X"], wet["Y"], r)
-print(f"{r:.3f} {angle:.2f} {h:.2f} {l:.2f}")       # 3.764 42.36 62.15 16.51
-keel = mg.models.SwellingHoneycomb(wall_length=l, length_ratio=r, angle=angle,
-                                   wall_thickness=2.0, fill=True)
+print(f"{r:.3f} {angle:.2f} {h:.2f} {l:.2f}")  # 3.764 42.36 62.15 16.51
+keel = mg.models.SwellingHoneycomb(
+    wall_length=l, length_ratio=r, angle=angle, wall_thickness=2.0, fill=True
+)
 theory = keel.theory()
-print(f"{theory['anisotropy']:.1f} {theory['volume_fraction']:.4f}")   # 30.0 0.1045
+print(f"{theory['anisotropy']:.1f} {theory['volume_fraction']:.4f}")  # 30.0 0.1045
 # one period (four cells), the swollen CIL filling them and swelling by a unit strain
 micro = keel.generate(mg.Domain(size=(*keel.period, 0.5), unit="um"), seed=1)
 image = micro.voxelize(voxel_size=0.5)
-materials = {1: Material(young=1.0, poisson=0.3),                     # walls, GPa
-             2: Material(young=0.01, poisson=0.45, expansion=1.0)}    # the CIL
+materials = {
+    1: Material(young=1.0, poisson=0.3),  # walls, GPa
+    2: Material(young=0.01, poisson=0.45, expansion=1.0),
+}  # the CIL
 res = homogenize(image, materials, properties=["stiffness", "thermal_expansion"])
-print(np.diag(res["thermal_expansion.periodic"]["tensor"]).round(3))   # [-0.117  2.172  0.121]
-print(f"{res['stiffness.periodic']['E1']:.4f} {res['stiffness.periodic']['E2']:.4f}")  # 0.0699 0.0261
+print(np.diag(res["thermal_expansion.periodic"]["tensor"]).round(3))  # [-0.117  2.172  0.121]
+print(
+    f"{res['stiffness.periodic']['E1']:.4f} {res['stiffness.periodic']['E2']:.4f}"
+)  # 0.0699 0.0261
 fractions = {k: float(np.mean(image.data == k)) for k in (1, 2)}
 compliance = np.linalg.inv(res["stiffness.periodic"]["tensor"])
 print(levin_expansion(compliance, materials, fractions)[:3].round(3))  # the same: two phases
@@ -951,7 +993,7 @@ print(levin_expansion(compliance, materials, fractions)[:3].round(3))  # the sam
 # the T tile of Guiducci et al. (2015) inflated with walls of fixed lengths: its cyclic
 # hexagon encloses 57 % more
 radius, area = cyclic_polygon([1, 1, 3, 1, 1, 3])
-print(f"{radius:.4f} {area / 4 - 1:.3f}")           # 1.7808 0.574
+print(f"{radius:.4f} {area / 4 - 1:.3f}")  # 1.7808 0.574
 ```
 
 The walls turn the isotropic swelling of the CIL into an opening of the cells across their
@@ -984,24 +1026,31 @@ from morphogen.models.graded import power_law_rigidity_ratio
 # square of the radius, 0.6 (r / R)^2, in 8 rings around z
 stem = mg.models.Graded(
     model={"type": "tpms", "surface": "gyroid", "cell_size": 1.0, "volume_fraction": 0.3},
-    parameter="volume_fraction", profile="power", values=[0.0, 0.6], bands=8, radial=True,
+    parameter="volume_fraction",
+    profile="power",
+    values=[0.0, 0.6],
+    bands=8,
+    radial=True,
 )
 micro = stem.generate(mg.Domain(size=(16.0, 16.0, 1.0)), seed=1)
 rings = micro.band_fractions(shape=(151, 151, 9))[1]  # the rings, on 9.4 voxels per cell
 print(stem.band_values().round(3))  # [0.002 0.021 0.059 0.115 0.19 0.284 0.396 0.527]
-print(rings.round(3))               # [0.002 0.022 0.058 0.115 0.191 0.284 0.397 0.528]
+print(rings.round(3))  # [0.002 0.022 0.058 0.115 0.191 0.284 0.397 0.528]
 print(micro.bending_gain(2.5, densities=rings))  # 2.456: EI / EI_uniform, E as rho^2.5
 print(power_law_rigidity_ratio(2.5))  # 2.514 = 2^3.5 / 4.5, as the rings thin
 
 # the tubules of a hoof wall, denser towards its outer face (Liu et al. 2017, Fig. 7d)
 hoof = mg.models.Graded(
     model={"type": "tubules", "tubule_size": 220.0, "aspect_ratio": 1.57, "lumen_ratio": 0.25},
-    parameter="tubule_fraction", profile="steps", values=[0.25, 0.35, 0.45], axis=0,
+    parameter="tubule_fraction",
+    profile="steps",
+    values=[0.25, 0.35, 0.45],
+    axis=0,
 )
 wall = hoof.generate(mg.Domain(size=(3000.0, 3000.0, 5.0), unit="um"), seed=1)
 print(wall.phase_fractions())  # {0: 0.65, 1: 0.328, 2: 0.022}
 bands = wall.band_fractions(voxel_size=10.0)
-print(bands[1] + bands[2])     # [0.235 0.342 0.435]: the tubules of each band
+print(bands[1] + bands[2])  # [0.235 0.342 0.435]: the tubules of each band
 print(wall.n_labels, wall.orientations.shape)  # 3513 labels and their orientations
 ```
 
