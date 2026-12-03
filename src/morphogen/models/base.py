@@ -91,8 +91,8 @@ def _convert(kind: str, value: Any, name: str):
             return float(value)
         if kind == "int":
             return _int(value)
-        if kind == "ints":
-            return tuple(_int(v) for v in value)
+        if kind == "ints":  # one number: the list of that number
+            return (_int(value),) if np.ndim(value) == 0 else tuple(_int(v) for v in value)
         if kind == "bool":
             if not isinstance(value, bool):
                 raise TypeError
@@ -103,7 +103,11 @@ def _convert(kind: str, value: Any, name: str):
             if np.ndim(value) == 0:
                 return float(value)
             return tuple(float(v) for v in value)
-        if kind == "floats":
+        if kind == "floats":  # one number: the list of that number
+            if np.ndim(value) == 0:
+                if isinstance(value, (bool, str)):
+                    raise TypeError
+                return (float(value),)
             return tuple(float(v) for v in value)
     except (TypeError, ValueError) as exc:
         detail = f" ({exc})" if str(exc) else ""

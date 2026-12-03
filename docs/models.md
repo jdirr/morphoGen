@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 55 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 69 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -108,6 +108,17 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `bouligand` | Twisted plywoods of fibres (arthropod cuticles, fish scales), periodic fibre families |
 | `honeycomb` | Prismatic cells: hexagonal, square or random honeycombs; softwood with radial files, growth rings and rays; the honeycombs and wood without rays meshed exactly in their plane, their lumens polygons |
 | `osteons` | Haversian bone: osteons with canals and cement lines, remodelled one after another (dead leaves) |
+| `tissue_growth` | Bone tissue grown into the pores of a scaffold at a rate proportional to the curvature of its surface where it is concave (Rumpler et al., Bidan et al.): built-in channels of circular, square, triangular, hexagonal or cross-shaped section, spherical cavities, or the pores of any model (honeycombs, TPMS, lattices, osteon canals); the age of the tissue kept, to grade its properties |
+| `bone_remodelling` | Trabecular bone shaped by its remodelling (Weinkamer et al., Dunlop et al., Hartmann et al.): packets of bone exchanged at random at the surface of a lattice of bone and marrow, resorbed at random and deposited with a probability set by the mechanical stimulus of their bone neighbours (the linear, step, Frost and linear 2 rules of Dunlop et al. 2009), the strains by the FFT solver under a macroscopic stress; from a dense block, a column or any model; the age and the calcium content of each packet (the BMDD), the history of BV/TV, BS/TV and the remodelling events; the closed forms of the steady state and of a renewal at random |
+| `prismatic_layer` | The prismatic layer of mollusc shells (*Pinna nobilis*): calcite prisms in organic walls whose sections normal to the growth axis coarsen as a two-dimensional polycrystal under normal grain growth (threshold dynamics, the interfaces finer than the cells), the height playing the role of time: the mean area grows linearly with the height at a given rate, the smaller prisms lose their sides, taper and end, the distribution of the radius over its mean stays the same; each prism labelled, a crystal of calcite about the growth axis (Bayerlein et al. 2014) |
+| `wood_cells` | Wood cells along the grain, tracheids in radial files or hexagonal fibres, whose double walls are a compound middle lamella and the S1, S2, S3 layers of each cell wound at their microfibril angles: a label per layer of each face of each cell, its orientation turning a transversely isotropic layer along its fibrils (right-handed helices, mirrored across each wall); growth rings, bands of ray cells, vessels; exact layer fractions and the axial modulus of the walls in closed form |
+| `tesserae` | Tessellated cartilage of sharks and rays: a mat of mineralized tiles (regular hexagons, squares or triangles, Voronoi or Laguerre cells) joined by fibrous joints, each joint a label whose fibres run normal to its edge, over a cartilage core and under the perichondrium; the area fractions and the modified rule of mixtures of Jayasankar et al. (2017) |
+| `suture` | Sutures of the turtle shell and the skull: bony plates joined along an interdigitated waveform (zigzag, trapezoid, sine, jigsaw, self-similar teeth) by a seam of collagen, inclined through the plates, the bone graded beside it; the locking of the teeth (Krauss et al. 2009) and two closed forms of the compliance of thin seams |
+| `staggered_composite` | Staggered tablets or platelets in a thin compliant matrix, the tension-shear chain of nacre and of the mineralized collagen fibril: running bond, columnar, stepped (the Hodge-Petruska array of collagen) and sheet arrangements with the positional disorder of Abid et al. (2018), end gaps of matrix or of a filler phase, in 2D or in 3D; the exact fractions, the statistics of each realization, its shear-lag modulus (a network of one degree of freedom per tablet, elastic or beyond the yield of its interfaces) and the closed forms of Abid et al. and of Jäger and Fratzl |
+| `crossed_lamellar` | Crossed-lamellar structure of mollusc shells: macrolayers 0/90 through the thickness of the shell (the 0/90/0 of the conch), first-order lamellae of random thicknesses with wavy boundaries, laths (second-order lamellae) dipping by +/- the dip in turn from one lamella to the next, organic matter between the lamellae and between the laths; the frame of each lath for anisotropic crystals, the exact fractions, the statistics of each realization and its stiffness as a laminate of laminates |
+| `tubules` | Aligned tubules in an intertubular matrix, the hoof wall, horn and dentin: elliptical tubules placed without overlap (random sequential addition), with a fraction graded across the section, each a lumen in a wall of concentric lamellae whose filaments wind in helices; the frame of each sector of each lamella for anisotropic keratin, the exact fractions, the rule of mixtures along the tubules and the nested composite cylinders across them, the short-fibre modulus of Kitchener and Vincent |
+| `foam_core_tube` | Foam-core tubes, the porcupine quills, the rachis of feathers and the toucan beak: a cortex of layers of fibres (around the tube, along it or in helices), circular or a rounded rectangle, around a foam of cells closed in the section that grow towards the centre (the Laguerre cells of a random sequential addition), with radial stiffeners; the frame of each sector of each layer for anisotropic keratin, the exact fractions and section moments, the rule of mixtures along the tube, the local buckling of Eq. 9 of Wang et al. and of Karam and Gibson with the foam, the closed-cell foams of Gibson and Ashby |
+| `swelling_honeycomb` | Swelling honeycombs, the hygroscopic keels of ice plant seed capsules and the pressurized or swelling honeycombs they inspired: the hexagonal cells of Gibson and Ashby (re-entrant cells, diamond cells), their walls lined or filled by a swelling layer, the height of the cells graded across the section; the exact fractions, the moduli of Gibson and Ashby and the anisotropy of Harrington et al., the cyclic polygons that end the inflation of cells with inextensible walls, the eigenstrains of the Born lattice and the Laplace law of Guiducci et al., Levin's relation of the swelling of filled cells |
 
 ### Combinations and nested models
 
@@ -119,6 +130,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `cox_spheres` | Spheres clustered in the phase 1 of another model: Cox models of nanocomposites (particles in aggregates), hard-core or not |
 | `coating` | A coating (interphase) around the phase 1 of any model, or a shell inside it: hollow spheres, fibres and struts, core–shell particles |
 | `hierarchy` | Models nested in the phases of others at any number of scales, four or five deep: lattices whose struts are lattices, porous walls, fibres of fibrils, grains of lamellae; each level any model, in the frame of the members or grains of the level above; homogenized level by level |
+| `graded` | A model of the registry whose number varies across the domain, the functional gradients of biological materials (Liu et al. 2017): linear, power, exponential, stepwise and sigmoidal profiles along an axis or along the radius, each slab or ring a realization of the model at its value, the bands sharing their germs, cells and fields or drawn each on its own; the phases, labels and implicit functions of the bands glued where a phase crosses their faces, the fractions of the bands and the flexural rigidity of radially graded sections (the palm stem, 2^(n+1)/(n+2)) |
 | `accumulative_stacking` | The three-dimensional counterpart of the bundling of wires: `stack^3` elements (a ball or a cube of the particle phase in a cube of the matrix) stacked `stages` times, `stack^(3 stages)` particles in a hierarchy of walls (W-0 between the particles, W-k between the stacks of stage k, the can), the sizes from the volume fractions; without a can a periodic sample |
 
 ### Shapes of Microgen
@@ -245,6 +257,810 @@ cortical = mg.models.Osteons(radius=100.0, coverage=0.65, cement_thickness=4.0)
 tree = mg.models.BranchingNetwork(n_attractors=3000, step=0.02, murray_exponent=3.0)
 print(cortical.theory())  # exact fractions of the four phases (dead leaves)
 ```
+
+## Biological materials
+
+Eleven models follow the structures of biological materials and the processes that make
+them: bone tissue grown into the pores of a scaffold, trabecular bone shaped by its
+remodelling, the prismatic layer of shells, the layered walls of wood cells, the
+tessellated cartilage of sharks and rays, the sutures of skulls and shells, the staggered
+tablets of nacre and of the collagen fibril, the crossed lamellae of mollusc shells, and
+the tubules of hoof, horn and dentin, the foam-core tubes of quills, feathers and beaks,
+and the swelling cells of the keels of ice plants; any model can be graded across a
+section as they are. Each is checked against the closed forms and the measurements of
+the articles it follows (theory notes §158 to §162, §164 to §170); the small-angle
+scattering of their images
+([measures](measures.md)) gives the T parameter of their particles and the orientation of
+their fibres.
+
+### Tissue grown in the pores of scaffolds
+
+Cells cultured on a scaffold lay down tissue in the concave corners of its pores, not on
+its flat or convex parts: the surface of the tissue moves into the pore at `rate` times its
+curvature where it is concave (theory notes, *Tissue grown in the pores of scaffolds*). In
+the plane every convex pore then gains tissue at `2 pi rate` whatever its shape and size,
+a cross twice faster at first; in space the speed is set by the sum of the principal
+curvatures. The realization has three phases (medium, scaffold, tissue) and keeps the age
+of the tissue, the time since its surface passed each point, to grade its properties.
+
+```python
+import math
+
+import morphogen as mg
+from morphogen.models import TissueGrowth
+
+# the square channels of Bidan et al. (2013), in mm and days: 0.020 mm^2 a day per pore
+square = TissueGrowth(
+    pore="square",
+    pore_size=1.571,
+    spacing=2.5,
+    rate=0.020 / (2 * math.pi),
+    time=21.0,
+    lag=4.0,
+    cell_size=0.03125,
+)
+micro = square.generate(mg.Domain(size=(5.0, 5.0, 0.03125), unit="mm"))
+print(micro.summary(), square.theory()["tissue_area"])  # 0.34 mm^2 per pore at day 21
+age = micro.age_image(shape=320)  # days since the surface passed, NaN elsewhere
+frames = square.evolution(micro.domain, frames=8)  # the phases along the culture
+
+# crosses grow twice faster at first; spheres in space; the pores of any model
+cross = TissueGrowth(pore="cross", pore_size=1.571, spacing=2.5, rate=0.00318, time=14.0)
+spheres = TissueGrowth(pore="sphere", pore_size=0.5, dimension=3, rate=0.00318, time=3.0)
+honeycomb = TissueGrowth(
+    scaffold={"type": "honeycomb", "cell_size": 1.0, "wall_thickness": 0.1},
+    rate=0.00318,
+    time=21.0,
+    cell_size=0.02,
+)
+```
+
+```yaml
+model:
+  type: tissue_growth
+  pore: square                 # circle, square, triangle, hexagon, cross; sphere in 3D
+  pore_size: 1.571             # mm (perimeter 6.28 mm)
+  spacing: 2.5
+  rate: 0.00318                # lambda, mm^2/day: 0.020 / (2 pi)
+  time: 21.0                   # days
+  lag: 4.0
+  cell_size: 0.03125
+domain:
+  size: [5.0, 5.0, 0.03125]
+  periodic: true
+  unit: mm
+outputs:
+  directory: out/tissue_growth
+  geometry: [json]             # distances, arrival times (ages), kinetics
+  image: [vti]
+```
+
+The template `tissue_growth` grows bone tissue in the square channels of a hydroxyapatite
+scaffold (Bidan et al. 2013).
+
+### Remodelled trabecular bone
+
+`bone_remodelling` evolves a lattice of cells (`cell_size`, 17 µm in the articles), bone or
+marrow, by stochastic, mechanically regulated remodelling at its surface (theory notes, *Bone
+remodelling*). At each of `steps` steps, the bone cells of the surface are resorbed with the
+probability `resorption` and the marrow cells of the surface become bone with a probability
+that grows with the stimulus that reaches them from their bone neighbours: the strains of the
+lattice under the macroscopic `stress` (a uniaxial stress along `axis`, or six Voigt
+components), computed by the FFT solver of morphoGen with the marrow a compliant phase
+(`marrow` times as stiff as the bone), turned into a local `stimulus` (the equivalent strain of
+the strain energy density, or the volume change) and summed over the neighbours of each site
+(`integration`), then into a probability by the `rule` of Dunlop et al. (2009, Table 1; its
+constants `slope`, `deposition`, `threshold`, `lazy_zone`). `rule: random` is the control of
+Hartmann et al. (2011): every bone cell renewed in place at random, the structure unchanged.
+The start is a dense block of random porosity (`initial_fraction`), a column of
+`column_diameter` along the load, or the phase 1 of any model (`initial_structure`). A step
+lasts `step_time`, by default the turnover (4 years) times the fraction of the bone resorbed at
+a step. The realization keeps the age of each packet and its calcium content after a law of
+mineralization whose BMDD, for bone renewed at random, is that of healthy adults, and the
+history of the remodelling; `evolution` gives the states along it.
+
+```python
+import morphogen as mg
+from morphogen.models import BoneRemodelling
+
+# trabecular bone of a vertebra (Dunlop et al. 2009; Hartmann et al. 2011), in mm and years:
+# cells of 17 um, 1.7 MPa along z, a dense start; the probabilities of the linear rule ten
+# times those of the articles (the same balance, ten times fewer steps)
+model = BoneRemodelling(
+    cell_size=0.017, resorption=0.1, slope=1e-4, steps=200, solve_every=2, smoothing=1.0
+)
+micro = model.generate(mg.Domain.cube(0.544, unit="mm"), seed=1)  # about 40 s
+print(micro.summary())  # BV/TV 0.32 after 76 years, mean age 3.9 years
+history = micro.attributes["history"]  # BV/TV, BS/TV (79 to 47 /mm: coarsening), events
+ages = micro.age_image()  # years since the deposition of each packet, NaN elsewhere
+calcium, density = micro.bmdd()  # the BMDD (wt% Ca)
+fabric = mg.analysis.fabric_tensor(micro.voxelize(shape=64))  # main axis z, degree 0.51
+frames = model.evolution(micro.domain, seed=1, frames=10)  # (runs the remodelling again)
+
+# prisms along the load (a plane lattice loaded along its extrusion): A_ss of the closed form
+prisms = BoneRemodelling(dimension=2, axis=2, stress=-3.0, resorption=0.1, slope=1e-4, steps=400)
+p = prisms.generate(mg.Domain(size=(48.0, 48.0, 1.0)), seed=2)
+print(prisms.theory()["steady_fraction"])  # 0.199 for flat surfaces; 0.407 with the roughness
+
+# the control: bone renewed at random, exponential ages, the reference BMDD
+control = BoneRemodelling(rule="random", resorption=0.02, steps=800, dimension=2)
+print(control.theory())  # mean age 4 years, BMDD peak 23.0 wt% Ca, 3.0 wide
+```
+
+```yaml
+model:
+  type: bone_remodelling
+  rule: linear                 # step, frost, linear2, random
+  resorption: 0.1              # p_res (0.01 in the articles)
+  slope: 1.0e-4                # beta per microstrain (1e-5)
+  stress: -1.7                 # MPa along axis
+  axis: 2
+  cell_size: 0.017             # mm
+  steps: 200
+  solve_every: 2
+  turnover: 4.0                # years
+  smoothing: 1.0
+domain:
+  size: [0.544, 0.544, 0.544]
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  shape: [64, 64, 64]
+outputs:
+  directory: out/bone_remodelling
+  geometry: [json]             # cells, ages, calcium content, history
+  image: [vti]
+analysis: [volume_fraction, thickness, anisotropy]
+```
+
+The template `bone_remodelling` remodels the trabecular bone of a vertebra under 1.7 MPa
+along the spine (Dunlop et al. 2009; Hartmann et al. 2011).
+
+### Prismatic layers of shells
+
+The outer shell of the fan mussel *Pinna nobilis* is a layer of calcite prisms wrapped in
+organic walls about 1 µm thick, whose sections coarsen from the periostracum toward the
+nacre as a two-dimensional polycrystal under normal grain growth: the prisms smaller than
+their neighbours lose their sides one by one and taper into cones that vanish, the larger
+ones widen, and the distribution of the radius over its mean is the same at every height
+(Bayerlein et al. 2014). The model `prismatic_layer` grows such a layer by threshold
+dynamics with the height as time (theory notes, §"Prismatic layers of mollusc shells"):
+the mean area of the sections grows linearly with the height (`coarsening`, an area per
+length), a prism of `n` sides changes its area as `K' (n - 6)` (von Neumann and Mullins),
+the sections have six sides on average and their triple junctions meet at 120°. The
+prisms are labelled from section to section (`labels`, `section(k)`, the height of the
+end of each in `ends`) and are crystals of calcite about the growth axis
+(`orientations`, `misorientation` for a spread of their c-axes); the walls keep their
+thickness at any resolution, even thinner than the cells of the computation.
+
+```python
+import morphogen as mg
+
+# the main body of the layer, in micrometres (Bayerlein et al. 2014): a mean radius of
+# 24.3 um at the base growing by about 4.5 um per mm, walls of 1 um
+layer = mg.models.PrismaticLayer(radius=26.0, coarsening=0.9, wall_thickness=1.0)
+domain = mg.Domain(size=(250.0, 250.0, 500.0), periodic=False, unit="um")
+micro = layer.generate(domain, seed=2014)
+print(micro.summary())  # prisms, sections, mean areas at the base and the top
+print(layer.theory(domain))  # mean areas and radius, K' of von Neumann-Mullins
+phases = micro.voxelize(voxel_size=1.0)  # 0: organic walls, 1: calcite
+prisms = micro.labels(voxel_size=1.0)  # the prisms; micro.orientations: their crystals
+lowest = micro.section(0)  # the prisms of the cells of the lowest section
+print(micro.ends)  # where each prism ends (NaN: it reaches the top)
+```
+
+```yaml
+model:
+  type: prismatic_layer
+  radius: 26.0            # radius of the mean area of the prisms at the base
+  coarsening: 0.9         # growth of the mean area per unit height
+  wall_thickness: 1.0     # organic walls
+  precoarsening: 3.0      # the base already self-similar (1: the first Voronoi cells)
+domain:
+  size: [250.0, 250.0, 500.0]   # the growth axis along z (model.axis)
+  periodic: false
+  unit: um
+voxels:
+  voxel_size: 1.0
+outputs:
+  labels: [vti]
+analysis: [volume_fraction, cells]
+```
+
+A periodic domain gives sections periodic in their plane; along the axis the layer
+coarsens, so that its top and bottom differ by the coarsening over its height. The
+template `prismatic_layer` is the layer of *Pinna nobilis*.
+
+### Wood cells and their layered walls
+
+The cells of wood are prisms along the grain whose walls are fibre composites: cellulose
+microfibrils wound around each cell at the microfibril angle, in an S2 layer between a thin
+S1 and S3, the cells bonded by a compound middle lamella (Fratzl & Weinkamer 2007; Malek &
+Gibson 2017). `wood_cells` offsets each cell layer after layer and makes each layer of each
+of its faces a label, whose orientation turns the material of its phase so that its axis 3
+runs along the fibrils: the layers given as `Material.hexagonal` (transversely isotropic)
+then wind around the cells, and the FFT solver homogenizes the tissue with them. Phases: 0
+lumens, 1 compound middle lamella, 2 S1, 3 S2, 4 S3, 5 vessels.
+
+```python
+import dataclasses
+
+from morphogen.homogenization import homogenize
+from morphogen.models.wood import cell_wall_materials, wall_layer
+
+# spruce latewood: radial files of flattened tracheids (um), the S2 at 10 degrees
+model = mg.models.WoodCells(
+    cell_size=[15.0, 30.0],  # radial, tangential
+    file_shift=0.5,  # the tangential walls of neighbouring files staggered
+    middle_lamella=0.5,  # shared by the two cells
+    s1_thickness=0.25,
+    s2_thickness=2.75,
+    s3_thickness=0.25,
+    mfa=10.0,  # S2; s1_angle -70, s3_angle 70 by default
+)
+micro = model.generate(mg.Domain(size=(30.0, 60.0, 0.5)), seed=1)  # prisms along z
+image = micro.voxelize(voxel_size=0.25)  # each layer whole voxels thick
+labels = micro.labels(grid=image.grid())  # a label per layer of each face of each cell
+materials = cell_wall_materials()  # Malek & Gibson 2017 (GPa): S layers hexagonal, axis 3
+# along the fibrils; or your own, e.g. {3: wall_layer(59.5, 8.6, 3.3, 0.2, 0.34), ...}
+res = homogenize(
+    image, materials, properties=["stiffness"], grains=labels, orientations=micro.orientations
+)
+print(res["stiffness.periodic"]["E3"])  # 26.5 GPa: the axial modulus along the grain
+print(micro.axial_modulus(materials))  # 26.5 GPa: the laminate theory of the walls
+print(micro.phase_fractions())  # exact (inner parallel polygons of the cells)
+# the same tissue against the microfibril angle (closed form; theory notes)
+for mfa in (5, 20, 35, 50):  # 27.8, 21.4, 11.2 and 5.7 GPa
+    print(mfa, dataclasses.replace(model, mfa=mfa).axial_modulus(materials))
+```
+
+Hardwoods take hexagonal fibres, bands of ray cells that run radially (prisms along R,
+wound around it) and vessels, elliptic voids along the grain (balsa, after Malek & Gibson
+2017):
+
+```yaml
+model:
+  type: wood_cells
+  arrangement: hexagonal
+  cell_size: 18.2              # um between flat walls: lumens of side 10 um, walls 0.9 um
+  middle_lamella: 0.078        # the layers of Malek & Gibson (Table 3), 0.45 um a side
+  s1_thickness: 0.048
+  s2_thickness: 0.327
+  s3_thickness: 0.036
+  mfa: 1.4
+  ray_fraction: 0.2            # bands of 3 files, 2 ray cells across, staggered
+  ray_width: 3
+  ray_cells: 2
+  ray_cell_height: 18.0
+  ray_stacking: staggered
+  vessel_fraction: 0.066       # elliptic voids of 251 x 320.8 um (radial, tangential)
+domain:
+  size: [1000.0, 1000.0, 36.0]
+  periodic: false
+voxels:
+  voxel_size: 2.0
+outputs:
+  directory: out/balsa
+  name: balsa
+analysis: [volume_fraction]
+```
+
+Growth rings (`ring_width`) grade the cells from large thin-walled earlywood to small
+thick-walled latewood (`latewood_size`, `latewood_wall`), as in `honeycomb`. The template
+`wood_cells` homogenizes a block of spruce latewood; the theory notes give the
+geometry, the exact fractions, the closed form of the axial modulus and its checks against
+the FFT solver, and its fall with the microfibril angle against the measured spruce and
+single fibres.
+
+### Tesserae
+
+`tesserae` is a mat of mineralized tiles (phase 1) joined by joints `joint_width` wide
+(phase 0) in the plane normal to `axis`: the cells of a tessellation shrunk by half the
+joint width, regular (`hexagonal`, `square`, `triangular`, one family of edges along the
+first axis of the plane) or random (`voronoi`: hard-core germs; `laguerre`: the power cells
+of discs of random radii, tiles of unequal sizes), `tile_size` the square root of the mean
+area of the cells. Each joint between two tiles is a label whose orientation turns the
+axis of a transversely isotropic material along its collagen fibres, normal to its edge.
+Along the axis, from the base of the box, a cartilage core (`core_thickness`, phase 2), the
+tiles (`tile_thickness`) and the perichondrium (`perichondrium_thickness`, phase 3), the
+outside above (phase 4). The cells and the tiles are exact (distances and polygons: the
+joint fraction of a realization is exact); the theory gives the area fractions of the
+regular tilings (Table A.1 of Jayasankar et al. 2017) and `rule_of_mixtures` their modified
+rule of mixtures (theory notes, "Tesserae"):
+
+```python
+from morphogen.homogenization import Material, homogenize
+from morphogen.models.tesserae import rule_of_mixtures
+
+# the hexagonal tesserae of a ray, in micrometres
+tesserae = mg.models.Tesserae(tiling="hexagonal", tile_size=400.0, joint_width=20.0)
+theory = tesserae.theory()  # Table A.1: the side of the tiles 236.6, t / sqrt(A) 0.026
+print(theory["joint_fraction"])  # 0.091
+print(rule_of_mixtures("hexagonal", theory["tile_side"], 10.0, 35.0, 1.5, 0.05))  # 18.3 GPa
+micro = tesserae.generate(mg.Domain(size=(744.4831, 859.6559, 5.0)), seed=1)  # four whole tiles
+img, labels = micro.voxelize(voxel_size=5.0), micro.labels(voxel_size=5.0)
+joints = Material.hexagonal(0.05, 0.0, 0.0, 1.5, 0.025)  # fibres along the crystal axis c
+res = homogenize(
+    img,
+    {0: joints, 1: Material(young=35.0, poisson=0.3)},
+    properties=["stiffness"],
+    grains=labels,
+    orientations=micro.orientations,
+)  # each joint along its fibres
+print(res["stiffness.periodic"]["E1"])  # 12.6 GPa: the shear of the oblique joints counts
+# irregular tiles of unequal sizes over a core of cartilage, under the perichondrium
+skeleton = mg.models.Tesserae(
+    tiling="laguerre",
+    tile_size=400.0,
+    joint_width=20.0,
+    size_dispersion=0.4,
+    core_thickness=500.0,
+    tile_thickness=200.0,
+    perichondrium_thickness=20.0,
+)
+```
+
+```yaml
+model:
+  type: tesserae
+  tiling: hexagonal            # square, triangular, voronoi, laguerre
+  tile_size: 400.0             # um: the square root of the area of a cell
+  joint_width: 20.0
+  core_thickness: 500.0        # cartilage below the tiles (phase 2)
+  tile_thickness: 200.0
+  perichondrium_thickness: 20.0   # over the tiles (phase 3); the outside above (phase 4)
+domain:
+  size: [2000.0, 2000.0, 800.0]
+  periodic: false
+  unit: um
+```
+
+The template `tesserae` homogenizes the hexagonal tesserae of a ray, their joints turned by
+their fibres (FFT).
+
+### Sutures
+
+A `suture` joins bony plates along a periodic waveform by a seam of collagen `seam_thickness`
+thick (phase 1, the bone phase 0): a zigzag (`triangle`), flat-tipped teeth (`trapezoid`,
+`plateau`), a cosine (`sine`), interlocking tabs (`jigsaw`, `head_radius`, `neck_width`) or
+self-similar teeth over several orders (`hierarchical`, `orders`, `teeth`), of `wavelength`
+and `amplitude` (half the depth of the interdigitation) along the axis `line`, extruded
+through the thickness of the plates (`axis`) or inclined toward the normal of the suture
+(`inclination`), repeated every `spacing`. The distances to the waveform are exact, and the
+seam fraction follows from its arc length (theory notes, "Sutures"). `gradient_width` and
+`gradient_steps` split the bone beside the seam into bands of their own phases (the
+peri-sutural gradient of mineral); the labels are the plates and the pieces of the seam,
+whose orientations turn a transversely isotropic seam along its collagen fibres
+(`fiber_angle` to the normal of the waveform). `locking_deflection` is the deflection at
+which the teeth lock in three-point bending (Krauss et al. 2009), and the realizations give
+the compliance of the plates and their sutures by two closed forms for thin seams, which
+bound it:
+
+```python
+from morphogen.homogenization import Material, homogenize
+
+# the suture of a turtle's carapace (Krauss et al. 2009), in micrometres
+suture = mg.models.Suture(wavelength=230.0, amplitude=700.0, seam_thickness=17.25, spacing=2000.0)
+print(suture.theory()["interface_ratio"])  # 12.2: area of the interface per unit area
+print(suture.locking_deflection(span=10_000.0))  # 70.2 um: the teeth lock in bending
+micro = suture.generate(mg.Domain(size=(460.0, 2000.0, 4.0)), seed=1)
+bone, seam = Material(young=20.0, poisson=0.3), Material(young=0.5, poisson=0.3)
+forms = micro.interface_compliance(bone, seam)  # thin seams: two bounds of the compliance
+print(1 / forms["uniform_stress"][1, 1], 1 / forms["uniform_jump"][1, 1])  # 16.66, 16.91 GPa
+res = homogenize(micro.voxelize(voxel_size=4.0), {0: bone, 1: seam}, properties=["stiffness"])
+print(res["stiffness.periodic"]["E2"])  # 16.74 GPa across the suture by FFT, between them
+jigsaw = mg.models.Suture(waveform="jigsaw", amplitude=0.45, seam_thickness=0.04)
+fractal = mg.models.Suture(
+    waveform="hierarchical", amplitude=0.3, orders=3, teeth=2, seam_thickness=0.01
+)
+```
+
+```yaml
+model:
+  type: suture
+  waveform: triangle           # trapezoid, sine, jigsaw, hierarchical
+  wavelength: 230.0            # the pitch of the teeth (um)
+  amplitude: 700.0             # half the depth of the interdigitation
+  seam_thickness: 17.25
+  gradient_width: 40.0         # graded bone on each side of the seam: phases 2 and 3
+  gradient_steps: 2
+  fiber_angle: 30.0            # the collagen fibres oblique to the flanks
+  spacing: 2000.0              # the width of the plates
+  inclination: 0.0             # 35 to 45 degrees through the turtle's shell
+domain:
+  size: [460.0, 2000.0, 4.0]
+  periodic: true
+  unit: um
+```
+
+The template `suture` homogenizes the turtle suture with its graded bone (FFT).
+
+### Staggered composites
+
+`staggered_composite` stacks rows of tablets along x (the load), `tablet_length` long and
+`tablet_thickness` thick, with `interface_thickness` of matrix between the rows and
+`end_gap` between the tablets of a row (phase 0 the matrix, phase 1 the tablets, each tablet
+a label). The rows form a `running_bond` (offsets 0 and P/2), a `columnar` stack (offsets 0
+and (1 - kappa) P, `overlap` kappa), a `stepped` stack (each row kappa P further: with
+kappa = 0.2 and gaps of 0.12 P, the Hodge-Petruska array of collagen) or a `sheet` (offsets
+at random); `disorder` moves the nodes of the tablets as in Abid et al. (2018, Eq. 19), so
+that their aspect ratios spread by `disorder` times their mean. `fill_gaps` makes the end
+gaps a phase 2 (the mineral of the gap zones of collagen); `dimension: 3` gives the tablets
+a `tablet_width` and puts the lines of tablets on a lattice of the section, each with its
+own offset. Unlike `nacre`, whose tablets tile each layer, the model follows the
+tension-shear chain along one axis: each periodic realization gives its statistics (Abid's
+Eqs. 20 to 22) and its shear-lag modulus, and the theory the closed forms of Abid et al.
+(Eqs. 8 and 9) and of Jäger and Fratzl (Fratzl and Weinkamer 2007, Eq. 5) (theory notes,
+"Staggered composites"):
+
+```python
+from morphogen.homogenization import Material, homogenize
+from morphogen.models.staggered import InterfaceLaw
+
+# a statistical volume element of nacre-like tablets (Abid et al. 2018): 60 x 60 tablets of
+# aspect ratio 10, Delta rho / rho_bar = 0.05
+nacre = mg.models.StaggeredComposite(
+    tablet_length=10.0, tablet_thickness=1.0, interface_thickness=0.1, end_gap=0.0, disorder=0.05
+)
+micro = nacre.generate(mg.Domain(size=(600.0, 66.0, 1.0)), seed=1)
+print(micro.statistics())  # aspect ratios 10 on average (exact), spread 0.50
+print(micro.shear_lag().ratio)  # 0.984: E / E0, rigid tablets (Fig. 13a of Abid: 0.99)
+print(nacre.theory()["modulus_ratio"])  # 1: the regular running bond
+
+# columnar nacre: E / E0 = 4 kappa (1 - kappa) = 0.75 for kappa = 1/4 (Eq. 8)
+columnar = mg.models.StaggeredComposite(
+    arrangement="columnar",
+    overlap=0.25,
+    tablet_length=10.0,
+    tablet_thickness=1.0,
+    interface_thickness=0.1,
+    end_gap=0.0,
+)
+print(columnar.theory()["modulus_ratio"], columnar.theory()["strength_ratio"])  # 0.75, 0.5
+
+# beyond the yield of the interfaces (Abid et al., Fig. 2b): the two-row cell of Fig. 5c
+law = InterfaceLaw(
+    shear_modulus=100.0, yield_stress=3.5, hardening=6.0, softening_strain=1.5, ultimate_strain=2.0
+)
+cell = mg.models.StaggeredComposite(
+    arrangement="columnar",
+    overlap=0.4,
+    tablet_length=4.0,
+    tablet_thickness=1.0,
+    interface_thickness=1 / 9,
+    end_gap=0.0,
+).regular_cell()
+curve = cell.tension(law)
+print(curve.peak_stress, curve.ductility)  # 18.0 MPa, r = 0.769 (Eq. 17)
+
+# the mineral platelets of the collagen fibril by FFT, against Eq. 5 (nm, GPa)
+platelets = mg.models.StaggeredComposite(
+    tablet_length=60.0, tablet_thickness=2.0, interface_thickness=2.0, end_gap=2.0, disorder=0.05
+)
+domain = mg.Domain(size=(186.0, 184.0, 0.5), unit="nm")
+image = platelets.generate(domain, seed=7).voxelize(voxel_size=0.5)
+res = homogenize(
+    image,
+    {0: Material(young=0.26, poisson=0.3), 1: Material(young=100.0, poisson=0.3)},
+    properties=["stiffness"],
+)
+print(res["stiffness.periodic"]["E1"])  # 13.0 GPa
+print(platelets.tension_shear(100.0, 0.26, 0.1, domain)["modulus"])  # 9.2 GPa (Eq. 5)
+```
+
+`regular_cell()` gives the smallest periodic box of a regular arrangement, its faces on
+those of the voxels when the dimensions are whole numbers of voxels, for the FFT solver.
+The collagen fibril of the Hodge-Petruska array, its gap zones filled with mineral (the
+dimensions of Landis et al., after Buehler et al. 2008, Fig. 44):
+
+```yaml
+model:
+  type: staggered_composite
+  arrangement: stepped         # each row shifted by kappa P: the D-stagger
+  overlap: 0.2                 # D = P / 5 = 67 nm
+  tablet_length: 294.8         # nm: the molecules (P = 5 D = 335 nm)
+  end_gap: 40.2                # the gap zones, 0.12 P; the overlap zones 26.8 nm
+  tablet_thickness: 1.23       # the diameter of the molecules
+  interface_thickness: 0.24    # between the molecules
+  fill_gaps: true              # the mineral of the gap zones: phase 2
+seed: 1
+domain:
+  size: [335.0, 7.35, 0.12]    # one period: five rows
+  periodic: true
+  unit: nm
+voxels:
+  voxel_size: 0.12
+```
+
+The template `staggered_composite` homogenizes the mineral platelets of the collagen fibril
+by FFT and compares them with Eq. 5 of Jäger and Fratzl.
+
+### Crossed-lamellar structures
+
+`crossed_lamellar` builds the crossed-lamellar structure of mollusc shells through the
+thickness of the shell (`axis`, z by default). `layers` lists the direction of the
+first-order lamellae of each macrolayer from the lower face up (0 along x, 90 along y; the
+0/90/0 of the conch by default) and `layer_fractions` their thicknesses. The first-order
+lamellae are slabs normal to the shell, of thicknesses drawn from `lamella_thickness`, their
+boundaries wavy along the axis with `irregularity`; in each, the laths dip by `dip` to the
+shell, in opposite directions from one lamella to the next (phases 1 and 2), so that the
+laths of neighbouring lamellae cross at twice the dip (`dip: 60` for the 120 degrees of the
+platelet-like structures of bivalves). `lath_thickness` resolves the laths (the second-order
+lamellae) as slabs across them, and `interface_thickness` and `lath_interface` put organic
+matter (phase 0) between the lamellae and between the laths. Each lath (each lamella without
+`lath_thickness`) is a label whose frame turns a crystal or a fibre composite: its axis 3
+along the laths, its axis 1 across the first-order lamella. Each realization gives its exact
+fractions, its statistics and its stiffness as a laminate of laminates (theory notes,
+"Crossed-lamellar structures"):
+
+```python
+import numpy as np
+from morphogen.homogenization import Material, homogenize
+
+conch = mg.models.CrossedLamellar(  # the conch (Li et al. 2017), in micrometres
+    lamella_thickness={"type": "lognormal", "mean": 20.0, "std": 8.0},
+    lath_thickness={"type": "lognormal", "mean": 10.0, "std": 4.0},
+    irregularity=0.3,
+)
+micro = conch.generate(mg.Domain(size=(160.0, 160.0, 120.0), unit="um"), seed=3)
+print(micro.statistics()["crossing_angle"])  # 90.0 degrees
+print(micro.phase_fractions())  # {1: 0.489, 2: 0.511}, exact
+
+# laths of aragonite (GPa, Liu et al. 2005), each turned by its label
+aragonite = Material.anisotropic(
+    [
+        [171.1, 60.3, 27.8, 0, 0, 0],
+        [60.3, 110.1, 41.9, 0, 0, 0],
+        [27.8, 41.9, 98.4, 0, 0, 0],
+        [0, 0, 0, 39.3, 0, 0],
+        [0, 0, 0, 0, 24.2, 0],
+        [0, 0, 0, 0, 0, 40.2],
+    ]
+)
+image = micro.voxelize(voxel_size=2.0)
+res = homogenize(
+    image,
+    {1: aragonite, 2: aragonite},
+    properties=["stiffness"],
+    grains=micro.labels(grid=image.grid()),
+    orientations=micro.orientations,
+)
+print(res["stiffness.periodic"]["E1"])  # 112.0 GPa by FFT
+shell = micro.laminate_stiffness(aragonite)["shell"]  # the laminate of laminates
+print(1.0 / np.linalg.inv(shell)[0, 0])  # 112.5 GPa
+```
+
+A single macrolayer through a periodic box takes the dip closest to `dip` at which its laths
+repeat along the axis too (a box of height `L_e tan(dip)` keeps it). The laminate of the
+lamellae of a macrolayer is exact when they are homogeneous; the stack of the macrolayers
+holds when the lamellae are much thinner than them (within 0.2 % of the stiffness for
+lamellae four times thinner). Soft matter between the laths makes interphases inclined to
+the voxels, which they resolve only over several voxels across.
+
+The template `crossed_lamellar` homogenizes the conch by FFT and compares it with the
+laminate of laminates.
+
+### Tubular composites
+
+`tubules` places aligned tubules along `axis` (z by default) in an intertubular matrix
+(phase 0): prisms over ellipses of diameters `tubule_size` along the first axis of the section
+and `tubule_size / aspect_ratio` along the second, placed without overlap by random sequential
+addition until they take `tubule_fraction` of the section (identical tubules jam near 0.547),
+`gradient` grading that fraction across the section as the porosity of horn and hoof. Each
+tubule is a lumen (phase 2, `lumen_ratio` times smaller) in a wall (phase 1) of `lamellae`
+concentric lamellae whose filaments wind at `lamella_angles` from the axis; each lamella is cut
+into `sectors`, each a label turned by its filaments, and the filaments of the matrix run at
+`matrix_angle` from the axis. Each realization gives its exact fractions, the rule of mixtures
+along the tubules (exact for isotropic phases of one Poisson's ratio) and the composite
+cylinders nested twice across them (theory notes, "Tubular composites"):
+
+```python
+from morphogen.homogenization import Material, homogenize
+from morphogen.models.tubules import short_fibre_modulus
+
+# dentin: tubules 1 um across lined by peritubular dentin (2.5 um with it), a fifth of the
+# section, in intertubular dentin (Meyers et al. 2008; Zlotnikov et al. 2017), um and GPa
+dentin = mg.models.Tubules(tubule_size=2.5, tubule_fraction=0.2, lumen_ratio=0.4, sectors=1)
+micro = dentin.generate(mg.Domain(size=(25.0, 25.0, 0.5), unit="um"), seed=1)
+materials = {
+    0: Material(young=20.0, poisson=0.3),
+    1: Material(young=45.0, poisson=0.3),
+    2: Material(void=True),
+}
+print(micro.phase_fractions())  # {0: 0.804, 1: 0.165, 2: 0.031}, exact
+print(micro.axial_modulus(materials))  # 23.50 GPa along the tubules
+image = micro.voxelize(voxel_size=0.1)
+res = homogenize(image, materials, properties=["stiffness"])
+print(res["stiffness.periodic"]["E3"], res["stiffness.periodic"]["E1"])  # 23.47, 21.39 GPa
+cylinders = micro.cylinder_stiffness(materials)  # 21.50 GPa across (the nested cylinders)
+
+# the filaments of wet horn in their matrix (Wang et al. 2016, Eqs. 10 to 13)
+print(short_fibre_modulus(6.1, 0.3, 0.5, 0.53, 3.65, 20.0))  # 1.92 GPa (1.9 printed)
+```
+
+The hoof wall of the template `tubules` holds its tubules at half of the section, their
+lamellae cross-helical inside and right-handed outside, and the filaments of its matrix
+across them: with a keratin made of the filaments and matrix of horn, the FFT solver finds
+it 17 % less stiff across the minor axes of its tubules than along them.
+
+### Foam-core tubes
+
+`foam_core_tube` builds a tube along `axis` (z by default), centred in the section of the box:
+a cortex (phase 1) of `cortex_thickness` inside a circle of `radius`, or inside a rectangle of
+`half_widths` whose corners are rounded with `radius` (the rachis of a feather towards its
+tip), around a core of foam. The cortex is made of layers, from the outside inward, of shares
+`layer_fractions` of its thickness, whose fibres wind at `layer_angles` from the axis (90:
+around the tube, 0: along it; by default, an outer layer around the tube and an inner one
+along it, equally thick, and `layer_fractions: [0.2, 0.8]` the thin outer layer of the
+rachis); each layer is cut into `sectors` by the direction of its normal, each a label turned
+by its fibres. The core is a foam of cells closed in the section and prismatic
+along the tube: the Laguerre cells of germs placed by random sequential addition
+(`regularity`), `cell_size` wide next to the cortex and `1 + size_gradient` times wider at the
+centre (the American porcupine quill), their walls `wall_thickness` thick (phase 2), their
+lumens void (phase 0, with the outside of the tube); `cell_size: 0` leaves the core hollow.
+`stiffeners` radial walls (phase 2) start on the cortex and reach `stiffener_depth` of the way
+to the centre (the African porcupine quill). Each realization gives its exact fractions, the
+section moments of its cortex, the rule of mixtures along the tube (exact for isotropic phases
+of one Poisson's ratio) and the laminate of an oriented cortex; the module gives the local
+buckling of a thin tube, alone or filled with an elastic foam, and the modulus of closed-cell
+foams (theory notes, "Foam-core tubes"):
+
+```python
+from morphogen.homogenization import Material, homogenize
+from morphogen.models.foam_core import foam_filled_buckling, local_buckling_stress
+
+# the quill of the American porcupine (Wang et al. 2016), in micrometres: a/t = 23.3, cells
+# 45 um wide next to the cortex and 81 um at the centre, walls of 4 um
+quill = mg.models.FoamCoreTube(
+    radius=800.0, cortex_thickness=33.6, cell_size=45.0, wall_thickness=4.0, size_gradient=0.8
+)
+micro = quill.generate(mg.Domain(size=(1600.0, 1600.0, 5.0), unit="um"), seed=1)
+print(micro.phase_fractions())  # {0: 0.833, 1: 0.0646, 2: 0.1025}, exact
+print(micro.statistics()["n_cells"], micro.statistics()["size_ratio"])  # 698 cells, 1.56
+keratin = Material(young=1.0, poisson=0.3)  # GPa, isotropic as in Eq. 9
+materials = {0: Material(void=True), 1: keratin, 2: keratin}
+print(micro.axial_modulus(materials))  # 0.1671 GPa along the quill (the rule of mixtures)
+res = homogenize(micro.voxelize(voxel_size=5.0), materials, properties=["stiffness"], tol=1e-4)
+print(res["stiffness.periodic"]["E3"])  # 0.1672 GPa by FFT
+a_t = micro.statistics()["radius_to_thickness"]  # 23.3
+print(local_buckling_stress(1000.0, a_t))  # 26.0 MPa (Wang et al. 2016, Eq. 9)
+print(foam_filled_buckling(1000.0, a_t, 27.4)["stress"])  # 61.5 MPa with a foam of 27.4 MPa
+```
+
+The tube lies in the void of the box: free across, its moduli across it vanish, which the FFT
+solver reaches slowly (a tolerance of 1e-4 keeps the modulus along the tube to 1e-6). The cells
+are closed in the section, open along the tube: along it, the foam is as stiff as the
+faces of closed cells, the relative density times the modulus of the walls.
+
+The template `foam_core_tube` homogenizes the quill of the American porcupine by FFT along its
+axis, and quotes the local buckling that the foam of the African quill would give its cortex by
+Karam and Gibson: 61.5 MPa, against 62.9 MPa measured on the whole quill.
+
+### Swelling honeycombs
+
+`swelling_honeycomb` extrudes along `axis` (z by default) the hexagonal honeycomb of Gibson
+and Ashby: walls `length_ratio` times `wall_length` long along the first axis of the section
+and inclined walls `wall_length` long at `angle` from the second axis (negative angles:
+re-entrant cells; `length_ratio` 0: the diamond honeycomb of Guiducci et al. 2014), all
+`wall_thickness` thick (phase 1). The lumens are lined by a swelling layer `lining` thick
+(phase 2), the rest of them void (phase 0), or filled by it (`fill`); `gradient` grades the
+height of the cells across the section, as from the backing to the ridge of the keel of the
+ice plant (`KEEL_GRADIENT`: 20 % lower cells at the backing, Harrington et al. 2011). Each
+cell is a label. A periodic box holds whole periods of the honeycomb (`period`), the lattice
+stretched to fit it. Each realization gives its exact fractions and its walls; the module gives
+the moduli of Gibson and Ashby and the anisotropy of Eq. 1 of Harrington et al., the cyclic
+polygons that end the inflation of cells whose walls do not stretch (Guiducci et al. 2015),
+the eigenstrains of the Born lattice and the Laplace law of the walls (Guiducci et al. 2014),
+and Levin's relation of the swelling of filled cells (theory notes, "Swelling honeycombs"):
+
+```python
+import numpy as np
+from morphogen.homogenization import Material, homogenize
+from morphogen.models.swelling import (
+    KEEL_CELLS,
+    cell_for_anisotropy,
+    cell_from_extents,
+    cyclic_polygon,
+    levin_expansion,
+)
+
+# the wet cells of the keel (Harrington et al. 2011, Table 1), um: the hexagon of their
+# lengths whose anisotropy of Gibson and Ashby is the 30 of the article (Eq. 1)
+wet = KEEL_CELLS["wet"]
+r, angle = cell_for_anisotropy(30.0, wet["Y"] / wet["X"])
+h, l, _ = cell_from_extents(wet["X"], wet["Y"], r)
+print(f"{r:.3f} {angle:.2f} {h:.2f} {l:.2f}")  # 3.764 42.36 62.15 16.51
+keel = mg.models.SwellingHoneycomb(
+    wall_length=l, length_ratio=r, angle=angle, wall_thickness=2.0, fill=True
+)
+theory = keel.theory()
+print(f"{theory['anisotropy']:.1f} {theory['volume_fraction']:.4f}")  # 30.0 0.1045
+# one period (four cells), the swollen CIL filling them and swelling by a unit strain
+micro = keel.generate(mg.Domain(size=(*keel.period, 0.5), unit="um"), seed=1)
+image = micro.voxelize(voxel_size=0.5)
+materials = {
+    1: Material(young=1.0, poisson=0.3),  # walls, GPa
+    2: Material(young=0.01, poisson=0.45, expansion=1.0),
+}  # the CIL
+res = homogenize(image, materials, properties=["stiffness", "thermal_expansion"])
+print(np.diag(res["thermal_expansion.periodic"]["tensor"]).round(3))  # [-0.117  2.172  0.121]
+print(
+    f"{res['stiffness.periodic']['E1']:.4f} {res['stiffness.periodic']['E2']:.4f}"
+)  # 0.0699 0.0261
+fractions = {k: float(np.mean(image.data == k)) for k in (1, 2)}
+compliance = np.linalg.inv(res["stiffness.periodic"]["tensor"])
+print(levin_expansion(compliance, materials, fractions)[:3].round(3))  # the same: two phases
+
+# the T tile of Guiducci et al. (2015) inflated with walls of fixed lengths: its cyclic
+# hexagon encloses 57 % more
+radius, area = cyclic_polygon([1, 1, 3, 1, 1, 3])
+print(f"{radius:.4f} {area / 4 - 1:.3f}")  # 1.7808 0.574
+```
+
+The walls turn the isotropic swelling of the CIL into an opening of the cells across their
+long axis, twice its free swelling, as the keel opens. The template `swelling_honeycomb` gives
+the stiffness and the swelling strains of these cells by FFT; a lining that does not fill the
+cells swells into their lumens and barely opens them.
+
+### Functional gradients
+
+`graded` makes any model of the registry vary across the domain: one of its numbers
+(`parameter`: a volume fraction, a size, a thickness, an angle) follows a `profile` of `t`, from
+0 at the lower face to 1 at the upper face along `axis`, or from the axis to `radius` in rings
+(`radial`), between the `values` at both ends: `linear`, `power` (`exponent`), `exponential`,
+`steps` (one value per step) or `sigmoid` (an interface at `centre` of `width`). The domain is
+cut into `bands` slabs or rings of equal width, each a realization of the model at the value of
+the profile at its middle, restricted to its band; `seeds: shared` (the default) keeps the
+germs, cells and fields of the model from band to band where the parameter does not change
+them (the struts of a foam thicken, a TPMS keeps its cells), `independent` draws each band on
+its own. A point takes the phase and the label of its band, the labels offset band by band
+with their orientations; the implicit functions of the phases are those of the bands, glued
+along the faces where a phase crosses them. `band_fractions` measures the phases of each band
+on voxels, `phase_fractions` gives the fractions expected of the bands, and `bending_gain` the
+flexural rigidity of a radially graded section over that of a uniform one of the same radius
+and mass, which the palm stem raises 2.5-fold (theory notes, "Graded models"):
+
+```python
+from morphogen.models.graded import power_law_rigidity_ratio
+
+# the stem of a palm (Liu et al. 2017, Fig. 14a): a gyroid whose solid fraction grows as the
+# square of the radius, 0.6 (r / R)^2, in 8 rings around z
+stem = mg.models.Graded(
+    model={"type": "tpms", "surface": "gyroid", "cell_size": 1.0, "volume_fraction": 0.3},
+    parameter="volume_fraction",
+    profile="power",
+    values=[0.0, 0.6],
+    bands=8,
+    radial=True,
+)
+micro = stem.generate(mg.Domain(size=(16.0, 16.0, 1.0)), seed=1)
+rings = micro.band_fractions(shape=(151, 151, 9))[1]  # the rings, on 9.4 voxels per cell
+print(stem.band_values().round(3))  # [0.002 0.021 0.059 0.115 0.19 0.284 0.396 0.527]
+print(rings.round(3))  # [0.002 0.022 0.058 0.115 0.191 0.284 0.397 0.528]
+print(micro.bending_gain(2.5, densities=rings))  # 2.456: EI / EI_uniform, E as rho^2.5
+print(power_law_rigidity_ratio(2.5))  # 2.514 = 2^3.5 / 4.5, as the rings thin
+
+# the tubules of a hoof wall, denser towards its outer face (Liu et al. 2017, Fig. 7d)
+hoof = mg.models.Graded(
+    model={"type": "tubules", "tubule_size": 220.0, "aspect_ratio": 1.57, "lumen_ratio": 0.25},
+    parameter="tubule_fraction",
+    profile="steps",
+    values=[0.25, 0.35, 0.45],
+    axis=0,
+)
+wall = hoof.generate(mg.Domain(size=(3000.0, 3000.0, 5.0), unit="um"), seed=1)
+print(wall.phase_fractions())  # {0: 0.65, 1: 0.328, 2: 0.022}
+bands = wall.band_fractions(voxel_size=10.0)
+print(bands[1] + bands[2])  # [0.235 0.342 0.435]: the tubules of each band
+print(wall.n_labels, wall.orientations.shape)  # 3513 labels and their orientations
+```
+
+The bands are cut where they meet: independent bands put a plane of interfaces on each face,
+over about half of it, while bands that share their seed differ there only where their
+parameter changes the structure. The template `graded` grades a porous solid, the excursion of
+one Gaussian field, as the stem of the palm: its 16 rings give 2.44 times the flexural rigidity
+of a uniform stem of the same mass, 2.50 for the staircase of the profile.
 
 ## Hierarchies: models in models, four or five scales deep
 

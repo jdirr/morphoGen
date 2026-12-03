@@ -1,0 +1,50 @@
+# Trabecular bone of a human vertebra shaped by its remodelling (Dunlop et al. 2009; Hartmann
+# et al. 2011), in millimetres and years: cells of 17 um, a dense block of 95 % bone, a stress
+# of 1.7 MPa along the spine (z: 2000 N on about 1200 mm^2 during physical activity), bone of
+# 15 GPa, the marrow a compliant phase. At each step the bone cells of the surface are resorbed
+# with the probability p_res, the marrow cells of the surface become bone with the probability
+# beta s, s the sum of the strains of their bone neighbours (the linear rule of Dunlop et al.
+# 2009, Table 1), the strains computed by the FFT solver every second step. p_res and beta are
+# ten times those of the article (0.01 and 1e-5 per microstrain): the same balance, at 1000
+# microstrain, in ten times fewer steps, the turnover of 4 years setting the time (about 0.38
+# years a step, 76 years in all). The block opens into trabeculae along the load, which
+# coarsen: BV/TV 0.31 of the cells (twice the 15 % of the article: the surface of the bone is
+# rougher, see the theory notes), a mean thickness of 0.11 mm and a degree of anisotropy of
+# 0.49 along z on the voxels smoothed over a cell (125 um at 30 years in the article). The age
+# of the bone (mean 3.9 years, the turnover) and its calcium content (the BMDD) are kept in the
+# geometry with the history (BV/TV, BS/TV, the cells resorbed and deposited at each step).
+# rule: step, frost or linear2 are the other rules of the article; random is the control of
+# Hartmann et al. (2011): every bone cell renewed in place at random, the structure unchanged,
+# the ages exponential. dimension: 2 runs a plane section, extruded (axis: 1 for a load in its
+# plane).
+model:
+  type: bone_remodelling
+  rule: linear                 # step, frost, linear2 (Dunlop et al. 2009), random (the control)
+  resorption: 0.1              # p_res: 0.01 in the article, ten times larger (fewer steps)
+  slope: 1.0e-4                # beta, per microstrain: 1e-5 in the article
+  stimulus: energy             # sqrt(2 W / E): the strain of a trabecula along the load
+  integration: sum             # total, mean, maximum (Hartmann et al. 2011)
+  stress: -1.7                 # MPa, along axis (compression)
+  axis: 2
+  young: 15000.0               # MPa
+  marrow: 0.001                # the stiffness of the marrow over that of the bone
+  initial: dense               # or column (column_diameter), or initial_structure: {type: ...}
+  initial_fraction: 0.95
+  cell_size: 0.017             # mm
+  steps: 200
+  solve_every: 2               # the strains every second step
+  turnover: 4.0                # years
+  smoothing: 1.0               # the interfaces smoothed over a cell on other grids
+domain:
+  size: [0.544, 0.544, 0.544]  # 32 cells along each axis
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  shape: [64, 64, 64]          # twice the lattice: the smoothed interfaces of the trabeculae
+outputs:
+  directory: out/bone_remodelling
+  name: trabecular
+  geometry: [json]             # the cells, the ages, the calcium content, the history
+  image: [vti]
+analysis: [volume_fraction, specific_surface, thickness, anisotropy]

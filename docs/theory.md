@@ -12,10 +12,10 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
@@ -18170,6 +18170,2326 @@ and the implicit functions: their values at known points, their signs against th
 never farther than the sampled points of the other phases, the same on grids and at points,
 those of a twisted wire the functions of the straight one at the points turned back.
 
+## 158. Tissue grown in the pores of scaffolds (`tissue_growth`)
+
+*The law.* Pre-osteoblasts (MC3T3-E1) cultured in the prismatic channels of hydroxyapatite
+plates lay down bone-like tissue first in the concave corners of the pores, never on their
+flat or convex parts, and the surface of the tissue rounds off as it grows (Rumpler et al.
+2008; Bidan et al. 2013); on a convex surface only a monolayer of cells forms (Bidan et
+al. 2012). The surface of the tissue, the boundary of the medium that still fills the pore,
+moves into the medium at the normal speed (Rumpler et al. 2008; Bidan et al. 2013, Eq. 1)
+
+$$v = \lambda\,\kappa^+, \qquad \kappa^+ = \max(\kappa, 0),$$
+
+$\kappa$ the curvature of the boundary of the medium, positive where the pore is locally
+convex. Cells that pull as tensile chords of length $l$ across a curved surface lay down
+a layer $\delta = l^2\kappa/8$ (the chord model, Bidan et al. 2012, Eq. 3): $\alpha$ layers
+a day give $\lambda = \alpha l^2/8$. In the plane, for pores that are channels, $\kappa$ is
+the curvature of the section; in space, the sum $\kappa_1 + \kappa_2$ of the principal
+curvatures, so that a channel grows as in the plane. A thermodynamically consistent
+growth law of the tissue in a circular pore, with its stresses, is derived by Dunlop et
+al. (2010); the model does not describe the stresses.
+
+*Closed forms.* The area $A$ of the medium in a section changes at
+$\dot A = -\oint v\,ds = -\lambda \oint \kappa^+ ds$. The tangent of a closed convex curve
+turns once, $\oint \kappa\,ds = 2\pi$ (Fenchel 1929, as used by Bidan et al. 2013), so that
+every convex pore loses area at $2\pi\lambda$, whatever its shape and size; a convex curve
+moved at the speed $\lambda\kappa$ stays convex until it vanishes (Gage & Hamilton 1986),
+so that the rate holds until closure, at $t = A_0/(2\pi\lambda)$, and the tissue of the pore
+is $\min(A_0, 2\pi\lambda t)$. A pore that is not convex grows at $2\pi\lambda\kappa^{+*}$,
+$\kappa^{+*} = \frac{1}{2\pi}\oint\kappa^+ ds$ (Bidan et al. 2013, Eq. 2): the eight convex
+right angles of a cross give $\kappa^{+*} = 2$, its four concave ones do not grow, and the
+rate falls to $2\pi\lambda$ once its surface has become convex. A circle keeps its shape,
+$\dot R = -\lambda/R$: $R^2 = R_0^2 - 2\lambda t$, closed at $R_0^2/(2\lambda)$, which is
+$4/(l^2\kappa_0^2\alpha)$ with the chord model (Bidan et al. 2012, Eq. 6 to 8); the surface
+passes the radius $r$ at $(R_0^2 - r^2)/(2\lambda)$. A sphere, $\dot R = -2\lambda/R$:
+$R^2 = R_0^2 - 4\lambda t$. Over an array of $n$ pores per unit area, the fraction of
+tissue grows at first at $2\pi\lambda\kappa^{+*} n$, Eq. 8 of Bidan et al. (2013) written
+with the circularity $C = 4\pi A/P^2$ of the pores. By comparison, a disc of radius $D$ in
+the medium shrinks at the speed $\lambda/r$ and survives $D^2/(2\lambda)$ (a ball,
+$D^2/(4\lambda)$): after the time $t$ the surface is at most $\sqrt{2(d - 1)\lambda t}$
+from where it started ($d$: the dimension).
+
+*Pores.* Built-in arrays of channels along `axis` (sections: circles of diameter `pore_size`,
+squares and equilateral triangles of side `pore_size`, hexagons `pore_size` wide across
+their flats, crosses `pore_size` wide from tip to tip with arms `arm_width` as wide, 1/3 by
+default: five equal squares) on a square array of `spacing`, or spheres on a cubic array.
+A periodic box holds whole periods (the spacing fitted to it, each period whole cells); a
+window holds the array from its lower corner (the spacing rounded to whole cells). The
+pore is centred in its period, shifted by $(\sqrt2 - 1)/2$ of a cell along each axis so
+that its walls do not pass through the centres of the cells. Otherwise the pores are
+those of the realization of another model (`scaffold`: its phase 1 is the scaffold, or
+`pore_phase` the pore space): honeycombs, TPMS, lattices, the canals of osteons.
+
+*Level sets.* The law is solved by a level-set method (Osher & Sethian 1988): $\varphi$,
+the signed distance to the boundary of the medium (negative in it), evolves by
+$\varphi_t = \lambda \min(\kappa^+, (d - 1)/h)\,|\nabla\varphi|$, $\kappa =
+\nabla\cdot(\nabla\varphi/|\nabla\varphi|)$ by central differences on a lattice of cells
+$h$ (the cap $(d - 1)/h$ is the largest curvature a lattice resolves), in explicit steps
+$\Delta t \le h^2/(2d\lambda)$, below the parabolic limit of the curvature term. The speed
+is never negative: the scaffold never moves, the tissue never recedes, and the time at
+which $\varphi$ changes sign at a cell, interpolated in the step, is the arrival of the
+surface there (the age of the tissue is the culture time minus it). $\varphi$ is not
+reinitialized: it starts as a signed distance and its level sets move by their own
+curvature, smooth near the surface. For the built-in pores the distance is exact
+(analytic: the pore of a period and its neighbours); one period is computed and tiled over
+the lattice of the domain. For a scaffold, the implicit function $f$ of the phase gives
+it: $f/|\nabla f|$ at the cells beside the boundary, beyond the distance to the closest of
+the segments (discs in space) half a cell wide tangent to the boundary at the feet of
+those cells near the nearest one (Euclidean distance transform), exact to $\kappa h^2/8$,
+within the reach of the growth above; a window of a scaffold is computed on the domain
+enlarged by $2\sqrt{2\lambda t}$ (at most 32 cells), mirrored at its faces. The
+realization (`TissueStructure`) keeps on the lattice of the domain the distances to the
+scaffold and to the medium left at the end, and the arrival times: its phases are the
+medium (0), the scaffold (1) and the tissue (2), with the implicit functions $\varphi_T$,
+$-\varphi_0$ and $\max(-\varphi_T, \varphi_0)$ interpolated between the cells (smooth
+interfaces at any resolution, conforming meshes); its age, interpolated between the cells
+(the arrival times extended to the start of the growth in the scaffold and to the end in
+the medium), grades the properties of the tissue, the youngest along the surface, where
+its cells and fibres are aligned with it (Bidan et al. 2012; Kollmannsberger et al. 2018).
+
+*Checks* (`tests/test_tissue_growth.py`, pores 40 cells across unless stated). Circles:
+$R^2 = R_0^2 - 2\lambda t$ within $7\cdot10^{-4} R_0^2$ up to $0.95$ of the closure; the
+arrival times at the cells (6 cells from the centre at least) within $4\cdot10^{-4}$ of the
+closure time; every cell but the
+last filled by $1.001$ of it, the last one late (its curvature capped): by 6.8, 2.4 and
+1 % of the closure time with 24, 40 and 60 cells across. Convex pores: the area rate
+$0.9994$, $1.0002$ and $0.9992$ times $2\pi\lambda$ for squares, triangles and hexagons
+(fitted from 5 to 80 % of the closure), the same for pores 2.5 times smaller, the tissue
+at 85 % within 0.25 % of $2\pi\lambda t$. Crosses: $1.988 \times 2\pi\lambda$ from 1 to 7 %
+and $0.997 \times 2\pi\lambda$ from 48 to 66 % of the closure time of a convex pore of the
+same area, filled at 76 % of it; the convex hull of the medium is 1.33 times its area at first, less
+than its area once the rate has fallen to $2\pi\lambda$. Spheres (24 cells across):
+$R^2 = R_0^2 - 4\lambda t$ within $4\cdot10^{-3} R_0^2$; a channel computed in space grows as
+in the plane, cell for cell. Scaffolds: the square pores of a honeycomb gain
+$2\pi\lambda t$ each within 0.2 %; spheres of a hard-core model taken as the pores (12
+cells across) within 0.2 % of the law of spheres; the same spheres taken as the scaffold,
+convex, four cells apart at least, grow no tissue. The distance computed from an
+implicit function: within $3\cdot10^{-4}h$ beside the boundary, $7\cdot10^{-3}h$ over eight
+cells, $0.1h$ beyond. The fraction of tissue along the culture never decreases, none
+grows before the lag; the age is the oldest in the corners, about zero at the surface;
+the configuration and the geometry make round trips through JSON, the same seed giving the
+same realization.
+
+*The experiments* (in millimetres and days). Between days 4 and 14, 0.020 mm²/day in
+squares and 0.036 in crosses of perimeter 6.28 mm (about 0.020 and 0.026 in those of
+4.71 mm), the crosses faster (Bidan et al. 2013, Fig. 4); 0.0284 mm²/day in circles of
+1 mm between days 7 and 14 (Bidan et al. 2012). $\lambda = 0.020/(2\pi) = 3.2\cdot10^{-3}$
+mm²/day fits the squares, and gives 0.040 mm²/day in the crosses (11 % above the
+measure); $0.0284/(2\pi) = 4.5\cdot10^{-3}$ mm²/day the circles, after a lag of about 4 days
+while the cells settle. With the chord model, $\alpha = 17.0$ layers a day of cells $l =
+47$ µm long ($\lambda = 4.7\cdot10^{-3}$ mm²/day) close a circle of curvature 2.047 mm⁻¹ in
+25.4 days (Bidan et al. 2012). These are an example (checked to 3 % for the squares and
+the circles, 15 % for the crosses), not a validation: the growth slows down
+after about 18 days in every pore, which the law does not describe (Bidan et al. 2012,
+2013), and the surface of the tissue in a channel of finite depth bulges, its second
+curvature slowing it down (Bidan et al. 2013, Eq. 3 and 4), which the channels of the
+arrays, invariant along their axis, do not have.
+
+*Limits.* A gap between two surfaces of the scaffold narrower than about two cells is
+not resolved and fills: in a section through the spheres of a hard-core model (30 % of
+the volume), 0.77, 0.055 and 0 % of tissue with 20, 40 and 80 cells across a diameter;
+two surfaces in contact leave a crevice that fills at any resolution, as the law has it
+(1.9 % of tissue in another realization, at the three resolutions). The fraction of
+the cells in the tissue underestimates a layer thinner than half a cell along the walls:
+by 9 % in square pores 14 % filled with 50 cells across, where the area from the level set
+(the `pore_tissue` of the kinetics) is within 0.3 %.
+
+## 159. Prismatic layers of mollusc shells (`prismatic_layer`, `automata.grain_growth`)
+
+**The layer.** Between the organic periostracum and the inner nacre, the shell of the fan
+mussel *Pinna nobilis* is a layer a few millimetres thick of calcite prisms, tens of
+micrometres wide and up to millimetres long, wrapped in organic envelopes about 1 µm
+thick (Bayerlein et al. 2014). Its sections normal to the growth axis $z$ (from the
+periostracum to the nacre) are space-filling polygons with curved sides and triple
+junctions near 120°. Along $z$, a prism smaller than its neighbours loses its sides one
+by one (6, 5, 4, 3, each loss the end of a neighbour) and tapers into a cone that
+vanishes, while the larger ones widen. The mean radius $\bar R$ of the sections ($R =
+\sqrt{A/\pi}$) grows from about 24 to 33 µm over 1.1 to 1.8 mm of shell (3.1 to 5.5 µm per
+mm on three samples), and the distribution of $R/\bar R$ is the same at every height.
+The first prisms fill the cavities of an organic pattern formed on the periostracum
+(Checa et al. 2005, after Bayerlein et al. 2014). The sections thus coarsen as a
+two-dimensional polycrystal under normal grain growth, the height playing the role of
+time (Bayerlein et al. 2014).
+
+**Normal grain growth in the plane.** A boundary between two grains moves toward its
+centre of curvature at the normal velocity $v = m\kappa$ ($m$: the reduced mobility, the
+mobility times the boundary energy). Around a grain of $n$ sides whose triple junctions
+keep their angles of 120°, the tangent turns by $2\pi = \oint\kappa\,ds + n\pi/3$ (each
+junction turns it by $\pi/3$), so that
+
+$$\frac{dA}{dt} = -m\oint\kappa\,ds = \frac{\pi m}{3}\,(n - 6)$$
+
+(von Neumann 1952; Mullins 1956): the grains of more than six sides grow, those of fewer
+shrink. On a periodic plane (a torus), Euler's relation $V - E + F = 0$ with triple
+junctions ($3V = 2E$) gives $\sum n = 2E = 6F$: the grains have six sides on average and
+there are $V = 2F$ triple junctions; the rates $dA/dt$ sum to zero, the total area of the
+surviving grains being kept. The mean area $\langle A\rangle = A_{\rm tot}/N$ grows as
+grains vanish, at the rate of the flux of grains through $A = 0$: with $\rho_n(A)$ the
+number of grains of $n$ sides per unit area of grain, $-dN/dt = \sum_n \rho_n(0)\,\pi
+m(6 - n)/3$. In the self-similar regime, where the scaled distributions of the areas and
+of the sides no longer change (Mullins 1986), $\rho_n(A) = (N/\langle A\rangle)\,
+\varphi_n(A/\langle A\rangle)$ and
+
+$$\frac{d\langle A\rangle}{dt} = -\frac{A_{\rm tot}}{N^2}\frac{dN}{dt} = \frac{\pi m}{3}
+\sum_{n \le 5} (6 - n)\,\varphi_n(0),$$
+
+a constant: the mean area grows linearly with time, and the mean radius as $\bar R^2 -
+\bar R_0^2 \propto t$ (the growth exponent 2 of Burke and Turnbull 1952). Its ratio to the
+constant $K' = \pi m/3$ of von Neumann and Mullins depends only on the self-similar
+distribution (1.08, measured below). Bayerlein et al. fitted their mean radii by lines
+($\bar R - \bar R_0 \propto z$, the exponent 1), which a drag of the triple junctions
+gives (Zöllner and Rios 2014); over their range, from 24 to 33 µm, the parabola through
+the same ends departs from the line by at most 0.35 µm, at mid-height ($\sqrt{(24^2 +
+33^2)/2} = 28.85$ against 28.5 µm), 1.2 % of the radius and below the scatter of their
+data: their mean radii do not tell the two laws apart. Their shrinking prism S4 follows
+von Neumann and Mullins ($dA/dz$ from about $-5.2$ µm at $n = 3$ to 0 at $n = 6$, a slope
+of about 1.6 µm); their growing prism G3 lags behind it, which they ascribe to that drag.
+
+**The model.** Germs of the plane normal to `axis`, at least `regularity` jamming
+distance of their random sequential addition apart (Poisson points for 0), give Voronoi
+cells (the organic pattern of the periostracum) that coarsen by curvature-driven normal
+grain growth. The section at the height $z$ above the base of the domain is the
+tessellation after the time $t = t_0 + c\,z/k_t$, with $c$ the growth of the mean area per
+unit height (`coarsening`) and $k_t$ the rate of the mean area per unit time in the
+self-similar regime of the scheme below (`MEAN_AREA_RATE`), so that, from the base,
+
+$$\langle A\rangle(z) = \pi R_0^2 + c\,z, \qquad \frac{dA}{dz} = K'_z\,(n - 6), \qquad
+K'_z = c\,\frac{k_{vN}}{k_t} = 0.925\,c,$$
+
+with $k_{vN}$ the constant of von Neumann and Mullins of the scheme per unit time
+(`VON_NEUMANN_RATE`). $t_0$ is the time at which the mean area of the cells reaches $\pi
+R_0^2$ (`radius` $R_0$), having grown from that of the Voronoi cells by `precoarsening`:
+1 starts the domain on the Voronoi tessellation, through the transient of the coarsening
+(the mean area first grows at half the self-similar rate from germs at 0.7 jamming
+distance, at 0.8 of it from Poisson germs), 2.5 and more on the self-similar sections (by
+default 3). The mean radius of the self-similar sections is $\bar R = R_0/1.07$
+(`RADIUS_RATIO`: the RMS radius over the mean radius, 1.068 to 1.076 over fourteen runs
+of the scheme). The prisms are the grains followed from section to section (their
+labels): none appears above the base, and each tapers and ends where its grain vanishes
+(the height of its end is recorded). The organic walls (phase 0) are the points closer
+than half of `wall_thickness` $w$ to the boundary of their prism, the calcite (phase 1)
+the rest. Two walls of half thickness $a = w/2$ along boundaries meeting at the angle
+$\theta$ overlap in a kite of area $a^2\cot(\theta/2)$, three of them at a triple junction
+of 120° in $\sqrt3\,a^2$, so that the walls take
+
+$$\varphi_w = w\,L_A - N_V\,\frac{\sqrt3}{4}\,w^2, \qquad N_V = \frac{2}{\langle A\rangle}$$
+
+of a section ($L_A$: the length of the boundaries per unit area; $N_V$: the triple
+junctions per unit area), the curvature of the boundaries adding nothing (the inner and
+outer parallels of a curve change its area by opposite amounts). Each prism is a crystal
+of calcite: its c-axis (the third axis of the crystal) about the growth axis by a von
+Mises-Fisher law of concentration $2/s^2$ (for small angles, a tilt of RMS angle $s$,
+`misorientation`), turned about it by a uniform angle (a fibre texture,
+`orientations.fibre_orientations`).
+
+**Threshold dynamics with interfaces finer than the cells** (`automata.grain_growth`).
+The threshold dynamics of Merriman, Bence and Osher (1994), for many grains of equal
+boundary energy (Esedoglu and Otto 2015), convolves the indicator of each grain with a
+Gaussian of standard deviation $\sigma$ and gives each cell to the grain of the largest
+value: over a step, the heat time $\sigma^2/2$, the interfaces move by their curvature
+($m = 1$) and the triple junctions keep their angles of 120°; Elsey, Esedoglu and Smereka
+(2010) grew millions of grains in this way. On a grid, cells of 0 and 1 pin the
+interfaces: a disc of 40 cells of radius stays still under steps of $\sigma$ up to 3
+cells, whose curvature moves its boundary by less than half a cell. Each cell therefore
+holds its grain, the grain across its nearest interface and the fraction $f \in [1/2,
+1]$ of its area on its side, that of a straight interface at the distance $f - 1/2$ cell
+from its centre; the convolution of these fractions knows where the interfaces lie
+within the cells. The two largest convolutions $u_1 \ge u_2$ give the new grain of the
+cell, the grain across, and its distance to the new interface: across a straight
+interface between two grains,
+
+$$\frac{u_1 - u_2}{u_1 + u_2} = \operatorname{erf}\frac{d}{\sqrt2\,s}, \qquad s^2 =
+\sigma^2 + \frac{h^2}{12}$$
+
+(the Gaussian and the cell of edge $h$). A disc of 30 cells of radius then shrinks
+steadily at 0.955 of the rate $2\pi$ of its curvature flow with $\sigma = 2$ cells. The
+third largest convolution gives the distance to the second nearest interface. Beside the
+other grains of the window, near the triple junctions and in small grains, the grain
+across fills less than a half plane and these distances grow some 5 % too fast across
+the interfaces (on a honeycomb of 8 cells of radius, +0.024 cell within one cell of the
+walls): the signed distance to each interface is divided by its gradient, fitted by least
+squares over the neighbours of the cell that know the interface (a level set given a
+unit slope), which leaves 0.012 cell. The distances to a straight interface are then
+within 0.02 cell up to one cell and within 0.1 cell up to three. The Gaussian follows the
+coarsening: $\sigma = \bar R/4$, 2 cells at least (`RADII_PER_SIGMA`), the motion of a step
+a constant fraction of the radius. With a fixed $\sigma$ of 2 cells the scheme slows as
+the grains grow in cells, the errors within the cells weighing more against smaller
+motions ($k_{vN}$ from 1.06 with 9 to 18 cells of radius to 0.99 with 16 to 33); with
+$\sigma = \bar R/4$, $k_{vN}$ is 1.174 with 8 to 14 cells of radius and 1.195 with 16 to 28
+(within 2 %), and the model asks for 8 cells per radius at least (`cell_size`, by default
+`radius / 8`). The constants of the scheme in the self-similar regime:
+
+* $k_{vN}$ (`VON_NEUMANN_RATE`) = 1.175: 1.169 to 1.182 over eleven runs from 3000
+  germs (the mean area 3 to 9 times that of their cells, 8 to 14 cells of radius; the
+  areas counted with the fractions of the cells, from step to step), 1.191 to 1.199 over
+  three with 16 to 28 cells of radius ($\pi/3 = 1.047$ for the exact flow: steps of a
+  quarter of the radius move the interfaces faster than their curvature, by a constant
+  factor), the rate of the grains of six sides 0.013 to 0.017 of it;
+* $k_t$ (`MEAN_AREA_RATE`) = 1.27: $1.267 \pm 0.009$ over eight periodic layers of the
+  model (96 by 96 radii, from 2850 to 980 prisms), 1.23 to 1.44 over the eleven runs
+  above (from 1000 to 330 grains), 1.28 to 1.33 over the three with 16 to 28 cells of
+  radius; $k_t/k_{vN} = 1.08$.
+
+**Sections and prisms at any point.** The sections are those of the cubic cells of
+`cell_size` along the axis, each at the time of its height (the nearest step: a step
+moves the interfaces by about $\sigma^2\kappa/2$, a few hundredths of the radius). Each
+cell keeps its prism, the prisms across its two nearest interfaces and its distances to
+them (16 bits up to $w/2 + 2h$). At any point, the signed distance to each interface
+between two prisms that the eight cells around it know is interpolated (bilinearly in
+the plane, linearly along the axis) over these cells, a cell that does not know the
+interface giving its distance to its farther one (a lower bound); the point belongs to
+the prism whose interfaces all lie farthest on its side, and its distance to the
+boundary of the prism is that of the nearest. The interfaces are then straight between
+the centres of the cells, and walls thinner than the cells keep their thickness at any
+resolution: given the exact distances of the cells of a Voronoi tessellation, the walls
+are within 3 % of their exact area for thicknesses from 0.1 to 3 cells. A periodic domain
+gives sections periodic in their plane; along the axis the layer coarsens, its top and
+bottom differing by the coarsening over its height (a periodic cell holds a slice thin
+compared with $\langle A\rangle/c$). A domain that is not periodic is a window of a
+periodic computation wider by three mean radii of the top on each side.
+
+Checked (`tests/test_prismatic_layer.py`, 10 to 14 s, 17 s with the compilation of the
+kernels): the disc (0.955 of $2\pi$, within 6 %) and the straight interface above; on a
+periodic layer of 48 by 48 radii and $2\pi$ radii high (8 cells of radius at the base,
+709 prisms, 237 at the top: the mean area tripled), six sides on average in every fifth
+section (5.970 to 6.000, the pixels making a few junctions of four), the mean area linear
+in the height at 1.031 of the asked rate (within 12 %; the deviations from the line
+within 1.7 % of the top area), 1.4 % above $\pi R_0^2 + c z$ in the first section;
+$dA/dz$ against $n$ over the prisms of sections half a radius apart that keep their sides
+(1701 of them), the slope 0.990 of $K'_z$ (within 12 %), the rate of the prisms of six
+sides 0.050 of the slope (below 0.08), the means of 4, 5, 7 and 8 sides 1.00, 0.94, 1.03
+and 0.99 of $K'_z(n - 6)$ (within 20 %); the distributions of $R/\bar R$ of the lowest and
+highest sections at the Kolmogorov-Smirnov distance 0.052, half its 95 % quantile for
+independent samples (0.102), their RMS radius over their mean radius 1.065 and 1.070; the
+472 prisms that end do so where their grain vanishes, their sections below 0.3 of the
+mean area before their end, and none appears above the base; the angles between the
+chords of the boundaries from one to three cells of the triple junctions, on the middle
+section at four pixels per cell (2169 angles), of median 120.3° and within 4.6° of 120°
+for half of them (21.3° for the Voronoi cells of as many Poisson germs); walls of 0.24
+and 0.8 cell at 0.993 and 0.992 of $\varphi_w$ on voxels eight times finer than the cells
+(within 3 %), the distance to the boundary below a voxel where the labels change (99 %;
+two voxels at most); the c-axes at the RMS angle 9.5° for 10° (within 25 %); windows
+along another axis; the round trips of every model.
+
+**The shell of *Pinna nobilis*** (the template `prismatic_layer`). With the measurements
+of Bayerlein et al. (2014): a mean radius of 24.3 µm at the base ($R_0$ = 26 µm), a
+coarsening of 0.9 µm²/µm and walls of 1 µm. Over 1.5 mm the mean radius grows to 31.1 µm,
+4.5 µm per mm (3.1 to 5.5 measured); the constant of von Neumann and Mullins is $K'_z$ =
+0.83 µm, against about 1.6 µm fitted by Bayerlein et al. on their shrinking prism S4 (one
+prism, the same order); the walls take 3.8 % of the volume (of a periodic slab of 260 by
+260 µm), as a wall of 1 µm around prisms of 25 µm of radius would. The window of the
+template, 250 by 250 by 500 µm on voxels of 1 µm, is generated in 7 s.
+
+## 160. Wood cells: layered walls wound at the microfibril angle (`wood_cells`)
+
+**The material.** Wood is a cellular solid of long prismatic cells along the grain (L), the
+tracheids of softwoods and the fibres of hardwoods, about 15 to 40 μm wide (Fratzl &
+Weinkamer 2007; Eder et al. 2013). Their walls are fibre composites: cellulose microfibrils
+about 2.5 nm thick in a matrix of hemicelluloses and lignin, wound around the cell at the
+microfibril angle (MFA) $\mu$ with its axis (Fratzl & Weinkamer 2007; Dunlop & Fratzl 2010).
+Between two cells the wall is a double wall: the compound middle lamella (the middle
+lamella and the two primary walls; Bodig & Jayne 1982 after Malek & Gibson 2017), shared,
+and on the side of each cell its secondary layers S1, S2 and S3. The S2 is by far the
+thickest (0.3 to 4 μm, Eder et al. 2013), its MFA from 0 to about 45°; the fibrils of the S1
+run at 70 to 90° to the axis (Fratzl & Weinkamer 2007, Figs. 4 and 5; Malek & Gibson 2017,
+Table 3, $-70°$), those of the S3 at about 70° (Malek & Gibson 2017 after Bergander &
+Salmén 2002). The fibrils of every cell wind as right-handed helices (Fratzl & Weinkamer
+2007, Fig. 3). The MFA sets the axial stiffness: from 0 to 40° it falls by about an order of
+magnitude while the extensibility rises as much (Fratzl & Weinkamer 2007, Fig. 28).
+
+**The cells.** Prisms along `axis` over convex polygons of the transverse plane, radial
+(R, its first axis) and tangential (T, the second). `rectangular`: radial files $a_T$ wide
+of rectangles $a_R$ long radially, the tracheids of softwoods; file $j$ is shifted along R
+by a fraction $u_j$ of its cells, at random or $u_j = j\,s$ (`file_shift` $s$: 0 aligns
+the cells, 0.5 makes bricks). `hexagonal`: files of hexagons with flat tangential walls,
+the cell of the even file $j$ between the radial bounds $b_i$ and $b_{i+1}$ having the
+vertices $(b_i, t_j \mp a_T/3)$, $(m_i, t_j \mp 2a_T/3)$, $(b_{i+1}, t_j \mp a_T/3)$,
+$m_i = (b_i + b_{i+1})/2$, $t_j$ the centre of the file; the odd files take the $m_i$ as their
+flat walls and the $b_i$ as their tips. Any increasing bounds tile the plane this way, and
+uniform bounds give the hexagons of Malek & Gibson (2017), regular for $a_T = \sqrt3\,a_R/2$
+(the area of a cell is $a_Ra_T$ in both arrangements). Growth rings (`ring_width`) grade the
+bounds as in `honeycomb` (§30): from the start of a ring the latewood share $\ell(x) =
+\mathrm{clip}((x - 1 + \tfrac32 f)/(\tfrac12 f), 0, 1)$ ($x$ in rings, $f$ =
+`latewood_fraction`) sets the radial size $a_R(1 + (\lambda_s - 1)\ell)$ of the next cell
+and the thickness $t_k(1 + (\lambda_w - 1)\ell)$ of the S layers of a cell at its centre
+($\lambda_s$ = `latewood_size`, $\lambda_w$ = `latewood_wall`; the middle lamella keeps its
+thickness), the cells scaled to end on the ring boundary. A periodic box holds whole files
+(an even number of them for hexagons) and whole rings or cells radially, their sizes
+stretched to fit (`metadata`); a window around a box that is not periodic is two cells
+wider on each side, the rings starting at a random phase.
+
+**The layers.** For a convex cell of outward unit normals $n_e$ and support distances $h_e$
+from its centroid $c$, the depth of a point $x$ inside it,
+$$d(x) = \min_e\,\big(h_e - n_e\cdot(x - c)\big),$$
+is its distance to the boundary of the cell, exactly, and the side $e$ that gives it is the
+face of the point: the layers are cut at the bisectors of the corners. With the depths $r_1 =
+m/2$, $r_2 = r_1 + t_1$, $r_3 = r_2 + t_2$, $r_4 = r_3 + t_3$ ($m$: the compound middle
+lamella, $t_k$: the S layers of the cell), the point lies in the half of the middle lamella
+of its cell for $d < r_1$, then in its S1, S2, S3, and in its lumen for $d \ge r_4$; a double
+wall is $m + \sum_k(t_k + t'_k)$ thick. The cell of a point is the candidate of largest
+depth among the nearest centroids (a k-d tree, the nearest periodic images; the containing
+cell is the only one of positive depth, and the candidates are doubled until one is
+found). The functions of the phases are $\varphi_0 = r_4 - d$ (lumen), $\varphi_1 = d - r_1$
+(middle lamella, continuous across the boundary of two cells), $\varphi_k = \max(r_{k-1} - d,
+d - r_k)$ for the S layers: negative in the phase, zero on its boundary, the distance along
+the normal of the face to it (exact towards the cell boundary; near the corners of the
+inner polygons, a lower bound). `contains`, `level_set_at` and the voxels compare the same
+$d$ with the same depths: they agree point by point.
+
+**The labels and their frames.** Each layer of each face of each cell is a label ($1 + 4E_c$
+labels for a cell of $E_c$ sides: its lumen, then for each face its half of the middle
+lamella, S1, S2, S3), whose frame turns the material of its phase. A face of outward normal
+$n$ turns around the cell along $t = e_L\times n$, and the fibrils of its layer $k$ run along
+$$f_k = \cos\mu_k\,e_L + \sin\mu_k\,e_L\times n,$$
+in the plane of the wall at the angle $\mu_k$ to the axis: a right-handed helix for $\mu_k >
+0$, the same formula in every cell. The frame of an S layer (rows: the axes of its material)
+is $(n, f_k\times n, f_k)$, so that a `Material.hexagonal` (axis 3) is transversely isotropic
+about the fibrils; that of the middle lamella $(e_L, n\times e_L, n)$, its axis 3 along the
+normal (a hexagonal material is then isotropic in the plane of the wall, as the planar
+random fibrils of the compound middle lamella, Malek & Gibson 2017). Across a double wall the
+normals are opposite, $t' = -t$, and $f'_k = \cos\mu_k\,e_L - \sin\mu_k\,t$: in the frame of
+the wall the two halves are mirrored, an angle-ply. `orientations` holds the Bunge angles of
+the frames, which `homogenize(image, materials, grains=labels, orientations=...)` takes.
+
+**Rays and vessels.** Ray bands (`ray_fraction`) replace `ray_width` whole files and run
+radially across the box (Malek & Gibson 2017, bands of rectangular ray cells between the
+fibres): in a periodic box $n = \mathrm{round}(\varphi_r N/w)$ bands of $w$ files among $N$,
+at least one file of fibres between two of them (random gaps $g_i \ge 1$ of sum $N - nw$),
+their share $nw/N$ exact; elsewhere a Poisson number, placed at random. Their cells are prisms
+along R over the rectangles of the plane (L, T), `ray_cells` across a band and
+`ray_cell_height` high (whole cells along L in a periodic box), in rows or staggered by half
+a cell every other column, with the layers of the fibres times `ray_wall`, wound around R
+($f = \cos\mu\,e_R + \sin\mu\,e_R\times n$). The fibre cells that the planes of a band cross
+are cut by them (Sutherland & Hodgman 1974), which become faces of their cells: the walls
+along a band are double walls of a fibre and a ray cell. Vessels (`vessel_fraction`) are
+elliptic channels along the grain of diameters `vessel_size`, voids cut through the fibres
+outside the rays (Malek & Gibson 2017 after Borrega et al. 2015), placed one after the other
+at random without overlapping (two equal aligned ellipses overlap when their centres are
+closer than 2 in the coordinates scaled by the semi-axes); in a periodic box
+$\mathrm{round}(\varphi_v A/\pi ab)$ of them. Their function is the signed distance to the
+ellipse, by the robust bisection of Eberly (2013), and they are cut out of the other phases
+($\varphi_k \leftarrow \max(\varphi_k, -\varphi_v)$).
+
+**Exact fractions.** The points of a convex cell deeper than $r$ form its inner parallel
+polygon, the intersection of its half-planes moved inward by $r$; a layer between the depths
+$r_k$ and $r_{k+1}$ takes $A(r_k) - A(r_{k+1})$. For a rectangle and for a regular hexagon
+($d$ between flat walls, Steiner's formula $A(r) = A - pr + r^2\sum_i\cot(\theta_i/2)$):
+$$A(r) = (a_R - 2r)(a_T - 2r), \qquad A(r) = \frac{\sqrt3}{2}(d - 2r)^2;$$
+the other cells (stretched or graded hexagons, cells cut by rays, cells cut by the box of a
+domain that is not periodic) are clipped exactly. The ray cells are rectangles of $(w - 2r)(h
+- 2r)$, the vessels polygons of 4096 sides of their area. `phase_fractions` sums them: the
+volume of the fibres is their area times the length of the box along L, that of the rays
+their area in the plane (L, T) times its length along R. The relative density is $1 -
+\varphi_0 - \varphi_v$.
+
+**The axial stiffness.** The structure is invariant along L and the problem periodic: the
+fluctuation of the displacement does not depend on the coordinate along L, so that the axial
+strain $\varepsilon_{LL} = E_{LL}$ is uniform and the walls can neither bend along L nor
+twist ($\kappa_{LL} = \kappa_{Lt} = 0$). Loaded along the grain, each wall is a laminate
+stretched in its plane, in plane stress (its faces are free, the stresses on the planes of a
+flat wall vanish through its thickness). The plane-stress stiffness of a layer of fibre axis
+$f$ in the frame (L, $t$) of its wall is that of a transversely isotropic ply turned by
+$\mu$ (Jones 1999):
+$$\bar Q_{11} = Q_{11}c^4 + 2(Q_{12} + 2Q_{66})s^2c^2 + Q_{22}s^4,\quad
+\bar Q_{22} = Q_{11}s^4 + 2(Q_{12} + 2Q_{66})s^2c^2 + Q_{22}c^4,$$
+$$\bar Q_{12} = (Q_{11} + Q_{22} - 4Q_{66})s^2c^2 + Q_{12}(s^4 + c^4),$$
+$c = \cos\mu$, $s = \sin\mu$, $Q_{11} = E_f/(1 - \nu_{ft}\nu_{tf})$, $Q_{22} = E_t/(1 -
+\nu_{ft}\nu_{tf})$, $Q_{12} = \nu_{ft}Q_{22}$, $Q_{66} = G_{ft}$; $\bar Q_{16}$ and $\bar
+Q_{26}$ are odd in $\mu$. (`reduced_stiffness` computes $\bar Q$ for any material: its
+stiffness turned by the frame of the label, the compliance restricted to the strains in the
+plane of the wall, inverted.) Over a double wall, $A = \sum_k t_k\bar Q_k$: the mirrored
+halves cancel $A_{16}$ and $A_{26}$, and their coupling of extension and twist ($B_{16}$,
+$B_{26}$) is resisted, the walls not twisting. All the walls then contract freely across
+($N_{tt} = 0$) by the same $\varepsilon_{tt} = -(A_{12}/A_{22})\,\varepsilon_{LL}$ when they
+have the same layers, a uniform contraction of the section, compatible at the junctions;
+they work in parallel. With $\bar A = \sum_k\varphi_k\bar Q_k(\mu_k)$ over the phases of the
+walls ($\varphi_k$: their volume fractions; the components 11, 12 and 22, even in $\mu$),
+$$E_L = \bar A_{11} - \frac{\bar A_{12}^2}{\bar A_{22}}.$$
+Isotropic walls of one material give $E_L = \varphi E_s$ exactly (the result of §30). The
+approximation is that of the junctions, a fraction $O(t/d)$ of the walls where the frames of
+two walls meet and the stress is not plane. An isolated fibre free to twist (all its layers
+winding the same way: a uniform shear of its walls) has $E_L = 1/(\bar A^{-1})_{11}$ with the
+couplings $\bar A_{16}$, $\bar A_{26}$ of its layers, softer at intermediate angles: the
+difference between single fibres free to twist and fibres in a tissue that restrains them
+(Eder et al. 2013 after Salmén & de Ruvo 1985; Pagano et al. 1968). `axial_modulus` gives
+both (`twist`: `restrained` or `free`), from the exact fractions of a realization or of the
+unit cell of uniform cells.
+
+**Checked.** (i) The fractions of the layers of rectangles and regular hexagons against the
+closed forms above (to $10^{-14}$), those of realizations in periodic boxes of whole cells
+against them (to $10^{-12}$), and the exact fractions of realizations with growth rings, rays
+and vessels (periodic or not) against the phases of 400 000 points drawn at random, within
+4.5 standard deviations of the binomial estimator. (ii) The relative density of the
+hexagonal fibres of balsa (Malek & Gibson 2017, Table 6: double walls $t = 0.9$ μm, lumens
+regular hexagons of side $l$, the free length of the walls; our cells $\sqrt3\,l + t$ between
+flat walls), $1 - (l/(l + t/\sqrt3))^2$: 0.273, 0.217, 0.153, 0.118, 0.096, 0.050 and 0.034
+for $l$ = 3, 4, 6, 8, 10, 20 and 30 μm, the values printed to two decimals (0.27, 0.22, 0.15,
+0.12, 0.10, 0.05, 0.03). (iii) The axial modulus by the FFT solver (§12) against the closed
+form, the layers transversely isotropic (those of Malek & Gibson 2017, Table 5, at a
+moisture content of 6 %, their two transverse moduli and their two longitudinal shear moduli
+averaged; compound middle lamella isotropic, 7.08 GPa): square cells aligned with the voxels,
+one cell in a periodic box, each layer whole voxels thick (on each side of a wall, half the
+middle lamella 1 voxel, S1 1, S2 3, S3 1; the fractions of the voxels are then exact):
+
+| $\mu$ (S2) | 0° | 10° | 20° | 30° | 40° | 50° |
+|---|---|---|---|---|---|---|
+| $t/d = 0.2$ (60 voxels), FFT / closed form | 0.9999 | 0.9990 | 0.9967 | 0.9937 | 0.9923 | 0.9950 |
+| $t/d = 0.1$ (120 voxels), FFT / closed form | 1.0000 | 0.9996 | 0.9986 | 0.9972 | 0.9964 | 0.9977 |
+
+The difference halves with $t/d$: that of the junctions. Isotropic walls (hexagons, layers of
+one isotropic material, $\mu = 25°$): $E_L = \varphi E_s$ to $10^{-15}$. Regular hexagons with
+layered walls ($t/d = 0.2$, $\mu = 30°$; the closed form with the fractions of the voxels):
+0.969, 0.977 and 0.982 for 6, 9 and 12 voxels across each half wall, the staircase of the inclined
+layers converging slowly. The `wood_cells` template (latewood, $t/d$ about 0.47 radially, $\mu
+= 10°$): 26.54 GPa by FFT, 26.54 GPa in closed form. (iv) The orientations of the labels:
+for every S layer, $f\cdot n = 0$, $f\cdot a = \cos\mu_k$ and $f\cdot(a\times n) = \sin\mu_k$
+($a$: the axis of the cell, $e_L$ for the fibres, $e_R$ for the ray cells), the first axis of
+the frame along $n$, the axis of the middle lamella along $n$, to $10^{-12}$ through the Bunge
+angles; across the double walls of two fibres, opposite normals, the same angle to the grain
+and opposite components along the tangent. (v) The point queries against the voxels (phases,
+labels, the signs of the functions of the phases, their values on grids), and the round trips
+of the configurations and of the realizations (JSON), periodic or not.
+
+**The fall with the MFA (a comparison).** The closed form for the default spruce earlywood
+(squares of 30 μm, compound middle lamella 0.26 μm, S1 0.16, S2 1.5, S3 0.12 μm: relative
+density 0.238), the S2 at $\mu$, with the dry layers above, and with their transverse and
+shear moduli softened as by water ($E_t = 3$, $G_{ft} = 1$ GPa, $\nu_{tt} = 0.4$; middle
+lamella 3 GPa), the axial moduli unchanged (the cellulose is almost unaffected by water,
+Eder et al. 2013):
+
+| $\mu$ | 0° | 5° | 10° | 20° | 30° | 40° | 50° |
+|---|---|---|---|---|---|---|---|
+| tissue, dry (GPa) | 11.47 | 11.29 | 10.77 | 8.70 | 5.85 | 3.51 | 2.31 |
+| tissue, wet (GPa) | 11.23 | 11.04 | 10.45 | 7.97 | 4.55 | 2.05 | 0.98 |
+| wall of a tissue, dry (GPa, $E_L/\rho$) | 48.1 | 47.4 | 45.2 | 36.5 | 24.5 | 14.7 | 9.7 |
+| single fibre free to twist, wet (GPa, per wall area) | 47.1 | 39.0 | 25.9 | 11.3 | 6.1 | 4.1 | 3.2 |
+
+The measured spruce (Fratzl & Weinkamer 2007, Fig. 28, after Reiterer et al. 1999; the
+moisture of the specimens is not stated there) goes from about 14 GPa at 5° to about 1 GPa at
+50°, a factor of about 14: the dry estimate falls by a factor of 4.9, the softened one by 11
+(11.0 to 0.98 GPa), the steep fall at large angles coming from the matrix, which carries the
+shear between the fibrils (Eder et al. 2013, the stiffness of wet fibres of large MFA falling
+most). Single fibres (Eder et al. 2013, Fig. 2): about 20 to 38 GPa at 5 to 10°, 1 to 5 GPa at
+40 to 45°, against 39 to 26 and 4.1 to 3.5 GPa for the wet fibres free to twist; wood strips,
+stresses on the wall area (Cave & Hutt 1969 in Eder et al. 2013): about 40 to 55 GPa at 10 to
+15°, about 10 GPa near 38°, against 45 to 41 and about 16 GPa for the dry walls of the tissue,
+stiffer than the free fibres at intermediate angles (by a factor of 1.7 at 20°, dry). These
+comparisons are documented, not tight tests: the tests check the monotonic fall, its ratio
+between 5 and 50° (4 to 6 dry, 9 to 14 wet), the softened modulus at 5 and 50° (9 to 14 and
+0.7 to 1.4 GPa) and the wet single fibres per wall area at 10 and 45° (20 to 40 and 1 to 5
+GPa).
+
+## 161. Tesserae: the tessellated cartilage of sharks and rays (`models.tesserae`)
+
+**The structure.** The skeleton of sharks and rays is of unmineralized cartilage wrapped
+in a mat of mineralized tiles, the tesserae, some 200 to 500 µm wide in adults, four- to
+twelve-sided and mostly hexagonal (square in the jaws of some rays), joined by narrow
+intertesseral joints: contact zones of 1 to 5 µm and fibrous zones of 20 to 30 µm whose
+collagen fibres run normal to the edges of the tiles (Jayasankar et al. 2017, after Seidel
+et al. 2016). It is a "true tessellation", without gaps, overlaps or interdigitation;
+Dunlop, Weinkamer & Fratzl (2011) count it among the interfaces that let stiff biological
+materials deform. Jayasankar et al. (2017) estimate the in-plane modulus of regular tilings
+by a rule of mixtures modified for the orientation of the joint fibres.
+
+**The model.** A mat in the plane normal to `axis`. In the plane, the tiles are the cells
+of a tessellation shrunk by half the joint width $g$: the points of a cell farther than
+$g/2$ from its sides, so that the joint between two tiles is $g$ wide and Jayasankar's
+joint thickness $t = g/2$ surrounds each tile. The cells are
+
+* `hexagonal`, `square`, `triangular`: the regular tilings, the Voronoi cells of the
+  triangular lattice (flat-topped hexagons), of the square lattice, and of the honeycomb
+  lattice (triangles with horizontal bases: its three nearest neighbours bound each point
+  by a triangle, the bisectors of the next ones passing through its vertices), one family of
+  edges along the first axis of the plane as in the figures of Jayasankar et al.; their
+  germs displaced at random by up to `disorder` cell; a periodic box holds whole cells (the
+  lattice stretched to fit it: regular tiles in a box of whole periods,
+  $(\sqrt3 s, s)$ for hexagons of spacing $s$, $(s, \sqrt3 s)$ for triangles of side $s$);
+* `voronoi`: the cells of germs at least `regularity` times the jamming distance of their
+  random sequential addition apart (Poisson germs for 0), as the tablets of `nacre`;
+* `laguerre`: the power cells of the discs of a random sequential addition of discs of
+  lognormal radii (coefficient of variation `size_dispersion`), placed from the largest at
+  the coverage of equal discs at the same regularity ($0.547\,r^2$ for `regularity` $r$):
+  the cell of a disc grows with it, so that the tiles are of unequal sizes.
+
+`tile_size` is the square root of the mean area of the cells (one germ per
+`tile_size`$^2$). Along `axis`, from the lower face of the box: the cartilage core
+(`core_thickness`, phase 2), the tiles and joints (`tile_thickness`, phases 1 and 0; by
+default up to the perichondrium, at the top of the box), the perichondrium
+(`perichondrium_thickness`, phase 3) and, if the box is taller, the outside (phase 4); in a
+box that is not periodic the first layer extends below it and the last above it.
+
+**Exact geometry.** A point $x$ belongs to the cell of the germ of least power $p_i =
+|x - g_i|^2 - w_i$ ($w_i = r_i^2$ for Laguerre cells, 0 for Voronoi cells). Its distance to
+the side shared with germ $j$ (the line where $p_i = p_j$, normal to $g_j - g_i$) is
+$(p_j - p_i)/(2|g_j - g_i|)$, and the least over $j$ is its distance to the boundary of its
+convex cell. With the germs lifted to $(g_i, \sqrt{W - w_i})$, $W = \max w$, the power is
+the squared distance in space less $W$, so that the cell is that of the nearest lifted germ,
+and a germ whose side lies within $\rho$ of the point satisfies $D_j < D_i + 2\rho$ ($D$ the
+lifted distances; $p_j - p_i < 2\rho|g_j - g_i| \le 2\rho(D_i + D_j)$): the nearest germs
+suffice, as for Voronoi cells. In a periodic box the germs are taken with their eight
+neighbouring images and a cell is bounded by its own images too (a tile and its image are
+two tiles of the periodic mat): a box of one square cell holds one tile and two joints.
+The germ across the nearest side gives the joint of a point: each side is keyed by its two
+germs and the shift of the image of the second. The cells and the tiles are also computed
+as polygons, the half-planes of the nearest germs clipped in turn (Sutherland & Hodgman)
+until the farthest vertex $\rho_c$ of the cell rules out the others ($|q - g_i| > \rho_c +
+\sqrt{\rho_c^2 + W - w_i}$), the tiles by the half-planes moved in by $g/2$: the areas of a
+realization are exact. The implicit functions are $\max(\text{slab}, g/2 - d)$ for the
+tiles and $\max(\text{slab}, d - g/2)$ for the joints ($d$ the distance to the sides of the
+cells, slab the signed distance to the layer of the tiles along the axis), the signed
+distances to their layers for the others.
+
+**Labels and fibres.** Each tile is a label, each joint between two tiles (each side of the
+tessellation) another, then the core, the perichondrium and the outside. The orientation
+of a joint turns the third axis of a crystal along the normal to its side, from one germ
+to the image of the other, the direction of its collagen fibres, and the first along the
+normal to the mat: a transversely isotropic joint (`Material.hexagonal`, its axis $c$ along
+the fibres) follows them in the FFT solver (`grains`, `orientations`; the pipeline passes
+them for oriented materials). Where three joints meet, each point belongs to the joint of
+its nearest side.
+
+**Area fractions (Jayasankar et al. 2017, Table A.1).** For regular tiles of side $L$ the
+composite cell, the tile with the joint $t$ around it, has the side $L + 2t/\tan 30°$
+(triangles: their inradius grows by $t$), $L + 2t$ (squares) and $L + t/\sin 60°$
+(hexagons: their apothem grows by $t$), so that the tiles take
+
+$$\frac{L^2}{(L + 2t/\tan30°)^2}, \qquad \frac{L^2}{(L + 2t)^2}, \qquad
+\frac{L^2}{(L + t/\sin60°)^2}$$
+
+of the mat. The model's cells have the area `tile_size`$^2$: $L = s - 2t/\tan 30°$, $s -
+2t$, $s - t/\sin 60°$ from the side $s$ of the cell. Table A.1 rounds $\tan 30°$ and $\sin
+60°$ to 0.57 and 0.86 (the model takes them exact) and prints the joint of a triangle as
+$3(2L + t/0.57)\,t/2$: the composite less the tile is $\sqrt3\,h_1(L + h_1) = 3(2L +
+2h_1)\,t/2$ ($h_1 = t/\tan 30°$), as its Appendix A.1 computes it. Theory: the side of the
+tiles, $t$, Jayasankar's ratio $t/\sqrt A$ ($A$ the area of a tile), the fractions of the
+tiles and of the joints; for Poisson germs, the joints take $g L_A = 2g\sqrt\lambda$ of the
+mat to first order ($L_A$ the length of the sides per unit area of a Poisson-Voronoi
+tessellation).
+
+**The modified rule of mixtures (Jayasankar et al. 2017).** A joint whose fibres make the
+angle $\theta$ with the load is mixed with the tile by
+
+$$E = \cos^2\theta\,\frac{E_1E_2^{0}}{E_1(1 - a) + E_2^{0}a} + \sin^2\theta\,\big(E_1a +
+E_2^{90}(1 - a)\big)$$
+
+($a$: the area fraction of the tile, $E_1$ the tile, $E_2^0$ and $E_2^{90}$ the joint along
+and across its fibres; their Eq. 1): a Reuss element for fibres along the load, a Voigt
+element for fibres across it. Each composite cell is split into sections (their scheme A,
+Appendix A), loaded normal to one family of edges: the square into the tile with its two
+joints along the load (a Voigt element, $a = L/(L + 2t)$) in series with the joints across
+it; the triangle into two halves of the tile, each with one oblique joint (Eq. 1 at
+$\theta = 60°$, $a$ the half tile over the half tile and its trapezoidal joint $(2L +
+2h_1)t/2$), in series with the joint of its base; the hexagon into four quarters of the
+tile, each with one oblique joint (Eq. 1 at 60°, the joint $(2L + a_h)t/2$, $a_h = t/\sin
+60°$), in series with the joints of its top and bottom. `rule_of_mixtures(tiling, L, t,
+E1, E2_0, E2_90)`. At $t/\sqrt A = 0.002$ and $E_1/E_2^0 = 23.3$ ($E_2^{90}/E_2^0 = 1/30$:
+35 GPa, 1.5 GPa and 50 MPa), the formulas as printed give 90.69 % (triangles), 91.51 %
+(squares) and 92.22 % (hexagons) of the modulus of the tiles; the article's text gives
+90.77, 91.45 and 92.22 %. The hexagons agree; the triangles and the squares differ by 0.08
+and 0.06 point whatever the convention tried (the area $A$ of the tile or of the composite
+cell, $E_1/E_2^0 = 23.3$ or 35/1.5, uniform joints, $\tan 30°$ and $\sin 60°$ rounded as in
+Table A.1), the square depending on nothing but $t/L$. Over $t/\sqrt A \le 0.01$ and
+$E_1/E_2^0 \le 25$ its conclusions find the hexagons at least 70.8 % and the squares 66.7 %
+as stiff as the tiles; the formulas give 70.8 and 67.1 % at $t/\sqrt A = 0.01$, $E_1/E_2^0 =
+25$.
+
+**Where the rule holds, and where it does not.** Loaded normal to their edges, square
+tiles put the joints across the load in series with the tiles and those along it in
+parallel, and shear none. Without Poisson's effect the columns of tiles and joints across
+the load carry it (the joints along it, $E_2^{90}$, almost nothing), $1/E = 1/E_1 + (g/L)/
+E_2^0$, while the rule gives $1/E \approx 1/E_1 + (g/(L + g))/E_2^0$: the same to first
+order in $t/\sqrt A$, their difference $\delta = (E_1/E_2^0)(g/L)(g/(L + g))/(1 +
+(E_1/E_2^0)\,g/(L + g))$ relative. Hexagons and triangles shear their oblique joints under
+the same load, which Eq. 1 ignores ($E_2^0$ and $E_2^{90}$ only): the rule overestimates
+them, the more so as the joints shear more easily, and triangles, whose joints run in
+straight lines across the mat in three directions, slide along them. Jayasankar et al.'s
+Fig. A.7 compares their formulas with finite elements at "$t/\sqrt A \approx 0.07$" and
+uniform joints of 1.5 GPa, but its analytic bars at $E_1/E_2 = 23.3$ (about 9.4, 8.1 and
+9.6 $E_2$ for triangles, squares and hexagons) do not follow from its printed formulas at
+that ratio (6.9, 6.0 and 7.7 with uniform joints), nor at half of it (9.9, 9.2 and 10.8):
+its thickness convention is unclear, and its bars are not used as a check. Its finite
+element moduli (about 7.3, 8.3 and 7.4 $E_2$) lie between those of the FFT solver at
+$t/\sqrt A = 0.07$ and 0.035 (isotropic joints, $\nu = 0.3$: 5.10, 7.00, 6.28 and 7.98,
+10.56, 9.66 $E_2$), in the same order: under a load normal to their edges, squares are the
+stiffest tiling, as the rule, which puts the hexagons first, does not have it.
+
+**Checked** (`tests/test_tesserae.py`, 26 tests, 10 s). The regular tilings in boxes of 3
+× 3 periods: the cells of the area `tile_size`$^2$ and the tiles regular of side $L$ to
+$10^{-12}$, the composite cells of Table A.1 of unit area to $10^{-12}$, the joint fraction
+of the polygons that of Table A.1 to $10^{-10}$ and against Monte Carlo ($3\cdot10^5$
+points, within four standard errors), the joint of a triangle $3(2L + 2h_1)t/2$. The
+distances to the sides of Voronoi and Laguerre cells against brute force over all the
+images (and against the planar cells of `nacre`), their joint fractions exact on the
+polygons against Monte Carlo; the radii of the discs and the areas of the Laguerre cells
+correlated (0.70 at a dispersion of 0.5: their areas spread by 0.49, those of Voronoi cells
+of the same germs by 0.24); for Poisson germs, the joints take 0.019961 ± 0.00007 of the
+mat at $g = 0.01$ `tile_size` (four boxes of 400 cells) against $2g\sqrt\lambda = 0.02$.
+The rule of mixtures: 92.22 % for the hexagons as printed, 90.69 and 91.51 % for the
+triangles and the squares, 70.8 and 67.1 % at $t/\sqrt A = 0.01$, $E_1/E_2^0 = 25$; the
+tiles' modulus without joints, the joints' with equal moduli. The fibres of every joint
+normal to its side to $10^{-9}$ and in the plane of the mat, every joint of a regular
+tiling in its image; the layers of a mat of a core, tiles, a perichondrium and the outside,
+periodic or not, their implicit functions negative in their phase only; a box of two germs
+(four joints, two of them between a tile and its own image) and of one square tile.
+
+The FFT solver (`homogenize` with the labels and the orientations of the joints; tiles
+$E_1 = 23.3$, joints $C_{33} = E_2^0 = 1$ along their fibres, $C_{11} = E_2^{90} = 1/30$,
+no Poisson's effect, $G_{LT} = C_{44}$; the in-plane Young's moduli of a mat through the
+box, five voxels across the joints, tolerance $10^{-6}$):
+
+* square tiles, $t/\sqrt A = 0.026$ (2 × 2 tiles, 200 × 200 voxels, $G_{LT} = 1/2$): $E_y =
+  10.533$, 0.979 times the rule (10.763), within $\delta = 2.8$ % (+0.5 % for the voxels);
+  the columns 10.466; $E_x = E_y$ to $6\cdot10^{-4}$; between the bounds of Reuss and Voigt
+  of the oriented phases (0.645 and 21.08). At $t/\sqrt A = 0.021$ and 0.056: 0.983 and
+  0.946 times the rule ($\delta$ = 2.0 and 7.8 %);
+* hexagonal tiles, $t/\sqrt A = 0.055$ (4 tiles, 93 × 107 voxels): $E_y = 4.99$ and 6.33 for
+  $G_{LT} = 1/60$ and $1/2$, 0.574 and 0.729 times the rule (8.69), between the bounds (0.29
+  to 19.2 and 0.47 to 19.3); $E_x$ and $E_y$ equal to 2.6 and 4.1 % (the staircase of the
+  voxels on the oblique joints: the hexagonal tiling is isotropic in its plane). At
+  $t/\sqrt A = 0.021$, 0.689 and 0.859 times the rule.
+
+Beyond the tests: triangles at $t/\sqrt A = 0.056$ and 0.021, 0.081 and 0.120 times the rule
+for $G_{LT} = 1/60$ (they slide along their straight joints), 0.692 and 0.821 for $G_{LT} =
+1/2$. The template of a ray's tesserae (hexagons of 400 µm, joints of 20 µm, tiles of 35
+GPa, joints of 1.5 and 0.05 GPa along and across their fibres, $G_{LT} = 0.025$ GPa): the
+joints take 9.1 % of the mat, its in-plane moduli are 12.6 and 12.2 GPa, two thirds of the
+rule (18.3 GPa), 31.8 GPa through it, and it shears out of its plane at 0.5 GPa.
+
+## 162. Sutures: interdigitated seams between bony plates (`models.sutures`)
+
+**The structure.** The bones of the skull and the plates of the turtle carapace meet at
+sutures: their edges interdigitate and a seam of unmineralized collagen, some tens of
+micrometres thick, joins them. In the red-eared slider turtle the suture zigzags 800 to
+1500 µm deep, in segments 150 to 800 µm long that run at 35 to 45° to the normal of the
+shell; its unmineralized zone is 50 to 80 µm wide, its collagen fibres cross it obliquely,
+and the mineral content of the bone rises away from it (Krauss et al. 2009). The seam lets
+the plates move under small loads; when they move further the teeth press on each other
+and the joint stiffens (Krauss et al. 2009; Dunlop, Weinkamer & Fratzl 2011): an interface
+that lets a stiff material deform (Weinkamer et al. 2013). Sutures loaded in compression
+are interdigitated, those loaded in tension flatter (Krauss et al. 2009, citing studies of
+the skull).
+
+**The model.** In the cross-section of a suture, $x$ along its line and $y$ across it, the
+interface follows a periodic waveform $\Gamma$ of wavelength $\lambda$ and amplitude $A$
+(half its height from peak to valley; the interdigitation is $2A$ deep):
+
+* `triangle`: the zigzag, its flanks at $\beta = \arctan(4A/\lambda)$ to the line, its tips
+  of angle $\pi - 2\beta$;
+* `trapezoid`: flat tips over the fraction $p$ of each half wavelength, the flanks at
+  $\arctan(4A/((1-p)\lambda))$ ($p = 1$: square teeth);
+* `sine`: $y = A\cos(2\pi x/\lambda)$;
+* `jigsaw`: tabs alternately up and down along the line, a circular head of radius $R$ on
+  a neck $2a$ wide, the top of the head at $A$ (as the jigsaw interfaces engraved in glass
+  reviewed by Libonati & Buehler 2017); the necks rise by $y_a = A - R - \sqrt{R^2 - a^2}$;
+* `hierarchical`: self-similar teeth, after the fractal sutures of Li, Ortiz & Boyce
+  (2012). The zigzag is cut at its zeros and extrema into straight pieces; each carries
+  $q$ (`teeth`) teeth of the next order whose height over their base is that of the first,
+  $r = 2A/\lambda$ (the same tip angle), the tooth next to a corner of the order above on its
+  convex side, so that the teeth of two pieces never run into the tip they meet at; over
+  `orders` orders. All the pieces of an order have one length $l$, and the teeth of the
+  last order rise by $r\,l/\sqrt{1/4 + r^2}$; a seam thicker than twice that would bury
+  them, and a waveform that crosses itself is refused.
+
+The seam is the set of the points within $w/2$ of $\Gamma$ ($w$: its thickness, normal to
+the waveform), the bone of the plates the rest; the bone within $w/2 + g$ of $\Gamma$ may be
+split into $k$ bands of their own phases, the peri-sutural gradient of mineral (phases 2,
+3, ... from the seam out). The cross-section is extruded along the thickness of the plates,
+or along a direction inclined by $i$ toward the normal axis: the distance of a point to the
+suture is then its distance to $\Gamma$ in the plane normal to the extrusion, and the trace
+of the waveform on a face of the plates is stretched by $1/\cos i$ across the line. Sutures
+repeat every $H$ across the line, $H\cos i$ apart normal to their mean planes. A periodic
+box holds whole wavelengths along the line and whole spacings across it, and its height
+$L$ shifts an inclined suture by a whole number $b$ of spacings, $\tan i = bH/L$ (the
+closest to the asked angle): suture $k$ continues across the faces as suture $k + b$, so
+that $\gcd(n, b)$ of its $n$ sutures, and as many plates, are distinct. A box that is not
+periodic holds one suture through its middle, or the sutures of a spacing over it.
+
+**Exact distances.** The waveforms are made of segments and circular arcs, whose distances
+are closed forms (the distance to an arc: $|\,|x - c| - R\,|$ when the direction of $x$
+from its centre lies within its sweep, that to its nearer end otherwise), over the copies of
+a period within reach. The distance to the cosine is the least of the local minima of
+$(x' - x)^2 + (A\cos kx' - y)^2$ over $x'$: sampled at 64 points per wavelength over $x \pm
+r$, the two lowest sampled minima are refined by Newton's iterations on the derivative,
+safeguarded by bisection, to round-off. The side of a point (which plate it belongs to) is
+that of the normal at its foot, or of the pseudonormal (the sum of the normals of the two
+pieces) at a corner: it tells the plates apart under the overhanging heads of the jigsaw
+too. The implicit functions: $d - w/2$ for the seam, $\max(r_j - d, d - r_{j+1})$ for the
+band between $r_j$ and $r_{j+1}$, $w/2 + g - d$ for the bone beyond.
+
+**Labels and fibres.** Each plate is a label (each of its graded bands too), and each piece
+of the seam of each suture: a segment, an eighth of a turn of an arc, a sixteenth of the
+wavelength of the cosine. The orientation of a piece turns the third axis of a crystal
+along its collagen fibres, at `fiber_angle` to its normal toward its tangent, its first
+axis along the extrusion, so that a transversely isotropic seam (`Material.hexagonal`)
+follows them in the FFT solver (`grains`, `orientations`).
+
+**Arc length and seam fraction.** Per wavelength,
+
+$$l_{\triangle} = 2\sqrt{(\lambda/2)^2 + (2A)^2}, \qquad
+l_{\rm trapezoid} = p\lambda + 2\sqrt{\big((1-p)\lambda/2\big)^2 + (2A)^2},$$
+
+$$l_{\sim} = \int_0^\lambda\sqrt{1 + a^2\sin^2\frac{2\pi x}{\lambda}}\,dx
+= \frac{2\lambda}{\pi}\sqrt{1 + a^2}\;E\!\left(\frac{a^2}{1 + a^2}\right),
+\qquad a = \frac{2\pi A}{\lambda}$$
+
+($\int_0^{2\pi}\sqrt{1 + a^2\cos^2u}\,du = 4\sqrt{1 + a^2}\int_0^{\pi/2}\sqrt{1 -
+m\sin^2u}\,du$, $E(m)$ the complete elliptic integral of the second kind), and $\lambda - 4a
++ 4y_a + 2R\,(2\pi - 2\arcsin(a/R))$ for the jigsaw. Its ratio $l/\lambda$ is the area of
+the interface per unit area of its mean plane. The seam of a wavelength takes the area
+
+$$S = w\,l + \frac{w^2}{4}\sum_c\left(\frac{\phi_c}{2} - \tan\frac{\phi_c}{2}\right)$$
+
+over the corners $c$ of turning angle $\phi_c$: at a corner the strips of half-width $\rho =
+w/2$ along the two pieces leave a sector $\rho^2\phi/2$ uncovered on the outer side and
+overlap on the inner side in a kite of area $\rho^2\tan(\phi/2)$ (its vertices the corner,
+the ends of the two normals of length $\rho$ and the crossing of the edges of the strips:
+$\frac12\rho^2\,(\tan\frac\phi2(1 - \cos\phi) + \sin\phi) = \rho^2\tan\frac\phi2$). This
+holds while the seam is thinner than the radii of curvature of the waveform (the cosine:
+$1/(Ak^2)$; the heads: $R$) and reaches no other piece of it; the zigzag loses $\frac{w^2}2
+(\tan\beta - \beta)$ per wavelength. The seam fraction is $S/(\lambda H\cos i)$; along a
+smooth waveform each graded band of width $g/k$ takes $2(g/k)\,l$ per wavelength
+(Steiner's formula).
+
+**Locking of the teeth (Krauss et al. 2009).** Krauss et al. model a suture of pitch $D$,
+depth $L$ and gap $w = \epsilon D/2$ in a beam under three-point bending over the span $T$:
+each side rotates by $\alpha$ before the teeth touch, at the mid-span deflection
+
+$$2\alpha = \phi - 2\theta, \qquad \theta = \tfrac12\arctan\frac DL, \qquad
+\phi = \arctan\frac{D}{(1 - \epsilon)L}, \qquad \Delta = \frac T2\sin\alpha$$
+
+(their Eqs. 1 to 3; $\theta$ the half tooth angle of their sketch, close to the half tip
+angle $\arctan(D/2L)$ of the zigzag for slender teeth). The model takes $D = \lambda$, $L =
+2A$ and $\epsilon = 2w/\lambda$ (`locking_deflection(span)`); its theory gives $\alpha$ and
+$\Delta/T$. The teeth of a thicker seam lock later; without a gap they lock at once.
+
+**Thin seams: the compliance of the plates and their sutures.** Let the bone have the
+stiffness $C_b$ (compliance $S_b$), the seam $C_s$, and let $\Sigma$ be the macroscopic
+stress. A thin seam is a layer whose faces carry the traction of the bone (equilibrium)
+and whose strains in its own plane are those of the bone around it (continuity): on a piece
+of normal $n$ its strain is that of the bone plus a jump $\mathrm{sym}(a\otimes n)$, and
+the traction condition gives
+
+$$a = (n\cdot C_s\cdot n)^{-1}\,\big(\Sigma - C_sS_b\Sigma\big)\,n.$$
+
+To first order in $w$ the bone keeps the uniform stress $\Sigma$, the stress it has without
+the seam, and the compliance gains
+
+$$\Delta\varepsilon = \frac{w}{\lambda H}\int_\Gamma (I - S_bC_s)\,\big(S_b\Sigma +
+\mathrm{sym}(a\otimes n)\big)\,ds$$
+
+(the seam replaces bone: $\Delta\varepsilon = f\langle(S_s - S_b)\sigma_s\rangle$ over its
+pieces). For a seam far more compliant than the bone, $a \approx (n\cdot C_s\cdot
+n)^{-1}\Sigma n$, and the normal and shear compliances of the interface, $w/M_s$ along its
+normal and $w/\mu_s$ along its plane for an isotropic seam ($M_s = \lambda_s + 2\mu_s$),
+follow from the orientation of each tooth flank:
+
+$$\Delta S = \frac{w}{\lambda H}\int_\Gamma N(n)\left[\frac{n\otimes n}{M_s} +
+\frac{I - n\otimes n}{\mu_s}\right]N(n)^{T}\,ds,$$
+
+$N(n)$ the matrix of $a \mapsto \mathrm{sym}(a\otimes n)$ (Voigt notation; its transpose
+gives the traction $\Sigma n$). For the zigzag, flanks of normals $(\mp\sin\beta,
+\cos\beta)$, each $\lambda/(2\cos\beta)$ long per wavelength:
+
+$$\Delta S_{yyyy} = \frac wH\left(\frac{\cos^3\beta}{M_s} + \frac{\cos\beta\sin^2\beta}
+{\mu_s}\right),\quad
+\Delta S_{xxxx} = \frac{w}{H\cos\beta}\left(\frac{\sin^4\beta}{M_s} +
+\frac{\sin^2\beta\cos^2\beta}{\mu_s}\right),\quad
+\Delta S_{\gamma_{xy}} = \frac{w}{H\cos\beta}\left(\frac{\sin^22\beta}{M_s} +
+\frac{\cos^22\beta}{\mu_s}\right),$$
+
+and $\Delta S_{xxyy} = \frac wH\cos\beta\sin^2\beta\,(1/M_s - 1/\mu_s) < 0$: a tension
+across the suture loads steep flanks in shear, little but over their whole length, and
+they close up along the line; a shear along the line loads them in shear too, fully, over
+their length $1/\cos\beta$. At $\beta = 45°$ the compliances across and along the line are
+equal, and the ratio of the shear compliance to the tensile one, $M_s/\mu_s$ (3.5 for
+$\nu_s = 0.3$) for a flat seam, is $4/(1 + M_s/\mu_s) = 0.89$; steep teeth make the suture
+stiff across its line and compliant in shear along it (the ratio 14.5 at $\beta = 76°$).
+These limits agree with the implemented form for a seam $10^6$ times more compliant than
+the bone to 0.1 to 1 % (3.6 % across the suture at 76°, where the seam takes 2 % of the
+volume and its own terms count).
+
+The model computes two closed forms of this kind (`interface_compliance(bone, seam)`, or
+`thin_seam_compliance` for any pieces, the seam turned by its fibres when its material is
+oriented), integrated exactly over the segments and by quadrature over the arcs and the
+cosine:
+
+* `uniform_stress`: the least complementary energy of the fields in which the bone carries
+  a uniform stress and each piece of the seam the stress of a layer of its orientation
+  (the traction of the bone on it, its stresses in its own plane free). These fields are
+  statically admissible but at the corners of the seam, where pieces of two orientations
+  meet: the form bounds the compliance from above, to the corners (an area of order $w^2$
+  each). To first order in $w$ it is the expansion above;
+* `uniform_jump`: the least energy of the fields in which the bone strains uniformly and
+  the two plates of each suture move apart by one jump $U$, each piece of the seam strained
+  by $\mathrm{sym}(U\otimes n)/w$: kinematically admissible but at the corners, a bound from
+  below. For a compliant seam the interface stiffnesses of the pieces add, $\bar K =
+  \frac1\lambda\int_\Gamma n\cdot C_s\cdot n\,ds/w$, and the plates move as rigid bodies:
+  $\Delta S = N(m)\,\bar K^{-1}N(m)^T/H$ ($m$ the normal of the mean plane).
+
+Both are exact for a flat seam, a laminate: their fields contain its solution. Along a
+waveform the jumps of the first field differ from flank to flank; the bone must make up the
+difference over a tooth, at a cost of relative order $\kappa = (E_b/\mu_s)(w/l_f)$ ($l_f$
+the length of a flank): the compliance lies between the two forms, near the first when
+$\kappa \ll 1$ (the limit $w \to 0$ at a given contrast) and near the second when $\kappa
+\gg 1$ (rigid teeth, the turtle's regime: $\kappa \approx 2.6$ for its suture, $E_b/E_s =
+40$, $w = 17$ µm, flanks of 700 µm).
+
+**Checked** (`tests/test_sutures.py`, 24 tests, 8 s). The distances to the five waveforms
+against dense samplings of them (within half their spacing), those to the zigzag against
+an independent computation (to $2\cdot10^{-16}$); the sides against the parity of the
+crossings of a ray. The arc lengths: the zigzag and the trapezoid to $10^{-14}$, the cosine
+(elliptic integral) against a quadrature to $10^{-11}$, the jigsaw to $10^{-12}$. The seam
+areas against Monte Carlo ($4\cdot10^5$ points, $w = 0.03\lambda$): zigzag +2.4, trapezoid
++1.6, cosine +0.4, jigsaw +0.1, hierarchical (three orders) +0.6 standard errors, the zigzag
++0.04 at $2\cdot10^7$ points; the corners of the zigzag take $\frac{w^2}{2}(\beta -
+\tan\beta)$. Krauss et al.'s turtles, $T = 10$ mm and $\epsilon = 0.15$: $D = 230$ µm, $L =
+1400$ µm: $\theta = 4.665°$, $\phi = 10.939°$, $\alpha = 0.805°$, $\Delta = 70.2$ µm; $D =
+400$ µm, $L = 1000$ µm: $\theta = 10.901°$, $\phi = 25.201°$, $\alpha = 1.700°$, $\Delta =
+148.3$ µm: the 4.7, 11, 0.8°, 70 µm and 11, 25, 1.7°, 150 µm printed. A periodic box of two
+sutures inclined to $\tan i = 0.8$ (one cycle, one plate): its phases and labels periodic
+along the three axes, its seam fraction against Monte Carlo; the plates of a box of two
+sutures normal to it on their sides; the level set of the seam its distance less $w/2$; the
+graded bands of a cosine, $2(g/k)\,l$ each, against Monte Carlo ($3\cdot10^5$ points, within
+four standard errors), its implicit functions negative in their phase only; the shoulders
+of the jigsaw heads in the other plate; the pieces of the hierarchical teeth of one length,
+$4(2q)^{N-1}$ of them; the fibres at `fiber_angle` to the normals of the pieces, normal to
+the extrusion.
+
+The thin-seam forms against the FFT solver (bone $E = 20$, $\nu = 0.3$; seam $\nu = 0.3$;
+the compliance of the seam $\Delta S = S - S_b$ on the diagonal: tension across the suture,
+shear along its line, tension along it):
+
+* a flat seam ($w = \lambda/16$): both forms equal the exact laminate (Backus 1962) to
+  $10^{-10}$, normal to the box or inclined at 45°, and the FFT solver (8 × 128 voxels,
+  the faces of the seam on those of the voxels) to $10^{-13}$;
+* square teeth ($p = 1$, $A = \lambda/4$, $w = \lambda/16$; 128 × 128 voxels, every face of
+  the seam on those of the voxels): $\Delta S_{\rm FFT}$ lies between the two forms within
+  3 %, the corners of the seam (a fraction $w/\lambda$ of it) fitting neither field. Its
+  position between them, $(\Delta S_{\rm FFT} - \Delta S_{\rm jump})/(\Delta S_{\rm stress}
+  - \Delta S_{\rm jump})$, rises as the seam stiffens: 0.23, 0.15, 0.15 for $E_s = 0.2$
+  (rigid teeth), 0.40, 0.39, 0.46 for $E_s = 1$, 1.02, 0.79, 0.95 for $E_s = 10$ (1.02: 0.2
+  % above the uniform-stress form; over other depths, contrasts and offsets of the teeth
+  on the voxels the excursions reached 2.4 % at $w = \lambda/16$ and 1.6 % at
+  $\lambda/32$);
+* a zigzag at 45° ($A = \lambda/4$, $w = \lambda/16$, $E_s = 1$, 128 × 128 voxels): the
+  voxel staircase of the flanks, measured on a flat seam at 45° on the same voxels against
+  its exact laminate, gives 91 % of the compliance of the seam (and 97 % of its volume);
+  within that error and the corners, $\Delta S_{\rm FFT}$ lies between the forms: 0.735,
+  0.824 and 0.313 times the uniform-stress form, 1.045, 1.126 and 4.90 times the
+  uniform-jump form; the first gives the same compliance across and along the line (the
+  flanks at 45° to both), the second almost none along it (0.09 of that across), the FFT
+  0.43. The teeth even out the seam: the ratio of its shear compliance to its tensile
+  compliance, 3.5 flat, is 1.10 (uniform stress), 1.14 (uniform jump) and 1.23 (FFT).
+
+Beyond the tests, over zigzags of $\beta = 26.6°$ and 45°, $w = \lambda/16$ and
+$\lambda/32$ and $E_s/E_b$ from 0.01 to 0.5, the position of the FFT across the suture runs
+from about 0 at $\kappa = 11$ to 29 (−0.09 to +0.06, within the error of the voxels) to
+0.83 at $\kappa = 0.23$, rising as $\kappa$ falls, and the voxel fractions of the seams of
+inclined flanks differ from the exact ones by 0.6 to 2.7 %. In the
+template of the turtle suture (a pitch of 230 µm, 1400 µm deep, $w = 17.25$ µm, $E_b/E_s =
+40$, flanks at 85°) the two forms bracket the FFT closely across the suture, 16.66 and 16.91
+GPa for 16.74 GPa, the flanks being nearly parallel; the suture is stiffer across its line
+than a flat seam of the same thickness (16.21 GPa) though it holds twelve times as much
+seam, and far softer along it (9.05 GPa against 19.84).
+
+## 163. Small-angle scattering of images: the T parameter of bone (`analysis.scattering`)
+
+**The intensity.** A two-phase medium, the indicator $\chi$ of a phase of volume fraction
+$\varphi$ and a contrast $\Delta\rho$ of scattering length density with the rest, scatters
+per unit volume the intensity
+$I(\mathbf q) = \frac{\Delta\rho^2}{V}\left|\int_V (\chi(\mathbf x) - \varphi)\,
+e^{-i\mathbf q\cdot\mathbf x}\,d\mathbf x\right|^2$, the Fourier transform of its covariance
+less $\varphi^2$ (Debye, Anderson & Brumberger 1957). On a periodic image of $N$ voxels of
+volume $v$, at the wavevectors $\mathbf q = 2\pi\mathbf k/L$ of the box,
+$I(\mathbf q) = \Delta\rho^2 \frac{v}{N}\,|\mathrm{FFT}(\chi - \varphi)|^2$, averaged in
+shells of $q = |\mathbf q|$ from $2\pi/L$ to the Nyquist wavenumber $\pi/h$. Its integral
+over reciprocal space is the invariant
+$Q = \int I\,d^3q/(2\pi)^3 = \Delta\rho^2\varphi(1-\varphi)$, exact on the voxels
+(Parseval), and $J = \int_0^\infty q^2 I(q)\,dq = 2\pi^2 Q$ for the spherical average. At
+large $q$ an interface of area $S$ per unit volume gives Porod's law
+$I(q) \simeq P/q^4$, $P = 2\pi\Delta\rho^2 S$ (Porod 1951): the constant is the mean of
+$q^4 I(q)$ between 0.12 and 0.3 times $\pi/h$, features of ten voxels and more, below the
+staircase of the voxels, which scatters too. An image that is not periodic is multiplied by
+a Hann window, its edges otherwise scattering as interfaces.
+
+**The T parameter.** $T = 4J/(\pi P) = 4\varphi(1-\varphi)/S$ is a mean thickness of the
+phases (Fratzl et al. 1991; Fratzl 1994, Eq. 15): that of plates at $\varphi = 1/2$, the mineral particles
+of bone in their collagen (Fratzl 2003; Fratzl & Weinkamer 2007), measured on a curve as on
+an image (`T`, from the invariant and Porod's constant; `T_surface`, from the volume
+fraction and the Crofton estimate of $S$). For the randomly coloured cells of a
+tessellation, the walls between cells of different colours are $2\varphi(1-\varphi)$ of all
+the walls, $S_{\text{cells}}$ per unit volume, and $T = 2/S_{\text{cells}}$ whatever
+$\varphi$: needles at small $\varphi$ that merge into plates as it grows, the same $T$
+(Fratzl 1994: $T = 1/\sqrt c$ for the cells of $c$ Poisson germs per unit area of a
+section).
+
+**Detectors.** The detector of a beam along an axis sees, at small angles, the intensity at
+the wavevectors normal to it (the plane $k_{\text{axis}} = 0$ of the spectrum), and its
+azimuthal profile the orientation of anisotropic particles (Fratzl 2003): fibres scatter
+in a streak normal to their axis, from which the tilt of the cellulose fibrils of wood
+is read (Lichtenegger et al. 1999).
+
+Checked (`tests/test_scattering.py`): the invariant to $10^{-10}$ and $J$ within 6 % on
+64 voxels (the shells stop at the Nyquist wavenumber of the axes); for coloured Voronoi
+cells of Poisson germs ($S_{\text{cells}} = 2.9105\,\lambda^{1/3}$) at $\varphi$ = 0.3 and
+0.5, $T$ within 2 % of $2/S_{\text{cells}}$ (0.864 and 0.865 against 0.866 for
+$\lambda = 0.5$ on $120^3$ voxels) and Porod's surface within 2 % of
+$2\varphi(1-\varphi)S_{\text{cells}}$; Boolean spheres of lognormal radii (the oscillations
+of the form factor of equal spheres averaged out), Porod's surface within 5 % of the
+Crofton estimate of the realization and 8 % of the closed form; fibres along $x$, a streak
+along $q_y$ with more than 90 % of the intensity within 10° of it for a beam along $z$, a
+ring for a beam along the fibres; a windowed image within 10 % of $T$.
+
+## 164. Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus (`bone_remodelling`)
+
+*The process.* Bone is renewed through life by its remodelling: osteoclasts resorb packets
+of bone at its surface and osteoblasts deposit new ones, in trabecular bone half-cylindrical
+trenches on the surface of the trabeculae (hemi-osteonal remodelling); the new bone is not
+mineralized at first, so that a trabecula is a patchwork of packets of different ages and
+mineral contents (Hartmann et al. 2011). The renewal is controlled mechanically: the
+osteocytes in the bone sense its loading and signal to the cells at its surface (Hartmann et
+al. 2011; Fratzl & Weinkamer 2007, section 6.2). Resorption takes about 2 weeks and formation
+more than 4 months (Eriksen 1986, as cited by Hartmann et al. 2011); about 25 % of trabecular
+bone is renewed each year (Fratzl & Weinkamer 2007), and the turnover, the time to remodel
+once the volume of the bone, is about 4 years in a healthy adult (Eriksen 1986, as cited by
+Dunlop et al. 2009 and Hartmann et al. 2011). Frost's mechanostat sets thresholds of local
+strain, about 0.15 to 0.3 % for deposition and 0.01 to 0.03 % for resorption (Frost 1987, as
+cited by Fratzl & Weinkamer 2007).
+
+*The model.* The lattice model of Weinkamer et al. (2004), Dunlop et al. (2009) and Hartmann
+et al. (2011): cubic cells (17 µm in the articles, the scale set by the thickness of the
+trabeculae, 125 µm at 30 years), each bone or marrow. A step visits the sites of the interface:
+a bone cell with a marrow neighbour among its $z$ face neighbours ($z = 6$ in space, 4 in a
+plane lattice) is resorbed with the probability $p_\mathrm{res}$, a marrow cell with $n \ge 1$
+bone neighbours becomes bone with the probability $p_\mathrm{dep}(s)$, $s$ the stimulus that
+reaches it. All the sites of a step are drawn from the state at its start (a synchronous
+sweep). The local stimulus $\ell$ of a bone cell is its volume change $|\mathrm{tr}\,
+\varepsilon|$ (Dunlop et al. 2009; Hartmann et al. 2011) or, by default, the equivalent strain
+$\sqrt{2W/E}$ of its strain energy density $W$ (Ruimerman et al. 2005, as cited by Hartmann et
+al. 2011); zero in the marrow. The articles estimate the strains by a painting algorithm, a
+hundred times faster than finite elements: a loaded trabecula takes a strain along the load
+inversely proportional to its cross-section, and these strains, summed over the three
+directions of the load, are the volume changes of its cells (Dunlop et al. 2009). For a
+trabecula loaded along its axis, $\sqrt{2W/E}$ is that strain; $|\mathrm{tr}\,\varepsilon|$ is
+$1 - 2\nu$ times it. The stimuli of the bone neighbours of a site add up by one of the rules
+of Hartmann et al. (2011): `sum` (the rule of Dunlop et al. 2009), `total` (the sum over $z$),
+`mean` (over the $n$ bone neighbours) or `maximum`. The rules of Dunlop et al. (2009, Table 1),
+$s$ in microstrain:
+
+| rule | $p_\mathrm{res}$ | $p_\mathrm{dep}(s)$ | constants |
+|---|---|---|---|
+| `linear` | constant | $\beta s$ | $\beta = 10^{-5}$ |
+| `step` | constant | $0$ below $\varepsilon_c$, $\alpha$ above | $\alpha = 0.1$, $\varepsilon_c = 2000$ |
+| `frost` | constant | $\beta s$ below $\varepsilon_c$, $\beta\varepsilon_c$ up to $\varepsilon_c + \Delta\varepsilon$, $\beta(s - \Delta\varepsilon)$ beyond | $\beta = 10^{-5}$, $\varepsilon_c = 870$, $\Delta\varepsilon = 500$ |
+| `linear2` | $\alpha - \beta s$ | $\gamma + \beta s$ | $\alpha = 0.015$, $\gamma = 0.005$, $\beta = 5\cdot10^{-6}$ |
+
+with $p_\mathrm{res} = 0.01$ for the first three (the load scan of Dunlop et al. 2009, Fig. 5a),
+the probabilities clipped to $[0, 1]$. `random` is the control of Hartmann et al. (2011,
+Fig. 8a): every bone cell, inside the bone as at its surface, is renewed in place with the
+probability $p_\mathrm{res}$, the structure unchanged. The start is a dense block whose cells
+are bone with the probability 0.95 (Dunlop et al. 2009; Hartmann et al. 2011), a column of
+diameter $D_0$ along the load (170 to 1530 µm in Hartmann et al. 2011), or the phase 1 of any
+model. A periodic domain is computed on its own lattice; a window, on the periodic lattice of
+the domain enlarged on each side by a quarter of its longest row of cells (at most 32): the
+elastic fields reach far, the window is that of a larger sample.
+
+*Mechanics.* The strains are those of linear elasticity, computed by the FFT solver of
+morphoGen (§12: trilinear voxels, conjugate gradients preconditioned in Fourier space) on the
+periodic image of the lattice, bone of $E = 15$ GPa (Dunlop et al. 2009; Hartmann et al. 2011)
+and $\nu = 0.3$ (not given in the articles), the marrow, empty in the articles, a compliant
+phase $r = 10^{-3}$ times as stiff with the same Poisson ratio, under a macroscopic stress
+$\Sigma$: by default 1.7 MPa of compression along the spine, 2000 N on about 1200 mm² of a
+vertebra during physical activity (Dunlop et al. 2009), without the lateral loads that the
+bulging of the vertebra adds in the articles. The stress is prescribed by condensation: one
+solve per unit strain gives the stiffness $C$ of the structure and the macroscopic strain
+$C^{-1}\Sigma$ (six unit strains in space; in a plane lattice four, the anti-plane shears
+uncoupled). At the next steps one solve: the macroscopic strain of the previous step, plus
+$C^{-1}$ times the stress it then missed when more than 0.5 % of the load, scaled to the load
+by least squares; the condensation again when the stress misses the load by more than 10 %,
+and every 100 steps. Each solve starts from the fields of the previous one, and stops when its
+residual is below $10^{-3}$ times the right-hand side, or a quarter of the norm of the forces of
+the cells without their cancellation (the right-hand sides of heterogeneous structures are 0.26
+to 0.7 of it, a nearly uniform field needs no more). On a remodelled plane structure the local
+stimulus is then within 0.5 % of that of a converged solve (4.5·10⁻⁴ on average); with the
+probabilities of the tests (ten times those of the articles) the stress of a step misses the
+load, in its lateral components, by at most 7 % in the plane and 1.4 % in space. A step of
+48 × 48 cells takes about 8 ms when the fields are uniform, 50 ms otherwise; of 20³ cells,
+about 50 ms; of 32³, 0.15 s solving every second step (`solve_every` > 1 solves every few
+steps, the new bone without stimulus until then).
+
+*Closed forms.* Hartmann et al. (2011, Eq. 1 to 3): the stimulus of a column of cross-section
+$A$ loaded along its axis is $K/A$; the linear rule deposits with $p_\mathrm{dep} = \beta K/A$
+and
+
+$$\frac{dA}{dt} = \beta\frac{K}{A}S_\mathrm{dep} - p_\mathrm{res}S_\mathrm{res}, \qquad
+A_\mathrm{ss} = \frac{\beta}{p_\mathrm{res}}\frac{S_\mathrm{dep}}{S_\mathrm{res}}K,$$
+
+linear in $1/A$, the steady state independent of the start ($S_\mathrm{dep}$, $S_\mathrm{res}$:
+the surfaces available to deposition and resorption; about 12 % of the volume for their
+columns with the total stimulus, Fig. 3). Here, per step and given the state, exactly
+$E[\Delta A] = \sum_i p_\mathrm{dep}(s_i) - p_\mathrm{res}S_\mathrm{res}$, $S_\mathrm{res}$ the
+bone cells of the surface: when the local stimulus $\ell$ of the bone is uniform, $s_i = n_i
+\ell$ (sum), $n_i\ell/z$ (total) or $\ell$ (mean, maximum), so that $\sum_i p_\mathrm{dep}(s_i)
+= \beta\ell S_\mathrm{dep}$ with $S_\mathrm{dep}$ the faces $F$ between bone and marrow, $F/z$,
+or the marrow cells of the surface $M$. A plane lattice loaded along its extrusion is such a
+case: every cell of bone is a prism that carries the load, and with the Poisson ratio of the
+marrow that of the bone the fields are uniform, $\varepsilon_{11} = \varepsilon_{22} =
+-\nu\varepsilon_{33}$ in both phases and
+
+$$\ell = \frac{|\Sigma_{33}|}{E\,(\varphi + r(1 - \varphi))} \;(\text{energy}),\qquad
+\varphi_\mathrm{ss} = \frac{X - r}{1 - r},\quad X = \frac{\beta}{p_\mathrm{res}}
+\frac{S_\mathrm{dep}}{S_\mathrm{res}}\frac{|\Sigma_{33}|}{E}$$
+
+($1 - 2\nu$ times $\ell$ and $X$ for the volume change), Eq. 3 with $K = |\Sigma_{33}|/E$ per
+unit volume fraction and the share of the marrow. `theory()` gives $K$ (`strain_constant`) and
+$\varphi_\mathrm{ss}$ for flat surfaces, $S_\mathrm{dep} = S_\mathrm{res}$ (`steady_fraction`;
+$F/z$ for the total stimulus), and the stimulus of the balance, where a site is as likely to
+gain bone as a bone site to lose it: $p_\mathrm{res}/\beta$ (linear; frost below its lazy
+zone, beyond it plus $\Delta\varepsilon$), $\varepsilon_c$ (step), $(\alpha - \gamma)/(2\beta)$
+(linear 2): 1000, 1500, 2000 and 1000 microstrain with the constants of the table.
+
+*Time and ages.* A step lasts $\Delta t$, by default the turnover $T$ times the fraction of the
+bone resorbed at a step, averaged over the second half of the run, so that the bone resorbed in
+a turnover is its volume: the conversion of Hartmann et al. (2011). A cell deposited during the
+step $k$ of $N$ is $(N - k + u)\Delta t$ old, $u$ uniform in $(0, 1)$ (a stream of random
+numbers of its own); the bone of the start, $N\Delta t$. Renewed at random with the
+probability $q$ at each step, the bone has the ages $(m + u)\Delta t$, $m$ geometric of
+parameter $q$, and $\Delta t = qT$: the exponential law of mean $T(1 - q/2)$, $P(a > t) \simeq
+e^{-t/T}$, which Hartmann et al. (2011, Fig. 8a) compare with remodelling at the surface only,
+where the old bone in the cores of the trabeculae is harder for osteoclasts to reach.
+
+*Mineral content.* A new packet reaches more than half of its final mineral content in about
+10 days, then mineralizes slowly over years (Fratzl & Weinkamer 2007, section 6.2). Hartmann
+et al. (2011) convert the ages with the law of Ruffoni et al. (2007), which their article does
+not write, derived from the bone mineralization density distribution (BMDD) of healthy adults
+with a resorption independent of the mineral content, that is exponential ages. Here the law,
+its form and its constants chosen, has a fast primary phase and a secondary one logarithmic in
+the age:
+
+$$c(a) = c_p\,(1 - e^{-a/\tau_p}) + k\ln(1 + a/\tau_s),$$
+
+$c_p = 17.5$ wt% Ca, $\tau_p = 3$ days, $k = 1.23$ wt% Ca, $\tau_s = 16.5$ days: 17.45 wt% Ca
+after 10 days, two thirds of the 25.85 wt% Ca at 40 years. For ages exponential of mean $T$,
+$w = (\tau_s + a)/T$ is exponential from $\rho = \tau_s/T$, and without the primary phase (the
+bone younger than two weeks, 1 % of it) $c = c_p + k\ln(w/\rho)$, so that
+
+$$p(c) = \frac{w}{k}\,e^{\rho - w},\qquad w = \rho\,e^{(c - c_p)/k},\qquad
+F(c) = 1 - e^{\rho - w}:$$
+
+a peak at $w = 1$, $c^* = c_p + k\ln(T/\tau_s)$; half its height at $w e^{-w} = e^{-1}/2$,
+$w = 0.2319$ and $2.6783$, a width $k\ln(2.6783/0.2319) = 2.446\,k$; a mean $c_p + k\,e^{\rho}
+E_1(\rho)$ ($E[\ln(1 + a/\tau_s)] = e^\rho E_1(\rho)$, $E_1$ the exponential integral); its
+tail longer on the side of young bone. $k$ and $\tau_s$ make it, for $T = 4$ years, the
+reference BMDD of healthy adults: a peak at 23.0 wt% Ca, 3.0 wt% Ca wide at half maximum
+(Hartmann et al. 2011, Fig. 8b, from Roschger et al. 2003, read from the figure); its mean is
+22.37 wt% Ca. A faster turnover moves the peak down by $k\ln 2 = 0.85$ wt% Ca when it halves.
+
+*Checks* (`tests/test_bone_remodelling.py`; the probabilities ten times those of the articles,
+$p_\mathrm{res} = 0.1$, $\beta = 10^{-4}$: the same balance in ten times fewer steps; 30 s, and
+56 s for the test in space, marked slow).
+Bone renewed at random (a plane lattice of 128 × 128 cells, $q = 0.02$, 800 steps, 15,549
+bone cells): a step of $0.0199\,T$; ages of mean $0.994\,T$ and standard deviation $0.976\,T$,
+0.370, 0.134 and 0.048 of the bone older than 1, 2 and 3 turnovers ($e^{-k}$: 0.368, 0.135,
+0.050; within four standard errors); the BMDD within 0.016 wt% Ca of the closed form at its 5,
+25, 50, 75 and 95 % quantiles, its density between 21 and 24.5 wt% Ca within 6.2 %.
+Prisms along the load (48 × 48 cells, 3 MPa, 400 steps, the steady state from the 200th):
+from a thin column (12 cells across, 5 % of the volume), a thick one (40 cells, 55 %) and a
+dense block (95 %), 0.408, 0.412 and 0.407 (within 1.2 %; 0.3 to 1.9 % over four seeds), each
+within 1.0, 2.2 and 0.7 % of its closed form (2.2 % at most over four seeds) with
+$S_\mathrm{dep}/S_\mathrm{res} = 2.02$; the stimulus of the bone at every step that of the
+closed form within $8\cdot10^{-5}$. Eq. 2: the change of the bone area per bone cell of the
+surface at a step, regressed on $(S_\mathrm{dep}/S_\mathrm{res})/A$ over the three runs (least
+squares weighted by the binomial noise, the steps whose probabilities would exceed one left
+out), has the slope $\beta K N$ within 0.02 % and the intercept $-p_\mathrm{res}$ within 0.5 %
+(within 8 % over four seeds: the few steps of the transients set the slope; tested to 10 %),
+its zero the steady state within 0.01 % (2 % at most; tested to 3 %). Under 0.8, 1 and 1.2
+times the load: 0.344, 0.407 and 0.464, a straight line (its middle point within 0.7 %; 0.8 %
+at most over four seeds), 7.4 % more bone for 10 % more load (7.2 to 7.6 % over four seeds),
+the surface less rough under more load ($S_\mathrm{dep}/S_\mathrm{res}$ 2.15, 2.02, 1.93), each
+at its closed form within 1 %; tested within 0.12 of 0.8, the 8 % of Dunlop et al. (2009,
+Fig. 5a; 0.74 to 0.87 between 2000 and 4000 N, read from the figure).
+A plane lattice loaded in its plane (40 × 40 cells, 3 MPa along $y$, 400 steps, 60.6 years):
+the bone forms a band along the load, BV/TV 0.22; the fabric tensor (mean intercept lengths)
+of the structure smoothed over a cell has its main axis along the load ($|\cos|$ 1.000; 0.998
+at least over four seeds), its MIL 3.4 times the other (2.3 at least), that of the cells
+themselves 1.02 to 1.44; 20 % of the bone older than three turnovers, 3.9 times the
+exponential (3.9 to 6.7 over four seeds), a mean age of 7.4 years, the median 1.5 years at
+the surface and 6.3 years in the core; 8.0 % of the bone above 25 wt% Ca (8 to 24 %), against
+0.5 % for bone renewed at random.
+In space (20³ cells, 0.96, 1.2 and 1.44 MPa along $z$, 400 steps, about 150 years, slow): the
+fabric of the structure smoothed over a cell has its main axis along $z$ ($|\cos|$ 0.99 to 1),
+a degree of anisotropy of 0.67 to 0.71 (0.06 to 0.15 for the cells); BV/TV 0.179, 0.207 and
+0.265, an elasticity of 1.04 (tested within 0.4 of 1: the box holds a few trabeculae whose
+number jumps from a load to another).
+The configurations and the realizations (cells, ages, calcium contents, history) make round
+trips through JSON, periodic or not, the same seed giving the same realization; the history
+balances the cells deposited and resorbed at every step; `evolution` ends on the realization.
+
+*The articles.* Reproduced: a steady volume fraction independent of the start, at the value of
+Eq. 3 with the surfaces measured (Hartmann et al. 2011, Fig. 3); a rate of change linear in
+$1/A$ whose zero is the steady state (Fig. 6, Eq. 2); a volume fraction linear in the load,
+7.4 % for 10 % (8 %, Dunlop et al. 2009, Fig. 5a); trabeculae along the load (Dunlop et al.
+2009, Fig. 2; Hartmann et al. 2011, Fig. 7); exponential ages when the bone is renewed at
+random, more old bone than that when it is remodelled at its surface, and a longer tail of
+highly mineralized bone (Hartmann et al. 2011, Fig. 8); the coarsening of the network, BS/TV
+falling from 79 to 44 mm⁻¹ between 8 and 76 years in the template (fewer, thicker trabeculae,
+Dunlop et al. 2009, Table 2; their rates not compared), its trabeculae 0.11 mm thick after 76
+years on the voxels smoothed over a cell (125 µm at 30 years in the articles, which set the
+size of the cells with it). Not reproduced:
+
+* the volume fraction itself. At steady state the surface of the bone is rough: about two faces
+  with the marrow per bone cell of the surface in the plane, 2.4 to 2.7 in space, where
+  Hartmann et al. (2011) find $S_\mathrm{dep}/S_\mathrm{res}$ close to 1. With the constants of
+  Dunlop et al. (2009, Table 1) under 1.7 MPa, flat surfaces would give 11 % (`steady_fraction`;
+  15 % in their networks, 12 % for the columns of Hartmann et al. 2011), the realizations 31 %
+  after 76 years in the template, still falling slowly. The sum stimulus favours the sites with
+  several bone neighbours: once the stimulus of a flat surface balances resorption, the bone
+  still grows at its concave sites, and the surface settles rough, at a stimulus 2 to 2.7
+  times lower than the balance;
+* compact columns. The columns of Hartmann et al. (2011, Fig. 4) stay compact; in a plane
+  lattice loaded along its extrusion every cell of bone is a prism that carries the load
+  wherever it lies, and the column breaks into a sponge of prisms (whose volume fraction
+  follows the closed form all the same); a column in space (20 × 20 × 12 cells, 3 MPa) does
+  the same, at 53 % of the volume;
+* the peak of the BMDD. Remodelled at the surface, the bone of Hartmann et al. (2011, Fig. 8b)
+  peaks lower than the reference (22.2 to 22.6 wt% Ca against 23.0); here the band of the
+  plane test has more old bone and a mean content above that of the random renewal (22.9 to
+  23.2 wt% Ca against 22.37), and in space the trabeculae, a few cells thick and rough, are
+  remodelled through: ages close to exponential (4.2 to 5.0 % of the bone older than three
+  turnovers, $e^{-3} = 5.0$ %), a BMDD close to that of the random renewal;
+* the law of mineralization, which is not written in the articles: its form and constants are
+  chosen here, calibrated on the reference BMDD; the mean content of the random renewal (22.37
+  wt% Ca) then follows from them.
+
+*Limits.* A uniaxial stress without the lateral loads of the vertebra of the articles keeps
+few horizontal trabeculae; no cortical shell; isotropic, homogeneous bone (the mineral content
+does not grade its stiffness); a synchronous sweep where the articles pick the sites one by one;
+boxes of a few trabeculae in the tests, a few millimetres needing $10^6$ to $10^7$ cells and
+hours of computation.
+
+## 165. Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril (`models.staggered`)
+
+**The structure.** Stiff tablets or platelets staggered in rows and bonded by thin layers of a
+compliant matrix carry a tensile load along their length by the shear of the matrix between the
+rows: the tension-shear chain. Nacre is made of polygonal aragonite tablets about 5 to 8 µm
+wide and 0.5 µm thick held together by 20 to 30 nm of organic layers; the tablets of gastropods
+such as the abalone are arranged in columns (columnar nacre), those of bivalves such as mussels
+and oysters more at random (sheet nacre) (Espinosa et al. 2009, section 2.2). Barthelat, Yin &
+Buehler (2016) give tablets 0.2 to 1 µm thick and 5 to 10 µm wide, interfaces 20 to 40 nm
+thick, and shells at least 95 % mineral by volume. In the mineralized collagen fibril, collagen
+molecules about 300 nm long and 1.5 nm thick (Buehler et al. 2008, section 3.2) are staggered
+by the D-period of 67 nm, which splits the fibril into gap zones of about 40 nm and overlap
+zones of about 27 nm (their Fig. 44, after Landis et al.); mineral crystals of about 28 × 1.4
+nm fill the gap zones (section 3.6.2). The mineral platelets themselves form a staggered array
+in the collagen: the model of Jäger and Fratzl as given by Fratzl & Weinkamer (2007, section
+5.3). Abid, Mirkhalaf & Barthelat (2018) study the arrangements of such tablets and the effect
+of their positional disorder with a discrete model of one degree of freedom per tablet.
+
+**The model.** Rows of tablets along x (the load) of mean length $L$ and thickness $t$,
+stacked along y with matrix interfaces of thickness $t_i$ between them ($\phi = t/(t + t_i)$),
+an end gap $g$ of matrix between the tablets of a row (pitch $P = L + g$), a plane lattice
+extruded along z. The nodes of row $j$ lie at
+
+$$x_{i,j} = d_j + iP + \Delta x_{i,j}$$
+
+(Abid et al., Eq. 19; $d_j$ the offset of the row); the cell of node $i$ spans from the
+midpoint of the node and the previous one to the midpoint of the node and the next, of length
+$(x_{i+1,j} - x_{i-1,j})/2$ (their Eq. 20), and the tablet is the cell less $g/2$ at each end.
+Arrangements:
+
+* `running_bond`: offsets 0 and $P/2$ on alternate rows ($\kappa = 1/2$);
+* `columnar`: offsets 0 and $(1 - \kappa)P$, the tablet ends aligned in columns (Abid et al.
+  take $\kappa = 1/4$);
+* `stepped`: each row shifted by $\kappa P$ from the previous one. With $\kappa = 0.2$ and
+  $g = 0.12P$ it is the Hodge-Petruska array of collagen: molecules of $0.88P$ in a pitch of
+  $5D$, so that each D-period holds a gap zone of $0.6D$ (one molecule in five missing) and an
+  overlap zone of $0.4D$, the 40 and 27 nm of $D = 67$ nm;
+* `sheet`: offsets uniform at random, independent from row to row (Abid et al.: $d_j$ uniform
+  over a pitch).
+
+`disorder` is $\Delta\rho/\bar\rho$: the nodes move by independent Gaussian displacements of
+standard deviation $\sqrt2\,\Delta\rho\,t$, so that the aspect ratios $\rho = \ell/t$ of the
+tablets spread by $\Delta\rho$ (Eq. 22: the length of a cell is half the difference of two
+nodes). The truncation: the two nodes that bound a tablet no longer than its end gap are
+drawn again until there is none; every tablet then overlaps at least one tablet of each
+neighbouring row (the gaps of a row are $g$ long). Abid et al. crop the normal law at $\rho >
+0$ and keep $\Delta\rho/\bar\rho \le 0.125$, where the cropping makes no difference. A
+periodic box holds whole tablets along each row and whole periods of the arrangement across
+the rows (an even number of rows for the running bond and the columnar stack, a multiple of
+the rows that repeat the steps), the pitch and the gaps stretched by one factor and the
+thicknesses by another, the first row from the lower face of the box (on the faces of the
+voxels when the thicknesses are whole numbers of voxels), the nodes from a random origin; a
+box that is not periodic is a window cut from a larger arrangement. `fill_gaps` makes the end
+gaps a phase 2 (the mineral of the gap zones of collagen). In 3D (`dimension: 3`) the tablets
+are `tablet_width` wide along z and the lines of tablets lie on a rectangular lattice of the
+section, the matrix $t_i$ thick between them in both directions, each line with its own offset
+(the running bond and the columnar stack on a checkerboard, the steps $(j + k)\kappa P$, the
+sheet at random). Phases: 0 the matrix, 1 the tablets, 2 the fillers; each tablet is a label,
+then the matrix and each filler. `regular_cell()` gives the smallest periodic box of a regular
+arrangement, aligned on the voxels.
+
+The model differs from `nacre`, which stacks layers of tablets whose cells tile each layer
+(Voronoi polygons, or bricks each over four) as a geometry: here the tablets form the
+tension-shear chain along one axis, in the arrangements and with the disorder of Abid et al.,
+and each periodic realization gives its statistics and its shear-lag modulus.
+
+**Exact geometry and fractions.** A point belongs to the row of its period along y, and to the
+cell of that row that holds it along x (the starts of the cells of all the rows sorted in one
+array, one search for all the points). The signed distance to the tablets is exact: in a
+tablet, its distance to the faces and (with gaps) to the ends; outside, the least distance to
+the tablets of the cells over the point in the rows around it, the rows within $\sqrt{(g/2)^2 +
+(t_i/2)^2}$ (the farthest a point lies from the tablet of its own cell) or within the reach of
+the query. With fillers, the bands of the rows are continuous: the matrix is $-s$ ($s$ the
+signed distance to the band of the row), the tablets $\max(s, -d)$, the fillers $\max(s, d)$
+($d$ the signed distance along x inside the tablet of the cell). The tablets of a periodic row
+take its length less one gap per tablet whatever the disorder (the lengths of the cells add up
+to the period), so that the fractions are exact for every realization:
+
+$$\varphi_{\rm tablets} = \phi\left(1 - \frac gP\right), \qquad \varphi_{\rm fillers} = \phi\,\frac gP$$
+
+(times $w/(w + t_i)$ in 3D), and the mean aspect ratio is $L/t$ exactly.
+
+**The statistics of a realization (Abid et al., Eqs. 20 to 22).** The aspect ratio of a
+tablet is its length over its thickness; its overlap ratio is its overlap with the tablet of
+the row above on the side of the short nominal overlap (the left one at $\kappa = 1/2$),
+signed, plus the end gap, over the length of its cell. Eq. 21 as printed, $(x_{i+1,j} -
+x_{i,j+1})/(x_{i+1,j} - x_{i-1,j})$, a difference of two nodes over twice the cell, gives
+$\kappa/2$ on the rows of offset zero. The overlap of a tablet is half the difference of two
+pairs of nodes, so that its standard deviation is, to first order,
+
+$$\Delta\kappa = \sqrt2\,\frac{\Delta\rho}{\bar\rho}\left(1 - \frac{\kappa(1-\kappa)}2\right)^{1/2}$$
+
+(the length of the cell in the denominator shares a node with the overlap).
+
+**The modulus of rigid tablets (Abid et al. 2018, Eqs. 1 to 9).** With rigid tablets and
+interfaces in pure shear (modulus $G$), the stress is $\sigma = \phi\kappa\rho\tau_1$ and the
+strain $\varepsilon = (1/\rho)((1-\phi)/\phi)(\gamma_1 + \gamma_2)$ (their Eqs. 1 and 4, $\kappa
+\tau_1 = (1 - \kappa)\tau_2$), so that
+
+$$E = \frac{\phi^2}{1 - \phi}\,\kappa(1-\kappa)\rho^2 G, \qquad \frac E{E_0} = 4\kappa(1 -
+\kappa), \qquad \frac{\sigma_y}{\sigma_0} = 2\kappa$$
+
+(Eqs. 8 and 9; $E_0$ and $\sigma_0$ those of the running bond, the short overlap yielding
+first). With end gaps a tablet overlaps the row above by $\ell_1 = \kappa P - g$ and $\ell_2 =
+(1 - \kappa)P - g$, and per unit width
+
+* running bond, columnar: the two overlaps in series, $E = G P\ell_1\ell_2/(t_i(t + t_i)(\ell_1
+  + \ell_2))$, and $\sigma_y/\sigma_0 = (\kappa P - g)/(P/2 - g)$;
+* stepped: a periodic staircase forbids the rows to slide on each other (the screw symmetry
+  makes every row slide by the same amount on the next, and their sum over the period
+  vanishes), so that the overlaps are not in series: $E = G P[\kappa(1-\kappa)P - g(1 -
+  2\kappa(1-\kappa))]/(t_i(t + t_i))$, stiffer than the series once $g > 0$, the same without
+  gaps;
+* sheet: straight rows of relative offsets $\delta_j P$ shear each pair of rows on its own;
+  the modulus of a realization is the mean of those of its pairs (exact without gaps), whose
+  mean over uniform offsets is $E = G(P - 2g)^2/(6t_i(t + t_i))$: $E/E_0 = \langle 4\delta(1 -
+  \delta)\rangle = 2/3$ without gaps.
+
+In 3D the side faces ($t$ high) of the lines shear the matrix between them too: $E$ times $(w
++ t)/(w + t_i)$ for interfaces of one thickness.
+
+**Platelets of finite stiffness (Jäger and Fratzl, Fratzl & Weinkamer 2007, Eqs. 4 and 5).**
+Platelets of length $L$, thickness $D$ and spacing $d$ ($\Phi = D/(D + d)$, $\rho = L/D$),
+their stress rising linearly from their ends to $F/D$ at the middle, the matrix uniformly
+sheared along each overlap:
+
+$$E_C = (1 - \Phi)E_M + \frac{\Phi E_P}k, \qquad k = 1 + \frac4{\rho^2}\,\frac{1 - \Phi}\Phi\,
+\frac{E_P}{G_M}.$$
+
+Their worked example ($E_P \approx 100$ GPa, $E_M \approx G_M \approx 1$ GPa, $\rho \approx
+30$, $\Phi \approx 0.5$) prints $k \approx 5.4$ and $E_C \approx 10$ GPa, but these inputs give
+$k = 1.44$ and $E_C = 35.1$ GPa; $k = 5.4$ needs $E_P/G_M \approx 1000$ ($G_M = 0.1$ GPa: $k =
+5.44$, $E_C = 9.7$ GPa). Their remark that $\rho = 30$ makes up for a ratio of 900 between
+$E_P$ and $G_M$ ($k = 5$) follows Eq. 5. With overlaps $\kappa L$ and $(1 - \kappa)L$ the same
+steps give $\kappa\tau_1 = (1-\kappa)\tau_2$, the mean stress of a platelet still $F/(2D)$ (a
+triangle peaking at the joint of the neighbouring rows), and the opening of the gap $d(\gamma_1
++ \gamma_2)$:
+
+$$k = 1 + \frac1{\kappa(1 - \kappa)\rho^2}\,\frac{1 - \Phi}\Phi\,\frac{E_P}{G_M},$$
+
+whose term $\Phi E_P/k$ tends to Eq. 8 for rigid platelets. With end gaps each platelet
+carries its peak force over the gap of the rows next to it, and the path from a platelet to
+the next of its row crosses that gap in the platelet above: $k = 1 + 2g/P + \Phi E_P/E_s$, $E_s$
+the shear-lag modulus above (`tension_shear_modulus`, `StaggeredComposite.tension_shear`;
+the running bond and the columnar stack). With $\lambda = (E_P\,t\,t_i/2G_M)^{1/2}$ the
+shear-lag length, $k - 1 = 2(2\lambda/L)^2$: Eq. 5 holds when the platelets are short against
+$\lambda$, where the shear is uniform along the overlaps.
+
+**The shear-lag network (Abid et al. 2018, section 3).** Each tablet of a periodic realization
+is a node of one degree of freedom, its axial displacement $u = \varepsilon X + w$ ($X$ its
+middle); each overlap of two tablets of neighbouring rows (with the images across the period)
+is a spring of stiffness $G\ell w/t_i$ ($\ell$ the overlap, $w$ the width it shears: 1 per unit
+width in 2D, $w$ or $t$ for the faces of the lines in 3D) whose extension is $\varepsilon\Delta X
++ w_2 - w_1$. Under a unit macroscopic strain along x the fluctuations $w$ minimize the energy:
+a sparse symmetric system (one tablet held in each connected cluster), and $E$ is twice the
+energy per unit volume (`StaggeredStructure.shear_lag`). Beyond the elastic limit each spring
+follows the shear law of Abid et al. (Fig. 2b; `InterfaceLaw`): elastic of modulus $G$ up to
+$\tau_y$, hardening $\tau = \tau_y + H\gamma^{(p)}$ ($\gamma^{(p)} = \gamma - \tau/G$, the slope
+$H/(1 + H/G)$) until $\gamma^{(p)} = \gamma_s^{(p)}$, then softening linearly to zero at
+$\gamma_u$, unloading at the slope $G$ below the largest strain reached. The macroscopic
+strain grows by steps from the first yield (displacement control), Newton's iterations balance
+the tablets, a step is halved when they fail or when an interface strains by more than 5 % of
+$\gamma_u - \gamma_y$ and grown back after a success; the run stops when the iterations fail at
+the smallest step (the snap-back of a localization, where the runs of Abid et al. stop too),
+when the stress has fallen below half its peak, or at 1.5 times the strain at which the most
+strained interface would reach $\gamma_u$ (`StaggeredStructure.tension`). The ductility ratio
+is the mean plastic strain of the interfaces at the peak over $\gamma_s^{(p)}$ (their Eq. 26).
+For the two-row cell the closed forms are the criterion of their Eq. 10, the long overlap
+yielding too when $H\gamma_s^{(p)}/\tau_y > (1 - 2\kappa)/\kappa$ (`spreads`), and Eq. 17, $r
+= 1/2$ otherwise and $r = \frac12\{1 + [\kappa/(1-\kappa)][1 - ((1 - 2\kappa)/\kappa)\,\tau_y/
+(H\gamma_s^{(p)})]\}$ in that case (`ductility_ratio`).
+
+**Checked** (`tests/test_staggered_composite.py`, 25 tests, 13 s; and one slow test, 2 min). The
+fractions: the regular cells of the running bond, the columnar stack and the steps in whole
+voxels give $\phi(1 - g/P)$ and $\phi g/P$ to $10^{-14}$, each tablet its label; disordered
+boxes (2D and 3D, $\Delta\rho/\bar\rho = 0.1$, filled gaps) their exact fractions to
+$10^{-12}$ and the Monte Carlo fractions within four standard errors ($4\cdot10^5$ points), a
+window of a larger arrangement within 3 %. The arrangements: the offsets of the four; the
+relative offsets of consecutive rows of the sheet uniform (mean 1/2, variance 1/12 within 10 %
+over 5000 rows); the Hodge-Petruska array: one molecule in five missing at most along the
+fibril, a gap zone of 40.2 nm in each D-period of 67 nm. The statistics on 60 × 60 tablets of
+$\bar\rho = 10$: the mean aspect ratio 10 to $10^{-9}$, its spread 0.0503 and 0.1257
+$\bar\rho$ for $\Delta\rho/\bar\rho = 0.05$ and 0.125 (within 3 %); the mean overlap ratio
+0.500, 0.249 and 0.199 at 0.05 for $\kappa = 1/2$, $1/4$ and 0.2 (0.500, 0.246, 0.195 at
+0.125), its spread within 5 % of $\Delta\kappa$ above; Eq. 21 as printed giving $\kappa/2$.
+The truncation: no redraw at 0.125 (gaps up to $0.1L$); with gaps of $0.2L$ the spread falls
+by 2, 8 and 17 % at 0.3, 0.4 and 0.5 (23 % at 0.5 with gaps of $0.3L$), the mean staying
+exact and no tablet shorter than its gaps.
+
+The network gives the closed forms to $10^{-10}$ for the regular arrangements, with and
+without gaps: Eq. 8 and $E/E_0 = 4\kappa(1-\kappa)$ (0.75 for the columnar nacre of $\kappa =
+1/4$), the two overlaps in series, the steps (stiffer than the series with gaps), the sheet
+without disorder the mean over its pairs of rows (10 realizations of 60 rows: $0.677 \pm
+0.039$, the spread of a mean of 60 uniform pairs, against 2/3), the faces of the lines in 3D.
+Statistical volume elements of 60 × 60 tablets (10 realizations each, $E/E_0$) against Abid
+et al., Fig. 13a (read from the figure):
+
+| $\Delta\rho/\bar\rho$ | 0 | 0.0125 | 0.025 | 0.05 | 0.125 |
+|---|---|---|---|---|---|
+| running bond, network | 1.000 | 0.999 | 0.996 | 0.983 | 0.887 |
+| running bond, Fig. 13a | 1.00 | 1.00 | 1.00 | 0.99 | 0.88 |
+| columnar ($\kappa = 1/4$), network | 0.750 | 0.748 | 0.744 | 0.725 | 0.664 |
+| columnar, Fig. 13a | 0.75 | 0.75 | 0.74 | 0.74 | 0.68 |
+| sheet, network | 0.677 | 0.676 | 0.675 | 0.672 | 0.674 |
+| sheet, Fig. 13a | 0.67 | 0.67 | 0.67 | 0.67 | 0.66 |
+
+The spread over the realizations of the running bond at 0.05 is 0.0007 (that of the sheet
+0.039, its random offsets). Fig. 8 of Abid et al. does not reproduce: at $\Delta\rho/\bar\rho =
+0.05$ it gives about 0.88 at 60 × 60 (read from the figure; "0.9" in its text), falling from
+0.93 at 5 × 5, while the network gives 0.983 at every size (0.981 ± 0.005 at 5 × 5, 20
+realizations) and agrees there with Fig. 13a of the same article (0.99); the network gives
+0.887 at 0.125, the value that Fig. 8 shows at 0.05.
+
+The two-row cell beyond the elastic limit, with the law of Abid et al., Fig. 5c ($G = 100$ MPa,
+$H = 6$ MPa, $\tau_y = 3.5$ MPa, $\gamma_s^{(p)} = 1.5$, $\gamma_u = 2$, $\rho = 4$; $\phi =
+0.9$, which their figure implies through Eq. 1): the first yield at $2\kappa\sigma_0$ (Eq. 9)
+to round-off; the peaks $\phi\kappa\rho(\tau_y + H\gamma_s^{(p)})$, 4.50, 11.25 and 18.00 MPa
+for $\kappa = 0.1$, 0.25 and 0.4 (about 4.5 and 18 MPa on Fig. 5c, read from the figure); the
+ductility ratios 0.499, 0.537 and 0.769 against Eq. 17, 0.5 (mode 1, $H\gamma_s/\tau_y = 2.57
+< 8$), 0.537 and 0.769 (mode 2); 0.998 for the running bond (1). Running bonds of 30 × 16
+tablets with $H\gamma_s^{(p)}/\tau_y = 0.1$, as in Abid et al., Fig. 9 (30 × 15 tablets; $G =
+100$ MPa, $\tau_y = 1.3$ MPa, $\gamma_s^{(p)} = 2$, $\gamma_u = 3$, those of their Fig. 8, $H =
+0.065$ MPa, $\rho = 10$): without disorder every interface yields and softens together, $r =
+0.994$ (1 on Fig. 9a); the disorder precipitates the localization, the iterations failing at
+the peak where it starts, $r = 0.21$ at $\Delta\rho/\bar\rho = 0.025$ (0.26 on Fig. 9b; the
+slow test, peak 0.985 $\sigma_0$) and 0.047 at 0.125 (0.04 on Fig. 9c; peak 0.67
+$\sigma_0$).
+
+The FFT solver (`homogenize`, $\nu = 0$, $G_M = 1$; regular cells in whole voxels, $t = 12$,
+$t_i = 2$ and $g = 2$ voxels unless said otherwise, tolerance $10^{-8}$):
+
+* rigid tablets ($E_P/G_M = 10^5$), the gaps void (phase 2): the FFT exceeds Eq. 8 (with the
+  gaps) by about $2t_i/\ell$, 1.148, 1.071 and 1.028 for $t_i/\ell = 0.069$, 0.034 and 0.017
+  ($L = 60$, 120, 240 voxels): the matrix is sheared beyond each end of an overlap over about
+  an interface thickness. The excess converges with the voxels (1.071, 1.061, 1.058 at one, two
+  and three times the resolution); at $L = 480$ the tablets are no longer rigid against the
+  shear ($k = 43$) and the tension-shear form takes over (1.010). The columnar cell ($\kappa =
+  1/4$, $L = 238$) keeps 0.756 of the running bond (0.742 by the closed forms, the gaps
+  included; 0.75 without);
+* rigid tablets, the gaps of matrix: their tension adds about $\phi E_M P/g$ in parallel with
+  the chain, 1.885, 1.47, 1.27 and 1.19 times Eq. 8 for $g = 2$, 4, 8 and 16 voxels ($L = 120$),
+  within 3 % of that sum;
+* platelets of finite stiffness ($E_P/G_M = 100$ to 1000), the gaps void, against Eq. 5 with
+  the gaps: 0.876, 0.947 and 1.018 for $\rho = 10$ ($k = 1.7$, 3.0, 7.7), 0.917 for $\rho = 20$
+  at 1000 ($k = 2.7$), 0.856 for $\rho = 30$ at 100 ($k = 1.09$), 1.115 for $\rho = 5$ at 1000
+  ($k = 28$). For long platelets ($k$ near 1, $L \gg \lambda$) the shear gathers within
+  $\lambda$ of the ends of the overlaps and Eq. 5, which spreads it uniformly, overestimates the
+  modulus by up to 16 %; for $k \gg 1$ the fringes of the rigid limit take over. The two errors
+  offset each other between $k \approx 3$ and 8, where the FFT lies within about 5 % of Eq. 5.
+  The gap term of $k$ counts: at $g = 16$ ($E_P/G_M = 300$), 0.954 with it and 0.886 without.
+  A Poisson's ratio of 0.3 in both phases raises the FFT by 2 to 4 %.
+
+The remaining differences have three sources, which the closed forms leave out: the end gaps
+(their matrix carries load in tension beside the chain), the shear spread beyond the overlaps
+and concentrated at their ends (non-uniform along them unless $L \ll \lambda$), and the
+tension of the matrix layers.
+
+**Beyond the tests.** The template `staggered_composite` (mineral platelets of the collagen
+fibril, 2 nm thick and 60 nm long, $\Phi = 0.5$, gaps of 2 nm, $\Delta\rho/\bar\rho = 0.05$,
+3 × 46 platelets, mineral of 100 GPa and collagen of 0.26 GPa, $G_M = 0.1$ GPa; 30 s): the
+tablets take 0.4839 of the volume; the FFT gives 12.94 GPa along the platelets, 0.68 GPa
+across them and 0.20 GPa in shear, against 9.3 GPa by Eq. 5 as printed ($k = 5.44$) and 9.2
+GPa with the gaps ($k = 5.51$): the collagen of the gaps (about $\phi E_M P/g = 4$ GPa for
+rigid platelets) and the short overlaps (15 times the interfaces) count. The shear-lag network
+of the realization gives 11.1 GPa, 0.989 of the regular running bond. Beyond the elastic
+limit, a second realization of each of the running bonds above: $r = 0.23$ at
+$\Delta\rho/\bar\rho = 0.025$ (peak 0.996 $\sigma_0$) and 0.043 at 0.125 (peak 0.70
+$\sigma_0$). A run at 0.025 takes about two minutes: the soft hardening ($H/G = 6.5\cdot
+10^{-4}$) asks for some 10 000 steps, while the localization comes after some 300 to 800 steps
+at 0.125.
+
+## 166. Crossed-lamellar structures: the alternating laths of mollusc shells (`models.crossed_lamellar`)
+
+**The structure.** The crossed-lamellar structure makes most of the shells of gastropods and
+bivalves, in more than 90 % of the species of molluscs; it is aragonite with very little organic
+matter (about 1 wt% in the conch *Strombus gigas*, about 5 wt% in nacre), and its work of
+fracture in flexure is about ten times that of nacre (Li et al. 2017, after Kuhn-Spearing et al.
+1996). In the conch, three macrolayers stack through the thickness of the shell in a 0/90/0
+arrangement: the first-order lamellae of the middle layer are turned by 90 degrees from those
+of the inner and outer layers (Li et al. 2017, Fig. 1b; Meyers et al. 2008, section 6.2.2). The
+first-order lamellae are slabs normal to the surface of the shell, 5 to 60 µm thick in the
+conch (Li et al. 2017, Table 1), of uneven thickness, with curved boundaries; each holds
+second-order lamellae, long laths stacked in parallel (5 to 30 µm thick in the conch), made of
+third-order lamellae, single crystals of aragonite 60 to 130 nm thick, each wrapped in its
+organic envelope (0.1 wt%, Meyers et al. 2008). The laths of neighbouring first-order lamellae
+dip in opposite directions: the second-order lamellar interfaces at 45 degrees that deflect the
+channel cracks in the conch (Meyers et al. 2008), laths almost perpendicular from one lamella
+to the next (Li et al. 2017). In the platelet-like structure of the clam *Saxidomus
+purpuratus*, domains 10 to 70 µm wide of lamellae 200 to 600 nm thick alternate in at least two
+orientations (Chen et al. 2012, section 3.1.2.1), crossing at 120 degrees (Li et al. 2017, after
+Yang et al. 2011). The articles give the geometry of the structure and its strengths, not a
+model of its stiffness: the model checks its geometry exactly, and its stiffness against the
+theory of laminates.
+
+**The model.** The axis $\mathbf z$ (`axis`) is the normal of the shell. The macrolayers fill the
+box along it, in the proportions `layer_fractions`; the first-order lamellae of the macrolayer
+$k$ run along $\mathbf e_k$, one of the two axes of the box in the plane of the shell (`layers`:
+0 or 90 degrees), and stack along $\mathbf n_k = \mathbf z \times \mathbf e_k$. Their thicknesses
+$t_j$ are drawn from `lamella_thickness`: a stationary renewal sequence along $\mathbf n_k$ in a
+box that is not periodic (the lamella over the lower face drawn from the length-biased law, as
+in `random_laminate`), an even number of lamellae filling the length $L_n$ of a periodic box
+(the excess of each thickness over the smallest allowed $t_{min}$ scaled by the common factor
+$(L_n - Nt_{min})/(\sum_j t_j - Nt_{min})$), so that the signs alternate around the box. With
+`irregularity` $\epsilon$, the boundary $i$ of a macrolayer moves along $\mathbf n_k$ by
+
+$$\delta_i(z) = A_i \sum_{h=1}^{3} c_{ih} \sin(h\omega z + \theta_{ih}),\qquad \sum_h c_{ih} = 1,\qquad A_i = \frac{\epsilon}{2}\,\min(t_{i-1}, t_i),$$
+
+random weights $c_{ih} \propto U/h$ and phases $\theta_{ih}$, $\omega = 2\pi m/H_k$ for the whole
+number $m$ of periods `wavelength` closest to the height $H_k$ of the macrolayer (one by
+default): the lamella $j$ is $t_j + \delta_{j+1} - \delta_j \ge (1 - \epsilon)t_j$ thick at
+every height, and $t_j$ on average over the height. In the lamella $j$ the laths run along
+$\mathbf a_j = \cos\varphi\,\mathbf e + s_j\sin\varphi\,\mathbf z$, the sign $s_j = \pm 1$
+alternating from one lamella to the next (the first at random): the laths of neighbouring
+lamellae cross at $2\varphi$ (`dip` $\varphi$). With `lath_thickness`, the laths are slabs normal
+to $\mathbf b_j = -s_j\sin\varphi\,\mathbf e + \cos\varphi\,\mathbf z$, their thicknesses drawn
+along $\mathbf b_j$ for each lamella; $(\mathbf n, \mathbf b_j, \mathbf a_j)$ is right-handed,
+the frame of the label of the lath (the axis 3 of a crystal along the laths, the axis 1 across
+the first-order lamella). In a periodic box, a translation $L_e\mathbf e$ moves the
+coordinate $q = \mathbf b_j\cdot\mathbf x$ by $\mp L_e\sin\varphi$: the laths of each lamella
+form a sequence of period $P_2 = L_e\sin\varphi$. A single macrolayer is periodic along the
+axis too, which asks $P_2$ to divide $H\cos\varphi$: the realization takes the dip closest to
+$\varphi$ among $\tan\varphi' = pH/(qL_e)$ (integers $p$, $q$) whose period $P_2 = L_e
+\sin\varphi'/p$ holds four mean laths at least ($p = q = 1$ in a smaller box), and a box of
+height $L_e\tan\varphi$ keeps it. The organic matter (phase 0) lies within
+`interface_thickness`$/2 = h_1/2$ of the boundaries of the lamellae along $\mathbf n$ and
+within `lath_interface`$/2 = h_2/2$ of those of the laths along $\mathbf b_j$; the thicknesses
+are drawn above $t_{min} = h_1/(1-\epsilon)$ and $h_2$ (by rejection), so that every lamella and
+lath keeps its mineral. Phase 1 is the mineral of the lamellae of $s_j = +1$, phase 2 that of
+the others. The implicit function of the organic matter is $\min(d_1 - h_1/2, d_2 - h_2/2)$,
+$d_1$ and $d_2$ the distances along $\mathbf n$ and $\mathbf b_j$ to the nearer boundaries of
+the lamella and of the lath; that of the phase of the lamella $\max(h_1/2 - d_1, h_2/2 - d_2)$,
+and of the other phase $d_1 + h_1/2$ (a lower bound of the distance to it), the terms of
+absent organic matter left out (but $-d_1$).
+
+**Exact fractions.** In a periodic box each lamella $j$ of the macrolayer $k$ holds $h_1 L_e
+H_k$ of organic matter along its boundaries and a core of $(t_j - h_1)L_eH_k$ (the
+undulation, whole periods of sines, does not change it); at every height the core spans a whole
+period of its laths along $\mathbf e$, of which the organic matter takes $N_j h_2/P_2$ ($N_j$
+laths in the period). In a box that is not periodic the lamellae and the laths are cut by its
+faces; with $\alpha = -s_j\sin\varphi$, $\beta = \cos\varphi$, $g$ the indicator of the
+organic matter along $q$, $G$ its length below $q$ and $G_2$ the primitive of $G$ (piecewise
+quadratic),
+
+$$\int_0^{H_k}\!\!\int_0^{L_e} g(\alpha t + \beta z)\,dt\,dz = \frac{G_2(\alpha L_e + \beta H_k) - G_2(\alpha L_e) - G_2(\beta H_k) + G_2(0)}{\alpha\beta},$$
+
+times the width of the core in the box; irregular lamellae there take a Gauss quadrature along
+the axis (512 panels of 8 points) of their widths and of $G$.
+
+**Laminates of laminates.** Homogeneous layers whose interfaces are planes normal to $\mathbf m$
+carry uniform fields, the strains in the planes and the stresses on them being continuous:
+in axes whose third is $\mathbf m$, with $N$ the components 33, 23, 31, $T$ the components 11,
+22, 12 and $\langle\cdot\rangle$ the means over the layers (Backus 1962),
+
+$$C_{NN} = \langle C_{NN}^{-1}\rangle^{-1},\quad C_{NT} = C_{NN}\langle C_{NN}^{-1}C_{NT}\rangle,\quad C_{TT} = \langle C_{TT} - C_{TN}C_{NN}^{-1}C_{NT}\rangle + \langle C_{TN}C_{NN}^{-1}\rangle C_{NN}\langle C_{NN}^{-1}C_{NT}\rangle$$
+
+(`laminate_stiffness`), exact for planar interfaces whatever the thicknesses and the order of
+the layers. The crossed-lamellar structure is a laminate of laminates:
+`CrossedLamellarStructure.laminate_stiffness` turns the material of the laths by the frame of
+each family, laminates it with the organic matter between the laths (normal $\mathbf b_j$),
+then the two families of lamellae with the organic matter between them (normal $\mathbf n_k$),
+then the macrolayers (normal $\mathbf z$), with the fractions of the realization; the model
+gives the same with the expected fractions, $h_1/\bar t$ of organic matter between the
+lamellae and $h_2/\bar t_2$ between the laths, the two families equally. The laminate of the
+lamellae of a macrolayer is exact when they are homogeneous (no organic matter between the
+laths); the other two hold when the laths are much thinner than the lamellae and the lamellae
+than the macrolayers. The laths themselves may be the composite cylinders of their third-order
+crystals in their organic envelopes (Hashin & Rosen 1964, §110).
+
+**Checked** (`tests/test_crossed_lamellar.py`, 15 tests, 13 s). The hierarchy of the conch:
+three macrolayers 0/90/0 of equal thickness, an even number of lamellae in each, the signs of
+the laths alternating, $\mathbf a\cdot\mathbf z = \pm\sin 45°$ and the two families of each
+macrolayer at right angles. The fractions in boxes of 8 × 6 × 5, macrolayers 0/90/90 of
+thicknesses 1, 2 and 1.5, lamellae of mean 1 (lognormal, coefficient of variation 0.4), laths
+uniform in [0.3, 0.9], $h_1 = 0.1$, $h_2 = 0.05$: periodic or not, with and without an
+undulation of 0.4, the exact fractions against $6\cdot10^5$ random points within 4.5 standard
+errors, the organic matter within 0.03 of its expected fraction. The voxels, the labels and the
+implicit functions agree with the point queries; the mineral of each label has one sign. No
+seam: the points at $10^{-9}$ on either side of the faces of periodic boxes lie in the same
+lath, for 0/90/0 and single macrolayers, with and without undulation (but across the faces
+normal to the axis of several macrolayers, the lower and upper layers). The dip of a single
+macrolayer: 45 degrees kept in a box of 8 × 6 × 8 ($H = L_e$); in 8 × 6 × 5, $(p, q) = (8, 5)$
+gives 45 degrees over a single lath of 0.5, and of the periods of four laths $(2, 1)$ is the
+closest, $\varphi' = 51.34$ degrees, the laths periodic along both axes. The undulation of 0.6
+keeps every lamella at least 0.4 of its thickness, and its mean over the height to
+$10^{-9}$. The statistics of 400 lamellae (lognormal, mean 1, coefficient of variation 0.4)
+and of their 9000 laths (mean 0.4, coefficient of variation 0.5) in a box that is not periodic:
+their means within 6 and 3 %, their coefficients of variation within 15 and 10 %, the lamellae
+of each sign half of the volume within 0.05.
+
+The FFT solver (`homogenize`, the labels and their orientations; laths of aragonite, Liu et al.
+2005: $C_{11} = 171.1$, $C_{22} = 110.1$, $C_{33} = 98.4$, $C_{44} = 39.3$, $C_{55} = 24.2$,
+$C_{66} = 40.2$, $C_{12} = 60.3$, $C_{13} = 27.8$, $C_{23} = 41.9$ GPa, the axis c along the
+laths and a across the first-order lamella; organic matter of 4 GPa and $\nu = 0.4$):
+
+* one macrolayer, organic matter between the lamellae, no laths: the voxels are layers along
+  $\mathbf n$, and the FFT gives the laminate of their fractions to $4\cdot10^{-14}$ (the
+  test: $10^{-8}$), the laminate of the exact fractions to $6.6\cdot10^{-4}$ (lamellae of 16
+  voxels, organic matter of 2);
+* three macrolayers 0/90/0, no organic matter: the stack departs from the laminate of the
+  macrolayers (each the laminate of its voxels) by 0.97, 0.65 and 0.20 % of the largest
+  stiffness for lamellae as thick as the macrolayers, half and a quarter as thick ($E_1$ =
+  111.87, 112.15 and 112.27 GPa against 112.48 GPa; $E_3$ = 96.07 GPa in all): the fields of
+  the lamellae of neighbouring macrolayers do not match at their interface, which spreads
+  over a lamella on either side;
+* isotropic layers: the harmonic means of $C_{33}$ and of the shears across the layers, the
+  mean of the shear along them, the same laminate turned with its normal, and a stack of one
+  material that material;
+* lamellae of one thickness filling the box (40 × 40 × 6): the realization has the expected
+  fractions (but the laths, 0.4962 thick to fill their period instead of 0.5) and its laminate
+  that of the model within 0.5 %. With lognormal thicknesses, realizations of that size depart
+  from the expected laminate by up to 4.7 % (8 realizations, organic matter of 19 %): the
+  number of lamellae and the share of each family vary.
+
+**Organic matter between the laths.** Soft interphases inclined at 45 degrees to the voxels are
+staircases, whose voxels touch the mineral of the next lath through their edges: one
+macrolayer ($h_1 = h_2 = 0.0625$, lamellae of mean 1, laths of mean 0.5, 19 % of organic
+matter) gives $E_1$ = 53.4 GPa with interphases one voxel thick, 35.0 GPa with two and
+31.0 GPa with four, against 26.6 GPa for the laminate of laminates; three macrolayers 0/90/0,
+64.7 and 50.0 GPa against 40.3 GPa. Such interphases need several voxels across; the laths,
+half as thick as the lamellae, are not much finer than them either, so that the laminate of
+laminates is an estimate there.
+
+**Beyond the tests.** The template `crossed_lamellar` (the conch: lamellae of 20 µm, laths of
+10 µm, both lognormal, dip of 45 degrees, undulation of 0.3, macrolayers of 40 µm in a box of
+160 × 160 × 120 µm, voxels of 2 µm, laths of aragonite as above, no organic matter; 10 s): the
+FFT gives $E_1$ = 112.1, $E_2$ = 127.6 and $E_3$ = 96.1 GPa, the shear moduli 30.0 to 30.7
+GPa; the laminate of laminates of the realization 112.5, 128.7 and 96.1 GPa (0.3, 0.8 and 0.01
+%). The couplings of the shears and the normal strains stay below 0.4 GPa: the lamellae of
+each sign take 0.489, 0.527 and 0.536 of the three macrolayers. Voxels of 1 µm change the
+moduli by 0.01 GPa.
+
+## 167. Tubular composites: the tubules of hoof, horn and dentin (`models.tubules`)
+
+**The structure.** The hoof and the horn of ungulates and the dentin of teeth are fibre
+composites whose fibres are tubules. The hoof wall of the horse holds tubules about 220 × 140
+µm along the leg, each around a medullary cavity of about 50 µm and made of concentric
+lamellae 5 to 15 µm thick (Chen et al. 2012, section 2.4); the hollow tubules take half of the
+wall (Meyers et al. 2008). The intermediate filaments of keratin run along the tubules in their
+walls and more across them in the intertubular matrix (Chen et al. 2012); in the inner wall,
+the inner lamellae of the tubules are cross-helical at 40 to 60 degrees and the lamellae around
+them right-handed helices at 0 to 12 degrees (Wang et al. 2016, Fig. 34). Horse hooves are 2 to
+3 GPa stiff and 10 to 40 % less stiff across than along (Wang et al. 2016). Horn holds
+elliptical tubules 40 to 100 µm across in a dense laminate of lamellae 2 to 5 µm thick, its
+porosity graded across the wall (Wang et al. 2016); the tubules of the rhinoceros horn are 300
+to 500 µm across (Chen et al. 2012). In dentin, tubules about 1 µm across are lined by
+peritubular dentin, crystals of hydroxyapatite in no preferred orientation, in intertubular
+dentin, collagen fibres mineralized in layers mostly orthogonal to the tubules (Meyers et al.
+2008; Zlotnikov et al. 2017, after Balooch et al.), whose storage moduli are 40 to 50 and 17
+to 23 GPa (Zlotnikov et al. 2017). At the scale of the keratin, Kitchener and Vincent model the
+filaments as short fibres in their matrix (Wang et al. 2016, Eqs. 10 to 13).
+
+**The model.** The tubules are prisms along the axis over ellipses of diameters $D$ (`tubule_size`)
+along the first axis $u$ of the section and $D/a$ along the second $v$ (`aspect_ratio` $a$).
+Scaling $v$ by $a$ turns them into discs of radii $D/2$, which an affine map keeps in their
+fractions: they are placed there in decreasing size by random sequential addition on the torus
+of the box, each drawn at random until it overlaps none, until they take `tubule_fraction` $f$
+of the section (the count whose areas come closest). The addition of identical discs jams at a
+coverage of about 0.547 (Hinrichsen, Feder & Jøssang 1986), and so does that of identical
+aligned ellipses: $f$ stays below it. With `gradient` $g$, the fraction varies across the
+section as $f\,[1 + g(2t - 1)]$, $t$ from 0 to 1 along $v$ (constant beyond the faces): bands
+about two tubules high each receive tubules, drawn at random in proportion to what they lack,
+until they reach their share, and each tubule is placed with its centre in its band. In a box
+that is not periodic, the torus is the box enlarged by the largest semi-axis: no edge of the
+addition reaches the box. A tubule is its lumen (phase 2), the ellipse `lumen_ratio` $\lambda$
+times smaller, in a wall (phase 1) of `lamellae` $L$ lamellae, the homothetic ellipses of
+ratios $\lambda + k(1-\lambda)/L$; the matrix is phase 0. In the scaled section, a point at the
+radius $\rho$ (in units of its tubule) and the polar angle $\psi$ lies in the lamella
+$\lfloor L(\rho - \lambda)/(1-\lambda)\rfloor$ and the sector $\lfloor S\psi/2\pi\rfloor$
+(`sectors` $S$), each a label. The frame of a sector: its axis 1 along the outward normal
+$\mathbf n$ of the ellipse at the middle of the sector, its axis 3 along the filaments
+$\mathbf f = \cos\mu\,\mathbf z + \sin\mu\,\mathbf t$, $\mathbf t = \mathbf z \times \mathbf n$
+($\mu$ of `lamella_angles`, repeated: positive angles wind right-handed helices); the matrix
+one label, its filaments $\cos\alpha\,\mathbf z + \sin\alpha\,\mathbf u$ (`matrix_angle`
+$\alpha$). The implicit functions of the phases are the exact signed distances to the ellipses
+(Eberly's bisection) of the eight tubules nearest each point: the minima of the distances to
+the lumens, of $\max(d_{out}, -d_{lumen})$ for the walls, and minus that of the outer
+distances for the matrix.
+
+**Closed forms.** The fractions are exact: $\pi ab$ per tubule (semi-axes $a$, $b$), $\lambda^2$
+of it in its lumen; in a box that is not periodic, the ellipses cut by its faces as polygons of
+4096 sides of their areas. Along the tubules, isotropic phases of one Poisson's ratio carry
+uniform strains (the lateral contraction is the same in every phase): the Young's modulus is
+the rule of mixtures $E_\parallel = \sum_k \phi_k E_k$ whatever the section
+(`axial_modulus`). Across them, the composite cylinder assemblage (Hashin & Rosen 1964, §110),
+nested twice: the lumen in its wall at $\lambda^2$, then the tubule, transversely isotropic, in
+its matrix at the fraction of the tubules (`tubule_cylinders`, `cylinder_stiffness`; elliptical
+tubules as the circles of their areas). At the scale of the keratin (Wang et al. 2016, Eqs. 10
+to 13),
+
+$$E_c = E_f V_f\left[1 - \frac{\tanh\beta L}{\beta L}\right] + E_m V_m,\quad E_m = 2(1+\nu)G_m,\quad \beta = \left[\frac{2G_m}{E_f r^2\ln(R/r)}\right]^{1/2},\quad \ln\frac Rr = \frac12\ln\frac{2\pi}{\sqrt3 V_f}$$
+
+(`short_fibre_modulus`), $r$ the radius of the filaments and $L$ their half length.
+
+**Checked** (`tests/test_tubules.py`, 13 tests, 5 s). Kitchener and Vincent: the wet oryx horn
+($E_f = 6.1$ GPa, $G_m = 0.3$ GPa, $\nu = 0.5$, $V_f = 0.53$, $r = 3.65$ nm, $L = 20$ nm)
+gives 1.919 GPa (1.9 GPa in the article, 1.8 GPa measured); long filaments the rule of
+mixtures, 3.656 GPa. The hoof wall (tubules 220 × 140 µm, $\lambda = 0.25$, five lamellae,
+$f = 0.5$, a box of 1000 × 1000 µm): 21 tubules, 0.5080 of the section (the closest count),
+$1/16$ of them in their lumens, 862 labels; the filaments of the matrix along $x$, those of
+each lamella at its angle from the axis, right-handed for positive angles. The fractions of
+lognormal tubules (coefficient of variation 0.3, $a = 1.6$, $f = 0.35$, $\lambda = 0.3$),
+periodic or not, with and without a gradient of 0.5: the exact ones against $5\cdot10^5$
+random points within 4.5 standard errors; no two tubules overlap. The voxels, the labels and
+the implicit functions agree with the point queries; the implicit function of the matrix along
+a line has a slope of 1 at most. No seam: the points at $10^{-9}$ on either side of the faces
+of a periodic box lie in the same sector of the same tubule. The gradient $g = 0.8$ at $f =
+0.25$ in a box that is not periodic: the halves of the box hold 0.148 and 0.343 of tubules, a
+ratio of 2.32 against 2.33 for the profile (20 realizations; 2.08 in a periodic box, where the
+dense and sparse ends touch across the face).
+
+The FFT solver (`homogenize`; tubules of diameter 1, $\lambda = 0.4$, walls of 45 GPa in a
+matrix of 20 GPa, $\nu = 0.3$, the lumens void, voxels of 1/32 and 1/64 of a diameter):
+
+* along the tubules, the rule of mixtures of the fractions of the voxels to $10^{-6}$ (25.243
+  GPa at $f = 0.3$, 28.088 GPa at 0.45), and of the exact fractions as the voxels refine;
+* across circular tubules, against the nested cylinders: $E_\perp$ = 22.18 against 22.28 GPa
+  at $f = 0.3$ (0.5 %) and 23.39 to 23.42 against 23.60 GPa at 0.45 (0.8 %); the axial shear
+  8.86 and 9.57 GPa as the cylinders; the transverse shear 0.8 to 1.2 % below that of the
+  generalized self-consistent scheme; voxels twice smaller change them by 0.1 %;
+* elliptical tubules ($a = 1.6$, $f = 0.3$): 22.88 GPa across along their major axes and 21.18
+  GPa along their minor axes, about the 22.31 GPa of the circles of their areas;
+* the hoof wall of isotropic keratin (modulus $E$): $0.968E$ along the tubules (the rule of
+  mixtures, exact), $0.934E$ and $0.891E$ across along the major and the minor axes, against
+  $0.919E$ for the cylinders: the medullae alone make it 3 to 8 % less stiff across.
+
+The dentin of the example (tubules 2.5 µm across, $\lambda = 0.4$, $f = 0.2$; peritubular
+dentin 45 GPa, intertubular 20 GPa): 23.47 GPa along the tubules (the rule of mixtures of the
+exact fractions 23.50 GPa) and 21.39 GPa across (the cylinders 21.50 GPa). Dentin measured
+along and across its tubules (13 to 17 and 5 to 6 GPa, Meyers et al. 2008, Table 12) is far
+more anisotropic: the tubules alone give 9 %, and the rest belongs to the orientation of the
+collagen of the intertubular dentin, which the frame of the matrix can carry.
+
+**Beyond the tests.** The template `tubules` (the hoof wall above, lamellae at +50, -50, 6, 6
+and 6 degrees, the filaments of the matrix across the tubules; the keratin, the filaments of
+6.1 GPa and the matrix of 0.9 GPa of wet horn at 0.53 as composite cylinders, Poisson's ratios
+0.3 and 0.49: 3.67 GPa along its filaments, 2.67 GPa across; voxels of 5 µm, 5 s): the FFT
+gives 2.87 GPa along the tubules, 2.87 GPa across them along their major axes and 2.39 GPa
+along their minor axes: 17 % less stiff across the minor axes, within the 2 to 3 GPa and the
+10 to 40 % of horse hooves (Wang et al. 2016), and as stiff across the major axes. With the
+walls along the tubules (all lamellae at 0 degrees), 3.07, 2.92 and 2.46 GPa.
+
+## 168. Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak (`models.foam_core`)
+
+**The structure.** Porcupine quills are tubes of α-keratin, a stiff cortex around a core of
+closed-cell foam, an assembly that keeps the flexural strength of the quill for little weight
+(Wang et al. 2016, Fig. 26). The quills of the African porcupine are 35 to 50 cm long and hold
+stiffeners, radial walls attached to the cortex that extend towards the centre, the foam
+filling the rest; those of the American porcupine are 8 to 10 cm long, without stiffeners,
+the cells of their foam larger at the centre than near the cortex. The cortex is layered: in
+the American quill, an outer layer of smooth fracture, a middle layer of fibres along the
+quill and a thin inner layer (Wang et al. 2016, Fig. 27). In compression the whole quills
+reach 185.2 MPa (African) and 62.9 MPa (American) against 132.3 and 20.5 MPa for their
+cortex alone (Wang et al. 2016, Fig. 28, after Yang & McKittrick 2013; 135.2 MPa in the text
+for the African cortex); the foam of the African quill has a modulus of 27.4 MPa and a plateau
+of 1.5 MPa. The article predicts the local buckling of the cortex by Eq. 9, an isotropic thin
+tube: 83.9 MPa for $E$ = 2.6 GPa (African) and 26.0 MPa for $E$ = 1 GPa (American); the
+African cortex, whose fibres run along the quill, is far stronger than this. The shaft of a
+flight feather is a hollow circular calamus that turns into a rachis filled with foam, its
+section rectangular from about 20 % of its length (Sullivan et al. 2017; Wang et al. 2016, Fig.
+49), its dorsal and ventral walls thicker than its lateral ones. Its cortex is a thin outer
+layer of circumferential fibres over a thick inner layer of fibres along the rachis, about 6
+µm across; its medulla a foam of closed cells 20 to 30 µm across whose walls are porous and
+fibrous (Wang et al. 2016, Fig. 50); the lateral walls hold crossed fibres at ±45 degrees
+(Sullivan et al. 2017). The foam weighs 0.037 to 0.08 g/cm³ against 0.66 to 0.81 g/cm³ for
+the cortex, its modulus is 0.01 to 0.03 GPa against 2.5 to 6.5 GPa, and it provides 96 % of
+the transverse compressive rigidity of the rachis (Sullivan et al. 2017). The beak of the
+toucan is a shell of keratin scales 0.5 to 0.75 mm thick, of modulus 1.4 GPa (Wang et al.
+2016, Figs. 56 and 57), over a foam of bone: rods about 200 µm thick between closed cells
+about 1 mm across sealed by membranes, at a relative density of 0.06 to 0.07 (Chen et al.
+2012, section 5.2).
+
+**The model.** The tube runs along the axis $\mathbf z$ (`axis`), centred in the section of the
+box ($u$ and $v$ its two other axes). Its outer section is a circle of radius $r$ (`radius`),
+or with `half_widths` $(b_u, b_v)$ a rectangle whose corners are rounded with $r$; its signed
+distance is exact,
+
+$$d(\mathbf p) = \left|\max(\mathbf q, 0)\right| + \min\left(\max(q_u, q_v), 0\right) - r,\qquad q_i = |p_i| - (b_i - r).$$
+
+The cortex (phase 1) is the band of thickness $t$ (`cortex_thickness`) inside it: the inner
+parallel set at the depth $t$ is the rounded rectangle of half-widths $b_i - t$ and corner
+radius $\max(r - t, 0)$, so that $\max(d_{out}, -d_{in})$ is the exact signed distance to the
+cortex. The cortex is made of layers, from the outside inward, of shares `layer_fractions` of
+$t$ (equal by default), whose fibres wind at the angles $\mu_k$ of `layer_angles` from the axis
+(90: around the tube, 0: along it, positive angles right-handed helices); each layer is cut into
+`sectors` $S$ by the direction of the outward normal $\mathbf n$ of the outer boundary at the
+nearest point of a point, the sector $k$ around the angle $2\pi k/S$ from $u$ (the four flat
+walls of a rectangle each in one sector when $S$ is a multiple of 4). Each sector is a label
+whose frame has its axis 1 along $\mathbf n$ and its axis 3 along the fibres $\mathbf f =
+\cos\mu\,\mathbf z + \sin\mu\,\mathbf z\times\mathbf n$, as the lamellae of the tubules (§167).
+`stiffeners` radial walls of thickness `stiffener_thickness` (phase 2) start on the cortex at
+the angles $\theta_0 + 2\pi k/n$ ($\theta_0$ at random) and reach `stiffener_depth` of the way
+to the centre, each the half-strip $\{s \ge s_k, |w| \le h/2\}$ of the core in its axes.
+
+The core is a foam of cells closed in the section and prismatic along the axis: the Laguerre
+cells of germs placed by random sequential addition, each germ the centre of a disc of
+diameter $\kappa\,d_J(\mathbf x)$ that overlaps no other, $d_J = 0.777\,s$ the jamming distance of
+discs as many as the hexagons of the local width $s$ (`regularity` $\kappa$; Poisson germs and
+Voronoi cells for $\kappa = 0$), its weight the square of its radius. The local width of the cells is
+$s(\delta) = s_0(1 + g\,\delta/D)$, $s_0$ the `cell_size` next to the cortex, $\delta$ the depth
+in the core and $D$ that of its centre (`size_gradient` $g$: the cells of the American quill,
+larger at the centre); the germs are as many as the hexagons of the local width that tile the
+core, $N = \int_0^D P(\delta)\,d\delta / (\tfrac{\sqrt3}{2} s(\delta)^2)$ ($P$ the perimeter of the
+inner parallel set at the depth $\delta$, a Gauss quadrature), and their candidates are drawn
+with the density $1/s^2$. A point of the core within $w/2$ of an edge shared by two cells
+(`wall_thickness` $w$) is a wall (phase 2), the rest a lumen (phase 0, with the outside of the
+tube): the cortex closes the cells beside it. The distance of a point of the cell $i$ to its
+edges is the smallest distance to the radical lines of its neighbours, $(p_j(\mathbf x) -
+p_i(\mathbf x))/(2|\mathbf g_j - \mathbf g_i|)$ with $p_i = |\mathbf x - \mathbf g_i|^2 - w_i$ as in
+§4: the neighbours of each cell are its nearest germs in power distance,
+completed until no germ is nearer than its own to a vertex of the cell (the difference of two
+power distances is affine, so that a germ that cuts a convex cell is nearer at one of its
+vertices). The implicit functions: $\max(d_{out}, -d_{in})$ for the cortex, $\max(d_{in},
+\min(e - w/2, d_s))$ for the walls and stiffeners ($e$ the distance to the edges of the cells,
+$d_s$ the signed distance to the stiffeners) and $\min(-d_{out}, \max(d_{in}, -\min(e - w/2,
+d_s)))$ for the void: each negative in its phase, all of slope 1 at most. Labels: the outside
+(0), the sectors of the layers of the cortex, then the cells of the core (a hollow core,
+`cell_size` 0, is one).
+
+**Closed forms.** The fractions are exact. A rounded rectangle has the area $4b_ub_v - (4 -
+\pi)r^2$, so that the cortex and each of its layers are differences of two areas. Each cell,
+the polygon of its radical lines shifted inward by $w/2$, is cut by the core: by the rectangle
+of its half-widths, then, in the square of each rounded corner, less what lies outside its
+disc; a convex polygon within a disc is the sum over its edges of the signed areas of the
+triangles they make with the centre, straight where they lie inside the disc and sectors of it
+where they lie outside. The stiffeners are polygons cut by the core in the same way, and the
+lumens lose what of them the stiffeners cross. Along the tube, isotropic phases of one
+Poisson's ratio carry uniform strains (the interfaces are parallel to the axis): the axial
+Young's modulus is the rule of mixtures $E_\parallel = \sum_k\phi_kE_k$ (`axial_modulus`), and
+the foam alone the faces of Gibson and Ashby's closed cells,
+
+$$\frac{E^*}{E_s} = \phi^2\left(\frac{\rho^*}{\rho_s}\right)^2 + (1 - \phi)\frac{\rho^*}{\rho_s} + \frac{P_0(1 - 2\nu^*)}{E_s(1 - \rho^*/\rho_s)}$$
+
+(Chen et al. 2012, Eq. 1.2, `closed_cell_modulus`; $\phi$ the share of the solid in the edges
+of the cells, $P_0$ the pressure of their gas) at $\phi = 0$, without gas: $\rho^*/\rho_s$,
+exactly. A cortex of layers turned by their fibres, stretched along the tube and free across
+its wall (a periodic tube does not twist), is a laminate in its plane: $A = \sum_k\phi_kQ_k(\mu_k)$
+over the plane-stress stiffnesses of the layers in the axes (axis, tangent) of the wall and
+$E_c = A_{11} - A_{12}^2/A_{22}$ (`cortex_axial_modulus`, the formula of the walls of wood cells,
+§160): exact for isotropic layers, a thin-wall estimate for the others. The section of the
+cortex has the area $A$, the second moments $I_u = \int v^2\,dA$, $I_v = \int u^2\,dA$ and the
+polar moment $J = I_u + I_v$ (`section_moments`): for the circle of outer radius $R$ and inner
+radius $R_i = R - t$,
+
+$$I = \frac{\pi(R^4 - R_i^4)}{4},\qquad J = \frac{\pi(R^4 - R_i^4)}{2}$$
+
+(Sullivan et al. 2017, Eqs. 6 and 7); a rounded rectangle is its rectangle, $\tfrac43 b_ub_v^3$,
+less the four spandrels of its corners, each $\tfrac r3(b_v^3 - c^3) - [c^2\tfrac{\pi r^2}{4} +
+\tfrac23 cr^3 + \tfrac{\pi r^4}{16}]$ with $c = b_v - r$ (the square of the corner less the
+quarter disc). $J$ is the torsion constant of the circular tube and bounds that of the others
+from above. Under axial compression, a thin cylindrical tube buckles locally at
+
+$$\sigma_{cr} = \frac{E}{(a/t)\sqrt{3(1 - \nu^2)}}$$
+
+(Wang et al. 2016, Eq. 9; Timoshenko & Gere 1961), $a$ the radius of the middle of the wall
+(`local_buckling_stress`). An elastic core raises it: with $A = a/t$ and $L = \lambda_{cr}/t$
+($\lambda_{cr}$ the half wavelength over $\pi$),
+
+$$\sigma_{cr} = \frac{Et}{a}\left(\frac{1}{12(1 - \nu^2)}\frac{A}{L^2} + \frac{L^2}{A} + \frac{2}{(3 - \nu_c)(1 + \nu_c)}\frac{E_c}{E}AL\right)$$
+
+minimal over $L$ (Karam & Gibson 1995; Chen et al. 2012, Eq. 1.6; `foam_filled_buckling`) at
+the one positive root of $2L^4/A + kE_cAL^3/E - A/(6(1 - \nu^2)) = 0$, $k = 2/((3 - \nu_c)(1 +
+\nu_c))$, bracketed and found by Brent's method. Without a core it is Eq. 9, at $L^2 =
+A/\sqrt{12(1 - \nu^2)}$; for thin tubes the core is an elastic foundation of a flat wall, $L =
+[6(1 - \nu^2)k]^{-1/3}(E/E_c)^{1/3} = 0.685\,(E/E_c)^{1/3}$ for $\nu = \nu_c = 0.3$ (the 0.69 of
+Eq. 1.7), at the stress $\tfrac32kE_cL$ of a wrinkling face.
+
+**Checked** (`tests/test_foam_core.py`, 20 tests, 6 s; one more, of 25 s, marked slow). The
+article gives $E$ and $\nu$ for Eq. 9, not the radii and thicknesses of its "geometrical
+measurements": its two predictions give $a/t$ = 18.76 (African) and 23.28 (American), and
+these give back 83.9 and 26.0 MPa; the cortices measured are 1.58 times (1.61 with the 135.2
+MPa of the text) and 0.79 times as strong. Karam and Gibson: Eq. 9 and its wavelength without
+a core to $10^{-12}$; at $a/t = 10^6$ the wavelength of the foundation to $4\cdot10^{-10}$ and
+the stress of the wrinkling face. The foam of the African quill (27.4 MPa) under its cortex
+gives 119.2 MPa, 1.421 times Eq. 9, against 1.400 for the measured whole quill over its cortex
+(185.2/132.3), its wave 2.16 $t$ long against the 3.12 $t$ of the foundation of Eq. 1.7; the
+same foam under the American cortex gives 61.5 MPa, against 62.9 MPa measured on the whole
+quill (its own foam is not measured). Gibson and Ashby: $\rho$ for faces alone, $\rho^2$ for
+edges alone, and the term of the gas. The section moments: those of the circle exactly
+(Sullivan et al. 2017, Eqs. 6 and 7), of a rectangle of sharp corners to $10^{-9}$, of a
+stadium those of its circle, and those of the cortex of a rounded rectangle against $10^6$
+random points within 4.5 standard errors (outside the tests, four sections against a
+stratified quadrature of $1.6\cdot10^7$ points within $5\cdot10^{-5}$). The fractions of four
+tubes (a circle with a gradient and four stiffeners, a rectangle whose inner corners are sharp
+with six stiffeners, a rounded rectangle of Poisson germs, a hollow tube with three
+stiffeners), periodic or not: the cells partition
+the core but the stiffeners to $10^{-12}$, and the exact fractions agree with $5\cdot10^5$
+random points within 4.5 standard errors. The voxels, the labels and the implicit functions
+agree with the point queries; the function of the cortex along a line has a slope of 1 and
+reaches $-t/2$ at the middle of the wall; the points beyond the faces of a periodic box are
+their images. The fibres of the outer layer run around the tube (counterclockwise seen from
+$+\mathbf z$), those of an inner layer along it, those of a helix at 35 degrees right-handed;
+points of the four flat walls of a rounded rectangle lie in the sectors of their normals. The
+cells of a circle of radius 10 (cells of 0.8 next to the cortex, 4 realizations): 512, 314 and
+231 cells for $g$ = 0, 1 and 2 (511.5, 313.9 and 230.6 hexagons); the cells of the inner
+third of the depth 1.02, 1.58 and 1.97 times as wide as those of the outer third, against
+1.00, 1.55 and 2.02 for the law weighted by the density of the germs; their walls 2.6, 1.5 and
+0.8 % above those of regular hexagons of the local width (0.148 against 0.144 for $g = 0$).
+Five stiffeners in a hollow circle: their area in closed form to $10^{-12}$, the points of a
+stiffener beyond its end in phase 2 and before it void.
+
+The FFT solver (`homogenize`; the cortex of 2.6 GPa, the walls of 1.3 GPa, $\nu = 0.3$, the
+lumens and the outside void, a slab of one voxel along the tube):
+
+* along the tube, the rule of mixtures of the fractions of the voxels to $10^{-11}$ (0.43559
+  GPa; the exact fractions give 0.42851 GPa, the walls of 0.12 being sampled by voxels of
+  0.167); the foam alone (the cortex void), the faces of Eq. 1.2 at the relative density of the
+  voxels to $10^{-6}$;
+* a cortex of fibres along the tube (a transversely isotropic layer of 3.3 GPa along its
+  fibres and 1 GPa across, the Poisson's ratio of a stretch along them 0.3, turned by the
+  labels): the laminate of the cortex, 3.3 GPa, and the rule of mixtures of the voxels to
+  $10^{-10}$; the laminate of fibres around the tube is the 1 GPa across them;
+* the quill of the slow test (below): 0.16722 GPa along it, the rule of mixtures of the voxels
+  of 5 µm to $3\cdot10^{-9}$ and of the exact fractions (0.16711 GPa) to 0.07 %.
+
+The tube is free across in the void of the box: its moduli across vanish, and the solver
+converges slowly to them: with a tolerance of $10^{-4}$, the modulus along the tube stays within
+$3\cdot10^{-7}$ of the rule of mixtures of the voxels in the cases tried, 2.5 times faster than
+with the default $10^{-8}$ (a quill of $205^2$ voxels: 22 s against 57 s).
+
+**Beyond the tests.** An oriented cortex (the transversely isotropic layer above, walls of 1
+GPa; a tube of radius 3.5 and cortex 0.5 in a box of 8, voxels of 1/16): fibres around the
+tube in the outer fifth and along it in the rest give 0.5433 GPa by FFT against 0.5430 GPa for
+the laminate of the cortex and the rule of mixtures of the voxels (0.05 %); helices at ±30
+degrees 0.4060 against 0.4049 GPa (0.3 %); fibres around the tube only 0.2555 against 0.2517
+GPa (1.5 %): stretched along the tube, the cortex then contracts around it by 0.09 of the
+strain, the walls of the foam by 0.3, and the laminate of the cortex alone leaves out how the
+two hold each other. The template `foam_core_tube` (the quill of the American porcupine: 1.6
+mm across, a reading of Fig. 26e; $a/t$ = 23.3, for which Eq. 9
+gives the 26.0 MPa of the article; cells 45 µm wide next to the cortex and 81 µm at the centre,
+walls of 4 µm, an assumption; isotropic keratin of 1 GPa; voxels of 8 µm; 5 s): 698 cells, 54
+µm wide on average, those of the inner third of the core 1.47 times as wide as those of the
+outer third; the cortex takes 0.0646 of the box and the walls 0.1026 (0.0647 and 0.1026 on the
+voxels), a relative density of 0.142 for the foam; the FFT gives 0.1673 GPa along the quill,
+the rule of mixtures of the voxels to $3\cdot10^{-9}$ (0.1672 GPa with the exact fractions). A
+foam of 27.4 MPa under this cortex (that of the African quill) raises its local buckling from
+26.0 to 61.5 MPa by Karam and Gibson, against 62.9 MPa measured on the whole quill. With faces
+alone, Eq. 1.2 would need a relative density of 0.011 for 27.4 MPa with walls of 2.6 GPa, far
+below the 0.14 of the walls assumed here: the walls of these foams are thinner, or carry their
+solid in their edges, which the articles do not measure.
+
+## 169. Swelling honeycombs: the hygroscopic keels of ice plant seed capsules (`models.swelling`)
+
+**The structure.** The seed capsule of the ice plant *Delosperma nakurense* keeps its seeds
+in five chambers under five valves, which unfold outwards and backwards over about 150 degrees
+within minutes of wetting (Harrington et al. 2011). Each valve is moved by a hygroscopic keel,
+a tissue of cells running along the keel (Z), hexagonal to elliptical in section, collapsed
+along their short axis Y when dry. Their walls are lignified and lined by a cellulosic inner
+layer (CIL) that fills the lumens and absorbs large amounts of water, in thin lamellae parallel
+to the long axis X; on drying, the CIL retracts towards the walls and stays attached to them.
+The cells are 84.4 × 24.4 µm when wet and 77.2 × 5.9 µm when dry (X × Y, means of 129 and 110
+cells, Harrington et al. 2011, Table 1): they open about fourfold along Y (4.15) and barely
+along X (1.09), their sections grow 3.75 times and their perimeters 1.19 times; when wet, the
+cells attached to the backing of the valve are 20 % lower along Y than those near the ridge of
+the keel. Without the CIL, removed by a cellulase, the wet cells relax (Y lower, X longer) and
+no longer close on drying (Table 2). For walls of an isotropic material, the honeycomb of
+Gibson & Ashby (1997) makes the dry keel about 5,500 times stiffer along X than along Y and
+the wet keel about 30 times (their Eq. 1): the CIL opens the cells along their compliant axis.
+Guiducci et al. (2014) model the keel as a diamond honeycomb whose cells are pressurized by
+the swollen CIL (up to 95 % water): walls 41 mm long and 3 mm thick meeting at 28 degrees, of
+1 GPa and $\nu = 0.3$ (moist cell walls). Its cells open by bending until their walls meet at
+right angles, then the walls stretch (from about $p/E = 0.002$); the strains scale with $p/E$.
+Guiducci et al. (2015) design actuating honeycombs of nonconvex cells (the L and T tiles of
+four squares), whose inflation with walls of fixed lengths ends at the cyclic polygon of their
+walls, and recall that the keels reach directional strains of up to 300 %. The articles give
+the cells, closed forms of their geometry and finite element results; the model draws the
+honeycomb exactly and checks the closed forms, the FFT solver its moduli and its swelling.
+
+**The model.** In the section, whose axes $u$ and $v$ are the two others than `axis` in
+increasing order, the cells are the hexagons of Gibson & Ashby (1997): walls of length $h$
+(`length_ratio` times `wall_length`) along $u$ and inclined walls of length $l$
+(`wall_length`) at $\theta$ (`angle`) from $v$, so that a cell spans $X = h + 2l\sin\theta$
+along $u$ and $Y = 2l\cos\theta$ along $v$ (the X, Y and $\alpha$ of Harrington et al., Fig.
+3i). Negative angles give re-entrant cells; $h = 0$ the diamond honeycomb of Guiducci et al.
+(2014), whose honeycomb angle (between the two walls of a joint) is $180 - 2\theta$ degrees:
+$\theta = 76$ degrees for their 28. The columns of cells are $a = h + l\sin\theta$ apart along
+$u$; the cell $(j, k)$, $j + k$ even, is centred at $u_0 + ja$, its side vertices at the height
+$v_k$, its top and bottom walls at $v_{k\pm1}$. The lattice is translated at random ($u_0$
+uniform over $2a$, the heights over one row). A periodic box holds whole periods, $2a$ by
+$2l\cos\theta$ (`SwellingHoneycomb.period`): $M = 2\,\mathrm{round}(L_u/2a)$ columns and $N =
+2\,\mathrm{round}(L_v/2l\cos\theta)$ rows, the lattice stretched to fit (the walls of the
+realization in its statistics). With `gradient` $g$, the height of the cells varies along $v$
+as $p(t) = 1 + g(2t - 1)$, $t$ from 0 to 1 across the box and constant beyond its faces: the
+heights $v_k$ solve $H(v_k) = k + \varphi$ with $H(v) = \int dv/(l\cos\theta\,p)$, in closed form
+($\int_0^t dx/p = [\ln(1 + g(2t-1)) - \ln(1-g)]/2g$), normalized to $N$ rows over a periodic box.
+$g = 1/9$ makes the cells at the lower face 20 % lower than at the upper face, the keel from its
+backing to its ridge; in a periodic box, the low and high ends meet across the face.
+
+A point of the section lies in the strip between two heights $v_k \le v < v_{k+1}$, where the
+cells of parity $k$ (their upper halves) are $h/2 + l\sin\theta\,(1-\tau)$ wide on either side
+of their axes and those of parity $k+1$ (their lower halves) fill the rest ($\tau$ the height in
+the strip): its cell follows. Its distance $d$ to the boundary of its cell is exact: the cell
+is symmetric about its axis, so that $d$ is the smallest distance to the two half walls $h$ and
+to the two inclined walls of the side of the point. The walls (phase 1) are $d < t/2$
+(`wall_thickness` $t$), the swelling layer (phase 2) $t/2 \le d < t/2 + w$ (`lining` $w$), the
+void of the lumen (phase 0) beyond; with `fill`, the layer fills the lumens (no void). The
+implicit functions are distances: $d - t/2$ for the walls, $\max(t/2 - d,\ d - t/2 - w)$ for the
+layer and $t/2 + w - d$ for the void. Each cell is a label, its walls cut along their mid-lines.
+
+**Exact fractions.** In a cell $P$, the walls take $P$ less its inner parallel set $P_{-t/2} =
+\{d > t/2\}$, the layer $P_{-t/2}$ less $P_{-t/2-w}$. A convex cell ($\theta \ge 0$) has a
+hexagon for its inner parallel set at $r$, the cell cut by the half-planes of its walls moved
+inward by $r$, and by the faces of a box that is not periodic (the clipping of Sutherland and
+Hodgman, exact). A re-entrant cell has reflex vertices, whose parallel sets are arcs: its area
+is the integral along $v$ of its chords $(U - a(v), U + a(v))$, $a(v)$ where the stadiums of
+radius $r$ of the two inclined walls of its side begin (0 within $r$ of its top and bottom
+walls), by 24 Gauss points after the substitution $v = \bar v - \delta\cos\phi$ in each piece
+between the critical heights: the ends of the walls and of their parallels at $r$, and where
+the chords vanish or reach the faces of the box (the roots of functions monotonous between the
+former). Whole cells tile a periodic box: the fractions are the sums over its rows of $M/2$
+times the parts of a cell.
+
+**Closed forms.** Thin walls bending as beams give the in-plane moduli (Gibson & Ashby 1997,
+section 4.3; $r = h/l$, $E_s$ the modulus of the walls; `gibson_ashby`),
+
+$$\frac{E_u}{E_s} = \left(\frac tl\right)^3\frac{r + \sin\theta}{\cos^3\theta},\quad \frac{E_v}{E_s} = \left(\frac tl\right)^3\frac{\cos\theta}{(r + \sin\theta)\sin^2\theta},\quad \nu_{uv} = \frac{(r + \sin\theta)\sin\theta}{\cos^2\theta},\quad \nu_{vu} = \frac{\cos^2\theta}{(r + \sin\theta)\sin\theta},$$
+
+and $G_{uv}/E_s = (t/l)^3(r + \sin\theta)/(r^2(1 + 2r)\cos\theta)$: their ratio is Eq. 1 of
+Harrington et al. (`stiffness_anisotropy`),
+
+$$\frac{E_x}{E_y} = \frac{(h/l + \sin\alpha)^2\sin^2\alpha}{\cos^4\alpha}.$$
+
+The hexagon of lengths $X$, $Y$ and ratio $r$ has $\cos(\theta + \arctan q) = qr/2\sqrt{1 + q^2}$,
+$q = Y/X$ (`cell_from_extents`); `cell_for_anisotropy` finds the $r$ of an aspect whose Eq. 1 has
+a given value. Inflated with walls of fixed lengths, its joints turning, a polygon ends as its
+cyclic polygon, its vertices on a circle, the polygon of its sides of the largest area
+(Guiducci et al. 2015, after Legendre and Brewster): its radius solves (`cyclic_polygon`)
+
+$$\sum_{i=1}^n \arcsin\frac{l_i}{2R} = \pi$$
+
+(their Eq. 1) when its centre lies inside, $\sum_{i\ne m}\arcsin(l_i/2R) = \arcsin(l_m/2R)$ for
+its longest side $l_m$ otherwise; its area is $\sum_i (l_i/2)\sqrt{R^2 - l_i^2/4}$, the triangle
+of the longest side counted negative in the second case. A cell of the honeycomb, of sides $h$,
+$l$, $l$, $h$, $l$, $l$, is cyclic when $(h/2)^2 + (l\cos\theta^*)^2 = (h/2 + l\sin\theta^*)^2$:
+
+$$\sin\theta^* = \frac{\sqrt{r^2 + 8} - r}{4},\qquad \varepsilon_u = \frac{r + \sin\theta^*}{r + \sin\theta} - 1,\qquad \varepsilon_v = \frac{\cos\theta^*}{\cos\theta} - 1$$
+
+(`inflation_limit`): the largest strains and growth of cells whose walls do not stretch. The
+diamond honeycomb ($r = 0$) ends with square cells, the limit of the eigenstrains of the Born
+lattice of Guiducci et al. (2014, Eq. 3.6, `born_eigenstrains`),
+
+$$\varepsilon_x = (1 + \varepsilon_r)\frac{\cos(\alpha_r/2)}{\cos(\alpha_0/2)} - 1,\qquad \varepsilon_y = (1 + \varepsilon_r)\frac{\sin(\alpha_r/2)}{\sin(\alpha_0/2)} - 1,$$
+
+at $\alpha_r = 90$ degrees and $\varepsilon_r = 0$; their Poisson's ratio $\nu_{21} =
+\tan^2(\alpha_p/2)$ (Eq. 3.8) is the $\nu_{vu}$ of Gibson and Ashby for $h = 0$. Then the walls
+of the square cells stretch: the Laplace law $\sigma_L = pR/T$ with $R = (l/\sqrt2)(1 +
+\varepsilon_L)$, $T = (t/2)(1 + \varepsilon_T)$ and, $\sigma_T = 0$ in plane stress,
+$\varepsilon_T = -\nu\varepsilon_L$, gives (Eq. 3.2; the article prints $l$ for 1 and $1 +
+\nu\varepsilon_L$, which does not diverge)
+
+$$E\varepsilon_L = \sqrt2\,p\,\frac lt\,\frac{1 + \varepsilon_L}{1 - \nu\varepsilon_L},$$
+
+the smaller root of $\nu\varepsilon^2 - (1 - a)\varepsilon + a = 0$, $a = \sqrt2\,pl/Et$
+(`laplace_wall_strain`): its roots merge at $a_c = 1 + 2\nu - 2\sqrt{\nu(1 + \nu)}$, the
+pressure $p_c = a_cEt/\sqrt2\,l$ beyond which the walls find no equilibrium
+(`laplace_divergence`; none for $\nu = 0$). A swelling layer filling the cells makes a
+composite of two phases, whose effective swelling follows from its compliance $S$ by Levin's
+relation (Levin 1967, §110; `levin_expansion`):
+$\alpha = \langle\alpha\rangle + (S - \langle S\rangle)(S_1 - S_2)^{-1}(\alpha_1 - \alpha_2)$.
+
+**Checked** (`tests/test_swelling_honeycomb.py`, 22 tests, 4 s, and one slow test, 45 s).
+Eq. 1 is the ratio of the moduli of Gibson and Ashby (to $10^{-12}$), their Poisson's ratios
+reciprocal; regular hexagons are isotropic, $2.309(t/l)^3E_s$ and $0.577(t/l)^3E_s$ in shear,
+$\nu = 1$. Table 1: the ratios 1.093, 1.193 and 3.745 of the means (printed 1.09, 1.19 and
+3.75), and 4.14 for Y, which the printed 4.15 meets within the rounding of the means; the aspects
+0.289 and 0.0764. The article gives neither $h/l$ nor $\alpha$: at these aspects, Eq. 1 is 5,500
+for $h/l = 5.821$ at 72.81 degrees (walls of 58.12 and 9.98 µm) and 30 for $h/l = 3.764$ at
+42.36 degrees (62.15 and 16.51 µm). Between these cells, the long walls grow by 7 % (X by 9 %),
+the inclined walls by 65 %; inflated with walls of fixed lengths, the dry hexagon would end as
+its cyclic hexagon, 2.949 times larger (measured: 3.75) and 11.7 % narrower (measured: 9 %
+wider): the walls of the keel stretch as its cells open. Guiducci et al. (2014): $p_c$ = 24.82
+MPa for $E$ = 1 GPa, $l/t$ = 10 and $\nu$ = 0.3, the wall strain 0.737 at 30 MPa for $\nu = 0$
+(their Fig. 3f: about 0.74, and a divergence near 25 MPa), 1.082 at the divergence; the
+eigenstrains of the honeycomb angle opened from 28 to 90 degrees $-0.2712$ and $+1.9229$, an
+area $1/\sin 28°$ = 2.130 times larger, those of the cyclic diamond cells ($\theta = 76$
+degrees, $\theta^* = 45$ degrees); $\nu_{21}$ = 0.0622 at 28 degrees, 1 at 90. Guiducci et al.
+(2015): the T tile of four squares of side $l$ as a hexagon $l, l, 3l, l, l, 3l$ (three-fold
+nodes) ends as a cyclic hexagon of radius $(3 + \sqrt{17})l/4$ = 1.7808$l$ and area
+6.2976$l^2$, 57.4 % larger than the tile, as a rectangle $2l \times 3l$ (four-fold nodes) of
+radius $\sqrt{13}l/2$, 50 % larger: the hexagon encloses more, as the article states; regular
+polygons, and an obtuse triangle (its centre outside) its own cyclic polygon (Heron's area);
+the cells of the honeycomb at $\theta^*$ are the cyclic hexagons of their walls (to
+$10^{-12}$).
+
+The lattice: 24 cells in a periodic box of $3 \times 4$ periods, whose fractions are those of
+the theory to $10^{-12}$; boxes of 2.7 by 4.2 periods stretch it to 6 columns and 8 rows. The
+exact fractions of six realizations (periodic or not; convex, re-entrant at $-25$ degrees,
+diamond cells filled, rectangular cells along $x$; gradients of 0.1 and $-0.3$) against
+$3\cdot10^5$ random points within 4.5 standard errors. The inner parallel sets: those of convex
+cells by the clipped hexagons and by the integral of the chords agree to $10^{-12}$; those of
+re-entrant cells meet $A - rL + r^2(\sum_{\rm convex}\cot(\phi_i/2) - \sum_{\rm reflex}(\phi_j -
+\pi)/2)$ ($\phi$ the interior angles, $L$ the perimeter; exact while the set keeps all its
+edges) to $10^{-12}$, and their parts on either side of a line add up to the whole to
+$10^{-12}$. The gradient $g = 1/9$ in a box 60 high (about 40 cells): the rows near the lower
+face 0.825 times as high as near the upper face (the profile there: 0.824), their mean height
+$2l\cos\theta$ within 1 %; in a periodic box an even number of rows, the highest 1.24 times the
+lowest ($(1 + g)/(1 - g)$ = 1.25). No seam: the points at $10^{-9}$ on either side of the faces
+of a periodic box lie in the same cell. The voxels, the labels and the implicit functions agree
+with the point queries, the functions of slope 1 at most.
+
+The FFT solver (`homogenize`; walls of 4 voxels): regular hexagons at $t/l = 0.2$, the lumens
+void and the walls of $\nu = 0$, give 0.905 and 0.900 of the modulus of Gibson and Ashby along
+$x$ and $y$; at $t/l$ = 0.2, 0.1 and 0.05, the Poisson's ratio rises to their 1 (0.86, 0.96,
+0.99) and the moduli stay between 0.86 and 0.91 of theirs (the slow test). With 8 voxels
+across the walls the moduli are 0.865, 0.925 and 0.919 of theirs; at $t/l = 0.1$, 0.67, 0.82,
+0.865, 0.90 and 0.925 with 2, 3, 4, 6 and 8 voxels, the inclined walls drawn in steps of voxels
+being too compliant on coarse grids. The empty wet keel cells ($h/l = 3.764$ at 42.36
+degrees): $E_1/E_2$ = 26.1 and 29.1 at $t/l$ = 0.1 and 0.05, against the 30 of Eq. 1. Filled
+by a layer of 0.01 times the modulus of the walls and $\nu = 0.45$ swelling by a unit strain
+($h/l = 3.76$ at 42.4 degrees, $t/l = 0.2$): the effective swelling of the FFT solver is Levin's
+relation of its own compliance to $5\cdot10^{-13}$ (uniform strains are admissible in the
+discrete problem), $-0.140$ along $x$, 1.935 along $y$ and 0.079 along $z$.
+
+**Beyond the tests.** The template `swelling_honeycomb` (the wet keel cells above, 84.4 × 24.4
+µm, walls taken 2 µm thick, $t/l = 0.12$, the CIL filling them; walls of 1 GPa and 0.3, the
+CIL of 10 MPa and 0.45 swelling by a unit strain; one period, four cells, voxels of 0.5 µm; 5
+s): $E$ = 69.7 MPa along $x$, 26.0 MPa along $y$ and 114 MPa along $z$, and the swelling strains
+$-0.117$, 2.17 and 0.121: the walls turn the isotropic swelling of the CIL into an opening of
+the cells across their long axis, twice the free swelling of the CIL, while the cells shorten
+slightly along it; Levin's relation of the stiffness gives the same strains to $2\cdot10^{-12}$
+(at a tolerance of $10^{-10}$). Empty, these cells are 24.9 times stiffer along $x$ than along
+$y$ (17.3 and 0.695 MPa; Gibson and Ashby: 19.6 and 0.652 MPa, Eq. 1: 30); the CIL brings the
+ratio to 2.7.
+
+The shape of the cells sets the anisotropy of the swelling ($t/l = 0.1$, walls of $\nu = 0.3$,
+the CIL 0.01 times as stiff as the walls and of $\nu = 0.45$): the wet cells swell by
+$-0.082$, 2.19 and 0.142, the dry cells of Eq. 1 ($h/l = 5.821$ at 72.81 degrees) by 0.035,
+2.05 and 0.052; with a CIL 0.001 times as stiff, by $-0.347$, 2.21, 0.019 and $-0.021$, 2.08,
+0.006: across their long axis about twice the free swelling in both, along it about the
+contraction that the Poisson's ratio $\nu_{vu}$ of Gibson and Ashby gives (0.18 for the wet
+cells: $-0.40$; 0.013 for the dry ones: $-0.03$). A lining $0.1l$ thick around a void swells
+the wet cells by only 0.20 across their long axis: the layer swells into the lumen instead of
+pressing on the walls; in the flat dry cells, which it nearly fills, by 1.37. For the empty
+dry cells (walls of $\nu = 0.3$), the FFT solver gives $E_1/E_2$ = 1,326 and 3,675 at $t/l$ =
+0.1 and 0.05 (Eq. 1: 5,500; the wet cells 25.9 and 29.0): their walls, 17 degrees from $x$,
+stretch rather than bend along it ($E_1$ 0.52 and 0.92 of Gibson and Ashby) and their thick
+nodes stiffen them across it ($E_2$ 2.2 and 1.4 times theirs). The model is linear: its swelling strains are proportional to the free swelling of the
+layer, whereas the keel cells open fourfold (Table 1); such strains, the opening of the
+pressurized cells by bending and the divergence of the Laplace law need finite strains (the
+loading paths of the nonlinear solvers) and are not reproduced.
+
+## 170. Graded models: functional gradients of biological materials (`models.graded`)
+
+**The structure.** Biological materials vary their composition and their structure across
+their sections: the arrangement, the distribution, the dimensions and the orientation of their
+building units (Liu et al. 2017, Fig. 2c to g). The fibrous vascular bundles of bamboo grow
+denser from the interior of the stem to its periphery, the tubules of the hoof wall of the
+horse from its inner face to its outer one (Fig. 7c, d); the concentric layers of silica of the
+spicules of sponges thin from about 1.5 µm near the core to 0.2 µm at the periphery (Fig.
+8b); the microfibrils of a branch of spruce turn from about 40 degrees from its axis on its
+lower side to almost parallel to it on its upper side (Fig. 9a). The local properties change
+gradually or stepwise through the material, or across the interface between two components
+(Fig. 2a, b), and two relations describe the gradual changes: a power law $P = P_0 z^k$, $k$
+between 0 and 1, and an exponential $P = P_0 e^{az}$ of the distance $z$, increasing for $a >
+0$ (p. 472). In the stem of the palm *Iriartea gigantea* the relative density grows as the
+square of the distance $r$ to the axis, the local strength as $r^4$ (the square of the density)
+and the local modulus as $r^5$; the flexural rigidity of the stem is about 2.5 times that of a
+section of the same radius and mass of uniform density, and the stress of the stem bent by the
+wind, which grows as $r^6$, stays just below the strength across the section (Liu et al. 2017,
+p. 485 and Fig. 14a, after Gibson 2012).
+
+**The model.** A graded model takes a model of the registry (`model`) and one of its numbers
+(`parameter`: a float or a fraction; a vector as one value along the three axes; a
+distribution as a constant), whose value follows a profile of a variable $t$ from 0 to 1:
+along `axis`, from the lower face of the box to the upper one, or, `radial`, away from the
+axis through the centre of the section normal to `axis`, $t = r/R$ (`radius` $R$, half the
+smallest edge of the section by default; $t = 1$ beyond it, in the corners). With $P_0$ and
+$P_1$ the `values` at both ends,
+
+$$P(t) = P_0 + (P_1 - P_0)\,t,\qquad P_0 + (P_1 - P_0)\,t^k,\qquad P_0\left(\frac{P_1}{P_0}\right)^t,\qquad P_0 + (P_1 - P_0)\,\frac{g(t) - g(0)}{g(1) - g(0)},\quad g(t) = \tanh\frac{t - c}{w}$$
+
+(`linear`, `power` of `exponent` $k$, `exponential` and `sigmoid` of `centre` $c$ and `width`
+$w$): the power law of Liu et al. from $P_0 = 0$, their exponential with $a = \ln(P_1/P_0)$
+per unit of $t$, and an interface at $c$ across which the value passes from 12 to 88 % of the
+jump over $2w$ (a narrow interface); `steps` takes the `values` one after another over steps
+of equal width. The domain is cut into `bands` slabs, or rings, of equal width in $t$ (8 by
+default, one per step). The band $b$ is a realization of the model, in the whole domain, at
+the value $P(t_b)$ of the middle $t_b = (b + 1/2)/N$ of the band, restricted to the band: a
+point takes the phase of the realization of its band, and its label, offset by the labels of
+the bands before it (the orientations and the phases of the labels of the bands one after
+another, for `homogenize(image, materials, grains=labels, orientations=...)`). With `seeds:
+shared` (the default) the bands have one seed, derived from that of the realization, so that
+the models whose random draws do not depend on the parameter keep their germs, cells and
+fields from band to band: the struts of a foam thicken, an excursion of one Gaussian field
+rises with its threshold, a lattice or a TPMS keeps its cells, and only the parameter jumps
+where the bands meet; with `independent` each band has a seed of its own.
+
+With $\phi_k^b$ the implicit function of the phase $k$ of the band $b$ ($+\infty$ where the
+band has not the phase), $s_b$ the signed distance to the band (negative in it: to the slab
+between its faces, an arc of the circle of a periodic axis, or to its ring; the first and
+last bands unbounded beyond the faces of the box and the radius) and $d_j$ the distance to the
+face $j$ between the bands $j - 1$ and $j$ (and to the faces of a periodic box between the last
+band and the first),
+
+$$\phi_k = \min\Big(\min_b \max(\phi_k^b, s_b),\ \min_j \max(\phi_k^{j-1}, \phi_k^j, d_j - w)\Big),\qquad w = \min\Big(\frac{h}{2}, \text{reach}\Big)$$
+
+($h$ the width of a band). The first terms are the phase of each band within it; in the band
+$b$, the sign of $\phi_k$ is that of $\phi_k^b$. The second glue two bands along their face where
+both have the phase, so that a phase that continues across a face has no interface there:
+the zero set of $\phi_k$ is the boundary of the phase, the faces of the bands where the phase
+stops at them included. The structures of two phases take $\phi_0 = -\phi_1$. On a grid, each
+band is evaluated on the whole grid, its values kept in its band. On large grids, the bands
+that evaluate the centres of any grid (those whose sections are sampled on their planes) are
+evaluated plane by plane: the phases of a gradient along an axis, one band per plane, and the
+functions, each plane by the bands within the band of the grid (little memory). The values are
+the same, and a slab one voxel thick, the grid of a section, gives the slice of the image.
+
+**Closed forms.** About a diameter, a circular section of modulus $E(r)$ has the flexural
+rigidity $EI = \int E y^2\,dA = \pi\int_0^R E(r)\,r^3\,dr$ and the mass per unit length $m =
+2\pi\int_0^R\rho(r)\,r\,dr$; a uniform section of the same radius and mass has the density
+$\bar\rho = m/\pi R^2$ and $EI_u = E(\bar\rho)\,\pi R^4/4$. With $E = E_{max}(\rho/\rho_{max})^n$
+and $t = r/R$,
+
+$$\frac{EI}{EI_u} = \frac{4\int_0^1\rho^n t^3\,dt}{\left(2\int_0^1\rho\,t\,dt\right)^n},$$
+
+(`flexural_rigidity_ratio`, by Gauss-Legendre over 64 panels for a profile, exact for the
+staircase of $N$ rings, $\sum_b\rho_b^n(t_{b+1}^4 - t_b^4)/[\sum_b\rho_b(t_{b+1}^2 - t_b^2)]^n$),
+and for $\rho = \rho_{max}t^k$
+
+$$\frac{EI}{EI_u} = \frac{4}{kn + 4}\left(\frac{k + 2}{2}\right)^n,\qquad k = 2:\ \frac{2^{n+1}}{n + 2}$$
+
+(`power_law_rigidity_ratio`). The palm stem, $\rho \propto r^2$ and $E \propto r^5$ ($n = 2.5$),
+gives $2^{3.5}/4.5 = 2.514$, the factor of 2.5 of Liu et al.; open foams ($n = 2$) give 2. The
+staircase of the middles of $N$ rings approaches it as $N^{-2}$: 2.298, 2.459, 2.500 and 2.514
+for 4, 8, 16 and 96 rings. `GradedStructure.bending_gain` takes the fractions of phase 1 of
+the rings of a realization, measured on voxels (`band_fractions`), or given.
+
+No structure gives its fractions in a part of the domain. `phase_fractions` sums over the bands
+their shares of the domain (equal slabs; the rings of a rectangular section by the area of a
+disc within a rectangle in closed form, the corners in the last ring) times the fractions of
+their realizations: those of the whole domain when the realization gives them exactly
+(tubules, wood cells, crossed lamellae), else those expected of its model (the volume fraction
+of its theory, or the `volume_fraction` that some models reach on each realization).
+
+**Where the bands meet.** The bands are cut at their faces. Across a face, the phases of two
+points at the distance $h$ on either side differ with the probability $p_b + p_{b+1} - 2P_{11}$,
+$P_{11}$ the probability that both are in phase 1. For an excursion $\{Y > \lambda\}$ of one
+Gaussian field (shared seeds) at the thresholds $\lambda_b$ and $\lambda_{b+1}$ of the
+fractions $p_b$ and $p_{b+1}$, $P_{11} = P(Y_1 > \lambda_b, Y_2 > \lambda_{b+1})$ for standard
+normal variables of correlation $\rho(h) = e^{-h^2/2\ell^2}$, which tends to $\min(p_b,
+p_{b+1})$ as $h$ vanishes: the nested excursions differ across the face only where the field
+lies between the two thresholds, $|p_{b+1} - p_b|$, risers of a staircase whose total area over
+the faces does not grow with the number of bands. Within a band the same formula gives $2(p -
+C(h))$. Independent bands give $P_{11} = p_b p_{b+1}$: a plane of interfaces over $p_b(1 -
+p_{b+1}) + p_{b+1}(1 - p_b)$ of each face, about half, that no gradient of the structure has,
+and whose area grows with the number of bands. Shared seeds help as far as the random draws
+of the model do not depend on the parameter: Boolean spheres from 20 to 60 % in 4 bands keep
+the first germs of one another, the denser bands adding germs to those of the sparser ones, and
+differ across a face at 0.17 to 0.20 of it, against 0.43 to 0.50 for independent seeds (0.43 to
+0.51 in closed form; 4 realizations of 16 × 16 × 8, radii 0.5, voxels of 0.125). Within a band,
+a structure keeps its own morphology, but its objects (spheres, struts, cells) are cut at the
+faces, and the specific surface, the chords and the connectivity near the faces are those of
+the cut.
+
+**Checked** (`tests/test_graded.py`, 20 tests, 16 s; 13 s without the slow one).
+
+* The profiles: the power law from 0 is $P_1t^k$, the exponential $P_0e^{at}$ with $a =
+  \ln(P_1/P_0)$, increasing or decreasing; the sigmoid takes $P_0$ and $P_1$ at the ends, half
+  the jump at $c$ and 12 and 88 % of it at $c \mp w$ to $10^{-3}$; the bands take the values of
+  the middles (0.15, 0.25, 0.35 and 0.45 for 4 bands from 0.1 to 0.5) and the steps their own.
+* The closed forms: $2^{3.5}/4.5 = 2.514157$ and 2 for $n = 2$; the quadrature of $t^k$ against
+  the closed form to $10^{-12}$ ($k$ = 1, 2, 3; $n$ = 1, 2, 2.5); a tube (the outer of four
+  rings) $175/112$; the staircases of 4, 8, 16 and 96 rings 2.2982, 2.4586, 2.5002 and 2.5138.
+* The palm stem realized: a gyroid of solid fraction $0.6(r/R)^2$ in a periodic box of 16 × 16
+  × 1 cells ($R$ = 8 cells), measured on 151 × 151 × 9 voxels (9.4 per cell): its 4 and 8 rings
+  within $4\cdot10^{-4}$ and $1.2\cdot10^{-3}$ of the profile, and $EI/EI_u$ = 2.2973 and 2.4557
+  against 2.2982 and 2.4586 for the staircase of the profile (2.2982 from the expected
+  fractions of the gyroids, their theory); in 24 × 24 × 1 cells (slow), 16 rings within
+  $1.6\cdot10^{-3}$, 2.4982 against 2.5002, and 32 rings, 0.375 cell wide, within
+  $3.2\cdot10^{-3}$, 2.5095 against 2.5107, the closed form being 2.5142. Voxels commensurate
+  with the cells (8 per cell) sample every cell at the same points, and the fractions of the
+  rings jump between the few values of the gyroid on that lattice (0.094, 0.219, 0.5).
+* Through the thickness: Boolean spheres from 10 to 50 % in 4 bands along z (a box of 16, radii
+  0.5, voxels of a quarter of the radius): the bands at 0.163, 0.258, 0.352 and 0.460 (periodic)
+  and 0.157, 0.266, 0.348 and 0.464 (not periodic), the fluctuation of a band about 0.007 over 8
+  seeds; the expected fraction 0.3; $10^5$ random points against the voxels within $6\cdot
+  10^{-3}$. A gyroid whose cell shrinks from 2 to 1 along z at a fraction of 0.3 (4 bands, a
+  box of 8 that is not periodic): the bands at 0.299 to 0.302 and $S_Va$ = 2.847 to 2.869 ($a$
+  the cell), constant within 0.8 %.
+* Where the bands meet: an excursion of a Gaussian field ($\ell$ = 0.5) from 20 to 60 % in 8
+  bands along z of a periodic box of 24 × 24 × 8, voxels of $\ell/4$: the layers within the
+  bands differ at 0.0728 of their voxels against 0.0732 ($2(p - C(h))$); across the faces, shared
+  seeds 0.0849 against 0.0845 (each face within 0.013), independent seeds 0.468 against 0.461
+  (each within 0.025), 5.5 times more. Over 10 seeds (4 bands, 16 × 16 × 8): shared 0.112,
+  0.120, 0.115 against 0.110, 0.115, 0.116; independent 0.425, 0.479, 0.504 against 0.425,
+  0.485, 0.505.
+* The implicit functions of a gyroid graded along z (periodic), Boolean spheres in rings,
+  spheres whose radius grows along x (not periodic, independent seeds), coated spheres (three
+  phases) and coated gyroids (the distance transform of their voxels: functions on grids
+  only): their signs are the phases of the voxels on grids of $37^3$ and $29^3$, but at ties
+  (below 2 % of the voxels: the planes of centres exactly on a face), and the phases partition
+  the points; the functions at the centres of the voxels are those of the grid within $2\cdot
+  10^{-6}$; a gyroid at 0.2, 0.3 and 0.4 along z (one cell): on the faces, the points of the
+  solid on both sides lie inside it, those of the solid on one side only on its boundary
+  (exactly 0), the others outside. The JSON of a realization gives it back, and the same seed
+  the same realization.
+* Sections: the slabs one voxel thick of a grid of $24^3$ along the three axes give the slices of
+  the phases and of the functions, exactly; evaluated plane by plane, the bands give the values
+  of the whole grid. Labels: Voronoi grains whose boundaries thicken along y in 3 bands, 90
+  labels, 30 per band, those of each band offset by 30, the orientations and the phases of the
+  labels those of the bands one after another; the labels of the slabs, those of the grid.
+* The fractions against $4\cdot10^5$ random points: a gyroid along z (bands of one cell) 0.2998
+  against 0.2998, in rings 0.3263 against 0.3261; tubules whose fraction grows from 0.15 to 0.4
+  across x (the fractions of the realizations of the bands, in the whole domain) 0.2498 and
+  0.0247 against 0.2493 and 0.0239 for the walls and the lumens. The shares of rings of radius 7
+  in a section of 12 × 8 (cut by the box) against $2.9\cdot10^6$ pixels within $2\cdot10^{-4}$.
+* Shared seeds: one seed for the bands, the excursions of one field nested (the solid of a band
+  within that of the next); independent: one each. The errors: a parameter that the model has
+  not (the message lists its numbers), a string, a distribution that is not a constant, a vector
+  of unequal components, a band whose model refuses its value (the band and the value named),
+  steps whose bands are not one per value, an exponential through zero, a radius without rings.
+
+**Beyond the tests.** The template `graded` (the palm stem: an excursion of one Gaussian field,
+$\ell$ = 0.25 mm, its solid fraction $0.6(r/R)^2$ in 16 rings, $R$ = 10 mm, in a periodic box of 20
+× 20 × 2 mm, voxels of 0.1 mm; 2 s): a solid fraction of 0.3567 against 0.3560 expected (the
+rings and the corners). Its rings lie within 0.028 of the profile, the fluctuations of one field
+over rings 2.5 correlation lengths wide, and give $EI/EI_u$ = 2.444 ($n = 2.5$) and 1.958 ($n =
+2$) against 2.500 and 1.992 for the staircase of the profile and 2.514 and 2 in closed form;
+other realizations give 2.43 to 2.57. An open foam whose struts thicken linearly with the radius
+(the density as $r^2$ at first order) falls short of it: the struts overlap at the nodes, which
+the first order counts twice, and leave the outer rings at about 0.18 instead of 0.27; the
+realization tried (400 cells in 20 × 20 × 4 mm, 12 rings) gives 2.19.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19477,3 +21797,171 @@ See [specification.md](specification.md#14-references). In addition:
   via multimaterial multinozzle 3D printing. *Nature* 575, 330–335.
 * Sondheimer, E. H. (1952). The mean free path of electrons in metals. *Adv. Phys.* 1, 1–42.
 * Wilson, M. N. (1983). *Superconducting Magnets*. Clarendon Press, Oxford.
+
+* Bidan, C. M., Kommareddy, K. P., Rumpler, M., Kollmannsberger, P., Bréchet, Y. J. M.,
+  Fratzl, P., Dunlop, J. W. C. (2012). How linear tension converts to curvature: geometric
+  control of bone tissue growth. *PLoS ONE* 7, e36336.
+* Bidan, C. M., Kommareddy, K. P., Rumpler, M., Kollmannsberger, P., Fratzl, P., Dunlop,
+  J. W. C. (2013). Geometry as a factor for tissue growth: towards shape optimization of
+  tissue engineering scaffolds. *Adv. Healthcare Mater.* 2, 186–194.
+* Dunlop, J. W. C., Fischer, F. D., Gamsjäger, E., Fratzl, P. (2010). A theoretical model
+  for tissue growth in confined geometries. *J. Mech. Phys. Solids* 58, 1073–1087.
+* Fenchel, W. (1929). Über Krümmung und Windung geschlossener Raumkurven. *Math. Ann.*
+  101, 238–252.
+* Gage, M., Hamilton, R. S. (1986). The heat equation shrinking convex plane curves.
+  *J. Differential Geom.* 23, 69–96.
+* Kollmannsberger, P., Bidan, C. M., Dunlop, J. W. C., Fratzl, P., Vogel, V. (2018).
+  Tensile forces drive a reversible fibroblast-to-myofibroblast transition during tissue
+  growth in engineered clefts. *Sci. Adv.* 4, eaao4881.
+* Osher, S., Sethian, J. A. (1988). Fronts propagating with curvature-dependent speed:
+  algorithms based on Hamilton–Jacobi formulations. *J. Comput. Phys.* 79, 12–49.
+* Rumpler, M., Woesz, A., Dunlop, J. W. C., van Dongen, J. T., Fratzl, P. (2008). The
+  effect of geometry on three-dimensional tissue growth. *J. R. Soc. Interface* 5,
+  1173–1180.
+* Bayerlein, B., Zaslansky, P., Dauphin, Y., Rack, A., Fratzl, P., Zlotnikov, I. (2014).
+  Self-similar mesostructure evolution of the growing mollusc shell reminiscent of
+  thermodynamically driven grain growth. *Nat. Mater.*, published online 19 October
+  2014, doi:10.1038/nmat4110.
+* Burke, J. E., Turnbull, D. (1952). Recrystallization and grain growth. *Prog. Met.
+  Phys.* 3, 220–244.
+* Checa, A. G., Rodríguez-Navarro, A. B., Esteban-Delgado, F. J. (2005). The nature and
+  formation of calcitic columnar prismatic shell layers in pteriomorphian bivalves.
+  *Biomaterials* 26, 6404–6414.
+* Elsey, M., Esedoglu, S., Smereka, P. (2010). Large-scale simulation of normal grain
+  growth via diffusion-generated motion. *Proc. R. Soc. A* 467, 381–401.
+* Esedoglu, S., Otto, F. (2015). Threshold dynamics for networks with arbitrary surface
+  tensions. *Commun. Pure Appl. Math.* 68, 808–864.
+* Merriman, B., Bence, J. K., Osher, S. J. (1994). Motion of multiple junctions: a level
+  set approach. *J. Comput. Phys.* 112, 334–363.
+* Mullins, W. W. (1956). Two-dimensional motion of idealized grain boundaries. *J. Appl.
+  Phys.* 27, 900–904.
+* Mullins, W. W. (1986). The statistical self-similarity hypothesis in grain growth and
+  particle coarsening. *J. Appl. Phys.* 59, 1341–1349.
+* von Neumann, J. (1952). In *Metal Interfaces* (ed. Herring, C.), 108–110. American
+  Society for Metals.
+* Zöllner, D., Rios, P. R. (2014). Investigating the von Neumann–Mullins relation under
+  triple junction dragging. *Acta Mater.* 70, 290–297.
+* Bergander, A., Salmén, L. (2002). Cell wall properties and their effects on the mechanical
+  properties of fibers. *J. Mater. Sci.* 37, 151–156.
+* Bodig, J., Jayne, B. A. (1982). *Mechanics of Wood and Wood Composites*. Van Nostrand
+  Reinhold, New York.
+* Borrega, M., Ahvenainen, P., Serimaa, R., Gibson, L. J. (2015). Composition and structure
+  of balsa (*Ochroma pyramidale*) wood. *Wood Sci. Technol.* 49, 403–420.
+* Cave, I. D., Hutt, L. (1969). The longitudinal Young's modulus of *Pinus radiata*. *Wood
+  Sci. Technol.* 3, 40–48.
+* Eberly, D. (2013). Distance from a point to an ellipse, an ellipsoid, or a hyperellipsoid.
+  Technical note, Geometric Tools.
+* Eder, M., Arnould, O., Dunlop, J. W. C., Hornatowska, J., Salmén, L. (2013).
+  Experimental micromechanical characterisation of wood cell walls. *Wood Sci. Technol.* 47,
+  163–182.
+* Fratzl, P., Weinkamer, R. (2007). Nature's hierarchical materials. *Prog. Mater. Sci.* 52,
+  1263–1334.
+* Jones, R. M. (1999). *Mechanics of Composite Materials*, 2nd ed. Taylor & Francis,
+  Philadelphia.
+* Malek, S., Gibson, L. J. (2017). Multi-scale modelling of elastic properties of balsa.
+  *Int. J. Solids Struct.* 113–114, 118–131.
+* Pagano, N. J., Halpin, J. C., Whitney, J. M. (1968). Tension buckling of anisotropic
+  cylinders. *J. Compos. Mater.* 2, 154–167.
+* Reiterer, A., Lichtenegger, H. C., Stanzl-Tschegg, S., Fratzl, P. (1999). Experimental
+  evidence for a mechanical function of the cellulose microfibril angle in wood cell walls.
+  *Philos. Mag. A* 79, 2173–2184.
+* Salmén, L., de Ruvo, A. (1985). A model for the prediction of fiber elasticity. *Wood Fiber
+  Sci.* 17, 336–350.
+* Sutherland, I. E., Hodgman, G. W. (1974). Reentrant polygon clipping. *Commun. ACM* 17,
+  32–42.
+* Dunlop, J. W. C., Weinkamer, R., Fratzl, P. (2011). Artful interfaces within biological
+  materials. *Mater. Today* 14, 70–78.
+* Jayasankar, A. K., Seidel, R., Naumann, J., Guiducci, L., Hosny, A., Fratzl, P., Weaver,
+  J. C., Dunlop, J. W. C., Dean, M. N. (2017). Mechanical behavior of idealized,
+  stingray-skeleton-inspired tiled composites as a function of geometry and material
+  properties. *J. Mech. Behav. Biomed. Mater.* 73, 86–101.
+* Seidel, R., Lyons, K., Blumer, M., Zaslansky, P., Fratzl, P., Weaver, J. C., Dean, M. N.
+  (2016). Ultrastructural and developmental features of the tessellated endoskeleton of
+  elasmobranchs (sharks and rays). *J. Anat.* 229, 681–702.
+* Krauss, S., Monsonego-Ornan, E., Zelzer, E., Fratzl, P., Shahar, R. (2009). Mechanical
+  function of a complex three-dimensional suture joining the bony elements in the shell of
+  the red-eared slider turtle. *Adv. Mater.* 21, 407–412.
+* Li, Y., Ortiz, C., Boyce, M. C. (2012). Bioinspired, mechanical, deterministic fractal
+  model for hierarchical suture joints. *Phys. Rev. E* 85, 031901.
+* Libonati, F., Buehler, M. J. (2017). Advanced structural materials by bioinspiration.
+  *Adv. Eng. Mater.* 19, 1600787.
+* Weinkamer, R., Dunlop, J. W. C., Bréchet, Y., Fratzl, P. (2013). All but diamonds –
+  Biological materials are not forever. *Acta Mater.* 61, 880–889.
+* Porod, G. (1951). Die Röntgenkleinwinkelstreuung von dichtgepackten kolloiden
+  Systemen. *Kolloid-Z.* 124, 83–114.
+* Fratzl, P., Fratzl-Zelman, N., Klaushofer, K., Vogl, G., Koller, K. (1991). Nucleation
+  and growth of mineral crystals in bone studied by small-angle X-ray scattering.
+  *Calcif. Tissue Int.* 48, 407–413.
+* Fratzl, P., Schreiber, S., Klaushofer, K. (1996). Bone mineralization as studied by
+  small-angle X-ray scattering. *Connect. Tissue Res.* 34, 247–254.
+* Fratzl, P. (1994). Statistical model of the habit and arrangement of mineral crystals
+  in the collagen of bone. *J. Stat. Phys.* 77, 125–143.
+* Fratzl, P. (2003). Small-angle scattering in materials science: a short review of
+  applications in alloys, ceramics and composite materials. *J. Appl. Cryst.* 36,
+  397–404.
+* Lichtenegger, H., Reiterer, A., Stanzl-Tschegg, S. E., Fratzl, P. (1999). Variation of
+  cellulose microfibril angles in softwoods and hardwoods: a possible strategy of
+  mechanical optimization. *J. Struct. Biol.* 128, 257–269.
+* Dunlop, J. W. C., Hartmann, M. A., Bréchet, Y. J., Fratzl, P., Weinkamer, R. (2009). New
+  suggestions for the mechanical control of bone remodeling. *Calcif. Tissue Int.* 85, 45–54.
+* Eriksen, E. F. (1986). Normal and pathological remodeling of human trabecular bone: three
+  dimensional reconstruction of the remodeling sequence in normals and in metabolic bone
+  disease. *Endocr. Rev.* 7, 379–408.
+* Frost, H. M. (1987). Bone "mass" and the "mechanostat": a proposal. *Anat. Rec.* 219, 1–9.
+* Hartmann, M. A., Dunlop, J. W. C., Bréchet, Y. J. M., Fratzl, P., Weinkamer, R. (2011).
+  Trabecular bone remodelling simulated by a stochastic exchange of discrete bone packets from
+  the surface. *J. Mech. Behav. Biomed. Mater.* 4, 879–887.
+* Roschger, P., Gupta, H. S., Berzlanovich, A., Ittner, G., Dempster, D. W., Fratzl, P., Cosman,
+  F., Parisien, M., Lindsay, R., Nieves, J. W., Klaushofer, K. (2003). Constant mineralization
+  density distribution in cancellous human bone. *Bone* 32, 316–323.
+* Ruffoni, D., Fratzl, P., Roschger, P., Klaushofer, K., Weinkamer, R. (2007). The bone
+  mineralization density distribution as a fingerprint of the mineralization process. *Bone*
+  40, 1308–1319.
+* Ruimerman, R., Hilbers, P., van Rietbergen, B., Huiskes, R. (2005). A theoretical framework
+  for strain-related trabecular bone maintenance and adaptation. *J. Biomech.* 38, 931–941.
+* Weinkamer, R., Hartmann, M. A., Bréchet, Y., Fratzl, P. (2004). Stochastic lattice model for
+  bone remodeling and aging. *Phys. Rev. Lett.* 93, 228102.
+* Abid, N., Mirkhalaf, M., Barthelat, F. (2018). Discrete-element modeling of nacre-like
+  materials: effects of random microstructures on strain localization and mechanical
+  performance. *J. Mech. Phys. Solids* 112, 385–402.
+* Barthelat, F., Yin, Z., Buehler, M. J. (2016). Structure and mechanics of interfaces in
+  biological materials. *Nat. Rev. Mater.* 1, 16007.
+* Buehler, M. J., Keten, S., Ackbarow, T. (2008). Theoretical and computational hierarchical
+  nanomechanics of protein materials: deformation and fracture. *Prog. Mater. Sci.* 53,
+  1101–1241.
+* Espinosa, H. D., Rim, J. E., Barthelat, F., Buehler, M. J. (2009). Merger of structure and
+  material in nacre and bone – Perspectives on de novo biomimetic materials. *Prog. Mater.
+  Sci.* 54, 1059–1100.
+* Li, X. W., Ji, H. M., Yang, W., Zhang, G. P., Chen, D. L. (2017). Mechanical properties of
+  crossed-lamellar structures in biological shells: a review. *J. Mech. Behav. Biomed.
+  Mater.* 74, 54–71.
+* Meyers, M. A., Chen, P.-Y., Lin, A. Y.-M., Seki, Y. (2008). Biological materials: structure
+  and mechanical properties. *Prog. Mater. Sci.* 53, 1–206.
+* Chen, P.-Y., McKittrick, J., Meyers, M. A. (2012). Biological materials: functional
+  adaptations and bioinspired designs. *Prog. Mater. Sci.* 57, 1492–1704.
+* Liu, L.-G., Chen, C.-C., Lin, C.-C., Yang, Y.-J. (2005). Elasticity of single-crystal
+  aragonite by Brillouin spectroscopy. *Phys. Chem. Miner.* 32, 97–102.
+* Wang, B., Yang, W., McKittrick, J., Meyers, M. A. (2016). Keratin: structure, mechanical
+  properties, occurrence in biological organisms, and efforts at bioinspiration. *Prog.
+  Mater. Sci.* 76, 229–318.
+* Zlotnikov, I., Zolotoyabko, E., Fratzl, P. (2017). Nano-scale modulus mapping of biological
+  composite materials: theory and practice. *Prog. Mater. Sci.* 87, 292–320.
+* Hinrichsen, E. L., Feder, J., Jøssang, T. (1986). Geometry of random sequential adsorption.
+  *J. Stat. Phys.* 44, 793–827.
+* Karam, G. N., Gibson, L. J. (1995). Elastic buckling of cylindrical shells with elastic
+  cores, I: analysis. *Int. J. Solids Struct.* 32, 1259–1283.
+* Sullivan, T. N., Wang, B., Espinosa, H. D., Meyers, M. A. (2017). Extreme lightweight
+  structures: avian feathers and bones. *Mater. Today* 20, 377–391.
+* Guiducci, L., Fratzl, P., Bréchet, Y. J. M., Dunlop, J. W. C. (2014). Pressurized
+  honeycombs as soft-actuators: a theoretical study. *J. R. Soc. Interface* 11, 20140458.
+* Guiducci, L., Weaver, J. C., Bréchet, Y. J. M., Fratzl, P., Dunlop, J. W. C. (2015). The
+  geometric design and fabrication of actuating cellular structures. *Adv. Mater.
+  Interfaces* 2, 1500011.
+* Harrington, M. J., Razghandi, K., Ditsch, F., Guiducci, L., Rueggeberg, M., Dunlop, J. W.
+  C., Fratzl, P., Neinhuis, C., Burgert, I. (2011). Origami-like unfolding of hydro-actuated
+  ice plant seed capsules. *Nat. Commun.* 2, 337.
+* Liu, Z., Meyers, M. A., Zhang, Z., Ritchie, R. O. (2017). Functional gradients and
+  heterogeneities in biological materials: design principles, functions, and bioinspired
+  applications. *Prog. Mater. Sci.* 88, 467–498.
+* Yang, W., McKittrick, J. (2013). Separating the influence of the cortex and foam on the
+  mechanical properties of porcupine quills. *Acta Biomater.* 9, 9065–9074.

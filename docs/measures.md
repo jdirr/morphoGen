@@ -148,6 +148,12 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
   mean curvature) and their curves for excursion sets, Betti numbers.
 * **Stereology**: section sizes and Saltykov's unfolding of the size distribution of
   spheres or oriented ellipsoids.
+* **Small-angle scattering** (`analysis.scattering`): the intensity that a phase scatters
+  (the Fourier transform of its covariance), its invariant (exact on the voxels) and
+  Porod's law, the T parameter of the mineral particles of bone (`T = 4 phi (1 - phi) /
+  S`, the thickness of plates at `phi = 1/2`), the image of a detector normal to a beam
+  along an axis and its azimuthal profile, which gives the orientation of fibres and
+  platelets ([theory notes](theory.md) §163; the measure `scattering` of configurations).
 * **Particles**: the particles of a phase measured one by one in the volume
   (`analysis.particle_sizes`: touching particles split by a watershed of their distance
   map, their sizes and number per unit volume, with the frame correction of images that

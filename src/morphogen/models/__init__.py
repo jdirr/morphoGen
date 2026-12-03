@@ -56,10 +56,22 @@
 ``fractal_sponge``           Menger sponge, Vicsek fractal, Cantor dust (iterated functions)
 ``hierarchy``                Models nested in the phases of others at any number of
                              scales: lattices of lattices, porous walls, fibrils
+``graded``                   A model whose parameter varies across the domain (gradients)
 ``nacre``                    Brick-and-mortar stacks of mineral tablets (bio-inspired)
 ``bouligand``                Twisted plywood of fibres: arthropod cuticles, fish scales
 ``honeycomb``                Prismatic cells: hexagonal, square or random honeycombs, wood
 ``osteons``                  Haversian bone: osteons remodelled one after another
+``tissue_growth``            Bone tissue grown into the pores of a scaffold by curvature
+``bone_remodelling``         Trabecular bone remodelled at its surface under a load (FFT)
+``prismatic_layer``          Prismatic layer of shells: calcite prisms coarsening as grains
+``wood_cells``               Wood cells along the grain, walls wound at the microfibril angle
+``tesserae``                 Tessellated cartilage: mineralized tiles and fibrous joints
+``suture``                   Interdigitated seams of collagen between bony plates
+``staggered_composite``      Staggered tablets in a thin matrix: nacre, collagen fibrils
+``crossed_lamellar``         Crossed-lamellar shells: lamellae of laths dipping in turn
+``tubules``                  Tubules in an intertubular matrix: hoof, horn, dentin
+``foam_core_tube``           Foam-core tubes: porcupine quills, feather shafts, beaks
+``swelling_honeycomb``       Swelling honeycombs: the hygroscopic keels of ice plants
 ``open_foam``                Open-cell foams and trabecular bone (struts on Voronoi edges)
 ``delaunay_network``         Fibre networks on the edges of Delaunay triangulations (Ban et
                              al.), in space or in a plane
@@ -118,6 +130,7 @@ from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.combination import Combination, Combined
+from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
 from morphogen.models.design import RandomLattice, TileAssembly
 from morphogen.models.ebsd import EBSD
@@ -129,7 +142,9 @@ from morphogen.models.fibers import (
     RandomWalkFibers,
 )
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
+from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
+from morphogen.models.graded import Graded, GradedStructure
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.hierarchical import HierarchicalLattice
@@ -162,20 +177,29 @@ from morphogen.models.nested_grains import NestedGrains, NestedGrainStructure
 from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
+from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
 from morphogen.models.reconstruction import Reconstruction
+from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
+from morphogen.models.staggered import StaggeredComposite, StaggeredStructure
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
+from morphogen.models.sutures import Suture, SutureStructure
+from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
+from morphogen.models.tesserae import Tesserae, TesseraeStructure
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
+from morphogen.models.tissue import TissueGrowth, TissueStructure
 from morphogen.models.tpms import TPMS, TPMSLayers, TPMSLayersStructure, TPMSStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
+from morphogen.models.tubules import Tubules, TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.wood import WoodCells, WoodCellStructure
 
 __all__ = [
     "EBSD",
@@ -185,6 +209,7 @@ __all__ = [
     "AffineStructure",
     "AggregationModel",
     "Anisotropy",
+    "BoneRemodelling",
     "BooleanCylinders",
     "BooleanSpheres",
     "Bouligand",
@@ -200,15 +225,21 @@ __all__ = [
     "Combined",
     "CoxSpheres",
     "CrossLinkedFibers",
+    "CrossedLamellar",
+    "CrossedLamellarStructure",
     "CurvedFibers",
     "DeadLeaves",
     "DeadLeavesModel",
     "DelaunayNetwork",
     "DistanceFieldFoam",
+    "FoamCoreStructure",
+    "FoamCoreTube",
     "FractalSponge",
     "FractalStructure",
     "GaussianExcursion",
     "GaussianField",
+    "Graded",
+    "GradedStructure",
     "HardcoreFibers",
     "HardcoreSpheres",
     "HierarchicalLattice",
@@ -245,11 +276,14 @@ __all__ = [
     "PoissonFibers",
     "PrimitiveUnion",
     "PrismaticCells",
+    "PrismaticLayer",
+    "PrismaticStructure",
     "RandomLaminate",
     "RandomLattice",
     "RandomWalkFibers",
     "ReactionDiffusionModel",
     "Reconstruction",
+    "RemodelledBone",
     "RopeStructure",
     "ScaleRichBeams",
     "ScaleRichNetwork",
@@ -264,20 +298,34 @@ __all__ = [
     "Spinodoid",
     "SpinodoidStructure",
     "StackedStructure",
+    "StaggeredComposite",
+    "StaggeredStructure",
     "Strand",
     "StrandStructure",
     "StrutLattice",
+    "Suture",
+    "SutureStructure",
+    "SwellingHoneycomb",
+    "SwellingStructure",
     "TPMSLayers",
     "TPMSLayersStructure",
     "TPMSStructure",
     "Tessellation",
+    "Tesserae",
+    "TesseraeStructure",
     "TextileStructure",
     "TileAssembly",
     "TilingField",
+    "TissueGrowth",
+    "TissueStructure",
     "TransparentDeadLeaves",
     "TransparentDeadLeavesModel",
+    "TubuleStructure",
+    "Tubules",
     "Voronoi",
     "WireRope",
+    "WoodCellStructure",
+    "WoodCells",
     "WovenTextile",
     "calibrate_seeds",
     "get_model",

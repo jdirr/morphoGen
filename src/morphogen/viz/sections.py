@@ -21,10 +21,13 @@ How the structures are sampled (:attr:`Section.sampling`):
   and random lattices, foams, trees), TPMS, tessellations, Gaussian fields, lattice
   fields (automata, growth, reconstructions, tile assemblies; the cells themselves when
   the grid is their lattice), laminates, honeycombs, nacre, Bouligand plywoods, level-set
-  foams, osteons, fractal sponges, scale-rich networks, plate lattices, woven textiles,
-  coextruded wires, accumulative stackings, grains with subgrains or filled with another
-  structure, the shapes of Microgen and the images segmented into their phases: they only
-  evaluate the points of the grid they are given. So are the combinations of such
+  foams, osteons, the prismatic layers, wood cells, tesserae, sutures, staggered
+  composites, crossed lamellae, tubules, foam-core tubes and swelling honeycombs of
+  biological materials, fractal sponges, scale-rich networks, plate lattices, woven
+  textiles, coextruded wires, accumulative stackings, grains with subgrains or filled
+  with another structure, the shapes of Microgen and the images segmented into their
+  phases: they only evaluate the points of the grid they are given. So are the
+  combinations of such structures, the graded structures whose bands are such
   structures, Cox spheres in such aggregates, and the coatings and shells of unions of
   spheres and segments (exact distances);
 * ``plane`` too for dead leaves and transparent dead leaves, on a cell as thick as the box
@@ -77,8 +80,11 @@ from morphogen.domain import Domain, Grid
 from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.coextrusion import CoextrudedStructure
 from morphogen.models.combination import Combined
+from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
+from morphogen.models.foam_core import FoamCoreStructure
 from morphogen.models.gaussian import GaussianField
+from morphogen.models.graded import GradedStructure
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
 from morphogen.models.hybrid import HybridStructure
@@ -94,16 +100,23 @@ from morphogen.models.osteons import OsteonStructure
 from morphogen.models.part import PartStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
+from morphogen.models.prismatic import PrismaticStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
+from morphogen.models.staggered import StaggeredStructure
 from morphogen.models.strand import StrandStructure
+from morphogen.models.sutures import SutureStructure
+from morphogen.models.swelling import SwellingStructure
 from morphogen.models.tessellation import Tessellation
+from morphogen.models.tesserae import TesseraeStructure
 from morphogen.models.textile import TextileStructure
 from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
 from morphogen.models.transparent import TransparentDeadLeaves
+from morphogen.models.tubules import TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.wood import WoodCellStructure
 from morphogen.viz.png import PALETTE, label_colors
 
 __all__ = [
@@ -152,6 +165,15 @@ _POINTWISE = (
     NacreStructure,
     DistanceFieldFoam,
     OsteonStructure,
+    PrismaticStructure,
+    WoodCellStructure,
+    TesseraeStructure,
+    SutureStructure,
+    StaggeredStructure,
+    CrossedLamellarStructure,
+    TubuleStructure,
+    FoamCoreStructure,
+    SwellingStructure,
     FractalStructure,
     ScaleRichStructure,
     ScaleRichPlates,
@@ -347,6 +369,8 @@ def _pointwise(micro) -> bool:
         return True  # and the point queries of the inner structure
     if isinstance(micro, HierarchicalStructure):  # its levels read at the points one by one
         return True
+    if isinstance(micro, GradedStructure):  # each band at the points of its band
+        return all(_pointwise(b) for b in micro.bands)
     return isinstance(micro, _POINTWISE)
 
 

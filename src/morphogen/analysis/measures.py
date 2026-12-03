@@ -135,6 +135,16 @@ def _anisotropy(image: VoxelImage, labels=None) -> dict[str, float]:
     return out
 
 
+def _scattering(image: VoxelImage, labels=None) -> dict[str, float]:
+    """The small-angle scattering of phase 1: its invariant, Porod's specific surface and
+    the T parameter (Fratzl 2003), from the curve and from the measures of the image."""
+    from morphogen.analysis.scattering import scattering
+
+    s = scattering(image, 1)
+    return {"invariant": s.invariant, "porod_surface": s.porod_surface, "T": s.T,
+            "T_surface": s.T_surface}  # fmt: skip
+
+
 def _covariance_minima(image: VoxelImage, labels=None) -> dict[str, float]:
     hole = covariance_minima(image, 1)
     return {f"covariance_minimum_{'xyz'[a]}": float(hole.lags[a]) for a in range(3)}
@@ -175,6 +185,7 @@ MEASURES: dict[str, Callable[..., dict[str, float]]] = {
     "betti": _betti,
     "anisotropy": _anisotropy,
     "covariance_minima": _covariance_minima,
+    "scattering": _scattering,
 }
 
 

@@ -42,6 +42,7 @@ morphogen.analysis: PercolationThreshold
 morphogen.analysis: PoreSizes
 morphogen.analysis: PowerLawTail
 morphogen.analysis: RigidityThreshold
+morphogen.analysis: Scattering
 morphogen.analysis: Sections
 morphogen.analysis: Unfolding
 morphogen.analysis: betti_numbers
@@ -97,6 +98,7 @@ morphogen.analysis: power_law_tail
 morphogen.analysis: radial_distribution
 morphogen.analysis: rigidity_threshold
 morphogen.analysis: saltykov_matrix
+morphogen.analysis: scattering
 morphogen.analysis: section_euler_density
 morphogen.analysis: section_scales
 morphogen.analysis: section_sizes
@@ -206,6 +208,17 @@ morphogen.analysis.random_sets.erosion(image, element, size, *, phase=1, directi
 morphogen.analysis.random_sets.minkowski_curves(image, thresholds, *, periodic=None)
 morphogen.analysis.random_sets.morphological_covariance(image, *, max_lag=None, periodic=None, operation='erosion')
 morphogen.analysis.random_sets.opening(image, element, size, *, phase=1, direction=(1, 0, 0), periodic=None)
+morphogen.analysis.scattering.PORODS
+morphogen.analysis.scattering.Scattering(q, intensity, counts, volume_fraction, invariant, contrast, specific_surface, porod_range, spectrum=None, spacing=(1.0, 1.0, 1.0), shape=(1, 1, 1))
+morphogen.analysis.scattering.Scattering.T
+morphogen.analysis.scattering.Scattering.T_surface
+morphogen.analysis.scattering.Scattering.azimuthal(self, axis=2, q_range=None, bins=36)
+morphogen.analysis.scattering.Scattering.integral(self)
+morphogen.analysis.scattering.Scattering.pattern(self, axis=2)
+morphogen.analysis.scattering.Scattering.porod_constant
+morphogen.analysis.scattering.Scattering.porod_surface
+morphogen.analysis.scattering.Scattering.to_dict(self)
+morphogen.analysis.scattering.scattering(image, phase=1, *, contrast=1.0, bins=None, porod=None, periodic=None, keep=False)
 morphogen.analysis.stereology.Sections(axis, radii, weights, area)
 morphogen.analysis.stereology.Sections.areal_density(self, edges)
 morphogen.analysis.stereology.Sections.mean_radius(self)
@@ -261,6 +274,28 @@ morphogen.automata.engine.Evolution.as_arrays(self)
 morphogen.automata.engine.UPDATES
 morphogen.automata.engine.interface_density(state, periodic=True)
 morphogen.automata.engine.random_state(shape, fraction, rng, *, exact=False)
+morphogen.automata.grain_growth.GrainGrowth(lab1, lab2=None, frac=None, *, spacing=(1.0, 1.0), sigma=2.0, follow=None)
+morphogen.automata.grain_growth.GrainGrowth.advance(self, time)
+morphogen.automata.grain_growth.GrainGrowth.areas(self)
+morphogen.automata.grain_growth.GrainGrowth.cell
+morphogen.automata.grain_growth.GrainGrowth.count(self)
+morphogen.automata.grain_growth.GrainGrowth.distance(self, reach=None)
+morphogen.automata.grain_growth.GrainGrowth.mean_radius
+morphogen.automata.grain_growth.GrainGrowth.present(self)
+morphogen.automata.grain_growth.GrainGrowth.set_sigma(self, sigma)
+morphogen.automata.grain_growth.GrainGrowth.shape
+morphogen.automata.grain_growth.GrainGrowth.sides(self)
+morphogen.automata.grain_growth.GrainGrowth.step(self, n=1)
+morphogen.automata.grain_growth.GrainGrowth.step_time
+morphogen.automata.grain_growth.GrainGrowth.voronoi(cls, germs, shape, spacing=(1.0, 1.0), *, sigma=2.0, follow=None)
+morphogen.automata.grain_growth.MEAN_AREA_RATE
+morphogen.automata.grain_growth.RADII_PER_SIGMA
+morphogen.automata.grain_growth.REACH
+morphogen.automata.grain_growth.SIGMA
+morphogen.automata.grain_growth.VON_NEUMANN_RATE
+morphogen.automata.grain_growth.gaussian_window(sigma, spacing=(1.0, 1.0), reach=3.0)
+morphogen.automata.grain_growth.grain_sides(labels, n_grains=None)
+morphogen.automata.grain_growth.neighbour_pairs(labels)
 morphogen.automata.growth.AGGREGATION_GEOMETRIES
 morphogen.automata.growth.AGGREGATION_PROCESSES
 morphogen.automata.growth.GROWTH_SHAPES
@@ -3859,6 +3894,7 @@ morphogen.models: ActivatorInhibitorModel
 morphogen.models: AffineStructure
 morphogen.models: AggregationModel
 morphogen.models: Anisotropy
+morphogen.models: BoneRemodelling
 morphogen.models: BooleanCylinders
 morphogen.models: BooleanSpheres
 morphogen.models: Bouligand
@@ -3874,15 +3910,21 @@ morphogen.models: Combination
 morphogen.models: Combined
 morphogen.models: CoxSpheres
 morphogen.models: CrossLinkedFibers
+morphogen.models: CrossedLamellar
+morphogen.models: CrossedLamellarStructure
 morphogen.models: CurvedFibers
 morphogen.models: DeadLeaves
 morphogen.models: DeadLeavesModel
 morphogen.models: DelaunayNetwork
 morphogen.models: DistanceFieldFoam
+morphogen.models: FoamCoreStructure
+morphogen.models: FoamCoreTube
 morphogen.models: FractalSponge
 morphogen.models: FractalStructure
 morphogen.models: GaussianExcursion
 morphogen.models: GaussianField
+morphogen.models: Graded
+morphogen.models: GradedStructure
 morphogen.models: HardcoreFibers
 morphogen.models: HardcoreSpheres
 morphogen.models: HierarchicalLattice
@@ -3919,11 +3961,14 @@ morphogen.models: PlateLatticeStructure
 morphogen.models: PoissonFibers
 morphogen.models: PrimitiveUnion
 morphogen.models: PrismaticCells
+morphogen.models: PrismaticLayer
+morphogen.models: PrismaticStructure
 morphogen.models: RandomLaminate
 morphogen.models: RandomLattice
 morphogen.models: RandomWalkFibers
 morphogen.models: ReactionDiffusionModel
 morphogen.models: Reconstruction
+morphogen.models: RemodelledBone
 morphogen.models: RopeStructure
 morphogen.models: ScaleRichBeams
 morphogen.models: ScaleRichNetwork
@@ -3938,20 +3983,34 @@ morphogen.models: SpinodalStructure
 morphogen.models: Spinodoid
 morphogen.models: SpinodoidStructure
 morphogen.models: StackedStructure
+morphogen.models: StaggeredComposite
+morphogen.models: StaggeredStructure
 morphogen.models: Strand
 morphogen.models: StrandStructure
 morphogen.models: StrutLattice
+morphogen.models: Suture
+morphogen.models: SutureStructure
+morphogen.models: SwellingHoneycomb
+morphogen.models: SwellingStructure
 morphogen.models: TPMSLayers
 morphogen.models: TPMSLayersStructure
 morphogen.models: TPMSStructure
 morphogen.models: Tessellation
+morphogen.models: Tesserae
+morphogen.models: TesseraeStructure
 morphogen.models: TextileStructure
 morphogen.models: TileAssembly
 morphogen.models: TilingField
+morphogen.models: TissueGrowth
+morphogen.models: TissueStructure
 morphogen.models: TransparentDeadLeaves
 morphogen.models: TransparentDeadLeavesModel
+morphogen.models: TubuleStructure
+morphogen.models: Tubules
 morphogen.models: Voronoi
 morphogen.models: WireRope
+morphogen.models: WoodCellStructure
+morphogen.models: WoodCells
 morphogen.models: WovenTextile
 morphogen.models: calibrate_seeds
 morphogen.models: get_model
@@ -4128,6 +4187,36 @@ morphogen.models.combination.Combined.phase_level_sets_at(self, points, reach=in
 morphogen.models.combination.Combined.summary(self)
 morphogen.models.combination.Combined.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.combination.OPERATIONS
+morphogen.models.crossed_lamellar.CrossedLamellar(lamella_thickness, layers=(0.0, 90.0, 0.0), layer_fractions=None, dip=45.0, lath_thickness=None, interface_thickness=0.0, lath_interface=0.0, irregularity=0.0, wavelength=None, axis=2)
+morphogen.models.crossed_lamellar.CrossedLamellar.active_phases(self)
+morphogen.models.crossed_lamellar.CrossedLamellar.crossing_angle
+morphogen.models.crossed_lamellar.CrossedLamellar.expected_count(self, domain)
+morphogen.models.crossed_lamellar.CrossedLamellar.generate(self, domain, seed=None)
+morphogen.models.crossed_lamellar.CrossedLamellar.laminate_stiffness(self, lath, organic=None)
+morphogen.models.crossed_lamellar.CrossedLamellar.layer_shares
+morphogen.models.crossed_lamellar.CrossedLamellar.theory(self, domain=None)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure(domain, axis, layers, interface=0.0, lath_interface=0.0, **kwargs)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.contains(self, points)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.implicit_phases(self)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.labels_at(self, points)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.laminate_stiffness(self, lath, organic=None)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.level_set_at(self, points, reach=inf)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.phase_fractions(self)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.phases_at(self, points)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.statistics(self)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.summary(self)
+morphogen.models.crossed_lamellar.CrossedLamellarStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.crossed_lamellar.HARMONICS
+morphogen.models.crossed_lamellar.LATHS_PER_PERIOD
+morphogen.models.crossed_lamellar.MINUS
+morphogen.models.crossed_lamellar.ORGANIC
+morphogen.models.crossed_lamellar.PLUS
+morphogen.models.crossed_lamellar.laminate_stiffness(stiffnesses, fractions, normal)
+morphogen.models.crossed_lamellar.lath_frame(direction, dip, sign, axis=2)
 morphogen.models.deadleaves.DeadLeaves(domain, centers, radii, leaf_phases, orientations=None, *, axes=None, aspect=1.0, background=None, **kwargs)
 morphogen.models.deadleaves.DeadLeaves.contains(self, points)
 morphogen.models.deadleaves.DeadLeaves.implicit_phases(self)
@@ -4245,6 +4334,47 @@ morphogen.models.foam.periodic_delaunay(points, size)
 morphogen.models.foam.periodic_edges(germs, size)
 morphogen.models.foam.periodic_framework(germs, size)
 morphogen.models.foam.stretch_factor(a)
+morphogen.models.foam_core.CORTEX
+morphogen.models.foam_core.FOAM
+morphogen.models.foam_core.FoamCoreStructure(domain, axis, centre, radius, half_widths, thickness, layer_angles=(90.0, 0.0), layer_fractions=None, sectors=8, wall_thickness=0.0, germs=(), weights=None, stiffener_angles=(), stiffener_thickness=0.0, stiffener_depth=0.5, **kwargs)
+morphogen.models.foam_core.FoamCoreStructure.areas(self)
+morphogen.models.foam_core.FoamCoreStructure.axial_modulus(self, materials)
+morphogen.models.foam_core.FoamCoreStructure.cell_areas(self, depth=0.0)
+morphogen.models.foam_core.FoamCoreStructure.contains(self, points)
+morphogen.models.foam_core.FoamCoreStructure.cortex_axial_modulus(self, material, fractions=None)
+morphogen.models.foam_core.FoamCoreStructure.has_cells
+morphogen.models.foam_core.FoamCoreStructure.implicit_phases(self)
+morphogen.models.foam_core.FoamCoreStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.foam_core.FoamCoreStructure.labels_at(self, points)
+morphogen.models.foam_core.FoamCoreStructure.layer_fractions_of_box(self)
+morphogen.models.foam_core.FoamCoreStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.foam_core.FoamCoreStructure.level_set_at(self, points, reach=inf)
+morphogen.models.foam_core.FoamCoreStructure.phase_fractions(self)
+morphogen.models.foam_core.FoamCoreStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.foam_core.FoamCoreStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.foam_core.FoamCoreStructure.phases_at(self, points)
+morphogen.models.foam_core.FoamCoreStructure.section_moments(self)
+morphogen.models.foam_core.FoamCoreStructure.statistics(self)
+morphogen.models.foam_core.FoamCoreStructure.summary(self)
+morphogen.models.foam_core.FoamCoreStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.foam_core.FoamCoreTube(radius, cortex_thickness, cell_size, wall_thickness=None, size_gradient=0.0, regularity=0.7, half_widths=None, layer_angles=(90.0, 0.0), layer_fractions=None, sectors=8, stiffeners=0, stiffener_thickness=None, stiffener_depth=0.5, axis=2)
+morphogen.models.foam_core.FoamCoreTube.active_phases(self)
+morphogen.models.foam_core.FoamCoreTube.expected_cells
+morphogen.models.foam_core.FoamCoreTube.expected_count(self, domain)
+morphogen.models.foam_core.FoamCoreTube.generate(self, domain, seed=None)
+morphogen.models.foam_core.FoamCoreTube.inner
+morphogen.models.foam_core.FoamCoreTube.local_size(self, depth)
+morphogen.models.foam_core.FoamCoreTube.outer
+morphogen.models.foam_core.FoamCoreTube.stiffener_walls
+morphogen.models.foam_core.FoamCoreTube.theory(self, domain=None)
+morphogen.models.foam_core.FoamCoreTube.walls
+morphogen.models.foam_core.HEXAGON
+morphogen.models.foam_core.JAMMING
+morphogen.models.foam_core.VOID
+morphogen.models.foam_core.closed_cell_modulus(relative_density, edge_fraction=0.0, *, exponent=2.0, gas_pressure=0.0, solid_young=None, foam_poisson=0.3333333333333333)
+morphogen.models.foam_core.foam_filled_buckling(young, ratio, core_young, poisson=0.3, core_poisson=0.3)
+morphogen.models.foam_core.local_buckling_stress(young, ratio, poisson=0.3)
+morphogen.models.foam_core.section_moments(radius, thickness, half_widths=None)
 morphogen.models.gaussian.GaussianExcursion(correlation_length=1.0, volume_fraction=None, threshold=None, *, anisotropy=None)
 morphogen.models.gaussian.GaussianExcursion.covariance(self, h)
 morphogen.models.gaussian.GaussianExcursion.generate(self, domain, seed=None)
@@ -4263,6 +4393,53 @@ morphogen.models.gaussian.GaussianField.values_at(self, points)
 morphogen.models.gaussian.GaussianField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.gaussian.K_CUTOFF
 morphogen.models.gaussian.MARGIN
+morphogen.models.graded.BANDS
+morphogen.models.graded.GRADED_KINDS
+morphogen.models.graded.Graded(model, parameter, values, profile='linear', exponent=2.0, centre=0.5, width=0.1, bands=None, axis=2, radial=False, radius=None, seeds='shared')
+morphogen.models.graded.Graded.active_phases(self)
+morphogen.models.graded.Graded.band_models(self)
+morphogen.models.graded.Graded.band_shares(self, domain=None)
+morphogen.models.graded.Graded.band_values(self)
+morphogen.models.graded.Graded.bending_gain(self, exponent=2.5)
+morphogen.models.graded.Graded.count_label
+morphogen.models.graded.Graded.expected_count(self, domain)
+morphogen.models.graded.Graded.generate(self, domain, seed=None)
+morphogen.models.graded.Graded.has_level_set
+morphogen.models.graded.Graded.n_bands
+morphogen.models.graded.Graded.profile_at(self, t)
+morphogen.models.graded.Graded.supports_periodic
+morphogen.models.graded.Graded.theory(self, domain=None)
+morphogen.models.graded.GradedStructure(domain, bands, axis=2, radial=False, radius=None, parameter='', values=None, **kwargs)
+morphogen.models.graded.GradedStructure.band_at(self, points)
+morphogen.models.graded.GradedStructure.band_edges(self)
+morphogen.models.graded.GradedStructure.band_fractions(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.graded.GradedStructure.band_shares(self)
+morphogen.models.graded.GradedStructure.bending_gain(self, exponent=2.5, densities=None, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.graded.GradedStructure.cell_phases
+morphogen.models.graded.GradedStructure.contains(self, points)
+morphogen.models.graded.GradedStructure.has_labels
+morphogen.models.graded.GradedStructure.implicit_phases(self)
+morphogen.models.graded.GradedStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.graded.GradedStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.graded.GradedStructure.level_set_at(self, points, reach=inf)
+morphogen.models.graded.GradedStructure.lipschitz
+morphogen.models.graded.GradedStructure.n_bands
+morphogen.models.graded.GradedStructure.n_labels
+morphogen.models.graded.GradedStructure.orientations
+morphogen.models.graded.GradedStructure.phase_fractions(self)
+morphogen.models.graded.GradedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.graded.GradedStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.graded.GradedStructure.phase_names
+morphogen.models.graded.GradedStructure.phases_at(self, points)
+morphogen.models.graded.GradedStructure.statistics(self)
+morphogen.models.graded.GradedStructure.summary(self)
+morphogen.models.graded.GradedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.graded.MAX_BANDS
+morphogen.models.graded.PROFILES
+morphogen.models.graded.SEEDS
+morphogen.models.graded.flexural_rigidity_ratio(density, exponent=2.5, *, edges=None)
+morphogen.models.graded.power_law_rigidity_ratio(exponent=2.5, density_exponent=2.0)
+morphogen.models.graded.profile_values(profile, values, t, *, exponent=2.0, centre=0.5, width=0.1)
 morphogen.models.growth.AggregationModel(cell_size=1.0, dimension=3, smoothing=0.0, process='dla', geometry='cluster', n_seeds=1, volume_fraction=None, sticking=1.0, *, anisotropy=None)
 morphogen.models.growth.AggregationModel.generate(self, domain, seed=None)
 morphogen.models.growth.AggregationModel.theory(self, domain=None)
@@ -4700,12 +4877,67 @@ morphogen.models.plate_lattice.parse_cell(cell)
 morphogen.models.plate_lattice.plane_stress_stiffness(normal, young=1.0, poisson=0.3)
 morphogen.models.plate_lattice.slab_pieces(normals, offsets, spacings, h0, hb, lower, upper, *, plates=True)
 morphogen.models.plate_lattice.void_measures(pieces)
+morphogen.models.prismatic.PrismaticLayer(radius=1.0, coarsening=0.04, wall_thickness=0.04, regularity=0.7, precoarsening=3.0, misorientation=0.0, axis=2, cell_size=None)
+morphogen.models.prismatic.PrismaticLayer.base_area
+morphogen.models.prismatic.PrismaticLayer.cell
+morphogen.models.prismatic.PrismaticLayer.expected_count(self, domain)
+morphogen.models.prismatic.PrismaticLayer.generate(self, domain, seed=None)
+morphogen.models.prismatic.PrismaticLayer.texture(self)
+morphogen.models.prismatic.PrismaticLayer.theory(self, domain=None)
+morphogen.models.prismatic.PrismaticStructure(domain, axis, origin, spacing, heights, wall, cap, grains, across, near, across2, near2, orientations=None, ends=None, statistics=None, **kwargs)
+morphogen.models.prismatic.PrismaticStructure.contains(self, points)
+morphogen.models.prismatic.PrismaticStructure.has_labels
+morphogen.models.prismatic.PrismaticStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.prismatic.PrismaticStructure.lattice(self)
+morphogen.models.prismatic.PrismaticStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.prismatic.PrismaticStructure.level_set_at(self, points, reach=inf)
+morphogen.models.prismatic.PrismaticStructure.n_prisms
+morphogen.models.prismatic.PrismaticStructure.n_sections
+morphogen.models.prismatic.PrismaticStructure.prisms_at(self, points)
+morphogen.models.prismatic.PrismaticStructure.section(self, k)
+morphogen.models.prismatic.PrismaticStructure.summary(self)
+morphogen.models.prismatic.PrismaticStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.prismatic.RADIUS_RATIO
 morphogen.models.reconstruction.METHODS
 morphogen.models.reconstruction.Reconstruction(reference=None, image=None, correlation_length=None, volume_fraction=None, lineal_path=0.0, method='annealing', max_lag=None, sweeps=100, cooling=0.98, tolerance=1e-10, iterations=2000, cell_size=1.0, dimension=3, smoothing=0.0)
 morphogen.models.reconstruction.Reconstruction.descriptors(self, domain, seed=None)
 morphogen.models.reconstruction.Reconstruction.generate(self, domain, seed=None)
 morphogen.models.reconstruction.Reconstruction.targets(self, domain, seed=None)
 morphogen.models.reconstruction.Reconstruction.theory(self, domain=None)
+morphogen.models.remodelling.BONE
+morphogen.models.remodelling.BoneRemodelling(cell_size=1.0, dimension=3, smoothing=0.0, rule='linear', resorption=None, slope=None, deposition=None, threshold=None, lazy_zone=None, stimulus='energy', integration='sum', stress=-1.7, axis=2, young=15000.0, poisson=0.3, marrow=0.001, initial='dense', initial_fraction=0.95, column_diameter=None, initial_structure=None, steps=500, turnover=4.0, step_time=None, solve_every=1, mineralization=True, mineral_primary=17.5, primary_time=3.0, mineral_rate=1.23, secondary_time=16.5)
+morphogen.models.remodelling.BoneRemodelling.constants(self)
+morphogen.models.remodelling.BoneRemodelling.equilibrium_stimulus(self)
+morphogen.models.remodelling.BoneRemodelling.evolution(self, domain, seed=None, frames=20)
+morphogen.models.remodelling.BoneRemodelling.generate(self, domain, seed=None)
+morphogen.models.remodelling.BoneRemodelling.mechanical
+morphogen.models.remodelling.BoneRemodelling.mineral(self, age)
+morphogen.models.remodelling.BoneRemodelling.stress_tensor(self)
+morphogen.models.remodelling.BoneRemodelling.theory(self, domain=None)
+morphogen.models.remodelling.CORRECT
+morphogen.models.remodelling.DAYS
+morphogen.models.remodelling.EXACT_EVERY
+morphogen.models.remodelling.FLOOR
+morphogen.models.remodelling.INITIALS
+morphogen.models.remodelling.INTEGRATIONS
+morphogen.models.remodelling.MARROW
+morphogen.models.remodelling.MISMATCH
+morphogen.models.remodelling.PLANE_COMPONENTS
+morphogen.models.remodelling.RULES
+morphogen.models.remodelling.RULE_CONSTANTS
+morphogen.models.remodelling.RemodelledBone(domain, phases, age, *, mineral=None, smoothing=0.0, attributes=None, **kwargs)
+morphogen.models.remodelling.RemodelledBone.age_distribution(self, bins=None)
+morphogen.models.remodelling.RemodelledBone.age_image(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.remodelling.RemodelledBone.bmdd(self, bins=None)
+morphogen.models.remodelling.RemodelledBone.bone_fraction
+morphogen.models.remodelling.RemodelledBone.mineral_image(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.remodelling.RemodelledBone.summary(self)
+morphogen.models.remodelling.STIMULI
+morphogen.models.remodelling.TOLERANCE
+morphogen.models.remodelling.deposition_probability(rule, s, constants)
+morphogen.models.remodelling.mineral_content(age, primary=17.5, primary_time=3.0, rate=1.23, secondary_time=16.5)
+morphogen.models.remodelling.random_bmdd(calcium, turnover=4.0, primary=17.5, rate=1.23, secondary_time=16.5)
+morphogen.models.remodelling.resorption_probability(rule, s, constants)
 morphogen.models.scale_rich.DENSITY_TOL
 morphogen.models.scale_rich.Growth(nucleation, angle, thickness, ends, neighbours, body_offsets, body_vertices, cell_offsets, cell_vertices, cell_faces, jammed=False, attempts=0)
 morphogen.models.scale_rich.Growth.bodies(self)
@@ -4896,6 +5128,74 @@ morphogen.models.stacking.StackedStructure.stages
 morphogen.models.stacking.StackedStructure.summary(self)
 morphogen.models.stacking.StackedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.stacking.stack_sizes(side, stages, fractions, stack=3, particle='ball')
+morphogen.models.staggered.ARRANGEMENTS
+morphogen.models.staggered.DEFAULT_OVERLAP
+morphogen.models.staggered.FILLER
+morphogen.models.staggered.InterfaceLaw(shear_modulus, yield_stress, hardening, softening_strain, ultimate_strain)
+morphogen.models.staggered.InterfaceLaw.envelope(self, strain)
+morphogen.models.staggered.InterfaceLaw.hardening_ratio
+morphogen.models.staggered.InterfaceLaw.peak_stress
+morphogen.models.staggered.InterfaceLaw.plastic_strain(self, largest)
+morphogen.models.staggered.InterfaceLaw.softening_onset
+morphogen.models.staggered.MATRIX
+morphogen.models.staggered.NetworkSolution(modulus, reference, displacements, shear_strains, first, second, overlaps, stiffness, lever)
+morphogen.models.staggered.NetworkSolution.ratio
+morphogen.models.staggered.StaggeredComposite(tablet_length=1.0, tablet_thickness=0.1, interface_thickness=0.02, end_gap=None, arrangement='running_bond', overlap=None, disorder=0.0, fill_gaps=False, dimension=2, tablet_width=None)
+morphogen.models.staggered.StaggeredComposite.active_phases(self)
+morphogen.models.staggered.StaggeredComposite.expected_count(self, domain)
+morphogen.models.staggered.StaggeredComposite.gap_length
+morphogen.models.staggered.StaggeredComposite.generate(self, domain, seed=None)
+morphogen.models.staggered.StaggeredComposite.has_level_set
+morphogen.models.staggered.StaggeredComposite.kappa
+morphogen.models.staggered.StaggeredComposite.layout(self, domain)
+morphogen.models.staggered.StaggeredComposite.pitch
+morphogen.models.staggered.StaggeredComposite.regular_cell(self, tablets=1)
+morphogen.models.staggered.StaggeredComposite.row_period
+morphogen.models.staggered.StaggeredComposite.tension_shear(self, platelet_young, matrix_young, matrix_shear, domain=None)
+morphogen.models.staggered.StaggeredComposite.theory(self, domain=None)
+morphogen.models.staggered.StaggeredComposite.width
+morphogen.models.staggered.StaggeredStructure(domain, nodes, nominal, lines, base, pitch, thickness, interface, gap, period, fill, dimension=2, width=None, side_interface=None, kappa=None, arrangement='running_bond', **kwargs)
+morphogen.models.staggered.StaggeredStructure.aspect_ratios(self)
+morphogen.models.staggered.StaggeredStructure.cell_phases
+morphogen.models.staggered.StaggeredStructure.contains(self, points)
+morphogen.models.staggered.StaggeredStructure.filler_fraction(self)
+morphogen.models.staggered.StaggeredStructure.has_labels
+morphogen.models.staggered.StaggeredStructure.implicit_phases(self)
+morphogen.models.staggered.StaggeredStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.staggered.StaggeredStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.staggered.StaggeredStructure.level_set_at(self, points, reach=inf)
+morphogen.models.staggered.StaggeredStructure.line_period
+morphogen.models.staggered.StaggeredStructure.n_cells
+morphogen.models.staggered.StaggeredStructure.n_gaps
+morphogen.models.staggered.StaggeredStructure.n_labels
+morphogen.models.staggered.StaggeredStructure.n_lines
+morphogen.models.staggered.StaggeredStructure.n_tablets
+morphogen.models.staggered.StaggeredStructure.overlap_ratios(self)
+morphogen.models.staggered.StaggeredStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.staggered.StaggeredStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.staggered.StaggeredStructure.phases(self, points)
+morphogen.models.staggered.StaggeredStructure.reference_modulus(self, shear_modulus=1.0)
+morphogen.models.staggered.StaggeredStructure.row_period
+morphogen.models.staggered.StaggeredStructure.shear_lag(self, shear_modulus=1.0)
+morphogen.models.staggered.StaggeredStructure.springs(self)
+morphogen.models.staggered.StaggeredStructure.statistics(self)
+morphogen.models.staggered.StaggeredStructure.summary(self)
+morphogen.models.staggered.StaggeredStructure.tablet_distance(self, points, reach=inf)
+morphogen.models.staggered.StaggeredStructure.tablet_lengths(self)
+morphogen.models.staggered.StaggeredStructure.tablets
+morphogen.models.staggered.StaggeredStructure.tension(self, law, *, steps=400, max_strain=None, tol=1e-09, max_iterations=40)
+morphogen.models.staggered.StaggeredStructure.volume_fraction(self)
+morphogen.models.staggered.StaggeredStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.staggered.TABLETS
+morphogen.models.staggered.TensionCurve(strain, stress, first_yield, peak_stress, peak_step, ductility, plastic_strains, completed)
+morphogen.models.staggered.ductility_ratio(kappa, hardening_ratio)
+morphogen.models.staggered.line_offsets(arrangement, kappa, n_y, n_z, rng)
+morphogen.models.staggered.overlap_lengths(kappa, pitch, gap=0.0)
+morphogen.models.staggered.perturb_nodes(nodes, sigma, gap, period, rng)
+morphogen.models.staggered.shear_lag_modulus(pitch, thickness, interface, *, gap=0.0, kappa=0.5, arrangement='running_bond', width=None, side_interface=None, shear_modulus=1.0)
+morphogen.models.staggered.spreads(kappa, hardening_ratio)
+morphogen.models.staggered.strength_ratio(kappa, pitch=1.0, gap=0.0)
+morphogen.models.staggered.tension_shear_modulus(platelet_young, matrix_young, matrix_shear, *, pitch, thickness, interface, gap=0.0, kappa=0.5)
 morphogen.models.strand.DEFAULT_LAYERS
 morphogen.models.strand.DEFAULT_ROPE_STRAND
 morphogen.models.strand.DIRECTIONS
@@ -4984,6 +5284,102 @@ morphogen.models.strand.rope_cell_length(strand, strands, lay_length, core=None,
 morphogen.models.strand.same_lay_distance(ra, rb, c, deltas)
 morphogen.models.strand.solve_rope(strand, strands, lay_length, direction=1, core=None, helix_radius=None, length=None, tolerance=0.1)
 morphogen.models.strand.solve_strand(layers, length=None, tolerance=0.1)
+morphogen.models.sutures.BONE
+morphogen.models.sutures.Profile(wavelength, primitives=(), cosine=0.0)
+morphogen.models.sutures.Profile.amplitude
+morphogen.models.sutures.Profile.check_simple(self)
+morphogen.models.sutures.Profile.corners(self)
+morphogen.models.sutures.Profile.distance(self, s, y, reach)
+morphogen.models.sutures.Profile.is_cosine
+morphogen.models.sutures.Profile.length
+morphogen.models.sutures.Profile.n_pieces
+morphogen.models.sutures.Profile.piece_frames(self)
+morphogen.models.sutures.Profile.points(self, n=64)
+morphogen.models.sutures.Profile.quadrature(self, n=128)
+morphogen.models.sutures.Profile.seam_area(self, thickness)
+morphogen.models.sutures.SEAM
+morphogen.models.sutures.Suture(wavelength=1.0, amplitude=0.5, seam_thickness=0.05, waveform='triangle', plateau=0.5, head_radius=0.15, neck_width=0.5, orders=2, teeth=2, spacing=None, inclination=0.0, gradient_width=0.0, gradient_steps=3, fiber_angle=0.0, line=0, axis=2)
+morphogen.models.sutures.Suture.active_phases(self)
+morphogen.models.sutures.Suture.expected_count(self, domain)
+morphogen.models.sutures.Suture.generate(self, domain, seed=None)
+morphogen.models.sutures.Suture.has_level_set
+morphogen.models.sutures.Suture.locking_deflection(self, span, epsilon=None)
+morphogen.models.sutures.Suture.normal_axis
+morphogen.models.sutures.Suture.periodic_layout(self, domain)
+morphogen.models.sutures.Suture.profile(self, wavelength=None)
+morphogen.models.sutures.Suture.shape_parameters(self)
+morphogen.models.sutures.Suture.smallest_tooth(self)
+morphogen.models.sutures.Suture.theory(self, domain=None)
+morphogen.models.sutures.SutureStructure(domain, line, normal, axis, waveform, wavelength, amplitude, shape, seam_thickness, gradient_width, gradient_steps, inclination, spacing, n_sutures, phase, offset, base, fiber_angle, **kwargs)
+morphogen.models.sutures.SutureStructure.across
+morphogen.models.sutures.SutureStructure.bands
+morphogen.models.sutures.SutureStructure.cell_phases
+morphogen.models.sutures.SutureStructure.contains(self, points)
+morphogen.models.sutures.SutureStructure.cycles
+morphogen.models.sutures.SutureStructure.distance(self, points, reach=inf)
+morphogen.models.sutures.SutureStructure.frame(self)
+morphogen.models.sutures.SutureStructure.has_labels
+morphogen.models.sutures.SutureStructure.implicit_phases(self)
+morphogen.models.sutures.SutureStructure.interface_compliance(self, bone, seam, *, points=128)
+morphogen.models.sutures.SutureStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sutures.SutureStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sutures.SutureStructure.level_set_at(self, points, reach=inf)
+morphogen.models.sutures.SutureStructure.n_labels
+morphogen.models.sutures.SutureStructure.n_plates
+morphogen.models.sutures.SutureStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sutures.SutureStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.sutures.SutureStructure.phases(self, points)
+morphogen.models.sutures.SutureStructure.seam_fraction(self)
+morphogen.models.sutures.SutureStructure.summary(self)
+morphogen.models.sutures.SutureStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.sutures.WAVEFORMS
+morphogen.models.sutures.build_profile(waveform, wavelength, amplitude, *, plateau=0.5, head_radius=0.15, neck_width=0.5, orders=2, teeth=2)
+morphogen.models.sutures.hierarchical_pieces(wavelength, amplitude, orders, teeth)
+morphogen.models.sutures.hierarchical_profile(wavelength, amplitude, orders, teeth)
+morphogen.models.sutures.jigsaw_profile(wavelength, amplitude, head, neck)
+morphogen.models.sutures.krauss_locking(pitch, depth, epsilon)
+morphogen.models.sutures.locking_deflection(pitch, depth, span, epsilon)
+morphogen.models.sutures.thin_seam_compliance(bone, seams, normals, fractions, mean_normal, thickness, spacing)
+morphogen.models.sutures.trapezoid_profile(wavelength, amplitude, plateau)
+morphogen.models.sutures.triangle_profile(wavelength, amplitude)
+morphogen.models.swelling.KEEL_CELLS
+morphogen.models.swelling.KEEL_GRADIENT
+morphogen.models.swelling.LINING
+morphogen.models.swelling.SwellingHoneycomb(wall_length, length_ratio=1.0, angle=30.0, wall_thickness=0.1, lining=0.0, fill=False, gradient=0.0, axis=2)
+morphogen.models.swelling.SwellingHoneycomb.active_phases(self)
+morphogen.models.swelling.SwellingHoneycomb.cell_area
+morphogen.models.swelling.SwellingHoneycomb.expected_count(self, domain)
+morphogen.models.swelling.SwellingHoneycomb.generate(self, domain, seed=None)
+morphogen.models.swelling.SwellingHoneycomb.period
+morphogen.models.swelling.SwellingHoneycomb.theory(self, domain=None)
+morphogen.models.swelling.SwellingStructure(domain, axis, origin, flat, run, columns, levels, thickness, lining=0.0, fill=False, **kwargs)
+morphogen.models.swelling.SwellingStructure.contains(self, points)
+morphogen.models.swelling.SwellingStructure.gibson_ashby(self, young=1.0)
+morphogen.models.swelling.SwellingStructure.implicit_phases(self)
+morphogen.models.swelling.SwellingStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.swelling.SwellingStructure.labels_at(self, points)
+morphogen.models.swelling.SwellingStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.swelling.SwellingStructure.level_set_at(self, points, reach=inf)
+morphogen.models.swelling.SwellingStructure.phase_fractions(self)
+morphogen.models.swelling.SwellingStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.swelling.SwellingStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.swelling.SwellingStructure.phases_at(self, points)
+morphogen.models.swelling.SwellingStructure.row_geometry(self)
+morphogen.models.swelling.SwellingStructure.statistics(self)
+morphogen.models.swelling.SwellingStructure.summary(self)
+morphogen.models.swelling.SwellingStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.swelling.VOID
+morphogen.models.swelling.WALL
+morphogen.models.swelling.born_eigenstrains(alpha0, alpha, wall_strain=0.0)
+morphogen.models.swelling.cell_for_anisotropy(anisotropy, aspect)
+morphogen.models.swelling.cell_from_extents(width, height, length_ratio)
+morphogen.models.swelling.cyclic_polygon(lengths)
+morphogen.models.swelling.gibson_ashby(length_ratio, angle, thickness_ratio=1.0)
+morphogen.models.swelling.inflation_limit(length_ratio, angle)
+morphogen.models.swelling.laplace_divergence(young, slenderness, poisson=0.3)
+morphogen.models.swelling.laplace_wall_strain(pressure, young, slenderness, poisson=0.3)
+morphogen.models.swelling.levin_expansion(compliance, materials, fractions)
+morphogen.models.swelling.stiffness_anisotropy(length_ratio, angle)
 morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Laguerre.generate(self, domain, seed=None)
 morphogen.models.tessellation.Laguerre.theory(self, domain=None)
@@ -5010,6 +5406,52 @@ morphogen.models.tessellation.Tessellation.voxelize(self, shape=None, *, voxel_s
 morphogen.models.tessellation.Voronoi(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, germs='poisson', stealthiness=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Voronoi.generate(self, domain, seed=None)
 morphogen.models.tessellation.Voronoi.theory(self, domain=None)
+morphogen.models.tesserae.CORE
+morphogen.models.tesserae.JOINTS
+morphogen.models.tesserae.OUTSIDE
+morphogen.models.tesserae.PERICHONDRIUM
+morphogen.models.tesserae.REGULAR
+morphogen.models.tesserae.TILES
+morphogen.models.tesserae.TILINGS
+morphogen.models.tesserae.Tesserae(tile_size=1.0, joint_width=0.04, tiling='hexagonal', regularity=0.7, size_dispersion=0.3, disorder=0.0, tile_thickness=None, core_thickness=0.0, perichondrium_thickness=0.0, axis=2)
+morphogen.models.tesserae.Tesserae.active_phases(self)
+morphogen.models.tesserae.Tesserae.expected_count(self, domain)
+morphogen.models.tesserae.Tesserae.generate(self, domain, seed=None)
+morphogen.models.tesserae.Tesserae.has_level_set
+morphogen.models.tesserae.Tesserae.theory(self, domain=None)
+morphogen.models.tesserae.TesseraeStructure(domain, axis, germs, weights, joint_width, base, core, tiles, perichondrium, **kwargs)
+morphogen.models.tesserae.TesseraeStructure.areas(self)
+morphogen.models.tesserae.TesseraeStructure.axes
+morphogen.models.tesserae.TesseraeStructure.cell_areas(self)
+morphogen.models.tesserae.TesseraeStructure.cell_phases
+morphogen.models.tesserae.TesseraeStructure.contains(self, points)
+morphogen.models.tesserae.TesseraeStructure.has_labels
+morphogen.models.tesserae.TesseraeStructure.implicit_phases(self)
+morphogen.models.tesserae.TesseraeStructure.joint_fraction(self)
+morphogen.models.tesserae.TesseraeStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tesserae.TesseraeStructure.layer_bounds(self)
+morphogen.models.tesserae.TesseraeStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tesserae.TesseraeStructure.level_set_at(self, points, reach=inf)
+morphogen.models.tesserae.TesseraeStructure.n_cells
+morphogen.models.tesserae.TesseraeStructure.n_edges
+morphogen.models.tesserae.TesseraeStructure.n_labels
+morphogen.models.tesserae.TesseraeStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tesserae.TesseraeStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.tesserae.TesseraeStructure.phases(self, points)
+morphogen.models.tesserae.TesseraeStructure.summary(self)
+morphogen.models.tesserae.TesseraeStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.tesserae.TileCells(germs, weights, lengths, periodic, origin=(0.0, 0.0))
+morphogen.models.tesserae.TileCells.areas(self, joint_width)
+morphogen.models.tesserae.TileCells.edge_directions(self)
+morphogen.models.tesserae.TileCells.edge_index(self, keys)
+morphogen.models.tesserae.TileCells.edge_key(self, a, b)
+morphogen.models.tesserae.TileCells.locate(self, points, reach=inf)
+morphogen.models.tesserae.TileCells.tile(self, i, joint_width)
+morphogen.models.tesserae.oriented_mixture(e_tile, e_axial, e_transverse, af, theta)
+morphogen.models.tesserae.rule_of_mixtures(tiling, side, t, e_tile, e_axial, e_transverse)
+morphogen.models.tesserae.tile_area(tiling, side)
+morphogen.models.tesserae.tile_fraction(tiling, side, t)
+morphogen.models.tesserae.tile_side(tiling, tile_size, joint_width)
 morphogen.models.textile.COVARIANCES
 morphogen.models.textile.FAMILIES
 morphogen.models.textile.PATTERNS
@@ -5093,6 +5535,44 @@ morphogen.models.tiling_field.TilingField.summary(self)
 morphogen.models.tiling_field.TilingField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.tiling_field.VOXELS_PER_CELL
 morphogen.models.tiling_field.default_grid(domain, tiling)
+morphogen.models.tissue.MEDIUM
+morphogen.models.tissue.MIN_CELLS
+morphogen.models.tissue.PORES
+morphogen.models.tissue.PRISMATIC
+morphogen.models.tissue.SAMPLES
+morphogen.models.tissue.SCAFFOLD
+morphogen.models.tissue.TISSUE
+morphogen.models.tissue.TissueGrowth(pore='square', pore_size=1.0, arm_width=0.3333333333333333, spacing=None, scaffold=None, pore_phase=None, rate=0.0032, time=21.0, lag=0.0, dimension=2, axis=2, cell_size=None)
+morphogen.models.tissue.TissueGrowth.array_plan(self, domain)
+morphogen.models.tissue.TissueGrowth.array_spacing
+morphogen.models.tissue.TissueGrowth.cell_length(self, domain=None)
+morphogen.models.tissue.TissueGrowth.duration
+morphogen.models.tissue.TissueGrowth.evolution(self, domain, seed=None, frames=20)
+morphogen.models.tissue.TissueGrowth.expected_count(self, domain)
+morphogen.models.tissue.TissueGrowth.generate(self, domain, seed=None)
+morphogen.models.tissue.TissueGrowth.theory(self, domain=None)
+morphogen.models.tissue.TissueStructure(domain, initial, final, arrival, *, time, lag=0.0, attributes=None, **kwargs)
+morphogen.models.tissue.TissueStructure.age
+morphogen.models.tissue.TissueStructure.age_at(self, points)
+morphogen.models.tissue.TissueStructure.age_image(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tissue.TissueStructure.contains(self, points)
+morphogen.models.tissue.TissueStructure.implicit_phases(self)
+morphogen.models.tissue.TissueStructure.level_at(self, points)
+morphogen.models.tissue.TissueStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tissue.TissueStructure.level_set_at(self, points, reach=inf)
+morphogen.models.tissue.TissueStructure.lipschitz
+morphogen.models.tissue.TissueStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tissue.TissueStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.tissue.TissueStructure.phases_at(self, t)
+morphogen.models.tissue.TissueStructure.summary(self)
+morphogen.models.tissue.TissueStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.tissue.grow(phi, spacing, rate, duration, periodic=True, samples=40)
+morphogen.models.tissue.medium_measure(phi, spacing, periodic=True)
+morphogen.models.tissue.pore_distance(points, pore, size, arm=0.3333333333333333)
+morphogen.models.tissue.pore_extent(pore, size)
+morphogen.models.tissue.pore_measures(pore, size, arm=0.3333333333333333)
+morphogen.models.tissue.pore_polygon(pore, size, arm=0.3333333333333333)
+morphogen.models.tissue.signed_distance(f, spacing, periodic, reach=None)
 morphogen.models.tpms.SURFACES
 morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, *, anisotropy=None)
 morphogen.models.tpms.TPMS.expected_count(self, domain)
@@ -5145,6 +5625,34 @@ morphogen.models.transparent.TransparentDeadLeavesModel.same_leaf_probability(se
 morphogen.models.transparent.TransparentDeadLeavesModel.theory(self, domain=None)
 morphogen.models.transparent.TransparentDeadLeavesModel.value_variance
 morphogen.models.transparent.VALUES
+morphogen.models.tubules.JAMMING
+morphogen.models.tubules.LUMEN
+morphogen.models.tubules.MATRIX
+morphogen.models.tubules.TubuleStructure(domain, axis, centres, sizes, aspect=1.0, lumen_ratio=0.0, lamellae=1, angles=(0.0,), sectors=1, matrix_angle=90.0, **kwargs)
+morphogen.models.tubules.TubuleStructure.axial_modulus(self, materials)
+morphogen.models.tubules.TubuleStructure.contains(self, points)
+morphogen.models.tubules.TubuleStructure.cylinder_stiffness(self, materials, *, transverse_shear='gscs')
+morphogen.models.tubules.TubuleStructure.implicit_phases(self)
+morphogen.models.tubules.TubuleStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tubules.TubuleStructure.labels_at(self, points)
+morphogen.models.tubules.TubuleStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tubules.TubuleStructure.level_set_at(self, points, reach=inf)
+morphogen.models.tubules.TubuleStructure.phase_fractions(self)
+morphogen.models.tubules.TubuleStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.tubules.TubuleStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.tubules.TubuleStructure.phases_at(self, points)
+morphogen.models.tubules.TubuleStructure.statistics(self)
+morphogen.models.tubules.TubuleStructure.summary(self)
+morphogen.models.tubules.TubuleStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.tubules.Tubules(tubule_size, tubule_fraction=0.3, aspect_ratio=1.0, lumen_ratio=0.3, lamellae=1, lamella_angles=(0.0,), sectors=8, matrix_angle=90.0, gradient=0.0, axis=2)
+morphogen.models.tubules.Tubules.active_phases(self)
+morphogen.models.tubules.Tubules.expected_count(self, domain)
+morphogen.models.tubules.Tubules.generate(self, domain, seed=None)
+morphogen.models.tubules.Tubules.mean_area
+morphogen.models.tubules.Tubules.theory(self, domain=None)
+morphogen.models.tubules.WALL
+morphogen.models.tubules.short_fibre_modulus(fibre_modulus, matrix_shear, matrix_poisson, fibre_fraction, radius, half_length)
+morphogen.models.tubules.tubule_cylinders(lumen, wall, matrix, lumen_fraction, tubule_fraction, *, transverse_shear='gscs')
 morphogen.models.union.PrimitiveUnion(domain, spheres=None, segments=None, **kwargs)
 morphogen.models.union.PrimitiveUnion.contains(self, points)
 morphogen.models.union.PrimitiveUnion.implicit_pieces(self, depth=0.0)
@@ -5153,6 +5661,50 @@ morphogen.models.union.PrimitiveUnion.level_set_at(self, points, reach=inf)
 morphogen.models.union.PrimitiveUnion.signed_distance(self, points, band)
 morphogen.models.union.PrimitiveUnion.summary(self)
 morphogen.models.union.PrimitiveUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.wood.ARRANGEMENTS
+morphogen.models.wood.FACE_LABELS
+morphogen.models.wood.LUMEN
+morphogen.models.wood.MIDDLE_LAMELLA
+morphogen.models.wood.RAY_FACES
+morphogen.models.wood.S1
+morphogen.models.wood.S2
+morphogen.models.wood.S3
+morphogen.models.wood.STACKINGS
+morphogen.models.wood.VESSEL
+morphogen.models.wood.WoodCellStructure(domain, axis, polygons, walls, angles, bands=(), vessels=None, **kwargs)
+morphogen.models.wood.WoodCellStructure.axial_modulus(self, materials, *, twist='restrained')
+morphogen.models.wood.WoodCellStructure.contains(self, points)
+morphogen.models.wood.WoodCellStructure.implicit_phases(self)
+morphogen.models.wood.WoodCellStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.wood.WoodCellStructure.labels_at(self, points)
+morphogen.models.wood.WoodCellStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.wood.WoodCellStructure.level_set_at(self, points, reach=inf)
+morphogen.models.wood.WoodCellStructure.n_cells
+morphogen.models.wood.WoodCellStructure.n_ray_cells
+morphogen.models.wood.WoodCellStructure.n_vessels
+morphogen.models.wood.WoodCellStructure.phase_fractions(self)
+morphogen.models.wood.WoodCellStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.wood.WoodCellStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.wood.WoodCellStructure.phases_at(self, points)
+morphogen.models.wood.WoodCellStructure.summary(self)
+morphogen.models.wood.WoodCellStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.wood.WoodCells(arrangement='rectangular', cell_size=30.0, middle_lamella=0.26, s1_thickness=0.16, s2_thickness=1.5, s3_thickness=0.12, mfa=10.0, s1_angle=-70.0, s3_angle=70.0, file_shift=None, ring_width=None, latewood_fraction=0.3, latewood_size=0.4, latewood_wall=2.0, ray_fraction=0.0, ray_width=1, ray_cells=None, ray_cell_height=None, ray_stacking='regular', ray_wall=1.0, vessel_fraction=0.0, vessel_size=(251.0, 320.8), axis=2)
+morphogen.models.wood.WoodCells.active_phases(self)
+morphogen.models.wood.WoodCells.axial_modulus(self, materials, *, twist='restrained')
+morphogen.models.wood.WoodCells.cell_fractions(self)
+morphogen.models.wood.WoodCells.cell_sizes
+morphogen.models.wood.WoodCells.cells_per_area
+morphogen.models.wood.WoodCells.expected_count(self, domain)
+morphogen.models.wood.WoodCells.generate(self, domain, seed=None)
+morphogen.models.wood.WoodCells.layer_angles
+morphogen.models.wood.WoodCells.layer_thicknesses
+morphogen.models.wood.WoodCells.theory(self, domain=None)
+morphogen.models.wood.WoodCells.vessel_axes
+morphogen.models.wood.cell_wall_materials()
+morphogen.models.wood.laminate_axial_modulus(fractions, materials, angles, twist='restrained')
+morphogen.models.wood.latewood_share(x, latewood_fraction)
+morphogen.models.wood.reduced_stiffness(material, angle=0.0, phase=3)
+morphogen.models.wood.wall_layer(young_axial, young_transverse, shear, poisson_axial, poisson_transverse)
 morphogen.morphology: BallUnion
 morphogen.morphology: Chords
 morphogen.morphology: Comparison
