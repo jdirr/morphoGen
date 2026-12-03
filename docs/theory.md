@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys |
 
 ## 1. Boolean models
 
@@ -17673,6 +17673,69 @@ drawn sizes within a Kolmogorov distance of 0.01, scaled), the largest equivalen
 3/2 of the mean; a window that is not periodic at the fraction, a configuration and the
 errors of the parameters.
 
+## 167. The γ/γ' structure of nickel-based superalloys (`models.superalloy`)
+
+The strength of nickel-based superalloys at high temperature comes from the precipitates of
+γ' (Ni₃Al, ordered L1₂) that fill 60 to 70 % of their volume, coherent with the γ matrix
+(face-centred cubic) and cube on cube with it: cuboids aligned with the cube axes of the
+crystal, arrayed along them and separated by thin channels of γ, through which the
+dislocations must bow (Reed 2006; Pollock & Tin 2006). The model `superalloy` draws this
+array.
+
+**The cuboids.** Each γ' is a superellipsoid $|x/a|^p + |y/a|^p + |z/a|^p \le 1$ of an
+`exponent` $p$ (§165: 8 for the rounded cubes of a single crystal after its heat treatment,
+2 for spheres, $\infty$ for sharp cubes), of edge $e = 2a$ drawn from a law (`edge`), on
+the sites of a simple cubic array of period $P = e + w$, $w$ the width of the channels.
+The volume of the superellipsoid over that of its cube is
+
+$$
+V_p = \frac{\Gamma(1 + 1/p)^3}{\Gamma(1 + 3/p)} \qquad (1 \text{ for } p = \infty,\
+\pi/6 \text{ for } p = 2),
+$$
+
+so that the perfect array of the mean edge has the fraction $f = (e/P)^3 V_p$: a
+`volume_fraction` sets the channel width $w = e\,[(V_p/f)^{1/3} - 1]$ (below the fraction
+$V_p$ of touching cuboids), a `channel_width` the fraction. Its specific surface is
+$A_p(e)/P^3$, $A_p$ the area of the superellipsoid: by the midpoint rule over three patches
+of each octant, where $|w|$, $|u|$ or $|v|$ is the largest coordinate of the unit surface
+$|u|^p + |v|^p + |w|^p = 1$ (each a graph over the two others of slopes
+$(u/w)^{p-1} \le 1$), mapped by the semi-axes (within 0.2 % of marching cubes; exact for
+the sphere and the ellipsoids within $10^{-4}$); the mean free path in γ is
+$4(1-f)/S_V$ (§166).
+
+**Realizations.** In a periodic box the array has whole cells along each side, its period
+adjusted to the box and its origin at a random place of it; the cuboids keep the
+proportion $e/P$ of their cells (a fraction given: the fraction of the theory exactly) or
+the channel width (a width given). In a box that is not periodic, the array runs along the
+axes of the crystal (`crystal`, Bunge angles). Each cuboid is scaled by its edge over the
+mean and displaced along each axis within half the `disorder` times the channel width; it is
+kept within its cell less half `min_channel` on each side (its edge clipped if need be), so
+that no two cuboids come closer than `min_channel`. Every label carries the orientation of
+the crystal.
+
+**Rafting.** Under a load at high temperature the cuboids coalesce into rafts: plates across
+the load in alloys of negative misfit under tension (N-type), rods along it (P-type) (Reed
+2006). The cells of the array are then `raft_length` periods long across the load axis, or
+along it, the γ' of each filling it but for the channels: the fraction
+$\prod_k (r_k P - w)\,V_p / (r_x r_y r_z P^3)$, $r_k$ the lengths of the cells in periods.
+
+**Tertiary γ'.** Spheres of `tertiary_diameter` at `tertiary_fraction` of the box are placed
+at random among themselves (§165), their trial centres drawn from points of the channels
+whose clearance from the cuboids — the function of the cuboids, a lower bound of their
+distance — is at least their radius plus `min_channel`; the realization refuses to begin
+when the channels leave no room for a few times their volume. They are of the phase 2 by
+default (1 merges them with the cuboids).
+
+Validated in `tests/test_superalloy.py`: an array of rounded cubes at 65 % in a box of five
+cells: the channel width of the closed form, every gap between neighbours equal to it
+(GJK), the fraction of the realization that of the theory exactly and that of 200 000
+random points within 0.005, the specific surface the areas of its 125 cuboids over the box,
+the fraction and surface of sharp cubes; a turned crystal in a window, each cuboid and label
+along it; N- and P-type rafts, the half sides of their cells less the channels, the fraction
+of the theory; cuboids scattered in size and position, none two closer than the smallest
+channel, each within the displacement of its site; tertiary spheres at 1 %, all at their
+radius and the channel from the cuboids and apart, three phases in the image; the errors.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -18902,3 +18965,8 @@ See [specification.md](specification.md#14-references). In addition:
   supersaturated solid solutions. *J. Phys. Chem. Solids* 19, 35–50.
 * Wagner, C. (1961). Theorie der Alterung von Niederschlägen durch Umlösen
   (Ostwald-Reifung). *Z. Elektrochem.* 65, 581–591.
+
+* Pollock, T. M., Tin, S. (2006). Nickel-based superalloys for advanced turbine engines:
+  chemistry, microstructure and properties. *J. Propuls. Power* 22, 361–374.
+* Reed, R. C. (2006). *The Superalloys: Fundamentals and Applications*. Cambridge
+  University Press.

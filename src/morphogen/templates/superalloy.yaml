@@ -1,0 +1,25 @@
+# The gamma/gamma-prime structure of a single crystal of a nickel-based superalloy: rounded
+# cuboids of gamma prime (edges of 0.45 um scattered by 10 %) on the cubic array of the
+# crystal at 60 %, the gamma channels between them about 50 nm wide, each cuboid displaced
+# within a third of the channel, none two closer than 10 nm; a few tertiary precipitates of
+# 20 nm in the channels (phase 2). Lengths in micrometres.
+model:
+  type: superalloy
+  edge: {type: lognormal, mean: 0.45, std: 0.045}
+  volume_fraction: 0.6
+  exponent: 8                  # rounded cuboids (2: spheres; .inf: sharp cubes)
+  disorder: 0.3                # a part of the channel width
+  min_channel: 0.01
+  tertiary_fraction: 0.005
+  tertiary_diameter: 0.02
+domain:
+  size: 2.5
+  periodic: true
+seed: 1
+voxels:
+  shape: 150
+outputs:
+  directory: out/superalloy
+  name: gamma_prime
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

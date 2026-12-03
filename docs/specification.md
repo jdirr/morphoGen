@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.278 |
+| Version | 1.279 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -391,6 +391,8 @@ centred on morphological modelling.
 | Delivered | FR-M10 (`analysis.motifs`: `motif_cell`, `cellular_descriptors`, `nearest_motif`), FR-I12 (the tools *Fracture design of a cell* and *Fracture of a cell in every direction*) |
 | Alloys: precipitates (2026-12-03) | The precipitates of metallic alloys: particles of every shape (spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra) of a law of sizes (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates), turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions or after a law of their axes, placed at random with a smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands. |
 | Delivered | FR-G48 (`precipitates`, `models.particles`, `kernels.convex`, `distributions.LSW`, the template `precipitates`, [theory.md](theory.md) §165–166): bodies of convex primitives and their clumps, their 1-Lipschitz implicit functions, their distances by the algorithm of Gilbert, Johnson & Keerthi (exact; checked against linear and quadratic programming), random sequential addition with an exact gap, hard-particle Monte Carlo packing by growth and uniaxial compaction, the structure `particles` (voxels, labels, orientations, functions of the phases at any point, contacts, the spacing and gaps of the neighbours); the precipitates by equivalent diameters and proportions, their orientations on the variants of {hkl} and <uvw> of the cubic crystal of the matrix, the placements `random`, `boolean`, `lattice`, `clustered`, `rows`, `bands`; the specific surface, the mean width and the sections per unit area, the mean free path and the Poisson spacing in closed form |
+| Alloys: superalloys (2026-12-03) | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of their matrix, separated by γ channels of a width, scattered in size and position; rafted after creep; tertiary γ' in the channels. |
+| Delivered | FR-G49 (`superalloy`, the template `superalloy`, [theory.md](theory.md) §167): superellipsoids of an exponent on the sites of a cubic array of period e + w, the fraction (e/P)³ Γ(1 + 1/p)³/Γ(1 + 3/p) or the channel width from the other, the specific surface by the area of the superellipsoids (`models.particles.superellipsoid_area`), whole cells at a random place of a periodic box or the array of a turned crystal in a window, cuboids scattered in edge and position kept at least `min_channel` apart, N- and P-type rafts as cells several periods long across or along the load, tertiary spheres in the channels by their clearance from the cuboids |
 
 ## 4. Scope
 
@@ -474,6 +476,7 @@ version, 0.1).
 | FR-G34 | Layers of a TPMS: phases of several materials in the bands of the levels of a surface or a network, at given volume fractions, their implicit functions | S | 1d |
 | FR-G35 | Stranded structures: strands of helical wires in layers (cross-lay, equal lay, given radii and lay angles) and ropes of strands about a core strand (nested helices), periodic along their axis, their phases by layer, exact distances to their wires | S | 1d |
 | FR-G48 | Precipitates in a matrix: particles of a shape (spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, polyhedra) of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner among them) and of aspect ratios, oriented at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions or by a law of their axes, placed at random with a smallest distance between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form | S | 1d |
+| FR-G49 | The γ/γ' structure of nickel-based superalloys: rounded cuboids (superellipsoids) of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in size and position with a smallest channel; rafts across or along a load; tertiary γ' in the channels; the fraction, channel width and specific surface in closed form | S | 1d |
 
 ### 5.2 Representations
 
@@ -1494,6 +1497,7 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.271 | 2026-12-02 | Cells designed for their fracture: stochastic fracture topology optimization (FR-O8, §3.12) |
 | 1.272 | 2026-12-02 | Canonical cellular motifs and their descriptors; the tools of the interface (FR-M10, FR-I12, §3.12) |
 | 1.278 | 2026-12-03 | Alloys: precipitates of every shape on the variants of the crystal of their matrix, placed with an exact gap; convex particles and their packing (FR-G48, §3.12) |
+| 1.279 | 2026-12-03 | Alloys: the γ/γ' structure of nickel-based superalloys, its rafts and tertiary γ' (FR-G49, §3.12) |
 
 ## 14. References
 

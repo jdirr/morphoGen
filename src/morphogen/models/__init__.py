@@ -91,6 +91,9 @@
                              lenses, polyhedra) of a law of sizes, oriented on the variants of
                              the crystal of the matrix, placed at random with a gap, on a
                              lattice, in clusters, rows or bands
+``superalloy``               The gamma/gamma-prime structure of nickel-based superalloys:
+                             rounded cuboids on the cubic array of the crystal, separated by
+                             channels of a width; rafted; tertiary precipitates
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -169,6 +172,7 @@ from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
+from morphogen.models.superalloy import Superalloy
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
@@ -264,6 +268,7 @@ __all__ = [
     "Strand",
     "StrandStructure",
     "StrutLattice",
+    "Superalloy",
     "TPMSLayers",
     "TPMSLayersStructure",
     "TPMSStructure",

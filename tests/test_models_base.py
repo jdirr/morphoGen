@@ -253,6 +253,18 @@ CONFIGS = {
         },
         True,
     ),
+    "superalloy": (
+        {
+            "edge": {"type": "lognormal", "mean": 1.0, "std": 0.1},
+            "volume_fraction": 0.6,
+            "exponent": 8.0,
+            "disorder": 0.3,
+            "min_channel": 0.02,
+            "tertiary_fraction": 0.005,
+            "tertiary_diameter": 0.05,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

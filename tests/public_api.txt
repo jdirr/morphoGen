@@ -3874,6 +3874,7 @@ morphogen.models: SpinodoidStructure
 morphogen.models: Strand
 morphogen.models: StrandStructure
 morphogen.models: StrutLattice
+morphogen.models: Superalloy
 morphogen.models: TPMSLayers
 morphogen.models: TPMSLayersStructure
 morphogen.models: TPMSStructure
@@ -4616,12 +4617,13 @@ morphogen.models.particles.overlapping(bodies, box, periodic, gap=0.0)
 morphogen.models.particles.pack(bodies, box, *, rng, sweeps, start_fraction=0.25, patience=200, axes=(True, True, True), growth=0.1)
 morphogen.models.particles.polyhedron_moments(vertices)
 morphogen.models.particles.quaternion_matrices(q)
-morphogen.models.particles.random_addition(bodies, box, *, periodic, gap, rng, max_attempts, order=None, batch=4096, candidates=None)
+morphogen.models.particles.random_addition(bodies, box, *, periodic, gap, rng, max_attempts, order=None, batch=4096, candidates=None, per_body=None)
 morphogen.models.particles.random_rotations(rng, n)
 morphogen.models.particles.shape_area(code, params, table=None, poly=-1)
 morphogen.models.particles.shape_spec(name, *, aspect_ratio=None, axes=None, exponent=inf)
 morphogen.models.particles.shape_volume(code, params, table=None, poly=-1)
 morphogen.models.particles.small_rotations(rng, n, spread)
+morphogen.models.particles.superellipsoid_area(a, b, c, p, n=400)
 morphogen.models.particles.variant_frames(family)
 morphogen.models.pieces.Piece(phase, union)
 morphogen.models.pieces.Piece.at(self, points, band)
@@ -4941,6 +4943,14 @@ morphogen.models.strand.rope_cell_length(strand, strands, lay_length, core=None,
 morphogen.models.strand.same_lay_distance(ra, rb, c, deltas)
 morphogen.models.strand.solve_rope(strand, strands, lay_length, direction=1, core=None, helix_radius=None, length=None, tolerance=0.1)
 morphogen.models.strand.solve_strand(layers, length=None, tolerance=0.1)
+morphogen.models.superalloy.RAFTING
+morphogen.models.superalloy.Superalloy(edge=Constant(value=0.45), volume_fraction=None, channel_width=None, exponent=8.0, disorder=0.0, min_channel=0.0, crystal=None, rafting='none', load_axis=2, raft_length=4.0, tertiary_fraction=0.0, tertiary_diameter=Constant(value=0.03), tertiary_phase=2)
+morphogen.models.superalloy.Superalloy.channel(self)
+morphogen.models.superalloy.Superalloy.expected_count(self, domain)
+morphogen.models.superalloy.Superalloy.generate(self, domain, seed=None)
+morphogen.models.superalloy.Superalloy.period(self)
+morphogen.models.superalloy.Superalloy.theory(self, domain=None)
+morphogen.models.superalloy.cube_ratio(exponent)
 morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Laguerre.generate(self, domain, seed=None)
 morphogen.models.tessellation.Laguerre.theory(self, domain=None)

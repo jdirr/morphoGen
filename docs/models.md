@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 56 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 57 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -65,6 +65,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | Model | Description |
 |---|---|
 | `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §165–166) |
+| `superalloy` | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge and position a smallest channel apart; rafted after creep into plates across the load (N-type) or rods along it (P-type); tertiary γ' in the channels; the fraction, the channel width and the specific surface in closed form ([below](#the-γγ-structure-of-superalloys), [theory notes](theory.md) §167) |
 
 ### Random functions and reconstructions
 
@@ -404,6 +405,36 @@ The realization is a structure of particles (`ParticleStructure`): its labels ar
 precipitates then the matrix, each with its phase and orientation (the matrix that of its
 crystal), so that the crystals of an FFT simulation turn with them; its phases have
 implicit functions at any point for the exact meshes.
+
+## The γ/γ' structure of superalloys
+
+`superalloy` arrays rounded cuboids of γ' along the cube axes of the crystal of their
+matrix ([theory notes](theory.md) §167): an `edge` (a number or a law), a `volume_fraction`
+or a `channel_width` (the one sets the other: `f = (e/P)³ Γ(1 + 1/p)³ / Γ(1 + 3/p)` for the
+period `P = e + w`), the `exponent` of their rounding, a `disorder` of their positions and the
+smallest channel `min_channel` between two of them:
+
+```python
+import morphogen as mg
+
+single = mg.models.Superalloy(
+    edge={"type": "lognormal", "mean": 0.45, "std": 0.045},  # micrometres
+    volume_fraction=0.6,
+    exponent=8,
+    disorder=0.3,
+    min_channel=0.01,
+    tertiary_fraction=0.005,  # tertiary gamma prime in the channels (phase 2)
+    tertiary_diameter=0.02,
+)
+print(single.theory())  # channel width, period, specific surface, mean free path
+micro = single.generate(mg.Domain.cube(2.5, periodic=True), seed=1)
+print(micro.summary())  # cuboids, realized fractions, cells and offset of the array
+# rafted after creep under a load along z: plates three periods wide across it
+rafted = mg.models.Superalloy(edge=0.45, channel_width=0.08, rafting="N", raft_length=3)
+# a turned crystal in a window: the array along its cube axes
+turned = mg.models.Superalloy(edge=0.45, volume_fraction=0.6, crystal=[30.0, 20.0, 10.0])
+window = turned.generate(mg.Domain.cube(2.0, periodic=False), seed=1)
+```
 
 ## Strands and ropes
 

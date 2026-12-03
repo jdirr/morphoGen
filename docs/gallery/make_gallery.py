@@ -315,6 +315,10 @@ FAMILIES = [
             ("precipitates", "Plates of theta prime on the {100} planes of a turned aluminium "
              "crystal, their sizes coarsened by Ostwald ripening (the law of Lifshitz, Slyozov "
              "and Wagner), placed at random 5 nm apart at least."),
+            ("superalloy", "The gamma/gamma-prime structure of a nickel-based superalloy: "
+             "rounded cuboids of gamma prime at 60 % on the cubic array of the crystal, "
+             "scattered in size and position, the gamma channels 50 nm wide, tertiary "
+             "precipitates in them."),
         ],
     ),
     (

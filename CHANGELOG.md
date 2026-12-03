@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* The γ/γ' structure of nickel-based superalloys (the model `superalloy`;
+  [docs/models.md](docs/models.md#the-γγ-structure-of-superalloys), [docs/theory.md](docs/theory.md)
+  §167): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the
+  crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge
+  and position and kept a smallest channel apart; rafted after creep into plates across the
+  load (N-type) or rods along it (P-type); tertiary γ' in the channels. The fraction
+  (e/P)³ Γ(1 + 1/p)³/Γ(1 + 3/p), the channel width and the specific surface in closed form
+  (the area of superellipsoids, `models.particles.superellipsoid_area`, also that of the
+  rounded cuboids of `precipitates`). The template `superalloy` and its card in the gallery.
+
 * Precipitates in a matrix, the first of the models of metallic alloys (the model
   `precipitates`; [docs/models.md](docs/models.md#precipitates), [docs/theory.md](docs/theory.md)
   §165–166). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,

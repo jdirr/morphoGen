@@ -1092,6 +1092,30 @@ morphogen run precipitates.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-superalloy
+
+```{image} _static/gallery/superalloy.png
+:alt: superalloy
+:loading: lazy
+```
+
+**`superalloy`** — The gamma/gamma-prime structure of a nickel-based superalloy: rounded cuboids of gamma prime at 60 % on the cubic array of the crystal, scattered in size and position, the gamma channels 50 nm wide, tertiary precipitates in them.
+
+```bash
+morphogen template superalloy -o superalloy.yaml
+morphogen run superalloy.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/superalloy.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices
