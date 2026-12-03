@@ -281,6 +281,33 @@ src/morphogen/
     stacking.py        AccumulativeStacking -> StackedStructure (the stacking in three
                        dimensions: cubes of stack^3 elements, particles in a hierarchy
                        of walls and a can; the phase of a point found axis by axis)
+    particles.py       bodies of convex primitives or clumps of them (spheres, ellipsoids,
+                       superellipsoids, boxes, cylinders, capsules, lenses, polyhedra of a
+                       table) -> ParticleStructure; random sequential addition with a gap,
+                       packing by growth and compression (kernels/convex.py: implicit and
+                       support functions, GJK distances, the Monte Carlo kernels)
+    precipitates.py    Precipitates -> ParticleStructure (shapes, laws of sizes, the
+                       variants of the crystal of the matrix, placements)
+    superalloy.py      Superalloy -> ParticleStructure (cuboids of γ' on the cubic array,
+                       rafted, tertiary γ')
+    grains.py          the grains of the alloys: Laguerre packings, the nearest germ of a
+                       parent in a periodic box
+    harmonic.py        Harmonic -> HarmonicStructure (shells of fine grains around cores of
+                       coarse grains)
+    transformed.py     polycrystals transformed into finer units -> TransformedStructure
+                       (colonies, packets, blocks, laths, plates, layers; the variants of
+                       morphogen/variants.py); steel.py, titanium.py, widmanstatten.py:
+                       Steel, Titanium, Widmanstatten
+    defects.py         DefectivePolycrystalModel -> DefectivePolycrystal (pores,
+                       precipitates, films and cracks on the sites of a tessellation)
+    dendrites.py       Dendrites -> ParticleStructure (clumps of capsules) or the cells of
+                       a tessellation with walls
+    cracks.py          Cracks -> CrackNetwork (flat cracks; intersections, clusters,
+                       percolation, the moduli of the cracked solid)
+    interlocking.py    Interlocking -> ParticleStructure (blocks of tilted faces) or
+                       OsteomorphicLayer (blocks of curved contacts)
+    granular.py        Granular -> GranularAssembly (packings of grains; contacts,
+                       coordination, fabric, order)
     microgen.py        Microgen -> MicrogenStructure (a shape of Microgen 2, 3MAH: its
                        field at any point, the inside voxelized, meshed, saved and read
                        back with the description of the shape)
