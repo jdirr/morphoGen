@@ -101,6 +101,7 @@ from morphogen.models.strand import StrandStructure
 from morphogen.models.tessellation import Tessellation
 from morphogen.models.textile import TextileStructure
 from morphogen.models.tpms import TPMSLayersStructure, TPMSStructure
+from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves
 from morphogen.models.union import PrimitiveUnion
 from morphogen.viz.png import PALETTE, label_colors
@@ -139,6 +140,7 @@ _POINTWISE = (
     PrimitiveUnion,
     ParticleStructure,
     HarmonicStructure,
+    TransformedStructure,
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,

@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 58 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 61 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -67,6 +67,9 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §165–166) |
 | `superalloy` | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge and position a smallest channel apart; rafted after creep into plates across the load (N-type) or rods along it (P-type); tertiary γ' in the channels; the fraction, the channel width and the specific surface in closed form ([below](#the-γγ-structure-of-superalloys), [theory notes](theory.md) §167) |
 | `harmonic` | Harmonic structures: powder particles of a law of diameters (a Laguerre tessellation of packed spheres) whose shells of fine grains, of a thickness or a volume fraction, join into a network around cores of coarse grains, each core divided among grains of its own particle; crystal orientations per grain; the cores and the shells two phases with exact implicit functions ([below](#harmonic-structures), [theory notes](theory.md) §168) |
+| `steel` | Steels in their prior austenite grains: polygonal ferrite, pearlite (colonies of lamellae of ferrite and cementite of a spacing and a fraction), lath martensite (packets on the close-packed planes of the austenite, blocks of pairs of Kurdjumov–Sachs or Nishiyama–Wassermann variants, sub-blocks, laths, films of retained austenite), upper and lower bainite (sheaves of laths, films or inclined carbides), retained austenite, allotriomorphs; every unit with its crystal ([below](#steels-titanium-alloys-and-widmanstätten-structures), [theory notes](theory.md) §169–170) |
+| `titanium` | Titanium alloys in their prior β grains: lamellar colonies and basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (intergranular β), α' martensite, β; every unit with its crystal ([theory notes](theory.md) §171) |
+| `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §172) |
 
 ### Random functions and reconstructions
 
@@ -458,6 +461,51 @@ print(micro.summary())  # particles, grains, shell thickness and fraction, 2 t S
 image = micro.voxelize(shape=128)  # 1: the cores of coarse grains, 2: the network of shells
 grains = micro.labels(shape=128)  # the coarse grains, then the fine ones
 orientations = micro.orientations  # one crystal per grain
+```
+
+## Steels, titanium alloys and Widmanstätten structures
+
+`steel`, `titanium` and `widmanstatten` fill the grains of a parent phase (the prior
+austenite, the prior β) with the products of their transformations ([theory notes](theory.md)
+§169–172): each parent grain takes a constituent by volume, divided into colonies of
+lamellae, packets of laths or plates on the habit planes of the variants of an orientation
+relationship (`morphogen.variants`: Kurdjumov–Sachs, Nishiyama–Wassermann, Burgers). Every
+unit — a grain, a lamella of a colony, a lath, a film, a plate — is a label with its phase and
+its crystal, so that an FFT simulation of crystal plasticity turns each with its own
+orientation:
+
+```python
+import morphogen as mg
+
+# a dual-phase steel: ferrite and lath martensite (micrometres)
+dp = mg.models.Steel(
+    grain_size={"type": "lognormal", "mean": 20.0, "std": 4.0},
+    fractions={"ferrite": 0.8, "martensite": 0.2},
+    packet_size=6.0, block_width=1.5, sub_block_width=0.75, lath_width=0.2,
+    film_thickness=0.02,  # retained austenite between the laths
+)
+steel = dp.generate(mg.Domain.cube(60.0, periodic=True), seed=1)
+print(dp.theory())  # the fractions of the phases
+labels = steel.labels(shape=200)  # grains, laths, films: one crystal each
+crystals = steel.orientations  # Bunge angles of the labels
+# pearlite, bainite: colonies of lamellae, sheaves with films or inclined carbides
+ferrite_pearlite = mg.models.Steel(fractions={"ferrite": 0.7, "pearlite": 0.3},
+                                   interlamellar_spacing=0.2, cementite_fraction=0.12)
+lower_bainite = mg.models.Steel(fractions={"bainite": 1.0}, bainite="lower")
+# titanium: colonies of alpha lamellae of the Burgers variants, ribs of beta, alpha at the
+# prior beta boundaries; bimodal, basketweave, equiaxed, martensite
+ti = mg.models.Titanium(microstructure="lamellar", grain_size=150.0, colony_size=50.0,
+                        alpha_thickness=4.0, beta_thickness=1.0, boundary_alpha=3.0)
+# Widmanstätten ferrite growing from allotriomorphs; the octahedral plates of a meteorite
+sideplates = mg.models.Widmanstatten(pattern="sideplates", growth_length=30.0,
+                                     allotriomorph_thickness=4.0)
+octahedrite = mg.models.Widmanstatten(pattern="intersecting", grain_size=100.0,
+                                      plate_thickness=1.0, spacing=5.0)
+
+from morphogen import variants
+
+T, planes = variants.variants("KS")  # the 24 variants and their {111} of the austenite
+print(variants.disorientation_angle("KS", *variants.variant_pairs("KS")[0]))  # 10.53
 ```
 
 ## Strands and ropes

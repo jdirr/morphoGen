@@ -3873,6 +3873,7 @@ morphogen.models: Spinodal
 morphogen.models: SpinodalStructure
 morphogen.models: Spinodoid
 morphogen.models: SpinodoidStructure
+morphogen.models: Steel
 morphogen.models: Strand
 morphogen.models: StrandStructure
 morphogen.models: StrutLattice
@@ -3884,9 +3885,12 @@ morphogen.models: Tessellation
 morphogen.models: TextileStructure
 morphogen.models: TileAssembly
 morphogen.models: TilingField
+morphogen.models: Titanium
+morphogen.models: TransformedStructure
 morphogen.models: TransparentDeadLeaves
 morphogen.models: TransparentDeadLeavesModel
 morphogen.models: Voronoi
+morphogen.models: Widmanstatten
 morphogen.models: WireRope
 morphogen.models: WovenTextile
 morphogen.models: calibrate_seeds
@@ -4883,6 +4887,18 @@ morphogen.models.spinodoid.cone_moments(angles)
 morphogen.models.spinodoid.in_cones(n, angles)
 morphogen.models.spinodoid.level_of_fraction(variant, fraction)
 morphogen.models.spinodoid.rice_surface(second_moments, level)
+morphogen.models.steel.AUSTENITE
+morphogen.models.steel.BAINITE
+morphogen.models.steel.CEMENTITE
+morphogen.models.steel.CONSTITUENTS
+morphogen.models.steel.FERRITE
+morphogen.models.steel.MARTENSITE
+morphogen.models.steel.Steel(grain_size=Constant(value=20.0), fractions=(('ferrite', 0.75), ('pearlite', 0.25)), texture=None, relationship='KS', colony_size=5.0, interlamellar_spacing=Constant(value=0.25), cementite_fraction=0.12, packet_size=8.0, block_width=Constant(value=2.0), sub_block_width=Constant(value=1.0), lath_width=Constant(value=0.25), lath_spread=1.0, film_thickness=0.0, bainite='upper', sheaf_size=6.0, carbide_spacing=0.3, carbide_thickness=0.03, carbide_angle=60.0, allotriomorph_thickness=0.0)
+morphogen.models.steel.Steel.active_phases(self)
+morphogen.models.steel.Steel.constituents(self)
+morphogen.models.steel.Steel.expected_count(self, domain)
+morphogen.models.steel.Steel.generate(self, domain, seed=None)
+morphogen.models.steel.Steel.theory(self, domain=None)
 morphogen.models.strand.DEFAULT_LAYERS
 morphogen.models.strand.DEFAULT_ROPE_STRAND
 morphogen.models.strand.DIRECTIONS
@@ -5088,6 +5104,16 @@ morphogen.models.tiling_field.TilingField.summary(self)
 morphogen.models.tiling_field.TilingField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.tiling_field.VOXELS_PER_CELL
 morphogen.models.tiling_field.default_grid(domain, tiling)
+morphogen.models.titanium.ALPHA
+morphogen.models.titanium.BETA
+morphogen.models.titanium.MARTENSITE
+morphogen.models.titanium.MICROSTRUCTURES
+morphogen.models.titanium.Titanium(microstructure='lamellar', grain_size=Constant(value=200.0), texture=None, colony_size=50.0, alpha_thickness=Constant(value=2.0), beta_thickness=0.3, habit=None, boundary_alpha=0.0, primary_fraction=0.4, boundary_beta=0.5, packet_size=30.0)
+morphogen.models.titanium.Titanium.active_phases(self)
+morphogen.models.titanium.Titanium.constituents(self)
+morphogen.models.titanium.Titanium.expected_count(self, domain)
+morphogen.models.titanium.Titanium.generate(self, domain, seed=None)
+morphogen.models.titanium.Titanium.theory(self, domain=None)
 morphogen.models.tpms.SURFACES
 morphogen.models.tpms.TPMS(surface='gyroid', cell_size=1.0, variant='network', level=None, volume_fraction=None, fraction_gradient=None, gradient_axis=0, cells_around=None, cylinder_axis=2, cylinder_center=None, *, anisotropy=None)
 morphogen.models.tpms.TPMS.expected_count(self, domain)
@@ -5122,6 +5148,26 @@ morphogen.models.tpms.TPMSStructure.voxelize(self, shape=None, *, voxel_size=Non
 morphogen.models.tpms.VARIANTS
 morphogen.models.tpms.fraction_of_level(surface, variant, level, n=128)
 morphogen.models.tpms.level_of_fraction(surface, variant, fraction, n=96)
+morphogen.models.transformed.Constituent(name, kind, volume_fraction=1.0, phase=1, second_phase=2, orientation='random', colony_size=1.0, spacing=0.2, second_fraction=0.1, habit=None, packet_size=1.0, block_width=0.5, sub_block_width=None, lath_width=None, lath_spread=0.0, film_thickness=0.0, film_phase=3, carbide_spacing=0.0, carbide_thickness=0.0, carbide_angle=60.0, carbide_phase=2, pattern='sideplates', plate_thickness=0.1, growth_length=inf, boundary_thickness=0.0, boundary_phase=1, boundary_orientation='random', extra=<factory>)
+morphogen.models.transformed.KINDS
+morphogen.models.transformed.TransformedStructure(domain, parents, constituents, parent_constituent, tables, label_phase, label_orientation, **kwargs)
+morphogen.models.transformed.TransformedStructure.cell_phases
+morphogen.models.transformed.TransformedStructure.contains(self, points)
+morphogen.models.transformed.TransformedStructure.grain_phases
+morphogen.models.transformed.TransformedStructure.implicit_phases(self)
+morphogen.models.transformed.TransformedStructure.label_of(self, points)
+morphogen.models.transformed.TransformedStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.transformed.TransformedStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.transformed.TransformedStructure.n_labels
+morphogen.models.transformed.TransformedStructure.orientations
+morphogen.models.transformed.TransformedStructure.phase_at(self, points)
+morphogen.models.transformed.TransformedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.transformed.TransformedStructure.summary(self)
+morphogen.models.transformed.TransformedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.transformed.assign_constituents(rng, volumes, fractions)
+morphogen.models.transformed.build(domain, parents, parent_g, constituents, rng)
+morphogen.models.transformed.cell_extents(parents)
+morphogen.models.transformed.parent_grains(domain, size, rng, texture=None, packing_fraction=0.35)
 morphogen.models.transparent.TransparentDeadLeaves(domain, centers, radii, values, *, alpha, threshold, mean_value, **kwargs)
 morphogen.models.transparent.TransparentDeadLeaves.contains(self, points)
 morphogen.models.transparent.TransparentDeadLeaves.field(self, shape=None, *, voxel_size=None, grid=None)
@@ -5148,6 +5194,12 @@ morphogen.models.union.PrimitiveUnion.level_set_at(self, points, reach=inf)
 morphogen.models.union.PrimitiveUnion.signed_distance(self, points, band)
 morphogen.models.union.PrimitiveUnion.summary(self)
 morphogen.models.union.PrimitiveUnion.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.widmanstatten.PATTERNS
+morphogen.models.widmanstatten.Widmanstatten(pattern='sideplates', grain_size=Constant(value=100.0), texture=None, relationship='KS', habit=None, plate_thickness=2.0, spacing=Constant(value=10.0), colony_size=30.0, growth_length=None, allotriomorph_thickness=0.0)
+morphogen.models.widmanstatten.Widmanstatten.constituent(self)
+morphogen.models.widmanstatten.Widmanstatten.expected_count(self, domain)
+morphogen.models.widmanstatten.Widmanstatten.generate(self, domain, seed=None)
+morphogen.models.widmanstatten.Widmanstatten.theory(self, domain=None)
 morphogen.morphology: BallUnion
 morphogen.morphology: Chords
 morphogen.morphology: Comparison
@@ -5650,6 +5702,13 @@ morphogen.theory.oriented_covariance(q, rate, covariogram, h, orientation, direc
 morphogen.theory.radial_integral(f, upper)
 morphogen.theory.sphere_covariogram(h, r)
 morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
+morphogen.variants.RELATIONSHIPS
+morphogen.variants.disorientation_angle(name, i, j)
+morphogen.variants.plane_groups(planes)
+morphogen.variants.product_orientations(parent_g, transforms)
+morphogen.variants.relationship(name)
+morphogen.variants.variant_pairs(name)
+morphogen.variants.variants(name)
 morphogen.viz: colormap
 morphogen.viz: decode_png
 morphogen.viz: encode_png

@@ -322,6 +322,22 @@ FAMILIES = [
             ("harmonic", "A harmonic structure: powder particles of 100 um whose shells of "
              "fine grains join into a network around cores of coarse grains, the shells 40 % "
              "of the volume."),
+            ("ferrite_pearlite", "A ferrite-pearlite steel: polygonal ferrite and colonies of "
+             "lamellae of ferrite and cementite in the prior austenite grains, lined with "
+             "allotriomorphs of ferrite."),
+            ("lath_martensite", "Lath martensite: packets on the close-packed planes of the "
+             "prior austenite, blocks of pairs of Kurdjumov-Sachs variants, sub-blocks and "
+             "laths, each with its crystal, and films of retained austenite."),
+            ("titanium_lamellar", "A fully lamellar titanium alloy: colonies of alpha lamellae "
+             "of the Burgers variants of the prior beta grains, ribs of beta between them, "
+             "grain-boundary alpha."),
+            ("titanium_bimodal", "A bimodal titanium alloy: primary alpha grains among grains "
+             "of transformed beta, their fine lamellae of Burgers variants."),
+            ("widmanstatten", "Widmanstätten ferrite: allotriomorphs along the austenite "
+             "boundaries and sideplates growing from them on the habit planes of "
+             "Kurdjumov-Sachs variants."),
+            ("octahedrite", "The Widmanstätten pattern of an iron meteorite: kamacite plates on "
+             "the four {111} planes of a crystal of taenite."),
         ],
     ),
     (
@@ -882,8 +898,9 @@ def _colour_kind(micro, cuts) -> str:
     return "phase"
 
 
-def _rgb(sec, kind: str) -> np.ndarray:
-    """The colours of a section (float, 0 to 255)."""
+def _rgb(sec, kind: str, grain_phases=(1,)) -> np.ndarray:
+    """The colours of a section (float, 0 to 255): of ``grains``, a colour per grain in the
+    phases of the grains (``grain_phases`` of the structure, phase 1 by default)."""
     from morphogen.viz import sections as vs
 
     phase = vs.render(sec, "phase").astype(np.float32)
@@ -892,7 +909,8 @@ def _rgb(sec, kind: str) -> np.ndarray:
     cells = vs.render(sec, "labels", contour=True).astype(np.float32)
     if kind == "labels":
         return cells
-    return np.where((sec.phase == 1)[..., None], cells, phase)
+    grains = np.isin(sec.phase, np.asarray(grain_phases))
+    return np.where(grains[..., None], cells, phase)
 
 
 #: The faces seen: the normal axis, the position of the plane (0: lower face, 1: upper
@@ -949,7 +967,7 @@ def _axonometry(micro, canvas, resolution: int) -> np.ndarray:
         inside = (s >= 0) & (s < 1) & (t >= 0) & (t < 1)
         if not inside.any():
             continue
-        colours = _rgb(sec, kind)
+        colours = _rgb(sec, kind, getattr(micro, "grain_phases", (1,)))
         n_rows, n_cols = colours.shape[:2]
         col = np.clip((s[inside] * n_cols).astype(int), 0, n_cols - 1)
         row = np.clip(((1.0 - t[inside]) * n_rows).astype(int), 0, n_rows - 1)
@@ -992,7 +1010,7 @@ def _flat(micro, canvas, axis: int = 2, fraction: float = 0.5) -> np.ndarray:
     fit = min(width / lengths[0], height / lengths[1])
     n = round(max(lengths[0], lengths[1]) * fit)
     sec = vs.section(micro, axis, fraction, n)
-    colours = _rgb(sec, _colour_kind(micro, [sec]))
+    colours = _rgb(sec, _colour_kind(micro, [sec]), getattr(micro, "grain_phases", (1,)))
     rows, cols = colours.shape[:2]
     out = np.zeros((height, width, 4), dtype=np.uint8)
     top, left = (height - rows) // 2, (width - cols) // 2

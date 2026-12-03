@@ -69,8 +69,17 @@ class HarmonicStructure(Microstructure):
     has_labels = True
     lipschitz = 1.0
 
-    def __init__(self, domain: Domain, particles: Tessellation, shell: float, coarse,
-                 coarse_particle, fine, orientations=None, **kwargs) -> None:  # fmt: skip
+    def __init__(
+        self,
+        domain: Domain,
+        particles: Tessellation,
+        shell: float,
+        coarse,
+        coarse_particle,
+        fine,
+        orientations=None,
+        **kwargs,
+    ) -> None:
         super().__init__(domain, **kwargs)
         self.particles = particles
         self.shell = float(shell)
@@ -78,13 +87,15 @@ class HarmonicStructure(Microstructure):
         self.coarse_particle = np.asarray(coarse_particle, dtype=np.int64).reshape(-1)
         self.fine = np.asarray(fine, dtype=float).reshape(-1, 3)
         n = len(self.coarse) + len(self.fine)
-        self._orientations = (None if orientations is None
-                              else np.asarray(orientations, dtype=float).reshape(n, 3))  # fmt: skip
+        self._orientations = (
+            None if orientations is None else np.asarray(orientations, dtype=float).reshape(n, 3)
+        )
         lower, lengths = domain.lower, domain.lengths
         periodic = bool(domain.periodic)
         self._coarse_tree = periodic_tree(self.coarse, lower, lengths, periodic)[0]
-        self._fine_tree = periodic_tree(self.fine, lower, lengths, periodic)[0] if len(self.fine) \
-            else None  # fmt: skip
+        self._fine_tree = (
+            periodic_tree(self.fine, lower, lengths, periodic)[0] if len(self.fine) else None
+        )
 
     @property
     def n_coarse(self) -> int:
@@ -136,8 +147,9 @@ class HarmonicStructure(Microstructure):
             shell[:] = False
         core = ~shell
         if np.any(core):
-            found = nearest_of_parent(self._coarse_tree, self.coarse_particle, q[core],
-                                      particle[core])  # fmt: skip
+            found = nearest_of_parent(
+                self._coarse_tree, self.coarse_particle, q[core], particle[core]
+            )
             lost = found < 0  # (a particle without germs: the nearest coarse germ)
             if np.any(lost):
                 found[lost] = self._coarse_tree.query(q[core][lost])[1]
@@ -197,8 +209,9 @@ class HarmonicStructure(Microstructure):
         data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
-    def phase_level_set(self, phase: int, shape=None, *, voxel_size=None,
-                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
+    def phase_level_set(
+        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
+    ) -> VoxelImage:
         from morphogen.models.implicit import band_of
 
         phase = int(phase)
@@ -207,8 +220,9 @@ class HarmonicStructure(Microstructure):
         grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
         band = band_of(grid)
         data = self._on_grid(grid, lambda p: self.phase_level_sets_at(p, band)[phase])
-        return VoxelImage.from_grid(data.astype(np.float32), grid, name="level_set",
-                                    metadata=self.image_metadata())  # fmt: skip
+        return VoxelImage.from_grid(
+            data.astype(np.float32), grid, name="level_set", metadata=self.image_metadata()
+        )
 
     def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
@@ -222,27 +236,42 @@ class HarmonicStructure(Microstructure):
         return float(np.mean(self.phase_at(pts) == 2))
 
     def summary(self) -> dict:
-        out = {"n_particles": self.particles.n_cells, "n_coarse_grains": self.n_coarse,
-               "n_fine_grains": self.n_fine, "shell_thickness": self.shell}  # fmt: skip
+        out = {
+            "n_particles": self.particles.n_cells,
+            "n_coarse_grains": self.n_coarse,
+            "n_fine_grains": self.n_fine,
+            "shell_thickness": self.shell,
+        }
         out.update(self.metadata.get("summary", {}))
         return out
 
     def _geometry(self) -> dict:
-        geo = {"particles": self.particles._geometry(), "shell": self.shell,
-               "coarse": self.coarse.tolist(), "coarse_particle": self.coarse_particle.tolist(),
-               "fine": self.fine.tolist()}  # fmt: skip
+        geo = {
+            "particles": self.particles._geometry(),
+            "shell": self.shell,
+            "coarse": self.coarse.tolist(),
+            "coarse_particle": self.coarse_particle.tolist(),
+            "fine": self.fine.tolist(),
+        }
         if self._orientations is not None:
             geo["orientations"] = self._orientations.tolist()
         return geo
 
     @classmethod
     def _from_geometry(cls, domain, geometry, **kwargs):
-        particles = Tessellation._from_geometry(domain, geometry["particles"],
-                                                metadata=(kwargs.get("metadata") or {}).get(
-                                                    "particles"))  # fmt: skip
-        return cls(domain, particles, geometry["shell"], geometry["coarse"],
-                   geometry["coarse_particle"], geometry["fine"], geometry.get("orientations"),
-                   **kwargs)  # fmt: skip
+        particles = Tessellation._from_geometry(
+            domain, geometry["particles"], metadata=(kwargs.get("metadata") or {}).get("particles")
+        )
+        return cls(
+            domain,
+            particles,
+            geometry["shell"],
+            geometry["coarse"],
+            geometry["coarse_particle"],
+            geometry["fine"],
+            geometry.get("orientations"),
+            **kwargs,
+        )
 
 
 @register
@@ -271,8 +300,9 @@ class Harmonic(Model):
     shell_fraction: float | None = param(
         None, doc="The volume fraction of the shells (or shell_thickness)", kind="fraction"
     )
-    fine_grain_size: float = param(0.05, doc="The equivalent diameter of the fine grains",
-                                   unit="length")  # fmt: skip
+    fine_grain_size: float = param(
+        0.05, doc="The equivalent diameter of the fine grains", unit="length"
+    )
     coarse_grain_size: float = param(
         0.3, doc="The equivalent diameter of the coarse grains", unit="length"
     )
@@ -281,8 +311,9 @@ class Harmonic(Model):
         doc="The fraction of the packed spheres of the Laguerre germs of the particles",
         kind="fraction",
     )
-    crystal_orientations: bool = param(True, doc="A crystal orientation for each grain",
-                                       kind="bool")  # fmt: skip
+    crystal_orientations: bool = param(
+        True, doc="A crystal orientation for each grain", kind="bool"
+    )
     texture: OrientationDistribution | None = param(
         None,
         doc="The texture of the orientations (a fibre law; default uniform)",
@@ -309,10 +340,13 @@ class Harmonic(Model):
 
     def _particles(self, domain: Domain, rng) -> Tessellation:
         n = max(1, round(domain.volume / self.mean_particle_volume()))
-        model = Laguerre(n_cells=n if domain.periodic else None,
-                         intensity=None if domain.periodic else n / domain.volume,
-                         radius=self.particle_diameter.scaled(0.5), germs="packing",
-                         packing_fraction=self.packing_fraction)  # fmt: skip
+        model = Laguerre(
+            n_cells=n if domain.periodic else None,
+            intensity=None if domain.periodic else n / domain.volume,
+            radius=self.particle_diameter.scaled(0.5),
+            germs="packing",
+            packing_fraction=self.packing_fraction,
+        )
         return model.generate(domain, rng)
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> HarmonicStructure:
@@ -329,14 +363,14 @@ class Harmonic(Model):
             t = float(np.quantile(depth, self.shell_fraction))
         # the germs: uniform in the shells (fine) and in the cores (coarse), in the domain
         # and, for a window, a margin of a few grains about it
-        margin = 0.0 if domain.periodic else 2.0 * max(self.coarse_grain_size,
-                                                       self.fine_grain_size)  # fmt: skip
+        margin = 0.0 if domain.periodic else 2.0 * max(self.coarse_grain_size, self.fine_grain_size)
         box_lower = lower - margin
         box = lengths + 2.0 * margin
         volume = float(np.prod(box))
         fine = self._germs(rng, particles, box_lower, box, volume, self.fine_grain_size, t, True)
-        coarse = self._germs(rng, particles, box_lower, box, volume, self.coarse_grain_size, t,
-                             False)  # fmt: skip
+        coarse = self._germs(
+            rng, particles, box_lower, box, volume, self.coarse_grain_size, t, False
+        )
         owner = particles.cell_of(coarse) if len(coarse) else np.zeros(0, dtype=np.int64)
         missing = np.setdiff1d(np.arange(particles.n_cells), owner)
         if len(missing):  # a particle without germs in its core: one grain, of its germ
@@ -345,17 +379,31 @@ class Harmonic(Model):
         n = len(coarse) + len(fine)
         orientations = None
         if self.crystal_orientations:
-            orientations = (fibre_orientations(rng, n, self.texture) if self.texture is not None
-                            else random_orientations(rng, n))  # fmt: skip
-        out = HarmonicStructure(domain, particles, t, coarse, owner, fine, orientations,
-                                model=self, seed=seed_info,
-                                metadata={"particles": particles.metadata})  # fmt: skip
+            orientations = (
+                fibre_orientations(rng, n, self.texture)
+                if self.texture is not None
+                else random_orientations(rng, n)
+            )
+        out = HarmonicStructure(
+            domain,
+            particles,
+            t,
+            coarse,
+            owner,
+            fine,
+            orientations,
+            model=self,
+            seed=seed_info,
+            metadata={"particles": particles.metadata},
+        )
         area, _ = particles.cell_complex(whole=False).facet_vectors()
         inside = np.asarray(particles.cell_complex(whole=False).facet_box) == 0
         s_v = float(np.linalg.norm(area[inside], axis=1).sum() / domain.volume)
-        out.metadata["summary"] = {"shell_fraction": out.shell_fraction(20_000, 1),
-                                   "boundary_surface_density": s_v,
-                                   "shell_fraction_first_order": 2.0 * t * s_v}  # fmt: skip
+        out.metadata["summary"] = {
+            "shell_fraction": out.shell_fraction(20_000, 1),
+            "boundary_surface_density": s_v,
+            "shell_fraction_first_order": 2.0 * t * s_v,
+        }
         return out
 
     @staticmethod
@@ -379,9 +427,11 @@ class Harmonic(Model):
         """The shell fraction of spherical particles of the diameters of the particles,
         ``1 - E[(D - 2t)³] / E[D³]``; the mean volumes of the grains; the number of particles
         per unit volume."""
-        out = {"particle_density": 1.0 / self.mean_particle_volume(),
-               "fine_grain_volume": math.pi * self.fine_grain_size**3 / 6.0,
-               "coarse_grain_volume": math.pi * self.coarse_grain_size**3 / 6.0}  # fmt: skip
+        out = {
+            "particle_density": 1.0 / self.mean_particle_volume(),
+            "fine_grain_volume": math.pi * self.fine_grain_size**3 / 6.0,
+            "coarse_grain_volume": math.pi * self.coarse_grain_size**3 / 6.0,
+        }
         if self.shell_thickness is not None:
             t = self.shell_thickness
             d = self.particle_diameter

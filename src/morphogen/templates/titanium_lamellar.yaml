@@ -1,0 +1,24 @@
+# A fully lamellar titanium alloy (Ti-6Al-4V cooled slowly from the beta field): prior beta
+# grains of about 150 um, colonies of parallel alpha lamellae of one Burgers variant each,
+# separated by ribs of retained beta of the orientation of the parent, and grain-boundary
+# alpha along the prior beta boundaries. Phases: 1 alpha, 2 beta. Lengths in micrometres.
+model:
+  type: titanium
+  microstructure: lamellar
+  grain_size: {type: lognormal, mean: 150.0, std: 30.0}
+  colony_size: 50.0
+  alpha_thickness: {type: lognormal, mean: 4.0, std: 0.8}
+  beta_thickness: 1.0
+  boundary_alpha: 3.0
+domain:
+  size: 300.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/titanium_lamellar
+  name: lamellar
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

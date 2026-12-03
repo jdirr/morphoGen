@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 1.280 |
+| Version | 1.283 |
 | Date | 2026-12-03 |
 | Author | @jdirr |
 | Status | Version 1.1 **validated** on 2026-10-21. The later versions, proposed, are listed in the change log (§13); changes go through pull requests that update this file and its change log. |
@@ -395,6 +395,12 @@ centred on morphological modelling.
 | Delivered | FR-G49 (`superalloy`, the template `superalloy`, [theory.md](theory.md) §167): superellipsoids of an exponent on the sites of a cubic array of period e + w, the fraction (e/P)³ Γ(1 + 1/p)³/Γ(1 + 3/p) or the channel width from the other, the specific surface by the area of the superellipsoids (`models.particles.superellipsoid_area`), whole cells at a random place of a periodic box or the array of a turned crystal in a window, cuboids scattered in edge and position kept at least `min_channel` apart, N- and P-type rafts as cells several periods long across or along the load, tertiary spheres in the channels by their clearance from the cuboids |
 | Alloys: harmonic structures (2026-12-03) | The bimodal and ordered grain sizes of metals sintered from powders milled at their surface: shells of fine grains joined into a network around cores of coarse grains. |
 | Delivered | FR-G50 (`harmonic`, `models.grains`, the template `harmonic`, [theory.md](theory.md) §168): the particles a Laguerre tessellation of packed spheres of a law of diameters, the shell of each the layer of its cell within a thickness of its boundary (or the thickness of a fraction, the quantile of the distances to the boundaries), the fine grains the Voronoi cells of germs of their intensity in the shells, the coarse grains those of the germs of each core, divided among the germs of its own particle; orientations per grain; the phases 1 (cores) and 2 (shells) with their exact implicit functions; the first order 2 t S_V of the measured boundaries and the fraction of spherical particles |
+| Alloys: steels (2026-12-03) | The microstructures of steels in their prior austenite grains: ferrite, pearlite in colonies of lamellae, lath martensite (packets, blocks, sub-blocks, laths, films), upper and lower bainite, retained austenite, allotriomorphs; every unit with its crystal, the variants of Kurdjumov–Sachs or Nishiyama–Wassermann in their prior grain. |
+| Delivered | FR-G51 (`steel`, `variants`, `models.transformed`, the templates `ferrite_pearlite` and `lath_martensite`, [theory.md](theory.md) §169–170): the relationships KS, NW and Burgers and their variants (classes up to the symmetries of the product, groups of a parent plane, pairs of the smallest disorientation), polycrystals whose parents take constituents by volume: grains, colonies of lamellae, the hierarchy of laths with films and inclined carbides, plates, boundary layers; labels and phases at any point, the functions of the phases from the voxels; the fractions of the phases in closed form |
+| Alloys: titanium alloys (2026-12-03) | The microstructures of titanium alloys in their prior β grains: lamellar colonies and basketweave of the Burgers variants with ribs of β and grain-boundary α, bimodal, equiaxed, α' martensite, β. |
+| Delivered | FR-G52 (`titanium`, the templates `titanium_lamellar` and `titanium_bimodal`, [theory.md](theory.md) §171): colonies of α lamellae of one Burgers variant each on the {110} of the β parallel to their basal plane (or a habit family), ribs of β of the crystal of the parent, grain-boundary α of a variant; basketweave colonies of a few lamellae; primary α among transformed β; intergranular β; α' in packets; the fraction of β in closed form |
+| Alloys: Widmanstätten structures (2026-12-03) | Plates of a product on the habit planes of their parent grains: sideplates grown from the boundaries (Widmanstätten ferrite), plates of every plane of a family across the grains (the octahedrites of iron meteorites), allotriomorphs. |
+| Delivered | FR-G53 (`widmanstatten`, the templates `widmanstatten` and `octahedrite`, [theory.md](theory.md) §172): colonies of parallel plates of a thickness and spacing on the habit planes of the variants of a relationship (KS, NW, Burgers) or of a family, within a growth length of the boundaries; the intersecting families of a habit family, each of a variant on its plane; allotriomorphs along the boundaries |
 
 ## 4. Scope
 
@@ -480,6 +486,9 @@ version, 0.1).
 | FR-G48 | Precipitates in a matrix: particles of a shape (spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, polyhedra) of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner among them) and of aspect ratios, oriented at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions or by a law of their axes, placed at random with a smallest distance between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form | S | 1d |
 | FR-G49 | The γ/γ' structure of nickel-based superalloys: rounded cuboids (superellipsoids) of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in size and position with a smallest channel; rafts across or along a load; tertiary γ' in the channels; the fraction, channel width and specific surface in closed form | S | 1d |
 | FR-G50 | Harmonic structures: powder particles of a law of diameters whose shells of fine grains, of a thickness or a volume fraction, join into a network around cores of coarse grains, each core divided among its own grains; crystal orientations per grain; the shell fraction to first order and for spherical particles | S | 1d |
+| FR-G51 | Steels: prior austenite grains of a law of sizes, each ferrite, pearlite (colonies of lamellae of a spacing and a cementite fraction), lath martensite (packets on the close-packed planes, blocks of variant pairs, sub-blocks, laths, films of retained austenite), upper or lower bainite (sheaves, films or inclined carbides) or retained austenite in given fractions, with allotriomorphs; every unit with its crystal, the variants of Kurdjumov–Sachs or Nishiyama–Wassermann of its prior grain | S | 1d |
+| FR-G52 | Titanium alloys: prior β grains of a law of sizes transformed into lamellar colonies or basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (α with intergranular β), α' martensite or β; every unit with its crystal | S | 1d |
+| FR-G53 | Widmanstätten structures: plates of a thickness and spacing on the habit planes of the variants of a relationship or of a family of the parent grains, as sideplates grown within a length of the boundaries or as the intersecting plates of every plane of the family; allotriomorphs along the boundaries | S | 1d |
 
 ### 5.2 Representations
 
@@ -1502,6 +1511,9 @@ Packages: `models`, `kernels`, `analysis`, `rve`, `mesh`, `homogenization`, `io`
 | 1.278 | 2026-12-03 | Alloys: precipitates of every shape on the variants of the crystal of their matrix, placed with an exact gap; convex particles and their packing (FR-G48, §3.12) |
 | 1.279 | 2026-12-03 | Alloys: the γ/γ' structure of nickel-based superalloys, its rafts and tertiary γ' (FR-G49, §3.12) |
 | 1.280 | 2026-12-03 | Alloys: harmonic structures, networks of fine grains around cores of coarse grains (FR-G50, §3.12) |
+| 1.281 | 2026-12-03 | Alloys: steels (ferrite, pearlite, lath martensite, bainite, retained austenite) and the variants of their orientation relationships (FR-G51, §3.12) |
+| 1.282 | 2026-12-03 | Alloys: titanium alloys, lamellar, basketweave, bimodal, equiaxed, martensitic (FR-G52, §3.12) |
+| 1.283 | 2026-12-03 | Alloys: Widmanstätten sideplates and the intersecting plates of octahedrites (FR-G53, §3.12) |
 
 ## 14. References
 

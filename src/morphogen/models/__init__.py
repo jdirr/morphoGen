@@ -96,6 +96,14 @@
                              channels of a width; rafted; tertiary precipitates
 ``harmonic``                 Harmonic structures: powder particles with shells of fine grains
                              joined into a network around cores of coarse grains
+``steel``                    Steels: ferrite, pearlite (colonies of lamellae), lath martensite
+                             (packets, blocks, sub-blocks, laths, films), bainite and retained
+                             austenite in prior austenite grains, with the variants of KS or NW
+``titanium``                 Titanium alloys: lamellar colonies and basketweave of the Burgers
+                             variants of the prior beta grains, bimodal, equiaxed, martensite
+``widmanstatten``            Widmanstätten plates on the habit planes of their parent grains:
+                             sideplates grown from the boundaries, or the intersecting plates
+                             of a family (octahedrites), allotriomorphs
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -174,14 +182,18 @@ from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
+from morphogen.models.steel import Steel
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.superalloy import Superalloy
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
 from morphogen.models.textile import TextileStructure, WovenTextile
 from morphogen.models.tiling_field import TilingField
+from morphogen.models.titanium import Titanium
 from morphogen.models.tpms import TPMS, TPMSLayers, TPMSLayersStructure, TPMSStructure
+from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.widmanstatten import Widmanstatten
 
 __all__ = [
     "EBSD",
@@ -270,6 +282,7 @@ __all__ = [
     "SpinodalStructure",
     "Spinodoid",
     "SpinodoidStructure",
+    "Steel",
     "Strand",
     "StrandStructure",
     "StrutLattice",
@@ -281,9 +294,12 @@ __all__ = [
     "TextileStructure",
     "TileAssembly",
     "TilingField",
+    "Titanium",
+    "TransformedStructure",
     "TransparentDeadLeaves",
     "TransparentDeadLeavesModel",
     "Voronoi",
+    "Widmanstatten",
     "WireRope",
     "WovenTextile",
     "calibrate_seeds",

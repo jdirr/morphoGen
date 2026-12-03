@@ -236,8 +236,9 @@ class Superalloy(Model):
             box = np.asarray(domain.lengths, dtype=float)
             counts = np.maximum(1, np.round(box / (r * P))).astype(int)
             cell = box / counts
-            idx = np.stack(np.meshgrid(*[np.arange(k) for k in counts], indexing="ij"),
-                           axis=-1).reshape(-1, 3)  # fmt: skip
+            idx = np.stack(
+                np.meshgrid(*[np.arange(k) for k in counts], indexing="ij"), axis=-1
+            ).reshape(-1, 3)
             shift = rng.random(3) * cell  # the array at a random place of the box
             sites = np.asarray(domain.lower) + np.mod((idx + 0.5) * cell + shift, box)
             if self.channel_width is not None:  # the channels kept, the fraction adjusted
@@ -250,8 +251,9 @@ class Superalloy(Model):
             reach = float(np.linalg.norm(cell)) + float(self.edge.upper())
             half = 0.5 * float(np.linalg.norm(domain.lengths)) + reach
             m = np.ceil(half / cell).astype(int)
-            idx = np.stack(np.meshgrid(*[np.arange(-k, k + 1) for k in m], indexing="ij"),
-                           axis=-1).reshape(-1, 3)  # fmt: skip
+            idx = np.stack(
+                np.meshgrid(*[np.arange(-k, k + 1) for k in m], indexing="ij"), axis=-1
+            ).reshape(-1, 3)
             sites = np.asarray(domain.center) + ((idx + 0.5) * cell) @ axes.T
             sites = sites[domain.distance_to_box(sites) <= reach]
             sides = cell - w
@@ -264,15 +266,21 @@ class Superalloy(Model):
         if np.any(room <= 0):
             raise ValueError("superalloy: the disorder and min_channel leave no room in the cells")
         sides_i = np.minimum(np.asarray(sides)[None, :] * (edges / e_mean)[:, None], room[None, :])
-        clipped = int(np.sum(np.any(np.asarray(sides)[None, :] * (edges / e_mean)[:, None]
-                                    > room[None, :], axis=1)))  # fmt: skip
+        clipped = int(
+            np.sum(
+                np.any(
+                    np.asarray(sides)[None, :] * (edges / e_mean)[:, None] > room[None, :], axis=1
+                )
+            )
+        )
         centres = sites + ((rng.random((n, 3)) - 0.5) * (2.0 * jitter)) @ axes.T
         code = K.BOX if math.isinf(self.exponent) else K.SUPERELLIPSOID
         params = np.empty((n, 4))
         params[:, :3] = 0.5 * sides_i
         params[:, 3] = 0.0 if math.isinf(self.exponent) else float(self.exponent)
-        bodies = Bodies.single(centres, np.broadcast_to(axes, (n, 3, 3)).copy(), np.ones(n),
-                               code, params)  # fmt: skip
+        bodies = Bodies.single(
+            centres, np.broadcast_to(axes, (n, 3, 3)).copy(), np.ones(n), code, params
+        )
         parts = [bodies]
         if self.tertiary_fraction > 0:
             parts.append(self._tertiary(rng, domain, bodies))
@@ -281,19 +289,31 @@ class Superalloy(Model):
             keep = domain.distance_to_box(all_bodies.centers) <= all_bodies.body_radii()
             all_bodies = all_bodies.subset(keep)
         crystal = (0.0, 0.0, 0.0) if self.crystal is None else tuple(self.crystal)
-        summary = {"n_cuboids": int(np.sum(all_bodies.phases == 1)) if len(parts) == 1
-                   or self.tertiary_phase == 2 else len(bodies), "period": P,
-                   "channel_width": w, "cell": [float(c) for c in cell],
-                   "offset": [float(c) for c in shift]}  # fmt: skip
+        summary = {
+            "n_cuboids": int(np.sum(all_bodies.phases == 1))
+            if len(parts) == 1 or self.tertiary_phase == 2
+            else len(bodies),
+            "period": P,
+            "channel_width": w,
+            "cell": [float(c) for c in cell],
+            "offset": [float(c) for c in shift],
+        }
         if clipped:
             summary["clipped"] = clipped
         if domain.periodic:
             summary["volume_fraction"] = float(bodies.volumes().sum() / domain.volume)
             if self.tertiary_fraction > 0:
                 summary["tertiary_fraction"] = float(parts[1].volumes().sum() / domain.volume)
-        return ParticleStructure(domain, all_bodies, 0, crystal,
-                                 np.tile(crystal, (len(all_bodies), 1)), model=self,
-                                 seed=seed_info, metadata={"summary": summary})  # fmt: skip
+        return ParticleStructure(
+            domain,
+            all_bodies,
+            0,
+            crystal,
+            np.tile(crystal, (len(all_bodies), 1)),
+            model=self,
+            seed=seed_info,
+            metadata={"summary": summary},
+        )
 
     def _tertiary(self, rng, domain: Domain, cuboids: Bodies) -> Bodies:
         """Spheres of tertiary γ' in the channels: random sequential addition among
@@ -313,9 +333,13 @@ class Superalloy(Model):
         k = int(np.searchsorted(cum, target))
         d = np.sort(d[: max(k, 1)])[::-1]
         m = len(d)
-        spheres = Bodies.single(np.zeros((m, 3)), np.broadcast_to(np.eye(3), (m, 3, 3)),
-                                np.full(m, self.tertiary_phase), K.SPHERE,
-                                np.c_[0.5 * d, 0.5 * d, 0.5 * d, np.zeros(m)])  # fmt: skip
+        spheres = Bodies.single(
+            np.zeros((m, 3)),
+            np.broadcast_to(np.eye(3), (m, 3, 3)),
+            np.full(m, self.tertiary_phase),
+            K.SPHERE,
+            np.c_[0.5 * d, 0.5 * d, 0.5 * d, np.zeros(m)],
+        )
         box = np.asarray(box_domain.lengths, dtype=float)
         lower = np.asarray(box_domain.lower, dtype=float)
         cubes = ParticleStructure(box_domain, cuboids)
@@ -334,14 +358,22 @@ class Superalloy(Model):
         def in_channels(rng, i, k):
             ok = np.flatnonzero(clearance >= 0.5 * d[i] + self.min_channel)
             if not len(ok):
-                raise ValueError("superalloy: the tertiary precipitates are too large for the "
-                                 "channels")  # fmt: skip
+                raise ValueError(
+                    "superalloy: the tertiary precipitates are too large for the channels"
+                )
             return pool[ok[rng.integers(0, len(ok), k)]]
 
-        centres = random_addition(spheres, box, periodic=bool(domain.periodic),
-                                  gap=self.min_channel, rng=rng, max_attempts=10_000 * m,
-                                  order=np.arange(m), candidates=in_channels,
-                                  per_body=20_000)  # fmt: skip
+        centres = random_addition(
+            spheres,
+            box,
+            periodic=bool(domain.periodic),
+            gap=self.min_channel,
+            rng=rng,
+            max_attempts=10_000 * m,
+            order=np.arange(m),
+            candidates=in_channels,
+            per_body=20_000,
+        )
         spheres.centers = lower + centres
         return spheres
 

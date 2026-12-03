@@ -24,7 +24,7 @@ them by these numbers (§75); by theme:
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
-| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures |
+| Alloys, granular and cracked media | [§165](#165-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§166](#166-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§167](#167-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§168](#168-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§169](#169-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§170](#170-microstructures-of-steels-modelssteel) Steels, [§171](#171-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§172](#172-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures |
 
 ## 1. Boolean models
 
@@ -17788,6 +17788,160 @@ across the faces of the box (99 % of them in one component) and the cores as man
 the particles; the functions of the two phases of their signs, 1-Lipschitz; the geometry back
 from its dictionary.
 
+## 169. Orientation relationships and polycrystals transformed into finer units (`variants`, `models.transformed`)
+
+**Relationships and variants.** A phase that forms inside a parent crystal keeps a relationship
+with it: a plane and a direction of the parent parallel to a plane and a direction of the
+product, $(hkl)_p \parallel (hkl)_c$, $[uvw]_p \parallel [uvw]_c$. The rotation $T$ from the
+axes of the parent to those of the product ($v_c = T v_p$) takes the orthonormal frame
+$(d, n \times d, n)$ of the parent pair onto that of the product pair. Each rotation $S$ of
+the point group of the parent (24 for the cube) gives a variant $T S$; two variants are one
+crystal when $T S' = C\,T S$ for a rotation $C$ of the point group of the product (the 24 of
+the cube, the 12 of the hexagonal prism): the variants are the classes, found by their
+disorientations ($\min_C \arccos((\mathrm{tr}(C\,T_i T_j^T) - 1)/2)$, zero for one class).
+In a parent of orientation $g_p$ (crystal $= g$ sample), variant $i$ is the crystal
+$g_c = T_i g_p$, and its parent plane is $S_i^T n_p$. The relationships of `variants`:
+
+* Kurdjumov–Sachs (KS): $\{111\}_\gamma \parallel \{011\}_\alpha$,
+  $\langle\bar101\rangle_\gamma \parallel \langle\bar1\bar11\rangle_\alpha$: 24 variants, in
+  four close-packed groups of six (one $\{111\}_\gamma$ each), each group in three pairs of
+  the smallest disorientation, 10.53°; from one variant the others lie at 10.53, 14.88,
+  20.61, 21.06, 47.11, 49.47, 50.51, 51.73, 57.21 and 60° (Morito et al. 2003);
+* Nishiyama–Wassermann (NW): $\{111\}_\gamma \parallel \{011\}_\alpha$,
+  $\langle\bar211\rangle_\gamma \parallel \langle0\bar11\rangle_\alpha$: 12 variants;
+* Burgers: $\{110\}_\beta \parallel (0001)_\alpha$,
+  $\langle\bar1\bar11\rangle_\beta \parallel \langle11\bar20\rangle_\alpha$: 12 variants of the
+  hexagonal α in the β of titanium alloys, two on each of the six $\{110\}_\beta$.
+
+**Transformed polycrystals.** The parent grains are the cells of a Laguerre tessellation of
+packed spheres of a law of equivalent diameters (a Voronoi tessellation for fewer than
+thirty grains), of uniform crystals or of a texture. Each takes a constituent so that the
+volumes of the parents of each come close to its fraction (the parents in a random order,
+each to the constituent furthest below its share of the volume assigned so far; their
+volumes those of the exact cells). The geometry of a parent is that of its points seen from
+its germ (the nearest periodic images), and its units are:
+
+* a **grain** of a phase, of a random crystal, the parent's or a variant of it;
+* **colonies of lamellae**: the parent divided among germs uniform in it (intensity
+  $6/\pi D^3$, $D$ the size of the colonies; the nearest germ of the same parent,
+  `models.grains`), each colony of a unit normal $n$, a spacing $\lambda$ (a law per
+  colony) and a random phase $\varphi$; a point at $s = n\cdot(x - c)/\lambda + \varphi$ is of
+  the second phase when $|\,s - \lfloor s\rfloor - \tfrac12| < f/2$: the fraction $f$ of the
+  second phase, the period $\lambda$;
+* **laths** (Morito et al. 2003, 2006): the parent divided into packets, each of a group of
+  variants on one close-packed plane of the parent, its slabs along the normal of that plane
+  across the extent of the parent's cell: blocks of widths of a law, each of a pair of the
+  group (the pairs of consecutive blocks different), divided into sub-blocks of the two
+  variants of the pair in turn, divided into laths (each its own label, its crystal the
+  variant turned by a normal law of small angles); the slabs are found by a binary search in
+  the boundaries of all the packets laid end to end along one axis. Films of a phase
+  occupy the points within half their thickness of a boundary between two laths, and
+  platelets of carbides the slabs of a second family inside the laths, its normal at an
+  angle to that of the packet about a random axis of its plane;
+* **plates**: colonies of plates (as the lamellae, each colony of a variant: its normal the
+  habit plane of the variant) in the points within a growth length of the boundaries of the
+  parent, the rest of the parent untransformed; or the plates of every plane of a family
+  across the whole parent, each family at a random offset (intersecting plates);
+* a **layer** along the boundaries of the parent: the points within half its thickness of a
+  face shared with another parent (§22).
+
+Each unit is a label with its phase and crystal; the labels and phases are computed at any
+point, the functions of the phases are the signed distances of the voxels of each phase to
+those of the others (the interfaces half a voxel from the centres), clipped to four voxels.
+
+Validated in `tests/test_transformed.py`: the 24, 12 and 12 variants of KS, NW and Burgers,
+their groups (four of six, four of three, six of two), the twelve KS pairs at 10.53°, the
+disorientations of KS from one variant those of Morito et al. (2003), each relationship
+taking its pair of the parent onto that of the product; the labels of the points those of
+the images, the functions of the phases of the signs of the voxels, the geometry back from
+its dictionary, the errors.
+
+## 170. Microstructures of steels (`models.steel`)
+
+The constituents of a steel are the products of the decomposition of its austenite
+(Bhadeshia & Honeycombe 2017), each a constituent of §169 in the prior austenite grains:
+
+* **ferrite**: a polygonal grain of a random crystal;
+* **pearlite**: colonies of lamellae of ferrite and cementite, of a random normal and
+  crystal each, of an interlamellar spacing (a law per colony) and the fraction of
+  cementite of the lever rule between ferrite and cementite, $(c - 0.02)/(6.67 - 0.02)$,
+  0.12 at the eutectoid (0.8 %);
+* **lath martensite**: packets on the four $\{111\}$ of the austenite, blocks of pairs of
+  KS (or NW) variants, sub-blocks of the two variants in turn and laths, the hierarchy of
+  Morito et al. (2003, 2006): blocks of 1 to 2 μm, laths of 0.2 μm in low-carbon steels;
+  films of retained austenite between the laths, of the crystal of the parent;
+* **bainite**: sheaves of laths of bainitic ferrite of one variant each (a packet of one
+  block of one sub-block); upper bainite with films of cementite between the laths, lower
+  bainite with platelets of cementite inside them, inclined at 60° to their plane;
+* **retained austenite**: a block of the crystal of the parent.
+
+Grains of pearlite and of bainite may be lined with allotriomorphs of ferrite. The phases: 1
+ferrite, 2 cementite, 3 martensite, 4 bainitic ferrite, 5 austenite. The theory gives the
+fractions of the phases of the fractions of the constituents: pearlite $f_P(1 - f_\theta)$ of
+ferrite and $f_P f_\theta$ of cementite, the films $t/w$ of the laths of width $w$ (to first
+order), the carbides of lower bainite $t_c/s_c$ of its laths (thickness over spacing), the
+allotriomorphs left out.
+
+Validated in `tests/test_transformed.py`: a pearlitic steel at the fraction of cementite of
+its colonies within 0.01, along the normal of a colony the cementite and ferrite in
+alternation, $f\lambda$ and $(1 - f)\lambda$ long; lath martensite whose laths are each a KS
+variant of their prior grain (within round-off), the laths of a packet of one close-packed
+group, the normal of the packet the plane of the group, films of austenite at $t/w$ within
+0.03 and the theory; lower bainite whose carbides make 60° with the plane of their laths, at
+the fraction $t_c/s_c$.
+
+## 171. Microstructures of titanium alloys (`models.titanium`)
+
+The α (hexagonal) of titanium alloys forms in their β (body-centred cubic) in the variants of
+Burgers' relationship (Lütjering & Williams 2007), each a constituent of §169 in the prior β
+grains:
+
+* **lamellar** (colony): colonies of parallel α lamellae of one variant, $t_\alpha$ thick (a
+  law), separated by ribs of retained β $t_\beta$ thick, of the crystal of the parent: the
+  period $t_\alpha + t_\beta$ and the fraction of β $t_\beta/(E[t_\alpha] + t_\beta)$; the
+  lamellae on the $\{110\}_\beta$ parallel to the basal plane of their variant (the axis $c$ of
+  the α along their normal), or on the plane of a family nearest it (`habit`); the
+  grain-boundary α along the prior β boundaries, of a Burgers variant of its grain;
+* **basketweave**: colonies of at most six periods, so that the lamellae of many variants
+  interweave;
+* **bimodal** (duplex): a fraction of primary α grains of random crystals among grains of
+  transformed β;
+* **equiaxed**: α grains with a layer of intergranular β along their boundaries;
+* **α' martensite**: plates of the Burgers variants in packets of their $\{110\}$ planes;
+* **β**: β-annealed grains.
+
+The phases: 1 α, 2 β, 3 α'.
+
+Validated in `tests/test_transformed.py`: every α of a lamellar alloy a Burgers variant of
+the β of its colony (within round-off), its axis $c$ along the normal of its lamellae, the
+fraction of β $t_\beta/(t_\alpha + t_\beta)$ within 0.015; bimodal at $(1 - f_p)$ times that
+within 0.02; the intergranular β of an equiaxed alloy at its thickness times the area of the
+boundaries per unit volume within 10 % (the first order of a thin layer).
+
+## 172. Widmanstätten structures (`models.widmanstatten`)
+
+Widmanstätten (1808) saw in etched iron meteorites the octahedral pattern of plates of
+kamacite on the four $\{111\}$ of their taenite; steels (Widmanstätten ferrite in
+austenite), titanium alloys (α in β) and copper alloys form such plates on the habit
+planes of their parent crystal (Bhadeshia & Honeycombe 2017). The model `widmanstatten`
+is the constituent of plates of §169 in parent grains:
+
+* **sideplates**: colonies of parallel plates of thickness $t$, a spacing $s$ apart (a law
+  per colony), each of a variant of the relationship (its normal the parent plane of the
+  variant, or the nearest plane of the habit family), in the points within a growth length
+  $L$ of the boundaries of the parent: the plates grow from the boundaries, lined with
+  allotriomorphs; the fraction of plates is $t/E[s]$ in the region they fill, which is $2LS_V$
+  of the volume to first order;
+* **intersecting**: the plates of every plane of the habit family across the parent, each
+  family at a random offset, of a variant whose parent plane is that of the family.
+
+The phases: 0 the parent, 1 the plates and allotriomorphs.
+
+Validated in `tests/test_transformed.py`: sideplates nowhere farther than their growth length
+from the boundaries, at $t/s$ within 0.02 nearer; the four families of an octahedrite, each
+of a KS variant on its own $\{111\}$, their union between the fraction of independent families
+and the sum of theirs.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -19028,3 +19182,18 @@ See [specification.md](specification.md#14-references). In addition:
 * Vajpai, S. K., Ota, M., Watanabe, T., Maeda, R., Sekiguchi, T., Kusaka, T., Ameyama, K.
   (2016). The development of high performance Ti-6Al-4V alloy via a unique microstructural
   design with bimodal grain size distribution. *Metall. Mater. Trans. A* 46, 903–914.
+
+* Bhadeshia, H. K. D. H., Honeycombe, R. W. K. (2017). *Steels: Microstructure and
+  Properties*, 4th ed. Butterworth-Heinemann.
+* Burgers, W. G. (1934). On the process of transition of the cubic-body-centered
+  modification into the hexagonal-close-packed modification of zirconium. *Physica* 1,
+  561–586.
+* Kurdjumov, G., Sachs, G. (1930). Über den Mechanismus der Stahlhärtung. *Z. Phys.* 64,
+  325–343.
+* Lütjering, G., Williams, J. C. (2007). *Titanium*, 2nd ed. Springer.
+* Morito, S., Tanaka, H., Konishi, R., Furuhara, T., Maki, T. (2003). The morphology and
+  crystallography of lath martensite in Fe-C alloys. *Acta Mater.* 51, 1789–1799.
+* Morito, S., Huang, X., Furuhara, T., Maki, T., Hansen, N. (2006). The morphology and
+  crystallography of lath martensite in alloy steels. *Acta Mater.* 54, 5323–5331.
+* Nishiyama, Z. (1934). X-ray investigation of the mechanism of the transformation from face
+  centred cubic lattice to body centred cubic. *Sci. Rep. Tohoku Univ.* 23, 637–664.

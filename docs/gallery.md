@@ -1140,6 +1140,150 @@ morphogen run harmonic.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-ferrite-pearlite
+
+```{image} _static/gallery/ferrite_pearlite.png
+:alt: ferrite_pearlite
+:loading: lazy
+```
+
+**`ferrite_pearlite`** — A ferrite-pearlite steel: polygonal ferrite and colonies of lamellae of ferrite and cementite in the prior austenite grains, lined with allotriomorphs of ferrite.
+
+```bash
+morphogen template ferrite_pearlite -o ferrite_pearlite.yaml
+morphogen run ferrite_pearlite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/ferrite_pearlite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-lath-martensite
+
+```{image} _static/gallery/lath_martensite.png
+:alt: lath_martensite
+:loading: lazy
+```
+
+**`lath_martensite`** — Lath martensite: packets on the close-packed planes of the prior austenite, blocks of pairs of Kurdjumov-Sachs variants, sub-blocks and laths, each with its crystal, and films of retained austenite.
+
+```bash
+morphogen template lath_martensite -o lath_martensite.yaml
+morphogen run lath_martensite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/lath_martensite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-titanium-lamellar
+
+```{image} _static/gallery/titanium_lamellar.png
+:alt: titanium_lamellar
+:loading: lazy
+```
+
+**`titanium_lamellar`** — A fully lamellar titanium alloy: colonies of alpha lamellae of the Burgers variants of the prior beta grains, ribs of beta between them, grain-boundary alpha.
+
+```bash
+morphogen template titanium_lamellar -o titanium_lamellar.yaml
+morphogen run titanium_lamellar.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/titanium_lamellar.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-titanium-bimodal
+
+```{image} _static/gallery/titanium_bimodal.png
+:alt: titanium_bimodal
+:loading: lazy
+```
+
+**`titanium_bimodal`** — A bimodal titanium alloy: primary alpha grains among grains of transformed beta, their fine lamellae of Burgers variants.
+
+```bash
+morphogen template titanium_bimodal -o titanium_bimodal.yaml
+morphogen run titanium_bimodal.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/titanium_bimodal.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-widmanstatten
+
+```{image} _static/gallery/widmanstatten.png
+:alt: widmanstatten
+:loading: lazy
+```
+
+**`widmanstatten`** — Widmanstätten ferrite: allotriomorphs along the austenite boundaries and sideplates growing from them on the habit planes of Kurdjumov-Sachs variants.
+
+```bash
+morphogen template widmanstatten -o widmanstatten.yaml
+morphogen run widmanstatten.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/widmanstatten.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-octahedrite
+
+```{image} _static/gallery/octahedrite.png
+:alt: octahedrite
+:loading: lazy
+```
+
+**`octahedrite`** — The Widmanstätten pattern of an iron meteorite: kamacite plates on the four {111} planes of a crystal of taenite.
+
+```bash
+morphogen template octahedrite -o octahedrite.yaml
+morphogen run octahedrite.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/octahedrite.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Foams and lattices

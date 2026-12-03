@@ -274,6 +274,43 @@ CONFIGS = {
         },
         True,
     ),
+    "steel": (
+        {
+            "grain_size": 3.0,
+            "fractions": {"ferrite": 0.4, "pearlite": 0.3, "martensite": 0.3},
+            "colony_size": 1.5,
+            "interlamellar_spacing": 0.3,
+            "packet_size": 1.5,
+            "block_width": 0.6,
+            "sub_block_width": 0.3,
+            "lath_width": 0.15,
+            "film_thickness": 0.02,
+            "allotriomorph_thickness": 0.2,
+        },
+        True,
+    ),
+    "titanium": (
+        {
+            "microstructure": "lamellar",
+            "grain_size": 4.0,
+            "colony_size": 2.0,
+            "alpha_thickness": 0.4,
+            "beta_thickness": 0.1,
+            "boundary_alpha": 0.2,
+        },
+        True,
+    ),
+    "widmanstatten": (
+        {
+            "grain_size": 4.0,
+            "plate_thickness": 0.3,
+            "spacing": 1.0,
+            "colony_size": 2.0,
+            "growth_length": 1.5,
+            "allotriomorph_thickness": 0.3,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

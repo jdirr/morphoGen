@@ -1,0 +1,25 @@
+# Widmanstätten ferrite in austenite: allotriomorphs of ferrite along the boundaries of the
+# austenite grains, and colonies of sideplates growing from them into the grains on the habit
+# planes of Kurdjumov-Sachs variants, within 30 um of the boundaries. Phases: 0 the parent
+# austenite, 1 the ferrite. Lengths in micrometres.
+model:
+  type: widmanstatten
+  pattern: sideplates
+  grain_size: {type: lognormal, mean: 120.0, std: 20.0}
+  relationship: KS
+  plate_thickness: 3.0
+  spacing: {type: uniform, low: 8.0, high: 12.0}
+  colony_size: 30.0
+  growth_length: 30.0
+  allotriomorph_thickness: 4.0
+domain:
+  size: 250.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/widmanstatten
+  name: sideplates
+  image: [vti]
+analysis: [volume_fraction]

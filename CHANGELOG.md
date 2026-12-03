@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+* Steels, titanium alloys and Widmanstätten structures: polycrystals transformed into finer
+  units (the models `steel`, `titanium` and `widmanstatten`; [docs/models.md](docs/models.md#steels-titanium-alloys-and-widmanstätten-structures),
+  [docs/theory.md](docs/theory.md) §169–172). The orientation relationships of
+  Kurdjumov–Sachs, Nishiyama–Wassermann and Burgers and their variants (`morphogen.variants`:
+  24, 12 and 12, their groups of a parent plane, the pairs of the smallest disorientation).
+  Parent grains of a law of sizes and of their crystals, each taking a constituent by volume
+  (`morphogen.models.transformed`): grains, colonies of lamellae, the hierarchy of lath
+  martensite (packets on the close-packed planes, blocks of variant pairs, sub-blocks, laths,
+  films between them, inclined carbides), plates on habit planes, layers along the boundaries;
+  every unit a label with its phase and crystal, for the crystal plasticity of the
+  realizations. Steels: ferrite, pearlite, lath martensite, upper and lower bainite, retained
+  austenite, allotriomorphs. Titanium alloys: lamellar colonies and basketweave of the Burgers
+  variants with ribs of β and grain-boundary α, bimodal, equiaxed, α' martensite, β.
+  Widmanstätten structures: sideplates grown from the boundaries and the intersecting plates of
+  octahedrites. The fractions of the phases in closed form. The templates `ferrite_pearlite`,
+  `lath_martensite`, `titanium_lamellar`, `titanium_bimodal`, `widmanstatten` and
+  `octahedrite`, their cards in the gallery (the grains of every phase of their units
+  coloured).
+
 * Harmonic structures (the model `harmonic`; [docs/models.md](docs/models.md#harmonic-structures),
   [docs/theory.md](docs/theory.md) §168): the bimodal and ordered grain sizes of metals sintered
   from powders milled at their surface (Ameyama and coworkers). The particles of the powder are
