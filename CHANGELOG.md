@@ -3,7 +3,7 @@
 ## Unreleased
 
 * Discrete assemblies (the model `granular`; [docs/models.md](docs/models.md#granular-assemblies),
-  [docs/theory.md](docs/theory.md) §177): packings of grains of a law of equivalent diameters
+  [docs/theory.md](docs/theory.md) §183): packings of grains of a law of equivalent diameters
   and of a shape or a mixture of shapes — the convex shapes of the particle engine (spheres,
   ellipsoids, cuboids, cylinders, the Platonic solids and other polyhedra) and grains of arms
   (jacks, the knucklebones of the game: three orthogonal capsules, their volume in closed form;
@@ -15,7 +15,7 @@
 
 * Pre-cracked media and topologically interlocked layers (the models `cracks` and
   `interlocking`; [docs/models.md](docs/models.md#cracked-and-interlocked-media),
-  [docs/theory.md](docs/theory.md) §175–176). Networks of cracks as in rocks, concretes and
+  [docs/theory.md](docs/theory.md) §181–182). Networks of cracks as in rocks, concretes and
   ceramics: flat oblate spheroids (penny-shaped or elliptic), discs or polygonal prisms of a
   law of diameters and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a
   crack density, an area per unit volume or a number, as a Poisson network or apart; the
@@ -35,7 +35,7 @@
 
 * Microstructures of solidification (the model `dendrites`;
   [docs/models.md](docs/models.md#dendrites-and-cells-of-solidification),
-  [docs/theory.md](docs/theory.md) §174): columnar dendrites (trunks at the density of a
+  [docs/theory.md](docs/theory.md) §180): columnar dendrites (trunks at the density of a
   hexagonal array of the primary spacing, in columnar grains of one crystal each, their
   secondary and tertiary arms along the ⟨100⟩ of the crystal at their spacings), equiaxed
   dendrites (six primary arms along the ⟨100⟩ of each crystal and their branches, stopped
@@ -47,7 +47,7 @@
   cards in the gallery.
 
 * Polycrystals with defects (the model `defective_polycrystal`;
-  [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §173):
+  [docs/models.md](docs/models.md#metallic-alloys), [docs/theory.md](docs/theory.md) §179):
   grains of a law of sizes with populations of pores and precipitates on their sites — in the
   grains (any shape, on the variants of the crystal of their grain, outside zones free of
   precipitates along the boundaries), on the boundaries (lenses of two caps meeting at a
@@ -59,7 +59,7 @@
 
 * Steels, titanium alloys and Widmanstätten structures: polycrystals transformed into finer
   units (the models `steel`, `titanium` and `widmanstatten`; [docs/models.md](docs/models.md#steels-titanium-alloys-and-widmanstätten-structures),
-  [docs/theory.md](docs/theory.md) §169–172). The orientation relationships of
+  [docs/theory.md](docs/theory.md) §175–178). The orientation relationships of
   Kurdjumov–Sachs, Nishiyama–Wassermann and Burgers and their variants (`morphogen.variants`:
   24, 12 and 12, their groups of a parent plane, the pairs of the smallest disorientation).
   Parent grains of a law of sizes and of their crystals, each taking a constituent by volume
@@ -77,7 +77,7 @@
   coloured).
 
 * Harmonic structures (the model `harmonic`; [docs/models.md](docs/models.md#harmonic-structures),
-  [docs/theory.md](docs/theory.md) §168): the bimodal and ordered grain sizes of metals sintered
+  [docs/theory.md](docs/theory.md) §174): the bimodal and ordered grain sizes of metals sintered
   from powders milled at their surface (Ameyama and coworkers). The particles of the powder are
   the cells of a Laguerre tessellation of packed spheres of a law of diameters; the shell of
   each, the layer within a thickness of its boundary (or of the thickness that makes a volume
@@ -88,7 +88,7 @@
 
 * The γ/γ' structure of nickel-based superalloys (the model `superalloy`;
   [docs/models.md](docs/models.md#the-γγ-structure-of-superalloys), [docs/theory.md](docs/theory.md)
-  §167): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the
+  §173): rounded cuboids of γ' (superellipsoids of an exponent) on the cubic array of the
   crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge
   and position and kept a smallest channel apart; rafted after creep into plates across the
   load (N-type) or rods along it (P-type); tertiary γ' in the channels. The fraction
@@ -98,7 +98,7 @@
 
 * Precipitates in a matrix, the first of the models of metallic alloys (the model
   `precipitates`; [docs/models.md](docs/models.md#precipitates), [docs/theory.md](docs/theory.md)
-  §165–166). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,
+  §171–172). Particles of every shape — spheres, spheroids, sharp or rounded cuboids, plates,
   rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent
   diameters and of aspect ratios; turned at random, aligned with the crystal of the matrix,
   on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β''

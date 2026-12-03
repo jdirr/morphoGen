@@ -64,22 +64,22 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 
 | Model | Description |
 |---|---|
-| `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §165–166) |
-| `superalloy` | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge and position a smallest channel apart; rafted after creep into plates across the load (N-type) or rods along it (P-type); tertiary γ' in the channels; the fraction, the channel width and the specific surface in closed form ([below](#the-γγ-structure-of-superalloys), [theory notes](theory.md) §167) |
-| `harmonic` | Harmonic structures: powder particles of a law of diameters (a Laguerre tessellation of packed spheres) whose shells of fine grains, of a thickness or a volume fraction, join into a network around cores of coarse grains, each core divided among grains of its own particle; crystal orientations per grain; the cores and the shells two phases with exact implicit functions ([below](#harmonic-structures), [theory notes](theory.md) §168) |
-| `steel` | Steels in their prior austenite grains: polygonal ferrite, pearlite (colonies of lamellae of ferrite and cementite of a spacing and a fraction), lath martensite (packets on the close-packed planes of the austenite, blocks of pairs of Kurdjumov–Sachs or Nishiyama–Wassermann variants, sub-blocks, laths, films of retained austenite), upper and lower bainite (sheaves of laths, films or inclined carbides), retained austenite, allotriomorphs; every unit with its crystal ([below](#steels-titanium-alloys-and-widmanstätten-structures), [theory notes](theory.md) §169–170) |
-| `titanium` | Titanium alloys in their prior β grains: lamellar colonies and basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (intergranular β), α' martensite, β; every unit with its crystal ([theory notes](theory.md) §171) |
-| `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §172) |
-| `defective_polycrystal` | Polycrystals with defects on their sites: pores and precipitates in the grains (any shape, on the variants of their grain, outside zones free of precipitates), on the boundaries (lenses of a dihedral angle along the normals of the faces), along the triple lines (needles) and at the quadruple points (spheres), without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction ([theory notes](theory.md) §173) |
-| `dendrites` | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings), equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction, the interdendritic space a phase; the columnar cells of rapid solidification with their walls ([below](#dendrites-and-cells-of-solidification), [theory notes](theory.md) §174) |
+| `precipitates` | Precipitates of a shape — spheres, spheroids, sharp or rounded cuboids, plates, rods, needles, lenses, the Platonic solids and other polyhedra — of a law of equivalent diameters (the law of Lifshitz, Slyozov and Wagner of coarsened precipitates) and of aspect ratios, turned at random, aligned with the crystal of the matrix, on the variants of a family of its planes or directions (θ' on {100}, T1 on {111}, β'' along <100>) or after a law of their axes; placed at random with an exact smallest gap between their surfaces, as a Boolean model, on a lattice with a disorder, in clusters, in rows or in bands; their specific surface, mean width, sections per unit area and mean free path in closed form ([below](#precipitates), [theory notes](theory.md) §171–172) |
+| `superalloy` | The γ/γ' structure of nickel-based superalloys: rounded cuboids of γ' on the cubic array of the crystal of the matrix, at a volume fraction or a width of the γ channels, scattered in edge and position a smallest channel apart; rafted after creep into plates across the load (N-type) or rods along it (P-type); tertiary γ' in the channels; the fraction, the channel width and the specific surface in closed form ([below](#the-γγ-structure-of-superalloys), [theory notes](theory.md) §173) |
+| `harmonic` | Harmonic structures: powder particles of a law of diameters (a Laguerre tessellation of packed spheres) whose shells of fine grains, of a thickness or a volume fraction, join into a network around cores of coarse grains, each core divided among grains of its own particle; crystal orientations per grain; the cores and the shells two phases with exact implicit functions ([below](#harmonic-structures), [theory notes](theory.md) §174) |
+| `steel` | Steels in their prior austenite grains: polygonal ferrite, pearlite (colonies of lamellae of ferrite and cementite of a spacing and a fraction), lath martensite (packets on the close-packed planes of the austenite, blocks of pairs of Kurdjumov–Sachs or Nishiyama–Wassermann variants, sub-blocks, laths, films of retained austenite), upper and lower bainite (sheaves of laths, films or inclined carbides), retained austenite, allotriomorphs; every unit with its crystal ([below](#steels-titanium-alloys-and-widmanstätten-structures), [theory notes](theory.md) §175–176) |
+| `titanium` | Titanium alloys in their prior β grains: lamellar colonies and basketweave of α lamellae of the Burgers variants with ribs of β and grain-boundary α, bimodal (primary α among transformed β), equiaxed (intergranular β), α' martensite, β; every unit with its crystal ([theory notes](theory.md) §177) |
+| `widmanstatten` | Widmanstätten structures: plates on the habit planes of the variants of a relationship in their parent grains, as sideplates grown from the boundaries (Widmanstätten ferrite) or as the intersecting plates of a family (the octahedrites of iron meteorites), with allotriomorphs ([theory notes](theory.md) §178) |
+| `defective_polycrystal` | Polycrystals with defects on their sites: pores and precipitates in the grains (any shape, on the variants of their grain, outside zones free of precipitates), on the boundaries (lenses of a dihedral angle along the normals of the faces), along the triple lines (needles) and at the quadruple points (spheres), without overlap; films and cracks on a fraction of the area of the boundaries, all or those across a direction ([theory notes](theory.md) §179) |
+| `dendrites` | Microstructures of solidification: columnar dendrites (trunks at a primary spacing in columnar grains, secondary and tertiary arms along the ⟨100⟩ of their crystal at their spacings), equiaxed dendrites (six primary arms and their branches stopped at the boundaries of their grains), at a solid fraction, the interdendritic space a phase; the columnar cells of rapid solidification with their walls ([below](#dendrites-and-cells-of-solidification), [theory notes](theory.md) §180) |
 
 ### Cracked, interlocked and granular media
 
 | Model | Description |
 |---|---|
-| `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §175) |
-| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §176) |
-| `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §177) |
+| `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §181) |
+| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §182) |
+| `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §183) |
 
 ### Random functions and reconstructions
 
@@ -373,7 +373,7 @@ homogenization:
 ## Precipitates
 
 `precipitates` places particles of a shape in a matrix ([theory notes](theory.md)
-§165–166): their sizes are equivalent diameters (`diameter`, any law; `{type: lsw, mean:
+§171–172): their sizes are equivalent diameters (`diameter`, any law; `{type: lsw, mean:
 ...}` the law of Lifshitz, Slyozov and Wagner of precipitates coarsened by Ostwald
 ripening), their proportions an `aspect_ratio` (a plate or a lens: thickness over
 diameter; a rod or a needle: length over diameter) or relative semi-axes (`axes`), the
@@ -423,7 +423,7 @@ implicit functions at any point for the exact meshes.
 ## The γ/γ' structure of superalloys
 
 `superalloy` arrays rounded cuboids of γ' along the cube axes of the crystal of their
-matrix ([theory notes](theory.md) §167): an `edge` (a number or a law), a `volume_fraction`
+matrix ([theory notes](theory.md) §173): an `edge` (a number or a law), a `volume_fraction`
 or a `channel_width` (the one sets the other: `f = (e/P)³ Γ(1 + 1/p)³ / Γ(1 + 3/p)` for the
 period `P = e + w`), the `exponent` of their rounding, a `disorder` of their positions and the
 smallest channel `min_channel` between two of them:
@@ -453,7 +453,7 @@ window = turned.generate(mg.Domain.cube(2.0, periodic=False), seed=1)
 ## Harmonic structures
 
 `harmonic` draws the harmonic structures of metals sintered from milled powders
-([theory notes](theory.md) §168): the particles of the powder (`particle_diameter`, a
+([theory notes](theory.md) §174): the particles of the powder (`particle_diameter`, a
 number or a law), the shell of fine grains of each (`shell_thickness`, or the
 `shell_fraction` of the volume), and the sizes of the fine and coarse grains:
 
@@ -477,7 +477,7 @@ orientations = micro.orientations  # one crystal per grain
 
 `steel`, `titanium` and `widmanstatten` fill the grains of a parent phase (the prior
 austenite, the prior β) with the products of their transformations ([theory notes](theory.md)
-§169–172): each parent grain takes a constituent by volume, divided into colonies of
+§175–178): each parent grain takes a constituent by volume, divided into colonies of
 lamellae, packets of laths or plates on the habit planes of the variants of an orientation
 relationship (`morphogen.variants`: Kurdjumov–Sachs, Nishiyama–Wassermann, Burgers). Every
 unit — a grain, a lamella of a colony, a lath, a film, a plate — is a label with its phase and
@@ -535,7 +535,7 @@ print(variants.disorientation_angle("KS", *variants.variant_pairs("KS")[0]))  # 
 ## Dendrites and cells of solidification
 
 `dendrites` draws the dendrites of solidification as clumps of capsules along the ⟨100⟩ of
-their crystals ([theory notes](theory.md) §174), the interdendritic space (the eutectic, the
+their crystals ([theory notes](theory.md) §180), the interdendritic space (the eutectic, the
 segregated last liquid) as the phase 0: columnar dendrites of a primary spacing λ1 in columnar
 grains, equiaxed dendrites grown from nuclei until they meet, or the cells of rapid
 solidification:
@@ -562,7 +562,7 @@ cells = mg.models.Dendrites(morphology="cellular", primary_spacing=1.0, wall_thi
 ## Cracked and interlocked media
 
 `cracks` draws the cracks of rocks, concretes and ceramics as flat bodies in a matrix
-([theory notes](theory.md) §175): oblate spheroids (`spheroid`, the penny-shaped cracks of the
+([theory notes](theory.md) §181): oblate spheroids (`spheroid`, the penny-shaped cracks of the
 mechanics of cracked solids, elliptic for an `elongation` below 1), `disc` or `polygon`
 (the polygonal fractures of discrete fracture networks), of a law of diameters and an
 aperture (`aspect_ratio`, over the diameter), their normals of a law of axes, at a crack
@@ -604,7 +604,7 @@ matrix); `CrackNetwork.effective_moduli` gives them for another Poisson's ratio.
 truncated power law.
 
 `interlocking` builds the layers of topologically interlocked blocks ([theory
-notes](theory.md) §176), held by a frame about them: `tilted` blocks over a `square` or
+notes](theory.md) §182), held by a frame about them: `tilted` blocks over a `square` or
 `hexagonal` tiling of a `tile_size` (the distance between neighbouring centres), their faces
 tilted by `tilt` in turn around the tile, cut by the two faces of the layer (`thickness`);
 the Platonic `tetrahedron`, `cube` and `octahedron`, whole or cut; or `osteomorphic` blocks
@@ -630,7 +630,7 @@ so that its faces cut their middles.
 
 ## Granular assemblies
 
-`granular` packs grains of convex shapes or of arms ([theory notes](theory.md) §177): a
+`granular` packs grains of convex shapes or of arms ([theory notes](theory.md) §183): a
 `shape` of `morphogen.models.particles` (`sphere`, `spheroid`, `ellipsoid`, `cuboid`, `cube`,
 `plate`, `rod`, `needle`, `lens`, the Platonic solids and other polyhedra) of an
 `aspect_ratio` or relative `axes`, `jack` (three orthogonal arms through the centre, the
