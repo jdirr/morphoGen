@@ -1,0 +1,69 @@
+"""Structures from CAD files: the envelope of a part read from its CAD file
+(:mod:`morphogen.io.cad`), computed with the homogenized behaviour of an architecture of
+morphoGen, or filled with that architecture.
+
+* :mod:`~morphogen.structures.material`: the effective stiffness of the periodic cell of a
+  model at its relative density (or a stiffness given), its axes turned in the part, and
+  the stresses of its solid under a macroscopic strain;
+* :mod:`~morphogen.structures.conditions`: the boundary conditions and loads, on CAD faces
+  or on geometric selections;
+* :mod:`~morphogen.structures.problem`: the linear elastic static analysis of the part
+  (4-node or 10-node tetrahedra), its displacements, macroscopic strains and stresses,
+  compliance, reactions, and the local stresses of the architecture at the most loaded
+  points;
+* :mod:`~morphogen.structures.exports`: the fields for ParaView (VTU, XDMF), and the
+  inputs of Abaqus, CalculiX and Code_Aster with the homogenized anisotropic material;
+* :mod:`~morphogen.structures.run`: the configuration files (``morphogen structure``) and
+  the part filled with the architecture.
+
+Typical use::
+
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures import analyze, effective_material, fixed, force
+
+    gyroid = effective_material({"type": "tpms", "surface": "gyroid", "variant": "sheet",
+                                 "cell_size": 5.0}, "stainless_316l",
+                                units="MPa mm t/mm^3", volume_fraction=0.3)
+    mesh = mesh_cad("bracket.step", size=3.0, order=2)
+    result = analyze(mesh, gyroid, [fixed({"faces": [4]}),
+                                    force({"plane": {"x": "max"}}, [0, 0, -500])])
+    result.write_vtu("bracket.vtu")
+"""
+
+from morphogen.structures.conditions import (
+    Condition,
+    Selection,
+    displacement,
+    fixed,
+    force,
+    gravity,
+    pressure,
+    traction,
+)
+from morphogen.structures.material import (
+    CellFields,
+    EffectiveMaterial,
+    effective_material,
+    rotation_matrix,
+    von_mises,
+)
+from morphogen.structures.problem import StructuralProblem, StructuralResult, analyze
+
+__all__ = [
+    "CellFields",
+    "Condition",
+    "EffectiveMaterial",
+    "Selection",
+    "StructuralProblem",
+    "StructuralResult",
+    "analyze",
+    "displacement",
+    "effective_material",
+    "fixed",
+    "force",
+    "gravity",
+    "pressure",
+    "rotation_matrix",
+    "traction",
+    "von_mises",
+]

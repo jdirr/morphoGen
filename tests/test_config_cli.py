@@ -40,6 +40,14 @@ def test_all_templates_are_valid(tmp_path):
             cfg = load_laser_config(data, base_dir=tmp_path)
             assert cfg.case.material.name, name
             continue
+        if "structure" in data:
+            from morphogen.structures.run import load_structure_config
+
+            cfg = load_structure_config(data, base_dir=tmp_path)
+            assert cfg.conditions, name
+            with pytest.raises(ConfigError, match="morphogen structure"):
+                load_config(data)
+            continue
         if "optimization" in data:
             opt = load_optimization_config(data, base_dir=tmp_path)
             assert opt.optimization.objective in OBJECTIVES, name
