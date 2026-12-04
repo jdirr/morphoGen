@@ -6642,7 +6642,7 @@ morphogen.printing.processes.UNITS
 morphogen.printing.processes.get_process(name, unit='m', **changes)
 morphogen.printing.processes.length_unit(unit)
 morphogen.printing.processes.list_processes()
-morphogen.printing.processes.load_processes(path=Path('C:/Users/justi/morphoGen-wt/printing/src/morphogen/printing/data/processes.yaml'))
+morphogen.printing.processes.load_processes(path=None)
 morphogen.printing.processes.resolve_process(process, unit='m', **limits)
 morphogen.printing.processes.sources()
 morphogen.printing.toolpaths.BEAD_SAMPLES

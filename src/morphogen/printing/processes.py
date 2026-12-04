@@ -181,10 +181,11 @@ def _process(name: str, entry: dict) -> Process:
     return Process(name=name, **values)
 
 
-def load_processes(path=DATA) -> tuple[dict[str, Process], dict[str, str]]:
+def load_processes(path=None) -> tuple[dict[str, Process], dict[str, str]]:
     """The processes of a file (YAML or JSON: ``processes``, a mapping of names to their
-    values; ``sources``, of keys to references) and its references."""
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    values; ``sources``, of keys to references) and its references; without ``path``, those
+    of morphoGen (``DATA``)."""
+    data = yaml.safe_load(Path(DATA if path is None else path).read_text(encoding="utf-8")) or {}
     processes = {name: _process(name, dict(entry)) for name, entry in
                  (data.get("processes") or {}).items()}  # fmt: skip
     return processes, dict(data.get("sources") or {})
