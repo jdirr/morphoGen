@@ -20619,7 +20619,10 @@ $\mu_c = 0$ the microrotation decouples and the classical cell is exact).
 **Cauchy local medium, second gradient global medium** (`strain_gradient`). The two-scale
 expansion $u = U + N^1 : \nabla U + N^2 \vdots \nabla\nabla U$ (Bakhvalov & Panasenko 1984;
 Boutin 1996; Smyshlyaev & Cherednichenko 2000), its correctors periodic:
-$\mathrm{div}(C : (I + \nabla N^1)) = 0$, $C^h = \langle C:(I + \nabla N^1)\rangle$, then for
+$\mathrm{div}(C : (I + \nabla N^1)) = 0$, $C^h = \langle C:(I + \nabla N^1)\rangle$, $N^1$ of
+zero mean ($U$ the mean of $u$: a translation of $N^1$ leaves $C^h$ unchanged but enters the
+problems of $N^2$, so that holding $N^1$ at a node would make $B$ and $A$ of a cell without a
+centre of symmetry depend on that node), then for
 each component of the strain gradient $K_{klr}$ the periodic $N^2$ of
 $\mathrm{div}(C : (\nabla N^2 + N^1\otimes e_r)) + (\sigma^{(kl)}_{\cdot r} - C^h_{\cdot rkl}) = 0$,
 a problem with a prestress and a body force that vanish in a homogeneous cell. The micro

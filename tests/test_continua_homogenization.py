@@ -15,7 +15,8 @@ from morphogen.continua import (
 )
 from morphogen.continua.homogenization import effective_stiffness, generalized_cell, strain_gradient
 from morphogen.continua.meshes import tensor_mesh
-from morphogen.mesh.triangles import rectangle_mesh
+from morphogen.continua.problem import GeneralizedProblem
+from morphogen.mesh.triangles import TriMesh, rectangle_mesh
 
 SOFT = CauchyElasticity.isotropic(1.0, 0.5)
 HARD = CauchyElasticity.isotropic(10.0, 5.0)
@@ -81,6 +82,44 @@ def test_strain_gradient_of_an_inclusion_cell():
     assert np.abs(t.coupling).max() < 1e-8 * np.abs(t.stiffness).max()
     coef, distance = t.isotropic_fit()
     assert coef.shape == (5,) and 0.0 <= distance < 1.0
+
+
+def _triangle(n):
+    """A square cell with a stiff triangle (phase 1): a cell with no centre of symmetry."""
+    mesh = rectangle_mesh((0, 0), (1, 1), (n, n), order=2, periodic=True)
+    c = mesh.nodes[mesh.elements[:, :3]].mean(axis=1)
+    inside = (c[:, 0] > 0.2) & (c[:, 1] > 0.2) & (c[:, 0] + c[:, 1] < 1.0)
+    mesh.phase[:] = inside.astype(mesh.phase.dtype)
+    return mesh
+
+
+def _renumbered(mesh, seed=0):
+    """The same mesh with its nodes in another order, so that the solver holds another
+    node."""
+    perm = np.random.default_rng(seed).permutation(len(mesh.nodes))
+    inverse = np.empty_like(perm)
+    inverse[perm] = np.arange(len(perm))
+    return TriMesh(mesh.nodes[perm], inverse[mesh.elements], mesh.phase.copy(), mesh.lower,
+                   mesh.upper, periodic=True)  # fmt: skip
+
+
+def test_strain_gradient_does_not_depend_on_the_node_held():
+    """The first-order correctors have zero mean: in a cell with no centre of symmetry, the
+    coupling and the strain gradient tensor do not depend on the node that the periodic
+    solver holds (the numbering of the nodes)."""
+    materials = {0: SOFT, 1: HARD}
+    mesh = _triangle(10)
+    a = strain_gradient(mesh, materials, keep=True)
+    b = strain_gradient(_renumbered(mesh), materials)
+    assert np.abs(a.coupling).max() > 1e-3 * np.abs(a.stiffness).max()  # not centrosymmetric
+    assert np.allclose(b.stiffness, a.stiffness, rtol=1e-10, atol=1e-12)
+    assert np.allclose(b.coupling, a.coupling, rtol=1e-8, atol=1e-10 * np.abs(a.coupling).max())
+    assert np.allclose(b.gradient, a.gradient, rtol=1e-8, atol=1e-10 * np.abs(a.gradient).max())
+    # the correctors kept have zero mean over the cell
+    problem = GeneralizedProblem(mesh, materials)
+    first = a.correctors["first"]
+    means = np.stack([problem.mean_weights(c) for c in range(2)]) @ first
+    assert np.abs(means).max() < 1e-12 * np.abs(first).max()
 
 
 def test_cosserat_cells_tend_to_the_classical_cell():
