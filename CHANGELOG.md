@@ -108,6 +108,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 * In the interface, a single number typed in a field that takes a list is no longer
   refused.
+* Convex particles no longer overlap where one lies in the mid-plane of another (a needle
+  on a triple line of a defective polycrystal, a lens on a face sharing it): their distance
+  no longer loses the contact in the round-off of their positions.
 
 ## 1.2.0 (2026-12-01)
 
