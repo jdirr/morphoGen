@@ -33,9 +33,10 @@ VACUUM_PERMEABILITY = 1.25663706212e-6
 #: The conductivity of the International Annealed Copper Standard (S/m): 100 %IACS
 IACS = 5.8001e7
 
-#: The kinds of quantities of the library: their SI unit and the units in which a value
-#: may be written or given, by the SI value of each (the temperatures in degrees Celsius
-#: are shifted, see :func:`quantity`; ``ratio`` holds the numbers without dimension)
+#: The kinds of quantities of the library, with their SI unit and the units in which a
+#: value may be written or given, by the SI value of each (the temperatures in degrees
+#: Celsius are shifted, see :func:`quantity`; ``ratio`` holds the numbers without
+#: dimension)
 KINDS: dict[str, tuple[str, dict[str, float]]] = {
     "stress": (
         "Pa",

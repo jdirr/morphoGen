@@ -135,6 +135,30 @@
 ``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
                              cylinders, Platonic solids, jacks and tetrapods, random, dense or
                              poured; contacts, coordination, fabric, order
+``auxetic_lattice``          Auxetic lattices with the parameter of their mechanism: re-entrant
+                             honeycombs, double arrowheads, stars, missing ribs, chiral lattices
+                             of rings and ligaments (tetra-, hexa-, trichiral, anti-chiral), and
+                             re-entrant, arrowhead and chiral lattices of space
+``rotating_units``           Rigid squares, rectangles, rhombi or triangles joined at their
+                             vertices by hinges, counter-rotating as they open
+``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
+                             elliptic or peanut holes, cubes cut by orthogonal slots
+``chocolate``                Chocolate: sugar crystals, cocoa and milk solids in cocoa butter,
+                             the volume fractions of a recipe (dark, milk, white), the bubbles
+                             of aerated chocolates
+``chocolate_bar``            A chocolate bar: squares separated by V-grooves, filled with a
+                             chocolate or a model; its snap in bending by phase-field fracture
+``fruit_tissue``             The parenchyma of apple and pear: polyhedral cells elongated
+                             radially, thin walls, air channels along their edges and cavities,
+                             groups of stone cells
+``coconut_endocarp``         The coconut shell: stone cells with thick walls, lumens and pit
+                             canals, crossed by hollow vascular bundles along the meridians
+``coffee_bed``               Ground coffee tamped in an espresso basket: irregular coarse
+                             grains and fines of a bimodal law, the fraction of Kawakita's
+                             law, fines graded towards the outlet, grains swollen by water
+``wheat_endosperm``          The endosperm of wheat: A-type (lenticular) and B-type
+                             (spherical) starch granules in a protein matrix, inside the cells
+                             of a tessellation walled by thin cell walls; vitreous or mealy
 ===========================  ===============================================================
 
 The point processes, tessellations, fields, leaves, growths and lattices take an
@@ -148,6 +172,7 @@ from morphogen.models.automata import (
     CellularAutomatonModel,
     ReactionDiffusionModel,
 )
+from morphogen.models.auxetics import AuxeticLattice, PerforatedAuxetic, RotatingUnits
 from morphogen.models.base import (
     Microstructure,
     Model,
@@ -159,7 +184,15 @@ from morphogen.models.base import (
 from morphogen.models.boolean import BooleanCylinders, BooleanSpheres
 from morphogen.models.bouligand import Bouligand, BouligandStructure
 from morphogen.models.branching import BranchingNetwork
+from morphogen.models.chocolate import (
+    Chocolate,
+    ChocolateBar,
+    ChocolateBarStructure,
+    ChocolateStructure,
+)
+from morphogen.models.coconut import CoconutEndocarp, CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
+from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
@@ -177,6 +210,7 @@ from morphogen.models.fibers import (
 )
 from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
+from morphogen.models.fruit import FruitTissue, FruitTissueStructure
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.graded import Graded, GradedStructure
 from morphogen.models.granular import Granular, GranularAssembly
@@ -222,6 +256,7 @@ from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
+from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodal import Spinodal, SpinodalStructure
 from morphogen.models.spinodoid import Spinodoid, SpinodoidStructure
 from morphogen.models.stacking import AccumulativeStacking, StackedStructure
@@ -242,6 +277,7 @@ from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves, TransparentDeadLeavesModel
 from morphogen.models.tubules import Tubules, TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.wheat import EndospermStructure, WheatEndosperm
 from morphogen.models.widmanstatten import Widmanstatten
 from morphogen.models.wood import WoodCells, WoodCellStructure
 
@@ -253,6 +289,7 @@ __all__ = [
     "AffineStructure",
     "AggregationModel",
     "Anisotropy",
+    "AuxeticLattice",
     "BoneRemodelling",
     "BooleanCylinders",
     "BooleanSpheres",
@@ -260,11 +297,19 @@ __all__ = [
     "BouligandStructure",
     "BranchingNetwork",
     "CellularAutomatonModel",
+    "Chocolate",
+    "ChocolateBar",
+    "ChocolateBarStructure",
+    "ChocolateStructure",
     "ClusteredSpheres",
     "CoatedStructure",
     "Coating",
+    "CoconutEndocarp",
+    "CoconutStructure",
     "CoextrudedStructure",
     "Coextrusion",
+    "CoffeeBed",
+    "CoffeeBedStructure",
     "Combination",
     "Combined",
     "CoxSpheres",
@@ -281,10 +326,13 @@ __all__ = [
     "DelaunayNetwork",
     "Dendrites",
     "DistanceFieldFoam",
+    "EndospermStructure",
     "FoamCoreStructure",
     "FoamCoreTube",
     "FractalSponge",
     "FractalStructure",
+    "FruitTissue",
+    "FruitTissueStructure",
     "GaussianExcursion",
     "GaussianField",
     "Graded",
@@ -327,6 +375,7 @@ __all__ = [
     "PartStructure",
     "ParticleStructure",
     "PenetrableSpheres",
+    "PerforatedAuxetic",
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",
@@ -342,6 +391,7 @@ __all__ = [
     "Reconstruction",
     "RemodelledBone",
     "RopeStructure",
+    "RotatingUnits",
     "ScaleRichBeams",
     "ScaleRichNetwork",
     "ScaleRichPlates",
@@ -349,6 +399,7 @@ __all__ = [
     "SeedCalibration",
     "SeededLaguerre",
     "SeededTessellation",
+    "ShapeStructure",
     "SphereChains",
     "Spinodal",
     "SpinodalStructure",
@@ -384,6 +435,7 @@ __all__ = [
     "TubuleStructure",
     "Tubules",
     "Voronoi",
+    "WheatEndosperm",
     "Widmanstatten",
     "WireRope",
     "WoodCellStructure",

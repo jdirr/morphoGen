@@ -5,7 +5,8 @@ image of its first realization, a line of description, the commands that reprodu
 the configuration itself, to change at will. `morphogen template` lists them, `morphogen
 template NAME -o NAME.yaml` writes one, `morphogen run NAME.yaml` runs it (`morphogen
 optimize` for the topology optimizations, `morphogen laser` for the laser-architectured
-sheets), and the graphical interface (`morphogen gui`)
+sheets, `morphogen structure` for the parts from CAD files), and the graphical interface
+(`morphogen gui`)
 opens the form of each model filled with its template. The [tutorial](tutorial.md) walks
 through a whole study; the [configuration reference](configuration.md) describes the configurations.
 
@@ -1430,6 +1431,206 @@ morphogen run solidification_cells.yaml
 
 ::::
 
+## Auxetic structures
+
+Lattices, rotating units and perforations whose Poisson's ratio is negative, each with the parameter of its mechanism and the closed forms of its ratios.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-auxetic-reentrant
+
+```{image} _static/gallery/auxetic_reentrant.png
+:alt: auxetic_reentrant
+:loading: lazy
+```
+
+**`auxetic_reentrant`** — A re-entrant honeycomb at -30 degrees, h / l = 2: kinematic Poisson's ratios of -1, and the flexure and stretching of Masters and Evans, which its frame of beams reproduces.
+
+```bash
+morphogen template auxetic_reentrant -o auxetic_reentrant.yaml
+morphogen run auxetic_reentrant.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_reentrant.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-arrowhead
+
+```{image} _static/gallery/auxetic_arrowhead.png
+:alt: auxetic_arrowhead
+:loading: lazy
+```
+
+**`auxetic_arrowhead`** — A double arrowhead: nested chevrons sharing their tips, nu12 = -cot(theta1) cot(theta2) along the opening of the chevrons.
+
+```bash
+morphogen template auxetic_arrowhead -o auxetic_arrowhead.yaml
+morphogen run auxetic_arrowhead.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_arrowhead.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-stars
+
+```{image} _static/gallery/auxetic_stars.png
+:alt: auxetic_stars
+:loading: lazy
+```
+
+**`auxetic_stars`** — Four-pointed stars joined at their re-entrant vertices: a Poisson's ratio of -0.69 at sharp points, positive for blunt ones.
+
+```bash
+morphogen template auxetic_stars -o auxetic_stars.yaml
+morphogen run auxetic_stars.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_stars.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-chiral
+
+```{image} _static/gallery/auxetic_chiral.png
+:alt: auxetic_chiral
+:loading: lazy
+```
+
+**`auxetic_chiral`** — A hexachiral honeycomb: rings joined by tangent ligaments that wind on them as they turn, a Poisson's ratio of -1 for thin ligaments.
+
+```bash
+morphogen template auxetic_chiral -o auxetic_chiral.yaml
+morphogen run auxetic_chiral.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_chiral.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-rotating-squares
+
+```{image} _static/gallery/auxetic_rotating_squares.png
+:alt: auxetic_rotating_squares
+:loading: lazy
+```
+
+**`auxetic_rotating_squares`** — Rotating squares joined by hinges: -1 at every opening, and the modulus of the stiffness of their hinges.
+
+```bash
+morphogen template auxetic_rotating_squares -o auxetic_rotating_squares.yaml
+morphogen run auxetic_rotating_squares.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_rotating_squares.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-slits
+
+```{image} _static/gallery/auxetic_slits.png
+:alt: auxetic_slits
+:loading: lazy
+```
+
+**`auxetic_slits`** — A sheet cut by orthogonal slits: the rotating squares of its limit of thin ligaments.
+
+```bash
+morphogen template auxetic_slits -o auxetic_slits.yaml
+morphogen run auxetic_slits.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_slits.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-reentrant-3d
+
+```{image} _static/gallery/auxetic_reentrant_3d.png
+:alt: auxetic_reentrant_3d
+:loading: lazy
+```
+
+**`auxetic_reentrant_3d`** — The re-entrant lattice of space: bow-ties in two planes sharing their period along z, negative ratios in every direction.
+
+```bash
+morphogen template auxetic_reentrant_3d -o auxetic_reentrant_3d.yaml
+morphogen run auxetic_reentrant_3d.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_reentrant_3d.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-auxetic-slotted-cube
+
+```{image} _static/gallery/auxetic_slotted_cube.png
+:alt: auxetic_slotted_cube
+:loading: lazy
+```
+
+**`auxetic_slotted_cube`** — Cubes cut by orthogonal slots: a Poisson's ratio of -0.50 in every direction of the cubic cell (FFT).
+
+```bash
+morphogen template auxetic_slotted_cube -o auxetic_slotted_cube.yaml
+morphogen run auxetic_slotted_cube.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/auxetic_slotted_cube.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
 ## Cracked, interlocked and granular media
 
 Media of separate pieces: rocks broken by networks of cracks, layers of blocks that hold one another, packings of grains.
@@ -2757,6 +2958,206 @@ morphogen run graded.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/graded.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
+## Food microstructures
+
+Ground coffee in an espresso puck, the wheat endosperm, chocolate, the flesh of fruits and the coconut shell: packed grains, dense suspensions, cellular tissues and their pores.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-food-coffee-bed
+
+```{image} _static/gallery/food_coffee_bed.png
+:alt: food_coffee_bed
+:loading: lazy
+```
+
+**`food_coffee_bed`** — An espresso puck: irregular coarse grains and fines of ground coffee tamped to the fraction of Kawakita's law, the fines twice as dense at the outlet (below), the grains swollen by water. A colour per grain.
+
+```bash
+morphogen template food_coffee_bed -o food_coffee_bed.yaml
+morphogen run food_coffee_bed.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_coffee_bed.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-wheat-endosperm
+
+```{image} _static/gallery/food_wheat_endosperm.png
+:alt: food_wheat_endosperm
+:loading: lazy
+```
+
+**`food_wheat_endosperm`** — A mealy wheat endosperm: lenticular A-type and spherical B-type starch granules in a protein matrix, inside cells walled by thin walls, air spaces between the granules. A colour per granule.
+
+```bash
+morphogen template food_wheat_endosperm -o food_wheat_endosperm.yaml
+morphogen run food_wheat_endosperm.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_wheat_endosperm.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-chocolate
+
+```{image} _static/gallery/food_chocolate.png
+:alt: food_chocolate
+:loading: lazy
+```
+
+**`food_chocolate`** — A micro-aerated milk chocolate: sugar crystals, cocoa and milk solids in cocoa butter at the volume fractions of its recipe, and bubbles of 45 um at 10 % of air (Bikos et al. 2021).
+
+```bash
+morphogen template food_chocolate -o food_chocolate.yaml
+morphogen run food_chocolate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_chocolate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-dark-chocolate
+
+```{image} _static/gallery/food_dark_chocolate.png
+:alt: food_dark_chocolate
+:loading: lazy
+```
+
+**`food_dark_chocolate`** — A dark chocolate of 70 % cocoa: sugar crystals and cocoa solids in cocoa butter, the fat continuous.
+
+```bash
+morphogen template food_dark_chocolate -o food_dark_chocolate.yaml
+morphogen run food_dark_chocolate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_dark_chocolate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-chocolate-bar
+
+```{image} _static/gallery/food_chocolate_bar.png
+:alt: food_chocolate_bar
+:loading: lazy
+```
+
+**`food_chocolate_bar`** — A chocolate bar: a tablet of squares separated by V-grooves, whose section snaps along a groove in bending by the phase-field cohesive zone model.
+
+```bash
+morphogen template food_chocolate_bar -o food_chocolate_bar.yaml
+morphogen run food_chocolate_bar.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_chocolate_bar.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-apple
+
+```{image} _static/gallery/food_apple.png
+:alt: food_apple
+:loading: lazy
+```
+
+**`food_apple`** — The cortex of an apple: cells elongated radially, thin walls and 23 % of air in cavities and in channels along the edges of the cells (Verboven et al. 2008).
+
+```bash
+morphogen template food_apple -o food_apple.yaml
+morphogen run food_apple.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_apple.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-pear
+
+```{image} _static/gallery/food_pear.png
+:alt: food_pear
+:loading: lazy
+```
+
+**`food_pear`** — The cortex of a pear: round cells surrounded by a network of channels at 5.1 % of air, and groups of stone cells with thick lignified walls (Verboven et al. 2008).
+
+```bash
+morphogen template food_pear -o food_pear.yaml
+morphogen run food_pear.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_pear.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-food-coconut
+
+```{image} _static/gallery/food_coconut.png
+:alt: food_coconut
+:loading: lazy
+```
+
+**`food_coconut`** — The shell of a young coconut: stone cells with thick walls and small lumens joined by pit canals, crossed by hollow vascular bundles along the meridians (Gludovatz et al. 2017).
+
+```bash
+morphogen template food_coconut -o food_coconut.yaml
+morphogen run food_coconut.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/food_coconut.yaml
 :language: yaml
 ```
 
@@ -4193,6 +4594,40 @@ morphogen laser laser_cells.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/laser_cells.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
+## Parts from CAD files
+
+Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks files) and computed with the homogenized behaviour of an architecture (`morphogen structure`); the image shows the macroscopic von Mises stress on the part.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-structure-gyroid-beam
+
+```{image} _static/gallery/structure_gyroid_beam.png
+:alt: structure_gyroid_beam
+:loading: lazy
+```
+
+**`structure_gyroid_beam`** — A cantilever beam of 316L steel made of a gyroid sheet at 30 %: its STEP file meshed with 10-node tetrahedra, the effective stiffness of the gyroid computed on its cell, the local stresses of the sheet at the most loaded points against the yield strength of the steel, and the beam filled with the gyroid for printing.
+
+*Needs gmsh (extra `cad`).*
+
+```bash
+morphogen template structure_gyroid_beam -o structure_gyroid_beam.yaml
+morphogen structure structure_gyroid_beam.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/structure_gyroid_beam.yaml
 :language: yaml
 ```
 

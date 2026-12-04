@@ -78,12 +78,15 @@ import numpy as np
 
 from morphogen.domain import Domain, Grid
 from morphogen.models.bouligand import BouligandStructure
+from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
+from morphogen.models.coconut import CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure
 from morphogen.models.combination import Combined
 from morphogen.models.crossed_lamellar import CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves
 from morphogen.models.defects import DefectivePolycrystal
 from morphogen.models.foam_core import FoamCoreStructure
+from morphogen.models.fruit import FruitTissueStructure
 from morphogen.models.gaussian import GaussianField
 from morphogen.models.graded import GradedStructure
 from morphogen.models.harmonic import HarmonicStructure
@@ -107,6 +110,7 @@ from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.prismatic import PrismaticStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
+from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
 from morphogen.models.staggered import StaggeredStructure
@@ -121,6 +125,7 @@ from morphogen.models.transformed import TransformedStructure
 from morphogen.models.transparent import TransparentDeadLeaves
 from morphogen.models.tubules import TubuleStructure
 from morphogen.models.union import PrimitiveUnion
+from morphogen.models.wheat import EndospermStructure
 from morphogen.models.wood import WoodCellStructure
 from morphogen.viz.png import PALETTE, label_colors
 
@@ -157,10 +162,15 @@ _AXES = "xyz"
 _POINTWISE = (
     PrimitiveUnion,
     ParticleStructure,
+    ChocolateStructure,
+    ChocolateBarStructure,
+    FruitTissueStructure,
+    CoconutStructure,
     DefectivePolycrystal,
     HarmonicStructure,
     TransformedStructure,
     OsteomorphicLayer,
+    EndospermStructure,
     TPMSStructure,
     TPMSLayersStructure,
     SpinodoidStructure,
@@ -195,6 +205,7 @@ _POINTWISE = (
     CoextrudedStructure,
     StackedStructure,
     ImageStructure,
+    ShapeStructure,
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)

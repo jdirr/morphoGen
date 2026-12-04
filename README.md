@@ -26,7 +26,7 @@ material. It is a Python package, with a command line and a graphical interface.
 
 | Step | What morphoGen does |
 |---|---|
-| **Generate** | 80 models of random and architected media, periodic or not, combined, nested or graded |
+| **Generate** | 89 models of random and architected media, periodic or not, combined, nested or graded |
 | **Describe** | An exact description of each realization, from which images, surfaces and meshes are cut at any resolution |
 | **Measure** | Fractions, covariance, chords, specific surface, percolation and more, compared with the theory of the model |
 | **Compute** | Elastic, thermal, electrical, magnetic, flow and acoustic properties, by finite elements or FFT, on CPU or GPU |
@@ -34,7 +34,7 @@ material. It is a Python package, with a command line and a graphical interface.
 | **Break** | Cracks, cohesive zones, phase-field fracture, ductile growth, contact, friction and fatigue |
 | **Size the RVE** | The statistical method of Kanit et al. (2003): the volume and number of realizations for a given precision |
 | **Design** | Topology optimization of periodic cells, inverse design of active structures, assemblies of building blocks |
-| **Apply** | Metal sheets architectured by laser treatment; crushing and impact by explicit dynamics with OpenRadioss |
+| **Apply** | Parts from CAD files computed with homogenized architectures; laser-architectured sheets; explicit dynamics with OpenRadioss |
 
 Meshes, images, material laws and input files go to Abaqus, CalculiX, Code_Aster, FEniCSx,
 OpenFOAM, AMITEX_FFTP, DAMASK, MFront, Z-set, Gmsh, Neper and ParaView. Particles go to

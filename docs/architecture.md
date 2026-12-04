@@ -110,6 +110,7 @@ src/morphogen/
     rsa.py            random sequential addition of spheres and spherocylinders
     packing.py        dense packings of hard spheres (Lubachevsky–Stillinger)
     convex.py         convex particles: implicit and support functions, GJK distances
+    shapes.py         distances of capsules, rings, polygons and holes of periodic cells
     ...               other kernels: dead leaves, fibres, textiles, seeds, watershed
   models/             the models and the kinds of their realizations
     base.py           Model, Microstructure, param, the registries of models and kinds
@@ -118,6 +119,7 @@ src/morphogen/
     lattice_field.py  LatticeField: a phase per cell of a regular lattice
     tiling_field.py   TilingField: a phase per cell of another tiling
     particles.py      ParticleStructure: convex particles and their clumps
+    shapes.py         ShapeStructure: solids minus holes in a cell; the beams of the cell
     implicit.py       helpers of the implicit functions of the phases
     pieces.py         smooth pieces of unions, for meshes that follow sharp edges
     affine.py         the affine anisotropy of any model
@@ -166,20 +168,24 @@ src/morphogen/
     mfront.py         MFront behaviours in the solvers
     zmat.py           material files of Z-mat
     postprocess.py    engineering constants, anisotropy, normalized values
+    directional.py    properties in every direction: moduli, waves, tensors, their extremes
+    packed_beds.py    flow through packed beds: permeability, channelling, extraction
     bounds.py         bounds of effective properties
     ...               one module per further physics: waves, plates, flow, acoustics...
-  fracture/           cohesive zones, cracks in 3D, phase field, debonding in periodic cells
+  fracture/           cohesive zones, cracks in 3D, phase field, debonding, sections in bending
   contact/            contact, self-contact and friction of the surfaces of a mesh
   beams/              beams of deformable sections in contact and friction
-  continua/           generalized continua: elements, crystal plasticity, homogenization
+  continua/           generalized continua: elements, plasticity, homogenization, couplings
   micromorphic/       micromorphic continua: the microfoam model, micromorphic damage
   coupling/           diffusion, oxidation, ageing, hygromorphs, thermo-chemo-elasticity
   learning/           behaviours learned from data: data, networks, training, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
   io/                 files: images, meshes, geometries, inputs and results of other codes
     export.py         export: one entry point, the format chosen by the suffix
+    cad.py            CAD files (STEP, IGES, BREP, meshes) read and meshed in tetrahedra
   interop/            arrays of other libraries; Microgen, Blender, CAD programs, VIMSEO...
     hosts/            files run inside Fusion and Rhino, not imported by morphoGen
+  structures/         parts from CAD files computed with the homogenized architecture
   library/            materials by name: values, units and sources (data/*.yaml)
   viz/                figures, sections, surfaces, videos; PNG without plotting libraries
   gui/                the interface: local server, JSON actions, page, 3D viewer, window

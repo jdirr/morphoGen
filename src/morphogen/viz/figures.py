@@ -785,6 +785,224 @@ def seed_figure(micro, comparison: dict | None = None, *, title: str | None = No
     return fig
 
 
+#: The colours of the quantities of a family in the polar diagrams of
+#: :func:`directional_figure`: the least, the mean, the largest (the slow, fast and
+#: quasi-longitudinal waves)
+FAMILY_COLOURS = ("#1f4e79", "#7f7f7f", "#d6604d")
+#: The units of the kinds of quantities derived from those given (:func:`directional_figure`)
+_DERIVED_UNITS = {"compliance": ("stress", "1/{}"), "slowness": ("speed", "1/({})")}
+
+
+def _value_colours(values: np.ndarray, cmap):
+    """The colour map and the norm of the values of a surface: a map that diverges from
+    zero when they change sign (RdBu_r: the negative values blue), viridis otherwise."""
+    from matplotlib import colormaps
+    from matplotlib.colors import Normalize, TwoSlopeNorm
+
+    lo, hi = float(np.min(values)), float(np.max(values))
+    if lo < 0.0 < hi:
+        return colormaps[cmap or "RdBu_r"], TwoSlopeNorm(0.0, lo, hi)
+    big = max(abs(lo), abs(hi), 1e-300)
+    pad = 1e-3 * big if hi - lo <= 1e-9 * big else 0.0
+    return colormaps[cmap or "viridis"], Normalize(lo - pad, hi + pad)
+
+
+def _surface_collection(surface, colours=None, *, alpha: float = 1.0):
+    """The triangles of a :class:`~morphogen.homogenization.directional.DirectionalSurface`
+    as a collection of matplotlib, each in the colour of its value (``colours``: the RGBA of
+    the vertices) or in a light grey, shaded by a light from above."""
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    points = surface.points
+    faces = surface.triangles
+    normals = np.cross(points[faces[:, 1]] - points[faces[:, 0]],
+                       points[faces[:, 2]] - points[faces[:, 0]])  # fmt: skip
+    size = np.maximum(np.linalg.norm(normals, axis=1), 1e-300)
+    light = np.array([0.35, -0.45, 0.82])
+    shade = 0.55 + 0.45 * np.abs(normals @ light) / size
+    if colours is None:
+        rgba = np.tile([0.62, 0.62, 0.62, alpha], (len(faces), 1))
+    else:
+        rgba = colours[faces].mean(axis=1)
+        rgba[:, 3] = alpha
+    rgba[:, :3] *= shade[:, None]
+    return Poly3DCollection(points[faces], facecolors=rgba, edgecolors="none", linewidths=0.0,
+                            antialiased=False)  # fmt: skip
+
+
+def _unit_label(quantity: str, units, label) -> str:
+    """The label of the values of a quantity: ``label`` (a string, or a mapping of the
+    quantities or families), else its unit from ``units`` (that of the stresses, or a
+    mapping of the kinds of :data:`~morphogen.homogenization.directional.DIMENSIONS`)."""
+    from morphogen.homogenization.directional import DIMENSIONS, FAMILIES
+
+    if isinstance(label, dict):
+        family = next((f for f, q in FAMILIES.items() if quantity in q), None)
+        return str(label.get(quantity, label.get(family, "")))
+    if label:
+        return str(label)
+    units = {"stress": units} if isinstance(units, str) else dict(units or {})
+    kind = DIMENSIONS.get(quantity, "")
+    if kind == "angle":
+        return "degrees"
+    if kind in units:
+        return str(units[kind])
+    if kind in _DERIVED_UNITS and _DERIVED_UNITS[kind][0] in units:
+        base, form = _DERIVED_UNITS[kind]
+        return form.format(units[base])
+    return ""
+
+
+def _polar_section(ax, tensor, members, plane, scale: float, title: str = "") -> bool:
+    """The sections of ``members`` (quantities of ``tensor``) in ``plane`` on a polar axes, the
+    radius ``|value|``, the negative values dashed, those within 1e-10 of ``scale`` zero (the
+    round-off of the values that vanish); whether a value is negative."""
+    from matplotlib.ticker import MaxNLocator
+
+    from morphogen.homogenization.directional import LABELS, direction_label
+
+    negative = False
+    largest = 0.0
+    for k, quantity in enumerate(members):
+        section = tensor.section(quantity, plane)
+        colour = FAMILY_COLOURS[round(2 * k / (len(members) - 1))] if len(members) > 1 \
+            else FAMILY_COLOURS[0]  # fmt: skip
+        v = np.where(np.abs(section.values) > 1e-10 * scale, section.values, 0.0)
+        r = np.abs(v)
+        largest = max(largest, float(r.max()))
+        name = LABELS.get(quantity, quantity)
+        ax.plot(section.angles, np.where(v >= 0.0, r, np.nan), color=colour, lw=1.4, label=name)
+        if np.any(v < 0.0):
+            negative = True
+            ax.plot(section.angles, np.where(v <= 0.0, r, np.nan), color=colour, lw=1.4, ls="--")
+    ax.set_rlim(0.0, 1.08 * largest if largest > 0 else 1.0)
+    ax.yaxis.set_major_locator(MaxNLocator(4))
+    ax.tick_params(labelsize=6, pad=1)
+    ax.set_rlabel_position(112.5)
+    ax.set_xticks(np.radians([0, 90, 180, 270]))
+    if tensor.dimension == 2 or isinstance(plane, str):
+        a, b = ("x", "y") if tensor.dimension == 2 else (plane[0], plane[1])
+        name = f"{a}-{b} plane"
+    else:
+        a, b = "a", "b"
+        name = (f"{section.plane}\na = {direction_label(section.axes[0])}, "
+                f"b = {direction_label(section.axes[1])}")  # fmt: skip
+    ax.set_xticklabels([a, b, f"-{a}", f"-{b}"], fontsize=7)
+    ax.set_title(title or name, fontsize=8 if not title else 9, pad=10)
+    return negative
+
+
+def _surface_axes(fig, spec, tensor, members, subdivisions, cmap, unit):
+    """The surface of the first of ``members`` coloured by its values (with its colour
+    bar), inside the translucent surface of the last, on a 3D axes of ``spec``."""
+    from matplotlib.cm import ScalarMappable
+
+    from morphogen.homogenization.directional import LABELS
+
+    ax = fig.add_subplot(spec, projection="3d")
+    inner = tensor.surface(members[0], subdivisions=subdivisions)
+    colours, norm = _value_colours(inner.values, cmap)
+    ax.add_collection3d(_surface_collection(inner, colours(norm(inner.values))))
+    reach = float(np.abs(inner.values).max())
+    if len(members) > 1 and not tensor._odd(members[0]):  # (odd: the last mirrors the first)
+        outer = tensor.surface(members[-1], subdivisions=max(2, subdivisions - 1))
+        ax.add_collection3d(_surface_collection(outer, alpha=0.16))
+        reach = max(reach, float(np.abs(outer.values).max()))
+    reach = 1.02 * reach if reach > 0 else 1.0
+    for k, name in enumerate("xyz"):
+        end = np.zeros(3)
+        end[k] = 1.12 * reach
+        ax.plot(*np.stack([-end, end]).T, color="0.3", lw=0.6)
+        ax.text(*(1.2 * end), name, fontsize=8, ha="center", va="center")
+    for setter in (ax.set_xlim, ax.set_ylim, ax.set_zlim):
+        setter(-reach, reach)
+    ax.set_box_aspect((1.0, 1.0, 1.0), zoom=1.25)
+    ax.view_init(elev=22.0, azim=35.0)
+    ax.set_axis_off()
+    what = LABELS.get(members[0], members[0])
+    if len(members) > 1 and not tensor._odd(members[0]):
+        what += f"\ninside the {LABELS.get(members[-1], members[-1])} (grey)"
+    ax.set_title(what, fontsize=9, pad=0)
+    bar = fig.colorbar(ScalarMappable(norm, colours), ax=ax, shrink=0.6, pad=0.0,
+                       location="left")  # fmt: skip
+    bar.ax.tick_params(labelsize=7)
+    if unit:
+        bar.set_label(unit, fontsize=8)
+    return ax
+
+
+def directional_figure(source, quantity=None, *, planes=("xy", "yz", "zx"),
+                       subdivisions: int = 4, cmap: str | None = None, units=None,
+                       label=None, title: str | None = None, surface: bool = True):  # fmt: skip
+    """A property in every direction (:mod:`morphogen.homogenization.directional`): the
+    surface whose radius along each direction is the value of a ``quantity``, coloured by
+    the value with a colour bar (``cmap``; by default viridis, or a map diverging from zero
+    when the values change sign, the negative ones blue), and its sections in ``planes``
+    (``"xy"``, ``"yz"``, ``"zx"``, a normal or two directions) as polar diagrams, the
+    radius the magnitude of the value, the negative values dashed.
+
+    ``source``: a tensor of :mod:`~morphogen.homogenization.directional`, or what
+    :func:`~morphogen.homogenization.directional.directional_tensor` takes (a stiffness 6 x
+    6 in morphoGen's Voigt notation, a result of the homogenization, a material of the
+    library...). ``quantity``: one of the tensor's (by default ``young`` of an elastic
+    tensor, ``longitudinal`` of the others), a family (``shear``, ``poisson``,
+    ``velocity``, ``transverse``: the surface of its least values inside the translucent
+    surface of its largest, the sections of all), or a list of them, a row each: the
+    combined figure. A plane tensor has its polar diagrams alone.
+
+    ``units``: the unit of the stresses (``"GPa"``), or a mapping of the kinds of the
+    quantities (:data:`~morphogen.homogenization.directional.DIMENSIONS`: ``stress``,
+    ``speed``, ``tensor``...), whence those of the others (``1/GPa`` for the
+    compressibility); ``label``: the label of the values of every row (a string), or a
+    mapping of the quantities or families. ``surface``: False draws the sections alone
+    (``planes=()`` the surfaces alone); ``subdivisions``: those of the sphere of the
+    surfaces (:func:`~morphogen.homogenization.directional.sphere_mesh`)."""
+    from matplotlib.lines import Line2D
+
+    from morphogen.homogenization.directional import LABELS, directional_tensor
+
+    tensor = directional_tensor(source)
+    names = [quantity] if quantity is None or isinstance(quantity, str) else list(quantity)
+    names = [name or tensor.default for name in names]
+    rows = [(name, tensor.members(name)) for name in names]
+    plane = tensor.dimension == 2
+    planes = ["xy"] if plane else list(planes)
+    surface = surface and not plane
+    if not surface and not planes:
+        raise ValueError("directional_figure: a surface or planes of sections")
+    legend = not surface or any(len(m) > 1 for _, m in rows)
+    ratios = [1.35] * surface + [1.0] * len(planes)
+    fig = _figure(3.9 * surface + 2.9 * len(planes) + 1.6 * legend, 3.3 * len(rows))
+    grid = fig.add_gridspec(len(rows), len(ratios), width_ratios=ratios)
+    for row, (name, members) in enumerate(rows):
+        unit = _unit_label(members[0], units, label)
+        if surface:
+            _surface_axes(fig, grid[row, 0], tensor, members, subdivisions, cmap, unit)
+        if plane:
+            scale = max(float(np.abs(tensor.section(m).values).max()) for m in members)
+            heading = LABELS.get(name, name) + (f" ({unit})" if unit else "")
+        else:
+            scale = max(float(np.abs(tensor.surface(m, subdivisions=2).values).max())
+                        for m in members)  # fmt: skip
+            heading = ""
+        negative = False
+        for k, p in enumerate(planes):
+            ax = fig.add_subplot(grid[row, int(surface) + k], projection="polar")
+            negative |= _polar_section(ax, tensor, members, p, scale, heading)
+        if not planes:
+            continue
+        handles, texts = ax.get_legend_handles_labels()
+        if negative:
+            handles.append(Line2D([], [], color="black", ls="--", lw=1.2))
+            texts.append("negative values")
+        if len(handles) > 1 or (not surface and not plane):
+            ax.legend(handles, texts, fontsize=7, frameon=False, loc="upper left",
+                      bbox_to_anchor=(1.05, 1.0))  # fmt: skip
+    if title:
+        fig.suptitle(title, fontsize=10)
+    return fig
+
+
 def save_gif(frames, path, *, fps: int = 8, kind: str = "auto", scale: int = 4) -> None:
     """Animated GIF of 2D frames (Pillow, installed with matplotlib)."""
     try:

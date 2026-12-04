@@ -6,6 +6,33 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Generalized continua take temperature and electricity: thermal strains in every theory,
+  heated chiral media that twist, and second grade heat conduction
+  ([generalized continua](docs/continua.md)).
+* Flexoelectric second gradient media couple strain gradients with the electric field, and
+  periodic cells of a solid that is not piezoelectric show an apparent piezoelectricity.
+* Conduction and diffusion are homogenized to the second order: the second gradient tensor
+  of a cell and the dispersion of its waves.
+* Three [auxetic models](docs/models.md) build re-entrant, arrowhead, star, missing rib
+  and chiral lattices, rotating units, and perforated sheets and cubes, each along its
+  mechanism.
+* The theory of each auxetic structure gives its Poisson's ratio along its mechanism, and
+  `micro.frame()` gives its beams to the frame solver.
+* The [properties of a tensor in every direction](docs/properties.md) are drawn as
+  surfaces: Young's and shear moduli, Poisson's ratio, compressibility, wave speeds,
+  conductivities.
+* The command `morphogen directional` prints the extremes and anisotropy of a material and
+  writes its figure and its surface for ParaView.
+* Six [models of food microstructures](docs/models.md) build ground coffee in an espresso
+  puck, the wheat endosperm, chocolate and its bar, apple and pear flesh and the coconut
+  shell.
+* The flow of water through a packed bed gives its permeability, channelling and
+  extraction, and a chocolate bar snaps along its grooves by phase-field fracture.
+* [Parts from CAD files](docs/structures.md) (STEP, IGES, BREP) are meshed and computed
+  with the homogenized stiffness of an architecture, or filled with it.
+* The commands `morphogen cad` and `morphogen structure` read, mesh, fill and compute
+  parts; CATIA and SolidWorks parts are converted to STEP by these programs when
+  installed.
 * The new package `morphogen.continua` models [generalized continua](docs/continua.md):
   Cosserat, micromorphic and second gradient media, their elasticity, finite elements,
   crystal plasticity and homogenization.
@@ -66,6 +93,12 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The specification, the change log, the architecture notes and the README are rewritten
+  shorter and plainer.
+* The documentation cites the papers behind its methods; other programs are named where
+  morphoGen exchanges data with them.
+* The theory notes of the generalized continua, the alloys and the granular media come
+  before the references, which they now share with the other notes.
 * A parameter that takes a list of numbers also takes a single number, read as a list of
   one.
 * The DOI of version 1.2.0 replaces that of 1.0.0 in `CITATION.cff` and on the page on
