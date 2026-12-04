@@ -13,7 +13,9 @@ commensurate; small lengths give back the classical homogenization of the Cauchy
 asymptotic expansion ``u = U + N¹ : ∇U + N² ⋮ ∇∇U`` (Bakhvalov & Panasenko 1984; Boutin
 1996; Smyshlyaev & Cherednichenko 2000), its correctors periodic:
 
-* ``N¹`` (one per strain): ``div(C : (I + ∇N¹)) = 0``, ``C^h = <C : (I + ∇N¹)>``;
+* ``N¹`` (one per strain): ``div(C : (I + ∇N¹)) = 0``, ``C^h = <C : (I + ∇N¹)>``, of zero
+  mean ``<N¹> = 0`` (``U`` is the mean of ``u``): a translation of ``N¹`` leaves ``C^h``
+  unchanged but enters the problems of ``N²``, so the correctors are not held at a node;
 * ``N²`` (one per component of the strain gradient ``K_ijk = ε_ij,k``):
   ``div(C : (∇N² + N¹ ⊗ e_r)) + σ⁽ᵏˡ⁾ · e_r - C^h · e_r = 0`` contracted with ``K_klr``, a
   periodic problem with the prestress ``C : (N¹ ⋅ K)`` and the body force ``(σ⁽ᵏˡ⁾_ir -
@@ -197,6 +199,13 @@ def strain_gradient(mesh, materials, origin=None, *, keep: bool = False) -> Stra
     units = [_unit_strain(d, a) for a in range(n_e)]
     macros = np.column_stack([space.vector(displacement=y_nodes @ e.T) for e in units])
     u1 = problem.periodic_solutions(macros)
+    # the correctors of zero mean: the solver holds a node, and the translation it leaves
+    # would enter the problems of the second order
+    n_nodes = len(problem.mesh.nodes)
+    mean = np.stack([problem.mean_weights(c) for c in range(d)]) @ (u1 - macros) / size
+    for c in range(d):
+        translation = space.vector(displacement=np.tile(np.eye(d)[c], (n_nodes, 1)))
+        u1 -= np.outer(translation, mean[c])
     stiffness = (u1.T @ (k_mat @ u1)) / size
     weights = problem.weights()
     dmat = problem._d[problem._mat]  # (m, 9, 9) on full strain components

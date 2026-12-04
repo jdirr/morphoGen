@@ -124,6 +124,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
+  numbering of the nodes in cells without a centre of symmetry: the first-order
+  correctors have zero mean.
 * In the interface, a single number typed in a field that takes a list is no longer
   refused.
 * Convex particles no longer overlap where one lies in the mid-plane of another (a needle
