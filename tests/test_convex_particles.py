@@ -22,7 +22,7 @@ VERTS, VSTART, VCOUNT = TABLE.kernel_args()[:3]
 EYE = np.eye(3)
 
 
-def _distance(code_a, par_a, c_a, r_a, code_b, par_b, c_b, r_b, poly_a=0, poly_b=0):
+def _distance(code_a, par_a, c_a, r_a, code_b, par_b, c_b, r_b, poly_a=0, poly_b=0, exact=True):
     return K.gjk(
         code_a,
         np.asarray(par_a, float),
@@ -37,7 +37,7 @@ def _distance(code_a, par_a, c_a, r_a, code_b, par_b, c_b, r_b, poly_a=0, poly_b
         np.asarray(c_b, float),
         r_b,
         0.0,
-        True,
+        exact,
         VERTS,
         VSTART,
         VCOUNT,
@@ -147,6 +147,74 @@ def test_gjk_against_linear_and_quadratic_programming():
             options={"ftol": 1e-14, "maxiter": 500},
         )
         assert d == pytest.approx(math.sqrt(max(res.fun, 0.0)), abs=1e-6)
+
+
+# A lens on a grain face and a needle on a triple line of that face, lying in the mid-plane of
+# the lens across the boundary of a periodic box of 50: their parameters, centres and axes (in
+# hex) as a Windows runner drew them in the defects test, where they overlapped by 0.036.
+_FLAT_PAIR = (
+    (
+        K.LENS,
+        [0.9571394598493894, 0.9571394598493894, 0.5526047247960579, 0.0],
+        "0x1.8a186eccce988p+5 0x1.4747087591329p+5 0x1.64350eb2ee902p+0",
+        "0x1.ac7ae4515b4cap-1 0x1.c00f949e10249p-2 0x1.50cdcc15ff99fp-2 -0x1.da2a8924ba2efp-2 "
+        "0x1.c5cd1159d1ee2p-1 -0x1.e5b3177f63f55p-11 -0x1.2aef3dc0ab317p-2 "
+        "-0x1.365408bf6d789p-3 0x1.e38342341ac86p-1",
+    ),
+    (
+        K.CAPSULE,
+        [0.28325816747135235, 0.28325816747135235, 0.849774502414057, 0.0],
+        "0x1.307b57ae35ef3p-5 0x1.4ef84503345b0p+5 0x1.1f53b9878c273p+0",
+        "0x1.f70297c98f4bep-6 -0x1.bbd88c1f7b5cep-1 0x1.fd802d4ac47c8p-2 -0x1.7786a3dca1758p-3 "
+        "-0x1.fa179d88603f7p-2 -0x1.b31574e765eb5p-1 0x1.f712dff84316dp-1 "
+        "-0x1.0ad4eaad40583p-4 -0x1.649d1e90b366dp-3",
+    ),
+)
+
+
+def test_gjk_with_a_needle_in_the_mid_plane_of_a_lens():
+    """A needle lying in the mid-plane of a lens (one on a triple line, the other on a face
+    that shares it): all their support points lie in that plane, and the flat simplex holds
+    the origin only up to round-off. The pair of the defects test overlaps whichever comes
+    first, its centres as the random sequential addition takes them; random pairs, through
+    the lens or apart from it, are at the distance of their sections by the mid-plane (a disc
+    and a stadium), and overlap exactly when those sections do."""
+    box = 50.0
+    pair = [
+        (
+            code,
+            par,
+            np.mod([float.fromhex(x) for x in centre.split()], box),
+            np.reshape([float.fromhex(x) for x in axes.split()], (3, 3)),
+        )
+        for code, par, centre, axes in _FLAT_PAIR
+    ]
+    for (code_a, par_a, c_a, r_a), (code_b, par_b, c_b, r_b) in (pair, pair[::-1]):
+        d = c_b - c_a
+        c_b = c_a + (d - box * np.floor(d / box + 0.5))  # the image of B nearest to A
+        for exact in (False, True):
+            assert _distance(code_a, par_a, c_a, r_a, code_b, par_b, c_b, r_b, exact=exact) == 0
+    rng = np.random.default_rng(1)
+    for _ in range(300):
+        a, r, half = rng.uniform(0.5, 1.0), rng.uniform(0.1, 0.3), rng.uniform(0.2, 1.0)
+        theta, phi = rng.uniform(0.0, 2.0 * math.pi, 2)
+        u = np.array([math.cos(theta), math.sin(theta)])  # the needle, in the mid-plane
+        q = rng.uniform(0.0, a + r + half + 0.5) * np.array([math.cos(phi), math.sin(phi)])
+        expected = np.linalg.norm(q + np.clip(-q @ u, -half, half) * u) - a - r
+        if abs(expected) < 1e-6:
+            continue
+        axes = P.random_rotations(rng, 1)[0]
+        centre = rng.uniform(0.0, box, 3)
+        lens = (K.LENS, [a, a, a * rng.uniform(0.2, 0.8), 0.0], centre, axes)
+        needle = (
+            K.CAPSULE,
+            [r, r, half, 0.0],
+            centre + axes[:, :2] @ q,
+            P.axes_from_directions(axes[:, :2] @ u, rng)[0],
+        )
+        for first, second in ((lens, needle), (needle, lens)):
+            assert _distance(*first, *second) == pytest.approx(max(expected, 0.0), abs=1e-6)
+            assert (_distance(*first, *second, exact=False) <= 0.0) == (expected < 0.0)
 
 
 def test_shapes_volumes_areas_and_widths():
