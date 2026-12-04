@@ -27,7 +27,7 @@ writer from the object and the suffix of the file.
   the grains, of the faces of the box and of their nodes; MED with h5py) and its studies
   of the apparent stiffness and conductivity of a conforming mesh, read back
   (`morphogen code-aster export|read`, `outputs.code_aster`;
-  [Code_Aster](#code-aster)).
+  [Code_Aster](#code_aster)).
 * OpenFOAM's meshes (`constant/polyMesh` of the voxels of some phases or of the
   tetrahedra of a conforming mesh, with the patches of the faces of the box, cyclic
   pairs and the walls) and its cases of the flow through the pores and of the diffusion
@@ -76,6 +76,13 @@ writer from the object and the suffix of the file.
   axis, a capsule among the surfaces) for LAMMPS and LIGGGHTS (`.data`, the clumps as
   molecules) and YADE (`ymport.text`, `textClumps`); tables of the particles (volume,
   area, centroid, equivalent radius).
+* CAD files as the envelope of a part (`morphogen.io.cad`, [Parts from CAD
+  files](structures.md)): STEP, IGES and BREP read by the OpenCascade kernel of gmsh (the
+  extra `cad`), in the unit they declare or in another, the names of their solids and
+  their faces numbered for the boundary conditions; the files of CATIA V5 and SolidWorks
+  exported as STEP by the programs themselves on Windows; the tetrahedral meshes of the
+  solids; the analysis of a part written for Abaqus, CalculiX and Code_Aster with its
+  homogenized anisotropic material.
 * Gmsh OpenCASCADE scripts.
 * Raw data and figures: tables as `.csv`, `.txt` and `.xlsx` (no dependency),
   figures as `.png`, `.tif`, `.svg`, `.pdf` and TikZ (pgfplots code for LaTeX).

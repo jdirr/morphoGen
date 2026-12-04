@@ -49,7 +49,7 @@ visualization:
     - {of: tension.periodic, formats: [pdf, tex]}           # its curves
     - {of: tension.periodic, kind: field, color: p}         # plastic strain at the end
   videos:
-    - {of: image, kind: orthoslices, mode: bounce}          # as the orthoslices of Avizo
+    - {of: image, kind: orthoslices, mode: bounce}          # three sections moving together
     - {of: mesh, kind: turntable}
     - {of: mesh, kind: sweep, axis: 0}                      # a cross-section sweeping
     - {of: shear_modulus.periodic, wave: sine, mode: loop, repeat: 3, part: fluctuation}

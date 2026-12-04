@@ -1,6 +1,6 @@
 """Anisotropy of a phase: the mean intercept length (MIL) along directions and its fabric
-tensor (Whitehouse 1974; Harrigan & Mann 1984), as BoneJ computes it for trabecular bone
-and Degdeg & Dirrenberger for an open-cell copper foam.
+tensor (Whitehouse 1974; Harrigan & Mann 1984), as Doube et al. (2010) compute it for
+trabecular bone and Degdeg & Dirrenberger for an open-cell copper foam.
 
 Along a direction ``d``, the test lines cross the boundary of the phase ``P_L(d)`` times
 per unit length; the mean intercept length of the phase is ``MIL(d) = 2 V_V / P_L(d)``,

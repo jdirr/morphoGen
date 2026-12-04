@@ -53,7 +53,7 @@ length of the cohesive zone, the strength of coarse meshes (Turon et al.), the d
 cantilever beam (`dcb_specimen`) and its corrected beam theory (`dcb_beam_theory`).
 
 Cracks (`morphogen.fracture.lefm`): planar cracks by level sets, their energy release
-rate on conforming meshes remeshed at each step (MMG, as Z-cracks) or by XFEM (jump and
+rate on conforming meshes remeshed at each step (MMG) or by XFEM (jump and
 branch enrichments of linear tetrahedra), and their growth by Paris' law or Griffith:
 
 ```python

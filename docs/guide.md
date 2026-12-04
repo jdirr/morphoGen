@@ -10,7 +10,7 @@ questions.
 
 | Step | Page | What it covers |
 |---|---|---|
-| Generate | [Models of microstructures](models.md) | the 81 models by family and the shapes of Microgen, their anisotropy, their sizes (monodisperse or polydisperse), automata and growth, nested and bio-inspired models, biological materials |
+| Generate | [Models of microstructures](models.md) | the 90 models by family and the shapes of Microgen, their anisotropy, their sizes (monodisperse or polydisperse), automata and growth, nested and bio-inspired models, biological materials |
 | Describe | [Geometry, voxels and meshes](geometry.md) | exact descriptions, implicit functions, voxel images, conforming meshes, symmetric cells |
 | Measure | [Measures and theory](measures.md) | the closed forms of the models, the measures of images, percolation, crystallographic textures |
 | Compute | [The library of materials](library.md) | the materials of the phases by their names — metals, crystals, ceramics, glasses, polymers, elastomers, fibres, fluids —, their values, sources and units; materials of one's own |
@@ -22,9 +22,10 @@ questions.
 | Size | [Size of the representative volume](rve.md) | the statistics of the RVE, a study, nonlinear responses, results of other codes |
 | Design | [Design and optimization](design.md) | assemblies and rigidity, topology optimization, isogeometric shape optimization, patterns after buckling |
 
-Two application modules build on this chain: [laser-architectured sheets](laser.md)
-(`morphogen.laser`) and [explicit dynamics with OpenRadioss](dynamics.md)
-(`morphogen.dynamics`). Every step runs from Python, from
+Three application modules build on this chain: [laser-architectured sheets](laser.md)
+(`morphogen.laser`), [parts from CAD files](structures.md) computed with the homogenized
+behaviour of an architecture (`morphogen.structures`) and [explicit dynamics with
+OpenRadioss](dynamics.md) (`morphogen.dynamics`). Every step runs from Python, from
 [configuration files and the command line](running.md) and from the
 [graphical interface](interface.md), and its results go to
 [other codes](interop.md).

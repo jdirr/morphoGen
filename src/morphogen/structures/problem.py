@@ -1,0 +1,563 @@
+"""The linear elastic static analysis of a part (:class:`StructuralProblem`): its
+tetrahedral mesh (:func:`morphogen.io.cad.mesh_cad`), the homogenized behaviour of each of
+its solids (:class:`~morphogen.structures.material.EffectiveMaterial`) and its conditions
+(:mod:`morphogen.structures.conditions`).
+
+**Equations.** The displacement ``u`` minimizes ``½ uᵀ K u - fᵀ u`` over the fields that
+take the values prescribed: ``K`` the stiffness of the 4-node or 10-node tetrahedra with
+the stiffness of each solid in the axes of the part (:func:`morphogen.homogenization.fe.
+assemble`, curved 10-node elements isoparametric), ``f`` the consistent nodal loads of the
+pressures and tractions (the shape functions of the 3-node or 6-node faces integrated by
+the rule of Radon, exact to the degree 5, on the curved faces too: ``∫ N_a t dA``, a
+pressure ``-p ∫ N_a n dA``) and of gravity (``ρ g ∫ N_a dV``, by a conical product rule
+of degree 5 with the Jacobian of the curved elements). The prescribed degrees of freedom
+are eliminated, and the free ones solved by sparse LU or by the conjugate gradient
+preconditioned by algebraic multigrid (two levels for 10-node elements;
+:mod:`morphogen.homogenization.solvers`); the conditions must hold the six rigid motions.
+
+**Results** (:class:`StructuralResult`): the displacements of the nodes; in each element
+the mean of the macroscopic strain (tensor components) and stress (Voigt order 11, 22, 33,
+23, 31, 12), their von Mises stress and strain energy density; the compliance ``fᵀ u``
+(the work of the loads) and the strain energy ``½ uᵀ K u``; the reaction ``K u - f``
+summed over the nodes of each condition that holds displacements, and the resultant of
+each load; and the local stresses in the architecture at the most loaded points: in the
+elements of the largest macroscopic von Mises stress, the cell of the architecture under
+the macroscopic strain of the element (:meth:`~morphogen.structures.material.
+EffectiveMaterial.local`), the largest stress of its solid, its 99th percentile and its
+mean, and their ratio to the macroscopic stress.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import time
+from dataclasses import dataclass, field
+
+import numpy as np
+import scipy.sparse as sp
+
+from morphogen.structures.conditions import Condition
+from morphogen.structures.material import EffectiveMaterial, von_mises
+
+#: The rule of Radon on the triangle (degree 5), its barycentric coordinates and weights
+#: (fractions of the area)
+_A1, _B1 = 0.0597158717897698, 0.4701420641051151
+_A2, _B2 = 0.7974269853530873, 0.1012865073234563
+TRIANGLE_POINTS = np.array([[1 / 3, 1 / 3, 1 / 3], [_A1, _B1, _B1], [_B1, _A1, _B1],
+                            [_B1, _B1, _A1], [_A2, _B2, _B2], [_B2, _A2, _B2],
+                            [_B2, _B2, _A2]])  # fmt: skip
+TRIANGLE_WEIGHTS = np.array([0.225] + [0.1323941527885062] * 3 + [0.1259391805448271] * 3)
+#: The elements of the largest von Mises stress tried for the local stresses, by default
+CANDIDATES = 64
+
+
+def _tetrahedron_rule(points: int = 3) -> tuple[np.ndarray, np.ndarray]:
+    """A conical product rule of the tetrahedron (Stroud): ``points`` Gauss-Jacobi points
+    along each collapsed coordinate, exact to the degree ``2 points - 1``; barycentric
+    coordinates (q x 4) and weights (fractions of the volume)."""
+    from scipy.special import roots_jacobi
+
+    x1, w1 = roots_jacobi(points, 2.0, 0.0)  # weight (1 - x)^2
+    x2, w2 = roots_jacobi(points, 1.0, 0.0)
+    x3, w3 = roots_jacobi(points, 0.0, 0.0)
+    a, b, c = 0.5 * (1 + x1), 0.5 * (1 + x2), 0.5 * (1 + x3)
+    wa, wb, wc = w1 / 8.0, w2 / 4.0, w3 / 2.0
+    bary, weights = [], []
+    for i in range(points):
+        for j in range(points):
+            for k in range(points):
+                x = a[i]
+                y = b[j] * (1 - a[i])
+                z = c[k] * (1 - a[i]) * (1 - b[j])
+                bary.append([1 - x - y - z, x, y, z])
+                weights.append(wa[i] * wb[j] * wc[k])
+    weights = np.asarray(weights)
+    return np.asarray(bary), weights / weights.sum()
+
+
+TET_POINTS, TET_WEIGHTS = _tetrahedron_rule()
+
+
+def _triangle_shapes(order: int, bary: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The shape functions (q x n) of 3-node or 6-node triangles (corners, then the middles
+    of the edges 0-1, 1-2, 2-0) at barycentric points, and their derivatives (q x n x 2)
+    along the coordinates ``(l1, l2)`` (``l0 = 1 - l1 - l2``)."""
+    l0, l1, l2 = bary[:, 0], bary[:, 1], bary[:, 2]
+    q = len(bary)
+    if order == 1:
+        values = bary.copy()
+        d = np.zeros((q, 3, 2))
+        d[:, 0] = -1.0
+        d[:, 1, 0] = 1.0
+        d[:, 2, 1] = 1.0
+        return values, d
+    values = np.stack([l0 * (2 * l0 - 1), l1 * (2 * l1 - 1), l2 * (2 * l2 - 1),
+                       4 * l0 * l1, 4 * l1 * l2, 4 * l2 * l0], axis=1)  # fmt: skip
+    d = np.zeros((q, 6, 2))
+    d[:, 0, 0] = d[:, 0, 1] = -(4 * l0 - 1)
+    d[:, 1, 0] = 4 * l1 - 1
+    d[:, 2, 1] = 4 * l2 - 1
+    d[:, 3, 0] = 4 * (l0 - l1)
+    d[:, 3, 1] = -4 * l1
+    d[:, 4, 0] = 4 * l2
+    d[:, 4, 1] = 4 * l1
+    d[:, 5, 0] = -4 * l2
+    d[:, 5, 1] = 4 * (l0 - l2)
+    return values, d
+
+
+def face_integrals(nodes: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """For faces of 3 or 6 nodes (k x n, outward): the shape functions at the points of
+    the rule (q x n) and the vector areas of the points (k x q x 3: the outward normal
+    times the area that the point stands for), so that ``∫ N_a t dA = Σ_q N_qa |A_kq| t``
+    and ``∫ N_a n dA = Σ_q N_qa A_kq``."""
+    faces = np.asarray(faces, dtype=np.int64)
+    order = 1 if faces.shape[1] == 3 else 2
+    values, d = _triangle_shapes(order, TRIANGLE_POINTS)
+    x = nodes[faces]  # (k, n, 3)
+    t1 = np.einsum("qn,knd->kqd", d[:, :, 0], x)
+    t2 = np.einsum("qn,knd->kqd", d[:, :, 1], x)
+    areas = 0.5 * np.cross(t1, t2) * TRIANGLE_WEIGHTS[None, :, None]
+    return values, areas
+
+
+def body_integrals(mesh) -> np.ndarray:
+    """The integrals of the shape functions over the elements, ``∫ N_a dV`` (elements x
+    nodes of an element), curved 10-node elements included."""
+    from morphogen.mesh.tetra import TET_EDGES, corner_gradients, jacobian_ratios, tet_volumes
+
+    el = mesh.elements
+    volume = np.abs(tet_volumes(mesh.nodes, el))
+    lam = TET_POINTS
+    if mesh.order == 1:
+        values = lam
+    else:
+        cols = [lam[:, k] * (2 * lam[:, k] - 1) for k in range(4)]
+        cols += [4 * lam[:, a] * lam[:, b] for a, b in TET_EDGES]
+        values = np.stack(cols, axis=1)
+    out = np.empty((len(el), el.shape[1]))
+    chunk = 20000
+    for start in range(0, len(el), chunk):
+        part = slice(start, min(start + chunk, len(el)))
+        ratio = np.ones((len(el[part]), len(lam)))
+        if mesh.order == 2:
+            dev = mesh.nodes[el[part, 4:]] - 0.5 * (
+                mesh.nodes[el[part][:, TET_EDGES[:, 0]]] + mesh.nodes[el[part][:, TET_EDGES[:, 1]]]
+            )
+            bent = np.flatnonzero(np.abs(dev).max(axis=(1, 2)) > 0.0)
+            if len(bent):
+                grads = corner_gradients(mesh.nodes, el[part][bent])
+                ratio[bent] = jacobian_ratios(grads, dev[bent], lam)
+        out[part] = volume[part, None] * np.einsum("q,eq,qa->ea", TET_WEIGHTS, ratio, values)
+    return out
+
+
+def rigid_modes(points: np.ndarray) -> np.ndarray:
+    """The six rigid motions of points (n x 3) as columns (3 n x 6): the translations,
+    then the rotations about the centre of the points, scaled by their extent."""
+    x = points - points.mean(axis=0)
+    scale = max(float(np.abs(x).max()), 1e-300)
+    x = x / scale
+    n = len(points)
+    modes = np.zeros((n, 3, 6))
+    for c in range(3):
+        modes[:, c, c] = 1.0
+    for k, (a, b) in enumerate(((0, 1), (1, 2), (2, 0))):
+        modes[:, a, 3 + k] = -x[:, b]
+        modes[:, b, 3 + k] = x[:, a]
+    return modes.reshape(3 * n, 6)
+
+
+@dataclass
+class StructuralResult:
+    """The solution of a :class:`StructuralProblem` (see the module): ``displacement``
+    (nodes x 3), the element means of the ``strain`` (tensor components) and ``stress``
+    (Voigt order), their ``von_mises`` stress and ``energy`` density, the ``compliance``
+    (the work of the loads) and the ``strain_energy``, the ``reactions`` of the conditions
+    that hold displacements and the resultants of the ``loads``, by the names of the
+    conditions, the ``local`` stresses of the architecture at the most loaded points, and
+    the solver's ``info``."""
+
+    problem: StructuralProblem = field(repr=False)
+    displacement: np.ndarray = field(repr=False)
+    strain: np.ndarray = field(repr=False)
+    stress: np.ndarray = field(repr=False)
+    von_mises: np.ndarray = field(repr=False)
+    energy: np.ndarray = field(repr=False)
+    compliance: float = 0.0
+    strain_energy: float = 0.0
+    reactions: dict = field(default_factory=dict)
+    loads: dict = field(default_factory=dict)
+    local: list = field(default_factory=list)
+    info: dict = field(default_factory=dict)
+
+    @property
+    def mesh(self):
+        return self.problem.mesh
+
+    @property
+    def max_displacement(self) -> float:
+        return float(np.linalg.norm(self.displacement, axis=1).max())
+
+    @property
+    def max_von_mises(self) -> float:
+        return float(self.von_mises.max())
+
+    def strains(self, engineering: bool = True) -> np.ndarray:
+        """The element strains in Voigt order, with engineering shears (or the tensor
+        components)."""
+        out = self.strain.copy()
+        if engineering:
+            out[:, 3:] *= 2.0
+        return out
+
+    def summary(self) -> dict:
+        """The results in a mapping of plain values (JSON)."""
+        nodes = self.problem.mesh.nodes
+        k = int(np.argmax(np.linalg.norm(self.displacement, axis=1)))
+        e = int(np.argmax(self.von_mises))
+        centre = nodes[self.problem.mesh.elements[e, :4]].mean(axis=0)
+        return {
+            "max_displacement": self.max_displacement,
+            "max_displacement_at": nodes[k].tolist(),
+            "max_displacement_vector": self.displacement[k].tolist(),
+            "max_von_mises": self.max_von_mises,
+            "max_von_mises_at": centre.tolist(),
+            "compliance": self.compliance,
+            "strain_energy": self.strain_energy,
+            "reactions": {k: np.asarray(v).tolist() for k, v in self.reactions.items()},
+            "loads": {k: np.asarray(v).tolist() for k, v in self.loads.items()},
+            "local": self.local,
+            "solver": self.info,
+        }
+
+    def write_vtu(self, path):
+        """The mesh and the fields of the solution for ParaView (``.vtu``; see
+        :func:`morphogen.structures.exports.write_fields`)."""
+        from morphogen.structures.exports import write_fields
+
+        return write_fields(path, self)
+
+    def write_xdmf(self, path):
+        """The mesh and the fields of the solution as XDMF (``.xdmf`` and raw binary
+        files)."""
+        from morphogen.structures.exports import write_fields
+
+        return write_fields(path, self)
+
+
+class StructuralProblem:
+    """The linear elastic static analysis of a part (see the module): ``mesh`` its
+    :class:`~morphogen.io.cad.CadMesh`; ``materials`` the behaviour of its solids: one
+    for all (an :class:`~morphogen.structures.material.EffectiveMaterial` or a
+    :class:`~morphogen.homogenization.Material`), a list in the order of the solids, or a
+    mapping of their names or indices; ``conditions`` its boundary conditions and loads
+    (:class:`~morphogen.structures.conditions.Condition` or their mappings);
+    ``integration``: ``"full"``, or ``"bbar"`` for nearly incompressible materials
+    (10-node elements: the volume change of each element as its mean)."""
+
+    def __init__(self, mesh, materials, conditions=(), *, integration: str = "full"):
+        self.cad = mesh
+        self.mesh = mesh.mesh
+        self.integration = integration
+        self.materials = self._materials(materials)
+        self.conditions = []
+        for k, spec in enumerate(conditions):  # unnamed ones named by their kind and rank
+            c = Condition.from_config(spec, k)
+            if not c.name:
+                c = dataclasses.replace(c, name=f"{c.kind}_{k + 1}")
+            self.conditions.append(c)
+        names = [c.label for c in self.conditions]
+        if len(set(names)) != len(names):
+            raise ValueError(f"conditions: names given twice in {names}")
+        self._k = None
+
+    def _materials(self, materials) -> list[EffectiveMaterial]:
+        from morphogen.homogenization.materials import Material
+
+        solids = self.cad.body.solids
+        n = len(solids)
+
+        def as_effective(m):
+            if isinstance(m, EffectiveMaterial):
+                return m
+            if isinstance(m, Material):
+                return EffectiveMaterial.from_material(m)
+            raise TypeError("a material: an EffectiveMaterial or a Material")
+
+        if isinstance(materials, (EffectiveMaterial, Material)):
+            return [as_effective(materials)] * n
+        if isinstance(materials, dict):
+            out = []
+            for k, solid in enumerate(solids):
+                m = materials.get(solid.name, materials.get(k, materials.get(str(k))))
+                if m is None:
+                    raise ValueError(f"no material for the solid {solid.name!r} (index {k})")
+                out.append(as_effective(m))
+            return out
+        materials = list(materials)
+        if len(materials) != n:
+            raise ValueError(f"materials: one per solid ({n}), got {len(materials)}")
+        return [as_effective(m) for m in materials]
+
+    @property
+    def n_dofs(self) -> int:
+        return 3 * self.mesh.n_nodes
+
+    def stiffness(self) -> sp.csr_matrix:
+        """The stiffness matrix of the displacements of the nodes."""
+        from morphogen.homogenization.fe import assemble
+
+        if self._k is None:
+            matrices = np.array([m.part_stiffness for m in self.materials])
+            self._k = assemble(self.mesh, 3, self.mesh.phase, matrices, self.integration)
+        return self._k
+
+    def _area_of(self, mask) -> float:
+        _, areas = face_integrals(self.mesh.nodes, self.cad.faces[mask])
+        return float(np.linalg.norm(areas, axis=2).sum())
+
+    def prescribed(self) -> tuple[np.ndarray, dict]:
+        """The values of the degrees of freedom held (NaN where free; the last condition
+        wins where several hold one) and the degrees of freedom of each condition."""
+        values = np.full(self.n_dofs, np.nan)
+        held = {}
+        for c in self.conditions:
+            if c.kind not in ("fixed", "displacement"):
+                continue
+            nodes = c.where.nodes(self.cad)
+            comps = np.asarray(c.components)
+            dofs = (3 * nodes[:, None] + comps[None, :]).ravel()
+            vals = np.zeros((len(nodes), len(comps)))
+            if c.kind == "displacement":
+                vals[:] = np.asarray(c.value)[None, :]
+            values[dofs] = vals.ravel()
+            held[c.label] = dofs
+        return values, held
+
+    def condition_loads(self, condition: Condition) -> np.ndarray:
+        """The nodal loads (degrees of freedom) of one load of the problem (zero for a
+        condition that holds displacements)."""
+        c = condition
+        part = np.zeros(self.n_dofs)
+        nodes = self.mesh.nodes
+        if c.kind in ("fixed", "displacement"):
+            return part
+        if c.kind == "gravity":
+            integrals = body_integrals(self.mesh)
+            density = []
+            for k, m in enumerate(self.materials):
+                if m.density is None:
+                    raise ValueError(f"{c.label}: the density of the material of the solid "
+                                     f"{self.cad.body.solids[k].name!r} is not known")  # fmt: skip
+                density.append(float(m.density))
+            rho = np.asarray(density)[self.mesh.phase]
+            g = np.asarray(c.value)
+            el = self.mesh.elements
+            for d in range(3):
+                np.add.at(part, 3 * el + d, rho[:, None] * integrals * g[d])
+        elif c.where.point is not None:  # a force at a node
+            (node,) = c.where.nodes(self.cad)
+            part[3 * node : 3 * node + 3] = np.asarray(c.value)
+        else:
+            mask = c.where.triangles(self.cad)
+            faces = self.cad.faces[mask]
+            values, areas = face_integrals(nodes, faces)
+            if c.kind == "pressure":
+                forces = -float(c.value) * np.einsum("qa,kqd->kad", values, areas)
+            else:
+                magnitude = np.linalg.norm(areas, axis=2)
+                t = np.asarray(c.value, dtype=float)
+                if c.kind == "force":
+                    t = t / float(magnitude.sum())
+                forces = np.einsum("qa,kq,d->kad", values, magnitude, t)
+            for d in range(3):
+                np.add.at(part, 3 * faces + d, forces[:, :, d])
+        return part
+
+    def load_vector(self) -> tuple[np.ndarray, dict]:
+        """The nodal loads and the resultant of each load (by the names of the
+        conditions)."""
+        f = np.zeros(self.n_dofs)
+        resultants = {}
+        for c in self.conditions:
+            if c.kind in ("fixed", "displacement"):
+                continue
+            part = self.condition_loads(c)
+            f += part
+            resultants[c.label] = part.reshape(-1, 3).sum(axis=0)
+        return f, resultants
+
+    def _check_rigid(self, held: np.ndarray) -> None:
+        """An error when the degrees of freedom held leave a rigid motion free."""
+        modes = rigid_modes(self.mesh.nodes)[held]
+        rank = 0
+        if len(modes):
+            s = np.linalg.svd(modes, compute_uv=False)
+            rank = int(np.sum(s > 1e-9 * s[0]))
+        if rank < 6:
+            raise ValueError(
+                f"the conditions hold {rank} of the 6 rigid motions of the part: fix more "
+                "components (a face, or points) so that it cannot move as a rigid body"
+            )
+
+    def _solver(self, kff, free: np.ndarray, method: str, tolerance: float):
+        from morphogen.homogenization.fe import linear_interpolation
+        from morphogen.homogenization.solvers import LinearSolver, choose_method
+
+        method = choose_method(method, kff.shape[0])
+        near_null = rigid_modes(self.mesh.nodes)[free]
+        coarse = None
+        if method == "amg" and self.mesh.order == 2:
+            p_nodes, corners = linear_interpolation(self.mesh)
+            p_full = sp.kron(p_nodes, sp.identity(3), format="csr")
+            corner_dofs = (corners[:, None] * 3 + np.arange(3)).ravel()
+            column = np.full(self.n_dofs, -1, dtype=np.int64)
+            column[corner_dofs] = np.arange(len(corner_dofs))
+            on_corner = column[free] >= 0
+            keep = column[free[on_corner]]
+            p = p_full[free][:, keep].tocsr()
+            p.eliminate_zeros()
+            coarse = (p, near_null[on_corner], free[on_corner])
+        return LinearSolver(kff, method=method, tol=tolerance, near_null=near_null,
+                            coarse=coarse, dofs=free)  # fmt: skip
+
+    def solve(self, *, solver: str = "auto", tolerance: float = 1e-10, local: bool = True,
+              points: int = 3, candidates: int = CANDIDATES,
+              strength: float | None = None) -> StructuralResult:  # fmt: skip
+        """The solution (:class:`StructuralResult`): ``solver`` among ``auto``,
+        ``direct``, ``amg`` and ``cg`` (:mod:`morphogen.homogenization.solvers`) and its
+        relative ``tolerance``; ``local``: the local stresses of the architecture at the
+        ``points`` most loaded points (of the ``candidates`` elements of the largest von
+        Mises stress), against the ``strength`` of its solid (by default the yield stress
+        of its plasticity, when it has one)."""
+        from morphogen.homogenization.fe import GAUSS, _elastic_fields
+
+        t0 = time.perf_counter()
+        values, held_by = self.prescribed()
+        held = ~np.isnan(values)
+        self._check_rigid(np.flatnonzero(held))
+        f, resultants = self.load_vector()
+        k = self.stiffness()
+        u = np.zeros(self.n_dofs)
+        u[held] = values[held]
+        free = np.flatnonzero(~held)
+        rhs = f[free] - k[free][:, np.flatnonzero(held)] @ u[held]
+        kff = k[free][:, free].tocsr()
+        assembled = time.perf_counter()
+        linear = self._solver(kff, free, solver, tolerance)
+        x, info = linear.solve(rhs)
+        u[free] = x
+        residual = k @ u - f
+        reactions = {}
+        for c in self.conditions:
+            if c.label in held_by:
+                part = np.zeros(self.n_dofs)
+                dofs = held_by[c.label]
+                part[dofs] = residual[dofs]
+                reactions[c.label] = part.reshape(-1, 3).sum(axis=0)
+        matrices = np.array([m.part_stiffness for m in self.materials])
+        gp, gw = GAUSS[self.mesh.order]
+        eigen = np.zeros((len(matrices), 6))
+        strain, stress, work = _elastic_fields(self.mesh.nodes, self.mesh.elements,
+                                               self.mesh.order, self.mesh.phase, matrices,
+                                               eigen, 0.0, u, gp, gw)  # fmt: skip
+        vm = von_mises(stress)
+        solved = time.perf_counter()
+        result = StructuralResult(
+            problem=self,
+            displacement=u.reshape(-1, 3),
+            strain=strain,
+            stress=stress,
+            von_mises=vm,
+            energy=0.5 * work,
+            compliance=float(f @ u),
+            strain_energy=0.5 * float(u @ (k @ u)),
+            reactions=reactions,
+            loads=resultants,
+            info={
+                **info.to_dict(),
+                "assembly_s": round(assembled - t0, 4),
+                "total_s": round(solved - t0, 4),
+            },
+        )
+        if local:
+            result.local = self.local_stresses(result, points=points, candidates=candidates,
+                                               strength=strength)  # fmt: skip
+        return result
+
+    def local_stresses(
+        self,
+        result: StructuralResult,
+        *,
+        points: int = 3,
+        candidates: int = CANDIDATES,
+        strength: float | None = None,
+    ) -> list:
+        """The local stresses of the architecture at the most loaded points (see the
+        module): for the solids whose material has the fields of its cell, among the
+        ``candidates`` elements of the largest macroscopic von Mises stress, the ``points``
+        of the largest local stress, a twentieth of the diagonal of the part apart at
+        least."""  # fmt: skip
+        mesh = self.mesh
+        centres = mesh.nodes[mesh.elements[:, :4]].mean(axis=1)
+        diagonal = float(np.linalg.norm(mesh.nodes.max(axis=0) - mesh.nodes.min(axis=0)))
+        strains = result.strains(engineering=True)
+        out = []
+        for p, material in enumerate(self.materials):
+            if material.cell is None:
+                continue
+            own = np.flatnonzero(mesh.phase == p)
+            if not len(own):
+                continue
+            top = own[np.argsort(result.von_mises[own])[::-1][: int(candidates)]]
+            peaks = material.local(strains[top])
+            limit = strength
+            solid = material.solid
+            if limit is None and solid is not None and getattr(solid, "plasticity", None):
+                limit = float(solid.plasticity.yield_stress)
+            chosen: list[int] = []
+            for k in np.argsort(peaks["peak"])[::-1]:
+                if all(np.linalg.norm(centres[top[k]] - centres[top[j]]) > diagonal / 20
+                       for j in chosen):  # fmt: skip
+                    chosen.append(int(k))
+                if len(chosen) == int(points):
+                    break
+            for k in chosen:
+                e = int(top[k])
+                macro = float(result.von_mises[e])
+                record = {
+                    "solid": self.cad.body.solids[p].name,
+                    "element": e,
+                    "position": centres[e].tolist(),
+                    "macro_stress": result.stress[e].tolist(),
+                    "macro_von_mises": macro,
+                    "local_peak": float(peaks["peak"][k]),
+                    "local_p99": float(peaks["p99"][k]),
+                    "local_mean": float(peaks["mean"][k]),
+                    "concentration": float(peaks["peak"][k]) / macro if macro > 0 else None,
+                }
+                if limit:
+                    record["strength"] = float(limit)
+                    record["safety_factor"] = float(limit) / float(peaks["peak"][k])
+                out.append(record)
+        out.sort(key=lambda r: -r["local_peak"])
+        return out
+
+
+def analyze(mesh, materials, conditions, **options) -> StructuralResult:
+    """:class:`StructuralProblem` of a mesh, its materials and conditions, solved
+    (``options``: those of :meth:`StructuralProblem.solve`, and ``integration``)."""
+    integration = options.pop("integration", "full")
+    return StructuralProblem(mesh, materials, conditions, integration=integration).solve(**options)
+
+
+__all__ = [
+    "CANDIDATES",
+    "StructuralProblem",
+    "StructuralResult",
+    "analyze",
+    "body_integrals",
+    "face_integrals",
+    "rigid_modes",
+]

@@ -1,0 +1,28 @@
+# An espresso puck: ground coffee tamped in the basket, in micrometres. Irregular coarse grains
+# of a normal law of 350 um and fines of 40 um, 28 % of the volume of the grains (the modes of
+# espresso grinds, Cameron et al. 2020, Mo et al. 2023), tamped at 37 kPa (98 N on a basket of
+# 58 mm) to the solid fraction of Kawakita's law; the fines twice as dense at the outlet (the
+# lower face, z = 0) as at the inlet; the grains swollen by water by 8 % of their diameter. The
+# summary gives the fractions of the coarse grains and of the fines and the share of the fines
+# in the lower half of the puck; the theory the solid fraction of Kawakita's law, the specific
+# surface and the permeability of Kozeny and Carman. A colour per grain.
+model:
+  type: coffee_bed
+  coarse_diameter: {type: normal, mean: 350.0, std: 100.0, low: 100.0, high: 600.0}
+  fines_diameter: {type: normal, mean: 40.0, std: 15.0, low: 10.0, high: 100.0}
+  fines_fraction: 0.28
+  tamping_pressure: 37.0             # kPa
+  migration: 2.0                     # fines at the outlet over fines at the inlet
+  swelling: 0.08                     # the relative increase of the diameters
+domain:
+  size: 2200.0                       # um: 4.5 bounding radii of the largest coarse grain
+  periodic: true
+seed: 1
+voxels:
+  shape: 200
+outputs:
+  directory: out/food_coffee_bed
+  name: puck
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction, specific_surface]

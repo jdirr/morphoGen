@@ -1,0 +1,29 @@
+# Cubes cut by orthogonal slots (after Shen et al. 2014): cubes of 1 mm cut along their faces
+# by three families of slots 0.06 mm wide, prisms through the cell along x, y and z whose
+# sections are the orthogonal slits of their planes, stopping 0.1 mm short of their
+# neighbours. The cubes turn on the ligaments left at their corners: the FFT gives a
+# Poisson's ratio of -0.50 in every direction of the cubic cell (64^3 voxels, a solid of
+# Poisson's ratio 0.3; about 40 s), the solid 83 % of the volume.
+model:
+  type: perforated_auxetic
+  pattern: slots
+  cell_size: 1.0
+  ligament: 0.1
+  slit_width: 0.06
+domain:
+  size: 2.0
+  periodic: true
+  unit: mm
+voxels:
+  shape: [64, 64, 64]
+homogenization:
+  method: fft
+  materials:
+    0: void
+    1: {young: 1.0, poisson: 0.3}
+  properties: [stiffness]
+outputs:
+  directory: out/auxetic_slotted_cube
+  name: slotted_cube
+  image: [vti]
+analysis: [volume_fraction]

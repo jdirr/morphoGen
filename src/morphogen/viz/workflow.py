@@ -6,7 +6,7 @@ A view shows one object of each realization (``of``):
 
 * ``image``: the voxel image; figures: its three middle sections (``kind: sections``) or
   the surface of a ``phase`` (``surface``, VTK); videos: the three sections moving
-  together (``orthoslices``, the default, as in Avizo), a section sweeping along ``axis``
+  together (``orthoslices``, the default), a section sweeping along ``axis``
   (``sections``) or the surface of a phase turning (``surface``);
 * ``labels``: the cell labels of tessellations and grain structures (sections,
   orthoslices);

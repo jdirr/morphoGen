@@ -1,0 +1,30 @@
+# A micro-aerated milk chocolate (Bikos et al. 2021), in micrometres: sugar crystals of about
+# 20 um (10 to 40 um in the article), particles of cocoa and milk solids, and bubbles of 45 um
+# on average (the mean of its tomography) at 10 % of air, in cocoa butter. The recipe of the
+# model (by mass: 45 % sugar, 31 % fat, 6 % non-fat cocoa solids, 18 % non-fat milk solids) is
+# an assumption within the minima of Directive 2000/36/EC; the sizes of the cocoa and milk
+# particles and the densities of the fat and of the non-fat solids are assumptions too. By
+# volume: 38.8 % of fat, 32.6 % of sugar, 4.8 % of cocoa and 13.8 % of milk solids beside the
+# air. The particles are the Laguerre cells of a random packing shrunk about their germs, each
+# kind at its exact fraction; the bubbles are whole spheres. The realization holds 810
+# particles and 5 bubbles (9.3 % of air, the closest count); the voxels give 0.395, 0.327,
+# 0.048, 0.138 and 0.093 for the fat, sugar, cocoa, milk and air. About 30 s.
+model:
+  type: chocolate
+  recipe: milk
+  air_fraction: 0.1
+  sugar_size: {type: lognormal, mean: 20.0, std: 7.0}
+  cocoa_size: {type: lognormal, mean: 8.0, std: 3.0}
+  milk_size: {type: lognormal, mean: 15.0, std: 5.0}
+  bubble_size: {type: lognormal, mean: 45.0, std: 15.0}
+seed: 1
+domain:
+  size: 150.0
+  periodic: true
+  unit: um
+voxels:
+  shape: 96
+outputs:
+  directory: out/food_chocolate
+  name: milk_chocolate
+analysis: [volume_fraction]

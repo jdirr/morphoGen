@@ -143,8 +143,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   initial porosity...) on the curves of
   runs followed together (the macroscopic law of a morphology, a tension and a cycle in
   shear to tell its isotropic hardening from its kinematic one, the Gurson model of a
-  porous morphology under several triaxialities) or on the points of a test, as Zopt
-  does, from the values of the form or a behaviour of the workspace, with the stiffness
+  porous morphology under several triaxialities) or on the points of a test, from the
+  values of the form or a behaviour of the workspace, with the stiffness
   and compliance of the elasticity identified; the linear tensors (stiffness with its
   compliance, thermal expansion,
   conductivity) with their bounds, by FFT, by finite elements on a conforming mesh, by

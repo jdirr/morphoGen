@@ -492,6 +492,97 @@ CONFIGS = {
         },
         True,
     ),
+    "auxetic_lattice": (
+        {"cell": "re_entrant", "rib_length": 2.0, "angle": -20.0, "thickness": 0.3},
+        False,
+    ),
+    "rotating_units": (
+        {"unit": "squares", "size": 2.0, "opening": 40.0, "hinge_width": 0.2},
+        False,
+    ),
+    "perforated_auxetic": (
+        {"pattern": "ellipses", "cell_size": 2.0, "porosity": 0.25, "aspect": 3.0},
+        False,
+    ),
+    "chocolate": (
+        {
+            "recipe": "milk",
+            "air_fraction": 0.1,
+            "sugar_size": 1.6,
+            "cocoa_size": 0.8,
+            "milk_size": 1.2,
+            "bubble_size": 2.4,
+        },
+        True,
+    ),
+    "chocolate_bar": (
+        {
+            "pieces": [3, 2],
+            "piece_size": [2.4],
+            "thickness": 2.0,
+            "groove_depth": 0.8,
+            "groove_angle": 90.0,
+            "groove_radius": 0.1,
+        },
+        False,
+    ),
+    "fruit_tissue": (
+        {
+            "cell_size": 2.0,
+            "wall_thickness": 0.1,
+            "porosity": 0.1,
+            "cavity_share": 0.3,
+            "elongation": 1.5,
+            "sclereid_fraction": 0.1,
+            "cluster_size": 3.0,
+            "sclereid_size": 0.8,
+            "sclereid_wall": 0.2,
+        },
+        True,
+    ),
+    "coconut_endocarp": (
+        {
+            "cell_size": 1.0,
+            "elongation": 2.0,
+            "wall_thickness": 0.3,
+            "pit_diameter": 0.1,
+            "bundle_size": 3.0,
+            "bundle_aspect": 2.0,
+            "bundle_fraction": 0.1,
+            "sheath_thickness": 0.3,
+        },
+        True,
+    ),
+    "coffee_bed": (
+        {
+            "coarse_diameter": {
+                "type": "normal",
+                "mean": 1.6,
+                "std": 0.15,
+                "low": 1.3,
+                "high": 1.9,
+            },
+            "fines_diameter": {"type": "normal", "mean": 0.4, "std": 0.05, "low": 0.3, "high": 0.5},
+            "solid_fraction": 0.45,
+            "fines_fraction": 0.2,
+            "migration": 2.0,
+            "swelling": 0.05,
+        },
+        True,
+    ),
+    "wheat_endosperm": (
+        {
+            "cell_size": 5.0,
+            "wall_thickness": 0.15,
+            "starch_fraction": 0.2,
+            "b_fraction": 0.1,
+            "a_diameter": {"type": "uniform", "low": 1.2, "high": 1.4},
+            "b_diameter": {"type": "uniform", "low": 0.45, "high": 0.55},
+            "porosity": 0.03,
+            "sweeps": 200,
+        },
+        True,
+    ),
     # a shape of Microgen (3MAH), when the package is installed (OPTIONAL)
     "microgen": (
         {

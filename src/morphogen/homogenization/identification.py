@@ -1,13 +1,13 @@
-"""Identification of the parameters of a behaviour on reference responses, as ``Zopt``
-does for ``Zsim``: the parameters chosen are those whose material point
-(:func:`~morphogen.homogenization.nonlinear.simulate_point`), under the loading path of
-each reference, gives the stresses of the reference at its times in the least-squares
-sense (a trust-region method on the logarithms of the parameters, which stay positive and
-within ``span`` decades of their starting values). A reference is a response along a
-path: the macroscopic curves of a loading path of a morphology (to give it a macroscopic
-law) or the points of a test. Several references are followed together, each by its
-weight whatever its number of points: a tension and a shear, cycles of several
-amplitudes, which tell the isotropic hardening from the kinematic one.
+"""Identification of the parameters of a behaviour on reference responses: the parameters
+chosen are those whose material point
+(:func:`~morphogen.homogenization.nonlinear.simulate_point`), under the loading path of each
+reference, gives the stresses of the reference at its times in the least-squares sense (a
+trust-region method on the logarithms of the parameters, which stay positive and within
+``span`` decades of their starting values). A reference is a response along a path: the
+macroscopic curves of a loading path of a morphology (to give it a macroscopic law) or the
+points of a test. Several references are followed together, each by its weight whatever its
+number of points: a tension and a shear, cycles of several amplitudes, which tell the
+isotropic hardening from the kinematic one.
 
 The parameters are named after the keys of the configurations of the material
 (:meth:`~morphogen.homogenization.materials.Material.from_config`): ``young``, ``poisson``

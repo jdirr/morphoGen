@@ -440,57 +440,75 @@ def gjk(
     overlap). With ``exact`` false, the iterations stop as soon as the distance is known to
     be below ``gap`` (an upper bound below it is returned) or above it (a lower bound above
     it). With ``lower``, the best lower bound of the distance, within ``rtol`` (relative) of
-    it."""
+    it.
+
+    The support points are taken in the frame of the centre of ``B``: they are then of the
+    size of the shapes and of their distance, not of their positions in the sample, whose
+    round-off (about 1e-14 at 50) would hide the origin lying on a flat simplex (a needle in
+    the mid-plane of a lens: all the support points in one plane through the origin). A
+    nearest point within 1e-13 of the largest support point is the origin (contact), and an
+    iteration that brings the simplex no nearer to the origin ends them: the distance has
+    converged to round-off."""
     S = np.empty((4, 3))
     v = np.empty(3)
     w = np.empty(3)
     tmp = np.empty((4, 3))
     idx = np.empty(4, dtype=np.int64)
     bidx = np.empty(4, dtype=np.int64)
-    vx, vy, vz = cA[0] - cB[0], cA[1] - cB[1], cA[2] - cB[2]
+    ox, oy, oz = cA[0] - cB[0], cA[1] - cB[1], cA[2] - cB[2]  # A's centre, B's at the origin
+    vx, vy, vz = ox, oy, oz
     if vx == 0.0 and vy == 0.0 and vz == 0.0:
         return 0.0
     n = 0
     gap2 = gap * gap
     bound = 0.0  # the best lower bound of the distance
+    zero2 = 0.0  # the round-off of |v|^2: (1e-13 times the largest support point)^2
+    vv = vx * vx + vy * vy + vz * vz
+    nearest = False  # v the nearest point of a simplex (at first, the line of the centres)
     for _ in range(GJK_ITERATIONS):
         ax, ay, az = world_support(
-            codeA, parA, polyA, sA, cA[0], cA[1], cA[2], RA, -vx, -vy, -vz, verts, vstart, vcount
+            codeA, parA, polyA, sA, ox, oy, oz, RA, -vx, -vy, -vz, verts, vstart, vcount
         )
         bx, by, bz = world_support(
-            codeB, parB, polyB, sB, cB[0], cB[1], cB[2], RB, vx, vy, vz, verts, vstart, vcount
+            codeB, parB, polyB, sB, 0.0, 0.0, 0.0, RB, vx, vy, vz, verts, vstart, vcount
         )
         wx, wy, wz = ax - bx, ay - by, az - bz
-        vv = vx * vx + vy * vy + vz * vz
+        zero2 = max(zero2, 1e-26 * (wx * wx + wy * wy + wz * wz))
         vw = vx * wx + vy * wy + vz * wz
         if vw > 0.0:
             bound = max(bound, vw / math.sqrt(vv))
         if not exact and vw > 0.0 and vw * vw > gap2 * vv:
             return vw / math.sqrt(vv)  # separated by more than the gap
         if vv - vw <= rtol * vv:
-            return bound if lower else math.sqrt(vv)
+            break
         # a support point already in the simplex: no progress
         repeat = False
         for k in range(n):
             if S[k, 0] == wx and S[k, 1] == wy and S[k, 2] == wz:
                 repeat = True
         if repeat:
-            return bound if lower else math.sqrt(vv)
+            break
         S[n, 0], S[n, 1], S[n, 2] = wx, wy, wz
         n += 1
         m = closest_on_simplex(S, n, v, idx, bidx, w, tmp)
         if m == 4:
             return 0.0
         if m < 0:  # degenerate: the distance has converged to round-off
-            return bound if lower else math.sqrt(vv)
+            break
         n = m
-        vx, vy, vz = v[0], v[1], v[2]
-        d2 = vx * vx + vy * vy + vz * vz
-        if d2 <= 1e-28 * (1.0 + vv):
+        d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+        if d2 <= zero2:
             return 0.0
         if not exact and d2 < gap2:
             return math.sqrt(d2)  # closer than the gap
-    return bound if lower else math.sqrt(vx * vx + vy * vy + vz * vz)
+        if nearest and d2 >= vv:  # the simplex comes no nearer: converged to round-off
+            break
+        nearest = True
+        vx, vy, vz = v[0], v[1], v[2]
+        vv = d2
+    if lower:
+        return bound
+    return 0.0 if vv <= zero2 else math.sqrt(vv)
 
 
 # -- bodies: clumps of primitives ---------------------------------------------------------------
@@ -1824,3 +1842,377 @@ def contact_pairs(
             r = rows[k]
             out[k, 0], out[k, 1], out[k, 2], out[k, 3], out[k, 4], out[k, 5] = r
     return out
+
+
+# -- filling the voids of fixed bodies; growth confined to convex cells ---------------------------
+
+
+@njit(cache=True)
+def _nearest_germ(x, germs, box):
+    """The index of the germ nearest to ``x`` in a periodic box (``[0, box)``), -1 without germs."""
+    best = np.inf
+    k = -1
+    for g in range(germs.shape[0]):
+        dx = x[0] - germs[g, 0]
+        dy = x[1] - germs[g, 1]
+        dz = x[2] - germs[g, 2]
+        dx -= box[0] * math.floor(dx / box[0] + 0.5)
+        dy -= box[1] * math.floor(dy / box[1] + 0.5)
+        dz -= box[2] * math.floor(dz / box[2] + 0.5)
+        d = dx * dx + dy * dy + dz * dz
+        if d < best:
+            best = d
+            k = g
+    return k
+
+
+@njit(cache=True)
+def _cell_room(
+    b, cb, Rb, sb, cell, germs, planes, pptr, margin, box, start, count, poff, prot, pcode, ppar,
+    ppoly, verts, vstart, vcount,
+):  # fmt: skip
+    """The room left between body ``b`` (at ``cb``, axes ``Rb``, scale ``sb``) and the faces of
+    the convex cell ``cell`` moved inwards by ``margin``: the smallest over the planes ``n .
+    (x - g) <= d`` of the cell (``g`` its germ, the nearest periodic image) of ``d - margin -
+    h(n)``, ``h`` the support function of the body; negative when the body crosses a face."""
+    rx = cb[0] - germs[cell, 0]
+    ry = cb[1] - germs[cell, 1]
+    rz = cb[2] - germs[cell, 2]
+    rx -= box[0] * math.floor(rx / box[0] + 0.5)
+    ry -= box[1] * math.floor(ry / box[1] + 0.5)
+    rz -= box[2] * math.floor(rz / box[2] + 0.5)
+    A = np.empty((3, 3))
+    room = np.inf
+    for p in range(start[b], start[b] + count[b]):
+        ox = rx + sb * (Rb[0, 0] * poff[p, 0] + Rb[0, 1] * poff[p, 1] + Rb[0, 2] * poff[p, 2])
+        oy = ry + sb * (Rb[1, 0] * poff[p, 0] + Rb[1, 1] * poff[p, 1] + Rb[1, 2] * poff[p, 2])
+        oz = rz + sb * (Rb[2, 0] * poff[p, 0] + Rb[2, 1] * poff[p, 1] + Rb[2, 2] * poff[p, 2])
+        _compose(Rb, prot[p], A)
+        for q in range(pptr[cell], pptr[cell + 1]):
+            nx, ny, nz = planes[q, 0], planes[q, 1], planes[q, 2]
+            sx, sy, sz = world_support(
+                pcode[p], ppar[p], ppoly[p], sb, ox, oy, oz, A, nx, ny, nz, verts, vstart, vcount
+            )
+            left = planes[q, 3] - margin - (nx * sx + ny * sy + nz * sz)
+            if left < room:
+                room = left
+    return room
+
+
+@njit(cache=True)
+def fill_voids(
+    pos, rot, scale, brad, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box, order,
+    hb, ncb, headb, nxtb, hs, ncs, heads, nxts, lam, trials, fallback, germs, planes, pptr,
+    margin, home, max_missing, seed, verts, vstart, vcount,
+):  # fmt: skip
+    """Random sequential addition of bodies among fixed ones in a periodic box ``[0, box)``,
+    with two lists of cells: the fixed bodies, already listed in the cells ``headb``/``nxtb``
+    (of a side ``hb`` at least the largest distance of interaction between a fixed body and a
+    new one), and the new ones, linked into the cells ``heads``/``nxts`` (of a side ``hs`` at
+    least twice their largest bounding radius) as they are placed, in ``order``, each where it
+    overlaps none: a small body tests the few fixed bodies of its large cells and the small
+    ones of its small cells. The trial centres are uniform across the axes 0 and 1; along the
+    axis 2, those of a body stay within an eighth of the box of its target, drawn from the
+    density ``exp(-lam t)`` (``t`` from 0 at the lower face to 1 at the upper one; ``lam = 0``:
+    uniform), for the first ``trials`` trials, then uniform for ``fallback`` more. With germs,
+    each body stays inside the convex cell of the germ nearest its centre, ``margin`` from its
+    faces (the planes ``planes[pptr[c]:pptr[c + 1]]`` of the cell ``c``,
+    rows ``(nx, ny, nz, d)``: ``n . (x - g_c) <= d``), recorded in ``home``. A body that finds
+    no room keeps a NaN centre; the addition stops when more than ``max_missing`` find none.
+    Returns the number of bodies placed, and of those placed by the uniform trials after those
+    of the profile."""
+    np.random.seed(seed)  # noqa: NPY002 (the generator of Numba)
+    n = pos.shape[0]
+    lo = np.zeros(3)
+    cb = np.empty(3)
+    placed = 0
+    moved = 0
+    norm = 1.0 - math.exp(-lam) if lam != 0.0 else 1.0
+    confined = germs.shape[0] > 0
+    for t in range(order.shape[0]):
+        pos[order[t], 0] = np.nan
+    missing = 0
+    for t in range(order.shape[0]):
+        if missing > max_missing:
+            break
+        b = order[t]
+        found = False
+        # the target of the body along the axis 2, drawn from the profile: its trials stay
+        # within a slab of an eighth of the box about it (reflected at the faces), so that
+        # the bodies keep their profile where they crowd
+        target = -math.log(1.0 - np.random.random() * norm) / lam if lam != 0.0 else 0.0  # noqa: NPY002
+        for k in range(trials + fallback):
+            cb[0] = box[0] * np.random.random()  # noqa: NPY002
+            cb[1] = box[1] * np.random.random()  # noqa: NPY002
+            u = np.random.random()  # noqa: NPY002
+            if k < trials and lam != 0.0:
+                tz = abs(target + 0.125 * (u - 0.5))
+                if tz >= 1.0:
+                    tz = 2.0 - tz
+            else:
+                tz = u
+            cb[2] = min(box[2] * tz, np.nextafter(box[2], 0.0))
+            cell = -1
+            if confined:
+                cell = _nearest_germ(cb, germs, box)
+                room = _cell_room(b, cb, rot[b], scale[b], cell, germs, planes, pptr, margin,
+                                  box, start, count, poff, prot, pcode, ppar, ppoly, verts,
+                                  vstart, vcount)  # fmt: skip
+                if room < 0.0:
+                    continue
+            if _overlaps_any(b, cb, rot[b], scale[b], n, pos, rot, scale, brad, box, True, lo,
+                             hb, ncb, headb, nxtb, start, count, poff, prot, pcode, ppar, ppoly,
+                             prad, pin, 0.0, verts, vstart, vcount):  # fmt: skip
+                continue
+            if _overlaps_any(b, cb, rot[b], scale[b], n, pos, rot, scale, brad, box, True, lo,
+                             hs, ncs, heads, nxts, start, count, poff, prot, pcode, ppar, ppoly,
+                             prad, pin, 0.0, verts, vstart, vcount):  # fmt: skip
+                continue
+            pos[b, 0], pos[b, 1], pos[b, 2] = cb[0], cb[1], cb[2]
+            c = _cell_index(cb, lo, hs, ncs, True)
+            nxts[b] = heads[c]
+            heads[c] = b
+            home[b] = cell
+            placed += 1
+            if k >= trials and lam != 0.0:
+                moved += 1
+            found = True
+            break
+        if not found:
+            missing += 1
+    return placed, moved
+
+
+@njit(cache=True)
+def grow_confined(
+    pos, quat, scale, brad, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box, home,
+    germs, planes, pptr, margin, sweeps, step, turn, growth, patience, seed, verts, vstart,
+    vcount,
+):  # fmt: skip
+    """Hard-particle Monte Carlo growth of bodies in a periodic box, each kept inside its
+    convex cell (:func:`fill_voids`: the cell ``home[b]``, ``margin`` from its faces): the
+    sweeps of :func:`grow_bodies`, a move rejected when it brings the body into contact with
+    another or across a face of its cell, the growth of a body by the part ``growth`` of the
+    smaller of its clearance and of its room in its cell. Stops when every scale is 1, when
+    their mean has not grown by a hundred-thousandth for ``patience`` sweeps, or after
+    ``sweeps`` sweeps; returns the number of sweeps run, ``pos``, ``quat`` and ``scale``
+    updated in place."""
+    np.random.seed(seed)  # noqa: NPY002 (the generator of Numba)
+    n = pos.shape[0]
+    rot = np.empty((n, 3, 3))
+    for b in range(n):
+        _quat_matrix(quat[b], rot[b])
+    rmax = 0.0
+    for b in range(n):
+        rmax = max(rmax, brad[b])
+    reach = 3.0 * rmax + 1e-12
+    lo = np.zeros(3)
+    h = np.empty(3)
+    nc = np.empty(3, dtype=np.int64)
+    for k in range(3):
+        nc[k] = max(1, math.floor(box[k] / reach))
+        h[k] = box[k] / nc[k]
+    hmin = min(h[0], min(h[1], h[2]))
+    bmin = min(box[0], min(box[1], box[2]))
+    head = np.empty(nc[0] * nc[1] * nc[2], dtype=np.int64)
+    nxt = np.empty(n, dtype=np.int64)
+    for b in range(n):
+        for k in range(3):
+            pos[b, k] -= box[k] * math.floor(pos[b, k] / box[k])
+    _build_cells(pos, n, lo, h, nc, True, head, nxt)
+    trial = np.empty(3)
+    tq = np.empty(4)
+    tR = np.empty((3, 3))
+    done = 0
+    best = 0.0
+    for b in range(n):
+        best += scale[b]
+    best /= max(n, 1)
+    still = 0
+    for sweep in range(sweeps):
+        done = sweep + 1
+        moved = 0
+        for _ in range(n):
+            b = np.random.randint(n)  # noqa: NPY002
+            for k in range(3):
+                trial[k] = pos[b, k] + step * (2.0 * np.random.random() - 1.0)  # noqa: NPY002
+                trial[k] -= box[k] * math.floor(trial[k] / box[k])
+            _random_turn(quat[b], turn, tq)
+            _quat_matrix(tq, tR)
+            if (
+                _cell_room(b, trial, tR, scale[b], home[b], germs, planes, pptr, margin, box,
+                           start, count, poff, prot, pcode, ppar, ppoly, verts, vstart, vcount)
+                >= 0.0
+                and not _overlaps_any(b, trial, tR, scale[b], n, pos, rot, scale, brad, box,
+                                      True, lo, h, nc, head, nxt, start, count, poff, prot,
+                                      pcode, ppar, ppoly, prad, pin, 0.0, verts, vstart, vcount)
+            ):  # fmt: skip
+                old = _cell_index(pos[b], lo, h, nc, True)
+                new = _cell_index(trial, lo, h, nc, True)
+                for k in range(3):
+                    pos[b, k] = trial[k]
+                for k in range(4):
+                    quat[b, k] = tq[k]
+                for i in range(3):
+                    for j in range(3):
+                        rot[b, i, j] = tR[i, j]
+                _relink(b, old, new, head, nxt)
+                moved += 1
+            if scale[b] < 1.0:
+                horizon = min(
+                    brad[b], min(hmin - scale[b] * brad[b] - rmax, 0.5 * bmin - 2.0 * rmax)
+                )
+                room = _clearance(b, pos[b], rot[b], scale[b], n, pos, rot, scale, brad, box,
+                                  lo, h, nc, head, nxt, start, count, poff, prot, pcode, ppar,
+                                  ppoly, prad, pin, horizon, verts, vstart, vcount)  # fmt: skip
+                wall = _cell_room(b, pos[b], rot[b], scale[b], home[b], germs, planes, pptr,
+                                  margin, box, start, count, poff, prot, pcode, ppar, ppoly,
+                                  verts, vstart, vcount)  # fmt: skip
+                room = min(room, wall) - 1e-9 * rmax
+                if room > 0.0:
+                    scale[b] = min(1.0, scale[b] + growth * room / brad[b])
+        rate = moved / max(n, 1)
+        if rate > 0.4:
+            step = min(step * 1.1, rmax + 1e-12)
+            turn = min(turn * 1.1, math.pi)
+        elif rate < 0.25:
+            step *= 0.9
+            turn *= 0.9
+        mean = 0.0
+        full = True
+        for b in range(n):
+            mean += scale[b]
+            if scale[b] < 1.0:
+                full = False
+        if full:
+            break
+        mean /= max(n, 1)
+        if mean > best * (1.0 + 1e-5):
+            best = mean
+            still = 0
+        else:
+            still += 1
+            if still >= patience:
+                break
+    return done
+
+
+@njit(cache=True)
+def grow_among(
+    pos, quat, scale, brad, start, count, poff, prot, pcode, ppar, ppoly, prad, pin, box,
+    n_fixed, hb, ncb, headb, nxtb, hs, ncs, home, germs, planes, pptr, margin, sweeps, step,
+    turn, growth, patience, seed, verts, vstart, vcount,
+):  # fmt: skip
+    """Hard-particle Monte Carlo growth of the bodies ``n_fixed`` and beyond among fixed ones
+    (the bodies below ``n_fixed``, listed in the cells ``headb``/``nxtb`` of a side ``hb``
+    at least the largest distance of interaction between a fixed body and a moving one): the
+    sweeps of :func:`grow_confined` (with germs, each moving body kept in its cell
+    ``home[b]``) over the moving bodies only, which are listed in their own cells of a side
+    ``hs`` at least four of their largest bounding radii. Returns the number of sweeps run."""
+    np.random.seed(seed)  # noqa: NPY002 (the generator of Numba)
+    n = pos.shape[0]
+    m = n - n_fixed
+    rot = np.empty((n, 3, 3))
+    for b in range(n):
+        _quat_matrix(quat[b], rot[b])
+    rmax = 0.0
+    for b in range(n_fixed, n):
+        rmax = max(rmax, brad[b])
+    lo = np.zeros(3)
+    heads = np.full(ncs[0] * ncs[1] * ncs[2], -1, dtype=np.int64)
+    nxts = np.full(n, -1, dtype=np.int64)
+    for b in range(n_fixed, n):
+        c = _cell_index(pos[b], lo, hs, ncs, True)
+        nxts[b] = heads[c]
+        heads[c] = b
+    confined = germs.shape[0] > 0
+    trial = np.empty(3)
+    tq = np.empty(4)
+    tR = np.empty((3, 3))
+    done = 0
+    best = 0.0
+    for b in range(n_fixed, n):
+        best += scale[b]
+    best /= max(m, 1)
+    still = 0
+    for sweep in range(sweeps):
+        done = sweep + 1
+        moved = 0
+        for _ in range(m):
+            b = n_fixed + np.random.randint(m)  # noqa: NPY002
+            for k in range(3):
+                trial[k] = pos[b, k] + step * (2.0 * np.random.random() - 1.0)  # noqa: NPY002
+                trial[k] -= box[k] * math.floor(trial[k] / box[k])
+            _random_turn(quat[b], turn, tq)
+            _quat_matrix(tq, tR)
+            free = True
+            if confined:
+                free = (
+                    _cell_room(b, trial, tR, scale[b], home[b], germs, planes, pptr, margin,
+                               box, start, count, poff, prot, pcode, ppar, ppoly, verts, vstart,
+                               vcount) >= 0.0
+                )  # fmt: skip
+            if free:
+                free = not _overlaps_any(b, trial, tR, scale[b], n, pos, rot, scale, brad, box,
+                                         True, lo, hb, ncb, headb, nxtb, start, count, poff,
+                                         prot, pcode, ppar, ppoly, prad, pin, 0.0, verts,
+                                         vstart, vcount)  # fmt: skip
+            if free:
+                free = not _overlaps_any(b, trial, tR, scale[b], n, pos, rot, scale, brad, box,
+                                         True, lo, hs, ncs, heads, nxts, start, count, poff,
+                                         prot, pcode, ppar, ppoly, prad, pin, 0.0, verts,
+                                         vstart, vcount)  # fmt: skip
+            if free:
+                old = _cell_index(pos[b], lo, hs, ncs, True)
+                new = _cell_index(trial, lo, hs, ncs, True)
+                for k in range(3):
+                    pos[b, k] = trial[k]
+                for k in range(4):
+                    quat[b, k] = tq[k]
+                for i in range(3):
+                    for j in range(3):
+                        rot[b, i, j] = tR[i, j]
+                _relink(b, old, new, heads, nxts)
+                moved += 1
+            if scale[b] < 1.0:
+                horizon = min(brad[b], min(hs[0], min(hs[1], hs[2])) - scale[b] * brad[b] - rmax)
+                room = _clearance(b, pos[b], rot[b], scale[b], n, pos, rot, scale, brad, box,
+                                  lo, hs, ncs, heads, nxts, start, count, poff, prot, pcode,
+                                  ppar, ppoly, prad, pin, horizon, verts, vstart,
+                                  vcount)  # fmt: skip
+                room = min(room, _clearance(b, pos[b], rot[b], scale[b], n, pos, rot, scale,
+                                            brad, box, lo, hb, ncb, headb, nxtb, start, count,
+                                            poff, prot, pcode, ppar, ppoly, prad, pin, horizon,
+                                            verts, vstart, vcount))  # fmt: skip
+                if confined:
+                    room = min(room, _cell_room(b, pos[b], rot[b], scale[b], home[b], germs,
+                                                planes, pptr, margin, box, start, count, poff,
+                                                prot, pcode, ppar, ppoly, verts, vstart,
+                                                vcount))  # fmt: skip
+                room -= 1e-9 * rmax
+                if room > 0.0:
+                    scale[b] = min(1.0, scale[b] + growth * room / brad[b])
+        rate = moved / max(m, 1)
+        if rate > 0.4:
+            step = min(step * 1.1, rmax + 1e-12)
+            turn = min(turn * 1.1, math.pi)
+        elif rate < 0.25:
+            step *= 0.9
+            turn *= 0.9
+        mean = 0.0
+        full = True
+        for b in range(n_fixed, n):
+            mean += scale[b]
+            if scale[b] < 1.0:
+                full = False
+        if full:
+            break
+        mean /= max(m, 1)
+        if mean > best * (1.0 + 1e-5):
+            best = mean
+            still = 0
+        else:
+            still += 1
+            if still >= patience:
+                break
+    return done

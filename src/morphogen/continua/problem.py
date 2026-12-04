@@ -17,7 +17,16 @@ energy of ``K = ψ ⊗ ∇`` the energy of the strain gradient (the mixed elemen
 & Fleck 1999 and of Amanatidou & Aravas 2002 relax the displacement gradient the same
 way). The saddle-point system is solved by a sparse LU factorization. With a ``penalty``,
 the relative strain ``ε - ψ`` is penalized instead (Forest's micromorphic approach); the
-second gradient is the limit of large penalties.
+second gradient is the limit of large penalties. The multipliers tie the first generalized
+degrees of freedom of a law (:meth:`~morphogen.continua.elasticity.Elasticity.
+relaxed_strains`): all of them for the second gradient, the relaxed strain only when other
+fields follow it (the electric potential of the flexoelectric theory,
+:mod:`morphogen.continua.electric`).
+
+**Eigen-measures.** A field of measures ``M*`` given at the integration points (thermal
+strains and curvatures, :mod:`morphogen.continua.thermal`) makes the energy ``½ (M - M*) ·
+D · (M - M*)``: its nodal loads ``∫ Bᵀ Tᵀ D M*`` (:meth:`GeneralizedProblem.eigen_load`),
+and the stresses ``D (M - M*)`` of the solution.
 """
 
 from __future__ import annotations
@@ -49,13 +58,15 @@ def _materials(mesh, materials) -> dict[int, Elasticity]:
 class Solution:
     """A solved problem: the degrees of freedom ``values``, the multipliers of the second
     gradient (or ``None``), the reactions of the prescribed sets (each the sum over its
-    nodes, one value per component), the solving time."""
+    nodes, one value per component), the solving time and the eigen-measures at the
+    integration points (or ``None``)."""
 
     problem: GeneralizedProblem = field(repr=False)
     values: np.ndarray = field(repr=False)
     multipliers: np.ndarray | None = field(default=None, repr=False)
     reactions: list = field(default_factory=list)
     time_s: float = 0.0
+    eigen: np.ndarray | None = field(default=None, repr=False)
 
     def displacement(self) -> np.ndarray:
         return self.problem.space.displacement(self.values)
@@ -72,18 +83,21 @@ class Solution:
         return self.problem.measures(self.values)
 
     def stresses(self) -> np.ndarray:
-        """The stresses at the integration points (m, q, n_measures)."""
-        return self.problem.stresses(self.values)
+        """The stresses ``D (M - M*)`` at the integration points (m, q, n_measures)."""
+        return self.problem.stresses(self.values, self.eigen)
 
     def average(self, over: str = "box") -> dict[str, np.ndarray]:
         """The means of the measures and stresses (by their names) and of the energy density
         (``energy``), over the box (``over="box"``: pores count as zero) or the mesh."""
-        return self.problem.average(self.values, over=over)
+        return self.problem.average(self.values, over=over, eigen=self.eigen)
 
     def energy(self) -> float:
-        """The total energy ``½ Uᵀ K U``."""
+        """The total energy ``½ Uᵀ K U`` (``½ ∫ (M - M*) · D · (M - M*)`` with
+        eigen-measures)."""
         u = self.values
-        return 0.5 * float(u @ (self.problem.stiffness() @ u))
+        if self.eigen is None:
+            return 0.5 * float(u @ (self.problem.stiffness() @ u))
+        return self.problem.energy(u, self.eigen)
 
 
 class GeneralizedProblem:
@@ -113,7 +127,13 @@ class GeneralizedProblem:
         penalties = {float(law.penalty) for law in laws.values()} if all(sg) else set()
         if any(sg) and (0.0 in penalties) and len(penalties) > 1:
             raise ValueError("second gradient: penalties for every phase, or none")
-        self.lagrange = bool(all(sg) and penalties == {0.0})
+        relaxed = {int(law.relaxed_strains(dim)) for law in laws.values()}
+        if len(relaxed) != 1:
+            raise ValueError("relaxed strains: multipliers for every phase, or none")
+        #: the generalized degrees of freedom (the first ones) tied to the strain by
+        #: Lagrange multipliers
+        self.relaxed = relaxed.pop()
+        self.lagrange = self.relaxed > 0
         self._k = None
         self._c = None
 
@@ -137,11 +157,13 @@ class GeneralizedProblem:
 
     def constraint(self) -> sp.csr_matrix:
         """The multipliers' constraints ``∫ ρ : (ε(u) - ψ)`` of the second gradient: rows the
-        multipliers (corner by corner, ``n_g`` each), columns the degrees of freedom."""
+        multipliers (corner by corner, :attr:`relaxed` each), columns the degrees of
+        freedom."""
         if self._c is None:
             space, d = self.space, self.dimension
-            g = space.n_g
+            g = self.relaxed
             kept = self.theory.plane if d == 2 else tuple(range(len(self.theory.dofs)))
+            kept = kept[:g]
             pairs = [((0, 0), (1, 1), (2, 2), (1, 2), (2, 0), (0, 1))[k] for k in kept]
             corners = space.corners
             rho = np.full(self.mesh.n_nodes, -1, dtype=np.int64)
@@ -221,6 +243,14 @@ class GeneralizedProblem:
             space.add(first, np.zeros((len(fe), 1, 1)), fe, np.zeros(0), out)
         return out
 
+    def eigen_load(self, eigen) -> np.ndarray:
+        """The nodal loads ``∫ Bᵀ Tᵀ D M*`` of eigen-measures ``M*`` (m, q, n_measures) given
+        at the integration points: the energy becomes ``½ (M - M*) · D · (M - M*)``."""
+        eigen = np.asarray(eigen, dtype=float)
+        t = self.theory.operator(self.dimension)  # (n_measures, n_primary)
+        stress = np.einsum("mab,mqb->mqa", self._d[self._mat], eigen)
+        return self.point_load(primary=-np.einsum("ap,mqa->mqp", t, stress))
+
     def point_values(self, values) -> np.ndarray:
         """The displacement and generalized degrees of freedom at the integration points
         (m, q, d + n_g)."""
@@ -261,19 +291,25 @@ class GeneralizedProblem:
         t = sp.csr_matrix((np.ones(space.n_dofs), (rows, cols)), shape=(space.n_dofs, n_red))
         return t, master
 
-    def solve(self, prescribed=(), load=None, *, periodic=(), macro=None) -> Solution:
+    def solve(self, prescribed=(), load=None, *, periodic=(), macro=None,
+              eigen=None) -> Solution:  # fmt: skip
         """Solve: ``prescribed`` entries ``(nodes, components, values)`` (components
         ``0...d-1`` for ``u``, ``d...`` the generalized ones; values a number or an array
         of the nodes x components: total values), ``load`` a vector of nodal loads,
         ``periodic`` the axes along which the fluctuation is periodic, ``macro`` the vector
-        ``g`` of the macroscopic part (:meth:`GeneralizedSpace.vector`). A periodic problem
-        with no prescribed displacement has the translation of one node held."""
+        ``g`` of the macroscopic part (:meth:`GeneralizedSpace.vector`), ``eigen`` the
+        eigen-measures at the integration points (m, q, n_measures; their loads added, the
+        stresses of the solution ``D (M - M*)``). A periodic problem with no prescribed
+        displacement has the translation of one node held."""
         t0 = time.perf_counter()
         space = self.space
         k = self.stiffness()
         t, master = self.reduction(tuple(periodic))
         g = np.zeros(space.n_dofs) if macro is None else np.asarray(macro, dtype=float)
         f = np.zeros(space.n_dofs) if load is None else np.asarray(load, dtype=float)
+        if eigen is not None:
+            eigen = np.asarray(eigen, dtype=float)
+            f = f + self.eigen_load(eigen)
         n_red = t.shape[1]
         # the prescribed unknowns
         fixed = np.full(n_red, np.nan)
@@ -311,7 +347,7 @@ class GeneralizedProblem:
             corners = space.corners
             rho_master = np.searchsorted(corners, master[corners])
             n_rho = len(corners)
-            gg = space.n_g
+            gg = self.relaxed
             heads = np.unique(rho_master)
             pos = np.searchsorted(heads, rho_master)
             tr = sp.csr_matrix((np.ones(n_rho * gg), (np.arange(n_rho * gg),
@@ -334,7 +370,7 @@ class GeneralizedProblem:
         if multipliers is not None:
             residual = residual + self.constraint().T @ multipliers
         reactions = [residual[s].sum(axis=0) for s in sets]
-        return Solution(self, u, multipliers, reactions, time.perf_counter() - t0)
+        return Solution(self, u, multipliers, reactions, time.perf_counter() - t0, eigen)
 
     def mean_weights(self, component: int) -> np.ndarray:
         """The vector ``w`` of the degrees of freedom such that ``w · U`` is the integral
@@ -394,7 +430,7 @@ class GeneralizedProblem:
             c = self.constraint()
             corners = space.corners
             rho_master = np.searchsorted(corners, master[corners])
-            gg = space.n_g
+            gg = self.relaxed
             heads = np.unique(rho_master)
             pos = np.searchsorted(heads, rho_master)
             n_rho = len(corners) * gg
@@ -458,9 +494,22 @@ class GeneralizedProblem:
         out_s = np.einsum("kab,kb->ka", self._d[self._mat[elements]], out_m)
         return out_m, out_s
 
-    def stresses(self, values) -> np.ndarray:
+    def stresses(self, values, eigen=None) -> np.ndarray:
+        """The stresses ``D (M - M*)`` at the integration points (m, q, n_measures);
+        ``eigen``: the eigen-measures ``M*`` (zero by default)."""
         m = self.measures(values)
+        if eigen is not None:
+            m = m - np.asarray(eigen, dtype=float)
         return np.einsum("mab,mqb->mqa", self._d[self._mat], m)
+
+    def energy(self, values, eigen=None) -> float:
+        """The energy ``½ ∫ (M - M*) · D · (M - M*)`` of degrees of freedom ``values``
+        (``eigen``: the eigen-measures ``M*``, zero by default)."""
+        m = self.measures(values)
+        if eigen is not None:
+            m = m - np.asarray(eigen, dtype=float)
+        s = np.einsum("mab,mqb->mqa", self._d[self._mat], m)
+        return 0.5 * float(np.einsum("mq,mqa,mqa->", self.weights(), m, s))
 
     def weights(self) -> np.ndarray:
         """The weights of the integration points (m, q)."""
@@ -479,18 +528,20 @@ class GeneralizedProblem:
         )
         return float(np.prod(lengths[: self.dimension]))
 
-    def average(self, values, over: str = "box") -> dict[str, np.ndarray]:
+    def average(self, values, over: str = "box", eigen=None) -> dict[str, np.ndarray]:
         """The means of the measures (named after them), of the stresses (named after the
-        theory's stresses) and of the energy density ``energy``."""
+        theory's stresses) and of the energy density ``energy``; with ``eigen``, the
+        stresses ``D (M - M*)`` and the energy of ``M - M*``."""
         w = self.weights()
         m = self.measures(values)
-        s = np.einsum("mab,mqb->mqa", self._d[self._mat], m)
+        elastic = m if eigen is None else m - np.asarray(eigen, dtype=float)
+        s = np.einsum("mab,mqb->mqa", self._d[self._mat], elastic)
         size = self.size(over)
         mm = np.einsum("mq,mqa->a", w, m) / size
         ss = np.einsum("mq,mqa->a", w, s) / size
         out = self.theory.unpack(mm)
         out.update(self.theory.unpack(ss, names=list(self.theory.stresses)))
-        out["energy"] = 0.5 * float(np.einsum("mq,mqa,mqa->", w, m, s)) / size
+        out["energy"] = 0.5 * float(np.einsum("mq,mqa,mqa->", w, elastic, s)) / size
         return out
 
 

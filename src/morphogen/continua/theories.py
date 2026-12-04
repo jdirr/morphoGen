@@ -36,6 +36,12 @@ The theories, with the notation of Forest (2006, tables 2.1 to 2.3) and Eringen 
     penalty on ``e = ε - ψ`` (the micromorphic approach of Forest 2009) or by Lagrange
     multipliers (:mod:`morphogen.continua.problem`).
 
+``piezoelectric`` and ``flexoelectric`` (:func:`electric_theory`; Tagantsev 1986, Maranganti,
+    Sharma & Sharma 2006)
+    the Cauchy and second gradient theories with the electric potential ``V`` as one more
+    generalized degree of freedom, and its gradient ``∇V = -E`` as one more measure,
+    conjugate to the electric displacement ``D`` (:mod:`morphogen.continua.electric`).
+
 Every measure is written in space with its full tensor components (``e`` 9, ``K`` 27...);
 in plane strain (``dimension=2``) the displacement lies in the plane, the generalized
 degrees of freedom are those that plane strain allows (:attr:`Theory.plane`) and nothing
@@ -256,4 +262,30 @@ def theory(name) -> Theory:
     return THEORIES[key]
 
 
-__all__ = ["LEVI_CIVITA", "THEORIES", "VOIGT", "Theory", "symmetric", "theory"]
+def _with_potential(measures: Callable, index: int) -> Callable:
+    def out(grad_u, phi, grad_phi):
+        blocks = measures(grad_u, phi, grad_phi)
+        blocks["potential gradient"] = grad_phi[..., index, :]
+        return blocks
+
+    return out
+
+
+def electric_theory(base, name: str | None = None) -> Theory:
+    """The electromechanical counterpart of a theory: its degrees of freedom and the
+    electric potential ``V`` (the last generalized degree of freedom, in space and in plane
+    strain), its measures and ``∇V = -E`` (``potential gradient``), whose conjugate stress
+    is the electric displacement ``D``."""
+    b = theory(base)
+    n3 = len(b.dofs)
+    return Theory(name or f"{b.name}_electric", (*b.dofs, "V"), (*b.plane, n3),
+                  (*b.blocks, ("potential gradient", (3,))),
+                  (*b.stresses, "electric displacement"),
+                  _with_potential(b._measures, n3))  # fmt: skip
+
+
+THEORIES["piezoelectric"] = electric_theory("cauchy", "piezoelectric")
+THEORIES["flexoelectric"] = electric_theory("second_gradient", "flexoelectric")
+
+
+__all__ = ["LEVI_CIVITA", "THEORIES", "VOIGT", "Theory", "electric_theory", "symmetric", "theory"]

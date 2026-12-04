@@ -1,0 +1,30 @@
+# A cantilever beam of 316L steel made of a gyroid sheet at 30 % of solid (morphogen
+# structure): a box of 120 x 30 x 20 mm with a hole near its free end, written as a STEP
+# file and read back, meshed with 10-node tetrahedra, clamped at one end and loaded at the
+# other; the effective stiffness of the gyroid computed on one periodic cell by FFT, the
+# local stresses of its sheet at the most loaded points against the yield strength of the
+# steel, and the beam filled with the gyroid for printing.
+structure:
+  part:                            # or the path of a STEP, IGES, BREP, STL... file
+    box: {size: [120.0, 30.0, 20.0]}
+    holes:
+      - {center: [90.0, 10.0], radius: 6.0, axis: y}
+  unit: millimeter
+  mesh: {size: 5.0, order: 2}
+  material:
+    architecture:
+      model: {type: tpms, surface: gyroid, variant: sheet, cell_size: 10.0}
+      volume_fraction: 0.3
+      solid: stainless_316l        # E = 193 GPa, density 8.0 g/cm^3, yield 170 MPa
+      units: MPa mm t/mm^3         # stresses in MPa, lengths in mm, forces in N
+      voxels: 32
+  conditions:
+    - {type: fixed, name: clamp, plane: {x: min}}
+    - {type: force, name: load, plane: {x: max}, value: [0.0, 0.0, -200.0]}
+    - {type: gravity, name: weight, value: [0.0, 0.0, -9810.0]}
+  local: {points: 3}
+  fill: {shell: 1.0, resolution: 120, formats: [stl]}
+outputs:
+  directory: structure_gyroid_beam
+  fields: [vtu]
+  solvers: [abaqus]

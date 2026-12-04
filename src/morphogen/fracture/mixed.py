@@ -1,7 +1,7 @@
 """Mixed-mode cracks in 3D, in small and finite strains: the energy release rate along the
 front by the G-θ method, its partition into the modes I, II and III by the interaction
 integrals, the direction of kinking, and the propagation of kinked cracks on meshes
-conforming to them, rebuilt by MMG at each step (as Z-cracks).
+conforming to them, rebuilt by MMG at each step.
 
 *Problem.* The crack (a planar :class:`~morphogen.fracture.lefm.Crack` or a
 :class:`KinkedCrack`) is opened on a mesh conforming to it (its lips duplicated,
@@ -10,17 +10,17 @@ the bulk is linear elastic in small strains or a compressible neo-Hookean solid 
 strains (total Lagrangian), the lips free or in frictionless contact (a penalty against
 their interpenetration, under shear and closure): :func:`solve_crack`.
 
-*Energy release rate* (the G-θ method of Destuynder & Djaoua 1981, as in Code_Aster and
-Z-set): for a virtual advance ``θ = q(r) w(s) d`` of the front (``d`` the direction of
-propagation, ``q`` from 1 within ``r_in`` of the front to 0 beyond ``r_out``, ``w`` a weight
-along the front), ``∫ G w ds = ∫ (Hᵀ P - W I) : ∇θ dV`` with the displacement gradient
-``H``, the first Piola-Kirchhoff stress ``P`` and the energy density ``W`` of the reference
-configuration (Eshelby's energy-momentum tensor): exact for hyperelastic solids in finite
-strains, the J-integral in small strains. The weights are the piecewise linear functions
-of stations along the front, giving ``G(s)`` (a small system with the mass matrix of the
-front), or 1, giving its mean. ``θ`` stays tangent to the lips: its domain does not reach
-the mouth of the crack, nor the last kink of a kinked one. The check: the energy of the
-body at fixed prescribed displacements, ``G = -dU/dA`` (:func:`energy_release_rate`).
+*Energy release rate* (the G-θ method of Destuynder & Djaoua 1981): for a virtual advance
+``θ = q(r) w(s) d`` of the front (``d`` the direction of propagation, ``q`` from 1 within
+``r_in`` of the front to 0 beyond ``r_out``, ``w`` a weight along the front),
+``∫ G w ds = ∫ (Hᵀ P - W I) : ∇θ dV`` with the displacement gradient ``H``, the first
+Piola-Kirchhoff stress ``P`` and the energy density ``W`` of the reference configuration
+(Eshelby's energy-momentum tensor): exact for hyperelastic solids in finite strains, the
+J-integral in small strains. The weights are the piecewise linear functions of stations
+along the front, giving ``G(s)`` (a small system with the mass matrix of the front), or 1,
+giving its mean. ``θ`` stays tangent to the lips: its domain does not reach the mouth of the
+crack, nor the last kink of a kinked one. The check: the energy of the body at fixed
+prescribed displacements, ``G = -dU/dA`` (:func:`energy_release_rate`).
 
 *Modes* (the interaction integral of Yau, Wang & Corten 1980, in 3D as Moran & Shih 1987):
 with the same ``θ``, the cross term of the energy-momentum tensors of the body and of the

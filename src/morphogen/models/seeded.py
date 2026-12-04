@@ -1,6 +1,6 @@
-"""Grains grown from seeds (MicroStructPy: Hart & Rimoli 2020, *Comput. Methods Appl. Mech.
-Eng.* 370, 113242; *SoftwareX* 12, 100595): the Laguerre tessellation of the spheres that
-approximate the seeds, the cells of the spheres of each seed gathered into its grain.
+"""Grains grown from seeds (Hart & Rimoli 2020, *Comput. Methods Appl. Mech. Eng.* 370,
+113242; *SoftwareX* 12, 100595): the Laguerre tessellation of the spheres that approximate
+the seeds, the cells of the spheres of each seed gathered into its grain.
 
 The seeds are ellipsoids of an equivalent diameter ``d`` (the diameter of the sphere of
 their volume) and of the ratios ``a/b`` and ``b/c`` of their semi-axes ``a >= b >= c``, or
@@ -9,26 +9,24 @@ from their laws until their volumes fill the box, their axes turned at random or
 with those of the box. The seeds of each phase may have their own laws and shapes
 (``phase_diameter``, ``phase_aspect_ratio``, ``phase_flatness``, ``phase_orientation``,
 ``phase_shape``) and are drawn until their volumes fill its fraction ``q_i`` of the volume:
-``q_i V / E[V_i]`` of them on average, the shares ``p_i ∝ q_i / E[V_i]`` with which
-MicroStructPy draws the phase of each seed at random. The seeds of an amorphous phase
-(``amorphous_phases``: a matrix, a glass) are merged into one region without grain
-boundaries; a void is an amorphous phase that the meshes leave out (their ``phases``).
-With ``dimension: 2`` the seeds are ellipses (or rectangles) in the middle plane z of the box
-(the diameter of the disc of their area, their ratio a/b, an angle in the plane), broken
-down as the sections of the prolate spheroids ``(a, b, b)``: the grains are columnar, the
-prisms of the power diagram of their circles in the plane. A box is broken down into the
-spheres of its medial rectangle and of the edges of the boxes eroded from it
-(:func:`box_spheres`), a rectangle into the circles of its medial segment and of its
-corners. They are placed the largest first, each at
-the first of uniform positions where
-its spheres overlap those of the seeds placed by at most ``overlap`` times the smaller
-radius (:mod:`morphogen.kernels.seeds`); by default the tolerance of Hart and Rimoli, a
-rational function of the coefficient of variation of the volumes of the seeds fitted to
-their simulations (with the coefficients that MicroStructPy fits to their Fig. 10). A
-seed that clears at none of its positions is placed at the one of the least excess of
-overlap (``crowded: place``), or left out as MicroStructPy does (``crowded: leave``), its
-volume going to its neighbours: the sequential addition of elongated seeds jams early,
-and leaving them out makes the grains larger than the seeds.
+``q_i V / E[V_i]`` of them on average (a phase drawn at random for each seed would take the
+shares ``p_i ∝ q_i / E[V_i]``). The seeds of an amorphous phase (``amorphous_phases``: a
+matrix, a glass) are merged into one region without grain boundaries; a void is an amorphous
+phase that the meshes leave out (their ``phases``). With ``dimension: 2`` the seeds are
+ellipses (or rectangles) in the middle plane z of the box (the diameter of the disc of their
+area, their ratio a/b, an angle in the plane), broken down as the sections of the prolate
+spheroids ``(a, b, b)``: the grains are columnar, the prisms of the power diagram of their
+circles in the plane. A box is broken down into the spheres of its medial rectangle and of
+the edges of the boxes eroded from it (:func:`box_spheres`), a rectangle into the circles of
+its medial segment and of its corners. They are placed the largest first, each at the first
+of uniform positions where its spheres overlap those of the seeds placed by at most
+``overlap`` times the smaller radius (:mod:`morphogen.kernels.seeds`); by default the
+tolerance of Hart and Rimoli, a rational function of the coefficient of variation of the
+volumes of the seeds fitted to their simulations (their Fig. 10). A seed that clears at none
+of its positions is placed at the one of the least excess of overlap (``crowded: place``),
+or left out (``crowded: leave``), its volume going to its neighbours: the sequential
+addition of elongated seeds jams early, and leaving them out makes the grains larger than
+the seeds.
 
 **Breakdown.** An ellipsoid of semi-axes ``a >= b >= c`` is approximated from inside by the
 spheres centred on its medial surface, the ellipse of semi-axes ``(a² - c²)/a`` and
@@ -48,11 +46,10 @@ weights the squares of their radii: a point belongs to the sphere of least power
 grains are thus unions of the convex cells of their spheres, exact at any point (the
 k-d tree of the tessellation), and their shapes follow those of the seeds where the seeds
 fill the box: their volumes those of the seeds, their elongations and their axes those of
-the seeds. :meth:`SeededTessellation.seed_comparison` checks it on the exact cells, as the
-verification of MicroStructPy does on its meshes: the ellipsoids of the same second
-moments as the grains (:meth:`~morphogen.models.tessellation.Tessellation.grain_shapes`)
-against their seeds, and the grains of each phase against the laws of its seeds
-(Kolmogorov–Smirnov).
+the seeds. :meth:`SeededTessellation.seed_comparison` checks it on the exact cells: the
+ellipsoids of the same second moments as the grains
+(:meth:`~morphogen.models.tessellation.Tessellation.grain_shapes`) against their seeds, and
+the grains of each phase against the laws of its seeds (Kolmogorov–Smirnov).
 """
 
 from __future__ import annotations
@@ -151,9 +148,9 @@ def box_spheres(a: float, b: float, c: float, *, spacing: float = 0.5, most: int
     of the box eroded by ``r``, which touch the two faces of an edge, at the spacing
     ``2 k spacing r``; with ``planar`` the circles of the rectangle ``|x| <= a, |y| <= b``: those
     of the radius ``b`` on its medial segment and, at the levels ``k = 1, 2, 3``, one of the
-    radius ``b / 2^k`` at each corner of the rectangle eroded by it (MicroStructPy's corner
-    circles). The spheres within larger ones are dropped; the spacings widen to keep at most
-    ``most`` spheres. Their centres (in the frame of the box) and their radii."""
+    radius ``b / 2^k`` at each corner of the rectangle eroded by it. The spheres within
+    larger ones are dropped; the spacings widen to keep at most ``most`` spheres. Their
+    centres (in the frame of the box) and their radii."""
     a, b, c = float(a), float(b), float(c)
     if planar:
         c = b
@@ -209,8 +206,7 @@ def box_spheres(a: float, b: float, c: float, *, spacing: float = 0.5, most: int
 def overlap_tolerance(volumes, dimension: int = 3) -> float:
     """The overlap of the seeds tolerated at their placement (relative to the smaller
     sphere) for the coefficient of variation of their volumes (of their areas in the plane):
-    the rational fit of Hart and Rimoli (2020, Fig. 10), with MicroStructPy's coefficients
-    in 3D and in 2D, between 0 and 1."""
+    the rational fit of Hart and Rimoli (2020, Fig. 10), in 3D and in 2D, between 0 and 1."""
     v = np.asarray(volumes, dtype=float)
     cv = float(v.std() / v.mean()) if len(v) > 1 and v.mean() > 0 else 0.0
     if dimension == 2:
@@ -322,19 +318,18 @@ class SeededTessellation(Tessellation):
         return volumes
 
     def seed_comparison(self, shapes: dict | None = None) -> dict:
-        """The grains against their seeds (the verification of MicroStructPy, from the exact
-        shapes of the grains, :meth:`grain_shapes`): for each crystal (the grain of a seed,
-        not an amorphous region) the equivalent diameters and the ratios a/b and b/c of its
-        seed and of the ellipsoid of its grain, the angle in degrees between their
-        distinguished axes (the long one, or the short one of a flat seed; NaN for a
-        sphere); ``errors``: for each quantity, over the crystals that the faces of the box
-        do not cut, the mean error (``bias``), the mean absolute error, the root mean square
-        error, the largest error, the coefficient of determination ``R²`` and the
-        Kolmogorov–Smirnov distance of the grains of each phase to the law of the seeds of
-        the phase (a continuous law); ``fractions``: the fraction of the volume of each
-        phase, realized and asked. In the plane, the ellipses of the seeds and of the
-        sections of the grains: the diameters of the discs of their areas, their ratios
-        a/b and their long axes."""
+        """The grains against their seeds (from the exact shapes of the grains,
+        :meth:`grain_shapes`): for each crystal (the grain of a seed, not an amorphous
+        region) the equivalent diameters and the ratios a/b and b/c of its seed and of the
+        ellipsoid of its grain, the angle in degrees between their distinguished axes (the
+        long one, or the short one of a flat seed; NaN for a sphere); ``errors``: for each
+        quantity, over the crystals that the faces of the box do not cut, the mean error
+        (``bias``), the mean absolute error, the root mean square error, the largest error,
+        the coefficient of determination ``R²`` and the Kolmogorov–Smirnov distance of the
+        grains of each phase to the law of the seeds of the phase (a continuous law);
+        ``fractions``: the fraction of the volume of each phase, realized and asked. In the
+        plane, the ellipses of the seeds and of the sections of the grains: the diameters of
+        the discs of their areas, their ratios a/b and their long axes."""
         shapes = self.grain_shapes() if shapes is None else shapes
         crystal = ~self.amorphous
         if "axes" not in self.seeds:
@@ -481,7 +476,7 @@ class SeedFamily(NamedTuple):
 @register
 @dataclass(frozen=True)
 class SeededLaguerre(Model):
-    """Grains grown from ellipsoidal seeds (MicroStructPy): the Laguerre cells of the
+    """Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the Laguerre cells of the
     spheres that approximate the seeds, gathered seed by seed (see the module)."""
 
     name = "seeded_laguerre"
@@ -584,7 +579,7 @@ class SeededLaguerre(Model):
     crowded: str = param(
         "place",
         doc="A seed that clears at none of its positions: place (at the one of the least "
-        "excess of overlap) or leave (left out, as MicroStructPy)",
+        "excess of overlap) or leave (left out)",
         kind="str",
     )
     crystal_orientations: bool = param(

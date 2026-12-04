@@ -1,0 +1,22 @@
+# Rotating squares (Grima and Evans 2000): rigid squares of 1 mm joined at their vertices by
+# hinges 0.06 mm wide, opened by 30 degrees, prisms along z. They counter-rotate: the
+# Poisson's ratio is -1 at every opening, and hinges of stiffness E w^2 / 12 give the
+# modulus 8 k / (a^2 (1 - sin(theta))) (the frame of rigid units and short necks agrees
+# within the length of the necks). Two by two cells of four squares, periodic.
+model:
+  type: rotating_units
+  unit: squares
+  size: 1.0
+  opening: 30.0
+  hinge_width: 0.06
+domain:
+  size: [4.898979485566356, 4.898979485566356, 0.2]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.01
+outputs:
+  directory: out/auxetic_rotating_squares
+  name: rotating_squares
+  image: [vti]
+analysis: [volume_fraction]

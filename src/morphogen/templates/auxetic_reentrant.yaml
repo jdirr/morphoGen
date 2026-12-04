@@ -1,0 +1,28 @@
+# A re-entrant honeycomb (Gibson and Ashby; Masters and Evans 1996): inclined ribs of 1 mm at
+# -30 degrees from x, ribs of 2 mm along y, all 0.08 mm thick, prisms along z. At this angle
+# and h / l = 2 the hinged ribs move the cell equally along x and y: its kinematic Poisson's
+# ratios are -1, and the closed form of flexure and stretching of the ribs gives nu12 =
+# -0.975 and nu21 = -0.959, which the frame of its beams reproduces exactly (theory of the
+# model; the frame of a realization: morphogen.homogenization.networks.network_frame). Six
+# cells of 1.732 by 3 mm, periodic; the angle is the parameter of the mechanism (a sweep of
+# it changes the cell: AuxeticLattice.cell_domain gives the domain of whole cells).
+model:
+  type: auxetic_lattice
+  cell: re_entrant
+  rib_length: 1.0
+  angle: -30.0
+  length_ratio: 2.0
+  thickness: 0.08
+domain:
+  size: [5.196152422706632, 6.0, 0.2]    # 3 by 2 cells: 2 l cos(theta) by 2 (h + l sin(theta))
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  voxel_size: 0.01
+outputs:
+  directory: out/auxetic_reentrant
+  name: reentrant
+  image: [vti]
+  geometry: [json]
+analysis: [volume_fraction]

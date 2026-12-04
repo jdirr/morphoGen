@@ -1,5 +1,4 @@
-"""Curved fibres: circular arcs (PuMA's curved fibres), helices (crimp), and chains that
-do not overlap."""
+"""Curved fibres: circular arcs, helices (crimp), and chains that do not overlap."""
 
 from __future__ import annotations
 

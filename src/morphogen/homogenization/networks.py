@@ -643,10 +643,15 @@ def network_frame(micro, *, young=1.0, poisson=0.3, shear_coefficient=None, rigi
     polydisperse networks), with the options of :func:`network_stiffness`; a plane
     :class:`Frame` when the framework lies in a plane (its nodes at one height, no bar
     across the box along z: a planar Delaunay network), else a :class:`SpaceFrame`. A
-    microstructure without a framework is refused."""
+    structure whose metadata keeps the graph of the beams of its cell (``cell_graph``: the
+    auxetic lattices, their ribs of rectangular sections and their rigid nodes) gives its own
+    frame; a microstructure without a framework is refused."""
     from morphogen.design.frames import Framework
 
     metadata = getattr(micro, "metadata", None) or {}
+    if metadata.get("cell_graph") is not None:  # the cells of beams of the auxetic structures
+        return micro.frame(young=young, poisson=poisson, shear_coefficient=shear_coefficient,
+                           rigid_joints=rigid_joints)  # fmt: skip
     model = getattr(micro, "model", None)
     name = model.name if model is not None else type(micro).__name__
     framework = metadata.get("framework")

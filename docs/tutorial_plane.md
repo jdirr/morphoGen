@@ -15,7 +15,7 @@ the plastic path.
 
 ## 1. Grains of the plane and their exact polygons
 
-Seeds of the plane (MicroStructPy's ellipses) grow columnar grains through the thickness of
+Elliptical seeds of the plane (Hart & Rimoli 2020) grow columnar grains through the thickness of
 the box: the Laguerre cells of the circles that fill each seed, gathered into its grain
 ([theory](theory.md), §117). Their sections are exact polygons — the power diagram of the
 plane —, which the mesh of the plane follows:
