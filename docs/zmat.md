@@ -61,7 +61,7 @@ elasticity: `*flow norton` (`n`, `K`) or `plasticity`, one isotropic hardening
 saturating terms; a linear hardening with several terms has no brick and is refused), one
 brick per kinematic term (`linear` when `D = 0`, `nonlinear` otherwise, named `X1`,
 `X2`... when several), and `**thermal_strain isotropic`. A behaviour identified on the
-response of a morphology (`homogenization.identification`, as Zopt does) thus goes back
+response of a morphology (`homogenization.identification`) thus goes back
 to Z-set; in the interface, the tool "Z-set file of a behaviour" of the tab Solvers &
 formats writes the behaviours of the workspace. Porous plasticity is written as a
 `porous_plastic` behaviour of one porous potential: `*porous_criterion gurson` (`q1`,

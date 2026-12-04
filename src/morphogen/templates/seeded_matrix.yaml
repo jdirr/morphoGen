@@ -1,4 +1,4 @@
-# Crystals grown from seeds in an amorphous matrix (the amorphous phases of MicroStructPy):
+# Crystals grown from seeds in an amorphous matrix (amorphous_phases):
 # laths and equiaxed crystals of their own sizes, the seeds of the glass merged into one
 # region without grain boundaries; the grains checked against their seeds (exact_grains).
 model:

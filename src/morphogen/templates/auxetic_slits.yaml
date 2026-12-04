@@ -1,0 +1,22 @@
+# A sheet cut by orthogonal slits (Grima et al. 2016; Shan et al. 2015): cuts 0.04 mm wide
+# stopping 0.06 mm short of their neighbours on a square array of 1 mm, prisms along z.
+# The squares between the cuts turn on the ligaments: thin ligaments give the rotating
+# squares, of Poisson's ratio -1 (the finite elements of the plane give -0.97 for ligaments
+# of 0.08 mm and slits of 0.02 mm, examples/auxetics.py). Three by three cells, periodic.
+model:
+  type: perforated_auxetic
+  pattern: slits
+  cell_size: 1.0
+  ligament: 0.06
+  slit_width: 0.04
+domain:
+  size: [6.0, 6.0, 0.1]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.01
+outputs:
+  directory: out/auxetic_slits
+  name: slits
+  image: [vti]
+analysis: [volume_fraction]

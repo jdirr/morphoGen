@@ -1,0 +1,23 @@
+# A double arrowhead (double-V) honeycomb (Larsen et al. 1997): nested chevrons sharing their
+# tips, outer ribs of 1 mm at 60 degrees from x, inner ribs of 0.75 mm, 0.02 mm thick,
+# prisms along z. Opening the chevrons at fixed ribs is its mechanism, of kinematic Poisson's
+# ratios nu12 = -cot(theta1) cot(theta2) = -0.516 and nu21 = -1.94; the frame of thin ribs
+# tends to them. Four by ten cells of 1 by 0.307 mm, periodic.
+model:
+  type: auxetic_lattice
+  cell: double_arrowhead
+  rib_length: 1.0
+  angle: 60.0
+  length_ratio: 0.75
+  thickness: 0.02
+domain:
+  size: [4.0, 3.0700840940949126, 0.1]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.005
+outputs:
+  directory: out/auxetic_arrowhead
+  name: arrowhead
+  image: [vti]
+analysis: [volume_fraction]

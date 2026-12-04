@@ -12,20 +12,22 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
 | Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
-| Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua |
+| Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
 | Other codes and libraries | [§99](#99-arrays-of-other-libraries-and-phase-fields-for-spectral-solvers-interoparrays) Arrays of other libraries and phase fields for spectral solvers, [§100](#100-the-particles-of-a-phase-for-the-discrete-element-method-iodem-modelsmesh_particles) The particles of a phase for the discrete element method, [§101](#101-microgen-modelsmicrogen-interopmicrogen) Microgen, [§102](#102-rigid-bodies-of-blender-interopblender) Rigid bodies of Blender, [§103](#103-alloys-from-their-phases-to-their-microstructures-interopalloys) Alloys: from their phases to their microstructures, [§111](#111-code_aster-and-openfoam-the-meshes-the-conditions-and-the-cases-written-iocode_aster-ioopenfoam) Code_Aster and OpenFOAM: the meshes, the conditions and the cases written, [§112](#112-the-credibility-of-the-simulations-with-vimseo-interopvimseo) The credibility of the simulations with VIMSEO, [§126](#126-the-library-of-materials-its-units-and-the-checks-of-its-values-library) The library of materials: its units and the checks of its values, [§139](#139-forchheimers-law-the-inertia-of-the-flow-through-the-pores-by-openfoam-ioopenfoamforchheimer) Forchheimer's law: the inertia of the flow through the pores, by OpenFOAM, [§145](#145-bodies-for-additive-manufacturing-surfaces-that-tile-their-box-layers-of-tpms-3mf-and-step-meshsurface-ioprinting) Bodies for additive manufacturing: surfaces that tile their box, layers of TPMS, 3MF and STEP, [§146](#146-meshes-for-ls-dyna-and-ansys-iostructural) Meshes for LS-DYNA and ANSYS |
 | Laser-architectured sheets | [§58](#58-architectured-sheets-by-localized-laser-treatment-laser) Architectured sheets by localized laser treatment, [§74](#74-a-treated-sheet-in-its-volume-lasersolid) A treated sheet in its volume |
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
+| Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
+| Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
 
 ## 1. Boolean models
 
@@ -1481,7 +1483,7 @@ spheres the chords of the pores are exponential with mean $1/(\theta\pi E[r^2])$
 
 **Granulometry and local thickness.** The opening of a phase $X$ by a ball of radius
 $r$ is the union of the balls of radius $r$ inside $X$. On an image, as in the local
-thickness of Hildebrand & Rüegsegger (1997) and BoneJ, the balls are centred on the
+thickness of Hildebrand & Rüegsegger (1997), the balls are centred on the
 voxels at distance at least $r$ from the complement (Euclidean distance transform, in
 half-voxel steps of $r$) and cover the voxels closer than $r$ to their centre. Each voxel
 gets the largest radius whose opening keeps it, so that the kept fractions decrease
@@ -1680,8 +1682,8 @@ four standard errors (over a thousand fibres), and the fraction of straight and 
 fibres within 0.014 of 0.15 (the mean of six boxes, whose fraction fluctuates by about
 0.011).
 
-*Arcs, helices, fibres without overlap.* After the curved fibres of
-NASA's PuMA, `shape: arc` bends the fibres along circular arcs of radius of curvature
+*Arcs, helices, fibres without overlap.*
+`shape: arc` bends the fibres along circular arcs of radius of curvature
 $\rho$ drawn from `curvature_radius` (a distribution), in a uniformly random plane
 containing the tangent $t$ at the middle of the contour, which follows `orientation`:
 $P(s) = \rho\sin(s/\rho)\,t + \rho\,(1 - \cos(s/\rho))\,u$ for the arc length $s$ from the
@@ -2259,7 +2261,7 @@ tessellations of 20 to 200 cells, every mesh is valid and fills the volume of th
 
 ## 25. The periodic element: macroscopic strains and stresses as unknowns
 
-The periodic element of Z-set adds the components of the macroscopic strain $E$ to the
+The periodic element adds the components of the macroscopic strain $E$ to the
 unknowns of the problem; their reactions are $V\Sigma$, so that each component can be
 prescribed either as a strain or as a stress. morphoGen solves such mixed loadings
 (`Loading`: strain components where `controls` is true, stress components elsewhere)
@@ -2346,9 +2348,9 @@ distance, in the Mandel norm, to the isotropic stiffness of the Voigt averages.
 
 **Porous media.** Meshes or images without their pores give the macroscopic stress as
 the average over the volume element, the pores carrying none: $\Sigma = \varphi
-\langle\sigma\rangle_s$ (the average over the solid times the solid fraction $\varphi$),
-as in the homogenization notice of Z-set. The macroscopic strain is not the average over
-the solid: it is the prescribed strain or the macroscopic unknown of §25.
+\langle\sigma\rangle_s$ (the average over the solid times the solid fraction $\varphi$).
+The macroscopic strain is not the average over the solid: it is the prescribed strain or
+the macroscopic unknown of §25.
 
 **Normalized values.** For a property $P$ (bulk, shear or Young's modulus,
 conductivity) of a microstructure of solid fraction $\varphi$ whose solid phases have the
@@ -2570,7 +2572,7 @@ the accuracy.
 **The periodic element** (`homogenization.nonlinear`). The unknowns of a step are the
 fluctuation $w$ of $u = E\,x + w$ (periodic, or zero on the boundary under KUBC) and the
 components $E_U$ of the macroscopic strain prescribed as stresses: the macroscopic
-degrees of freedom of the periodic element of Z-set. Their equations are the equilibrium
+degrees of freedom of the periodic element (§25). Their equations are the equilibrium
 $R_w = \int_\Omega B^T\sigma = 0$ and the macroscopic stress
 $R_E = \int_\Omega \sigma\,dV - V\,\Sigma_U = 0$ ($V$: the volume of the box, voids
 included); the reactions of the prescribed components are $V\Sigma$. Newton's method
@@ -4140,7 +4142,7 @@ mean chords; the same voxels with spacings 1, 1.5 and 2, an affine image, ratios
 and 1.54 along z and y (2.4 % above the stretch: the anisotropy of the digital
 estimator, as for the spheres). The copper foam of §42 (two realizations, 25 µm
 voxels): with their covariance shape factors (1.22, 3.22) for the seeds, pore MIL
-ratios 1.19 and 2.82, against 1.34 and 1.80 for the tomography (BoneJ, Doube et al.
+ratios 1.19 and 2.82, against 1.34 and 1.80 for the tomography (the MIL of Doube et al.
 2010): the reference model is more elongated than the real foam, as they found; with
 their MIL shape (1.34, 1.80), 1.29 and 1.69, within 4 and 7 % of the tomography, the
 pores slightly rounder than their seeds. Configurations and the command line: the
@@ -4171,7 +4173,7 @@ dropped and the others weighted by `n1 n2 / ((n1 − 1 − w1)(n2 − 1 − w2))
 extents in pixels (Miles–Lantuéjoul), which leaves the counts unbiased. `separate`
 splits touching sections by a watershed of their distance map (Meyer's flooding) from
 its maxima of prominence at least half a pixel (a union-find over the pixels in
-decreasing distance), in the manner of the binary watershed of Fiji that Degdeg &
+decreasing distance), in the manner of the binary watershed that Degdeg &
 Dirrenberger used. A plane normal to `n` at the distance `d` from the centre of the
 ellipsoid `x · M x = 1`, `M⁻¹ = R diag(a², b², c²) Rᵀ`, cuts it in an ellipse of area
 `π abc (s − d²)/s^{3/2}`, `s = n · M⁻¹ n`: for uniformly placed particles the
@@ -4420,8 +4422,8 @@ against 72.8 µm in their model and 71.1 ± 21.1 µm measured, the thickness not
 fitted; pore chords 1.17 and 2.74 times longer along y and z than along x (shape factors
 of the seeds 1.22 and 3.22). The value of `t` that gives 0.261 here, 0.48, differs from
 theirs (0.285): `t` scales the normalized fields and depends on the implementation (the
-normalization of `ξ`, their surfaces extracted inclusion by inclusion and assembled
-with CGAL), which is why both fix it by the solid fraction.
+normalization of `ξ`, their surfaces extracted inclusion by inclusion and assembled),
+which is why both fix it by the solid fraction.
 
 *Calibration on sections.* The stereological chain of §39 measures the pores, larger than
 the seeds that make them (the cells of a packing of fraction `φ` are `φ^{-1/3}` times
@@ -4926,8 +4928,7 @@ and failure follow the criterion of Benzeggagh & Kenane, `λ0² = δn0² + (δs0
 work of a separation at a fixed mixity is then `G_Ic + (G_IIc - G_Ic) B^η` (checked at 1e-4
 for B = 0, 0.3, 1). The exponential law of Ortiz & Pandolfi (1999) uses the effective
 opening `δ = sqrt(<δ_n>² + β² |δ_s|²)` and the envelope `e σc (δ/δc) exp(-δ/δc)` (`G_c = e σc
-δc`), unloading along the secant to the origin; its history is the largest opening. These
-are the debonding laws of Z-mat (Needleman's exponential, Crisfield's bilinear).
+δc`), unloading along the secant to the origin; its history is the largest opening.
 
 *Elements.* The interface elements join the faces of two linear tetrahedra (six nodes,
 three Gauss points on the mid-surface). In small strains their frame is that of the
@@ -4992,13 +4993,13 @@ size, which do not bend, are 16 % above the peak load and 24 % off along the pro
 the signed distance to its front within the plane, is negative: a straight front (an edge
 or through crack) or a circular one (a penny). It grows by moving its front, `ψ - δa`.
 
-*Conforming meshes (Z-cracks).* The body is meshed conforming to the plane of the crack
+*Conforming meshes.* The body is meshed conforming to the plane of the crack
 (MMG through its level set, whose interface it may snap by a fraction of the background
 spacing, or any mesh with faces on the plane), and the faces between its two sides behind
 the front are opened by duplicating their nodes (section 46): free crack faces. The
 nodes of the crack surface of a mesh by MMG within half an edge of the front are moved
 onto it (section 48), so that the opened faces end on the front. Each step of a
-propagation meshes the body again for the new crack, as Z-cracks does (Chiaruttini, Feyel
+propagation meshes the body again for the new crack (Chiaruttini, Feyel
 & Rannou); without singular elements, the energy release rate of linear tetrahedra
 approaches the exact one as they shrink at the front (0.76, 0.89, 0.90 of the handbook
 value for an edge crack of 4.5 with elements of 1, 0.5 and 0.25).
@@ -5059,8 +5060,8 @@ a new segment at the angle of kinking. MMG meshes the body conforming to the pat
 level set `φ`); the nodes of the crack surface within half an edge of the front are then
 moved onto it within the surface, unless an element around them would keep less than
 20 % of its volume, a triangle of the surface less than 20 % of its area, or a node of a
-face of the box would leave it. The opened faces then end on the front, as in the meshes
-of Z-cracks, whose front lies along edges; otherwise the faces opened by the sign of `ψ`
+face of the box would leave it. The opened faces then end on the front, which lies along
+edges; otherwise the faces opened by the sign of `ψ`
 at their centroids make a zigzag that lengthens or shortens the crack locally by a
 fraction of an element: `G` scattered by ±7 % between nearly identical kinked cracks on
 meshes of 0.75 (±0.7 % with the front on the edges).
@@ -5951,8 +5952,8 @@ plasticity: ``R0``, ``H``, the isotropic terms ``Q``, ``b``, the kinematic terms
 ``D``, Norton's ``K``, ``n``, the coefficients ``hill11`` … ``hill31`` of Hill's criterion
 (§54); or those of its porous plasticity: its matrix, the initial
 porosity ``f0``, Gurson's ``q1``, ``q2``, the coalescence ``fc``, ``fF``, Rousselier's
-``σ1``, ``D``, the elliptic ``C``, ``F``, the nucleation) are identified on reference responses of loading paths,
-as ``Zopt`` identifies those of ``Zsim``: the material point of the parameters
+``σ1``, ``D``, the elliptic ``C``, ``F``, the nucleation) are identified on reference responses of loading paths:
+the material point of the parameters
 (``simulate_point``: homogeneous strain and stress, the components prescribed as
 stresses solved for by Newton's method) follows the path of each reference ``r``, and
 
@@ -11131,13 +11132,10 @@ The axes of a map are those of its image as the systems show it: the first to th
 third towards the viewer, out of the sample. The orientations of the files are in axes
 of the system (Britton et al. 2016), which for an `.ang` file are those of the image
 turned by an angle `α` about its normal, `α = 90°, −90°, 0, 180°` for the settings 1 to
-4 (numbered as by the reader of MTEX, Bachmann et al. 2010): they are brought into the
-axes of the image, `g → g Z(α)ᵀ`, that is `φ₁ → φ₁ − α`, so that the grains and their
-lattices are described in the same axes (the rotations that MTEX applies with
-`convertEuler2SpatialReferenceFrame`, written in axes whose third one points out of the
-sample). `axes: file` keeps the
-angles of the file; any other setting is a rotation of the axes (`turn`,
-`EBSDMap.turned`). A hexagonal or trigonal crystal of a `.ctf` file is turned by 30°
+4 of the table: they are brought into the axes of the image, `g → g Z(α)ᵀ`, that is
+`φ₁ → φ₁ − α`, so that the grains and their lattices are described in the same axes.
+`axes: file` keeps the angles of the file; any other setting is a rotation of the axes
+(`turn`, `EBSDMap.turned`). A hexagonal or trigonal crystal of a `.ctf` file is turned by 30°
 about `c`, `φ₂ → φ₂ − 30°`, so that its first axis is `a`, as for the slip and twin
 systems of §86: without it the prismatic planes of the file would be taken for those of
 the second order. A hexagonal grid is read row by row onto a rectangular one of the same
@@ -11146,7 +11144,7 @@ steps, every other row half a step away from where it was measured.
 **Grains.** Two neighbouring points (by a side) of the same phase belong to one grain
 when their disorientation is below a threshold (5° by default), and the grains are the
 connected sets of such points, found in one pass of the grid by a union–find structure
-(`EBSDMap.grains`; the grains of MTEX, Bachmann et al. 2011, without the Voronoi
+(`EBSDMap.grains`; the grain detection of Bachmann et al. 2011, without the Voronoi
 decomposition that takes the points that were not indexed into account). Those of fewer
 points than `min_size` are dropped, and the points without a grain — not indexed, or
 dropped — take the grain of the nearest point that has one, in the lengths of the map.
@@ -11908,8 +11906,8 @@ theory, the configuration, JSON and seeds.
 ## 96. Woven textile composites (`woven_textile`)
 
 Yarns (tows) of fibres woven into a fabric and impregnated by a matrix: the geometric
-idealization of the preprocessors of textile composites (WiseTex, Lomov, Huysmans &
-Verpoest 2001; TexGen, Sherburn 2007), after the plain weave of Kuhn & Charalambides
+idealization of textile composites of Lomov, Huysmans & Verpoest (2001) and Sherburn
+(2007), after the plain weave of Kuhn & Charalambides
 (1999) and, for the 3D weaves, the review of Ansar, Xinwei & Chouwei (2011).
 
 **Paths.** The warp yarns run along the first axis of the plane of the fabric (`x` in its
@@ -13542,8 +13540,9 @@ wavelengths long; a window of an off-critical mixture (0.4); round trips.
 The annealing of Yeong and Torquato (§38) swaps cells one pair at a time, which keeps the
 fraction and changes the two-point probability along the axes by counts of its lines; it
 needs many sweeps for a large grid and sees no lag off the axes. Seibert, Ambati, Raßloff and
-Kästner (2021; MCRpy, 2022) relax the indicator instead and descend the gradient of the
-descriptors. On a periodic grid of $N$ cells, the field $x$ takes its values in $[0, 1]$, and
+Kästner (2021) and Seibert et al. (2022) relax the indicator instead and descend the
+gradient of the descriptors. On a periodic grid of $N$ cells, the field $x$ takes its values
+in $[0, 1]$, and
 
 $$S_2[x](r) = \frac1N \sum_y x(y)\,x(y + r) = \frac{\mathrm{IFFT}(|\hat x|^2)(r)}{N},
 \qquad \frac{\partial E}{\partial x} = \frac2N\,\mathrm{IFFT}(\hat G\,\hat x),\quad
@@ -13578,9 +13577,9 @@ q^2 e^{\theta E[K(h)]}$; excursions of Gaussian fields, §5) — the pores $1 - 
 lineal path of the pores of the models with a Choquet capacity,
 $L_0(l) = 1 - T([0, l]) = q\,e^{-\theta\,\pi E[R^2]\,l}$ for spheres, along each axis for
 oriented fibres (§2); the others are measured on a realization of the grid. An image gives
-its own, interpolated at the lags of the grid; a planar image gives a volume (MCRpy's
-dimensionality expansion): the section of a stationary isotropic set has the covariance of
-the set at the lags of its plane, which the three coordinate planes of the grid take, and
+its own, interpolated at the lags of the grid; a planar image gives a volume (the
+dimensionality expansion of Seibert et al. 2022): the section of a stationary isotropic set
+has the covariance of the set at the lags of its plane, which the three coordinate planes of the grid take, and
 its two lineal paths each axis of the grid. The model `reconstruction` runs it with
 `method="gradient"` (`iterations`; `lineal_path` the weight $\lambda_L$).
 
@@ -13617,7 +13616,7 @@ their errors within 2 %, and its round trip.
 
 The cells of a Laguerre tessellation are convex polyhedra, and the tessellation of the germs
 of a packing of spheres (§4) gives grains of the sizes of the spheres, not of chosen shapes.
-MicroStructPy (Hart & Rimoli 2020a, 2020b) grows the grains from seeds of any shape
+Hart and Rimoli (2020a, 2020b) grow the grains from seeds of any shape
 instead: each seed is broken down into spheres, the spheres of all the seeds are the germs
 of one Laguerre tessellation, their weights the squares of their radii, and the grain of a
 seed is the union of the cells of its spheres — not convex in general, its shape that of
@@ -13649,8 +13648,7 @@ medial ellipse and on its rim, at the spacing `spacing` times $c$ (widened to ke
 | 3, 2, 1 | 284, 98.6 % | 88, 95.0 % | 27, 80.1 % |
 | 6, 3, 1 | 1014, 98.7 % | 283, 94.8 % | 84, 79.7 % |
 
-MicroStructPy approximates the elliptical sections $x$–$z$ and $y$–$z$ of the seed by circles
-and scales them into spheres; here each sphere is inscribed in the seed and touches it.
+Each sphere is inscribed in the seed and touches it.
 
 **Placement.** The seeds are placed the largest first, each at the first of uniform positions
 where its spheres overlap those of the seeds already placed by at most a tolerance $t$: for
@@ -13658,24 +13656,24 @@ every sphere $k$ of the seed at $c$ (its centre $c + o_k$) and every sphere $q$ 
 $|c + o_k - x_q| + t \min(r_k, r_q) \ge r_k + r_q$ — the depth of their overlap at most $t$
 times the smaller radius (0: none; 1: the centre of the smaller on the surface of the
 other), across the faces of a periodic box. The default tolerance is the rational fit of
-MicroStructPy, in 3D, to the tolerances that Hart and Rimoli (2020a) plot against the coefficient of
-variation $v$ of the volumes of the seeds (their Fig. 10),
+Hart and Rimoli (2020b), in 3D, to the tolerances that they plot against the coefficient of
+variation $v$ of the volumes of the seeds (2020a, Fig. 10),
 
 $$t(v) = \frac{0.471115\,v^2 - 0.602324\,v + 0.297562}{v^2 - 1.08469\,v + 0.428216},$$
 
 0.695 for seeds of one size, 0.86 at $v = 0.4$, 0.48 at $v = 1$ (the default of `overlap`).
 The positions are drawn 32 per seed for 64 seeds at a time, and the rest of its attempts
-(10 000 in all, as MicroStructPy) for a seed that clears at none of them; the spheres placed
+(10 000 in all) for a seed that clears at none of them; the spheres placed
 are kept in grids by levels of sizes (§116), so that a position is tested against the
 spheres within reach, its test stopping as soon as its overlap exceeds the least found so
 far for the seed.
 
 **Crowded seeds.** The sequential addition of elongated seeds jams before they fill the box.
-MicroStructPy leaves out a seed that clears at none of its positions, its volume going to the
-grains of its neighbours, larger than their seeds. Here it is placed at the position of its
+A seed that clears at none of its positions is placed at the position of its
 least excess of overlap, $\max_{k,q} (r_k + r_q - |c + o_k - x_q|)/\min(r_k, r_q) - t$, by
 default (`crowded: place`): every seed has its grain, of its volume on average;
-`crowded: leave` leaves it out.
+`crowded: leave` leaves it out, its volume going to the grains of its neighbours, larger
+than their seeds.
 
 **The grains.** A point belongs to the sphere of least power distance $|x - x_k|^2 - r_k^2$
 (the k-d tree of the tessellation, exact at any point) and to the grain of its seed
@@ -13694,14 +13692,12 @@ drawn grain by grain, and the elements of the crack meshes of a polycrystal take
 of their centroids. The tessellations of Neper, of convex cells, do not describe them: its
 export refuses them.
 
-**Against MicroStructPy.** MicroStructPy 1.6.1 and morphoGen on the same seeds: a periodic
-cube of edge 6, seeds of equivalent diameter 1 (413 of them), the tolerance of the fit
-(0.695). Spheres: all placed by both, the grains of the volumes of their seeds on average
-(0.999), the coefficient of variation of their volumes 0.147 (MicroStructPy 0.150). Seeds of
-aspect ratio 3 at random: MicroStructPy keeps 276 of them (its positioning 375 s), its
-grains 1.495 times the volume of their seeds on average, the coefficient of variation of
-their volumes 0.108; morphoGen keeps 276 of them too with `crowded: leave` (1.5 s; 1.495 and
-0.104), and with `crowded: place` all of them (156 crowded) in 2.0 s, the grains of the
+**Grains and seeds.** A periodic cube of edge 6, seeds of equivalent diameter 1 (413 of
+them), the tolerance of the fit (0.695). Spheres: all placed, the grains of the volumes of
+their seeds on average (0.999), the coefficient of variation of their volumes 0.147. Seeds
+of aspect ratio 3 at random: `crowded: leave` keeps 276 of them (1.5 s), their grains 1.495
+times the volume of their seeds on average, the coefficient of variation of their volumes
+0.104; `crowded: place` places all of them (156 crowded) in 2.0 s, the grains of the
 volumes of their seeds (0.999; 0.148). The shapes of the grains, from the second moments of
 their labels (120³ voxels, the coordinates about their seeds), medians: seeds of aspect
 ratio 3, the grains $a/b$ 3.08 and $b/c$ 1.16, their long axes along those of their seeds
@@ -13729,15 +13725,15 @@ whole and cut cells to $10^{-9}$.
 
 ## 116. Seeds of several phases and the verification of their grains (`models.seeded`, `mesh.polyhedra`, `kernels.seeds`)
 
-**Phases of their own seeds.** MicroStructPy describes each phase by its fraction of the
-volume, the laws of its seeds and its kind (crystalline, amorphous, void). `seeded_laguerre`
+**Phases of their own seeds.** Each phase has its fraction of the volume, the laws of its
+seeds and its kind (crystalline, amorphous, void; Hart & Rimoli 2020b). `seeded_laguerre`
 takes the laws of each phase (`phase_diameter`, `phase_aspect_ratio`, `phase_flatness`,
-`phase_orientation`, instead of the shared ones). MicroStructPy draws the phase of each
-seed at random, the phase $i$ with the probability
+`phase_orientation`, instead of the shared ones). The phase of each seed drawn at random,
+the phase $i$ with the probability
 
 $$p_i = \frac{q_i / E[V_i]}{\sum_j q_j / E[V_j]},\qquad E[V_i] = \frac\pi6 E[d_i^3],$$
 
-so that the seeds of each phase fill its fraction $q_i$ of the volume in expectation; here
+would fill its fraction $q_i$ of the volume in expectation (Hart & Rimoli 2020b); here
 the seeds of each phase are drawn until they fill it (§118: the fractions of the seeds exact
 to a seed), the mean volume of the seeds $1/\sum_i q_i/E[V_i]$; the seeds of all the phases
 are placed together, the largest first. The template `seeded_matrix` (a glass of seeds of
@@ -13769,10 +13765,7 @@ the covariance $S/V$ (a solid ellipsoid of semi-axes $a, b, c$ has the covarianc
 $\mathrm{diag}(a^2, b^2, c^2)/5$), along their eigenvectors (`Tessellation.grain_shapes`, for
 any tessellation; the grains cut by the faces of a box that is not periodic marked).
 
-**The grains against their seeds.** MicroStructPy fits a geometry to the points of the
-faces of each grain of its mesh and compares the outputs with the inputs: the errors seed by
-seed (mean absolute, mean square and largest errors, $R^2$) and the distributions of the
-grains against the laws of the seeds (Wasserstein, energy, Kolmogorov–Smirnov, t). Here
+**The grains against their seeds.**
 `SeededTessellation.seed_comparison` compares the seed of each crystal with the ellipsoid
 of its grain — the equivalent diameter, the ratios $a/b$ and $b/c$, the angle between their
 distinguished axes (the long one, or the short one of a flat seed) —: the bias, the mean
@@ -13830,7 +13823,7 @@ tolerance of those before them by brute force.
 
 ## 117. Seeds of the plane and the figures of the verification (`models.seeded`, `viz.figures`)
 
-**Seeds of the plane.** MicroStructPy grows microstructures of the plane from ellipses.
+**Seeds of the plane.**
 `seeded_laguerre` with `dimension: 2` draws elliptical seeds in the middle plane $z$ of the
 box: their equivalent diameter $d$ is that of the disc of their area, $\pi a b = \pi d^2/4$,
 with their ratio $a/b$ and their long axis at a uniform angle in the plane or along $x$
@@ -13840,7 +13833,7 @@ section through its axis of the prolate spheroid $(a, b, b)$: the circles centre
 medial segment $|x| \le (a^2 - b^2)/a$, each the largest of the ellipse about its centre
 (§115: the spheres of the spheroid cut by the plane), at the spacing $0.5\,b$. The
 positions tried lie in the middle plane (the kernel draws $x$ and $y$), and the tolerance
-is the fit of MicroStructPy in the plane,
+is the fit of Hart and Rimoli (2020b) in the plane,
 
 $$t(v) = \frac{0.362954\,v^2 - 0.419069\,v + 0.184959}{v^2 - 1.05989\,v + 0.365096},$$
 
@@ -13868,7 +13861,7 @@ the equiaxed grains of a second phase, 0.8 and 0.2 of the area) gives the fracti
 and 0.186, the diameters within 7.0 %, the axes within 2.0°, the distances of
 Kolmogorov–Smirnov 0.070 and 0.097 (138 grains, 6 s).
 
-**The figures.** `seed_figure` draws what MicroStructPy draws after its verification: for
+**The figures.** `seed_figure` draws for
 each quantity the distribution functions of the grains of each phase (solid), of their seeds
 (dotted) and the law of the seeds of the phase (black, `Distribution.cdf`), on the bulk of
 the values (to 1.1 times the 98th percentile of the grains: a few slivers do not stretch the
@@ -13889,9 +13882,7 @@ and its figure, a polycrystal of germs refused.
 
 ## 118. Seeds of boxes and of rectangles (`models.seeded`)
 
-**Shapes.** MicroStructPy approximates rectangles and squares by circles — a row along
-the long axis and chains of smaller circles towards the corners — but has no breakdown of
-boxes. `shape: box` (per phase, `phase_shape`) makes the seeds boxes of the half sides
+**Shapes.** `shape: box` (per phase, `phase_shape`) makes the seeds boxes of the half sides
 $a \ge b \ge c$ in the ratios $a/b$ and $b/c$ (rectangles in the plane), of the volume of the
 sphere of their equivalent diameter, $8abc = \pi d^3/6$ ($4ab = \pi d^2/4$ in the plane).
 
@@ -13907,8 +13898,7 @@ are dropped, and the spacings widen to keep 256 spheres at most (`box_spheres`).
 $(2, 1.5, 1)$ with 115 at 91.9 %, $(3, 2, 1)$ with 193 at 93.6 %, $(4, 2, 0.5)$ with 238 at
 85.6 % (the spacings widened). A rectangle takes the circles of the radius $b$ on its medial
 segment $|x| \le a - b$ and, at the levels $k = 1, 2, 3$, one of the radius $b/2^k$ at each
-corner of the rectangle eroded by it (the chains of corners of MicroStructPy): 98 to 99 % of
-it with 13 to 29 circles.
+corner of the rectangle eroded by it: 98 to 99 % of it with 13 to 29 circles.
 
 **The grains.** The ellipsoid of the same second moments as a box of half sides $a, b, c$
 has the semi-axes $\sqrt{5/3}\,(a, b, c)$, in the ratios of the box: `seed_comparison`
@@ -13931,8 +13921,8 @@ seeds (a bias of −0.3 %), of the ratios 1.03 and 1.02, and the fractions 0.592
 small seeds of the matrix, placed last, fill around the cubes without deforming them.
 
 **Phases filled.** The seeds of each phase are drawn until their volumes fill its fraction
-of the volume: $q_i V / E[V_i]$ of them on average — the shares $p_i \propto q_i / E[V_i]$
-with which MicroStructPy draws the phase of each seed at random —, the fractions of the seeds
+of the volume: $q_i V / E[V_i]$ of them on average (the shares $p_i \propto q_i / E[V_i]$
+of a phase drawn at random for each seed), the fractions of the seeds
 then exact to a seed, where phases drawn at random fluctuate: for the template
 `seeded_precipitates`, 0.559 and 0.610 of precipitates in two realizations with the phases at
 random, 0.604 to 0.607 in four filled (their grains 0.583 to 0.593).
@@ -20492,6 +20482,2076 @@ other realizations give 2.43 to 2.57. An open foam whose struts thicken linearly
 the first order counts twice, and leave the outer rings at about 0.18 instead of 0.27; the
 realization tried (400 cells in 20 × 20 × 4 mm, 12 rings) gives 2.19.
 
+## 171. Generalized continua: kinematics and elastic laws (`continua.theories`, `continua.elasticity`)
+
+**Kinematics.** A point carries the displacement $u$ and $n_g$ generalized degrees of
+freedom $\varphi$; its *primary gradients* are $G = (\nabla u, \varphi, \nabla\varphi)$ and
+the measures of every theory are linear in them, $M = T\,G$. The theories (Forest 2006,
+tables 2.1 to 2.3; Eringen 1999): Cauchy ($\varepsilon$); Cosserat, the microrotation
+$\Phi$, $e_{ij} = u_{i,j} + \epsilon_{ijk}\Phi_k$ and $\kappa_{ij} = \Phi_{i,j}$;
+microstretch, $\Phi$ and a microdilatation $\xi$, the measures of Cosserat with $\xi$ and
+$\nabla\xi$; microstrain, a symmetric $\chi$, $\varepsilon$, $\varepsilon - \chi$ and
+$K_{ijk} = \chi_{ij,k}$; micromorphic, the full $\chi$, $\varepsilon$, $\nabla u - \chi$ and
+$\nabla\chi$; second gradient, $\varepsilon$ and $K_{ijk} = \varepsilon_{ij,k}$ (form II of
+Mindlin 1964), its strain relaxed by a symmetric field $\psi$ of the corners; and a scalar
+micromorphic variable with its gradient. The Cosserat deformation is the relative
+deformation of a micromorphic continuum of microdeformation $\chi = -\epsilon\cdot\Phi$.
+Every measure is written in space with its full components; plane strain keeps the
+displacement in the plane, the generalized degrees of freedom that plane strain allows
+($\Phi_3$; $\chi_{11}, \chi_{22}, \chi_{12}$ of the microstrain; $\chi_{11}, \chi_{12},
+\chi_{21}, \chi_{22}$; $\chi_{33} = 0$) and no dependence on $z$.
+
+**Laws.** Each isotropic law is its energy written term by term; its matrix $D$
+($W = \tfrac12 M\cdot D\cdot M$) is the Hessian of that energy, exact by polarization,
+$D_{ab} = W(e_a + e_b) - W(e_a) - W(e_b)$, and the finite elements use $T^{\mathsf T} D T$.
+The tables of Forest (2006) carry misprints, found by a symbolic computation of their
+stresses from their energies:
+
+* table 2.1 (Cosserat): the index form omits $\delta_{ij}$, and the term in $\alpha$ is
+  $\alpha\kappa_{kk}\delta_{ij}$ (printed $\alpha e_{kk}$); on the left of the law of the
+  couple stresses $\tilde\mu$ stands for $\tilde m$;
+* table 2.2 (micromorphic, the eighteen constants of Mindlin): the first term of $K$ in
+  $W$ is $A_1 K_{iik}K_{kjj}$ (printed $K_{kkj}$, three indices $k$); with it, the printed
+  double stress $S_{pqr}$ is the derivative of $W$ on its 27 components (on 12 only as
+  printed);
+* table 2.3 (second gradient): $W$ and the plane matrix $[A]$ are exact; the printed
+  $S_{ijk}$ is Mindlin's double stress with the index of the gradient first,
+  $\tau_{ijk} = S_{jki}$, and its terms read $2a_4K_{kji}$ and $a_5(K_{ijk} + K_{ikj})$
+  (printed $K_{kij}$ and $K_{jik}$; as printed it differs from the derivative on 24 of 27
+  components).
+
+The microstretch law is the Cosserat energy plus $\lambda_0\xi\,\mathrm{tr}\,e +
+\tfrac12\lambda_1\xi^2 + \tfrac12 a_0|\nabla\xi|^2$ (Eringen 1990 without his null
+Lagrangian $b_0$); the microstrain law takes the energy of the strain gradient for
+$\nabla\chi$; the simplified micromorphic law of `morphogen.micromorphic` is Mindlin's with
+$b_1 = \lambda_s$, $b_2 = \mu_s + \mu_c$, $b_3 = \mu_s - \mu_c$, $A_3 = a_\lambda$,
+$A_{10} = 2a_\mu$; the simplified second gradient of one length (Altan & Aifantis 1997)
+is $a_2 = \lambda\ell^2/2$, $a_4 = \mu\ell^2$. A law is stable when its energy is positive
+on the measures that its theory produces (the range of $T$).
+
+**Checked** (`tests/test_continua.py`): the Cosserat stresses, the three stresses of
+Mindlin's law (the corrected table 2.2) and the double stress of the second gradient against
+the derivatives of the energies and the plane matrix $[A]$, all to $10^{-15}$; every law
+symmetric and stable in space and in plane strain; the Cosserat deformation equal to the
+micromorphic relative deformation of $\chi = -\epsilon\cdot\Phi$.
+
+## 172. Mixed elements of generalized continua and their closed forms (`continua.space`, `continua.problem`, `continua.analytical`)
+
+**Elements.** The displacement on the six nodes of quadratic triangles (plane strain) or the
+ten nodes of quadratic tetrahedra, the generalized degrees of freedom on their corners, one
+order lower so that the relative deformations can vanish (as in §50); six-node triangles
+may be curved (isoparametric, the linear functions following the same map); the degree-two
+rules (three and four points). The degrees of freedom are numbered node by node and the
+element matrices $\sum_q w_q B_q^{\mathsf T} T^{\mathsf T} D T B_q$ added in place into the
+sparse pattern of the node graph.
+
+**Conditions.** $U = T_p w + g$: $g$ a macroscopic part, $T_p$ the map of the periodic
+fluctuation (every component of the upper sides takes the unknowns of its translate);
+prescribed degrees of freedom take total values; tractions, couples and double forces by
+Gauss points along the edges, body forces and prestresses at the integration points.
+*Second gradient.* The relaxed strain $\psi$ is tied to $\varepsilon$ by multipliers of the
+same linear space, $\int\rho : (\varepsilon(u) - \psi) = 0$: $\psi$ is the projection of
+$\varepsilon$ on the continuous linear fields (the mixed elements of Shu, King & Fleck 1999
+and Amanatidou & Aravas 2002 relax the gradient the same way), the saddle-point system
+factorized by SuperLU; or a penalty $p(\tfrac12\lambda(\mathrm{tr}\,e)^2 + \mu e:e)$ on
+$e = \varepsilon - \psi$ (Forest 2009). Singular systems are refused (the residual of the
+solution).
+
+**Closed forms.**
+
+* *Sheared Cosserat layer* $0 < y < h$, $u_1(h) = \Gamma h$, $\Phi_3 = 0$ at the walls:
+  $\Phi = -\frac{\tau}{2\mu}\left(1 - \frac{\cosh\omega(y - h/2)}{\cosh\omega h/2}\right)$,
+  $\omega^2 = \frac{4\mu\mu_c}{(\mu + \mu_c)(\beta + \gamma)}$, and the apparent modulus
+  $\tau/\Gamma = \mu/(1 - 2N^2\tanh(\omega h/2)/(\omega h))$, from $\mu$ to $\mu + \mu_c$.
+* *Sheared second gradient layer*, the strain held at the walls: $u'' - \ell^2u'''' = 0$,
+  $\ell^2 = (a_3 + 2a_4 + a_5)/(2\mu)$, the apparent modulus
+  $\mu/(1 - (2\ell/h)\tanh(h/2\ell))$ (as $12\mu\ell^2/h^2$ for thin layers).
+* *Layer of any theory* (`layer_solution`): with $G = Pq' + Qq$ the energy gives
+  $Aq'' + (B - B^{\mathsf T})q' - Cq = 0$ and the tractions $Aq' + Bq$
+  ($A = P^{\mathsf T}HP$, $B = P^{\mathsf T}HQ$, $C = Q^{\mathsf T}HQ$), solved by a
+  Chebyshev collocation (machine precision).
+* *Hole* of radius $a$ in plane strain (Kaloni & Ariman 1967; Mindlin 1963 for $N = 1$):
+  $(3 + F)/(1 + F)$, $F = 8(1 - \nu)N^2/(4 + c^2 + 2cK_0(c)/K_1(c))$, $c = aN/\ell$, $\ell^2 =
+  (\beta + \gamma)/(4\mu)$, $N^2 = \mu_c/(\mu + \mu_c)$. Lale, Zhou & Cusatis (2016) print
+  lengths that vanish with their constants; their table 2 is recovered with these.
+* *Torsion* of a cylinder of radius $r$ (Gauthier & Jahsman 1975; Lakes 1995, eq. 35, whose
+  bracket is unbalanced as printed): $\Omega = 1 + 6(\ell_t/r)^2(1 - \tfrac43\Psi\chi)/(1 -
+  \Psi\chi)$, $\ell_t^2 = \beta/\mu$, $\Psi = 2\beta/(\alpha + 2\beta)$, $\chi =
+  I_1(pr)/(prI_0(pr))$, $p^2 = 4\mu_c/(\alpha + 2\beta)$ (Lakes' constants mapped to these:
+  $\kappa = 2\mu_c$, $\mu_L = \mu - \mu_c$, $\beta_L = \beta - \gamma$, $\gamma_L = \beta +
+  \gamma$, his stresses transposed).
+
+**Checked** (`tests/test_continua.py`):
+
+* a uniform state on a distorted mesh of curved triangles reproduced exactly (the patch
+  test);
+* the sheared Cosserat layer ($\mu = 1$, $\mu_c = 0.5$, $\beta = \gamma = 0.02$, $h = 1$):
+  1.13254, 1.13034, 1.12981 for 8, 16, 32 elements across, against 1.12963 (second order);
+* the layers of the four theories (Cosserat, microstretch, microstrain, Mindlin's
+  micromorphic with all its constants) along $x$ and $y$ against their spectral solutions:
+  tractions and profiles within $2\cdot10^{-3}$ at 16 elements, second order; the same on
+  tetrahedra;
+* the second gradient by multipliers ($a_4 = 0.01$, $h = 0.1$): 13.366, 13.240, 13.209
+  against 13.199 (second order); by penalties of 10², 10³, 10⁴ times the Cauchy stiffness
+  ($h = 0.3$, 64 elements): 2.4975, 2.5195, 2.5218 against 2.5216; on tetrahedra within 1 %;
+* the hole: its concentration on a quarter plate of 40 radii, over that of the classical
+  plate of the same mesh (3.0045), within $7\cdot10^{-4}$ of the formula for $\ell/a$ = 0.3,
+  1, 3 and $N^2$ = 0.2, 0.5, 0.99 (2.2837 against 2.2851 for $\ell = a$, $N^2 = 0.5$);
+  the formula against exact fields to $10^{-10}$;
+* the torsion: a slice of a cylinder of tetrahedra, periodic along its axis and twisted with
+  its microrotation, 2.7483 against 2.7451 (and 1.7818 against 1.7804) at ten rings; the
+  formula against exact fields to $10^{-10}$.
+
+## 173. Homogenization towards and from generalized continua (`continua.homogenization`)
+
+The schemes of Forest (2006, figure 5.1) link a local medium to a global one by asymptotic
+methods, polynomial expansions or variational estimates (§175). On periodic cells:
+
+**Generalized local media, Cauchy global medium** (`effective_stiffness`). The fluctuations
+of $u = Ex + w$ and of the generalized degrees of freedom periodic, their means free; the
+stiffness from the energies, $C_{ab} = U_a^{\mathsf T}KU_b/|Y|$. This is the scheme HS1 of
+Forest (2002) for micromorphic constituents (lengths of the order of the cell): the
+effective medium is a Cauchy medium whose moduli depend on the ratio of the lengths to the
+cell. Small lengths give back the classical cell only when the elements resolve them: a
+continuous microrotation cannot follow the jump of the rotation at an interface (with
+$\mu_c = 0$ the microrotation decouples and the classical cell is exact).
+
+**Cauchy local medium, second gradient global medium** (`strain_gradient`). The two-scale
+expansion $u = U + N^1 : \nabla U + N^2 \vdots \nabla\nabla U$ (Bakhvalov & Panasenko 1984;
+Boutin 1996; Smyshlyaev & Cherednichenko 2000), its correctors periodic:
+$\mathrm{div}(C : (I + \nabla N^1)) = 0$, $C^h = \langle C:(I + \nabla N^1)\rangle$, then for
+each component of the strain gradient $K_{klr}$ the periodic $N^2$ of
+$\mathrm{div}(C : (\nabla N^2 + N^1\otimes e_r)) + (\sigma^{(kl)}_{\cdot r} - C^h_{\cdot rkl}) = 0$,
+a problem with a prestress and a body force that vanish in a homogeneous cell. The micro
+strain of the macroscopic field $\bar E(y) = E + Ky$ is $\sum_a\varepsilon^{(a)}\bar E_a(y) +
+\{N^1\cdot K\} + \varepsilon(N^2K)$ and the energy of the cell, less that of the homogenized
+medium under the same field, $\tfrac12 E:C^h:E + E\,B\,K + \tfrac12 K\,A\,K$ (in the plane
+the six components $K_{111}, K_{112}, K_{221}, K_{222}, K_{121}, K_{122}$, the matrix $[A]$ of
+table 2.3 by `table()`, the nearest isotropic law by `isotropic_fit()`). Quadratic
+conditions alone leave $C^h\langle yy\rangle$ in $A$ for a homogeneous cell (Forest &
+Trinh 2011; Yvonnet, Auffray & Monchiet 2020); here it vanishes. Along the normal of a
+laminate $A = (M^h)^2\langle y^2/M\rangle - M^h\langle y^2\rangle$ ($M = \lambda + 2\mu$): it
+does not depend on the origin of the moments in a centrosymmetric cell, but changes sign
+between the cell centred on the soft layer and the one centred on the hard layer, which tile
+the same laminate. The moduli are those of a cell (Auffray, Bouchet & Bréchet 2010).
+
+**Generalized local media, generalized global media** (`generalized_cell`).
+
+* `method="periodic"` (Forest, Dendievel & Canova 1999, lengths of the order of the cell):
+  $u = \nabla U\,x + v$, $\varphi = \bar\varphi + \nabla\bar\varphi\,x + \psi$, $v$ and $\psi$
+  periodic, $v$ held at one node and $\psi$ of zero mean (Lagrange multipliers), the energy a
+  quadratic form $H$ of $(\nabla U, \bar\varphi, \nabla\bar\varphi)$ that contains the
+  averaging rule $M = \langle\mu + (\epsilon\sigma)\otimes x\rangle$ and the couplings. The
+  article holds the microrotation at one node: in the limit of fine meshes that point leaves
+  the relative rotation free (the couple modulus of their cell, below, falls as the mesh is
+  refined), hence the mean. For a homogeneous cell the curvature moduli exceed those of the
+  material by an energy of the relative rotation of the linear microrotation against the
+  periodic displacement, that grows as the square of the size of the cell when it is small
+  against the lengths (the analogue of the quadratic conditions of the strain gradient).
+* `method="asymptotic"` (the scheme HS2 of Forest 2002, lengths of the order of the
+  structure, for every theory): the displacement fluctuation under $\nabla U$ and
+  $\bar\varphi$ with the generalized degrees of freedom uniform, then the fluctuation of
+  the generalized degrees of freedom under $\nabla\bar\varphi$ with the energy of their
+  gradients alone (of zero mean); no coupling between the blocks. Forest (2002) prints the
+  relative stress of this scheme without its identity term.
+
+**Checked** (`tests/test_continua_homogenization.py`):
+
+* homogeneous cells: $A = 0$ and $B = 0$ to $10^{-12}$; the asymptotic scheme gives back the
+  law; the periodic one too, but the curvature block, whose excess falls from 0.0165 to
+  0.0043 from a cell of 0.5 to one of 0.25 ($\mu = 0.7$, $\mu_c = 0.3$, $\beta = 0.02$,
+  $\gamma = 0.01$);
+* the laminate (soft $\lambda = 1$, $\mu = 0.5$; hard 10 and 5; half and half): $A_{K222}$ =
+  $-0.185950$ centred on the soft layer, $+0.185950$ on the hard one, the closed form to
+  $10^{-9}$, no coupling; the asymptotic curvature moduli of a Cosserat laminate the
+  arithmetic mean of $\beta + \gamma$ along the layers and the harmonic one across them;
+* the Cauchy cell equal to the solver of the plane (`homogenization.plane`) to $10^{-9}$;
+  Cosserat cells of growing lengths stiffer, monotonically;
+* the plane cell of Forest, Dendievel & Canova (1999, section 4.1: square inclusions, $f$ =
+  60 %, $\ell_c$ = 0.6 and 1.2 mm): the curvature modulus of the asymptotic scheme 88 814
+  MPa mm² against their 88 810; the two schemes agree on $D_{1111}$ = 175 030 and on
+  $(D_{1212} + D_{1221})/2$ = 45 930 to 45 980 MPa (their 159 930 and 42 365; the classical cell of the
+  same mesh gives 172 260); the couple modulus $(D_{1212} - D_{1221})/2$ about 39 600 MPa
+  against their 22 415, and 14 880, 12 810, 11 320 on meshes of 6, 12, 24 elements across the
+  inclusion with the microrotation held at one node.
+
+## 174. Generalized continuum crystal plasticity and the laminate in single slip (`continua.plasticity`, `continua.laminate`)
+
+**Crystals of the plane.** Slip systems at angles to $x$ ($m_s$, $n_s$ turned by +90°), the
+plastic deformation $\sum\gamma_s m_s\otimes n_s$, the resolved shear stress $\tau_s =
+\sigma : m_s\otimes n_s$, Norton's flow $\dot\gamma_s = \langle(|\tau_s| - R)/K\rangle^N
+\mathrm{sign}\,\tau_s$, $R = \tau_c + Hp$. Classical crystals; Cosserat crystals (Forest,
+Cailletaud & Sievert 1997; Cordero et al. 2010): the slips in the non-symmetric deformation,
+the full stress in $\tau_s$, the curvature elastic, $m_{31} = (\beta + \gamma)\kappa_{31}$;
+micromorphic slip (Forest 2009): a scalar $\chi$ with $\tfrac12 H_\chi(p - \chi)^2 +
+\tfrac12 A|\nabla\chi|^2$, $R = \tau_c + Hp + H_\chi(p - \chi)$, the balance $\mathrm{div}(A
+\nabla\chi) = -H_\chi(p - \chi)$; for large $H_\chi$, $|\tau + A\Delta\gamma| \le \tau_c$, the
+gradient of internal variable of Forest (2006, table 2.4). The backward Euler update solves
+the inverted flow rule $|\tau_s| - R = K z_s$, $|\Delta\gamma_s| = \Delta t\,z_s^N$, for the
+systems that slip (found by trials, the others held at $z = 0$), from the rate-independent
+slips: well conditioned for large exponents; its consistent tangent and the derivatives of
+the slips by $\chi$ follow from it.
+
+**The laminate** (Forest & Sedláček 2003; Cordero et al. 2010): a soft channel $|x| < s/2$ in
+single slip ($m = e_1$ normal to the interfaces), hard elastic layers of width $h$, period
+$l$, the mean glide $u_1 = \bar\gamma x_2$. *Cosserat*: $\sigma_{12} = \tau_c$ in the channel,
+$\sigma_{21} = \Sigma$ uniform, $2\beta\Phi'' = \sigma_{12} - \sigma_{21}$ gives $\Phi =
+a_sx^2 + d_s$ and $\Sigma = \tau_c - 4\beta_sa_s$, $\Phi = a_h\cosh\omega_h(x - l/2) + d_h$ in
+the hard layer ($\omega_h^2 = 2\mu\mu_c/(\beta_h(\mu + \mu_c))$), $\Sigma = 2\mu_h(\bar\gamma +
+d_h)$; the continuity of $\Phi$ and $m_{31}$ and the periodicity of $u_2$: a linear system of
+five unknowns. The article prints $\sigma_{21} = \tau_c + 4\beta_sa_s$ in its eqs. 42 to 47,
+the opposite sign of its own eqs. 48 to 52, and drops a factor $1/\omega_h$ in eq. 48.
+*Micromorphic slip* (their microcurl model, identical here): $\chi = a_sx^2 + c$, $\gamma =
+\chi - (A/H_\chi)\chi''$, $\chi = a_h\cosh\omega_h(x - l/2)$ in the hard layer ($\omega_h^2 =
+H_\chi/A$), $\Sigma = \tau_c - 2A_sa_s$. Both harden linearly, $\Sigma = \tau_c + H\langle
+\gamma\rangle$, with $H = 12A_sl/(s^3 + 6s^2\frac{A_s}{A_h\omega_h}\coth\frac{\omega_hh}2 +
+12s\frac{A_s}{H_\chi})$ ($A = 2\beta$, $H_\chi = 4\mu\mu_c/(\mu + \mu_c)$ for Cosserat):
+bounded by $\frac{1 - f_s}{f_s}H_\chi$ for small periods, $12A/(f_s^3l^2)$ for large
+couplings (the curl $H^p$ of Gurtin 2002, whose slip and double traction must vanish at an
+elastic interface). Forest & Sedláček take the symmetric part of the stress in the Schmid
+law, which halves the Cosserat modulus. *Dislocations* (Forest & Sedláček 2003, section 2):
+the isostress bowing $\lambda^2\gamma'' = -\bar\tau/\mu$, $\bar\tau = \mu\bar\gamma/(1 +
+s^3/(12\lambda^2 l))$ below the Orowan stress $1.5\mu b/s$. `size_effect` gives the flow
+stress at 0.2 % of slip against the period, its transition length (the inflection of
+$\log\Sigma$ against $\log l$) and its exponent there.
+
+**Checked** (`tests/test_continua_plasticity.py`, 13 tests, 6 s):
+
+* the consistent tangents and the derivatives by $\chi$ of the update of one and two systems
+  against finite differences ($10^{-10}$); homogeneous shear: the stress at $\tau_c$ plus the
+  overstress $K\dot\gamma^{1/N}$, the slip the rest, in two to three Newton iterations;
+* the Cosserat laminate of Cordero et al. (their figure 3: $\mu$ = 35 000 MPa, $\mu_c$ =
+  10⁶ MPa, $\tau_c$ = 40 MPa, $f_s$ = 0.7, $l$ = 1 µm, $\beta_s$ = 10⁻⁵ MPa mm², $\bar\gamma$ =
+  0.01): $\Phi(0)$, $\Phi(s/2)$, the plateau of the hard layer and $\Sigma$ = 0.00865, −0.00818,
+  −0.00935, 45.50 MPa for $\beta_h$ = 10⁻⁵; 0.00619, −0.00300, −0.00939, 43.00 for 10⁻⁷;
+  0.00328, 0.00310, −0.00943, 40.06 for 10⁻¹¹; their table 3 at 1 µm, $H$ = 6393 MPa and
+  $\Sigma$ = 87.9 MPa; its transition length $2.20\cdot10^{-4}$ mm and exponent −0.465
+  (their text prints $2.24\cdot10^{-5}$ mm; their figures 9 and 10 show $2.2\cdot10^{-4}$);
+  the limits of small periods and of large couplings;
+* the elements of the laminate (a strip graded towards the interfaces, viscoplastic
+  crystals of $K$ = 0.04 MPa, $N$ = 20): $\Sigma$ = 45.548 against 45.495 MPa (the
+  overstress), $\langle\gamma\rangle$ = 0.00870 against 0.00870, $\Phi(0)$ = 0.00869 against
+  0.00865 (Cosserat), $\chi(0)$ = 0.01804 against 0.01800 (micromorphic slip), in less than
+  a second each.
+
+## 175. Bounds and estimates of generalized continua (`continua.estimates`)
+
+In the scaling of the scheme HS2 (§173) the force stresses and the gradients decouple, and
+each cell problem minimizes an energy over periodic fluctuations: the uniform field bounds
+the effective law from above (Voigt), the uniform generalized stress from below (Reuss),
+block by block, in the order of quadratic forms (`voigt_reuss`, the inverses on the range
+common to the phases). The gradient of a scalar generalized degree of freedom (the
+microrotation of the plane Cosserat continuum; the micromorphic variable of the slip) is
+homogenized as a conductivity: the bounds of Hashin & Shtrikman (1962), the self-consistent
+estimate of Bruggeman (1935), the estimate of Mori & Tanaka (1973) for inclusions in a
+matrix, and $\sqrt{k_1k_2}$ for a plane mixture of two phases of equal fractions that play
+symmetric roles (Keller 1964; Dykhne 1971).
+
+**Checked** (`tests/test_continua_estimates.py`): the asymptotic cells of Cosserat and
+micromorphic square inclusions between the Voigt and Reuss bounds; the curvature modulus of
+plane Cosserat cells within the bounds of Hashin & Shtrikman and isotropic in the plane; the
+checkerboard on meshes graded towards the corners of its squares: 0.61, 0.22 and 0.085 %
+above Dykhne's value for a contrast of 4 (8, 16 and 32 elements per side of a square); for a
+contrast of 20 the singularity at the corners slows the convergence (13, 8 and 5 %).
+
+## 176. Convex particles and their clumps: implicit functions, GJK, placement and packing (`models.particles`, `kernels.convex`)
+
+The particles of the models of alloys and of discrete assemblies (§177–§188) are bodies made
+of one convex primitive or a clump of several, each a shape in its own frame,
+$x = c + R\,y$ ($c$ its centre, the columns of $R$ its axes in the sample): a sphere, an
+ellipsoid of semi-axes $(a, b, c)$, a superellipsoid
+$|y_1/a|^p + |y_2/b|^p + |y_3/c|^p \le 1$ ($p \ge 2$: a cuboid rounded at its edges, a box
+as $p \to \infty$), a box, a cylinder (a disc, a rod), a capsule (a needle), a biconvex
+lens (the intersection of two balls of radius $R = (a^2 + c^2)/2c$, of rim radius $a$ and
+half thickness $c$), or a convex polyhedron of a table (the five Platonic solids, the
+cuboctahedron, the truncated octahedron, the rhombic dodecahedron, or one's own),
+stretched by $(a, b, c)$ along its axes. A primitive of a clump is placed in the frame of
+its body ($c_b + R_b o_p$, axes $R_b Q_p$).
+
+**Implicit functions.** Each shape has a function $\varphi$ negative inside, zero on its
+surface and 1-Lipschitz (§11): the signed distance for spheres, boxes, cylinders and
+capsules; for lenses and polyhedra, the largest of the signed distances to the balls and
+half-spaces they are the intersection of (the distance inside, a lower bound outside); for
+ellipsoids and superellipsoids $\varphi = \min(a, b, c)\,(\|y/s\|_p - 1)$, 1-Lipschitz since
+$\|u\|_p \le \|u\|_2$ for $p \ge 2$ (a lower bound of the distance outside). The function of
+the phase of a set of bodies is the smallest over them, that of the matrix minus the
+smallest over all. Since a primitive holds the ball of its inner radius $r_\mathrm{in}$
+about its centre and its function is a largest of signed distances to sets that hold that
+ball, the set $\{\varphi \le t\}$ lies in the primitive scaled by $1 + t/r_\mathrm{in}$
+about its centre: the functions below a band $t$ are found within
+$r\,(1 + t/r_\mathrm{in})$ of the centres ($r$ the bounding radius), and those of the
+points and of the voxels near the interfaces are exact whatever the elongation of the
+shapes.
+
+**Distances (Gilbert, Johnson & Keerthi 1988).** The support function of a convex set $K$
+gives its point farthest along a direction $u$, $s_K(u) = \arg\max_{x\in K} u\cdot x$: in
+closed form for every shape (a superellipsoid: $y_i = s_i\,\mathrm{sgn}(w_i)|w_i|^{q-1}/
+\|w\|_q^{q-1}$, $w = s\circ u$, $q = p/(p-1)$; a lens: the point of a cap or of the rim
+circle by the angle of $u$ to the axis; a polyhedron: its farthest vertex). The distance
+of two convex sets $A$ and $B$ is the norm of the point of $A - B$ nearest the origin,
+$s_{A-B}(u) = s_A(u) - s_B(-u)$; GJK approaches it by simplices of support points, the
+point $v$ of each simplex nearest the origin (Ericson 2005, §5.1) and $w = s_{A-B}(-v)$
+giving the bounds $v\cdot w/|v| \le d \le |v|$: a test against a gap $g$ ends as soon as one
+of them settles it, a distance as soon as they agree within $10^{-10}$ (or 5 % for the
+lower bounds of the packing), and two shapes overlap when a tetrahedron of the simplex
+holds the origin. The distance of two bodies is the smallest over the pairs of their
+primitives, the pairs whose inner balls overlap at once 0 and those whose bounding balls
+are farther than the gap skipped.
+
+**Random sequential addition.** The bodies of fixed axes are placed one after another (the
+largest first), each at the first trial centre where it comes no closer than $g$ to those
+already placed (linked cells at least as large as the largest distance of interaction;
+the nearest periodic images): a hard-core process whose gap is exact for any shapes; the
+trials are uniform in the box, or drawn about the centre of a cluster, along a row or in a
+band (§177).
+
+**Packing by growth.** Denser assemblies come from hard-particle Monte Carlo: placed at
+random at the scale $s_0$ that fills a quarter of the box, the bodies are moved (a random
+translation and a rotation about a random axis, rejected when it brings the body into
+contact with another; the steps adapted to an acceptance near a third) and grown, each by a
+part $\gamma$ of its clearance $d$ (a lower bound of its distance to the nearest body)
+over its bounding radius $r$, $s' = s + \gamma\,(d - \varepsilon)/r$: scaled about its
+centre by $s'/s$, the body moves within $(s' - s)\,r < d$ of itself, so that no growth
+needs a test ($\varepsilon = 10^{-9}\,r_\max$ above the round-off of the distances). Each
+body grows as its neighbours leave it room, and no single contact holds the others back as
+an affine compression of the box does; slow growths ($\gamma$ small) let the assembly
+rearrange and pack denser, fast ones jam it sooner (cubes: 0.56 at $\gamma = 0.02$, 0.46
+at 0.1, for 200 cubes). The packing stops when every body has its size, or when the mean
+scale has not grown by $10^{-5}$ in a number of sweeps (jammed; the bodies left smaller).
+A uniaxial compaction compresses the box along one axis instead, by trial affine
+compressions $e^{-u\delta}$ rejected when they make two bodies overlap (the isobaric moves
+of an infinite pressure), $\delta$ adapted to their acceptance.
+
+**Rasterization.** The voxels whose centres a body's primitives hold take its label (the
+bodies, then the matrix); a periodic box sees the images of the bodies through its faces.
+
+Validated in `tests/test_convex_particles.py`: the distances of spheres, boxes (turned
+too), ellipsoids, cylinders, capsules and lenses whose nearest points are known; 150
+random pairs of Platonic solids: overlapping exactly when the linear programme of their
+half-spaces has an interior point, at the distance of the quadratic programme over the
+convex combinations of their vertices within $10^{-6}$; the volumes and areas of the
+Platonic solids by their edges, the mean widths of the tetrahedron ($3\ell\arccos(-1/3)/
+2\pi$), the cube, the cylinder and the capsule, the volumes of the lens and of the rounded
+cuboid between its ellipsoid and its box, the areas of ellipsoids against Legendre's
+closed form of the spheroid; bodies of seven shapes placed with a gap of 0.1: no two
+closer than 0.099, the voxels at their exact volumes within 1 % (supersampled too), the
+functions of the points negative exactly on them, 1-Lipschitz, those of the grid of the
+sign of its voxels, the geometry back from its dictionary; equal spheres grown to 0.5
+without overlap, their contacts at the distances of their centres; cubes compressed along
+one axis, the box shorter along it only, without overlap; the variants of the cubic
+families.
+
+## 177. Precipitates (`models.precipitates`, `distributions.LSW`)
+
+The model `precipitates` places particles of a shape (§176) in a matrix: their
+**equivalent diameters** $d$ (the diameter of the sphere of the same volume) of any law,
+the semi-axes of a particle $s\,(\alpha, \beta, \gamma)$ with $s^3 V_1 = \pi d^3/6$ ($V_1$
+the volume of the shape at the unit scale), and its proportions an aspect ratio (a plate,
+a rod or a lens: its thickness or length over its diameter; a needle, a capsule, its whole
+length over its diameter) or its relative semi-axes. Their number comes from the volume
+fraction (sizes drawn until their volumes come closest to $f V$), a number density or a
+number.
+
+**Coarsened sizes.** Ostwald ripening drives the radii towards the law of Lifshitz &
+Slyozov (1961) and Wagner (1961): $u = r/\bar r$ of density
+
+$$
+h(u) = \tfrac49\,u^2\Big(\frac{3}{3+u}\Big)^{7/3}\Big(\frac{3/2}{3/2-u}\Big)^{11/3}
+\exp\Big(-\frac{u}{3/2-u}\Big), \qquad 0 \le u < 3/2,
+$$
+
+whose integral and mean are 1: the law `lsw` of a mean (of radii or of diameters alike),
+drawn by the inverse of its distribution function on 4097 nodes, its moments by
+Gauss–Legendre quadrature.
+
+**Orientations.** `random` draws uniform rotations (unit quaternions uniform on the
+3-sphere); `aligned` gives each particle the axes of the crystal of the matrix
+(`crystal`, Bunge angles: the axes $g^T$ for $g$ the passive rotation, crystal $= g$
+sample) or of the box; a family of the cubic crystal ($\{100\}$, $\{110\}$, $\{111\}$,
+$\{112\}$, $\langle uvw\rangle$...) puts the third axis of each particle (the normal of a
+plate, the axis of a needle) along one of its variants with equal probabilities, its
+first axis along a cube axis or a $\langle110\rangle$ of the plane of the variant — the
+$\theta'$ plates of Al–Cu and the $\gamma''$ discs of Inconel 718 on $\{100\}$ (three
+variants), the T1 and $\eta'$ plates on $\{111\}$ (four), the $\beta''$ needles of
+Al–Mg–Si along $\langle100\rangle$; a law of directions (`axis_law`) draws the third axes
+instead (a fibre texture), each particle turned at random about it; `spread` turns every
+particle by a normal law of angles about a random axis.
+
+**Placements.** `random`: random sequential addition with the gap $g$ (§176), the
+smallest distance between the surfaces of two precipitates; `boolean`: independent
+centres; `lattice`: the sites of a cubic, bcc, fcc or hexagonal lattice of whole cells in
+the box, each moved by up to half the `disorder` times the side of the cells along each
+axis and kept $g$ away from the others, the sizes scaled together to the fraction;
+`clustered`: a Matérn cluster process, each particle uniform in the ball of `cluster_radius`
+about the centre of its cluster (`cluster_size` particles each on average; a particle
+that finds no room in its cluster after a thousand trials goes to another); `rows`: along
+lines parallel to an axis placed at random across it, at a mean `spacing` along them
+(precipitates on dislocations, stringers); `bands`: in slabs across an axis, of period
+`spacing` and width `band_width` (segregation bands). The non-periodic windows are cut from a
+periodic box larger by two bounding radii and the gap.
+
+**Theory.** For the number density $n_V = f/E[v]$, $E[v] = \pi E[d^3]/6$:
+
+* the specific surface $S_V = n_V\,A_1\,(\pi/6V_1)^{2/3}E[d^2]$ ($A_1$ the area at the unit
+  scale; the shapes of a closed-form area), and the mean free path of the matrix, its mean
+  chord, $\lambda = 4(1-f)/S_V$;
+* the mean width $\bar w$, the mean caliper diameter ($2/4\pi$ times the integral of the
+  support function over the directions: on a Fibonacci sphere of 5810 points, exact for
+  polyhedra within $10^{-4}$; $d$ for spheres, $3\ell/2$ for cubes of edge $\ell$,
+  $(\pi r + H)/2$ for cylinders, $2r + H/2$ for capsules), and the number of sections per
+  unit area of a plane, $N_A = n_V\,E[\bar w]$ (exact for isotropic orientations, or
+  averaged over the directions of the planes), whose spacing is $N_A^{-1/2}$ (the spacing
+  of the obstacles of Orowan in a slip plane);
+* the mean distance from a point of a Poisson process to the nearest other,
+  $\Gamma(4/3)(4\pi n_V/3)^{-1/3} \approx 0.554\,n_V^{-1/3}$ (dilute random precipitates);
+* a Boolean placement: the fraction $1 - e^{-n_V E[v]}$ and the surface
+  $n_V E[A]\,e^{-n_V E[v]}$ (§1).
+
+The realization gives its exact fraction (the volumes of its bodies), the distance of each
+precipitate to its nearest neighbour, centre to centre and surface to surface (GJK among
+its eight nearest centres): the spacing and the gaps of the realization.
+
+Validated in `tests/test_precipitates.py`: spheres at 15 % with a gap of 0.01 within half a
+sphere of the fraction, no gap below 0.01, their voxels at their exact volume, their
+specific surface within the discretization of their number, the mean free path and the
+nearest distance of the theory; random plates whose calipers along the axes average to the
+mean width within 3 %, cut by planes as many times as the sections per unit area within
+6 %; plates on $\{100\}$ of a turned crystal, their normals on its three cube axes, all
+three used, cuboids aligned with the crystal, needles on the six $\langle110\rangle$,
+scattered plates within their spread; an fcc lattice of whole cells whose centres stay
+within the disorder of its sites at the fraction, clusters whose neighbours are closer
+than those of random precipitates, rows on few lines, bands holding every centre, a
+Boolean model at $1 - e^{-f}$; the law LSW (its integral and mean 1, its third moment,
+drawn sizes within a Kolmogorov distance of 0.01, scaled), the largest equivalent diameter
+3/2 of the mean; a window that is not periodic at the fraction, a configuration and the
+errors of the parameters.
+
+## 178. The γ/γ' structure of nickel-based superalloys (`models.superalloy`)
+
+The strength of nickel-based superalloys at high temperature comes from the precipitates of
+γ' (Ni₃Al, ordered L1₂) that fill 60 to 70 % of their volume, coherent with the γ matrix
+(face-centred cubic) and cube on cube with it: cuboids aligned with the cube axes of the
+crystal, arrayed along them and separated by thin channels of γ, through which the
+dislocations must bow (Reed 2006; Pollock & Tin 2006). The model `superalloy` draws this
+array.
+
+**The cuboids.** Each γ' is a superellipsoid $|x/a|^p + |y/a|^p + |z/a|^p \le 1$ of an
+`exponent` $p$ (§176: 8 for the rounded cubes of a single crystal after its heat treatment,
+2 for spheres, $\infty$ for sharp cubes), of edge $e = 2a$ drawn from a law (`edge`), on
+the sites of a simple cubic array of period $P = e + w$, $w$ the width of the channels.
+The volume of the superellipsoid over that of its cube is
+
+$$
+V_p = \frac{\Gamma(1 + 1/p)^3}{\Gamma(1 + 3/p)} \qquad (1 \text{ for } p = \infty,\
+\pi/6 \text{ for } p = 2),
+$$
+
+so that the perfect array of the mean edge has the fraction $f = (e/P)^3 V_p$: a
+`volume_fraction` sets the channel width $w = e\,[(V_p/f)^{1/3} - 1]$ (below the fraction
+$V_p$ of touching cuboids), a `channel_width` the fraction. Its specific surface is
+$A_p(e)/P^3$, $A_p$ the area of the superellipsoid: by the midpoint rule over three patches
+of each octant, where $|w|$, $|u|$ or $|v|$ is the largest coordinate of the unit surface
+$|u|^p + |v|^p + |w|^p = 1$ (each a graph over the two others of slopes
+$(u/w)^{p-1} \le 1$), mapped by the semi-axes (within 0.2 % of marching cubes; exact for
+the sphere and the ellipsoids within $10^{-4}$); the mean free path in γ is
+$4(1-f)/S_V$ (§177).
+
+**Realizations.** In a periodic box the array has whole cells along each side, its period
+adjusted to the box and its origin at a random place of it; the cuboids keep the
+proportion $e/P$ of their cells (a fraction given: the fraction of the theory exactly) or
+the channel width (a width given). In a box that is not periodic, the array runs along the
+axes of the crystal (`crystal`, Bunge angles). Each cuboid is scaled by its edge over the
+mean and displaced along each axis within half the `disorder` times the channel width; it is
+kept within its cell less half `min_channel` on each side (its edge clipped if need be), so
+that no two cuboids come closer than `min_channel`. Every label carries the orientation of
+the crystal.
+
+**Rafting.** Under a load at high temperature the cuboids coalesce into rafts: plates across
+the load in alloys of negative misfit under tension (N-type), rods along it (P-type) (Reed
+2006). The cells of the array are then `raft_length` periods long across the load axis, or
+along it, the γ' of each filling it but for the channels: the fraction
+$\prod_k (r_k P - w)\,V_p / (r_x r_y r_z P^3)$, $r_k$ the lengths of the cells in periods.
+
+**Tertiary γ'.** Spheres of `tertiary_diameter` at `tertiary_fraction` of the box are placed
+at random among themselves (§176), their trial centres drawn from points of the channels
+whose clearance from the cuboids — the function of the cuboids, a lower bound of their
+distance — is at least their radius plus `min_channel`; the realization refuses to begin
+when the channels leave no room for a few times their volume. They are of the phase 2 by
+default (1 merges them with the cuboids).
+
+Validated in `tests/test_superalloy.py`: an array of rounded cubes at 65 % in a box of five
+cells: the channel width of the closed form, every gap between neighbours equal to it
+(GJK), the fraction of the realization that of the theory exactly and that of 200 000
+random points within 0.005, the specific surface the areas of its 125 cuboids over the box,
+the fraction and surface of sharp cubes; a turned crystal in a window, each cuboid and label
+along it; N- and P-type rafts, the half sides of their cells less the channels, the fraction
+of the theory; cuboids scattered in size and position, none two closer than the smallest
+channel, each within the displacement of its site; tertiary spheres at 1 %, all at their
+radius and the channel from the cuboids and apart, three phases in the image; the errors.
+
+## 179. Harmonic structures: networks of fine grains around cores of coarse grains (`models.harmonic`)
+
+Ameyama and coworkers make metals of a bimodal but ordered grain size, the harmonic
+structures, by milling powder particles, which deforms their surface severely, then
+sintering them: the surface of each particle recrystallizes into fine grains, its core keeps
+coarse ones, and the fine-grained shells of neighbouring particles join into a network that
+runs through the whole material around islands of coarse grains (Fujiwara & Ameyama 2015;
+Vajpai et al. 2016). The network gives the strength of the fine grains, the islands the
+ductility of the coarse ones.
+
+**Particles.** The powder particles are the cells of a Laguerre tessellation of packed spheres
+(§4, `germs: packing`): as many cells as the domain holds particles of the mean volume
+$\pi E[D^3]/6$, $D$ the equivalent diameters of a law, the spheres of relative sizes $D/2$
+packed to `packing_fraction` (0.35) by random sequential addition, the largest first, so that
+the cells follow the sizes of their spheres (Fan et al. 2004).
+
+**Shells and cores.** The shell of a particle is the part of its cell within $t$ of its
+boundary, its core the rest: a point $x$ of cell $i$ is in the shell when its distance to the
+boundary of the cell, $\min_{j}\,(p_j(x) - p_i(x))/2|g_j - g_i|$ over the neighbours of the
+power distances $p$ (§22), is below $t$. A `shell_fraction` $f$ sets $t$ as the $f$-quantile
+of the distances of 200 000 random points of the realization to the boundaries of their
+cells. Since each core is the inner parallel body of a convex polyhedron, of volume at least
+$V - tA$ (its area $A$), the shell fraction is at most $2tS_V$, $S_V$ the area of the faces
+per unit volume (each face shared by two particles), and equal to it to first order in $t$;
+the summary gives $S_V$ measured on the exact cells and that first order; the theory, the
+fraction $1 - E[(D-2t)^3]/E[D^3]$ of spherical particles, a little below that of their
+polyhedra.
+
+**Grains.** The fine grains are the Voronoi cells of germs uniform in the shells, of the
+intensity $6/\pi d_f^3$ of grains of equivalent diameter $d_f$ (the germs of a Poisson process
+of that intensity over the box that fall in the shells); the coarse grains, those of germs
+uniform in the cores, of $6/\pi d_c^3$, each core divided among the germs of its own particle
+only — the nearest germ of the same particle (the k nearest germs of all particles, k doubled
+until one of the particle is among them; `models.grains`), so that the grains of a core end
+at its boundary; a particle without a germ of its core is one grain, of its own germ. Each
+grain has a crystal orientation, uniform or of a texture; the phases are 1 the cores and 2
+the shells, the labels the coarse grains then the fine ones.
+
+**Implicit functions.** The function of the shells is the distance to the boundary of the
+particle less $t$ (exact within the reach of the boundary distance, 1-Lipschitz), that of the
+cores its opposite: the exact meshes follow the interfaces of the network, each element taking
+the grain of its centre.
+
+Validated in `tests/test_harmonic_structures.py`: the shells at 35 % within 0.006 at points
+other than those that solved their thickness, below $2tS_V$, and at it within 5 % for thin
+shells; the label of each point a fine grain in the shells and a coarse grain of its own
+particle in the cores, the nearest of its germs, the fine germs in the shells, the number of
+fine grains that of their intensity over the shells; on a voxel image, the shells one network
+across the faces of the box (99 % of them in one component) and the cores as many islands as
+the particles; the functions of the two phases of their signs, 1-Lipschitz; the geometry back
+from its dictionary.
+
+## 180. Orientation relationships and polycrystals transformed into finer units (`variants`, `models.transformed`)
+
+**Relationships and variants.** A phase that forms inside a parent crystal keeps a relationship
+with it: a plane and a direction of the parent parallel to a plane and a direction of the
+product, $(hkl)_p \parallel (hkl)_c$, $[uvw]_p \parallel [uvw]_c$. The rotation $T$ from the
+axes of the parent to those of the product ($v_c = T v_p$) takes the orthonormal frame
+$(d, n \times d, n)$ of the parent pair onto that of the product pair. Each rotation $S$ of
+the point group of the parent (24 for the cube) gives a variant $T S$; two variants are one
+crystal when $T S' = C\,T S$ for a rotation $C$ of the point group of the product (the 24 of
+the cube, the 12 of the hexagonal prism): the variants are the classes, found by their
+disorientations ($\min_C \arccos((\mathrm{tr}(C\,T_i T_j^T) - 1)/2)$, zero for one class).
+In a parent of orientation $g_p$ (crystal $= g$ sample), variant $i$ is the crystal
+$g_c = T_i g_p$, and its parent plane is $S_i^T n_p$. The relationships of `variants`:
+
+* Kurdjumov–Sachs (KS): $\{111\}_\gamma \parallel \{011\}_\alpha$,
+  $\langle\bar101\rangle_\gamma \parallel \langle\bar1\bar11\rangle_\alpha$: 24 variants, in
+  four close-packed groups of six (one $\{111\}_\gamma$ each), each group in three pairs of
+  the smallest disorientation, 10.53°; from one variant the others lie at 10.53, 14.88,
+  20.61, 21.06, 47.11, 49.47, 50.51, 51.73, 57.21 and 60° (Morito et al. 2003);
+* Nishiyama–Wassermann (NW): $\{111\}_\gamma \parallel \{011\}_\alpha$,
+  $\langle\bar211\rangle_\gamma \parallel \langle0\bar11\rangle_\alpha$: 12 variants;
+* Burgers: $\{110\}_\beta \parallel (0001)_\alpha$,
+  $\langle\bar1\bar11\rangle_\beta \parallel \langle11\bar20\rangle_\alpha$: 12 variants of the
+  hexagonal α in the β of titanium alloys, two on each of the six $\{110\}_\beta$.
+
+**Transformed polycrystals.** The parent grains are the cells of a Laguerre tessellation of
+packed spheres of a law of equivalent diameters (a Voronoi tessellation for fewer than
+thirty grains), of uniform crystals or of a texture. Each takes a constituent so that the
+volumes of the parents of each come close to its fraction (the parents in a random order,
+each to the constituent furthest below its share of the volume assigned so far; their
+volumes those of the exact cells). The geometry of a parent is that of its points seen from
+its germ (the nearest periodic images), and its units are:
+
+* a **grain** of a phase, of a random crystal, the parent's or a variant of it;
+* **colonies of lamellae**: the parent divided among germs uniform in it (intensity
+  $6/\pi D^3$, $D$ the size of the colonies; the nearest germ of the same parent,
+  `models.grains`), each colony of a unit normal $n$, a spacing $\lambda$ (a law per
+  colony) and a random phase $\varphi$; a point at $s = n\cdot(x - c)/\lambda + \varphi$ is of
+  the second phase when $|\,s - \lfloor s\rfloor - \tfrac12| < f/2$: the fraction $f$ of the
+  second phase, the period $\lambda$;
+* **laths** (Morito et al. 2003, 2006): the parent divided into packets, each of a group of
+  variants on one close-packed plane of the parent, its slabs along the normal of that plane
+  across the extent of the parent's cell: blocks of widths of a law, each of a pair of the
+  group (the pairs of consecutive blocks different), divided into sub-blocks of the two
+  variants of the pair in turn, divided into laths (each its own label, its crystal the
+  variant turned by a normal law of small angles); the slabs are found by a binary search in
+  the boundaries of all the packets laid end to end along one axis. Films of a phase
+  occupy the points within half their thickness of a boundary between two laths, and
+  platelets of carbides the slabs of a second family inside the laths, its normal at an
+  angle to that of the packet about a random axis of its plane;
+* **plates**: colonies of plates (as the lamellae, each colony of a variant: its normal the
+  habit plane of the variant) in the points within a growth length of the boundaries of the
+  parent, the rest of the parent untransformed; or the plates of every plane of a family
+  across the whole parent, each family at a random offset (intersecting plates);
+* a **layer** along the boundaries of the parent: the points within half its thickness of a
+  face shared with another parent (§22).
+
+Each unit is a label with its phase and crystal; the labels and phases are computed at any
+point, the functions of the phases are the signed distances of the voxels of each phase to
+those of the others (the interfaces half a voxel from the centres), clipped to four voxels.
+
+Validated in `tests/test_transformed.py`: the 24, 12 and 12 variants of KS, NW and Burgers,
+their groups (four of six, four of three, six of two), the twelve KS pairs at 10.53°, the
+disorientations of KS from one variant those of Morito et al. (2003), each relationship
+taking its pair of the parent onto that of the product; the labels of the points those of
+the images, the functions of the phases of the signs of the voxels, the geometry back from
+its dictionary, the errors.
+
+## 181. Microstructures of steels (`models.steel`)
+
+The constituents of a steel are the products of the decomposition of its austenite
+(Bhadeshia & Honeycombe 2017), each a constituent of §180 in the prior austenite grains:
+
+* **ferrite**: a polygonal grain of a random crystal;
+* **pearlite**: colonies of lamellae of ferrite and cementite, of a random normal and
+  crystal each, of an interlamellar spacing (a law per colony) and the fraction of
+  cementite of the lever rule between ferrite and cementite, $(c - 0.02)/(6.67 - 0.02)$,
+  0.12 at the eutectoid (0.8 %);
+* **lath martensite**: packets on the four $\{111\}$ of the austenite, blocks of pairs of
+  KS (or NW) variants, sub-blocks of the two variants in turn and laths, the hierarchy of
+  Morito et al. (2003, 2006): blocks of 1 to 2 μm, laths of 0.2 μm in low-carbon steels;
+  films of retained austenite between the laths, of the crystal of the parent;
+* **bainite**: sheaves of laths of bainitic ferrite of one variant each (a packet of one
+  block of one sub-block); upper bainite with films of cementite between the laths, lower
+  bainite with platelets of cementite inside them, inclined at 60° to their plane;
+* **retained austenite**: a block of the crystal of the parent.
+
+Grains of pearlite and of bainite may be lined with allotriomorphs of ferrite. The phases: 1
+ferrite, 2 cementite, 3 martensite, 4 bainitic ferrite, 5 austenite. The theory gives the
+fractions of the phases of the fractions of the constituents: pearlite $f_P(1 - f_\theta)$ of
+ferrite and $f_P f_\theta$ of cementite, the films $t/w$ of the laths of width $w$ (to first
+order), the carbides of lower bainite $t_c/s_c$ of its laths (thickness over spacing), the
+allotriomorphs left out.
+
+Validated in `tests/test_transformed.py`: a pearlitic steel at the fraction of cementite of
+its colonies within 0.01, along the normal of a colony the cementite and ferrite in
+alternation, $f\lambda$ and $(1 - f)\lambda$ long; lath martensite whose laths are each a KS
+variant of their prior grain (within round-off), the laths of a packet of one close-packed
+group, the normal of the packet the plane of the group, films of austenite at $t/w$ within
+0.03 and the theory; lower bainite whose carbides make 60° with the plane of their laths, at
+the fraction $t_c/s_c$.
+
+## 182. Microstructures of titanium alloys (`models.titanium`)
+
+The α (hexagonal) of titanium alloys forms in their β (body-centred cubic) in the variants of
+Burgers' relationship (Lütjering & Williams 2007), each a constituent of §180 in the prior β
+grains:
+
+* **lamellar** (colony): colonies of parallel α lamellae of one variant, $t_\alpha$ thick (a
+  law), separated by ribs of retained β $t_\beta$ thick, of the crystal of the parent: the
+  period $t_\alpha + t_\beta$ and the fraction of β $t_\beta/(E[t_\alpha] + t_\beta)$; the
+  lamellae on the $\{110\}_\beta$ parallel to the basal plane of their variant (the axis $c$ of
+  the α along their normal), or on the plane of a family nearest it (`habit`); the
+  grain-boundary α along the prior β boundaries, of a Burgers variant of its grain;
+* **basketweave**: colonies of at most six periods, so that the lamellae of many variants
+  interweave;
+* **bimodal** (duplex): a fraction of primary α grains of random crystals among grains of
+  transformed β;
+* **equiaxed**: α grains with a layer of intergranular β along their boundaries;
+* **α' martensite**: plates of the Burgers variants in packets of their $\{110\}$ planes;
+* **β**: β-annealed grains.
+
+The phases: 1 α, 2 β, 3 α'.
+
+Validated in `tests/test_transformed.py`: every α of a lamellar alloy a Burgers variant of
+the β of its colony (within round-off), its axis $c$ along the normal of its lamellae, the
+fraction of β $t_\beta/(t_\alpha + t_\beta)$ within 0.015; bimodal at $(1 - f_p)$ times that
+within 0.02; the intergranular β of an equiaxed alloy at its thickness times the area of the
+boundaries per unit volume within 10 % (the first order of a thin layer).
+
+## 183. Widmanstätten structures (`models.widmanstatten`)
+
+Widmanstätten (1808) saw in etched iron meteorites the octahedral pattern of plates of
+kamacite on the four $\{111\}$ of their taenite; steels (Widmanstätten ferrite in
+austenite), titanium alloys (α in β) and copper alloys form such plates on the habit
+planes of their parent crystal (Bhadeshia & Honeycombe 2017). The model `widmanstatten`
+is the constituent of plates of §180 in parent grains:
+
+* **sideplates**: colonies of parallel plates of thickness $t$, a spacing $s$ apart (a law
+  per colony), each of a variant of the relationship (its normal the parent plane of the
+  variant, or the nearest plane of the habit family), in the points within a growth length
+  $L$ of the boundaries of the parent: the plates grow from the boundaries, lined with
+  allotriomorphs; the fraction of plates is $t/E[s]$ in the region they fill, which is $2LS_V$
+  of the volume to first order;
+* **intersecting**: the plates of every plane of the habit family across the parent, each
+  family at a random offset, of a variant whose parent plane is that of the family.
+
+The phases: 0 the parent, 1 the plates and allotriomorphs.
+
+Validated in `tests/test_transformed.py`: sideplates nowhere farther than their growth length
+from the boundaries, at $t/s$ within 0.02 nearer; the four families of an octahedrite, each
+of a KS variant on its own $\{111\}$, their union between the fraction of independent families
+and the sum of theirs.
+
+## 184. Polycrystals with defects: pores, precipitates, films and cracks on their sites (`models.defects`)
+
+The defects of a polycrystal sit on its sites: in the grains, on the faces between two of
+them, along the triple lines of three, at the quadruple points of four. The model
+`defective_polycrystal` draws grains (a Laguerre tessellation of packed spheres of a law of
+equivalent diameters, §180) and populations of defects on them.
+
+**Sites.** The faces of the exact cells of the tessellation in its box (§19) that separate two
+grains are the boundaries, with their areas and normals; their edges shared by three faces or
+more are the triple lines; their vertices shared by six faces or more, the quadruple points
+(about 27/4 per grain in a Poisson–Voronoi tessellation, 2 × 27.07/8). Points uniform on the
+boundaries are drawn by face (with the probability of its area), by triangle of its fan (of
+its area) and by barycentric coordinates; on the triple lines, by edge (of its length) and
+along it.
+
+**Particles.** A population of pores or precipitates of a law of equivalent diameters, at a
+volume fraction or a number density, is placed by random sequential addition of candidates:
+four times as many as wanted, each drawn on the site of the population with its own axes,
+kept in a random order when it overlaps none of the particles kept before (of this
+population or the earlier ones; GJK, §176), until the number is reached (the summary tells
+those missing when the sites are full). On the faces, a pore or precipitate wetting the
+boundary is a lens of two spherical caps meeting at the dihedral angle $\psi$ of the
+boundary ($\cos(\psi/2) = \gamma_b / 2\gamma_s$): of radius $R$, each cap at the distance
+$R\cos(\psi/2)$ from the boundary, its rim of radius $R\sin(\psi/2)$, its height
+$R(1 - \cos(\psi/2))$, so that its thickness over its diameter is $\tan(\psi/4)$ (a sphere
+at 180°) and its volume over that of the sphere of its rim
+$(1 - \cos\tfrac\psi2)^2(2 + \cos\tfrac\psi2) / 2\sin^3\tfrac\psi2$; its axis along the normal
+of its face (the cavities of creep, the precipitates of the boundaries). Along the triple
+lines, needles along the line; at the quadruple points, spheres; in the bulk, any shape
+(§177), turned at random, along the axes of the crystal of its grain or on the variants of a
+family of it (`orientation: "{100}"`), at least `pfz` from the boundaries (the zones free of
+precipitates, depleted of solute by the boundaries).
+
+**Films and cracks.** A fraction of the area of the boundaries — the boundaries between two
+grains drawn at random, by pairs of grains (a boundary cut by the faces of the box is several
+facets of one pair), among all or those whose normal is within an angle of a direction (the
+boundaries across a load, where creep cavitates and cracks) — until their area comes closest
+to it, is covered by a layer of a thickness about their plane: the points within half of it
+of the nearest face of their grain, when that face is chosen. A film is a phase of its own
+(a liquid wetting the boundaries, a segregation), a crack a void.
+
+The phases: 0 voids (pores and cracks), 1 grains, 2 precipitates, 3 films; the labels: the
+grains, the particles, the films and the cracks, each with its crystal.
+
+Validated in `tests/test_defects.py`: points drawn on the faces at distance zero of the
+boundaries, the midpoints of the triple lines on faces, the number of quadruple points per
+grain; lenses on the faces at the dihedral angle (their aspect $\tan(\psi/4)$, the theory),
+centred on the faces, at the fraction asked within 5 %, needles on the triple lines, no
+two particles overlapping, voids in the image; plates of the $\{100\}$ variants of their
+grains, none within the free zone; cracks only on boundaries within 30° of being across z,
+films on 30 % of the area of the boundaries within 0.05; the four phases of the image, the
+geometry back from its dictionary, the errors.
+
+## 185. Microstructures of solidification: dendrites and cells (`models.dendrites`)
+
+Metals solidify by dendrites whose arms grow along the ⟨100⟩ of their crystal (of cubic
+metals): trunks or primary arms, secondary arms on their four sides at the secondary arm
+spacing $\lambda_2$, tertiary arms on these at $\lambda_3$; columnar dendrites grow from the
+walls of a mould along the thermal gradient at a primary spacing $\lambda_1$, equiaxed ones
+from nuclei in the melt until they meet (Kurz & Fisher 1998; Dantzig & Rappaz 2016). The
+spacings measure the cooling: $\lambda_2$ coarsens as the cube root of the local solidification
+time, $\lambda_1$ falls with the gradient and the velocity of the front. The model `dendrites`
+draws each dendrite as a clump of capsules (§176) and its interdendritic space, where the
+last liquid becomes eutectic or shrinkage pores, as the phase 0.
+
+**Columnar dendrites.** Their trunks cross the box along the axis of growth, their centres in
+the section a random sequential addition of discs none closer than $0.75\lambda_1$, as many as a
+hexagonal array of spacing $\lambda_1$ holds ($2/\sqrt3\lambda_1^2$ per unit area); the trunks of
+a columnar grain (the Voronoi cells of germs of the grain size in the section) share its
+crystal, its ⟨001⟩ along the axis, turned about it at random (scattered by a misalignment in a
+box that is not periodic). Every $\lambda_2$ along a trunk (from a random phase), four
+secondary arms along $\pm[100]$ and $\pm[010]$ of the crystal reach a part of half the primary
+spacing towards the neighbouring dendrites; every $\lambda_3$ along them, tertiary arms reach
+a part of half the secondary spacing. The trunks are cut in pieces of $\lambda_2$ (short
+primitives, quick queries).
+
+**Equiaxed dendrites.** Their nuclei are a random sequential addition of spheres of 0.3 times
+the grain size (as many as the box holds grains of that size), each with a random crystal and
+six primary arms along $\pm\langle100\rangle$; each arm, secondary and tertiary arm ends short
+of the boundary of the grain of its nucleus (its Voronoi cell) by a gap along its direction:
+the distance $t$ from a point $o$ of the cell along a unit $u$ to the cell's boundary is the
+smallest positive $(|a|^2 - 2a\cdot o)/(2a\cdot u)$ over the germs $a$ of the other cells seen
+from its own ($a\cdot u > 0$; in a periodic box, every image of every germ about the cell), so
+that the dendrites of neighbouring grains impinge on their boundaries.
+
+**Solid fraction.** A target fraction of solid scales the radii of all the capsules by a
+common factor, found by bisection on the fraction of the voxels of a grid of 64 along the
+box (12 halvings of the logarithm of the factor between 0.05 and 5); the summary gives the
+fraction at 50 000 random points.
+
+**Cells.** Rapid solidification (welding, additive manufacturing) grows cells rather than
+dendrites: columnar prisms at a spacing $\lambda_1$, the Voronoi cells of the discs of the
+columnar trunks in the section (coplanar germs of a tessellation: prisms along the axis),
+separated by walls of segregated phase 0 (§22: the points within half their thickness of a
+face between two cells), the cells of a columnar grain sharing its crystal. To first order in
+the thickness $t$ of the walls, their fraction is half the perimeter of a cell times $t$ over
+its area; for the hexagonal cells of spacing $\lambda_1$ (perimeter $2\sqrt3\lambda_1$, area
+$\sqrt3\lambda_1^2/2$) $2t/\lambda_1$ (the cells of random discs a little longer in perimeter).
+
+Validated in `tests/test_dendrites.py`: columnar trunks along z as many as the hexagonal
+density gives, none closer than $0.75\lambda_1$, their secondary arms along the [100] and
+[010] of their crystal at levels exactly $\lambda_2$ apart, their pieces summing to the length
+of the box, the dendrites of a grain sharing its crystal, the solid fraction of the summary
+that of the voxels; equiaxed dendrites whose arms lie in the grains of their nuclei short of
+their boundaries by the gap along them, along the ⟨100⟩ of their crystals; a solid fraction of
+0.5 within 0.02; cells as prisms along z, their walls at $2t/\lambda_1$ within 15 %, the
+geometry back from its dictionary.
+
+## 186. Pre-cracked media: networks of cracks (`models.cracks`, `distributions.PowerLaw`)
+
+Rocks, concretes and ceramics hold cracks long before they break: the microcracks of a granite,
+the joints of a rock mass in sets of one orientation, the fractures that carry the flow of an
+aquifer. The model `cracks` draws them as flat convex bodies in a matrix, with the measures
+that rock mechanics and the mechanics of cracked solids use: their density, the intersections
+of their network, its percolation and the moduli of the cracked solid.
+
+**Cracks.** A crack is an oblate spheroid of semi-axes $a$, $b = e\,a$ and $c$ (the
+penny-shaped crack of Eshelby and of Budiansky & O'Connell, elliptic for an elongation
+$e < 1$), a flat cylinder (a disc) or a flat prism on a regular polygon inscribed in the
+circle of radius $a$ (the polygonal fractures of discrete fracture networks, Dershowitz &
+Einstein 1988), its aperture $2c$ a part of its diameter $2a$. Its normal follows a law of
+axes (§2): isotropic, the law of Fisher (1953) about the pole of a set of
+joints, of density $\kappa e^{\kappa\cos\theta}/(4\pi\sinh\kappa)$ in the angle $\theta$ to
+the pole, or a mixture of several sets (Priest 1993); it is turned at random about its normal.
+The diameters follow any law, in particular the truncated power law of the fractures of rocks
+over decades of sizes (Bonnet et al. 2001): the density $C x^{-\alpha}$ on $[x_0, x_1]$, with
+$C = (1-\alpha)/(x_1^{1-\alpha} - x_0^{1-\alpha})$ and the moments
+$E[X^k] = C\,(x_1^{k+1-\alpha} - x_0^{k+1-\alpha})/(k+1-\alpha)$ ($C\ln(x_1/x_0)$ when
+$k + 1 = \alpha$; log-uniform for $\alpha = 1$), drawn by inverting its distribution function
+$F(x) = (x^{1-\alpha} - x_0^{1-\alpha})/(x_1^{1-\alpha} - x_0^{1-\alpha})$
+(`{type: power_law, exponent, low, high}`). The centres are a Poisson process, the cracks
+free to intersect, or a random sequential addition, no two cracks closer than a gap (the
+distance of their bodies by the algorithm of Gilbert, Johnson & Keerthi, §176).
+
+**Density.** With $A$ and $P$ the area and perimeter of the midplane of a crack, the crack
+density of Budiansky & O'Connell (1976) is $\varepsilon = (2/\pi V)\sum A^2/P$, which is
+$N\langle a^3\rangle/V$ for circular cracks of radii $a$; the area of the cracks per unit
+volume (one face) $P_{32} = \sum A/V$; their porosity $\sum v/V$ ($1 - e^{-n E[v]}$ for a
+Poisson network of $n$ cracks per unit volume). A realization of a target $\varepsilon$ or
+$P_{32}$ draws sizes until the sum of the measures of its cracks reaches the target times the
+volume (within the last crack), so that the density of every realization is the target. The
+perimeter of an ellipse of semi-axes $a$ and $b$ is that of Ramanujan's second formula,
+$\pi(a+b)\,[1 + 3h/(10 + \sqrt{4 - 3h})]$ with $h = ((a-b)/(a+b))^2$.
+
+**Intersections.** Two cracks meet when the centre of one falls in the excluded volume of the
+other, the volume of the Minkowski sum of the first and of the reflection of the second. For
+flat convex cracks of normals at the angle $\gamma$, the mixed volumes of the sum give
+$V_{ex} = A_1 w_2(n_1) + A_2 w_1(n_2)$, $w_2(n_1)$ the width of the second crack along the
+normal of the first: $\sin\gamma$ times its width in its plane along the line of the planes,
+whose mean over the turns of the crack in its plane is $P_2/\pi$ (Cauchy), so that $V_{ex} = \sin\gamma\,(A_1P_2 + A_2P_1)/\pi$ — $4\pi a^3\sin\gamma$ for two discs of
+radius $a$, $\pi^2a^3$ on average over isotropic normals ($\langle\sin\gamma\rangle = \pi/4$;
+Charlaix 1984). A crack of a Poisson network of $n$ cracks per unit volume, of sizes and
+normals independent, meets on average
+$$\rho' = n\,\frac{2\langle\sin\gamma\rangle}{\pi}\,E[A]\,E[P]$$
+others ($n\pi^2\langle a\rangle\langle a^2\rangle$ for isotropic discs), $\langle\sin\gamma
+\rangle = E|n_1\times n_2|$ over two normals of the law (by its rule of quadrature). Expressed
+by $\rho'$, the threshold of percolation of random convex fractures barely depends on their
+shape: near $\rho'_c \approx 2.3$ (Huseby, Thovert & Adler 1997; de Dreuzy, Davy & Bour 2000 for
+laws of sizes). The theory gives $\rho'$ for cracks of no thickness; an aperture adds a little.
+
+**Clusters and percolation.** The intersections found exactly (the bodies closer than a
+billionth of their radius, by GJK) join the cracks into clusters (a search through their
+graph). In a periodic box, each crack reached by the search takes a position, that of the crack
+it was reached from plus the displacement between their nearest images; a cluster that reaches
+a crack again at a position that differs by a period wraps around the box along that axis: an
+infinite cluster of the periodic medium, which percolates (the criterion of wrapping of Newman
+& Ziff 2001). In a box that is not periodic, a cluster percolates along an axis when it holds
+cracks across each of its two faces.
+
+**Moduli of the cracked solid.** A circular crack of radius $a$ in an isotropic matrix of
+Young's modulus $E_0$ and Poisson's ratio $\nu_0$ opens under a normal traction $\sigma$ by
+$\langle b\rangle = 16(1-\nu_0^2)a\sigma/(3\pi E_0)$ on average over its area, and slides under
+a shear traction $\tau$ by $32(1-\nu_0^2)a\tau/(3\pi(2-\nu_0)E_0)$. Without interactions
+between the cracks (Kachanov 1992), their extra compliance is
+$$\Delta S_{ijkl} = h\left[\tfrac14(\delta_{ik}\alpha_{jl} + \delta_{il}\alpha_{jk} +
+\delta_{jk}\alpha_{il} + \delta_{jl}\alpha_{ik}) - \tfrac{\nu_0}{2}\beta_{ijkl}\right],\quad
+h = \frac{32(1-\nu_0^2)}{3(2-\nu_0)E_0},$$
+with the crack density tensors $\alpha = (1/V)\sum a^3 n\otimes n$ and $\beta = (1/V)\sum a^3
+n\otimes n\otimes n\otimes n$ (the cracks of other shapes counted as circular cracks of the
+same $A^2/P$). For isotropic normals ($\alpha = \varepsilon I/3$),
+$E_0/E = 1 + 16(1-\nu_0^2)(10-3\nu_0)\varepsilon/(45(2-\nu_0))$, $G_0/G = 1 +
+32(1-\nu_0)(5-\nu_0)\varepsilon/(45(2-\nu_0))$ and $K_0/K = 1 + 16(1-\nu_0^2)\varepsilon/
+(9(1-2\nu_0))$, the last for any law of normals (it depends on $\mathrm{tr}\,\alpha =
+\mathrm{tr}\,\beta = \varepsilon$ alone); across parallel cracks $E_0/E_n = 1 +
+16(1-\nu_0^2)\varepsilon/3$, along them $E = E_0$. The summary of a realization gives the
+moduli of its own tensors along the axes; the theory those of the law of the model. The
+self-consistent scheme of Budiansky & O'Connell (1976) puts each crack in the cracked solid:
+its Poisson's ratio $\bar\nu$ solves
+$\varepsilon = 45(\nu_0-\bar\nu)(2-\bar\nu)/(16(1-\bar\nu^2)(10\nu_0 - 3\nu_0\bar\nu - \bar\nu))$
+(by bisection on $[0, \nu_0]$), then $\bar E/E_0 = 1 - 16(1-\bar\nu^2)(10-3\bar\nu)\varepsilon/
+(45(2-\bar\nu))$, $\bar G/G_0 = 1 - 32(1-\bar\nu)(5-\bar\nu)\varepsilon/(45(2-\bar\nu))$,
+$\bar K/K_0 = 1 - 16(1-\bar\nu^2)\varepsilon/(9(1-2\bar\nu))$, all vanishing at
+$\varepsilon = 9/16$.
+
+Validated in `tests/test_cracks.py`: the crack density of a realization the target within the
+last crack, its $P_{32}$ and porosity the sums over its cracks, the porosity of polygonal
+cracks that of random points within 15 %; the mean number of intersections of Poisson networks
+of spheroids, elliptic pentagons and discs of a set of Fisher's law that of the excluded volume
+within 8 %; a dense network percolating along the three axes and a sparse one along none,
+cracks kept apart that never meet, a ring of three cracks wrapping around the box; the
+isotropic moduli of non-interacting cracks from the tensors of an isotropic rule within 1e-3,
+the bulk modulus of any law exact, the modulus across parallel cracks exact; the Poisson's ratio
+of the self-consistent scheme that of its bulk and shear moduli, its dilute limit that of
+non-interacting cracks; the moments, distribution function and draws of the power law.
+
+## 187. Topologically interlocked structures (`models.interlocking`)
+
+Blocks laid side by side in a layer can hold one another against every move out of their
+places by their shapes alone, the layer held by a frame about it: each block is locked by its
+neighbours, so that a crack that breaks one stops at its faces and a block can be taken out
+only from the edge (Dyskin et al. 2001, 2003; Estrin, Dyskin & Pasternak 2011). The model
+`interlocking` builds such layers.
+
+**Blocks of tilted faces.** On a tiling of the plane by squares or regular hexagons whose
+neighbouring centres are $s$ apart, the face of a block over the edge $k$ of its tile, of
+outward horizontal normal $h_k$, is the plane of outward normal $n_k = \cos\theta\,h_k +
+\sigma_k\sin\theta\,e_z$ through the edge in the midplane of the layer ($n_k\cdot x =
+(s/2)\cos\theta$), tilted by $\theta$ from the normal of the layer, $\sigma_k = \pm1$ in turn
+around the tile: the block narrows upwards across the faces of $\sigma_k = +1$, which hold it
+against upward moves (a move $d$ of the block into its neighbour, $n_k\cdot d > 0$, is
+stopped), and widens across the others, which hold it against downward ones. The face of the
+neighbour over the same edge is the same plane, of normal $-n_k$: on hexagons the faces of
+opposite edges alternate in type, so that all the blocks are alike; on squares the two faces
+of opposite edges are of one type, and the blocks alternate as a checkerboard, each a quarter
+turn of its neighbours. The blocks are the intersections of these half spaces (cut by the two
+faces of the layer, or closed by their tilted faces alone into an edge or a vertex), their
+joints moving every face inwards by half their width.
+
+A block is held when no translation $d$ moves it away from all its neighbours: when $n_k\cdot d
+\le 0$ for all its faces against them has no solution but $d = 0$, which six linear programs
+decide (the largest $\pm d_i$ over $|d_i| \le 1$). Faces tilted in turn hold a block whatever
+the tilt ($n_k + n_{k+1}$ has no horizontal part on hexagons, and the sums of opposite faces
+are $\pm 2\sin\theta\,e_z$ on squares); vertical faces leave it free to slide out of the
+layer, and faces all tilted the same way leave it a slanted slide.
+
+**Platonic solids.** The tetrahedron, the cube and the octahedron interlock this way
+(Dyskin et al. 2003; Kanel-Belov et al. 2010). The regular tetrahedron of edge $2s$ has a
+square middle section of side $s$ between two opposite edges, its faces tilted by
+$\arctan(1/\sqrt2) \approx 35.26°$ from that section's normal: the whole blocks of the square
+tiling at that tilt. The cube of edge $s\sqrt{2/3}$ standing on a body diagonal has a regular
+hexagon of width $s$ across flats as middle section, its faces tilted by the same angle (their
+normals at $\arccos(1/\sqrt3)$ from the diagonal): the whole blocks of the hexagonal tiling. The
+octahedron of edge $2s/\sqrt3$ with a threefold axis across the layer has the same middle
+hexagon, its six slanted faces tilted by $\arctan(1/(2\sqrt2)) \approx 19.47°$ (normals at
+$\arccos(1/3)$ from the axis) and its two others the faces of the layer, $2\sqrt2 s/3$ apart.
+Each slanted face meets the face of the neighbour across it on their common part, the
+intersection of two convex polygons of a plane (clipped by the algorithm of Sutherland &
+Hodgman): half of the face for the tetrahedra (two inverted triangles sharing their middle
+line meet in a rhombus) and the octahedra, a quarter for the cubes (a square and its
+reflection through the middle of a line between the midpoints of two adjacent edges); the
+blocks fill $2/3$, $4/9$ and $8/9$ of the slab of their height.
+
+**Osteomorphic blocks.** Blocks of curved contacts are held by fewer neighbours (Dyskin et al.
+2003): in rows along $x$ of a width $w$, in the bond of bricks, the ends of the blocks of a
+row are the surfaces $x = kL + g(y, z)$, $g = A\sin(\pi z/h)\sin(2\pi y/w)$, $y$ across the row
+from its side and $z$ from the midplane of the layer of thickness $h$. Over $0 < y < w/2$ the
+end slants one way across the layer ($\partial g/\partial z > 0$), over $w/2 < y < w$ the
+other, so that each block is held against upward and downward moves by either neighbour along
+its row, and against moves along $y$ by the changing sign of $\partial g/\partial y$; the
+outward normals of its ends, $\pm(1, -g_y, -g_z)$ normalized, leave it no translation (the same
+linear programs on a grid of them). As the two ends of a block are translates of one another,
+its volume is that of a brick, $Lwh$; with joints of width $t$ along the rows, between them and
+between layers, the blocks fill $(1 - t/L)(1 - t/w)(1 - t/h)$ of the layers. A point belongs to
+the block of the layer, row and place along the row that its coordinates give at once.
+
+Validated in `tests/test_interlocking.py`: the tetrahedra, cubes and octahedra of the
+construction regular (their edges, their volumes), their contacts of a half, a quarter and a
+half of their faces, their shares of the slab $2/3$, $4/9$ and $8/9$, held; blocks of faces
+tilted in turn held, of vertical faces or faces tilted one way free, their contacts shrinking
+with the tilt; two layers of square blocks in a periodic box of the count of the tiling, no two
+blocks nearer than the joint, quarter turns between neighbours, the share of the blocks that of
+the theory at random points within 0.005; osteomorphic blocks on either side of their curved
+ends, of equal volumes within 5 % at random points, held, the share of their stacked layers
+with joints that of the theory.
+
+## 188. Discrete assemblies: packings of grains, their contacts and fabric (`models.granular`)
+
+Granular media — sands, powders, ballasts, the armour of breakwaters — and the assemblies of
+the discrete element method are sets of grains in contact. The model `granular` packs grains of
+convex shapes (§176) or of arms in a periodic box and measures their contacts.
+
+**Grains.** The convex shapes of the particle engine (spheres, spheroids and ellipsoids, sharp
+or rounded cuboids, cylinders, plates and rods, lenses, the Platonic solids and other
+polyhedra), or grains of arms made of capsules: a jack (the knucklebones of the game of
+jacks) is three orthogonal capsules through its centre, of span $L$ from tip to tip and of
+radius $r = \rho L/2$, their cylinders of half length $h = L/2 - r$; a tetrapod (the armour
+units of breakwaters) four capsules from its centre along the directions of a regular
+tetrahedron, reaching $L/2$. By inclusion and exclusion, with $h \ge r$ the volume of a jack
+is that of its three capsules, $3(2\pi r^2h + 4\pi r^3/3)$, less their three pairwise
+intersections, the bicylinders of Steinmetz $16r^3/3$, plus their triple intersection, the
+tricylinder $8(2-\sqrt2)r^3$; that of a tetrapod, whose arms meet at oblique angles, by Monte
+Carlo (four million points of a fixed seed in the cube about it, within a few $10^{-4}$). The
+sizes are equivalent diameters $d$ of any law, a grain scaled so that its volume is
+$\pi d^3/6$; a mixture draws the shape of each grain by its share in number.
+
+**Packings.** `random`: random sequential addition, each grain placed at random where it
+overlaps none (§176), up to the saturation of the addition (0.384 for equal spheres; Torquato,
+Uche & Stillinger 2006). `dense`: hard-particle Monte Carlo by growth (§176): the grains placed
+small, then moved, turned and grown by a part of their clearance (the exact distance to their
+nearest neighbour) until they reach their sizes or jam; the protocol jams near 0.55 for
+spheres, below the maximally random jammed packing of 0.64 (Torquato, Truskett & Debenedetti
+2000) that slower compressions reach, and a grain jammed short of its size keeps the scale it
+reached (the summary gives the smallest). Aligned grains keep their axes: the Monte Carlo
+turns none. `lattice`: the sites of a cubic, body-centred, face-centred cubic or hexagonal
+lattice of the box at the density of the grains (whole cells along each side), each grain at
+its site moved by up to half a `disorder` of the side of the cells, kept from overlapping
+the others — equal spheres on the face-centred cubic lattice touch at $\pi/\sqrt{18} \approx
+0.7405$, the densest packing (Hales 2005). A box that is not periodic is a window of the
+periodic packing of its size, holding the grains and the periodic images that meet it.
+
+**Contacts and fabric.** Two grains are in contact when the exact distance between them (GJK,
+§176) is below a part of their mean equivalent diameter (`contact_gap`; Monte Carlo packings
+leave small gaps). The mean coordination number is $Z = 2N_c/N$; frictionless jammed packings
+are isostatic, $Z = 2f$ for grains of $f$ degrees of freedom (Alexander 1998): 6 for spheres,
+12 for grains that turn, which ellipsoids approach from below (hypostatic packings, Donev et
+al. 2007). The fabric tensor $F = \langle n\otimes n\rangle$ over the unit vectors $n$ between
+the centres of the grains in contact (Satake 1982; Oda 1982) has trace 1, equals $I/3$ for an
+isotropic packing, and its largest eigenvalue less its smallest measures its anisotropy. The
+nematic order of the axes $u$ of the grains is the largest eigenvalue of $Q = \langle(3u\otimes
+u - I)/2\rangle$, 0 for isotropic axes and 1 for aligned ones. The theory gives the fractions
+of reference of a single shape: of the maximally random jammed packings of spheres (0.64) and
+of the Platonic solids (Jiao & Torquato 2011: tetrahedra 0.763, cubes 0.770, octahedra 0.697,
+dodecahedra 0.716, icosahedra 0.707), and of the densest known packings (spheres
+$\pi/\sqrt{18}$, Hales 2005; tetrahedra $4000/4671$, Chen, Engel & Glotzer 2010; octahedra
+$18/19$, Minkowski 1904; dodecahedra $(5+\sqrt5)/8$ and icosahedra $0.8364$, the densest
+lattices of Betke & Henk 2000; cubes fill space).
+
+Validated in `tests/test_granular.py`: a jack and a tetrapod of equivalent diameter 1 of the
+volume of the sphere of that diameter at random points within 1.5 %, their arms of the radius
+of the closed form; random and dense packings at their fractions within the last grain and
+without overlap, the contacts of the dense one closer than the gap, its coordination their
+count, its fabric of trace 1 near $I/3$; the twelve contacts of every sphere of a face-centred
+cubic packing at 0.7 and its exactly isotropic fabric; aligned cubes on a cubic lattice and
+aligned spheroids packed densely, their axes kept; the five Platonic solids mixed in shares
+near equal, at their fraction, none overlapping; a window holding the images of the grains,
+its voxels near the fraction; the round trip of the volumes of the grains.
+
+## 189. Thermoelasticity of generalized continua (`continua.thermal`)
+
+**Eigen-measures.** A change of temperature $\Delta T$ and its gradient make the
+eigen-measures $M^* = a\,\Delta T + b\,\nabla T$ of a theory (§171) and the energy
+$\tfrac12(M - M^*)\cdot D\cdot(M - M^*)$: the loads $\int B^{\mathsf T}T^{\mathsf T}DM^*$, the
+stresses $D(M - M^*)$. The isotropic expansions are compatible, so that a free body under a
+linear temperature is free of stress: the strain or the Cosserat deformation $\alpha\Delta T
+\mathbf 1$; the Cosserat curvature $\kappa^*_{ik} = \alpha\epsilon_{ijk}T_{,j}$, the gradient
+of the rotation of that strain ($\omega_{i,k} = \epsilon_{ijl}\varepsilon_{lk,j}$); the
+microdeformation $\alpha_\chi\Delta T\mathbf 1$ (microstrain, micromorphic, microdilatation)
+and its gradient $\alpha_\chi\delta_{ij}T_{,k}$, with that of the rotation,
+$\alpha(\delta_{ik}T_{,j} - \delta_{jk}T_{,i})$, for the full microdeformation; the strain
+gradient of the second gradient medium $\alpha\delta_{ij}T_{,k}$ (Cardona, Forest & Sievert
+1999, eqs. 7 and 8). In plane strain the constraint $\varepsilon_{33} = 0$ makes the free
+strain of the plane $(1 + \nu)\alpha\Delta T$, whose gradient is not the eigen-gradient: the
+generalized media are then stressed by a linear temperature.
+
+**Chiral media.** In a centrosymmetric isotropic medium the thermal couple stress vanishes
+(the curvature is a pseudo-tensor); a hemitropic medium (Lakes & Benedict 1982; Lakes 2001)
+may have the eigen-curvature $\alpha_\kappa\Delta T\mathbf 1$, the thermal couple stress
+$-\chi\Delta T\mathbf 1$, $\chi = (3\alpha + 2\beta)\alpha_\kappa$ (Nowacki 1986), and the
+elastic couplings $c_1\,\mathrm{tr}\,e\,\mathrm{tr}\,\kappa + c_2\{e\}:\{\kappa\} +
+c_3\,\}e\{:\}\kappa\{$. *Layer* $0 < y < h$, free: the microrotation about the normal obeys
+$(\alpha + 2\beta)\Phi_2'' = 4\mu_c\Phi_2$ with $m_{22} = (\alpha + 2\beta)\Phi_2' - \chi\Delta
+T = 0$ at the faces, $\Phi_2 = \chi\Delta T\sinh\omega(y - h/2)/((\alpha + 2\beta)\omega
+\cosh(\omega h/2))$, $\omega^2 = 4\mu_c/(\alpha + 2\beta)$. *Cylinder* of radius $R$, free:
+with $u = \theta z(-y, x, 0)$, $\Phi = \theta z\,e_z + \phi(r)e_r$, the radial microrotation
+$\phi = -\theta r/2 + AI_1(pr)$ ($p = \omega$), the free couple at the surface and the torque
+$\int(x\sigma_{23} - y\sigma_{13} + m_{33})$ zero give
+$$\theta = \frac{2\chi\Delta T\,\Psi X}{\Omega\mu R^2(1 - \Psi X)},\qquad \Psi =
+\frac{2\beta}{\alpha + 2\beta},\quad X = \frac{I_1(pR)}{pRI_0(pR)},$$
+$\Omega$ the ratio of Gauthier & Jahsman (§172), whose torque the same derivation gives back:
+$\alpha_\kappa\Delta T$ for thin cylinders, $2\chi\Delta T\Psi/(p\mu R^3)$ for thick ones (the
+radial microrotation of a boundary layer relaxes the thermal couple of the bulk).
+
+**Second grade thermoelasticity** (Cardona, Forest & Sievert 1999; Forest, Cardona & Sievert
+2000): $\sigma = C:(\varepsilon - \alpha\theta\mathbf 1)$, $S = A\,\vdots\,(K - \alpha\mathbf 1
+\otimes\nabla\theta)$. A film held at its walls ($u$ and $\varepsilon$), its in-plane strains
+zero, under $\theta = g(y - h/2)$: $w = \varepsilon_{22}$ obeys $w - \ell^2w'' = N\alpha\theta/M$
+($\ell^2 = p/M$, $p$ the modulus of $K_{222}$, $N = 3\lambda + 2\mu$), $w = (N\alpha g/M)(s -
+\tfrac h2\sinh(s/\ell)/\sinh(h/2\ell))$, $s = y - h/2$.
+
+**Gradient of entropy** (Forest & Amestoy 2008). With $\chi = \rho(\eta - \eta_0)$, the internal
+energy $\rho\epsilon = \tfrac12\varepsilon:C:\varepsilon + \frac{T_0}{2C}(\chi -
+\beta_0\,\mathrm{tr}\,\varepsilon)^2 + \tfrac12A|\nabla\chi|^2$ ($\beta_0 = (3\lambda + 2\mu)
+\alpha$, $C$ the heat capacity at constant strain; their $\beta = \rho C_\varepsilon/2T_0$ and
+$A_\eta = \rho^2A$), the hypertemperature vector $b = A\nabla\chi$ and, at a given temperature
+$\theta$, the fields minimize $\int\rho\epsilon - \theta\chi$: the scalar micromorphic theory of
+§171 with $\theta$ the generalized body force of $\chi$. Its stress is $C:(\varepsilon -
+\alpha\theta_\chi\mathbf 1)$, $\theta_\chi = (T_0/C)(\chi - \beta_0\,\mathrm{tr}\,\varepsilon)$,
+and in a rigid conductor $\theta_\chi - l_\eta^2\Delta\theta_\chi = \theta$, $l_\eta^2 = AC/T_0$
+(their eq. 26). *Plate* of thickness $h$ in plane strain, free, under $\theta = \theta_0 + gy$:
+$\varepsilon_{11} = e_0 - \kappa y$, $\sigma_{22} = 0$, $\theta_\chi = \theta_0 + gy +
+B\sinh(y/\ell)$ with $\theta_\chi' = 2\mu\beta_0\kappa/(Mc_s)$ at the faces ($\chi' = 0$),
+$c_s = C/T_0 + \beta_0^2/M$, $\ell^2 = Ac_s$; the moment of $\sigma_{11} = E'\varepsilon_{11} -
+b'\theta_\chi$ ($E' = 4\mu(\lambda + \mu)/M$, $b' = 2\mu\beta_0/M$) vanishes for
+$$\frac{\kappa}{\kappa_c} = \frac{1 - F}{1 + \zeta F},\qquad F = 12\frac{\ell^2}{h^2} -
+24\frac{\ell^3}{h^3}\tanh\frac{h}{2\ell},\quad \zeta = \frac{b'^2}{E'c_s},$$
+$\kappa_c = -(1 + \nu)\alpha g$: $1 - 12\ell^2/h^2$ for thick plates, $h^2/(10\ell^2(1 +
+\zeta))$ for thin ones. *Heat equation.* Their eq. 26 damps the mode $e^{iqx}$ at the rate
+$(k/C)q^2(1 + l_\eta^2q^2)$; its truncation to the first order in $A$, eq. 30 ($\rho
+C_\varepsilon\dot T = \kappa\Delta T - T_0A_T\Delta\dot T$, the gradient of temperature model),
+at $kq^2/(C(1 - l_\eta^2q^2))$, negative beyond $q = 1/l_\eta$: that model holds for
+wavelengths longer than $2\pi l_\eta$ only, an approximation for small $A_\eta$ as the article
+says, ill-posed below. Eqs. 24 to 30 of the article were derived again (eq. 27 term by term):
+no misprint.
+
+**Cells.** Towards a Cauchy medium, the thermal stresses of a cell are Levin's mutual energy
+$\beta^*_a = \langle\sigma^{(a)}\cdot a\rangle$ of the unit strain solutions with the
+eigen-measures: the solution of the thermal cell problem is a periodic fluctuation, orthogonal
+to the residuals of the unit solutions, so that no thermal cell problem is solved; $\alpha^* =
+C^{*-1}\beta^*$ (in plane strain the free strain of the plane). Two phases obey Levin's exact
+relation $\beta^* = \beta_1 + (C^* - C_1)(C_2 - C_1)^{-1}(\beta_2 - \beta_1)$ whenever a uniform
+strain equalizes their thermal stresses without curvature or strain gradient: Cauchy,
+centrosymmetric Cosserat and second gradient phases, whatever their lengths, which enter
+through $C^*$ only. For the schemes of `generalized_cell` the same mutual energy of the unit
+primary gradients gives the generalized thermal stresses (the thermal couple stress of chiral
+cells; for the gradients of the asymptotic scheme, their energy alone).
+
+**Checked** (`tests/test_continua_couplings.py`, 16 tests, 7 s): free bodies of the six
+theories in space under a linear temperature, no stress to $10^{-9}$; the chiral layer
+($\mu = 1$, $\mu_c = 0.5$, $\alpha = 0.2$, $\beta = 0.02$, $\alpha_\kappa = 0.1$, $h = 1$, 16
+elements across, tetrahedra) within $5\cdot10^{-3}$ of its amplitude; the chiral cylinder (the
+law of §172, $R = 0.3$, ten rings) within $5\cdot10^{-3}$, and the limits of the formula; the
+film ($\ell = 0.1$): 3.1, 0.88 and 0.23 % at 16, 32 and 64 elements (second order); the plate
+($\lambda = \mu = 1$, $\alpha = 0.1$, $C = T_0 = 1$, $\ell = 0.2$): $\kappa/\kappa_c$ = 0.1778,
+0.7017, 0.9521 for $h$ = 0.3, 1, 3 against 0.1777, 0.7016, 0.9521 by the elements (32 across,
+periodic along the plate, the energy minimized over $e_0$ and $\kappa$); Levin's relation for
+Cauchy, Cosserat and second gradient cells to $10^{-9}$; a homogeneous chiral cell in space
+gives back the thermal stresses and couple stresses of its law to $10^{-10}$ in both schemes.
+
+## 190. Flexoelectricity of second gradient media (`continua.electric`)
+
+**Enthalpy.** The `flexoelectric` theory is the second gradient medium (§171, its relaxed
+strain tied by multipliers) with the potential $V$ as one more generalized degree of freedom;
+with $g = \nabla V = -E$ the enthalpy $H = W(\varepsilon, K) - \tfrac12 g\cdot\kappa\cdot g +
+g\cdot(e:\varepsilon) + g_lf_{lijk}K_{ijk}$ (the direct form, Abdollahi et al. 2014; Tagantsev
+1986), $D = \kappa E + e:\varepsilon + f\,\vdots\,K$, $\sigma = C:\varepsilon - e^{\mathsf T}E$,
+$S = A\,\vdots\,K - f^{\mathsf T}E$; the converse effect is the force $\mathrm{div}(f\cdot E)$ of
+the same term. The polarization form of Maranganti, Sharma & Sharma (2006), $\tfrac12P\cdot
+a\cdot P + P\cdot f_P\,\vdots\,K$ in the internal energy, gives this one with $\kappa =
+\varepsilon_0 + a^{-1}$, $f = -a^{-1}f_P$ and $W$ lowered by $\tfrac12(f_P\vdots K)\cdot
+a^{-1}(f_P\vdots K)$. The cubic tensor (Zubko, Catalan & Tagantsev 2013): $f_{1111} = f_{11}$,
+$f_{2112} = f_{12}$ (the polarization along a gradient of a normal strain across it),
+$f_{1122} = f_{1212} = f_{44}$; isotropic when $f_{11} = f_{12} + 2f_{44}$. In the
+stress-charge form the shear entries of $e_{lij}$ are those of the Voigt matrix ($e_{l12} =
+e_{l6}$). The elements solve the saddle point (minimum in $u$, maximum in $V$) by a sparse LU
+factorization (Mao, Purohit & Aravas 2016 relax the gradients of mixed elements the same way).
+
+**The bent plate** (derived here). Plane strain, thickness $h$, $\varepsilon_{11} = e_0 - \kappa
+y$; the moduli $g_{11}, g_{12}, g_{22}$ of $K_{112}$ and $K_{222}$ (the entries of $[A]$, table 2.3
+of Forest 2006), $f_T = f_{12}$, $f_L = f_{11}$. With $E = (D + f_T\kappa - f_Lw')/\kappa$, the
+total stress $\sigma_{22} - S_{222}' = 0$ gives $w - \ell_e^2w'' = -\nu'\varepsilon_{11}$, $\ell_e^2
+= (g_{22} + f_L^2/\kappa)/M$, $\nu' = \lambda/M$, with $S_{222} = 0$ at the faces, $w = -\nu'
+\varepsilon_{11} + B\sinh(y/\ell_e)$. Writing $\mu_{\mathrm{eff}} = f_T - \nu'f_L$, $t = \tanh(h/2\ell_e)$,
+$\tau = 2t/(M\ell_e)$, $\Lambda = 1 - \tau f_L^2/(\kappa h)$, $\delta = g_{12} - \nu'g_{22}$:
+short-circuited, $D_2 = -\mu_{\mathrm{app}}\kappa$ with $\mu_{\mathrm{app}} = \mu_{\mathrm{eff}} -
+\tau\delta f_L/(h\Lambda)$; open, $\Delta V = -\Lambda\mu_{\mathrm{app}}\kappa h/\kappa$; the bending
+stiffness of the short-circuited plate $B = E'h^3/12 + g_bh - \tau\delta^2/\Lambda$ ($g_b = g_{11}
+- 2\nu'g_{12} + \nu'^2g_{22}$), and a free plate under $\Delta V$ bends by $\kappa =
+\mu_{\mathrm{app}}\Delta V/B$, the reciprocal of the direct effect. For the strain gradient of one
+length $\delta = 0$: the charge is $-\mu_{\mathrm{eff}}\kappa$ without boundary layer, the
+coefficient of beams in plane strain. The apparent piezoelectric coefficient, the charge over
+the strain $\kappa h/2$ of the faces, $2\mu_{\mathrm{app}}/h$, vanishes as the plate thickens
+(Majdoub, Sharma & Cagin 2008).
+
+**Cells.** Under unit macroscopic strains and potential gradients ($u = Ey + w$, $V = G\cdot y +
+\varphi$, the fluctuations periodic, $\varphi$ held at one corner) the effective enthalpy $\tfrac12
+EC^*E + Ge^*E - \tfrac12G\kappa^*G$. A laminate along its normal (derived here): in each layer
+$w = \Sigma/M + Pe^{-s/\ell_e} + Qe^{-(t-s)/\ell_e}$, $\Sigma$ and $D$ uniform, $w$ and $S_{222} =
+M\ell_e^2w' - f_LD/\kappa$ continuous, the mean strain and the mean field prescribed: $2n + 2$
+unknowns, well conditioned in this basis. Two layers are centrosymmetric ($e^* = 0$); three
+layers of different flexoelectric constants are piezoelectric, by $f/L$ for a period $L$ large
+against $\ell_e$ (Sharma, Maranganti & Sharma 2007; Mocci et al. 2021 for lattices).
+
+**Checked** (`tests/test_continua_couplings_electric.py`, 6 tests, 17 s): the enthalpy against
+$D$, $\sigma$, $S$ to $10^{-13}$, the isotropic tensor invariant under rotations; the plate ($h =
+1$, $\lambda = \mu = \kappa = 1$, $f_{12} = 0.3$, $f_{44} = 0.1$, $\ell = 0.1$): $\mu_{\mathrm{app}}$ =
+0.13333, $\Delta V/\kappa$ = $-0.065904$, $B$ = 0.248889, $\kappa/\Delta V$ = 0.535714 against
+0.13330, $-0.065975$, 0.248864, 0.535637 by the elements at 32 elements across, and with the
+five moduli $a_1 \ldots a_5$ ($\delta \ne 0$) $\mu_{\mathrm{app}}$ = 0.141303 against 0.141258: first
+order, as the bending stiffness of the second gradient alone (the relaxed strain, the $L^2$
+projection of the strain, converges at first order where the double tractions are free or
+jump; second order where the strain is held); the laminate of three layers ($e^*_{222}$ =
+0.034309, $C^*_{2222}$ = 4.44877, $\kappa^*_{22}$ = 2.15786): errors of the cells halved at each
+refinement (5.3, 3.1, 1.7, 0.88 $\cdot10^{-4}$ for $e^*$ at 16, 32, 64, 128 elements per layer),
+extrapolated within $3\cdot10^{-3}$; $e^*\,s$ for the stacking scaled by $s$: 0.0914 at $s = 64$,
+tending to a constant; cells of triangular inclusions: $e^*_{222} = -0.0138$, the opposite for the
+reversed triangle (to $10^{-10}$), none for a centred square inclusion, none forbidden by the
+mirror $x \to -x$; a homogeneous piezoelectric cell gives back its law. The LU factorization of
+the saddle points takes 3 s for a cell of 32 × 32 squares and 74 s for 48 × 48 (fill-in).
+
+## 191. Higher-order homogenization of scalar transport (`continua.transport`)
+
+**Correctors.** On the quadratic elements (exact mass matrices: the degree-two rule of the
+stiffness leaves them singular), the two-scale expansion $\Theta = U + N^1_rU_{,r} + N^2_{rs}
+U_{,rs}$ of $\mathrm{div}(k\nabla\Theta) = f$ (Bakhvalov & Panasenko 1984; Boutin 1995 for heat
+conduction; Smyshlyaev & Cherednichenko 2000): $\mathrm{div}(k(e_r + \nabla N^1_r)) = 0$, $k^h_{sr} =
+\langle e_s\cdot k(e_r + \nabla N^1_r)\rangle$, and $\mathrm{div}(k(N^1_re_s + \nabla N^2_{rs})) + e_s
+\cdot k(e_r + \nabla N^1_r) - k^h_{sr} = 0$, the correctors periodic and of zero mean (the mean of
+$N^1$ moves the origin of the moments). The gradient of the field of $G + Hy$ is $g = (e_r +
+\nabla N^1_r)(G + Hy)_r + N^1_rH_{rs}e_s + \nabla N^2_{rs}H_{rs}$, and the energy of the cell less
+that of the homogenized medium $G\cdot B\cdot H + \tfrac12H\cdot A\cdot H$; across a laminate
+$g = H(k^hy + k^h\langle N^1\rangle)/k$, whence $A = (k^h)^2\langle y^2/k\rangle - k^h\langle
+y^2\rangle$ for $\langle N^1\rangle = 0$, $y$ from the centre: negative for the cell centred on
+the least conductive layer, positive on the other, as for elasticity (§173).
+
+**Dispersion.** For the lowest Bloch mode of $-\mathrm{div}(k\nabla u) = \lambda cu$, $u =
+e^{iqn\cdot y}\varphi$, the orders $(iq)^0$ to $(iq)^4$ of $\varphi = \sum(iq)^j\varphi_j$ give
+$\varphi_1 = N^1_n$, $\lambda_2 = k^h_{nn}/\langle c\rangle$, the Bloch corrector
+$\mathrm{div}(k(\nabla\varphi_2 + n\varphi_1)) + n\cdot k(n + \nabla\varphi_1) - \lambda_2c = 0$ and,
+the third order eliminated by the weak forms of the first two (derived here),
+$$\langle c\rangle\lambda_4 = \langle(n\cdot k\cdot n)\varphi_1^2\rangle - \langle\nabla\varphi_2
+\cdot k\cdot\nabla\varphi_2\rangle - \lambda_2\langle c\varphi_1^2\rangle,$$
+unchanged when constants are added to the correctors, and never positive (Conca, Orive &
+Vanninathan 2006). Across a laminate of uniform capacity $\varphi_2' = k^h\langle N^1\rangle/k -
+N^1$ and $\lambda_4 = -k^h\,\mathrm{Var}(N^1)/c$; for two layers $a$, $b$ the corrector is a
+triangle wave of height $ab|1/k_1 - 1/k_2|k^h/L$, whose variance is its height squared over 12:
+$\lambda_4 = -(k^h)^3a^2b^2(1/k_1 - 1/k_2)^2/(12L^2c)$. The exact branch of a laminate:
+$\cos qL = \tfrac12\mathrm{tr}\prod T_i(\lambda)$, $T_i$ the transfer matrices of $(u, ku')$
+across the layers (Rytov 1956). Unlike $A$, which depends on the cell, $\lambda_4$ is a property
+of the medium: it is the coefficient of a dispersive homogenized equation.
+
+**Checked** (`tests/test_continua_couplings_transport.py`, 6 tests, 11 s): a homogeneous cell,
+$A = B = 0$ and $\lambda_4 = 0$ to $10^{-12}$; the laminate (conductivities 1 and 10, half and
+half): $A = \mp0.0929752$ to $10^{-9}$ for the two cells, any origin; $\lambda_4 = -0.0253568745$
+against the closed form to $10^{-10}$ and against the exact branch (extrapolated from $q$ = 0.02
+and 0.04) to $10^{-6}$; capacities 1 and 3, $\lambda_4 = -0.0329092$ against the exact branch to
+$10^{-6}$; a square cell with a disc (conductivities 1 and 10, capacities 1 and 2, 16 × 16
+squares): $\lambda_2 = 1.26688$, $\lambda_4 = -0.020422$ against $-0.020426$ fitted on the Bloch
+eigenvalues of the elements, the same along both axes. At $qL = 2$ across the laminate the
+fourth-order branch is 6.867 against 6.706 exactly and 7.273 at the second order.
+
+## 192. Auxetic lattices: mechanisms, kinematic Poisson's ratios and closed forms (`models.auxetics`, `models.shapes`)
+
+An auxetic lattice widens when stretched because a mechanism of its cell, a motion of rigid
+ribs on hinges, moves the cell in every direction at once. The parameter of the mechanism (an
+angle of the ribs, the turn of the nodes) sets the cell at fixed rib lengths; along it, the
+periods $L_i$ of the rectangular cell give the kinematic Poisson's ratios
+$\nu_{ij} = -\,\mathrm{d}\ln L_j/\mathrm{d}\ln L_i$ (central differences in the code, one-sided at the
+ends of the range). For thin ribs bending on a single mechanism, the compliance of the
+lattice is $S = m\,m^\mathsf{T}/K$, $m$ the rates of the strains along the mechanism and $K$ its
+bending stiffness, so that the small-strain ratios are the kinematic ones; when the ribs
+admit several soft strains, the bending energies choose among them.
+
+**Structures and frames.** The ribs of the plane are capsules of the thickness $t$ about their
+mid-lines, prisms along an axis; the struts of space, capsules of diameter $t$; the rings of
+chiral nodes, annuli; the units of rotating structures, convex polygons joined by discs at
+their hinges; the holes of perforated sheets, ellipses, polar curves and capsules
+subtracted from the solid. The implicit function of the solid is $\max(d_s, -d_h)$, the
+smallest signed distances to the solids and the holes (exact for capsules, annuli, polygons,
+boxes and cylinders; the first-order distance $(\rho - r)/\sqrt{1 + (r'/\rho)^2}$ to a polar
+curve $r(\varphi)$), evaluated in the periodic cell from the images of the shapes registered
+in bins. The frame of a cell is the periodic frame of Euler-Bernoulli beams along its ribs
+(§23): rectangular sections $t \times 1$ in the plane, $EA = Et$ and $EI = Et^3/12$ per unit
+depth, circular sections in space; rigid nodes and units are arms as thick as they are long
+and $10^4$ times stiffer.
+
+**Re-entrant honeycomb.** Inclined ribs $l$ at the angle $\theta$ from axis 1 (negative:
+re-entrant cells), ribs $h = rl$ along axis 2, all $t$ thick (Gibson & Ashby 1997); the cell
+is $2l\cos\theta$ by $2(h + l\sin\theta)$. Masters & Evans (1996) let the inclined ribs bend
+(force constant $K_f = E(t/l)^3$), turn on hinges ($K_h$) and stretch ($K_s = Et/l$), the ribs
+$h$ stretch under a load along 2. With the normal and axial compliances $c_n = 1/K_f + 1/K_h$
+and $c_a = 1/K_s$ (per unit depth), $s = \sin\theta$, $c = \cos\theta$:
+
+$$E_1 = \frac{c}{(r + s)(c_n s^2 + c_a c^2)},\quad
+E_2 = \frac{r + s}{c\,(c_n c^2 + c_a s^2 + 2 r c_a)},$$
+$$\nu_{12} = \frac{s c^2 (c_n - c_a)}{(r + s)(c_n s^2 + c_a c^2)},\quad
+\nu_{21} = \frac{s (r + s)(c_n - c_a)}{c_n c^2 + c_a s^2 + 2 r c_a},$$
+
+with $\nu_{12}/E_1 = \nu_{21}/E_2$. Flexure alone (or hinging alone) gives the ratios of the
+hinged ribs, $\nu_{12} = c^2/((r + s)s)$ and $\nu_{21} = (r + s)s/c^2$: at $\theta = -30°$ and
+$r = 2$ both are $-1$. The frame of beams through the nodes is this model of flexure and
+stretching, exactly: its moduli and ratios agree to $10^{-5}$ at every angle.
+
+**Double arrowhead.** Two chevrons of half span $a$ share their tips (Larsen et al. 1997): outer
+ribs $l_1$ at $\theta_1$, inner ribs $l_2$ at $\theta_2$, $l_1\cos\theta_1 = l_2\cos\theta_2 = a$;
+the cell is $2a$ by $p = l_1\sin\theta_1 - l_2\sin\theta_2$. Opening the span at fixed ribs,
+$\mathrm{d}(l\sin\theta)/\mathrm{d}a = -\cot\theta$, so that $\mathrm{d}p/\mathrm{d}a =
+\cot\theta_2 - \cot\theta_1 > 0$ and
+
+$$\nu_{12} = -\frac{a}{p}(\cot\theta_2 - \cot\theta_1) = -\cot\theta_1\cot\theta_2,
+\qquad \nu_{21} = -\tan\theta_1\tan\theta_2,$$
+
+negative at every angle. The frame of ribs $0.004\,l_1$ thick reproduces $\nu_{12}$ within
+0.2 % at 45 and 70 degrees.
+
+**Stars and missing ribs.** Stars of $n$ points (3, 4, 6), edges $e$ making the angle $\alpha$
+with the radius at each point: re-entrant vertices at $\rho = e\sin\alpha/\sin(\pi/n)$, points at
+$R = e(\cos\alpha + \sin\alpha\cot(\pi/n))$; their re-entrant vertices are joined to those of
+their neighbours by links of length $c$ (square, triangular and honeycomb lattices of
+spacing $2\rho + c$), the points of neighbouring stars apart when $c \ge 2e\cos(\alpha +
+\pi/n)$. Opening the stars at fixed edges moves every period alike: $\nu = -1$ along this
+breathing. Their edges admit other soft modes: the frames of thin ribs give, for four
+points, $-0.98$ at $\alpha = 3°$, 0 near $26.5°$ and $+0.58$ at $44°$; for six points $-0.31$ at
+$3°$ and positive beyond $11°$; three-pointed stars are not auxetic ($+0.64$ to $+0.71$). The
+missing rib lattice (Smith, Grima & Evans 2000) is a square grid of crosses of four ribs
+turned alternately by $\pm\theta$, the arms of neighbouring crosses meeting at their ends
+(spacing $2c\cos\theta$): rigid crosses on hinges are the rotating squares, $\nu = -1$; thin
+ribs bending at the rigid joints give $\nu = -0.600$ at every turn from 2 to 44 degrees, and
+the straight grid ($\theta = 0$) is stretched, $\nu = 0$.
+
+**Chiral lattices.** Rigid nodes of radius $r$ (the mid-line of their rings) are joined by
+ligaments of free length $L$ tangent to them, on opposite sides (chiral: the nodes $D =
+\sqrt{L^2 + 4r^2}$ apart, the ligaments at $\beta = \gamma - \arctan(2r/L)$ from the line of the
+nodes $\gamma$) or on the same side (anti-chiral: $D = L$, neighbours of opposite handedness,
+on bipartite lattices). Under a strain $\varepsilon$ and a turn $\varphi$ of the nodes (Prall &
+Lakes 1997), a ligament of direction $e$ between nodes $d$ apart stretches by $e\cdot\varepsilon
+d + 2r\varphi$, slides across by $\delta = n\cdot\varepsilon d$ and is clamped in nodes turned by
+$\varphi$, both alike (chiral: energy $6EI(L\varphi - \delta)^2/L^3$) or in turn (anti-chiral:
+$EI(2L^2\varphi^2 + 6\delta^2)/L^3$). Thin ligaments do not stretch: the strains that satisfy the
+constraints for some $\varphi$ bend them, the others stretch them.
+
+* Hexachiral (three families of ligaments): one soft strain, the dilatation, $\varphi =
+  -\varepsilon L/2r$; the bulk modulus $K = (\sqrt3/8)\,E(t/L)^3(D/r)^2$ against a shear
+  modulus of stretching, so that $\nu \to -1$ and $E \to 4K = (\sqrt3/2)\,E(t/L)^3(D/r)^2$.
+* Tetrachiral (two families): two soft strains, $\cos\beta(\varepsilon_{11} -
+  \varepsilon_{22}) + 2\sin\beta\,\varepsilon_{12} = 0$; on them $L\varphi - \delta =
+  -\varepsilon_{11}D^2/2r$ for the ligaments along 1 and $-\varepsilon_{22}D^2/2r$ for those
+  along 2, an energy without cross term: a free stress along 1 shears the lattice
+  ($\varepsilon_{12} = -(\cos\beta/2\sin\beta)(\varepsilon_{11} - \varepsilon_{22})$) and
+  $\nu_{12} = 0$, $E_1 = (1/4)E(t/L)^3(D/r)^2$; with the shear prevented, $\nu_{12} = -1$.
+* Anti-tetrachiral (two families along the axes): the dilatation and the shear are soft, the
+  normal strains tied ($\varepsilon_{11} = \varepsilon_{22}$): $\nu_{12} = -1$ and $E_1 =
+  (1/6)E(t/L)^3(L/r)^2$.
+* Trichiral and anti-trichiral: two nodes per cell that move apart; their frames give $\nu$
+  from $+0.86$ to $+0.21$ (trichiral) and from $+0.61$ to $-0.49$ (anti-trichiral) as $r/L$
+  goes from 0.1 to 0.35 at $t/L = 0.02$, as measured on rapid-prototyped honeycombs (Alderson
+  et al. 2010): the trichiral lattice is not auxetic, the anti-trichiral one for short
+  ligaments only.
+
+Winding the ligaments on the nodes by the turn $\varphi$ (the parameter `wrap`) shortens their
+free length to $L - 2r\varphi$ and contracts the lattice isotropically: $\nu = -1$ along this
+path, for the five lattices. The frames of rigid nodes give $-0.995$ (hexachiral) and $-0.999$
+(anti-tetrachiral) at $t/L = 0.01$, their moduli within 0.4 % and 0.1 % of the closed forms,
+and the tetrachiral modulus within 0.1 % with $\nu_{12} = 0$.
+
+**Lattices of space.** The re-entrant lattice of bow-ties in the planes xz and yz (after Yang et
+al. 2015): columns of struts $h$ along z on a square grid of spacing $l\cos\theta$, the top of
+each joined to the bottoms of its four neighbours by struts $l$ at $\theta$, the neighbouring
+columns shifted by $h + l\sin\theta$. Both families of inclined struts share the period along
+z, so that one angle moves the cell: $\nu_{12} = -1$, $\nu_{13} = c^2/((r + s)s)$ and $\nu_{31}
+= (r + s)s/c^2$. Struts of radius $\rho$ clamped in nodes that do not turn (by the symmetry of
+the mode) store $6EI\,\mathrm{d}\theta^2/l$ each, which gives $E_1 = E_2 = 6\pi(\rho/l)^4
+E/((r + s)s^2)$ and $E_3 = 6\pi(\rho/l)^4E\,(r + s)/c^4$; the frame of struts $0.02\,l$ thick
+agrees within 1 %. The double arrowhead of space puts the chevrons in the planes xz and yz,
+sharing their tips and the period along z: $\nu_{12} = -1$, $\nu_{13} = -\cot\theta_1\cot\theta_2$
+and $\nu_{31} = -\tan\theta_1\tan\theta_2$, to which its frames tend as the struts thin. The
+chiral cubic lattice (spherical nodes, the ligaments along x offset along y, along y offset
+along z, along z offset along x, after Ha, Plesha & Lakes 2016) has, like the tetrachiral
+lattice, a soft strain per family: a free uniaxial stress twists it and its frame gives no
+lateral strain.
+
+Validated in `tests/test_auxetics.py`: the closed forms of the honeycomb reciprocal, their
+flexure that of the swelling honeycomb (the forms of Gibson and Ashby of §169), the kinematic ratios
+of the honeycomb, the arrowhead and the rotating rectangles those of the periods of their
+cells, the chiral lattices contracting as their ligaments wind; the frames against the forms
+of Masters and Evans ($10^{-5}$), the arrowheads (0.2 %), the chiral lattices (0.5 %), the
+re-entrant lattice of space (1 %), the stars, the missing rib, the trichiral and anti-trichiral
+signs; the fractions of thin ribs against their first order, the finite elements of the plane
+of the honeycomb at $t/l = 0.1$ against its frame (within 0.05 of the ratio).
+
+## 193. Rotating units, perforated sheets and slotted cubes (`models.auxetics`)
+
+**Rotating units.** Rigid units tile the plane in their closed position; neighbouring units
+share one vertex, where a hinge joins them, and turn in turn by $\pm\psi$, $\psi = \theta/2$, the
+opening $\theta$ being the angle between their facing edges at the hinge (Grima & Evans 2000).
+For a unit of vertices $v_k$ (counterclockwise, about its centre), the neighbour across the edge
+$k$, joined at $v_k$, lies at
+
+$$T_k(\psi) = R(\psi)\,v_k + R(-\psi)\,v_{k+1},$$
+
+the same vector from either kind of unit, so that the centres form the lattice of the $T_k$
+with the units of one kind on a sublattice. Squares and rectangles $a \times b$ (half sides
+$p$, $q$) give the rectangular cell $2(p\cos\psi + q\sin\psi)$ by $2(p\sin\psi + q\cos\psi)$
+(per unit of $2p$, $2q$), as do rhombi of half diagonals $p = a\cos(\phi/2)$, $q = a\sin(\phi/2)$
+on their axes (Attard & Grima 2008), whence
+
+$$\nu_{12} = -\frac{p^2\cos^2\psi - q^2\sin^2\psi}{q^2\cos^2\psi - p^2\sin^2\psi},$$
+
+$-1$ for squares at every opening, a pole where the cell stops widening, positive beyond.
+Equilateral triangles give the twisted kagome lattice, its constant $2a\cos(60° - \psi)$ from
+the closed triangular tiling to the open kagome lattice at $\theta = 120°$: $\nu = -1$ (Grima &
+Evans 2006). Hinges of rotational stiffness $k_h$ each turned by $2\psi$ store $2k_h\,
+\mathrm{d}\psi^2$: with $n_h$ hinges in a cell of area $A$ and the rates $m_i = \mathrm{d}\ln
+L_i/\mathrm{d}\psi$, the single mechanism has $K = 4k_hn_h/A$ and $E_i = K/m_i^2$; for squares,
+$E = 8k_h/(a^2(1 - \sin\theta))$ (Grima, Alderson & Evans 2005). A neck of width $w$ as long as
+wide bends with $k_h = Ew^2/12$ per unit depth, the hinge of the frame (rigid arms from the
+centres to the necks). The solid is the units and the parts of the discs of the hinges outside
+them, $\pi w^2/8$ for quadrilaterals (the angles of their vertices at a hinge sum to $180°$)
+and $\pi w^2/6$ for triangles, exactly while the discs touch no third unit (checked: the
+`hinge_width` must stay below the clearance).
+
+**Perforated sheets.** A square array of holes of spacing $a$, oriented in turn along the two
+axes, leaves between them squares that turn on the ligaments (Grima & Gatt 2010). Orthogonal
+`slits` (Grima et al. 2016; Shan et al. 2015) are capsules of width $s$ centred on the array,
+their ends $w$ short of the side of their neighbours: half length $a - s - w$ between the
+centres of their caps, porosity $(\pi s^2/4 + 2(a - s - w)s)/a^2$; as $w \to 0$ the sheet is the
+rotating squares in their closed position, $\nu \to -1$. `ellipses` of aspect $a_e/b_e$ take the
+porosity $\phi = \pi a_eb_e/a^2$; `peanuts` are the polar curves $r = r_0(1 + c\cos 2\varphi)$ of
+area $\pi r_0^2(1 + c^2/2)$, their curvature changing sign at $\varphi = 90°$ when $r^2 + 2r'^2 -
+rr'' < 0$, that is for $c > 1/5$ (pinched). Circular holes ($c = 0$) buckle under compression
+into the alternating elongated pattern (Bertoldi et al. 2010); elongated holes give it at
+small strain (Taylor et al. 2014). The finite elements of the plane (six-node triangles,
+plane strain, a solid of Poisson's ratio 0) give, at a porosity of 0.15, $\nu_{12} = 0.075$,
+$0.031$, $-0.057$, $-0.168$ and $-0.406$ for aspects 1, 2, 3, 4 and 6, and for slits 0.02 wide
+$-0.914$, $-0.974$ and $-0.992$ as the ligament thins from 0.16 to 0.04 of the spacing.
+
+**Slotted cubes.** Cubes of side $a$ on a cubic grid are cut along their faces by three
+families of slots through the cell, along x, y and z, whose sections are the slits of the
+planes across them (after Shen et al. 2014). A face normal to x is cut by the slots along z
+that cross it as strips along z and by those along y as strips along y, each of a share
+$f = (2(a - s - w) + s)/2a$ of the face: all but $(1 - f)^2$ of it, the ligaments near its
+corners on which the cubes turn. To first order in $s$ the porosity is $3(s/a)(1 - (1 -
+f)^2)$: 0.177 for $w = 0.1a$ and $s = 0.06a$, against 0.174 on voxels. The FFT of $64^3$ voxels
+(a solid of Poisson's ratio 0.3) gives $\nu = -0.501$ in every direction of the cubic cell
+for these slots, $-0.505$ for ligaments of $0.05a$.
+
+Validated in `tests/test_auxetics.py`: the kinematic ratios of squares and triangles $-1$; the
+frames of rigid units and necks of $0.01a$ against the kinematic ratios and the moduli of
+hinges of stiffness $Ew^2/12$ within 2 % for the four units at 35 degrees; the solid fraction
+of the triangles exact at random points (0.5 %), the porosities of slits, ellipses and peanuts
+within 1 %, of the slots within 5 % of their first order.
+
+## 194. Properties in every direction: elastic moduli, waves, second- and third-order tensors (`homogenization.directional`)
+
+A tensor property gives a scalar along each unit direction $n$; drawn as the surface of the
+points $|f(n)|\,n$, it is a sphere for the Young's modulus of an isotropic solid and shows
+the anisotropy of the others (Nye 1957). The module computes these scalars, their surfaces,
+their sections in a plane and their extremes with the directions where they occur.
+
+**Notation.** A stiffness or compliance is given in morphoGen's Voigt notation (order 11 22
+33 23 31 12, engineering shears: $S_{44} = 1/G_{23}$), in Mandel's (the orthonormal basis of
+the symmetric tensors, $C_M = W C_V W$, $S_M = W^{-1} S_V W^{-1}$, $W = \mathrm{diag}(1, 1,
+1, \sqrt2, \sqrt2, \sqrt2)$; Mehrabadi & Cowin 1990) or as the fourth-order tensor, and is
+kept in Mandel's notation, where the double contraction of two symmetric tensors is the dot
+product of their vectors. A plane stiffness is $3 \times 3$ (11 22 12).
+
+**Elastic moduli.** With $N = n \otimes n$ and $m$ a unit vector normal to $n$:
+
+$$
+E(n) = \frac{1}{N : S : N}, \qquad \beta(n) = N : S : I, \qquad
+G(n, m) = \frac{1}{4 S_{ijkl} n_i m_j n_k m_l}, \qquad
+\nu(n, m) = -E(n)\, (m \otimes m) : S : N .
+$$
+
+$E$ is the stress over the strain along $n$ under a uniaxial stress along $n$, $\beta$ the
+contraction along $n$ under a unit pressure (negative where the material extends: negative
+linear compressibility, Baughman et al. 1998b), $G$ the shear modulus of the planes normal
+to $n$ sheared along $m$, $\nu$ the contraction along $m$ over the extension along $n$. Both
+$G$ and $\nu$ are quadratic forms of $m$: $1/(4G) = m \cdot A\, m$ with $A_{jl} = S_{ijkl}
+n_i n_k$, and $\nu = -E\, m \cdot B\, m$ with $B_{ij} = S_{ijkl} n_k n_l$. On the circle of the
+$m$ normal to $n$, of basis $(a, b)$, a quadratic form takes the values of the $2 \times 2$
+matrix $\begin{pmatrix} a A a & a A b \\ b A a & b A b \end{pmatrix}$, between its
+eigenvalues $a_1 \le a_2$, at its eigenvectors: the least and largest $G$ and $\nu$ over
+$m$ and their second directions are exact, without a sampling of $m$. Their means over the
+circle are in closed form too: $\frac{1}{2\pi}\int d\theta / (a_1 \cos^2\theta + a_2
+\sin^2\theta) = 1/\sqrt{a_1 a_2}$, so that the mean shear modulus is $1/(4\sqrt{a_1 a_2})$,
+and the mean of a quadratic form is half the trace, so that the mean Poisson's ratio is
+$-E\,(\mathrm{tr}\,B - n B n)/2 = (1 - E\beta)/2$, which is $\nu$ for an isotropic solid.
+In a plane, $m$ is the normal to $n$ in the plane and $G$, $\nu$ are single valued.
+
+For cubic crystals, $1/E(n) = S_{11} - 2 S_0 (n_1^2 n_2^2 + n_2^2 n_3^2 + n_3^2 n_1^2)$ with
+$S_0 = S_{11} - S_{12} - S_{44}/2$, and $1/G(n, m) = S_{44} + 4 S_0 \sum_i n_i^2 m_i^2$
+(Nye 1957): $G$ lies between $C_{44}$ and $(C_{11} - C_{12})/2$ (Hayes & Shuvalov 1998).
+Stretched along $[110]$, the contraction along $[1\bar10]$ is
+
+$$
+\nu([110], [1\bar10]) = \frac{(C_{11} + 2C_{12})(C_{11} - C_{12}) - 2 C_{11} C_{44}}
+{(C_{11} + 2C_{12})(C_{11} - C_{12}) + 2 C_{11} C_{44}},
+$$
+
+negative for most cubic metals (Baughman et al. 1998a): with the constants of the library,
+$-0.136$ for copper, $-0.068$ for nickel, $-0.053$ for iron, $-0.092$ for silver and $-0.032$
+for gold; $0.27$ for aluminium, $0.28$ for tungsten, $0.61$ for niobium, $0.062$ for silicon
+and $0.008$ for diamond.
+
+**Waves.** With a density $\rho$, a plane wave $u = p\, e^{i(\omega t - k\, n \cdot x)}$
+solves the Christoffel equation $\Gamma(n)\, p = \rho v^2 p$, $\Gamma_{ik} = C_{ijkl} n_j n_l$
+(Musgrave 1970): its three eigenvalues give the phase velocities, sorted by speed (p, the
+fastest, quasi-longitudinal in common solids; s1 and s2), and their slownesses $1/v$. The
+group velocity of a mode of unit polarization $p$, the gradient of $\omega(k) = |k|\,v(k/|k|)$,
+is $V_j = C_{ijkl}\, p_i p_k n_l / (\rho v)$, with $V \cdot n = v$; the power flow angle is
+the angle between $V$ and $n$, computed as $\mathrm{atan2}(|V \times n|, V \cdot n)$ to keep
+its precision near zero. Moduli in GPa and densities in g/cm³ give speeds in km/s.
+
+**Second- and third-order tensors.** A symmetric second-order tensor $K$ (thermal and
+electrical conductivities, permeability, diffusivity, permittivity, magnetic permeability,
+thermal expansion) gives $k(n) = n \cdot K\, n$, its extremes its least and largest
+principal values along their axes, and the transverse part $|K n - k(n)\, n|$ (the flux
+normal to a gradient along $n$), at most $(k_3 - k_1)/2$. A third-order tensor $d_{kij}$
+symmetric in $ij$ (piezoelectric, piezomagnetic) gives the longitudinal coefficient $d(n) =
+d_{kij} n_k n_i n_j$, the strain along $n$ of a unit field along $n$ (odd in $n$), and the
+transverse one $d_{kij} n_k m_i m_j$, a quadratic form of $m$ handled as $G$ and $\nu$
+(Nye 1957). Its $3 \times 6$ matrix in the strain form $d$ gives engineering shears, $d_{k4}
+= 2 d_{k23}$; in the stress form $e$, $e_{k4} = e_{k23}$.
+
+**Surfaces, sections and extremes.** The surfaces are evaluated on the vertices of an
+icosahedron whose triangles are cut in four $s$ times ($10 \cdot 4^s + 2$ vertices: 10 242,
+about 2 degrees apart, for $s = 5$), the sections on the directions $\cos t\, a + \sin t\, b$
+of a plane of axes $a$, $b$. The extremes start from the $10 \cdot 4^4 + 2 = 2562$ sampled
+directions: their local extremes (better than all their neighbours on the triangles),
+distinct up to the sign of $n$ for the even quantities, the eight best of them refined
+together by a compass search on the sphere (Kolda, Lewis & Torczon 2003): about each
+direction, the best of eight directions at the angle $h$ from it, $\cos h\, n + \sin h\, t$
+with $t$ turning in the tangent plane (the stencil turned by half its angle every other
+step), is taken when it improves the value by more than $10^{-15}$ of its scale, $h$
+doubling up to the spacing of the samples, and $h$ is halved otherwise, down to $10^{-10}$
+rad; the best direction is kept. The search needs no derivative and goes on across the
+kinks of the quantities where two eigenvalues cross.
+
+**Anisotropy.** The universal anisotropy index $A_U = 5G_V/G_R + K_V/K_R - 6$ (Ranganathan &
+Ostoja-Starzewski 2008, §27), the Zener ratio $2C_{44}/(C_{11} - C_{12})$ of the mean cubic
+part (Zener 1948; with whether the tensor is cubic in its axes), the log-Euclidean index
+$A_L = \sqrt{\ln^2(K_V/K_R) + 5\ln^2(G_V/G_R)}$ (Kube 2016), and the ratios of the largest
+to the least Young's and shear moduli.
+
+Validated in `tests/test_directional.py`: the vertices of the sphere (counts, Euler's
+relation, outward triangles, area within 0.2 % of $4\pi$); an isotropic solid a sphere for
+every quantity ($E$, $\beta = 1/3K$, $G$ and $\nu$ constant over $m$, the speeds
+$\sqrt{(\lambda + 2\mu)/\rho}$ and $\sqrt{\mu/\rho}$, no power flow, $A_U = A_L = 0$); copper
+and niobium against the closed forms of $E$ along $\langle100\rangle$, $\langle110\rangle$,
+$\langle111\rangle$ (to $10^{-12}$) and of the bounds of $G$; the signs of
+$\nu([110], [1\bar10])$ of ten cubic crystals of the library and Baughman's closed form; a
+hexagonal crystal against the closed forms of transverse isotropy; the four notations of a
+stiffness; rotations and the orientations of crystals against `rotate_stiffness`; the ranges
+and means over $m$ against 3600 directions; the speeds of copper along $[100]$, $[110]$ and
+$[111]$ and their polarizations; the group velocities of a tensor without symmetry against
+the centred differences of $\omega(k)$; quadrics of turned axes; the longitudinal coefficients
+$d_{11} \cos 3\varphi$ of the class 32 and $\cos t\,((d_{31} + d_{15})\sin^2 t + d_{33}\cos^2
+t)$ of the class 6mm; on tensors without symmetry, the extremes at least as good as the 40 962
+directions of a finer sphere and as 4000 random directions within 3 degrees of their own;
+the plane moduli against the plane strain closed forms and `directional_modulus`; the
+surfaces written as .vtp, .vtu and .ply and read back (by VTK where it is installed); the
+stiffness of a laminate homogenized by FFT, its moduli along the axes those of its
+engineering constants; the figures and the command `morphogen directional`.
+
+## 195. The espresso puck: a tamped bed of ground coffee and the flow through it (`models.coffee`, `homogenization.packed_beds`)
+
+**Grains.** Ground roasted coffee has a bimodal law of sizes (laser diffraction): coarse
+grains, broken until they pass the burrs, whose volume distribution peaks near 300 to 400 um
+for espresso grinds, and fines, fragments of the cell walls below 100 um, whose peak lies at 25
+to 50 um, the size of the cells (Cameron et al. 2020, Fig. 2; Mo et al. 2023, Table 1: 27.5
+and 29.2 % of the volume below 100 um, Sauter diameters of 90.1 and 81.0 um). The model
+draws equivalent diameters $d$ from a law for each family, by number, until the spheres of
+their volumes fill the shares $(1 - w)\phi V$ and $w\phi V$ of the box ($w$ the share of the
+fines, $\phi$ the solid fraction). An irregular grain is a convex polyhedron, the hull of
+random points of the surface of an ellipsoid of relative axes $(1, u, v)$, $u, v$ uniform in
+$[\beta, 1]$, centred on its centroid and scaled to the volume $\pi d^3/6$; a realization draws
+a few such shapes and turns each grain at random.
+
+**Tamping.** The compaction of a powder in a die follows Kawakita & Lüdde (1971): the volume
+falls by $C = (V_0 - V)/V_0 = abP/(1 + bP)$ under the pressure $P$, $a$ the largest fall and
+$1/b$ the pressure of half of it, so that the solid fraction of a bed poured at $\phi_0$ is
+$\phi(P) = \phi_0/(1 - C)$, and the pressure of a fraction is $P = C/(b(a - C))$ with $C = 1 -
+\phi_0/\phi$, up to $\phi_0/(1 - a)$. No fit of the law to ground coffee was found: the
+defaults $\phi_0 = 0.4$, $a = 0.35$, $b = 0.05$ kPa$^{-1}$ are assumptions, which give $\phi =
+0.517$ under the 98 N of the tamp of Cameron et al. (2020) on a basket of 58 mm (37 kPa). A
+swelling of 15 % of the diameter would raise it to $0.517 \times 1.15^3 = 0.79$ without the
+flattening of the contacts, near the solid fraction of 0.8272 that Cameron et al. (2020) take
+for the packed bed (after Moroney 2016). The coarse grains are packed to $(1 - w)\phi$ by
+hard-particle Monte Carlo (§176), then the fines are added one after another, the largest
+first, each where it overlaps no grain: two lists of cells, the large ones of the coarse
+grains and the small ones of the fines, keep the tests local whatever the ratio of their sizes.
+
+**Fines migration.** The fines that the water carries towards the filter (Ellero & Navarini
+2019) are graded along the axis $z$ of the puck: each fine draws its height from the density
+$\lambda e^{-\lambda t}/(1 - e^{-\lambda})$, $t = z/H$ from the outlet, $\lambda = \ln R$ for the
+ratio $R$ of their number densities at the outlet and at the inlet, and its trial positions
+stay within an eighth of the puck of that height (reflected at its faces), so that the fines
+keep their profile where they crowd; the share of the fines in the lower half is $(1 -
+e^{-\lambda/2})/(1 - e^{-\lambda}) = \sqrt R/(1 + \sqrt R)$, less a correction of order
+$\lambda w^2/24$ for the slabs of width $w = 1/8$. A fine that finds no room there is placed
+where there is room (counted in the summary). Micro-tomographies of spent capsules show the
+opposite gradient of porosity after extraction, more porous at the outlet, which Mo et al.
+(2023) relate to the erosion of the grains: the migration is an option, not a law.
+
+**Swelling.** Water swells the grains by about 15 % of their diameter within four minutes
+(Hargarten, Kuhn & Briesen 2020); other measurements saw no swelling within ten minutes (Maille
+et al. 2021). The model scales each grain about its centre by $1 + s$, the bed confined: the
+grains in contact overlap, and the solid fraction lies between $\phi$ and $\phi(1 + s)^3$.
+
+**Percolation.** Darcy's law through a bed of height $H$ under the pressure drop $\Delta P$
+gives the filtration velocity $q = k\Delta P/(\eta H)$ and the flow rate $Q = qA$; the defaults
+are those of an espresso, 9 bar (Cameron et al. 2020), a bed of 8.4 mm and water of 0.315 mPa
+s (Grudeva, Moroney & Foster 2026, Table 1), a basket of 58 mm (an assumption). The
+permeability of a realization is that of the lattice Boltzmann method on its voxels (§67,
+`homogenization.flow`), compared with Kozeny and Carman's, $k = \epsilon^3/(5S_V^2)$ with the
+measured porosity $\epsilon$ and area of the walls of the pores per unit volume $S_V$ (Carman
+1937; for spheres $k = \epsilon^3 d^2/(180(1 - \epsilon)^2)$). The measured permeabilities of
+coffee beds are $10^{-14}$ to $10^{-13}$ m$^2$ (Corrochano et al. 2015); Mo et al. (2023) find
+$5.5 \times 10^{-13}$ m$^2$ on micro-tomographies of a capsule and a porosity of 0.17. The flow
+of an espresso, near 40 g in 30 s, asks less: $k = Q\eta H/(A\Delta P) \approx 2 \times
+10^{-15}$ m$^2$, the gap that swelling, the compaction of the bed by the flow and its inertia
+leave open.
+
+**Localization.** With the voxels of the pores sorted by their axial velocity $v$, $F(f)$ is
+the share of the flux carried by the fastest fraction $f$ of the pore volume. For a plug flow
+$F = f$; between two plates ($v \propto 1 - s^2$), $F = \tfrac32 f - \tfrac12 f^3$, so that the
+fastest tenth carries 0.1495 of the flux and half of it passes through $2\cos 80° = 0.347$ of
+the pores; in a tube ($v \propto 1 - \rho^2$), $F = 2f - f^2$, 0.19 and $1 - 1/\sqrt2$. The Gini
+coefficient $2\int_0^1 F\,df - 1$ is 0, $1/4$ and $1/3$; the participation number of the
+kinetic energy $e \propto |v|^2$, $(\sum e)^2/(N\sum e^2)$ (Andrade et al. 1997), is 1, $7/10$
+($\langle(1 - s^2)^2\rangle^2/\langle(1 - s^2)^4\rangle = (8/15)^2/(128/315)$) and $5/9$. The
+channelling index of a bed is $F(0.1)$.
+
+**Extraction.** After Cameron et al. (2020), the water of the pores (porosity $\epsilon$)
+carries the solubles at the concentration $c$, $\epsilon\,\partial_t c + q\,\partial_z c =
+\sum_i b_iG_i$, each family of spherical grains of radius $a_i$ and fraction $\phi_i$ of the bed
+($b_i = 3\phi_i/a_i$) holding the concentration $c_{s,i}$, which diffuses in it ($D_s$) and
+leaves its surface at the rate $G_i = k\,c_{s,i}(c_{s,i} - c)(c_{sat} - c)$, with the constants
+fitted by Cameron et al. (2020, Eq. 28), $D_s = 6.25 \times 10^{-10}$ m$^2$/s and $k = 6 \times
+10^{-7}$ m$^7$ kg$^{-2}$ s$^{-1}$, $c_{sat} = 212.4$ kg/m$^3$ (their tables, quoted by Lee et al.
+2022) and $c_{s,0} = 310$ kg/m$^3$ (Grudeva, Moroney & Foster 2026); the density of the dry
+grains, 1000 kg/m$^3$, is an assumption that bounds the yield by $c_{s,0}/\rho = 0.31$, near
+the upper limit of about 30 % of Cameron et al. (2020). The bed is cut into finite volumes along
+$z$ (upwind) and each grain into spherical shells, the system integrated by a backward
+differentiation formula. Without flow, a bed rich in solubles ($\phi c_{s,0} > c_{sat}$, with
+$\epsilon + \phi = 1$) saturates its water and keeps $(\phi c_{s,0} - \epsilon c_{sat})/\phi$ in
+its grains.
+
+Validated in `tests/test_food_particles.py`: Kawakita's law at zero and infinite pressure, at
+half its fall, and its inverse; dry beds of irregular grains without overlap, the fractions of
+the coarse grains and of the fines within their last grain, the porosity of the voxels that of
+the exact volumes, the exact specific surface within 3 % of the closed form (the mean area of
+the polyhedra by 2000 hulls); dilute fines of profiles $R = 1$ and $4$ in the lower half within
+four standard deviations of $\sqrt R/(1 + \sqrt R)$, their bands near the exponential; swollen
+grains of volumes $(1 + s)^3$ times the dry ones, overlapping, their fraction between $\phi$
+and $\phi(1 + s)^3$; Kozeny-Carman for spheres and Darcy's law and its inverse; the
+localization of the Poiseuille flows between plates and in a tube against the closed forms
+above, and of the lattice Boltzmann flow of a slit against the parabola at its nodes; a dense
+packing of spheres (porosity 0.45) whose lattice Boltzmann permeability lies within 20 % of
+Kozeny and Carman's; the mass balance of the extraction and the saturated equilibrium without
+flow.
+
+## 196. The starchy endosperm of wheat: starch granules in cells (`models.wheat`)
+
+**Granules.** Wheat starch has two populations of granules: A-type granules, lenticular and
+larger than about 10 um, and B-type granules, near-spherical and smaller, which are more than
+90 % of the granules by number but less than 30 % of the starch by volume (McNelly et al. 2024,
+who cite Kamble et al. 2023 and Lindeboom et al. 2004). For the cultivar Claire, the volume
+distributions measured with a Coulter counter are a normal law of mean 20.8 um and variance
+33.2 um$^2$ for the A-type granules and a log-normal law of parameters $\mu = 1.905$, $\sigma =
+0.388$ for the B-type ones, 22.2 % of the starch (McNelly et al. 2024, Tables 1 and 2). The
+model's laws are by number: the log-normal law of the volume becomes, by number, the
+log-normal law of parameters $\mu - 3\sigma^2$ and $\sigma$ (mean 4.6 um, standard deviation
+1.9 um); for the A-type granules a normal law of location 16 um and scale 5.5 um truncated to
+$[10, 35]$ um has the mean by volume $E[d^4]/E[d^3] = 20.8$ um. The share of the B-type
+granules by number is then
+
+$$\frac{w/E_B[d^3]}{(1 - w)/E_A[d^3] + w/E_B[d^3]} = 0.92, \qquad w = 0.222.$$
+
+An A-type granule is a lens of rim radius $r$ and half thickness $c = \alpha r$, two caps of
+the sphere of radius $R = (r^2 + c^2)/2c$, of volume $2\pi c^2(3R - c)/3$ and area $4\pi Rc$; the
+thickness over the rim diameter $\alpha$ is an assumption (0.35). The specific surface of the
+starch is $S_V = 6\phi\,((1 - w)\psi E_A[d^2]/E_A[d^3] + wE_B[d^2]/E_B[d^3])$, $\psi$ the area of
+the lens over that of the sphere of its volume.
+
+**Cells.** The cells of the endosperm are the Voronoi cells of germs placed at random at least
+$0.6(V/n)^{1/3}$ apart, $n$ the number of cells of the equivalent diameter `cell_size`; the
+walls are the points within half of their thickness of a face between two cells. The faces of
+each cell are the bisectors with the germs, or their periodic images, that share a ridge of
+the Voronoi tessellation of the 27 copies of the germs. A granule is inside its cell when its
+support function $h$ stays below each face moved inwards by half a wall, $n\cdot(x_c - g) +
+h(n) \le d - t/2$ for the faces $n\cdot(x - g) \le d$ of the cell of the germ $g$. The cell
+size and the wall thickness of the defaults are assumptions.
+
+**Placement.** The A-type granules form early in the development of the grain, the B-type ones
+later (McNelly et al. 2024). The A-type granules are placed at a reduced scale inside the
+cells (random sequential addition, each in the cell of its centre; a granule that finds no
+room is tried again smaller), then moved, turned and grown by hard-particle Monte Carlo (§176),
+a move rejected when it brings a granule into contact with another or across a face of its
+cell, the growth limited by the smaller of the clearance to the neighbours and the room in the
+cell. The B-type granules are then placed small in the space left and grown among the fixed
+A-type ones, each in its cell; two lists of cells keep the tests local. A granule jammed short
+of its size keeps the scale it reached (the summary gives the smallest of each population), so
+that the starch of a realization can fall short of its fraction when the cells are small for
+the granules.
+
+**Matrix and pores.** In a vitreous endosperm the protein fills the space between the
+granules and the walls. In a mealy endosperm the matrix recedes from the points farthest from
+the granules and the walls: the pores are the points of the matrix whose distance to both
+exceeds a coating $t$, $t$ the quantile of the distances of random points of the matrix that
+gives the porosity (the distance to a granule is its implicit function, exact for the spheres
+and a lower bound near the lenses, §176). A share of the granules, debonded, is separated from
+the matrix by an air gap of a thickness, the weak adhesion of starch to protein in soft
+wheats; the gaps add to the air spaces.
+
+**Stiffness.** The FFT solver gives the stiffness of a voxel image of the endosperm, between
+the bounds of Hashin and Shtrikman of its phases; the air spaces of a mealy endosperm lower
+it, the proxy of the hardness of the grain. The moduli of starch, protein and walls are inputs:
+measured values of the components of wheat are scarce, and those of the examples are
+assumptions; the modulus of a hard wheat endosperm measured in compression is 4.9 GPa once the
+compliance of the instrument is corrected (Delwiche et al. 2012).
+
+Validated in `tests/test_food_particles.py`: granules without overlap, each inside its cell half
+a wall from its faces (their support functions against the planes of the cells); the starch and
+its two populations at their fractions, the share of the B-type granules by number near the
+closed form; a vitreous endosperm without pores, the phases of its voxels those of random
+points; a mealy one at its porosity (random points within 0.005, voxels within 0.01), with its
+debonded granules; the bulk and shear moduli by FFT within the bounds of Hashin and Shtrikman,
+lower for a porosity of 0.1; the defaults, 92 % of the granules B-type by number.
+
+## 197. Chocolate, the chocolate bar and its snap along a groove (`models.chocolate`, `fracture.bending`)
+
+**The microstructure.** Chocolate is a dense suspension of solid particles, sugar crystals, the
+non-fat solids of cocoa and, in milk chocolate, milk powder, in a continuous network of cocoa
+butter; the sugar crystals of a milk chocolate are 10 to 40 µm across, about 20 µm on average,
+the mass refined to 90 % by volume below 33 µm, and micro-aerated chocolates hold bubbles of 38
+µm (sections) to 45 µm (tomography) on average at 10 to 15 % of air (Bikos et al. 2021). A
+recipe gives the mass fractions $m_k$ of sugar, fat (cocoa butter and milk fat), non-fat cocoa
+solids and non-fat milk solids, and their densities $\rho_k$ the volume fractions
+
+$$\phi_k = (1-\phi_a)\,\frac{m_k/\rho_k}{\sum_j m_j/\rho_j},\qquad \rho = \frac{1-\phi_a}{\sum_j m_j/\rho_j},$$
+
+$\phi_a$ the air. The default recipes are assumptions within the minima of Directive
+2000/36/EC (chocolate: 35 % of cocoa solids, 18 % of cocoa butter, 14 % of non-fat cocoa
+solids; milk chocolate: 25 % of cocoa solids, 14 % of milk solids, 25 % of fat; white: 20 % of
+cocoa butter, 14 % of milk solids): dark (70 % cocoa) 30 % sugar, 42 % fat, 28 % cocoa solids;
+milk 45, 31, 6 and 18 % of milk solids; white 45, 33 and 22 % of milk solids (the milk
+chocolate of Bikos et al. holds 44 % of sugar and 27 % of cocoa fat). The densities: sucrose
+1.587 g/cm³; the solid fat 0.92, the non-fat cocoa solids 1.45 and the non-fat milk solids 1.50
+g/cm³ (assumptions). By volume, the dark chocolate is 54.4 % fat, 22.5 % sugar and 23.0 % cocoa
+solids; the milk one 43.1 % fat, 36.3 % sugar, 5.3 % cocoa and 15.4 % milk solids; the white
+one 45.5 % fat, 35.9 % sugar and 18.6 % milk solids.
+
+**The particles.** The bubbles (spheres of their diameters) and the germs of the particles
+(spheres of their equivalent diameters $d_i$ scaled by $c_k$, together filling a third of the
+box) are placed by random sequential addition. Their Laguerre cells, of weights the squared
+radii of the spheres, hold each its sphere (for disjoint spheres the radical plane of two of
+them never cuts either). Each particle is its cell shrunk about its germ by
+$s_i = \min(s_{max}, \lambda_k (v_i/V_i)^{1/3})$, $v_i = \pi d_i^3/6$ and $V_i$ the volume of
+the cell (on random points, 400 per cell), $s_{max} = 0.96$ (a film of fat between any two
+particles) and $\lambda_k$ solved so that the particles of the kind $k$ take exactly
+$\phi_k$; a kind whose cells cannot hold it has its germs enlarged and the packing drawn again.
+A point $x$ of the cell of germ $g$ lies in its particle when $g + (x-g)/s$ lies in the same
+cell; its implicit function is $s$ times the distance of that image to the planes of the cell.
+
+**The bar.** A tablet of squares of side $p$ and thickness $W$, the V-grooves of depth $a$ and
+opening $\omega = 2\beta$ between them on one face. A groove is the wedge of half angle $\beta$
+opened by a disc of radius $r$ (its rounded root): with $u$ the distance to its line in the
+face and $z$ the depth, $w = (a - r) - z$, its signed distance is $u\cos\beta - w\sin\beta - r$
+where $u\sin\beta + w\cos\beta \ge 0$, else $\sqrt{u^2+w^2} - r$. The section of a groove is the
+triangle of its virtual sharp apex at the depth $a' = a + r(1/\sin\beta - 1)$, of area
+$a'^2\tan\beta$, less the part beyond the root circle, $r^2(\cot\beta - (\pi/2 - \beta))$; two
+crossing grooves share a pyramid counted once (integrated over the depth): the volume of the bar
+is exact.
+
+**The snap.** The section across the grooves, turned grooves down, rests on two supports at
+$x_c \pm S/2$ under its lowest face and is pushed by a nose at $x_c$ on its upper face (three
+points) or two at $x_c \pm S_i/2$ (four points), single nodes of the pixels: a support holds the
+vertical displacement (the left one also the horizontal one), a nose imposes the deflection
+$\delta$. The section breaks by the phase-field cohesive zone model of §152 (Wu 2017; Wu &
+Nguyen 2018) on bilinear pixels, its boundaries smoothed by the partial volumes of the pixels
+(the modulus, strength and toughness of a pixel scaled by its solid fraction):
+
+$$\Pi = \int (\omega(d) + k)\,\psi(\varepsilon)\,dA + \int \frac{G_c}{\pi}\left(\frac{2d - d^2}{\ell} + \ell|\nabla d|^2\right) dA,\qquad \omega = \frac{(1-d)^2}{(1-d)^2 + a_1 d(1 - d/2)},\quad a_1 = \frac{4 E G_c}{\pi \ell f_t^2},$$
+
+the damage driven by the history of $\langle\sigma_1\rangle_+^2/2E$ of the undamaged stress, bound
+to $d_n \le d \le 1$, each step solved by alternate minimization until the damage moves less
+than $10^{-3}$ (the displacement by a sparse direct solver, the damage by projected Newton on its
+free nodes). Within $4\ell$ of the supports and two pixels of the noses nothing breaks. The
+closed forms that bracket the breaking force $F$ (per unit width) of a groove of depth $a$ in a
+bar of depth $W$: the net section at the strength, $M = f_t (W - a)^2/6$, $F = 4M/(S - S_i)$
+($S_i = 0$ in three points); the groove as a crack, $K_I = \sigma\sqrt{\pi a}\,F(a/W) = K_c$,
+$\sigma = 6M/W^2$, $K_c = \sqrt{E' G_c}$, $E' = E/(1-\nu^2)$ in plane strain, with
+$F = 1.122 - 1.40r + 7.33r^2 - 13.08r^3 + 14.0r^4$ in pure bending (Tada, Paris & Irwin 2000,
+$r \le 0.6$) or the factor of the three-point bend specimen of span $4W$ (Srawley 1976); the
+beam of Timoshenko for the stiffness, $\delta/F = S^3/(48E'I) + S/(4\kappa GA)$ (three points),
+$a^2(3S - 4a)/(12E'I) + a/(2\kappa GA)$ under the noses (four points, $a = (S - S_i)/2$). A
+V-notch of opening $\omega$ concentrates the stress as $r^{\lambda - 1}$, $\lambda$ the root in
+$[1/2, 1]$ of $\sin(2\lambda\alpha) + \lambda\sin 2\alpha = 0$, $2\alpha = 2\pi - \omega$
+(Williams 1952): $\lambda = 1/2$ for a crack, the toughness governs; $\lambda = 1$ for a flat
+face, the strength governs; 0.5122 at 60°, 0.5445 at 90°, 0.6157 at 120°.
+
+**Checked** (`tests/test_food_tissues.py`). The recipes: their fractions against the formula,
+the minima of the Directive. A milk chocolate aerated at 10 % (sugar crystals of 8 µm, cocoa 3,
+milk 6, bubbles 16 in a periodic box of 60 µm): the three kinds of particles at their fractions
+to $10^{-9}$ (the volumes of the cells estimated on random points, within a few $10^{-4}$), the
+bubbles the closest count; the voxels of 0.94 µm within 0.006 of every fraction; the mean
+equivalent diameters those of the laws within 10 %; every point of a particle of the kind of its
+cell; the bubbles whole; the implicit functions of the five phases partition the points as the
+phases do. The groove: its distance on its axis, beside it and below its root, the rounded root
+at its depth. The volume of a bar of 3 × 2 squares with rounded grooves against $10^6$ random
+points to 0.03 %; its section of the grooves at their depth. The beam of pixels in four-point
+bending: its stiffness that of Timoshenko within 1 % and the stress of its face in tension
+between the noses that of Navier within 1 % (supports of several nodes clamp the beam: 22 %
+stiffer, hence single nodes). A beam of depth 8 notched to half its depth by a slit one pixel
+wide ($E = 450$, $\nu = 0.4$, $f_t = 1$, $G_c = 0.01$, Irwin's length $l_{ch} = E G_c/f_t^2 =
+4.5$, pixels of 0.5, $\ell = 1$): a straight crack from the notch; the peak force 0.75 of that of
+the notch as a crack (the process zone lengthens the crack: the size effect of quasi-brittle
+beams), above the net section at the strength; the energy of the crack 1.20 times $G_c (W - a)$,
+the bias $1 + h/2\ell = 1.25$ of linear elements at most. A bar of 4 mm snapped at its middle
+groove, a deeper groove at a lower force.
+
+**The snap of a bar** (`examples/food_tissues.py`; the tablet of the template
+`food_chocolate_bar`: squares of 20 mm, 8 mm thick, grooves rounded by 0.25 mm; three-point
+bending of span 60 mm centred on the middle groove; pixels of 0.25 mm, $\ell = 0.5$ mm; plane
+strain; the chocolate of `CHOCOLATE`: a milk chocolate at 20 °C of 450 MPa and 9 J/m² (Bikos et
+al. 2021, at 0.2 mm/s), $\nu = 0.45$ and $f_t = 2$ MPa (assumptions), $l_{ch} = 1.0$ mm). The
+force per mm of width:
+
+| groove | net section (strength) | groove as a crack | phase field | crack energy / $G_c (W-a)$ |
+|---|---|---|---|---|
+| 2 mm, 90° | 0.800 N/mm | 0.592 N/mm | 0.509 N/mm | 1.04 |
+| 3 mm, 90° | 0.556 | 0.430 | 0.380 | 1.07 |
+| 4 mm, 90° | 0.356 | 0.302 | 0.268 | 1.06 |
+| 3 mm, 60° | 0.556 | 0.430 | 0.363 | 1.08 |
+| 3 mm, 120° | 0.556 | 0.430 | 0.421 | 1.06 |
+| 3 mm, 90°, 15 % of bubbles of 1 mm | 0.556 | 0.430 | 0.222 | |
+
+Every crack starts at the root of the middle groove and crosses the net section within a pixel
+of its axis (tortuosity 1.06 to 1.12). The breaking force falls with the depth of the groove,
+0.86 to 0.88 of that of the groove as a crack: at a depth of 2 to 4 mm and $l_{ch} = 1$ mm the
+groove of 90° acts nearly as a crack, its process zone lengthening it. A sharper groove (60°) breaks 4 % below the groove of 90°, a wider one (120°) 11 % above: the exponent of the stress at the root, 0.512, 0.545 and 0.616, measures how much of a crack the groove is. The bubbles
+(the section of a bar filled with bubbles of 1 mm at 15 %, holes through the section in plane strain) halve the stiffness of the section, lower the breaking force by 42 % and deflect the crack 0.75 mm from the axis of the groove, as the cracks of aerated chocolates are tortuous (Bikos et al. 2021). The measured toughness and modulus are those of a rate of loading
+(Bikos et al. 2021: $G_c$ from 8 to 12 J/m² between 0.02 and 2 mm/s, lower in aerated
+chocolates); the strength is an assumption, and the bar is elastic until it breaks (chocolate
+yields in compression near 1.5 to 2.5 MPa at 20 °C, Bikos et al. 2021).
+
+## 198. The parenchyma of fruits: cells, air spaces and stone cells (`models.fruit`)
+
+**The tissue.** The cortex of apple holds 23.0 % of air and that of pear 5.1 % ('Jonagold' and
+'Conference', synchrotron tomography of Verboven et al. 2008). The voids of apple are large and
+irregular, often larger than the cells, of lysigenous origin, and form an incompletely connected
+network whose long voids run radially; those of pear are small channels of triangular to
+polygonal concave sections, of schizogenous origin, a continuous network around every cell, but
+between the groups of brachysclereids (stone cells, strongly lignified, that stop growing),
+around which the cells grow radially (Verboven et al. 2008). The cells of the apple cortex grow
+from about 50 µm at the periphery to 300 µm inside, radially elongated in radial columns (Khan
+& Vincent 1990). Herremans et al. (2015) measured the cells and voids of four cultivars in 3D,
+and Mebatsion et al. (2006) modelled fruit tissues by tessellations.
+
+**The cells.** Germs placed by random sequential addition (spheres of the equivalent diameters
+$d_i$ of the cells, scaled to fill 0.3 of the box) in the preimage of the box by the stretch
+$A = \mathrm{diag}(t)$, $t = e^{2/3}$ along the radial axis and $e^{-1/3}$ across ($e$ the
+elongation, a map that keeps volumes); the cells are the images of their Laguerre cells (weights
+the squared radii). A point $x$ lies in the cell $i$ of least power distance $p_i(y) = |y -
+g_i|^2 - w_i$ of $y = A^{-1}x$, at the distance $(p_j(y) - p_i(y))/(2|A^{-1}(g_j - g_i)|)$ of
+the face shared with the cell $j$, in the space of the tissue.
+
+**The air spaces.** Each cell is opened by a ball of radius $\rho$: near an edge, with $d_1 \le
+d_2$ the distances to the two nearest faces, $c = m_1\cdot m_2$ the cosine of the angle of their
+inward normals and $\delta_k = \rho - d_k$, the distance to the cell eroded by $\rho$ is
+$\sqrt{(\delta_1^2 - 2c\,\delta_1\delta_2 + \delta_2^2)/(1-c^2)}$ when both multipliers
+$G^{-1}\delta$ ($G$ the Gram matrix of the normals) are positive, $\max(\delta_1, \delta_2,
+0)$ otherwise; the function of the opened cell is that distance less $\rho$, and $-d_1$ in the
+eroded cell. Three cells meeting along an edge at 120° leave a channel whose section is the
+concave triangle of three arcs of radius $\rho$, of area $(\sqrt3 - \pi/2)\rho^2$, a Plateau
+border. A share of the porosity is taken by cavities, whole cells emptied at random; $\rho$ is
+solved by bisection so that the air takes the porosity (on $1.2\cdot10^5$ random points). The
+walls are the layers of half the wall thickness inside the opened cells, each cell holding its
+half of the wall it shares; the stone cells are not rounded (no air between them) and their
+walls are thick.
+
+**Closed forms.** Hexagonal prisms (germs on a triangular lattice of spacing $s$) rounded by
+$\rho$ leave two channels per hexagon of area $\sqrt3 s^2/2$: the porosity
+$4(\sqrt3 - \pi/2)\rho^2/(\sqrt3 s^2)$; along the prisms the channels and the cells are in
+parallel, $D_{zz} = \phi D_{air} + (1 - \phi) D_{cells}$. A network of straight channels in all
+directions conducts a third of its porosity, $D \approx \phi D_{air}/3$. The stiffness of a
+turgid tissue: the incompressible contents of the cells stretch their walls rather than bend
+them (Nilsson et al. 1958; Warner, Thiel & Donald 2000). Under an affine isochoric strain
+$\varepsilon$, a wall of normal $n$ stretches by $\varepsilon_m = Q\varepsilon Q$, $Q = I - n
+\otimes n$; its energy $E_w t\,[\nu(\mathrm{tr}\,\varepsilon_m)^2 + (1-\nu)\,\varepsilon_m :
+\varepsilon_m]/2(1-\nu^2)$ per unit area, averaged over isotropic normals ($\langle n_1^2
+n_2^2\rangle = 1/15$) with $t S_V$ the volume fraction of the walls, gives
+
+$$G_w = \frac{7 - 5\nu}{30(1-\nu^2)}\,E_w\,t S_V,$$
+
+an upper bound of the stretching of the walls (the junctions of real cells relax). The turgor
+$P$ puts the walls in tension $N$, with a mean stress of zero, $\tfrac23 N S_V = \phi_l P$
+($\phi_l$ the liquid); membranes of constant tension turned and stretched by a shear carry
+$\sigma_{12} = \tfrac{8}{15} N S_V \varepsilon_{12}$, so that
+
+$$G_P = \tfrac{4}{15} N S_V = \tfrac25 \phi_l P,\qquad E = 3(G_w + G_P)$$
+
+for the incompressible tissue (`turgid_tissue_moduli`).
+
+**Checked** (`tests/test_food_tissues.py`). The opened right corner: a quarter disc of radius
+$\rho$ cut out of it. Hexagonal prisms of spacing 10 rounded by $\rho = 2$: the porosity of the
+closed form within 0.003 ($4\cdot10^5$ random points); the FFT diffusivity along the prisms
+(voxels of 0.25, the air 1, the cells $10^{-4}$) the rule of mixtures within $10^{-3}$, and
+across them less than a fifth of it. Apple (cells of 60 elongated by 1.8 along $x$, 23 % of air,
+half in cavities): the porosity within 0.01 on fresh points; the mean chords of the cells along
+$x$ over those across, the elongation $1.8$ within 25 %. Pear (cells of 40, 5.1 % of air, a
+tenth of stone cells of 15 with walls of 5 in groups of 100): the porosity within 0.006, the
+groups within 0.04 of their fraction, no air between the stone cells, their walls a larger share
+of them than those of the parenchyma. The affine moduli against the mean over $2\cdot10^4$
+normals of a Fibonacci sphere of the energy of the walls, to $10^{-3}$, and of the stress of
+tensed membranes turned by a shear (a central difference), to $10^{-4}$. The templates:
+`food_apple` (cells of 150 ± 40 µm elongated radially by 1.6, walls of 2 µm, 23 % of air, half
+in cavities) and `food_pear` (cells of 70 ± 15 µm, 5.1 % of air, groups of stone cells of 150 µm
+at 8 %); the cell sizes, elongations, walls, shares of cavities and the stone cells are
+assumptions.
+
+**The air and its oxygen** (`examples/food_tissues.py`; oxygen diffusing at $2.0\cdot10^{-5}$
+m²/s in air and $2.0\cdot10^{-9}$ m²/s in water, the walls and the cells taken as water). The
+apple of the template (a cube of 800 µm, voxels of 10 µm): 0.231 of air, 0.99 of it in one
+cluster, $D/D_{air}$ = 0.097 along the radial axis and 0.062 and 0.066 across, against $\phi/3 =
+0.076$: the elongated cells open the radial direction. The pear (a cube of 300 µm, voxels of 2
+µm, which the thin channels need): 0.051 of air, 0.966 of it in one network crossing the cube
+along its three axes, as the continuous network of pear (Verboven et al. 2008), and $D/D_{air}$
+= 0.0162, 0.0158 and 0.0160, 0.93 to 0.95 of the network of straight channels, $\phi/3 =
+0.0171$. The apple of the model is connected where Verboven et al. (2008) saw an incompletely
+connected network: its cavities, whole cells taken at random, and its wide channels meet.
+
+## 199. The coconut endocarp: stone cells, pits and vascular bundles (`models.coconut`)
+
+**The shell.** The endocarp of *Cocos nucifera* is a dense matrix of sclereids crossed by the
+remnants of the vascular bundles, whose sclereid fibres run mainly along the bundles, 0.22 ±
+0.14 mm across by tomography (Schmier, Hosoda & Speck 2020). In the young shell the sclereids
+are hollow cells of elliptic sections about 37 × 17 µm with walls 7 µm thick, channels about 1
+µm across cross the walls between the cells, and the old shell has its lumens mostly filled; the
+bundles are hollow channels of elliptic sections 340 × 140 µm lined by hollow fibres of 20 × 13
+µm, half a millimetre to a millimetre apart; the old shell is 1.74 GPa stiff along the
+meridians and 1.92 GPa along the latitudes in tension (rehydrated), 26.6 and 48.5 MPa strong,
+the young one 0.56 and 0.71 GPa (Gludovatz et al. 2017, Table 1); its peak toughness 3.2 MPa
+m$^{1/2}$ across the latitudes. Palm endocarps of the same kind grade their sclereids across the
+shell (Flores-Johnson et al. 2018).
+
+**The model.** The sclereids are the cells of §198 elongated along the axis of the bundles (the
+meridian), not rounded: each is a lumen beyond half the wall thickness from each face of its
+cell, in a wall. The pairs of neighbouring cells are those whose power distances are equal at a
+point of the segment between their germs that lies in one of them; each pair is joined with a
+probability by a pit canal, the cylinder of the pit diameter about that segment (in the space of
+the tissue), which crosses their shared wall. The bundles are prisms along the axis over ellipses
+of axes $2a$ and $2b$ placed without overlap (random sequential addition of the discs of the
+section scaled by $a/b$) at a fraction of the section: a channel, the ellipse $1 - s/a$ times
+smaller, inside a sheath of fibres ($s$ the sheath thickness along the major axis).
+
+**Closed forms.** The fractions of the bundles: $\pi a b$ each, $(1 - s/a)^2$ of it in the
+channel. A canal crossing a wall of thickness $w$ normally has the volume $\pi d^2 w/4$: $n_p$
+canals per unit volume take about $n_p\pi d^2 w/4$ (more for oblique ones).
+
+**Checked** (`tests/test_food_tissues.py`). Cells of 12 elongated by 2 along the bundles,
+walls of 4, every pair of neighbours joined by a canal of 1.5, bundles of 120 × 60 with sheaths
+of 10 at 0.12 of the section: the sheaths and channels at their exact fractions within 0.005 on
+random points, their sum $n\pi ab$ over the section; at the middle of more than 80 % of the
+shared faces (the point of equal power distances), the canal open; the canals adding 0.5 to 3
+times $n_p\pi d^2 w/4$ to the lumens; the chords of the cells along the bundles twice those
+across within 30 %.
+
+**The stiffness by FFT** (`examples/food_tissues.py`; the template `food_coconut`: the young
+shell, cells of 22 ± 5 µm elongated by 2.2, walls of 14 µm between two lumens, canals of 1 µm,
+bundles of 340 × 140 µm with sheaths of 20 µm at 6.6 % of the section; the prolate cells, the
+pits and the sheaths are assumptions). The tissue alone (a cube of 120 µm, voxels of 2 µm, the canals not resolved): 1.7 % of lumens, near the porosity of about 1 % of the young shell, and $E/E_w$ = 0.965, 0.966 across and 0.978 along the meridians. The shell (a slab of 1500 × 1500 × 100 µm, voxels of 10 µm, the tissue an isotropic phase of $0.970 E_w$, the sheaths as the walls, the channels void; channels 5.17 % and sheaths 1.45 % on the voxels, 5.17 and 1.47 % exact): $E/E_w$ = 0.886 across along the major axes of the bundles, 0.736 along their minor axes, 0.920 along them. Against the young shell (0.56 GPa along the meridians, 0.71 GPa along the latitudes), walls of 0.61 GPa along the meridians and 0.80 to 0.96 GPa across give the moduli measured: soft for lignified walls, which the hydration of the specimens may explain. The model is stiffer along the bundles, while the young shell measured is stiffer along the latitudes, and the larger channels of the old shell run more along the latitudes (Gludovatz et al. 2017): the orientation of the bundles in the specimens is an open question.
+
+## 200. CAD files as the envelope of a part: units, faces and meshes (`io.cad`)
+
+**Reading.** STEP (ISO 10303-21, the protocols AP203, AP214 and AP242), IGES and BREP files
+are read by the OpenCascade kernel that gmsh carries. A STEP file declares its unit of length
+in the global units of its representation context (`SI_UNIT` with the prefix of the metre,
+or a `CONVERSION_BASED_UNIT` such as the inch, which morphoGen reads to report it), an IGES
+file in the units flag of its global section; the reader converts the coordinates to the
+unit asked for during the transfer, exactly. A BREP file has no unit, and a file whose
+declaration is overridden (`file_unit`) is read as written: there the shapes are kept and the
+results scaled (coordinates by $s$, areas by $s^2$, volumes by $s^3$), since a dilation of
+the shapes turns their planes and cylinders into splines (a cylinder then loses 1e-3 of its
+volume). The volumes and areas are the integrals of the kernel on the exact surfaces. The
+trimmed surfaces of an IGES file that bound no solid are sewn, each group of surfaces whose
+boxes touch into the shell of a solid. Solids that touch are cut by each other (the
+fragments of their union): they share the faces of their contact, which are then not on
+the envelope, and their tetrahedra are conforming across them.
+
+**The envelope.** The faces of the solids are triangulated (their largest triangle a
+thirtieth of the diagonal of the box, finer where they curve), each face consistently. The
+faces are oriented together by their shared edges: an edge runs once in each direction on a
+closed oriented surface, so that two faces whose triangles run along a shared edge in the same
+direction have opposite orientations, and a traversal of the graph of the faces flips them
+consistently. A connected shell is then turned outwards when its signed volume
+$\tfrac16\sum_k a_k\cdot(b_k\times c_k)$ is negative, and the shells nested inside another
+(an odd number of shells around them, by the parity of the crossings of a ray) are the
+cavities of its solid, turned inwards of themselves. A triangle mesh (STL, OBJ, PLY, OFF,
+3MF, 3DM) is oriented the same way, triangle by triangle; its faces are the pieces of its
+surface between its edges of dihedral angle above `angle`, split where a piece could not be
+parametrized for remeshing, each outer shell a solid with the shells inside it as cavities.
+Every face of the boundary keeps its number at each reading of the same file with the same
+options, which the boundary conditions name.
+
+**Meshes.** gmsh meshes the solids by tetrahedra (Delaunay, then improved by its
+optimizers, the slivers removed), of size `size` at most and refined to `curvature`
+elements along a turn of a curved face; the middle nodes of the 10-node elements are put on
+the faces of the CAD geometry, so that their edges follow the curved faces (isoparametric
+elements; the ratio of their volume element to that of their straight tetrahedra checked
+positive). The boundary faces of the elements are labelled by the triangles of the faces of
+the kernel, matched by their corners.
+
+**Proprietary formats.** CATIA V5 and SolidWorks export their documents as STEP through their
+automation interfaces (`CATIA.Application`: `Documents.Open`, `ExportData(target, "stp")`;
+`SldWorks.Application`: `OpenDoc`, `SaveAs3` of a copy), which morphoGen drives on Windows
+through the package pywin32.
+
+**Checked** (`tests/test_cad.py`): a box, a cylinder and a plate with a hole made by the
+OpenCascade kernel and read at their exact volumes and areas to 1e-12, their envelopes closed
+and outward; a STEP file in metres read in metres and in millimetres, one in inches, the
+declaration overridden; an IGES file of trimmed surfaces sewn into a cylinder and a box at
+their exact volumes; a BREP file in centimetres; two boxes that touch, named, their contact
+inside, their tetrahedra conforming; the plate meshed by 10-node elements at its volume to
+1e-5, each CAD face covered by the faces of the elements at its area (the sides exactly, the
+hole to 1e-4), the boundary closed (its vector areas summing to zero, their first moment the
+volume); an STL box and a box with a cavity, read with their faces and meshed with the cavity
+left out; a CATPart and an sldprt converted by fake automation objects, the other formats
+refused with what to do.
+
+## 201. Structures with the homogenized behaviour of an architecture (`structures`)
+
+**The homogenized behaviour.** A part made of an architecture whose cells are small before
+the part and before the variations of its strain is computed as a homogeneous medium of the
+effective stiffness of its cell (Bensoussan, Lions & Papanicolaou 1978; Sanchez-Palencia
+1980; Suquet 1987): the cell of the model at its relative density solved under the six unit
+strains with periodic fluctuations (FFT on its voxels or finite elements on its conforming
+mesh, §10, §11), $C_{IJ} = \langle\sigma_I\rangle$ under $E = e_J$ (Voigt order with
+engineering shear strains). With the rotation $g$ of the axes of the cell in the part
+($x' = g\,x$), the stiffness of the part is $C_{ijkl} = g_{pi}g_{qj}g_{rk}g_{sl}C'_{pqrs}$.
+
+**The analysis.** The displacement minimizes $\tfrac12 u^{\mathsf T}Ku - f^{\mathsf T}u$
+over the fields that take their prescribed values; $K$ is assembled on the 4-node or 10-node
+tetrahedra (§11, the curved 10-node elements isoparametric). The loads are consistent: on
+the 3-node or 6-node faces, $f_a = \int N_a\,t\,dA$ for a traction and $f_a = -p\int N_a\,n\,dA$
+for a pressure, the vector area $n\,dA = \partial_1 x\times\partial_2 x\,d\xi$ of the curved
+faces integrated by the rule of Radon (seven points, exact to the degree 5; Radon 1948);
+gravity $f_a = \rho g\int N_a\,dV$ by the conical product rule of Stroud (27 points, degree 5)
+with the Jacobian of the curved elements, so that its resultant weighs the exact volume of
+the elements. A total force on faces is the uniform traction $F/A$ of their area; a
+pressure on a closed curved face has a zero resultant. The prescribed degrees of freedom
+are eliminated, and the six rigid motions of the part must be held (the rank of their values
+at the degrees of freedom held). The compliance is the work of the loads $f^{\mathsf T}u$,
+twice the strain energy when no displacement is prescribed away from zero; the reaction of a
+condition is $Ku - f$ summed over its degrees of freedom.
+
+**Local stresses.** Homogenization localizes as it averages: the strain of the cell is
+$\varepsilon(y) = A(y):E$, with $A$ the strain concentration of its six unit solutions, so
+that the stress of its solid under the macroscopic strain $E$ found at a point of the part
+is $\sigma(y) = \sum_J E_J\,\sigma_J(y)$: the cell solved under that strain, at no further
+cost. The most loaded points are sought among the elements of the largest macroscopic von
+Mises stress (the macroscopic strain of each turned into the axes of the cell), and their
+largest local von Mises stress, its 99th percentile by volume (the stresses at the corners of
+voxels are singular) and its mean are reported, with the ratio to the macroscopic stress and
+the safety factor of the strength of the solid. They hold where the field is uniform over a
+few cells; near the boundary of the part, where its cells are cut, and where the strain varies
+over a cell, they are estimates.
+
+**Checked** (`tests/test_cad_structures.py`): a bar held on three planes of symmetry and
+pulled, exact to round-off with 4-node and 10-node elements (its displacement field, its
+reaction $-\sigma A$, its compliance $\sigma^2V/E$); an orthotropic bar whose axes are turned by
+30 degrees, held on a plane and two points, at the uniform stress of the exact solution and
+at the modulus of its turned axes, $1/E_x = c^4/E_1 + s^4/E_2 + (1/G_{12} -
+2\nu_{12}/E_1)s^2c^2$ (Lekhnitskii 1963), to 1e-9; a cantilever of square section clamped at
+one end and loaded at the other, $L/h = 10$: Euler-Bernoulli's $FL^3/3EI = 4.000$ and
+Timoshenko's $4.031$ (Cowper's $\kappa = 10(1+\nu)/(12+11\nu)$; Cowper 1966), the 10-node
+elements $3.993$, $3.999$, $4.002$ for elements of $h/2$, $h/4$, $h/8$ (towards about $4.005$),
+between the two theories, since the clamped section is held from warping and from its Poisson
+contraction; the 4-node elements locking, $2.12$, $3.38$, $3.80$; at $L/h = 5$, $0.5076$
+between $0.500$ and $0.515$, the shear deflection showing; a pressure on the curved wall of a
+hole of zero resultant, its half pushed by $pA$ to 1e-3; gravity weighing the volume of the
+curved elements to 1e-12; the local stresses of a gyroid cell superposed from its unit
+solutions, against the cell solved under the turned strain, to 1e-5; a cube of 40 mm filled
+with a gyroid sheet of cells of 10 mm at 30 %, at its fraction within 0.015, and with a wall
+of 2 mm at $1 - 0.7\,(36/40)^3$.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -21348,8 +23408,6 @@ See [specification.md](specification.md#14-references). In addition:
   *Comput. Methods Appl. Mech. Eng.* 381, 113822.
 * Walker, H. F., Ni, P. (2011). Anderson acceleration for fixed-point iterations. *SIAM
   J. Numer. Anal.* 49, 1715–1735.
-* Bachmann, F., Hielscher, R., Schaeben, H. (2010). Texture analysis with MTEX — free
-  and open source software toolbox. *Solid State Phenomena* 160, 63–68.
 * Bachmann, F., Hielscher, R., Schaeben, H. (2011). Grain detection from 2d and 3d EBSD
   data — specification of the MTEX algorithm. *Ultramicroscopy* 111, 1720–1733.
 * Britton, T. B., Jiang, J., Guo, Y., Vilalta-Clemente, A., Wallis, D., Hansen, L. N.,
@@ -21703,7 +23761,7 @@ See [specification.md](specification.md#14-references). In addition:
 
 * Berkovich, J. A., Buehler, M. J. (2026). Isotropic failure without symmetry: stochastic
   fracture topology optimization converges on and rivals bioinspired architected materials.
-  arXiv:2611.41498. Code: https://github.com/lamm-mit/crax (Apache 2.0).
+  arXiv:2611.41498.
 * Rockafellar, R. T., Uryasev, S. (2000). Optimization of conditional value-at-risk.
   *J. Risk* 2, 21–41.
 * Wu, J.-Y. (2017). A unified phase-field theory for the mechanics of damage and
@@ -22070,59 +24128,6 @@ See [specification.md](specification.md#14-references). In addition:
 * Torquato, S., Uche, O. U., Stillinger, F. H. (2006). Random sequential addition of hard
   spheres in high Euclidean dimensions. *Phys. Rev. E* 74, 061308.
 
-## 171. Generalized continua: kinematics and elastic laws (`continua.theories`, `continua.elasticity`)
-
-**Kinematics.** A point carries the displacement $u$ and $n_g$ generalized degrees of
-freedom $\varphi$; its *primary gradients* are $G = (\nabla u, \varphi, \nabla\varphi)$ and
-the measures of every theory are linear in them, $M = T\,G$. The theories (Forest 2006,
-tables 2.1 to 2.3; Eringen 1999): Cauchy ($\varepsilon$); Cosserat, the microrotation
-$\Phi$, $e_{ij} = u_{i,j} + \epsilon_{ijk}\Phi_k$ and $\kappa_{ij} = \Phi_{i,j}$;
-microstretch, $\Phi$ and a microdilatation $\xi$, the measures of Cosserat with $\xi$ and
-$\nabla\xi$; microstrain, a symmetric $\chi$, $\varepsilon$, $\varepsilon - \chi$ and
-$K_{ijk} = \chi_{ij,k}$; micromorphic, the full $\chi$, $\varepsilon$, $\nabla u - \chi$ and
-$\nabla\chi$; second gradient, $\varepsilon$ and $K_{ijk} = \varepsilon_{ij,k}$ (form II of
-Mindlin 1964), its strain relaxed by a symmetric field $\psi$ of the corners; and a scalar
-micromorphic variable with its gradient. The Cosserat deformation is the relative
-deformation of a micromorphic continuum of microdeformation $\chi = -\epsilon\cdot\Phi$.
-Every measure is written in space with its full components; plane strain keeps the
-displacement in the plane, the generalized degrees of freedom that plane strain allows
-($\Phi_3$; $\chi_{11}, \chi_{22}, \chi_{12}$ of the microstrain; $\chi_{11}, \chi_{12},
-\chi_{21}, \chi_{22}$; $\chi_{33} = 0$) and no dependence on $z$.
-
-**Laws.** Each isotropic law is its energy written term by term; its matrix $D$
-($W = \tfrac12 M\cdot D\cdot M$) is the Hessian of that energy, exact by polarization,
-$D_{ab} = W(e_a + e_b) - W(e_a) - W(e_b)$, and the finite elements use $T^{\mathsf T} D T$.
-The tables of Forest (2006) carry misprints, found by a symbolic computation of their
-stresses from their energies:
-
-* table 2.1 (Cosserat): the index form omits $\delta_{ij}$, and the term in $\alpha$ is
-  $\alpha\kappa_{kk}\delta_{ij}$ (printed $\alpha e_{kk}$); on the left of the law of the
-  couple stresses $\tilde\mu$ stands for $\tilde m$;
-* table 2.2 (micromorphic, the eighteen constants of Mindlin): the first term of $K$ in
-  $W$ is $A_1 K_{iik}K_{kjj}$ (printed $K_{kkj}$, three indices $k$); with it, the printed
-  double stress $S_{pqr}$ is the derivative of $W$ on its 27 components (on 12 only as
-  printed);
-* table 2.3 (second gradient): $W$ and the plane matrix $[A]$ are exact; the printed
-  $S_{ijk}$ is Mindlin's double stress with the index of the gradient first,
-  $\tau_{ijk} = S_{jki}$, and its terms read $2a_4K_{kji}$ and $a_5(K_{ijk} + K_{ikj})$
-  (printed $K_{kij}$ and $K_{jik}$; as printed it differs from the derivative on 24 of 27
-  components).
-
-The microstretch law is the Cosserat energy plus $\lambda_0\xi\,\mathrm{tr}\,e +
-\tfrac12\lambda_1\xi^2 + \tfrac12 a_0|\nabla\xi|^2$ (Eringen 1990 without his null
-Lagrangian $b_0$); the microstrain law takes the energy of the strain gradient for
-$\nabla\chi$; the simplified micromorphic law of `morphogen.micromorphic` is Mindlin's with
-$b_1 = \lambda_s$, $b_2 = \mu_s + \mu_c$, $b_3 = \mu_s - \mu_c$, $A_3 = a_\lambda$,
-$A_{10} = 2a_\mu$; the simplified second gradient of one length (Altan & Aifantis 1997)
-is $a_2 = \lambda\ell^2/2$, $a_4 = \mu\ell^2$. A law is stable when its energy is positive
-on the measures that its theory produces (the range of $T$).
-
-**Checked** (`tests/test_continua.py`): the Cosserat stresses, the three stresses of
-Mindlin's law (the corrected table 2.2) and the double stress of the second gradient against
-the derivatives of the energies and the plane matrix $[A]$, all to $10^{-15}$; every law
-symmetric and stable in space and in plane strain; the Cosserat deformation equal to the
-micromorphic relative deformation of $\chi = -\epsilon\cdot\Phi$.
-
 * Altan, B. S., Aifantis, E. C. (1997). On some aspects in the special theory of gradient
   elasticity. *J. Mech. Behav. Mater.* 8, 231–282.
 * Eringen, A. C. (1990). Theory of thermo-microstretch elastic solids. *Int. J. Eng. Sci.*
@@ -22131,80 +24136,9 @@ micromorphic relative deformation of $\chi = -\epsilon\cdot\Phi$.
   Springer.
 * Forest, S. (2006). *Milieux continus généralisés et matériaux hétérogènes.* Presses de
   l'École des Mines de Paris.
-* Mindlin, R. D. (1964). Micro-structure in linear elasticity. *Arch. Ration. Mech. Anal.*
-  16, 51–78.
-
-## 172. Mixed elements of generalized continua and their closed forms (`continua.space`, `continua.problem`, `continua.analytical`)
-
-**Elements.** The displacement on the six nodes of quadratic triangles (plane strain) or the
-ten nodes of quadratic tetrahedra, the generalized degrees of freedom on their corners, one
-order lower so that the relative deformations can vanish (as in §50); six-node triangles
-may be curved (isoparametric, the linear functions following the same map); the degree-two
-rules (three and four points). The degrees of freedom are numbered node by node and the
-element matrices $\sum_q w_q B_q^{\mathsf T} T^{\mathsf T} D T B_q$ added in place into the
-sparse pattern of the node graph.
-
-**Conditions.** $U = T_p w + g$: $g$ a macroscopic part, $T_p$ the map of the periodic
-fluctuation (every component of the upper sides takes the unknowns of its translate);
-prescribed degrees of freedom take total values; tractions, couples and double forces by
-Gauss points along the edges, body forces and prestresses at the integration points.
-*Second gradient.* The relaxed strain $\psi$ is tied to $\varepsilon$ by multipliers of the
-same linear space, $\int\rho : (\varepsilon(u) - \psi) = 0$: $\psi$ is the projection of
-$\varepsilon$ on the continuous linear fields (the mixed elements of Shu, King & Fleck 1999
-and Amanatidou & Aravas 2002 relax the gradient the same way), the saddle-point system
-factorized by SuperLU; or a penalty $p(\tfrac12\lambda(\mathrm{tr}\,e)^2 + \mu e:e)$ on
-$e = \varepsilon - \psi$ (Forest 2009). Singular systems are refused (the residual of the
-solution).
-
-**Closed forms.**
-
-* *Sheared Cosserat layer* $0 < y < h$, $u_1(h) = \Gamma h$, $\Phi_3 = 0$ at the walls:
-  $\Phi = -\frac{\tau}{2\mu}\left(1 - \frac{\cosh\omega(y - h/2)}{\cosh\omega h/2}\right)$,
-  $\omega^2 = \frac{4\mu\mu_c}{(\mu + \mu_c)(\beta + \gamma)}$, and the apparent modulus
-  $\tau/\Gamma = \mu/(1 - 2N^2\tanh(\omega h/2)/(\omega h))$, from $\mu$ to $\mu + \mu_c$.
-* *Sheared second gradient layer*, the strain held at the walls: $u'' - \ell^2u'''' = 0$,
-  $\ell^2 = (a_3 + 2a_4 + a_5)/(2\mu)$, the apparent modulus
-  $\mu/(1 - (2\ell/h)\tanh(h/2\ell))$ (as $12\mu\ell^2/h^2$ for thin layers).
-* *Layer of any theory* (`layer_solution`): with $G = Pq' + Qq$ the energy gives
-  $Aq'' + (B - B^{\mathsf T})q' - Cq = 0$ and the tractions $Aq' + Bq$
-  ($A = P^{\mathsf T}HP$, $B = P^{\mathsf T}HQ$, $C = Q^{\mathsf T}HQ$), solved by a
-  Chebyshev collocation (machine precision).
-* *Hole* of radius $a$ in plane strain (Kaloni & Ariman 1967; Mindlin 1963 for $N = 1$):
-  $(3 + F)/(1 + F)$, $F = 8(1 - \nu)N^2/(4 + c^2 + 2cK_0(c)/K_1(c))$, $c = aN/\ell$, $\ell^2 =
-  (\beta + \gamma)/(4\mu)$, $N^2 = \mu_c/(\mu + \mu_c)$. Lale, Zhou & Cusatis (2016) print
-  lengths that vanish with their constants; their table 2 is recovered with these.
-* *Torsion* of a cylinder of radius $r$ (Gauthier & Jahsman 1975; Lakes 1995, eq. 35, whose
-  bracket is unbalanced as printed): $\Omega = 1 + 6(\ell_t/r)^2(1 - \tfrac43\Psi\chi)/(1 -
-  \Psi\chi)$, $\ell_t^2 = \beta/\mu$, $\Psi = 2\beta/(\alpha + 2\beta)$, $\chi =
-  I_1(pr)/(prI_0(pr))$, $p^2 = 4\mu_c/(\alpha + 2\beta)$ (Lakes' constants mapped to these:
-  $\kappa = 2\mu_c$, $\mu_L = \mu - \mu_c$, $\beta_L = \beta - \gamma$, $\gamma_L = \beta +
-  \gamma$, his stresses transposed).
-
-**Checked** (`tests/test_continua.py`):
-
-* a uniform state on a distorted mesh of curved triangles reproduced exactly (the patch
-  test);
-* the sheared Cosserat layer ($\mu = 1$, $\mu_c = 0.5$, $\beta = \gamma = 0.02$, $h = 1$):
-  1.13254, 1.13034, 1.12981 for 8, 16, 32 elements across, against 1.12963 (second order);
-* the layers of the four theories (Cosserat, microstretch, microstrain, Mindlin's
-  micromorphic with all its constants) along $x$ and $y$ against their spectral solutions:
-  tractions and profiles within $2\cdot10^{-3}$ at 16 elements, second order; the same on
-  tetrahedra;
-* the second gradient by multipliers ($a_4 = 0.01$, $h = 0.1$): 13.366, 13.240, 13.209
-  against 13.199 (second order); by penalties of 10², 10³, 10⁴ times the Cauchy stiffness
-  ($h = 0.3$, 64 elements): 2.4975, 2.5195, 2.5218 against 2.5216; on tetrahedra within 1 %;
-* the hole: its concentration on a quarter plate of 40 radii, over that of the classical
-  plate of the same mesh (3.0045), within $7\cdot10^{-4}$ of the formula for $\ell/a$ = 0.3,
-  1, 3 and $N^2$ = 0.2, 0.5, 0.99 (2.2837 against 2.2851 for $\ell = a$, $N^2 = 0.5$);
-  the formula against exact fields to $10^{-10}$;
-* the torsion: a slice of a cylinder of tetrahedra, periodic along its axis and twisted with
-  its microrotation, 2.7483 against 2.7451 (and 1.7818 against 1.7804) at ten rings; the
-  formula against exact fields to $10^{-10}$.
 
 * Amanatidou, E., Aravas, N. (2002). Mixed finite element formulations of strain-gradient
   elasticity problems. *Comput. Methods Appl. Mech. Eng.* 191, 1723–1751.
-* Forest, S. (2009). Micromorphic approach for gradient elasticity, viscoplasticity, and
-  damage. *J. Eng. Mech.* 135, 117–131.
 * Gauthier, R. D., Jahsman, W. E. (1975). A quest for micropolar elastic constants.
   *J. Appl. Mech.* 42, 369–374.
 * Kaloni, P. N., Ariman, T. (1967). Stress concentration effects in micropolar elasticity.
@@ -22220,91 +24154,18 @@ solution).
 * Shu, J. Y., King, W. E., Fleck, N. A. (1999). Finite elements for materials with strain
   gradient effects. *Int. J. Numer. Methods Eng.* 44, 373–391.
 
-## 173. Homogenization towards and from generalized continua (`continua.homogenization`)
-
-The schemes of Forest (2006, figure 5.1) link a local medium to a global one by asymptotic
-methods, polynomial expansions or variational estimates (§175). On periodic cells:
-
-**Generalized local media, Cauchy global medium** (`effective_stiffness`). The fluctuations
-of $u = Ex + w$ and of the generalized degrees of freedom periodic, their means free; the
-stiffness from the energies, $C_{ab} = U_a^{\mathsf T}KU_b/|Y|$. This is the scheme HS1 of
-Forest (2002) for micromorphic constituents (lengths of the order of the cell): the
-effective medium is a Cauchy medium whose moduli depend on the ratio of the lengths to the
-cell. Small lengths give back the classical cell only when the elements resolve them: a
-continuous microrotation cannot follow the jump of the rotation at an interface (with
-$\mu_c = 0$ the microrotation decouples and the classical cell is exact).
-
-**Cauchy local medium, second gradient global medium** (`strain_gradient`). The two-scale
-expansion $u = U + N^1 : \nabla U + N^2 \vdots \nabla\nabla U$ (Bakhvalov & Panasenko 1984;
-Boutin 1996; Smyshlyaev & Cherednichenko 2000), its correctors periodic:
-$\mathrm{div}(C : (I + \nabla N^1)) = 0$, $C^h = \langle C:(I + \nabla N^1)\rangle$, then for
-each component of the strain gradient $K_{klr}$ the periodic $N^2$ of
-$\mathrm{div}(C : (\nabla N^2 + N^1\otimes e_r)) + (\sigma^{(kl)}_{\cdot r} - C^h_{\cdot rkl}) = 0$,
-a problem with a prestress and a body force that vanish in a homogeneous cell. The micro
-strain of the macroscopic field $\bar E(y) = E + Ky$ is $\sum_a\varepsilon^{(a)}\bar E_a(y) +
-\{N^1\cdot K\} + \varepsilon(N^2K)$ and the energy of the cell, less that of the homogenized
-medium under the same field, $\tfrac12 E:C^h:E + E\,B\,K + \tfrac12 K\,A\,K$ (in the plane
-the six components $K_{111}, K_{112}, K_{221}, K_{222}, K_{121}, K_{122}$, the matrix $[A]$ of
-table 2.3 by `table()`, the nearest isotropic law by `isotropic_fit()`). Quadratic
-conditions alone leave $C^h\langle yy\rangle$ in $A$ for a homogeneous cell (Forest &
-Trinh 2011; Yvonnet, Auffray & Monchiet 2020); here it vanishes. Along the normal of a
-laminate $A = (M^h)^2\langle y^2/M\rangle - M^h\langle y^2\rangle$ ($M = \lambda + 2\mu$): it
-does not depend on the origin of the moments in a centrosymmetric cell, but changes sign
-between the cell centred on the soft layer and the one centred on the hard layer, which tile
-the same laminate. The moduli are those of a cell (Auffray, Bouchet & Bréchet 2010).
-
-**Generalized local media, generalized global media** (`generalized_cell`).
-
-* `method="periodic"` (Forest, Dendievel & Canova 1999, lengths of the order of the cell):
-  $u = \nabla U\,x + v$, $\varphi = \bar\varphi + \nabla\bar\varphi\,x + \psi$, $v$ and $\psi$
-  periodic, $v$ held at one node and $\psi$ of zero mean (Lagrange multipliers), the energy a
-  quadratic form $H$ of $(\nabla U, \bar\varphi, \nabla\bar\varphi)$ that contains the
-  averaging rule $M = \langle\mu + (\epsilon\sigma)\otimes x\rangle$ and the couplings. The
-  article holds the microrotation at one node: in the limit of fine meshes that point leaves
-  the relative rotation free (the couple modulus of their cell, below, falls as the mesh is
-  refined), hence the mean. For a homogeneous cell the curvature moduli exceed those of the
-  material by an energy of the relative rotation of the linear microrotation against the
-  periodic displacement, that grows as the square of the size of the cell when it is small
-  against the lengths (the analogue of the quadratic conditions of the strain gradient).
-* `method="asymptotic"` (the scheme HS2 of Forest 2002, lengths of the order of the
-  structure, for every theory): the displacement fluctuation under $\nabla U$ and
-  $\bar\varphi$ with the generalized degrees of freedom uniform, then the fluctuation of
-  the generalized degrees of freedom under $\nabla\bar\varphi$ with the energy of their
-  gradients alone (of zero mean); no coupling between the blocks. Forest (2002) prints the
-  relative stress of this scheme without its identity term.
-
-**Checked** (`tests/test_continua_homogenization.py`):
-
-* homogeneous cells: $A = 0$ and $B = 0$ to $10^{-12}$; the asymptotic scheme gives back the
-  law; the periodic one too, but the curvature block, whose excess falls from 0.0165 to
-  0.0043 from a cell of 0.5 to one of 0.25 ($\mu = 0.7$, $\mu_c = 0.3$, $\beta = 0.02$,
-  $\gamma = 0.01$);
-* the laminate (soft $\lambda = 1$, $\mu = 0.5$; hard 10 and 5; half and half): $A_{K222}$ =
-  $-0.185950$ centred on the soft layer, $+0.185950$ on the hard one, the closed form to
-  $10^{-9}$, no coupling; the asymptotic curvature moduli of a Cosserat laminate the
-  arithmetic mean of $\beta + \gamma$ along the layers and the harmonic one across them;
-* the Cauchy cell equal to the solver of the plane (`homogenization.plane`) to $10^{-9}$;
-  Cosserat cells of growing lengths stiffer, monotonically;
-* the plane cell of Forest, Dendievel & Canova (1999, section 4.1: square inclusions, $f$ =
-  60 %, $\ell_c$ = 0.6 and 1.2 mm): the curvature modulus of the asymptotic scheme 88 814
-  MPa mm² against their 88 810; the two schemes agree on $D_{1111}$ = 175 030 and on
-  $(D_{1212} + D_{1221})/2$ = 45 930 to 45 980 MPa (their 159 930 and 42 365; the classical cell of the
-  same mesh gives 172 260); the couple modulus $(D_{1212} - D_{1221})/2$ about 39 600 MPa
-  against their 22 415, and 14 880, 12 810, 11 320 on meshes of 6, 12, 24 elements across the
-  inclusion with the microrotation held at one node.
-
 * Auffray, N., Bouchet, R., Bréchet, Y. (2010). Strain gradient elastic homogenization of
   bidimensional cellular media. *Int. J. Solids Struct.* 47, 1698–1710.
 * Bakhvalov, N., Panasenko, G. (1984). *Homogenisation: Averaging Processes in Periodic
   Media.* Kluwer (English edition 1989).
 * Boutin, C. (1996). Microstructural effects in elastic composites. *Int. J. Solids Struct.*
   33, 1023–1051.
-* Forest, S. (2002). Homogenization methods and the mechanics of generalized continua, part
-  2. *Theor. Appl. Mech.* 28–29, 113–143.
 * Forest, S., Dendievel, R., Canova, G. R. (1999). Estimating the overall properties of
   heterogeneous Cosserat materials. *Modelling Simul. Mater. Sci. Eng.* 7, 829–840.
 * Forest, S., Pradel, F., Sab, K. (2001). Asymptotic analysis of heterogeneous Cosserat media.
   *Int. J. Solids Struct.* 38, 4585–4608.
+* Forest, S. (2002). Homogenization methods and the mechanics of generalized continua, part
+  2. *Theor. Appl. Mech.* 28–29, 113–143.
 * Forest, S., Trinh, D. K. (2011). Generalized continua and non-homogeneous boundary
   conditions in homogenisation methods. *Z. Angew. Math. Mech.* 91, 90–109.
 * Smyshlyaev, V. P., Cherednichenko, K. D. (2000). On rigorous derivation of strain gradient
@@ -22313,65 +24174,6 @@ the same laminate. The moduli are those of a cell (Auffray, Bouchet & Bréchet 2
 * Yvonnet, J., Auffray, N., Monchiet, V. (2020). Computational second-order homogenization of
   materials with effective anisotropic strain-gradient behavior. *Int. J. Solids Struct.*
   191–192, 434–448.
-
-## 174. Generalized continuum crystal plasticity and the laminate in single slip (`continua.plasticity`, `continua.laminate`)
-
-**Crystals of the plane.** Slip systems at angles to $x$ ($m_s$, $n_s$ turned by +90°), the
-plastic deformation $\sum\gamma_s m_s\otimes n_s$, the resolved shear stress $\tau_s =
-\sigma : m_s\otimes n_s$, Norton's flow $\dot\gamma_s = \langle(|\tau_s| - R)/K\rangle^N
-\mathrm{sign}\,\tau_s$, $R = \tau_c + Hp$. Classical crystals; Cosserat crystals (Forest,
-Cailletaud & Sievert 1997; Cordero et al. 2010): the slips in the non-symmetric deformation,
-the full stress in $\tau_s$, the curvature elastic, $m_{31} = (\beta + \gamma)\kappa_{31}$;
-micromorphic slip (Forest 2009): a scalar $\chi$ with $\tfrac12 H_\chi(p - \chi)^2 +
-\tfrac12 A|\nabla\chi|^2$, $R = \tau_c + Hp + H_\chi(p - \chi)$, the balance $\mathrm{div}(A
-\nabla\chi) = -H_\chi(p - \chi)$; for large $H_\chi$, $|\tau + A\Delta\gamma| \le \tau_c$, the
-gradient of internal variable of Forest (2006, table 2.4). The backward Euler update solves
-the inverted flow rule $|\tau_s| - R = K z_s$, $|\Delta\gamma_s| = \Delta t\,z_s^N$, for the
-systems that slip (found by trials, the others held at $z = 0$), from the rate-independent
-slips: well conditioned for large exponents; its consistent tangent and the derivatives of
-the slips by $\chi$ follow from it.
-
-**The laminate** (Forest & Sedláček 2003; Cordero et al. 2010): a soft channel $|x| < s/2$ in
-single slip ($m = e_1$ normal to the interfaces), hard elastic layers of width $h$, period
-$l$, the mean glide $u_1 = \bar\gamma x_2$. *Cosserat*: $\sigma_{12} = \tau_c$ in the channel,
-$\sigma_{21} = \Sigma$ uniform, $2\beta\Phi'' = \sigma_{12} - \sigma_{21}$ gives $\Phi =
-a_sx^2 + d_s$ and $\Sigma = \tau_c - 4\beta_sa_s$, $\Phi = a_h\cosh\omega_h(x - l/2) + d_h$ in
-the hard layer ($\omega_h^2 = 2\mu\mu_c/(\beta_h(\mu + \mu_c))$), $\Sigma = 2\mu_h(\bar\gamma +
-d_h)$; the continuity of $\Phi$ and $m_{31}$ and the periodicity of $u_2$: a linear system of
-five unknowns. The article prints $\sigma_{21} = \tau_c + 4\beta_sa_s$ in its eqs. 42 to 47,
-the opposite sign of its own eqs. 48 to 52, and drops a factor $1/\omega_h$ in eq. 48.
-*Micromorphic slip* (their microcurl model, identical here): $\chi = a_sx^2 + c$, $\gamma =
-\chi - (A/H_\chi)\chi''$, $\chi = a_h\cosh\omega_h(x - l/2)$ in the hard layer ($\omega_h^2 =
-H_\chi/A$), $\Sigma = \tau_c - 2A_sa_s$. Both harden linearly, $\Sigma = \tau_c + H\langle
-\gamma\rangle$, with $H = 12A_sl/(s^3 + 6s^2\frac{A_s}{A_h\omega_h}\coth\frac{\omega_hh}2 +
-12s\frac{A_s}{H_\chi})$ ($A = 2\beta$, $H_\chi = 4\mu\mu_c/(\mu + \mu_c)$ for Cosserat):
-bounded by $\frac{1 - f_s}{f_s}H_\chi$ for small periods, $12A/(f_s^3l^2)$ for large
-couplings (the curl $H^p$ of Gurtin 2002, whose slip and double traction must vanish at an
-elastic interface). Forest & Sedláček take the symmetric part of the stress in the Schmid
-law, which halves the Cosserat modulus. *Dislocations* (Forest & Sedláček 2003, section 2):
-the isostress bowing $\lambda^2\gamma'' = -\bar\tau/\mu$, $\bar\tau = \mu\bar\gamma/(1 +
-s^3/(12\lambda^2 l))$ below the Orowan stress $1.5\mu b/s$. `size_effect` gives the flow
-stress at 0.2 % of slip against the period, its transition length (the inflection of
-$\log\Sigma$ against $\log l$) and its exponent there.
-
-**Checked** (`tests/test_continua_plasticity.py`, 13 tests, 6 s):
-
-* the consistent tangents and the derivatives by $\chi$ of the update of one and two systems
-  against finite differences ($10^{-10}$); homogeneous shear: the stress at $\tau_c$ plus the
-  overstress $K\dot\gamma^{1/N}$, the slip the rest, in two to three Newton iterations;
-* the Cosserat laminate of Cordero et al. (their figure 3: $\mu$ = 35 000 MPa, $\mu_c$ =
-  10⁶ MPa, $\tau_c$ = 40 MPa, $f_s$ = 0.7, $l$ = 1 µm, $\beta_s$ = 10⁻⁵ MPa mm², $\bar\gamma$ =
-  0.01): $\Phi(0)$, $\Phi(s/2)$, the plateau of the hard layer and $\Sigma$ = 0.00865, −0.00818,
-  −0.00935, 45.50 MPa for $\beta_h$ = 10⁻⁵; 0.00619, −0.00300, −0.00939, 43.00 for 10⁻⁷;
-  0.00328, 0.00310, −0.00943, 40.06 for 10⁻¹¹; their table 3 at 1 µm, $H$ = 6393 MPa and
-  $\Sigma$ = 87.9 MPa; its transition length $2.20\cdot10^{-4}$ mm and exponent −0.465
-  (their text prints $2.24\cdot10^{-5}$ mm; their figures 9 and 10 show $2.2\cdot10^{-4}$);
-  the limits of small periods and of large couplings;
-* the elements of the laminate (a strip graded towards the interfaces, viscoplastic
-  crystals of $K$ = 0.04 MPa, $N$ = 20): $\Sigma$ = 45.548 against 45.495 MPa (the
-  overstress), $\langle\gamma\rangle$ = 0.00870 against 0.00870, $\Phi(0)$ = 0.00869 against
-  0.00865 (Cosserat), $\chi(0)$ = 0.01804 against 0.01800 (micromorphic slip), in less than
-  a second each.
 
 * Cordero, N. M., Gaubert, A., Forest, S., Busso, E. P., Gallerneau, F., Kruch, S. (2010).
   Size effects in generalised continuum crystal plasticity for two-phase laminates.
@@ -22384,811 +24186,186 @@ $\log\Sigma$ against $\log l$) and its exponent there.
 * Gurtin, M. E. (2002). A gradient theory of single-crystal viscoplasticity that accounts for
   geometrically necessary dislocations. *J. Mech. Phys. Solids* 50, 5–32.
 
-## 175. Bounds and estimates of generalized continua (`continua.estimates`)
-
-In the scaling of the scheme HS2 (§173) the force stresses and the gradients decouple, and
-each cell problem minimizes an energy over periodic fluctuations: the uniform field bounds
-the effective law from above (Voigt), the uniform generalized stress from below (Reuss),
-block by block, in the order of quadratic forms (`voigt_reuss`, the inverses on the range
-common to the phases). The gradient of a scalar generalized degree of freedom (the
-microrotation of the plane Cosserat continuum; the micromorphic variable of the slip) is
-homogenized as a conductivity: the bounds of Hashin & Shtrikman (1962), the self-consistent
-estimate of Bruggeman (1935), the estimate of Mori & Tanaka (1973) for inclusions in a
-matrix, and $\sqrt{k_1k_2}$ for a plane mixture of two phases of equal fractions that play
-symmetric roles (Keller 1964; Dykhne 1971).
-
-**Checked** (`tests/test_continua_estimates.py`): the asymptotic cells of Cosserat and
-micromorphic square inclusions between the Voigt and Reuss bounds; the curvature modulus of
-plane Cosserat cells within the bounds of Hashin & Shtrikman and isotropic in the plane; the
-checkerboard on meshes graded towards the corners of its squares: 0.61, 0.22 and 0.085 %
-above Dykhne's value for a contrast of 4 (8, 16 and 32 elements per side of a square); for a
-contrast of 20 the singularity at the corners slows the convergence (13, 8 and 5 %).
-
 * Bruggeman, D. A. G. (1935). Berechnung verschiedener physikalischer Konstanten von
   heterogenen Substanzen. *Ann. Phys.* 416, 636–664.
-* Dykhne, A. M. (1971). Conductivity of a two-dimensional two-phase system. *Sov. Phys.
-  JETP* 32, 63–65.
 * Hashin, Z., Shtrikman, S. (1962). A variational approach to the theory of the effective
   magnetic permeability of multiphase materials. *J. Appl. Phys.* 33, 3125–3131.
-* Keller, J. B. (1964). A theorem on the conductivity of a composite medium. *J. Math. Phys.*
-  5, 548–549.
 * Mori, T., Tanaka, K. (1973). Average stress in matrix and average elastic energy of
   materials with misfitting inclusions. *Acta Metall.* 21, 571–574.
 
-## 176. Convex particles and their clumps: implicit functions, GJK, placement and packing (`models.particles`, `kernels.convex`)
-
-The particles of the models of alloys and of discrete assemblies (§177–§188) are bodies made
-of one convex primitive or a clump of several, each a shape in its own frame,
-$x = c + R\,y$ ($c$ its centre, the columns of $R$ its axes in the sample): a sphere, an
-ellipsoid of semi-axes $(a, b, c)$, a superellipsoid
-$|y_1/a|^p + |y_2/b|^p + |y_3/c|^p \le 1$ ($p \ge 2$: a cuboid rounded at its edges, a box
-as $p \to \infty$), a box, a cylinder (a disc, a rod), a capsule (a needle), a biconvex
-lens (the intersection of two balls of radius $R = (a^2 + c^2)/2c$, of rim radius $a$ and
-half thickness $c$), or a convex polyhedron of a table (the five Platonic solids, the
-cuboctahedron, the truncated octahedron, the rhombic dodecahedron, or one's own),
-stretched by $(a, b, c)$ along its axes. A primitive of a clump is placed in the frame of
-its body ($c_b + R_b o_p$, axes $R_b Q_p$).
-
-**Implicit functions.** Each shape has a function $\varphi$ negative inside, zero on its
-surface and 1-Lipschitz (§11): the signed distance for spheres, boxes, cylinders and
-capsules; for lenses and polyhedra, the largest of the signed distances to the balls and
-half-spaces they are the intersection of (the distance inside, a lower bound outside); for
-ellipsoids and superellipsoids $\varphi = \min(a, b, c)\,(\|y/s\|_p - 1)$, 1-Lipschitz since
-$\|u\|_p \le \|u\|_2$ for $p \ge 2$ (a lower bound of the distance outside). The function of
-the phase of a set of bodies is the smallest over them, that of the matrix minus the
-smallest over all. Since a primitive holds the ball of its inner radius $r_\mathrm{in}$
-about its centre and its function is a largest of signed distances to sets that hold that
-ball, the set $\{\varphi \le t\}$ lies in the primitive scaled by $1 + t/r_\mathrm{in}$
-about its centre: the functions below a band $t$ are found within
-$r\,(1 + t/r_\mathrm{in})$ of the centres ($r$ the bounding radius), and those of the
-points and of the voxels near the interfaces are exact whatever the elongation of the
-shapes.
-
-**Distances (Gilbert, Johnson & Keerthi 1988).** The support function of a convex set $K$
-gives its point farthest along a direction $u$, $s_K(u) = \arg\max_{x\in K} u\cdot x$: in
-closed form for every shape (a superellipsoid: $y_i = s_i\,\mathrm{sgn}(w_i)|w_i|^{q-1}/
-\|w\|_q^{q-1}$, $w = s\circ u$, $q = p/(p-1)$; a lens: the point of a cap or of the rim
-circle by the angle of $u$ to the axis; a polyhedron: its farthest vertex). The distance
-of two convex sets $A$ and $B$ is the norm of the point of $A - B$ nearest the origin,
-$s_{A-B}(u) = s_A(u) - s_B(-u)$; GJK approaches it by simplices of support points, the
-point $v$ of each simplex nearest the origin (Ericson 2005, §5.1) and $w = s_{A-B}(-v)$
-giving the bounds $v\cdot w/|v| \le d \le |v|$: a test against a gap $g$ ends as soon as one
-of them settles it, a distance as soon as they agree within $10^{-10}$ (or 5 % for the
-lower bounds of the packing), and two shapes overlap when a tetrahedron of the simplex
-holds the origin. The distance of two bodies is the smallest over the pairs of their
-primitives, the pairs whose inner balls overlap at once 0 and those whose bounding balls
-are farther than the gap skipped.
-
-**Random sequential addition.** The bodies of fixed axes are placed one after another (the
-largest first), each at the first trial centre where it comes no closer than $g$ to those
-already placed (linked cells at least as large as the largest distance of interaction;
-the nearest periodic images): a hard-core process whose gap is exact for any shapes; the
-trials are uniform in the box, or drawn about the centre of a cluster, along a row or in a
-band (§177).
-
-**Packing by growth.** Denser assemblies come from hard-particle Monte Carlo: placed at
-random at the scale $s_0$ that fills a quarter of the box, the bodies are moved (a random
-translation and a rotation about a random axis, rejected when it brings the body into
-contact with another; the steps adapted to an acceptance near a third) and grown, each by a
-part $\gamma$ of its clearance $d$ (a lower bound of its distance to the nearest body)
-over its bounding radius $r$, $s' = s + \gamma\,(d - \varepsilon)/r$: scaled about its
-centre by $s'/s$, the body moves within $(s' - s)\,r < d$ of itself, so that no growth
-needs a test ($\varepsilon = 10^{-9}\,r_\max$ above the round-off of the distances). Each
-body grows as its neighbours leave it room, and no single contact holds the others back as
-an affine compression of the box does; slow growths ($\gamma$ small) let the assembly
-rearrange and pack denser, fast ones jam it sooner (cubes: 0.56 at $\gamma = 0.02$, 0.46
-at 0.1, for 200 cubes). The packing stops when every body has its size, or when the mean
-scale has not grown by $10^{-5}$ in a number of sweeps (jammed; the bodies left smaller).
-A uniaxial compaction compresses the box along one axis instead, by trial affine
-compressions $e^{-u\delta}$ rejected when they make two bodies overlap (the isobaric moves
-of an infinite pressure), $\delta$ adapted to their acceptance.
-
-**Rasterization.** The voxels whose centres a body's primitives hold take its label (the
-bodies, then the matrix); a periodic box sees the images of the bodies through its faces.
-
-Validated in `tests/test_convex_particles.py`: the distances of spheres, boxes (turned
-too), ellipsoids, cylinders, capsules and lenses whose nearest points are known; 150
-random pairs of Platonic solids: overlapping exactly when the linear programme of their
-half-spaces has an interior point, at the distance of the quadratic programme over the
-convex combinations of their vertices within $10^{-6}$; the volumes and areas of the
-Platonic solids by their edges, the mean widths of the tetrahedron ($3\ell\arccos(-1/3)/
-2\pi$), the cube, the cylinder and the capsule, the volumes of the lens and of the rounded
-cuboid between its ellipsoid and its box, the areas of ellipsoids against Legendre's
-closed form of the spheroid; bodies of seven shapes placed with a gap of 0.1: no two
-closer than 0.099, the voxels at their exact volumes within 1 % (supersampled too), the
-functions of the points negative exactly on them, 1-Lipschitz, those of the grid of the
-sign of its voxels, the geometry back from its dictionary; equal spheres grown to 0.5
-without overlap, their contacts at the distances of their centres; cubes compressed along
-one axis, the box shorter along it only, without overlap; the variants of the cubic
-families.
-
-## 177. Precipitates (`models.precipitates`, `distributions.LSW`)
-
-The model `precipitates` places particles of a shape (§176) in a matrix: their
-**equivalent diameters** $d$ (the diameter of the sphere of the same volume) of any law,
-the semi-axes of a particle $s\,(\alpha, \beta, \gamma)$ with $s^3 V_1 = \pi d^3/6$ ($V_1$
-the volume of the shape at the unit scale), and its proportions an aspect ratio (a plate,
-a rod or a lens: its thickness or length over its diameter; a needle, a capsule, its whole
-length over its diameter) or its relative semi-axes. Their number comes from the volume
-fraction (sizes drawn until their volumes come closest to $f V$), a number density or a
-number.
-
-**Coarsened sizes.** Ostwald ripening drives the radii towards the law of Lifshitz &
-Slyozov (1961) and Wagner (1961): $u = r/\bar r$ of density
-
-$$
-h(u) = \tfrac49\,u^2\Big(\frac{3}{3+u}\Big)^{7/3}\Big(\frac{3/2}{3/2-u}\Big)^{11/3}
-\exp\Big(-\frac{u}{3/2-u}\Big), \qquad 0 \le u < 3/2,
-$$
-
-whose integral and mean are 1: the law `lsw` of a mean (of radii or of diameters alike),
-drawn by the inverse of its distribution function on 4097 nodes, its moments by
-Gauss–Legendre quadrature.
-
-**Orientations.** `random` draws uniform rotations (unit quaternions uniform on the
-3-sphere); `aligned` gives each particle the axes of the crystal of the matrix
-(`crystal`, Bunge angles: the axes $g^T$ for $g$ the passive rotation, crystal $= g$
-sample) or of the box; a family of the cubic crystal ($\{100\}$, $\{110\}$, $\{111\}$,
-$\{112\}$, $\langle uvw\rangle$...) puts the third axis of each particle (the normal of a
-plate, the axis of a needle) along one of its variants with equal probabilities, its
-first axis along a cube axis or a $\langle110\rangle$ of the plane of the variant — the
-$\theta'$ plates of Al–Cu and the $\gamma''$ discs of Inconel 718 on $\{100\}$ (three
-variants), the T1 and $\eta'$ plates on $\{111\}$ (four), the $\beta''$ needles of
-Al–Mg–Si along $\langle100\rangle$; a law of directions (`axis_law`) draws the third axes
-instead (a fibre texture), each particle turned at random about it; `spread` turns every
-particle by a normal law of angles about a random axis.
-
-**Placements.** `random`: random sequential addition with the gap $g$ (§176), the
-smallest distance between the surfaces of two precipitates; `boolean`: independent
-centres; `lattice`: the sites of a cubic, bcc, fcc or hexagonal lattice of whole cells in
-the box, each moved by up to half the `disorder` times the side of the cells along each
-axis and kept $g$ away from the others, the sizes scaled together to the fraction;
-`clustered`: a Matérn cluster process, each particle uniform in the ball of `cluster_radius`
-about the centre of its cluster (`cluster_size` particles each on average; a particle
-that finds no room in its cluster after a thousand trials goes to another); `rows`: along
-lines parallel to an axis placed at random across it, at a mean `spacing` along them
-(precipitates on dislocations, stringers); `bands`: in slabs across an axis, of period
-`spacing` and width `band_width` (segregation bands). The non-periodic windows are cut from a
-periodic box larger by two bounding radii and the gap.
-
-**Theory.** For the number density $n_V = f/E[v]$, $E[v] = \pi E[d^3]/6$:
-
-* the specific surface $S_V = n_V\,A_1\,(\pi/6V_1)^{2/3}E[d^2]$ ($A_1$ the area at the unit
-  scale; the shapes of a closed-form area), and the mean free path of the matrix, its mean
-  chord, $\lambda = 4(1-f)/S_V$;
-* the mean width $\bar w$, the mean caliper diameter ($2/4\pi$ times the integral of the
-  support function over the directions: on a Fibonacci sphere of 5810 points, exact for
-  polyhedra within $10^{-4}$; $d$ for spheres, $3\ell/2$ for cubes of edge $\ell$,
-  $(\pi r + H)/2$ for cylinders, $2r + H/2$ for capsules), and the number of sections per
-  unit area of a plane, $N_A = n_V\,E[\bar w]$ (exact for isotropic orientations, or
-  averaged over the directions of the planes), whose spacing is $N_A^{-1/2}$ (the spacing
-  of the obstacles of Orowan in a slip plane);
-* the mean distance from a point of a Poisson process to the nearest other,
-  $\Gamma(4/3)(4\pi n_V/3)^{-1/3} \approx 0.554\,n_V^{-1/3}$ (dilute random precipitates);
-* a Boolean placement: the fraction $1 - e^{-n_V E[v]}$ and the surface
-  $n_V E[A]\,e^{-n_V E[v]}$ (§1).
-
-The realization gives its exact fraction (the volumes of its bodies), the distance of each
-precipitate to its nearest neighbour, centre to centre and surface to surface (GJK among
-its eight nearest centres): the spacing and the gaps of the realization.
-
-Validated in `tests/test_precipitates.py`: spheres at 15 % with a gap of 0.01 within half a
-sphere of the fraction, no gap below 0.01, their voxels at their exact volume, their
-specific surface within the discretization of their number, the mean free path and the
-nearest distance of the theory; random plates whose calipers along the axes average to the
-mean width within 3 %, cut by planes as many times as the sections per unit area within
-6 %; plates on $\{100\}$ of a turned crystal, their normals on its three cube axes, all
-three used, cuboids aligned with the crystal, needles on the six $\langle110\rangle$,
-scattered plates within their spread; an fcc lattice of whole cells whose centres stay
-within the disorder of its sites at the fraction, clusters whose neighbours are closer
-than those of random precipitates, rows on few lines, bands holding every centre, a
-Boolean model at $1 - e^{-f}$; the law LSW (its integral and mean 1, its third moment,
-drawn sizes within a Kolmogorov distance of 0.01, scaled), the largest equivalent diameter
-3/2 of the mean; a window that is not periodic at the fraction, a configuration and the
-errors of the parameters.
-
-## 178. The γ/γ' structure of nickel-based superalloys (`models.superalloy`)
-
-The strength of nickel-based superalloys at high temperature comes from the precipitates of
-γ' (Ni₃Al, ordered L1₂) that fill 60 to 70 % of their volume, coherent with the γ matrix
-(face-centred cubic) and cube on cube with it: cuboids aligned with the cube axes of the
-crystal, arrayed along them and separated by thin channels of γ, through which the
-dislocations must bow (Reed 2006; Pollock & Tin 2006). The model `superalloy` draws this
-array.
-
-**The cuboids.** Each γ' is a superellipsoid $|x/a|^p + |y/a|^p + |z/a|^p \le 1$ of an
-`exponent` $p$ (§176: 8 for the rounded cubes of a single crystal after its heat treatment,
-2 for spheres, $\infty$ for sharp cubes), of edge $e = 2a$ drawn from a law (`edge`), on
-the sites of a simple cubic array of period $P = e + w$, $w$ the width of the channels.
-The volume of the superellipsoid over that of its cube is
-
-$$
-V_p = \frac{\Gamma(1 + 1/p)^3}{\Gamma(1 + 3/p)} \qquad (1 \text{ for } p = \infty,\
-\pi/6 \text{ for } p = 2),
-$$
-
-so that the perfect array of the mean edge has the fraction $f = (e/P)^3 V_p$: a
-`volume_fraction` sets the channel width $w = e\,[(V_p/f)^{1/3} - 1]$ (below the fraction
-$V_p$ of touching cuboids), a `channel_width` the fraction. Its specific surface is
-$A_p(e)/P^3$, $A_p$ the area of the superellipsoid: by the midpoint rule over three patches
-of each octant, where $|w|$, $|u|$ or $|v|$ is the largest coordinate of the unit surface
-$|u|^p + |v|^p + |w|^p = 1$ (each a graph over the two others of slopes
-$(u/w)^{p-1} \le 1$), mapped by the semi-axes (within 0.2 % of marching cubes; exact for
-the sphere and the ellipsoids within $10^{-4}$); the mean free path in γ is
-$4(1-f)/S_V$ (§177).
-
-**Realizations.** In a periodic box the array has whole cells along each side, its period
-adjusted to the box and its origin at a random place of it; the cuboids keep the
-proportion $e/P$ of their cells (a fraction given: the fraction of the theory exactly) or
-the channel width (a width given). In a box that is not periodic, the array runs along the
-axes of the crystal (`crystal`, Bunge angles). Each cuboid is scaled by its edge over the
-mean and displaced along each axis within half the `disorder` times the channel width; it is
-kept within its cell less half `min_channel` on each side (its edge clipped if need be), so
-that no two cuboids come closer than `min_channel`. Every label carries the orientation of
-the crystal.
-
-**Rafting.** Under a load at high temperature the cuboids coalesce into rafts: plates across
-the load in alloys of negative misfit under tension (N-type), rods along it (P-type) (Reed
-2006). The cells of the array are then `raft_length` periods long across the load axis, or
-along it, the γ' of each filling it but for the channels: the fraction
-$\prod_k (r_k P - w)\,V_p / (r_x r_y r_z P^3)$, $r_k$ the lengths of the cells in periods.
-
-**Tertiary γ'.** Spheres of `tertiary_diameter` at `tertiary_fraction` of the box are placed
-at random among themselves (§176), their trial centres drawn from points of the channels
-whose clearance from the cuboids — the function of the cuboids, a lower bound of their
-distance — is at least their radius plus `min_channel`; the realization refuses to begin
-when the channels leave no room for a few times their volume. They are of the phase 2 by
-default (1 merges them with the cuboids).
-
-Validated in `tests/test_superalloy.py`: an array of rounded cubes at 65 % in a box of five
-cells: the channel width of the closed form, every gap between neighbours equal to it
-(GJK), the fraction of the realization that of the theory exactly and that of 200 000
-random points within 0.005, the specific surface the areas of its 125 cuboids over the box,
-the fraction and surface of sharp cubes; a turned crystal in a window, each cuboid and label
-along it; N- and P-type rafts, the half sides of their cells less the channels, the fraction
-of the theory; cuboids scattered in size and position, none two closer than the smallest
-channel, each within the displacement of its site; tertiary spheres at 1 %, all at their
-radius and the channel from the cuboids and apart, three phases in the image; the errors.
-
-## 179. Harmonic structures: networks of fine grains around cores of coarse grains (`models.harmonic`)
-
-Ameyama and coworkers make metals of a bimodal but ordered grain size, the harmonic
-structures, by milling powder particles, which deforms their surface severely, then
-sintering them: the surface of each particle recrystallizes into fine grains, its core keeps
-coarse ones, and the fine-grained shells of neighbouring particles join into a network that
-runs through the whole material around islands of coarse grains (Fujiwara & Ameyama 2015;
-Vajpai et al. 2016). The network gives the strength of the fine grains, the islands the
-ductility of the coarse ones.
-
-**Particles.** The powder particles are the cells of a Laguerre tessellation of packed spheres
-(§4, `germs: packing`): as many cells as the domain holds particles of the mean volume
-$\pi E[D^3]/6$, $D$ the equivalent diameters of a law, the spheres of relative sizes $D/2$
-packed to `packing_fraction` (0.35) by random sequential addition, the largest first, so that
-the cells follow the sizes of their spheres (Fan et al. 2004).
-
-**Shells and cores.** The shell of a particle is the part of its cell within $t$ of its
-boundary, its core the rest: a point $x$ of cell $i$ is in the shell when its distance to the
-boundary of the cell, $\min_{j}\,(p_j(x) - p_i(x))/2|g_j - g_i|$ over the neighbours of the
-power distances $p$ (§22), is below $t$. A `shell_fraction` $f$ sets $t$ as the $f$-quantile
-of the distances of 200 000 random points of the realization to the boundaries of their
-cells. Since each core is the inner parallel body of a convex polyhedron, of volume at least
-$V - tA$ (its area $A$), the shell fraction is at most $2tS_V$, $S_V$ the area of the faces
-per unit volume (each face shared by two particles), and equal to it to first order in $t$;
-the summary gives $S_V$ measured on the exact cells and that first order; the theory, the
-fraction $1 - E[(D-2t)^3]/E[D^3]$ of spherical particles, a little below that of their
-polyhedra.
-
-**Grains.** The fine grains are the Voronoi cells of germs uniform in the shells, of the
-intensity $6/\pi d_f^3$ of grains of equivalent diameter $d_f$ (the germs of a Poisson process
-of that intensity over the box that fall in the shells); the coarse grains, those of germs
-uniform in the cores, of $6/\pi d_c^3$, each core divided among the germs of its own particle
-only — the nearest germ of the same particle (the k nearest germs of all particles, k doubled
-until one of the particle is among them; `models.grains`), so that the grains of a core end
-at its boundary; a particle without a germ of its core is one grain, of its own germ. Each
-grain has a crystal orientation, uniform or of a texture; the phases are 1 the cores and 2
-the shells, the labels the coarse grains then the fine ones.
-
-**Implicit functions.** The function of the shells is the distance to the boundary of the
-particle less $t$ (exact within the reach of the boundary distance, 1-Lipschitz), that of the
-cores its opposite: the exact meshes follow the interfaces of the network, each element taking
-the grain of its centre.
-
-Validated in `tests/test_harmonic_structures.py`: the shells at 35 % within 0.006 at points
-other than those that solved their thickness, below $2tS_V$, and at it within 5 % for thin
-shells; the label of each point a fine grain in the shells and a coarse grain of its own
-particle in the cores, the nearest of its germs, the fine germs in the shells, the number of
-fine grains that of their intensity over the shells; on a voxel image, the shells one network
-across the faces of the box (99 % of them in one component) and the cores as many islands as
-the particles; the functions of the two phases of their signs, 1-Lipschitz; the geometry back
-from its dictionary.
-
-## 180. Orientation relationships and polycrystals transformed into finer units (`variants`, `models.transformed`)
-
-**Relationships and variants.** A phase that forms inside a parent crystal keeps a relationship
-with it: a plane and a direction of the parent parallel to a plane and a direction of the
-product, $(hkl)_p \parallel (hkl)_c$, $[uvw]_p \parallel [uvw]_c$. The rotation $T$ from the
-axes of the parent to those of the product ($v_c = T v_p$) takes the orthonormal frame
-$(d, n \times d, n)$ of the parent pair onto that of the product pair. Each rotation $S$ of
-the point group of the parent (24 for the cube) gives a variant $T S$; two variants are one
-crystal when $T S' = C\,T S$ for a rotation $C$ of the point group of the product (the 24 of
-the cube, the 12 of the hexagonal prism): the variants are the classes, found by their
-disorientations ($\min_C \arccos((\mathrm{tr}(C\,T_i T_j^T) - 1)/2)$, zero for one class).
-In a parent of orientation $g_p$ (crystal $= g$ sample), variant $i$ is the crystal
-$g_c = T_i g_p$, and its parent plane is $S_i^T n_p$. The relationships of `variants`:
-
-* Kurdjumov–Sachs (KS): $\{111\}_\gamma \parallel \{011\}_\alpha$,
-  $\langle\bar101\rangle_\gamma \parallel \langle\bar1\bar11\rangle_\alpha$: 24 variants, in
-  four close-packed groups of six (one $\{111\}_\gamma$ each), each group in three pairs of
-  the smallest disorientation, 10.53°; from one variant the others lie at 10.53, 14.88,
-  20.61, 21.06, 47.11, 49.47, 50.51, 51.73, 57.21 and 60° (Morito et al. 2003);
-* Nishiyama–Wassermann (NW): $\{111\}_\gamma \parallel \{011\}_\alpha$,
-  $\langle\bar211\rangle_\gamma \parallel \langle0\bar11\rangle_\alpha$: 12 variants;
-* Burgers: $\{110\}_\beta \parallel (0001)_\alpha$,
-  $\langle\bar1\bar11\rangle_\beta \parallel \langle11\bar20\rangle_\alpha$: 12 variants of the
-  hexagonal α in the β of titanium alloys, two on each of the six $\{110\}_\beta$.
-
-**Transformed polycrystals.** The parent grains are the cells of a Laguerre tessellation of
-packed spheres of a law of equivalent diameters (a Voronoi tessellation for fewer than
-thirty grains), of uniform crystals or of a texture. Each takes a constituent so that the
-volumes of the parents of each come close to its fraction (the parents in a random order,
-each to the constituent furthest below its share of the volume assigned so far; their
-volumes those of the exact cells). The geometry of a parent is that of its points seen from
-its germ (the nearest periodic images), and its units are:
-
-* a **grain** of a phase, of a random crystal, the parent's or a variant of it;
-* **colonies of lamellae**: the parent divided among germs uniform in it (intensity
-  $6/\pi D^3$, $D$ the size of the colonies; the nearest germ of the same parent,
-  `models.grains`), each colony of a unit normal $n$, a spacing $\lambda$ (a law per
-  colony) and a random phase $\varphi$; a point at $s = n\cdot(x - c)/\lambda + \varphi$ is of
-  the second phase when $|\,s - \lfloor s\rfloor - \tfrac12| < f/2$: the fraction $f$ of the
-  second phase, the period $\lambda$;
-* **laths** (Morito et al. 2003, 2006): the parent divided into packets, each of a group of
-  variants on one close-packed plane of the parent, its slabs along the normal of that plane
-  across the extent of the parent's cell: blocks of widths of a law, each of a pair of the
-  group (the pairs of consecutive blocks different), divided into sub-blocks of the two
-  variants of the pair in turn, divided into laths (each its own label, its crystal the
-  variant turned by a normal law of small angles); the slabs are found by a binary search in
-  the boundaries of all the packets laid end to end along one axis. Films of a phase
-  occupy the points within half their thickness of a boundary between two laths, and
-  platelets of carbides the slabs of a second family inside the laths, its normal at an
-  angle to that of the packet about a random axis of its plane;
-* **plates**: colonies of plates (as the lamellae, each colony of a variant: its normal the
-  habit plane of the variant) in the points within a growth length of the boundaries of the
-  parent, the rest of the parent untransformed; or the plates of every plane of a family
-  across the whole parent, each family at a random offset (intersecting plates);
-* a **layer** along the boundaries of the parent: the points within half its thickness of a
-  face shared with another parent (§22).
-
-Each unit is a label with its phase and crystal; the labels and phases are computed at any
-point, the functions of the phases are the signed distances of the voxels of each phase to
-those of the others (the interfaces half a voxel from the centres), clipped to four voxels.
-
-Validated in `tests/test_transformed.py`: the 24, 12 and 12 variants of KS, NW and Burgers,
-their groups (four of six, four of three, six of two), the twelve KS pairs at 10.53°, the
-disorientations of KS from one variant those of Morito et al. (2003), each relationship
-taking its pair of the parent onto that of the product; the labels of the points those of
-the images, the functions of the phases of the signs of the voxels, the geometry back from
-its dictionary, the errors.
-
-## 181. Microstructures of steels (`models.steel`)
-
-The constituents of a steel are the products of the decomposition of its austenite
-(Bhadeshia & Honeycombe 2017), each a constituent of §180 in the prior austenite grains:
-
-* **ferrite**: a polygonal grain of a random crystal;
-* **pearlite**: colonies of lamellae of ferrite and cementite, of a random normal and
-  crystal each, of an interlamellar spacing (a law per colony) and the fraction of
-  cementite of the lever rule between ferrite and cementite, $(c - 0.02)/(6.67 - 0.02)$,
-  0.12 at the eutectoid (0.8 %);
-* **lath martensite**: packets on the four $\{111\}$ of the austenite, blocks of pairs of
-  KS (or NW) variants, sub-blocks of the two variants in turn and laths, the hierarchy of
-  Morito et al. (2003, 2006): blocks of 1 to 2 μm, laths of 0.2 μm in low-carbon steels;
-  films of retained austenite between the laths, of the crystal of the parent;
-* **bainite**: sheaves of laths of bainitic ferrite of one variant each (a packet of one
-  block of one sub-block); upper bainite with films of cementite between the laths, lower
-  bainite with platelets of cementite inside them, inclined at 60° to their plane;
-* **retained austenite**: a block of the crystal of the parent.
-
-Grains of pearlite and of bainite may be lined with allotriomorphs of ferrite. The phases: 1
-ferrite, 2 cementite, 3 martensite, 4 bainitic ferrite, 5 austenite. The theory gives the
-fractions of the phases of the fractions of the constituents: pearlite $f_P(1 - f_\theta)$ of
-ferrite and $f_P f_\theta$ of cementite, the films $t/w$ of the laths of width $w$ (to first
-order), the carbides of lower bainite $t_c/s_c$ of its laths (thickness over spacing), the
-allotriomorphs left out.
-
-Validated in `tests/test_transformed.py`: a pearlitic steel at the fraction of cementite of
-its colonies within 0.01, along the normal of a colony the cementite and ferrite in
-alternation, $f\lambda$ and $(1 - f)\lambda$ long; lath martensite whose laths are each a KS
-variant of their prior grain (within round-off), the laths of a packet of one close-packed
-group, the normal of the packet the plane of the group, films of austenite at $t/w$ within
-0.03 and the theory; lower bainite whose carbides make 60° with the plane of their laths, at
-the fraction $t_c/s_c$.
-
-## 182. Microstructures of titanium alloys (`models.titanium`)
-
-The α (hexagonal) of titanium alloys forms in their β (body-centred cubic) in the variants of
-Burgers' relationship (Lütjering & Williams 2007), each a constituent of §180 in the prior β
-grains:
-
-* **lamellar** (colony): colonies of parallel α lamellae of one variant, $t_\alpha$ thick (a
-  law), separated by ribs of retained β $t_\beta$ thick, of the crystal of the parent: the
-  period $t_\alpha + t_\beta$ and the fraction of β $t_\beta/(E[t_\alpha] + t_\beta)$; the
-  lamellae on the $\{110\}_\beta$ parallel to the basal plane of their variant (the axis $c$ of
-  the α along their normal), or on the plane of a family nearest it (`habit`); the
-  grain-boundary α along the prior β boundaries, of a Burgers variant of its grain;
-* **basketweave**: colonies of at most six periods, so that the lamellae of many variants
-  interweave;
-* **bimodal** (duplex): a fraction of primary α grains of random crystals among grains of
-  transformed β;
-* **equiaxed**: α grains with a layer of intergranular β along their boundaries;
-* **α' martensite**: plates of the Burgers variants in packets of their $\{110\}$ planes;
-* **β**: β-annealed grains.
-
-The phases: 1 α, 2 β, 3 α'.
-
-Validated in `tests/test_transformed.py`: every α of a lamellar alloy a Burgers variant of
-the β of its colony (within round-off), its axis $c$ along the normal of its lamellae, the
-fraction of β $t_\beta/(t_\alpha + t_\beta)$ within 0.015; bimodal at $(1 - f_p)$ times that
-within 0.02; the intergranular β of an equiaxed alloy at its thickness times the area of the
-boundaries per unit volume within 10 % (the first order of a thin layer).
-
-## 183. Widmanstätten structures (`models.widmanstatten`)
-
-Widmanstätten (1808) saw in etched iron meteorites the octahedral pattern of plates of
-kamacite on the four $\{111\}$ of their taenite; steels (Widmanstätten ferrite in
-austenite), titanium alloys (α in β) and copper alloys form such plates on the habit
-planes of their parent crystal (Bhadeshia & Honeycombe 2017). The model `widmanstatten`
-is the constituent of plates of §180 in parent grains:
-
-* **sideplates**: colonies of parallel plates of thickness $t$, a spacing $s$ apart (a law
-  per colony), each of a variant of the relationship (its normal the parent plane of the
-  variant, or the nearest plane of the habit family), in the points within a growth length
-  $L$ of the boundaries of the parent: the plates grow from the boundaries, lined with
-  allotriomorphs; the fraction of plates is $t/E[s]$ in the region they fill, which is $2LS_V$
-  of the volume to first order;
-* **intersecting**: the plates of every plane of the habit family across the parent, each
-  family at a random offset, of a variant whose parent plane is that of the family.
-
-The phases: 0 the parent, 1 the plates and allotriomorphs.
-
-Validated in `tests/test_transformed.py`: sideplates nowhere farther than their growth length
-from the boundaries, at $t/s$ within 0.02 nearer; the four families of an octahedrite, each
-of a KS variant on its own $\{111\}$, their union between the fraction of independent families
-and the sum of theirs.
-
-## 184. Polycrystals with defects: pores, precipitates, films and cracks on their sites (`models.defects`)
-
-The defects of a polycrystal sit on its sites: in the grains, on the faces between two of
-them, along the triple lines of three, at the quadruple points of four. The model
-`defective_polycrystal` draws grains (a Laguerre tessellation of packed spheres of a law of
-equivalent diameters, §180) and populations of defects on them.
-
-**Sites.** The faces of the exact cells of the tessellation in its box (§19) that separate two
-grains are the boundaries, with their areas and normals; their edges shared by three faces or
-more are the triple lines; their vertices shared by six faces or more, the quadruple points
-(about 27/4 per grain in a Poisson–Voronoi tessellation, 2 × 27.07/8). Points uniform on the
-boundaries are drawn by face (with the probability of its area), by triangle of its fan (of
-its area) and by barycentric coordinates; on the triple lines, by edge (of its length) and
-along it.
-
-**Particles.** A population of pores or precipitates of a law of equivalent diameters, at a
-volume fraction or a number density, is placed by random sequential addition of candidates:
-four times as many as wanted, each drawn on the site of the population with its own axes,
-kept in a random order when it overlaps none of the particles kept before (of this
-population or the earlier ones; GJK, §176), until the number is reached (the summary tells
-those missing when the sites are full). On the faces, a pore or precipitate wetting the
-boundary is a lens of two spherical caps meeting at the dihedral angle $\psi$ of the
-boundary ($\cos(\psi/2) = \gamma_b / 2\gamma_s$): of radius $R$, each cap at the distance
-$R\cos(\psi/2)$ from the boundary, its rim of radius $R\sin(\psi/2)$, its height
-$R(1 - \cos(\psi/2))$, so that its thickness over its diameter is $\tan(\psi/4)$ (a sphere
-at 180°) and its volume over that of the sphere of its rim
-$(1 - \cos\tfrac\psi2)^2(2 + \cos\tfrac\psi2) / 2\sin^3\tfrac\psi2$; its axis along the normal
-of its face (the cavities of creep, the precipitates of the boundaries). Along the triple
-lines, needles along the line; at the quadruple points, spheres; in the bulk, any shape
-(§177), turned at random, along the axes of the crystal of its grain or on the variants of a
-family of it (`orientation: "{100}"`), at least `pfz` from the boundaries (the zones free of
-precipitates, depleted of solute by the boundaries).
-
-**Films and cracks.** A fraction of the area of the boundaries — the boundaries between two
-grains drawn at random, by pairs of grains (a boundary cut by the faces of the box is several
-facets of one pair), among all or those whose normal is within an angle of a direction (the
-boundaries across a load, where creep cavitates and cracks) — until their area comes closest
-to it, is covered by a layer of a thickness about their plane: the points within half of it
-of the nearest face of their grain, when that face is chosen. A film is a phase of its own
-(a liquid wetting the boundaries, a segregation), a crack a void.
-
-The phases: 0 voids (pores and cracks), 1 grains, 2 precipitates, 3 films; the labels: the
-grains, the particles, the films and the cracks, each with its crystal.
-
-Validated in `tests/test_defects.py`: points drawn on the faces at distance zero of the
-boundaries, the midpoints of the triple lines on faces, the number of quadruple points per
-grain; lenses on the faces at the dihedral angle (their aspect $\tan(\psi/4)$, the theory),
-centred on the faces, at the fraction asked within 5 %, needles on the triple lines, no
-two particles overlapping, voids in the image; plates of the $\{100\}$ variants of their
-grains, none within the free zone; cracks only on boundaries within 30° of being across z,
-films on 30 % of the area of the boundaries within 0.05; the four phases of the image, the
-geometry back from its dictionary, the errors.
-
-## 185. Microstructures of solidification: dendrites and cells (`models.dendrites`)
-
-Metals solidify by dendrites whose arms grow along the ⟨100⟩ of their crystal (of cubic
-metals): trunks or primary arms, secondary arms on their four sides at the secondary arm
-spacing $\lambda_2$, tertiary arms on these at $\lambda_3$; columnar dendrites grow from the
-walls of a mould along the thermal gradient at a primary spacing $\lambda_1$, equiaxed ones
-from nuclei in the melt until they meet (Kurz & Fisher 1998; Dantzig & Rappaz 2016). The
-spacings measure the cooling: $\lambda_2$ coarsens as the cube root of the local solidification
-time, $\lambda_1$ falls with the gradient and the velocity of the front. The model `dendrites`
-draws each dendrite as a clump of capsules (§176) and its interdendritic space, where the
-last liquid becomes eutectic or shrinkage pores, as the phase 0.
-
-**Columnar dendrites.** Their trunks cross the box along the axis of growth, their centres in
-the section a random sequential addition of discs none closer than $0.75\lambda_1$, as many as a
-hexagonal array of spacing $\lambda_1$ holds ($2/\sqrt3\lambda_1^2$ per unit area); the trunks of
-a columnar grain (the Voronoi cells of germs of the grain size in the section) share its
-crystal, its ⟨001⟩ along the axis, turned about it at random (scattered by a misalignment in a
-box that is not periodic). Every $\lambda_2$ along a trunk (from a random phase), four
-secondary arms along $\pm[100]$ and $\pm[010]$ of the crystal reach a part of half the primary
-spacing towards the neighbouring dendrites; every $\lambda_3$ along them, tertiary arms reach
-a part of half the secondary spacing. The trunks are cut in pieces of $\lambda_2$ (short
-primitives, quick queries).
-
-**Equiaxed dendrites.** Their nuclei are a random sequential addition of spheres of 0.3 times
-the grain size (as many as the box holds grains of that size), each with a random crystal and
-six primary arms along $\pm\langle100\rangle$; each arm, secondary and tertiary arm ends short
-of the boundary of the grain of its nucleus (its Voronoi cell) by a gap along its direction:
-the distance $t$ from a point $o$ of the cell along a unit $u$ to the cell's boundary is the
-smallest positive $(|a|^2 - 2a\cdot o)/(2a\cdot u)$ over the germs $a$ of the other cells seen
-from its own ($a\cdot u > 0$; in a periodic box, every image of every germ about the cell), so
-that the dendrites of neighbouring grains impinge on their boundaries.
-
-**Solid fraction.** A target fraction of solid scales the radii of all the capsules by a
-common factor, found by bisection on the fraction of the voxels of a grid of 64 along the
-box (12 halvings of the logarithm of the factor between 0.05 and 5); the summary gives the
-fraction at 50 000 random points.
-
-**Cells.** Rapid solidification (welding, additive manufacturing) grows cells rather than
-dendrites: columnar prisms at a spacing $\lambda_1$, the Voronoi cells of the discs of the
-columnar trunks in the section (coplanar germs of a tessellation: prisms along the axis),
-separated by walls of segregated phase 0 (§22: the points within half their thickness of a
-face between two cells), the cells of a columnar grain sharing its crystal. To first order in
-the thickness $t$ of the walls, their fraction is half the perimeter of a cell times $t$ over
-its area; for the hexagonal cells of spacing $\lambda_1$ (perimeter $2\sqrt3\lambda_1$, area
-$\sqrt3\lambda_1^2/2$) $2t/\lambda_1$ (the cells of random discs a little longer in perimeter).
-
-Validated in `tests/test_dendrites.py`: columnar trunks along z as many as the hexagonal
-density gives, none closer than $0.75\lambda_1$, their secondary arms along the [100] and
-[010] of their crystal at levels exactly $\lambda_2$ apart, their pieces summing to the length
-of the box, the dendrites of a grain sharing its crystal, the solid fraction of the summary
-that of the voxels; equiaxed dendrites whose arms lie in the grains of their nuclei short of
-their boundaries by the gap along them, along the ⟨100⟩ of their crystals; a solid fraction of
-0.5 within 0.02; cells as prisms along z, their walls at $2t/\lambda_1$ within 15 %, the
-geometry back from its dictionary.
-
-## 186. Pre-cracked media: networks of cracks (`models.cracks`, `distributions.PowerLaw`)
-
-Rocks, concretes and ceramics hold cracks long before they break: the microcracks of a granite,
-the joints of a rock mass in sets of one orientation, the fractures that carry the flow of an
-aquifer. The model `cracks` draws them as flat convex bodies in a matrix, with the measures
-that rock mechanics and the mechanics of cracked solids use: their density, the intersections
-of their network, its percolation and the moduli of the cracked solid.
-
-**Cracks.** A crack is an oblate spheroid of semi-axes $a$, $b = e\,a$ and $c$ (the
-penny-shaped crack of Eshelby and of Budiansky & O'Connell, elliptic for an elongation
-$e < 1$), a flat cylinder (a disc) or a flat prism on a regular polygon inscribed in the
-circle of radius $a$ (the polygonal fractures of discrete fracture networks, Dershowitz &
-Einstein 1988), its aperture $2c$ a part of its diameter $2a$. Its normal follows a law of
-axes (§2): isotropic, the law of Fisher (1953) about the pole of a set of
-joints, of density $\kappa e^{\kappa\cos\theta}/(4\pi\sinh\kappa)$ in the angle $\theta$ to
-the pole, or a mixture of several sets (Priest 1993); it is turned at random about its normal.
-The diameters follow any law, in particular the truncated power law of the fractures of rocks
-over decades of sizes (Bonnet et al. 2001): the density $C x^{-\alpha}$ on $[x_0, x_1]$, with
-$C = (1-\alpha)/(x_1^{1-\alpha} - x_0^{1-\alpha})$ and the moments
-$E[X^k] = C\,(x_1^{k+1-\alpha} - x_0^{k+1-\alpha})/(k+1-\alpha)$ ($C\ln(x_1/x_0)$ when
-$k + 1 = \alpha$; log-uniform for $\alpha = 1$), drawn by inverting its distribution function
-$F(x) = (x^{1-\alpha} - x_0^{1-\alpha})/(x_1^{1-\alpha} - x_0^{1-\alpha})$
-(`{type: power_law, exponent, low, high}`). The centres are a Poisson process, the cracks
-free to intersect, or a random sequential addition, no two cracks closer than a gap (the
-distance of their bodies by the algorithm of Gilbert, Johnson & Keerthi, §176).
-
-**Density.** With $A$ and $P$ the area and perimeter of the midplane of a crack, the crack
-density of Budiansky & O'Connell (1976) is $\varepsilon = (2/\pi V)\sum A^2/P$, which is
-$N\langle a^3\rangle/V$ for circular cracks of radii $a$; the area of the cracks per unit
-volume (one face) $P_{32} = \sum A/V$; their porosity $\sum v/V$ ($1 - e^{-n E[v]}$ for a
-Poisson network of $n$ cracks per unit volume). A realization of a target $\varepsilon$ or
-$P_{32}$ draws sizes until the sum of the measures of its cracks reaches the target times the
-volume (within the last crack), so that the density of every realization is the target. The
-perimeter of an ellipse of semi-axes $a$ and $b$ is that of Ramanujan's second formula,
-$\pi(a+b)\,[1 + 3h/(10 + \sqrt{4 - 3h})]$ with $h = ((a-b)/(a+b))^2$.
-
-**Intersections.** Two cracks meet when the centre of one falls in the excluded volume of the
-other, the volume of the Minkowski sum of the first and of the reflection of the second. For
-flat convex cracks of normals at the angle $\gamma$, the mixed volumes of the sum give
-$V_{ex} = A_1 w_2(n_1) + A_2 w_1(n_2)$, $w_2(n_1)$ the width of the second crack along the
-normal of the first: $\sin\gamma$ times its width in its plane along the line of the planes,
-whose mean over the turns of the crack in its plane is $P_2/\pi$ (Cauchy), so that $V_{ex} = \sin\gamma\,(A_1P_2 + A_2P_1)/\pi$ — $4\pi a^3\sin\gamma$ for two discs of
-radius $a$, $\pi^2a^3$ on average over isotropic normals ($\langle\sin\gamma\rangle = \pi/4$;
-Charlaix 1984). A crack of a Poisson network of $n$ cracks per unit volume, of sizes and
-normals independent, meets on average
-$$\rho' = n\,\frac{2\langle\sin\gamma\rangle}{\pi}\,E[A]\,E[P]$$
-others ($n\pi^2\langle a\rangle\langle a^2\rangle$ for isotropic discs), $\langle\sin\gamma
-\rangle = E|n_1\times n_2|$ over two normals of the law (by its rule of quadrature). Expressed
-by $\rho'$, the threshold of percolation of random convex fractures barely depends on their
-shape: near $\rho'_c \approx 2.3$ (Huseby, Thovert & Adler 1997; de Dreuzy, Davy & Bour 2000 for
-laws of sizes). The theory gives $\rho'$ for cracks of no thickness; an aperture adds a little.
-
-**Clusters and percolation.** The intersections found exactly (the bodies closer than a
-billionth of their radius, by GJK) join the cracks into clusters (a search through their
-graph). In a periodic box, each crack reached by the search takes a position, that of the crack
-it was reached from plus the displacement between their nearest images; a cluster that reaches
-a crack again at a position that differs by a period wraps around the box along that axis: an
-infinite cluster of the periodic medium, which percolates (the criterion of wrapping of Newman
-& Ziff 2001). In a box that is not periodic, a cluster percolates along an axis when it holds
-cracks across each of its two faces.
-
-**Moduli of the cracked solid.** A circular crack of radius $a$ in an isotropic matrix of
-Young's modulus $E_0$ and Poisson's ratio $\nu_0$ opens under a normal traction $\sigma$ by
-$\langle b\rangle = 16(1-\nu_0^2)a\sigma/(3\pi E_0)$ on average over its area, and slides under
-a shear traction $\tau$ by $32(1-\nu_0^2)a\tau/(3\pi(2-\nu_0)E_0)$. Without interactions
-between the cracks (Kachanov 1992), their extra compliance is
-$$\Delta S_{ijkl} = h\left[\tfrac14(\delta_{ik}\alpha_{jl} + \delta_{il}\alpha_{jk} +
-\delta_{jk}\alpha_{il} + \delta_{jl}\alpha_{ik}) - \tfrac{\nu_0}{2}\beta_{ijkl}\right],\quad
-h = \frac{32(1-\nu_0^2)}{3(2-\nu_0)E_0},$$
-with the crack density tensors $\alpha = (1/V)\sum a^3 n\otimes n$ and $\beta = (1/V)\sum a^3
-n\otimes n\otimes n\otimes n$ (the cracks of other shapes counted as circular cracks of the
-same $A^2/P$). For isotropic normals ($\alpha = \varepsilon I/3$),
-$E_0/E = 1 + 16(1-\nu_0^2)(10-3\nu_0)\varepsilon/(45(2-\nu_0))$, $G_0/G = 1 +
-32(1-\nu_0)(5-\nu_0)\varepsilon/(45(2-\nu_0))$ and $K_0/K = 1 + 16(1-\nu_0^2)\varepsilon/
-(9(1-2\nu_0))$, the last for any law of normals (it depends on $\mathrm{tr}\,\alpha =
-\mathrm{tr}\,\beta = \varepsilon$ alone); across parallel cracks $E_0/E_n = 1 +
-16(1-\nu_0^2)\varepsilon/3$, along them $E = E_0$. The summary of a realization gives the
-moduli of its own tensors along the axes; the theory those of the law of the model. The
-self-consistent scheme of Budiansky & O'Connell (1976) puts each crack in the cracked solid:
-its Poisson's ratio $\bar\nu$ solves
-$\varepsilon = 45(\nu_0-\bar\nu)(2-\bar\nu)/(16(1-\bar\nu^2)(10\nu_0 - 3\nu_0\bar\nu - \bar\nu))$
-(by bisection on $[0, \nu_0]$), then $\bar E/E_0 = 1 - 16(1-\bar\nu^2)(10-3\bar\nu)\varepsilon/
-(45(2-\bar\nu))$, $\bar G/G_0 = 1 - 32(1-\bar\nu)(5-\bar\nu)\varepsilon/(45(2-\bar\nu))$,
-$\bar K/K_0 = 1 - 16(1-\bar\nu^2)\varepsilon/(9(1-2\bar\nu))$, all vanishing at
-$\varepsilon = 9/16$.
-
-Validated in `tests/test_cracks.py`: the crack density of a realization the target within the
-last crack, its $P_{32}$ and porosity the sums over its cracks, the porosity of polygonal
-cracks that of random points within 15 %; the mean number of intersections of Poisson networks
-of spheroids, elliptic pentagons and discs of a set of Fisher's law that of the excluded volume
-within 8 %; a dense network percolating along the three axes and a sparse one along none,
-cracks kept apart that never meet, a ring of three cracks wrapping around the box; the
-isotropic moduli of non-interacting cracks from the tensors of an isotropic rule within 1e-3,
-the bulk modulus of any law exact, the modulus across parallel cracks exact; the Poisson's ratio
-of the self-consistent scheme that of its bulk and shear moduli, its dilute limit that of
-non-interacting cracks; the moments, distribution function and draws of the power law.
-
-## 187. Topologically interlocked structures (`models.interlocking`)
-
-Blocks laid side by side in a layer can hold one another against every move out of their
-places by their shapes alone, the layer held by a frame about it: each block is locked by its
-neighbours, so that a crack that breaks one stops at its faces and a block can be taken out
-only from the edge (Dyskin et al. 2001, 2003; Estrin, Dyskin & Pasternak 2011). The model
-`interlocking` builds such layers.
-
-**Blocks of tilted faces.** On a tiling of the plane by squares or regular hexagons whose
-neighbouring centres are $s$ apart, the face of a block over the edge $k$ of its tile, of
-outward horizontal normal $h_k$, is the plane of outward normal $n_k = \cos\theta\,h_k +
-\sigma_k\sin\theta\,e_z$ through the edge in the midplane of the layer ($n_k\cdot x =
-(s/2)\cos\theta$), tilted by $\theta$ from the normal of the layer, $\sigma_k = \pm1$ in turn
-around the tile: the block narrows upwards across the faces of $\sigma_k = +1$, which hold it
-against upward moves (a move $d$ of the block into its neighbour, $n_k\cdot d > 0$, is
-stopped), and widens across the others, which hold it against downward ones. The face of the
-neighbour over the same edge is the same plane, of normal $-n_k$: on hexagons the faces of
-opposite edges alternate in type, so that all the blocks are alike; on squares the two faces
-of opposite edges are of one type, and the blocks alternate as a checkerboard, each a quarter
-turn of its neighbours. The blocks are the intersections of these half spaces (cut by the two
-faces of the layer, or closed by their tilted faces alone into an edge or a vertex), their
-joints moving every face inwards by half their width.
-
-A block is held when no translation $d$ moves it away from all its neighbours: when $n_k\cdot d
-\le 0$ for all its faces against them has no solution but $d = 0$, which six linear programs
-decide (the largest $\pm d_i$ over $|d_i| \le 1$). Faces tilted in turn hold a block whatever
-the tilt ($n_k + n_{k+1}$ has no horizontal part on hexagons, and the sums of opposite faces
-are $\pm 2\sin\theta\,e_z$ on squares); vertical faces leave it free to slide out of the
-layer, and faces all tilted the same way leave it a slanted slide.
-
-**Platonic solids.** The tetrahedron, the cube and the octahedron interlock this way
-(Dyskin et al. 2003; Kanel-Belov et al. 2010). The regular tetrahedron of edge $2s$ has a
-square middle section of side $s$ between two opposite edges, its faces tilted by
-$\arctan(1/\sqrt2) \approx 35.26°$ from that section's normal: the whole blocks of the square
-tiling at that tilt. The cube of edge $s\sqrt{2/3}$ standing on a body diagonal has a regular
-hexagon of width $s$ across flats as middle section, its faces tilted by the same angle (their
-normals at $\arccos(1/\sqrt3)$ from the diagonal): the whole blocks of the hexagonal tiling. The
-octahedron of edge $2s/\sqrt3$ with a threefold axis across the layer has the same middle
-hexagon, its six slanted faces tilted by $\arctan(1/(2\sqrt2)) \approx 19.47°$ (normals at
-$\arccos(1/3)$ from the axis) and its two others the faces of the layer, $2\sqrt2 s/3$ apart.
-Each slanted face meets the face of the neighbour across it on their common part, the
-intersection of two convex polygons of a plane (clipped by the algorithm of Sutherland &
-Hodgman): half of the face for the tetrahedra (two inverted triangles sharing their middle
-line meet in a rhombus) and the octahedra, a quarter for the cubes (a square and its
-reflection through the middle of a line between the midpoints of two adjacent edges); the
-blocks fill $2/3$, $4/9$ and $8/9$ of the slab of their height.
-
-**Osteomorphic blocks.** Blocks of curved contacts are held by fewer neighbours (Dyskin et al.
-2003): in rows along $x$ of a width $w$, in the bond of bricks, the ends of the blocks of a
-row are the surfaces $x = kL + g(y, z)$, $g = A\sin(\pi z/h)\sin(2\pi y/w)$, $y$ across the row
-from its side and $z$ from the midplane of the layer of thickness $h$. Over $0 < y < w/2$ the
-end slants one way across the layer ($\partial g/\partial z > 0$), over $w/2 < y < w$ the
-other, so that each block is held against upward and downward moves by either neighbour along
-its row, and against moves along $y$ by the changing sign of $\partial g/\partial y$; the
-outward normals of its ends, $\pm(1, -g_y, -g_z)$ normalized, leave it no translation (the same
-linear programs on a grid of them). As the two ends of a block are translates of one another,
-its volume is that of a brick, $Lwh$; with joints of width $t$ along the rows, between them and
-between layers, the blocks fill $(1 - t/L)(1 - t/w)(1 - t/h)$ of the layers. A point belongs to
-the block of the layer, row and place along the row that its coordinates give at once.
-
-Validated in `tests/test_interlocking.py`: the tetrahedra, cubes and octahedra of the
-construction regular (their edges, their volumes), their contacts of a half, a quarter and a
-half of their faces, their shares of the slab $2/3$, $4/9$ and $8/9$, held; blocks of faces
-tilted in turn held, of vertical faces or faces tilted one way free, their contacts shrinking
-with the tilt; two layers of square blocks in a periodic box of the count of the tiling, no two
-blocks nearer than the joint, quarter turns between neighbours, the share of the blocks that of
-the theory at random points within 0.005; osteomorphic blocks on either side of their curved
-ends, of equal volumes within 5 % at random points, held, the share of their stacked layers
-with joints that of the theory.
-
-## 188. Discrete assemblies: packings of grains, their contacts and fabric (`models.granular`)
-
-Granular media — sands, powders, ballasts, the armour of breakwaters — and the assemblies of
-the discrete element method are sets of grains in contact. The model `granular` packs grains of
-convex shapes (§176) or of arms in a periodic box and measures their contacts.
-
-**Grains.** The convex shapes of the particle engine (spheres, spheroids and ellipsoids, sharp
-or rounded cuboids, cylinders, plates and rods, lenses, the Platonic solids and other
-polyhedra), or grains of arms made of capsules: a jack (the knucklebones of the game of
-jacks) is three orthogonal capsules through its centre, of span $L$ from tip to tip and of
-radius $r = \rho L/2$, their cylinders of half length $h = L/2 - r$; a tetrapod (the armour
-units of breakwaters) four capsules from its centre along the directions of a regular
-tetrahedron, reaching $L/2$. By inclusion and exclusion, with $h \ge r$ the volume of a jack
-is that of its three capsules, $3(2\pi r^2h + 4\pi r^3/3)$, less their three pairwise
-intersections, the bicylinders of Steinmetz $16r^3/3$, plus their triple intersection, the
-tricylinder $8(2-\sqrt2)r^3$; that of a tetrapod, whose arms meet at oblique angles, by Monte
-Carlo (four million points of a fixed seed in the cube about it, within a few $10^{-4}$). The
-sizes are equivalent diameters $d$ of any law, a grain scaled so that its volume is
-$\pi d^3/6$; a mixture draws the shape of each grain by its share in number.
-
-**Packings.** `random`: random sequential addition, each grain placed at random where it
-overlaps none (§176), up to the saturation of the addition (0.384 for equal spheres; Torquato,
-Uche & Stillinger 2006). `dense`: hard-particle Monte Carlo by growth (§176): the grains placed
-small, then moved, turned and grown by a part of their clearance (the exact distance to their
-nearest neighbour) until they reach their sizes or jam; the protocol jams near 0.55 for
-spheres, below the maximally random jammed packing of 0.64 (Torquato, Truskett & Debenedetti
-2000) that slower compressions reach, and a grain jammed short of its size keeps the scale it
-reached (the summary gives the smallest). Aligned grains keep their axes: the Monte Carlo
-turns none. `lattice`: the sites of a cubic, body-centred, face-centred cubic or hexagonal
-lattice of the box at the density of the grains (whole cells along each side), each grain at
-its site moved by up to half a `disorder` of the side of the cells, kept from overlapping
-the others — equal spheres on the face-centred cubic lattice touch at $\pi/\sqrt{18} \approx
-0.7405$, the densest packing (Hales 2005). A box that is not periodic is a window of the
-periodic packing of its size, holding the grains and the periodic images that meet it.
-
-**Contacts and fabric.** Two grains are in contact when the exact distance between them (GJK,
-§176) is below a part of their mean equivalent diameter (`contact_gap`; Monte Carlo packings
-leave small gaps). The mean coordination number is $Z = 2N_c/N$; frictionless jammed packings
-are isostatic, $Z = 2f$ for grains of $f$ degrees of freedom (Alexander 1998): 6 for spheres,
-12 for grains that turn, which ellipsoids approach from below (hypostatic packings, Donev et
-al. 2007). The fabric tensor $F = \langle n\otimes n\rangle$ over the unit vectors $n$ between
-the centres of the grains in contact (Satake 1982; Oda 1982) has trace 1, equals $I/3$ for an
-isotropic packing, and its largest eigenvalue less its smallest measures its anisotropy. The
-nematic order of the axes $u$ of the grains is the largest eigenvalue of $Q = \langle(3u\otimes
-u - I)/2\rangle$, 0 for isotropic axes and 1 for aligned ones. The theory gives the fractions
-of reference of a single shape: of the maximally random jammed packings of spheres (0.64) and
-of the Platonic solids (Jiao & Torquato 2011: tetrahedra 0.763, cubes 0.770, octahedra 0.697,
-dodecahedra 0.716, icosahedra 0.707), and of the densest known packings (spheres
-$\pi/\sqrt{18}$, Hales 2005; tetrahedra $4000/4671$, Chen, Engel & Glotzer 2010; octahedra
-$18/19$, Minkowski 1904; dodecahedra $(5+\sqrt5)/8$ and icosahedra $0.8364$, the densest
-lattices of Betke & Henk 2000; cubes fill space).
-
-Validated in `tests/test_granular.py`: a jack and a tetrapod of equivalent diameter 1 of the
-volume of the sphere of that diameter at random points within 1.5 %, their arms of the radius
-of the closed form; random and dense packings at their fractions within the last grain and
-without overlap, the contacts of the dense one closer than the gap, its coordination their
-count, its fabric of trace 1 near $I/3$; the twelve contacts of every sphere of a face-centred
-cubic packing at 0.7 and its exactly isotropic fabric; aligned cubes on a cubic lattice and
-aligned spheroids packed densely, their axes kept; the five Platonic solids mixed in shares
-near equal, at their fraction, none overlapping; a window holding the images of the grains,
-its voxels near the fraction; the round trip of the volumes of the grains.
+* Baughman, R. H., Shacklette, J. M., Zakhidov, A. A., Stafström, S. (1998a). Negative
+  Poisson's ratios as a common feature of cubic metals. *Nature* 392, 362–365.
+* Baughman, R. H., Stafström, S., Cui, C., Dantas, S. O. (1998b). Materials with negative
+  compressibilities in one or more dimensions. *Science* 279, 1522–1524.
+* Hayes, M., Shuvalov, A. (1998). On the extreme values of Young's modulus, the shear
+  modulus, and Poisson's ratio for cubic materials. *J. Appl. Mech.* 65, 786–787.
+* Kolda, T. G., Lewis, R. M., Torczon, V. (2003). Optimization by direct search: new
+  perspectives on some classical and modern methods. *SIAM Rev.* 45, 385–482.
+* Kube, C. M. (2016). Elastic anisotropy of crystals. *AIP Adv.* 6, 095209.
+* Mehrabadi, M. M., Cowin, S. C. (1990). Eigentensors of linear anisotropic elastic
+  materials. *Q. J. Mech. Appl. Math.* 43, 15–41.
+* Musgrave, M. J. P. (1970). *Crystal Acoustics.* Holden-Day, San Francisco.
+* Nye, J. F. (1957). *Physical Properties of Crystals: Their Representation by Tensors and
+  Matrices.* Clarendon Press, Oxford.
+
+* Alderson, A. et al. (2010). Elastic constants of 3-, 4- and 6-connected chiral and
+  anti-chiral honeycombs subject to uniaxial in-plane loading. *Compos. Sci. Technol.* 70,
+  1042–1048.
+* Gibson, L. J. & Ashby, M. F. (1997). *Cellular Solids: Structure and Properties*, 2nd ed.
+  Cambridge University Press.
+* Grima, J. N., Gatt, R., Alderson, A. & Evans, K. E. (2005). On the potential of connected
+  stars as auxetic systems. *Mol. Simul.* 31, 925–935.
+* Ha, C. S., Plesha, M. E. & Lakes, R. S. (2016). Chiral three-dimensional lattices with
+  tunable Poisson's ratio. *Smart Mater. Struct.* 25, 054005.
+* Larsen, U. D., Sigmund, O. & Bouwstra, S. (1997). Design and fabrication of compliant
+  micromechanisms and structures with negative Poisson's ratio. *J. Microelectromech. Syst.*
+  6, 99–106.
+* Masters, I. G. & Evans, K. E. (1996). Models for the elastic deformation of honeycombs.
+  *Compos. Struct.* 35, 403–422.
+* Prall, D. & Lakes, R. S. (1997). Properties of a chiral honeycomb with a Poisson's ratio of
+  -1. *Int. J. Mech. Sci.* 39, 305–314.
+* Smith, C. W., Grima, J. N. & Evans, K. E. (2000). A novel mechanism for generating auxetic
+  behaviour in reticulated foams: missing rib foam model. *Acta Mater.* 48, 4349–4356.
+* Theocaris, P. S., Stavroulakis, G. E. & Panagiotopoulos, P. D. (1997). Negative Poisson's
+  ratios in composites with star-shaped inclusions: a numerical homogenization approach.
+  *Arch. Appl. Mech.* 67, 274–286.
+* Yang, L., Harrysson, O., West, H. & Cormier, D. (2015). Mechanical properties of 3D
+  re-entrant honeycomb auxetic structures realized via additive manufacturing. *Int. J.
+  Solids Struct.* 69–70, 475–490.
+
+* Attard, D. & Grima, J. N. (2008). Auxetic behaviour from rotating rhombi. *Phys. Status
+  Solidi B* 245, 2395–2404.
+* Bertoldi, K., Reis, P. M., Willshaw, S. & Mullin, T. (2010). Negative Poisson's ratio
+  behavior induced by an elastic instability. *Adv. Mater.* 22, 361–366.
+* Grima, J. N., Alderson, A. & Evans, K. E. (2005). Auxetic behaviour from rotating rigid
+  units. *Phys. Status Solidi B* 242, 561–575.
+* Grima, J. N. & Evans, K. E. (2006). Auxetic behavior from rotating triangles. *J. Mater.
+  Sci.* 41, 3193–3196.
+* Grima, J. N. & Gatt, R. (2010). Perforated sheets exhibiting negative Poisson's ratios. *Adv.
+  Eng. Mater.* 12, 460–464.
+* Grima, J. N., Mizzi, L., Azzopardi, K. M. & Gatt, R. (2016). Auxetic perforated mechanical
+  metamaterials with randomly oriented cuts. *Adv. Mater.* 28, 385–389.
+* Shan, S. et al. (2015). Design of planar isotropic negative Poisson's ratio structures.
+  *Extreme Mech. Lett.* 4, 96–102.
+* Shen, J., Zhou, S., Huang, X. & Xie, Y. M. (2014). Simple cubic three-dimensional auxetic
+  metamaterials. *Phys. Status Solidi B* 251, 1515–1522.
+
+* Cardona, J.-M., Forest, S., Sievert, R. (1999). Towards a theory of second grade
+  thermoelasticity. *Extracta Math.* 14, 127–140.
+* Forest, S., Cardona, J.-M., Sievert, R. (2000). Thermoelasticity of second-grade media. In
+  *Continuum Thermomechanics: The Art and Science of Modelling Material Behaviour*
+  (G. A. Maugin, R. Drouot, F. Sidoroff, eds.), Kluwer, 163–176.
+* Forest, S., Amestoy, M. (2008). Hypertemperature in thermoelastic solids. *C. R. Mécanique*
+  336, 347–353.
+* Lakes, R. S., Benedict, R. L. (1982). Noncentrosymmetry in micropolar elasticity. *Int. J.
+  Eng. Sci.* 20, 1161–1167.
+* Lakes, R. (2001). Elastic and viscoelastic behavior of chiral materials. *Int. J. Mech.
+  Sci.* 43, 1579–1589.
+* Nowacki, W. (1986). *Theory of Asymmetric Elasticity.* Pergamon.
+
+* Abdollahi, A., Peco, C., Millán, D., Arroyo, M., Arias, I. (2014). Computational evaluation of
+  the flexoelectric effect in dielectric solids. *J. Appl. Phys.* 116, 093502.
+* Majdoub, M. S., Sharma, P., Cagin, T. (2008). Enhanced size-dependent piezoelectricity and
+  elasticity in nanostructures due to the flexoelectric effect. *Phys. Rev. B* 77, 125424.
+* Mao, S., Purohit, P. K., Aravas, N. (2016). Mixed finite-element formulations in
+  piezoelectricity and flexoelectricity. *Proc. R. Soc. A* 472, 20150879.
+* Maranganti, R., Sharma, N. D., Sharma, P. (2006). Electromechanical coupling in
+  nonpiezoelectric materials due to nanoscale nonlocal size effects: Green's function solutions
+  and embedded inclusions. *Phys. Rev. B* 74, 014110.
+* Mocci, A., Barceló-Mercader, J., Codony, D., Arias, I. (2021). Geometrically polarized
+  architected dielectrics with apparent piezoelectricity. *J. Mech. Phys. Solids* 157, 104643.
+* Sharma, N. D., Maranganti, R., Sharma, P. (2007). On the possibility of piezoelectric
+  nanocomposites without using piezoelectric materials. *J. Mech. Phys. Solids* 55, 2328–2350.
+* Tagantsev, A. K. (1986). Piezoelectricity and flexoelectricity in crystalline dielectrics.
+  *Phys. Rev. B* 34, 5883–5889.
+* Zubko, P., Catalan, G., Tagantsev, A. K. (2013). Flexoelectric effect in solids. *Annu. Rev.
+  Mater. Res.* 43, 387–421.
+
+* Boutin, C. (1995). Microstructural influence on heat conduction. *Int. J. Heat Mass
+  Transfer* 38, 3181–3195.
+* Conca, C., Orive, R., Vanninathan, M. (2006). On Burnett coefficients in periodic media. *J.
+  Math. Phys.* 47, 032902.
+
+* Herremans, E., Verboven, P., Verlinden, B. E., Cantre, D., Abera, M., Wevers, M., Nicolaï,
+  B. M. (2015). Automatic analysis of the 3-D microstructure of fruit parenchyma tissue using
+  X-ray micro-CT explains differences in aeration. *BMC Plant Biol.* 15, 264.
+* Khan, A. A., Vincent, J. F. V. (1990). Anisotropy of apple parenchyma. *J. Sci. Food
+  Agric.* 52, 455–466.
+* Mebatsion, H. K., Verboven, P., Ho, Q. T., Mendoza, F., Verlinden, B. E., Nguyen, T. A.,
+  Nicolaï, B. M. (2006). Modelling fruit microstructure using an ellipse tessellation
+  algorithm. *Comput. Model. Eng. Sci.* 14, 1–14.
+* Nilsson, S. B., Hertz, C. H., Falk, S. (1958). On the relation between turgor pressure and
+  tissue rigidity. II. Theoretical calculations on model systems. *Physiol. Plant.* 11,
+  818–837.
+* Verboven, P., Kerckhofs, G., Mebatsion, H. K., Ho, Q. T., Temst, K., Wevers, M., Cloetens,
+  P., Nicolaï, B. M. (2008). Three-dimensional gas exchange pathways in pome fruit
+  characterized by synchrotron X-ray computed tomography. *Plant Physiol.* 147, 518–527.
+* Warner, M., Thiel, B. L., Donald, A. M. (2000). The elasticity and failure of fluid-filled
+  cellular solids: theory and experiment. *Proc. Natl. Acad. Sci. USA* 97, 1370–1375.
+
+* Flores-Johnson, E. A., Carrillo, J. G., Zhai, C., Gamboa, R. A., Gan, Y., Shen, L. (2018).
+  Microstructure and mechanical properties of hard *Acrocomia mexicana* fruit shell. *Sci. Rep.*
+  8, 9668.
+* Gludovatz, B., Walsh, F., Zimmermann, E. A., Naleway, S. E., Ritchie, R. O., Kruzic, J. J.
+  (2017). Multiscale structure and damage tolerance of coconut shells. *J. Mech. Behav. Biomed.
+  Mater.* 76, 76–84.
+* Schmier, S., Hosoda, N., Speck, T. (2020). Hierarchical structure of the *Cocos nucifera*
+  (coconut) endocarp: functional morphology and its influence on fracture toughness. *Molecules*
+  25, 223.
+
+* Bikos, D., Samaras, G., Cann, P., Masen, M., Hardalupas, Y., Hartmann, C., Vieira, J.,
+  Charalambides, M. N. (2021). Effect of micro-aeration on the mechanical behaviour of
+  chocolates and implications for oral processing. *Food Funct.* 12, 4864–4886.
+* European Parliament and Council (2000). Directive 2000/36/EC relating to cocoa and
+  chocolate products intended for human consumption. *Off. J. Eur. Communities* L 197,
+  19–25.
+* Srawley, J. E. (1976). Wide range stress intensity factor expressions for ASTM E 399 standard
+  fracture toughness specimens. *Int. J. Fract.* 12, 475–476.
+* Williams, M. L. (1952). Stress singularities resulting from various boundary conditions in
+  angular corners of plates in extension. *J. Appl. Mech.* 19, 526–528.
+
+* Andrade, J. S., Almeida, M. P., Mendes Filho, J., Havlin, S., Suki, B., Stanley, H. E.
+  (1997). Fluid flow through porous media: the role of stagnant zones. *Phys. Rev. Lett.* 79,
+  3901–3904.
+* Cameron, M. I., Morisco, D., Hofstetter, D., Uman, E., Wilkinson, J., Kennedy, Z. C.,
+  Fontenot, S. A., Lee, W. T., Hendon, C. H., Foster, J. M. (2020). Systematically improving
+  espresso: insights from mathematical modeling and experiment. *Matter* 2, 631–648.
+* Carman, P. C. (1937). Fluid flow through granular beds. *Trans. Inst. Chem. Eng.* 15,
+  150–166.
+* Corrochano, B. R., Melrose, J. R., Bentley, A. C., Fryer, P. J., Bakalis, S. (2015). A new
+  methodology to estimate the steady-state permeability of roast and ground coffee in packed
+  beds. *J. Food Eng.* 150, 106–116.
+* Ellero, M., Navarini, L. (2019). Mesoscopic modelling and simulation of espresso coffee
+  extraction. *J. Food Eng.* 263, 181–194.
+* Grudeva, Y., Moroney, K. M., Foster, J. M. (2026). A multiscale model for espresso brewing:
+  asymptotic analysis and numerical simulation. *Eur. J. Appl. Math.* 37, 496–519.
+* Hargarten, V. B., Kuhn, M., Briesen, H. (2020). Swelling properties of roasted coffee
+  particles. *J. Sci. Food Agric.* 100, 3960–3970.
+* Kawakita, K., Lüdde, K.-H. (1971). Some considerations on powder compression equations.
+  *Powder Technol.* 4, 61–68.
+* Lee, W. T., Smith, A., Arshad, A. (2022). Uneven extraction in coffee brewing.
+  arXiv:2206.12373.
+* Maille, M. J., Sala, K., Scott, D. M., Zukswert, H. (2021). Critical examination of particle
+  swelling during wetting of ground coffee. *J. Food Eng.* 295, 110420.
+* Mo, C., Johnston, R., Navarini, L., Suggi Liverani, F., Ellero, M. (2023). Exploring the link
+  between coffee matrix microstructure and flow properties using combined X-ray
+  microtomography and smoothed particle hydrodynamics simulations. *Sci. Rep.* 13, 16374.
+* Moroney, K. M. (2016). *Heat and mass transfer in dispersed two-phase flows.* PhD thesis,
+  University of Limerick.
+
+* Delwiche, S. R., Morris, C. F., Mabille, F., Abecassis, J. (2012). Influence of instrument
+  rigidity and specimen geometry on calculations of compressive strength properties of wheat
+  endosperm. *Cereal Chem.* 89, 24–29.
+* McNelly, R., Briffa, A., Yiasoumi, G., Uauy, C., Matsushima, R., Seung, D. (2024). A curve
+  fitting method for analysing starch granule size distributions in cereals. *bioRxiv*
+  2024.10.03.616408.
+
+* US Product Data Association (1996). *Initial Graphics Exchange Specification IGES 5.3.*
+
+* Lekhnitskii, S. G. (1963). *Theory of Elasticity of an Anisotropic Elastic Body.*
+  Holden-Day.
+* Radon, J. (1948). Zur mechanischen Kubatur. *Monatsh. Math.* 52, 286–300.
+* Sanchez-Palencia, E. (1980). *Non-Homogeneous Media and Vibration Theory.* Lecture Notes in
+  Physics 127, Springer.
+* Timoshenko, S. P. (1921). On the correction for shear of the differential equation for
+  transverse vibrations of prismatic bars. *Philos. Mag.* 41, 744–746.

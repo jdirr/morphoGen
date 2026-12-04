@@ -1093,6 +1093,91 @@ def read_stl(path) -> SurfaceMesh:
     return SurfaceMesh(verts, np.arange(3 * n).reshape(n, 3))
 
 
+def write_ply(path, points, triangles, values: dict | None = None, *, colors=None,
+              comment: str = "") -> Path:  # fmt: skip
+    """Binary PLY (little endian) of a surface of triangles: its vertices (``points``, n x
+    3), a float property per vertex for each of ``values`` (name -> n values), the
+    ``colors`` of the vertices (n x 3, 0 to 255) and its faces (``triangles``, k x 3)."""
+    points = np.asarray(points, dtype=float)
+    triangles = np.asarray(triangles, dtype=np.int64)
+    if points.ndim != 2 or points.shape[1] != 3 or triangles.ndim != 2 or triangles.shape[1] != 3:
+        raise ValueError("write_ply: points n x 3 and triangles k x 3")
+    fields = [("x", "<f4"), ("y", "<f4"), ("z", "<f4")]
+    columns = [points[:, 0], points[:, 1], points[:, 2]]
+    for name, v in (values or {}).items():
+        if not name.isidentifier() or len(np.ravel(v)) != len(points):
+            raise ValueError(f"write_ply: {name!r}, a name and one value per point")
+        fields.append((name, "<f4"))
+        columns.append(np.ravel(v))
+    if colors is not None:
+        rgb = np.clip(np.rint(np.asarray(colors, dtype=float)), 0, 255).reshape(len(points), 3)
+        fields += [("red", "u1"), ("green", "u1"), ("blue", "u1")]
+        columns += [rgb[:, 0], rgb[:, 1], rgb[:, 2]]
+    vertex = np.zeros(len(points), dtype=fields)
+    for (name, _), column in zip(fields, columns, strict=True):
+        vertex[name] = column
+    face = np.zeros(len(triangles), dtype=[("n", "u1"), ("v", "<i4", 3)])
+    face["n"] = 3
+    face["v"] = triangles
+    kinds = {"<f4": "float", "u1": "uchar"}
+    lines = ["ply", "format binary_little_endian 1.0", f"comment morphoGen {__version__}"]
+    lines += [f"comment {line}" for line in comment.splitlines() if line.strip()]
+    lines.append(f"element vertex {len(points)}")
+    lines += [f"property {kinds[kind]} {name}" for name, kind in fields]
+    lines += [f"element face {len(triangles)}", "property list uchar int vertex_indices",
+              "end_header"]  # fmt: skip
+    path = Path(path)
+    with open(path, "wb") as f:
+        f.write(("\n".join(lines) + "\n").encode("ascii", "replace"))
+        f.write(vertex.tobytes())
+        f.write(face.tobytes())
+    return path
+
+
+def read_ply(path) -> dict:
+    """Reader of the binary PLY files of :func:`write_ply` (little endian, float and uchar
+    properties of the vertices, triangles): ``points``, ``triangles`` and ``values`` (the
+    other properties of the vertices by name)."""
+    raw = Path(path).read_bytes()
+    end = raw.find(b"end_header\n")
+    if not raw.startswith(b"ply") or end < 0:
+        raise ValueError(f"{path}: not a PLY file")
+    header = raw[:end].decode("ascii").splitlines()
+    if "format binary_little_endian 1.0" not in header:
+        raise ValueError(f"{path}: binary little-endian PLY files only")
+    kinds = {"float": "<f4", "float32": "<f4", "double": "<f8", "uchar": "u1", "uint8": "u1",
+             "int": "<i4", "int32": "<i4"}  # fmt: skip
+    elements: list[tuple[str, int, list]] = []
+    for line in header:
+        words = line.split()
+        if words[:1] == ["element"]:
+            elements.append((words[1], int(words[2]), []))
+        elif words[:1] == ["property"] and elements:
+            elements[-1][2].append(words[1:])
+    pos = end + len(b"end_header\n")
+    out: dict = {}
+    for name, count, props in elements:
+        if name == "vertex":
+            dtype = np.dtype([(p[1], kinds[p[0]]) for p in props])
+            data = np.frombuffer(raw, dtype=dtype, count=count, offset=pos)
+            pos += dtype.itemsize * count
+            out["points"] = np.column_stack([data["x"], data["y"], data["z"]]).astype(float)
+            out["values"] = {p[1]: data[p[1]].astype(float) for p in props
+                             if p[1] not in ("x", "y", "z")}  # fmt: skip
+        elif name == "face":
+            if len(props) != 1 or props[0][:3] != ["list", "uchar", "int"]:
+                raise ValueError(f"{path}: faces as lists of uchar and int")
+            dtype = np.dtype([("n", "u1"), ("v", "<i4", 3)])
+            data = np.frombuffer(raw, dtype=dtype, count=count, offset=pos)
+            if count and not np.all(data["n"] == 3):
+                raise ValueError(f"{path}: faces that are not triangles")
+            pos += dtype.itemsize * count
+            out["triangles"] = data["v"].astype(np.int64)
+        else:
+            raise ValueError(f"{path}: the element {name!r} is not read")
+    return out
+
+
 def write_meshio(path, mesh: VoxelMesh | TetMesh | TriMesh | SurfaceMesh) -> Path:
     """Any other format supported by the optional ``meshio`` package."""
     try:

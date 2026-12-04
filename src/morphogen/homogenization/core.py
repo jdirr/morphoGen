@@ -61,7 +61,7 @@ class Loading:
     strain (gradient) where ``controls[i]`` is true, a stress (flux) where it is false.
     The components of the macroscopic strain are then unknowns of the problem, dual to
     those of the macroscopic stress (their reactions are ``V Sigma``), as the degrees of
-    freedom of the periodic element of Z-set (see :func:`superpose`). ``temperature`` is a
+    freedom of the periodic element (see :func:`superpose`). ``temperature`` is a
     uniform change of temperature from the stress-free state (elasticity: thermal strains
     of the materials that expand). ``physics``: ``"elastic"`` for the loadings of 6
     components; for those of 3, the transport phenomenon they load

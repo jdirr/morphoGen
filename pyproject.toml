@@ -61,6 +61,9 @@ video = ["vtk>=9.3", "imageio-ffmpeg>=0.4"]
 # Binary wheels for Windows, macOS and Linux x86-64; elsewhere, install mmg3d and set
 # MORPHOGEN_MMG3D.
 mesh = ["pymmg>=1.0; platform_machine != 'aarch64'"]
+# CAD files (morphogen.io.cad, morphogen.structures): STEP, IGES and BREP read by the
+# OpenCascade kernel of gmsh, and the tetrahedral meshes of their solids.
+cad = ["gmsh>=4.13"]
 all = ["morphogen[surface,io,plot,mesh]"]
 # The stand-alone application (morphogen desktop, morphogen-desktop): the interface in a
 # window of its own through pywebview, with the web engine of the system (WebView2 on

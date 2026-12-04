@@ -1,6 +1,6 @@
 """Reconstruction of a two-phase structure from its statistical descriptors by gradient
-descent on a relaxed indicator (Seibert, Ambati, Raßloff & Kästner 2021; MCRpy, Seibert et
-al. 2022): the alternative to the annealing of Yeong & Torquato (1998), which swaps the
+descent on a relaxed indicator (Seibert, Ambati, Raßloff & Kästner 2021; Seibert et al.
+2022): the alternative to the annealing of Yeong & Torquato (1998), which swaps the
 cells one pair at a time (:class:`morphogen.models.Reconstruction`, ``method="annealing"``).
 
 The phase is a field ``x`` on a periodic grid of ``N`` cells, relaxed from 0 and 1 to
@@ -16,9 +16,9 @@ The phase is a field ``x`` on a periodic grid of ``N`` cells, relaxed from 0 and
   ``∂L_a(r)/∂x(z) = (1/N) Σ_{k=0..r} P_r(z - k e_a) / x(z)``, the products of the other
   cells of the segments through ``z`` (a cell at 0 taken at :data:`TINY`);
 
-are brought to their targets ``S2*`` and ``L*`` by L-BFGS-B within the bounds 0 and 1 (Byrd,
-Lu, Nocedal & Zhu 1995; as MCRpy: the gradient does not vanish at the bounds, the cells
-can turn back) on
+are brought to their targets ``S2*`` and ``L*`` by L-BFGS-B within the bounds 0 and 1
+(Byrd, Lu, Nocedal & Zhu 1995: the gradient does not vanish at the bounds, the cells can
+turn back) on
 
     E = mean_M (S2 - S2*)² / v² + λ_L mean_{a,r} (L_a - L_a*)² / v²
         + λ_p (mean x - p)² / v² + μ mean x (1 - x),
@@ -38,7 +38,7 @@ models with a Choquet capacity (Boolean models of spheres, of fibres along each 
 its voxels and interpolated at the lags of the grid (:func:`descriptors_of_image`). A planar
 image gives a 3D structure through the two-point probability of the three coordinate
 planes of the grid, which its sections share (``sections``: the dimensionality expansion of
-MCRpy; the lineal paths of the image's two axes for the three of the grid).
+Seibert et al. 2022; the lineal paths of the image's two axes for the three of the grid).
 
 The covariance does not determine a random set: a structure with the covariance of a model
 at every lag has its fraction and its specific surface (``-4 S2'(0)`` in 3D, ``-π S2'(0)``
@@ -48,7 +48,7 @@ characteristic can differ, which the lineal paths among the targets constrain in
 References: C. L. Y. Yeong, S. Torquato, Phys. Rev. E 57 (1998) 495; P. Seibert, M. Ambati,
 A. Raßloff, M. Kästner, Comput. Mater. Sci. 196 (2021) 110455 (differentiable descriptors);
 P. Seibert, A. Raßloff, K. A. Kalina, M. Ambati, M. Kästner, Integr. Mater. Manuf. Innov. 11
-(2022) 450 (MCRpy); B. Lu, S. Torquato, Phys. Rev. A 45 (1992) 922 (lineal path); R. H.
+(2022) 450; B. Lu, S. Torquato, Phys. Rev. A 45 (1992) 922 (lineal path); R. H.
 Byrd, P. Lu, J. Nocedal, C. Zhu, SIAM J. Sci. Comput. 16 (1995) 1190 (L-BFGS-B).
 """
 

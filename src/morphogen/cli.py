@@ -2639,11 +2639,76 @@ def cmd_zmat(args) -> int:
     return 0
 
 
+def _print_cad_body(out: dict) -> None:
+    """The text of ``morphogen cad info`` (``out``: the summary of the envelope)."""
+    unit = out["unit"]
+    lower, upper = out["lower"], out["upper"]
+    print(f"{out['file']}: {len(out['solids'])} solid(s), {len(out['faces'])} faces, in "
+          f"{unit} (the file: {out['file_unit'] or 'no unit'})")  # fmt: skip
+    print(
+        f"volume {out['volume']:.10g}, area {out['area']:.10g}, box from "
+        f"{', '.join(f'{v:.6g}' for v in lower)} to {', '.join(f'{v:.6g}' for v in upper)}"
+    )
+    for s in out["solids"]:
+        print(f"  solid {s['id']} {s['name']!r}: volume {s['volume']:.10g}, faces "
+              f"{', '.join(map(str, s['faces']))}")  # fmt: skip
+    print(f"{'face':>6s} {'kind':>16s} {'area':>12s}  {'centroid':>32s}  {'normal':>24s}")
+    for f in out["faces"]:
+        centre = ", ".join(f"{v:9.4g}" for v in f["centroid"])
+        normal = ", ".join(f"{v:6.3f}" for v in f["normal"])
+        print(f"{f['id']:6d} {f['kind'][:16]:>16s} {f['area']:12.6g}  {centre:>32s}  {normal:>24s}")
+
+
+def _cad_action(args) -> int:
+    """The actions of ``morphogen cad`` on CAD files: info, convert, mesh, fill."""
+    from morphogen.io import cad as cad_files
+
+    if args.action == "convert":
+        target = cad_files.convert_to_step(args.file, args.output, program=args.program)
+        print(f"STEP file written to {target}")
+        return 0
+    body = cad_files.read_cad(args.file, unit=args.unit, file_unit=args.file_unit)
+    if args.action == "info":
+        out = body.summary()
+        if args.json:
+            print(json.dumps(to_jsonable(out), indent=2))
+        else:
+            _print_cad_body(out)
+        return 0
+    if args.action == "mesh":
+        mesh = cad_files.mesh_cad(body, size=args.size, order=args.order)
+        io.save_mesh(mesh.mesh, args.output)
+        s = mesh.summary()
+        print(
+            f"{s['elements']} tetrahedra of order {s['order']}, {s['nodes']} nodes, volume "
+            f"{s['volume']:.10g} (the part: {body.volume:.10g}) written to {args.output}"
+        )
+        return 0
+    from morphogen.interop.cad import infill_config
+    from morphogen.structures.run import fill_part
+
+    target = Path(args.output)
+    infill = infill_config(args.architecture, args.cell_size, args.volume_fraction, args.variant)
+    out = fill_part(body, infill, shell=args.shell, resolution=args.resolution,
+                    formats=[target.suffix.lower().lstrip(".")], directory=target.parent,
+                    name=target.stem)  # fmt: skip
+    if args.json:
+        print(json.dumps(to_jsonable(out), indent=2))
+    else:
+        print(f"the part filled ({out['faces']} triangles) written to {target}: volume "
+              f"{out['part_volume']:.6g} of {out['body_volume']:.6g}, fraction "
+              f"{out['fraction']:.4f}")  # fmt: skip
+    return 0
+
+
 def cmd_cad(args) -> int:
     """morphoGen in CAD programs: a request of the add-in of Fusion or of the script of
-    Rhino run (a body filled), or the add-in and the script installed."""
+    Rhino run (a body filled), or the add-in and the script installed; and CAD files
+    read, converted, meshed or filled."""
     from morphogen.interop import cad
 
+    if args.action in ("info", "convert", "mesh", "fill"):
+        return _cad_action(args)
     if args.action == "run":
         try:
             result = cad.run_request(args.request)
@@ -2661,6 +2726,50 @@ def cmd_cad(args) -> int:
         print(f"the script of Rhino installed in {target}: in Rhino 8, run "
               f"_-RunPythonScript \"{target / 'morphogen_rhino.py'}\" (or open it in the "
               "ScriptEditor); for Grasshopper: morphogen hops")  # fmt: skip
+    return 0
+
+
+def cmd_structure(args) -> int:
+    """The static analysis of a part read from its CAD file, with the homogenized behaviour
+    of an architecture, from a configuration file (a section ``structure``)."""
+    from morphogen.structures.run import load_structure_config, run_structure
+
+    cfg = load_structure_config(args.config)
+    if args.output is not None:
+        cfg.directory = Path(args.output)
+    summary, outdir = run_structure(cfg, log=log.info)
+    if args.json:
+        print(json.dumps(to_jsonable(summary), indent=2))
+        return 0
+    print(f"results written to {outdir}")
+    part, mesh, r = summary["part"], summary["mesh"], summary["results"]
+    print(
+        f"the part: volume {part['volume']:.6g} {part['unit']}^3, {len(part['faces'])} "
+        f"faces; the mesh: {mesh['elements']} tetrahedra of order {mesh['order']}"
+    )
+    for m in summary["materials"]:
+        e = m["engineering"]
+        rho = m["relative_density"]
+        rho = "" if rho is None else f", relative density {rho:.4f}"
+        print(f"{m['name']}: E1 {e['E1']:.6g}, E2 {e['E2']:.6g}, E3 {e['E3']:.6g}, G12 "
+              f"{e['G12']:.6g}, nu12 {e['nu12']:.4f}{rho}")  # fmt: skip
+    print(f"largest displacement {r['max_displacement']:.6g}, largest von Mises stress "
+          f"{r['max_von_mises']:.6g}, compliance {r['compliance']:.6g}")  # fmt: skip
+    for name, value in r["reactions"].items():
+        print(f"  reaction of {name}: {', '.join(f'{v:.6g}' for v in value)}")
+    for name, value in r["loads"].items():
+        print(f"  resultant of {name}: {', '.join(f'{v:.6g}' for v in value)}")
+    for point in r["local"]:
+        safety = point.get("safety_factor")
+        extra = "" if safety is None else f", safety factor {safety:.3g}"
+        at = ", ".join(f"{v:.4g}" for v in point["position"])
+        print(f"  local stress of {point['solid']} at ({at}): peak {point['local_peak']:.6g} "
+              f"(99 % {point['local_p99']:.6g}) for {point['macro_von_mises']:.6g} "
+              f"macroscopic{extra}")  # fmt: skip
+    if "fill" in summary:
+        f = summary["fill"]
+        print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
+              f"{', '.join(f['files'].values())}")  # fmt: skip
     return 0
 
 
@@ -2962,6 +3071,118 @@ def cmd_materials(args) -> int:
     print(f"\n{len(rows)} materials; units: {units.describe()} (the crystals by the Hill average "
           "of their orientations, the fibres along their axis; morphogen materials NAME: all "
           "the values of a material and their sources)")  # fmt: skip
+    return 0
+
+
+def _tensor_file(path: Path):
+    """The tensor of a file: .json (a matrix, or a mapping of them), .npy, .txt or .csv."""
+    ext = path.suffix.lower()
+    if ext == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {k: v for k, v in data.items()} if isinstance(data, dict) else np.asarray(data)
+    if ext == ".npy":
+        return np.load(path)
+    if ext in (".txt", ".csv", ".dat"):
+        text = path.read_text(encoding="utf-8").replace(",", " ")
+        rows = [[float(v) for v in line.split()] for line in text.splitlines()
+                if line.strip() and not line.lstrip().startswith("#")]  # fmt: skip
+        return np.asarray(rows)
+    raise ValueError(f"{path}: a tensor in a .json, .npy, .txt or .csv file")
+
+
+def cmd_directional(args) -> int:
+    """A property in every direction (morphogen.homogenization.directional): the extremes of
+    its quantities with their directions, the anisotropy of an elastic tensor, its figure
+    and the file of its surface."""
+    from morphogen import library as lib
+    from morphogen.homogenization.directional import (
+        DIMENSIONS,
+        ElasticTensor,
+        directional_tensor,
+    )
+
+    path = Path(args.source)
+    units = lib.Units.parse(args.units)
+    stress = units.name("stress")
+    speed = ""
+    if path.is_file():
+        source = _tensor_file(path)
+        kind = args.kind
+        density = args.density
+    else:
+        material = lib.material(args.source, units)
+        kind, source = args.kind, material
+        density = args.density
+        if density is None and material.density is not None and (kind or "elastic") == "elastic":
+            # the speeds in m/s: rho in the units of the density over Pa per unit of stress
+            density = (
+                material.density / units.convert(1.0, "density") * units.convert(1.0, "stress")
+            )
+            speed = "m/s"
+    tensor = directional_tensor(source, kind, density=density, notation=args.notation,
+                                compliance=args.compliance, form=args.form)  # fmt: skip
+    names = args.quantity or list(tensor.summary_quantities)
+    for name in names:
+        tensor.members(name)  # (unknown names stop here)
+    planes = []
+    for plane in args.plane:
+        planes.append(plane if plane in ("xy", "yz", "zx", "yx", "zy", "xz")
+                      else [float(v) for v in plane.split(",")])  # fmt: skip
+    elastic = isinstance(tensor, ElasticTensor)
+
+    def unit_of(name: str) -> str:
+        quantity = tensor.members(name)[0]
+        dim = DIMENSIONS.get(quantity, "")
+        if dim == "stress" and elastic and (args.units or not path.is_file()):
+            return stress
+        if dim == "compliance" and elastic and (args.units or not path.is_file()):
+            return f"1/{stress}"
+        return {"speed": speed, "slowness": f"1/({speed})" if speed else "",
+                "angle": "degrees"}.get(dim, "")  # fmt: skip
+
+    extremes = {name: tensor.extremes(name).to_dict() for name in names}
+    out = {"source": str(args.source), "kind": tensor.name or "tensor",
+           "dimension": tensor.dimension,
+           "units": {name: unit_of(name) for name in names}, "extremes": extremes}  # fmt: skip
+    if elastic:
+        out["anisotropy"] = tensor.anisotropy()
+    written = []
+    if args.output:
+        from morphogen.viz.export import save_figure
+        from morphogen.viz.figures import directional_figure
+
+        label = {name: unit_of(name) for name in names}
+        fig = directional_figure(tensor, names, planes=planes if tensor.dimension == 3 else (),
+                                 label=label, title=str(args.source))  # fmt: skip
+        written.append(str(save_figure(fig, args.output)))
+    if args.surface:
+        first = tensor.members(names[0])[0]
+        surface = tensor.surface(first, subdivisions=args.subdivisions)
+        written.append(str(surface.save(args.surface)))
+    out["written"] = written
+    if args.json:
+        print(json.dumps(to_jsonable(out), indent=2))
+        return 0
+    print(f"{args.source}: {tensor.name or 'tensor'} tensor "
+          f"({'in space' if tensor.dimension == 3 else 'of a plane'})")  # fmt: skip
+    for name, e in extremes.items():
+        unit = f" {out['units'][name]}" if out["units"][name] else ""
+        low = f"{e['minimum']:.6g}{unit} along {e['min_label']}"
+        high = f"{e['maximum']:.6g}{unit} along {e['max_label']}"
+        if "min_second_label" in e:
+            low += f", m {e['min_second_label']}"
+            high += f", m {e['max_second_label']}"
+        print(f"  {name}: least {low}; largest {high}")
+    if elastic:
+        a = out["anisotropy"]
+        if tensor.dimension == 3:
+            print(f"  universal anisotropy index {a['universal_anisotropy']:.6g} (0: isotropic), "
+                  f"Zener ratio {a['zener_ratio']:.6g}{' (cubic)' if a['cubic'] else ''}, "
+                  f"log-Euclidean index {a['log_euclidean_anisotropy']:.6g}")  # fmt: skip
+        print(f"  Young's modulus largest / least {a['young_ratio']:.6g}, shear modulus "
+              f"{a['shear_ratio']:.6g}")  # fmt: skip
+    for path_written in written:
+        print(f"written: {path_written}")
     return 0
 
 
@@ -4330,12 +4551,65 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_zmat)
 
     p = sub.add_parser(
+        "structure",
+        help="static analysis of a part read from its CAD file (STEP, IGES, BREP, meshes, "
+        "CATIA and SolidWorks files) with the homogenized behaviour of an architecture",
+    )
+    p.add_argument("config", help="configuration file with a 'structure' section")
+    p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
+    p.add_argument("--threads", type=int, help="number of threads")
+    p.add_argument("--json", action="store_true", help="print the summary as JSON")
+    p.set_defaults(func=cmd_structure)
+
+    p = sub.add_parser(
         "cad",
-        help="morphoGen in CAD programs: install the add-in of Autodesk Fusion or the script "
-        "of Rhino (install fusion|rhino), and run the requests they write (run REQUEST.json: "
-        "a body filled with an architecture inside a shell, the part written back)",
+        help="CAD files and programs: the envelope of a part (info), its STEP file exported "
+        "by CATIA or SolidWorks (convert), its tetrahedral mesh (mesh), the part filled with "
+        "an architecture (fill); the add-in of Autodesk Fusion and the script of Rhino "
+        "(install fusion|rhino) and the requests they write (run REQUEST.json)",
     )
     actions = p.add_subparsers(dest="action", required=True)
+    for name, text in (("info", "the solids, faces, volume, area and box of a part"),
+                       ("mesh", "the tetrahedral mesh of a part (.vtu, .inp, .msh, .mail)"),
+                       ("fill", "a part filled with an architecture inside a shell (STL, "
+                                "3MF, STEP, 3DM by the suffix of -o)")):  # fmt: skip
+        action = actions.add_parser(name, help=text)
+        action.add_argument("file", help="STEP, IGES, BREP, STL, OBJ, PLY, 3MF, 3DM, or a "
+                                         "file of CATIA V5 or SolidWorks")  # fmt: skip
+        action.add_argument("--unit", help="unit of the coordinates (default: the file's)")
+        action.add_argument("--file-unit", help="unit of the coordinates written in the file "
+                                                "(BREP files and meshes; millimeter)")  # fmt: skip
+        if name == "info":
+            action.add_argument("--json", action="store_true", help="JSON output")
+        if name == "mesh":
+            action.add_argument("--size", type=float, help="largest element (default: a "
+                                                           "twentieth of the box)")  # fmt: skip
+            action.add_argument("--order", type=int, choices=(1, 2), default=1,
+                                help="4-node (1) or 10-node (2) tetrahedra")  # fmt: skip
+            action.add_argument("-o", "--output", required=True, help="the mesh file")
+        if name == "fill":
+            action.add_argument("--architecture", default="gyroid",
+                                help="a TPMS (gyroid...), a cell of strut lattice (octet...) "
+                                     "or spinodoid")  # fmt: skip
+            action.add_argument("--variant", default="sheet", help="sheet, network...")
+            action.add_argument("--cell-size", type=float, required=True, help="cell size")
+            action.add_argument("--volume-fraction", type=float, default=0.2,
+                                help="volume fraction of the architecture")  # fmt: skip
+            action.add_argument("--shell", type=float, default=0.0, help="wall thickness")
+            action.add_argument("--resolution", type=int, default=128,
+                                help="nodes along the longest edge")  # fmt: skip
+            action.add_argument("-o", "--output", required=True, help="the filled part")
+            action.add_argument("--json", action="store_true", help="JSON output")
+        action.set_defaults(func=cmd_cad)
+    conv = actions.add_parser(
+        "convert",
+        help="the STEP file of a part of CATIA V5 or SolidWorks, exported by the program "
+        "itself (Windows, pywin32)",
+    )
+    conv.add_argument("file", help="the .CATPart, .CATProduct, .sldprt or .sldasm file")
+    conv.add_argument("-o", "--output", help="the STEP file (default: beside the part)")
+    conv.add_argument("--program", choices=("catia", "solidworks"), help="the program")
+    conv.set_defaults(func=cmd_cad)
     run = actions.add_parser("run", help="fill the body of a request (JSON)")
     run.add_argument("request", help="the request written by the add-in or the script")
     run.set_defaults(func=cmd_cad)
@@ -4499,6 +4773,57 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_materials)
+
+    p = sub.add_parser(
+        "directional",
+        help="a property in every direction: the elastic moduli, Poisson's ratio, wave "
+        "speeds, second- and third-order tensors; their extremes and directions, surfaces "
+        "and polar sections",
+    )
+    p.add_argument(
+        "source",
+        help="a material of the library (copper_crystal...), or a file of a tensor: .json (a "
+        "matrix, or a mapping with its 'tensor'), .npy, .txt or .csv (a matrix)",
+    )
+    p.add_argument(
+        "--kind",
+        help="what to take: elastic (a 3 x 3 matrix as a plane stiffness; by default 6 x 6 is "
+        "elastic, 3 x 6 third order, 3 x 3 second order), conductivity, "
+        "electrical_conductivity, permittivity, permeability, diffusivity, expansion (of a "
+        "material), or the key of a mapping (d of a piezoelectric law)",
+    )
+    p.add_argument(
+        "--quantity",
+        nargs="+",
+        help="young, linear_compressibility, shear, poisson, velocity, slowness, longitudinal, "
+        "transverse... (default: the main ones)",
+    )
+    p.add_argument(
+        "--units",
+        help="the units of a material of the library (GPa: the moduli in GPa, the speeds in "
+        "m/s), or of the stiffness of a file for the display",
+    )
+    p.add_argument("--density", type=float, help="the density (the waves), in the units of "
+                   "the tensor (GPa and g/cm^3 give km/s)")  # fmt: skip
+    p.add_argument("--notation", choices=("voigt", "mandel"), default="voigt",
+                   help="of a 6 x 6 (3 x 3) matrix: Voigt (11 22 33 23 31 12, engineering "
+                   "shears; default) or Mandel")  # fmt: skip
+    p.add_argument("--compliance", action="store_true", help="the matrix is a compliance")
+    p.add_argument("--form", choices=("strain", "stress"), default="strain",
+                   help="of a 3 x 6 matrix: strain (d, d_k4 = 2 d_k23) or stress (e)")  # fmt: skip
+    p.add_argument(
+        "--plane",
+        nargs="+",
+        default=["xy", "yz", "zx"],
+        help="the planes of the polar sections: xy, yz, zx, or normals as h,k,l",
+    )
+    p.add_argument("-o", "--output", help="the figure: surfaces and sections (.png, .svg, .pdf)")
+    p.add_argument("--surface", help="the surface of the first quantity (.vtp, .vtu, .ply), "
+                   "its values at its points, for ParaView")  # fmt: skip
+    p.add_argument("--subdivisions", type=int, default=5,
+                   help="of the sphere of the surface (5: 10242 directions)")  # fmt: skip
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_directional)
 
     p = sub.add_parser("template", help="print an example configuration")
     p.add_argument("name", nargs="?", help="template name (omit to list them)")

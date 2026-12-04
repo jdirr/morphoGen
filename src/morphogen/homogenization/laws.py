@@ -15,7 +15,7 @@ series of the shear and bulk relaxation moduli,
 
     G(t) = G0 (1 - sum_i g_i (1 - exp(-t / tau_i))),   K(t) likewise with (k_j, tau_j),
 
-relative to the instantaneous moduli (the convention of Abaqus). The stress is ``s = 2
+relative to the instantaneous moduli. The stress is ``s = 2
 G_inf e + sum_i q_i`` (deviators), each branch relaxing as ``dq_i/dt + q_i / tau_i = 2 g_i
 G0 de/dt``, integrated exactly for a strain that varies linearly over the step (the
 recurrence of Taylor, Pister & Goudreau 1970): ``q_i <- exp(-x) q_i + 2 g_i G0 phi(x) de``,

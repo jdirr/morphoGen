@@ -567,6 +567,22 @@ names with bounds, `constraints` on measures, `target`, `check_element`), `seed`
 template `laser_corrugated` is the reference case of the thesis with its optimization,
 `laser_bending` a strip hardened on one face in three-point bending.
 
+Structures from CAD files have their own configuration files too (`morphogen structure`,
+[structures.md](structures.md)): a `structure` section (the `part`, a CAD file or a simple
+part `{box: ..., holes: [...]}` written as STEP; its `unit` and `file_unit`, the `angle`
+of the faces of a mesh; the `mesh`: `size`, `order`, `min_size`, `curvature`,
+`optimize`; the `material` of every solid, or `materials` by solid: an `architecture`
+(`model`, `volume_fraction`, `solid` or `materials`, `units`, `cell_size`, `voxels`,
+`method`, `mesh_size`, `seed`, `tolerance`), a `stiffness` or a material, with its
+`density` and the `rotation` of its axes; the `conditions`, each a `type` (`fixed`,
+`displacement`, `pressure`, `traction`, `force`, `gravity`) with its `value`, its
+`components`, its `name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`,
+`normal` and `angle`, or `point`; the `solver` (`method`, `tolerance`); `local` (`points`,
+`candidates`, `strength`, or `false`); `fill` (`model`, `shell`, `resolution`,
+`formats`); `integration`) and `outputs` (`directory`, `name`, `fields`: `vtu`, `xdmf`;
+`solvers`: `abaqus`, `calculix`, `code_aster`). The template `structure_gyroid_beam` is
+a cantilever beam made of a gyroid sheet.
+
 ## Command line
 
 | Command | Purpose |
@@ -597,6 +613,9 @@ template `laser_corrugated` is the reference case of the thesis with its optimiz
 | `morphogen openfoam forchheimer SAMPLE [--reynolds RE...] [--fit-from RE] [--viscosity NU] [--phases P...] [--axis 0\|1\|2] [--lateral symmetryPlane\|cyclic] [--convection linear\|linearUpwind] [--iterations N] [--voxels N\|--size H] [--periodic] [-o DIR] [--json]` | Forchheimer's law of the pores of a periodic sample, by OpenFOAM: a creeping flow (Darcy's permeability `k`) and periodic flows at the Reynolds numbers `U √k / ν` (default 0.1 0.3 1 3 10), run, read and fitted: `k_F`, `β` and `c_F = β √k` from `--fit-from` (default 1), the weak inertia `k / k_app − 1 = A Re²` below, the exponents from flow to flow; the flows that do not converge left out; `forchheimer.json` and `forchheimer.csv` |
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
+| `morphogen structure CONFIG [-o DIR] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the part filled ([structures.md](structures.md)) |
+| `morphogen cad info\|mesh\|fill FILE [--unit U] [--file-unit U] ...` | a part of a CAD file (STEP, IGES, BREP, STL, OBJ, PLY, 3MF, 3DM, CATIA V5 and SolidWorks files): its solids, faces, volume, area and box (`info [--json]`), its tetrahedral mesh (`mesh --size H --order 1\|2 -o MESH`), the part filled with an architecture inside a shell (`fill --architecture A --cell-size C --volume-fraction F --shell T --resolution N -o OUT`) |
+| `morphogen cad convert FILE [-o STEP] [--program catia\|solidworks]` | the STEP file of a CATIA V5 or SolidWorks part, exported by the program itself (Windows, pywin32) |
 | `morphogen cad run REQUEST.json` | the request of the add-in or of the script: the body put back in its unit, filled, the part written beside it (STL, 3MF, STEP, 3DM) with `result.json` (the volumes and their ratio, the printability, or the error); the lines `progress <fraction> <text>` follow the steps |
 | `morphogen hops [--host HOST] [--port PORT]` | the components of Grasshopper served through Hops at `http://HOST:PORT/morphogen/<name>` (model, tpms, lattice, infill, strand, printability; `pip install "morphogen[rhino]"`) |
 | `morphogen mfront --material P=...\|--materials FILE [--kinematics small\|finite] [--name NAME] [-o DIR]` | the MFront sources of the nonlinear materials (`<name>Phase<p>.mfront`; no underscore, for Abaqus; the learned laws too), with the command that compiles them for an interface |

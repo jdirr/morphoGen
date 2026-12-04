@@ -230,7 +230,7 @@ FAMILIES = [
             ("curved_fibers", "Boolean model of curved fibres: worm-like chains whose "
              "tangents decorrelate along the contour."),
             ("curved_arcs", "Circular arcs of uniform radii of curvature without overlap, "
-             "lying close to a plane, as the fibrous preforms of PuMA."),
+             "lying close to a plane, as in fibrous preforms."),
             ("random_walk_fibers", "Bending fibres packed without overlap by forces to 0.35 "
              "(Altendorf & Jeulin 2011)."),
             ("contact_fibers", "The same bending fibres drawn into contact by contact forces "
@@ -298,8 +298,8 @@ FAMILIES = [
              "orientations."),
             ("laguerre", "A Laguerre (power) tessellation as a two-phase mosaic (Kanit et al. "
              "2003)."),
-            ("seeded_laguerre", "Grains grown from ellipsoidal seeds (MicroStructPy; Hart & "
-             "Rimoli 2020): the Laguerre cells of the spheres that fill each seed gathered "
+            ("seeded_laguerre", "Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): "
+             "the Laguerre cells of the spheres that fill each seed gathered "
              "into its grain, elongated along x as the seeds."),
             ("seeded_matrix", "Crystals grown from seeds in an amorphous matrix: laths and "
              "equiaxed crystals of their own sizes, the seeds of the glass merged into one "
@@ -369,6 +369,30 @@ FAMILIES = [
             ("solidification_cells", "The cellular structure of laser powder-bed fusion: "
              "columnar cells of 1 um with segregated walls, in grains whose cells share their "
              "crystal."),
+        ],
+    ),
+    (
+        "Auxetic structures",
+        "Lattices, rotating units and perforations whose Poisson's ratio is negative, each with "
+        "the parameter of its mechanism and the closed forms of its ratios.",
+        [
+            ("auxetic_reentrant", "A re-entrant honeycomb at -30 degrees, h / l = 2: kinematic "
+             "Poisson's ratios of -1, and the flexure and stretching of Masters and Evans, "
+             "which its frame of beams reproduces."),
+            ("auxetic_arrowhead", "A double arrowhead: nested chevrons sharing their tips, "
+             "nu12 = -cot(theta1) cot(theta2) along the opening of the chevrons."),
+            ("auxetic_stars", "Four-pointed stars joined at their re-entrant vertices: a "
+             "Poisson's ratio of -0.69 at sharp points, positive for blunt ones."),
+            ("auxetic_chiral", "A hexachiral honeycomb: rings joined by tangent ligaments that "
+             "wind on them as they turn, a Poisson's ratio of -1 for thin ligaments."),
+            ("auxetic_rotating_squares", "Rotating squares joined by hinges: -1 at every "
+             "opening, and the modulus of the stiffness of their hinges."),
+            ("auxetic_slits", "A sheet cut by orthogonal slits: the rotating squares of its "
+             "limit of thin ligaments."),
+            ("auxetic_reentrant_3d", "The re-entrant lattice of space: bow-ties in two planes "
+             "sharing their period along z, negative ratios in every direction."),
+            ("auxetic_slotted_cube", "Cubes cut by orthogonal slots: a Poisson's ratio of -0.50 "
+             "in every direction of the cubic cell (FFT)."),
         ],
     ),
     (
@@ -554,6 +578,37 @@ FAMILIES = [
              "periphery: the excursion of one Gaussian field in 16 rings whose solid fraction "
              "grows as the square of the radius, 2.44 times as stiff in bending as a uniform "
              "stem of the same mass (Liu et al. 2017)."),
+        ],
+    ),
+    (
+        "Food microstructures",
+        "Ground coffee in an espresso puck, the wheat endosperm, chocolate, the flesh of "
+        "fruits and the coconut shell: packed grains, dense suspensions, cellular tissues "
+        "and their pores.",
+        [
+            ("food_coffee_bed", "An espresso puck: irregular coarse grains and fines of ground "
+             "coffee tamped to the fraction of Kawakita's law, the fines twice as dense at the "
+             "outlet (below), the grains swollen by water. A colour per grain."),
+            ("food_wheat_endosperm", "A mealy wheat endosperm: lenticular A-type and spherical "
+             "B-type starch granules in a protein matrix, inside cells walled by thin walls, "
+             "air spaces between the granules. A colour per granule."),
+            ("food_chocolate", "A micro-aerated milk chocolate: sugar crystals, cocoa and milk "
+             "solids in cocoa butter at the volume fractions of its recipe, and bubbles of 45 um "
+             "at 10 % of air (Bikos et al. 2021)."),
+            ("food_dark_chocolate", "A dark chocolate of 70 % cocoa: sugar crystals and cocoa "
+             "solids in cocoa butter, the fat continuous."),
+            ("food_chocolate_bar", "A chocolate bar: a tablet of squares separated by V-grooves, "
+             "whose section snaps along a groove in bending by the phase-field cohesive zone "
+             "model."),
+            ("food_apple", "The cortex of an apple: cells elongated radially, thin walls and 23 % "
+             "of air in cavities and in channels along the edges of the cells (Verboven et al. "
+             "2008)."),
+            ("food_pear", "The cortex of a pear: round cells surrounded by a network of channels "
+             "at 5.1 % of air, and groups of stone cells with thick lignified walls (Verboven et "
+             "al. 2008)."),
+            ("food_coconut", "The shell of a young coconut: stone cells with thick walls and small "
+             "lumens joined by pit canals, crossed by hollow vascular bundles along the meridians "
+             "(Gludovatz et al. 2017)."),
         ],
     ),
     (
@@ -785,6 +840,19 @@ FAMILIES = [
         ],
     ),
     (
+        "Parts from CAD files",
+        "Parts read from their CAD files (STEP, IGES, BREP, meshes, CATIA and SolidWorks "
+        "files) and computed with the homogenized behaviour of an architecture (`morphogen "
+        "structure`); the image shows the macroscopic von Mises stress on the part.",
+        [
+            ("structure_gyroid_beam", "A cantilever beam of 316L steel made of a gyroid "
+             "sheet at 30 %: its STEP file meshed with 10-node tetrahedra, the effective "
+             "stiffness of the gyroid computed on its cell, the local stresses of the sheet "
+             "at the most loaded points against the yield strength of the steel, and the "
+             "beam filled with the gyroid for printing."),
+        ],
+    ),
+    (
         "Couplings and the whole chain",
         "Transient diffusion in a microstructure, and every step from the model to the "
         "figures and videos.",
@@ -812,11 +880,16 @@ def is_laser(spec: dict) -> bool:
     return "laser_sheet" in spec
 
 
+def is_structure(spec: dict) -> bool:
+    return "structure" in spec
+
+
 def is_optimization(spec: dict) -> bool:
     return (
         ("optimization" in spec or "fracture_design" in spec)
         and "model" not in spec
         and (not is_laser(spec))
+        and (not is_structure(spec))
     )
 
 
@@ -829,6 +902,8 @@ def commands(name: str, spec: dict) -> list[str]:
     out = [f"morphogen template {name} -o {name}.yaml"]
     if is_laser(spec):
         out.append(f"morphogen laser {name}.yaml")
+    elif is_structure(spec):
+        out.append(f"morphogen structure {name}.yaml")
     elif is_optimization(spec):
         out.append(f"morphogen optimize {name}.yaml")
     elif spec.get("seed") is None and name in RANDOM_WITHOUT_SEED:
@@ -842,6 +917,8 @@ def needs(spec: dict) -> list[str]:
     """The optional parts that a template needs besides the core."""
     outputs = spec.get("outputs") or {}
     out = []
+    if is_structure(spec):
+        out.append("gmsh (extra `cad`)")
     homogenization = spec.get("homogenization") or {}
     if "mesh" in spec or "conforming_mesh" in outputs:
         if homogenization.get("solver") == "fenicsx":
@@ -864,7 +941,8 @@ image of its first realization, a line of description, the commands that reprodu
 the configuration itself, to change at will. `morphogen template` lists them, `morphogen
 template NAME -o NAME.yaml` writes one, `morphogen run NAME.yaml` runs it (`morphogen
 optimize` for the topology optimizations, `morphogen laser` for the laser-architectured
-sheets), and the graphical interface (`morphogen gui`)
+sheets, `morphogen structure` for the parts from CAD files), and the graphical interface
+(`morphogen gui`)
 opens the form of each model filled with its template. The [tutorial](tutorial.md) walks
 through a whole study; the [configuration reference](configuration.md) describes the configurations.
 
@@ -1198,6 +1276,62 @@ def fracture_design_image(name: str, canvas=CANVAS) -> np.ndarray:
                     np.array([236, 240, 245, 255]))  # fmt: skip
     out[top : top + side, left : left + side] = tile.astype(np.uint8)
     return out
+
+
+def structure_image(name: str, canvas=CANVAS) -> np.ndarray:
+    """RGBA of a structure template: the part in axonometry, its faces coloured by the
+    macroscopic von Mises stress of their elements (the template run in a temporary folder,
+    its outputs and its filling left out)."""
+    import tempfile
+
+    from matplotlib import colormaps
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+    from morphogen.structures.run import load_structure_config, run_structure
+
+    spec = config(name)
+    spec["structure"].pop("fill", None)
+    spec["structure"]["local"] = False
+    spec["outputs"] = {"fields": [], "solvers": []}
+    with tempfile.TemporaryDirectory() as folder:
+        spec["outputs"]["directory"] = folder
+        cfg = load_structure_config(spec)
+        captured = {}
+        from morphogen.structures import problem as module
+
+        solve = module.StructuralProblem.solve
+
+        def keep(self, **options):
+            captured["result"] = solve(self, **options)
+            return captured["result"]
+
+        module.StructuralProblem.solve = keep
+        try:
+            run_structure(cfg)
+        finally:
+            module.StructuralProblem.solve = solve
+    result = captured["result"]
+    cad = result.problem.cad
+    triangles = result.problem.mesh.nodes[cad.faces[:, :3]]
+    values = result.von_mises[cad.elements]
+    width, height = canvas
+    fig = Figure(figsize=(width / 100.0, height / 100.0), dpi=100)
+    fig.patch.set_alpha(0.0)
+    ax = fig.add_axes((0, 0, 1, 1), projection="3d")
+    ax.set_axis_off()
+    colours = colormaps["viridis"](values / max(float(values.max()), 1e-300))
+    ax.add_collection3d(Poly3DCollection(triangles, facecolors=colours, edgecolors="none"))
+    lower, upper = triangles.reshape(-1, 3).min(axis=0), triangles.reshape(-1, 3).max(axis=0)
+    centre, half = 0.5 * (lower + upper), 0.5 * float(np.max(upper - lower))
+    for set_limits, c in zip((ax.set_xlim, ax.set_ylim, ax.set_zlim), centre, strict=True):
+        set_limits(c - 0.55 * half, c + 0.55 * half)
+    ax.set_box_aspect((1, 1, 1))
+    ax.view_init(elev=28, azim=-58)
+    drawn = FigureCanvasAgg(fig)
+    drawn.draw()
+    return np.asarray(drawn.buffer_rgba()).copy()
 
 
 def laser_image(name: str, canvas=CANVAS) -> np.ndarray:
@@ -1735,6 +1869,9 @@ def render(name: str) -> tuple[int, float]:
     if is_fracture_design(config(name)):
         size = save_png(fracture_design_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
+    if is_structure(config(name)):
+        size = save_png(structure_image(name), IMAGES / f"{name}.png")
+        return size, time.perf_counter() - t0
     micro = realization(name)
     rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),
                  solid=SOLID.get(name), kind="labels" if name in BY_LABELS else None,
@@ -1749,7 +1886,7 @@ def _studied_section(name: str, micro):
     from morphogen.config import load_config
 
     spec = config(name)
-    if is_laser(spec) or is_optimization(spec):
+    if is_laser(spec) or is_optimization(spec) or is_structure(spec):
         return None
     voxels = load_config(spec).voxels
     if voxels is None or voxels.section is None:

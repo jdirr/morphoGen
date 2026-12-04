@@ -90,13 +90,13 @@ def section_sizes(
     periodic=None,
 ) -> Sections:
     """The sections of ``phase`` by the planes of voxels normal to ``axis`` (8-connected
-    pixels). ``separate``: touching sections are split by a watershed of their distance
-    map from its maxima of prominence at least ``prominence`` (physical units, default
-    half a pixel), in the manner of the binary watershed of Fiji. Sections of equivalent
-    radius below ``min_radius`` are dropped. On periodic images each section counts once,
-    whole across the faces; otherwise the sections cut by the frame are dropped and the
-    others weighted by ``n1 n2 / ((n1 - 1 - w1)(n2 - 1 - w2))`` for their extents ``w``
-    in pixels (Miles–Lantuéjoul)."""
+    pixels). ``separate``: touching sections are split by a binary watershed of their
+    distance map from its maxima of prominence at least ``prominence`` (physical units,
+    default half a pixel). Sections of equivalent radius below ``min_radius`` are dropped.
+    On periodic images each section counts once, whole across the faces; otherwise the
+    sections cut by the frame are dropped and the others weighted by
+    ``n1 n2 / ((n1 - 1 - w1)(n2 - 1 - w2))`` for their extents ``w`` in pixels
+    (Miles–Lantuéjoul)."""
     x = indicator(image, phase).astype(bool)
     spacing = np.asarray(image.spacing if isinstance(image, VoxelImage) else (1.0, 1.0, 1.0), float)
     if periodic is None:

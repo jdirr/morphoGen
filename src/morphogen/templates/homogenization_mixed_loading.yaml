@@ -1,6 +1,6 @@
 # Thermo-elastic homogenization of a unidirectional glass-epoxy composite with the
-# macroscopic strain and stress of the periodic cell as unknowns, as the periodic
-# element of Z-set: named loadings mix prescribed strain and stress components, and a
+# macroscopic strain and stress of the periodic cell as unknowns (the periodic
+# element): named loadings mix prescribed strain and stress components, and a
 # temperature change. A Bouligand structure with no twist is a unidirectional
 # composite: one fibre of radius 2 (12.6 %) along z per 10 x 10 cell.
 model:

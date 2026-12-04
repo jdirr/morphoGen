@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 80 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 89 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -40,7 +40,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `boolean_cylinders` | Boolean model of finite fibres (cylinders or spherocylinders) of any law of the axes, with its exact covariance along any direction (Peyrega et al. 2009) and integral range; their sections meshed in the plane by their exact contours, flat caps, coatings and shells included |
 | `poisson_fibers` | Infinite fibres on Poisson lines (Dirrenberger et al. 2014), isotropic or of any law of directions, with their exact covariance along any direction |
-| `curved_fibers` | Curved fibres: worm-like chains whose tangents decorrelate along the contour (nonwovens, entangled networks), circular arcs of distributed radii of curvature (as in PuMA) or helices (crimp); a Boolean model or fibres without overlap; hollow (lumens); their sections meshed in the plane by their exact contours |
+| `curved_fibers` | Curved fibres: worm-like chains whose tangents decorrelate along the contour (nonwovens, entangled networks), circular arcs of distributed radii of curvature or helices (crimp); a Boolean model or fibres without overlap; hollow (lumens); their sections meshed in the plane by their exact contours |
 | `hardcore_fibers` | Non-overlapping fibres (spherocylinders) by random sequential addition, isotropic, aligned or planar, with a minimal gap; hollow (lumens); their sections meshed in the plane by their exact contours |
 | `random_walk_fibers` | Bending fibres without overlap at high volume fractions (Altendorf & Jeulin 2011): random walks whose steps follow a von Mises–Fisher law between the main direction of their fibre (isotropic, aligned, planar, Schladitz's beta law, or mixtures of laws, as the orthotropic glass fibres of the 2014 paper) and the previous step, packed by repulsions against springs on the segments and the joints after an initial placement of least overlap (Altendorf, Jeulin & Willot 2014), then drawn into contact by the contact forces of Keilmann, Redenbach & Willot (2026); their sections meshed in the plane by their exact contours |
 | `long_fibers` | Long fibres along an axis, the unidirectional composites: their sections a random packing (to 0.8) or a hexagonal or square array with a disorder, the fibres parallel or misaligned by an RMS angle (waving together over correlation lengths along and across them, or each on its own), monodisperse or polydisperse; their sections meshed by their exact contours, the ply's stiffness, conductivities and expansion estimated from them (`homogenization.misaligned`) |
@@ -57,7 +57,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | Model | Description |
 |---|---|
 | `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings, or stealthy hyperuniform germs: disordered but regular cells): polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
-| `seeded_laguerre` | Grains grown from ellipsoidal seeds (MicroStructPy: Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
+| `seeded_laguerre` | Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
 | `ebsd` | Measured polycrystals: windows of an orientation map (EBSD: `.ang` and `.ctf` files), its grains found from the disorientations of its points, each with its mean orientation |
 
@@ -89,7 +89,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `gaussian_excursion` | Excursions of Gaussian random fields (bicontinuous porous media) |
 | `dead_leaves` | Dead leaves of spheres or spheroids: mosaics of non-convex grains, families of leaves of their own sizes, finite coverage over a background, with their exact covariances (Jeulin 1997) |
 | `transparent_dead_leaves` | Excursions of the random function of transparent leaves (Jeulin 1997), with its exact covariance |
-| `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image; or (`method: gradient`, as MCRpy) its cells relaxed and descended to the two-point probability at every lag, from the closed forms of a model or from an image, a volume from a planar section (§114) |
+| `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image; or (`method: gradient`, after Seibert et al. 2022) its cells relaxed and descended to the two-point probability at every lag, from the closed forms of a model or from an image, a volume from a planar section (§114) |
 | `image` | The microstructure of an image — a tomography, a stack of sections, a section — segmented into its phases (Otsu's thresholds, or its own phases) and described by implicit functions at any point (the iso-surfaces of its interpolated grey levels), in windows at its origin or drawn at random for each realization; a tomography of a particulate composite comes with morphoGen ([theory notes](theory.md) §107) |
 
 ### Lattices, foams and TPMS
@@ -107,6 +107,14 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `open_foam` | Open-cell foams and trabecular bone: struts on the edges of relaxed, elongated Voronoi cells, at a given relative density, with their framework and the stiffness of its frame of beams |
 | `level_set_foam` | Open- or closed-cell foams as level sets of the distance fields of packed aligned ellipsoids: Plateau-border struts of controlled curvature thickening towards the nodes, at a given thickness or solid fraction (Degdeg & Dirrenberger); `calibrate_seeds` fits the seeds to measured section radii |
 | `scale_rich_network` | Scale-rich networks (Both et al. 2026): ligaments of thicknesses `lambda_0 t^-alpha` grown one after another from points of the voids until they meet, extruded prisms; their thicknesses, lengths and degrees span orders of magnitude (power-law tails `1 + 1/alpha`, 3 and 3); the relative density in closed form (mean field) or solved on each realization, the jamming threshold; uniform, aligned or polarized ligaments, gradients of nucleation, a frame for periodic cells; in 3D (`dimension: 3`), plates that split convex voids into closed cells (areas and degrees of tails 5/2, the density and the jamming threshold in closed form) or beams grown until they touch (open cells, a mean-field density) |
+
+### Auxetic structures
+
+| Model | Description |
+|---|---|
+| `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
+| `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
+| `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 
 ### Automata and growth
 
@@ -140,6 +148,17 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `tubules` | Aligned tubules in an intertubular matrix, the hoof wall, horn and dentin: elliptical tubules placed without overlap (random sequential addition), with a fraction graded across the section, each a lumen in a wall of concentric lamellae whose filaments wind in helices; the frame of each sector of each lamella for anisotropic keratin, the exact fractions, the rule of mixtures along the tubules and the nested composite cylinders across them, the short-fibre modulus of Kitchener and Vincent |
 | `foam_core_tube` | Foam-core tubes, the porcupine quills, the rachis of feathers and the toucan beak: a cortex of layers of fibres (around the tube, along it or in helices), circular or a rounded rectangle, around a foam of cells closed in the section that grow towards the centre (the Laguerre cells of a random sequential addition), with radial stiffeners; the frame of each sector of each layer for anisotropic keratin, the exact fractions and section moments, the rule of mixtures along the tube, the local buckling of Eq. 9 of Wang et al. and of Karam and Gibson with the foam, the closed-cell foams of Gibson and Ashby |
 | `swelling_honeycomb` | Swelling honeycombs, the hygroscopic keels of ice plant seed capsules and the pressurized or swelling honeycombs they inspired: the hexagonal cells of Gibson and Ashby (re-entrant cells, diamond cells), their walls lined or filled by a swelling layer, the height of the cells graded across the section; the exact fractions, the moduli of Gibson and Ashby and the anisotropy of Harrington et al., the cyclic polygons that end the inflation of cells with inextensible walls, the eigenstrains of the Born lattice and the Laplace law of Guiducci et al., Levin's relation of the swelling of filled cells |
+
+### Food microstructures
+
+| Model | Description |
+|---|---|
+| `coffee_bed` | Ground coffee tamped in the basket of an espresso machine: irregular coarse grains and fines of a bimodal law of sizes (the modes of espresso grinds), packed to the solid fraction of Kawakita's law at the tamping pressure, the fines graded towards the outlet, the grains swollen by water; the fractions, the profile of the fines and the specific surface, and the percolation of water through the puck: connected pores, the permeability by the lattice Boltzmann method against Kozeny and Carman, the localization of the flow, Darcy's flow rate under 9 bar, the extraction of the solubles ([below](#espresso-puck), [theory notes](theory.md) §195) |
+| `wheat_endosperm` | The starchy endosperm of wheat: lenticular A-type and near-spherical B-type starch granules of their laws and shares, packed inside the cells of a tessellation walled by thin cell walls, in a protein matrix, vitreous or mealy (air spaces between the granules, granules debonded from the matrix); the fractions, the share of B-type granules by number and the specific surface in closed form, the stiffness by FFT ([below](#wheat-endosperm), [theory notes](theory.md) §196) |
+| `chocolate` | Chocolate: sugar crystals, non-fat cocoa and milk solids in cocoa butter at the volume fractions of a recipe (dark, milk, white, or mass fractions and densities), the particles the Laguerre cells of a random packing shrunk about their germs at the exact fraction of each kind, and the bubbles of aerated chocolates |
+| `chocolate_bar` | A chocolate bar: a tablet of squares separated by V-grooves of a depth, opening angle and root radius, filled with a chocolate or any model; its section across the grooves snaps in three- or four-point bending by the phase-field cohesive zone model, against the net section and the groove taken as a crack |
+| `fruit_tissue` | The parenchyma of apple and pear: polyhedral cells elongated along the radial axis, thin walls, air channels along their edges (rounded cells: Plateau borders) and cavities of whole cells at a porosity, groups of stone cells with thick lignified walls |
+| `coconut_endocarp` | The coconut shell: stone cells elongated along the meridians, thick walls, small lumens joined by pit canals, crossed by hollow vascular bundles lined by a sheath of fibres |
 
 ### Combinations and nested models
 
@@ -1083,6 +1102,257 @@ parameter changes the structure. The template `graded` grades a porous solid, th
 one Gaussian field, as the stem of the palm: its 16 rings give 2.44 times the flexural rigidity
 of a uniform stem of the same mass, 2.50 for the staircase of the profile.
 
+## Food microstructures
+
+Six models follow the microstructures of foods: ground coffee tamped in an espresso basket,
+and the water that percolates through it; the starchy endosperm of wheat; chocolate, a dense
+suspension of particles in fat, and the bar it is moulded into, which snaps along its grooves;
+the flesh of apple and pear, a parenchyma of cells and air spaces; and the coconut shell, a
+dense tissue of stone cells crossed by vascular bundles. Each is checked against its closed
+forms (theory notes §195 to §199) in `tests/test_food_particles.py` and
+`tests/test_food_tissues.py`; `examples/food_particles.py` and `examples/food_tissues.py` run
+them.
+
+### Espresso puck
+
+`coffee_bed` builds the bed of ground coffee in the basket of an espresso machine ([theory
+notes](theory.md) §195). Ground coffee has two families of grains: coarse grains, whose volume
+distribution peaks near 300 to 400 um in espresso grinds, and fines below 100 um, fragments of
+the cell walls whose peak lies at 25 to 50 um (Cameron et al. 2020; Mo et al. 2023). The laws
+`coarse_diameter` and `fines_diameter` are by number, `fines_fraction` the share of the fines in
+the volume of the grains (27.5 and 29.2 % below 100 um for two espresso grinds, Mo et al.
+2023). The grains are `irregular` (random convex polyhedra, `prototypes` shapes of `vertices`
+points, their axes between `flatness` and 1) or `sphere`. Tamping sets the solid fraction of the
+dry bed by the law of Kawakita, `phi = phi_0 / (1 - a b P / (1 + b P))` at the
+`tamping_pressure` `P` (kPa); the parameters `loose_fraction`, `kawakita_a` and `kawakita_b`
+are inputs whose defaults are assumptions (no fit of the law to ground coffee was found);
+`solid_fraction` replaces the law. The coarse grains are packed by hard-particle Monte Carlo,
+the fines added in the voids between them. `migration` grades the fines along z, the axis of
+the puck: their number density at the outlet (the lower face) over that at the inlet. `swelling`
+scales the grains about their centres by the relative increase of their diameters on wetting;
+the swollen grains overlap at their contacts. The grains are the phase 1, the pores the phase
+0; lengths in micrometres.
+
+```python
+import morphogen as mg
+from morphogen.homogenization.packed_beds import bed_flow, darcy_flow, extraction
+
+puck = mg.models.CoffeeBed(migration=2.0, swelling=0.08)  # the defaults of espresso grinds
+bed = puck.generate(mg.Domain.cube(2200.0, periodic=True), seed=1)
+bed.summary()  # coarse grains and fines, their fractions, the fines in the lower half
+puck.theory()  # Kawakita's fraction, specific surface, Sauter diameter, Kozeny-Carman
+bed.fines_profile(8)  # the fines along z over their mean, from the outlet
+bed.specific_surface()  # exact for a dry bed
+# the percolation of water along z: connected pores, tortuosity, the permeability of the
+# voxels (lattice Boltzmann) against Kozeny and Carman, the localization of the flow, Darcy's
+# flow rate under 9 bar through a bed of 8.4 mm (a smaller box: the flow is costly)
+small = mg.models.CoffeeBed(
+    coarse_diameter={"type": "normal", "mean": 300.0, "std": 60.0, "low": 150.0, "high": 420.0},
+    fines_diameter={"type": "normal", "mean": 70.0, "std": 15.0, "low": 40.0, "high": 100.0},
+    grain_shape="sphere",
+)
+image = small.generate(mg.Domain.cube(1000.0, periodic=True), seed=1).voxelize(voxel_size=10.0)
+flow = bed_flow(image, pores=0, axis=2)  # flow["permeability_m2"], flow["channelling_index"]
+darcy_flow(1e-15, height=0.0084, pressure=9e5)  # the flow rate of a permeability (SI units)
+run = extraction([20e-6, 175e-6], [0.15, 0.65], darcy_velocity=1e-3, time=30.0)
+```
+
+`bed_flow` measures the porosity, the share of the pores in their largest connected part,
+whether they join the faces across the axis, the specific surface of the pores, their geometric
+tortuosity, the permeability of the voxels by the lattice Boltzmann method and that of Kozeny
+and Carman, `e^3 / (5 S_V^2)`, of the measured porosity and surface; then the localization of
+the flow: the share of the flux carried by the fastest tenth of the pore volume (the
+channelling index), the fraction of the pore volume that carries half of the flux, the Gini
+coefficient of the flux and the participation number of the kinetic energy; and Darcy's flow
+rate through a bed of a given height under 9 bar. `extraction` follows the dissolution of the
+solubles of two families of grains into the water that flows through the bed, after Cameron et
+al. (2020).
+
+### Wheat endosperm
+
+`wheat_endosperm` builds the starchy endosperm of the wheat grain ([theory notes](theory.md)
+§196): A-type starch granules, lenticular (`a_aspect_ratio`, their thickness over their rim
+diameter), and B-type granules, spherical, of their laws of equivalent diameters by number
+(`a_diameter`, `b_diameter`), the B-type ones `b_fraction` of the starch by volume, the starch
+`starch_fraction` of the endosperm. The defaults follow the volume distributions of the
+cultivar Claire (McNelly et al. 2024): 22.2 % of the starch in B-type granules, which are then
+92 % of the granules by number (more than 90 %, McNelly et al. 2024). The granules fill the
+cells of a tessellation (`cell_size`) walled by cell walls (`wall_thickness`): the A-type ones
+are grown in their cells by hard-particle Monte Carlo, the B-type ones placed and grown in the
+space left, each inside its cell. A vitreous endosperm has a continuous protein matrix; a
+mealy one has air spaces of a `porosity` where the matrix is farthest from the granules and the
+walls, and a `debonded_fraction` of the granules separated from the matrix by a `gap` (the gaps
+add to the air spaces). The
+phases: 0 the pores, 1 the starch, 2 the protein, 3 the cell walls; a granule is a label.
+
+```python
+import morphogen as mg
+from morphogen.homogenization import Material, homogenize
+
+vitreous = mg.models.WheatEndosperm(cell_size=50.0, starch_fraction=0.55)
+mealy = mg.models.WheatEndosperm(cell_size=50.0, porosity=0.05, debonded_fraction=0.2)
+endosperm = mealy.generate(mg.Domain.cube(120.0, periodic=True), seed=1)
+endosperm.summary()  # cells, granules of each type, starch fractions, the coating of the pores
+endosperm.phase_fractions()  # starch, A-type, B-type, protein, walls, pores
+mealy.theory()  # fractions, B-type granules by number, specific surface of the starch
+image = endosperm.voxelize(voxel_size=1.0)
+materials = {  # moduli in GPa: assumptions
+    0: Material(void=True),
+    1: Material(young=7.0, poisson=0.3),  # starch
+    2: Material(young=3.0, poisson=0.35),  # protein
+    3: Material(young=3.0, poisson=0.35),  # cell walls
+}
+stiffness = homogenize(image, materials, properties=["stiffness"])
+```
+
+The porosity of a mealy endosperm softens it: the stiffness falls with the air spaces, the
+proxy of the hardness of the grain that `examples/food_particles.py` computes for a few
+porosities.
+
+### Chocolate
+
+`chocolate` takes a `recipe` (`dark`, `milk`, `white`), or the `masses` of sugar, fat (cocoa
+butter and milk fat), non-fat cocoa solids and non-fat milk solids with their `densities`, and
+an `air_fraction` of bubbles: the volume fractions of the phases follow (phase 0 the fat, 1 the
+sugar, 2 the cocoa solids, 3 the milk solids, 4 the air). The particles of each kind have their
+law of equivalent diameters (`sugar_size`, `cocoa_size`, `milk_size`), the bubbles theirs
+(`bubble_size`). A realization places the bubbles and the germs of the particles by random
+sequential addition, takes the Laguerre cells of their spheres and shrinks the cell of each
+particle about its germ, so that each kind takes exactly its fraction: the particles are convex
+polyhedra that never touch, with films of fat between them, and the bubbles whole spheres.
+
+```python
+from morphogen.models.chocolate import Chocolate
+
+# a micro-aerated milk chocolate (Bikos et al. 2021), in micrometres
+choc = Chocolate(recipe="milk", air_fraction=0.1)
+micro = choc.generate(mg.Domain.cube(150.0, periodic=True), seed=1)
+print(choc.theory()["sugar_fraction"])  # 0.326 of sugar by volume
+print(micro.phase_fractions())  # the particles at their fractions, 0.093 of air (5 bubbles)
+print(micro.particle_sizes()[1].mean())  # the sugar crystals, 20.5 um on average
+```
+
+### The chocolate bar and its snap
+
+`chocolate_bar` is a tablet of `pieces` squares of side `piece_size` and `thickness`, centred
+in the domain, the V-grooves between the squares on its `face`, of `groove_depth`,
+`groove_angle` (the opening of the V) and `groove_radius` (the rounded root); a `filling` model
+fills it (its phases shifted by one: air is phase 0), or the bar is a homogeneous chocolate
+(phase 1). The volume of the bar is exact. `micro.snap(...)` breaks its section across the
+grooves, turned grooves down, in three- or four-point bending centred on a groove: the
+supports under the middles of the squares one and a half squares from it, the nose on the
+groove (or the noses under the middles of the squares beside it). The section is a pixel image
+broken by the phase-field cohesive zone model (Wu 2017) of `morphogen.fracture.bending`, whose
+peak force does not depend on the regularization length; the result keeps the closed forms of
+the groove: the net section at the strength, and the groove taken as a crack of linear elastic
+fracture mechanics.
+
+```python
+from morphogen.models.chocolate import ChocolateBar
+
+bar = ChocolateBar(
+    pieces=(4, 2),
+    piece_size=20.0,
+    thickness=8.0,
+    groove_depth=3.0,
+    groove_angle=90.0,
+    groove_radius=0.25,
+)  # millimetres
+micro = bar.generate(mg.Domain(size=(84.0, 44.0, 12.0), periodic=False))
+res = micro.snap(pixel=0.25)  # the chocolate of CHOCOLATE: 450 MPa, 9 J/m2, 2 MPa
+print(res.peak, res.info["net_section_force"], res.info["crack_force"])  # N per mm of width
+print(res.crack_statistics())  # the crack from the root of the groove, its deviation
+```
+
+The section of a bar filled with bubbles or inclusions breaks the same way, its materials
+given by phase (`None` for the voids):
+
+```python
+aerated = ChocolateBar(
+    pieces=(4, 2),
+    piece_size=20.0,
+    thickness=8.0,
+    groove_depth=3.0,
+    groove_radius=0.25,
+    filling={"type": "hardcore_spheres", "radius": 0.5, "volume_fraction": 0.15},
+)
+micro = aerated.generate(mg.Domain(size=(84.0, 44.0, 12.0), periodic=False), seed=1)
+from morphogen.models.chocolate import CHOCOLATE
+
+res = micro.snap({0: None, 1: CHOCOLATE, 2: None}, pixel=0.25)
+```
+
+### Fruit tissues
+
+`fruit_tissue` builds the parenchyma of a fruit: cells of `cell_size` elongated by
+`elongation` along the radial `axis` (Laguerre cells of a random packing mapped by a stretch
+that keeps volumes), walls of `wall_thickness` (phase 1) around the cell contents (phase 2), and
+air spaces (phase 0) at a `porosity`: channels along the edges of the cells, where three
+rounded cells leave a concave triangle (the radius of the rounding solved for the porosity),
+and a `cavity_share` of the porosity in cavities of whole cells. Groups of stone cells of
+`cluster_size` take `sclereid_fraction` of the volume, their cells of `sclereid_size` with
+lignified walls of `sclereid_wall` (phase 3) around lumens (phase 4), without air between them.
+
+```python
+from morphogen.models.fruit import FruitTissue, turgid_tissue_moduli
+
+# apple cortex: 23 % of air (Verboven et al. 2008), half in cavities, cells elongated radially
+apple = FruitTissue(
+    cell_size={"type": "lognormal", "mean": 150.0, "std": 40.0},
+    wall_thickness=2.0,
+    porosity=0.23,
+    cavity_share=0.5,
+    elongation=1.6,
+)
+micro = apple.generate(mg.Domain.cube(800.0, periodic=True), seed=1)
+print(micro.porosity())  # 0.23
+# pear cortex: 5.1 % of air in channels around every cell, groups of stone cells
+pear = FruitTissue(
+    cell_size={"type": "lognormal", "mean": 70.0, "std": 15.0},
+    wall_thickness=1.5,
+    porosity=0.051,
+    sclereid_fraction=0.08,
+    cluster_size=150.0,
+    sclereid_size=25.0,
+    sclereid_wall=8.0,
+)
+# the stiffness of a turgid tissue: walls stretched by the cells, and the turgor (MPa)
+print(turgid_tissue_moduli(300.0, 0.3, 0.02, turgor=0.3, liquid_fraction=0.75))
+```
+
+The air network is measured on the voxels (`analysis.connectivity.connected_components`), and
+the diffusion of a gas through it by the FFT solver (`homogenize(image, materials,
+properties=["diffusivity_tensor"])`, the diffusivity of the gas in air in phase 0 and in water
+in the cells).
+
+### Coconut endocarp
+
+`coconut_endocarp` fills the shell with stone cells of `cell_size`, elongated by `elongation`
+along the `axis` of the vascular bundles (the meridian), their walls of `wall_thickness` (phase
+1, the wall between two lumens) around small lumens (phase 0), joined across the walls by pit
+canals of `pit_diameter` with the probability `pit_probability` for each pair of neighbouring
+cells. The bundles are prisms along the axis over ellipses of `bundle_size` by `bundle_size /
+bundle_aspect`, placed without overlap at `bundle_fraction` of the section: hollow channels
+(phase 3) lined by a sheath of fibres of `sheath_thickness` (phase 2). The fractions of the
+channels and sheaths are exact.
+
+```python
+from morphogen.models.coconut import CoconutEndocarp
+
+shell = CoconutEndocarp(
+    cell_size=22.0,
+    elongation=2.2,
+    wall_thickness=14.0,
+    pit_diameter=1.0,
+    bundle_size=340.0,
+    bundle_aspect=2.43,
+    bundle_fraction=0.066,
+    sheath_thickness=20.0,
+)  # the young shell (Gludovatz et al. 2017), um
+micro = shell.generate(mg.Domain(size=(1000.0, 1000.0, 80.0), periodic=True), seed=1)
+print(micro.bundle_fractions(), micro.fractions(200_000))
+```
+
 ## Hierarchies: models in models, four or five scales deep
 
 A `hierarchy` stacks levels from the largest scale to the smallest (theory notes §137):
@@ -1795,6 +2065,73 @@ image = cells.voxelize(shape=128)
 
 `examples/scale_rich_networks.py` reproduces the laws of the paper and the anisotropy of
 its networks, `examples/scale_rich_networks_3d.py` those of plates and beams.
+
+## Auxetic structures
+
+An auxetic structure widens when stretched: a mechanism of its cell moves it in every
+direction at once ([theory notes](theory.md) §192 and §193). Each model exposes the parameter
+of its mechanism, so that a configuration is swept along it at fixed ribs, and its theory
+gives the periods of its cell, the kinematic Poisson's ratios along the mechanism
+(`nu12_kinematic`: the contraction along the second axis under a stress along the first;
+`nu13_kinematic` and `nu31_kinematic` in space) and, where they are known in closed form,
+the small-strain ratios and moduli over the modulus of the solid (`E1`, `E2`, `nu12`,
+`nu21`, `G12`). The cells of the plane are prisms along `axis`; a periodic domain holds whole
+cells (`cell_domain` gives one). The frame of beams of a realization
+(`micro.frame()`, which `network_frame` takes as well) gives the stiffness of any lattice at
+low density: ribs of rectangular sections per unit depth in the plane, struts of circular
+sections in space, rigid nodes and units; the voxels and the implicit functions give it at
+finite density (FFT, finite elements on conforming meshes).
+
+* `auxetic_lattice`: `re_entrant` (inclined ribs `rib_length` at `angle` from the first
+  axis, negative for re-entrant cells, ribs `length_ratio` times longer along the second),
+  `double_arrowhead` (nested chevrons sharing their tips, `length_ratio` the inner over the
+  outer ribs), `star_3`, `star_4`, `star_6` (stars whose re-entrant vertices are joined by
+  links `length_ratio` edges long, `angle` the half angle of their points), `missing_rib`
+  (crosses turned alternately by `angle`, their arms meeting at their ends), the chiral
+  lattices `tetrachiral`, `hexachiral`, `trichiral`, `anti_tetrachiral` and
+  `anti_trichiral` (rings of `node_radius` and ligaments tangent to them, `wrap` the turn of
+  the nodes that winds the ligaments), and in space `re_entrant_3d`, `double_arrowhead_3d`
+  and `chiral_3d` (`thickness` the diameter of the struts).
+* `rotating_units`: `squares`, `rectangles` (`aspect`), `rhombi` (`rhombus_angle`) and
+  `triangles` of side `size`, turned alternately from their closed tiling by half the
+  `opening`, joined by hinges of `hinge_width`.
+* `perforated_auxetic`: `slits` (cuts of `slit_width` stopping a `ligament` short of their
+  neighbours), `ellipses` (`aspect`) and `peanuts` (`shape`, the coefficient of `r = r0 (1 +
+  shape cos 2φ)`) at a `porosity`, alternately along the two axes of a square array of
+  `cell_size`, and the `slots` of cubes: three families of slots through the cell, the slits
+  of the three planes.
+
+```python
+import morphogen as mg
+from morphogen.homogenization.networks import frame_stiffness
+
+lattice = mg.models.AuxeticLattice(cell="re_entrant", angle=-30.0, length_ratio=2.0, thickness=0.05)
+lattice.theory()  # periods, kinematic ratios (-1, -1), E1, E2, nu12, nu21, G12
+micro = lattice.generate(lattice.cell_domain((3, 2)), seed=1)
+frame_stiffness(micro.frame()).engineering()  # the Masters and Evans forms, exactly
+chiral = mg.models.AuxeticLattice(cell="hexachiral", node_radius=0.25, thickness=0.02, wrap=20.0)
+chiral.period  # smaller than without wrap: the ligaments wind on the nodes
+squares = mg.models.RotatingUnits(unit="squares", opening=30.0, hinge_width=0.02)
+squares.theory()["nu12_kinematic"]  # -1
+sheet = mg.models.PerforatedAuxetic(pattern="ellipses", porosity=0.15, aspect=6.0)
+sheet.theory()["porosity"]  # 0.15, exact
+```
+
+The frames of thin ribs reproduce the closed forms: the re-entrant honeycomb exactly (the
+model of flexure and stretching of Masters and Evans is that of its beams), the double
+arrowhead and the rotating units along their mechanisms, the hexachiral and anti-tetrachiral
+lattices at -1 and the moduli of their rigid nodes within 0.5 %. They also show what the
+paths of the parameters do not: the tetrachiral lattice shears under a stress along its axes
+and its ratio vanishes, the trichiral one is not auxetic and the anti-trichiral one only for
+large nodes (as measured by Alderson et al. 2010), the stars are auxetic for sharp points
+only, and the missing rib lattice of thin ribs has the ratio -0.6 at every turn of its
+crosses. At finite density, the finite elements of the plane of the re-entrant honeycomb
+(t/l = 0.1) and of perforated sheets give their ratios: from 0.08 for circular holes to -0.41
+for ellipses of aspect 6 at a porosity of 0.15, and -0.91 to -0.99 for slits whose ligaments
+thin from 0.16 to 0.04 of their spacing, toward the -1 of the rotating squares; the FFT gives
+-0.50 for the slotted cube in every direction. `examples/auxetics.py` draws the Poisson's ratio
+of each family along the parameter of its mechanism, closed forms against frames and finite
+elements.
 
 ## Templates
 

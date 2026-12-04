@@ -416,17 +416,17 @@ class CurvedFibers(Model):
     """Curved fibres: chains of ``segments`` straight spherocylinders along curved axes,
     a Boolean model or non-overlapping fibres.
 
-    ``shape`` sets the axes. ``worm_like``: the direction performs a persistent random
-    walk, each segment of length ``ds = length / segments`` turning from the previous one
-    by an angle whose cosine follows the von Mises-Fisher distribution of mean
+    ``shape`` sets the axes. ``worm_like``: the direction performs a persistent random walk,
+    each segment of length ``ds = length / segments`` turning from the previous one by an
+    angle whose cosine follows the von Mises-Fisher distribution of mean
     ``exp(-ds / persistence)``, about a uniformly random perpendicular axis, so that the
     tangents decorrelate as ``exp(-s / persistence)`` along the contour (the discrete
-    worm-like chain); the first direction follows ``orientation``. ``arc``: circular arcs
-    of radius ``curvature_radius`` (a distribution) bent in a uniformly random plane, the
-    tangent at the middle of the contour following ``orientation`` (the curved fibres of
-    PuMA). ``helix``: crimped fibres, helices of radius ``helix_radius`` and pitch
-    ``helix_pitch`` about straight axes following ``orientation``, of random phase. The
-    segments have round caps, so that the joints are smooth.
+    worm-like chain); the first direction follows ``orientation``. ``arc``: circular arcs of
+    radius ``curvature_radius`` (a distribution) bent in a uniformly random plane, the
+    tangent at the middle of the contour following ``orientation``. ``helix``: crimped
+    fibres, helices of radius ``helix_radius`` and pitch ``helix_pitch`` about straight axes
+    following ``orientation``, of random phase. The segments have round caps, so that the
+    joints are smooth.
 
     ``overlap: true``: a Boolean model, the centres of the fibres (the middles of their
     contours) a Poisson point process. ``overlap: false``: fibres placed one at a time
