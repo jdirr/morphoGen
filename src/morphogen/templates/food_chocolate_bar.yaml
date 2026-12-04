@@ -1,0 +1,27 @@
+# A chocolate bar, in millimetres: a tablet of 4 x 2 squares of 20 mm, 8 mm thick, separated on
+# its upper face by V-grooves 3 mm deep, opening at 90 degrees, their roots rounded by 0.25 mm
+# (the dimensions are assumptions). Its section across the grooves snaps in bending by the
+# phase-field cohesive zone model (ChocolateBarStructure.snap, see the example
+# examples/food_tissues.py): the crack starts at the root of the middle groove and runs across
+# the net section (5 mm); its force lies below the net section at the strength and below the
+# force of the groove taken as a crack. The chocolate of the snap: 450 MPa and 9 J/m2 (a milk
+# chocolate at 20 C, Bikos et al. 2021), a Poisson's ratio of 0.45 and a strength of 2 MPa
+# (assumptions).
+model:
+  type: chocolate_bar
+  pieces: [4, 2]
+  piece_size: [20.0]
+  thickness: 8.0
+  groove_depth: 3.0
+  groove_angle: 90.0
+  groove_radius: 0.25
+domain:
+  size: [80.0, 40.0, 8.0]          # the bar itself: its faces show the grooves
+  periodic: false
+  unit: mm
+voxels:
+  voxel_size: 0.5
+outputs:
+  directory: out/food_chocolate_bar
+  name: bar
+analysis: [volume_fraction]

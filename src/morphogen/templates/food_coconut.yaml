@@ -1,0 +1,31 @@
+# The endocarp of a young coconut (the shell), in micrometres: sclereids of elliptic sections 37
+# x 17 um (Gludovatz et al. 2017), taken as prolate cells of 22 um elongated by 2.2 along the
+# meridian (z), their walls 7 um thick (14 um between two lumens), pit canals of 1 um across the
+# walls between neighbouring lumens, and vascular bundles along the meridians: hollow channels of
+# elliptic sections 340 x 140 um lined by a sheath of fibres 20 um thick (hollow fibres of 20 x
+# 13 um, Gludovatz et al. 2017), one bundle in about 0.56 mm2 of the section (bundles half a
+# millimetre to a millimetre apart). The prolate shape of the cells, the probability of the pits
+# (0.5 for each pair of neighbours) and the thickness of the sheath are assumptions.
+model:
+  type: coconut_endocarp
+  cell_size: {type: lognormal, mean: 22.0, std: 5.0}
+  elongation: 2.2
+  wall_thickness: 14.0
+  pit_diameter: 1.0
+  pit_probability: 0.5
+  bundle_size: 340.0
+  bundle_aspect: 2.43
+  bundle_fraction: 0.066
+  sheath_thickness: 20.0
+  axis: 2
+seed: 1
+domain:
+  size: [1000.0, 1000.0, 100.0]
+  periodic: true
+  unit: um
+voxels:
+  voxel_size: 4.0
+outputs:
+  directory: out/food_coconut
+  name: coconut_shell
+analysis: [volume_fraction]
