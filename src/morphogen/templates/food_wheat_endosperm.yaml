@@ -1,0 +1,30 @@
+# The starchy endosperm of a wheat grain, in micrometres: lenticular A-type starch granules and
+# near-spherical B-type ones (22.2 % of the starch, 92 % of the granules by number; the laws of
+# the cultivar Claire, McNelly et al. 2024) at 55 % of the volume, in a protein matrix, inside
+# cells walled by walls of 2 um (the cells shrunk to 50 um to keep the box small). A mealy
+# endosperm: air spaces of 5 % of the volume between the granules, and a fifth of the
+# granules separated from the matrix by a gap of 0.5 um, which adds to them. A colour per
+# granule; the protein, the walls and the pores by their phases.
+model:
+  type: wheat_endosperm
+  cell_size: 50.0
+  wall_thickness: 2.0
+  starch_fraction: 0.55
+  a_diameter: {type: normal, mean: 16.0, std: 5.5, low: 10.0, high: 35.0}  # um, A-type
+  b_diameter: {type: lognormal, mean: 4.6, std: 1.9}                     # um, B-type
+  porosity: 0.05                     # 0: a vitreous endosperm
+  debonded_fraction: 0.2
+  gap: 0.5
+  sweeps: 800                        # of each population: a few granules may stay smaller
+domain:
+  size: 120.0                        # um: 4.5 bounding radii of the largest A-type granule
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/food_wheat_endosperm
+  name: endosperm
+  image: [vti]
+  labels: [vti]
+analysis: [phase_fractions]

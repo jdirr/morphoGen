@@ -1,16 +1,15 @@
 """Linear elastic fracture mechanics of 3D cracks: cracks described by two level sets, their
 energy release rate, and their propagation, either on meshes conforming to the crack,
-remeshed at each step as in Z-cracks, or by the extended finite element method (XFEM) on
-a fixed mesh.
+remeshed at each step, or by the extended finite element method (XFEM) on a fixed mesh.
 
 A crack (:class:`Crack`) is the zero of ``φ``, the signed distance to its plane, where
 ``ψ``, the signed distance to its front within the plane, is negative: a straight front
 (a through or edge crack of length ``size`` from ``point`` along ``direction``) or a circular
 one (a penny of radius ``size``). It grows by moving its front (:meth:`Crack.grown`).
 
-*Conforming meshes* (Z-cracks): the body is meshed by MMG conforming to the plane of the
-crack (:func:`crack_mesh`, or any mesh whose faces lie on it, such as six tetrahedra per
-voxel), and the faces behind the front are opened by duplicating their nodes
+*Conforming meshes*: the body is meshed by MMG conforming to the plane of the crack
+(:func:`crack_mesh`, or any mesh whose faces lie on it, such as six tetrahedra per voxel),
+and the faces behind the front are opened by duplicating their nodes
 (:func:`morphogen.fracture.cohesive.insert_interfaces`): free crack faces.
 
 *Morphologies*: the crack meshes of a morphology carry its phases, those of the materials
@@ -559,12 +558,12 @@ def snap_front(mesh: TetMesh, crack, fraction: float = 0.5, quality: float = 0.2
     """The mesh with the nodes of the crack surface (between its two phases, the sides of
     the crack, or its two sides ``mesh.side``) within ``fraction`` of the length of their
     edges from the front moved onto it, in the surface: the opened faces then end on the
-    front, instead of a zigzag that lengthens or shortens the crack locally by a fraction
-    of an element (the remeshing of Z-cracks, whose meshes have the front along their
-    edges). A node stays if the move would leave an element around it below ``quality``
-    times its volume, a triangle of the surface below that fraction of its area, or a node
-    of a face of the box off it; and, with its sides apart from its phases, the nodes of
-    the interfaces of the phases and of the walls of the pores (:func:`interface_nodes`)."""
+    front, along the edges of their elements, instead of a zigzag that lengthens or shortens
+    the crack locally by a fraction of an element. A node stays if the move would leave an
+    element around it below ``quality`` times its volume, a triangle of the surface below
+    that fraction of its area, or a node of a face of the box off it; and, with its sides
+    apart from its phases, the nodes of the interfaces of the phases and of the walls of the
+    pores (:func:`interface_nodes`)."""
     labels = mesh.phase if mesh.side is None else mesh.side
     phases = np.unique(labels)
     if len(phases) != 2:

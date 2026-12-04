@@ -123,6 +123,12 @@ rhino` copy the add-in of Fusion and the script of Rhino, which run morphoGen in
 Python that installed them ([Rhino, Grasshopper and Autodesk
 Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)).
 
+**CAD files.** `python -m pip install "morphogen[cad]"` adds gmsh, whose OpenCascade
+kernel reads STEP, IGES and BREP files and meshes their solids ([Parts from CAD
+files](structures.md)); the files of CATIA V5 and SolidWorks are exported as STEP by the
+programs themselves, on Windows with the package pywin32 (`python -m pip install
+pywin32`).
+
 **OpenRadioss.** The explicit dynamic simulations run OpenRadioss, a
 separate program: `morphogen radioss install` downloads its latest release from GitHub
 (Linux x86-64 and ARM, Windows) into `~/morphogen/openradioss`, where morphoGen finds it

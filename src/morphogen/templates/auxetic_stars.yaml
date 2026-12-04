@@ -1,0 +1,23 @@
+# Four-pointed stars joined at their re-entrant vertices by straight ribs: edges of 1 mm at
+# 12 degrees from the radius at each point, links of 2 mm, ribs 0.05 mm thick, prisms along
+# z. Pulled at their re-entrant vertices, the stars open: the frame of these ribs gives a
+# Poisson's ratio of -0.69 at this angle, rising through 0 near 27 degrees (the breathing
+# of the stars alone would give -1). Two by two cells, periodic.
+model:
+  type: auxetic_lattice
+  cell: star_4
+  rib_length: 1.0
+  angle: 12.0
+  length_ratio: 2.0
+  thickness: 0.05
+domain:
+  size: [5.176126131721587, 5.176126131721587, 0.2]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.01
+outputs:
+  directory: out/auxetic_stars
+  name: stars
+  image: [vti]
+analysis: [volume_fraction]

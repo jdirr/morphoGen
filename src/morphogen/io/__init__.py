@@ -9,7 +9,10 @@ Meshes         ``.inp`` (Abaqus/CalculiX), ``.msh`` (Gmsh 2.2), ``.vtu``, ``.stl
                (tetrahedra with their cell and facet tags for FEniCSx), ``.mail``
                (Code_Aster, tetrahedra with their groups), other extensions through
                meshio; the triangles of the plane as plane elements (CPE3, CPE6,
-               CPS3, CPS6 in Abaqus)
+               CPS3, CPS6 in Abaqus); surfaces of triangles with values at their
+               points, ``.vtp`` (VTK XML PolyData) and ``.ply`` (binary, coloured),
+               as the surfaces of the properties in every direction
+               (:mod:`morphogen.homogenization.directional`)
 Geometries     ``.json`` (full description), ``.csv`` (tables), ``.geo`` (Gmsh script)
 Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials, Neper
                seeds (:mod:`morphogen.io.solvers`); the runs of AMITEX_FFTP and their
@@ -67,6 +70,7 @@ from morphogen.io.export import export
 from morphogen.io.geometry import read_json, write_csv, write_geo, write_json
 from morphogen.io.meshes import (
     read_msh,
+    read_ply,
     read_stl,
     read_tet_mesh,
     read_tri_mesh,
@@ -80,6 +84,7 @@ from morphogen.io.meshes import (
     write_msh_tet,
     write_msh_tri,
     write_periodic_pairs,
+    write_ply,
     write_stl,
     write_vtu_mesh,
     write_vtu_tet,
@@ -114,9 +119,11 @@ from morphogen.io.vtk import (
     read_vti,
     read_vtk,
     read_vtk_grid,
+    read_vtp,
     read_vtu,
     write_vti,
     write_vtk,
+    write_vtp,
     write_vtu,
 )
 from morphogen.io.xdmf import read_xdmf, voxelize_to_file, write_xdmf
@@ -273,6 +280,7 @@ __all__ = [
     "read_npy",
     "read_npz",
     "read_openfoam",
+    "read_ply",
     "read_polymesh",
     "read_radioss_listing",
     "read_radioss_th",
@@ -284,6 +292,7 @@ __all__ = [
     "read_vti",
     "read_vtk",
     "read_vtk_grid",
+    "read_vtp",
     "read_vtu",
     "read_xdmf",
     "run_code_aster",
@@ -322,6 +331,7 @@ __all__ = [
     "write_particles",
     "write_periodic_equations",
     "write_periodic_pairs",
+    "write_ply",
     "write_polymesh",
     "write_radioss",
     "write_stl",
@@ -330,6 +340,7 @@ __all__ = [
     "write_tiff",
     "write_vti",
     "write_vtk",
+    "write_vtp",
     "write_vtu",
     "write_vtu_tet",
     "write_vtu_tri",

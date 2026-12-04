@@ -1,0 +1,27 @@
+# The cortex of an apple, in micrometres: cells of 150 um elongated radially (along x) by 1.6,
+# walls of 2 um, and 23 % of air ('Jonagold', Verboven et al. 2008), half in cavities of whole
+# cells (the large voids of lysigenous origin of apple) and half in channels along the edges of
+# the cells. The cells of the apple cortex grow from about 50 um at the periphery to 300 um inside,
+# radially elongated (Khan and Vincent 1990); the size, the elongation, the walls and the share
+# of the cavities are assumptions. The radius of the rounding of the cells is solved for the
+# porosity; the voxels of 8 um do not resolve the walls (their fraction on the voxels is
+# approximate), the air spaces they do.
+model:
+  type: fruit_tissue
+  cell_size: {type: lognormal, mean: 150.0, std: 40.0}
+  wall_thickness: 2.0
+  porosity: 0.23
+  cavity_share: 0.5
+  elongation: 1.6
+  axis: 0
+seed: 1
+domain:
+  size: 800.0
+  periodic: true
+  unit: um
+voxels:
+  shape: 100
+outputs:
+  directory: out/food_apple
+  name: apple_cortex
+analysis: [volume_fraction]

@@ -105,7 +105,7 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   of the findings, the sections of the map of the faults through the middle of the part,
   the part made printable by the fixes chosen and its files for the machine (the report,
   the map, the surface or the struts as 3MF, the toolpath), with an archive of them all
-  ([printing](printing.md), [theory notes](theory.md) Â§190);
+  ([printing](printing.md), [theory notes](theory.md) Â§203);
 * **Statistics**: the size of the representative volume element of the model of a
   morphology, by the ensemble or the window method (its windows also shifted around a
   periodic realization), for its volume fraction or apparent moduli (the variance fitted
@@ -149,8 +149,8 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   initial porosity...) on the curves of
   runs followed together (the macroscopic law of a morphology, a tension and a cycle in
   shear to tell its isotropic hardening from its kinematic one, the Gurson model of a
-  porous morphology under several triaxialities) or on the points of a test, as Zopt
-  does, from the values of the form or a behaviour of the workspace, with the stiffness
+  porous morphology under several triaxialities) or on the points of a test, from the
+  values of the form or a behaviour of the workspace, with the stiffness
   and compliance of the elasticity identified; the linear tensors (stiffness with its
   compliance, thermal expansion,
   conductivity) with their bounds, by FFT, by finite elements on a conforming mesh, by

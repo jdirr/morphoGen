@@ -204,10 +204,15 @@ MODEL_FAMILIES = {
         "defective_polycrystal", "dendrites",
     ),
     "Cracked, interlocked and granular media": ("cracks", "interlocking", "granular"),
+    "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic"),
     "Bio-inspired": (
         "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
         "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",
         "crossed_lamellar", "tubules", "foam_core_tube", "swelling_honeycomb",
+    ),
+    "Food": (
+        "coffee_bed", "wheat_endosperm", "chocolate", "chocolate_bar", "fruit_tissue",
+        "coconut_endocarp",
     ),
     "Growth and patterns": (
         "cellular_automaton", "activator_inhibitor", "reaction_diffusion", "nucleation_growth",

@@ -79,8 +79,8 @@ morphogen export fields.vtu stress.mp4 --field von_mises --displacement displace
 morphoGen draws sections, periodic tilings, 3D surfaces, histories, Avrami
 kinetics and animated GIFs of the formation of structures (`morphogen view`).
 Videos (`.mp4` through ffmpeg, `.gif`), played once, in a loop or back and forth:
-sections sweeping through a volume and the three orthogonal sections (as in
-Avizo), turntables of phases and meshes, cross-sections sweeping through a mesh,
+sections sweeping through a volume and the three orthogonal sections moving together,
+turntables of phases and meshes, cross-sections sweeping through a mesh,
 fields and modes animated with a magnified displacement, matplotlib colormaps
 (3D views rendered off screen by VTK).
 
@@ -100,7 +100,7 @@ visualization:
     - {of: shear_modulus.periodic, color: von_mises, section: {axis: 2, fraction: 0.5}}
     - {of: tension.periodic, formats: [pdf]}     # curves of a loading path
   videos:
-    - {of: image, kind: orthoslices, mode: bounce}   # as in Avizo
+    - {of: image, kind: orthoslices, mode: bounce}   # the three sections moving together
     - {of: mesh, kind: sweep, axis: 0}               # a cross-section sweeping
     - {of: shear_modulus.periodic, wave: sine, mode: loop, part: fluctuation}
     - {of: tension.periodic, color: p, frames: 60}   # the steps of the path

@@ -249,8 +249,8 @@ variable of the cumulated plastic strain of the outputs).
 
 ## Identification of a macroscopic law
 
-The parameters of a behaviour are identified on reference responses, as Zopt does for
-Zsim: the curves of `homogenize` (`PathResult`: `curve.path`, `curve.times`,
+The parameters of a behaviour are identified on reference responses: the curves of
+`homogenize` (`PathResult`: `curve.path`, `curve.times`,
 `curve.stress`) of a morphology under several paths give it a macroscopic law, material
 points or the points of a test calibrate a law; each reference counts by its weight
 whatever its number of points. Gurson's q1 and q2 under two triaxialities, written back

@@ -39,7 +39,7 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-81 models of random and architected media: Boolean models, packings, fibres,
+90 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
 strut and plate lattices, aperiodic tilings, foams, triply periodic surfaces, woven
 textiles, strands and wire ropes, wires of accumulative drawing and bundling (straight or
@@ -131,6 +131,14 @@ surface, beams, slices and toolpaths written as STL and 3MF.
 
 Localized laser treatments: the thermal cycles of the tracks, the phases they leave, the
 tensile test of the specimen, the path optimized for strength and ductility.
+::::
+
+::::{container} card
+**[Compute parts from CAD files](structures.md)**
+
+A part read from its STEP, IGES or CATIA file, meshed, computed with the homogenized
+stiffness of an architecture, the local stresses of its cells at the most loaded points,
+then filled with it for printing.
 ::::
 
 ::::{container} card
@@ -244,6 +252,7 @@ printing
 :hidden:
 
 Laser-architectured sheets <laser>
+Parts from CAD files <structures>
 dynamics
 ```
 

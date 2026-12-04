@@ -18,7 +18,7 @@ infills in shapes with shells, skins and supports, are the model `part`
 ## The processes and their limits
 
 The processes of morphoGen carry the categories of ISO/ASTM 52900 and typical limits, each
-value with the references it comes from ([theory notes](theory.md) §190):
+value with the references it comes from ([theory notes](theory.md) §203):
 
 | Process | Category | Layer | Wall | Strut | Hole | Escape hole | Gap | Self-supporting angle | Supports | A closed cavity keeps |
 |---|---|---|---|---|---|---|---|---|---|---|

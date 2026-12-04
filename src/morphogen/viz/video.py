@@ -3,7 +3,7 @@
 folder of PNG frames.
 
 Morphologies: a section sweeping through a voxel image along an axis, the three orthogonal
-sections moving together (as the orthoslices of Avizo), a turntable of the surface of a
+sections moving together (orthoslices), a turntable of the surface of a
 phase or of a mesh. Fields on tetrahedral meshes: a turntable coloured by a field, a
 cross-section sweeping through the mesh, and the deformed mesh with a magnified
 displacement (a mode oscillating, or a load growing), optionally cut by a plane, and its

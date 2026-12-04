@@ -21,8 +21,21 @@ phase-field method, whose cracks start, branch and merge without being tracked
 phase-field cohesive zone model, their solid disordered in strength and toughness, with the
 exact derivatives of their loading paths (:mod:`morphogen.fracture.pfczm`,
 :mod:`morphogen.fracture.disorder`), and their fracture in every direction
-(:mod:`morphogen.fracture.directions`)."""
+(:mod:`morphogen.fracture.directions`); and sections of pixels broken in three- or four-point
+bending by the phase-field cohesive zone model, with the closed forms of notched beams
+(:mod:`morphogen.fracture.bending`)."""
 
+from morphogen.fracture.bending import (
+    BendingFracture,
+    BendingSpecimen,
+    SectionSolid,
+    beam_stiffness,
+    bending_fracture,
+    edge_crack_factor,
+    lefm_force,
+    net_section_force,
+    notch_exponent,
+)
 from morphogen.fracture.bulk import PointBulk
 from morphogen.fracture.cohesive import (
     Bilinear,
@@ -119,6 +132,8 @@ __all__ = [
     "ROSE",
     "XFEM",
     "Advance",
+    "BendingFracture",
+    "BendingSpecimen",
     "Bilinear",
     "CellFracture",
     "CohesiveCell",
@@ -143,9 +158,12 @@ __all__ = [
     "PhaseFieldResult",
     "PointBulk",
     "Propagation",
+    "SectionSolid",
     "SurfaceCrack",
     "Toughness",
     "advance_candidates",
+    "beam_stiffness",
+    "bending_fracture",
     "choose_advance",
     "cohesive_zone_length",
     "conforming_work_of",
@@ -157,6 +175,7 @@ __all__ = [
     "direction_dependence",
     "direction_strain",
     "dissipation",
+    "edge_crack_factor",
     "energy_release_rate",
     "face_forces",
     "fracture_rose",
@@ -168,8 +187,11 @@ __all__ = [
     "kink_angle",
     "kinked_factors",
     "kinked_release_rate",
+    "lefm_force",
     "material_groups",
     "material_nodes",
+    "net_section_force",
+    "notch_exponent",
     "open_cell",
     "open_crack",
     "path_gradient",

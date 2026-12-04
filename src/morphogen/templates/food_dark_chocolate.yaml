@@ -1,0 +1,22 @@
+# A dark chocolate of 70 % cocoa, in micrometres: sugar crystals of about 20 um and particles of
+# non-fat cocoa solids of about 8 um in cocoa butter. The recipe (by mass: 30 % sugar, 42 %
+# cocoa butter, 28 % non-fat cocoa solids) and the sizes of the cocoa particles are
+# assumptions within the minima of Directive 2000/36/EC (35 % of cocoa solids, 18 % of cocoa
+# butter, 14 % of non-fat cocoa solids). By volume: 54.4 % of fat, 22.5 % of sugar and 23.0 % of
+# cocoa solids; the fat is the continuous phase.
+model:
+  type: chocolate
+  recipe: dark
+  sugar_size: {type: lognormal, mean: 20.0, std: 7.0}
+  cocoa_size: {type: lognormal, mean: 8.0, std: 3.0}
+seed: 1
+domain:
+  size: 100.0
+  periodic: true
+  unit: um
+voxels:
+  shape: 96
+outputs:
+  directory: out/food_dark_chocolate
+  name: dark_chocolate
+analysis: [volume_fraction]

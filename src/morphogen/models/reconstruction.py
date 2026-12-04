@@ -14,13 +14,14 @@ with the weight ``lineal_path``, approach their targets, those of
   interpolated at the lags of the lattice (``p^2`` and 0 beyond its half size).
 
 ``method="gradient"`` reconstructs by gradient descent instead
-(:mod:`morphogen.morphology.reconstruction`, as MCRpy): the cells relaxed to ``[0, 1]``,
-``S_2`` at every lag of the lattice within ``max_lag`` (not only along the axes) and, with the
-weight ``lineal_path``, the lineal paths, by L-BFGS-B in ``iterations``, then thresholded at
-the fraction. Its targets: the covariance of the reference in closed form when the model has
-one that depends on the distance alone (the exact ``S_2`` of a Boolean model of spheres, of a
-Gaussian excursion...), else measured on its realization; a Debye medium in closed form; an
-image, whose planar sections give a 3D structure (``dimension`` 3).
+(:mod:`morphogen.morphology.reconstruction`; Seibert et al. 2022): the cells relaxed to
+``[0, 1]``, ``S_2`` at every lag of the lattice within ``max_lag`` (not only along the axes)
+and, with the weight ``lineal_path``, the lineal paths, by L-BFGS-B in ``iterations``, then
+thresholded at the fraction. Its targets: the covariance of the reference in closed form
+when the model has one that depends on the distance alone (the exact ``S_2`` of a Boolean
+model of spheres, of a Gaussian excursion...), else measured on its realization; a Debye
+medium in closed form; an image, whose planar sections give a 3D structure (``dimension``
+3).
 
 ``S_2`` alone does not determine a microstructure: two microstructures with the same
 ``S_2`` can differ in their connectivity, which ``L`` (and the chords) retains in part.
@@ -92,8 +93,8 @@ class Reconstruction(Model):
     method: str = param(
         "annealing",
         doc="'annealing': swaps of cells (Yeong & Torquato), S2 and L along the axes; "
-        "'gradient': L-BFGS-B on the relaxed cells, S2 at every lag within max_lag (MCRpy; a "
-        "planar image gives a 3D structure by its sections)",
+        "'gradient': L-BFGS-B on the relaxed cells, S2 at every lag within max_lag (Seibert et "
+        "al.; a planar image gives a 3D structure by its sections)",
         kind="str",
     )
     max_lag: int | None = param(

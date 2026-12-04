@@ -9,11 +9,9 @@
 
 **Virtual microstructures for the mechanics and physics of materials.**
 
-morphoGen generates random and architected media from models of mathematical morphology
-and stochastic geometry, describes them exactly, measures them against theory, computes
-their apparent properties up to their fracture, and tells how large a volume must be to
-represent them. It is a Python package with a command line and a graphical interface in
-the web browser.
+morphoGen builds random and architected microstructures, measures them, computes their
+properties up to fracture, and tells how large a sample must be to represent the
+material. It is a Python package, with a command line and a graphical interface.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/jdirr/morphoGen/main/docs/_static/gallery/boolean_spheres.png" width="16%" alt="a Boolean model of spheres">
@@ -26,31 +24,23 @@ the web browser.
 
 ## What it does
 
-A study follows one chain, and each step is a part of the package:
-
 | Step | What morphoGen does |
 |---|---|
-| **Generate** | 81 models: Boolean models, packings, fibres, tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition, strut and plate lattices, aperiodic tilings (Penrose, icosahedral, pinwheel, the hat and spectre monotiles), foams, triply periodic surfaces, woven textiles, strands and wire ropes, wires of accumulative drawing and bundling (straight or twisted) and their stacking in three dimensions, bio-inspired structures and biological materials (tissue grown in the pores of scaffolds, trabecular bone remodelled under its load, the prisms of shells, wood cells and their walls, tesserae, sutures, the staggered tablets of nacre and of collagen fibrils, the crossed lamellae of shells, the tubules of hoof, horn and dentin, the foam-core tubes of quills, the swelling cells of ice plants; any model graded across a section), images segmented into their phases; monodisperse or polydisperse; periodic or not, combined, nested; hierarchical structures of any models four or five levels deep, chains or trees (lattices of lattices or of tubes, tows of fibres in a porous resin, grains of lamellae); and the shapes of Microgen (3MAH) |
-| **Describe** | an exact description of each realization (centres, axes, cells) and an implicit function for each phase, from which voxel images, surfaces and conforming meshes are cut at any resolution |
-| **Measure** | fractions, specific surface, covariance, chords, tortuosity, percolation thresholds, stereology, small-angle scattering..., each beside the closed form of its model when there is one; on the implicit geometry itself, exactly: the probes of mathematical morphology and the Minkowski functionals of unions of spheres; the model of an image or of a section identified among candidates |
-| **Compute** | elastic, thermal, electrical, dielectric, magnetic and diffusive properties, their couplings, harmonic regimes, the magnetization curves of saturating phases and the magnetostriction and stiffening in a field of magnetorheological elastomers, the magnetic domains of ferromagnets (micromagnetics: hysteresis loops and first-order reversal curves, their dynamics, their thermal fluctuations and their magnetostriction under stress), hierarchical structures homogenized level by level and the buckling of their levels (the walls of their tubes too), waves, flow and sound, thermo-chemo-elastic fields in time, periodic plates through their thickness (their stiffness of Kirchhoff and Love, their transverse shear by the bending gradient, their conductance and their bowing, the permeance and the inertance of perforated panels, the sound that panels let through, their guided waves and band gaps, prestressed too, the wrinkling and the dimpling of their faces, compressed or heated between fixed edges, their elastic limits and their collapse, and the panels of
-the homogenized plate and their collapse by yield lines): finite elements on conforming meshes (by default; in the plane, on triangles, for the structures that do not vary along an axis: columnar grains, sections, fibres), an FFT solver on voxels (CPU or GPU), extended finite elements; the materials of the phases taken by their names from a library of metals, crystals, ceramics, polymers, fibres and fluids, with the sources of their values |
-| **Load** | plasticity, crystal plasticity, viscoelasticity, hyperelasticity, damage and MFront laws along loading paths, in small or finite strains; macroscopic laws identified, reduced or learned from the responses |
-| **Break** | the phase field of fracture, cohesive zones, cracks of any front, ductile growth; contact and friction; high-cycle fatigue; strands and cables whose wires are beams in contact and friction (Durville): their stiffness in tension, torsion and bending, and the hysteresis of their bending under tension |
-| **Size the RVE** | the statistics of Kanit et al. (2003): the variance against the volume, the integral range, the volume and the number of realizations for a precision |
-| **Design** | topology optimization of periodic cells, cells of the plane designed for their fracture (a solid of random strength and toughness, their work in every direction: stochastic fracture topology optimization) and their certification in twelve directions, the inverse design of active structures (4D: their shapes along a stimulus), compatible assemblies of building blocks, rigidity of lattices, isogeometric shape optimization |
-| **Print** | the limits of ten additive manufacturing processes with their sources, the printability of a part (thin walls and struts, closed cavities, drainage, overhangs) and the part made printable; its surface, struts, slices and toolpaths written as STL and 3MF |
+| **Generate** | 90 models of random and architected media, periodic or not, combined, nested or graded |
+| **Describe** | An exact description of each realization, from which images, surfaces and meshes are cut at any resolution |
+| **Measure** | Fractions, covariance, chords, specific surface, percolation and more, compared with the theory of the model |
+| **Compute** | Elastic, thermal, electrical, magnetic, flow and acoustic properties, by finite elements or FFT, on CPU or GPU |
+| **Load** | Plasticity, crystal plasticity, viscoelasticity, hyperelasticity and damage along loading paths, in small or finite strains |
+| **Break** | Cracks, cohesive zones, phase-field fracture, ductile growth, contact, friction and fatigue |
+| **Size the RVE** | The statistical method of Kanit et al. (2003): the volume and number of realizations for a given precision |
+| **Design** | Topology optimization of periodic cells, inverse design of active structures, assemblies of building blocks |
+| **Print** | The limits of ten additive manufacturing processes, the printability of parts and their fixes, toolpaths and 3MF packages |
+| **Apply** | Parts from CAD files computed with homogenized architectures; laser-architectured sheets; explicit dynamics with OpenRadioss |
 
-Two application modules build on this chain: metal sheets architectured by localized
-laser treatment (`morphogen.laser`) and explicit dynamics with OpenRadioss
-(`morphogen.dynamics`). Meshes, images, behaviours and results go to Abaqus, CalculiX,
-Code_Aster, OpenFOAM, AMITEX_FFTP, MFront, Z-set, Gmsh, Neper, DAMASK, FEniCSx and
-ParaView; particles to the codes of discrete elements (LMGC90, LAMMPS, YADE), scenes to
-Blender, voxel images to JAX and PyTorch, shapes to and from Microgen (3MAH); the
-architectures to the designers' CAD programs, Rhino files, components of Grasshopper
-(Hops) and a command of Autodesk Fusion and of Rhino that fills a body with them; the
-simulations to VIMSEO, for the demonstration of their credibility (verification,
-validation, uncertainties).
+Meshes, images, material laws and input files go to Abaqus, CalculiX, Code_Aster, FEniCSx,
+OpenFOAM, AMITEX_FFTP, DAMASK, MFront, Z-set, Gmsh, Neper and ParaView. Particles go to
+LMGC90, LAMMPS and YADE, and shapes to Blender, Rhino, Grasshopper, Autodesk Fusion and 3D
+printers ([all the programs](https://jdirr.github.io/morphoGen/interop.html)).
 
 ## Installation
 
@@ -58,17 +48,14 @@ validation, uncertainties).
 python -m pip install "morphogen[all]"
 ```
 
-morphoGen needs Python 3.12 or newer, on Windows, macOS or Linux; every dependency comes
-as a binary wheel. The [installation guide](https://jdirr.github.io/morphoGen/installation.html)
-gives the environments, the installation from the sources and the optional components
-(NVIDIA GPUs, the stand-alone application, OpenRadioss, MFront). Without Python, the
-installers *morphoGen JupyterLab* of the [releases](https://github.com/jdirr/morphoGen/releases)
-(Windows, macOS) install a Python of their own with morphoGen and JupyterLab.
+morphoGen needs Python 3.12 or newer on Windows, macOS or Linux, and no compiler. The
+[installation guide](https://jdirr.github.io/morphoGen/installation.html) covers
+environments, GPUs and optional programs. Without Python, use the *morphoGen JupyterLab*
+installers of the [releases](https://github.com/jdirr/morphoGen/releases) (Windows, macOS).
 
 ## A first study
 
-A model, a realization, its voxels, a measure against theory and three apparent
-properties, in a second:
+Generate a realization, check it against theory, and compute three properties:
 
 ```python
 import morphogen as mg
@@ -89,7 +76,7 @@ out = homogenize(image, phases, properties=properties)
 print({name: result.value for name, result in out.items()})  # 5.89, 2.59 (GPa), 0.33
 ```
 
-The same from a configuration file, or from forms:
+The same study from a configuration file, or from the forms of the interface:
 
 ```bash
 morphogen template homogenization_spheres -o study.yaml  # an example to start from
@@ -99,30 +86,23 @@ morphogen gui                                            # the interface, in the
 
 ## Documentation
 
-The documentation is online at [jdirr.github.io/morphoGen](https://jdirr.github.io/morphoGen/):
-
-* the [tutorials](https://jdirr.github.io/morphoGen/tutorials.html) follow whole studies,
-  and the [recipes](https://jdirr.github.io/morphoGen/howto.html) answer short questions;
-* the [user guide](https://jdirr.github.io/morphoGen/guide.html) has a page for each step
-  of a study, and the [gallery](https://jdirr.github.io/morphoGen/gallery.html) an example
-  for each template;
-* the [API reference](https://jdirr.github.io/morphoGen/api.html) documents the package,
-  and the [theory notes](https://jdirr.github.io/morphoGen/theory.html) the formulas
-  implemented and how they are checked.
+* [Tutorials](https://jdirr.github.io/morphoGen/tutorials.html): whole studies, step by step.
+* [Recipes](https://jdirr.github.io/morphoGen/howto.html): short answers to common questions.
+* [User guide](https://jdirr.github.io/morphoGen/guide.html): one page for each step of a study.
+* [Gallery](https://jdirr.github.io/morphoGen/gallery.html): an example for each template.
+* [API reference](https://jdirr.github.io/morphoGen/api.html): the public functions and classes.
+* [Theory notes](https://jdirr.github.io/morphoGen/theory.html): the formulas and how they are checked.
 
 ## Citing
 
-If morphoGen serves your work, please cite it by the DOI of all its versions,
-[10.5281/zenodo.24340315](https://doi.org/10.5281/zenodo.24340315), with the papers of the
-methods you use;
-[CITATION.cff](https://github.com/jdirr/morphoGen/blob/main/CITATION.cff) and the page
-[Citing morphoGen](https://jdirr.github.io/morphoGen/citing.html) give the reference.
+Please cite the DOI of all versions, [10.5281/zenodo.24340315](https://doi.org/10.5281/zenodo.24340315),
+with the papers of the methods you use. [CITATION.cff](https://github.com/jdirr/morphoGen/blob/main/CITATION.cff)
+and [Citing morphoGen](https://jdirr.github.io/morphoGen/citing.html) give the full reference.
 
 ## Contributing
 
-Questions, bug reports and proposals are welcome as
-[issues](https://github.com/jdirr/morphoGen/issues); changes go through pull requests
-([CONTRIBUTING.md](https://github.com/jdirr/morphoGen/blob/main/CONTRIBUTING.md)).
+Questions, bug reports and proposals are welcome as [issues](https://github.com/jdirr/morphoGen/issues).
+Changes go through pull requests ([CONTRIBUTING.md](https://github.com/jdirr/morphoGen/blob/main/CONTRIBUTING.md)).
 
 ## Licence
 

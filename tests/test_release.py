@@ -27,6 +27,7 @@ CONDA = {
     "cuda-toolkit": None,
     "rhino3dm": None,
     "ghhops-server": None,
+    "gmsh": "python-gmsh",
 }
 #: The extras of the tools of development, not of the uses of the package
 TOOLS = {"test", "docs", "dev", "all"}

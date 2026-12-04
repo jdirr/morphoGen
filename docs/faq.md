@@ -74,7 +74,7 @@ as stairs ([guide to the physics](physics.md), §8).
 ## Solvers
 
 **FFT, finite elements or extended finite elements?** See the
-[recipe](howto.md#choose-between-voxels-a-conforming-mesh-and-extended-finite-elements)
+[recipe](howto.md#-choose-between-voxels-a-conforming-mesh-and-extended-finite-elements)
 and the table of [what runs where](physics.md#11-what-runs-where).
 
 **Four-node or ten-node elements?** Ten nodes for an analysis. The 4-node tetrahedra are

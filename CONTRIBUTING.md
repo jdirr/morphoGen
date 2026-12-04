@@ -1,54 +1,55 @@
 # Contributing to morphoGen
 
-Questions, bug reports and proposals are welcome as issues of the repository: for a bug,
-the version (`morphogen info`), the system, the smallest script or configuration that
-shows it and what it gives against what you expected.
+Questions, bug reports and proposals are welcome as issues of the repository. For a bug,
+give the version (`morphogen info`), the system, the smallest script or configuration
+that shows it, and what it gives against what you expected.
 
 ## Changes
 
-Changes go through pull requests to `main`. The page *Development* of the documentation
-([docs/development.md](docs/development.md)) gives the environment
-(`python -m pip install -e ".[dev]"`) and the checks; before a pull request:
+Changes go through pull requests to `main`. The *Development* page of the documentation
+([docs/development.md](docs/development.md)) describes the environment
+(`python -m pip install -e ".[dev]"`) and the checks. Before a pull request:
 
 * `ruff check src tests examples docs` and `ruff format --check src tests examples docs`
-  pass;
-* `python -m pytest -n auto` passes (`-m "not slow"`, the fast tier, checks in about a
-  third of the time), and the new code has its tests, those of more than about 15 s
-  marked `@pytest.mark.slow`. morphoGen's tests compare with exact solutions, closed
-  forms or independent codes (theory of the models, laminates, Hashin–Shtrikman bounds,
-  scikit-fem, MFront), with tolerances that follow from them, rather than with the
-  code's own earlier outputs; the tests of the graphical interface check its plumbing on
-  small problems, the physics being checked by those of the library;
-* `tools/ci_local.sh` runs the jobs of the continuous integration of your system, in its
-  own environments, when GitHub Actions does not;
-* the documentation follows: the docstrings (Sphinx roles, ``double backquotes`` for
-  code), the formulas and their references in `docs/theory.md`, an entry of
-  `CHANGELOG.md`; `python -m sphinx -b html -W docs site` builds the site without
-  warnings;
-* the pages of the documentation stay runnable: the Python snippets of the tutorials
-  (`docs/tutorial*.md`), of the recipes (`docs/howto.md`), of the landing page and of
-  the guide to the physics follow each other in one session, and the tests run them
-  (`tests/test_tutorial.py`, `test_howto.py`, `test_physics_guide.py`), at smaller
-  sizes where they would take long. Their figures are written by scripts, never by
-  hand (`docs/tutorials/make_figures.py` and `make_screenshots.py`,
-  `docs/gallery/make_gallery.py`), and a new template has its card in the gallery
-  (`FAMILIES` in that last script);
-* a change of the public interface ([docs/stability.md](docs/stability.md)) also
-  changes `tests/public_api.txt` (`python tests/test_public_api.py` writes it again)
-  and says so in the change log;
-* a change of a Numba kernel that another module compiles into its own (`cp_small` and
-  `cp_finite` of `homogenization/crystal.py` in `update_points` of `behaviours.py` and
-  `update_points_finite` of `finite.py`) comes with a change of the revision `_KERNELS`
-  of that module: Numba dates the cache of a compiled function by the file that defines
-  it alone, and a cache left from the earlier version would run the old kernel without
-  a word.
+  pass.
+* `python -m pytest -n auto` passes. With `-m "not slow"`, the fast tier runs in about a
+  third of the time.
+* New code comes with its tests. Mark the tests that take more than about 15 s with
+  `@pytest.mark.slow`.
+* Tests compare with exact solutions, closed forms or independent codes (theory of the
+  models, laminates, Hashin-Shtrikman bounds, scikit-fem, MFront), with tolerances that
+  follow from them, rather than with the code's own earlier outputs.
+* The tests of the graphical interface check its plumbing on small problems; the tests
+  of the library check the physics.
+* `tools/ci_local.sh` runs the continuous integration jobs of your system in their own
+  environments, when GitHub Actions does not.
+* The documentation follows the code: the docstrings (Sphinx roles, ``double
+  backquotes`` for code), the formulas and their references in `docs/theory.md`, an
+  entry in `CHANGELOG.md`. `python -m sphinx -b html -W docs site` builds the site
+  without warnings.
+* The pages stay runnable. The Python snippets of the tutorials (`docs/tutorial*.md`),
+  the recipes (`docs/howto.md`), the landing page and the guide to the physics run one
+  after another in one session. The tests run them (`tests/test_tutorial.py`,
+  `test_howto.py`, `test_physics_guide.py`), at smaller sizes where they would take long.
+* Figures are written by scripts, never by hand (`docs/tutorials/make_figures.py` and
+  `make_screenshots.py`, `docs/gallery/make_gallery.py`). A new template gets its card in
+  the gallery (`FAMILIES` in that last script).
+* A change of the public interface ([docs/stability.md](docs/stability.md)) also changes
+  `tests/public_api.txt` (`python tests/test_public_api.py` writes it again), and the
+  change log says so.
+* Some modules compile a Numba kernel of another module into their own: `cp_small` and
+  `cp_finite` of `homogenization/crystal.py` go into `update_points` of `behaviours.py`
+  and `update_points_finite` of `finite.py`. A change of such a kernel also changes the
+  revision `_KERNELS` of the module that compiles it. Numba dates the cache of a compiled
+  function by the file that defines it alone, so a stale cache would silently run the
+  old kernel.
 
 Code, comments and documentation are in English. Where morphoGen meets another code
-(Z-set, MFront, Abaqus, AMITEX_FFTP), the order of the tensor components of each side
-is stated and tested with distinct shear moduli.
+(Z-set, MFront, Abaqus, AMITEX_FFTP), the order of the tensor components on each side is
+stated and tested with distinct shear moduli.
 
 ## Support
 
-morphoGen is maintained on a best-effort basis by its authors: issues are read and
-answered as time allows, without a guaranteed delay. The interface follows semantic
-versioning from version 1.0 ([docs/stability.md](docs/stability.md)).
+The authors maintain morphoGen on a best-effort basis: they read and answer issues as
+time allows, with no guaranteed delay. The interface follows semantic versioning from
+version 1.0 ([docs/stability.md](docs/stability.md)).

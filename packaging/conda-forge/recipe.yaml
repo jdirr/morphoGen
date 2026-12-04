@@ -53,6 +53,7 @@ requirements:
     - cupy >=14  # gpu (cupy-cuda13x on PyPI; conda-forge's brings its CUDA libraries)
     - vimseo >=0.1.7  # vimseo (Python 3.10 to 3.12; from PyPI)
     - werkzeug >=2.0  # rhino (with rhino3dm and ghhops-server, from PyPI)
+    - python-gmsh >=4.13  # cad (gmsh on PyPI: the module and its OpenCascade kernel)
 
 tests:
   - python:
@@ -81,6 +82,7 @@ tests:
         - morphogen.optimization
         - morphogen.printing
         - morphogen.rve
+        - morphogen.structures
         - morphogen.viz
       python_version:
         - ${{ python_min }}.*

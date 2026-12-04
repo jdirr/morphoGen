@@ -100,7 +100,7 @@ A structure can also be rebuilt from descriptors alone, without a model of its o
 cells of a periodic grid, relaxed to values between 0 and 1, descend the gradient of the
 gap between their two-point probability at every lag (and their lineal paths along the
 axes) and the targets, by L-BFGS-B, then are thresholded at the fraction
-(`morphology.reconstruction`, as MCRpy; §114). The targets are the closed forms of a model
+(`morphology.reconstruction`, after Seibert et al. 2022; §114). The targets are the closed forms of a model
 — the exact covariance of a Boolean model of spheres or of a Gaussian excursion, the lineal
 path of the pores from the Choquet capacity — or the measures of an image; a single
 section gives a volume, its two-point probability imposed on the three coordinate planes of
@@ -161,8 +161,8 @@ model = mg.models.Reconstruction(reference=spheres, cell_size=1.0, method="gradi
 * **Grains and their seeds**: the grains of a tessellation measured on their exact cells
   (`Tessellation.grain_shapes`: volumes, equivalent diameters, the ellipsoids of their
   second moments — the ellipses of their sections for the columnar grains of the plane),
-  and the grains of seeds against their seeds (`SeededTessellation.seed_comparison`, the
-  verification of MicroStructPy: errors, Kolmogorov–Smirnov distances to the laws of the
+  and the grains of seeds against their seeds (`SeededTessellation.seed_comparison`:
+  errors, Kolmogorov–Smirnov distances to the laws of the
   seeds, fractions of the phases; `morphogen.viz.figures.seed_figure` draws them; the tool
   *Grains and their seeds* of the interface; [theory notes](theory.md) §116, §117).
 
@@ -179,7 +179,7 @@ section `printability:` (the report as JSON, its values in the results). With a 
 (`printability(part, "lpbf")`), the limits are those of the process, with their
 references, and the report gives the findings of its checks, the map of the voxels at
 fault and the part made printable ([printing](printing.md), [theory notes](theory.md)
-§190).
+§203).
 
 ## Crystallographic textures and orientation maps
 

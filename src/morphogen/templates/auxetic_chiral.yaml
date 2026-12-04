@@ -1,0 +1,25 @@
+# A hexachiral honeycomb (Prall and Lakes 1997): rings of 0.25 mm radius (to their mid-line)
+# on a triangular lattice, joined by ligaments of 1 mm tangent to them, all 0.06 mm thick,
+# prisms along z. The nodes turn and wind the ligaments: the lattice contracts in every
+# direction (kinematic Poisson's ratio -1), and its rigid-node model gives nu = -1 and E =
+# (sqrt(3) / 2) (t / L)^3 (D / r)^2 E_s for thin ligaments (the frame of these ligaments:
+# -0.93). wrap turns the nodes along this mechanism. Three by two cells of 1.118 by 1.936 mm,
+# periodic.
+model:
+  type: auxetic_lattice
+  cell: hexachiral
+  rib_length: 1.0
+  node_radius: 0.25
+  thickness: 0.06
+domain:
+  size: [3.354101966249685, 3.872983346207417, 0.2]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.01
+outputs:
+  directory: out/auxetic_chiral
+  name: hexachiral
+  image: [vti]
+  geometry: [json]
+analysis: [volume_fraction]

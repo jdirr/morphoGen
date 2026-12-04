@@ -4,7 +4,7 @@ A configuration has the sections ``model``, ``domain``, ``voxels`` (voxel images
 ``mesh`` (conforming tetrahedral meshes), ``outputs``, ``analysis``, ``homogenization``
 (apparent properties: finite elements on the meshes, or FFT on the voxel images),
 ``visualization`` (figures and videos of the images, meshes and fields of the first
-realizations) and, for RVE studies, ``rve`` (see docs/architecture.md and the templates).
+realizations) and, for RVE studies, ``rve`` (see docs/configuration.md and the templates).
 """
 
 from __future__ import annotations
@@ -3553,6 +3553,8 @@ def load_config(source, *, base_dir=None) -> RunConfig:
     }
     if ("optimization" in data or "fracture_design" in data) and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
+    if "structure" in data and "model" not in data:
+        raise ConfigError("this is the analysis of a structure: run it with 'morphogen structure'")
     _check_keys("configuration", data, allowed, {"model"})
     try:
         model = model_from_config(_model_paths(data["model"], base))

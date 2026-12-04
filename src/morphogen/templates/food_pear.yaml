@@ -1,0 +1,26 @@
+# The cortex of a pear, in micrometres: round cells of 70 um, walls of 1.5 um, 5.1 % of air
+# ('Conference', Verboven et al. 2008) in channels along the edges of every cell, a continuous
+# network of schizogenous voids, and groups of stone cells (brachysclereids) of 150 um taking 8
+# % of the volume, their cells of 25 um with lignified walls of 8 um, without air between them.
+# The sizes of the cells, of the groups and of the stone cells, their walls and the fraction of
+# the groups are assumptions.
+model:
+  type: fruit_tissue
+  cell_size: {type: lognormal, mean: 70.0, std: 15.0}
+  wall_thickness: 1.5
+  porosity: 0.051
+  sclereid_fraction: 0.08
+  cluster_size: 150.0
+  sclereid_size: 25.0
+  sclereid_wall: 8.0
+seed: 1
+domain:
+  size: 500.0
+  periodic: true
+  unit: um
+voxels:
+  shape: 100
+outputs:
+  directory: out/food_pear
+  name: pear_cortex
+analysis: [volume_fraction]

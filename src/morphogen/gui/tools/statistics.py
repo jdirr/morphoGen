@@ -668,9 +668,9 @@ def fit_table(p: dict, ctx) -> dict:
     "Reconstruction from the statistics",
     "A new morphology whose two-point correlation function (and lineal path) match those "
     "of a morphology of the workspace, by the simulated annealing of Yeong & Torquato "
-    "(1998) on a lattice of cells, or by gradient descent on its relaxed cells (the "
-    "two-point function at every lag, as MCRpy; the exact covariance of the model when it "
-    "has one); it joins the workspace, to compare its properties with those of the "
+    "(1998) on a lattice of cells, or by gradient descent on its relaxed cells (Seibert et "
+    "al. 2022: the two-point function at every lag; the exact covariance of the model "
+    "when it has one); it joins the workspace, to compare its properties with those of the "
     "original.",
     [
         Field("source", "item", label="morphology", required=True),
@@ -679,7 +679,7 @@ def fit_table(p: dict, ctx) -> dict:
               doc="0: the two-point function alone"),
         Field("method", "choice", "annealing",
               choices=(("annealing", "annealing: swaps of cells, S2 and L along the axes"),
-                       ("gradient", "gradient: the relaxed cells, S2 at every lag (MCRpy)"))),
+                       ("gradient", "gradient: relaxed cells, S2 at every lag (Seibert et al.)"))),
         Field("sweeps", "int", 60, doc="trial swaps per cell", when={"method": "annealing"}),
         Field("iterations", "int", 2000, doc="of L-BFGS-B", when={"method": "gradient"}),
         Field("seed", "int", 1),
@@ -1451,9 +1451,9 @@ def _anisotropy_outputs(family, p: dict, name: str, ctx) -> dict:
     "statistics",
     "Grains and their seeds",
     "The grains of a morphology grown from seeds (seeded_laguerre) against their seeds, on "
-    "their exact cells, as the verification of MicroStructPy: the equivalent diameters, the "
-    "ratios of the ellipsoids of their second moments (of the ellipses of their sections in "
-    "the plane) and their axes against those of their seeds; their errors, the distances of "
+    "their exact cells: the equivalent diameters, the ratios of the ellipsoids of their "
+    "second moments (of the ellipses of their sections in the plane) and their axes "
+    "against those of their seeds; their errors, the distances of "
     "Kolmogorov–Smirnov of the grains of each phase to the laws of its seeds and the "
     "fractions of the phases; the distributions of the grains, of the seeds and of their "
     "laws.",

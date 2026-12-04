@@ -490,6 +490,62 @@ phases, interfaces averaged within the cells; the band gap of the diamond lattic
   (Σ = φ⟨σ⟩_solid), relative, normalized and specific properties.
 * Voigt, Reuss and Hashin–Shtrikman bounds, also for polycrystals of cubic crystals.
 
+## Properties in every direction
+
+A tensor gives a property along each unit direction `n`: its surface has the property as its
+radius along `n`, a sphere for the Young's modulus of an isotropic solid
+(`morphogen.homogenization.directional`, theory note §194). From a stiffness or a compliance
+(6 x 6 in morphoGen's Voigt notation, or Mandel's, or 3 x 3 x 3 x 3; 3 x 3 in a plane): the
+Young's modulus, the linear compressibility, and the shear modulus and Poisson's ratio of two
+normal directions `n` and `m`, with their least, mean and largest values over `m` (exact);
+with a density, the three phase velocities of the Christoffel equation, their slownesses and
+group velocities. A second-order tensor (conductivity, permeability, permittivity, thermal
+expansion) gives `n · K · n`, a third-order one (piezoelectric `d`) its longitudinal and
+transverse coefficients. The extremes and their directions come from an optimization on the
+sphere started at its best sampled directions.
+
+```python
+from morphogen.homogenization.directional import directional_tensor
+from morphogen.viz.figures import directional_figure
+
+copper = directional_tensor("copper_crystal", units="GPa")  # the crystal of the library
+print(copper.young([1, 1, 1]))  # 191.1 GPa along <111>, 66.7 along <100>
+print(copper.poisson([1, 1, 0], [1, -1, 0]))  # -0.136: auxetic along [110]
+extremes = copper.extremes("poisson")  # least and largest, their directions n and m
+print(extremes.minimum, extremes.min_direction, extremes.min_second)
+print(copper.anisotropy()["universal_anisotropy"])  # 1.82; 0 for an isotropic solid
+fig = directional_figure(copper, ["young", "poisson"], planes=("xy", [1, 1, 0]), units="GPa")
+fig.savefig("copper.png")
+copper.surface("poisson_min").save("copper_poisson.vtp")  # for ParaView (.vtp, .vtu, .ply)
+
+# the stiffness of a homogenization, as homogenize returns it; with a density, the waves
+tensor = directional_tensor(results["stiffness.periodic"], density=1.6)
+print(tensor.summary())  # extremes of E, beta, G, nu and the speeds, anisotropy indices
+```
+
+```{image} _static/directional/copper_moduli.png
+:alt: the Young's modulus and the least Poisson's ratio of a copper crystal in every direction, with their sections in the plane x-y and in the plane normal to [110]
+```
+
+The surfaces are coloured by their values; a quantity that changes sign is drawn with a map
+that diverges from zero, and its negative values are dashed in the polar sections (the
+auxetic directions of copper, near [110] in the plane x-y). A family (`shear`, `poisson`,
+`velocity`) draws the surface of its least values inside the grey surface of its largest,
+and all its values in the sections.
+
+```{image} _static/directional/copper_waves.png
+:alt: the fastest and the slowest phase velocities of a copper crystal, with their sections in the plane x-y and in the plane normal to [111]
+```
+
+From the command line, for a material of the library or a file of a tensor (a matrix in
+.json, .npy, .txt or .csv, or the mapping of a result with its `tensor`):
+
+```bash
+morphogen directional copper_crystal --units GPa --quantity young poisson velocity \
+    -o copper.png --surface copper_young.vtp
+morphogen directional stiffness.json --plane xy 1,1,0 --json
+```
+
 ## In a configuration
 
 A `mesh` section describes the conforming meshes, and a `homogenization` section the

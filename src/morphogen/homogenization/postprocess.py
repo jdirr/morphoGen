@@ -13,13 +13,13 @@ stiffness is ``W C W``, ``W = diag(1, 1, 1, √2, √2, √2)``, and of a compli
 W^-1``.
 
 Macroscopic values of porous media. Meshes (or images) without their pores give the
-macroscopic stress as the average over the whole volume element, the pores carrying
-none: ``Sigma = phi <sigma>_s``, the average over the solid times the solid fraction
-``phi`` (as in the homogenization notice of Z-set). The macroscopic strain is not the
-average over the solid: it is the prescribed strain, or the macroscopic unknowns solved
-for under stress or mixed loadings (:func:`morphogen.homogenization.core.superpose`), as
-the degrees of freedom of a periodic element. Solutions hold both (``Solution.strain``,
-``Solution.stress``) and the averages over each phase (``Solution.phases``).
+macroscopic stress as the average over the whole volume element, the pores carrying none:
+``Sigma = phi <sigma>_s``, the average over the solid times the solid fraction ``phi``. The
+macroscopic strain is not the average over the solid: it is the prescribed strain, or the
+macroscopic unknowns solved for under stress or mixed loadings
+(:func:`morphogen.homogenization.core.superpose`), as the degrees of freedom of a periodic
+element. Solutions hold both (``Solution.strain``, ``Solution.stress``) and the averages
+over each phase (``Solution.phases``).
 
 Normalized values. For a property ``P`` (bulk, shear or Young's modulus, conductivity)
 of a microstructure of solid fraction ``phi``, whose solid phases have the properties

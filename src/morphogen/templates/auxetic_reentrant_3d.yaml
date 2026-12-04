@@ -1,0 +1,24 @@
+# The re-entrant lattice of space: bow-ties in the planes xz and yz, columns of struts of
+# 2 mm along z, inclined struts of 1 mm at -30 degrees, all 0.12 mm in diameter. The two
+# families of inclined struts share the period along z, so that one angle moves the cell:
+# kinematic Poisson's ratios nu12 = -1 and nu13 = nu31 = -1 at this angle (those of the
+# honeycomb), and the moduli of struts bending on the mechanism in closed form (theory of
+# the model). Two by two by one cells, periodic.
+model:
+  type: auxetic_lattice
+  cell: re_entrant_3d
+  rib_length: 1.0
+  angle: -30.0
+  length_ratio: 2.0
+  thickness: 0.12
+domain:
+  size: [3.4641016151377548, 3.4641016151377548, 3.0]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.02
+outputs:
+  directory: out/auxetic_reentrant_3d
+  name: reentrant_3d
+  image: [vti]
+analysis: [volume_fraction]
