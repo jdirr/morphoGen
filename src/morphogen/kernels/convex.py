@@ -440,57 +440,75 @@ def gjk(
     overlap). With ``exact`` false, the iterations stop as soon as the distance is known to
     be below ``gap`` (an upper bound below it is returned) or above it (a lower bound above
     it). With ``lower``, the best lower bound of the distance, within ``rtol`` (relative) of
-    it."""
+    it.
+
+    The support points are taken in the frame of the centre of ``B``: they are then of the
+    size of the shapes and of their distance, not of their positions in the sample, whose
+    round-off (about 1e-14 at 50) would hide the origin lying on a flat simplex (a needle in
+    the mid-plane of a lens: all the support points in one plane through the origin). A
+    nearest point within 1e-13 of the largest support point is the origin (contact), and an
+    iteration that brings the simplex no nearer to the origin ends them: the distance has
+    converged to round-off."""
     S = np.empty((4, 3))
     v = np.empty(3)
     w = np.empty(3)
     tmp = np.empty((4, 3))
     idx = np.empty(4, dtype=np.int64)
     bidx = np.empty(4, dtype=np.int64)
-    vx, vy, vz = cA[0] - cB[0], cA[1] - cB[1], cA[2] - cB[2]
+    ox, oy, oz = cA[0] - cB[0], cA[1] - cB[1], cA[2] - cB[2]  # A's centre, B's at the origin
+    vx, vy, vz = ox, oy, oz
     if vx == 0.0 and vy == 0.0 and vz == 0.0:
         return 0.0
     n = 0
     gap2 = gap * gap
     bound = 0.0  # the best lower bound of the distance
+    zero2 = 0.0  # the round-off of |v|^2: (1e-13 times the largest support point)^2
+    vv = vx * vx + vy * vy + vz * vz
+    nearest = False  # v the nearest point of a simplex (at first, the line of the centres)
     for _ in range(GJK_ITERATIONS):
         ax, ay, az = world_support(
-            codeA, parA, polyA, sA, cA[0], cA[1], cA[2], RA, -vx, -vy, -vz, verts, vstart, vcount
+            codeA, parA, polyA, sA, ox, oy, oz, RA, -vx, -vy, -vz, verts, vstart, vcount
         )
         bx, by, bz = world_support(
-            codeB, parB, polyB, sB, cB[0], cB[1], cB[2], RB, vx, vy, vz, verts, vstart, vcount
+            codeB, parB, polyB, sB, 0.0, 0.0, 0.0, RB, vx, vy, vz, verts, vstart, vcount
         )
         wx, wy, wz = ax - bx, ay - by, az - bz
-        vv = vx * vx + vy * vy + vz * vz
+        zero2 = max(zero2, 1e-26 * (wx * wx + wy * wy + wz * wz))
         vw = vx * wx + vy * wy + vz * wz
         if vw > 0.0:
             bound = max(bound, vw / math.sqrt(vv))
         if not exact and vw > 0.0 and vw * vw > gap2 * vv:
             return vw / math.sqrt(vv)  # separated by more than the gap
         if vv - vw <= rtol * vv:
-            return bound if lower else math.sqrt(vv)
+            break
         # a support point already in the simplex: no progress
         repeat = False
         for k in range(n):
             if S[k, 0] == wx and S[k, 1] == wy and S[k, 2] == wz:
                 repeat = True
         if repeat:
-            return bound if lower else math.sqrt(vv)
+            break
         S[n, 0], S[n, 1], S[n, 2] = wx, wy, wz
         n += 1
         m = closest_on_simplex(S, n, v, idx, bidx, w, tmp)
         if m == 4:
             return 0.0
         if m < 0:  # degenerate: the distance has converged to round-off
-            return bound if lower else math.sqrt(vv)
+            break
         n = m
-        vx, vy, vz = v[0], v[1], v[2]
-        d2 = vx * vx + vy * vy + vz * vz
-        if d2 <= 1e-28 * (1.0 + vv):
+        d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+        if d2 <= zero2:
             return 0.0
         if not exact and d2 < gap2:
             return math.sqrt(d2)  # closer than the gap
-    return bound if lower else math.sqrt(vx * vx + vy * vy + vz * vz)
+        if nearest and d2 >= vv:  # the simplex comes no nearer: converged to round-off
+            break
+        nearest = True
+        vx, vy, vz = v[0], v[1], v[2]
+        vv = d2
+    if lower:
+        return bound
+    return 0.0 if vv <= zero2 else math.sqrt(vv)
 
 
 # -- bodies: clumps of primitives ---------------------------------------------------------------
