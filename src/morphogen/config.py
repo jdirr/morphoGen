@@ -240,6 +240,13 @@ class OutputSpec:
     #: the section of the homogenized plate of each realization for Abaqus (its stiffness,
     #: with plate_shear its transverse shear: morphogen.io.write_abaqus_section)
     shell_section: bool = False
+    #: the struts of each realization as a 3MF beam lattice (unions of spherocylinders:
+    #: morphogen.io.printing.write_part)
+    beams: bool = False
+    #: the toolpath of each realization as 3MF (the options of
+    #: morphogen.printing.toolpaths.toolpath: process, layer, hatch, angle...; the process
+    #: of the section printability by default), or None
+    toolpath: dict | None = None
 
     @property
     def needs_voxels(self) -> bool:
@@ -930,6 +937,8 @@ def _outputs(data, base: Path) -> OutputSpec:
         "openfoam",
         "tables",
         "shell_section",
+        "beams",
+        "toolpath",
     }
     _check_keys("outputs", data, allowed)
     surface = data.get("surface")
@@ -991,7 +1000,23 @@ def _outputs(data, base: Path) -> OutputSpec:
             t for t in _list_of("outputs.tables", data.get("tables"), TABLE_FORMATS) if t != "csv"
         ],
         shell_section=bool(data.get("shell_section", False)),
+        beams=bool(data.get("beams", False)),
+        toolpath=_toolpath(data.get("toolpath")),
     )
+
+
+def _toolpath(value) -> dict | None:
+    """``outputs.toolpath``: true (the process of the section printability), the name of a
+    process, or a mapping of the options of the toolpath."""
+    if value is None or value is False:
+        return None
+    if value is True:
+        return {}
+    if isinstance(value, str):
+        return {"process": value}
+    if not isinstance(value, dict):
+        raise ConfigError("outputs.toolpath: true, the name of a process or a mapping")
+    return dict(value)
 
 
 def _mfront_paths(materials, base: Path):
@@ -3130,21 +3155,57 @@ def _model_paths(model, base: Path):
     return out
 
 
+#: The options of the section printability besides the limits of a process.
+PRINTABILITY_OPTIONS = ("build", "min_wall", "min_hole", "overhang_angle", "tolerance",
+                        "process", "checks", "measures", "solid", "unit", "voxel_size",
+                        "max_voxels", "fixes", "strict")  # fmt: skip
+
+
 def _printability(data) -> dict | None:
-    """The options of the checks of printability (``true``: the defaults)."""
+    """The options of the checks of printability: ``true`` (the measures, their defaults),
+    the name of a process, or a mapping of their options; with ``process``, the limits of
+    the process replaced (``min_strut: 0.3 mm``...) gathered under ``limits``."""
     if data is None or data is False:
         return None
     if data is True:
         return {}
+    if isinstance(data, str):
+        data = {"process": data}
     if not isinstance(data, dict):
-        raise ConfigError("printability: true, or a mapping of its options")
-    from morphogen.analysis.printability import DIRECTIONS
+        raise ConfigError("printability: true, the name of a process, or a mapping of its options")
+    from morphogen.analysis.printability import CHECKS, FIXES, build_direction
 
-    _check_keys("printability", data, {"build", "min_wall", "min_hole", "overhang_angle",
-                                       "tolerance"})  # fmt: skip
-    out = dict(data)
-    if str(out.get("build", "+z")) not in DIRECTIONS:
-        raise ConfigError(f"printability.build: one of {list(DIRECTIONS)}")
+    out = {k: v for k, v in data.items() if k in PRINTABILITY_OPTIONS}
+    limits = {k: v for k, v in data.items() if k not in PRINTABILITY_OPTIONS}
+    if out.get("process") is None:
+        measures_only = set(PRINTABILITY_OPTIONS) - {"process", "fixes", "strict", "checks"}
+        _check_keys("printability", data, measures_only)
+    else:
+        from morphogen.printing.processes import get_process
+
+        for key, name in (("min_wall", "min_wall"), ("min_hole", "min_hole"),
+                          ("overhang_angle", "overhang")):  # fmt: skip
+            if key in out:  # thresholds of the measures: limits of the process
+                limits[name] = out.pop(key)
+        try:
+            get_process(str(out["process"]), "mm", **limits)
+        except ValueError as exc:
+            raise ConfigError(f"printability: {exc}") from None
+        out["process"] = str(out["process"])
+        out["limits"] = limits
+        for key, known in (("fixes", FIXES), ("checks", CHECKS)):
+            if out.get(key) is not None:
+                chosen = [out[key]] if isinstance(out[key], str) else list(out[key])
+                unknown = sorted(set(chosen) - set(known))
+                if unknown:
+                    raise ConfigError(
+                        f"printability.{key}: unknown {unknown}; one of {list(known)}"
+                    )
+                out[key] = chosen
+    try:
+        out["build"] = build_direction(out.get("build", "+z"))
+    except ValueError as exc:
+        raise ConfigError(f"printability.{exc}") from None
     for key in ("min_wall", "min_hole"):
         if out.get(key) is not None:
             out[key] = _positive_float(f"printability.{key}", out[key])
@@ -3540,8 +3601,8 @@ def load_config(source, *, base_dir=None) -> RunConfig:
             raise ConfigError(f"diffusion.phases: no properties for phase(s) {missing}")
     mesh = _mesh(data["mesh"]) if data.get("mesh") is not None else None
     printability = _printability(data.get("printability"))
-    if printability is not None and voxels is None:
-        raise ConfigError("printability: give the voxel grid (voxels section)")
+    if printability is not None and printability.get("process") is None and voxels is None:
+        raise ConfigError("printability: give the voxel grid (voxels section), or a process")
     strand = _strand_mechanics(data.get("strand_mechanics"), model)
     coextrusion = _coextrusion(data.get("coextrusion"), model, domain)
     outputs = _outputs(data.get("outputs") or {}, base)

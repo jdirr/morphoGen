@@ -186,6 +186,7 @@ src/morphogen/
   interop/            arrays of other libraries; Microgen, Blender, CAD programs, VIMSEO...
     hosts/            files run inside Fusion and Rhino, not imported by morphoGen
   structures/         parts from CAD files computed with the homogenized architecture
+  printing/           additive manufacturing: processes, printability, toolpaths, 3MF (printing.md)
   library/            materials by name: values, units and sources (data/*.yaml)
   viz/                figures, sections, surfaces, videos; PNG without plotting libraries
   gui/                the interface: local server, JSON actions, page, 3D viewer, window

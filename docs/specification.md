@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.2 |
+| Version | 2.3 |
 | Date | 2026-12-04 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -187,6 +187,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E24 | A command of Autodesk Fusion and Rhino that fills a body with a morphoGen architecture | S | Done |
 | FR-E25 | CAD files read as the envelope of a part (STEP, IGES, BREP, meshes) with their units and faces; CATIA and SolidWorks parts through these programs | S | Done |
 | FR-E26 | Surfaces of directional properties written for ParaView (VTP, VTU, PLY) | S | Done |
+| FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
 
 ### 4.4 Interfaces, parallel runs and results
 
@@ -205,6 +206,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-I11 | A cables tab: the stiffness of a strand and its bending under tension | S | Done |
 | FR-I12 | Fracture design of plane cells and fracture in every direction, in the interface | S | Done |
 | FR-I13 | The commands `morphogen directional`, `morphogen cad` and `morphogen structure` | S | Done |
+| FR-I14 | The printability of a part by a process in the interface: its limits, build direction, fixes and files | S | Done |
 | FR-B1 | Multithreaded kernels, with a thread-count option | M | Done |
 | FR-B2 | Studies split across cluster jobs (task id and count), with per-task results and a merge step | M | Done |
 | FR-B3 | Optional GPU backend (NVIDIA, CuPy) for the FFT solvers, linear and along loading paths | S | Done |
@@ -452,6 +454,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.0 | 2026-12-04 | Simplified: one-line requirements; the history of the phases replaced by these milestones |
 | 2.1 | 2026-12-04 | Auxetic structures, food microstructures, properties in every direction, couplings of generalized continua, parts from CAD files (FR-G61 to FR-G68, FR-M12, FR-E25, FR-E26, FR-I13, FR-H63 to FR-H68) |
 | 2.2 | 2026-12-04 | Aperiodic tilings as strut lattices (FR-G69) |
+| 2.3 | 2026-12-04 | Printing by a process: the limits of ten processes, the checks and fixes of a part, toolpaths and 3MF packages (FR-E27, FR-I14) |
 
 ## 14. References
 

@@ -6,6 +6,17 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Printing by a process](docs/printing.md) gives the limits of ten additive manufacturing
+  processes of ISO/ASTM 52900, each with its sources, or those of a machine of one's own.
+* The printability of a part by a process checks its walls, holes, closed cavities,
+  drainage, loose pieces, overhangs and struts, ranks its build directions and makes it
+  printable.
+* 3MF packages hold beam lattices, slices and toolpaths besides bodies, and are read back
+  and checked against their specifications.
+* `toolpath` traces the layers of a part: contours and hatches for a beam, perimeters and
+  infill for beads.
+* The section `printability` of configurations, the command `morphogen printability` and a
+  tool of the interface check the parts of a run and fix them.
 * The model [`aperiodic_tiling`](docs/models.md#struts-on-aperiodic-tilings) puts struts
   along the edges of tilings without a period: the Penrose, Ammann–Beenker and icosahedral
   tilings as stationary windows or periodic approximants, and the pinwheel, hat and spectre
@@ -98,6 +109,8 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,
+  slices, toolpath); `read_3mf_bodies` returns its bodies as `read_3mf` did.
 * The specification, the change log, the architecture notes and the README are rewritten
   shorter and plainer.
 * The documentation cites the papers behind its methods; other programs are named where

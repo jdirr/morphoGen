@@ -80,6 +80,7 @@ tests:
         - morphogen.models
         - morphogen.morphology
         - morphogen.optimization
+        - morphogen.printing
         - morphogen.rve
         - morphogen.structures
         - morphogen.viz

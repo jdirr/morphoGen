@@ -15,7 +15,7 @@ them by these numbers (§75); by theme:
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
@@ -22683,6 +22683,165 @@ radius 12, 0.122 of 2,019 hats against 0.127. Lattices of hats, turtles and spec
 nearly isotropic moduli (Naji & Abu Al-Rub 2024), and their samples a size of their own to
 represent them (Clarke, Moat & Jowers 2024).
 
+## 203. Printability by a process, toolpaths and 3MF packages (`printing`)
+
+The measures of §147 take the thresholds that one gives; a process gives its own, with
+the references they come from, and the checks below give its verdict on a part, the map of
+its faults and the part made printable (`analysis.printability` with a `process`), the
+bodies and STEP files of §145 joined by the struts, slices and toolpaths of 3MF
+(`io.printing`).
+
+**The part.** A part is the box of a realization, or a voxel image: its solid the phase 1
+(the struts, plates or walls of the architected materials; `solid` names others), its voids
+filled by the process with powder or resin until the part is cleaned, built layer by layer
+along `build` from the face opposite to it, on the build plate. A periodic cell
+is printed as one cell; a sample of several cells is a non-periodic domain of their size.
+Its lengths are in the unit of its domain (`Domain.unit`; millimetres when it gives none,
+as STL and 3MF files are read), the limits of the processes in metres
+(`printing.processes`). A realization is checked on voxels a sixth of the smallest limit
+of the process (walls, holes, gaps, struts), with at most $256^3$ voxels; the struts of
+unions of spherocylinders are also checked exactly.
+
+**The processes.** The file `printing/data/processes.yaml` gives ten processes in the
+categories of ISO/ASTM 52900 (powder bed fusion of metals by a laser and by an electron
+beam, of polymers by a laser; vat photopolymerization, by a laser or a projector, and by two
+photons; material extrusion; material jetting; binder jetting; directed energy deposition
+of powder and of wire) and their limits, each with its references. A value is the design
+recommendation for usual conditions of the best source that gives one: journal articles,
+then theses and reviewed proceedings, then the design guides of the makers of machines and
+of service bureaus (read on 1 December 2026); where a study reports only what one machine
+built at its limit, the recommendation is kept and the limit goes to the note of the
+process. No value comes from a standard: the design standards (ISO/ASTM 52911-1 to 52911-3,
+VDI 3405 Part 3) give theirs in parts that are not public. Angles are measured from the
+plate, as the downskin angle of ISO/ASTM 52911-2. Thin struts stand at lower angles than
+surfaces, which lose more heat downward and rest on nothing: 30° against 45° in laser
+powder bed fusion of metals (Calignano 2014, in the review of Echeta et al. 2020; Thomas
+2009), whence the self-supporting angle of struts `strut_overhang`, at most `overhang`. The
+values are those of a process; a machine, a material and parameters of one's own replace
+them.
+
+**Thin walls and narrow pores.** The solid thinner than `min_wall` is what the opening of
+the solid by a ball of diameter $w$ = `min_wall` leaves out (Matheron 1975; Serra 1982): the
+points that no ball of that diameter inside the solid covers, whose local thickness is
+below $w$ (Hildebrand & Rüegsegger 1997). On voxels, the centres are the voxels deeper than
+$w/2$ in the solid, their depth the distance to the nearest voxel outside it less half a
+voxel (the boundary lies halfway between two voxels), and a voxel is covered when it lies
+within $w/2$ of a centre: a wall of $n$ voxels is seen thin within one voxel of its
+thickness. Balls do not reach the convex edges and corners of thick parts (a right angle
+within $(\sqrt2 - 1)\frac w2$, the corner of a cube within $(\sqrt3 - 1)\frac w2$), which are
+not thin walls: the covered voxels are dilated by $(\sqrt3 - 1)\frac w2$ and the diagonal of
+a voxel (on a grid, the corner of a solid block lies up to 1.4 voxels beyond the distance
+of the continuum, measured for $w/2$ from 2 to 7 voxels), which also leaves out the ends of
+narrow parts within that distance of thick ones. The voids narrower than `gap` (`min_hole`
+for a process that gives no gap) are found the same way on the voids, the outside of the
+box counted as void (padded by more than the ball): the slots, and the corners where struts
+meet, in which two surfaces so close fuse. Checked: plates of 0.3 and 0.7 mm against a
+limit of 0.4 mm, all thin and none; slots of 0.3 and 0.7 mm against 0.5 mm, the first
+narrow (but its ends within the tolerance of the open faces), the second not; solid blocks,
+for $w/2$ of 2.5, 4.5 and 5.5 voxels, none thin.
+
+**Closed cavities, drainage and loose pieces.** The voids that no path of face-connected
+voids joins to a face of the box are closed cavities, full of the powder or resin of the
+process (`trapped`: an error when the process leaves material in them; the report advises
+escape holes of `drain` at least). The voids that the process cuts off from the outside,
+behind channels narrower than `gap`, which fuse, keep their material too (`drainage`, an
+error): the voids out of reach of a ball of diameter `gap` coming from the outside, the
+narrow channels themselves left to `pores`. The voids that a ball of diameter `min_hole`
+does not reach lie behind channels narrower than the narrowest hole of the process, which
+let the powder out slowly (a warning): the windows between the cells of a bcc lattice of
+2 mm with struts of 0.5 mm are narrower than the 1 mm of laser powder bed fusion. The
+reached voids are the centres of the balls that fit in the voids (the outside of the box
+void, wide enough for them), the components of these centres that reach the outside, the
+voxels within the radius of them, and within the tolerance of the corners (the corners of
+the cavities they reach, which a ball does not enter but loose powder leaves): the drainage
+of pore morphology (Hilpert & Miller 2001). The solid that no face-connected path joins to
+the plate (the face of the box opposite to the build direction) floats in the powder or
+falls in the resin (`islands`). Checked: a hollow cube of 4 mm, closed (one cavity, escape
+holes of 2 mm advised); drilled by a hole of 0.3 mm, open but cut off for holes of 0.5 mm
+(its cavity flagged, the channel a narrow pore), slow to clear when gaps of 0.2 mm stay
+open; by a hole of 1 mm, drained.
+
+**Overhangs.** A layer of voxels is built where the supported solid of the layer below lies
+within $h/\tan\theta$ in its plane ($h$ the voxels along the build direction, $\theta$ the
+self-supporting angle measured from the plate: `overhang`, `strut_overhang` for a union of
+spherocylinders), from the first layer, which lies on the plate (Langelaar 2016, 2017, on
+voxels of any size): the solid of the other layers is unsupported, and so is what lies on
+it. A process that needs no supports (a powder bed that carries the part) skips the check,
+and so does one that supports every overhang (material jetting); with a `bridge` span, the
+unsupported regions of a layer (8-connected in its plane) that stretch at most that far and
+rest on supported solid of the layer at two places at least, or all around, are bridges,
+which extrusion builds between supports; a region that touches it along one edge only (the
+overhang of an inclined wall or strut) is a cantilever. Checked: a staircase rising one
+voxel per voxel, supported at 45° and not at 50°; an arm stretching out of a column at the
+top, unsupported but its first voxel; a beam of 3 mm between two columns, a bridge for
+spans of 5 mm and not of 2 mm; an arm of 2 mm out of one column and a ledge around a
+column, not bridges; the lid of a tube, a bridge all around.
+
+**Struts.** The spherocylinders of a union are checked exactly: their diameters against
+`min_strut`, their inclination on the plate $\arcsin(|d\cdot b|/|d|)$ ($d$ the axis, $b$ the
+build direction) against the self-supporting angle of struts (the struts more horizontal
+than it need supports, unless they are horizontal, their ends within a layer, and no longer
+than a bridge: an inclined strut is built from its lower end, as a cantilever), and their
+slenderness against `slenderness` when the process gives one. The body diagonals of the bcc
+cell rise at $\arctan(1/\sqrt2) = 35.26°$: above the 30° of the struts of laser powder bed
+fusion of metals, below the 45° of material extrusion.
+
+**Fixes.** `make_printable` removes the faults from the voxels, in this order: the walls
+thinner than `min_wall` thickened to it (balls of diameter `min_wall` and half a voxel on
+the ridges of the depth of their voxels, the medial axis of the thin parts, moved into the
+box where a ridge lies nearer to one of its faces than half the width: a strut cut in half
+by a face is thickened inward), the pores narrower than `gap` filled (the closing of the
+solid by a ball of that diameter, what the process closes anyway), the closed cavities
+filled, the unsupported solid removed (the part as it is built without supports), the
+loose pieces removed; the volume each fix adds or removes is kept in the metadata.
+Checked: after the fixes, the checks of the faults fixed pass; a strut on a face of the
+box, cut to 0.2 mm, thickened to 0.4 mm.
+
+**Reports.** A finding fails with an error (the process cannot build the part as it is:
+walls and struts too thin, closed cavities full of powder or resin, loose pieces,
+overhangs to support) or a warning (it builds it with defects or extra work: narrow pores,
+undrained voids, a share of the solid at fault below $10^{-3}$); a part is printable when
+no error is left. The map of a report gives each voxel its fault (void, solid, thin wall,
+unsupported, island, narrow pore, trapped void, undrained void), for a viewer.
+
+**Toolpaths.** `toolpath` cuts a part into layers of the thickness of the process from the
+bottom of its box and traces each at its mid-height on a grid of its plane (a quarter of
+the beam spot, a fifth of the bead): the section of the solid, from the implicit function
+of the realization where it has one, from its voxels otherwise; the signed distance to the
+boundary of the section in the plane, from the exact Euclidean feature transform of the
+grid refined to the foot of the boundary (within about a tenth of the spacing for an
+implicit section, half of it for voxels); the contours, iso-lines of that distance by
+marching squares, counter-clockwise around the solid and clockwise around its holes, the
+first at the compensation of the beam (the radius of its spot, half a bead), each next one
+a hatch distance or a bead deeper. A beam (powder bed fusion, vat photopolymerization)
+fills the last contour with hatches turned by 67° from one layer to the next, clipped
+exactly where they cross the contour and run in a zig-zag; beads (material extrusion,
+directed energy deposition) fill it with lines at +45° and -45° in turn, spaced by the
+bead over the density of the infill and joined into polylines. Material and binder jetting
+print whole layers through the nozzles of a print head: they have no toolpath, and their
+slices describe their layers. Checked: a box, one rectangle per layer within a tenth of the
+spacing of the grid, hatches turned by 67°; a tube, two loops wound in opposite ways and no
+hatch in its hole; a cubic lattice, a loop per strut cut between the planes of its nodes;
+infills of density 0.4 and 1 within 5 %.
+
+**3MF packages.** `write_3mf` writes the parts for the machines in the format of the 3MF
+Consortium, XML parts in a ZIP archive (Open Packaging Conventions): closed surfaces as
+meshes of the core specification (1.4.0), their vertices merged, each body with a base
+material of its own (§145); the struts of a union of
+spherocylinders as a beam lattice (Beam Lattice 1.2.0: shared vertices, the radius at each
+end, round caps, the spheres larger than the struts at the nodes as balls, the lattice
+clipped by the box of its domain); slices (Slice 1.0.2: closed polygons per layer,
+counter-clockwise around the solid); a toolpath (Toolpath 1.0, with the UUIDs of
+Production 1.2): its profiles (the radius of the spot, the width and height of the
+beads), one part per layer with its contours as loops, its hatches as hatch segments and
+its infill as polylines, in integer units, the power of ten of the unit of the model at most a
+micrometre and a hundredth of the layer. `read_3mf` reads them back and `check_3mf` lists
+what breaks the rules that no schema checks (meshes closed and oriented, required
+extensions, layer parts and their relationships). The Toolpath extension is recent: the
+reference library lib3mf 2.5.0 does not read it, and the toolpaths are checked against the
+specification only. Checked: a box read back exactly; a cubic lattice, 108 beams on 81
+vertices; toolpaths read back within half a unit; broken packages caught.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -24319,6 +24478,24 @@ See [specification.md](specification.md#14-references). In addition:
 * Yvonnet, J., Auffray, N., Monchiet, V. (2020). Computational second-order homogenization of
   materials with effective anisotropic strain-gradient behavior. *Int. J. Solids Struct.*
   191–192, 434–448.
+* Langelaar, M. (2016). Topology optimization of 3D self-supporting structures for
+  additive manufacturing. *Addit. Manuf.* 12, 60–70.
+* Langelaar, M. (2017). An additive manufacturing filter for topology optimization of
+  print-ready designs. *Struct. Multidiscip. Optim.* 55, 871–883.
+* Hilpert, M., Miller, C. T. (2001). Pore-morphology-based simulation of drainage in
+  totally wetting porous media. *Adv. Water Resour.* 24, 243–255.
+* Calignano, F. (2014). Design optimization of supports for overhanging structures in
+  aluminum and titanium alloys by selective laser melting. *Mater. Des.* 64, 203–213.
+* Echeta, I., Feng, X., Dutton, B., Leach, R., Piano, S. (2020). Review of defects in
+  lattice structures manufactured by powder bed fusion. *Int. J. Adv. Manuf. Technol.*
+  106, 2649–2668.
+* Thomas, D. (2009). *The development of design rules for selective laser melting*. PhD
+  thesis, University of Wales Institute, Cardiff.
+* ISO/ASTM 52900:2021. *Additive manufacturing. General principles. Fundamentals and
+  vocabulary*. ISO, Geneva.
+* 3MF Consortium. *3MF Core Specification* 1.4.0; *Beam Lattice Extension* 1.2.0; *Slice
+  Extension* 1.0.2; *Production Extension* 1.2.0; *Toolpath Extension* 1.0.
+  github.com/3MFConsortium (read on 1 December 2026).
 
 * Cordero, N. M., Gaubert, A., Forest, S., Busso, E. P., Gallerneau, F., Kruch, S. (2010).
   Size effects in generalised continuum crystal plasticity for two-phase laminates.

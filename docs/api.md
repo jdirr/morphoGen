@@ -46,7 +46,8 @@ the steps of a study:
 | Study | [`morphogen.rve`](api/morphogen.rve.rst) | the statistical size of the representative volume element |
 | | [`morphogen.results`](api/morphogen.results.rst) | the database of the results and the Ashby charts |
 | | [`morphogen.config`](api/morphogen.config.rst), [`morphogen.pipeline`](api/morphogen.pipeline.rst), [`morphogen.parallel`](api/morphogen.parallel.rst) | configuration files, their runs, in parallel and on clusters |
-| Applications | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |
+| Applications | [`morphogen.printing`](api/morphogen.printing.rst) | additive manufacturing: the limits of its processes, the printability of parts and their fixes, their surfaces, beams, slices and toolpaths as STL and 3MF |
+| | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |
 | | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it |
 | | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |

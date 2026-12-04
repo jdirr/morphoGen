@@ -9,7 +9,7 @@ import pytest
 import morphogen as mg
 from morphogen import io, pipeline
 from morphogen.config import ConfigError, load_config
-from morphogen.io.printing import read_3mf, read_step_bodies, write_3mf, write_step
+from morphogen.io.printing import read_3mf_bodies, read_step_bodies, write_3mf, write_step
 from morphogen.mesh.distance import is_closed
 from morphogen.mesh.surface import SurfaceMesh, node_grid, phase_surfaces
 from morphogen.models.base import Microstructure
@@ -103,13 +103,13 @@ def test_3mf(tmp_path):
         model = package.read("3D/3dmodel.model").decode()
     assert names == {"[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model"}
     assert 'unit="micron"' in model and "resin &amp; co" in model
-    bodies = read_3mf(path)
+    bodies = read_3mf_bodies(path)
     assert [(n, c) for n, _, c in bodies] == [("steel", "#112233FF"), ("resin & co", "#445566FF")]
     assert np.allclose(bodies[1][1].vertices, moved.vertices)
     assert np.array_equal(bodies[0][1].faces, tetra.faces)
     assert bodies[0][1].volume() == pytest.approx(1.0 / 6.0)
     io.save_mesh(tetra, tmp_path / "one.3mf")
-    assert len(read_3mf(tmp_path / "one.3mf")) == 1
+    assert len(read_3mf_bodies(tmp_path / "one.3mf")) == 1
     with pytest.raises(ValueError, match="unit"):
         write_3mf(tmp_path / "bad.3mf", tetra, unit="furlong")
 
@@ -189,7 +189,7 @@ def test_surface_outputs_of_a_run(tmp_path):
         "surface": {"formats": ["stl", "3mf", "step"], "phases": "all"}}}))  # fmt: skip
     assert sorted(p.name for p in bodies.rglob("g*.*") if p.suffix != ".json") == [
         "g_0000.3mf", "g_0000.step", "g_0000_phase0.stl", "g_0000_phase1.stl"]  # fmt: skip
-    package = read_3mf(next(bodies.rglob("g_0000.3mf")))
+    package = read_3mf_bodies(next(bodies.rglob("g_0000.3mf")))
     assert [n for n, _, _ in package] == ["void", "solid"]
     assert sum(s.volume() for _, s, _ in package) == pytest.approx(1.0, rel=1e-9)
     assert all(is_closed(s) for _, s, _ in package)

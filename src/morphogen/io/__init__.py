@@ -104,6 +104,7 @@ from morphogen.io.openfoam import (
     write_openfoam,
     write_polymesh,
 )
+from morphogen.io.printing import check_3mf, read_3mf, write_3mf
 from morphogen.io.radioss import read_radioss_listing, read_radioss_th, write_radioss
 from morphogen.io.shells import abaqus_section, read_abaqus_section, write_abaqus_section
 from morphogen.io.solvers import (
@@ -254,6 +255,7 @@ __all__ = [
     "abaqus_section",
     "amitex_stiffness",
     "aster_executable",
+    "check_3mf",
     "export",
     "fit_forchheimer",
     "forchheimer",
@@ -263,6 +265,7 @@ __all__ = [
     "openfoam_found",
     "particles",
     "polymesh",
+    "read_3mf",
     "read_abaqus_section",
     "read_amitex",
     "read_amitex_materials",
@@ -298,6 +301,7 @@ __all__ = [
     "save_mesh",
     "save_microstructure",
     "voxelize_to_file",
+    "write_3mf",
     "write_abaqus_section",
     "write_amitex",
     "write_amitex_field",

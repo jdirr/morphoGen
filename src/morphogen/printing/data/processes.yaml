@@ -1,0 +1,292 @@
+# The additive manufacturing processes of morphoGen and their limits.
+#
+# Each process gives its category in ISO/ASTM 52900:2021 and typical limits, each length
+# with its unit; angles are in degrees from the build plate (the downskin angle of
+# ISO/ASTM 52911-2: 0 for a horizontal ceiling, 90 for a vertical wall). A value is the
+# design recommendation for usual conditions of the best source that gives one: journal
+# articles, then theses and reviewed proceedings, then the design guides of machine makers
+# and service bureaus (read on 1 December 2026; they change from one edition to the next).
+# Where a study only reports what one machine built at its limit, the recommendation is
+# kept and the limit goes to the note. No value comes from a standard: the design
+# standards (ISO/ASTM 52911-1 to 52911-3, VDI 3405 Part 3) give theirs in parts that are
+# not public. A missing limit was not found in a source the file could cite.
+#
+# The keys: title, category, aliases, layer, min_wall, min_strut, min_hole, drain,
+# overhang (downward surfaces), strut_overhang (struts, when it differs), bridge, gap,
+# spot, hatch, slenderness, build_volume, supports, trapped (what fills a closed cavity),
+# carrier (what carries the overhangs of a process without supports), sources, note.
+
+processes:
+  pbf_lb_m:
+    title: Laser powder bed fusion of metals
+    category: PBF-LB/M
+    aliases: [lpbf, l-pbf, slm, dmls, lbm]
+    layer: 0.03 mm
+    min_wall: 0.4 mm
+    min_strut: 0.4 mm
+    min_hole: 1.0 mm
+    drain: 5 mm
+    overhang: 45
+    strut_overhang: 30
+    bridge: 2 mm
+    gap: 0.3 mm
+    spot: 0.1 mm
+    slenderness: 37.5
+    supports: true
+    trapped: loose powder
+    sources: [ISOASTM52900, ISOASTM52911_1, Mertens2014, Thomas2009, Herzog2022, Wu2020,
+              Echeta2020, Calignano2014, Renishaw2017, Protolabs2021, ProtolabsPoster,
+              EOSM290]
+    note: >-
+      Ti-6Al-4V, 316L, AlSi10Mg and IN718. Layers of 30 µm (20 to 60 µm). Walls of 0.4 mm
+      (0.5 mm standing free, 0.1 mm single tracks with tuned parameters), struts of 0.4 mm
+      (0.3 mm built at 20° or more). Holes of 1.0 mm with a horizontal axis, 0.7 mm with a
+      vertical one. Downward surfaces at 45° (40° to 50°, 55° for 316L at one bureau),
+      struts at 30°. Slenderness 37.5: bars of 0.8 mm stand up to 30 mm.
+
+  pbf_eb_m:
+    title: Electron beam powder bed fusion of metals
+    category: PBF-EB/M
+    aliases: [ebm, eb-pbf, pbf-eb]
+    layer: 0.05 mm
+    min_wall: 0.6 mm
+    min_strut: 0.7 mm
+    overhang: 20
+    spot: 0.2 mm
+    supports: true
+    trapped: partially sintered powder
+    sources: [ISOASTM52900, ISOASTM52911_3, Lhuissier2016, Suard2015, Vayre2014, Echeta2020,
+              Cansizoglu2008, IFAMQ20]
+    note: >-
+      Ti-6Al-4V on Arcam machines. Layers of 50 µm (30 to 100 µm). The thinnest section
+      0.6 mm in the scan plane, about 0.075 mm along the build direction; struts of 0.7 mm
+      (0.6 mm built with a large scatter; struts of 1 mm behave as 0.58 to 0.70 mm). Struts
+      at 20° from the plate, plates of 1 mm at 15°; large downward surfaces still need
+      supports to carry the heat. The sintered powder is blasted out of blind holes to
+      about twice their diameter: no hole, escape hole, bridge or gap was found.
+
+  pbf_lb_p:
+    title: Laser powder bed fusion of polymers (laser sintering)
+    category: PBF-LB/P
+    aliases: [sls, laser_sintering, lb-pbf-p]
+    layer: 0.1 mm
+    min_wall: 0.8 mm
+    min_strut: 0.8 mm
+    min_hole: 1.5 mm
+    drain: 3.5 mm
+    gap: 0.5 mm
+    spot: 0.28 mm
+    supports: false
+    carrier: powder bed
+    trapped: loose powder
+    sources: [ISOASTM52900, ISOASTM52911_2, Neff2015, Seepersad2012, HubsSLS,
+              FormlabsFuseDG, ProtolabsPoster, MaterialisePA12SLS, Jiang2018]
+    note: >-
+      Polyamide 12. Layers of 0.1 mm (0.1 to 0.12 mm). Walls and pins of 0.8 mm; lattice
+      struts of 0.5 mm built, their load-bearing thickness about 0.21 mm less than
+      designed. Holes of 1.5 mm (1.0 to 2.0 mm), two escape holes of 3.5 mm per closed
+      cavity, and gaps of at least 8 mm in lattices for the loose powder to clear. Shrinks
+      by 3 to 3.5 %.
+
+  vpp:
+    title: Vat photopolymerization (stereolithography, DLP, LCD)
+    category: VPP
+    aliases: [sla, dlp, lcd, msla, stereolithography]
+    layer: 0.05 mm
+    min_wall: 0.5 mm
+    min_strut: 0.5 mm
+    min_hole: 0.5 mm
+    drain: 3.5 mm
+    overhang: 19
+    bridge: 21 mm
+    gap: 0.5 mm
+    spot: 0.085 mm
+    supports: true
+    trapped: liquid resin
+    sources: [ISOASTM52900, FormlabsF4DS, FormlabsF3DS, FormlabsF3vsF2, FormlabsResinTS,
+              HubsSLA, ProtolabsPoster, UZHDLP, Gong2015]
+    note: >-
+      Layers of 50 µm (25 to 100 µm). Walls of 0.5 mm against a support, 1.0 mm standing
+      free; wires of 0.2 mm stand 7 mm, of 1.5 mm 30 mm. Overhangs at 19° only when they
+      reach less than 1 mm. Laser spot of 85 µm (SLA), pixels of 50 µm (LCD) or 27 µm (DLP).
+      Without drain holes, a closed cavity keeps resin or air and may burst while built.
+
+  vpp_2pp:
+    title: Two-photon polymerization (direct laser writing)
+    category: VPP
+    aliases: [2pp, tpp, dlw, two_photon]
+    layer: 0.5 um
+    min_wall: 0.4 um
+    min_strut: 0.4 um
+    spot: 0.4 um
+    hatch: 0.3 um
+    slenderness: 53
+    supports: false
+    carrier: uncured resin
+    trapped: liquid resin
+    sources: [ISOASTM52900, Liu2018, Gissibl2016, Bauer2016, FischerWegener2013]
+    note: >-
+      IP-Dip with a 63x objective (NA 1.4): lines of 0.4 µm (0.65 µm for IP-S with 25x),
+      voxels about 2.5 times longer along the beam. Slenderness 53: beams of 3 µm fixed at
+      both ends collapse beyond about 160 µm when dried. Development removes the resin,
+      which must reach every cavity; IP-Dip shrinks by 5 to 10 %.
+
+  mex:
+    title: Material extrusion (fused filament fabrication)
+    category: MEX
+    aliases: [fff, fdm, extrusion]
+    layer: 0.2 mm
+    min_wall: 0.8 mm
+    min_strut: 1.4 mm
+    min_hole: 2 mm
+    overhang: 45
+    bridge: 10 mm
+    gap: 0.5 mm
+    spot: 0.4 mm
+    hatch: 0.45 mm
+    supports: true
+    sources: [ISOASTM52900, ProtolabsFDM, ProtolabsPoster, GuerraSilva2021, PrusaModeling,
+              PrusaNozzles, CuraDef, Jiang2019, FernandezVicente2015, HubsFDM]
+    note: >-
+      A nozzle of 0.4 mm and lines of 0.45 mm. Layers of 0.2 mm (0.1 to 0.32 mm: at most
+      80 % of the nozzle). Struts of 1.4 mm on a Bowden extruder; 0.7 mm struts built by a
+      direct drive came out 0.89 mm. Overhangs at 45° (40° to 50°, with the temperature,
+      the fan and the speed), bridges of 10 mm (5 to 45 mm). A closed cavity keeps air.
+
+  mjt:
+    title: Material jetting (PolyJet)
+    category: MJT
+    aliases: [polyjet, material_jetting]
+    layer: 0.03 mm
+    min_wall: 1.0 mm
+    min_strut: 1.13 mm
+    min_hole: 0.5 mm
+    drain: 4 mm
+    gap: 0.2 mm
+    spot: 0.042 mm
+    supports: true
+    carrier: gel support material, jetted under every overhang
+    trapped: support material
+    sources: [ISOASTM52900, Meisel2015, MeiselWilliams2015, StratasysDfAM, ProtolabsPoster,
+              XometryPolyJet]
+    note: >-
+      Layers of 16 to 30 µm, 42 µm in the plane. Every overhang is jetted on support,
+      removed by a water jet: rigid beams of 1.13 mm survive it, flexible ones of 3.0 mm.
+      Without support material, faces stand from 85° (80° along the roller). Holes of
+      2 to 4 mm let the support out of cavities deeper than 50 mm.
+
+  bjt:
+    title: Binder jetting of metals
+    category: BJT
+    aliases: [binder_jetting, mbj]
+    layer: 0.1 mm
+    min_wall: 1.0 mm
+    min_strut: 0.75 mm
+    min_hole: 1.5 mm
+    drain: 5 mm
+    gap: 0.2 mm
+    spot: 0.021 mm
+    supports: false
+    carrier: powder bed
+    trapped: loose powder
+    sources: [ISOASTM52900, Mostafaei2021, BlunkSeibel2024, ProtolabsPoster, HubsBJ,
+              HPMetalJet]
+    note: >-
+      Stainless steels. Layers of 0.1 mm (35 to 140 µm). Walls of 1.0 mm for parts up to
+      76 mm (1.5 to 3.2 mm for larger parts), bosses of 0.75 mm; machines with fine
+      powders build 0.1 to 0.2 mm. The powder carries the part while it is printed; in
+      sintering, overhangs longer than their thickness sag, and the part shrinks by 15 to
+      20 % (scale it before the check).
+
+  ded_lb_m_powder:
+    title: Laser directed energy deposition of metal powder
+    category: DED-LB/M
+    aliases: [ded, ded_powder, lmd, dmd]
+    layer: 0.4 mm
+    min_wall: 1.0 mm
+    overhang: 72
+    spot: 3 mm
+    hatch: 2.2 mm
+    supports: true
+    sources: [ISOASTM52926_4, Ahn2021, Belchou2022, DebRoy2018]
+    note: >-
+      316L, a spot of 3 mm and a bead of 2.93 mm; layers of 0.4 mm (0.2 to 0.5 mm). Walls
+      of one bead; features of 0.38 to 1 mm with fine spots. Single beads lean to 72° from
+      the plate with a three-axis head, walls of several beads to 77° to 81°; a tilting
+      head lifts the limit. Lines 2.2 mm apart: beads overlapped by 25 %. Accuracy 0.5 to
+      1.0 mm.
+
+  ded_lb_m_wire:
+    title: Laser directed energy deposition of metal wire
+    category: DED-LB/M
+    aliases: [ded_wire, wire_laser]
+    layer: 1.0 mm
+    min_wall: 2 mm
+    min_hole: 4 mm
+    overhang: 70
+    gap: 2 mm
+    supports: true
+    sources: [ISOASTM52926_4, Ahn2021, Meltio]
+    note: >-
+      Beads of 1 to 2 mm, layers of 0.6 to 1.2 mm. Holes of 4 mm along the build
+      direction; across it, a teardrop or machining. No bridge: spans are built on
+      supports of wire, machined off. Allow about 1.5 mm for machining.
+
+sources:
+  ISOASTM52900: "ISO/ASTM 52900:2021, Additive manufacturing - General principles - Fundamentals and vocabulary, 2nd edition, ISO, Geneva, 2021. https://www.iso.org/standard/74514.html"
+  ISOASTM52911_1: "ISO/ASTM 52911-1:2019, Additive manufacturing - Design - Part 1: Laser-based powder bed fusion of metals, ISO, Geneva, 2019. https://www.iso.org/standard/72951.html"
+  ISOASTM52911_2: "ISO/ASTM 52911-2:2019, Additive manufacturing - Design - Part 2: Laser-based powder bed fusion of polymers, ISO, Geneva, 2019. https://www.iso.org/standard/72952.html"
+  ISOASTM52911_3: "ISO/ASTM 52911-3:2023, Additive manufacturing - Design - Part 3: PBF-EB of metallic materials, ISO, Geneva, 2023. https://www.iso.org/standard/81137.html"
+  ISOASTM52926_4: "ISO/ASTM 52926-4:2023, Additive manufacturing of metals - Qualification principles - Part 4: Qualification of operators for DED-LB, ISO, Geneva, 2023. https://www.iso.org/standard/78531.html"
+  Ahn2021: "D.-G. Ahn, Directed Energy Deposition (DED) Process: State of the Art, Int. J. Precis. Eng. Manuf.-Green Technol. 8(2) (2021) 703-742. doi:10.1007/s40684-020-00302-7"
+  Bauer2016: "J. Bauer, A. Schroer, R. Schwaiger, O. Kraft, Approaching theoretical strength in glassy carbon nanolattices, Nat. Mater. 15(4) (2016) 438-443. doi:10.1038/nmat4561"
+  Belchou2022: "A.P. Belchou, A. Jacob, S. Joshi, E.W. Reutzel, P. Coutts, Studies on thin and thick-walled SS316L overhanging specimens manufactured using powder-fed laser-based directed energy deposition, Proc. 33rd Annual Int. Solid Freeform Fabrication Symposium, Austin, 2022, pp. 1811-1825."
+  BlunkSeibel2024: "H. Blunk, A. Seibel, Design guidelines for metal binder jetting, Prog. Addit. Manuf. 9(4) (2024) 725-732. doi:10.1007/s40964-023-00475-y"
+  Calignano2014: "F. Calignano, Design optimization of supports for overhanging structures in aluminum and titanium alloys by selective laser melting, Mater. Des. 64 (2014) 203-213. doi:10.1016/j.matdes.2014.07.043"
+  Cansizoglu2008: "O. Cansizoglu, O. Harrysson, D. Cormier, H. West, T. Mahale, Properties of Ti-6Al-4V non-stochastic lattice structures fabricated via electron beam melting, Mater. Sci. Eng. A 492(1-2) (2008) 468-474. doi:10.1016/j.msea.2008.04.002"
+  DebRoy2018: "T. DebRoy, H.L. Wei, J.S. Zuback, T. Mukherjee, J.W. Elmer, J.O. Milewski, A.M. Beese, A. Wilson-Heid, A. De, W. Zhang, Additive manufacturing of metallic components - Process, structure and properties, Prog. Mater. Sci. 92 (2018) 112-224. doi:10.1016/j.pmatsci.2017.10.001"
+  Echeta2020: "I. Echeta, X. Feng, B. Dutton, R. Leach, S. Piano, Review of defects in lattice structures manufactured by powder bed fusion, Int. J. Adv. Manuf. Technol. 106(5-6) (2020) 2649-2668. doi:10.1007/s00170-019-04753-4"
+  FernandezVicente2015: "M. Fernandez-Vicente, M. Canyada, A. Conejero, Identifying limitations for design for manufacturing with desktop FFF 3D printers, Int. J. Rapid Manuf. 5(1) (2015) 116-128. doi:10.1504/IJRAPIDM.2015.073551"
+  FischerWegener2013: "J. Fischer, M. Wegener, Three-dimensional optical laser lithography beyond the diffraction limit, Laser Photonics Rev. 7(1) (2013) 22-44. doi:10.1002/lpor.201100046"
+  Gissibl2016: "T. Gissibl, S. Thiele, A. Herkommer, H. Giessen, Sub-micrometre accurate free-form optics by three-dimensional printing on single-mode fibres, Nat. Commun. 7 (2016) 11763. doi:10.1038/ncomms11763"
+  Gong2015: "H. Gong, M. Beauchamp, S. Perry, A.T. Woolley, G.P. Nordin, Optical approach to resin formulation for 3D printed microfluidics, RSC Adv. 5(129) (2015) 106621-106632. doi:10.1039/c5ra23855b"
+  GuerraSilva2021: "R. Guerra Silva, M.J. Torres, J. Zahr Viñuela, A.G. Zamora, Manufacturing and Characterization of 3D Miniature Polymer Lattice Structures Using Fused Filament Fabrication, Polymers 13(4) (2021) 635. doi:10.3390/polym13040635"
+  Herzog2022: "D. Herzog, K. Asami, C. Scholl, C. Ohle, C. Emmelmann, A. Sharma, N. Markovic, A. Harris, Design guidelines for laser powder bed fusion in Inconel 718, J. Laser Appl. 34(1) (2022) 012015. doi:10.2351/7.0000508"
+  Jiang2018: "J. Jiang, X. Xu, J. Stringer, Support Structures for Additive Manufacturing: A Review, J. Manuf. Mater. Process. 2(4) (2018) 64. doi:10.3390/jmmp2040064"
+  Jiang2019: "J. Jiang, X. Xu, J. Stringer, Effect of Extrusion Temperature on Printable Threshold Overhang in Additive Manufacturing, Procedia CIRP 81 (2019) 1376-1381. doi:10.1016/j.procir.2019.04.047"
+  Lhuissier2016: "P. Lhuissier, C. de Formanoir, G. Martin, R. Dendievel, S. Godet, Geometrical control of lattice structures produced by EBM through chemical etching: Investigations at the scale of individual struts, Mater. Des. 110 (2016) 485-493. doi:10.1016/j.matdes.2016.08.029"
+  Liu2018: "Y. Liu, J.H. Campbell, O. Stein, L. Jiang, J. Hund, Y. Lu, Deformation Behavior of Foam Laser Targets Fabricated by Two-Photon Polymerization, Nanomaterials 8(7) (2018) 498. doi:10.3390/nano8070498"
+  Meisel2015: "N.A. Meisel, Design for Additive Manufacturing Considerations for Self-Actuating Compliant Mechanisms Created via Multi-Material PolyJet 3D Printing, PhD dissertation, Virginia Polytechnic Institute and State University, 2015. http://hdl.handle.net/10919/54033"
+  MeiselWilliams2015: "N. Meisel, C. Williams, An Investigation of Key Design for Additive Manufacturing Constraints in Multimaterial Three-Dimensional Printing, J. Mech. Des. 137(11) (2015) 111406. doi:10.1115/1.4030991"
+  Mertens2014: "R. Mertens, S. Clijsters, K. Kempen, J.-P. Kruth, Optimization of Scan Strategies in Selective Laser Melting of Aluminum Parts With Downfacing Areas, J. Manuf. Sci. Eng. 136(6) (2014) 061012. doi:10.1115/1.4028620"
+  Mostafaei2021: "A. Mostafaei, A.M. Elliott, J.E. Barnes, F. Li, W. Tan, C.L. Cramer, P. Nandwana, M. Chmielus, Binder jet 3D printing - Process parameters, materials, properties, modeling, and challenges, Prog. Mater. Sci. 119 (2021) 100707. doi:10.1016/j.pmatsci.2020.100707"
+  Neff2015: "C. Neff, N. Hopkinson, N.B. Crane, Selective Laser Sintering of Diamond Lattice Structures: Experimental Results and FEA Model Comparison, Proc. 26th Annual Int. Solid Freeform Fabrication Symposium, Austin, 2015, pp. 1104-1117."
+  Renishaw2017: "M. Saunders, Design for metal AM: a beginner's guide, Renishaw, 2017. https://www.renishaw.com/resourcecentre/en/details/feature-article-design-for-metal-am-a-beginners-guide--111752 (read on 1 December 2026)"
+  Seepersad2012: "C.C. Seepersad, T. Govett, K. Kim, M. Lundin, D. Pinero, A designer's guide for dimensioning and tolerancing SLS parts, Proc. 23rd Annual Int. Solid Freeform Fabrication Symposium, Austin, 2012, pp. 921-931."
+  Suard2015: "M. Suard, Caractérisation et optimisation de structures treillis fabriquées par EBM, PhD thesis, Université Grenoble Alpes, 2015. https://theses.hal.science/tel-01241583"
+  Thomas2009: "D. Thomas, The development of design rules for selective laser melting, PhD thesis, University of Wales Institute, Cardiff, 2009. doi:10.25401/cardiffmet.20974597"
+  Vayre2014: "B. Vayre, Conception pour la fabrication additive, application à la technologie EBM, PhD thesis, Université de Grenoble, 2014. https://theses.hal.science/tel-01304269"
+  Wu2020: "Z. Wu, S.P. Narra, A. Rollett, Exploring the fabrication limits of thin-wall structures in a laser powder bed fusion process, Int. J. Adv. Manuf. Technol. 110(1-2) (2020) 191-207. doi:10.1007/s00170-020-05827-4"
+  CuraDef: "UltiMaker Cura, resources/definitions/fdmprinter.def.json (base settings). https://github.com/Ultimaker/Cura/blob/main/resources/definitions/fdmprinter.def.json (read on 1 December 2026)"
+  EOSM290: "EOS, EOS M 290 system data sheet. https://www.eos.info/metal-solutions/metal-printers/data-sheets/sds-eos-m-290 (read on 1 December 2026)"
+  FormlabsF3DS: "Formlabs, Design specifications for 3D models, Form 3 and 3B (Clear Resin, 100 µm layers). https://formlabs.com/support/Design-specifications-for-3D-models-form-3 (read on 1 December 2026)"
+  FormlabsF3vsF2: "Formlabs, Form 3 vs Form 2 (laser spots). https://formlabs.com/blog/form-3-form-2-3d-printer-comparison/ (read on 1 December 2026)"
+  FormlabsF4DS: "Formlabs, Design specifications for 3D models, Form 4 generation (Grey Resin V5, 50 µm layers). https://formlabs.com/support/Design-specifications-for-3D-models-Form-4-generation/ (read on 1 December 2026)"
+  FormlabsFuseDG: "Formlabs, Fuse Series SLS design guide (Nylon 12). https://formlabs.com/global/white-papers/fuse-series-sls-design-guide/ (read on 1 December 2026)"
+  FormlabsResinTS: "Formlabs, Form 4 technical specifications. https://formlabs.com/3d-printers/resin/tech-specs/ (read on 1 December 2026)"
+  HPMetalJet: "HP, HP Metal Jet technology, technical white paper 4AA7-3333EEW, September 2022. https://press.hp.com/content/dam/sites/garage-press/press/press-kits/2022/hp-metal-jet-s100-solution/Metal%20Jet%20Tech%20White%20Paper_Final.pdf (read on 1 December 2026)"
+  HubsBJ: "Protolabs Network (Hubs), How to design parts for binder jetting 3D printing. https://www.hubs.com/knowledge-base/how-design-parts-binder-jetting-3d-printing/ (read on 1 December 2026)"
+  HubsFDM: "Protolabs Network (Hubs), How to design parts for FDM 3D printing. https://www.hubs.com/knowledge-base/how-design-parts-fdm-3d-printing/ (read on 1 December 2026)"
+  HubsSLA: "Protolabs Network (Hubs), How to design parts for SLA 3D printing. https://www.hubs.com/knowledge-base/how-design-parts-sla-3d-printing/ (read on 1 December 2026)"
+  HubsSLS: "Protolabs Network (Hubs), How to design parts for SLS 3D printing. https://www.hubs.com/knowledge-base/how-design-parts-sls-3d-printing/ (read on 1 December 2026)"
+  IFAMQ20: "Fraunhofer IFAM, Electron beam melting system Arcam Q20plus, equipment sheet, 2020. https://www.ifam.fraunhofer.de/content/dam/ifam/de/documents/dd/Datenblaetter_Technologien_Neu/ICAM_Elektronenstrahlschmelzanlage%20Arcam%20Q20plus.pdf (read on 1 December 2026)"
+  MaterialisePA12SLS: "Materialise, Design guidelines, PA 12 (SLS). https://www.materialise.com/en/academy/industrial/design-am/pa12-sls (read on 1 December 2026)"
+  Meltio: "Meltio, Design Guidelines, version 4.3, 2025. https://meltio3d.com/wp-content/uploads/2026/01/Meltio_Design-Guidelines_v.4.3.pdf (read on 1 December 2026)"
+  Protolabs2021: "Protolabs, Designing for metal 3D printing (DMLS design guide). https://www.protolabs.com/media/bn1dvyuy/pl_3dp_dmls_design_guide_en.pdf (read on 1 December 2026)"
+  ProtolabsFDM: "Protolabs, Fused deposition modeling. https://www.protolabs.com/services/3d-printing/fused-deposition-modeling/ (read on 1 December 2026)"
+  ProtolabsPoster: "Protolabs, Design rules for 3D printing (poster, 2023). https://www.protolabs.com/media/viknghfd/pl_3dp_design_rules_en.pdf (read on 1 December 2026)"
+  PrusaModeling: "Prusa Research, Modeling with 3D printing in mind. https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135 (read on 1 December 2026)"
+  PrusaNozzles: "Prusa Research, Creating profiles for different nozzles. https://help.prusa3d.com/article/creating-profiles-for-different-nozzles_127540 (read on 1 December 2026)"
+  StratasysDfAM: "Stratasys, Design guide for PolyJet additive manufacturing (DOC-01103, July 2020). https://support.stratasys.com/SupportCenter/HTML5UserGuides/Design_DFAM_Guide_July_2020/Responsive%20HTML5/DOC-01103_x_Design-PJ-AM-Guide-HTML/DfAM_Guide-Chapter/DfAM_Guide-Chapter.htm (read on 1 December 2026)"
+  UZHDLP: "University of Zurich, Additive Manufacturing Facility, Design guideline DLP, 18 December 2019. https://www.amf.uzh.ch/dam/jcr:87dd30e8-3207-475d-b967-c4ba4aa677e1/Design-Guideline-DLP.pdf (read on 1 December 2026)"
+  XometryPolyJet: "N. Mroncz, PolyJet design tips, Xometry Pro, 8 July 2025. https://xometry.pro/en/articles/3d-printing-polyjet-design-tips/ (read on 1 December 2026)"

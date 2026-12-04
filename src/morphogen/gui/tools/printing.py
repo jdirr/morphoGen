@@ -8,13 +8,25 @@ and the printability of a morphology of the workspace.
   morphology joins the workspace, its printability is checked
   (:mod:`morphogen.analysis.printability`), and its bodies are written as STL, 3MF and
   STEP (:mod:`morphogen.io.printing`), with the void as a second body for two materials.
-* Printability (:func:`printability_check`): the checks of a morphology of the workspace,
-  built along any of the six directions of the axes.
+* Printability (:func:`printability_check`): the measures of a morphology of the
+  workspace, built along any of the six directions of the axes.
+* Printability by a process (:func:`printability_tool`): the checks of a process (walls,
+  pores, closed cavities, drainage, loose pieces, overhangs, struts, build volume) on a
+  morphology, the limits of the process (:mod:`morphogen.printing.processes`) or of one's
+  own, a build direction; the table of the findings, the sections of the map of the voxels
+  at fault through the middle of the part, the part made printable by the fixes chosen
+  (:func:`morphogen.analysis.printability.make_printable`), and its files: the report
+  (JSON), the map of the faults (VTK image), the part as 3MF (its surface, or its struts
+  as a beam lattice) and its toolpath as 3MF (:func:`morphogen.printing.toolpaths.
+  toolpath`), with an archive of them all.
 """
 
 from __future__ import annotations
 
+import re
 import zipfile
+
+import numpy as np
 
 from morphogen.gui.tools import Field, tab, tool
 
@@ -25,7 +37,9 @@ tab(
     "at a volume fraction or graded, filling a box, a cylinder, a tube or a sphere with a "
     "shell, skins and supports, its printability checked (walls, holes, overhangs, islands, "
     "trapped powder) and its bodies written as STL, 3MF (a material per body) and STEP "
-    "solids; the printability of any morphology of the workspace.",
+    "solids; the printability of any morphology of the workspace, as measures or by a "
+    "process (its limits and their references), the part made printable and its files for "
+    "the machine (its surface or its struts as a beam lattice, its toolpath, as 3MF).",
     order=76,
     section="create",
 )
@@ -290,3 +304,177 @@ def printability_check(p: dict, ctx) -> dict:
             "warnings": "; ".join(report.warnings) or "none",
         }
     }
+
+
+#: The colours of the labels of the map of a report, for its sections (RGB)
+COLOURS = {
+    0: (245, 245, 245),  # void
+    1: (150, 160, 175),  # solid
+    2: (220, 60, 60),  # thin wall
+    3: (240, 160, 40),  # unsupported
+    4: (150, 60, 200),  # island
+    5: (60, 140, 220),  # narrow pore
+    6: (20, 100, 60),  # trapped void
+    7: (120, 200, 120),  # undrained void
+}
+
+
+def _processes() -> tuple[tuple[str, str], ...]:
+    from morphogen.printing import get_process, list_processes
+
+    return tuple((n, f"{n}: {get_process(n).title}") for n in list_processes())
+
+
+def _sections(labels: np.ndarray, axis: int) -> np.ndarray:
+    """The three sections of the map through the middle of the part, side by side, the
+    build direction up, as an RGB image."""
+    pal = np.zeros((256, 3), dtype=np.uint8)
+    for k, c in COLOURS.items():
+        pal[k] = c
+    data = np.moveaxis(np.asarray(labels), axis, 2)  # the build direction last
+    nx, ny, _ = data.shape
+    cuts = [data[:, ny // 2, :], data[nx // 2, :, :]]
+    cuts = [np.flipud(pal[c].transpose(1, 0, 2)) for c in cuts]  # z up
+    height = max(c.shape[0] for c in cuts)
+    gap = np.full((height, 6, 3), 255, dtype=np.uint8)
+    rows = []
+    for c in cuts:
+        pad = np.full((height - c.shape[0], c.shape[1], 3), 255, dtype=np.uint8)
+        rows += [np.vstack([pad, c]), gap]
+    image = np.hstack(rows[:-1])
+    scale = max(1, 360 // max(image.shape[:2]))
+    return np.repeat(np.repeat(image, scale, axis=0), scale, axis=1)
+
+
+@tool(
+    "printability_process",
+    "printing",
+    "Printability by a process",
+    "The printability of a morphology by an additive manufacturing process, its part made "
+    "printable and its files for the machine (3MF: surface, beams, toolpath).",
+    fields=[
+        Field("source", "item", label="morphology", required=True),
+        Field(
+            "process", "choice", "pbf_lb_m", choices=_processes(), doc="the process and its limits"
+        ),
+        Field(
+            "build",
+            "choice",
+            "+z",
+            label="build direction",
+            choices=BUILDS,
+            doc="the plate at the opposite face",
+        ),
+        Field("unit", "str", "", doc="of the lengths of the morphology (blank: its own, else mm)"),
+        Field(
+            "voxel_size",
+            "float",
+            0.0,
+            label="voxels",
+            doc="of the checks (0: a sixth of the smallest limit)",
+        ),
+        Field(
+            "min_wall",
+            "float",
+            0.0,
+            label="thinnest wall",
+            doc="in the unit of the morphology (0: that of the process)",
+        ),
+        Field("min_strut", "float", 0.0, label="thinnest strut", doc="(0: that of the process)"),
+        Field("min_hole", "float", 0.0, label="narrowest hole", doc="(0: that of the process)"),
+        Field(
+            "overhang",
+            "float",
+            0.0,
+            label="self-supporting angle",
+            unit="°",
+            doc="of surfaces, from the plate (0: that of the process)",
+        ),
+        Field(
+            "strut_overhang",
+            "float",
+            0.0,
+            label="self-supporting angle of struts",
+            unit="°",
+            doc="from the plate (0: that of the process)",
+        ),
+        Field(
+            "fixes",
+            "choices",
+            [],
+            choices=(
+                ("walls", "thicken the thin walls"),
+                ("pores", "fill the narrow pores"),
+                ("trapped", "fill the closed cavities"),
+                ("unsupported", "remove the unsupported solid"),
+                ("islands", "remove the loose pieces"),
+            ),
+            doc="faults removed from the voxels of the part before it is written",
+        ),
+        Field(
+            "part",
+            "choice",
+            "3mf",
+            label="part",
+            choices=(
+                ("none", "none"),
+                ("3mf", "its surface as 3MF"),
+                ("beams", "its struts as a 3MF beam lattice"),
+            ),
+        ),
+        Field(
+            "toolpath",
+            "bool",
+            False,
+            doc="its toolpath as 3MF (contours and hatches, or perimeters and infill)",
+        ),
+    ],
+    groups=(("Limits of one's own", "min_wall", True), ("Files", "fixes")),
+)
+def printability_tool(p: dict, ctx) -> dict:
+    from morphogen import io, printing
+    from morphogen.printing.toolpaths import toolpath
+
+    item = p["source"]
+    micro = item["micro"]
+    model = item.get("model") or {}
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(model.get("type") or "part")).strip("_") or "part"
+    unit = p["unit"] or (micro.domain.unit if micro.domain.unit else "mm")
+    limits = {k: float(p[k]) for k in ("min_wall", "min_strut", "min_hole", "overhang",
+                                       "strut_overhang")
+              if p.get(k)}  # fmt: skip
+    options = {"unit": unit, "build": p["build"]}
+    if p.get("voxel_size"):
+        options["voxel_size"] = float(p["voxel_size"])
+    ctx.progress(0.1, "checks")
+    report = printing.printability(micro, p["process"], **options, **limits)
+    ctx.table([f.to_dict() | {"details": None} for f in report.findings], "findings",
+              "the findings of the checks")  # fmt: skip
+    axis = "xyz".index(p["build"][-1])
+    ctx.figure(_sections(report.map.data, axis), "faults",
+               "the faults through the middle of the part (red thin, orange unsupported, "
+               "purple loose, blue narrow pores, green closed or undrained voids)")  # fmt: skip
+    report.write(ctx.path(f"{name}_printability.json"))
+    io.save_image(report.map, ctx.path(f"{name}_faults.vti"))
+    part = micro
+    if p["fixes"]:
+        ctx.progress(0.5, "fixes")
+        part = printing.make_printable(micro, report.process, fixes=p["fixes"], **options)
+    ctx.progress(0.7, "files")
+    if p["part"] == "beams":
+        printing.write_part(part, ctx.path(f"{name}_beams.3mf"), beams=True, unit=unit)
+    elif p["part"] == "3mf":
+        printing.write_part(part, ctx.path(f"{name}.3mf"), unit=unit,
+                            voxel_size=options.get("voxel_size"))  # fmt: skip
+    if p["toolpath"]:
+        path = toolpath(part, report.process, unit=unit)
+        path.write(ctx.path(f"{name}_toolpath.3mf"))
+    files = sorted(f for f in ctx.folder.iterdir() if f.is_file())
+    archive = ctx.path(f"{name}_printing.zip")
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in files:
+            zf.write(f, f.name)
+    values = {"printable": report.printable, "process": report.process.name,
+              "voxels": report.voxel_size, "unit": unit}  # fmt: skip
+    values.update({f.check: ("passed" if f.passed else f.severity) for f in report.findings})
+    return {"values": values, "text": report.report(), "archive": ctx.url(archive.name)}
