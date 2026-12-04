@@ -19,6 +19,11 @@ gradient media, their finite elements, their crystal plasticity and their homoge
 * :mod:`morphogen.continua.homogenization` and :mod:`morphogen.continua.estimates`: the
   schemes of Forest (2006, figure 5.1) on periodic cells (asymptotic and polynomial,
   towards and from generalized continua), bounds and self-consistent estimates;
+* :mod:`morphogen.continua.thermal`, :mod:`morphogen.continua.electric` and
+  :mod:`morphogen.continua.transport`: the multiphysical couplings, thermoelasticity (chiral
+  Cosserat media, second grade thermoelasticity, the gradient of entropy),
+  flexoelectricity and the higher-order homogenization of scalar transport, with their
+  closed forms and cells;
 * :mod:`morphogen.continua.meshes`: the meshes of the benchmarks.
 """
 
@@ -40,6 +45,15 @@ from morphogen.continua.elasticity import (
     SecondGradientElasticity,
     second_gradient_matrix_2d,
 )
+from morphogen.continua.electric import (
+    ElectromechanicalLaw,
+    FlexoelectricElasticity,
+    PiezoelectricElasticity,
+    electromechanical_cell,
+    flexoelectric_laminate,
+    flexoelectric_plate,
+    flexoelectric_tensor,
+)
 from morphogen.continua.estimates import (
     dykhne,
     hashin_shtrikman,
@@ -59,7 +73,30 @@ from morphogen.continua.laminate import cosserat_laminate, micromorphic_laminate
 from morphogen.continua.plasticity import PlasticPath, PlasticProblem, SlipCrystal
 from morphogen.continua.problem import GeneralizedProblem, Solution
 from morphogen.continua.space import GeneralizedSpace
-from morphogen.continua.theories import THEORIES, Theory, theory
+from morphogen.continua.theories import THEORIES, Theory, electric_theory, theory
+from morphogen.continua.thermal import (
+    HemitropicCosseratElasticity,
+    HypertemperatureElasticity,
+    ThermalCell,
+    ThermalEffectiveLaw,
+    ThermalExpansion,
+    chiral_layer,
+    chiral_twist,
+    effective_thermal_expansion,
+    generalized_thermal_cell,
+    hypertemperature_plate,
+    hypertemperature_rates,
+    second_gradient_film,
+    thermal_eigen,
+)
+from morphogen.continua.transport import (
+    TransportGradientTensors,
+    bloch_eigenvalues,
+    dispersion,
+    laminate_dispersion,
+    laminate_transport_gradient,
+    transport_gradient,
+)
 
 __all__ = [
     "SCHEMES",
@@ -68,12 +105,17 @@ __all__ = [
     "CosseratElasticity",
     "EffectiveLaw",
     "Elasticity",
+    "ElectromechanicalLaw",
+    "FlexoelectricElasticity",
     "GeneralElasticity",
     "GeneralizedProblem",
     "GeneralizedSpace",
+    "HemitropicCosseratElasticity",
+    "HypertemperatureElasticity",
     "MicromorphicElasticity",
     "MicrostrainElasticity",
     "MicrostretchElasticity",
+    "PiezoelectricElasticity",
     "PlasticPath",
     "PlasticProblem",
     "SecondGradientElasticity",
@@ -81,22 +123,44 @@ __all__ = [
     "Solution",
     "StrainGradientTensors",
     "Theory",
+    "ThermalCell",
+    "ThermalEffectiveLaw",
+    "ThermalExpansion",
+    "TransportGradientTensors",
+    "bloch_eigenvalues",
+    "chiral_layer",
+    "chiral_twist",
     "cosserat_hole_concentration",
     "cosserat_laminate",
     "cosserat_shear_layer",
     "cosserat_torsion_rigidity",
+    "dispersion",
     "dykhne",
     "effective_stiffness",
+    "effective_thermal_expansion",
+    "electric_theory",
+    "electromechanical_cell",
+    "flexoelectric_laminate",
+    "flexoelectric_plate",
+    "flexoelectric_tensor",
     "generalized_cell",
+    "generalized_thermal_cell",
     "hashin_shtrikman",
+    "hypertemperature_plate",
+    "hypertemperature_rates",
+    "laminate_dispersion",
+    "laminate_transport_gradient",
     "layer_solution",
     "micromorphic_laminate",
     "mori_tanaka",
+    "second_gradient_film",
     "second_gradient_matrix_2d",
     "second_gradient_shear_layer",
     "self_consistent",
     "size_effect",
     "strain_gradient",
     "theory",
+    "thermal_eigen",
+    "transport_gradient",
     "voigt_reuss",
 ]

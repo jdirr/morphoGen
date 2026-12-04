@@ -168,6 +168,13 @@ class Elasticity:
         ev = self.eigenvalues(dimension)
         return bool(ev.min() > 1e-12 * max(abs(ev).max(), 1e-300))
 
+    def relaxed_strains(self, dimension: int = 3) -> int:
+        """The generalized degrees of freedom of a point, the first ones, that stand for the
+        strain and are tied to it by Lagrange multipliers in the finite elements
+        (:mod:`morphogen.continua.problem`): none, but for the second gradient without
+        penalty."""
+        return 0
+
     def parameters(self) -> dict:
         return {f.name: getattr(self, f.name) for f in fields(self)}  # type: ignore[arg-type]
 
@@ -389,6 +396,11 @@ class SecondGradientElasticity(Elasticity):
     @property
     def gradient_moduli(self) -> tuple[float, float, float, float, float]:
         return (self.a1, self.a2, self.a3, self.a4, self.a5)
+
+    def relaxed_strains(self, dimension: int = 3) -> int:
+        """The relaxed strain ``ψ`` (all the generalized degrees of freedom) is tied to the
+        strain by multipliers without penalty, by the penalty otherwise (none tied)."""
+        return 0 if self.penalty else self.theory.n_g(dimension)
 
     def matrix_2d(self) -> np.ndarray:
         """The plane matrix ``[A]`` of the strain gradient (Forest 2006, table 2.3)."""

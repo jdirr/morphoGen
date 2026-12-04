@@ -98,9 +98,9 @@ def _centre(problem) -> np.ndarray:
     return 0.5 * (np.asarray(m.lower, dtype=float)[:d] + np.asarray(m.upper, dtype=float)[:d])
 
 
-def effective_stiffness(mesh, materials) -> np.ndarray:
-    """The effective (Cauchy) stiffness of a periodic cell of any theory (see the module):
-    the Voigt matrix (engineering shears) of plane strain (11, 22, 12) or of space."""
+def _strain_solutions(mesh, materials) -> tuple[GeneralizedProblem, np.ndarray]:
+    """The problem of a cell and its solutions (n_dofs x strains) under the unit
+    macroscopic strains, every fluctuation periodic (:func:`effective_stiffness`)."""
     problem = GeneralizedProblem(mesh, _laws(mesh, materials))
     d = problem.dimension
     space = problem.space
@@ -108,7 +108,13 @@ def effective_stiffness(mesh, materials) -> np.ndarray:
     n = len(PAIRS[d])
     macros = np.column_stack([space.vector(displacement=y @ _unit_strain(d, a).T)
                               for a in range(n)])  # fmt: skip
-    u = problem.periodic_solutions(macros)
+    return problem, problem.periodic_solutions(macros)
+
+
+def effective_stiffness(mesh, materials) -> np.ndarray:
+    """The effective (Cauchy) stiffness of a periodic cell of any theory (see the module):
+    the Voigt matrix (engineering shears) of plane strain (11, 22, 12) or of space."""
+    problem, u = _strain_solutions(mesh, materials)
     return (u.T @ (problem.stiffness() @ u)) / problem.size()
 
 
@@ -332,6 +338,21 @@ def generalized_cell(mesh, materials, *, method: str = "periodic") -> EffectiveL
     generalized degrees of freedom uniform, then the fluctuation of the generalized degrees
     of freedom under ``∇φ̄`` with the energy of their gradients alone; the effective law has
     no coupling between the gradients and the other measures."""
+    problem, blocks = _generalized_solutions(mesh, materials, method)
+    n_p = problem.theory.n_primary(problem.dimension)
+    primary = np.zeros((n_p, n_p))
+    size = problem.size()
+    for part, u, k in blocks:
+        primary[part, part] = (u.T @ (k @ u)) / size
+    return EffectiveLaw(problem.theory.name, problem.dimension, 0.5 * (primary + primary.T),
+                        method)  # fmt: skip
+
+
+def _generalized_solutions(mesh, materials, method: str):
+    """The problem of a cell of a generalized theory and the blocks ``(part, U, K)`` of
+    :func:`generalized_cell`: the macroscopic primary gradients ``part`` (a slice), their
+    unit solutions ``U`` (n_dofs x the size of ``part``) and the matrix ``K`` of the energy
+    that they minimize (the whole stiffness, or that of the gradients alone)."""
     laws = _laws(mesh, materials)
     problem = GeneralizedProblem(mesh, laws)
     theory_ = problem.theory
@@ -353,30 +374,26 @@ def generalized_cell(mesh, materials, *, method: str = "periodic") -> EffectiveL
     translation = np.zeros(space.n_dofs, dtype=bool)
     translation[space.dofs([0], np.arange(d)).ravel()] = True
     means = tuple(range(d, d + g))
-    size = problem.size()
     if method == "periodic":
         macros = np.column_stack([macro(c) for c in basis])
         u = problem.periodic_solutions(macros, held=translation, means=means)
-        primary = (u.T @ (problem.stiffness() @ u)) / size
-    elif method == "asymptotic":
+        return problem, [(slice(0, n_p), u, problem.stiffness())]
+    if method == "asymptotic":
         generalized = np.zeros(space.n_dofs, dtype=bool)
         corners = space.corners
         generalized[space.dofs(corners, d + np.arange(g)).ravel()] = True
-        primary = np.zeros((n_p, n_p))
         head = d * d + g
         macros = np.column_stack([macro(c) for c in basis[:head]])
-        u = problem.periodic_solutions(macros, held=generalized | translation)
-        primary[:head, :head] = (u.T @ (problem.stiffness() @ u)) / size
+        u1 = problem.periodic_solutions(macros, held=generalized | translation)
         phases = sorted(laws)
         k_grad = problem.assemble_with([_gradient_block(laws[p], d) for p in phases])
         macros = np.column_stack([macro(c) for c in basis[head:]])
         displacement = np.zeros(space.n_dofs, dtype=bool)
         displacement[space.offset[:-1, None] + np.arange(d)] = True
-        u = problem.periodic_solutions(macros, held=displacement, stiffness=k_grad, means=means)
-        primary[head:, head:] = (u.T @ (k_grad @ u)) / size
-    else:
-        raise ValueError("method: 'periodic' or 'asymptotic'")
-    return EffectiveLaw(theory_.name, d, 0.5 * (primary + primary.T), method)
+        u2 = problem.periodic_solutions(macros, held=displacement, stiffness=k_grad, means=means)
+        return problem, [(slice(0, head), u1, problem.stiffness()),
+                         (slice(head, n_p), u2, k_grad)]  # fmt: skip
+    raise ValueError("method: 'periodic' or 'asymptotic'")
 
 
 SCHEMES.update(
