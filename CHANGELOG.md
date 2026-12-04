@@ -6,6 +6,11 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* The model [`aperiodic_tiling`](docs/models.md#struts-on-aperiodic-tilings) puts struts
+  along the edges of tilings without a period: the Penrose, Ammann–Beenker and icosahedral
+  tilings as stationary windows or periodic approximants, and the pinwheel, hat and spectre
+  tilings by substitution.
+* `Tiling.edges` lists the edges of the cells of the tilings of the automata, each once.
 * Generalized continua take temperature and electricity: thermal strains in every theory,
   heated chiral media that twist, and second grade heat conduction
   ([generalized continua](docs/continua.md)).

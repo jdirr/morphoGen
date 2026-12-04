@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.1 |
+| Version | 2.2 |
 | Date | 2026-12-04 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -126,6 +126,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G66 | Chocolate from a recipe (sugar, cocoa and milk solids, bubbles) and the chocolate bar with its V-grooves | S | Done |
 | FR-G67 | The flesh of apple and pear: elongated cells, walls, air channels and cavities, stone cells | S | Done |
 | FR-G68 | The coconut shell: stone cells with thick walls and pit canals, crossed by vascular bundles | S | Done |
+| FR-G69 | Aperiodic tilings: struts along the edges of the Penrose, Ammann–Beenker and icosahedral tilings (stationary windows or periodic approximants) and of the pinwheel, hat and spectre tilings | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -450,6 +451,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 1.253 to 1.297 | 2026-12-01 to 2026-12-03 | Additive manufacturing, CAD, cables, fracture design, biological materials, alloys, generalized continua |
 | 2.0 | 2026-12-04 | Simplified: one-line requirements; the history of the phases replaced by these milestones |
 | 2.1 | 2026-12-04 | Auxetic structures, food microstructures, properties in every direction, couplings of generalized continua, parts from CAD files (FR-G61 to FR-G68, FR-M12, FR-E25, FR-E26, FR-I13, FR-H63 to FR-H68) |
+| 2.2 | 2026-12-04 | Aperiodic tilings as strut lattices (FR-G69) |
 
 ## 14. References
 

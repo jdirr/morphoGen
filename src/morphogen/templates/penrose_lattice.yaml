@@ -1,0 +1,21 @@
+# A Penrose lattice in the plane: struts along the edges of the thick and thin rhombi of
+# Penrose's tiling (de Bruijn's pentagrid), a window of the quasi-periodic tiling drawn at a
+# random place in it (the offsets of the grids drawn on their torus), in a slice one voxel
+# thick: its section is the planar lattice, walls of twice the radius.
+model:
+  type: aperiodic_tiling
+  tiling: penrose              # penrose | ammann_beenker | pinwheel (in the plane)
+  edge: 1.0
+  radius: 0.06
+domain:
+  size: [12.0, 12.0, 0.025]
+  periodic: false
+seed: 1
+voxels:
+  shape: [480, 480, 1]
+outputs:
+  directory: out/penrose_lattice
+  name: penrose
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]

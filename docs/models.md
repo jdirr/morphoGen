@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 89 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 90 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -107,6 +107,12 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `open_foam` | Open-cell foams and trabecular bone: struts on the edges of relaxed, elongated Voronoi cells, at a given relative density, with their framework and the stiffness of its frame of beams |
 | `level_set_foam` | Open- or closed-cell foams as level sets of the distance fields of packed aligned ellipsoids: Plateau-border struts of controlled curvature thickening towards the nodes, at a given thickness or solid fraction (Degdeg & Dirrenberger); `calibrate_seeds` fits the seeds to measured section radii |
 | `scale_rich_network` | Scale-rich networks (Both et al. 2026): ligaments of thicknesses `lambda_0 t^-alpha` grown one after another from points of the voids until they meet, extruded prisms; their thicknesses, lengths and degrees span orders of magnitude (power-law tails `1 + 1/alpha`, 3 and 3); the relative density in closed form (mean field) or solved on each realization, the jamming threshold; uniform, aligned or polarized ligaments, gradients of nucleation, a frame for periodic cells; in 3D (`dimension: 3`), plates that split convex voids into closed cells (areas and degrees of tails 5/2, the density and the jamming threshold in closed form) or beams grown until they touch (open cells, a mean-field density) |
+
+### Aperiodic tilings
+
+| Model | Description |
+|---|---|
+| `aperiodic_tiling` | Struts along the edges of aperiodic tilings: the thick and thin rhombi of Penrose (de Bruijn's pentagrid), the squares and rhombi of Ammann–Beenker, the golden rhombohedra of the icosahedral tiling (Ammann, Kramer & Neri), the triangles of the pinwheel tiling (Conway & Radin), in all orientations, and the aperiodic monotiles, hats and spectres (Smith, Myers, Kaplan & Goodman-Strauss 2024); windows of the infinite tilings placed uniformly in them (stationary), or the periodic approximants of the quasi-periodic ones for periodic boxes; planar networks, or layers of prisms; the closed forms of the tiles and struts per unit area or volume, the stiffness of the frames of the approximants ([below](#struts-on-aperiodic-tilings)) |
 
 ### Auxetic structures
 
@@ -2065,6 +2071,55 @@ image = cells.voxelize(shape=128)
 
 `examples/scale_rich_networks.py` reproduces the laws of the paper and the anisotropy of
 its networks, `examples/scale_rich_networks_3d.py` those of plates and beams.
+
+## Struts on aperiodic tilings
+
+The struts of `aperiodic_tiling` lie along the edges of tilings that cover the plane or
+space without any period. The quasi-periodic tilings of the automata (Penrose rhombi,
+Ammann–Beenker tiles, golden rhombohedra) come from de Bruijn's dual method; their
+offsets are drawn on their torus and the tiling translated with them, so that the window
+of a domain is a uniformly placed window of the infinite tiling (stationary realizations,
+[theory notes](theory.md) §202). Periodic domains take their periodic approximants
+(`approximant`: an order), the same tiles in a rectangle or a cube that the box holds a
+whole number of times; `period()` gives its size. The pinwheel triangles (legs 1 and 2)
+come from Conway's substitution, turned at random: their orientations are infinitely many.
+The aperiodic monotiles of Smith, Myers, Kaplan and Goodman-Strauss (2024) come from the
+substitutions of their clusters: the hat (eight kites, with one reflected hat in 1 + τ⁴)
+and the spectre (fourteen equal edges, never reflected), windows of large supertiles,
+turned at random. The tilings by substitution have no periodic approximant: their
+domains are not periodic.
+
+```python
+import morphogen as mg
+
+# a window of a Penrose lattice in the plane (a slice one voxel thick)
+penrose = mg.models.AperiodicTiling(tiling="penrose", edge=1.0, radius=0.06)
+micro = penrose.generate(mg.Domain(size=[12.0, 12.0, 0.025], periodic=False), seed=1)
+print(micro.metadata["summary"]["tiles_thick"], micro.metadata["summary"]["tiles_thin"])
+print(penrose.theory()["strut_length_per_area"])  # 2.462 per edge: P / 2a
+
+# the cubic approximant 1/1 of the icosahedral tiling at 10 %, two periods per axis, and
+# the stiffness of its frame of beams (in units of the modulus of the struts)
+model = mg.models.AperiodicTiling(
+    tiling="icosahedral", edge=1.0, volume_fraction=0.1, approximant=1, frame_stiffness=True
+)
+cell = model.generate(mg.Domain(size=2 * model.period(), periodic=True), seed=1)
+print(cell.metadata["summary"]["frame_C11"], cell.metadata["summary"]["frame_C44"])
+
+# a Penrose tiling stacked in layers of prisms (decagonal), the pinwheel triangles, and
+# the aperiodic monotiles: hats (their reflected ones counted) and spectres
+prisms = mg.models.AperiodicTiling(tiling="penrose", radius=0.05, dimension=3)
+pinwheel = mg.models.AperiodicTiling(tiling="pinwheel", radius=0.05)
+hats = mg.models.AperiodicTiling(tiling="hat", edge=1.0, radius=0.06)
+window = hats.generate(mg.Domain(size=[16.0, 16.0, 0.025], periodic=False), seed=1)
+print(window.metadata["summary"]["tiles_direct"], window.metadata["summary"]["tiles_mirror"])
+spectres = mg.models.AperiodicTiling(tiling="spectre", edge=1.0, radius=0.06)
+```
+
+The command line takes them as the other models: `morphogen template aperiodic_tiling`
+writes the configuration of the icosahedral approximant, `morphogen template
+penrose_lattice` that of the planar window, `morphogen template hat_lattice` that of a
+window of hats.
 
 ## Auxetic structures
 

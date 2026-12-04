@@ -1,0 +1,21 @@
+# A lattice of hats in the plane: struts along the sides of the aperiodic monotile of Smith,
+# Myers, Kaplan and Goodman-Strauss (2024), eight kites, a window of a large supertile of
+# its metatiles placed and turned at random (one hat in 1 + tau^4 reflected), in a slice
+# one voxel thick: its section is the planar lattice, walls of twice the radius.
+model:
+  type: aperiodic_tiling
+  tiling: hat                  # hat | spectre (the aperiodic monotiles) | pinwheel | penrose
+  edge: 0.5                    # the short sides of the hats; the long ones sqrt(3) as long
+  radius: 0.04
+domain:
+  size: [12.0, 12.0, 0.025]
+  periodic: false
+seed: 1
+voxels:
+  shape: [480, 480, 1]
+outputs:
+  directory: out/hat_lattice
+  name: hats
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface]
