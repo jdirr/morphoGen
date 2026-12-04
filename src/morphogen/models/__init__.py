@@ -19,8 +19,8 @@
                              or misaligned, their sections packed at random or in arrays
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
 ``laguerre``                 Laguerre (power) tessellation with random weights
-``seeded_laguerre``          Grains grown from ellipsoidal seeds (MicroStructPy): the Laguerre
-                             cells of the spheres of each seed gathered into its grain
+``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
+                             Laguerre cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
 ``tpms``                     TPMS of ten surfaces (gyroid, Schwarz P/D, Neovius, I-WP, F-RD,
                              Fischer-Koch S, lidinoid, split P, I2-Y): sheets, networks, graded

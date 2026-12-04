@@ -1,4 +1,4 @@
-# Grains of the plane grown from elliptical seeds (the seeds of the plane of MicroStructPy):
+# Grains of the plane grown from elliptical seeds (Hart & Rimoli 2020):
 # the section of a rolled sheet, grains of lognormal sizes elongated along x (phase 1) and
 # a second phase of smaller equiaxed grains (phase 0), columnar through a slice one voxel
 # thick; the grains checked against their seeds (exact_grains: the ellipses of their

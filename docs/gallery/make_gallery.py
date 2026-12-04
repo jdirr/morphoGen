@@ -230,7 +230,7 @@ FAMILIES = [
             ("curved_fibers", "Boolean model of curved fibres: worm-like chains whose "
              "tangents decorrelate along the contour."),
             ("curved_arcs", "Circular arcs of uniform radii of curvature without overlap, "
-             "lying close to a plane, as the fibrous preforms of PuMA."),
+             "lying close to a plane, as in fibrous preforms."),
             ("random_walk_fibers", "Bending fibres packed without overlap by forces to 0.35 "
              "(Altendorf & Jeulin 2011)."),
             ("contact_fibers", "The same bending fibres drawn into contact by contact forces "
@@ -298,8 +298,8 @@ FAMILIES = [
              "orientations."),
             ("laguerre", "A Laguerre (power) tessellation as a two-phase mosaic (Kanit et al. "
              "2003)."),
-            ("seeded_laguerre", "Grains grown from ellipsoidal seeds (MicroStructPy; Hart & "
-             "Rimoli 2020): the Laguerre cells of the spheres that fill each seed gathered "
+            ("seeded_laguerre", "Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): "
+             "the Laguerre cells of the spheres that fill each seed gathered "
              "into its grain, elongated along x as the seeds."),
             ("seeded_matrix", "Crystals grown from seeds in an amorphous matrix: laths and "
              "equiaxed crystals of their own sizes, the seeds of the glass merged into one "

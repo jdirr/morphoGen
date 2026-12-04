@@ -1,5 +1,5 @@
-# Grains grown from ellipsoidal seeds (MicroStructPy): the Laguerre cells of the spheres
-# that approximate each seed gathered into its grain; elongated grains aligned with x.
+# Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the Laguerre cells of the
+# spheres that approximate each seed gathered into its grain; elongated grains aligned with x.
 model:
   type: seeded_laguerre
   diameter: {type: lognormal, mean: 0.25, std: 0.05}  # equivalent diameter of the seeds

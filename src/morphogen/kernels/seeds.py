@@ -1,16 +1,15 @@
 """The placement of seeds made of spheres, the largest first, each at the first of its
 candidate positions where its spheres overlap those of the seeds already placed by less
-than a tolerance (MicroStructPy: Hart & Rimoli 2020, CMAME 370, 113242 and SoftwareX 12,
-100595).
+than a tolerance (Hart & Rimoli 2020, CMAME 370, 113242 and SoftwareX 12, 100595).
 
 A seed ``s`` is the set of spheres ``first[s] .. first[s + 1]`` of the arrays ``offsets``
 (their centres relative to the centre of the seed) and ``radii``; a position ``c`` clears
 when every sphere ``k`` of the seed and every sphere ``q`` placed obey
 ``|c + o_k - x_q| + rtol min(r_k, r_q) >= r_k + r_q``: the depth of their overlap at most
 ``rtol`` times the smaller radius (0: no overlap; 1: the centre of the smaller sphere on
-the surface of the other). A seed that clears at none of its candidates is left out
-(MicroStructPy), or placed at the candidate of the least excess,
-``max (r_k + r_q - |c + o_k - x_q|) / min(r_k, r_q) - rtol`` over its pairs (``crowded``).
+the surface of the other). A seed that clears at none of its candidates is left out, or
+placed at the candidate of the least excess, ``max (r_k + r_q - |c + o_k - x_q|) / min(r_k,
+r_q) - rtol`` over its pairs (``crowded``).
 
 The spheres placed are kept in the linked lists of grids of cells (``head[cell]`` the last
 sphere put in the cell, ``nxt[q]`` the one before), one grid per level of sizes: the level

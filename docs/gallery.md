@@ -437,7 +437,7 @@ morphogen run curved_fibers.yaml
 :loading: lazy
 ```
 
-**`curved_arcs`** — Circular arcs of uniform radii of curvature without overlap, lying close to a plane, as the fibrous preforms of PuMA.
+**`curved_arcs`** — Circular arcs of uniform radii of curvature without overlap, lying close to a plane, as in fibrous preforms.
 
 ```bash
 morphogen template curved_arcs -o curved_arcs.yaml
@@ -886,7 +886,7 @@ morphogen run laguerre.yaml
 :loading: lazy
 ```
 
-**`seeded_laguerre`** — Grains grown from ellipsoidal seeds (MicroStructPy; Hart & Rimoli 2020): the Laguerre cells of the spheres that fill each seed gathered into its grain, elongated along x as the seeds.
+**`seeded_laguerre`** — Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the Laguerre cells of the spheres that fill each seed gathered into its grain, elongated along x as the seeds.
 
 ```bash
 morphogen template seeded_laguerre -o seeded_laguerre.yaml

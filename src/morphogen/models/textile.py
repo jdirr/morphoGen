@@ -10,10 +10,9 @@ of two discs) or a power ellipse ``|u/a|^q + |v/c|^q <= 1``. The centreline of a
 lies in a vertical plane; along it, the stations (the crossings with the yarns of the
 other direction, one spacing apart) have levels, and the path passes from one level to
 the next by a half cosine over a ``transition`` share of the spacing, level elsewhere
-(the idealization of Kuhn & Charalambides 1999 and of the geometric preprocessors,
-WiseTex and TexGen: Lomov et al. 2001, Sherburn 2007); in the orthogonal weaves the
-binders go through the thickness by arcs and vertical lines, in the gaps between the
-weft yarns.
+(the idealization of Kuhn & Charalambides 1999, Lomov et al. 2001 and Sherburn 2007); in
+the orthogonal weaves the binders go through the thickness by arcs and vertical lines, in
+the gaps between the weft yarns.
 
 * 2D weaves, by their interlacing matrix ``W`` (warp ``i`` over weft ``j`` where
   ``W[i mod R_y, j mod R_x]``): ``plain``; ``twill`` of ``pattern [n, m]`` (over ``n``

@@ -27,7 +27,7 @@ writer from the object and the suffix of the file.
   the grains, of the faces of the box and of their nodes; MED with h5py) and its studies
   of the apparent stiffness and conductivity of a conforming mesh, read back
   (`morphogen code-aster export|read`, `outputs.code_aster`;
-  [Code_Aster](#code-aster)).
+  [Code_Aster](#code_aster)).
 * OpenFOAM's meshes (`constant/polyMesh` of the voxels of some phases or of the
   tetrahedra of a conforming mesh, with the patches of the faces of the box, cyclic
   pairs and the walls) and its cases of the flow through the pores and of the diffusion

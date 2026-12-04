@@ -3,7 +3,7 @@
 The unknowns of a step are the fluctuation ``w`` of the displacement ``u = E x + w``
 (periodic, or zero on the boundary for kinematic conditions) and the components of the
 macroscopic strain ``E`` that are not prescribed: the macroscopic degrees of freedom of
-the periodic element of Z-set. Their equations are
+the periodic element. Their equations are
 
 * equilibrium, ``R_w = int B^T sigma dV = 0`` on the reduced unknowns of ``w``;
 * the macroscopic stress, ``R_E = int sigma dV - V Sigma = 0`` on the components of
@@ -1291,7 +1291,7 @@ def simulate_point(
 ) -> PathResult:
     """Response of one material point (homogeneous strain and stress) to a loading
     path: the components prescribed as stresses are solved for by Newton's method with
-    the consistent tangent (a material point simulator, as ``Zsim``). ``orientation``:
+    the consistent tangent (a material point simulator). ``orientation``:
     Bunge angles (degrees) of a crystal; ``kinematics``: ``"small"`` or ``"finite"``
     strains (the strain then holds the components of the upper triangular displacement
     gradient, the stress those of the first Piola-Kirchhoff stress). In finite strains,

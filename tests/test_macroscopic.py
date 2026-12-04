@@ -1,5 +1,5 @@
 """Macroscopic loadings: mixed strain/stress control (the macroscopic strain as unknowns
-dual to the stress, like the periodic element of Z-set), thermal expansion, and the
+dual to the stress, as in the periodic element), thermal expansion, and the
 post-processing of apparent properties."""
 
 import math

@@ -1,6 +1,6 @@
 """The tools of the tab Mechanics: the nonlinear homogenization of a morphology along a
 macroscopic loading path, by finite elements on the conforming mesh of its level set or by
-FFT on its voxels, in small or finite strains (the periodic element of Z-set: the
+FFT on its voxels, in small or finite strains (the periodic element: the
 macroscopic components prescribed as stresses are unknowns); its reduced model by the
 nonuniform transformation field analysis (NTFA; Michel & Suquet 2003, 2004) against the
 full field; a material point of a behaviour along a loading path, to calibrate its law;
@@ -2474,7 +2474,7 @@ def _comparison_rows(ref, red) -> list[dict]:
     "Material point",
     "One behaviour under a loading path at a material point (homogeneous strain and stress, "
     "no microstructure; the components prescribed as stresses solved for by Newton's "
-    "method, as Zsim does): its curves, with the points of a test to calibrate its law. "
+    "method): its curves, with the points of a test to calibrate its law. "
     "The behaviour joins the workspace (B), for the loading paths of morphologies, cracks "
     "and the inputs of other solvers.",
     [
@@ -2711,8 +2711,8 @@ def _test_reference(p: dict, start: dict):
     "The parameters of a von Mises, Hill or porous behaviour (yield stress, hardenings, "
     "viscosity, elastic constants, Hill's coefficients; the initial porosity, Gurson's q1, "
     "q2, the coalescence, "
-    "Rousselier's and the elliptic coefficients) identified on references, as Zopt does for "
-    "Zsim: the curves of runs of the workspace, each under its own path (the macroscopic "
+    "Rousselier's and the elliptic coefficients) identified on references: the curves of "
+    "runs of the workspace, each under its own path (the macroscopic "
     "responses of a morphology, to give it a macroscopic law: a porous morphology under "
     "several triaxialities, its Gurson model; material points), followed together (a "
     "tension and a cycle in shear tell the isotropic hardening from the kinematic one), or "

@@ -713,8 +713,8 @@ SEED_QUANTITIES = {"diameter": "equivalent diameter", "aspect_ratio": "ratio a/b
 
 
 def seed_figure(micro, comparison: dict | None = None, *, title: str | None = None):
-    """The grains of seeds against their seeds (the figures of the verification of
-    MicroStructPy, :meth:`~morphogen.models.seeded.SeededTessellation.seed_comparison`): for
+    """The grains of seeds against their seeds (the figures of
+    :meth:`~morphogen.models.seeded.SeededTessellation.seed_comparison`): for
     each quantity (the equivalent diameter, the ratios a/b and b/c — a/b alone in the
     plane), the distribution functions of the grains of each phase (solid), of their seeds
     (dotted) and the law of the seeds of the phase (thin, black); the angles between the

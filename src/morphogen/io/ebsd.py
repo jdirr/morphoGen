@@ -62,11 +62,10 @@ ANG_SYMMETRY = {43: "cubic", 23: "m-3", 62: "hexagonal", 6: "6/m", 42: "tetragon
 CTF_LAUE = {11: "cubic", 10: "m-3", 9: "hexagonal", 8: "6/m", 7: "trigonal", 6: "-3",
             5: "tetragonal", 4: "4/m", 3: "orthorhombic", 2: "monoclinic",
             1: "triclinic"}  # fmt: skip
-#: The settings of the axes of the orientations of an ``.ang`` file (numbered as by the
-#: reader of MTEX): the angle (degrees) about the third axis from them to the axes of
-#: the image of the map. The first axis of the orientations points down the image with
-#: the setting 1 (the usual one), up with the setting 2, to the right with the setting 3
-#: and to the left with the setting 4
+#: The settings of the axes of the orientations of an ``.ang`` file: the angle (degrees)
+#: about the third axis from them to the axes of the image of the map. The first axis of
+#: the orientations points down the image with the setting 1 (the usual one), up with the
+#: setting 2, to the right with the setting 3 and to the left with the setting 4
 ANG_SETTINGS = {1: 90.0, 2: -90.0, 3: 0.0, 4: 180.0}
 #: The axes in which the orientations of a map are read and written
 AXES = ("map", "file")

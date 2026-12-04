@@ -62,7 +62,7 @@ References: W. F. Brown, Micromagnetics (1963); A. Aharoni, Introduction to the 
 of Ferromagnetism (1996); E. C. Stoner, E. P. Wohlfarth, Phil. Trans. R. Soc. A 240
 (1948) 599; L. Exl, S. Bance, F. Reichel, T. Schrefl, H. P. Stimming, N. J. Mauser,
 J. Appl. Phys. 115 (2014) 17D118; A. Vansteenkiste, J. Leliaert, M. Dvornik, M. Helsen,
-F. Garcia-Sanchez, B. Van Waeyenberge, AIP Advances 4 (2014) 107133 (MuMax3); R. Becker,
+F. Garcia-Sanchez, B. Van Waeyenberge, AIP Advances 4 (2014) 107133; R. Becker,
 W. Döring, Ferromagnetismus (1939); S. Chikazumi, Physics of Ferromagnetism (1997); A. G.
 Khachaturyan, Theory of Structural Transformations in Solids (1983).
 """

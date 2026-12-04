@@ -198,8 +198,8 @@ def test_grains_follow_their_seeds():
 
 def test_crowded_seeds():
     """Elongated seeds jam the sequential addition: placed crowded, every seed has its
-    grain and the grains the volume of the seeds; left out, as MicroStructPy, their
-    volume goes to the grains of the others."""
+    grain and the grains the volume of the seeds; left out, their volume goes to the
+    grains of the others."""
     domain = mg.Domain.cube(4.0, periodic=True)
     common = {"diameter": 1.0, "aspect_ratio": Constant(3.0), "attempts": 2000}
     placed = SeededLaguerre(**common).generate(domain, seed=8)
