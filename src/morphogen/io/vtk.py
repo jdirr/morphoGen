@@ -529,6 +529,91 @@ def read_vtu(path) -> dict:
     }
 
 
+def write_vtp(path, points, triangles, point_data: dict | None = None, *,
+              compress: bool = True) -> Path:  # fmt: skip
+    """VTK XML PolyData of a surface of triangles (``points``: n x 3, ``triangles``: k x 3
+    indices), with ``point_data``: names mapped to arrays of one value (shape ``(n,)``) or
+    several components (shape ``(n, c)``) per point, the first the active scalars."""
+    points = np.ascontiguousarray(points, dtype=np.float64)
+    triangles = np.ascontiguousarray(triangles, dtype=np.int64)
+    if points.ndim != 2 or points.shape[1] != 3 or triangles.ndim != 2 or triangles.shape[1] != 3:
+        raise ValueError("write_vtp: points n x 3 and triangles k x 3")
+    arrays = [(None, "Float64", 3, points.ravel(), "Points")]
+    for name, values in (point_data or {}).items():
+        values = np.ascontiguousarray(values)
+        if values.dtype == np.bool_ or values.dtype.name not in _TO_VTK:
+            values = values.astype(np.int64 if values.dtype.kind in "biu" else np.float64)
+        if len(values) != len(points):
+            raise ValueError(f"write_vtp: {name} has {len(values)} values for {len(points)} points")
+        ncomp = 1 if values.ndim == 1 else int(values.shape[1])
+        arrays.append((name, _TO_VTK[values.dtype.name], ncomp, values.ravel(), "PointData"))
+    offsets = 3 * np.arange(1, len(triangles) + 1, dtype=np.int64)
+    arrays += [("connectivity", "Int64", 1, triangles.ravel(), "Polys"),
+               ("offsets", "Int64", 1, offsets, "Polys")]  # fmt: skip
+    xml = {"Points": [], "PointData": [], "Polys": []}
+    blocks, offset = [], 0
+    for name, vtype, ncomp, values, section in arrays:
+        raw = values.astype(values.dtype.newbyteorder("<"), copy=False).tobytes()
+        block = _encode_block(raw, compress)
+        named = f' Name="{name}"' if name is not None else ""
+        xml[section].append(
+            f'        <DataArray type="{vtype}"{named} NumberOfComponents="{ncomp}" '
+            f'format="appended" offset="{offset}"/>'
+        )
+        blocks.append(block)
+        offset += len(block)
+    scalars = f' Scalars="{next(iter(point_data))}"' if point_data else ""
+    compressor = ' compressor="vtkZLibDataCompressor"' if compress else ""
+    header = (
+        '<?xml version="1.0"?>\n'
+        f'<VTKFile type="PolyData" version="1.0" byte_order="LittleEndian" '
+        f'header_type="UInt64"{compressor}>\n'
+        "  <PolyData>\n"
+        f'    <Piece NumberOfPoints="{len(points)}" NumberOfVerts="0" NumberOfLines="0" '
+        f'NumberOfStrips="0" NumberOfPolys="{len(triangles)}">\n'
+        f"      <PointData{scalars}>\n" + "\n".join(xml["PointData"]) + "\n      </PointData>\n"
+        "      <Points>\n" + "\n".join(xml["Points"]) + "\n      </Points>\n"
+        "      <Polys>\n" + "\n".join(xml["Polys"]) + "\n      </Polys>\n"
+        "    </Piece>\n"
+        "  </PolyData>\n"
+        '  <AppendedData encoding="raw">\n   _'
+    )
+    path = Path(path)
+    with open(path, "wb") as f:
+        f.write(header.encode("ascii"))
+        for block in blocks:
+            f.write(block)
+        f.write(b"\n  </AppendedData>\n</VTKFile>\n")
+    return path
+
+
+def read_vtp(path) -> dict:
+    """Minimal reader of the surfaces of triangles written by :func:`write_vtp`:
+    ``points``, ``triangles`` and ``point_data``."""
+    root, appended, encoding, header, compressed = _read_xml_arrays(Path(path))
+    piece = root.find("PolyData").find("Piece")
+    n_points = int(piece.get("NumberOfPoints"))
+    n_polys = int(piece.get("NumberOfPolys"))
+
+    def values(el, count):
+        return _array_values(el, count, appended, encoding, header, compressed)
+
+    pts = values(piece.find("Points").find("DataArray"), n_points).reshape(n_points, 3)
+    polys = {el.get("Name"): el for el in piece.find("Polys").findall("DataArray")}
+    offsets = values(polys["offsets"], n_polys)
+    conn = values(polys["connectivity"], int(offsets[-1]) if n_polys else 0)
+    if n_polys and not np.all(np.diff(np.concatenate([[0], offsets])) == 3):
+        raise ValueError(f"{path}: polygons that are not triangles")
+    data = {}
+    node = piece.find("PointData")
+    if node is not None:
+        for el in node.findall("DataArray"):
+            v = values(el, n_points)
+            ncomp = int(el.get("NumberOfComponents", "1"))
+            data[el.get("Name")] = v.reshape(n_points, ncomp) if ncomp > 1 else v
+    return {"points": pts, "triangles": conn.reshape(n_polys, 3), "point_data": data}
+
+
 #: The number of nodes of the cell types of the legacy files (VTK's numbers)
 _CELL_NODES = {1: 1, 3: 2, 5: 3, 9: 4, 10: 4, 12: 8, 13: 6, 14: 5, 22: 6, 23: 8, 24: 10, 25: 20}
 
