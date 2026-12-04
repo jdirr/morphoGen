@@ -1,0 +1,56 @@
+# Temporary diagnostic of the defects test on Windows (to be removed with .github/diag).
+name: Diagnostic (temporary)
+
+on:
+  push:
+    branches: [ccr-a75b3801-klmlgw]
+    paths: [".github/diag/**", ".github/workflows/diag-defects.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    name: diag (${{ matrix.os }}, ${{ matrix.n }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, n: 1 }
+          - { os: windows-latest, n: 2 }
+          - { os: windows-latest, n: 3 }
+          - { os: windows-latest, n: 4 }
+          - { os: ubuntu-latest, n: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Build and install the wheel
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel
+          python -m pip install "$(ls dist/*.whl)[test]"
+      - name: The processor
+        shell: pwsh
+        run: |
+          if ($IsWindows) { Get-CimInstance Win32_Processor | Select-Object Name, NumberOfLogicalProcessors | Format-List }
+          else { lscpu | Select-String "Model name" }
+      - name: Diagnostic, fresh
+        shell: bash
+        run: python -I .github/diag/defects_overlap.py diag1.npz
+      - name: Diagnostic, from the cache of Numba
+        shell: bash
+        run: python -I .github/diag/defects_overlap.py diag2.npz
+      - name: The test file alone
+        if: always()
+        shell: bash
+        run: cd tests && python -m pytest -q -p no:cacheprovider --rootdir .. -c ../pyproject.toml test_defects.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-${{ matrix.os }}-${{ matrix.n }}
+          path: diag*.npz
+          retention-days: 3
