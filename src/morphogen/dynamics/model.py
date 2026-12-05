@@ -133,11 +133,14 @@ class UnitSystem:
 
 @dataclass(frozen=True)
 class JohnsonCook:
-    """The yield stress of Johnson and Cook, ``(a + b p^n) (1 + c ln(ṗ / ṗ0))`` (p the
-    plastic strain), Radioss's LAW2 without its terms of temperature: ``a`` the yield
-    stress, ``b`` and ``n`` the hardening, ``c`` the sensitivity to the strain rate above
-    the reference rate ``rate`` (ṗ0, in 1 / time), ``max_stress`` a cap of the yield
-    stress (none by default)."""
+    """The yield stress of Johnson and Cook, ``(a + b p^n) (1 + c ln(ṗ / ṗ0)) (1 - T*^m)``
+    (p the plastic strain), Radioss's LAW2: ``a`` the yield stress, ``b`` and ``n`` the
+    hardening, ``c`` the sensitivity to the strain rate above the reference rate ``rate``
+    (ṗ0, in 1 / time), ``max_stress`` a cap of the yield stress (none by default); the
+    softening by the temperature, of the exponent ``m``, the homologous temperature ``T* =
+    (T - T_r) / (T_melt - T_r)`` between the ``room`` temperature and the ``melting`` point
+    (K), the temperature rising with the heat capacity per unit volume ``heat_capacity``
+    (ρ c_p, in stress / K); none without ``m``."""
 
     a: float
     b: float = 0.0
@@ -145,6 +148,10 @@ class JohnsonCook:
     c: float = 0.0
     rate: float = 1.0
     max_stress: float | None = None
+    m: float | None = None
+    melting: float | None = None
+    room: float = 293.15
+    heat_capacity: float | None = None
 
     def __post_init__(self) -> None:
         values = {"a": self.a, "b": self.b, "n": self.n, "c": self.c, "rate": self.rate}
@@ -162,32 +169,91 @@ class JohnsonCook:
             if not float(self.max_stress) > self.a:
                 raise ValueError("johnson_cook: max_stress above a")
             object.__setattr__(self, "max_stress", float(self.max_stress))
+        if (self.m is None) != (self.melting is None):
+            raise ValueError("johnson_cook: the softening by the temperature needs m and the "
+                             "melting point (or neither)")  # fmt: skip
+        object.__setattr__(self, "room", float(self.room))
+        if self.m is not None:
+            m, melting = float(self.m), float(self.melting)
+            if not (math.isfinite(m) and m > 0.0):
+                raise ValueError("johnson_cook: m > 0")
+            if not melting > self.room > 0.0:
+                raise ValueError("johnson_cook: a melting point above the room temperature, "
+                                 "both in kelvins")  # fmt: skip
+            object.__setattr__(self, "m", m)
+            object.__setattr__(self, "melting", melting)
+        if self.heat_capacity is not None:
+            if self.m is None:
+                raise ValueError("johnson_cook: the heat capacity heats a law that softens "
+                                 "with the temperature (m)")  # fmt: skip
+            rho_c = float(self.heat_capacity)
+            if not (math.isfinite(rho_c) and rho_c > 0.0):
+                raise ValueError("johnson_cook: a heat capacity per unit volume > 0")
+            object.__setattr__(self, "heat_capacity", rho_c)
 
-    def yield_stress(self, strain, rate: float = 0.0) -> np.ndarray:
-        """The yield stress at the plastic strains ``strain`` and the strain rate."""
+    def yield_stress(self, strain, rate: float = 0.0, temperature: float | None = None):
+        """The yield stress at the plastic strains ``strain``, the strain rate and the
+        ``temperature`` (K; None: the room temperature)."""
         p = np.asarray(strain, dtype=float)
         out = self.a + self.b * p**self.n
         if self.c > 0.0 and rate > self.rate:
             out = out * (1.0 + self.c * math.log(rate / self.rate))
+        if self.m is not None and temperature is not None:
+            star = min(max((temperature - self.room) / (self.melting - self.room), 0.0), 1.0)
+            out = out * (1.0 - star**self.m)
         if self.max_stress is not None:
             out = np.minimum(out, self.max_stress)
         return out
 
+    def to_config(self) -> dict:
+        out: dict = {"a": self.a, "b": self.b, "n": self.n, "c": self.c, "rate": self.rate}
+        for name in ("max_stress", "m", "melting", "heat_capacity"):
+            if getattr(self, name) is not None:
+                out[name] = getattr(self, name)
+        if self.room != 293.15:
+            out["room"] = self.room
+        return out
+
     @classmethod
     def from_config(cls, spec) -> JohnsonCook:
-        """``{a, b, n, c, rate, max_stress}`` (aliases A, B, C, ``reference_rate``)."""
+        """``{a, b, n, c, rate, max_stress, m, melting, room, heat_capacity}`` (aliases A, B,
+        C, ``reference_rate``, ``T_melt``, ``T_r``, ``rho_cp``)."""
         if isinstance(spec, JohnsonCook):
             return spec
         if not isinstance(spec, dict):
             raise ValueError("johnson_cook: a mapping {a, b, n, c, rate}")
-        aliases = {"A": "a", "B": "b", "C": "c", "N": "n", "reference_rate": "rate"}
+        aliases = {"A": "a", "B": "b", "C": "c", "N": "n", "reference_rate": "rate",
+                   "T_melt": "melting", "T_r": "room", "rho_cp": "heat_capacity"}  # fmt: skip
         spec = {aliases.get(k, k): v for k, v in spec.items()}
-        unknown = sorted(set(spec) - {"a", "b", "n", "c", "rate", "max_stress"})
+        known = {"a", "b", "n", "c", "rate", "max_stress", "m", "melting", "room",
+                 "heat_capacity"}  # fmt: skip
+        unknown = sorted(set(spec) - known)
         if unknown:
             raise ValueError(f"johnson_cook: unknown keys {unknown}")
         if "a" not in spec:
             raise ValueError("johnson_cook: a, the yield stress")
         return cls(**spec)
+
+    @classmethod
+    def from_flow_stress(cls, flow) -> JohnsonCook:
+        """The law of a :class:`~morphogen.homogenization.flow_stress.FlowStress` of Johnson
+        and Cook. Radioss heats a point by all its internal energy: the heat capacity is
+        divided by the share of the plastic work that heats (Taylor and Quinney's), which
+        gives the same heating; a point starts at the room temperature, and the failure of
+        Johnson and Cook is not written (``failure_strain`` is)."""
+        if flow.law != "johnson_cook":
+            raise ValueError(f"flow_stress: the law {flow.law} is not written for OpenRadioss "
+                             "(johnson_cook is, as LAW2)")  # fmt: skip
+        if flow.failure is not None:
+            raise ValueError("flow_stress: the failure of Johnson and Cook is not written for "
+                             "OpenRadioss (failure_strain is)")  # fmt: skip
+        if flow.temperature is not None and flow.temperature != flow.room:
+            raise ValueError("flow_stress: OpenRadioss starts at the room temperature (room), "
+                             f"not at {flow.temperature} K")  # fmt: skip
+        heats = flow.m is not None and flow.heating > 0.0
+        return cls(flow.A, flow.B, flow.n, flow.C, flow.reference_rate, m=flow.m,
+                   melting=flow.melting, room=flow.room,
+                   heat_capacity=1.0 / flow.heating if heats else None)  # fmt: skip
 
 
 #: The strain rates (in 1 / time) of the yield curves of a viscoplastic material (Norton's
@@ -295,10 +361,7 @@ class ExplicitMaterial:
         if self.plasticity is not None:
             out["plasticity"] = self.plasticity.to_config()
         if self.johnson_cook is not None:
-            jc = self.johnson_cook
-            out["johnson_cook"] = {"a": jc.a, "b": jc.b, "n": jc.n, "c": jc.c, "rate": jc.rate}
-            if jc.max_stress is not None:
-                out["johnson_cook"]["max_stress"] = jc.max_stress
+            out["johnson_cook"] = self.johnson_cook.to_config()
         if self.failure_strain is not None:
             out["failure_strain"] = self.failure_strain
         return out
@@ -311,8 +374,10 @@ class ExplicitMaterial:
         (:meth:`~morphogen.homogenization.Material.from_config`: ``young`` and ``poisson``
         or ``bulk`` and ``shear``, ``density``, ``plasticity``; or a material of the library
         of materials by its name, its values in ``units``, the :class:`UnitSystem` of the
-        run, Mg mm s by default: :func:`library_units`), ``johnson_cook``
-        (:meth:`JohnsonCook.from_config`) and ``failure_strain``; ``"void"`` (or a void
+        run, Mg mm s by default: :func:`library_units`), its ``flow_stress`` of Johnson and
+        Cook (:class:`~morphogen.homogenization.flow_stress.FlowStress`, with its
+        temperatures), ``johnson_cook`` (:meth:`JohnsonCook.from_config`) and
+        ``failure_strain``; ``"void"`` (or a void
         material) gives None. ``density``: the density of a material that gives none.
         Its thermal properties are not used."""
         from morphogen.homogenization.materials import Material
@@ -330,6 +395,10 @@ class ExplicitMaterial:
             if extra:
                 raise ValueError("a void has no plastic law nor failure")
             return None
+        if material.flow_stress is not None:  # Johnson and Cook's, as LAW2
+            if "johnson_cook" in extra:
+                raise ValueError("give flow_stress or johnson_cook, not both")
+            extra["johnson_cook"] = JohnsonCook.from_flow_stress(material.flow_stress)
         if material.young is None:
             raise ValueError(
                 "explicit dynamics: isotropic elasticity (young and poisson, or bulk and shear)"

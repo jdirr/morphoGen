@@ -1182,9 +1182,11 @@ morphogen.dynamics.model.ExplicitMaterial.rates(self)
 morphogen.dynamics.model.ExplicitMaterial.to_config(self)
 morphogen.dynamics.model.ExplicitMaterial.wave_speed
 morphogen.dynamics.model.ExplicitMaterial.yield_curve(self, strains=None, rate=0.0)
-morphogen.dynamics.model.JohnsonCook(a, b=0.0, n=1.0, c=0.0, rate=1.0, max_stress=None)
+morphogen.dynamics.model.JohnsonCook(a, b=0.0, n=1.0, c=0.0, rate=1.0, max_stress=None, m=None, melting=None, room=293.15, heat_capacity=None)
 morphogen.dynamics.model.JohnsonCook.from_config(cls, spec)
-morphogen.dynamics.model.JohnsonCook.yield_stress(self, strain, rate=0.0)
+morphogen.dynamics.model.JohnsonCook.from_flow_stress(cls, flow)
+morphogen.dynamics.model.JohnsonCook.to_config(self)
+morphogen.dynamics.model.JohnsonCook.yield_stress(self, strain, rate=0.0, temperature=None)
 morphogen.dynamics.model.LENGTH_UNITS
 morphogen.dynamics.model.LOADINGS
 morphogen.dynamics.model.MASS_UNITS
@@ -2110,6 +2112,24 @@ morphogen.homogenization.flow.StokesFlow(direction, velocity, porosity, steps, e
 morphogen.homogenization.flow.permeability_tensor(image, materials=None, *, pores=None, axes=(0, 1, 2), **options)
 morphogen.homogenization.flow.pore_mask(image, materials=None, pores=None)
 morphogen.homogenization.flow.stokes_flow(image, direction, *, materials=None, pores=None, tol=0.0001, max_steps=None, relaxation=4.0, fields=False)
+morphogen.homogenization.flow_stress.COMMON
+morphogen.homogenization.flow_stress.FAILURE
+morphogen.homogenization.flow_stress.FLOW_LAWS
+morphogen.homogenization.flow_stress.FlowStress(law, A=None, B=0.0, n=None, C=0.0, m=None, reference_rate=1.0, melting=None, room=293.15, structure=None, C0=0.0, C1=0.0, C2=0.0, C3=0.0, C4=0.0, C5=0.0, D=None, q=None, K=None, e0=None, S=None, b=None, temperature=None, heat_capacity=None, taylor_quinney=0.9, failure=None, residual=1e-06)
+morphogen.homogenization.flow_stress.FlowStress.failure_strain(self, triaxiality, rate=None, temperature=None)
+morphogen.homogenization.flow_stress.FlowStress.flow(self, p, rate, temp)
+morphogen.homogenization.flow_stress.FlowStress.from_config(cls, spec)
+morphogen.homogenization.flow_stress.FlowStress.heating
+morphogen.homogenization.flow_stress.FlowStress.homologous(self, temperature)
+morphogen.homogenization.flow_stress.FlowStress.initial_temperature
+morphogen.homogenization.flow_stress.FlowStress.law_of(self, bulk, shear)
+morphogen.homogenization.flow_stress.FlowStress.to_config(self)
+morphogen.homogenization.flow_stress.FlowStress.yield_stress(self, strain, rate=None, temperature=None)
+morphogen.homogenization.flow_stress.LAW_PARAMETERS
+morphogen.homogenization.flow_stress.N_STATE
+morphogen.homogenization.flow_stress.ROOM
+morphogen.homogenization.flow_stress.STRESSES
+morphogen.homogenization.flow_stress.STRUCTURES
 morphogen.homogenization.frames.CUBIC_GENERATORS
 morphogen.homogenization.frames.FLEXIBLE_LIMIT
 morphogen.homogenization.frames.Frame(nodes, beams, shifts, lattice, axial, bending, centre, generators, area=None, shear=None, rigid=None)
@@ -2332,7 +2352,7 @@ morphogen.homogenization.magnetoelastic.field_stiffening(mesh, materials, applie
 morphogen.homogenization.magnetoelastic.magnetoelastic_laminate(materials, fractions, gradient, field, *, normal=2, vacuum=1.2566370614359173e-06, tol=1e-14)
 morphogen.homogenization.magnetoelastic.magnetoelastic_response(mesh, materials, gradients, fields, *, stresses=None, inductions=None, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
 morphogen.homogenization.magnetoelastic.magnetostriction(mesh, materials, applied, *, specimen='rod', axis=2, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
-morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None)
+morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None, flow_stress=None)
 morphogen.homogenization.materials.Material.analytic
 morphogen.homogenization.materials.Material.anisotropic(cls, stiffness=None, *, conductivity=None, expansion=None)
 morphogen.homogenization.materials.Material.bulk

@@ -351,6 +351,8 @@ class LearnedPoints:
             state[:, _STATE : _STATE + n_state] = h
             if hasattr(law.model, "scalar"):  # the variable p of the outputs (a damage)
                 state[:, STATE_P] = law.model.scalar(h)
+            if hasattr(law.model, "plastic_strain"):  # the plastic strain of the outputs
+                state[:, :STATE_P] = law.model.plastic_strain(h)
             new[local] = state
         return failed
 

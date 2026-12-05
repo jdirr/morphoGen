@@ -110,12 +110,19 @@ What changed from one version of morphoGen to the next, newest first.
   Platonic solids in a layer of identical, interlocked blocks: dodecahedra and icosahedra
   join the tetrahedra, cubes and octahedra, with their contacts and shares in closed form.
   The template `interlocked_icosahedra` shows a layer of icosahedra.
+* Metals take [flow stresses](docs/behaviours.md#flow-stresses-at-high-rates-and-temperatures)
+  for impacts and fast forming: the laws of Johnson–Cook, Zerilli–Armstrong,
+  Cowper–Symonds, Ludwik, Swift and Hockett–Sherby, of the plastic strain, its rate and the
+  temperature, with the adiabatic heating of the plastic work and the failure of Johnson
+  and Cook, at a material point, on meshes and on voxels, in small and finite strains.
+* The Johnson–Cook law of [explicit dynamics](docs/dynamics.md) (OpenRadioss's LAW2)
+  softens with the temperature that its plastic work raises, and a `flow_stress` of
+  Johnson and Cook is written as LAW2.
 
 ### Changed
 
 * The template `platonic_solids` is now an interlocked layer of identical dodecahedra; the
   random packing of the five Platonic solids it was is the template `platonic_packing`.
-
 * `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,
   slices, toolpath); `read_3mf_bodies` returns its bodies as `read_3mf` did.
 * The specification, the change log, the architecture notes and the README are rewritten

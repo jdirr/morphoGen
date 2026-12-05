@@ -67,7 +67,7 @@ TRANSPORT_LAWS = {
 #: The physics of the linear problems: elasticity and the transport phenomena
 PHYSICS = ("elastic", *TRANSPORT)
 #: The behaviours of :mod:`morphogen.homogenization.laws` of a material
-_ANALYTIC = ("viscoelasticity", "hyperelasticity", "damage")
+_ANALYTIC = ("viscoelasticity", "hyperelasticity", "damage", "flow_stress")
 
 
 def transport_physics(physics: str) -> bool:
@@ -265,7 +265,9 @@ class Material:
     material one of the behaviours of :mod:`morphogen.homogenization.laws` along loading
     paths (a viscoelasticity and a hyperelasticity together: finite viscoelasticity; a
     ``damage`` of Lemaitre or of Kachanov goes with a ``plasticity``, whose effective
-    stress it degrades).
+    stress it degrades), and ``flow_stress`` the plasticity of a metal whose yield stress
+    depends on the plastic strain, its rate and the temperature (Johnson and Cook,
+    Zerilli and Armstrong...: :mod:`morphogen.homogenization.flow_stress`).
     ``plasticity`` (isotropic materials) makes it yield along
     loading paths, ``porous_plasticity`` (isotropic materials) makes it a porous plastic
     material, ``crystal_plasticity`` makes it slip on the systems of its lattice,
@@ -307,6 +309,7 @@ class Material:
     swelling: float | tuple | None = None
     magnetization: object | None = None
     ferromagnet: object | None = None
+    flow_stress: object | None = None
 
     def __post_init__(self) -> None:
         if self.hyperelasticity is not None and self.young is None and not self.void:
@@ -486,22 +489,25 @@ class Material:
         if not given:
             return
         from morphogen.homogenization import laws
+        from morphogen.homogenization.flow_stress import FlowStress
 
         read = {"viscoelasticity": laws.Viscoelasticity.from_config,
                 "hyperelasticity": laws.Hyperelasticity.from_config,
-                "damage": laws.damage_from_config}  # fmt: skip
+                "damage": laws.damage_from_config,
+                "flow_stress": FlowStress.from_config}  # fmt: skip
         for name in given:
             object.__setattr__(self, name, read[name](getattr(self, name)))
         # a damage of Lemaitre or of Kachanov is that of the plasticity of the material
         coupled = isinstance(self.damage, laws.DuctileDamage)
         others = (None if coupled else self.plasticity, self.crystal_plasticity, self.mfront,
                   self.porous_plasticity, self.learned)  # fmt: skip
-        if any(b is not None for b in others) or ("damage" in given and len(given) > 1):
+        alone = ("damage" in given or "flow_stress" in given) and len(given) > 1
+        if any(b is not None for b in others) or alone:
             raise ValueError(
                 "give one behaviour: plasticity, porous_plasticity, crystal_plasticity, "
-                "mfront, learned, damage, or viscoelasticity and hyperelasticity (alone or "
-                "together); a damage of Lemaitre or of Kachanov (damage.law) goes with a "
-                "plasticity"
+                "mfront, learned, damage, flow_stress, or viscoelasticity and hyperelasticity "
+                "(alone or together); a damage of Lemaitre or of Kachanov (damage.law) goes "
+                "with a plasticity"
             )
         if self.young is None:
             raise ValueError(f"{given[0]}: an isotropic elastic material (young and poisson)")
@@ -641,7 +647,8 @@ class Material:
     @property
     def analytic(self) -> bool:
         """Whether the material has a behaviour of :mod:`morphogen.homogenization.laws`
-        (viscoelasticity, hyperelasticity, damage)."""
+        (viscoelasticity, hyperelasticity, damage) or a flow stress
+        (:mod:`morphogen.homogenization.flow_stress`)."""
         return any(getattr(self, name) is not None for name in _ANALYTIC)
 
     @property
@@ -840,7 +847,8 @@ class Material:
         principal values or a 3 x 3 tensor, in the axes of the crystal); and
         ``expansion``, the thermal expansion (likewise), ``swelling``, the strain of a unit
         content of an absorbed species (likewise), ``density``, ``plasticity``
-        (:meth:`~morphogen.homogenization.behaviours.Plasticity.from_config`),
+        (:meth:`~morphogen.homogenization.behaviours.Plasticity.from_config`), ``flow_stress``
+        (:meth:`~morphogen.homogenization.flow_stress.FlowStress.from_config`),
         ``porous_plasticity`` (:meth:`~morphogen.homogenization.porous.PorousPlasticity.
         from_config`), ``crystal_plasticity`` (:meth:`~morphogen.homogenization.crystal.
         CrystalPlasticity.from_config`), ``mfront`` (:meth:`~morphogen.homogenization.mfront.

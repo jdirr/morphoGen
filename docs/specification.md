@@ -288,6 +288,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H66 | Flow through packed beds: permeability against Kozeny-Carman, channelling, Darcy's flow rate, extraction of solubles | S | Done |
 | FR-H67 | Fracture of plane sections in bending by the phase-field cohesive zone model, with the closed forms of notched beams | S | Done |
 | FR-H68 | Linear static analysis of CAD parts with the homogenized stiffness of an architecture, its local stresses and exports to finite element codes | S | Done |
+| FR-H69 | Flow stresses of metals at high rates and temperatures (Johnson–Cook, Zerilli–Armstrong, Cowper–Symonds and others), with adiabatic heating and the failure of Johnson and Cook, written for explicit dynamics | S | Done |
 
 ### 4.6 Automata, design and optimization
 

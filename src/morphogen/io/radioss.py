@@ -227,7 +227,10 @@ def _material_cards(
             " ICC   Fsmooth               F_cut               Chard",
             _f(jc.c) + _f(jc.rate if jc.c > 0 else 0.0) + _i(0) + _i(0) + _f(0.0) + _f(0.0),
             "#                  m              T_melt              rhoC_p                 T_r",
-            _f(0.0) * 4,
+            _f(jc.m or 0.0)
+            + _f(jc.melting or 0.0)
+            + _f(jc.heat_capacity or 0.0)
+            + _f(jc.room if jc.m is not None else 0.0),
         ]
         return lines, functs, funct_start
     rates = material.rates()

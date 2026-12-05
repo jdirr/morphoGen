@@ -1993,6 +1993,8 @@ class _Logarithmic:
         self.thermal = law.thermal
         if hasattr(law, "scalar"):
             self.scalar = law.scalar
+        if hasattr(law, "plastic_strain"):
+            self.plastic_strain = law.plastic_strain
 
     def step(self, e_new, e_old, h_old, dt, dtemp: float = 0.0):
         from morphogen.learning.logarithmic import _measures, _pullback
@@ -2016,23 +2018,28 @@ class _Spec:
 
 
 def analytic(material) -> bool:
-    """Whether a material has a behaviour of this module."""
+    """Whether a material has a behaviour of this module, or a flow stress
+    (:mod:`morphogen.homogenization.flow_stress`)."""
     return (
         material.viscoelasticity is not None
         or material.hyperelasticity is not None
         or material.damage is not None
+        or material.flow_stress is not None
     )
 
 
 def analytic_model(material, *, finite: bool):
     """The law of the points of a material with a ``viscoelasticity``, a
-    ``hyperelasticity`` or a ``damage``, in small strains or (``finite``) for the
-    Green-Lagrange strain and the second Piola-Kirchhoff stress: a step ``(strain at the
-    end, strain and state at the start, time step, change of temperature) -> (stress,
-    tangent, state)`` of all the points at once."""
+    ``hyperelasticity``, a ``damage`` or a ``flow_stress``, in small strains or
+    (``finite``) for the Green-Lagrange strain and the second Piola-Kirchhoff stress: a
+    step ``(strain at the end, strain and state at the start, time step, change of
+    temperature) -> (stress, tangent, state)`` of all the points at once."""
     bulk, shear = material.moduli()
     young, poisson = material.young, material.poisson
     lam = bulk - 2.0 * shear / 3.0
+    if material.flow_stress is not None:  # in the logarithmic strains of finite strains
+        law = material.flow_stress.law_of(bulk, shear)
+        return _Logarithmic(law) if finite else law
     visco, hyper, damage = material.viscoelasticity, material.hyperelasticity, material.damage
     if hyper is not None:
         if finite:

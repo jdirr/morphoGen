@@ -4824,7 +4824,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--materials",
         help="export: YAML/JSON file of the materials of the phases "
-        "(young, poisson, density, plasticity, johnson_cook, failure_strain; 'void')",
+        "(young, poisson, density, plasticity, johnson_cook or flow_stress, failure_strain; "
+        "'void')",
     )
     p.add_argument("--density", type=float, help="export: density of the materials that give none")
     p.add_argument(

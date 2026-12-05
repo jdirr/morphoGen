@@ -7,7 +7,8 @@ finite element solver (AGPL-3.0; run as a separate program, installed from its
 releases by `morphogen radioss install`, see [Installation](installation.md#optional-components)): its voxels as stabilized 8-node bricks or a
 conforming mesh of its level set as tetrahedra, its phases elastic, von Mises
 elastoplastic (the linear, Voce and Norton hardenings of morphoGen tabulated in LAW36)
-or Johnson–Cook (LAW2), with failure by element deletion, the self contact of its
+or Johnson–Cook (LAW2, softened by the temperature that its plastic work raises: the
+`flow_stress` of morphoGen's behaviours), with failure by element deletion, the self contact of its
 folding struts and closing cells (TYPE24), its faces held and driven after a smooth
 start, or the whole thrown against a rigid wall; its nominal stress–strain curves at
 both faces (their gap telling a quasi-static test from a dynamic one), energies, peak
