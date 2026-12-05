@@ -1166,6 +1166,18 @@ morphogen.dynamics: write_tables
 morphogen.dynamics.ExplicitTest(inputs, run=None, result=None)
 morphogen.dynamics.ExplicitTest.directory
 morphogen.dynamics.explicit_test(micro, materials, loading, directory, *, mesh='voxels', resolution=24, element_size=None, order=1, units=None, density=None, name=None, frames=50, history=1000, time_step=None, length_scale=1.0, run=True, threads=None, mpi=None, installation=None, progress=None, phase_names=None)
+morphogen.dynamics.armour.areal_density(layers, densities=None, *, axis=2, unit=None)
+morphogen.dynamics.armour.critical_velocity(failure_strain, wave_speed)
+morphogen.dynamics.armour.cunniff_velocity(strength, failure_strain, modulus, density)
+morphogen.dynamics.armour.impact_stress(velocity, z_projectile, z_target)
+morphogen.dynamics.armour.impedance(modulus, density, poisson=0.0, *, wave='plate')
+morphogen.dynamics.armour.residual_velocity(velocity, ballistic_limit, *, a=1.0, p=2.0, plug_ratio=None)
+morphogen.dynamics.armour.smith_strain(velocity, wave_speed)
+morphogen.dynamics.armour.smith_velocity(strain, wave_speed)
+morphogen.dynamics.armour.transmission(z1, z2)
+morphogen.dynamics.armour.transmitted_stresses(impedances, stress=1.0)
+morphogen.dynamics.armour.transverse_wave_speed(strain, wave_speed)
+morphogen.dynamics.armour.wave_speed(modulus, density, poisson=0.0, *, wave='plate')
 morphogen.dynamics.model.AXES
 morphogen.dynamics.model.CURVE_STRAINS
 morphogen.dynamics.model.ExplicitLoading(kind='compression', axis=2, strain=0.2, strain_rate=100.0, shear_axis=None, velocity=0.0, duration=None, ramp=0.05, lateral='fixed', contact=True, friction=0.0)
@@ -4492,6 +4504,8 @@ morphogen.models: Reconstruction
 morphogen.models: RemodelledBone
 morphogen.models: RopeStructure
 morphogen.models: RotatingUnits
+morphogen.models: Sandwich
+morphogen.models: SandwichStructure
 morphogen.models: ScaleRichBeams
 morphogen.models: ScaleRichNetwork
 morphogen.models: ScaleRichPlates
@@ -5935,6 +5949,33 @@ morphogen.models.remodelling.deposition_probability(rule, s, constants)
 morphogen.models.remodelling.mineral_content(age, primary=17.5, primary_time=3.0, rate=1.23, secondary_time=16.5)
 morphogen.models.remodelling.random_bmdd(calcium, turnover=4.0, primary=17.5, rate=1.23, secondary_time=16.5)
 morphogen.models.remodelling.resorption_probability(rule, s, constants)
+morphogen.models.sandwich.FABRICS
+morphogen.models.sandwich.FELT_GIRDLE
+morphogen.models.sandwich.FIBRE_LENGTH
+morphogen.models.sandwich.KEYS
+morphogen.models.sandwich.KINDS
+morphogen.models.sandwich.Sandwich(layers=(), axis=2, offset=0.0, outside=0)
+morphogen.models.sandwich.Sandwich.active_phases(self)
+morphogen.models.sandwich.Sandwich.expected_count(self, domain)
+morphogen.models.sandwich.Sandwich.generate(self, domain, seed=None)
+morphogen.models.sandwich.Sandwich.layer_model(self, i, domain=None)
+morphogen.models.sandwich.Sandwich.theory(self, domain=None)
+morphogen.models.sandwich.Sandwich.thickness
+morphogen.models.sandwich.SandwichStructure(domain, axis, layers, parts=None, outside=0, **kwargs)
+morphogen.models.sandwich.SandwichStructure.contains(self, points)
+morphogen.models.sandwich.SandwichStructure.implicit_phases(self)
+morphogen.models.sandwich.SandwichStructure.layer_at(self, points)
+morphogen.models.sandwich.SandwichStructure.layer_bounds(self)
+morphogen.models.sandwich.SandwichStructure.n_layers
+morphogen.models.sandwich.SandwichStructure.phase_names
+morphogen.models.sandwich.SandwichStructure.phases_at(self, points)
+morphogen.models.sandwich.SandwichStructure.plane_axes
+morphogen.models.sandwich.SandwichStructure.summary(self)
+morphogen.models.sandwich.SandwichStructure.thickness
+morphogen.models.sandwich.SandwichStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.sandwich.TILINGS
+morphogen.models.sandwich.fabric_config(fabric, axis, edge, **parameters)
+morphogen.models.sandwich.tile_fraction(tile_size, joint)
 morphogen.models.scale_rich.DENSITY_TOL
 morphogen.models.scale_rich.Growth(nucleation, angle, thickness, ends, neighbours, body_offsets, body_vertices, cell_offsets, cell_vertices, cell_faces, jammed=False, attempts=0)
 morphogen.models.scale_rich.Growth.bodies(self)

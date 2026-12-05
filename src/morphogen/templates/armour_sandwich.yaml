@@ -1,0 +1,51 @@
+# A hybrid armour: a sandwich of six layers stacked along z, from the back face up. A
+# nonwoven felt of aramid catches the spall (curved fibres, mostly in its plane), behind
+# two plies of a plain weave of aramid that stop what passes by the tension of their
+# yarns; an octet-truss core of aluminium crushes and spreads the load; an aluminium plate
+# carries the strike face, square tiles of alumina bonded to it by a polyurethane layer
+# that also fills the joints between the tiles. The materials are phases shared by the
+# layers that use them (phase), the voids of the felt, the fabric and the core phase 0.
+# The tiles fill ((s - g) / s)^2 = 86 % of their layer; the theory gives the share of each
+# phase in the stack, and morphogen.dynamics.armour its areal density and the closed forms
+# of an impact on its layers (impedances, transmitted stresses, the critical velocity of
+# the yarns).
+model:
+  type: sandwich
+  axis: 2
+  layers:
+    - {name: felt, fabric: felt, thickness: 1.5, phase: 4, radius: 0.1, volume_fraction: 0.2}
+    - name: woven aramid
+      fabric: woven                  # plies of a plain weave (woven_3d: an orthogonal 3D weave)
+      thickness: 1.0
+      phase: 4
+      layers: 2
+      warp_spacing: 1.0
+      yarn_width: 0.9
+      yarn_thickness: 0.2
+    - name: octet core
+      model: {type: strut_lattice, cell: octet, cell_size: 2.0, volume_fraction: 0.15}
+      thickness: 2.0                 # one cell: whole cells along the thickness too
+      phase: 3
+    - {name: aluminium plate, thickness: 1.0, phase: 3}
+    - {name: adhesive, thickness: 0.3, phase: 2}
+    - name: alumina tiles
+      tiles: square                  # or hexagonal: tile_size across flats
+      tile_size: 4.0
+      joint: 0.3
+      offset: [2.0, 2.0]             # the faces of the box through the middles of tiles
+      thickness: 2.5
+      phase: 1
+      matrix: 2                      # the joints: the adhesive
+domain:
+  size: [8.0, 8.0, 8.3]              # whole tiles and repeats of the weave; the stack 8.3 mm
+  periodic: true
+  unit: mm
+seed: 1
+voxels:
+  voxel_size: 0.05
+outputs:
+  directory: out/armour_sandwich
+  name: armour
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction]

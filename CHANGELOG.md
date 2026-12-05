@@ -126,6 +126,17 @@ What changed from one version of morphoGen to the next, newest first.
 * The roughness of the steps of the layers of a surface (`stair_step_roughness`,
   `surface_roughness`) and the tracks of a wall of directed energy deposition
   (`deposited_wall`).
+* The model [`sandwich`](docs/models.md#multi-material-sandwiches) stacks the layers of
+  multi-material armour along an axis: plates of metal, ceramic or adhesive, square or
+  hexagonal tiles with their joints, layers of any model (honeycombs, lattices, TPMS,
+  foams) and fibrous media (nonwoven felts, chopped strand mats, 2D and 3D weaves), with the
+  share of each phase in the stack. The template `armour_sandwich` is a hybrid armour of
+  alumina tiles, an aluminium plate, an octet core, woven aramid and a felt.
+* [`dynamics.armour`](docs/dynamics.md#layered-armour-closed-forms-of-impacts) gives the
+  closed forms of impacts on layered armour: areal densities of stacks and realizations,
+  impedances and the stresses transmitted across interfaces, the stress of an impact, yarns
+  struck across (Smith et al.), Cunniff's figure of merit of fibres and residual velocities
+  (Lambert and Jonas, Recht and Ipson).
 
 ### Changed
 

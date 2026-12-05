@@ -220,7 +220,8 @@ FAMILIES = [
     (
         "Fibres and layers",
         "Straight, curved and bending fibres, with or without overlap, networks of fibres, "
-        "laminates and woven textiles.",
+        "laminates, woven textiles, and the sandwiches of armour that stack plates, tiles, "
+        "cores and fabrics.",
         [
             ("boolean_cylinders", "Boolean model of finite fibres (cylinders or "
              "spherocylinders) of any law of orientations."),
@@ -262,6 +263,9 @@ FAMILIES = [
              "voids, the spheres of a Boolean model (the model hierarchy, a branch filling "
              "the resin): its stiffness level by level, the bundles and the porous resin "
              "first."),
+            ("armour_sandwich", "A hybrid armour of six layers: square tiles of alumina "
+             "bonded to an aluminium plate on an octet-truss core, backed by plies of woven "
+             "aramid and a nonwoven felt (the sandwich model)."),
         ],
     ),
     (

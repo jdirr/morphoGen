@@ -330,7 +330,7 @@ morphogen run image.yaml
 
 ## Fibres and layers
 
-Straight, curved and bending fibres, with or without overlap, networks of fibres, laminates and woven textiles.
+Straight, curved and bending fibres, with or without overlap, networks of fibres, laminates, woven textiles, and the sandwiches of armour that stack plates, tiles, cores and fabrics.
 
 ::::{container} gallery
 
@@ -704,6 +704,30 @@ morphogen run hierarchy_fabric.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/hierarchy_fabric.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-armour-sandwich
+
+```{image} _static/gallery/armour_sandwich.png
+:alt: armour_sandwich
+:loading: lazy
+```
+
+**`armour_sandwich`** — A hybrid armour of six layers: square tiles of alumina bonded to an aluminium plate on an octet-truss core, backed by plies of woven aramid and a nonwoven felt (the sandwich model).
+
+```bash
+morphogen template armour_sandwich -o armour_sandwich.yaml
+morphogen run armour_sandwich.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/armour_sandwich.yaml
 :language: yaml
 ```
 
