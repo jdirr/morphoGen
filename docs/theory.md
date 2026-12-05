@@ -21450,6 +21450,35 @@ line meet in a rhombus) and the octahedra, a quarter for the cubes (a square and
 reflection through the middle of a line between the midpoints of two adjacent edges); the
 blocks fill $2/3$, $4/9$ and $8/9$ of the slab of their height.
 
+**Dodecahedra and icosahedra.** The two other Platonic solids interlock with translates of
+themselves too, on the hexagonal tiling with a threefold axis across the layer
+(Kanel-Belov et al. 2010), but their faces against their neighbours do not close them: a
+block is the intersection of the half spaces of all its faces, each at $(s/2)\cos\theta$
+from its centre ($\theta$ the tilt of the faces against its neighbours), turned about the
+axis so that these faces are those of the tilted block of the tiling. Of the twelve faces of
+the regular dodecahedron on a threefold axis (through two opposite vertices), three about
+each end of the axis have normals at $\arccos\sqrt{(5 + 2\sqrt5)/15} \approx 37.38°$ from it
+and the six others, tilted by $\theta = \arcsin\sqrt{(5 - 2\sqrt5)/15} \approx 10.81°$ from
+the axis's normal plane, alternately up and down every $60°$ about it, cut the midplane in a
+regular hexagon: with the width $s$ across its flats, the edge is $2s/(\sqrt3\varphi^2)$ ($\varphi$ the golden
+ratio) and the height between the two vertices $2s/\varphi$; each of the six faces meets
+the face of the neighbour across it on $(15 - \sqrt5)/20 \approx 64 \%$ of its area, and the
+blocks fill $(10 - 2\sqrt5)/9 \approx 0.614$ of the slab of their height. The regular
+icosahedron on a threefold axis (through the centres of two opposite faces) has twelve faces
+across the midplane, all tilted by $\arcsin(1/3) \approx 19.47°$, their traces an
+equilateral dodecagon about a circle (the azimuths of their normals $60°$ apart in two
+interleaved families, $\approx 15.52°$ apart): with that circle of diameter $s$ and the blocks on
+the hexagonal lattice of spacing $s$, the six faces of one family, alternately up and down,
+rest on the faces of the six neighbours across them, on $3/(8\varphi^2) \approx 14 \%$ of
+their area, and the six of the other family touch no neighbour. The edge is
+$4s/(\sqrt6\varphi^2)$, the height $2\sqrt2 s/3$ and the blocks fill $40/(9\varphi^4)
+\approx 0.648$ of their slab. Kanel-Belov et al. (2010) also lay dodecahedra and icosahedra
+on their decagonal sections across a fivefold axis; the layer of icosahedra built here stands
+on a threefold axis instead, and is checked like the others: no two blocks overlap, each
+touches its six neighbours at the width of the joints, and the linear programs leave it no
+translation. The faces of the layers of the five solids that touch their neighbours are thus
+those of tilted blocks, the contacts of the realizations measured like theirs.
+
 **Osteomorphic blocks.** Blocks of curved contacts are held by fewer neighbours (Dyskin et al.
 2003): in rows along $x$ of a width $w$, in the bond of bricks, the ends of the blocks of a
 row are the surfaces $x = kL + g(y, z)$, $g = A\sin(\pi z/h)\sin(2\pi y/w)$, $y$ across the row
@@ -21463,9 +21492,14 @@ its volume is that of a brick, $Lwh$; with joints of width $t$ along the rows, b
 between layers, the blocks fill $(1 - t/L)(1 - t/w)(1 - t/h)$ of the layers. A point belongs to
 the block of the layer, row and place along the row that its coordinates give at once.
 
-Validated in `tests/test_interlocking.py`: the tetrahedra, cubes and octahedra of the
-construction regular (their edges, their volumes), their contacts of a half, a quarter and a
-half of their faces, their shares of the slab $2/3$, $4/9$ and $8/9$, held; blocks of faces
+Validated in `tests/test_interlocking.py`: the five Platonic solids of the construction
+regular (their edges, their volumes), their contacts of a half, a quarter, a half,
+$(15 - \sqrt5)/20$ and $3/(8\varphi^2)$ of their faces against their neighbours, their shares
+of the slab $2/3$, $4/9$, $8/9$, $(10 - 2\sqrt5)/9$ and $40/(9\varphi^4)$, held, the faces of
+the dodecahedra and icosahedra against their neighbours those of the tilted blocks of the
+hexagonal tiling; periodic layers of dodecahedra and of icosahedra, translates of one another,
+of the count of the tiling, no two nearer than the joint and each at the joint from a
+neighbour, the share of the blocks that of the theory at random points within 0.005; blocks of faces
 tilted in turn held, of vertical faces or faces tilted one way free, their contacts shrinking
 with the tilt; two layers of square blocks in a periodic box of the count of the tiling, no two
 blocks nearer than the joint, quarter turns between neighbours, the share of the blocks that of

@@ -66,7 +66,8 @@ SURFACE = {
     "aggregation", "vascular_tree", "delaunay_network", "trabecular_bone", "level_set_foam",
     "strut_lattice", "graded_lattice", "random_lattice", "hierarchical_lattice", "hierarchy",
     "strand", "wire_rope", "accumulative_stacking", "rock_cracks", "joint_sets",
-    "interlocked_tetrahedra", "jacks", "aperiodic_tiling",
+    "interlocked_tetrahedra", "platonic_solids", "interlocked_icosahedra", "jacks",
+    "aperiodic_tiling",
 }  # fmt: skip
 #: The templates whose faces are coloured by their labels in every phase (each lath of
 #: the crossed lamellae, whatever its family), rather than as :func:`_colour_kind` says
@@ -412,14 +413,21 @@ FAMILIES = [
              "moves down."),
             ("interlocked_panel", "A panel of interlocked truncated cubes standing on a body "
              "diagonal, their middle sections the hexagons of a tiling: a colour per block."),
+            ("platonic_solids", "An interlocked assembly of identical Platonic solids: regular "
+             "dodecahedra on a threefold axis, translates of one another, each held by six of "
+             "its faces against those of its six neighbours."),
+            ("interlocked_icosahedra", "A layer of interlocked icosahedra on a threefold axis: "
+             "every other face of the twelve through their middle sections rests on a "
+             "neighbour, three holding each block against moves up and three against moves "
+             "down."),
             ("osteomorphic", "Two layers of osteomorphic blocks in the bond of bricks: their "
              "curved ends, convex and concave in turn, hold each block between its two "
              "neighbours along its row."),
             ("granular_spheres", "A dense granular packing: polydisperse spheres grown by "
              "hard-particle Monte Carlo to 55 % of the box, their contacts, coordination and "
              "fabric. A colour per grain."),
-            ("platonic_solids", "The five Platonic solids in equal numbers, turned at random "
-             "and packed to 45 % of the box. A colour per grain."),
+            ("platonic_packing", "A random packing of the five Platonic solids in equal "
+             "numbers, turned at random and packed to 45 % of the box. A colour per grain."),
             ("jacks", "Jacks, the knucklebones of the game: three orthogonal arms through the "
              "centre of each grain, their arms interlaced at 20 % of the box."),
         ],

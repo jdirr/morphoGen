@@ -79,7 +79,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | Model | Description |
 |---|---|
 | `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §186) |
-| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §187) |
+| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), layers of identical dodecahedra or icosahedra, translates of one another, or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §187) |
 | `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §188) |
 
 ### Random functions and reconstructions
@@ -1746,8 +1746,11 @@ truncated power law.
 notes](theory.md) §187), held by a frame about them: `tilted` blocks over a `square` or
 `hexagonal` tiling of a `tile_size` (the distance between neighbouring centres), their faces
 tilted by `tilt` in turn around the tile, cut by the two faces of the layer (`thickness`);
-the Platonic `tetrahedron`, `cube` and `octahedron`, whole or cut; or `osteomorphic` blocks
-of a length, `width` and curved ends of an `amplitude`, in rows in the bond of bricks.
+the five Platonic solids, `tetrahedron`, `cube`, `octahedron`, `dodecahedron` and
+`icosahedron`, a layer of one of them each, whole or cut (the tetrahedra on the square tiling,
+each a quarter turn of its neighbours; the others on the hexagonal tiling, a threefold axis
+across the layer, translates of one another, held by six of their faces); or `osteomorphic`
+blocks of a length, `width` and curved ends of an `amplitude`, in rows in the bond of bricks.
 `joint` opens joints between the blocks, `layers` stacks layers (each shifted by half a tile),
 `offset` shifts the tiling over the box. The blocks are labels of the phase 1, the joints and
 the space about them the phase 0.
@@ -1755,6 +1758,8 @@ the space about them the phase 0.
 ```python
 tetrahedra = mg.models.Interlocking(block="tetrahedron", tile_size=1.0, joint=0.02)
 tetrahedra.theory()  # block volume, contact on half of each face, 2/3 of the slab, held
+dodecahedra = mg.models.Interlocking(block="dodecahedron", joint=0.02)  # template platonic_solids
+dodecahedra.theory()  # (15 - √5)/20 of each face against a neighbour touches it, 61 % of the slab
 panel = mg.models.Interlocking(
     block="tilted", tiling="hexagonal", tilt=20.0, thickness=0.5, joint=0.02, layers=2
 )

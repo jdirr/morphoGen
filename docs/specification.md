@@ -116,7 +116,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G56 | Polycrystals with defects: pores and precipitates in grains, on boundaries, edges and corners; films and cracks on boundaries | S | Done |
 | FR-G57 | Solidification structures: columnar and equiaxed dendrites, and the cells of rapid solidification | S | Done |
 | FR-G58 | Pre-cracked media: cracks with laws of size and normal, their percolation and the moduli of the cracked solid | S | Done |
-| FR-G59 | Topologically interlocked layers of tilted-face or osteomorphic blocks, with a proof that each block is held | S | Done |
+| FR-G59 | Topologically interlocked layers of tilted-face or osteomorphic blocks, or of one of the five Platonic solids (identical blocks), with a proof that each block is held | S | Done |
 | FR-G60 | Discrete assemblies: packings of convex grains and arms (jacks, tetrapods), with their contacts, coordination and fabric | S | Done |
 | FR-G61 | Auxetic lattices of the plane and of space, each with the parameter of its mechanism (re-entrant, arrowhead, star, missing rib, chiral) | S | Done |
 | FR-G62 | Rotating units (squares, rectangles, rhombi, triangles) hinged at their vertices, along their opening angle | S | Done |

@@ -106,8 +106,15 @@ What changed from one version of morphoGen to the next, newest first.
   apparent properties for elastic, transport and nonlinear problems.
 * Periodic cells of the plane can be [designed for their fracture](docs/design.md), which
   a phase-field cohesive zone model computes on a disordered solid.
+* [`interlocking`](docs/models.md#cracked-and-interlocked-media) lays any of the five
+  Platonic solids in a layer of identical, interlocked blocks: dodecahedra and icosahedra
+  join the tetrahedra, cubes and octahedra, with their contacts and shares in closed form.
+  The template `interlocked_icosahedra` shows a layer of icosahedra.
 
 ### Changed
+
+* The template `platonic_solids` is now an interlocked layer of identical dodecahedra; the
+  random packing of the five Platonic solids it was is the template `platonic_packing`.
 
 * `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,
   slices, toolpath); `read_3mf_bodies` returns its bodies as `read_3mf` did.

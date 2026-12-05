@@ -1,7 +1,8 @@
-"""Topologically interlocked layers: the Platonic solids as blocks of tilted faces (their
-volumes, edges, contacts and the share of their slab), blocks held or free by the linear
-program of their translations, layers of tilted blocks (their count, their joints, the share
-of the blocks), osteomorphic blocks (their curved ends, their volumes, held), the errors."""
+"""Topologically interlocked layers: the five Platonic solids (their volumes, edges, contacts
+and the share of their slab), layers of identical dodecahedra and icosahedra (their count,
+their joints, translates, the share of the blocks), blocks held or free by the linear program
+of their translations, layers of tilted blocks (their count, their joints, the share of the
+blocks), osteomorphic blocks (their curved ends, their volumes, held), the errors."""
 
 from __future__ import annotations
 
@@ -13,10 +14,12 @@ import pytest
 
 import morphogen as mg
 from morphogen.models.interlocking import (
+    PHI,
+    block_vertices,
     contact_fraction,
     face_normals,
     interlocked,
-    tilted_block,
+    platonic_normals,
 )
 from morphogen.models.particles import overlapping
 
@@ -27,24 +30,60 @@ from morphogen.models.particles import overlapping
         ("tetrahedron", 6, 2.0, 0.5, 2 / 3),
         ("cube", 12, math.sqrt(2 / 3), 0.25, 4 / 9),
         ("octahedron", 12, 2 / math.sqrt(3), 0.5, 8 / 9),
+        ("dodecahedron", 30, 2 / (math.sqrt(3) * PHI**2), (15 - math.sqrt(5)) / 20,
+         (10 - 2 * math.sqrt(5)) / 9),
+        ("icosahedron", 30, 4 / (math.sqrt(6) * PHI**2), 3 / (8 * PHI**2), 40 / (9 * PHI**4)),
     ],
-)
+)  # fmt: skip
 def test_platonic_layers(block, edges, edge, contact, fill):
-    """Regular solids of the edges and volumes given by their middle sections (a square or
-    a hexagon of the tile size); the shares of their slanted faces against their neighbours
-    and of the slab of their height; held."""
+    """Regular solids of the edges and volumes given by their middle sections (a square, a
+    hexagon or, for the icosahedron, a dodecagon about a circle of the tile size); the shares
+    of their faces against their neighbours that touch them and of the slab of their height;
+    held; their faces against their neighbours those of the tilted blocks of their tiling."""
     model = mg.models.Interlocking(block=block)
     tiling, tilt, thickness = model.layout()
-    v = tilted_block(tiling, 1.0, tilt, thickness)
+    v = block_vertices(block, tiling, 1.0, tilt, thickness)
     d = np.array([np.linalg.norm(a - b) for a, b in combinations(v, 2)])
     assert np.sum(np.isclose(d, edge)) == edges and d.min() == pytest.approx(edge)
     volume = {"tetrahedron": edge**3 / (6 * math.sqrt(2)), "cube": edge**3,
-              "octahedron": math.sqrt(2) * edge**3 / 3}[block]  # fmt: skip
+              "octahedron": math.sqrt(2) * edge**3 / 3,
+              "dodecahedron": (15 + 7 * math.sqrt(5)) / 4 * edge**3,
+              "icosahedron": 5 * (3 + math.sqrt(5)) / 12 * edge**3}[block]  # fmt: skip
+    if block in ("dodecahedron", "icosahedron"):
+        normals = platonic_normals(block)
+        assert len(normals) == {"dodecahedron": 12, "icosahedron": 20}[block]
+        for n in face_normals(tiling, tilt):
+            assert np.min(np.linalg.norm(normals - n, axis=1)) < 1e-12
     th = model.theory()
     assert th["block_volume"] == pytest.approx(volume)
     assert th["contact_fraction"] == pytest.approx(contact)
     assert th["solid_fraction"] == pytest.approx(fill)
     assert th["interlocked"] == 1.0
+
+
+@pytest.mark.parametrize("block", ["dodecahedron", "icosahedron"])
+def test_layers_of_platonic_solids(block):
+    """A periodic layer of whole dodecahedra or icosahedra, translates of one another on the
+    hexagonal tiling: their count, no two nearer than the joint and each at the joint from
+    its neighbours, the share of the blocks against the theory by random points, the round
+    trip."""
+    model = mg.models.Interlocking(block=block, joint=0.02)
+    h = model.layer_thickness()
+    domain = mg.Domain((2.0, 2.0 * math.sqrt(3.0), 1.1 * h), periodic=True)
+    s = model.generate(domain, seed=1)
+    assert s.n_bodies == 8 == round(model.expected_count(domain))
+    assert np.allclose(s.bodies.rotations, np.eye(3))
+    assert not overlapping(s.bodies, domain.lengths, True, gap=0.02 * 0.999)
+    assert overlapping(s.bodies, domain.lengths, True, gap=0.02 * 1.001)
+    rng = np.random.default_rng(0)
+    pts = rng.random((200_000, 3)) * domain.lengths
+    share = np.mean(s.label_of(pts) < s.n_bodies)
+    expected = model.theory()["solid_fraction"] / 1.1
+    assert share == pytest.approx(expected, abs=0.005)
+    assert s.summary()["solid_fraction"] == pytest.approx(expected, rel=1e-9)
+    assert s.summary()["locked"]
+    back = mg.models.Microstructure.from_dict(s.to_dict())
+    assert np.array_equal(back.labels(shape=24).data, s.labels(shape=24).data)
 
 
 def test_tilted_blocks_held_or_free():

@@ -1734,6 +1734,54 @@ morphogen run interlocked_panel.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-platonic-solids
+
+```{image} _static/gallery/platonic_solids.png
+:alt: platonic_solids
+:loading: lazy
+```
+
+**`platonic_solids`** — An interlocked assembly of identical Platonic solids: regular dodecahedra on a threefold axis, translates of one another, each held by six of its faces against those of its six neighbours.
+
+```bash
+morphogen template platonic_solids -o platonic_solids.yaml
+morphogen run platonic_solids.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/platonic_solids.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-interlocked-icosahedra
+
+```{image} _static/gallery/interlocked_icosahedra.png
+:alt: interlocked_icosahedra
+:loading: lazy
+```
+
+**`interlocked_icosahedra`** — A layer of interlocked icosahedra on a threefold axis: every other face of the twelve through their middle sections rests on a neighbour, three holding each block against moves up and three against moves down.
+
+```bash
+morphogen template interlocked_icosahedra -o interlocked_icosahedra.yaml
+morphogen run interlocked_icosahedra.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/interlocked_icosahedra.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-osteomorphic
 
 ```{image} _static/gallery/osteomorphic.png
@@ -1782,23 +1830,23 @@ morphogen run granular_spheres.yaml
 :::
 
 :::{container} gallery-card
-:name: gallery-platonic-solids
+:name: gallery-platonic-packing
 
-```{image} _static/gallery/platonic_solids.png
-:alt: platonic_solids
+```{image} _static/gallery/platonic_packing.png
+:alt: platonic_packing
 :loading: lazy
 ```
 
-**`platonic_solids`** — The five Platonic solids in equal numbers, turned at random and packed to 45 % of the box. A colour per grain.
+**`platonic_packing`** — A random packing of the five Platonic solids in equal numbers, turned at random and packed to 45 % of the box. A colour per grain.
 
 ```bash
-morphogen template platonic_solids -o platonic_solids.yaml
-morphogen run platonic_solids.yaml
+morphogen template platonic_packing -o platonic_packing.yaml
+morphogen run platonic_packing.yaml
 ```
 
 <details><summary>Configuration</summary>
 
-```{literalinclude} ../src/morphogen/templates/platonic_solids.yaml
+```{literalinclude} ../src/morphogen/templates/platonic_packing.yaml
 :language: yaml
 ```
 

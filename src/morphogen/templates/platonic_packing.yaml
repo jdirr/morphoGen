@@ -1,0 +1,27 @@
+# A random packing of the five Platonic solids in equal numbers (tetrahedra, cubes,
+# octahedra, dodecahedra and icosahedra) of one equivalent diameter, turned at random and
+# packed by hard-particle Monte Carlo to 45 % of the box. A colour per grain. (The
+# interlocked assemblies of identical Platonic solids: the template platonic_solids.)
+model:
+  type: granular
+  mixture:
+    - {shape: tetrahedron, share: 1}
+    - {shape: cube, share: 1}
+    - {shape: octahedron, share: 1}
+    - {shape: dodecahedron, share: 1}
+    - {shape: icosahedron, share: 1}
+  diameter: 1.0
+  packing: dense
+  volume_fraction: 0.45
+domain:
+  size: 8.0
+  periodic: true
+seed: 1
+voxels:
+  shape: 160
+outputs:
+  directory: out/platonic_packing
+  name: solids
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

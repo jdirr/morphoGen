@@ -1,0 +1,24 @@
+# A layer of interlocked icosahedra: regular icosahedra standing on a threefold axis,
+# translates of one another, their middle sections the dodecagons about the circles of a
+# hexagonal packing. Of the twelve faces through the middle section, every other one
+# (tilted by arcsin 1/3 = 19.47 degrees from the normal of the layer) rests on a face of a
+# neighbour, three holding the block against moves up and three against moves down; the
+# six others, and the faces about the axis, touch no neighbour. The blocks fill
+# 40 / (9 phi^4) = 65 % of the slab of their height; joints of 2 % of the tile between them.
+model:
+  type: interlocking
+  block: icosahedron
+  tile_size: 1.0                   # the distance between neighbouring centres
+  joint: 0.02
+domain:
+  size: [3.0, 3.4641016151377544, 1.0]   # whole periods of the tiling: 3 x 2 sqrt(3)
+  periodic: true
+seed: 1
+voxels:
+  shape: [192, 222, 64]
+outputs:
+  directory: out/interlocked_icosahedra
+  name: icosahedra
+  image: [vti]
+  labels: [vti]
+analysis: [volume_fraction]

@@ -5437,6 +5437,7 @@ morphogen.models.implicit.lattice_boxes(centre, reach, grid, lengths=None, axes=
 morphogen.models.implicit.ordered_cover(shape, band, objects, n_parts)
 morphogen.models.implicit.point_functions(micro)
 morphogen.models.interlocking.BLOCKS
+morphogen.models.interlocking.CLOSED
 morphogen.models.interlocking.Interlocking(block='tilted', tiling='square', tile_size=1.0, tilt=20.0, thickness=None, width=None, amplitude=None, joint=0.0, layers=1, offset=(0.0, 0.0))
 morphogen.models.interlocking.Interlocking.expected_count(self, domain)
 morphogen.models.interlocking.Interlocking.generate(self, domain, seed=None)
@@ -5459,12 +5460,16 @@ morphogen.models.interlocking.OsteomorphicLayer.phase_level_set(self, phase, sha
 morphogen.models.interlocking.OsteomorphicLayer.summary(self)
 morphogen.models.interlocking.OsteomorphicLayer.surface(self, y, z)
 morphogen.models.interlocking.OsteomorphicLayer.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.interlocking.PHI
 morphogen.models.interlocking.PLATONIC_LAYERS
 morphogen.models.interlocking.TILINGS
-morphogen.models.interlocking.contact_fraction(tiling, tile, tilt, thickness)
+morphogen.models.interlocking.block_vertices(block, tiling, tile, tilt, thickness, joint=0.0, cap_joint=0.0)
+morphogen.models.interlocking.contact_areas(tiling, tile, tilt, thickness, block='tilted')
+morphogen.models.interlocking.contact_fraction(tiling, tile, tilt, thickness, block='tilted')
 morphogen.models.interlocking.edge_directions(tiling)
 morphogen.models.interlocking.face_normals(tiling, tilt)
 morphogen.models.interlocking.interlocked(normals, tol=1e-09)
+morphogen.models.interlocking.platonic_block(name, tile, thickness=None, joint=0.0, cap_joint=0.0)
 morphogen.models.interlocking.tile_centres(tiling, tile, lower, lengths, periodic, margin, offset=(0.0, 0.0))
 morphogen.models.interlocking.tilted_block(tiling, tile, tilt, thickness, joint=0.0, cap_joint=0.0)
 morphogen.models.laminate.Laminate(domain, axis, starts, ends, layer_ids=None, hole_layers=None, hole_centers=None, hole_radii=None, **kwargs)
