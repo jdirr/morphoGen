@@ -127,7 +127,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G67 | The flesh of apple and pear: elongated cells, walls, air channels and cavities, stone cells | S | Done |
 | FR-G68 | The coconut shell: stone cells with thick walls and pit canals, crossed by vascular bundles | S | Done |
 | FR-G69 | Aperiodic tilings: struts along the edges of the Penrose, Ammann–Beenker and icosahedral tilings (stationary windows or periodic approximants) and of the pinwheel, hat and spectre tilings | S | Done |
-| FR-G70 | Multi-material sandwiches for armour: plates, square or hexagonal tiles with their joints, layers of any model and fibrous media (nonwoven felts, mats, 2D and 3D weaves) stacked along an axis, the share of each phase; the closed forms of impacts on layered armour (areal density, impedances, yarns struck across, residual velocity) | S | Done |
+| FR-G70 | Multi-material sandwiches for armour: plates, square or hexagonal tiles with their joints, layers of any model and fibrous media (nonwoven felts, mats, 2D and 3D weaves) stacked along an axis, the share of each phase and its implicit function; the closed forms of impacts on layered armour (areal density, impedances, yarns struck across, residual velocity) | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |

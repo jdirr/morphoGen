@@ -1545,7 +1545,10 @@ print(armour.residual_velocity(900.0, 600.0, plug_ratio=0.2))  # 559 m/s
 ```
 
 The realization is evaluated point by point, its layers of models by their own point
-queries, and meshed from its voxels; explicit simulations of impacts on it run with
+queries. Each phase has its implicit function — the distances to the faces of the plates and
+to the tiles, the functions of the models of the layers, glued across the faces where a
+phase continues, as the struts of a core on its skin ([theory notes](theory.md) §205) —,
+from which the exact meshes are cut; explicit simulations of impacts on it run with
 OpenRadioss ([explicit dynamics](dynamics.md)), its metals by the laws of Johnson and Cook
 and of Zerilli and Armstrong.
 

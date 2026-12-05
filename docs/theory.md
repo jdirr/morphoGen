@@ -23079,6 +23079,38 @@ the models are stationary, and the volume fraction of the layer is theirs. A **w
 holds the plies of a 2D weave, a **woven_3d** layer a 3D weave (orthogonal by default;
 §96, §110), in the box of the thickness of the layer.
 
+**Implicit functions.** Each phase $\varphi$ has a function $\phi_\varphi$, negative in it
+and zero on its boundary, the signed distance to it near the interfaces. The axis is cut
+into intervals $I_j$, the layers and the box beyond the stack (over one period of a
+periodic box, the layers cut to it), of signed distances $s_j$ along the axis (to an arc of
+the circle of a periodic box). In the interval $j$, the function $\phi_\varphi^j$ of the
+phase is $-\infty$ in a plate of the phase, and in the box beyond the stack when
+$\varphi$ is `outside`; in a layer of tiles, the signed distance to the nearest tile and
+its opposite in the joints: for a square of half-side $a = (s - g)/2$ at the offset
+$(x, y)$ from its centre, with $q = (|x| - a, |y| - a)$, $\sqrt{\max(q_x, 0)^2 +
+\max(q_y, 0)^2} + \min(\max(q_x, q_y), 0)$; for a hexagon of apothem $a$, the offset
+folded by the symmetries of the hexagon onto the sector of one side, then its distance to
+that side, a segment $2a/\sqrt 3$ long at $a$ from the centre (the nearest tile is that of
+the cell of the point, the tiles being mirror images of one another across the sides of
+their cells); in a layer of a model, the least of the functions of the phases of the model
+that the table sends to $\varphi$; and $+\infty$ where the interval has not the phase.
+With $d_j$ the distance to the lower face of $I_j$,
+
+$$\phi_\varphi = \min\Big(\min_j \max(\phi_\varphi^j, s_j),\ \min_j
+\max(\phi_\varphi^{j-1}, \phi_\varphi^j, d_j - w_j)\Big),$$
+
+as the bands of a graded structure (§170): the first terms keep the phase of each interval
+in it, the second glue two intervals along their face where both have the phase, within
+$w_j$, half the thinner of the two (or less than the reach), and the last interval to the
+first across the faces of a periodic box, so that a phase that continues across a face —
+the struts of a core on its skin, the joints of tiles on their adhesive — has no interface
+there. A glue is negative only where both functions are, and positive beyond the two
+intervals of its face (farther than the width of one of them, more than $w_j$), so the
+sign of $\phi_\varphi$ is that of the phase at every point, zero at most on the faces.
+The exact meshes follow its zeros. A layer of a model whose functions are known on grids
+only (from voxels) leaves the sandwich without functions at points; on grids, that layer
+keeps the signs of its phases.
+
 **The theory of the stack.** The share of a phase $\varphi$ in the stack is
 
 $$c_\varphi = \frac{\sum_k t_k\, f_{k,\varphi}}{\sum_k t_k},$$

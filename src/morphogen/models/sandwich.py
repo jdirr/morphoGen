@@ -49,10 +49,30 @@ raised by ``offset``, each a slab of its ``thickness`` (a mapping per layer, ``l
 The phase of each layer is its rank from 1 (``phase`` chooses another one: layers of one
 material may share it), ``matrix`` is 0 (void) by default, and the box beyond the stack is
 ``outside`` (0). The realizations are evaluated point by point (the models of the layers
-by their point queries), and meshed from their voxels. The theory gives the thickness of
-the stack and the share of each phase in it where it is known (plates, tiles, and the
-models whose theory gives their volume fraction); :mod:`morphogen.dynamics.armour` gives
-the areal density of a realization and the closed forms of impacts on its layers.
+by their point queries). The theory gives the thickness of the stack and the share of each
+phase in it where it is known (plates, tiles, and the models whose theory gives their
+volume fraction); :mod:`morphogen.dynamics.armour` gives the areal density of a
+realization and the closed forms of impacts on its layers.
+
+**Implicit functions.** The axis is cut into intervals, the layers and the box beyond the
+stack (over one period of a periodic box, the layers cut to it). With ``phi_k^j`` the
+function of the phase ``k`` in the interval ``j`` — -inf in a plate of the phase or in the
+box beyond the stack of the phase ``outside``, the signed distance to the nearest tile
+(a square; a hexagon: the point folded by its symmetries onto the sector of one side, then
+its distance to that side) and its opposite in the joints, the least of the functions of
+the phases of a model that take the phase, +inf where the interval has not the phase —,
+``s_j`` the signed distance to the interval and ``d_j`` the distance to its lower face::
+
+    phi_k = min( min_j max(phi_k^j, s_j), min_j max(phi_k^(j-1), phi_k^j, d_j - w_j) )
+
+as the bands of a graded structure (:mod:`morphogen.models.graded`): the second terms glue
+two intervals along their face where both have the phase (``w_j``: half the thinner, or
+less than the reach), the last to the first across the faces of a periodic box, so that a
+phase that continues across a face has no interface there (the struts of a core on its
+skin, the joints of tiles on their adhesive). Its sign is that of the phases at any point;
+the exact meshes (:mod:`morphogen.mesh.exact`) follow its zeros. A layer whose model has
+the functions of its phases on grids only leaves the sandwich without point-wise functions;
+on grids, that layer keeps the sign of its phases (``±`` the band of the grid).
 """
 
 from __future__ import annotations
@@ -73,6 +93,7 @@ from morphogen.models.base import (
     register,
     register_kind,
 )
+from morphogen.models.implicit import band_of, functions_at, point_functions
 from morphogen.seeding import SeedLike, make_rng, seed_from_description
 
 #: The tilings of the tiles of a layer
@@ -301,6 +322,9 @@ class SandwichStructure(Microstructure):
         self.outside = int(outside)
         self._lower = np.array([float(layer["lower"]) for layer in self.layers])
         self._upper = np.array([float(layer["upper"]) for layer in self.layers])
+        self._slots = self._axis_slots()
+        self._pointwise: dict[int, bool] | None = None
+        self._phases: list[int] | None = None
 
     @property
     def plane_axes(self) -> tuple[int, int]:
@@ -340,17 +364,18 @@ class SandwichStructure(Microstructure):
 
     # -- the layers at points -------------------------------------------------------------
 
-    def _tiles(self, layer: dict, u: np.ndarray, v: np.ndarray) -> np.ndarray:
-        """Whether points of the plane (its two coordinates) lie in a tile of a layer."""
+    def _tile_offsets(self, layer: dict, u: np.ndarray, v: np.ndarray):
+        """The offsets of points of the plane (its two coordinates) from the centre of the
+        nearest tile of a layer, and their distances to that centre across flats (the
+        largest of their projections on the normals of the sides)."""
         b, c = self.plane_axes
-        s, g = float(layer["tile_size"]), float(layer["joint"])
+        s = float(layer["tile_size"])
         x = u - float(self.domain.lower[b]) - float(layer["offset"][0])
         y = v - float(self.domain.lower[c]) - float(layer["offset"][1])
-        half = 0.5 * (s - g)
         if layer["tiling"] == "square":  # cells [0, s)^2, tiles at their centres
-            dx = np.abs(np.mod(x, s) - 0.5 * s)
-            dy = np.abs(np.mod(y, s) - 0.5 * s)
-            return np.maximum(dx, dy) <= half
+            rx = np.mod(x, s) - 0.5 * s
+            ry = np.mod(y, s) - 0.5 * s
+            return rx, ry, np.maximum(np.abs(rx), np.abs(ry))
         # hexagons: the Voronoi cells of a triangular lattice of spacing s, the nearest
         # centre among those of its two rectangular sub-lattices (s by s sqrt 3)
         h = _SQRT3 * s
@@ -367,7 +392,34 @@ class SandwichStructure(Microstructure):
                 bx, by = np.where(closer, rx, bx), np.where(closer, ry, by)
         across = np.maximum.reduce([np.abs(bx), np.abs(0.5 * bx + 0.5 * _SQRT3 * by),
                                     np.abs(-0.5 * bx + 0.5 * _SQRT3 * by)])  # fmt: skip
-        return across <= half
+        return bx, by, across
+
+    def _tiles(self, layer: dict, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+        """Whether points of the plane (its two coordinates) lie in a tile of a layer."""
+        s, g = float(layer["tile_size"]), float(layer["joint"])
+        return self._tile_offsets(layer, u, v)[2] <= 0.5 * (s - g)
+
+    def _tile_distance(self, layer: dict, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+        """The signed distance of points of the plane to the tiles of a layer (negative in
+        them; its sign that of :meth:`_tiles`): to the square of the nearest tile, or to its
+        hexagon (its flats across the first axis of the plane: the point folded by the
+        symmetries of the hexagon onto the sector of one side, then its distance to that
+        side), the nearest tile of the point by the symmetries of the tiling."""
+        s, g = float(layer["tile_size"]), float(layer["joint"])
+        half = 0.5 * (s - g)
+        rx, ry, across = self._tile_offsets(layer, u, v)
+        if layer["tiling"] == "square":
+            qx, qy = np.abs(rx) - half, np.abs(ry) - half
+            d = np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0))
+            d = d + np.minimum(np.maximum(qx, qy), 0.0)
+        else:  # folded onto the sector of one side, then the distance to that side
+            px, py = np.abs(ry), np.abs(rx)
+            fold = np.minimum(0.5 * py - 0.5 * _SQRT3 * px, 0.0)
+            px, py = px + _SQRT3 * fold, py - fold
+            px = px - np.clip(px, -half / _SQRT3, half / _SQRT3)
+            d = np.hypot(px, py - half)
+        d = np.abs(d)
+        return np.where(across <= half, -d, d)
 
     def _table(self, i: int) -> np.ndarray:
         """The phase of the sandwich of each phase of the model of the layer ``i``."""
@@ -414,11 +466,16 @@ class SandwichStructure(Microstructure):
 
     # -- discretization -------------------------------------------------------------------
 
+    @staticmethod
+    def _centres(grid: Grid) -> list[np.ndarray]:
+        """The coordinates of the centres of the voxels of a grid along each axis."""
+        return [grid.domain.lower[d] + (np.arange(n) + 0.5) * h
+                for d, n, h in zip(range(3), grid.shape, grid.spacing, strict=True)]  # fmt: skip
+
     def _phases_on(self, grid: Grid) -> np.ndarray:
         a = self.axis
         b, c = self.plane_axes
-        centres = [grid.domain.lower[d] + (np.arange(n) + 0.5) * h
-                   for d, n, h in zip(range(3), grid.shape, grid.spacing, strict=True)]  # fmt: skip
+        centres = self._centres(grid)
         out = np.full((grid.shape[a], grid.shape[b], grid.shape[c]), self.outside, np.uint8)
         k = self._layer_at(self._along(np.asarray(centres[a], dtype=float)))
         u, v = np.meshgrid(centres[b], centres[c], indexing="ij")
@@ -457,9 +514,230 @@ class SandwichStructure(Microstructure):
         data = ph.reshape(nx, ss, ny, ss, nz, ss).mean(axis=(1, 3, 5), dtype=np.float32)
         return VoxelImage.from_grid(data, grid, name="fraction", metadata=self.image_metadata())
 
+    # -- implicit functions ---------------------------------------------------------------
+
+    def _axis_slots(self) -> list[tuple[float, float, int | None]]:
+        """The intervals of the axis in order, ``(lower, upper, layer)``: the layers (their
+        index) and the box beyond the stack (None); over one period of a periodic box (the
+        layers cut to it), over the whole axis otherwise."""
+        a = self.axis
+        start, end = -np.inf, np.inf
+        if self.domain.periodic:
+            start = float(self.domain.lower[a])
+            end = start + float(self.domain.lengths[a])
+        out: list[tuple[float, float, int | None]] = []
+        z = start
+        for i, (lower, upper) in enumerate(zip(self._lower, self._upper, strict=True)):
+            lower, upper = max(float(lower), start), min(float(upper), end)
+            if upper <= lower:
+                continue
+            if lower > z:
+                out.append((z, lower, None))
+            out.append((lower, upper, i))
+            z = upper
+        if z < end:
+            out.append((z, end, None))
+        return out
+
+    def _slot_distance(self, j: int, z: np.ndarray) -> np.ndarray:
+        """The signed distance of coordinates along the axis (in the box) to the interval
+        ``j`` (negative in it): to an arc of the circle of a periodic box."""
+        lower, upper, _ = self._slots[j]
+        if not self.domain.periodic:
+            return np.maximum(lower - z, z - upper)
+        if len(self._slots) == 1:
+            return np.full(np.shape(z), -np.inf)
+        period = float(self.domain.lengths[self.axis])
+        middle = 0.5 * (lower + upper)
+        d = np.abs(np.mod(z - middle + 0.5 * period, period) - 0.5 * period)
+        return d - 0.5 * (upper - lower)
+
+    def _face_distance(self, j: int, z: np.ndarray) -> np.ndarray:
+        """The distance of coordinates along the axis to the lower face of the interval
+        ``j`` (of the first one in a periodic box: the face between the last and the first)."""
+        face = self._slots[j][0]
+        if not self.domain.periodic:
+            return np.abs(z - face)
+        period = float(self.domain.lengths[self.axis])
+        return np.abs(np.mod(z - face + 0.5 * period, period) - 0.5 * period)
+
+    def _pointwise_parts(self) -> dict[int, bool]:
+        """Whether the realization of the model of each layer gives the functions of its
+        phases at any point."""
+        if self._pointwise is None:
+            self._pointwise = {i: point_functions(part) for i, part in self.parts.items()}
+        return self._pointwise
+
+    def _slot_values(self, j: int, points, z, near, reach: float, phases) -> dict:
+        """The functions of ``phases`` in the interval ``j`` at points (``z``: their
+        coordinates along the axis, in the box), at the points ``near`` it, +inf at the
+        others (+inf alone: the interval has not the phase): -inf in the phase of a plate
+        or of the box beyond the stack; the distance to the tiles, and its opposite in
+        their joints; the least of the functions of the phases of a model that take the
+        phase (its point-wise functions, or the sign of its phases, ``±reach``, for the
+        models whose functions are those of grids only)."""
+        i = self._slots[j][2]
+        out: dict = {k: np.inf for k in phases}
+        if i is None or self.layers[i]["kind"] == "plate":
+            phase = self.outside if i is None else int(self.layers[i]["phase"])
+            if phase in out:
+                out[phase] = np.where(near, -np.inf, np.inf)
+            return out
+        layer = self.layers[i]
+        sel = np.flatnonzero(near)
+
+        def put(k: int, values) -> None:
+            if k in out:
+                if not isinstance(out[k], np.ndarray):
+                    out[k] = np.full(len(points), np.inf)
+                out[k][sel] = np.minimum(out[k][sel], values)
+
+        if layer["kind"] == "tiles":
+            phase, matrix = int(layer["phase"]), int(layer["matrix"])
+            if phase == matrix:
+                put(phase, -np.inf)
+                return out
+            b, c = self.plane_axes
+            d = self._tile_distance(layer, points[sel, b], points[sel, c])
+            put(phase, d)
+            put(matrix, -d)
+            return out
+        q = points[sel].copy()
+        q[:, self.axis] = z[sel]
+        if not self._pointwise_parts()[i]:
+            ph = self._model_phases(i, q)
+            for k in phases:
+                put(k, np.where(ph == k, -reach, reach))
+            return out
+        part = self.parts[i]
+        if self.domain.periodic:  # the points of its phases (:meth:`_model_phases`)
+            q = part.domain.wrap(q)
+        table = self._table(i)
+        for m, values in functions_at(part, q, reach).items():
+            put(int(table[int(m)]), np.asarray(values, dtype=float))
+        return out
+
+    def _glue(self, out: dict, j: int, below: dict, above: dict, z, reach: float) -> None:
+        """Glue the intervals on both sides of the lower face of the interval ``j`` where
+        both have a phase (within half the thinner of them, or ``reach``)."""
+        widths = [upper - lower for lower, upper, _ in (self._slots[j - 1], self._slots[j])]
+        w = min(0.5 * min(widths), reach)
+        d = None
+        for k, phi in out.items():
+            if not (isinstance(below[k], np.ndarray) and isinstance(above[k], np.ndarray)):
+                continue
+            if d is None:
+                d = self._face_distance(j, z) - w
+            np.minimum(phi, np.maximum(np.maximum(below[k], above[k]), d), out=phi)
+
+    def _functions(self, points: np.ndarray, reach: float, phases) -> dict[int, np.ndarray]:
+        """The functions of ``phases`` at points (rows), clipped to ``[-reach, reach]``:
+        that of each interval of the axis in it, from the layers within ``reach``, and the
+        glues along their faces (see the module)."""
+        z = self._along(np.asarray(points[:, self.axis], dtype=float))
+        out = {k: np.full(len(points), np.inf) for k in phases}
+        first = previous = None
+        for j in range(len(self._slots)):
+            s = self._slot_distance(j, z)
+            near = s < reach
+            f = self._slot_values(j, points, z, near, reach, phases) if near.any() else None
+            if f is not None:
+                for k in phases:
+                    if isinstance(f[k], np.ndarray):
+                        np.minimum(out[k], np.maximum(f[k], s), out=out[k])
+                if j > 0 and previous is not None:
+                    self._glue(out, j, previous, f, z, reach)
+            if j == 0:
+                first = f
+            previous = f
+        wrap = self.domain.periodic and len(self._slots) > 1
+        if wrap and first is not None and previous is not None:
+            self._glue(out, 0, previous, first, z, reach)
+        return {k: np.clip(v, -reach, reach) for k, v in out.items()}
+
     def implicit_phases(self) -> list[int]:
-        """The phases of the sandwich (meshed from its voxels)."""
-        return sorted(self.phase_names)
+        """The phases of the sandwich: those of its layers and of the box beyond them."""
+        if self._phases is None:
+            self._phases = sorted(self.phase_names)
+        return list(self._phases)
+
+    @property
+    def lipschitz(self) -> float:
+        return max([1.0] + [float(getattr(p, "lipschitz", 1.0)) for p in self.parts.values()])
+
+    def phase_level_sets_at(self, points, reach: float = np.inf) -> dict[int, np.ndarray]:
+        """The functions of the phases at points (see the module): that of each layer in
+        it, from the layers within ``reach`` of each point, glued along the faces between
+        two layers that both have the phase, clipped to ``[-reach, reach]``; two phases:
+        ``{0: -phi, 1: phi}``. NotImplementedError when the model of a layer has no
+        point-wise functions."""
+        if not all(self._pointwise_parts().values()):
+            raise NotImplementedError(
+                "sandwich: the model of a layer has no point-wise functions of its phases"
+            )
+        pts = np.asarray(points, dtype=float).reshape(-1, 3)
+        binary = self.implicit_phases() == [0, 1]
+        phases = [1] if binary else self.implicit_phases()
+        out = {k: np.empty(len(pts)) for k in phases}
+        for start in range(0, len(pts), _CHUNK):
+            chunk = pts[start : start + _CHUNK]
+            for k, values in self._functions(chunk, float(reach), phases).items():
+                out[k][start : start + len(chunk)] = values
+        if binary:
+            return {0: -out[1], 1: out[1]}
+        return out
+
+    def level_set_at(self, points, reach: float = np.inf) -> np.ndarray:
+        """The function of phase 1 at points (:meth:`phase_level_sets_at`)."""
+        if 1 not in self.implicit_phases():
+            raise NotImplementedError("sandwich: no phase 1")
+        return self.phase_level_sets_at(points, reach)[1]
+
+    def _functions_on(self, grid: Grid, phase: int) -> np.ndarray:
+        """The function of a phase at the centres of the voxels of a grid (those of
+        :meth:`voxelize`), clipped to its band, a group of planes along the axis at a
+        time."""
+        a = self.axis
+        b, c = self.plane_axes
+        centres = self._centres(grid)
+        clip = band_of(grid)
+        out = np.empty((grid.shape[a], grid.shape[b], grid.shape[c]))
+        u, v = np.meshgrid(centres[b], centres[c], indexing="ij")
+        step = max(1, _CHUNK // max(1, u.size))
+        for start in range(0, grid.shape[a], step):
+            group = np.arange(start, min(start + step, grid.shape[a]))
+            pts = np.empty((len(group), u.shape[0], u.shape[1], 3))
+            pts[..., a] = np.asarray(centres[a], dtype=float)[group][:, None, None]
+            pts[..., b] = u[None]
+            pts[..., c] = v[None]
+            values = self._functions(pts.reshape(-1, 3), clip, [phase])[phase]
+            out[group] = values.reshape(pts.shape[:3])
+        return np.moveaxis(out, 0, a)
+
+    def phase_level_set(
+        self, phase: int, shape=None, *, voxel_size=None, grid: Grid | None = None
+    ) -> VoxelImage:
+        """The function of a phase at the centres of the voxels of a grid, clipped to its
+        band (:meth:`phase_level_sets_at`; in a layer whose model has its functions on
+        grids only, the sign of its phases, ``±band``)."""
+        phase = int(phase)
+        phases = self.implicit_phases()
+        if phase not in phases:
+            raise ValueError(f"phase {phase}: the phases of this structure are {phases}")
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        binary = phases == [0, 1]
+        data = self._functions_on(grid, 1 if binary else phase)
+        if binary and phase == 0:
+            data = -data
+        return VoxelImage.from_grid(
+            data.astype(np.float32), grid, name="level_set", metadata=self.image_metadata()
+        )
+
+    def level_set(self, shape=None, *, voxel_size=None, grid: Grid | None = None) -> VoxelImage:
+        """The function of phase 1 on a grid."""
+        if 1 not in self.implicit_phases():
+            raise NotImplementedError("sandwich: no phase 1")
+        return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
 
     # -- description ----------------------------------------------------------------------
 

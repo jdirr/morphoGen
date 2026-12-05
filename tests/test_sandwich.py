@@ -8,9 +8,12 @@ import numpy as np
 import pytest
 
 import morphogen as mg
+from morphogen.domain import Grid
 from morphogen.dynamics import armour
+from morphogen.mesh.exact import exact_route
 from morphogen.models import Sandwich, SandwichStructure, model_from_config
 from morphogen.models.base import Microstructure
+from morphogen.models.implicit import band_of, point_functions
 from morphogen.models.sandwich import fabric_config, tile_fraction
 
 # -- the stack ---------------------------------------------------------------------------
@@ -174,8 +177,9 @@ def test_a_layer_of_any_model_in_the_box_of_the_layer():
     assert json.loads(json.dumps(as_object.to_config())) == as_object.to_config()
 
 
-def test_point_queries_agree_with_voxels():
-    model = Sandwich(
+def _mixed_stack() -> Sandwich:
+    """A felt, an octet-truss core, a plate and tiles whose joints are of its phase."""
+    return Sandwich(
         layers=[
             {"fabric": "felt", "thickness": 1.0, "radius": 0.2, "volume_fraction": 0.2},
             {
@@ -191,8 +195,11 @@ def test_point_queries_agree_with_voxels():
             {"thickness": 1.0, "tiles": "square", "tile_size": 3.0, "joint": 0.3, "matrix": 7},
         ],
         offset=0.45,
-    )  # fmt: skip  (no face of a layer on the centres of the voxels)
-    micro = model.generate(mg.Domain(size=(6.0, 6.0, 5.0), periodic=True), seed=4)
+    )  # fmt: skip  (no face of a layer on the centres of the voxels of 0.2)
+
+
+def test_point_queries_agree_with_voxels():
+    micro = _mixed_stack().generate(mg.Domain(size=(6.0, 6.0, 5.0), periodic=True), seed=4)
     img = micro.voxelize(shape=(30, 30, 25))
     phases = micro.phases_at(img.grid().center_points()).reshape(img.shape)
     assert np.array_equal(phases, img.data)
@@ -220,6 +227,101 @@ def test_serialization_keeps_the_realizations_of_the_layers():
     assert back.phase_names == model.active_phases()
     again = model.generate(mg.Domain(size=(8.0, 8.0, 3.0), periodic=True), seed=5)
     assert np.array_equal(again.phases_at(pts), micro.phases_at(pts))
+
+
+# -- the implicit functions of the phases --------------------------------------------------
+
+
+def test_functions_of_the_phases_at_points_are_those_of_the_grids():
+    """Each phase has its implicit function at any point (``phase_level_sets_at``): at the
+    centres of the voxels, within their band, that of ``phase_level_set``, of the signs of
+    the image; the phases partition the points, and the exact meshes follow them."""
+    micro = _mixed_stack().generate(mg.Domain(size=(6.0, 6.0, 5.0), periodic=True), seed=4)
+    grid = Grid(micro.domain, (30, 30, 25))
+    points = grid.center_points()
+    band = band_of(grid)
+    values = micro.phase_level_sets_at(points, band)
+    phases = micro.implicit_phases()
+    assert sorted(values) == phases == [0, 1, 2, 4, 7]
+    image = np.asarray(micro.voxelize(grid=grid).data).ravel()
+    inside = np.zeros(len(points), dtype=int)
+    for k in phases:
+        sampled = np.asarray(micro.phase_level_set(k, grid=grid).data, dtype=float).ravel()
+        at = np.clip(values[k], -band, band)
+        near = np.abs(sampled) < 0.5 * band
+        assert np.allclose(at[near], sampled[near], atol=1e-6 * band), k
+        assert np.array_equal(sampled < 0, image == k), k
+        assert np.array_equal(at < 0, image == k), k
+        assert np.array_equal(micro.implicit_at(k, points, band), at)
+        inside += at < 0
+    assert np.all(inside == 1)
+    assert np.array_equal(micro.level_set_at(points, band), values[1])
+    assert np.array_equal(micro.level_set(grid=grid).data, micro.phase_level_set(1, grid=grid).data)
+    assert point_functions(micro) and exact_route(micro) == "level_set"
+    assert micro.lipschitz == 1.0
+    with pytest.raises(ValueError, match="phase 3"):
+        micro.phase_level_set(3, grid=grid)
+
+
+def test_functions_of_plates_and_tiles_are_signed_distances():
+    """In a plate, the distance to its faces; in a layer of tiles, the signed distance to
+    the nearest tile (to its corner across the crossing of two joints, to a vertex of a
+    hexagon), and its opposite in the joints."""
+    model = Sandwich(layers=[
+        {"thickness": 2.0, "phase": 3},
+        {"thickness": 1.0, "tiles": "square", "tile_size": 4.0, "joint": 0.5, "phase": 1,
+         "matrix": 2},
+        {"thickness": 1.0, "tiles": "hexagonal", "tile_size": 2.0, "joint": 0.4, "phase": 4,
+         "matrix": 2},
+    ])  # fmt: skip
+    micro = model.generate(mg.Domain(size=(8.0, 4.0 * math.sqrt(3), 4.0), periodic=False))
+    r = 0.5 * math.sqrt(3)  # a centre of a hexagon: (1, r); its apothem 0.8
+    pts = [[1.0, 1.0, 0.5], [1.0, 1.0, 1.5], [2.0, 2.0, 2.5], [0.0, 0.0, 2.5], [2.0, 0.0, 2.5],
+           [1.9, r, 3.5], [1.0, r + 1.6 / math.sqrt(3) + 0.05, 3.5]]  # fmt: skip
+    assert micro.phases_at(pts).tolist() == [3, 3, 1, 2, 2, 2, 2]
+    f = micro.phase_level_sets_at(pts)
+    assert f[3][:2] == pytest.approx([-0.5, -0.5])  # the faces of the plate
+    corner = math.hypot(0.25, 0.25)  # the tiles 3.5 wide, 1 thick
+    assert f[1][2:5] == pytest.approx([-0.5, corner, 0.25])
+    assert f[2][3:5] == pytest.approx([-corner, -0.25])
+    assert f[4][5:] == pytest.approx([0.1, 0.05])  # a flat, a vertex
+    assert f[2][5:] == pytest.approx([-0.1, -0.05])
+    assert f[0][[0, 6]] == pytest.approx([0.5, 0.5])  # the box beyond the stack
+
+
+def test_a_phase_that_continues_across_a_face_has_no_interface_there():
+    """Two layers that both have a phase at a point of their face are glued there (across
+    the faces of a periodic box too): the function of the phase stays negative on the
+    face; it vanishes where the phase stops at the face."""
+    model = Sandwich(layers=[
+        {"thickness": 1.0, "phase": 1},
+        {"thickness": 1.0, "phase": 1},
+        {"thickness": 1.0, "tiles": "square", "tile_size": 2.0, "joint": 0.4, "phase": 2,
+         "matrix": 1},
+    ])  # fmt: skip
+    micro = model.generate(mg.Domain(size=(4.0, 4.0, 3.0), periodic=True))
+    pts = [[1.0, 1.0, 1.0], [0.0, 1.0, 2.0], [0.0, 1.0, 0.0], [1.0, 1.0, 2.0], [1.0, 1.0, 0.0]]
+    f = micro.phase_level_sets_at(pts)
+    assert f[1] == pytest.approx([-0.5, -0.2, -0.2, 0.0, 0.0])  # joints: 0.2 from the tiles
+    assert f[2][3:] == pytest.approx([0.0, 0.0])  # the tiles on the plates
+
+
+def test_a_layer_whose_model_has_functions_on_grids_only():
+    """A model whose functions are those of grids only (transparent dead leaves) leaves the
+    sandwich without point-wise functions; on grids, its phases keep their signs."""
+    leaves = {"type": "transparent_dead_leaves", "radius": 0.5, "volume_fraction": 0.3}
+    model = Sandwich(layers=[{"thickness": 1.0}, {"thickness": 2.0, "model": leaves},
+                             {"thickness": 1.0}])  # fmt: skip
+    micro = model.generate(mg.Domain.cube(4.0), seed=2)
+    assert not point_functions(micro) and exact_route(micro) == ""
+    with pytest.raises(NotImplementedError, match="point-wise"):
+        micro.phase_level_sets_at(np.zeros((1, 3)))
+    assert micro.implicit_at(1, np.zeros((1, 3)), 0.1) is None
+    image = np.asarray(micro.voxelize(shape=(32, 32, 32)).data)
+    assert micro.implicit_phases() == [0, 1, 2, 3]
+    for k in micro.implicit_phases():
+        field = np.asarray(micro.phase_level_set(k, (32, 32, 32)).data)
+        assert np.array_equal(field < 0, image == k), k
 
 
 def test_the_theory_of_the_stack():

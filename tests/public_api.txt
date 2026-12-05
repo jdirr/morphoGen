@@ -5966,7 +5966,12 @@ morphogen.models.sandwich.SandwichStructure.contains(self, points)
 morphogen.models.sandwich.SandwichStructure.implicit_phases(self)
 morphogen.models.sandwich.SandwichStructure.layer_at(self, points)
 morphogen.models.sandwich.SandwichStructure.layer_bounds(self)
+morphogen.models.sandwich.SandwichStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sandwich.SandwichStructure.level_set_at(self, points, reach=inf)
+morphogen.models.sandwich.SandwichStructure.lipschitz
 morphogen.models.sandwich.SandwichStructure.n_layers
+morphogen.models.sandwich.SandwichStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.sandwich.SandwichStructure.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.sandwich.SandwichStructure.phase_names
 morphogen.models.sandwich.SandwichStructure.phases_at(self, points)
 morphogen.models.sandwich.SandwichStructure.plane_axes

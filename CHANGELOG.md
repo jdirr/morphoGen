@@ -130,8 +130,10 @@ What changed from one version of morphoGen to the next, newest first.
   multi-material armour along an axis: plates of metal, ceramic or adhesive, square or
   hexagonal tiles with their joints, layers of any model (honeycombs, lattices, TPMS,
   foams) and fibrous media (nonwoven felts, chopped strand mats, 2D and 3D weaves), with the
-  share of each phase in the stack. The template `armour_sandwich` is a hybrid armour of
-  alumina tiles, an aluminium plate, an octet core, woven aramid and a felt.
+  share of each phase in the stack and the implicit function of each phase (glued across
+  the faces where a phase continues), from which the exact meshes are cut. The template
+  `armour_sandwich` is a hybrid armour of alumina tiles, an aluminium plate, an octet core,
+  woven aramid and a felt.
 * [`dynamics.armour`](docs/dynamics.md#layered-armour-closed-forms-of-impacts) gives the
   closed forms of impacts on layered armour: areal densities of stacks and realizations,
   impedances and the stresses transmitted across interfaces, the stress of an impact, yarns
