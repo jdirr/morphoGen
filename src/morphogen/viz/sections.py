@@ -108,6 +108,7 @@ from morphogen.models.particles import ParticleStructure
 from morphogen.models.planar import plane_axes
 from morphogen.models.plate_lattice import PlateLatticeStructure
 from morphogen.models.prismatic import PrismaticStructure
+from morphogen.models.sandwich import SandwichStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.shapes import ShapeStructure
@@ -204,6 +205,7 @@ _POINTWISE = (
     StrandStructure,
     CoextrudedStructure,
     StackedStructure,
+    SandwichStructure,  # its layers by their point queries
     ImageStructure,
     ShapeStructure,
 )
