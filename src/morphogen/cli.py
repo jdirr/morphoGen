@@ -18,7 +18,7 @@ from morphogen import analysis, gpu, io, pipeline, settings
 from morphogen._platform import full_speed
 from morphogen._utils import to_jsonable
 from morphogen._version import __version__
-from morphogen.config import ConfigError, RVESpec, _mfront_paths, load_config
+from morphogen.config import ConfigError, RVESpec, _mfront_paths, load_config, read_config_file
 from morphogen.models.base import get_model, list_models
 from morphogen.rve import report as rve_report
 
@@ -2721,6 +2721,200 @@ def cmd_export(args) -> int:
     return 0
 
 
+def _behaviour_law(text: str):
+    """A behaviour of bricks from the command line: a configuration file (the bricks, or a
+    material with ``bricks``), a material file of Z-mat, or a rheological formula."""
+    from morphogen.behaviours import Behaviour
+
+    path = Path(text)
+    if path.is_file():
+        suffix = path.suffix.lower()
+        if suffix in (".yaml", ".yml", ".json", ".toml"):
+            spec = read_config_file(path)
+            for key in ("bricks", "behaviour", "law"):
+                if isinstance(spec, dict) and key in spec:
+                    spec = spec[key]
+            return Behaviour.from_config(spec)
+        from morphogen.homogenization import zmat
+
+        law, reason = zmat.zmat_bricks(zmat.read_zmat(path)[0])
+        if law is None:
+            raise ValueError(f"{path.name}: not a behaviour of bricks ({reason})")
+        return law
+    return Behaviour.from_formula(text)
+
+
+def _behaviour_tests(items, args) -> list:
+    """The tests of ``morphogen behaviour fit|discover``: data files (the options of the
+    command read them) or configuration files listing tests."""
+    from morphogen.behaviours import Experiment
+
+    out = []
+    for item in items:
+        path = Path(item)
+        if path.suffix.lower() in (".yaml", ".yml", ".json", ".toml"):
+            if path.suffix.lower() == ".toml":
+                spec = read_config_file(path)
+            else:  # a mapping, or the list of the tests
+                spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+            specs = spec.get("experiments", spec.get("tests")) if isinstance(spec, dict) else spec
+            for one in specs if isinstance(specs, list) else [specs]:
+                if isinstance(one, dict) and "file" in one:
+                    one = {**one, "file": str(path.parent / one["file"])}
+                out.append(Experiment.from_config(one))
+            continue
+        out.append(Experiment.from_csv(
+            path, control=args.control, kind=args.kind, rate=args.rate,
+            component=args.component, scale_strain=args.scale_strain,
+            scale_stress=args.scale_stress))  # fmt: skip
+    if not out:
+        raise ValueError("behaviour: give the data of the tests (CSV files, or a YAML list)")
+    return out
+
+
+def _standard_test(text: str):
+    """``tension:strain=0.05,rate=1e-3`` (the functions of morphogen.behaviours.experiments)."""
+    from morphogen.behaviours import Experiment
+
+    kind, _, rest = text.partition(":")
+    options = {}
+    for item in filter(None, (t.strip() for t in rest.split(","))):
+        key, sep, value = item.partition("=")
+        if not sep:
+            raise ValueError(f"--test {text!r}: options as key=value")
+        try:
+            options[key.strip()] = (
+                int(value) if value.strip().lstrip("+-").isdigit() else float(value)
+            )
+        except ValueError:
+            options[key.strip()] = value.strip()
+    return Experiment.from_config({kind.strip(): options})
+
+
+def cmd_behaviour(args) -> int:
+    """Behaviours of bricks: describe, simulate, identify on data, search the bricks, export
+    (``morphogen behaviour show|run|fit|discover|export``)."""
+    from morphogen.behaviours import calibration as cb
+    from morphogen.behaviours import experiments as ex
+    from morphogen.behaviours import rheology as rh
+
+    out_dir = Path(args.output) if args.output else None
+    if args.action in ("show", "run", "fit", "export") and not args.items:
+        raise ValueError(f"behaviour {args.action}: give the behaviour (a file or a formula)")
+    if args.action == "show":
+        law = _behaviour_law(args.items[0])
+        summary = {
+            "description": law.describe(),
+            "parameters": law.parameters(),
+            "formula": rh.formula(rh.network(law)),
+            "configuration": law.to_config(),
+        }
+        if args.json:
+            print(json.dumps(to_jsonable(summary), indent=2))
+        else:
+            print("\n".join(summary["description"]))
+            print("rheological skeleton:", summary["formula"])
+            print("parameters:", ", ".join(f"{k} = {v:g}" for k, v in law.parameters().items()))
+        return 0
+    if args.action == "export":
+        law = _behaviour_law(args.items[0])
+        if not args.output:
+            raise ValueError("behaviour export: -o file (.yaml, .json, .svg, .mat, .mfront)")
+        target = Path(args.output)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        suffix = target.suffix.lower()
+        if suffix in (".yaml", ".yml"):
+            target.write_text(yaml.safe_dump(to_jsonable({"bricks": law.to_config()}),
+                                             sort_keys=False), encoding="utf-8")  # fmt: skip
+        elif suffix == ".json":
+            target.write_text(json.dumps(to_jsonable({"bricks": law.to_config()}), indent=2),
+                              encoding="utf-8")  # fmt: skip
+        elif suffix == ".svg":
+            target.write_text(rh.svg(law, title=law.name), encoding="utf-8")
+        elif suffix == ".mfront":
+            from morphogen.homogenization import zmat
+
+            name = zmat.mfront_name(target.stem)
+            target.write_text(zmat.zmat_mfront_source(zmat.bricks_zmat(law), name),
+                              encoding="utf-8")  # fmt: skip
+        else:
+            from morphogen.homogenization import Material, zmat
+
+            zmat.write_zmat(Material(bricks=law), target, title=law.name)
+        print(f"written {target}")
+        return 0
+    if args.action == "run":
+        law = _behaviour_law(args.items[0])
+        tests = [_standard_test(t) for t in (args.test or ["tension"])]
+        tests += _behaviour_tests(args.items[1:], args) if args.items[1:] else []
+        responses = [t.run(law) for t in tests]
+        rows = []
+        for r in responses:
+            last = r.rows()[-1]
+            rows.append({"test": r.experiment.label(), "failed": r.failed, **last})
+            if r.failed:  # the step that failed, in the points of the test
+                rows[-1]["failed_at"] = float(
+                    r.experiment.times[(r.status - 1) // r.experiment.steps]
+                )
+            if out_dir is not None:
+                out_dir.mkdir(parents=True, exist_ok=True)
+                _write_rows(out_dir / f"{_slug(r.experiment.label())}.csv", r.rows())
+        if out_dir is not None:
+            ex.plot_responses(responses, out_dir / "responses.png", title=law.name)
+        if args.json:
+            print(json.dumps(to_jsonable(rows), indent=2))
+        else:
+            for row in rows:
+                flag = (f" (failed after t = {row['failed_at']:.6g}: a stress beyond the "
+                        "strength of the behaviour?)" if row["failed"] else "")  # fmt: skip
+                print(f"{row['test']}{flag}: at t = {row['time']:.6g}, strain {row['strain']:.6g}"
+                      f", stress {row['stress']:.6g}, p {row['p']:.6g}")  # fmt: skip
+        return 0
+    if args.action == "fit":
+        law = _behaviour_law(args.items[0])
+        tests = _behaviour_tests(args.items[1:], args)
+        free = [f.strip() for f in args.free.split(",")] if args.free else None
+        result = cb.calibrate(law, tests, free, max_evaluations=args.max_evaluations)
+        summary, best, title = result.summary(), result, "calibration"
+        text = result.table()
+    elif args.action == "discover":
+        tests = _behaviour_tests(args.items, args)
+        moves = [m.strip() for m in args.moves.split(",")] if args.moves else None
+        progress = print if args.verbose else None
+        found = cb.discover(tests, moves=moves, criterion=args.criterion, callback=progress)
+        summary, best, title = found.summary(), found.best, "discovery"
+        text = found.table() + "\n\n" + cb.structure(found.law) + "\n" + found.best.table()
+    else:  # pragma: no cover (argparse checks the choices)
+        raise ValueError(f"behaviour: unknown action {args.action!r}")
+    if out_dir is not None:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "law.yaml").write_text(
+            yaml.safe_dump(to_jsonable({"bricks": best.law.to_config()}), sort_keys=False),
+            encoding="utf-8")  # fmt: skip
+        (out_dir / f"{title}.json").write_text(json.dumps(to_jsonable(summary), indent=2),
+                                               encoding="utf-8")  # fmt: skip
+        cb.plot(best, out_dir / f"{title}.png", title=cb.structure(best.law))
+    if args.json:
+        print(json.dumps(to_jsonable(summary), indent=2))
+    else:
+        print(text)
+        print("\n".join(best.law.describe()))
+        if out_dir is not None:
+            print(f"written {out_dir / 'law.yaml'}, {title}.json and {title}.png")
+    return 0
+
+
+def _slug(text: str) -> str:
+    return "".join(c if c.isalnum() or c in "-_." else "_" for c in text).strip("_") or "test"
+
+
+def _write_rows(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
 def cmd_zmat(args) -> int:
     """How morphoGen reads a material file of Z-mat, or what of Z-mat it covers."""
     from morphogen.homogenization import zmat
@@ -2730,7 +2924,7 @@ def cmd_zmat(args) -> int:
         return 0
     if not args.file:
         raise ValueError("zmat: give a material file of Z-mat (or --coverage)")
-    out = zmat.describe(Path(args.file), args.behaviour)
+    out = zmat.describe(Path(args.file), args.behaviour, native=not args.mfront)
     if args.output and out["translation"] == "mfront":
         stem = zmat.mfront_name(Path(args.file).stem)
         b = zmat.read_zmat(Path(args.file))[args.behaviour]
@@ -2740,8 +2934,13 @@ def cmd_zmat(args) -> int:
         out["written"] = str(target)
     if args.json:
         print(json.dumps(to_jsonable(out), indent=2))
-    elif out["translation"] == "native":
-        print("morphoGen's kernels (finite elements, FFT, GPU); the material of a configuration:")
+    elif out["translation"] in ("native", "bricks"):
+        if out["translation"] == "native":
+            print("morphoGen's kernels (finite elements, FFT, GPU); the material of a "
+                  "configuration:")  # fmt: skip
+        else:
+            print(f"morphoGen's kernels of bricks ({out['reason']}: morphogen.behaviours); "
+                  "the material of a configuration:")  # fmt: skip
         for note in out.get("notes", []):
             print(f"  note: {note}")
         print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
@@ -4715,6 +4914,53 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_export)
 
     p = sub.add_parser(
+        "behaviour",
+        help="behaviours assembled from bricks: describe, simulate tests, identify the "
+        "parameters (fit) or the bricks (discover) on data, export",
+        description="Behaviours of bricks (morphogen.behaviours). A behaviour is a "
+        "configuration file (its bricks), a material file of Z-mat or a rheological formula "
+        'such as "spring(200e3) - (slider(250) | spring(2e3))". Examples: '
+        "'morphogen behaviour show law.yaml'; 'morphogen behaviour run law.yaml --test "
+        "tension:strain=0.05,rate=1e-3 --test creep:stress=300,duration=1e4 -o out'; "
+        "'morphogen behaviour fit law.yaml test1.csv test2.csv --free R0,Q1,b1 -o fit'; "
+        "'morphogen behaviour discover test1.csv test2.csv -o found'; 'morphogen behaviour "
+        "export law.yaml -o law.mat' (.yaml, .json, .svg, .mat of Z-mat, .mfront).",
+    )
+    p.add_argument("action", choices=("show", "run", "fit", "discover", "export"),
+                   help="show the bricks, run tests, fit the parameters, discover the bricks, "
+                   "export")  # fmt: skip
+    p.add_argument("items", nargs="*",
+                   help="the behaviour (show, run, fit, export), then the data of the tests "
+                   "(CSV files, or a YAML list of tests)")  # fmt: skip
+    p.add_argument("--test", action="append",
+                   help="run: a standard test, e.g. tension:strain=0.05,rate=1e-3, cyclic:"
+                   "amplitude=0.01,cycles=3, creep:stress=100,duration=1e4, relaxation:"
+                   "strain=0.01,duration=1e3 (repeatable)")  # fmt: skip
+    p.add_argument("--free", help="fit: the parameters identified, e.g. R0,Q1,b1 (default all "
+                   "but Poisson's ratios)")  # fmt: skip
+    p.add_argument("--moves", help="discover: the bricks that may be added, among plasticity, "
+                   "linear, voce, armstrong_frederick, prager, norton, creep, kelvin")  # fmt: skip
+    p.add_argument("--criterion", default="bic", choices=("bic", "aic", "aicc"),
+                   help="discover: the information criterion (default bic)")  # fmt: skip
+    p.add_argument("--max-evaluations", type=int, default=100,
+                   help="fit: the evaluations of the gap (default 100)")  # fmt: skip
+    p.add_argument("--control", choices=("strain", "stress"),
+                   help="data files: the variable that drives the tests (default: the strain "
+                   "when both are given)")  # fmt: skip
+    p.add_argument("--kind", choices=("tension", "cyclic", "creep", "relaxation", "history"),
+                   help="data files: the kind of tests")  # fmt: skip
+    p.add_argument("--rate", type=float,
+                   help="data files without times: the strain rate of the tests")  # fmt: skip
+    p.add_argument("--component", default="11", help="data files: the component (default 11)")
+    p.add_argument("--scale-strain", type=float, default=1.0,
+                   help="data files: factor of the strains (0.01 for percents)")  # fmt: skip
+    p.add_argument("--scale-stress", type=float, default=1.0,
+                   help="data files: factor of the stresses")  # fmt: skip
+    p.add_argument("-o", "--output", help="output folder (export: the file written)")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_behaviour)
+
+    p = sub.add_parser(
         "zmat",
         help="read a material file of Z-mat (Z-set): its translation to morphoGen, or the "
         "coverage of Z-mat's library",
@@ -4722,6 +4968,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file", nargs="?", help="material file of Z-mat (***behavior gen_evp ...)")
     p.add_argument("--behaviour", type=int, default=0, help="index of the behaviour in the file")
     p.add_argument("-o", "--output", help="folder for the MFront source (when one is needed)")
+    p.add_argument("--mfront", action="store_true",
+                   help="translate a plastic behaviour into MFront even when morphoGen's "
+                   "kernels integrate it")  # fmt: skip
     p.add_argument("--coverage", action="store_true", help="the coverage of Z-mat (Markdown)")
     p.add_argument("--json", action="store_true", help="JSON output")
     p.set_defaults(func=cmd_zmat)

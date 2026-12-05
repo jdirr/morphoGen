@@ -182,7 +182,7 @@ def test_reading_and_translating_behaviours(tmp_path):
     source = zmat.zmat_mfront_source(zmat.read_zmat(HILL.format(**ANISO))[0])
     assert "@OrthotropicBehaviour;" in source and '"Hill" {F : ' in source
     # MFront: several potentials, user-defined flows
-    two = zmat.describe(TWO)["source"]
+    two = zmat.describe(TWO, native=False)["source"]
     assert two.count("inelastic_flow") == 2 and '"UserDefinedViscoplasticity"' in two
     assert 'vp : "zA * sinh((f / zK) ** zN) ** zM"' in two and "zA : 2.02e-09" in two
     assert '"Burlet-Cailletaud" {C : 25000.0, D : 10.0, eta : 0.4}' in two
@@ -191,8 +191,11 @@ def test_reading_and_translating_behaviours(tmp_path):
     assert forced.plasticity is None and forced.mfront.behaviour == "ZmatChaboche"
     assert forced.mfront.plastic_strain == "EquivalentViscoplasticStrain"
     assert forced.mfront.source.endswith("ZmatChaboche.mfront")
-    several = zmat.zmat_material(TWO, directory=tmp_path)
+    several = zmat.zmat_material(TWO, native=False, directory=tmp_path)
     assert several.mfront.plastic_strain == "EquivalentViscoplasticStrain0"
+    # natively, the bricks of morphogen.behaviours: one mechanism per potential
+    bricks = zmat.zmat_material(TWO, directory=tmp_path).bricks
+    assert len(bricks.mechanisms) == 2 and bricks.mechanisms[1].kinematic[0].eta == 0.4
     errors = [
         ("***behavior umat\n***return\n", "behaviour 'umat'"),
         (CHABOCHE.replace("***return", "**interaction ev::X ev::X 1.\n***return"), "interaction"),
@@ -351,9 +354,11 @@ def test_configurations_and_command_line(tmp_path, capsys):
     assert cli.main(["zmat", str(tmp_path / "alloy.mat")]) == 0
     out = capsys.readouterr().out
     assert "morphoGen's kernels" in out and yaml.safe_load(out.split("\n", 1)[1])["young"] == 2e5
-    assert (
-        cli.main(["zmat", str(tmp_path / "two.mat"), "-o", str(tmp_path / "laws"), "--json"]) == 0
-    )
+    assert cli.main(["zmat", str(tmp_path / "two.mat"), "--json"]) == 0
+    done = json.loads(capsys.readouterr().out)
+    assert done["translation"] == "bricks" and len(done["material"]["bricks"]["mechanisms"]) == 2
+    laws = str(tmp_path / "laws")
+    assert cli.main(["zmat", str(tmp_path / "two.mat"), "-o", laws, "--mfront", "--json"]) == 0
     done = json.loads(capsys.readouterr().out)
     assert done["translation"] == "mfront" and (tmp_path / "laws" / "ZmatTwo.mfront").exists()
     assert cli.main(["zmat", str(tmp_path / "hill.mat"), "--json"]) == 0

@@ -2025,15 +2025,21 @@ def analytic(material) -> bool:
         or material.hyperelasticity is not None
         or material.damage is not None
         or material.flow_stress is not None
+        or material.bricks is not None
     )
 
 
 def analytic_model(material, *, finite: bool):
     """The law of the points of a material with a ``viscoelasticity``, a
-    ``hyperelasticity``, a ``damage`` or a ``flow_stress``, in small strains or
+    ``hyperelasticity``, a ``damage``, a ``flow_stress`` or ``bricks``, in small strains or
     (``finite``) for the Green-Lagrange strain and the second Piola-Kirchhoff stress: a
     step ``(strain at the end, strain and state at the start, time step, change of
     temperature) -> (stress, tangent, state)`` of all the points at once."""
+    if material.bricks is not None:  # the compiled kernels of morphogen.behaviours
+        from morphogen.behaviours.points import BrickLaw
+
+        law = BrickLaw(material.bricks)
+        return _Logarithmic(law) if finite else law
     bulk, shear = material.moduli()
     young, poisson = material.young, material.poisson
     lam = bulk - 2.0 * shear / 3.0
