@@ -148,6 +148,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M10 | Cellular motifs of the plane: canonical cells, the descriptors of a cellular design and its nearest motif | S | Done |
 | FR-M11 | Small-angle scattering of images: intensity, invariant, Porod's law and detector patterns | S | Done |
 | FR-M12 | Properties of a tensor in every direction: elastic moduli, Poisson's ratio, wave speeds, second- and third-order tensors, their extremes | S | Done |
+| FR-M13 | The limits of the printing processes against the peer-reviewed literature: its results with their kinds, materials and sources, a verdict per limit, the results cited by the checks that fail; the roughness of the steps of the layers and the walls of directed energy deposition | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |

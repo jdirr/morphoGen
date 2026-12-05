@@ -118,6 +118,14 @@ What changed from one version of morphoGen to the next, newest first.
 * The Johnson–Cook law of [explicit dynamics](docs/dynamics.md) (OpenRadioss's LAW2)
   softens with the temperature that its plastic work raises, and a `flow_stress` of
   Johnson and Cook is written as LAW2.
+* The limits of the printing processes are set against
+  [the peer-reviewed literature](docs/printing.md#the-limits-against-the-literature): 64
+  results from 34 articles, theses and proceedings, each with its kind, material,
+  conditions and source; `compare_literature` and `morphogen printability --literature`
+  say whether a limit is within, stricter or laxer, and a check that fails cites them.
+* The roughness of the steps of the layers of a surface (`stair_step_roughness`,
+  `surface_roughness`) and the tracks of a wall of directed energy deposition
+  (`deposited_wall`).
 
 ### Changed
 

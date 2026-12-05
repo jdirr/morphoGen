@@ -6,6 +6,11 @@ toolpaths of parts; with them, the checks of printability and the fixes of
 * :mod:`~morphogen.printing.processes`: the processes and their limits (thinnest wall
   and strut, narrowest hole, drain opening, self-supporting angle, bridge, layer, beam
   or nozzle), each with its references, and their values for a machine of one's own;
+* :mod:`~morphogen.printing.literature`: what the peer-reviewed literature reports on
+  those limits (:func:`evidence`: the values built, failed and recommended, with their
+  materials and sources), each limit of a process against it (:func:`compare_literature`),
+  and its laws: the roughness of the steps of the layers (:func:`stair_step_roughness`,
+  :func:`surface_roughness`), the tracks of a deposited wall (:func:`deposited_wall`);
 * :func:`printability`: what a process cannot build in a part, on its voxels and exactly
   for the struts of lattices (a :class:`~morphogen.analysis.printability.Printability`,
   its findings and the map of the voxels at fault); :func:`build_directions` ranks the
@@ -42,6 +47,16 @@ from morphogen.analysis.printability import (
     self_supported,
 )
 from morphogen.io.printing import part_surface, write_part
+from morphogen.printing import literature
+from morphogen.printing.literature import (
+    Comparison,
+    Evidence,
+    deposited_wall,
+    evidence,
+    stair_step_roughness,
+    surface_roughness,
+)
+from morphogen.printing.literature import compare as compare_literature
 from morphogen.printing.processes import (
     Process,
     get_process,
@@ -57,15 +72,21 @@ __all__ = [
     "CHECKS",
     "FIXES",
     "LABELS",
+    "Comparison",
+    "Evidence",
     "Finding",
     "Printability",
     "Process",
     "Toolpath",
     "ToolpathLayer",
     "build_directions",
+    "compare_literature",
+    "deposited_wall",
+    "evidence",
     "get_process",
     "length_unit",
     "list_processes",
+    "literature",
     "load_processes",
     "make_printable",
     "part_surface",
@@ -74,6 +95,8 @@ __all__ = [
     "resolve_process",
     "self_supported",
     "sources",
+    "stair_step_roughness",
+    "surface_roughness",
     "toolpath",
     "write_part",
 ]

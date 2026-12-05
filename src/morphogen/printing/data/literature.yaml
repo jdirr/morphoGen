@@ -1,0 +1,594 @@
+# What the peer-reviewed literature reports on the limits of the processes of morphoGen.
+#
+# Each result gives the process (a key of processes.yaml), the criterion (a limit of the
+# processes, or one of the topics below), its kind, its value (a length with its unit, an
+# angle in degrees from the build plate, a ratio; a pair for a range; none for a law), the
+# material, the conditions, the source (a key of the sources below or of those of
+# processes.yaml) and how surely the value was read in it: high, in the full text or the
+# abstract of the source; medium, in a citing article or a review, or once in an excerpt.
+# Only journal articles, theses and reviewed proceedings are cited; no value comes from a
+# maker's or a service bureau's guide. Gathered on 5 December 2026.
+#
+# The kinds:
+#   recommended  a design rule of the authors (for a layer, the layer of their process);
+#   built        the extreme that was built: the thinnest wall or strut, the narrowest
+#                hole, the lowest angle from the plate, the most slender strut;
+#   failed       what failed at that value or beyond it (thinner, narrower, lower);
+#   law          a relation measured or modelled (its value, if any, is a parameter).
+#
+# The topics beside the limits: cantilever (the longest one-sided horizontal overhang),
+# horizontal_hole (the narrowest hole with a horizontal axis that comes out round without
+# support), hole_overhang (the widest hole with a horizontal axis built without support),
+# cell_size (the smallest lattice cell cleared of powder), roughness and strut_size (laws
+# of the surface and of the struts as built), shrinkage (the scale of a green part).
+
+evidence:
+  # -- laser powder bed fusion of metals ------------------------------------------------
+  - process: pbf_lb_m
+    criterion: min_wall
+    kind: built
+    value: 0.4 mm
+    material: Ti-6Al-4V
+    conditions: vertical walls standing free, built with the standard parameters
+    source: Kranz2015
+    confidence: high
+  - process: pbf_lb_m
+    criterion: min_wall
+    kind: failed
+    value: [0.2 mm, 0.3 mm]
+    material: Ti-6Al-4V
+    conditions: vertical walls standing free; few of them survived, others came out double
+    source: Kranz2015
+    confidence: high
+  - process: pbf_lb_m
+    criterion: min_wall
+    kind: built
+    value: 0.1 mm
+    material: Ti-6Al-4V, IN718, AlSi10Mg
+    conditions: walls standing free, with the design and the parameters tuned
+    source: Wu2020
+    confidence: high
+  - process: pbf_lb_m
+    criterion: min_wall
+    kind: built
+    value: 0.3 mm
+    material: Ti-6Al-4V
+    conditions: inclined walls, at a low power and a low speed
+    source: Wu2020
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_wall
+    kind: recommended
+    value: 0.3 mm
+    material: IN718
+    conditions: walls standing free 15 mm high, or joined to the part
+    source: Herzog2022
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_wall
+    kind: recommended
+    value: 0.6 mm
+    material: IN718
+    conditions: walls standing free 30 mm high
+    source: Herzog2022
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_strut
+    kind: built
+    value: [0.2 mm, 0.3 mm]
+    material: Ti-6Al-4V
+    conditions: round struts of 0.1 to 1.0 mm at 10° to 90° from the plate
+    source: Arputharaj2024
+    confidence: high
+  - process: pbf_lb_m
+    criterion: min_strut
+    kind: built
+    value: [0.2 mm, 0.3 mm]
+    material: Ti-6Al-4V
+    conditions: lattice struts at 0° to 60° from the plate
+    source: Mazur2016
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_strut
+    kind: built
+    value: 0.2 mm
+    material: Ti-6Al-4V
+    conditions: lattices of struts of 0.2 to 0.33 mm, tested in tension
+    source: Yang2021
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_strut
+    kind: recommended
+    value: 0.2 mm
+    material: Ti-6Al-4V
+    conditions: vertical struts (a review of laser powder bed fusion)
+    source: Zhong2024
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_strut
+    kind: recommended
+    value: 0.5 mm
+    material: Ti-6Al-4V
+    conditions: horizontal struts (a review of laser powder bed fusion)
+    source: Zhong2024
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: strut_overhang
+    kind: built
+    value: [10, 20]
+    material: Ti-6Al-4V
+    conditions: the lowest inclination of round struts that were built
+    source: Arputharaj2024
+    confidence: high
+  - process: pbf_lb_m
+    criterion: strut_overhang
+    kind: built
+    value: 20
+    material: 316L, Ti-6Al-4V
+    conditions: micro-struts at 20° to 90° from the plate; the lowest are the roughest and
+      the most elliptical
+    source: Hossain2021
+    confidence: high
+  - process: pbf_lb_m
+    criterion: strut_overhang
+    kind: built
+    value: 20
+    material: Ti-6Al-4V
+    conditions: lattice struts at 0° to 60° from the plate
+    source: Mazur2016
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: min_hole
+    kind: built
+    value: 0.5 mm
+    material: IN718
+    conditions: internal channels of 0.5 to 1.0 mm, from horizontal to vertical
+    source: Kasperovich2021
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: horizontal_hole
+    kind: recommended
+    value: 4 mm
+    material: IN718
+    conditions: bores with a horizontal axis, of 1 to 12 mm; narrower ones need supports
+      or a teardrop shape
+    source: Herzog2022
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: drain
+    kind: failed
+    value: [2 mm, 3 mm]
+    material: Ti-6Al-4V
+    conditions: bores of 2 to 3 mm kept their powder, which only force removed
+    source: Kranz2015
+    confidence: high
+  - process: pbf_lb_m
+    criterion: overhang
+    kind: built
+    value: 30
+    material: metals
+    conditions: parameters tuned on the downward contour, standard ones in the core
+    source: Cloots2017
+    confidence: high
+  - process: pbf_lb_m
+    criterion: overhang
+    kind: built
+    value: 35
+    material: metals
+    conditions: overhangs without supports, with parameters of their own
+    source: Cloots2013
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: overhang
+    kind: built
+    value: 30
+    material: 316L
+    conditions: curved overhangs, layers of 25 µm, a linear energy of 0.2 J/mm
+    source: Wang2016
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: overhang
+    kind: recommended
+    value: 45
+    material: metals
+    conditions: the usual self-supporting angle of powder bed processes, as a constraint of
+      design
+    source: Langelaar2017
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: overhang
+    kind: recommended
+    value: 25
+    material: IN718
+    conditions: inclined walls 3 mm thick, 20 mm wide and 30 mm high, tested from 25° to 80°
+    source: Herzog2022
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: cantilever
+    kind: recommended
+    value: 1.0 mm
+    material: IN718
+    conditions: horizontal overhangs on one side, of 0.5 to 3.0 mm; longer ones need
+      supports
+    source: Herzog2022
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: hole_overhang
+    kind: recommended
+    value: 15 mm
+    material: AlSi10Mg
+    conditions: whole and half circles with a horizontal axis, free of dross
+    source: Han2018
+    confidence: high
+  - process: pbf_lb_m
+    criterion: gap
+    kind: recommended
+    value: 0.09 mm
+    material: Ti-6Al-4V
+    conditions: the radial clearance of pin joints built in place, set by the largest
+      particles of the powder
+    source: Gutmann2023
+    confidence: high
+  - process: pbf_lb_m
+    criterion: layer
+    kind: recommended
+    value: 0.025 mm
+    material: 316L
+    conditions: the layer of a study of overhangs
+    source: Wang2016
+    confidence: high
+  - process: pbf_lb_m
+    criterion: roughness
+    kind: law
+    material: 316L
+    conditions: the steps of the layers, Ra = (t / 4) cos(a) for layers of thickness t on a
+      surface at a from the plate; the particles stuck to the surface add to it
+    source: Strano2013
+    confidence: medium
+  - process: pbf_lb_m
+    criterion: roughness
+    kind: law
+    material: metals
+    conditions: downward surfaces are as rough as walls down to 75° from the plate, and
+      much rougher below 40°
+    source: Feng2021
+    confidence: high
+  - process: pbf_lb_m
+    criterion: strut_size
+    kind: law
+    material: 316L, Ti-6Al-4V
+    conditions: the lower a strut from the plate, the rougher and the more elliptical it is
+    source: Hossain2021
+    confidence: high
+  - process: pbf_lb_m
+    criterion: min_hole
+    kind: law
+    material: IN718
+    conditions: a drop-shaped section, scaled with the inclination, keeps channels below 45°
+      from the plate round (a shape factor of 0.9 for 0.4)
+    source: Kasperovich2021
+    confidence: high
+
+  # -- electron beam powder bed fusion of metals ----------------------------------------
+  - process: pbf_eb_m
+    criterion: layer
+    kind: recommended
+    value: 0.05 mm
+    material: Ti-6Al-4V
+    conditions: the standard melt theme of the machine
+    source: Lhuissier2016
+    confidence: high
+  - process: pbf_eb_m
+    criterion: strut_size
+    kind: law
+    value: 0.942
+    material: Ti-6Al-4V
+    conditions: a vertical strut of 1.66 mm as designed bears as a strut 0.942 times as
+      thick; its roughness Ra is 35 µm
+    source: Lhuissier2016
+    confidence: high
+  - process: pbf_eb_m
+    criterion: strut_size
+    kind: law
+    material: Ti-6Al-4V
+    conditions: truss members are thinner than designed, the more so the farther they lean
+      from the vertical
+    source: Smith2016
+    confidence: high
+  - process: pbf_eb_m
+    criterion: strut_size
+    kind: law
+    value: 0.3 mm
+    material: Ti-6Al-4V
+    conditions: struts of 0.4 and 0.6 mm come out about 0.3 mm thicker with a contour scan
+    source: HernandezNava2016
+    confidence: medium
+  - process: pbf_eb_m
+    criterion: hole_overhang
+    kind: recommended
+    value: 18 mm
+    material: Ti-6Al-4V
+    conditions: holes with a horizontal axis through plates 5 mm thick, without supports;
+      the narrower kept their shape within 0.2 mm, the wider sagged
+    source: Ameen2018
+    confidence: high
+
+  # -- laser powder bed fusion of polymers ------------------------------------------------
+  - process: pbf_lb_p
+    criterion: min_strut
+    kind: recommended
+    value: 1.0 mm
+    material: thermoplastic elastomer (PEBA)
+    conditions: lattices of cubic and face-centred cells of 10 mm or more
+    source: Kummert2021
+    confidence: medium
+  - process: pbf_lb_p
+    criterion: cell_size
+    kind: failed
+    value: 2.5 mm
+    material: thermoplastic elastomer (PEBA)
+    conditions: cells of 2.5 mm kept their powder, whatever their struts
+    source: Kummert2021
+    confidence: medium
+
+  # -- vat photopolymerization ------------------------------------------------------------
+  - process: vpp
+    criterion: min_hole
+    kind: built
+    value: 0.06 mm
+    material: a resin of its own with a UV absorber
+    conditions: closed channels of 60 x 108 µm, layers of 10 µm
+    source: Gong2015
+    confidence: high
+  - process: vpp
+    criterion: min_hole
+    kind: built
+    value: 0.018 mm
+    material: a resin of its own
+    conditions: closed channels of 18 x 20 µm, on a printer of its own
+    source: Gong2017
+    confidence: high
+  - process: vpp
+    criterion: min_hole
+    kind: built
+    value: 0.154 mm
+    material: a resin of the maker
+    conditions: open channels on a projection (DLP) printer
+    source: Macdonald2017
+    confidence: medium
+  - process: vpp
+    criterion: min_hole
+    kind: law
+    material: resins with a UV absorber
+    conditions: a closed channel needs a height of 3.5 to 5.5 times the depth to which the
+      light enters the resin
+    source: Gong2015
+    confidence: medium
+  - process: vpp
+    criterion: min_wall
+    kind: built
+    value: 0.094 mm
+    material: a resin of the maker
+    conditions: raised features on a projection (DLP) printer
+    source: Macdonald2017
+    confidence: medium
+  - process: vpp
+    criterion: min_strut
+    kind: recommended
+    value: 0.2 mm
+    material: photopolymers
+    conditions: stereolithography and projection, from the literature it reviews
+    source: GuerraSilva2021
+    confidence: medium
+  - process: vpp
+    criterion: layer
+    kind: recommended
+    value: 0.01 mm
+    material: a resin of its own with a UV absorber
+    conditions: the layer of the narrowest channels
+    source: Gong2015
+    confidence: high
+
+  # -- two-photon polymerization ------------------------------------------------------------
+  - process: vpp_2pp
+    criterion: slenderness
+    kind: built
+    value: 80
+    material: an acrylate photoresist
+    conditions: pillars standing free on a treated substrate, the exposure tuned; they fail
+      by collapsing in the development
+    source: Kamranikia2023
+    confidence: high
+
+  # -- material extrusion -------------------------------------------------------------------
+  - process: mex
+    criterion: bridge
+    kind: recommended
+    value: 10 mm
+    material: PLA
+    conditions: beams bridging between two supports, from the practice it quotes
+    source: He2026
+    confidence: medium
+  - process: mex
+    criterion: min_strut
+    kind: recommended
+    value: 2.0 mm
+    material: filaments
+    conditions: the rule it quotes; it printed thinner struts in miniature lattices
+    source: GuerraSilva2021
+    confidence: medium
+
+  # -- material jetting -------------------------------------------------------------------
+  - process: mjt
+    criterion: layer
+    kind: recommended
+    value: 0.016 mm
+    material: photopolymers
+    conditions: the thinnest layer of the printers of its time
+    source: ONeill2017
+    confidence: medium
+
+  # -- binder jetting -------------------------------------------------------------------------
+  - process: bjt
+    criterion: min_wall
+    kind: recommended
+    value: 0.3 mm
+    material: 17-4PH
+    conditions: walls after sintering
+    source: BlunkSeibel2024
+    confidence: high
+  - process: bjt
+    criterion: min_wall
+    kind: built
+    value: 0.15 mm
+    material: 17-4PH
+    conditions: walls after sintering
+    source: BlunkSeibel2024
+    confidence: high
+  - process: bjt
+    criterion: min_hole
+    kind: recommended
+    value: 0.2 mm
+    material: 17-4PH
+    conditions: holes, narrower the shallower they are
+    source: BlunkSeibel2024
+    confidence: high
+  - process: bjt
+    criterion: drain
+    kind: law
+    material: 17-4PH
+    conditions: the powder leaves holes at most 6 diameters deep (blind) or 12 diameters
+      long (through)
+    source: BlunkSeibel2024
+    confidence: medium
+  - process: bjt
+    criterion: layer
+    kind: recommended
+    value: 0.035 mm
+    material: 17-4PH
+    conditions: the step of the printer along the build direction
+    source: BlunkSeibel2024
+    confidence: medium
+  - process: bjt
+    criterion: shrinkage
+    kind: recommended
+    value: [1.19, 1.21]
+    material: 17-4PH
+    conditions: the scale of the green part against the shrinkage of sintering
+    source: BlunkSeibel2024
+    confidence: medium
+
+  # -- laser directed energy deposition of powder --------------------------------------------
+  - process: ded_lb_m_powder
+    criterion: min_wall
+    kind: built
+    value: [0.457 mm, 0.492 mm]
+    material: 316L
+    conditions: walls of one track, 253 W, 12 mm/s, 5 g/min of powder
+    source: Ponche2014
+    confidence: high
+  - process: ded_lb_m_powder
+    criterion: layer
+    kind: recommended
+    value: [0.176 mm, 0.199 mm]
+    material: 316L
+    conditions: the same walls of one track
+    source: Ponche2014
+    confidence: high
+  - process: ded_lb_m_powder
+    criterion: min_wall
+    kind: recommended
+    value: 0.8 mm
+    material: metals
+    conditions: the smallest dimension of the process of its case study, tracks overlapped
+      by 0.3, an accuracy of 0.2 mm
+    source: Ponche2012
+    confidence: high
+  - process: ded_lb_m_powder
+    criterion: min_wall
+    kind: law
+    material: metals
+    conditions: n tracks of width d overlapped by a share r build a wall n d - (n - 1) r d
+      thick, at least the thickness wanted plus half the accuracy
+    source: Ponche2012
+    confidence: high
+  - process: ded_lb_m_powder
+    criterion: overhang
+    kind: built
+    value: 45
+    material: NASA HR-1 (Fe-Ni-Cr)
+    conditions: walls of 1 mm leaning up to 45° from the vertical
+    source: Gradl2023
+    confidence: high
+  - process: ded_lb_m_powder
+    criterion: overhang
+    kind: law
+    value: 60
+    material: NASA HR-1 (Fe-Ni-Cr)
+    conditions: walls of 1 mm thicken more and more below 60° from the plate
+    source: Gradl2023
+    confidence: high
+  - process: ded_lb_m_powder
+    criterion: roughness
+    kind: law
+    material: NASA HR-1 (Fe-Ni-Cr)
+    conditions: the roughness of downward faces falls as the walls lean, that of upward
+      faces peaks at 20° from the vertical
+    source: Gradl2023
+    confidence: high
+
+  # -- laser directed energy deposition of wire ----------------------------------------------
+  - process: ded_lb_m_wire
+    criterion: min_wall
+    kind: built
+    value: [0.7 mm, 0.8 mm]
+    material: metals
+    conditions: walls of one track, by micro laser wire deposition
+    source: Demir2018
+    confidence: high
+  - process: ded_lb_m_wire
+    criterion: slenderness
+    kind: built
+    value: 20
+    material: metals
+    conditions: the height of walls of one track over their width
+    source: Demir2018
+    confidence: high
+  - process: ded_lb_m_wire
+    criterion: layer
+    kind: recommended
+    value: [0.3 mm, 0.375 mm]
+    material: metals
+    conditions: the layers of those walls
+    source: Demir2018
+    confidence: medium
+
+sources:
+  Ameen2018: "W. Ameen, A. Al-Ahmari, M.K. Mohammed, S.H. Mian, Manufacturability of overhanging holes using electron beam melting, Metals 8(6) (2018) 397. doi:10.3390/met8060397"
+  Arputharaj2024: "J.D. Arputharaj, S. Nafisi, Additive manufacturing of continuous wave and pulsed wave L-PBF Ti64 thin cross sections, Prog. Addit. Manuf. (2024). doi:10.1007/s40964-024-00804-9"
+  Cloots2013: "M. Cloots, A.B. Spierings, K. Wegener, Assessing new support minimizing strategies for the additive manufacturing technology SLM, Proc. 24th Annual Int. Solid Freeform Fabrication Symposium, Austin, 2013."
+  Cloots2017: "M. Cloots, L. Zumofen, A.B. Spierings, A. Kirchheim, K. Wegener, Approaches to minimize overhang angles of SLM parts, Rapid Prototyp. J. 23(2) (2017) 362-369. doi:10.1108/RPJ-05-2015-0061"
+  Demir2018: "A.G. Demir, Micro laser metal wire deposition for additive manufacturing of thin-walled structures, Opt. Lasers Eng. 100 (2018) 9-17. doi:10.1016/j.optlaseng.2017.07.003"
+  Feng2021: "S. Feng, A.M. Kamat, S. Sabooni, Y. Pei, Experimental and numerical investigation of the origin of surface roughness in laser powder bed fused overhang regions, Virtual Phys. Prototyp. 16(sup1) (2021) S66-S84. doi:10.1080/17452759.2021.1896970"
+  Gong2017: "H. Gong, B.P. Bickham, A.T. Woolley, G.P. Nordin, Custom 3D printer and resin for 18 µm x 20 µm microfluidic flow channels, Lab Chip 17 (2017) 2899-2909. doi:10.1039/C7LC00644F"
+  Gradl2023: "P.R. Gradl, A. Cervone, P. Colonna, Influence of build angles on thin-wall geometry and surface texture in laser powder directed energy deposition, Mater. Des. 234 (2023) 112352. doi:10.1016/j.matdes.2023.112352"
+  Gutmann2023: "F. Gutmann, K. Hoschke, G. Ganzenmüller, S. Hiermaier, Functionality and mechanical performance of miniaturized non-assembly pin-joints fabricated in Ti6Al4V by laser powder bed fusion, Materials 16(21) (2023) 6992. doi:10.3390/ma16216992"
+  Han2018: "Q. Han, H. Gu, S. Soe, R. Setchi, F. Lacan, J. Hill, Manufacturability of AlSi10Mg overhang structures fabricated by laser powder bed fusion, Mater. Des. 160 (2018) 1080-1095. doi:10.1016/j.matdes.2018.10.043"
+  He2026: "H. He, Z. Zhu, Y.X. Zhang, R. Yang, Investigation on bridging defects in 3D-printed polylactic acid beams using fused filament fabrication, Polymers 18(2) (2026) 261. doi:10.3390/polym18020261"
+  HernandezNava2016: "E. Hernández-Nava et al., The effect of defects on the mechanical response of Ti-6Al-4V cubic lattice structures fabricated by electron beam melting, Acta Mater. 108 (2016) 279-292. doi:10.1016/j.actamat.2016.02.029"
+  Hossain2021: "U. Hossain, S. Ghouse, K. Nai, J. Jeffers, Mechanical and morphological properties of additively manufactured SS316L and Ti6Al4V micro-struts as a function of build angle, Addit. Manuf. 46 (2021) 102050. doi:10.1016/j.addma.2021.102050"
+  Kamranikia2023: "K. Kamranikia, S. Dominici, M. Keller, N. Kube, K. Mougin, A. Spangenberg, Very high-aspect-ratio polymeric micropillars made by two-photon polymerization, Micromachines 14(8) (2023) 1602. doi:10.3390/mi14081602"
+  Kasperovich2021: "G. Kasperovich, R. Becker, K. Artzt, P. Barriobero-Vila, G. Requena, J. Haubrich, The effect of build direction and geometric optimization in laser powder bed fusion of Inconel 718 structures with internal channels, Mater. Des. 207 (2021) 109858. doi:10.1016/j.matdes.2021.109858"
+  Kranz2015: "J. Kranz, D. Herzog, C. Emmelmann, Design guidelines for laser additive manufacturing of lightweight structures in TiAl6V4, J. Laser Appl. 27(S1) (2015) S14001. doi:10.2351/1.4885235"
+  Kummert2021: "C. Kummert, H.-J. Schmid, L. Risse, G. Kullmer, Mechanical characterization and numerical modeling of laser-sintered TPE lattice structures, J. Mater. Res. 36(16) (2021). doi:10.1557/s43578-021-00321-3"
+  Langelaar2017: "M. Langelaar, An additive manufacturing filter for topology optimization of print-ready designs, Struct. Multidiscip. Optim. 55(3) (2017) 871-883. doi:10.1007/s00158-016-1522-2"
+  Macdonald2017: "N.P. Macdonald, J.M. Cabot, P. Smejkal, R.M. Guijt, B. Paull, M.C. Breadmore, Comparing microfluidic performance of three-dimensional (3D) printing platforms, Anal. Chem. 89(7) (2017) 3858-3866. doi:10.1021/acs.analchem.7b00136"
+  Mazur2016: "M. Mazur, M. Leary, S. Sun, M. Vcelka, D. Shidid, M. Brandt, Deformation and failure behaviour of Ti-6Al-4V lattice structures manufactured by selective laser melting (SLM), Int. J. Adv. Manuf. Technol. 84 (2016) 1391-1411."
+  ONeill2017: "P. O'Neill, L. Jolivet, N.J. Kent, D. Brabazon, Physical integrity of 3D printed parts for use as embossing tools, Adv. Mater. Process. Technol. 3(3) (2017) 308-317."
+  Ponche2012: "R. Ponche, J.-Y. Hascoët, O. Kerbrat, P. Mognol, A new global approach to design for additive manufacturing, Virtual Phys. Prototyp. 7(2) (2012) 93-105. doi:10.1080/17452759.2012.679499"
+  Ponche2014: "R. Ponche, O. Kerbrat, P. Mognol, J.-Y. Hascoët, A novel methodology of design for Additive Manufacturing applied to Additive Laser Manufacturing process, Robot. Comput.-Integr. Manuf. 30(4) (2014) 389-398."
+  Smith2016: "C.J. Smith, F. Derguti, E. Hernández Nava et al., Dimensional accuracy of Electron Beam Melting (EBM) additive manufacture with regard to weight optimized truss structures, J. Mater. Process. Technol. 229 (2016) 128-138. doi:10.1016/j.jmatprotec.2015.08.028"
+  Strano2013: "G. Strano, L. Hao, R.M. Everson, K.E. Evans, Surface roughness analysis, modelling and prediction in selective laser melting, J. Mater. Process. Technol. 213(4) (2013) 589-597. doi:10.1016/j.jmatprotec.2012.11.011"
+  Wang2016: "D. Wang, S. Mai, D. Xiao, Y. Yang, Surface quality of the curved overhanging structure manufactured from 316-L stainless steel by SLM, Int. J. Adv. Manuf. Technol. 86 (2016) 781. doi:10.1007/s00170-015-8216-6"
+  Yang2021: "X. Yang, W. Ma, W. Gu, Z. Zhang, B. Wang, Y. Wang, S. Liu, Multi-scale microstructure high-strength titanium alloy lattice structure manufactured via selective laser melting, RSC Adv. 11(37) (2021) 22734-22743. doi:10.1039/d1ra02355a"
+  Zhong2024: "H.Z. Zhong, H.X. Mo et al., Design of conformal lattice metamaterials for additive manufacturing, Curr. Opin. Solid State Mater. Sci. (2024) 101162. doi:10.1016/j.cossms.2024.101162"

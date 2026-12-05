@@ -192,10 +192,12 @@ morphogen.analysis.power_laws.PowerLawTail(exponent, x_min, n_tail, error, ks, d
 morphogen.analysis.power_laws.PowerLawTail.to_dict(self)
 morphogen.analysis.power_laws.power_law_tail(values, *, x_min=None, discrete=False, min_tail=10)
 morphogen.analysis.printability.CHECKS
+morphogen.analysis.printability.CHECK_CRITERIA
+morphogen.analysis.printability.CITED
 morphogen.analysis.printability.DIRECTIONS
 morphogen.analysis.printability.ERROR_SHARE
 morphogen.analysis.printability.FIXES
-morphogen.analysis.printability.Finding(check, passed, severity, message, value=None, limit=None, details=<factory>)
+morphogen.analysis.printability.Finding(check, passed, severity, message, value=None, limit=None, details=<factory>, literature=<factory>)
 morphogen.analysis.printability.Finding.to_dict(self)
 morphogen.analysis.printability.LABELS
 morphogen.analysis.printability.Printability(build, voxel_size, min_wall, min_hole, overhang_angle, solid_fraction, wall_min, wall_median, thin_fraction, hole_min, hole_median, narrow_fraction, surface_area, overhang_area, overhang_fraction, orientations, best_build, components, islands, island_fraction, trapped_voids, trapped_fraction, under_resolved, printable, needs_supports, warnings=<factory>, process=None, unit=None, findings=<factory>, map=None)
@@ -7138,15 +7140,21 @@ morphogen.primitives.with_periodic_images(prims, domain, margin=0.0)
 morphogen.printing: CHECKS
 morphogen.printing: FIXES
 morphogen.printing: LABELS
+morphogen.printing: Comparison
+morphogen.printing: Evidence
 morphogen.printing: Finding
 morphogen.printing: Printability
 morphogen.printing: Process
 morphogen.printing: Toolpath
 morphogen.printing: ToolpathLayer
 morphogen.printing: build_directions
+morphogen.printing: compare_literature
+morphogen.printing: deposited_wall
+morphogen.printing: evidence
 morphogen.printing: get_process
 morphogen.printing: length_unit
 morphogen.printing: list_processes
+morphogen.printing: literature
 morphogen.printing: load_processes
 morphogen.printing: make_printable
 morphogen.printing: part_surface
@@ -7155,8 +7163,31 @@ morphogen.printing: process_kind
 morphogen.printing: resolve_process
 morphogen.printing: self_supported
 morphogen.printing: sources
+morphogen.printing: stair_step_roughness
+morphogen.printing: surface_roughness
 morphogen.printing: toolpath
 morphogen.printing: write_part
+morphogen.printing.literature.ANGLES
+morphogen.printing.literature.CONFIDENCE
+morphogen.printing.literature.Comparison(process, criterion, value, unit, verdict, evidence)
+morphogen.printing.literature.Comparison.describe(self)
+morphogen.printing.literature.Evidence(process, criterion, kind, value, unit, material, conditions, source, confidence)
+morphogen.printing.literature.Evidence.describe(self, unit='mm')
+morphogen.printing.literature.Evidence.text_value(self, unit='mm')
+morphogen.printing.literature.KINDS
+morphogen.printing.literature.LIMITS
+morphogen.printing.literature.RATIOS
+morphogen.printing.literature.TOPICS
+morphogen.printing.literature.UPPER
+morphogen.printing.literature.VERDICTS
+morphogen.printing.literature.compare(process, unit='mm')
+morphogen.printing.literature.deposited_wall(thickness, track, overlap=0.3, accuracy=0.0)
+morphogen.printing.literature.evidence(process=None, criterion=None, *, kind=None, confidence=None)
+morphogen.printing.literature.literature_sources()
+morphogen.printing.literature.load_literature(path=None)
+morphogen.printing.literature.stair_step_roughness(angle, layer)
+morphogen.printing.literature.surface_roughness(surface, layer, build='+z', *, faces='all')
+morphogen.printing.literature.verdict(criterion, value, results)
 morphogen.printing.processes.LENGTHS
 morphogen.printing.processes.Process(name, title, category, layer=None, min_wall=None, min_strut=None, min_hole=None, drain=None, overhang=None, strut_overhang=None, bridge=None, gap=None, spot=None, hatch=None, slenderness=None, build_volume=None, supports=True, trapped=None, carrier=None, aliases=(), sources=(), note='')
 morphogen.printing.processes.Process.lengths(self, unit='m')

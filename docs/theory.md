@@ -22841,6 +22841,49 @@ undrained voids, a share of the solid at fault below $10^{-3}$); a part is print
 no error is left. The map of a report gives each voxel its fault (void, solid, thin wall,
 unsupported, island, narrow pore, trapped void, undrained void), for a viewer.
 
+**The literature.** The values of the processes are recommendations; the file
+`printing/data/literature.yaml` holds what the peer-reviewed literature reports on them,
+64 results from 34 journal articles, theses and reviewed proceedings (no guide of a maker or
+a bureau), each with its kind (a design rule of its authors, the extreme that was built,
+what failed, a law), its material, its conditions and the confidence with which it was
+read. A limit $v$ that is a smallest size or angle is set against the results on its
+process (`printing.literature.compare`): laxer when $v$ lets through what failed ($v \le$
+the largest value that failed) or less than anything built or recommended ($v <$ the
+smallest of them), stricter when it asks for more than all of them ($v >$ the largest),
+within otherwise; a largest size (the bridge, the slenderness) is read with $-v$, a layer
+is within the range of the layers of the literature or differs from it. The limits are
+kept: most results were built with parameters tuned on one machine, which the margins of a
+recommendation for usual conditions leave out. In laser powder bed fusion of metals, walls
+of 0.4 mm stand with the standard parameters and 0.2 to 0.3 mm fail (Kranz et al. 2015),
+struts stand down to 20° from the plate (Hossain et al. 2021) against the 30° of the
+process. A check that fails cites the results on its limits (`CHECK_CRITERIA`).
+
+**The steps of the layers.** A surface at $\theta$ from the plate built in layers of thickness
+$t$ is a staircase: each layer a tread of $t/\tan\theta$ and a riser of $t$. Across its mean
+line, which rises at $\theta$, a tread falls by $(t/\tan\theta)\sin\theta = t\cos\theta$ and a
+riser rises by $t \cos\theta$: the profile is a triangle wave of height $t\cos\theta$, whose
+heights are spread evenly whatever its two slopes, so that its mean deviation from its mean
+line is a quarter of its height,
+
+$$R_a = \frac{t \cos\theta}{4},$$
+
+the stair-step term of the roughness of Strano et al. (2013), $0$ on vertical walls and on
+flat faces, $t/4$ on faces close to the plate, to which the particles stuck to the surface
+add, the more on downward faces. Over a surface, $R_a$ of each face is weighted by its area
+(`surface_roughness`); on a sphere, the mean of $\cos\theta$ over its area is $1/2$. Checked
+against a staircase drawn point by point, within $2\times10^{-3}$, and on an octahedron, whose
+faces stand at $54.7°$ from the plate along any axis.
+
+**The walls of directed energy deposition.** $n$ tracks of width $d$, each overlapping the last
+by a share $r$ of its width, build a wall $E = n d - (n - 1) r d$ thick; it must be at least
+the thickness $e$ wanted plus half the accuracy $a$ of the process (Ponche et al. 2012),
+whence the fewest tracks
+
+$$n = \max\left(1, \left\lceil \frac{e + a/2 - r d}{d (1 - r)} \right\rceil\right),$$
+
+two tracks of 0.8 mm overlapped by 0.3 for a wall of 1 mm and an accuracy of 0.2 mm: a wall
+of 1.36 mm (`deposited_wall`).
+
 **Toolpaths.** `toolpath` cuts a part into layers of the thickness of the process from the
 bottom of its box and traces each at its mid-height on a grid of its plane (a quarter of
 the beam spot, a fifth of the bead): the section of the solid, from the implicit function
@@ -24842,3 +24885,14 @@ See [specification.md](specification.md#14-references). In addition:
   Physics* 3, Academic Press, 211–263.
 * Zerilli, F. J., Armstrong, R. W. (1987). Dislocation-mechanics-based constitutive
   relations for material dynamics calculations. *J. Appl. Phys.* 61, 1816–1825.
+
+* Hossain, U., Ghouse, S., Nai, K., Jeffers, J. (2021). Mechanical and morphological
+  properties of additively manufactured SS316L and Ti6Al4V micro-struts as a function of
+  build angle. *Addit. Manuf.* 46, 102050.
+* Kranz, J., Herzog, D., Emmelmann, C. (2015). Design guidelines for laser additive
+  manufacturing of lightweight structures in TiAl6V4. *J. Laser Appl.* 27, S14001.
+* Ponche, R., Hascoët, J.-Y., Kerbrat, O., Mognol, P. (2012). A new global approach to
+  design for additive manufacturing. *Virtual Phys. Prototyp.* 7, 93–105.
+* Strano, G., Hao, L., Everson, R. M., Evans, K. E. (2013). Surface roughness analysis,
+  modelling and prediction in selective laser melting. *J. Mater. Process. Technol.* 213,
+  589–597.
