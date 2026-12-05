@@ -549,15 +549,17 @@ def test_zmat_import(tmp_path):
     coverage = next(t for t in result["tables"] if t["title"].startswith("coverage"))
     assert coverage["count"] == len(zmat.COVERAGE) == len(coverage["rows"])
     assert {"zmat.mat", "material.yaml", "zmat.zip", "coverage.csv"} <= set(_files(result))
-    # MFront for the other codes; two potentials: MFront only
+    # MFront for the other codes; two potentials: a behaviour of bricks of two mechanisms
     result, folder = _run(session, "zmat_import", {"text": CHABOCHE, "native": False,
                                                    "name": "alloy"})  # fmt: skip
     material = yaml.safe_load((folder / "material.yaml").read_text(encoding="utf-8"))
     assert material["materials"][1]["mfront"]["source"] == "ZmatAlloy.mfront"
     assert (folder / "ZmatAlloy.mfront").exists() and result["values"]["translation"] == "mfront"
     result, folder = _run(session, "zmat_import", {"text": TWO_POTENTIALS})
-    assert result["values"]["translation"] == "mfront" and result["values"]["potentials"] == 2
-    assert "several potentials" in result["text"]
+    assert result["values"]["translation"] == "native" and result["values"]["potentials"] == 2
+    material = yaml.safe_load((folder / "material.yaml").read_text(encoding="utf-8"))
+    assert len(material["materials"][1]["bricks"]["mechanisms"]) == 2
+    assert result["items"][0]["info"]["behaviour"] == "behaviour of bricks"
     assert "the file has 1" in _error(session, "zmat_import", {"text": CHABOCHE, "behaviour": 1})
     with pytest.raises(ValueError, match="required"):
         tools.TOOLS["zmat_import"].parse({}, None)

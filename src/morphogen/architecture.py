@@ -129,6 +129,16 @@ class Stage:
     gui: str = ""
 
 
+#: The sections of the menus of the interface (:mod:`morphogen.gui`), by name: those of the
+#: stages of a study
+INTERFACE = {
+    "create": "Create",
+    "characterize": "Characterize",
+    "behaviours": "Materials & behaviours",
+    "simulate": "Simulate",
+    "share": "Export & compare",
+}
+
 #: The stages of a study, in order, then the runs and the front ends
 STAGES: tuple[Stage, ...] = (
     Stage("create", "Create a microstructure",
@@ -143,7 +153,7 @@ STAGES: tuple[Stage, ...] = (
     Stage("behaviours", "Give the materials their behaviours",
           "the library of materials, behaviours of bricks and their identification on "
           "tests, Z-mat and MFront, behaviours learned from data",
-          ("materials", "behaviour", "zmat", "mfront", "learn"), "simulate"),
+          ("materials", "behaviour", "zmat", "mfront", "learn"), "behaviours"),
     Stage("simulate", "Simulate",
           "apparent properties, properties in every direction, waves, compression and "
           "indentation, parts from CAD files, printability, laser-treated sheets, dynamics",
@@ -282,18 +292,22 @@ def package_overview(package: str, *, markdown: bool = False) -> str:
 
 
 def stages_overview(*, markdown: bool = False) -> str:
-    """The stages of a study and their commands."""
+    """The stages of a study, their commands and the section of the interface that
+    serves them."""
     lines = []
     for stage in STAGES:
+        where = f"; in the interface, {INTERFACE[stage.gui]}" if stage.gui else ""
         if markdown:
             commands = ", ".join(f"`{c}`" for c in stage.commands)
-            lines.append(f"* **{stage.title}** ({stage.role}): {commands}")
+            where = f"; in the interface, *{INTERFACE[stage.gui]}*" if stage.gui else ""
+            lines.append(f"* **{stage.title}** ({stage.role}): {commands}{where}")
         else:
-            lines.append(f"{stage.title}: {', '.join(stage.commands)}")
+            lines.append(f"{stage.title}: {', '.join(stage.commands)}{where}")
     return "\n".join(lines) + "\n"
 
 
 __all__ = [
+    "INTERFACE",
     "LAYERS",
     "STAGES",
     "THEMES",

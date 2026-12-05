@@ -554,10 +554,9 @@ def test_material_point_paths(tmp_path):
     assert "pairs" in _error(session, "point", {**tension, **PERFECT, "kinematic": "1, 2, 3"})
     assert "JSON" in _error(session, "point", {**tension, "material": "{young: 1}"})
     assert "path" in _error(session, "point", {**tension, "loading": "custom", "path": "x"})
-    if importlib.util.find_spec("mgis") is None:  # a hyperbolic flow: through MFront only
-        assert "MFront and MGIS" in _error(
-            session, "point", {**tension, "behaviour": "zmat", "zmat": HYPERBOLIC}
-        )
+    # a hyperbolic flow (Garofalo's): on the kernels of the behaviours of bricks
+    out = _run(session, "point", {**tension, "behaviour": "zmat", "zmat": HYPERBOLIC})
+    assert out["values"]["p"] > 0 and out["values"]["S11"] > 0.002
     # Hill's criterion: on morphoGen's kernels (h12 = 1.5: von Mises in tension along 1)
     out = _run(session, "point", {**tension, "behaviour": "zmat", "zmat": HILL})
     assert out["values"]["S11"] == pytest.approx(0.002 + 0.01 * out["values"]["p"], rel=1e-6)

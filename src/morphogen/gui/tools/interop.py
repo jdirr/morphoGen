@@ -1726,9 +1726,10 @@ def _mfront_readme(name, kinematics, symmetry, states, measure, values) -> str:
     "Z-set material files",
     "A material file of Z-mat (Z-set) translated: a gen_evp behaviour of one von Mises "
     "potential (Norton or rate-independent flow, the isotropic and kinematic hardenings of "
-    "morphoGen) and the porous_plastic behaviours run on morphoGen's kernels; the other "
+    "morphoGen) and the porous_plastic behaviours run on morphoGen's kernels, the other "
     "gen_evp behaviours (Hill's criterion, other flows and hardenings, several potentials) "
-    "become an MFront behaviour of the brick StandardElastoViscoPlasticity; linear_elastic: "
+    "on the kernels of the behaviours of bricks (the tab Behaviours), or else become an "
+    "MFront behaviour of the brick StandardElastoViscoPlasticity; linear_elastic: "
     "any elasticity. With the material of the configurations, the MFront source and the "
     "coverage of Z-mat's library. The behaviour joins the workspace (B), for the other "
     "tools.",

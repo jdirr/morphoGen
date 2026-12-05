@@ -262,6 +262,7 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.architecture.INTERFACE
 morphogen.architecture.LAYERS
 morphogen.architecture.Layer(key, title, role, packages)
 morphogen.architecture.STAGES
@@ -672,13 +673,14 @@ morphogen.behaviours.rheology.Parallel(items)
 morphogen.behaviours.rheology.Series(items)
 morphogen.behaviours.rheology.behaviour(network, *, poisson=0.3, name='')
 morphogen.behaviours.rheology.dashpot(eta, label='')
+morphogen.behaviours.rheology.exact_formula(law)
 morphogen.behaviours.rheology.formula(network)
 morphogen.behaviours.rheology.network(law)
 morphogen.behaviours.rheology.norton(K, n, label='')
 morphogen.behaviours.rheology.parse(text)
 morphogen.behaviours.rheology.slider(sy, label='')
 morphogen.behaviours.rheology.spring(E, label='')
-morphogen.behaviours.rheology.svg(item, *, title='')
+morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
 morphogen.config.AMITEX_OPTIONS
 morphogen.config.BITMAP_FORMATS
 morphogen.config.CODE_ASTER_OPTIONS

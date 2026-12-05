@@ -3,6 +3,7 @@ native laws and the closed forms of the rheological networks, their tests of a m
 point, and the identification of their parameters and of the bricks themselves."""
 
 import math
+import re
 
 import numpy as np
 import pytest
@@ -243,6 +244,14 @@ def test_rheological_formulas():
     prager = rh.behaviour("spring(200e3) - (slider(250) | spring(2e3))")
     assert prager.mechanisms[0].kinematic == (Prager(2e3),)
     assert "<svg" in rh.svg(text, title="Burgers") and "<svg" in rh.svg(chaboche())
+    widths = [float(re.search(r'width="([\d.]+)"', rh.svg(text, scale=k)).group(1)) for k in (1, 2)]
+    assert abs(widths[1] - 2 * widths[0]) <= 1  # drawn larger on a page
+    # the formula of a network builds it back; that of Chaboche's model is a skeleton
+    for law in (Behaviour.from_formula(text), bingham, prager):
+        exact = rh.exact_formula(law)
+        assert exact is not None and rh.behaviour(exact, poisson=0.3).parameters() == \
+            pytest.approx(law.parameters())  # fmt: skip
+    assert rh.exact_formula(chaboche()) is None
     with pytest.raises(ValueError, match="element"):
         rh.parse("spring(1) - piston(2)")
     with pytest.raises(ValueError, match="spring"):
@@ -341,6 +350,11 @@ def test_discovery_of_the_bricks():
     assert not hints.timed and hints.young == pytest.approx(200e3, rel=0.02)
     found = discover(data, moves=["plasticity", "linear", "voce"], max_rounds=3)
     assert cb.structure(found.law) == "elastic + mechanism(R0, voce)"
+    # the signature of an assembly: the same for its bricks in any order
+    burgers = "spring(3e3) - dashpot(1e6) - (spring(1e3) | dashpot(1e4))"
+    swapped = "spring(3e3) - (spring(1e3) | dashpot(1e4)) - dashpot(1e6)"
+    assert cb.structure(Behaviour.from_formula(burgers)) == "elastic + dashpot + kelvin"
+    assert cb.structure(Behaviour.from_formula(swapped)) == "elastic + dashpot + kelvin"
     assert found.best.error < 0.005 and "voce" in found.table()
     assert found.summary()["assembly"] == "elastic + mechanism(R0, voce)"
     held = ex.creep(10.0, 100.0, points=10)

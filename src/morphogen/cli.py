@@ -2803,17 +2803,20 @@ def cmd_behaviour(args) -> int:
         raise ValueError(f"behaviour {args.action}: give the behaviour (a file or a formula)")
     if args.action == "show":
         law = _behaviour_law(args.items[0])
+        exact = rh.exact_formula(law)
         summary = {
             "description": law.describe(),
             "parameters": law.parameters(),
-            "formula": rh.formula(rh.network(law)),
+            "formula": exact or rh.formula(rh.network(law)),
+            "formula_exact": exact is not None,  # else a skeleton of the behaviour
             "configuration": law.to_config(),
         }
         if args.json:
             print(json.dumps(to_jsonable(summary), indent=2))
         else:
             print("\n".join(summary["description"]))
-            print("rheological skeleton:", summary["formula"])
+            what = "rheological formula:" if exact else "rheological skeleton:"
+            print(what, summary["formula"])
             print("parameters:", ", ".join(f"{k} = {v:g}" for k, v in law.parameters().items()))
         return 0
     if args.action == "export":
@@ -4939,7 +4942,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--free", help="fit: the parameters identified, e.g. R0,Q1,b1 (default all "
                    "but Poisson's ratios)")  # fmt: skip
     p.add_argument("--moves", help="discover: the bricks that may be added, among plasticity, "
-                   "linear, voce, armstrong_frederick, prager, norton, creep, kelvin")  # fmt: skip
+                   "linear, voce, armstrong_frederick, prager, norton, creep, dashpot, "
+                   "kelvin")  # fmt: skip
     p.add_argument("--criterion", default="bic", choices=("bic", "aic", "aicc"),
                    help="discover: the information criterion (default bic)")  # fmt: skip
     p.add_argument("--max-evaluations", type=int, default=100,

@@ -15,7 +15,8 @@ the tests do not tell the two apart).
 
 :func:`discover` searches the bricks: from an elasticity (its modulus read on the first
 points), it adds at each round the brick that best explains the tests (a yield stress, an
-isotropic or kinematic hardening term, a viscous flow, a Kelvin unit, a creep mechanism),
+isotropic or kinematic hardening term, a viscous flow, a creep mechanism, a dashpot in
+series, a Kelvin unit),
 each candidate calibrated, and stops when no brick lowers the information criterion
 (Bayesian, ``bic``; corrected Akaike, ``aicc``) or the error by a share ``min_gain``:
 the simplest assembly that explains the data (forward selection, as for the regressions
@@ -588,9 +589,20 @@ def _add_creep(law, h: Hints):
     return out
 
 
+def _add_dashpot(law, h: Hints):
+    """A linear dashpot in series (the flow of Maxwell's model): a Kelvin unit of zero
+    modulus, its viscosity that of the steady rate of the tests."""
+    chain = _first_chain(law)
+    if any(k.young == 0.0 for k in chain.kelvin):
+        return []
+    rate = max(h.inelastic / h.duration, 1e-30)
+    unit = Kelvin(0.0, h.stress / rate)
+    return [_with_chain(law, replace(chain, kelvin=(*chain.kelvin, unit)))]
+
+
 def _add_kelvin(law, h: Hints):
     chain = _first_chain(law)
-    if len(chain.kelvin) >= 2:
+    if sum(k.young > 0 for k in chain.kelvin) >= 2:
         return []
     out = []
     for delay in (0.2, 0.02):
@@ -608,29 +620,32 @@ MOVES: dict[str, Callable] = {
     "prager": _add_prager,
     "norton": _add_viscosity,
     "creep": _add_creep,
+    "dashpot": _add_dashpot,
     "kelvin": _add_kelvin,
 }
 #: The bricks of :data:`MOVES` that bring a time (a viscosity)
-VISCOUS = ("norton", "creep", "kelvin")
+VISCOUS = ("norton", "creep", "dashpot", "kelvin")
 
 
 def structure(law: Behaviour) -> str:
     """The bricks of a behaviour in short, without their numbers: ``elastic + mechanism(R0,
-    voce, armstrong_frederick, norton) + kelvin``."""
+    voce, armstrong_frederick, norton) + kelvin``; the same for the same bricks in any
+    order (the mechanisms and units of a chain are in series, the hardening terms of a
+    mechanism add up)."""
     parts = []
     for b in law.branches:
         if not isinstance(b, Chain):
             parts.append("| dashpot")
             continue
-        items = ["elastic"]
+        mechanisms = []
         for m in b.mechanisms:
             terms = ["R0"] if m.yield_stress > 0 else []
-            terms += [t.KEY for t in m.isotropic] + [t.KEY for t in m.kinematic]
+            terms += sorted(t.KEY for t in m.isotropic) + sorted(t.KEY for t in m.kinematic)
             if not isinstance(m.flow, Plastic):
                 terms.append(m.flow.KEY)
-            items.append(f"mechanism({', '.join(terms)})")
-        items += ["kelvin" if k.young > 0 else "dashpot" for k in b.kelvin]
-        parts.append(" + ".join(items))
+            mechanisms.append(f"mechanism({', '.join(terms)})")
+        units = sorted("kelvin" if k.young > 0 else "dashpot" for k in b.kelvin)
+        parts.append(" + ".join(["elastic", *sorted(mechanisms), *units]))
     return " | ".join(parts)
 
 

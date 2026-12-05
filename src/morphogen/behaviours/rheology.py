@@ -354,6 +354,34 @@ def network(law: Behaviour) -> _Node:
     return branches[0] if len(branches) == 1 else Parallel(tuple(branches))
 
 
+def exact_formula(law) -> str | None:
+    """The rheological formula of a behaviour of bricks when it builds the behaviour back
+    (the same bricks and the same numbers, to nine digits: springs, linear dashpots,
+    Norton elements, and sliders with springs as their backstresses), else None: the
+    formula of its :func:`network` is then a skeleton of it (a hardening of Voce, a
+    backstress of Armstrong and Frederick are not elements of the formulas)."""
+    law = Behaviour.from_config(law)
+    chains = law.chains
+    if not chains or not isinstance(chains[0].elasticity, Isotropic):
+        return None
+    try:
+        text = formula(network(law))
+        back = behaviour(text, poisson=chains[0].elasticity.poisson)
+    except (ValueError, TypeError):
+        return None
+
+    def rounded(value):
+        if isinstance(value, dict):
+            return {k: rounded(v) for k, v in value.items() if k != "name"}
+        if isinstance(value, (list, tuple)):
+            return [rounded(v) for v in value]
+        if isinstance(value, float | int) and not isinstance(value, bool):
+            return float(f"{float(value):.9g}")
+        return value
+
+    return text if rounded(back.to_config()) == rounded(law.to_config()) else None
+
+
 def _mechanism_network(m: Mechanism) -> _Node:
     iso = " + R(p)" if m.isotropic else ""
     crit = {Mises: "", Hill: "Hill "}.get(type(m.criterion), "DP ")
@@ -472,9 +500,10 @@ def _draw(node: _Node, x: float, y_top: float) -> tuple[str, float]:
     return "\n".join(parts), y
 
 
-def svg(item, *, title: str = "") -> str:
+def svg(item, *, title: str = "", scale: float = 1.0) -> str:
     """The drawing of a network, of a formula or of a behaviour of bricks (its
-    :func:`network`), as an SVG document: the stress applied between the two walls."""
+    :func:`network`), as an SVG document: the stress applied between the two walls;
+    ``scale``: of its size on a page (its drawing the same)."""
     if isinstance(item, Behaviour) or isinstance(item, dict):
         node = network(item)
     else:
@@ -490,7 +519,8 @@ def svg(item, *, title: str = "") -> str:
     caption = (f'<text x="{width / 2:.1f}" y="12" font-size="10" text-anchor="middle" '
                f'fill="{_INK}">{html.escape(title)}</text>') if title else ""  # fmt: skip
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{scale * width:.0f}" '
+        f'height="{scale * height:.0f}" '
         f'viewBox="0 0 {width:.1f} {height:.1f}" font-family="sans-serif">\n'
         f"{caption}\n{wall}\n{leads}\n{body}\n</svg>\n"
     )
@@ -503,6 +533,7 @@ __all__ = [
     "Series",
     "behaviour",
     "dashpot",
+    "exact_formula",
     "formula",
     "network",
     "norton",

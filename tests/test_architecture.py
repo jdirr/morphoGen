@@ -55,6 +55,25 @@ def test_help_and_map(capsys):
     assert main(["map", "domain"]) == 2  # a module, not a package
 
 
+def test_the_interface_follows_the_stages():
+    """The sections of the menus of the interface are those of the stages of a study, in
+    their order, with the titles of the page; each tab of tools sits in one of them."""
+    import re
+    from importlib import resources
+
+    from morphogen.gui import tools
+
+    assert tuple(architecture.INTERFACE) == tools.SECTIONS
+    served = [s.gui for s in architecture.STAGES if s.gui]
+    assert served == list(architecture.INTERFACE)
+    page = (resources.files("morphogen") / "gui" / "index.html").read_text(encoding="utf-8")
+    block = re.search(r"^const SECTIONS = \[(.*?)^\];", page, re.M | re.S).group(1)
+    shown = dict(re.findall(r'name: "(\w+)", title: "([^"]+)"', block))
+    assert shown == architecture.INTERFACE
+    sections = {t["name"]: t["section"] for t in tools.catalog()["tabs"]}
+    assert sections["materials"] == sections["behaviours"] == sections["learning"] == "behaviours"
+
+
 def test_import_reaches_every_package():
     internal = {"cli", "gui", "kernels"}
     for name in set(architecture.packages()) - internal:

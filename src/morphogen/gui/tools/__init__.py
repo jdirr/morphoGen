@@ -49,11 +49,19 @@ KINDS = (
 )
 
 
-#: The sections of the menus of the page: create a morphology, characterize it, simulate
-#: it, export and compare the results
-SECTIONS = ("create", "characterize", "simulate", "share")
+#: The sections of the menus of the page: create a morphology, characterize it, give its
+#: materials their behaviours, simulate it, export and compare the results (the stages of
+#: a study of :mod:`morphogen.architecture`)
+SECTIONS = ("create", "characterize", "behaviours", "simulate", "share")
 #: The section of the tabs that do not give theirs (the others: simulate)
-SECTION_OF = {"statistics": "characterize", "design": "create", "interop": "share"}
+SECTION_OF = {
+    "statistics": "characterize",
+    "design": "create",
+    "materials": "behaviours",
+    "behaviours": "behaviours",
+    "learning": "behaviours",
+    "interop": "share",
+}
 
 
 def tab(name: str, title: str, doc: str, order: int, section: str | None = None) -> None:

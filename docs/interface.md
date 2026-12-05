@@ -22,13 +22,14 @@ the workspace holds items not saved.
 ## Sections, tabs and tools
 
 The forms of every model open filled with its example configuration (its template: parameters and domain), so that
-any model runs as it opens. Its menus follow the work in four sections, each with its
-tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies,
-Additive manufacturing),
-**Characterize** (Statistics), **Simulate** (Linear homogenization, Materials, Mechanics,
-Learning, Fracture, Contact, Cables, Nonlocal damage, Stability, Physics, Couplings,
-Explicit dynamics) and **Export & compare**
-(Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
+any model runs as it opens. Its menus follow the work in five sections — the stages of a
+study of the map of the program (`morphogen map`, [Architecture](architecture.md)) —
+each with its tabs: **Create** (Generate, Topology optimization, Inverse design, Tile
+assemblies, Additive manufacturing),
+**Characterize** (Statistics), **Materials & behaviours** (Materials, Behaviours,
+Learning), **Simulate** (Linear homogenization, Mechanics, Fracture, Contact, Cables,
+Nonlocal damage, Stability, Physics, Couplings, Explicit dynamics) and **Export &
+compare** (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
 identification), *Linear elasticity* (tensors, frames of beams) and *Periodic plates*
@@ -36,7 +37,9 @@ identification), *Linear elasticity* (tensors, frames of beams) and *Periodic pl
 *Morphology*, *Representative volume*, *Reconstruction*, *Orientation maps* and *Grains of
 seeds*; in Fracture, *Cracks*, *Cohesive
 zones* and *Phase field*; in Solvers & formats, *AMITEX_FFTP*, *Abaqus and meshes*,
-*Code_Aster and OpenFOAM* and *Behaviours of materials*. Generate lists its models by family, with a filter.
+*Code_Aster and OpenFOAM* and *Behaviours of materials*; in Behaviours, *Assemble* (the
+catalogue of the bricks, a behaviour of bricks and its tests) and *Identify* (a behaviour
+identified on curves). Generate lists its models by family, with a filter.
 
 The **search** of the header (`/`) finds a tool, a model or an option of their forms (a
 behaviour, a strain energy, a file format) and opens it with the option set: "arruda"

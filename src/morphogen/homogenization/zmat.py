@@ -52,6 +52,12 @@ with ``%``. :func:`zmat_material` turns one into a
   isotropic elasticity; the modifiers of finite
   strains (``lagrange_rotate_no_J``...) give way to morphoGen's logarithmic strains, chosen
   by the solver;
+* the other behaviours ``gen_evp`` and ``reduced_plastic`` by the compiled kernels of
+  the behaviours of bricks (:func:`zmat_bricks`, :mod:`morphogen.behaviours`): several
+  potentials (the multi-mechanism models), Hill's criterion, the flows ``hyperbolic``,
+  ``double_norton``, ``norton_exp`` and ``strain_hardening``, the isotropic hardenings
+  with softening and ``power_law``, the kinematic hardening ``nonlinear_evrad``, on any
+  elasticity;
 * otherwise, as an MFront behaviour (:func:`zmat_mfront_source`, the brick
   ``StandardElastoViscoPlasticity``: Hill's criterion, the flows ``hyperbolic``,
   ``double_norton``, ``norton_exp``, ``strain_hardening`` (as user-defined
