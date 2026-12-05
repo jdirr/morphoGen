@@ -85,6 +85,9 @@ face, on the build plate.
 With a process, the part is printable when no check fails with an error (a share of the
 solid or of the voids at fault above :data:`ERROR_SHARE`; below it, a warning); it needs
 supports when the process supports its overhangs and some solid is not self-supporting.
+A check that fails cites what the peer-reviewed literature reports on its limits for the
+process (:mod:`morphogen.printing.literature`, the criteria of :data:`CHECK_CRITERIA`): the
+values built, failed and recommended, with their materials and sources.
 The thresholds of the process are in its units, the lengths of the realization in the
 unit of its domain (``Domain.unit``, ``unit=`` otherwise, millimetres by default, as STL
 and 3MF files are read); the voxels are fine enough to see its smallest limit (a sixth of
@@ -156,6 +159,18 @@ LABELS = {
 }
 #: The fixes of :func:`make_printable`, in the order they are applied.
 FIXES = ("walls", "pores", "trapped", "unsupported", "islands")
+#: The criteria of the literature (:mod:`morphogen.printing.literature`) that a check that
+#: fails cites.
+CHECK_CRITERIA = {
+    "walls": ("min_wall",),
+    "pores": ("gap", "min_hole"),
+    "trapped": ("drain",),
+    "drainage": ("gap", "min_hole", "drain"),
+    "overhangs": ("overhang", "cantilever", "hole_overhang"),
+    "struts": ("min_strut", "strut_overhang", "slenderness"),
+}
+#: The results of the literature that a check that fails cites, at most.
+CITED = 3
 #: The voxels of a realization per smallest limit of a process (by default).
 VOXELS_PER_LIMIT = 6
 #: The share of the solid (or of the voids) at fault above which a check of a process
@@ -179,7 +194,8 @@ class Finding:
     (``error``: the process cannot build the part as it is; ``warning``: it builds it
     with defects or extra work; ``info``), the measured ``value`` and the ``limit`` of the
     process (lengths in the unit of the report, angles in degrees, shares as fractions),
-    and what it means."""
+    and what it means; when it fails, what the literature reports on its limits for the
+    process (``literature``, a line per result)."""
 
     check: str
     passed: bool
@@ -188,6 +204,7 @@ class Finding:
     value: float | None = None
     limit: float | None = None
     details: dict = field(default_factory=dict)
+    literature: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         out = {"check": self.check, "passed": self.passed, "severity": self.severity,
@@ -198,6 +215,8 @@ class Finding:
             out["limit"] = self.limit
         if self.details:
             out["details"] = self.details
+        if self.literature:
+            out["literature"] = list(self.literature)
         return out
 
 
@@ -294,6 +313,7 @@ class Printability:
         for f in self.findings:
             mark = "ok " if f.passed else ("ERR" if f.severity == "error" else "warn")
             lines.append(f"  [{mark:4}] {f.check:10} {f.message}")
+            lines += [f"{'':20}literature: {line}" for line in f.literature]
         return "\n".join(lines)
 
     def __str__(self) -> str:
@@ -547,6 +567,7 @@ def printability(
         needs_supports = over is not None and over > tolerance
     else:
         findings, faults = _process_checks(source, image, mask, proc, unit, build, checks)
+        _cite(findings, proc, unit)
         fault_map = image.with_data(faults) if hasattr(image, "with_data") else None
         if fault_map is not None:
             fault_map.metadata["labels"] = {str(k): v for k, v in LABELS.items()}
@@ -574,6 +595,23 @@ def printability(
         map=fault_map,
         **taken,
     )
+
+
+def _cite(findings: list[Finding], proc, unit: str) -> None:
+    """The results of the literature on the limits of each check that fails, for the
+    process (none for a process of one's own): those read with a high confidence first."""
+    from morphogen.printing.literature import evidence
+
+    for f in findings:
+        if f.passed or f.check not in CHECK_CRITERIA:
+            continue
+        criteria = CHECK_CRITERIA[f.check]
+        if f.check == "struts":  # those of the faults found
+            faults = (("min_strut", "thin"), ("strut_overhang", "flat"), ("slenderness", "slender"))
+            criteria = tuple(c for c, key in faults if f.details.get(key)) or criteria
+        found = [e for e in evidence(proc, criteria) if e.kind != "law"]
+        found.sort(key=lambda e: e.confidence != "high")
+        f.literature = [e.describe(unit) for e in found[:CITED]]
 
 
 # -- morphology of the voxels ---------------------------------------------------------------

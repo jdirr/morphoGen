@@ -142,8 +142,8 @@ def _check(material, kinematics: str) -> str:
         raise ValueError("mfront: the material is already an MFront behaviour (its source)")
     if material.analytic:
         raise ValueError(
-            "mfront: no source for the viscoelasticity, hyperelasticity and damage of "
-            "morphogen.homogenization.laws (integrated by morphoGen's solvers only)"
+            "mfront: no source for the viscoelasticity, hyperelasticity, damage and flow "
+            "stress of morphogen.homogenization.laws (integrated by morphoGen's solvers only)"
         )
     if material.learned is not None:  # its model and expansion: morphogen.learning.mfront
         from morphogen.learning.mfront import learned_model

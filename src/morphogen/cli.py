@@ -2026,10 +2026,29 @@ def cmd_printability(args) -> int:
     """The printability of a part by an additive manufacturing process: the findings of
     its checks, its report and the map of its faults; the part made printable and written
     as STL or 3MF (its surface, or its struts as beams); its toolpath as 3MF. ``--list``:
-    the processes and their limits. The exit code is 1 for a part that is not printable
-    with ``--strict``."""
+    the processes and their limits; ``--literature``: the limits of the process against the
+    peer-reviewed literature. The exit code is 1 for a part that is not printable with
+    ``--strict``."""
     from morphogen import printing
 
+    if args.literature:
+        found = printing.compare_literature(args.process, args.unit or "mm")
+        if args.json:
+            print(json.dumps([{"criterion": c.criterion, "value": c.value, "unit": c.unit,
+                               "verdict": c.verdict,
+                               "evidence": [e.describe(c.unit) for e in c.evidence]}
+                              for c in found], indent=2))  # fmt: skip
+            return 0
+        proc = printing.get_process(args.process)
+        print(f"{proc.title} ({proc.category}): its limits against the literature")
+        for c in found:
+            print(c.describe())
+        refs = printing.literature.literature_sources()
+        keys = sorted({e.source for c in found for e in c.evidence})
+        if keys:
+            print("\nReferences:")
+            print("\n".join(f"  [{k}] {refs[k]}" for k in keys))
+        return 0
     if args.list:
         rows = []
         for name in printing.list_processes():
@@ -4470,6 +4489,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--list", action="store_true", help="list the processes and their limits")
     p.add_argument(
+        "--literature",
+        action="store_true",
+        help="the limits of the process against the peer-reviewed literature, with its references",
+    )
+    p.add_argument(
         "--process",
         default="pbf_lb_m",
         help="process: a name of --list or an alias (lpbf, ebm, sls, sla, 2pp, fff, "
@@ -4824,7 +4848,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--materials",
         help="export: YAML/JSON file of the materials of the phases "
-        "(young, poisson, density, plasticity, johnson_cook, failure_strain; 'void')",
+        "(young, poisson, density, plasticity, johnson_cook or flow_stress, failure_strain; "
+        "'void')",
     )
     p.add_argument("--density", type=float, help="export: density of the materials that give none")
     p.add_argument(

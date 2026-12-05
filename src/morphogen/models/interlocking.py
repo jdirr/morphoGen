@@ -11,16 +11,29 @@ them) hold the block against upward moves, the others against downward ones. The
 hexagonal tiling are all alike; those of the square tiling alternate as a checkerboard, each a
 quarter turn of its neighbours. The blocks are cut by the two faces of the layer
 (``thickness``), or left whole: closed upwards and downwards by their tilted faces alone, into
-an edge (squares) or a vertex (hexagons). The Platonic solids interlock this way
-(Kanel-Belov et al. 2010; Dyskin et al. 2003): ``tetrahedron`` the whole blocks of the square
-tiling tilted by ``arctan(1/√2) ≈ 35.26°`` (regular tetrahedra of edge ``2s``, the middle
-section a square of side ``s``), ``cube`` those of the hexagonal tiling at the same tilt (cubes
-of edge ``s √(2/3)``, a body diagonal across the layer, the middle section a regular hexagon),
-``octahedron`` those of the hexagonal tiling tilted by ``arctan(1/(2√2)) ≈ 19.47°``, cut by two
-faces ``2√2 s / 3`` apart (regular octahedra of edge ``2s / √3``, a threefold axis across the
-layer). Each slanted face of a block touches the face of the neighbour across it on the part
-they share: half of it for the tetrahedra and the octahedra, a quarter for the cubes; the
-blocks fill 2/3, 4/9 and 8/9 of the slab of their height. A block is held when no
+an edge (squares) or a vertex (hexagons).
+
+The five Platonic solids interlock with copies of themselves (Dyskin et al. 2003; Kanel-Belov
+et al. 2010), each block a whole regular solid by default: ``tetrahedron`` the whole blocks of
+the square tiling tilted by ``arctan(1/√2) ≈ 35.26°`` (regular tetrahedra of edge ``2s``, the
+middle section a square of side ``s`` between two opposite edges), ``cube`` those of the
+hexagonal tiling at the same tilt (cubes of edge ``s √(2/3)``, a body diagonal across the
+layer, the middle section a regular hexagon), ``octahedron`` those of the hexagonal tiling
+tilted by ``arctan(1/(2√2)) ≈ 19.47°``, cut by two faces ``2√2 s / 3`` apart (regular
+octahedra of edge ``2s / √3``, a threefold axis across the layer, their own two faces those
+of the layer). The ``dodecahedron`` and the ``icosahedron`` stand on a threefold axis too, in
+the hexagonal tiling, translates of one another, closed by faces that touch no neighbour:
+the dodecahedron (edge ``2s / (√3 φ²)``, ``φ`` the golden ratio) has a regular hexagon of
+width ``s`` across flats as middle section, its six faces through it tilted by ``arcsin
+√((5 − 2√5)/15) ≈ 10.81°`` (Kanel-Belov et al. 2010, who also lay dodecahedra and icosahedra
+on their decagonal sections); the icosahedron (edge ``4s / (√6 φ²)``) has an equilateral
+dodecagon about a circle of diameter ``s`` as middle section, the twelve faces through it all
+tilted by ``arcsin(1/3) ≈ 19.47°``: those through every other side rest, up and down in turn,
+on its six neighbours, the six others touch none. Each face
+of a block against a neighbour touches the face of the neighbour across it on the part they
+share: half of it for the tetrahedra and the octahedra, a quarter for the cubes, (15 − √5)/20
+≈ 64 % for the dodecahedra and 3 / (8 φ²) ≈ 14 % for the icosahedra; the blocks fill 2/3, 4/9,
+8/9, (10 − 2√5)/9 and 40 / (9 φ⁴) of the slab of their height. A block is held when no
 translation ``d`` moves it away from every neighbour, ``n_k · d ≤ 0`` for the outward normals
 ``n_k`` of all its faces against them (a linear program); the joints of a width ``joint`` move
 every face inwards by half of it.
@@ -38,6 +51,7 @@ a brick.
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 from typing import ClassVar
@@ -54,10 +68,14 @@ from morphogen.models.base import Microstructure, Model, param, register, regist
 from morphogen.models.particles import Bodies, ParticleStructure, PolyhedronTable
 from morphogen.seeding import SeedLike, make_rng
 
-BLOCKS = ("tilted", "tetrahedron", "cube", "octahedron", "osteomorphic")
+BLOCKS = ("tilted", "tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron",
+          "osteomorphic")  # fmt: skip
 TILINGS = ("square", "hexagonal")
+#: The golden ratio
+PHI = (1.0 + math.sqrt(5.0)) / 2.0
 
-#: The Platonic layers: their tiling, tilt (degrees) and thickness over the tile (None: whole)
+#: The Platonic layers: their tiling, the tilt (degrees) of the faces against their neighbours
+#: and the thickness over the tile (None: whole)
 PLATONIC_LAYERS = {
     "tetrahedron": ("square", math.degrees(math.atan(1.0 / math.sqrt(2.0))), None),
     "cube": ("hexagonal", math.degrees(math.atan(1.0 / math.sqrt(2.0))), None),
@@ -66,7 +84,16 @@ PLATONIC_LAYERS = {
         math.degrees(math.atan(1.0 / (2.0 * math.sqrt(2.0)))),
         2.0 * math.sqrt(2.0) / 3.0,
     ),
+    "dodecahedron": (
+        "hexagonal",
+        math.degrees(math.asin(math.sqrt((5.0 - 2.0 * math.sqrt(5.0)) / 15.0))),
+        None,
+    ),
+    "icosahedron": ("hexagonal", math.degrees(math.asin(1.0 / 3.0)), None),
 }
+#: The Platonic solids whose faces against their neighbours do not close them: their other
+#: faces, which touch no neighbour, do (:func:`platonic_block`)
+CLOSED = ("dodecahedron", "icosahedron")
 
 _CHUNK = 1 << 21
 
@@ -119,6 +146,108 @@ def tilted_block(
     hs = HalfspaceIntersection(np.asarray(rows, dtype=float), np.zeros(3))
     v = hs.intersections
     return v[np.unique(ConvexHull(v).vertices)]
+
+
+def _solid(name: str) -> np.ndarray:
+    """The vertices of a Platonic solid centred at the origin, in its usual coordinates."""
+    signs = np.array([[a, b, c] for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)], float)
+    pairs = [(a, b) for a in (-1.0, 1.0) for b in (-1.0, 1.0)]
+    if name == "tetrahedron":
+        return np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], dtype=float)
+    if name == "cube":
+        return signs
+    if name == "octahedron":
+        return np.concatenate([np.eye(3), -np.eye(3)])
+    if name == "dodecahedron":
+        out = [signs]
+        for a, b in pairs:
+            out.append([[0.0, a / PHI, b * PHI], [a / PHI, b * PHI, 0.0], [a * PHI, 0.0, b / PHI]])
+        return np.concatenate(out).astype(float)
+    if name == "icosahedron":
+        out = []
+        for a, b in pairs:
+            out += [[0.0, a, b * PHI], [a, b * PHI, 0.0], [a * PHI, 0.0, b]]
+        return np.asarray(out, dtype=float)
+    raise ValueError(f"a Platonic solid, got {name!r}")
+
+
+def _rotation_z(angle: float) -> np.ndarray:
+    c, s = math.cos(angle), math.sin(angle)
+    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+
+
+@functools.cache
+def platonic_normals(name: str) -> np.ndarray:
+    """The outward unit normals of the faces of a Platonic solid standing in its layer (see
+    the module): its twofold axis (tetrahedron) or a threefold axis (the others) across the
+    layer, turned about it so that its faces against its neighbours are those of
+    :func:`face_normals` of its tiling and tilt (:data:`PLATONIC_LAYERS`), the first of them
+    over the first edge of its tile."""
+    tiling, tilt, _ = PLATONIC_LAYERS[name]
+    v = _solid(name)
+    axis = np.array([1.0, 0.0, 0.0]) if name == "tetrahedron" else np.ones(3) / math.sqrt(3.0)
+    side = np.array([0.0, 1.0, 0.0]) if name == "tetrahedron" else np.array([1.0, 0.0, 0.0])
+    side = side - (side @ axis) * axis
+    side /= np.linalg.norm(side)
+    v = v @ np.stack([side, np.cross(axis, side), axis]).T  # the axis along z
+    planes = ConvexHull(v).equations
+    normals = []
+    for row in planes:  # the facets of the hull, merged into faces
+        if not any(np.allclose(row[:3], n, atol=1e-9) for n in normals):
+            normals.append(row[:3] / np.linalg.norm(row[:3]))
+    normals = np.asarray(normals)
+    target = face_normals(tiling, tilt)
+    for n in normals:  # turn a face of the tilt upwards onto the face over the first edge
+        if abs(n[2] - target[0, 2]) > 1e-9:
+            continue
+        turn = math.atan2(target[0, 1], target[0, 0]) - math.atan2(n[1], n[0])
+        turned = normals @ _rotation_z(turn).T
+        if all(np.min(np.linalg.norm(turned - t, axis=1)) < 1e-9 for t in target):
+            turned[np.abs(turned) < 1e-14] = 0.0
+            return turned
+    raise AssertionError(f"{name}: no face of the solid against its neighbours")  # pragma: no cover
+
+
+def platonic_block(
+    name: str,
+    tile: float,
+    thickness: float | None = None,
+    joint: float = 0.0,
+    cap_joint: float = 0.0,
+) -> np.ndarray:
+    """The vertices of a Platonic solid standing in its layer (see the module), centred at the
+    origin: all its faces at ``(tile / 2) cos(tilt)`` from the centre (those against its
+    neighbours through the edges of its tile in the midplane), each moved inwards by ``joint /
+    2``, cut by the planes ``z = ± (thickness - cap_joint) / 2`` (None: whole)."""
+    tilt = PLATONIC_LAYERS[name][1]
+    d = 0.5 * tile * math.cos(math.radians(tilt)) - 0.5 * joint
+    if not d > 0:
+        raise ValueError("joint: narrower than the tiles")
+    rows = [np.r_[n, -d] for n in platonic_normals(name)]
+    if thickness is not None:
+        cap = 0.5 * (thickness - cap_joint)
+        if not cap > 0:
+            raise ValueError("joint: thinner than the layers")
+        rows += [np.array([0.0, 0.0, 1.0, -cap]), np.array([0.0, 0.0, -1.0, -cap])]
+    hs = HalfspaceIntersection(np.asarray(rows, dtype=float), np.zeros(3))
+    v = hs.intersections
+    return v[np.unique(ConvexHull(v).vertices)]
+
+
+def block_vertices(
+    block: str,
+    tiling: str,
+    tile: float,
+    tilt: float,
+    thickness: float | None,
+    joint: float = 0.0,
+    cap_joint: float = 0.0,
+) -> np.ndarray:
+    """The vertices of a block of planar faces: a solid of :data:`CLOSED`
+    (:func:`platonic_block`), a block of tilted faces otherwise (:func:`tilted_block`)."""
+    if block in CLOSED:
+        return platonic_block(block, tile, thickness, joint, cap_joint)
+    return tilted_block(tiling, tile, tilt, thickness, joint, cap_joint)
 
 
 def interlocked(normals, tol: float = 1e-9) -> bool:
@@ -187,10 +316,13 @@ def _area(poly: np.ndarray) -> float:
     return 0.5 * abs(float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)))
 
 
-def contact_fraction(tiling: str, tile: float, tilt: float, thickness: float | None) -> float:
-    """The share of the area of the tilted faces of a block (without joints) that touches its
-    neighbours: the intersection of each face with that of the neighbour across it."""
-    v = tilted_block(tiling, tile, tilt, thickness)
+def contact_areas(
+    tiling: str, tile: float, tilt: float, thickness: float | None, block: str = "tilted"
+) -> tuple[float, float]:
+    """The area of the faces of a block (without joints) against its neighbours (its tilted
+    faces), and the part of it that touches them: the intersection of each face with that of
+    the neighbour across it."""
+    v = block_vertices(block, tiling, tile, tilt, thickness)
     normals = face_normals(tiling, tilt)
     h = edge_directions(tiling)
     quarter = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
@@ -206,6 +338,15 @@ def contact_fraction(tiling: str, tile: float, tilt: float, thickness: float | N
         b = b[np.argsort(np.arctan2(b[:, 1] - b[:, 1].mean(), b[:, 0] - b[:, 0].mean()))]
         total += _area(a)
         touching += _area(_clip(a, b))
+    return total, touching
+
+
+def contact_fraction(
+    tiling: str, tile: float, tilt: float, thickness: float | None, block: str = "tilted"
+) -> float:
+    """The share of the area of the faces of a block (without joints) against its neighbours
+    that touches them (:func:`contact_areas`)."""
+    total, touching = contact_areas(tiling, tile, tilt, thickness, block)
     return touching / total if total > 0 else 0.0
 
 
@@ -468,9 +609,10 @@ class OsteomorphicLayer(Microstructure):
 @dataclass(frozen=True)
 class Interlocking(Model):
     """Topologically interlocked structures (see :mod:`morphogen.models.interlocking`): layers
-    of blocks of tilted planar faces on a square or hexagonal tiling (the interlocking
-    tetrahedra, cubes and octahedra among them), or of blocks with curved contacts in rows
-    (osteomorphic blocks), each held by its neighbours, with joints between them."""
+    of blocks of tilted planar faces on a square or hexagonal tiling, of identical Platonic
+    solids (tetrahedra, cubes, octahedra, dodecahedra or icosahedra), or of blocks with curved
+    contacts in rows (osteomorphic blocks), each held by its neighbours, with joints between
+    them."""
 
     name = "interlocking"
     phases: ClassVar[dict[int, str]] = {0: "joints", 1: "blocks"}
@@ -479,7 +621,8 @@ class Interlocking(Model):
     block: str = param(
         "tilted",
         doc="tilted (planar faces tilted in turn over the edges of a tiling), tetrahedron, "
-        "cube, octahedron (the interlocking Platonic solids) or osteomorphic (curved contacts)",
+        "cube, octahedron, dodecahedron, icosahedron (layers of one Platonic solid, "
+        "interlocked) or osteomorphic (curved contacts)",
         kind="str",
     )
     tiling: str = param("square", doc="tilted: square or hexagonal", kind="str")
@@ -542,7 +685,9 @@ class Interlocking(Model):
             raise ValueError("layers: stacked layers need blocks cut by a thickness")
         if thickness is None and not tilt > 0:
             raise ValueError("tilted blocks of vertical faces need a thickness")
-        tilted_block(tiling, self.tile_size, tilt, thickness, self.joint, self._cap_joint())
+        block_vertices(
+            self.block, tiling, self.tile_size, tilt, thickness, self.joint, self._cap_joint()
+        )
 
     # -- geometry ---------------------------------------------------------------------
 
@@ -572,7 +717,7 @@ class Interlocking(Model):
         tiling, tilt, thickness = self.layout()
         if thickness is not None:
             return float(thickness)
-        v = tilted_block(tiling, self.tile_size, tilt, None)
+        v = block_vertices(self.block, tiling, self.tile_size, tilt, None)
         return float(np.ptp(v[:, 2]))
 
     def tile_area(self) -> float:
@@ -607,7 +752,7 @@ class Interlocking(Model):
             return self._osteomorphic(domain, bottom, seed_info)
         tiling, tilt, thickness = self.layout()
         cap = self.joint if self.layers > 1 or fills else 0.0
-        verts = tilted_block(tiling, self.tile_size, tilt, thickness, self.joint, cap)
+        verts = block_vertices(self.block, tiling, self.tile_size, tilt, thickness, self.joint, cap)
         table = PolyhedronTable.build([verts], [self.block])
         radius = float(np.max(np.linalg.norm(verts, axis=1)))
         quarter = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])
@@ -708,12 +853,16 @@ class Interlocking(Model):
             out["solid_fraction"] = self._layer_fraction()
             return out
         tiling, tilt, thickness = self.layout()
-        verts = tilted_block(tiling, self.tile_size, tilt, thickness, self.joint, self._cap_joint())
+        verts = block_vertices(
+            self.block, tiling, self.tile_size, tilt, thickness, self.joint, self._cap_joint()
+        )
         m = self._block_measures(verts, tiling, tilt, thickness)
         out["block_volume"] = m["block_volume"]
         out["block_height"] = m["block_height"]
         out["solid_fraction"] = m["block_volume"] / (self.tile_area() * self.layer_thickness())
         out["interlocked"] = 1.0 if m["locked"] else 0.0
         if tilt > 0:
-            out["contact_fraction"] = contact_fraction(tiling, self.tile_size, tilt, thickness)
+            total, touching = contact_areas(tiling, self.tile_size, tilt, thickness, self.block)
+            out["contact_fraction"] = touching / total if total > 0 else 0.0
+            out["contact_area"] = touching
         return out

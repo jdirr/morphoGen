@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.3 |
-| Date | 2026-12-04 |
+| Version | 2.4 |
+| Date | 2026-12-05 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -116,7 +116,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G56 | Polycrystals with defects: pores and precipitates in grains, on boundaries, edges and corners; films and cracks on boundaries | S | Done |
 | FR-G57 | Solidification structures: columnar and equiaxed dendrites, and the cells of rapid solidification | S | Done |
 | FR-G58 | Pre-cracked media: cracks with laws of size and normal, their percolation and the moduli of the cracked solid | S | Done |
-| FR-G59 | Topologically interlocked layers of tilted-face or osteomorphic blocks, with a proof that each block is held | S | Done |
+| FR-G59 | Topologically interlocked layers of tilted-face or osteomorphic blocks, or of one of the five Platonic solids (identical blocks), with a proof that each block is held | S | Done |
 | FR-G60 | Discrete assemblies: packings of convex grains and arms (jacks, tetrapods), with their contacts, coordination and fabric | S | Done |
 | FR-G61 | Auxetic lattices of the plane and of space, each with the parameter of its mechanism (re-entrant, arrowhead, star, missing rib, chiral) | S | Done |
 | FR-G62 | Rotating units (squares, rectangles, rhombi, triangles) hinged at their vertices, along their opening angle | S | Done |
@@ -127,6 +127,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G67 | The flesh of apple and pear: elongated cells, walls, air channels and cavities, stone cells | S | Done |
 | FR-G68 | The coconut shell: stone cells with thick walls and pit canals, crossed by vascular bundles | S | Done |
 | FR-G69 | Aperiodic tilings: struts along the edges of the Penrose, Ammann–Beenker and icosahedral tilings (stationary windows or periodic approximants) and of the pinwheel, hat and spectre tilings | S | Done |
+| FR-G70 | Multi-material sandwiches for armour: plates, square or hexagonal tiles with their joints, layers of any model and fibrous media (nonwoven felts, mats, 2D and 3D weaves) stacked along an axis, the share of each phase and its implicit function; the closed forms of impacts on layered armour (areal density, impedances, yarns struck across, residual velocity) | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -148,6 +149,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M10 | Cellular motifs of the plane: canonical cells, the descriptors of a cellular design and its nearest motif | S | Done |
 | FR-M11 | Small-angle scattering of images: intensity, invariant, Porod's law and detector patterns | S | Done |
 | FR-M12 | Properties of a tensor in every direction: elastic moduli, Poisson's ratio, wave speeds, second- and third-order tensors, their extremes | S | Done |
+| FR-M13 | The limits of the printing processes against the peer-reviewed literature: its results with their kinds, materials and sources, a verdict per limit, the results cited by the checks that fail; the roughness of the steps of the layers and the walls of directed energy deposition | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |
@@ -288,6 +290,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H66 | Flow through packed beds: permeability against Kozeny-Carman, channelling, Darcy's flow rate, extraction of solubles | S | Done |
 | FR-H67 | Fracture of plane sections in bending by the phase-field cohesive zone model, with the closed forms of notched beams | S | Done |
 | FR-H68 | Linear static analysis of CAD parts with the homogenized stiffness of an architecture, its local stresses and exports to finite element codes | S | Done |
+| FR-H69 | Flow stresses of metals at high rates and temperatures (Johnson–Cook, Zerilli–Armstrong, Cowper–Symonds and others), with adiabatic heating and the failure of Johnson and Cook, written for explicit dynamics | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -455,6 +458,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.1 | 2026-12-04 | Auxetic structures, food microstructures, properties in every direction, couplings of generalized continua, parts from CAD files (FR-G61 to FR-G68, FR-M12, FR-E25, FR-E26, FR-I13, FR-H63 to FR-H68) |
 | 2.2 | 2026-12-04 | Aperiodic tilings as strut lattices (FR-G69) |
 | 2.3 | 2026-12-04 | Printing by a process: the limits of ten processes, the checks and fixes of a part, toolpaths and 3MF packages (FR-E27, FR-I14) |
+| 2.4 | 2026-12-05 | Interlocked layers of any of the five Platonic solids, flow stresses of metals at high rates and temperatures, the printing limits against the literature, multi-material sandwiches for armour (FR-G59 extended, FR-H69, FR-M13, FR-G70) |
 
 ## 14. References
 

@@ -122,6 +122,69 @@ print(lpbf.lengths("mm"))  # its limits in millimetres
 mine = lpbf.replace("mm", min_wall=0.3, overhang=40)  # a machine of one's own
 ```
 
+## The limits against the literature
+
+The limits above are design recommendations for usual conditions. What the peer-reviewed
+literature reports on them is in `morphogen.printing.literature`: 64 results from 34 journal
+articles, theses and reviewed proceedings (no guide of a maker or a service bureau;
+gathered on 5 December 2026), each a value with its kind, its material, its conditions and
+its source. A result is a design rule of its authors (`recommended`), the extreme that was
+built (`built`: the thinnest wall, the narrowest channel, the lowest strut...), what failed
+(`failed`) or a relation (`law`); it bears on a limit of the processes, or on a topic beside
+them (the longest cantilever, holes with a horizontal axis, the cells cleared of powder,
+the roughness, the struts as built, the shrinkage of a green part).
+
+`compare_literature` sets each limit of a process against the results on that process: a
+limit is `within` what was built and recommended, `stricter` than all of it, or `laxer` (it
+lets through what failed, or less than anything built or recommended); a layer is `within`
+the layers of the literature or `differs` from them; `none` when no result bears on the
+limit. The literature reports the best of tuned processes as well as rules for usual
+conditions: a stricter limit is expected, a laxer one is worth a look.
+
+```python
+import morphogen as mg
+
+for c in mg.printing.compare_literature("lpbf"):
+    print(c.describe())  # "min_wall 0.4 mm: within", then each result and its source
+built = mg.printing.evidence("vpp", "min_hole", kind="built")  # the narrowest channels
+refs = mg.printing.literature.literature_sources()  # the references by their keys
+```
+
+| Process | Within | Stricter than the literature | Laxer | Layer |
+|---|---|---|---|---|
+| `pbf_lb_m` | walls 0.4 (0.4 built, 0.2 to 0.3 failed), struts 0.4 (0.2 built), escape holes 5 (bores of 2 to 3 kept their powder), overhangs 45° (25° to 45° advised, 30° built with tuned parameters) | holes 1 (channels of 0.5 built), gaps 0.3 (pin joints with a clearance of 0.09), struts at 30° (20° built) | - | 0.03 (0.025 in a study of overhangs) |
+| `pbf_eb_m` | - | - | - | 0.05, within |
+| `pbf_lb_p` | - | - | struts 0.8 (1 advised for an elastomer) | - |
+| `vpp` | - | walls 0.5 (0.094 built), struts 0.5 (0.2 advised), holes 0.5 (channels of 0.018 to 0.154 built) | - | 0.05 (0.01 for the narrowest channels) |
+| `vpp_2pp` | - | slenderness 53 (pillars of 80 built) | - | - |
+| `mex` | bridges of 10 | - | struts 1.4 (2 advised) | - |
+| `mjt` | - | - | - | 0.03 (0.016) |
+| `bjt` | - | walls 1 (0.15 built after sintering), holes 1.5 (0.2 advised) | - | 0.1 (0.035) |
+| `ded_lb_m_powder` | - | walls 1 (0.46 to 0.49 built), overhangs at 72° (45° built) | - | 0.4 (0.18 to 0.2) |
+| `ded_lb_m_wire` | - | walls 2 (0.7 to 0.8 built by micro wire deposition) | - | 1 (0.3 to 0.375) |
+
+Lengths in millimetres, angles from the plate. The limits of the processes are kept as
+they are: most results were built with tuned parameters on one machine. A check of
+`printability` that fails cites up to three results on its limits for the process, those
+read with a high confidence first (the `literature` of its finding, in the report and its
+JSON); a process of one's own cites none.
+
+Two laws of that literature come as functions. The steps of the layers make a surface at
+an angle $\theta$ from the plate rough, $R_a = t \cos\theta / 4$ for layers of thickness $t$
+(Strano et al. 2013; vertical walls and flat faces have no steps): `stair_step_roughness`,
+and `surface_roughness` over the area of a surface, all its faces or the downward or upward
+ones only. In directed energy deposition, $n$ tracks of width $d$ overlapped by a share $r$
+build a wall $n d - (n - 1) r d$ thick, which must be at least the thickness wanted plus
+half the accuracy of the process (Ponche et al. 2012): `deposited_wall` gives the fewest
+tracks and their wall.
+
+```python
+mg.printing.stair_step_roughness(45.0, 0.03)  # 0.0053 mm for layers of 30 µm at 45°
+surface = mg.io.read_stl("bcc.stl")  # or mg.mesh.surface_mesh of an image
+mg.printing.surface_roughness(surface, 0.03, "+z", faces="downward")
+mg.printing.deposited_wall(1.0, 0.8, overlap=0.3, accuracy=0.2)  # (2, 1.36): two tracks
+```
+
 ## The printability of a part
 
 A part is the box of a realization (or a voxel image), its solid the phase 1, built along
@@ -159,7 +222,8 @@ process stand (its surfaces stand at 45°); the windows between its cells, narro
 hole of 1 mm of the process, are slow to clear of powder (a warning). By material
 extrusion, its struts are too thin (1.4 mm) and too flat (45°); by electron beam melting
 or laser sintering, too thin. `build_directions` ranks the six axes as build directions of
-a part.
+a part. A check that fails cites what the literature reports on its limits for the
+process ([above](#the-limits-against-the-literature)).
 
 ## Printable parts
 
@@ -241,6 +305,7 @@ faults and an archive of its files. On the command line:
 
 ```text
 morphogen printability --list
+morphogen printability --literature --process bjt  # its limits against the literature
 morphogen printability lattice.yaml --process lpbf --report report.json --map faults.vti
 morphogen printability lattice.yaml --fix trapped islands --output part.3mf --strict
 ```

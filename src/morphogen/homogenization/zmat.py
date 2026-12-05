@@ -1073,7 +1073,7 @@ def write_zmat(material, path=None, *, title: str = "", digits: int | None = Non
         raise ValueError("zmat: plasticity on an isotropic elasticity only")
     if m.analytic:
         raise ValueError(
-            "zmat: the viscoelasticity, hyperelasticity and damage of "
+            "zmat: the viscoelasticity, hyperelasticity, damage and flow stress of "
             "morphogen.homogenization.laws are not written as a material file"
         )
     if digits is not None and int(digits) < 1:

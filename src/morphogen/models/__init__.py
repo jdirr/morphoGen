@@ -132,8 +132,12 @@
                              a law of sizes and normals (sets of joints), intersecting or
                              apart; crack density, clusters, percolation, effective moduli
 ``interlocking``             Topologically interlocked layers: blocks of tilted faces on
-                             square or hexagonal tilings (tetrahedra, cubes, octahedra),
-                             osteomorphic blocks of curved contacts
+                             square or hexagonal tilings (tetrahedra, cubes, octahedra), layers
+                             of identical dodecahedra or icosahedra, osteomorphic blocks of
+                             curved contacts
+``sandwich``                 Multi-material sandwiches for armour: plates, square or hexagonal
+                             ceramic tiles, architected cores and fibrous media (felts, mats,
+                             2D and 3D weaves) stacked along an axis
 ``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
                              cylinders, Platonic solids, jacks and tetrapods, random, dense or
                              poured; contacts, coordination, fabric, order
@@ -256,6 +260,7 @@ from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
 from morphogen.models.reconstruction import Reconstruction
 from morphogen.models.remodelling import BoneRemodelling, RemodelledBone
+from morphogen.models.sandwich import Sandwich, SandwichStructure
 from morphogen.models.scale_rich import ScaleRichNetwork, ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
 from morphogen.models.seeded import SeededLaguerre, SeededTessellation
@@ -396,6 +401,8 @@ __all__ = [
     "RemodelledBone",
     "RopeStructure",
     "RotatingUnits",
+    "Sandwich",
+    "SandwichStructure",
     "ScaleRichBeams",
     "ScaleRichNetwork",
     "ScaleRichPlates",

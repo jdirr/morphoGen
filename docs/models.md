@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 90 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 91 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -48,6 +48,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `delaunay_network` | Fibre networks on the edges of the periodic Delaunay triangulation of Poisson or hard-core points (Ban et al. 2016), in space or in a plane, cross-linked at every node (15.5 fibres per node in space, 6 in a plane), with the stiffness of their frame of beams |
 | `random_laminate` | Layers of random thicknesses with holes through the thin layers (nanolayered films, Bironeau et al. 2016) |
 | `woven_textile` | Woven composites: warp and weft tows of elliptic, lenticular or power-ellipse sections along crimped paths, 2D weaves (plain, twill, satin, basket) in plies and 3D weaves (orthogonal, layer-to-layer and through-thickness angle interlocks) of any binding depth, with or without stuffer warps; the variability of the tows along their paths (their centrelines, widths and thicknesses, as measured by tomography), periodic, correlated between neighbours; the tows a partition of their union, each segment with the orientation of its material for anisotropic tows, the tows from their fibres and matrix (composite cylinders), meshed from their exact geometry for the finite elements, each element turned with its tow; nominal fractions, crimps and thickness in closed form |
+| `sandwich` | Multi-material sandwiches, armours against impacts and projectiles: plates (metals, ceramics, adhesives), square or hexagonal tiles with their joints, layers of any model (honeycombs, lattices, TPMS, foams) and fibrous media (nonwoven felts, chopped strand mats, 2D and 3D weaves) stacked along an axis, the phases of their materials shared; the share of each phase in the stack, and the closed forms of impacts on its layers ([below](#multi-material-sandwiches)) |
 | `strand` | Stranded structures: layers of helical wires about a straight core, laid Z or S, cross-lay (each layer on the envelope of the one below, its wires crossing those below at points) or equal lay (Seale and filler wires in the valleys of the layer below, touching two of its wires), closed side by side or at given radii and lay angles; periodic along the axis of a periodic domain (the lay lengths of each lay made whole numbers of their periods in the cell); the phases by layer or merged; the exact distances to the tubes of the wires; the mechanics of the cell of a strand, its wires beams in contact and friction (Durville), in the runs (`strand_mechanics`) and the interface (tab Cables) |
 | `wire_rope` | Ropes of strands (wire ropes, cables of strands): `strands` strands of given layers laid in helices about a core strand (an independent wire rope core, the layers of another strand, or none), on the core or closed side by side, regular or Lang's lay; each wire along a nested helix, a helix about the axis of its strand in the Frenet frame of the helix of that axis; periodic along the axis (the lay of the rope and those of the layers of its strands); the phases of the layers of the core strand, then of the strands |
 | `coextrusion` | Wires of accumulative drawing and bundling (Cu-Nb conductors): `elements` hexagonal elements (85) stacked and drawn `stages` times, `elements^stages` filaments in a hierarchy of channels (Cu-0 between the filaments, Cu-k between the bundles of stage k, the jacket), at the volume fractions of the phases and the diameter of the wire; co-cylindrical filaments (tubes about cores); a prism along the axis, or twisted stage by stage (`twist`: the lay lengths, the filaments along nested helices). Its multiscale homogenization (textured polycrystals, composite cylinders scale by scale, the size effects of the channels on conduction and strength, the proof stress) in the runs (`coextrusion`) |
@@ -79,7 +80,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | Model | Description |
 |---|---|
 | `cracks` | Pre-cracked media: penny-shaped (oblate spheroids, elliptic or circular), disc or polygonal cracks of a law of diameters (a truncated power law over decades of sizes) and of normals (isotropic, sets of joints of Fisher's law, mixtures), at a crack density, an area per unit volume (P32) or a number, intersecting (a Poisson network) or apart; the clusters of their intersections and their percolation (wrapping around the periodic box), the mean number of intersections against the excluded volume, the moduli of the cracked solid for non-interacting cracks and by the self-consistent scheme of Budiansky and O'Connell ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §186) |
-| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §187) |
+| `interlocking` | Topologically interlocked layers: blocks whose faces over the edges of a square or hexagonal tiling are tilted in turn, so that each block is held by its neighbours (the tetrahedra, cubes and octahedra that interlock among them, whole or cut by the faces of the layer), layers of identical dodecahedra or icosahedra, translates of one another, or osteomorphic blocks in rows whose curved ends, convex and concave in turn, hold each block between its two neighbours; joints, stacked layers; their volumes, contacts, shares and the linear programs that show them held ([below](#cracked-and-interlocked-media), [theory notes](theory.md) §187) |
 | `granular` | Discrete assemblies: packings of grains of a law of equivalent diameters and of a shape or a mixture of shapes — spheres, spheroids and ellipsoids, sharp or rounded cuboids, cylinders, plates, rods, lenses, the Platonic solids and other polyhedra, jacks (the knucklebones of the game: three orthogonal arms) and tetrapods — placed at random, packed densely by hard-particle Monte Carlo or on a lattice, turned at random or aligned; their exact volumes, contacts, mean coordination, fabric tensor and orientational order, the reference fractions of jammed and densest packings ([below](#granular-assemblies), [theory notes](theory.md) §188) |
 
 ### Random functions and reconstructions
@@ -1464,6 +1465,93 @@ homogenization:
         fibre_fraction: 0.6
 ```
 
+## Multi-material sandwiches
+
+`sandwich` stacks layers of several materials along an axis (`axis`, z by default), the
+armours against impacts and projectiles ([theory notes](theory.md) §205): a hard strike
+face of ceramic tiles that blunts the projectile, plates of metal, cores that crush and
+spread the load, fibrous layers that stop what passes by the tension of their fibres, and
+the adhesives between them. `layers` lists them from the lower face of the box up (raised
+by `offset`), each a mapping of its `thickness` and of its kind:
+
+* a **plate** (no other key): the slab all of the phase of the layer;
+* **tiles** (`tiles: square` or `hexagonal`): tiles whose centres lie `tile_size` apart (the
+  side of the squares, the width across flats of the hexagons, joints included), separated
+  by joints `joint` wide of the phase `matrix`, shifted in the plane by `offset`; they fill
+  `((tile_size - joint) / tile_size)^2` of the plane, and a periodic box holds whole tiles
+  (along the second axis of the plane, a whole number of `sqrt(3) tile_size` for hexagons);
+* a **model** (`model`: a mapping with its `type`): any model of morphoGen realized in the
+  box of the layer (the plane of the box, `box` thick, centred on the layer) — honeycombs,
+  strut and plate lattices, TPMS, foams — its phase 0 the phase `matrix` of the layer, its
+  others the phase of the layer, or the phases that `phases` maps them to;
+* a **fabric** (`fabric`): `felt` (a nonwoven felt of curved fibres, mostly in its plane),
+  `mat` (a chopped strand mat of straight strands without overlap, in its plane), `woven`
+  (plies of a 2D weave) or `woven_3d` (a 3D weave), the other keys of the layer passed to
+  its model (`curved_fibers`, `hardcore_fibers`, `woven_textile`): the `radius` and the
+  `volume_fraction` of the fibres of felts and mats, the sizes of the yarns of weaves.
+
+The phase of each layer is its rank from 1 (`phase` gives another one: layers of one
+material share it), `matrix` is 0 by default, and the box beyond the stack is `outside`
+(0). The theory gives the thickness of the stack and the share of each phase in it, from
+the tiling, the plates and the theories of the models of the layers. The template
+`armour_sandwich` is a hybrid armour of six layers:
+
+```yaml
+model:
+  type: sandwich
+  layers:                 # from the back face up
+    - {name: felt, fabric: felt, thickness: 1.5, phase: 4, radius: 0.1, volume_fraction: 0.2}
+    - {name: woven aramid, fabric: woven, thickness: 1.0, phase: 4, layers: 2,
+       warp_spacing: 1.0, yarn_width: 0.9, yarn_thickness: 0.2}
+    - {name: octet core, thickness: 2.0, phase: 3,
+       model: {type: strut_lattice, cell: octet, cell_size: 2.0, volume_fraction: 0.15}}
+    - {name: aluminium plate, thickness: 1.0, phase: 3}
+    - {name: adhesive, thickness: 0.3, phase: 2}
+    - {name: alumina tiles, tiles: square, tile_size: 4.0, joint: 0.3, offset: [2.0, 2.0],
+       thickness: 2.5, phase: 1, matrix: 2}     # the joints: the adhesive
+domain:
+  size: [8.0, 8.0, 8.3]   # whole tiles and repeats of the weave
+  periodic: true
+  unit: mm
+```
+
+`morphogen.dynamics.armour` gives the closed forms by which the layers of an armour are
+first compared: the areal density of a stack or of a realization, the impedances of the
+layers, the shares of a stress wave transmitted and reflected at their interfaces and the
+stress of an impact, the strain and the transverse wave of a yarn struck across (Smith et
+al. 1958) and the velocity at which it breaks, Cunniff's figure of merit of fibres, and the
+residual velocity of a projectile that perforates (Lambert & Jonas 1976; Recht & Ipson
+1963):
+
+```python
+import yaml
+
+import morphogen as mg
+from morphogen.dynamics import armour
+
+config = yaml.safe_load(open("armour_sandwich.yaml"))  # morphogen template armour_sandwich
+model = mg.model_from_config(config["model"])
+micro = model.generate(mg.Domain(size=(8.0, 8.0, 8.3), periodic=True, unit="mm"), seed=1)
+image = micro.voxelize(voxel_size=0.05)
+# densities in kg/m3 of the phases (alumina, adhesive, aluminium, aramid): 13.8 kg/m2
+print(armour.areal_density(image, {1: 3900.0, 2: 1100.0, 3: 2700.0, 4: 1440.0}))
+
+z_ceramic = armour.impedance(370e9, 3900.0, 0.22)  # E (Pa), density, Poisson's ratio
+z_metal = armour.impedance(70e9, 2700.0, 0.33)
+print(armour.transmission(z_ceramic, z_metal))  # (0.58, -0.42): a tension sent back
+c = armour.wave_speed(90e9, 1440.0, wave="bar")  # the strain wave along a yarn: 7.9 km/s
+print(armour.critical_velocity(0.035, c))  # 870 m/s: the yarn breaks at the impact beyond
+print(armour.residual_velocity(900.0, 600.0, plug_ratio=0.2))  # 559 m/s
+```
+
+The realization is evaluated point by point, its layers of models by their own point
+queries. Each phase has its implicit function — the distances to the faces of the plates and
+to the tiles, the functions of the models of the layers, glued across the faces where a
+phase continues, as the struts of a core on its skin ([theory notes](theory.md) §205) —,
+from which the exact meshes are cut; explicit simulations of impacts on it run with
+OpenRadioss ([explicit dynamics](dynamics.md)), its metals by the laws of Johnson and Cook
+and of Zerilli and Armstrong.
+
 ## Precipitates
 
 `precipitates` places particles of a shape in a matrix ([theory notes](theory.md)
@@ -1746,8 +1834,11 @@ truncated power law.
 notes](theory.md) §187), held by a frame about them: `tilted` blocks over a `square` or
 `hexagonal` tiling of a `tile_size` (the distance between neighbouring centres), their faces
 tilted by `tilt` in turn around the tile, cut by the two faces of the layer (`thickness`);
-the Platonic `tetrahedron`, `cube` and `octahedron`, whole or cut; or `osteomorphic` blocks
-of a length, `width` and curved ends of an `amplitude`, in rows in the bond of bricks.
+the five Platonic solids, `tetrahedron`, `cube`, `octahedron`, `dodecahedron` and
+`icosahedron`, a layer of one of them each, whole or cut (the tetrahedra on the square tiling,
+each a quarter turn of its neighbours; the others on the hexagonal tiling, a threefold axis
+across the layer, translates of one another, held by six of their faces); or `osteomorphic`
+blocks of a length, `width` and curved ends of an `amplitude`, in rows in the bond of bricks.
 `joint` opens joints between the blocks, `layers` stacks layers (each shifted by half a tile),
 `offset` shifts the tiling over the box. The blocks are labels of the phase 1, the joints and
 the space about them the phase 0.
@@ -1755,6 +1846,8 @@ the space about them the phase 0.
 ```python
 tetrahedra = mg.models.Interlocking(block="tetrahedron", tile_size=1.0, joint=0.02)
 tetrahedra.theory()  # block volume, contact on half of each face, 2/3 of the slab, held
+dodecahedra = mg.models.Interlocking(block="dodecahedron", joint=0.02)  # template platonic_solids
+dodecahedra.theory()  # (15 - √5)/20 of each face against a neighbour touches it, 61 % of the slab
 panel = mg.models.Interlocking(
     block="tilted", tiling="hexagonal", tilt=20.0, thickness=0.5, joint=0.02, layers=2
 )
@@ -2200,7 +2293,8 @@ one after the other), `nested_grains` (27 grains of about twenty subgrains turne
 to 0.35), `contact_fibers` (the same drawn into contact, Keilmann et al. 2026),
 `long_fibers` (a unidirectional composite at 0.6 misaligned by 3°), `woven_textile` (a 3D
 orthogonal carbon/epoxy composite, its tows turned along their paths, its stiffness by
-finite elements on the conforming mesh of its exact geometry), `cross_linked_fibers` (entangled carbon fibres bonded by epoxy, Chatti et al.),
+finite elements on the conforming mesh of its exact geometry), `armour_sandwich` (a hybrid
+armour: alumina tiles on an aluminium plate, an octet core, woven aramid and a felt), `cross_linked_fibers` (entangled carbon fibres bonded by epoxy, Chatti et al.),
 `delaunay_network` (a fibre network on the edges of a Delaunay triangulation, Ban et
 al.), `plate_lattice` (the isotropic cubic and octet plates of Berger et al. at 10 %, its
 stiffness by finite elements on the exact mesh of its plates), `graded_lattice` (an octet lattice graded and turned, with its STL surface for

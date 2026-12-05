@@ -482,6 +482,26 @@ CONFIGS = {
         },
         True,
     ),
+    "sandwich": (
+        {
+            "layers": [
+                {"thickness": 1.0},
+                {"thickness": 2.0, "tiles": "square", "tile_size": 4.0, "joint": 0.5},
+                {
+                    "thickness": 2.0,
+                    "model": {
+                        "type": "honeycomb",
+                        "arrangement": "square",
+                        "cell_size": 2.0,
+                        "wall_thickness": 0.3,
+                    },
+                },
+                {"thickness": 1.0, "fabric": "woven", "yarn_thickness": 0.25},
+            ],
+            "offset": 1.0,
+        },
+        True,
+    ),
     "granular": (
         {
             "shape": "jack",

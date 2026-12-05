@@ -1,26 +1,27 @@
-# An assembly of the five Platonic solids in equal numbers (tetrahedra, cubes, octahedra,
-# dodecahedra and icosahedra) of one equivalent diameter, turned at random and packed by
-# hard-particle Monte Carlo to 45 % of the box. A colour per grain.
+# A topologically interlocked assembly of identical Platonic solids (Dyskin et al. 2003;
+# Kanel-Belov et al. 2010): regular dodecahedra standing on a threefold axis, translates of
+# one another, their middle sections the regular hexagons of a tiling of the plane; six
+# faces of each, tilted by 10.81 degrees from the normal of the layer, rest on the faces of
+# its six neighbours, three holding it against moves up and three against moves down. The
+# blocks fill (10 - 2 sqrt 5)/9 = 61 % of the slab of their height, a frame about the layer
+# holds it; joints of 2 % of the tile between them. Any of the five solids interlocks so:
+# block tetrahedron (square tiling, each a quarter turn of its neighbours), cube,
+# octahedron, dodecahedron or icosahedron (hexagonal tiling, translates), the box spanning
+# whole periods of the tiling (squares: multiples of 2 tile sizes; hexagons: of 1 and sqrt 3).
 model:
-  type: granular
-  mixture:
-    - {shape: tetrahedron, share: 1}
-    - {shape: cube, share: 1}
-    - {shape: octahedron, share: 1}
-    - {shape: dodecahedron, share: 1}
-    - {shape: icosahedron, share: 1}
-  diameter: 1.0
-  packing: dense
-  volume_fraction: 0.45
+  type: interlocking
+  block: dodecahedron
+  tile_size: 1.0                   # the width of the hexagons across flats
+  joint: 0.02
 domain:
-  size: 8.0
+  size: [3.0, 3.4641016151377544, 1.25]  # whole periods of the tiling: 3 x 2 sqrt(3)
   periodic: true
 seed: 1
 voxels:
-  shape: 160
+  shape: [192, 222, 80]
 outputs:
   directory: out/platonic_solids
-  name: solids
+  name: dodecahedra
   image: [vti]
   labels: [vti]
 analysis: [volume_fraction]

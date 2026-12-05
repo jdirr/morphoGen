@@ -154,6 +154,71 @@ def test_materials():
     assert ExplicitMaterial.from_config(jc.to_config()) == jc
 
 
+#: Johnson and Cook's 4340 steel (1983, 1985), its temperatures in kelvins
+STEEL_4340 = {"A": 792.0, "B": 510.0, "n": 0.26, "C": 0.014, "m": 1.03, "melting": 1793.0,
+              "room": 294.0}  # fmt: skip
+
+
+def test_johnson_cook_softened_by_the_temperature():
+    jc = JohnsonCook.from_config({**STEEL_4340, "rho_cp": 3.735})
+    assert jc.m == 1.03 and jc.melting == 1793.0 and jc.room == 294.0
+    assert jc.heat_capacity == 3.735
+    p = np.array([0.0, 0.1])
+    star = (900.0 - 294.0) / (1793.0 - 294.0)
+    hardening = 792.0 + 510.0 * p**0.26
+    assert np.allclose(jc.yield_stress(p), hardening)
+    assert np.allclose(jc.yield_stress(p, 0.0, 900.0), hardening * (1.0 - star**1.03))
+    assert np.allclose(jc.yield_stress(p, 0.0, 2000.0), 0.0)  # melted
+    assert np.allclose(jc.yield_stress(p, 0.0, 200.0), hardening)  # no hardening below T_r
+    assert JohnsonCook.from_config(jc.to_config()) == jc
+    alias = JohnsonCook.from_config({"a": 792, "m": 1.03, "T_melt": 1793, "T_r": 294})
+    assert alias.melting == 1793.0 and alias.room == 294.0 and alias.heat_capacity is None
+    for spec, match in (
+        ({"a": 1, "m": 1}, "melting point"),
+        ({"a": 1, "m": 1, "melting": 250.0}, "above the room"),
+        ({"a": 1, "m": -1, "melting": 1000.0}, "m > 0"),
+        ({"a": 1, "heat_capacity": 3.7}, "heat capacity"),
+        ({"a": 1, "m": 1, "melting": 1000.0, "heat_capacity": 0.0}, "heat capacity"),
+        ({"a": 1, "T0": 300}, "unknown"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            JohnsonCook.from_config(spec)
+
+
+def test_flow_stress_written_as_johnson_cook(tmp_path):
+    flow = {"law": "johnson_cook", **STEEL_4340, "heat_capacity": 3.735}
+    material = ExplicitMaterial.from_config({**STEEL, "flow_stress": flow})
+    jc = material.johnson_cook
+    assert material.law == "LAW2" and jc.a == 792.0 and jc.c == 0.014 and jc.m == 1.03
+    # all the internal energy heats in Radioss, the plastic work by 0.9 in the flow stress
+    assert jc.heat_capacity == pytest.approx(3.735 / 0.9)
+    isothermal = ExplicitMaterial.from_config(
+        {**STEEL, "flow_stress": {**flow, "taylor_quinney": 0.0}}
+    )
+    assert isothermal.johnson_cook.heat_capacity is None
+    for spec, match in (
+        ({"law": "zerilli_armstrong", "structure": "bcc", "C0": 50, "C1": 1000, "C3": 0.007,
+          "C4": 0.0004, "C5": 270, "n": 0.44}, "zerilli_armstrong is not written"),
+        ({**flow, "failure": {"D1": 0.05, "D2": 3.44, "D3": -2.12}}, "failure"),
+        ({**flow, "temperature": 600.0}, "room temperature"),
+    ):  # fmt: skip
+        with pytest.raises(ValueError, match=match):
+            ExplicitMaterial.from_config({**STEEL, "flow_stress": spec})
+    with pytest.raises(ValueError, match="not both"):
+        ExplicitMaterial.from_config({**STEEL, "flow_stress": flow, "johnson_cook": {"a": 1}})
+    materials = {1: material, 2: ExplicitMaterial.from_config(
+        {**STEEL, "johnson_cook": {"a": 300, "b": 450, "n": 0.6}})}  # fmt: skip
+    phases = np.ones((2, 2, 2), dtype=np.uint8)
+    phases[1] = 2
+    inputs = io.write_radioss(tmp_path, _cube(2, phases), materials, "compression")
+    blocks = dict(_cards(inputs.starter))
+    law2 = blocks["/MAT/LAW2/1"]
+    assert _reals(law2[3]) == pytest.approx([792.0, 510.0, 0.26, 0.0, 0.0])
+    assert _reals(law2[4][:40]) == pytest.approx([0.014, 1.0])
+    assert _reals(law2[5]) == pytest.approx([1.03, 1793.0, 3.735 / 0.9, 294.0])
+    assert _reals(blocks["/MAT/LAW2/2"][5]) == [0.0, 0.0, 0.0, 0.0]  # Radioss's defaults
+
+
 def test_loadings():
     lengths = np.array([2.0, 2.0, 4.0])
     c = ExplicitLoading(kind="compression", strain=0.3, strain_rate=100.0, ramp=0.1)

@@ -106,9 +106,44 @@ What changed from one version of morphoGen to the next, newest first.
   apparent properties for elastic, transport and nonlinear problems.
 * Periodic cells of the plane can be [designed for their fracture](docs/design.md), which
   a phase-field cohesive zone model computes on a disordered solid.
+* [`interlocking`](docs/models.md#cracked-and-interlocked-media) lays any of the five
+  Platonic solids in a layer of identical, interlocked blocks: dodecahedra and icosahedra
+  join the tetrahedra, cubes and octahedra, with their contacts and shares in closed form.
+  The template `interlocked_icosahedra` shows a layer of icosahedra.
+* Metals take [flow stresses](docs/behaviours.md#flow-stresses-at-high-rates-and-temperatures)
+  for impacts and fast forming: the laws of Johnson–Cook, Zerilli–Armstrong,
+  Cowper–Symonds, Ludwik, Swift and Hockett–Sherby, of the plastic strain, its rate and the
+  temperature, with the adiabatic heating of the plastic work and the failure of Johnson
+  and Cook, at a material point, on meshes and on voxels, in small and finite strains.
+* The Johnson–Cook law of [explicit dynamics](docs/dynamics.md) (OpenRadioss's LAW2)
+  softens with the temperature that its plastic work raises, and a `flow_stress` of
+  Johnson and Cook is written as LAW2.
+* The limits of the printing processes are set against
+  [the peer-reviewed literature](docs/printing.md#the-limits-against-the-literature): 64
+  results from 34 articles, theses and proceedings, each with its kind, material,
+  conditions and source; `compare_literature` and `morphogen printability --literature`
+  say whether a limit is within, stricter or laxer, and a check that fails cites them.
+* The roughness of the steps of the layers of a surface (`stair_step_roughness`,
+  `surface_roughness`) and the tracks of a wall of directed energy deposition
+  (`deposited_wall`).
+* The model [`sandwich`](docs/models.md#multi-material-sandwiches) stacks the layers of
+  multi-material armour along an axis: plates of metal, ceramic or adhesive, square or
+  hexagonal tiles with their joints, layers of any model (honeycombs, lattices, TPMS,
+  foams) and fibrous media (nonwoven felts, chopped strand mats, 2D and 3D weaves), with the
+  share of each phase in the stack and the implicit function of each phase (glued across
+  the faces where a phase continues), from which the exact meshes are cut. The template
+  `armour_sandwich` is a hybrid armour of alumina tiles, an aluminium plate, an octet core,
+  woven aramid and a felt.
+* [`dynamics.armour`](docs/dynamics.md#layered-armour-closed-forms-of-impacts) gives the
+  closed forms of impacts on layered armour: areal densities of stacks and realizations,
+  impedances and the stresses transmitted across interfaces, the stress of an impact, yarns
+  struck across (Smith et al.), Cunniff's figure of merit of fibres and residual velocities
+  (Lambert and Jonas, Recht and Ipson).
 
 ### Changed
 
+* The template `platonic_solids` is now an interlocked layer of identical dodecahedra; the
+  random packing of the five Platonic solids it was is the template `platonic_packing`.
 * `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,
   slices, toolpath); `read_3mf_bodies` returns its bodies as `read_3mf` did.
 * The specification, the change log, the architecture notes and the README are rewritten

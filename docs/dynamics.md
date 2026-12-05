@@ -7,7 +7,8 @@ finite element solver (AGPL-3.0; run as a separate program, installed from its
 releases by `morphogen radioss install`, see [Installation](installation.md#optional-components)): its voxels as stabilized 8-node bricks or a
 conforming mesh of its level set as tetrahedra, its phases elastic, von Mises
 elastoplastic (the linear, Voce and Norton hardenings of morphoGen tabulated in LAW36)
-or Johnson–Cook (LAW2), with failure by element deletion, the self contact of its
+or Johnson–Cook (LAW2, softened by the temperature that its plastic work raises: the
+`flow_stress` of morphoGen's behaviours), with failure by element deletion, the self contact of its
 folding struts and closing cells (TYPE24), its faces held and driven after a smooth
 start, or the whole thrown against a rigid wall; its nominal stress–strain curves at
 both faces (their gap telling a quasi-static test from a dynamic one), energies, peak
@@ -70,3 +71,27 @@ The inputs follow the fields of the Radioss Reference Guide for the input versio
 `/ANIM`, `/DT/NODA/CST`); the forces of the faces come from the reactions of their nodes
 in the time history (`th_to_csv`) or in the animations (`anim_to_vtk`), the forces on a
 rigid wall from the change of the momentum.
+
+## Layered armour: closed forms of impacts
+
+Before an explicit run, `morphogen.dynamics.armour` compares the layers of an armour — the
+sandwiches of plates, ceramic tiles, cores and fabrics of the model `sandwich`
+([models](models.md#multi-material-sandwiches)) — by closed forms ([theory
+notes](theory.md) §205): the areal density of a stack of layers or of the voxels of a
+realization (`areal_density`), the speed of a plane wave across a layer and its impedance
+(`wave_speed`, `impedance`), the shares of a stress wave transmitted and reflected at an
+interface and the first front across a stack (`transmission`, `transmitted_stresses`), the
+stress at the contact of a projectile and its target (`impact_stress`), a yarn struck
+across (Smith et al. 1958: `transverse_wave_speed`, `smith_velocity`, `smith_strain`,
+`critical_velocity`), Cunniff's figure of merit of fibres (`cunniff_velocity`) and the
+residual velocity of a projectile that perforates a plate (Lambert & Jonas 1976; Recht &
+Ipson 1963: `residual_velocity`). They take any consistent units: SI, or those of the
+explicit runs.
+
+```python
+from morphogen.dynamics import armour
+
+z = [armour.impedance(370e9, 3900.0, 0.22), armour.impedance(70e9, 2700.0, 0.33)]
+armour.transmitted_stresses(z, stress=-1.0)  # [-1, -0.58]: a compression, ceramic to metal
+armour.areal_density([(2.5e-3, 3900.0), (1e-3, 2700.0)])  # 12.45 kg/m2
+```

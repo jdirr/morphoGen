@@ -26,7 +26,12 @@ terms of a viscoelasticity, ``g1``, ``tau1``, ``g2``... (shear) and ``k1``, ``ta
 positive parameters of a hyperelasticity (``mu``, ``c10``, ``c01``, ``c20``, ``c30``,
 ``lock``, ``bulk``; the material given by its law, without ``young`` and ``poisson``); and
 those of a damage (``threshold``, ``strength``, ``ultimate``, ``fracture_energy``,
-``ratio``, ``viscosity``)."""
+``ratio``, ``viscosity``). Of a flow stress
+(:class:`~morphogen.homogenization.flow_stress.FlowStress`), the positive parameters of its
+law (``A``, ``B``, ``n``, ``C``, ``m`` of Johnson and Cook; ``C0`` ... ``C5``, ``n`` of
+Zerilli and Armstrong; ``D``, ``q`` of Cowper and Symonds; ``K``, ``e0``, ``S``, ``b``...)
+and its ``heat_capacity``: curves at several strain rates and temperatures give a metal
+its law."""
 
 from __future__ import annotations
 
@@ -54,6 +59,9 @@ _CRITERION = ("porosity", "q1", "q2", "q3", "fc", "fF", "sigma1", "D", "C", "F")
 ANALYTIC = ("viscoelasticity", "hyperelasticity", "damage")
 #: The parameters of a damage that can be identified
 _DAMAGE = ("threshold", "strength", "ultimate", "fracture_energy", "ratio", "viscosity")
+#: The parameters of a flow stress that can be identified (those of its law)
+_FLOW = ("A", "B", "n", "C", "m", "C0", "C1", "C2", "C3", "C4", "C5", "D", "q", "K", "e0",
+         "S", "b")  # fmt: skip
 #: The residuals of a material point that fails (its Newton iterations diverge)
 FAILED = 1e3
 
@@ -67,6 +75,8 @@ def _where(config: dict, name: str) -> tuple[dict, str]:
         return config, name
     if isinstance(config.get("porous_plasticity"), dict):
         return _where_porous(config["porous_plasticity"], name)
+    if isinstance(config.get("flow_stress"), dict):
+        return _where_flow(config["flow_stress"], name)
     if any(isinstance(config.get(key), dict) for key in ANALYTIC):
         return _where_analytic(config, name)
     match = re.fullmatch(r"(Q|b|C|D)(\d*)", name)
@@ -127,6 +137,21 @@ def _where_analytic(config: dict, name: str) -> tuple[dict, str]:
         "tauk1... (bulk terms) of a viscoelasticity, mu, c10, c01, c20, c30, lock, bulk of a "
         f"hyperelasticity, {', '.join(_DAMAGE)} of a damage"
     )
+
+
+def _where_flow(flow: dict, name: str) -> tuple[dict, str]:
+    """The mapping of the configuration of a flow stress that holds ``name``: a parameter
+    of its law, or its heat capacity."""
+    from morphogen.homogenization.flow_stress import LAW_PARAMETERS
+
+    law = LAW_PARAMETERS.get(flow.get("law"), {})
+    names = [k for k in _FLOW if k in law] + ["heat_capacity"]
+    if name not in names:
+        raise ValueError(
+            f"parameter {name!r}: one of young, poisson, {', '.join(names)} of the flow "
+            f"stress {flow.get('law')}"
+        )
+    return flow, name
 
 
 def _where_porous(porous: dict, name: str) -> tuple[dict, str]:

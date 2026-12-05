@@ -39,6 +39,11 @@ macroscopic law, identified and written for other codes. The
   Mazars' damage of concrete, and the damage coupled to plasticity (Lemaitre's ductile
   damage, the creep damage of Kachanov and Rabotnov: `damage: {law: lemaitre, S: ...}`
   beside `plasticity`), beside plasticity, crystal plasticity and porous plasticity.
+* Flow stresses of metals at high rates and temperatures (`flow_stress`): the laws of
+  Johnson–Cook, Zerilli–Armstrong (bcc and fcc), Cowper–Symonds, Ludwik, Swift and
+  Hockett–Sherby as the yield stress of a von Mises plasticity, functions of the plastic
+  strain, its rate and the temperature; the adiabatic heating of the plastic work
+  (Taylor–Quinney); the failure of Johnson and Cook; written for OpenRadioss (LAW2).
 * Behaviours written in MFront (TFEL), integrated by MGIS (optional, from conda-forge):
   standard behaviours in small or finite strains in place of morphoGen's own, by
   finite elements, on voxels (CPU or GPU) and at a material point, crystals turned by
@@ -69,6 +74,58 @@ curve = out["tension.periodic"]  # times, strain, stress, plastic, phases, field
 print(curve.stress[:, 0], curve.phases[0]["plastic"])
 print(simulate_point(matrix, path).stress[-1])  # the matrix alone
 ```
+
+## Flow stresses at high rates and temperatures
+
+Impacts, ballistics, crashes and fast forming soften a metal by the heat of its own plastic
+work while its rate hardens it. A `flow_stress` gives the yield stress of a von Mises
+plasticity as a function of the cumulated plastic strain `p`, its rate and the
+temperature ([theory, §204](theory.md#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress)),
+in place of `plasticity`:
+
+| `law` | Flow stress | Parameters |
+| --- | --- | --- |
+| `johnson_cook` | `(A + B pⁿ)(1 + C ln ṗ*)(1 − T*ᵐ)` | `A`, `B`, `n`, `C`, `reference_rate`, `m`, `melting`, `room` |
+| `zerilli_armstrong` | bcc: `C0 + C1 exp(−C3 T + C4 T ln ṗ*) + C5 pⁿ`; fcc: `C0 + C2 √p exp(−C3 T + C4 T ln ṗ*)` | `structure`, `C0` … `C5`, `n`, `reference_rate` |
+| `cowper_symonds` | `(A + B pⁿ)(1 + (ṗ / D)^(1/q))` | `A`, `B`, `n`, `D`, `q` |
+| `ludwik` | `A + B pⁿ` | `A`, `B`, `n` |
+| `swift` | `K (e0 + p)ⁿ` | `K`, `e0`, `n` |
+| `hockett_sherby` | `S − (S − A) exp(−b pᵐ)` | `A`, `S`, `b`, `m` |
+
+`ṗ* = ṗ / ṗ0` is the rate over the reference rate (the factor of Johnson and Cook is 1
+below it), `T* = (T − T_room) / (T_melt − T_room)` the homologous temperature. Every law
+takes the initial `temperature` (K), the `heat_capacity` per unit volume `ρc` (stress per
+kelvin) with which a share `taylor_quinney` (0.9) of the plastic work heats the point where
+it is made, and, for Johnson and Cook, the `failure` `{D1, …, D5}` of 1985: a point
+breaks when the sum of `dp / ε_f` reaches 1, and then carries almost no stress.
+
+```python
+from morphogen.homogenization import Material, simulate_point
+
+steel = Material(
+    young=200e3,
+    poisson=0.29,
+    flow_stress={  # the 4340 steel of Johnson and Cook (1983, 1985): MPa, 1/s, K
+        "law": "johnson_cook",
+        "A": 792,
+        "B": 510,
+        "n": 0.26,
+        "C": 0.014,
+        "m": 1.03,
+        "melting": 1793,
+        "room": 294,
+        "heat_capacity": 3.73,  # rho c (MPa/K): adiabatic heating
+        "failure": {"D1": 0.05, "D2": 3.44, "D3": -2.12, "D4": 0.002, "D5": 0.61},
+    },
+)
+path = {"times": [0, 3e-4], "increments": 150, "strain": {"11": [0, 0.3]}}  # 1000 /s
+out = simulate_point(steel, path)  # 1211 MPa at a plastic strain of 0.29, some 80 K hotter
+print(steel.flow_stress.yield_stress(0.1, rate=1e3, temperature=600.0))  # 947 MPa
+```
+
+The same material goes on a mesh, on a voxel image (the FFT solver) and in finite strains,
+as the other behaviours; in explicit dynamics, the law of Johnson and Cook is written as
+OpenRadioss's LAW2 with its temperatures ([Explicit dynamics](dynamics.md)).
 
 ## Crystal plasticity
 
@@ -283,6 +340,12 @@ write_zmat(fit.material, "gurson.mat", digits=6)  # porous_plastic, for Z-set
 In the interface, "Identification of a behaviour" (tab Mechanics) takes the runs of the
 workspace, each under its own path, and "Z-set file of a behaviour" (Solvers & formats)
 writes the behaviour found.
+
+Curves at several strain rates and temperatures give a metal its flow stress: the
+positive parameters of its law are identified by their names (`A`, `B`, `n`, `C`, `m` of
+Johnson and Cook; `C0` … `C5` of Zerilli and Armstrong; `D`, `q` of Cowper and Symonds),
+as `identify_references(start, refs, ["A", "B", "n", "C"])` finds the four constants of a
+steel from a slow and a fast tension.
 
 An anisotropic morphology calls for an anisotropic law: Hill's criterion
 (`hill: {11: …, 22: …, 33: …, 12: …, 23: …, 31: …}`, Z-set's form, 1 where not given),

@@ -12,14 +12,14 @@ them by these numbers (§75); by theme:
 | Theme | Sections |
 |---|---|
 | Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
-| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices |
+| Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
@@ -21450,6 +21450,35 @@ line meet in a rhombus) and the octahedra, a quarter for the cubes (a square and
 reflection through the middle of a line between the midpoints of two adjacent edges); the
 blocks fill $2/3$, $4/9$ and $8/9$ of the slab of their height.
 
+**Dodecahedra and icosahedra.** The two other Platonic solids interlock with translates of
+themselves too, on the hexagonal tiling with a threefold axis across the layer
+(Kanel-Belov et al. 2010), but their faces against their neighbours do not close them: a
+block is the intersection of the half spaces of all its faces, each at $(s/2)\cos\theta$
+from its centre ($\theta$ the tilt of the faces against its neighbours), turned about the
+axis so that these faces are those of the tilted block of the tiling. Of the twelve faces of
+the regular dodecahedron on a threefold axis (through two opposite vertices), three about
+each end of the axis have normals at $\arccos\sqrt{(5 + 2\sqrt5)/15} \approx 37.38°$ from it
+and the six others, tilted by $\theta = \arcsin\sqrt{(5 - 2\sqrt5)/15} \approx 10.81°$ from
+the axis's normal plane, alternately up and down every $60°$ about it, cut the midplane in a
+regular hexagon: with the width $s$ across its flats, the edge is $2s/(\sqrt3\varphi^2)$ ($\varphi$ the golden
+ratio) and the height between the two vertices $2s/\varphi$; each of the six faces meets
+the face of the neighbour across it on $(15 - \sqrt5)/20 \approx 64 \%$ of its area, and the
+blocks fill $(10 - 2\sqrt5)/9 \approx 0.614$ of the slab of their height. The regular
+icosahedron on a threefold axis (through the centres of two opposite faces) has twelve faces
+across the midplane, all tilted by $\arcsin(1/3) \approx 19.47°$, their traces an
+equilateral dodecagon about a circle (the azimuths of their normals $60°$ apart in two
+interleaved families, $\approx 15.52°$ apart): with that circle of diameter $s$ and the blocks on
+the hexagonal lattice of spacing $s$, the six faces of one family, alternately up and down,
+rest on the faces of the six neighbours across them, on $3/(8\varphi^2) \approx 14 \%$ of
+their area, and the six of the other family touch no neighbour. The edge is
+$4s/(\sqrt6\varphi^2)$, the height $2\sqrt2 s/3$ and the blocks fill $40/(9\varphi^4)
+\approx 0.648$ of their slab. Kanel-Belov et al. (2010) also lay dodecahedra and icosahedra
+on their decagonal sections across a fivefold axis; the layer of icosahedra built here stands
+on a threefold axis instead, and is checked like the others: no two blocks overlap, each
+touches its six neighbours at the width of the joints, and the linear programs leave it no
+translation. The faces of the layers of the five solids that touch their neighbours are thus
+those of tilted blocks, the contacts of the realizations measured like theirs.
+
 **Osteomorphic blocks.** Blocks of curved contacts are held by fewer neighbours (Dyskin et al.
 2003): in rows along $x$ of a width $w$, in the bond of bricks, the ends of the blocks of a
 row are the surfaces $x = kL + g(y, z)$, $g = A\sin(\pi z/h)\sin(2\pi y/w)$, $y$ across the row
@@ -21463,9 +21492,14 @@ its volume is that of a brick, $Lwh$; with joints of width $t$ along the rows, b
 between layers, the blocks fill $(1 - t/L)(1 - t/w)(1 - t/h)$ of the layers. A point belongs to
 the block of the layer, row and place along the row that its coordinates give at once.
 
-Validated in `tests/test_interlocking.py`: the tetrahedra, cubes and octahedra of the
-construction regular (their edges, their volumes), their contacts of a half, a quarter and a
-half of their faces, their shares of the slab $2/3$, $4/9$ and $8/9$, held; blocks of faces
+Validated in `tests/test_interlocking.py`: the five Platonic solids of the construction
+regular (their edges, their volumes), their contacts of a half, a quarter, a half,
+$(15 - \sqrt5)/20$ and $3/(8\varphi^2)$ of their faces against their neighbours, their shares
+of the slab $2/3$, $4/9$, $8/9$, $(10 - 2\sqrt5)/9$ and $40/(9\varphi^4)$, held, the faces of
+the dodecahedra and icosahedra against their neighbours those of the tilted blocks of the
+hexagonal tiling; periodic layers of dodecahedra and of icosahedra, translates of one another,
+of the count of the tiling, no two nearer than the joint and each at the joint from a
+neighbour, the share of the blocks that of the theory at random points within 0.005; blocks of faces
 tilted in turn held, of vertical faces or faces tilted one way free, their contacts shrinking
 with the tilt; two layers of square blocks in a periodic box of the count of the tiling, no two
 blocks nearer than the joint, quarter turns between neighbours, the share of the blocks that of
@@ -22807,6 +22841,49 @@ undrained voids, a share of the solid at fault below $10^{-3}$); a part is print
 no error is left. The map of a report gives each voxel its fault (void, solid, thin wall,
 unsupported, island, narrow pore, trapped void, undrained void), for a viewer.
 
+**The literature.** The values of the processes are recommendations; the file
+`printing/data/literature.yaml` holds what the peer-reviewed literature reports on them,
+64 results from 34 journal articles, theses and reviewed proceedings (no guide of a maker or
+a bureau), each with its kind (a design rule of its authors, the extreme that was built,
+what failed, a law), its material, its conditions and the confidence with which it was
+read. A limit $v$ that is a smallest size or angle is set against the results on its
+process (`printing.literature.compare`): laxer when $v$ lets through what failed ($v \le$
+the largest value that failed) or less than anything built or recommended ($v <$ the
+smallest of them), stricter when it asks for more than all of them ($v >$ the largest),
+within otherwise; a largest size (the bridge, the slenderness) is read with $-v$, a layer
+is within the range of the layers of the literature or differs from it. The limits are
+kept: most results were built with parameters tuned on one machine, which the margins of a
+recommendation for usual conditions leave out. In laser powder bed fusion of metals, walls
+of 0.4 mm stand with the standard parameters and 0.2 to 0.3 mm fail (Kranz et al. 2015),
+struts stand down to 20° from the plate (Hossain et al. 2021) against the 30° of the
+process. A check that fails cites the results on its limits (`CHECK_CRITERIA`).
+
+**The steps of the layers.** A surface at $\theta$ from the plate built in layers of thickness
+$t$ is a staircase: each layer a tread of $t/\tan\theta$ and a riser of $t$. Across its mean
+line, which rises at $\theta$, a tread falls by $(t/\tan\theta)\sin\theta = t\cos\theta$ and a
+riser rises by $t \cos\theta$: the profile is a triangle wave of height $t\cos\theta$, whose
+heights are spread evenly whatever its two slopes, so that its mean deviation from its mean
+line is a quarter of its height,
+
+$$R_a = \frac{t \cos\theta}{4},$$
+
+the stair-step term of the roughness of Strano et al. (2013), $0$ on vertical walls and on
+flat faces, $t/4$ on faces close to the plate, to which the particles stuck to the surface
+add, the more on downward faces. Over a surface, $R_a$ of each face is weighted by its area
+(`surface_roughness`); on a sphere, the mean of $\cos\theta$ over its area is $1/2$. Checked
+against a staircase drawn point by point, within $2\times10^{-3}$, and on an octahedron, whose
+faces stand at $54.7°$ from the plate along any axis.
+
+**The walls of directed energy deposition.** $n$ tracks of width $d$, each overlapping the last
+by a share $r$ of its width, build a wall $E = n d - (n - 1) r d$ thick; it must be at least
+the thickness $e$ wanted plus half the accuracy $a$ of the process (Ponche et al. 2012),
+whence the fewest tracks
+
+$$n = \max\left(1, \left\lceil \frac{e + a/2 - r d}{d (1 - r)} \right\rceil\right),$$
+
+two tracks of 0.8 mm overlapped by 0.3 for a wall of 1 mm and an accuracy of 0.2 mm: a wall
+of 1.36 mm (`deposited_wall`).
+
 **Toolpaths.** `toolpath` cuts a part into layers of the thickness of the process from the
 bottom of its box and traces each at its mid-height on a grid of its plane (a quarter of
 the beam spot, a fifth of the bead): the section of the solid, from the implicit function
@@ -22844,6 +22921,289 @@ extensions, layer parts and their relationships). The Toolpath extension is rece
 reference library lib3mf 2.5.0 does not read it, and the toolpaths are checked against the
 specification only. Checked: a box read back exactly; a cubic lattice, 108 beams on 81
 vertices; toolpaths read back within half a unit; broken packages caught.
+
+## 204. Flow stresses of metals at high rates and temperatures (`homogenization.flow_stress`)
+
+The von Mises plasticity of §31 hardens with the plastic strain and, by Norton's law, with
+its rate. Impacts, ballistics, crashes, machining and fast forming ask for more: a yield
+stress that is a function of the cumulated plastic strain $p$, of its rate $\dot p$ and of
+the temperature $T$, the heat of the plastic work softening the metal where it is made. The
+`flow_stress` of a material is such a law, a behaviour in closed form as those of §61: at a
+material point, by finite elements and on the voxels of the FFT solver (§34), in small
+strains and in finite strains, in the logarithmic strain space (§33); and the law of
+Johnson and Cook is written for OpenRadioss.
+
+**The laws.** Stresses are in the units of the elastic moduli, rates in the inverse of the
+time of the loading path, temperatures in kelvins. Johnson and Cook (1983) multiply a
+hardening, a rate factor and a softening by the temperature,
+
+$$\sigma_y = (A + B p^n)\,(1 + C \ln \dot p^*)\,(1 - T^{*m}),\qquad \dot p^* = \frac{\dot p}{\dot p_0},\qquad T^* = \frac{T - T_r}{T_m - T_r},$$
+
+the rate factor 1 below the reference rate $\dot p_0$ (where the logarithm would soften the
+metal), the homologous temperature $T^*$ between the room temperature $T_r$ and the melting
+point $T_m$ clipped to $[0, 1]$ (no softening without $m$). Zerilli and Armstrong (1987)
+derive theirs from the thermal activation of the dislocations: the temperature and the
+rate change the yield stress of the body-centred cubic metals, where the Peierls barrier
+rules, and the hardening of the face-centred cubic ones, where the forest of dislocations
+does,
+
+$$\sigma_y^{\mathrm{bcc}} = C_0 + C_1\,e^{-C_3 T + C_4 T \ln \dot p^*} + C_5\,p^n,\qquad \sigma_y^{\mathrm{fcc}} = C_0 + C_2\,\sqrt p\;e^{-C_3 T + C_4 T \ln \dot p^*}.$$
+
+Cowper and Symonds (1957) give the overstress of a viscous metal, $(A + B p^n)(1 + (\dot
+p / D)^{1/q})$ ($D = 40.4$ /s and $q = 5$ for a mild steel); Ludwik's $A + B p^n$ (1909),
+Swift's $K(\varepsilon_0 + p)^n$ (1952) and the saturating law of Hockett and Sherby,
+$S - (S - A)\exp(-b p^m)$ (1975), harden without rate nor temperature.
+
+**Heating.** The temperature of a point is its initial `temperature` (the room temperature
+of the law of Johnson and Cook, 293.15 K for the others), plus the change of temperature
+of the loading path, plus the heat of its plastic work. At the rates of impacts the heat
+has no time to leave the point where it is made: a share $\beta$ of the plastic work turns
+into heat (Taylor and Quinney 1934, $\beta = 0.9$ by default), which heats the point by
+
+$$dT = \frac{\beta}{\rho c}\,\sigma_y\,dp,$$
+
+$\rho c$ the heat capacity per unit volume (`heat_capacity`, 3.7 MPa/K for a steel); none
+without it. This adiabatic heating is what softens a steel pulled at 1000 /s below the
+same steel pulled as fast at a constant temperature, and what localizes the adiabatic
+shear bands of impacts and machining.
+
+**Integration.** The step is backward Euler, the return radial (Wilkins 1964; Simo and
+Taylor 1985): the elastic trial stress, of von Mises equivalent $\sigma_{tr}$, returns onto
+the yield surface by the increment $\Delta p$, the root of the scalar equation
+
+$$\sigma_{tr} - 3G\,\Delta p = \sigma_y\!\left(p_n + \Delta p,\ \frac{\Delta p}{\Delta t},\ T_n + \kappa\,(\sigma_{tr} - 3G\,\Delta p)\,\Delta p\right),\qquad \kappa = \frac{\beta}{\rho c},$$
+
+the rate and the heating of the step those of its end, solved by Newton's method
+safeguarded by bisection on $[0, \sigma_{tr}/3G]$; the elastic domain is that of the rate
+zero (where the thermal part of the bcc law of Zerilli and Armstrong vanishes), and a path
+without times is at the reference rate. The plastic strain grows by $\Delta p\,\mathbf n$,
+$\mathbf n = \tfrac32\,\mathbf s_{tr}/\sigma_{tr}$, and the consistent tangent is symmetric,
+
+$$\mathbb C_{ep} = K\,\mathbf I\otimes\mathbf I + 2G'\,\mathbb I_{\mathrm{dev}} - 4G^2\left(a - \frac{\Delta p}{\sigma_{tr}}\right)\mathbf n\otimes\mathbf n,\qquad G' = G\left(1 - \frac{3G\Delta p}{\sigma_{tr}}\right),$$
+
+$a = \partial\Delta p/\partial\sigma_{tr} = (1 - \kappa\,\Delta p\,\sigma_{,T})/(3G + H)$ and
+$H = \sigma_{,p} + \sigma_{,\dot p}/\Delta t + \kappa\,\sigma_{,T}\,(\sigma_{tr} - 6G\,\Delta p)$, of
+the partial derivatives of the flow stress.
+
+**Failure.** The failure of Johnson and Cook (1985) sums the damage $D = \sum \Delta p /
+\varepsilon_f$ along the path, of the strain to failure
+
+$$\varepsilon_f = \left(D_1 + D_2\,e^{D_3 \sigma^*}\right)(1 + D_4 \ln \dot p^*)(1 + D_5 T^*),\qquad \sigma^* = \frac{\sigma_m}{\sigma_{eq}},$$
+
+at the triaxiality $\sigma^*$ of the end of the step, none below $-1/3$, where the voids
+close (Bao and Wierzbicki 2005). The damage does not soften the point, which breaks when
+$D$ reaches 1: it then keeps a `residual` share ($10^{-6}$) of its elastic stiffness about
+its plastic strain and carries almost no stress, as an element deleted in explicit
+dynamics (the damages of §83 and the micromorphic damage of §50, of the same
+triaxialities, soften the solid before it breaks, and regularize it).
+
+**Explicit dynamics.** OpenRadioss's LAW2 is the law of Johnson and Cook with the same
+temperatures ($m$, $T_m$, $\rho c_p$, $T_r$), which `ExplicitMaterial` writes from a
+`flow_stress` of that law. Radioss heats a point by all its internal energy, which the
+plastic work makes up at large strains: the heat capacity is written divided by $\beta$, so
+that both heat alike; a point starts at the room temperature. The other laws and the
+failure of Johnson and Cook are not written (`failure_strain` deletes the elements at a
+plastic strain).
+
+**Checked.** A 4340 steel of Johnson and Cook pulled at 1000 /s in 150 steps: at each step
+the stress is the flow stress of its plastic strain, plastic strain rate and temperature
+within $10^{-9}$, the temperature rising by $\beta\int\sigma\,dp/\rho c$ (some 80 K at a
+plastic strain of 0.29), its lateral stresses below $10^{-6}$ of the axial one; pulled
+slowly it follows $A + B p^n$, and at a constant temperature the same curve times $1 + C
+\ln \dot p^*$, above the heated bar. An iron of Zerilli and Armstrong heated by 200 K by
+the path loses more than a fifth of its stress. The steel pulled and sheared breaks at the strains to
+failure of the triaxialities 1/3 and 0, then carries less than 1 MPa. The tangents of the
+six laws, with heating, failure and rate, agree with the differences of the stresses
+within $2\cdot10^{-6}$ of the elastic stiffness. Stiff particles in a matrix of Johnson and
+Cook pulled at 1000 /s by the FFT solver are stiffer than when pulled slowly by the rate
+factor of the matrix, in small and finite strains.
+
+## 205. Multi-material sandwiches and impacts on layered armour (`models.sandwich`, `dynamics.armour`)
+
+An armour against impacts and projectiles stacks layers that each do a share of the work
+(Crouch 2017): a hard strike face of ceramic that blunts and erodes the projectile, a
+backing that catches what passes and takes its energy (plates of metal, laminates of
+fabrics), fibrous layers that stop it by the tension of their fibres, cores that crush and
+spread the load, and the adhesives between them. The model `sandwich` stacks such layers
+along an axis; `morphogen.dynamics.armour` gives the closed forms by which they are first
+compared: the mass of the stack per unit area, the waves that cross its interfaces, the
+yarns struck across, the velocity of a projectile that perforates.
+
+**The stack.** The layers $k = 0, 1, \dots$ of thicknesses $t_k$ follow one another along
+the axis $a$ from the lower face of the box raised by `offset`: the layer $k$ is the slab
+$z_k \le x_a < z_k + t_k$, $z_{k+1} = z_k + t_k$, and the box beyond the stack is the phase
+`outside`. A point is in the layer whose lower face is the last below it (a bisection over
+the $z_k$), its coordinate along the axis first brought into the box when the box is
+periodic. A plate is the phase of its layer (the rank of the layer from 1 by default:
+layers of one material share a phase by `phase`); the other kinds of layers vary in the
+plane.
+
+**Tiles.** Square tiles of centres $s$ apart with joints $g$ wide between them: in the cell
+$[0, s)^2$ of a point (its coordinates in the plane less the `offset` of the tiling, modulo
+$s$), the tile is the square of side $s - g$ at its centre, $\max(|x - s/2|, |y - s/2|)
+\le (s - g)/2$. Hexagonal tiles are the cells of the triangular lattice of spacing $s$
+shrunk about their centres: the six neighbours of a centre lie $s$ from it along the
+normals $n_j$ at 0°, 60° and 120°, so that its cell (the points nearer to it than to any
+other centre) is the hexagon $|r \cdot n_j| \le s/2$, $r$ the point from the centre, $s$
+across flats; the tile is the hexagon $|r \cdot n_j| \le (s - g)/2$, and the joint between
+two neighbours is $g$ wide. The nearest centre is the nearer of those of the two
+rectangular sublattices of the triangular one ($s$ by $\sqrt 3\, s$, shifted by half of
+each), each found by rounding. For both tilings a tile and its cell are similar polygons of
+widths $s - g$ and $s$, and the tiles fill
+
+$$f = \frac{(s - g)^2}{s^2}$$
+
+of the plane, the joints (the phase `matrix` of the layer, an adhesive or a void) the rest.
+A periodic box holds whole tiles: its edges in the plane are whole numbers of $s$ for
+squares; for hexagons the first is a whole number of $s$ and the second of $\sqrt 3\, s$
+(two rows of the tiling).
+
+**Layers of models.** A layer of a model is the realization of that model in the box of the
+layer — the plane of the box, `box` thick along the axis (the thickness of the layer by
+default), centred on the layer — whose phases become those of the sandwich by a table: the
+phase 0 of the model (its voids, its matrix) is the phase `matrix` of the layer, its other
+phases the phase of the layer, unless `phases` maps them to others (the warp and the weft
+of a weave kept apart, named after them). In a periodic box a point of the layer is wrapped
+into the box of the layer, periodic in its plane, and the models must fit that box as they
+fit any periodic box: whole cells of lattices and TPMS, along the thickness too, and whole
+repeats of a weave. The fibrous media are models of fibres with defaults. A nonwoven
+**felt** is a Boolean model of worm-like chains (`curved_fibers`, §23) of persistence twice
+their length, whose first directions follow the Gaussian girdle about the axis of Chatti et
+al. (2018; §23): the angle $\theta$ to the axis has the density $\propto \sin\theta\,
+e^{-(\theta - \pi/2)^2/2\sigma^2}$ with $\sigma = 0.25$ rad, the fibres mostly in the plane
+of the felt and some across it. A chopped strand **mat** is a set of straight strands
+without overlap whose directions lie in the plane (`hardcore_fibers`, §3). Their fibres are
+a third of the smallest edge of the plane long by default, realized in a box as tall as
+that edge (in a periodic box, fibres shorter than half of every edge) and cut to the layer:
+the models are stationary, and the volume fraction of the layer is theirs. A **woven** layer
+holds the plies of a 2D weave, a **woven_3d** layer a 3D weave (orthogonal by default;
+§96, §110), in the box of the thickness of the layer.
+
+**Implicit functions.** Each phase $\varphi$ has a function $\phi_\varphi$, negative in it
+and zero on its boundary, the signed distance to it near the interfaces. The axis is cut
+into intervals $I_j$, the layers and the box beyond the stack (over one period of a
+periodic box, the layers cut to it), of signed distances $s_j$ along the axis (to an arc of
+the circle of a periodic box). In the interval $j$, the function $\phi_\varphi^j$ of the
+phase is $-\infty$ in a plate of the phase, and in the box beyond the stack when
+$\varphi$ is `outside`; in a layer of tiles, the signed distance to the nearest tile and
+its opposite in the joints: for a square of half-side $a = (s - g)/2$ at the offset
+$(x, y)$ from its centre, with $q = (|x| - a, |y| - a)$, $\sqrt{\max(q_x, 0)^2 +
+\max(q_y, 0)^2} + \min(\max(q_x, q_y), 0)$; for a hexagon of apothem $a$, the offset
+folded by the symmetries of the hexagon onto the sector of one side, then its distance to
+that side, a segment $2a/\sqrt 3$ long at $a$ from the centre (the nearest tile is that of
+the cell of the point, the tiles being mirror images of one another across the sides of
+their cells); in a layer of a model, the least of the functions of the phases of the model
+that the table sends to $\varphi$; and $+\infty$ where the interval has not the phase.
+With $d_j$ the distance to the lower face of $I_j$,
+
+$$\phi_\varphi = \min\Big(\min_j \max(\phi_\varphi^j, s_j),\ \min_j
+\max(\phi_\varphi^{j-1}, \phi_\varphi^j, d_j - w_j)\Big),$$
+
+as the bands of a graded structure (§170): the first terms keep the phase of each interval
+in it, the second glue two intervals along their face where both have the phase, within
+$w_j$, half the thinner of the two (or less than the reach), and the last interval to the
+first across the faces of a periodic box, so that a phase that continues across a face —
+the struts of a core on its skin, the joints of tiles on their adhesive — has no interface
+there. A glue is negative only where both functions are, and positive beyond the two
+intervals of its face (farther than the width of one of them, more than $w_j$), so the
+sign of $\phi_\varphi$ is that of the phase at every point, zero at most on the faces.
+The exact meshes follow its zeros. A layer of a model whose functions are known on grids
+only (from voxels) leaves the sandwich without functions at points; on grids, that layer
+keeps the signs of its phases.
+
+**The theory of the stack.** The share of a phase $\varphi$ in the stack is
+
+$$c_\varphi = \frac{\sum_k t_k\, f_{k,\varphi}}{\sum_k t_k},$$
+
+$f_{k,\varphi}$ its share in the layer $k$: 1 for the phase of a plate, $f$ and $1 - f$ for
+tiles and their joints, the expected volume fraction of a model of two phases (from its
+theory) or the fraction of the yarns of a weave, and their complements for the matrix. The
+volume fraction of the phase 1 in the box is $\sum_k t_k f_{k,1}$ over the edge of the box
+along the axis, when the stack fits in it. A layer whose share is unknown (a model without
+a closed form, or whose phases are mapped) leaves the thickness of the stack alone.
+
+**Areal density.** Armours are compared at equal mass per unit area, the areal density
+
+$$m_A = \sum_k \rho_k\, t_k$$
+
+of layers of densities $\rho_k$; for a realization, the densities of the phases of its
+voxels summed, times the edge $h_a$ of a voxel along the axis, over the number $N_\perp$ of
+columns of voxels along it, $m_A = (h_a / N_\perp) \sum_{\text{voxels}} \rho(\varphi)$. The
+lengths of the domain are turned into metres when its unit is known, so that densities in
+kg/m³ give kg/m².
+
+**Waves across the layers.** A plane wave that crosses a layer is one of uniaxial strain:
+its speed is $c = \sqrt{M / \rho}$, with the P-wave modulus $M = \lambda + 2\mu = E(1 -
+\nu)/((1 + \nu)(1 - 2\nu))$ ($\sqrt{E/\rho}$ along a bar or a fibre), and the layer opposes
+it the impedance $Z = \rho c$, the ratio of the stress to the particle velocity in the
+wave: $\sigma = \mp Z v$ for a wave that travels forward or back. A wave of stress
+$\sigma_I$ that meets an interface from $Z_1$ to $Z_2$ is reflected as $\sigma_R$ and
+transmitted as $\sigma_T$; the stress and the velocity are continuous at the interface,
+$\sigma_I + \sigma_R = \sigma_T$ and $(\sigma_I - \sigma_R)/Z_1 = \sigma_T / Z_2$, whence
+(Meyers 1994)
+
+$$\frac{\sigma_T}{\sigma_I} = \frac{2 Z_2}{Z_1 + Z_2},\qquad \frac{\sigma_R}{\sigma_I} =
+\frac{Z_2 - Z_1}{Z_1 + Z_2}.$$
+
+The flux of energy $\sigma^2 / Z$ is kept, $(\sigma_R / \sigma_I)^2 + (\sigma_T /
+\sigma_I)^2 Z_1 / Z_2 = 1$. A compression that meets a softer layer ($Z_2 < Z_1$) comes back
+as a tension, which breaks a ceramic on a soft backing, and a soft layer between hard ones
+lets little of the stress through: the first front across a stack carries the product of
+the shares transmitted at the interfaces it crossed, before any reflection comes back
+(`transmitted_stresses`). Two bodies that meet at the velocity $v$, a projectile of
+impedance $Z_p$ on a target of $Z_t$, take the same velocity $u$ and the same stress at
+their contact, $Z_t u = Z_p (v - u)$, whence
+
+$$\sigma = \frac{Z_p Z_t}{Z_p + Z_t}\, v$$
+
+until a wave comes back from a free face (`impact_stress`).
+
+**Yarns struck across.** A yarn of modulus $E$ and density $\rho$ is struck transversely at
+the velocity $V$ (Smith, McCrackin & Schiefer 1958). A wave of strain $\varepsilon$ runs
+along it at $c = \sqrt{E/\rho}$, drawing the yarn toward the point of impact at the
+particle velocity $c\varepsilon$. Behind it the yarn is straight between the projectile and
+a transverse front, which runs at $c\sqrt{\varepsilon(1 + \varepsilon)}$ with respect to
+the stretched yarn (transverse waves on a string of tension $E A \varepsilon$ and of linear
+density $\rho A / (1 + \varepsilon)$), hence at
+
+$$U = c\left(\sqrt{\varepsilon(1 + \varepsilon)} - \varepsilon\right)$$
+
+in the laboratory. At the time $t$, the inclined yarn runs from the projectile, $V t$ deep,
+to the front, $U t$ away: its length $\sqrt{U^2 + V^2}\, t$ is the stretched yarn that the
+front has swept, $(U + c\varepsilon)\, t$, the strain being $\varepsilon$ on both sides of
+it. Squared, $V^2 = 2 U c \varepsilon + c^2 \varepsilon^2$:
+
+$$V = c\sqrt{2\varepsilon\sqrt{\varepsilon(1 + \varepsilon)} - \varepsilon^2},$$
+
+which grows with $\varepsilon$, as $\sqrt 2\, c\, \varepsilon^{3/4}$ for small strains
+(`smith_velocity`, inverted by `smith_strain`). The yarn breaks at the impact beyond the
+velocity of its failure strain (`critical_velocity`): 880 m/s for a strain wave of 8 km/s
+and a failure strain of 3.5 %. Cunniff (1999) found the ballistic limits of fabric systems
+of different fibres, at given areal densities, to scale with the cube root of
+
+$$U^* = \frac{\sigma \varepsilon}{2 \rho} \sqrt{\frac{E}{\rho}},$$
+
+the energy that a fibre stores per unit mass up to its failure (strength $\sigma$, failure
+strain $\varepsilon$) times the speed at which the strain spreads along it
+(`cunniff_velocity`, $U^{*1/3}$): a figure of merit of fibres, not a ballistic limit.
+
+**Residual velocity.** A projectile that perforates a plate at $v_s$, above its ballistic
+limit $v_{bl}$, leaves at
+
+$$v_r = a \left(v_s^p - v_{bl}^p\right)^{1/p}$$
+
+(Lambert & Jonas 1976), $a$ and $p$ fitted to tests. Recht and Ipson (1963) derive $p = 2$
+and $a = m / (m + m_{pl})$ for a projectile of mass $m$ that drives out a plug of mass
+$m_{pl}$: in a plastic impact the projectile and the plug take the velocity $m v_s / (m +
+m_{pl})$, keeping $m / (m + m_{pl})$ of the kinetic energy, then spend the work $W$ that
+shears the plug out, the same at every velocity. At the ballistic limit nothing is left, $W
+= \tfrac12 m v_{bl}^2\, m / (m + m_{pl})$, so that $\tfrac12 (m + m_{pl}) v_r^2 = \tfrac12
+m^2 (v_s^2 - v_{bl}^2) / (m + m_{pl})$ (`residual_velocity`; `plug_ratio` is $m_{pl} / m$).
+
+These closed forms are those of elastic waves and of an idealized yarn: they rank the
+layers and the fibres of a stack and frame what an explicit simulation of it computes
+(`dynamics.explicit_test` with OpenRadioss, its metals by the laws of §204); they replace
+neither that simulation nor tests.
 
 ## References
 
@@ -24694,3 +25054,46 @@ See [specification.md](specification.md#14-references). In addition:
   Physics 127, Springer.
 * Timoshenko, S. P. (1921). On the correction for shear of the differential equation for
   transverse vibrations of prismatic bars. *Philos. Mag.* 41, 744–746.
+
+* Bao, Y., Wierzbicki, T. (2005). On the cut-off value of negative triaxiality for fracture.
+  *Eng. Fract. Mech.* 72, 1049–1069.
+* Cowper, G. R., Symonds, P. S. (1957). *Strain-hardening and strain-rate effects in the
+  impact loading of cantilever beams.* Technical Report 28, Division of Applied
+  Mathematics, Brown University.
+* Hockett, J. E., Sherby, O. D. (1975). Large strain deformation of polycrystalline metals
+  at low homologous temperatures. *J. Mech. Phys. Solids* 23, 87–98.
+* Johnson, G. R., Cook, W. H. (1983). A constitutive model and data for metals subjected to
+  large strains, high strain rates and high temperatures. *Proc. 7th Int. Symp. Ballistics*,
+  The Hague, 541–547.
+* Ludwik, P. (1909). *Elemente der technologischen Mechanik.* Springer.
+* Swift, H. W. (1952). Plastic instability under plane stress. *J. Mech. Phys. Solids* 1,
+  1–18.
+* Wilkins, M. L. (1964). Calculation of elastic-plastic flow. In *Methods in Computational
+  Physics* 3, Academic Press, 211–263.
+* Zerilli, F. J., Armstrong, R. W. (1987). Dislocation-mechanics-based constitutive
+  relations for material dynamics calculations. *J. Appl. Phys.* 61, 1816–1825.
+
+* Hossain, U., Ghouse, S., Nai, K., Jeffers, J. (2021). Mechanical and morphological
+  properties of additively manufactured SS316L and Ti6Al4V micro-struts as a function of
+  build angle. *Addit. Manuf.* 46, 102050.
+* Kranz, J., Herzog, D., Emmelmann, C. (2015). Design guidelines for laser additive
+  manufacturing of lightweight structures in TiAl6V4. *J. Laser Appl.* 27, S14001.
+* Ponche, R., Hascoët, J.-Y., Kerbrat, O., Mognol, P. (2012). A new global approach to
+  design for additive manufacturing. *Virtual Phys. Prototyp.* 7, 93–105.
+* Strano, G., Hao, L., Everson, R. M., Evans, K. E. (2013). Surface roughness analysis,
+  modelling and prediction in selective laser melting. *J. Mater. Process. Technol.* 213,
+  589–597.
+
+* Crouch, I. G. (ed.) (2017). *The Science of Armour Materials*. Woodhead Publishing,
+  Duxford.
+* Cunniff, P. M. (1999). Dimensionless parameters for optimization of textile-based body
+  armor systems. *Proc. 18th Int. Symp. Ballistics*, San Antonio, 1303–1310.
+* Lambert, J. P., Jonas, G. H. (1976). Towards standardization in terminal ballistics
+  testing: velocity representation. Report BRL-R-1852, Ballistic Research Laboratories,
+  Aberdeen Proving Ground.
+* Meyers, M. A. (1994). *Dynamic Behavior of Materials*. Wiley, New York.
+* Recht, R. F., Ipson, T. W. (1963). Ballistic perforation dynamics. *J. Appl. Mech.* 30,
+  384–390.
+* Smith, J. C., McCrackin, F. L., Schiefer, H. F. (1958). Stress–strain relationships in
+  yarns subjected to rapid impact loading. Part V: wave propagation in long textile yarns
+  impacted transversely. *Text. Res. J.* 28, 288–302.

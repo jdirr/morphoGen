@@ -8,6 +8,10 @@ an installation found or installed by :func:`install_openradioss`) and reads the
 back (:func:`read_explicit_run`): the nominal stress-strain curves of its faces, its
 energies and its fields over time. :func:`explicit_test` does it all.
 
+The closed forms of impacts on layered armour — areal densities, impedances and the
+waves across interfaces, yarns struck across, residual velocities — are in
+:mod:`morphogen.dynamics.armour`.
+
 >>> from morphogen import dynamics
 >>> test = dynamics.explicit_test(micro, {0: "void", 1: {"young": 70e3, "poisson": 0.3,
 ...     "density": 2.7e-9, "plasticity": {"yield": 200, "hardening": 500}}},
