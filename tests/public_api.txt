@@ -262,6 +262,19 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.architecture.LAYERS
+morphogen.architecture.Layer(key, title, role, packages)
+morphogen.architecture.STAGES
+morphogen.architecture.Stage(key, title, role, commands, gui='')
+morphogen.architecture.THEMES
+morphogen.architecture.layer_of(name)
+morphogen.architecture.layers_table()
+morphogen.architecture.modules(package)
+morphogen.architecture.overview(*, markdown=False)
+morphogen.architecture.package_overview(package, *, markdown=False)
+morphogen.architecture.packages()
+morphogen.architecture.stage_of(command)
+morphogen.architecture.stages_overview(*, markdown=False)
 morphogen.automata: LATTICES
 morphogen.automata: NAMED_RULES
 morphogen.automata: NEIGHBOURHOODS
@@ -644,6 +657,7 @@ morphogen.behaviours.experiments.Response.rows(self)
 morphogen.behaviours.experiments.creep(stress, duration, *, load_time=None, points=60, component='11', name='', measured=None)
 morphogen.behaviours.experiments.cyclic(amplitude=0.01, rate=0.001, cycles=3, *, mean=0.0, points=12, control='strain', component='11', name='')
 morphogen.behaviours.experiments.history(times, *, strain=None, stress=None, measured=None, component='11', temperature=None, name='', kind='history')
+morphogen.behaviours.experiments.plot_responses(responses, path=None, *, title='')
 morphogen.behaviours.experiments.read_columns(path)
 morphogen.behaviours.experiments.relaxation(strain, duration, *, load_time=None, points=60, component='11', name='', measured=None)
 morphogen.behaviours.experiments.shear(strain=0.05, rate=0.001, *, points=60, name='')

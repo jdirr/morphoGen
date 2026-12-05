@@ -5258,7 +5258,69 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("info", help="versions and settings")
     p.set_defaults(func=cmd_info)
+
+    p = sub.add_parser(
+        "map",
+        help="the map of morphoGen: its layers and packages, the modules of a package by "
+        "theme, the stages of a study and their commands",
+    )
+    p.add_argument("package", nargs="?", help="a package whose modules are listed "
+                   "(homogenization, behaviours...)")  # fmt: skip
+    p.add_argument("--stages", action="store_true", help="the stages of a study, their commands")
+    p.add_argument("--markdown", action="store_true", help="Markdown output")
+    p.set_defaults(func=cmd_map)
+    _commands_by_stage(parser, sub)
     return parser
+
+
+def _commands_by_stage(parser: argparse.ArgumentParser, sub) -> None:
+    """``morphogen --help`` lists the commands by stage of a study
+    (:data:`morphogen.architecture.STAGES`) instead of one long list."""
+    import shutil
+    import textwrap
+
+    from morphogen.architecture import STAGES
+
+    helps = {a.dest: a.help or "" for a in sub._choices_actions}
+    width = max(min(shutil.get_terminal_size((100, 20)).columns, 110), 60)
+    lines = ["commands, by stage of a study ('morphogen <command> --help' for each one):"]
+    for stage in STAGES:
+        lines.append("")
+        lines.append(f"{stage.title}:")
+        for name in stage.commands:
+            text = textwrap.wrap(helps.get(name, ""), width - 22) or [""]
+            lines.append(f"  {name:18s}{text[0]}")
+            lines.extend(f"{'':20s}{rest}" for rest in text[1:])
+    listed = {c for stage in STAGES for c in stage.commands}
+    others = [name for name in helps if name not in listed]
+    if others:  # a command not yet in the map
+        lines += ["", "Other commands:"] + [f"  {n:18s}{helps[n]}" for n in others]
+    lines += ["", "morphogen map: the layers and packages of the library; morphogen map <package>:"
+              " its modules."]  # fmt: skip
+    parser.epilog = "\n".join(lines)
+    parser.formatter_class = argparse.RawDescriptionHelpFormatter
+    sub.metavar = "<command>"
+    sub.help = "the command to run (below)"
+    sub._choices_actions.clear()  # listed by stage in the epilog
+
+
+def cmd_map(args) -> int:
+    """The map of morphoGen (:mod:`morphogen.architecture`)."""
+    from morphogen import architecture
+
+    if args.stages:
+        sys.stdout.write(architecture.stages_overview(markdown=args.markdown))
+    elif args.package:
+        try:
+            sys.stdout.write(architecture.package_overview(args.package, markdown=args.markdown))
+        except KeyError:
+            folder = Path(architecture.__file__).parent
+            names = [n for n in architecture.packages() if (folder / n / "__init__.py").is_file()]
+            raise ValueError(f"map: {args.package!r} is not a package of morphoGen; among "
+                             f"{', '.join(names)}") from None  # fmt: skip
+    else:
+        sys.stdout.write(architecture.overview(markdown=args.markdown))
+    return 0
 
 
 def main(argv=None) -> int:
