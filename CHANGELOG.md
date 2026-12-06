@@ -146,6 +146,9 @@ What changed from one version of morphoGen to the next, newest first.
   `Smoother` take `threads` (true by default), `Smoother.least` gives the smallest colour
   relaxed on threads, and `SmoothedAggregation.apply`, `TwoLevelPreconditioner.apply` and
   `NodeBlocks.multiply` run a cycle or a product the way given.
+* `NodeBlocks.refresh` and `Smoother.refresh` (`homogenization.amg`), which take the
+  values of each tangent of a loading path, take `threads` as well: none by default, on
+  threads while the cores are not crowded (`crowded()`), the same values either way.
 
 ### Changed
 
