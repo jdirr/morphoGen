@@ -287,24 +287,35 @@ def _sorted_blocks(indptr, indices, data, order):
     return l_indptr, l_indices, l_data, u_indptr, u_indices[:nu], u_data[:nu], diag, dest
 
 
-@njit(parallel=True, cache=True)
-def _refresh_blocks(data, dest, l_data, u_data, diag):
-    """Other values of the blocks of a matrix (``data``: nine per stored block) at their
-    places in the copy of the sweeps (``dest``: :func:`_sorted_blocks`), in single
-    precision."""
+@njit(inline="always")
+def _refresh_block(data, dest, l_data, u_data, diag, q):
+    """The block ``q`` of :func:`_refresh_blocks`."""
     nl = l_data.shape[0]
     nu = u_data.shape[0]
-    for q in prange(dest.size):
-        d = dest[q]
-        if d < nl:
-            for r in range(9):
-                l_data[d, r] = data[q, r]
-        elif d < nl + nu:
-            for r in range(9):
-                u_data[d - nl, r] = data[q, r]
-        else:
-            for r in range(9):
-                diag[d - nl - nu, r] = data[q, r]
+    d = dest[q]
+    if d < nl:
+        for r in range(9):
+            l_data[d, r] = data[q, r]
+    elif d < nl + nu:
+        for r in range(9):
+            u_data[d - nl, r] = data[q, r]
+    else:
+        for r in range(9):
+            diag[d - nl - nu, r] = data[q, r]
+
+
+@njit(parallel=True, cache=True)
+def _refresh_blocks(data, dest, l_data, u_data, diag, threads=True):
+    """Other values of the blocks of a matrix (``data``: nine per stored block) at their
+    places in the copy of the sweeps (``dest``: :func:`_sorted_blocks`), in single
+    precision; the blocks shared between the threads (``threads``), or all on the calling
+    thread."""
+    if threads:
+        for q in prange(dest.size):
+            _refresh_block(data, dest, l_data, u_data, diag, q)
+    else:
+        for q in range(dest.size):
+            _refresh_block(data, dest, l_data, u_data, diag, q)
 
 
 def _node_blocks(matrix: sp.csr_matrix, dofs: np.ndarray):
@@ -680,42 +691,70 @@ def _block_matvec(indptr, indices, data, cuts, x, out, threads):
         _block_rows(indptr, indices, data, x, out, 0, indptr.size - 1)
 
 
-@njit(parallel=True, cache=True)
-def _block_places(indptr, indices, slot, b_indptr, b_indices, place):
-    """The place of each stored value of a CSR matrix among the values of its blocks
-    (nine per block of the block pattern ``b_indptr``, ``b_indices``, its rows sorted;
-    ``slot``: the place ``3 node + component`` of each unknown). Returns the number of
-    stored values without a block."""
+@njit(inline="always")
+def _block_places_of(indptr, indices, slot, b_indptr, b_indices, place, i):
+    """The places of the stored values of the row ``i`` (:func:`_block_places`); returns
+    the number of those without a block."""
     missing = 0
-    for i in prange(indptr.size - 1):
-        node = slot[i] // 3
-        row = slot[i] - 3 * node
-        for k in range(indptr[i], indptr[i + 1]):
-            other = slot[indices[k]] // 3
-            lo, hi = b_indptr[node], b_indptr[node + 1]
-            while lo < hi:
-                mid = (lo + hi) // 2
-                if b_indices[mid] < other:
-                    lo = mid + 1
-                else:
-                    hi = mid
-            if lo < b_indptr[node + 1] and b_indices[lo] == other:
-                place[k] = 9 * lo + 3 * row + slot[indices[k]] - 3 * other
+    node = slot[i] // 3
+    row = slot[i] - 3 * node
+    for k in range(indptr[i], indptr[i + 1]):
+        other = slot[indices[k]] // 3
+        lo, hi = b_indptr[node], b_indptr[node + 1]
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if b_indices[mid] < other:
+                lo = mid + 1
             else:
-                place[k] = 0
-                missing += 1
+                hi = mid
+        if lo < b_indptr[node + 1] and b_indices[lo] == other:
+            place[k] = 9 * lo + 3 * row + slot[indices[k]] - 3 * other
+        else:
+            place[k] = 0
+            missing += 1
     return missing
 
 
 @njit(parallel=True, cache=True)
-def _fill_blocks(indptr, place, values, data):
+def _block_places(indptr, indices, slot, b_indptr, b_indices, place, threads=True):
+    """The place of each stored value of a CSR matrix among the values of its blocks
+    (nine per block of the block pattern ``b_indptr``, ``b_indices``, its rows sorted;
+    ``slot``: the place ``3 node + component`` of each unknown), the rows shared between
+    the threads (``threads``) or all on the calling thread. Returns the number of stored
+    values without a block."""
+    missing = 0
+    if threads:
+        for i in prange(indptr.size - 1):
+            missing += _block_places_of(indptr, indices, slot, b_indptr, b_indices, place, i)
+    else:
+        for i in range(indptr.size - 1):
+            missing += _block_places_of(indptr, indices, slot, b_indptr, b_indices, place, i)
+    return missing
+
+
+@njit(inline="always")
+def _fill_row(indptr, place, values, data, i):
+    """The stored values of the row ``i`` of :func:`_fill_blocks`."""
+    for k in range(indptr[i], indptr[i + 1]):
+        data[place[k]] += values[k]
+
+
+@njit(parallel=True, cache=True)
+def _fill_blocks(indptr, place, values, data, threads=True):
     """The stored values of a CSR matrix at their places in the values of its blocks
-    (``place``: :func:`_block_places`; two rows of the matrix never write at one place)."""
-    for p in prange(data.size):
-        data[p] = 0.0
-    for i in prange(indptr.size - 1):
-        for k in range(indptr[i], indptr[i + 1]):
-            data[place[k]] += values[k]
+    (``place``: :func:`_block_places`; two rows of the matrix never write at one place);
+    the values and the rows shared between the threads (``threads``), or all on the
+    calling thread."""
+    if threads:
+        for p in prange(data.size):
+            data[p] = 0.0
+        for i in prange(indptr.size - 1):
+            _fill_row(indptr, place, values, data, i)
+    else:
+        for p in range(data.size):
+            data[p] = 0.0
+        for i in range(indptr.size - 1):
+            _fill_row(indptr, place, values, data, i)
 
 
 def _same(a: np.ndarray, b: np.ndarray) -> bool:
@@ -907,14 +946,16 @@ class NodeBlocks:
         _block_matvec(self.indptr, self.indices, self.data, self.cuts, wide, out, threads)
         return out[self.slot]
 
-    def refresh(self, matrix: sp.csr_matrix) -> bool:
+    def refresh(self, matrix: sp.csr_matrix, threads: bool | None = None) -> bool:
         """Takes the values of another matrix of the same unknowns, whose stored values
         all have a block here; returns false, and leaves the blocks as they are, for a
         matrix with other stored values. The places of the stored values are found once
         for the matrices that share the arrays of their pattern (which are kept, and
-        must not be changed in place)."""
+        must not be changed in place). On threads (``threads``), on the calling thread,
+        or on threads while the cores are not crowded (none): the same values."""
         if matrix.format != "csr" or matrix.shape[0] != self.n or matrix.data.dtype != np.float64:
             return False
+        threads = _on_threads(not crowded() if threads is None else threads)
         pattern = self._pattern
         if (
             pattern is None
@@ -924,10 +965,10 @@ class NodeBlocks:
             kind = np.int32 if 9 * self.indices.size < 2**31 - 1 else np.int64
             place = np.empty(matrix.indices.size, dtype=kind)
             if _block_places(matrix.indptr, matrix.indices, self.slot, self.indptr, self.indices,
-                             place):  # fmt: skip
+                             place, threads):  # fmt: skip
                 return False
             self._pattern, self._place = (matrix.indptr, matrix.indices), place
-        _fill_blocks(matrix.indptr, self._place, matrix.data, self.data.reshape(-1))
+        _fill_blocks(matrix.indptr, self._place, matrix.data, self.data.reshape(-1), threads)
         return True
 
 
@@ -1006,13 +1047,16 @@ class Smoother:
             return self._rows + 1
         return max(1, math.ceil(SHARED * count / self._per_row))
 
-    def refresh(self, blocks: NodeBlocks) -> bool:
+    def refresh(self, blocks: NodeBlocks, threads: bool | None = None) -> bool:
         """The sweeps of the values that the blocks of the matrix have now (those that
         the copy of the sweeps was taken from: false otherwise, and for sweeps that do
-        not work by nodes)."""
+        not work by nodes); on threads (``threads``), on the calling thread, or on threads
+        while the cores are not crowded (none)."""
         if self._source is None or blocks is not self._source:
             return False
-        _refresh_blocks(blocks.data, self._dest, self.lower[2], self.upper[2], self.diag)
+        threads = _on_threads(not crowded() if threads is None else threads)
+        _refresh_blocks(blocks.data, self._dest, self.lower[2], self.upper[2], self.diag,
+                        threads)  # fmt: skip
         return True
 
     def sorted(self, v: np.ndarray) -> np.ndarray:

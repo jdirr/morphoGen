@@ -62,6 +62,7 @@ from numba import njit, prange
 
 from morphogen.homogenization import dilatation
 from morphogen.homogenization import finite as fin
+from morphogen.homogenization.amg import _on_threads, crowded
 from morphogen.homogenization.behaviours import (
     CRYSTAL,
     ELASTIC,
@@ -72,6 +73,7 @@ from morphogen.homogenization.behaviours import (
     POROUS,
     STATE_P,
     mises,
+    point_chunks,
     update_points,
 )
 from morphogen.homogenization.behaviours import state_width as j2_width
@@ -92,11 +94,17 @@ from morphogen.homogenization.fe import (
     GAUSS,
     FEElasticProblem,
     Reduction,
+    _chunk_sums,
+    _colours_on_threads,
     _expand_columns,
     _geometry,
+    _least,
     _point_gradients,
+    _scatter,
     _strain_of,
+    _threaded,
     chunk_slots,
+    element_chunks,
     element_colours,
     node_pattern,
 )
@@ -174,19 +182,30 @@ def kinematics_of(value) -> bool:
 
 
 # -- kernels ------------------------------------------------------------------------------
+#
+# Each kernel runs its loops on threads or on the calling thread alone (``threads``) with
+# the same result to the bit: both ways call the same inlined helpers, over the same
+# chunks, and the sums of the chunks are added in their order. A kernel by colours
+# assembles a colour on threads only where it has ``least`` elements or more (the work of
+# a smaller one would not pay for a parallel region: :func:`_ways`). The helpers
+# hold no array expression and the kernels no ``np.zeros``: in a kernel with parallel
+# loops, each would be a parallel region of its own, which waits for a core for each of
+# its threads where other processes keep the cores busy — at each element, where the
+# loop runs on the calling thread.
 
 
-@njit(parallel=True, cache=True)
-def _point_strains(nodes, elements, order, u, gp, gw, eps, wts):
-    """Strains (engineering) and weights of the integration points of every element."""
-    n_el, nn = elements.shape
+@njit(cache=True, inline="always")
+def _strains_of(nodes, elements, order, u, gp, gw, eps, wts, lo, hi):
+    """The strains and weights of the points of the elements ``lo`` to ``hi``
+    (:func:`_point_strains`)."""
+    nn = elements.shape[1]
     ng = gp.shape[0]
-    for e in prange(n_el):
-        x = np.empty((4, 3))
-        gl = np.empty((4, 3))
-        dev = np.empty((6, 3))
-        grad = np.empty((nn, 3))
-        tmp = np.empty(6)
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    tmp = np.empty(6)
+    for e in range(lo, hi):
         vol, curved = _geometry(nodes, elements, e, x, gl, dev)
         for g in range(ng):
             wts[e * ng + g] = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
@@ -196,20 +215,72 @@ def _point_strains(nodes, elements, order, u, gp, gw, eps, wts):
 
 
 @njit(parallel=True, cache=True)
-def _internal_forces(nodes, elements, order, gp, sigma, wts, by_colour, colours, forces):
+def _point_strains(nodes, elements, order, u, gp, gw, eps, wts, threads=True):
+    """Strains (engineering) and weights of the integration points of every element: the
+    elements shared between the threads by chunks (``threads``), or all on the calling
+    thread."""
+    n_el = elements.shape[0]
+    if threads:
+        n_chunks = element_chunks(n_el)
+        for ch in prange(n_chunks):
+            _strains_of(nodes, elements, order, u, gp, gw, eps, wts, ch * n_el // n_chunks,
+                        (ch + 1) * n_el // n_chunks)  # fmt: skip
+    else:
+        _strains_of(nodes, elements, order, u, gp, gw, eps, wts, 0, n_el)
+
+
+@njit(cache=True, inline="always")
+def _forces_of(nodes, elements, order, gp, sigma, wts, by_colour, forces, x, gl, dev, grad,
+               part, lo, hi):  # fmt: skip
+    """The nodal forces of the elements ``lo`` to ``hi`` of the list by colour, and their
+    sums into ``part`` (:func:`_internal_forces`)."""
+    nn = elements.shape[1]
+    ng = gp.shape[0]
+    for r in range(part.size):
+        part[r] = 0.0
+    for q in range(lo, hi):
+        e = by_colour[q]
+        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+        for g in range(ng):
+            _point_gradients(order, curved, gl, dev, gp[g], grad)
+            i = e * ng + g
+            w = wts[i]
+            s = sigma[i]
+            for r in range(6):
+                part[r] += w * s[r]
+            for b in range(nn):
+                k = elements[e, b]
+                gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
+                fx = w * (gx * s[0] + gz * s[4] + gy * s[5])
+                fy = w * (gy * s[1] + gz * s[3] + gx * s[5])
+                fz = w * (gz * s[2] + gy * s[3] + gx * s[4])
+                forces[3 * k] += fx
+                forces[3 * k + 1] += fy
+                forces[3 * k + 2] += fz
+                part[6] += fx * fx + fy * fy + fz * fz
+
+
+@njit(parallel=True, cache=True)
+def _internal_forces(nodes, elements, order, gp, sigma, wts, by_colour, colours, forces,
+                     threads=True, least=1):  # fmt: skip
     """Nodal forces ``int B^T sigma`` (into ``forces``), the integral of the stress, and
     the norm of the contributions of the integration points (before they cancel); the
     elements of a colour in parallel (``by_colour``, ``colours``:
-    :func:`~morphogen.homogenization.fe.element_colours`), the sums over all the elements
-    chunk by chunk, in the same order for any number of threads."""
+    :func:`~morphogen.homogenization.fe.element_colours`) where it has ``least`` elements
+    or more and ``threads``, on the calling thread otherwise; the sums over all the
+    elements chunk by chunk, in the same order either way and for any number of
+    threads."""
     nn = elements.shape[1]
-    ng = gp.shape[0]
-    for i in prange(forces.size):
-        forces[i] = 0.0
+    if _colours_on_threads(colours, threads, least):
+        for i in prange(forces.size):
+            forces[i] = 0.0
+    else:
+        for i in range(forces.size):
+            forces[i] = 0.0
     n_colours = colours.size - 1
     # the sums of each chunk (rows wide enough for two chunks not to share a cache line)
     slots = chunk_slots(colours)
-    sums = np.zeros((slots[n_colours], 16))
+    sums = np.empty((slots[n_colours], 16))
     xs = np.empty((CHUNKS, 4, 3))
     gls = np.empty((CHUNKS, 4, 3))
     devs = np.empty((CHUNKS, 6, 3))
@@ -218,33 +289,21 @@ def _internal_forces(nodes, elements, order, gp, sigma, wts, by_colour, colours,
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
-        for chunk in prange(chunks):
-            x = xs[chunk]
-            gl = gls[chunk]
-            dev = devs[chunk]
-            grad = grads[chunk]
-            part = sums[slots[colour] + chunk]
-            for q in range(first + chunk * count // chunks, first + (chunk + 1) * count // chunks):
-                e = by_colour[q]
-                _, curved = _geometry(nodes, elements, e, x, gl, dev)
-                for g in range(ng):
-                    _point_gradients(order, curved, gl, dev, gp[g], grad)
-                    i = e * ng + g
-                    w = wts[i]
-                    s = sigma[i]
-                    for r in range(6):
-                        part[r] += w * s[r]
-                    for b in range(nn):
-                        k = elements[e, b]
-                        gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
-                        fx = w * (gx * s[0] + gz * s[4] + gy * s[5])
-                        fy = w * (gy * s[1] + gz * s[3] + gx * s[5])
-                        fz = w * (gz * s[2] + gy * s[3] + gx * s[4])
-                        forces[3 * k] += fx
-                        forces[3 * k + 1] += fy
-                        forces[3 * k + 2] += fz
-                        part[6] += fx * fx + fy * fy + fz * fz
-    total = np.zeros(6)
+        if threads and count >= least:
+            for chunk in prange(chunks):
+                _forces_of(nodes, elements, order, gp, sigma, wts, by_colour, forces, xs[chunk],
+                           gls[chunk], devs[chunk], grads[chunk], sums[slots[colour] + chunk],
+                           first + chunk * count // chunks,
+                           first + (chunk + 1) * count // chunks)  # fmt: skip
+        else:
+            for chunk in range(chunks):
+                _forces_of(nodes, elements, order, gp, sigma, wts, by_colour, forces, xs[chunk],
+                           gls[chunk], devs[chunk], grads[chunk], sums[slots[colour] + chunk],
+                           first + chunk * count // chunks,
+                           first + (chunk + 1) * count // chunks)  # fmt: skip
+    total = np.empty(6)
+    for r in range(6):
+        total[r] = 0.0
     norm2 = 0.0
     for k in range(sums.shape[0]):
         for r in range(6):
@@ -253,17 +312,61 @@ def _internal_forces(nodes, elements, order, gp, sigma, wts, by_colour, colours,
     return total, math.sqrt(norm2)
 
 
+@njit(cache=True, inline="always")
+def _tangents_of(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n, by_colour, data,
+                 x, gl, dev, grad, db, ke, pos, lo, hi):  # fmt: skip
+    """The element matrices of the elements ``lo`` to ``hi`` of the list by colour, added
+    at their places (:func:`_fill_tangent`)."""
+    nn = elements.shape[1]
+    ng = gp.shape[0]
+    for q in range(lo, hi):
+        e = by_colour[q]
+        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+        for a in range(3 * nn):
+            for b in range(3 * nn):
+                ke[a, b] = 0.0
+        for g in range(ng):
+            _point_gradients(order, curved, gl, dev, gp[g], grad)
+            i = e * ng + g
+            w = wts[i]
+            d = tangent[i]
+            for b in range(nn):
+                gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
+                for r in range(6):
+                    db[b, r, 0] = d[r, 0] * gx + d[r, 4] * gz + d[r, 5] * gy
+                    db[b, r, 1] = d[r, 1] * gy + d[r, 3] * gz + d[r, 5] * gx
+                    db[b, r, 2] = d[r, 2] * gz + d[r, 3] * gy + d[r, 4] * gx
+            for a in range(nn):
+                gx, gy, gz = grad[a, 0], grad[a, 1], grad[a, 2]
+                for b in range(nn):
+                    for c2 in range(3):
+                        ke[3 * a, 3 * b + c2] += w * (
+                            gx * db[b, 0, c2] + gz * db[b, 4, c2] + gy * db[b, 5, c2]
+                        )
+                        ke[3 * a + 1, 3 * b + c2] += w * (
+                            gy * db[b, 1, c2] + gz * db[b, 3, c2] + gx * db[b, 5, c2]
+                        )
+                        ke[3 * a + 2, 3 * b + c2] += w * (
+                            gz * db[b, 2, c2] + gy * db[b, 3, c2] + gx * db[b, 4, c2]
+                        )
+        _scatter(elements, e, indptr_n, indices_n, ke, pos, data)
+
+
 @njit(parallel=True, cache=True)
 def _fill_tangent(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n, by_colour,
-                  colours, data):  # fmt: skip
+                  colours, data, threads=True, least=1):  # fmt: skip
     """CSR values of ``sum_e int B^T C B`` with the tangent ``C`` of every integration
     point (node-level pattern ``indptr_n``, ``indices_n``), the elements of a colour in
     parallel (``by_colour``, ``colours``:
-    :func:`~morphogen.homogenization.fe.element_colours`)."""
+    :func:`~morphogen.homogenization.fe.element_colours`) where it has ``least`` elements
+    or more and ``threads``, on the calling thread otherwise (the same values)."""
     nn = elements.shape[1]
-    ng = gp.shape[0]
-    for i in prange(data.size):
-        data[i] = 0.0
+    if _colours_on_threads(colours, threads, least):
+        for i in prange(data.size):
+            data[i] = 0.0
+    else:
+        for i in range(data.size):
+            data[i] = 0.0
     xs = np.empty((CHUNKS, 4, 3))
     gls = np.empty((CHUNKS, 4, 3))
     devs = np.empty((CHUNKS, 6, 3))
@@ -275,80 +378,69 @@ def _fill_tangent(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n,
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
-        for chunk in prange(chunks):
-            x = xs[chunk]
-            gl = gls[chunk]
-            dev = devs[chunk]
-            grad = grads[chunk]
-            db = dbs[chunk]
-            ke = kes[chunk]
-            pos = places[chunk]
-            for q in range(first + chunk * count // chunks, first + (chunk + 1) * count // chunks):
-                e = by_colour[q]
-                _, curved = _geometry(nodes, elements, e, x, gl, dev)
-                ke[:, :] = 0.0
-                for g in range(ng):
-                    _point_gradients(order, curved, gl, dev, gp[g], grad)
-                    i = e * ng + g
-                    w = wts[i]
-                    d = tangent[i]
-                    for b in range(nn):
-                        gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
-                        for r in range(6):
-                            db[b, r, 0] = d[r, 0] * gx + d[r, 4] * gz + d[r, 5] * gy
-                            db[b, r, 1] = d[r, 1] * gy + d[r, 3] * gz + d[r, 5] * gx
-                            db[b, r, 2] = d[r, 2] * gz + d[r, 3] * gy + d[r, 4] * gx
-                    for a in range(nn):
-                        gx, gy, gz = grad[a, 0], grad[a, 1], grad[a, 2]
-                        for b in range(nn):
-                            for c2 in range(3):
-                                ke[3 * a, 3 * b + c2] += w * (
-                                    gx * db[b, 0, c2] + gz * db[b, 4, c2] + gy * db[b, 5, c2]
-                                )
-                                ke[3 * a + 1, 3 * b + c2] += w * (
-                                    gy * db[b, 1, c2] + gz * db[b, 3, c2] + gx * db[b, 5, c2]
-                                )
-                                ke[3 * a + 2, 3 * b + c2] += w * (
-                                    gz * db[b, 2, c2] + gy * db[b, 3, c2] + gx * db[b, 4, c2]
-                                )
-                for a in range(nn):
-                    na = elements[e, a]
-                    lo = indptr_n[na]
-                    hi = indptr_n[na + 1]
-                    for b in range(nn):
-                        nb = elements[e, b]
-                        left, right = lo, hi
-                        while left < right:
-                            mid = (left + right) // 2
-                            if indices_n[mid] < nb:
-                                left = mid + 1
-                            else:
-                                right = mid
-                        pos[a, b] = left - lo
-                for a in range(nn):
-                    na = elements[e, a]
-                    length = indptr_n[na + 1] - indptr_n[na]
-                    for c in range(3):
-                        start = 9 * indptr_n[na] + c * 3 * length
-                        for b in range(nn):
-                            p = pos[a, b]
-                            for c2 in range(3):
-                                data[start + p * 3 + c2] += ke[3 * a + c, 3 * b + c2]
+        if threads and count >= least:
+            for chunk in prange(chunks):
+                _tangents_of(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n,
+                             by_colour, data, xs[chunk], gls[chunk], devs[chunk], grads[chunk],
+                             dbs[chunk], kes[chunk], places[chunk],
+                             first + chunk * count // chunks,
+                             first + (chunk + 1) * count // chunks)  # fmt: skip
+        else:
+            for chunk in range(chunks):
+                _tangents_of(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n,
+                             by_colour, data, xs[chunk], gls[chunk], devs[chunk], grads[chunk],
+                             dbs[chunk], kes[chunk], places[chunk],
+                             first + chunk * count // chunks,
+                             first + (chunk + 1) * count // chunks)  # fmt: skip
+
+
+@njit(cache=True, inline="always")
+def _couplings_of(nodes, elements, order, gp, tangent, wts, by_colour, out, x, gl, dev, grad,
+                  part, lo, hi):  # fmt: skip
+    """The nodal forces of the unit macroscopic strains of the elements ``lo`` to ``hi`` of
+    the list by colour, and the sums of their tangents into ``part`` (:func:`_coupling`)."""
+    nn = elements.shape[1]
+    ng = gp.shape[0]
+    for r in range(part.size):
+        part[r] = 0.0
+    for q in range(lo, hi):
+        e = by_colour[q]
+        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+        for g in range(ng):
+            _point_gradients(order, curved, gl, dev, gp[g], grad)
+            i = e * ng + g
+            w = wts[i]
+            d = tangent[i]
+            for r in range(6):
+                for c in range(6):
+                    part[6 * r + c] += w * d[r, c]
+            for b in range(nn):
+                k = elements[e, b]
+                gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
+                for j in range(6):
+                    out[3 * k, j] += w * (gx * d[0, j] + gz * d[4, j] + gy * d[5, j])
+                    out[3 * k + 1, j] += w * (gy * d[1, j] + gz * d[3, j] + gx * d[5, j])
+                    out[3 * k + 2, j] += w * (gz * d[2, j] + gy * d[3, j] + gx * d[4, j])
 
 
 @njit(parallel=True, cache=True)
-def _coupling(nodes, elements, order, gp, tangent, wts, by_colour, colours, out, kee):
+def _coupling(nodes, elements, order, gp, tangent, wts, by_colour, colours, out, kee,
+              threads=True, least=1):  # fmt: skip
     """``int B^T C`` (nodal forces of the six unit macroscopic strains, into ``out``,
-    n_dofs x 6) and ``int C`` (into ``kee``); the elements of a colour in parallel, as
-    :func:`_internal_forces`."""
+    n_dofs x 6) and ``int C`` (into ``kee``); the elements of a colour in parallel where
+    it has ``least`` elements or more and ``threads``, as :func:`_internal_forces`."""
     nn = elements.shape[1]
-    ng = gp.shape[0]
-    for i in prange(out.shape[0]):
-        for j in range(6):
-            out[i, j] = 0.0
+    if _colours_on_threads(colours, threads, least):
+        for i in prange(out.shape[0]):
+            for j in range(6):
+                out[i, j] = 0.0
+    else:
+        for i in range(out.shape[0]):
+            for j in range(6):
+                out[i, j] = 0.0
     n_colours = colours.size - 1
     slots = chunk_slots(colours)
-    sums = np.zeros((slots[n_colours], 48))  # (36 values: the rows of two chunks apart)
+    sums = np.empty((slots[n_colours], 48))  # (36 values: the rows of two chunks apart)
     xs = np.empty((CHUNKS, 4, 3))
     gls = np.empty((CHUNKS, 4, 3))
     devs = np.empty((CHUNKS, 6, 3))
@@ -357,54 +449,62 @@ def _coupling(nodes, elements, order, gp, tangent, wts, by_colour, colours, out,
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
-        for chunk in prange(chunks):
-            x = xs[chunk]
-            gl = gls[chunk]
-            dev = devs[chunk]
-            grad = grads[chunk]
-            part = sums[slots[colour] + chunk]
-            for q in range(first + chunk * count // chunks, first + (chunk + 1) * count // chunks):
-                e = by_colour[q]
-                _, curved = _geometry(nodes, elements, e, x, gl, dev)
-                for g in range(ng):
-                    _point_gradients(order, curved, gl, dev, gp[g], grad)
-                    i = e * ng + g
-                    w = wts[i]
-                    d = tangent[i]
-                    for r in range(6):
-                        for c in range(6):
-                            part[6 * r + c] += w * d[r, c]
-                    for b in range(nn):
-                        k = elements[e, b]
-                        gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
-                        for j in range(6):
-                            out[3 * k, j] += w * (gx * d[0, j] + gz * d[4, j] + gy * d[5, j])
-                            out[3 * k + 1, j] += w * (gy * d[1, j] + gz * d[3, j] + gx * d[5, j])
-                            out[3 * k + 2, j] += w * (gz * d[2, j] + gy * d[3, j] + gx * d[4, j])
-    kee[:, :] = 0.0
+        if threads and count >= least:
+            for chunk in prange(chunks):
+                _couplings_of(nodes, elements, order, gp, tangent, wts, by_colour, out,
+                              xs[chunk], gls[chunk], devs[chunk], grads[chunk],
+                              sums[slots[colour] + chunk], first + chunk * count // chunks,
+                              first + (chunk + 1) * count // chunks)  # fmt: skip
+        else:
+            for chunk in range(chunks):
+                _couplings_of(nodes, elements, order, gp, tangent, wts, by_colour, out,
+                              xs[chunk], gls[chunk], devs[chunk], grads[chunk],
+                              sums[slots[colour] + chunk], first + chunk * count // chunks,
+                              first + (chunk + 1) * count // chunks)  # fmt: skip
+    for r in range(6):
+        for c in range(6):
+            kee[r, c] = 0.0
     for k in range(sums.shape[0]):
         for r in range(6):
             for c in range(6):
                 kee[r, c] += sums[k, 6 * r + c]
 
 
+@njit(cache=True, inline="always")
+def _group_chunk(group, wts, sigma, eps, p, partial, ch, lo, hi):
+    """The sums of the points ``lo`` to ``hi`` into the chunk ``ch`` of ``partial``
+    (:func:`_group_sums`)."""
+    for gr in range(partial.shape[1]):
+        for r in range(14):
+            partial[ch, gr, r] = 0.0
+    for i in range(lo, hi):
+        acc = partial[ch, group[i]]
+        w = wts[i]
+        for r in range(6):
+            acc[r] += w * sigma[i, r]
+            acc[6 + r] += w * eps[i, r]
+        acc[12] += w * p[i]
+        acc[13] += w
+
+
 @njit(parallel=True, cache=True)
-def _group_sums(group, n_groups, wts, sigma, eps, p):
+def _group_sums(group, n_groups, wts, sigma, eps, p, threads=True):
     """Integrals over each group of the stress, the strain (engineering), the cumulated
-    plastic strain ``p`` and the volume."""
+    plastic strain ``p`` and the volume: the points summed by chunks, which ``threads``
+    shares between the threads (all on the calling thread otherwise), and the chunks in
+    their order (the same sums)."""
     n = wts.shape[0]
     n_chunks = min(max(n, 1), 256)
-    partial = np.zeros((n_chunks, n_groups, 14))
-    for ch in prange(n_chunks):
-        for i in range(ch * n // n_chunks, (ch + 1) * n // n_chunks):
-            acc = partial[ch, group[i]]
-            w = wts[i]
-            for r in range(6):
-                acc[r] += w * sigma[i, r]
-                acc[6 + r] += w * eps[i, r]
-            acc[12] += w * p[i]
-            acc[13] += w
-    return partial.sum(axis=0)
+    partial = np.empty((n_chunks, n_groups, 14))
+    if threads:
+        for ch in prange(n_chunks):
+            _group_chunk(group, wts, sigma, eps, p, partial, ch, ch * n // n_chunks,
+                         (ch + 1) * n // n_chunks)  # fmt: skip
+    else:
+        for ch in range(n_chunks):
+            _group_chunk(group, wts, sigma, eps, p, partial, ch, ch * n // n_chunks,
+                         (ch + 1) * n // n_chunks)  # fmt: skip
+    return _chunk_sums(partial)
 
 
 # -- behaviours of the elements -------------------------------------------------------------
@@ -653,37 +753,74 @@ class _ExternalPoints:
         return failed
 
 
+def _ways(threads: bool | None = None, values: int = 0) -> tuple[bool, int]:
+    """Whether the kernels of an iteration of a loading path run on threads, and the
+    fewest elements of a colour that a kernel by colours assembles there (``values``: the
+    values that it adds for an element, :func:`~morphogen.homogenization.fe._least`): as
+    ``threads`` says, every colour where it is true; or (none) where the kernels have
+    several threads and the cores are not crowded
+    (:func:`~morphogen.homogenization.amg.crowded`), the colours large enough to pay for
+    a parallel region. On a busy machine each region would wait for cores for its threads
+    — milliseconds, where each assembly of an iteration has one per colour. The same
+    result to the bit either way."""
+    if threads is not None:
+        return bool(threads), 1
+    threads = _on_threads(not crowded())
+    return threads, (_least(values) if threads and values > 0 else 1)
+
+
 def _update(finite, beh_kind, mat, pmat, data, grads, dtemp, dt, old, new, stress, tangent, guess,
-            ratio, symmetric: bool = True) -> int:  # fmt: skip
+            ratio, symmetric: bool = True, threads: bool | None = None) -> int:  # fmt: skip
     """Integration of the behaviours of the points in small or finite strains, their
-    tangents symmetrized with ``symmetric``."""
+    tangents symmetrized with ``symmetric``; on threads as ``threads`` says
+    (:func:`_ways`), where there are several chunks of points
+    (:func:`~morphogen.homogenization.behaviours.point_chunks`)."""
+    threads = _ways(threads)[0] and point_chunks(grads.shape[0]) > 1
     update = fin.update_points_finite if finite else update_points
     return update(beh_kind, mat, pmat, data, grads, dtemp, dt, old, new, stress, tangent,
-                  int(guess), float(ratio), bool(symmetric))  # fmt: skip
+                  int(guess), float(ratio), bool(symmetric), threads)  # fmt: skip
 
 
-@njit(parallel=True, cache=True)
-def _tangent_norms(tangent, out):
-    """``out[p] = (|C_p - C_p^T|^2, |C_p|^2)``: the squared Frobenius norms of twice the
-    skew part of the tangent ``C_p`` of each point and of the tangent."""
+@njit(cache=True, inline="always")
+def _norms_of(tangent, out, p):
+    """The squared norms of :func:`_tangent_norms` of the point ``p``."""
     nc = tangent.shape[1]
-    for p in prange(tangent.shape[0]):
-        s = 0.0
-        c = 0.0
-        for i in range(nc):
-            for j in range(nc):
-                a = tangent[p, i, j]
-                d = a - tangent[p, j, i]
-                c += a * a
-                s += d * d
-        out[p, 0] = s
-        out[p, 1] = c
+    s = 0.0
+    c = 0.0
+    for i in range(nc):
+        for j in range(nc):
+            a = tangent[p, i, j]
+            d = a - tangent[p, j, i]
+            c += a * a
+            s += d * d
+    out[p, 0] = s
+    out[p, 1] = c
 
 
 @njit(parallel=True, cache=True)
-def _symmetrize_points(tangent):
-    for p in prange(tangent.shape[0]):
-        symmetrize(tangent[p])
+def _tangent_norms(tangent, out, threads=True):
+    """``out[p] = (|C_p - C_p^T|^2, |C_p|^2)``: the squared Frobenius norms of twice the
+    skew part of the tangent ``C_p`` of each point and of the tangent (``threads``: the
+    points shared between the threads, or all on the calling thread)."""
+    if threads:
+        for p in prange(tangent.shape[0]):
+            _norms_of(tangent, out, p)
+    else:
+        for p in range(tangent.shape[0]):
+            _norms_of(tangent, out, p)
+
+
+@njit(parallel=True, cache=True)
+def _symmetrize_points(tangent, threads=True):
+    """The tangents of the points replaced by their symmetric parts, in place
+    (``threads``: the points shared between the threads, or all on the calling
+    thread)."""
+    if threads:
+        for p in prange(tangent.shape[0]):
+            symmetrize(tangent[p])
+    else:
+        for p in range(tangent.shape[0]):
+            symmetrize(tangent[p])
 
 
 def asymmetry(tangent, wts, groups=None) -> float:
@@ -699,7 +836,7 @@ def asymmetry(tangent, wts, groups=None) -> float:
     harden each other strongly) whose tangents are soft, where the operator stays nearly
     symmetric."""
     norms = np.empty((tangent.shape[0], 2))
-    _tangent_norms(np.ascontiguousarray(tangent), norms)
+    _tangent_norms(np.ascontiguousarray(tangent), norms, _ways()[0])
     w = np.abs(np.asarray(wts, dtype=float))
     if groups is None:
         return _asymmetry_of(dot(w, norms[:, 0]), dot(w, norms[:, 1]))
@@ -726,6 +863,11 @@ class _PointArrays:
     the GPU instead. ``problem``: the solver of the paths."""
 
     problem: _PathSolver
+    #: Where the kernels of the iterations run, with the same result to the bit
+    #: (:func:`_ways`): on threads where they pay and the cores are not crowded (none),
+    #: on threads, every colour of elements as well (true), or on the calling thread
+    #: (false)
+    threads: bool | None = None
 
     def arrays(self, n_pts: int, nc: int, width: int) -> tuple:
         """Measures of strain, weights, stresses, tangents and two sets of internal
@@ -742,8 +884,8 @@ class _PointArrays:
         integration failed."""
         p = self.problem
         failed = _update(p.finite, p.kind, p.point_mat, p.pmat, p.behaviours.data, grads,
-                         dtemp, dt, old, new, stress, tangent, guess, ratio,
-                         p.symmetrize)  # fmt: skip
+                         dtemp, dt, old, new, stress, tangent, guess, ratio, p.symmetrize,
+                         self.threads)  # fmt: skip
         points = _mfront_points(p)
         if points is not None:
             failed += points.integrate(grads, dtemp, dt, old, new, stress, tangent)
@@ -762,7 +904,7 @@ class _PointArrays:
     def symmetrize(self, tangent) -> None:
         """The tangents of the points replaced by their symmetric parts, in place (to the
         bit those of the kernels that symmetrize them)."""
-        _symmetrize_points(tangent)
+        _symmetrize_points(tangent, _ways(self.threads)[0])
 
     def host(self, *arrays) -> tuple:
         """The arrays in the memory of the CPU (for the outputs)."""
@@ -2073,10 +2215,10 @@ class _PathSolver:
                 sums[:, 20] = 1.0
             full = np.zeros(9 if self.finite else 6)
         elif self.finite:
-            sums = fin.group_sums(self.point_group, n_groups, wts, sigma, grads, p)
+            sums = fin.group_sums(self.point_group, n_groups, wts, sigma, grads, p, _ways()[0])
             full = np.einsum("i,ij->j", wts, sigma) / self.box_volume + self._extra_stress()
         else:
-            sums = _group_sums(self.point_group, n_groups, wts, sigma, grads, p)
+            sums = _group_sums(self.point_group, n_groups, wts, sigma, grads, p, _ways()[0])
             full = np.einsum("i,ij->j", wts, sigma) / self.box_volume + self._extra_stress()
         rec["groups"].append(sums)
         vol = sums[:, 13].sum()
@@ -2196,7 +2338,7 @@ class _FEPaths(_PointArrays):
         # the elements by colours: those of a colour are assembled in parallel
         self.by_colour, self.colours = element_colours(m.elements, m.n_nodes)
         self.data = np.zeros(9 * int(self.indptr_n[-1]))
-        indices = _expand_columns(self.indptr_n, self.indices_n, 3)
+        indices = _expand_columns(self.indptr_n, self.indices_n, 3, _threaded(m.n_elements))
         lengths = np.repeat(np.diff(self.indptr_n) * 3, 3)
         indptr = np.zeros(3 * m.n_nodes + 1, dtype=np.int64)
         np.cumsum(lengths, out=indptr[1:])
@@ -2228,6 +2370,12 @@ class _FEPaths(_PointArrays):
         _reduction`): those of the boundary conditions of the problem."""
         return (problem.bc,)
 
+    def ways(self, values: int = 0) -> tuple[bool, int]:
+        """Whether the kernels of an iteration run on threads, and the fewest elements of
+        a colour that a kernel by colours assembles there (:func:`_ways`); ``values``: the
+        values that it adds at each point of an element."""
+        return _ways(self.threads, values * self.gp.shape[0])
+
     def displacement(self, q, e) -> np.ndarray:
         if self.finite:
             macro = fin.gradient_of(e).reshape(3, 3)
@@ -2238,35 +2386,42 @@ class _FEPaths(_PointArrays):
     def measures(self, q, e, grads, wts) -> None:
         m = self.mesh
         u = self.displacement(q, e)
+        threads = self.ways()[0]
         kernel = fin.point_gradients if self.finite else _point_strains
-        kernel(m.nodes, m.elements, m.order, u, self.gp, self.gw, grads, wts)
+        kernel(m.nodes, m.elements, m.order, u, self.gp, self.gw, grads, wts, threads)
         if self.bbar:
             if self.finite:
-                dilatation.mean_gradients(grads, wts, self.gp.shape[0], self.base)
+                dilatation.mean_gradients(grads, wts, self.gp.shape[0], self.base, threads)
             else:
-                dilatation.mean_strains(grads, wts, self.gp.shape[0])
+                dilatation.mean_strains(grads, wts, self.gp.shape[0], threads)
 
     def forces(self, sigma, wts):
         """With ``bbar``, the stresses of the points are first replaced by their
         conjugates: the outputs report them."""
         m = self.mesh
+        threads, least = self.ways(3 * m.elements.shape[1])
         if self.bbar:
             if self.finite:
-                dilatation.conjugate_piola(sigma, wts, self.gp.shape[0], self.base, self.kept)
+                dilatation.conjugate_piola(sigma, wts, self.gp.shape[0], self.base, self.kept,
+                                           threads)  # fmt: skip
             else:
-                dilatation.conjugate_stresses(sigma, wts, self.gp.shape[0])
+                dilatation.conjugate_stresses(sigma, wts, self.gp.shape[0], threads)
         kernel = fin.internal_forces if self.finite else _internal_forces
         total, fscale = kernel(m.nodes, m.elements, m.order, self.gp, sigma, wts,
-                               self.by_colour, self.colours, self.nodal)  # fmt: skip
+                               self.by_colour, self.colours, self.nodal, threads,
+                               least)  # fmt: skip
         return self.t_tr @ self.nodal, total, fscale
 
     def _fill(self, tangent, wts, data) -> None:
         """The values of the tangent of all the degrees of freedom, into ``data``."""
         m = self.mesh
+        nn = m.elements.shape[1]
+        threads, least = self.ways(9 * nn * nn)
         if not self.bbar:
             fill = fin.fill_tangent if self.finite else _fill_tangent
             fill(m.nodes, m.elements, m.order, self.gp, tangent, wts, self.indptr_n,
-                 self.indices_n, self.by_colour, self.colours, data)  # fmt: skip
+                 self.indices_n, self.by_colour, self.colours, data, threads,
+                 least)  # fmt: skip
             return
         nc = 9 if self.finite else 6
         if self._bar is None:
@@ -2276,12 +2431,12 @@ class _FEPaths(_PointArrays):
         moduli, vl, vr, kappa, fvec = self._bar
         if self.finite:
             dilatation.bar_moduli_finite(tangent, wts, self.gp.shape[0], self.base, self.kept,
-                                         moduli, vl, vr, kappa, fvec)  # fmt: skip
+                                         moduli, vl, vr, kappa, fvec, threads)  # fmt: skip
         else:
-            dilatation.bar_moduli(tangent, moduli, vl, vr, kappa)
+            dilatation.bar_moduli(tangent, moduli, vl, vr, kappa, threads)
         dilatation.fill_bar(m.nodes, m.elements, m.order, self.gp, wts, self.finite, moduli,
                             vl, vr, kappa, fvec, self.indptr_n, self.indices_n, self.by_colour,
-                            self.colours, data)  # fmt: skip
+                            self.colours, data, threads, least)  # fmt: skip
 
     def _macro_fields(self) -> np.ndarray:
         """The nodal displacements of the six unit macroscopic strains (n_dofs x 6)."""
@@ -2324,7 +2479,8 @@ class _FEPaths(_PointArrays):
         nc = 9 if self.finite else 6
         grads, weights = np.zeros((wts.size, nc)), np.zeros(wts.size)
         kernel = fin.point_gradients if self.finite else _point_strains
-        kernel(m.nodes, m.elements, m.order, u, self.gp, self.gw, grads, weights)
+        kernel(m.nodes, m.elements, m.order, u, self.gp, self.gw, grads, weights,
+               self.ways()[0])  # fmt: skip
         total = np.einsum("p,pij,pj->i", wts, tangent, grads)
         return fin.macro_part(total) if self.finite else total
 
@@ -2336,8 +2492,9 @@ class _FEPaths(_PointArrays):
             self.kee[:, :] = times(unit.T, self.columns)
             return self.t_tr @ self.columns[:, unknown], self.kee
         couple = fin.coupling if self.finite else _coupling
+        threads, least = self.ways(18 * m.elements.shape[1])
         couple(m.nodes, m.elements, m.order, self.gp, tangent, wts, self.by_colour, self.colours,
-               self.columns, self.kee)  # fmt: skip
+               self.columns, self.kee, threads, least)  # fmt: skip
         return self.t_tr @ self.columns[:, unknown], self.kee
 
     def full_tangent(self, tangent, wts) -> sp.csr_matrix:
@@ -2358,8 +2515,9 @@ class _FEPaths(_PointArrays):
             return columns, times(unit.T, columns)
         couple = fin.coupling if self.finite else _coupling
         columns, kee = np.zeros((self.n_dofs, 6)), np.zeros((6, 6))
+        threads, least = self.ways(18 * m.elements.shape[1])
         couple(m.nodes, m.elements, m.order, self.gp, tangent, wts, self.by_colour, self.colours,
-               columns, kee)  # fmt: skip
+               columns, kee, threads, least)  # fmt: skip
         return columns, kee
 
 
