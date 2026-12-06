@@ -34,6 +34,11 @@ ONERA, Transvalor; *Materials manual*, version 9.1), and translates their behavi
 * `linear_elastic` behaviours: any elasticity (isotropic, cubic, orthotropic,
   transverse, anisotropic).
 
+A brick is translated with all its coefficients or not at all: the static recovery (`M`,
+`m`) of `*kinematic nonlinear` (an MFront law of one's own, as the table below says), or
+a coefficient that the type of a brick does not have (a misspelt name), stops the
+translation with its reason rather than being dropped.
+
 In a configuration, a material is `{zmat: alloy.mat}` (a path relative to the
 configuration), or `{zmat: {file: alloy.mat, behaviour: 0, native: false}}` to have
 MFront integrate even the behaviours of the native kernels (for the exports to other

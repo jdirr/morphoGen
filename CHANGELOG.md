@@ -167,6 +167,11 @@ What changed from one version of morphoGen to the next, newest first.
 * Convex particles no longer overlap where one lies in the mid-plane of another (a needle
   on a triple line of a defective polycrystal, a lens on a face sharing it): their distance
   no longer loses the contact in the round-off of their positions.
+* A Z-mat file whose kinematic hardening has a static recovery (`*kinematic nonlinear`
+  with `M` and `m`) is no longer translated into an Armstrong–Frederick backstress without
+  it: it is refused with the reason, for morphoGen's kernels and for MFront alike. So is a
+  file whose `gen_evp` or `porous_plastic` bricks carry any other coefficient that their
+  type does not take, which was dropped without notice.
 
 ## 1.2.0 (2026-12-01)
 
