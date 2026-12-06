@@ -8,8 +8,8 @@ and kinematic hardenings, flow rules, Kelvin units and dashpots of the books of 
 & Chaboche and of Besson, Cailletaud, Chaboche, Forest & Blétry. They are assembled by
 hand (in Python, in a configuration or as a rheological formula of springs, sliders and
 dashpots), calibrated on the curves, then *searched for*: the assembly that explains
-the tests with the fewest parameters. The behaviour found is written for Z-set (its
-Z-mat material file), read back, and taken as the matrix of a composite.
+the tests with the fewest parameters. The behaviour found is kept as the configuration
+of its bricks, run from the command line, and taken as the matrix of a composite.
 
 The snippets follow each other in one session. The search of the bricks takes about a
 minute and a half, the composite under a minute, the rest a few seconds each (the first
@@ -166,52 +166,41 @@ beyond 0.95 (here C1 and D1, at 0.96: the cycles reach the saturation C1/D1 of t
 backstress more surely than its initial slope C1); when it does, the next test to run is
 the one that loads them differently.
 
-## 5. For Z-set, the command line and the interface
+## 5. The command line and the interface
 
 A behaviour of bricks is a material of morphoGen (`Material(bricks=...)`): its points
 are integrated by the same compiled kernels in the solvers of voxels and of finite
-elements. It is also written as a material file of Z-mat (the `gen_evp` behaviour of
-Z-set, its potentials of flow, criteria and hardening terms), read back, and run by the
-command line:
+elements. It is kept as the configuration of its bricks, which a file (YAML, JSON or
+TOML) holds and which reads back as the same behaviour:
 
 ```python
-from pathlib import Path
+import yaml
 
-from morphogen.homogenization import Material, zmat
+from morphogen.behaviours import Behaviour
+from morphogen.homogenization import Material
 
-steel = Material(bricks=fit.law)
-zmat.write_zmat(steel, "steel.mat", title="a stainless steel, identified on three tests")
-print(Path("steel.mat").read_text(encoding="utf-8"))
-again, _ = zmat.zmat_bricks(zmat.read_zmat("steel.mat")[0])
+steel = Material(bricks=fit.law)  # a material of the solvers
+text = yaml.safe_dump({"bricks": fit.law.to_config()}, sort_keys=False)
+print(text)  # the bricks of the steel, as a configuration file holds them
+again = Behaviour.from_config(yaml.safe_load(text)["bricks"])
 print(again.parameters() == fit.law.parameters())  # the same behaviour
 ```
 
-The steel goes to Z-set as a `gen_evp` behaviour of one potential `ev` (a viscous flow,
-named as the manual of Z-mat advises), its isotropic hardening `nonlinear` and its
-backstress `nonlinear`. The identification itself goes too, for Z-set's own optimizer
-and integration: the material file with the variables `?R0`, `?Q1`... in place of the
-parameters identified, the three tests as simulations (`simulate.inp`), their measures
-(`.exp`) and `optimize.inp` (Levenberg and Marquardt's method from the values found,
-between the bounds of the calibration), run by `Zrun -o optimize` in the folder:
-
-```python
-written = zmat.zset_identification(fit.law, tests, "zset", free=fit.free)
-print(written["optimization"].read_text(encoding="utf-8"))
-```
-
-The same steps from the command line, on the same files:
+The same steps from the command line, on the same files: the search, the calibration
+(which writes `fitted/law.yaml`, its curves and its table of parameters), the
+description of the behaviour, its drawing as a rheological network and its tests:
 
 ```bash
 morphogen behaviour discover tension.csv cycles.csv --moves plasticity,linear,voce,prager,armstrong_frederick -o found
-morphogen behaviour fit found/law.yaml tension.csv cycles.csv cycles_20.csv --free R0,Q1,b1,C1,D1 -o fitted --zset fitted/zset
+morphogen behaviour fit found/law.yaml tension.csv cycles.csv cycles_20.csv --free R0,Q1,b1,C1,D1 -o fitted
 morphogen behaviour show fitted/law.yaml
-morphogen behaviour export fitted/law.yaml -o steel.mat
-morphogen behaviour run steel.mat --test cyclic:amplitude=0.01,cycles=5 -o run
+morphogen behaviour export fitted/law.yaml -o steel.svg
+morphogen behaviour run fitted/law.yaml --test cyclic:amplitude=0.01,cycles=5 -o run
 ```
 
 and in the interface, the section **Materials & behaviours**: the tool *A behaviour of
 bricks* of the tab **Behaviours** builds one from a classic behaviour, a formula, its
-bricks, a material file of Z-mat or a behaviour of the workspace, and runs its tests;
+bricks or a behaviour of the workspace, and runs its tests;
 *Identification on curves* fits its parameters, or searches its bricks, on data files.
 Both keep the behaviour in the workspace, where *Material point* and *Loading path of a
 morphology* (tab **Mechanics**) take it.
@@ -269,7 +258,5 @@ volume?](tutorial_rve.md)).
 * The [behaviours of bricks](bricks.md) in the guide: every brick and its
   parameters, the formulas, the tests of a material point, the calibration and the
   search; the [theory notes](theory.md) (§206) give their equations.
-* [Z-set and Z-mat](zmat.md): the material files read and written, and what each
-  becomes.
 * [A resin that creeps](tutorial_resin.md): the same search on creep and relaxation
   tests, where springs and dashpots replace the sliders.

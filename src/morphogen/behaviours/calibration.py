@@ -316,8 +316,8 @@ def calibrate(law, experiments, free=None, *, bounds: dict | None = None, span: 
     parameters`; by default :func:`default_free`) of the behaviour ``law`` whose responses
     to the ``experiments`` are closest to their measures (see the module); ``bounds``:
     ``name -> (lower, upper)`` (a parameter at zero needs them), ``span``: the decades
-    about the starting values otherwise. ``method`` (:data:`METHODS`; the optimizers of
-    identification, as Z-set's): ``"trust_region"``, the reflective trust region of
+    about the starting values otherwise. ``method`` (one of :data:`METHODS`):
+    ``"trust_region"``, the reflective trust region of
     :func:`scipy.optimize.least_squares` (a Levenberg-Marquardt method within bounds, its
     Jacobian by finite differences); ``"nelder_mead"``, the simplex of Nelder and Mead
     (no derivatives: responses that are not smooth); ``"evolution"``, the differential

@@ -4,7 +4,7 @@ a yield stress, isotropic and kinematic hardenings, a flow rule), Kelvin units a
 dashpots — the catalogue of the bricks (:func:`brick_catalogue`), a behaviour assembled
 and put to the tests of a material point (:func:`brick_law`: from a behaviour to start
 from, a rheological formula of springs, dashpots and sliders, the configuration of its
-bricks, a material file of Z-mat or a behaviour of the workspace) and the identification
+bricks or a behaviour of the workspace) and the identification
 of a behaviour on curves (:func:`brick_identify`: the parameters of an assembly, or the
 bricks themselves with their parameters). Each behaviour joins the workspace (B), where
 the tools of the other tabs give it to the phases of a morphology; its runs keep the
@@ -24,8 +24,8 @@ tab(
     "Chaboche and of Besson, Cailletaud, Chaboche, Forest and Blétry: an elasticity, "
     "inelastic mechanisms (criterion, yield stress, isotropic and kinematic hardenings, "
     "flow rule), Kelvin units and dashpots, written as rheological formulas of springs, "
-    "dashpots and sliders, as configurations of their bricks or as material files of "
-    "Z-mat; their responses to tension, cycles, creep and relaxation; their identification "
+    "dashpots and sliders or as configurations of their bricks; their responses to "
+    "tension, cycles, creep and relaxation; their identification "
     "on curves, of their parameters or of the bricks themselves. Each behaviour joins the "
     "workspace, for the phases of the other tabs.",
     order=37,
@@ -60,7 +60,6 @@ SOURCES = (
     ("preset", "a classic behaviour"),
     ("formula", "a rheological formula"),
     ("bricks", "its bricks (YAML or JSON)"),
-    ("zmat", "a material file of Z-mat"),
     ("workspace", "a behaviour of the workspace"),
 )
 #: The configuration of the bricks of the preset chaboche, the example of the form
@@ -78,26 +77,6 @@ mechanisms:
   kinematic:
   - armstrong_frederick: {C: 40000.0, D: 300}
 name: Chaboche
-"""
-#: A material file of Z-mat of one potential, the example of the form
-ZMAT_BRICKS_EXAMPLE = """\
-***behavior gen_evp
- **elasticity isotropic
-   young 200000.
-   poisson 0.3
- **potential gen_evp ev
-   *criterion mises
-   *flow norton
-     n 6.
-     K 120.
-   *isotropic nonlinear
-     R0 200.
-     Q 80.
-     b 12.
-   *kinematic nonlinear
-     C 40000.
-     D 300.
-***return
 """
 #: The tests of a material point
 TESTS = (
@@ -190,14 +169,6 @@ def _law_fields(when: dict | None = None) -> list[Field]:
             "branches, expansion; or {rheology: formula, poisson}",
         ),
         Field(
-            "zmat",
-            "text",
-            ZMAT_BRICKS_EXAMPLE,
-            label="material file",
-            when=on("zmat"),
-            doc="a behaviour gen_evp (or reduced_plastic) of Z-mat: its first one",
-        ),
-        Field(
             "kept",
             "item",
             label="behaviour of the workspace",
@@ -236,16 +207,6 @@ def law_of(p: dict, poisson: float = 0.3):
         if spec is None:
             raise ValueError("bricks: required")
         return Behaviour.from_config(spec)
-    if source == "zmat":
-        from morphogen.homogenization import zmat
-
-        behaviours = zmat.read_zmat(str(p.get("zmat") or ""))
-        if not behaviours:
-            raise ValueError("material file: no behaviour (***behavior ... ***return)")
-        law, reason = zmat.zmat_bricks(behaviours[0])
-        if law is None:
-            raise ValueError(f"material file: not a behaviour of bricks ({reason})")
-        return law
     if source == "workspace":
         item = p.get("kept")
         if not item:
@@ -349,8 +310,7 @@ def _network(ctx, law, title: str) -> str:
 
 def _write_law(ctx, law, title: str) -> tuple[dict, list[str]]:
     """The behaviour written in the folder of the result: ``law.yaml`` (its bricks, the
-    material of a configuration), ``law.mat`` (a material file of Z-mat, when its bricks
-    are those of gen_evp); returns its material and lines of text."""
+    material of a configuration); returns its material and lines of text."""
     import yaml
 
     from morphogen._utils import to_jsonable
@@ -361,15 +321,6 @@ def _write_law(ctx, law, title: str) -> tuple[dict, list[str]]:
     ctx.path("law.yaml").write_text(f"# {title}\n{text}", encoding="utf-8")
     lines = ["law.yaml, the material of a configuration (here, of phase 1):", "",
              *[f"    {line}" for line in text.splitlines()]]  # fmt: skip
-    try:
-        from morphogen.homogenization import zmat
-        from morphogen.homogenization.materials import Material
-
-        zmat.write_zmat(Material(bricks=law), ctx.path("law.mat"), title=title)
-        lines += ["", "law.mat: the same behaviour as a material file of Z-mat (gen_evp)."]
-    except (ValueError, TypeError, NotImplementedError) as exc:
-        ctx.path("law.mat").unlink(missing_ok=True)
-        lines += ["", f"No material file of Z-mat: {exc}."]
     return material, lines
 
 
@@ -428,8 +379,7 @@ def brick_catalogue(p: dict, ctx) -> dict:
 def catalogue() -> list[dict]:
     """The bricks: their ``kind``, ``name`` (the key of their configuration), ``class``,
     ``parameters`` (the names of :meth:`~morphogen.behaviours.Behaviour.parameters`), what
-    they do (the first sentence of their documentation) and their keyword in Z-mat's
-    material files (:data:`morphogen.behaviours.bricks.ZMAT`; ``-`` when Z-mat has none)."""
+    they do (the first sentence of their documentation)."""
     import inspect
 
     from morphogen.behaviours import bricks as bk
@@ -450,28 +400,16 @@ def catalogue() -> list[dict]:
               ("other", {"kelvin": bk.Kelvin, "dashpot": bk.Dashpot}))  # fmt: skip
     for kind, table in groups:
         for key, cls in table.items():
-            zmat = _ZMAT_OTHERS.get((kind, key)) or bk.ZMAT.get(key) or "-"
-            out.append({"kind": kind, "name": key, "class": cls.__name__, "parameters": params(cls),
-                        "what": sentence(cls), "Z-mat": zmat})  # fmt: skip
+            out.append({"kind": kind, "name": key, "class": cls.__name__,
+                        "parameters": params(cls), "what": sentence(cls)})  # fmt: skip
     out.append({"kind": "other", "name": "mechanism", "class": "Mechanism",
                 "parameters": "R0 (and those of its bricks)",
-                "what": sentence(bk.Mechanism), "Z-mat": "***potential gen_evp"})  # fmt: skip
+                "what": sentence(bk.Mechanism)})  # fmt: skip
     for name, names in rheology.ELEMENTS.items():
         out.append({"kind": "other", "name": f"{name}({', '.join(names)})",
                     "class": "formula element", "parameters": ", ".join(names),
-                    "what": _ELEMENTS[name], "Z-mat": "-"})  # fmt: skip
+                    "what": _ELEMENTS[name]})  # fmt: skip
     return out
-
-
-#: The keywords of Z-mat of the elasticities and of the linear viscoelastic bricks
-_ZMAT_OTHERS = {
-    ("elasticity", "isotropic"): "**elasticity isotropic (young, poisson)",
-    ("elasticity", "shearbulk"): "**elasticity isotropic (G, K)",
-    ("elasticity", "cubic"): "**elasticity cubic",
-    ("elasticity", "anisotropic"): "**elasticity anisotropic",
-    ("other", "kelvin"): "***behavior linear_viscoelastic (its Prony series)",
-    ("other", "dashpot"): "***behavior linear_viscoelastic (its Prony series)",
-}
 
 
 _ELEMENTS = {
@@ -488,12 +426,11 @@ _ELEMENTS = {
     "behaviours",
     "A behaviour of bricks",
     "A behaviour assembled from bricks — a behaviour to start from, a rheological formula "
-    "of springs, dashpots and sliders, the configuration of its bricks, a material file of "
-    "Z-mat (gen_evp) or a behaviour of the workspace — with its equations, its parameters, "
+    "of springs, dashpots and sliders, the configuration of its bricks or a behaviour of "
+    "the workspace — with its equations, its parameters, "
     "its drawing as a network and its responses to the tests of a material point "
     "(tension, cycles, creep, relaxation, shear). It joins the workspace (B) for the phases "
-    "of the other tabs, written as the material of a configuration (law.yaml) and as a "
-    "material file of Z-mat (law.mat).",
+    "of the other tabs, written as the material of a configuration (law.yaml).",
     [
         *_law_fields(),
         Field(
@@ -723,14 +660,6 @@ def brick_law(p: dict, ctx) -> dict:
             doc="0: the default of the optimizer (100; 200 per parameter for the simplex, "
             "500 for the evolution; 40 for each candidate of the search)",
         ),
-        Field(
-            "zset",
-            "bool",
-            False,
-            label="a project for Z-set's optimizer",
-            doc="the material file with the variables ?name, the tests (simulate.inp), the "
-            "measures (.exp) and optimize.inp, from the values found (Zrun -o optimize)",
-        ),
     ],
     order=3,
     groups=(
@@ -829,20 +758,6 @@ def brick_identify(p: dict, ctx) -> dict:
                       "Equations:", "", *[f"    {line}" for line in law.describe()], "",
                       *([f"Rheological formula: {formula}", ""] if formula else []),
                       *lines]) + "\n"  # fmt: skip
-    if p.get("zset"):  # the same identification for Z-set's optimizer, from the values found
-        from morphogen.homogenization import zmat
-
-        method = {"nelder_mead": "nelder_mead", "evolution": "evolution"}.get(
-            p.get("method") or "", "levenberg_marquardt"
-        )
-        try:
-            zmat.zset_identification(law, experiments, ctx.path("zset"), free=fit.free,
-                                     method=method)  # fmt: skip
-            text += ("\nzset/: the identification for Z-set's optimizer, from the values "
-                     "found (Zrun -o optimize; its README.md).\n")  # fmt: skip
-            values["Z-set"] = "zset/optimize.inp"
-        except ValueError as exc:
-            text += f"\nNo project for Z-set: {exc}\n"
     ctx.path("README.md").write_text(text, encoding="utf-8")
     item = _add_behaviour(ctx, law, material, f"bricks: {title}")
     return {"values": values, "text": text, "items": [item], "title": title}

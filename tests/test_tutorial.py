@@ -875,8 +875,8 @@ def test_steel_tutorial_snippets(tmp_path, monkeypatch):
     """A steel from its tests: Prager's straight hardening misses the curves; the search
     finds the bricks of the steel (Voce, Armstrong-Frederick) at the gap of the scatter,
     with Q1 and b1 correlated; twenty cycles tell them, within a few percent of the
-    steel's; the material file of Z-mat reads back the same behaviour; the carbides raise
-    the loop; the commands of the page run on its files."""
+    steel's; the configuration of its bricks reads back the same behaviour; the carbides
+    raise the loop; the commands of the page run on its files."""
     from morphogen.behaviours.calibration import structure
 
     ns = _run(STEEL, tmp_path, monkeypatch)
@@ -889,9 +889,8 @@ def test_steel_tutorial_snippets(tmp_path, monkeypatch):
     for name in fit.free:
         assert fit.values[name] == pytest.approx(truth[name], rel=0.05), name
     assert ns["again"].parameters() == fit.law.parameters()
-    assert "?Q1" in ns["written"]["template"].read_text(encoding="utf-8")
     assert ns["loop"].stress[:, 0].max() > ns["alone"].stress[:, 0].max() > 250.0
-    for name in ("tension.csv", "cycles.csv", "cycles_20.csv", "steel.mat", "steel_fit.png",
+    for name in ("tension.csv", "cycles.csv", "cycles_20.csv", "steel_fit.png",
                  "steel_composite.png"):  # fmt: skip
         assert (tmp_path / name).is_file(), name
     # the commands of the page (the search of the bricks given its result: it is long)
@@ -907,7 +906,7 @@ def test_steel_tutorial_snippets(tmp_path, monkeypatch):
         if words[2] != "discover":
             assert cli.main(words[1:]) == 0, line
     assert (tmp_path / "fitted" / "law.yaml").is_file() and (tmp_path / "run").is_dir()
-    assert (tmp_path / "fitted" / "zset" / "optimize.inp").is_file()
+    assert (tmp_path / "steel.svg").read_text(encoding="utf-8").startswith("<svg")
 
 
 @pytest.mark.slow
@@ -938,9 +937,9 @@ def test_resin_tutorial_snippets(tmp_path, monkeypatch):
     composite, alone = ns["composite"].strain[:, 0], ns["alone"].strain[:, 0]
     instant = alone[2] / composite[2]
     assert 1.3 < instant < (alone[-1] - alone[2]) / (composite[-1] - composite[2])
-    for name in ("resin_networks.png", "resin_fit.png", "resin_composite.png", "resin.mat"):
+    for name in ("resin_networks.png", "resin_fit.png", "resin_composite.png"):
         assert (tmp_path / name).is_file(), name
-    series, back = ns["series"], ns["back"]  # the resin to Z-set and back
+    series, back = ns["series"], ns["back"]  # its Prony series, a generalized Maxwell model
     assert series.shear_inf == 0.0 and len(series.shear) == len(series.bulk) == 2
     held = ns["held"]
     gap = held.run(back).response - held.run(found.law).response

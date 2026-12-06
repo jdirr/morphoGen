@@ -2,6 +2,7 @@
 native laws and the closed forms of the rheological networks, their tests of a material
 point, and the identification of their parameters and of the bricks themselves."""
 
+import json
 import math
 import re
 
@@ -13,15 +14,15 @@ from morphogen.behaviours import (
     Behaviour,
     BurletCailletaud,
     DoubleNorton,
+    DragHardening,
     DruckerPrager,
+    EvolvingRecovery,
     Experiment,
     Garofalo,
     Isotropic,
     Kelvin,
     Linear,
     Mechanism,
-    ModifiedVisco,
-    NonlinearPhi,
     Norton,
     NortonExp,
     OhnoWang,
@@ -168,10 +169,10 @@ def test_static_recovery_of_a_backstress():
     assert stresses[0, -1, 0] < stresses[0, 1, 0]
 
 
-def test_static_recovery_follows_z_mat():
-    """Z-mat's ``*kinematic nonlinear`` with ``M`` and ``m``: ``dX/dt = - C (J(X) / M)^m X /
-    J(X)`` while nothing flows; for ``m = 1``, a step of implicit Euler divides ``X`` by ``1
-    + dt C / M``."""
+def test_static_recovery_of_the_backstrain():
+    """Chaboche's static recovery written on the backstrain ``alpha = 3/2 X / C``: ``dX/dt =
+    - C (J(X) / M)^m X / J(X)`` while nothing flows; for ``m = 1``, a step of implicit Euler
+    divides ``X`` by ``1 + dt C / M``."""
     c, big_m, steps = 40e3, 4e6, 2000
     law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(200, kinematic=[
         ArmstrongFrederick(c, 300, M=big_m)])])  # fmt: skip
@@ -194,17 +195,17 @@ def test_a_limit_load_is_not_passed():
     assert status == 0 and s[-1, 0] == pytest.approx(99) and e[-1, 0] == pytest.approx(99 / 200e3)
 
 
-def test_nonlinear_phi_scales_the_dynamic_recovery():
+def test_an_evolving_recovery_scales_the_dynamic_recovery():
     c, d = 40e3, 400.0
     af = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(100, kinematic=[
         ArmstrongFrederick(c, d)])])  # fmt: skip
     _, s_af, _ = uniaxial(af, [0, 1, 2], [0, 0.01, -0.01], steps=100)
-    for phim, omega, top in ((1.0, 50.0, c / d), (0.5, 0.0, c / d), (0.5, 2000.0, 2 * c / d)):
+    for phi_inf, omega, top in ((1.0, 50.0, c / d), (0.5, 0.0, c / d), (0.5, 2e3, 2 * c / d)):
         law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(100, kinematic=[
-            NonlinearPhi(c, d, phim, omega)])])  # fmt: skip
+            EvolvingRecovery(c, d, phi_inf, omega)])])  # fmt: skip
         _, s, status = uniaxial(law, [0, 1], [0, 0.1], steps=400)
         assert status == 0 and s[-1, 0] == pytest.approx(100 + top, rel=1e-6)
-        if phim == 1.0 or omega == 0.0:  # phi = 1: Armstrong-Frederick's
+        if phi_inf == 1.0 or omega == 0.0:  # phi = 1: Armstrong-Frederick's
             _, s2, _ = uniaxial(law, [0, 1, 2], [0, 0.01, -0.01], steps=100)
             assert np.allclose(s2, s_af, rtol=1e-10, atol=1e-8)
 
@@ -223,8 +224,8 @@ def test_a_table_saturates_after_its_last_point():
     (Garofalo(100, 2, 1e-4, 1), 1e-4 * math.sinh(60 / 100) ** 2),
     (DoubleNorton(100, 5, 300, 1), (60 / 100) ** 5 + 60 / 300),
     (NortonExp(100, 3, 0.5), (60 / 100) ** 3 * math.exp(0.5 * (60 / 100) ** 4)),
-    (ModifiedVisco(100, 0, 0, 3, 0.5), (60 / 100) ** 3 * math.exp(0.5 * (60 / 100) ** 4)),
-    (ModifiedVisco(100, 100, 1e4, 3), (60 / 200) ** 3),  # K saturated at K0 + Q
+    (DragHardening(100, 0, 0, 3, 0.5), (60 / 100) ** 3 * math.exp(0.5 * (60 / 100) ** 4)),
+    (DragHardening(100, 100, 1e4, 3), (60 / 200) ** 3),  # K saturated at K0 + Q
 ])  # fmt: skip
 def test_steady_creep_of_the_flows(flow, rate):
     law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(0.0, flow=flow)])
@@ -402,12 +403,6 @@ def test_experiments_and_their_files(tmp_path):
     assert xl == "time" and yl.startswith("strain") and np.all(np.diff(y) >= -1e-12)
     _, y, _, yl = relax_test.run(law).axes()
     assert yl.startswith("stress") and y[-1] < y[1]
-    # an output of Z-set's simulator: the header in a comment, the shear of the tensor
-    (tmp_path / "shear.test").write_text(
-        "# time eto12 sig12\n0. 0. 0.\n1. 0.001 80.\n2. 0.002 120.\n", encoding="utf-8"
-    )
-    s = Experiment.from_csv(tmp_path / "shear.test", component="12")
-    assert s.values[-1] == pytest.approx(0.004) and s.measured[-1] == pytest.approx(120.0)
 
 
 # -- identification -----------------------------------------------------------------------
@@ -526,10 +521,8 @@ def test_command_line(tmp_path, capsys):
     assert (tmp_path / "run" / "responses.png").is_file()
     # the start is perfectly plastic: the fit adds no brick, discover does
     assert main(["behaviour", "fit", str(start), str(tmp_path / "tension.csv"), "--free", "R0",
-                 "-o", str(tmp_path / "fit"), "--zset", str(tmp_path / "zset")]) == 0  # fmt: skip
+                 "-o", str(tmp_path / "fit")]) == 0  # fmt: skip
     assert (tmp_path / "fit" / "law.yaml").is_file()
-    assert "?R0" in (tmp_path / "zset" / "law.mat.tmpl").read_text()
-    assert "****optimize levenberg_marquardt" in (tmp_path / "zset" / "optimize.inp").read_text()
     assert (
         main(
             [
@@ -549,12 +542,13 @@ def test_command_line(tmp_path, capsys):
         __import__("yaml").safe_load((tmp_path / "found" / "law.yaml").read_text())["bricks"]
     )
     assert cb.structure(found) == "elastic + mechanism(R0, voce)"
-    assert main(["behaviour", "export", str(tmp_path / "found" / "law.yaml"), "-o",
-                 str(tmp_path / "law.mat")]) == 0  # fmt: skip
-    from morphogen.homogenization import zmat
-
-    back, _ = zmat.zmat_bricks(zmat.read_zmat(tmp_path / "law.mat")[0])
+    for name in ("law.json", "law.svg", "law.txt"):  # a configuration, a drawing, neither
+        code = main(["behaviour", "export", str(tmp_path / "found" / "law.yaml"), "-o",
+                     str(tmp_path / name)])  # fmt: skip
+        assert code == (2 if name == "law.txt" else 0), name
+    back = Behaviour.from_config(json.loads((tmp_path / "law.json").read_text())["bricks"])
     assert back.parameters() == pytest.approx(found.parameters())
+    assert (tmp_path / "law.svg").read_text().startswith("<svg")
     assert main(["behaviour", "show", "spring(1) - piston(2)"]) == 2
 
 
@@ -587,5 +581,8 @@ def test_the_snippets_of_the_page_run(tmp_path, monkeypatch):
     for block in re.findall(r"^```python\n(.*?)^```$", page, flags=re.M | re.S):
         exec(compile(block, "bricks.md", "exec"), namespace)
     assert namespace["fit"].error < 1e-6
-    assert namespace["law"].parameters() == namespace["chaboche"].parameters()
-    assert (tmp_path / "chaboche.mat").is_file() and (tmp_path / "tension.csv").is_file()
+    assert namespace["again"].values[-1] == pytest.approx(namespace["measured"].values[-1])
+    series, maxwell = namespace["series"], namespace["maxwell"]  # Burgers' Prony series
+    assert series.shear_inf == 0.0  # a fluid: a branch per term, in shear and in bulk
+    assert len(maxwell.branches) == len(series.shear) + len(series.bulk) == 4
+    assert (tmp_path / "tension.csv").is_file()

@@ -58,18 +58,18 @@ def test_the_catalogue_lists_every_brick(tmp_path):
         assert {(kind, k) for k in table} <= names
     assert ("other", "slider(sy)") in names and ("other", "kelvin") in names
     assert all(r[4] for r in rows)  # each says what it does
-    zmat = {(r[0], r[1]): r[5] for r in rows}  # and its keyword in Z-mat
-    assert zmat[("flow", "garofalo")] == "*flow hyperbolic"
-    assert zmat[("elasticity", "shearbulk")] == "**elasticity isotropic (G, K)"
-    assert zmat[("kinematic", "ohno_wang")] == "-"
+    by = {(r[0], r[1]): r for r in rows}  # its class and its parameters
+    assert by[("elasticity", "shearbulk")][2] == "ShearBulk"
+    assert by[("flow", "drag_hardening")][2] == "DragHardening"
+    assert by[("kinematic", "evolving_recovery")][3] == "C, D, phi_inf, omega"
     flows = _run(session, "brick_catalogue", {"kind": "flow"})
     assert flows["values"]["bricks"] == len(bricks.FLOWS)
 
 
 def test_a_behaviour_from_each_source(tmp_path):
-    """A preset, its bricks written out, its material file of Z-mat and the behaviour it
-    left in the workspace are the same behaviour; each run keeps its behaviour (B) with
-    the curves of its tests, its bricks, its drawing and its files."""
+    """A preset, its bricks written out and the behaviour it left in the workspace are the
+    same behaviour; each run keeps its behaviour (B) with the curves of its tests, its
+    bricks, its drawing and its files."""
     session = api.Session(tmp_path)
     tests = {"tests": ["tension", "cyclic", "creep", "relaxation"], "duration": 100.0}
     first = _run(session, "brick_law", {"source": "preset", "preset": "chaboche", **tests})
@@ -88,14 +88,12 @@ def test_a_behaviour_from_each_source(tmp_path):
     assert "curves" in session.public(kept)["traits"]
     folder = tmp_path / item["key"]
     names = {p.name for p in folder.iterdir()}
-    assert {"law.yaml", "law.mat", "network.svg", "parameters.csv", "README.md"} <= names
+    assert {"law.yaml", "network.svg", "parameters.csv", "README.md"} <= names
     assert len([n for n in names if n.startswith("curves_")]) == 4
     law = tab.preset("chaboche")
     reference = law.parameters()
     for params in (
         {"source": "bricks", "config": tab.BRICKS_EXAMPLE},
-        {"source": "zmat", "zmat": tab.ZMAT_BRICKS_EXAMPLE},
-        {"source": "zmat", "zmat": (folder / "law.mat").read_text(encoding="utf-8")},
         {"source": "workspace", "kept": item["key"]},
     ):
         again = _run(session, "brick_law", {**params, **tests})

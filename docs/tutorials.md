@@ -243,8 +243,8 @@ particles that the heat turns (superparamagnetism, against Langevin).
 from elementary bricks and identified on a tension and cycles: a rheological formula
 calibrated by least squares, the search of the bricks that explain the tests with the
 fewest parameters, the parameters that the tests tell (standard errors, correlations)
-and the test that tells the others, the material file of Z-set, and the steel as the
-matrix of a composite.
+and the test that tells the others, the command line, and the steel as the matrix of
+a composite.
 
 *About three minutes.*
 :::

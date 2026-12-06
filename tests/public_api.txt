@@ -456,7 +456,6 @@ morphogen.behaviours: CRITERIA
 morphogen.behaviours: FLOWS
 morphogen.behaviours: ISOTROPIC
 morphogen.behaviours: KINEMATIC
-morphogen.behaviours: ZMAT
 morphogen.behaviours: Anisotropic
 morphogen.behaviours: ArmstrongFrederick
 morphogen.behaviours: Behaviour
@@ -468,7 +467,9 @@ morphogen.behaviours: Cubic
 morphogen.behaviours: Dashpot
 morphogen.behaviours: Discovery
 morphogen.behaviours: DoubleNorton
+morphogen.behaviours: DragHardening
 morphogen.behaviours: DruckerPrager
+morphogen.behaviours: EvolvingRecovery
 morphogen.behaviours: Experiment
 morphogen.behaviours: Garofalo
 morphogen.behaviours: Hill
@@ -477,8 +478,6 @@ morphogen.behaviours: Kelvin
 morphogen.behaviours: Linear
 morphogen.behaviours: Mechanism
 morphogen.behaviours: Mises
-morphogen.behaviours: ModifiedVisco
-morphogen.behaviours: NonlinearPhi
 morphogen.behaviours: Norton
 morphogen.behaviours: NortonExp
 morphogen.behaviours: OhnoWang
@@ -536,8 +535,13 @@ morphogen.behaviours.bricks.Dashpot.viscosities(self)
 morphogen.behaviours.bricks.DoubleNorton(K1, n1, K2, n2)
 morphogen.behaviours.bricks.DoubleNorton.slots(self)
 morphogen.behaviours.bricks.DoubleNorton.viscous
+morphogen.behaviours.bricks.DragHardening(K0, Q, b, n, alpha=0.0)
+morphogen.behaviours.bricks.DragHardening.slots(self)
+morphogen.behaviours.bricks.DragHardening.viscous
 morphogen.behaviours.bricks.DruckerPrager(alpha, dilatancy=None)
 morphogen.behaviours.bricks.DruckerPrager.slots(self)
+morphogen.behaviours.bricks.EvolvingRecovery(C, D, phi_inf, omega)
+morphogen.behaviours.bricks.EvolvingRecovery.slots(self)
 morphogen.behaviours.bricks.FLOWS
 morphogen.behaviours.bricks.Garofalo(K, n=1.0, rate=1.0, q=1.0)
 morphogen.behaviours.bricks.Garofalo.slots(self)
@@ -558,11 +562,6 @@ morphogen.behaviours.bricks.Mechanism(yield_stress=0.0, criterion=<factory>, flo
 morphogen.behaviours.bricks.Mechanism.to_config(self)
 morphogen.behaviours.bricks.Mises()
 morphogen.behaviours.bricks.Mises.slots(self)
-morphogen.behaviours.bricks.ModifiedVisco(K0, Q, b, n, alpha=0.0)
-morphogen.behaviours.bricks.ModifiedVisco.slots(self)
-morphogen.behaviours.bricks.ModifiedVisco.viscous
-morphogen.behaviours.bricks.NonlinearPhi(C, D, phim, omega)
-morphogen.behaviours.bricks.NonlinearPhi.slots(self)
 morphogen.behaviours.bricks.Norton(K, n)
 morphogen.behaviours.bricks.Norton.slots(self)
 morphogen.behaviours.bricks.Norton.viscous
@@ -588,7 +587,6 @@ morphogen.behaviours.bricks.Table(points)
 morphogen.behaviours.bricks.Table.slots(self)
 morphogen.behaviours.bricks.Voce(Q, b)
 morphogen.behaviours.bricks.Voce.slots(self)
-morphogen.behaviours.bricks.ZMAT
 morphogen.behaviours.bricks.elasticity_from_config(spec)
 morphogen.behaviours.bricks.mechanism_from_config(spec)
 morphogen.behaviours.calibration.Calibration(law, initial, free, values, start, experiments, responses, initial_responses, errors, error, initial_errors, initial_error, standard_errors, correlation, n_points, evaluations, success=True, message='', method='trust_region')
@@ -619,7 +617,9 @@ morphogen.behaviours.engine.BURLET_CAILLETAUD
 morphogen.behaviours.engine.CHAIN
 morphogen.behaviours.engine.DASHPOT
 morphogen.behaviours.engine.DOUBLE_NORTON
+morphogen.behaviours.engine.DRAG_HARDENING
 morphogen.behaviours.engine.DRUCKER_PRAGER
+morphogen.behaviours.engine.EVOLVING_RECOVERY
 morphogen.behaviours.engine.GAROFALO
 morphogen.behaviours.engine.GLOBAL_PAR
 morphogen.behaviours.engine.GLOBAL_STATE
@@ -636,8 +636,6 @@ morphogen.behaviours.engine.MECH_COLS
 morphogen.behaviours.engine.MECH_PAR
 morphogen.behaviours.engine.MECH_STATE
 morphogen.behaviours.engine.MISES
-morphogen.behaviours.engine.MODIFIED_VISCO
-morphogen.behaviours.engine.NONLINEAR_PHI
 morphogen.behaviours.engine.NORTON
 morphogen.behaviours.engine.NORTON_EXP
 morphogen.behaviours.engine.OHNO_WANG
@@ -3095,20 +3093,15 @@ morphogen.homogenization.xfem.XFEMThermalProblem(sample, materials, bc='periodic
 morphogen.homogenization.xfem.subtetrahedra(x, phi)
 morphogen.homogenization.zmat.BEHAVIOURS
 morphogen.homogenization.zmat.COVERAGE
-morphogen.homogenization.zmat.ZmatBehaviour(kind, elasticity, thermal_strain=None, potentials=<factory>, modifier='', initial=<factory>, options=<factory>, viscoelastic=<factory>)
+morphogen.homogenization.zmat.ZmatBehaviour(kind, elasticity, thermal_strain=None, potentials=<factory>, modifier='', initial=<factory>, options=<factory>)
 morphogen.homogenization.zmat.ZmatPotential(name, criterion=('mises', {}), flow=('plasticity', {}), isotropic=<factory>, kinematic=<factory>, porous=False, nucleation=None, shear_anisotropy=None)
-morphogen.homogenization.zmat.bricks_zmat(law)
 morphogen.homogenization.zmat.coverage_markdown()
-morphogen.homogenization.zmat.describe(source, behaviour=0, *, native=True)
+morphogen.homogenization.zmat.describe(source, behaviour=0)
 morphogen.homogenization.zmat.mfront_name(stem)
 morphogen.homogenization.zmat.read_zmat(source)
 morphogen.homogenization.zmat.write_zmat(material, path=None, *, title='', digits=None)
-morphogen.homogenization.zmat.zmat_bricks(behaviour)
 morphogen.homogenization.zmat.zmat_material(source, *, name=None, directory=None, behaviour=0, native=True, porosity=None)
 morphogen.homogenization.zmat.zmat_mfront_source(behaviour, name='ZmatBehaviour')
-morphogen.homogenization.zmat.zmat_prony(behaviour)
-morphogen.homogenization.zmat.zset_identification(law, experiments, folder, *, free=None, bounds=None, span=3.0, method='levenberg_marquardt', iterations=100, name='law', integration='runge_kutta 1.e-3 1.e-3')
-morphogen.homogenization.zmat.zset_simulation(experiments, material='law.mat', *, integration='runge_kutta 1.e-3 1.e-3', names=None)
 morphogen.iga: Analysis
 morphogen.iga: Cell
 morphogen.iga: CellSolution

@@ -190,7 +190,6 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E25 | CAD files read as the envelope of a part (STEP, IGES, BREP, meshes) with their units and faces; CATIA and SolidWorks parts through these programs | S | Done |
 | FR-E26 | Surfaces of directional properties written for ParaView (VTP, VTU, PLY) | S | Done |
 | FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
-| FR-E28 | Material files of Z-mat read and written as behaviours of bricks, as the Z-set Materials manual (version 9.1) writes them: several potentials, Hill's and the linear Drucker–Prager criteria, the flows hyperbolic, sellars_tegart, double_norton, norton_exp, strain_hardening, modified_visco and their sums, power-law and tabulated hardenings (by_point, linear_pp) and softening, the backstresses nonlinear_evrad, nonlinear_phi and those with static recovery, linear_viscoelastic as generalized Maxwell models; tests and identifications written as projects of Z-set's simulator and optimizer | S | Done |
 
 ### 4.4 Interfaces, parallel runs and results
 
@@ -465,7 +464,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.2 | 2026-12-04 | Aperiodic tilings as strut lattices (FR-G69) |
 | 2.3 | 2026-12-04 | Printing by a process: the limits of ten processes, the checks and fixes of a part, toolpaths and 3MF packages (FR-E27, FR-I14) |
 | 2.4 | 2026-12-05 | Interlocked layers of any of the five Platonic solids, flow stresses of metals at high rates and temperatures, the printing limits against the literature, multi-material sandwiches for armour (FR-G59 extended, FR-H69, FR-M13, FR-G70) |
-| 2.5 | 2026-12-06 | Behaviours assembled from elementary bricks with the conventions of Z-mat and their identification on tests, Z-mat files as bricks, projects of Z-set's simulator and optimizer, the map of the program and the interface by the stages of a study (FR-H70, FR-E28, FR-I15) |
+| 2.5 | 2026-12-06 | Behaviours assembled from elementary bricks and their identification on tests, the map of the program and the interface by the stages of a study (FR-H70, FR-I15) |
 
 ## 14. References
 

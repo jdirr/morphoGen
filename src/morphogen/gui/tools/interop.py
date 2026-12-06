@@ -1726,10 +1726,9 @@ def _mfront_readme(name, kinematics, symmetry, states, measure, values) -> str:
     "Z-set material files",
     "A material file of Z-mat (Z-set) translated: a gen_evp behaviour of one von Mises "
     "potential (Norton or rate-independent flow, the isotropic and kinematic hardenings of "
-    "morphoGen) and the porous_plastic behaviours run on morphoGen's kernels, the other "
+    "morphoGen) and the porous_plastic behaviours run on morphoGen's kernels; the other "
     "gen_evp behaviours (Hill's criterion, other flows and hardenings, several potentials) "
-    "on the kernels of the behaviours of bricks (the tab Behaviours), or else become an "
-    "MFront behaviour of the brick StandardElastoViscoPlasticity; linear_elastic: "
+    "become an MFront behaviour of the brick StandardElastoViscoPlasticity; linear_elastic: "
     "any elasticity. With the material of the configurations, the MFront source and the "
     "coverage of Z-mat's library. The behaviour joins the workspace (B), for the other "
     "tools.",
@@ -1788,8 +1787,6 @@ def zmat_import(p: dict, ctx) -> dict:
         if b.potentials and not porous:  # the brick of MFront, for the other codes
             ctx.path(f"{stem}.mfront").write_text(zmat.zmat_mfront_source(b, stem), "utf-8")
     kind = "elastic" if not b.potentials else ("porous" if porous else "plastic")
-    if b.kind == "linear_viscoelastic":
-        kind, why = "viscoelastic", "a generalized Maxwell model of bricks"
     material_text = yaml.safe_dump({"materials": {1: config}}, sort_keys=False)
     ctx.path("material.yaml").write_text(material_text, encoding="utf-8")
     ctx.table(_bricks(b), "bricks", f"the behaviour {b.kind} read")
@@ -1906,14 +1903,6 @@ def _coefficients(values: dict) -> str:
 
 def _bricks(b) -> list[dict]:
     """The bricks of a behaviour of Z-mat as read, for a table."""
-    if b.kind == "linear_viscoelastic":
-        v = b.viscoelastic
-        moduli = {k: v[k] for k in ("K0", "K_inf", "G0", "G_inf") if k in v}
-        rows = [{"brick": "moduli", "type": "", "coefficients": _coefficients(moduli)}]
-        for key in ("shear", "volumic"):
-            rows += [{"brick": key, "type": "", "coefficients": _coefficients(
-                {"tau": tau, "omega": omega})} for tau, omega in v.get(key, [])]  # fmt: skip
-        return rows
     rows = [
         {
             "brick": "elasticity",

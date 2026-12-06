@@ -182,7 +182,7 @@ def test_reading_and_translating_behaviours(tmp_path):
     source = zmat.zmat_mfront_source(zmat.read_zmat(HILL.format(**ANISO))[0])
     assert "@OrthotropicBehaviour;" in source and '"Hill" {F : ' in source
     # MFront: several potentials, user-defined flows
-    two = zmat.describe(TWO, native=False)["source"]
+    two = zmat.describe(TWO)["source"]
     assert two.count("inelastic_flow") == 2 and '"UserDefinedViscoplasticity"' in two
     assert 'vp : "zA * sinh((f / zK) ** zN) ** zM"' in two and "zA : 2.02e-09" in two
     assert '"Burlet-Cailletaud" {C : 25000.0, D : 10.0, eta : 0.4}' in two
@@ -191,11 +191,8 @@ def test_reading_and_translating_behaviours(tmp_path):
     assert forced.plasticity is None and forced.mfront.behaviour == "ZmatChaboche"
     assert forced.mfront.plastic_strain == "EquivalentViscoplasticStrain"
     assert forced.mfront.source.endswith("ZmatChaboche.mfront")
-    several = zmat.zmat_material(TWO, native=False, directory=tmp_path)
+    several = zmat.zmat_material(TWO, directory=tmp_path)
     assert several.mfront.plastic_strain == "EquivalentViscoplasticStrain0"
-    # natively, the bricks of morphogen.behaviours: one mechanism per potential
-    bricks = zmat.zmat_material(TWO, directory=tmp_path).bricks
-    assert len(bricks.mechanisms) == 2 and bricks.mechanisms[1].kinematic[0].eta == 0.4
     errors = [
         ("***behavior umat\n***return\n", "behaviour 'umat'"),
         (CHABOCHE.replace("***return", "**interaction ev::X ev::X 1.\n***return"), "interaction"),
@@ -206,7 +203,7 @@ def test_reading_and_translating_behaviours(tmp_path):
             ),
             "criterion 'tresca'",
         ),
-        ("***behavior linear_elastic\n**elasticity orthotropic\n c47 1.\n***return\n", "y1111"),
+        ("***behavior linear_elastic\n**elasticity orthotropic\n c44 1.\n***return\n", "y1111"),
         ("% nothing\n", "behavior in the file"),
     ]
     for text, match in errors:
@@ -354,11 +351,9 @@ def test_configurations_and_command_line(tmp_path, capsys):
     assert cli.main(["zmat", str(tmp_path / "alloy.mat")]) == 0
     out = capsys.readouterr().out
     assert "morphoGen's kernels" in out and yaml.safe_load(out.split("\n", 1)[1])["young"] == 2e5
-    assert cli.main(["zmat", str(tmp_path / "two.mat"), "--json"]) == 0
-    done = json.loads(capsys.readouterr().out)
-    assert done["translation"] == "bricks" and len(done["material"]["bricks"]["mechanisms"]) == 2
-    laws = str(tmp_path / "laws")
-    assert cli.main(["zmat", str(tmp_path / "two.mat"), "-o", laws, "--mfront", "--json"]) == 0
+    assert (
+        cli.main(["zmat", str(tmp_path / "two.mat"), "-o", str(tmp_path / "laws"), "--json"]) == 0
+    )
     done = json.loads(capsys.readouterr().out)
     assert done["translation"] == "mfront" and (tmp_path / "laws" / "ZmatTwo.mfront").exists()
     assert cli.main(["zmat", str(tmp_path / "hill.mat"), "--json"]) == 0
@@ -468,369 +463,6 @@ def test_materials_written(tmp_path):
     ):
         with pytest.raises(ValueError, match=message):
             zmat.write_zmat(config)
-
-
-MANUAL = """
-***behavior gen_evp
- **elasticity young 260000. poisson 0.3
- **potential gen_evp ev
-   *flow norton
-     n 7.0
-     K 400.
-   *criterion hill
-     hilla 1.      hilld 1.
-     hillb 2.      hille 1.
-     hillc 3.      hillf 1.
-   *kinematic nonlinear x1
-     C 30000.0     m 1.0
-     D 500.0       M 20000.0
-   *kinematic armstrong_frederick x2
-     C 3000.0 D 50.
-   *isotropic constant R0 130.0
-***return
-"""
-
-SUMS = """
-***behavior gen_evp
- **elasticity isotropic
-   G 80000. K 160000.
- **potential gen_evp ev
-   *criterion mises
-   *flow flow_sum
-     norton
-       K 140.0
-       n 5.0
-     norton K 400. n 2.
-   *isotropic by_point
-     sigeq epcum
-     130.0 0.0000
-     140.0 0.0001
-     150.0 0.0004
-     180.0 0.0028
-   *store_all
-***return
-"""
-
-FLOWS = """
-***behavior gen_evp
- **elasticity isotropic young 200000. poisson 0.3
- **thermal_strain isotropic alpha 1.2e-5 ref_temperature 20.
- **potential gen_evp ev
-   *criterion mises
-   *flow sellars_tegart
-     de0 1e-3 sigma0 120.0 m 1.44
-   *isotropic linear_pp
-     R0 100. H 5000. Ru 150.
-   *kinematic nonlinear_phi C 20000. D 200. phim 0.5 omega 20.
- **potential gen_evp ev2
-   *flow norton_hardening K0 100. K 50. b 10. n 4.
-   *isotropic nonlinear_v2 R0 50 Q 20 b 5
-***return
-"""
-
-
-def _cone(option: str) -> str:
-    return f"""
-***behavior gen_evp
- **elasticity isotropic young 2.25e4 poisson 0.125
- **potential gen_evp ep
-   *criterion linear_drucker_prager
-     friction_angle 20.0
-     dilatation_angle 10.0
-     K 1.
-     {option}
-   *flow plasticity
-   *isotropic constant R0 30.
-***return
-"""
-
-
-def test_the_syntaxes_of_the_manual():
-    """The forms of the Z-set Materials manual (9.1): coefficients on the line of their
-    brick, two pairs per line, an elasticity on one line or by its moduli G and K, Hill's
-    hilla ... hillf, named kinematic variables, the static recovery M, m of *kinematic
-    nonlinear (not native: the bricks), the aliases of the bricks, flow_sum of Norton flows,
-    by_point, linear_pp, sellars_tegart, norton_hardening, nonlinear_phi, the options of a
-    potential and the reference temperature of a constant expansion."""
-    from morphogen.behaviours import bricks as bk
-
-    (b,) = zmat.read_zmat(MANUAL)
-    assert b.elasticity == ("isotropic", {"young": 260000.0, "poisson": 0.3})
-    assert zmat._native(b) == (None, "a static recovery of a backstress")
-    law = zmat.zmat_material(MANUAL).bricks
-    (m,) = law.mechanisms
-    assert m.yield_stress == 130.0 and m.flow == bk.Norton(400.0, 7.0)
-    assert m.criterion == bk.Hill(1.0, 2.0, 3.0, 1.0, 1.0, 1.0)
-    assert m.kinematic == (bk.ArmstrongFrederick(30000.0, 500.0, M=20000.0, m=1.0),
-                           bk.ArmstrongFrederick(3000.0, 50.0))  # fmt: skip
-    (m,) = zmat.zmat_material(SUMS).bricks.mechanisms
-    assert m.flow == bk.DoubleNorton(140.0, 5.0, 400.0, 2.0) and m.yield_stress == 130.0
-    assert m.isotropic == (bk.Table([(0, 0), (1e-4, 10), (4e-4, 20), (2.8e-3, 50)]),)
-    young, nu = zmat.zmat_bricks(zmat.read_zmat(SUMS)[0])[0].elastic_constants()
-    assert young == pytest.approx(9 * 160e3 * 80e3 / (3 * 160e3 + 80e3), rel=1e-12)
-    assert nu == pytest.approx((3 * 160e3 - 2 * 80e3) / (2 * (3 * 160e3 + 80e3)), rel=1e-12)
-    law = zmat.zmat_material(FLOWS).bricks
-    first, second = law.mechanisms
-    assert law.expansion == 1.2e-5
-    assert first.flow == bk.Garofalo(120.0, n=1.44, rate=1e-3)  # de0 sinh(f / sigma0)^m
-    assert first.isotropic == (bk.Table([(0.0, 0.0), (0.01, 50.0)]),)
-    assert first.kinematic == (bk.NonlinearPhi(20000.0, 200.0, 0.5, 20.0),)
-    assert second.flow == bk.ModifiedVisco(100.0, 50.0, 10.0, 4.0)
-    assert second.yield_stress == 50.0 and second.isotropic == (bk.Voce(20.0, 5.0),)
-    for text, match in (
-        (MANUAL.replace("C 3000.0 D 50.", "C 3000.0 D 50. X 1."), r"unknown coefficients \['X'\]"),
-        (MANUAL.replace("K 400.", "K 400.\n     m 2."), r"unknown coefficients \['m'\]"),
-        (SUMS.replace("sigeq epcum", "sigeq time"), "sigeq epcum"),
-        (FLOWS.replace("Ru 150.", "Ru 50."), "Ru above R0"),
-    ):
-        with pytest.raises(ValueError, match=match):
-            zmat.zmat_material(text)
-
-
-@pytest.mark.parametrize("option, sign, onset", [
-    ("use_sigma_t", 1.0, 30.0),
-    ("use_sigma_c", -1.0, 30.0),
-    ("", -1.0, 30.0),  # the manual names no default: the compression here
-    ("use_cohesion", 1.0, 3**0.5 * 30.0 / (1.0 + np.tan(np.radians(20.0)) / 3.0)),
-])  # fmt: skip
-def test_drucker_prager_of_the_manual(option, sign, onset):
-    """linear_drucker_prager with K = 1, its radius R0 = 30 the yield stress in tension
-    (use_sigma_t), in compression (use_sigma_c) or the cohesion (d = sqrt(3) tau): a
-    prescribed stress 1 % below the onset of the flow the manual's formulas give stays
-    elastic, 1 % above it passes the limit load (no solution, perfect plasticity); written
-    back with use_sigma_c, the same bricks."""
-    from morphogen.behaviours import Experiment
-
-    law = zmat.zmat_material(_cone(option)).bricks
-    for factor, elastic in ((0.99, True), (1.01, False)):
-        e = Experiment((0, 1), (0, sign * factor * onset), "stress", substeps=50)
-        strains, _, _, status = e.simulate(law)
-        assert (status[0] == 0) == elastic
-        if elastic:
-            assert strains[0, -1, 0] == pytest.approx(sign * factor * onset / 2.25e4, rel=1e-9)
-    text = zmat.write_zmat(Material(bricks=law))
-    back = zmat.zmat_material(text).bricks
-    assert back.parameters() == pytest.approx(law.parameters(), rel=1e-12)
-    assert "use_sigma_c" in text and "K 1.0" in text
-
-
-def test_elasticities_of_the_manual():
-    """Z-set's components c11 ... c66 in its order (11, 22, 33, 12, 23, 31: c44 is y1212),
-    transverse isotropy by its matrix (axis 3) or its engineering constants (axis 1, the
-    old glt = 2 Glt)."""
-    values = {"11": 200.0, "22": 210.0, "33": 220.0, "12": 70.0, "13": 60.0, "23": 65.0,
-              "1212": 40.0, "2323": 45.0, "3131": 50.0}  # fmt: skip
-    by_y = ["y1111 200.", "y2222 210.", "y3333 220.", "y1122 70.", "y1133 60.", "y2233 65.",
-            "y1212 40.", "y2323 45.", "y3131 50."]  # fmt: skip
-    by_c = ["c11 200.", "c22 210.", "c33 220.", "c12 70.", "c13 60.", "c23 65.", "c44 40.",
-            "c55 45.", "c66 50."]  # fmt: skip
-    assert len(values) == len(by_y)
-    stiffness = []
-    for rows in (by_y, by_c):
-        text = "***behavior linear_elastic\n**elasticity orthotropic\n" + "\n".join(rows)
-        stiffness.append(np.array(zmat.zmat_material(text + "\n***return\n").stiffness))
-    assert np.array_equal(*stiffness)
-    assert stiffness[0][5, 5] == 40.0 and stiffness[0][3, 3] == 45.0  # 12 and 23 (Voigt)
-    matrix = "c11 200. c12 70. c13 60. c33 220. c55 45."
-    text = f"***behavior linear_elastic\n**elasticity transverse\n {matrix}\n***return\n"
-    c = np.array(zmat.zmat_material(text).stiffness)
-    assert c[1, 1] == 200.0 and c[0, 2] == c[1, 2] == 60.0 and c[2, 2] == 220.0
-    assert c[3, 3] == c[4, 4] == 45.0 and c[5, 5] == 65.0
-    old = "El 115000. Et 8500. glt 9000. nult 0.32 nutt 0.40"
-    new = old.replace("glt 9000.", "Glt 4500.")
-    for engineering in (old, new):
-        text = f"***behavior linear_elastic\n**elasticity transverse\n {engineering}\n***return\n"
-        stiffness = np.array(zmat.zmat_material(text).stiffness)
-        assert stiffness[5, 5] == pytest.approx(4500.0, rel=1e-12)
-
-
-def test_bricks_written_to_the_manual():
-    """Behaviours of bricks written as gen_evp and read back the same: a static recovery
-    (M, m of *kinematic nonlinear, D 0 for Prager's), nonlinear_phi, nonlinear_evrad, a
-    table as by_point, modified_visco; the potentials ep (plastic) and ev (viscous)."""
-    from morphogen.behaviours import bricks as bk
-
-    laws = [
-        bk.Behaviour.chain(bk.Isotropic(200e3, 0.3), [bk.Mechanism(
-            150, flow=bk.Norton(100, 6), isotropic=[bk.Voce(50, 10)],
-            kinematic=[bk.ArmstrongFrederick(40e3, 300, M=2e6, m=2.0), bk.Prager(5e3, M=1e6),
-                       bk.NonlinearPhi(2e4, 200, 0.5, 20)])]),
-        bk.Behaviour.chain(bk.Isotropic(200e3, 0.3), [bk.Mechanism(
-            150, isotropic=[bk.Table([(0, 0), (0.01, 40), (0.05, 60)])])]),
-        bk.Behaviour.chain(bk.Isotropic(200e3, 0.3), [
-            bk.Mechanism(0, flow=bk.ModifiedVisco(100, 50, 10, 4, 0.2), isotropic=[bk.Linear(10)]),
-            bk.Mechanism(80, kinematic=[bk.BurletCailletaud(3e4, 300, 0.4)])]),
-    ]  # fmt: skip
-    texts = []
-    for law in laws:
-        texts.append(zmat.write_zmat(Material(bricks=law)))
-        back = zmat.zmat_material(texts[-1]).bricks
-        assert back.parameters() == law.parameters()
-    assert "**potential gen_evp ev\n" in texts[0] and "      M 2000000.0\n" in texts[0]
-    assert "*kinematic nonlinear X2\n      C 5000.0\n      D 0.0\n      M 1000000.0" in texts[0]
-    assert "*isotropic by_point\n      sigeq epcum\n      150.0 0.0\n" in texts[1]
-    assert "gen_evp ev1" in texts[2] and "gen_evp ep2" in texts[2]
-    for law, match in (
-        (bk.Behaviour.chain(bk.Isotropic(1.0, 0.3), [bk.Mechanism(1.0, kinematic=[
-            bk.OhnoWang(1.0, 1.0, 2.0)])]), "nonlinear_phi"),
-        (bk.Behaviour.chain(bk.Isotropic(1.0, 0.3), [bk.Mechanism(1.0, kinematic=[
-            bk.BurletCailletaud(1.0, 1.0, 0.5, M=1.0)])]), "nonlinear_evrad"),
-    ):  # fmt: skip
-        with pytest.raises(ValueError, match=match):
-            zmat.write_zmat(Material(bricks=law))
-
-
-VISCOELASTIC = """
-***behavior linear_viscoelastic
- **K0 4000.
- **K_inf 1500.
- **G0
-   1600.
- **G_inf 100.
- **shear
-   tau 2. omega 0.6
- **shear
-   tau 50.
-   omega 0.4
- **volumic
-   tau 10.
-   omega 1.
-***return
-"""
-
-
-def _differential(modulus, terms, times, strain):
-    """The stress of the differential form of linear_viscoelastic (the manual, 10.5:
-    ``modulus * eps + sum_i M_i (eps - alpha_i)``, ``dalpha_i/dt = (eps - alpha_i) /
-    tau_i``) integrated by implicit Euler."""
-    alphas = np.zeros(len(terms))
-    out = []
-    for k, eps in enumerate(strain):
-        if k:
-            dt = (times[k] - times[k - 1]) / np.array([tau for _, tau in terms])
-            alphas = (alphas + dt * eps) / (1 + dt)
-        out.append(
-            modulus * eps + sum(m * (eps - a) for (m, _), a in zip(terms, alphas, strict=True))
-        )
-    return np.array(out)
-
-
-def test_linear_viscoelastic():
-    """linear_viscoelastic is read as its Prony series (the terms (G0 - G_inf) omega_i),
-    the bricks of its generalized Maxwell model follow the differential form of the manual
-    in shear and in bulk, and a network of springs and dashpots is written back to it."""
-    from morphogen.behaviours import Behaviour, creep, relaxation
-    from morphogen.homogenization.nonlinear import simulate_point
-
-    (b,) = zmat.read_zmat(VISCOELASTIC)
-    assert b.kind == "linear_viscoelastic" and b.viscoelastic["G0"] == 1600.0
-    series = zmat.zmat_prony(b)
-    assert series.shear_inf == 100.0 and series.bulk_inf == 1500.0
-    assert series.shear == ((900.0, 2.0), (600.0, 50.0)) and series.bulk == ((2500.0, 10.0),)
-    m = zmat.zmat_material(VISCOELASTIC)
-    g0, k0 = 1600.0, 4000.0
-    assert m.young == pytest.approx(9 * k0 * g0 / (3 * k0 + g0), rel=1e-12)
-    assert m.poisson == pytest.approx((3 * k0 - 2 * g0) / (6 * k0 + 2 * g0), rel=1e-12)
-    described = zmat.describe(VISCOELASTIC)
-    assert (described["translation"], described["kind"]) == ("bricks", "viscoelastic")
-    n, end, rate = 200, 100.0, 1e-4
-    times = np.linspace(0.0, end, n + 1)
-    shear = simulate_point(m, {"times": [0, end], "increments": [n],
-                               "strain": {"12": [0, rate * end]}})  # fmt: skip
-    expected = _differential(series.shear_inf, series.shear, times, rate * times)
-    assert np.abs(shear.stress[:, 5] - expected).max() < 1e-12 * np.abs(expected).max()
-    swelling = {axis: [0, rate * end] for axis in ("11", "22", "33")}
-    bulk = simulate_point(m, {"times": [0, end], "increments": [n], "strain": swelling})
-    expected = _differential(series.bulk_inf, series.bulk, times, 3 * rate * times)
-    assert np.abs(bulk.stress[:, 0] - expected).max() < 1e-12 * np.abs(expected).max()
-    # the resin of the tutorial (Burgers' network) to Z-set and back: the same responses
-    resin = Behaviour.from_formula(
-        "spring(3.2e3) - dashpot(2e7) - (spring(1.2e3) | dashpot(1.5e5))"
-    )
-    text = zmat.write_zmat(Material(bricks=resin), title="a resin")
-    assert "***behavior linear_viscoelastic" in text and "**G_inf 0.0" in text
-    (written,) = zmat.read_zmat(text)
-    assert sum(omega for _, omega in written.viscoelastic["shear"]) == pytest.approx(1.0)
-    back = zmat.zmat_material(text).bricks
-    for test in (relaxation(0.01, 2e3, points=30), creep(30.0, 2e3, points=30)):
-        a, c = test.run(resin).response, test.run(back).response
-        assert np.abs(a - c).max() < 1e-8 * np.abs(a).max(), test.kind
-    assert zmat.read_zmat(zmat.write_zmat(m))[0].viscoelastic["volumic"] == [(10.0, 1.0)]
-    for text, match in (
-        (VISCOELASTIC.replace(" **G_inf 100.", " **elasticity isotropic"), "keywords"),
-        (VISCOELASTIC.replace(" **G_inf 100.", ""), "missing"),
-        (VISCOELASTIC.replace("**G_inf 100.", "**G_inf 2000."), "G0 >= G_inf"),
-        (VISCOELASTIC.replace("omega 0.4", "omega 0.4 beta 1"), "unknown"),
-    ):
-        with pytest.raises(ValueError, match=match):
-            zmat.zmat_material(text)
-    for formula, match in (
-        ("spring(1e3) | dashpot(1e3)", "relaxation function"),
-        ("spring(1e3) - (spring(1e3) | dashpot(1e3)) - slider(10)", "Kelvin unit"),
-    ):
-        with pytest.raises(ValueError, match=match):
-            zmat.write_zmat(Material(bricks=Behaviour.from_formula(formula)))
-
-
-def test_projects_of_z_set(tmp_path):
-    """The tests of a material point as Z-set's simulations (the shears of the tensor), and
-    an identification for Z-set's optimizer: the template of the material file with the
-    variables of the free parameters, the starting file that reads back as the behaviour,
-    the measures and the comparisons; the parameters that are not one coefficient of the
-    file refused."""
-    from morphogen.behaviours import (
-        ArmstrongFrederick,
-        Behaviour,
-        DruckerPrager,
-        Experiment,
-        Isotropic,
-        Mechanism,
-        Norton,
-        Voce,
-        creep,
-        cyclic,
-        shear,
-        tension,
-    )
-
-    law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(
-        250.0, flow=Norton(100.0, 8.0), isotropic=[Voce(100.0, 10.0)],
-        kinematic=[ArmstrongFrederick(2e4, 200.0)])], name="chaboche")  # fmt: skip
-    tests = [t.with_measured(t.run(law).response) for t in (
-        tension(0.02, 1e-3, points=11), cyclic(0.005, 1e-3, cycles=1), shear(0.02, 1e-3, points=11),
-        creep(300.0, 100.0, points=11))]  # fmt: skip
-    text = zmat.zset_simulation(tests, "law.mat", names=["t", "c", "s", "k"])
-    assert text.count(" ***test ") == 4 and text.count("*file law.mat") == 4
-    assert "time sig11 sig22 sig33 eto12 sig23 sig31" in text  # the shear test
-    assert "     20.0 0.0 0.0 0.0 0.01 0.0 0.0" in text  # gamma 0.02: eto12 0.01
-    assert "time sig11 sig22 sig33 sig12 sig23 sig31" in text  # the creep test
-    free = ["R0", "Q1", "b1", "C1", "D1", "K", "n"]
-    out = zmat.zset_identification(law, tests, tmp_path, free=free, method="evolution")
-    template = out["template"].read_text()
-    assert all(f"?{name}" in template for name in free) and "young 200000.0" in template
-    (written,) = zmat.read_zmat(out["material"])
-    assert zmat.zmat_bricks(written)[0].parameters() == law.parameters()
-    optimize = out["optimization"].read_text()
-    assert "****optimize evolution" in optimize and "max_nb_analyse 100" in optimize
-    assert "   R0 250.0 min 0.25 max 250000" in optimize
-    assert optimize.count("g_file_file") == 4 and "creep_at_300.test 1 2" in optimize
-    back = Experiment.from_csv(out["references"][2], component="12")  # the shear, measured
-    seen = np.asarray(tests[2].measured)[1:]  # (the natural state, not measured, left out)
-    assert np.allclose(back.measured[1:], seen) and back.values[-1] == pytest.approx(0.02)
-    cone = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(
-        100.0, criterion=DruckerPrager(0.2), flow=Norton(100.0, 8.0))])  # fmt: skip
-    data = [t.with_measured(t.run(cone).response) for t in (tension(0.01, 1e-3, points=5),)]
-    zmat.zset_identification(cone, data, tmp_path / "cone", free=["E"])  # E is a coefficient
-    for law_, free_ in (
-        (cone, ["R0"]),  # the radius scaled by the cone
-        (cone, ["alpha"]),
-        (Behaviour.from_formula("spring(3e3) - (spring(1e3) | dashpot(1e5))"), ["Ek1"]),
-    ):  # the last: the Prony series of linear_viscoelastic
-        with pytest.raises(ValueError, match="not one coefficient"):
-            zmat.zset_identification(law_, data, tmp_path / "no", free=free_)
-    zero = law.with_parameters({"R0": 0.0})
-    with pytest.raises(ValueError, match="zero"):
-        zmat.zset_identification(zero, tests, tmp_path / "no", free=["R0"], bounds={"R0": (0, 1)})
 
 
 def test_coverage_table():

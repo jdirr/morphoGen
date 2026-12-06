@@ -56,7 +56,7 @@ GAROFALO = 2
 DOUBLE_NORTON = 3
 NORTON_EXP = 4
 STRAIN_HARDENING = 5
-MODIFIED_VISCO = 6
+DRAG_HARDENING = 6
 #: Isotropic hardening terms
 LINEAR = 0
 VOCE = 1
@@ -66,7 +66,7 @@ TABLE = 3
 ARMSTRONG_FREDERICK = 0
 OHNO_WANG = 1
 BURLET_CAILLETAUD = 2
-NONLINEAR_PHI = 3
+EVOLVING_RECOVERY = 3
 
 #: Columns of the tables: branches, mechanisms, isotropic terms, kinematic terms, Kelvin units
 BRANCH_COLS = 7  # kind, mech start, mech count, kelvin start, kelvin count, state, par
@@ -77,7 +77,8 @@ KELVIN_COLS = 2  # par, state
 #: Parameters of a mechanism: R0, six of its criterion, six of its flow
 MECH_PAR = 13
 #: Parameters of a kinematic term: C, D, its third and fourth (m of Ohno-Wang, eta of
-#: Burlet-Cailletaud, phim and omega of nonlinear_phi), the static recovery M and its exponent
+#: Burlet-Cailletaud, phi_inf and omega of an evolving recovery), the static recovery M and
+#: its exponent
 KIN_PAR = 6
 #: Parameters of a Kelvin unit: its modulus, viscosity and Poisson's ratio
 KELVIN_PAR = 3
@@ -174,7 +175,7 @@ def _isotropic(iiso, start, count, par, p):
         elif code == POWER:  # K ((e0 + p)^n - e0^n), Swift; Ludwik for a small e0
             e0 = par[q + 2]
             r += par[q] * ((e0 + p) ** par[q + 1] - e0 ** par[q + 1])
-        else:  # TABLE: piecewise linear (p_i, R_i), constant after its last point (Z-set)
+        else:  # TABLE: piecewise linear (p_i, R_i), constant after its last point
             m = iiso[t, 2]
             if p.real >= par[q + 2 * (m - 1)]:
                 r += par[q + 2 * (m - 1) + 1]
@@ -203,7 +204,7 @@ def _overstress(code, par, mp, rate, p):
         return par[f] * u ** (1.0 / par[f + 3])
     if code == STRAIN_HARDENING:  # rate = (s / K)^n (p + v0)^m
         return par[f] * (rate / (p + par[f + 3]) ** par[f + 2]) ** (1.0 / par[f + 1])
-    if code == MODIFIED_VISCO:  # rate = u^n exp(alpha u^(n+1)), u = s / K, K = K0 + Q (1-e^-bp)
+    if code == DRAG_HARDENING:  # rate = u^n exp(alpha u^(n+1)), u = s / K, K = K0 + Q (1-e^-bp)
         if rate.real <= 0.0:
             return 0j
         k0, qk, bk, n, alpha = par[f], par[f + 1], par[f + 2], par[f + 3], par[f + 4]
@@ -316,14 +317,15 @@ def _residual(y, r, b, ibr, ime, iiso, ikin, ikv, par, old, de, dt, active, scal
                     for i in range(6):
                         fade = d * (third * xk[i] + (1.0 - third) * xn * n_t[i])
                         r[q + i] -= 2.0 / 3.0 * c * dp * n_t[i] - fade * dp
-                elif code == NONLINEAR_PHI:  # D phi(p) X, phi = phim + (1 - phim) e^(-omega p)
+                elif code == EVOLVING_RECOVERY:  # a recovery D phi(p) X, phi(p) = phi_inf
+                    # + (1 - phi_inf) e^(-omega p): phi_inf the third parameter, omega the fourth
                     phi = third + (1.0 - third) * cmath.exp(-fourth * (old[ms + 6] + dp))
                     for i in range(6):
                         r[q + i] -= 2.0 / 3.0 * c * dp * n_t[i] - d * phi * xk[i] * dp
                 else:
                     for i in range(6):
                         r[q + i] -= 2.0 / 3.0 * c * dp * n_t[i] - d * xk[i] * dp
-            if rec > 0.0:  # static recovery (Z-mat's): dX = - C (J(X) / M)^m X / J(X) dt
+            if rec > 0.0:  # static recovery: dX = - C (J(X) / M)^m X / J(X) dt
                 jx2 = 1.5 * _contract(xk, xk)
                 if jx2.real > 0.0:
                     jx = cmath.sqrt(jx2)

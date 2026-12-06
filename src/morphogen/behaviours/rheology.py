@@ -558,9 +558,7 @@ class Prony:
     """The relaxation functions of a linear viscoelastic behaviour (a generalized Maxwell
     model): ``G(t) = G_inf + sum_i G_i exp(-t / tau_i)`` in shear (``s = 2 int G(t - u)
     de(u)``) and ``K(t) = K_inf + sum_j K_j exp(-t / tau_j)`` in bulk (``tr(sigma) / 3 =
-    int K(t - u) d tr(eps)(u)``); ``shear`` and ``bulk`` the terms ``(modulus, tau)``.
-    Z-mat's ``linear_viscoelastic`` writes them as ``G0 = G(0)``, ``G_inf`` and the
-    weights ``omega_i = G_i / (G0 - G_inf)`` (*Z-set Materials manual*, 9.1, 10.5)."""
+    int K(t - u) d tr(eps)(u)``); ``shear`` and ``bulk`` the terms ``(modulus, tau)``."""
 
     shear_inf: float
     bulk_inf: float

@@ -197,25 +197,19 @@ phases at that time), which the voxels follow without being told. The increments
 last segment are long beside the delay of the Kelvin unit (225 s against 126 s): the
 implicit integration stays stable, and more increments would round the curve.
 
-## 6. The resin for Z-set
+## 6. The resin as a Prony series
 
 A network of springs and dashpots is a linear viscoelastic behaviour: its relaxation
 functions in shear and in bulk are sums of exponentials (Prony series), which
 `rheology.prony` computes exactly from the network (the zeros of the compliance of each
-chain). Z-set's `linear_viscoelastic` behaviour takes them (`**G0`, `**G_inf`, `**K0`,
-`**K_inf`, a `**shear` or `**volumic` term of `tau` and `omega` each), and the resin goes
-to Z-set as one, then comes back as the generalized Maxwell model of bricks:
+chain). A series is a generalized Maxwell model, a spring beside as many Maxwell
+branches as terms, which the bricks build again; it is also the form in which the codes
+of finite elements take a linear viscoelastic material:
 
 ```python
-from pathlib import Path
-
-from morphogen.homogenization import zmat
-
 series = rheology.prony(found.law)
 print(series.shear_inf, series.shear)  # G_inf, the terms (G_i, tau_i)
-zmat.write_zmat(Material(bricks=found.law), "resin.mat", title="the resin, Burgers' network")
-print(Path("resin.mat").read_text(encoding="utf-8"))
-back = zmat.zmat_material("resin.mat").bricks
+back = series.behaviour("the resin as a generalized Maxwell model")
 held = creep(30.0, 2e3, points=30)
 print(np.abs(held.run(back).response - held.run(found.law).response).max())
 ```
@@ -227,7 +221,7 @@ their times are neither of them, and the generalized Maxwell model creeps as the
 ## Where next
 
 * The [steel tutorial](tutorial_steel.md): sliders and hardenings, a search on tensile
-  and cyclic tests, the parameters that the tests tell, Z-set and the command line.
+  and cyclic tests, the parameters that the tests tell and the command line.
 * The [behaviours of bricks](bricks.md) in the guide and the [theory
   notes](theory.md) (§206): every brick, the formulas and the identification.
 * The tab **Behaviours** of the interface: *A behaviour of bricks* from the classic

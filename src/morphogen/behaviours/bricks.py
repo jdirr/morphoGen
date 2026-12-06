@@ -10,9 +10,10 @@ proportional to the strain rate. A mechanism has a criterion (:class:`Mises`,
 :class:`Hill`, :class:`DruckerPrager`), an initial size ``yield_stress`` (R0), isotropic
 terms (:class:`Linear`, :class:`Voce`, :class:`Power`, :class:`Table`), kinematic terms
 (:class:`Prager`, :class:`ArmstrongFrederick`, :class:`OhnoWang`,
-:class:`BurletCailletaud`, with an optional static recovery, and :class:`NonlinearPhi`)
-and a flow (:class:`Plastic`, :class:`Norton`, :class:`Garofalo`, :class:`DoubleNorton`,
-:class:`NortonExp`, :class:`StrainHardening`, :class:`ModifiedVisco`)::
+:class:`BurletCailletaud`, with an optional static recovery, and
+:class:`EvolvingRecovery`) and a flow (:class:`Plastic`, :class:`Norton`, :class:`Garofalo`,
+:class:`DoubleNorton`, :class:`NortonExp`, :class:`StrainHardening`,
+:class:`DragHardening`)::
 
     f = J(sigma - X) - R0 - R(p),    deps_p = dp n,    n = df/dsigma,
     dp/dt = phi(f)   (viscous flows),   f = 0 while it flows (plasticity).
@@ -23,12 +24,6 @@ criteria (2M2C). Every assembly is integrated by the same compiled kernels
 (:mod:`morphogen.behaviours.engine`), at the points of every solver and at material
 points; the rheological formulas of :mod:`morphogen.behaviours.rheology` (springs,
 dashpots and sliders in series and in parallel) compile into these bricks.
-
-The bricks and their parameters follow the conventions of Z-mat, the material library of
-Z-set (*Z-set Materials manual*, version 9.1, 2020: its ``gen_evp`` behaviour, its
-criteria, flows, isotropic and kinematic hardenings), which
-:mod:`morphogen.homogenization.zmat` reads and writes: :data:`ZMAT` gives the name of each
-brick there.
 
 Units: stresses in those of the moduli, times in those of the paths. The parameters of
 the Kelvin units and of the dashpots (a modulus, a viscosity) are those of the
@@ -134,8 +129,8 @@ class Anisotropic:
 class ShearBulk:
     """Isotropic elasticity by its shear and bulk moduli, ``sigma = 2 G e + K tr(eps) 1``
     (``e`` the deviator of the strain), one of which may be zero: a spring of the deviator
-    alone or of the volume alone, the branches of a generalized Maxwell model (Z-mat's
-    ``linear_viscoelastic``: one per term of its Prony series)."""
+    alone or of the volume alone: the branches of a generalized Maxwell model, one per term
+    of its Prony series (:func:`morphogen.behaviours.rheology.prony`)."""
 
     shear: float
     bulk: float
@@ -206,8 +201,8 @@ class Mises:
 @dataclass(frozen=True)
 class Hill:
     """Hill's criterion ``sqrt(3/2 s : M : s)`` of the deviator ``s`` of ``sigma - X``, ``M``
-    diagonal with the coefficients of the components (those of Z-set's ``hill1`` ...
-    ``hill6``: 11, 22, 33, 12, 23, 31); von Mises when they are all 1."""
+    diagonal with the coefficients of the components 11, 22, 33, 12, 23, 31; von Mises
+    when they are all 1."""
 
     h11: float = 1.0
     h22: float = 1.0
@@ -298,8 +293,8 @@ class Norton:
 @dataclass(frozen=True)
 class Garofalo:
     """The hyperbolic sine flow of Garofalo (1963), ``dp/dt = rate sinh((<f> / K)^q)^n``:
-    Norton's at low stresses, exponential at high ones (Z-mat's ``hyperbolic``: ``eps0``,
-    ``K``, its ``n`` the inner exponent ``q`` and its ``m`` the outer one ``n``)."""
+    Norton's at low stresses, exponential at high ones; with the exponent ``q`` of the
+    stress, the law of Sellars & Tegart (1972) for ``n = 1``."""
 
     K: float
     n: float = 1.0
@@ -379,7 +374,7 @@ class NortonExp:
 @dataclass(frozen=True)
 class StrainHardening:
     """A creep flow that hardens with the strain, ``dp/dt = <f / K>^n (p + v0)^m`` (``m <
-    0``: primary creep; Z-mat's ``strain_hardening``)."""
+    0``: primary creep)."""
 
     K: float
     n: float
@@ -404,10 +399,11 @@ class StrainHardening:
 
 
 @dataclass(frozen=True)
-class ModifiedVisco:
-    """Norton's exponential flow with a viscosity that hardens or softens with the strain,
-    ``dp/dt = <f / K>^n exp(alpha <f / K>^(n + 1))``, ``K = K0 + Q (1 - exp(-b p))`` (Z-mat's
-    ``modified_visco``; its ``norton_hardening`` for ``alpha = 0``)."""
+class DragHardening:
+    """The exponential flow of :class:`NortonExp` with a drag stress that hardens (or
+    softens) with the strain, ``dp/dt = <f / K>^n exp(alpha <f / K>^(n + 1))``, ``K = K0 + Q
+    (1 - exp(-b p))`` (Lemaitre & Chaboche 1990: the isotropic hardening of the viscous
+    stress); Norton's flow of a hardening drag stress for ``alpha = 0``."""
 
     K0: float
     Q: float
@@ -417,13 +413,13 @@ class ModifiedVisco:
 
     PARAMS = ("K0", "Q", "b", "n", "alpha")
     SYMBOLS: ClassVar[dict] = {"K0": "K0", "Q": "QK", "b": "bK", "n": "n", "alpha": "alpha_v"}
-    CODE = eng.MODIFIED_VISCO
-    KEY = "modified_visco"
+    CODE = eng.DRAG_HARDENING
+    KEY = "drag_hardening"
 
     def __post_init__(self):
         if not (self.K0 > 0 and self.K0 + self.Q > 0 and self.b >= 0 and self.n > 0
                 and self.alpha >= 0):  # fmt: skip
-            raise ValueError("modified_visco: K0 > 0, K0 + Q > 0, b >= 0, n > 0, alpha >= 0")
+            raise ValueError("drag_hardening: K0 > 0, K0 + Q > 0, b >= 0, n > 0, alpha >= 0")
 
     def slots(self) -> list[float]:
         return [self.K0, self.Q, self.b, self.n, self.alpha, 0.0]
@@ -434,7 +430,7 @@ class ModifiedVisco:
 
 
 FLOWS = {f.KEY: f for f in (Plastic, Norton, Garofalo, DoubleNorton, NortonExp, StrainHardening,
-                            ModifiedVisco)}  # fmt: skip
+                            DragHardening)}  # fmt: skip
 
 
 # -- isotropic hardening -----------------------------------------------------------------
@@ -504,8 +500,8 @@ class Power:
 @dataclass(frozen=True)
 class Table:
     """A tabulated hardening: points ``(p, R)``, increasing in ``p`` from ``p = 0``, joined
-    by straight lines, and constant after the last one (it saturates, as the tables of
-    Z-set: ``by_point``, ``iso_table``)."""
+    by straight lines, and constant after the last one (it saturates: the hardening
+    measured, not extrapolated)."""
 
     points: tuple
 
@@ -534,9 +530,9 @@ ISOTROPIC = {t.KEY: t for t in (Linear, Voce, Power, Table)}
 class ArmstrongFrederick:
     """A backstress of Armstrong & Frederick (1966), ``dX = 2/3 C deps_p - D X dp``, saturating
     at ``C / D`` in tension; with a static recovery ``- C (J(X) / M)^m X / J(X) dt`` when
-    ``M > 0`` (Chaboche 1989; Z-mat's ``*kinematic nonlinear`` with ``M`` and ``m``: the
-    rate of its strain-like variable ``alpha``, ``X = 2/3 C alpha``, is ``3/2 (J(X) /
-    M)^m X / J(X)``)."""
+    ``M > 0`` (Chaboche 1989: the backstrain ``alpha``, ``X = 2/3 C alpha``, recovers at
+    the rate ``3/2 (J(X) / M)^m X / J(X)``; his ``beta J(X)^(m - 1) X`` with ``beta = C /
+    M^m``)."""
 
     C: float
     D: float
@@ -617,57 +613,32 @@ class BurletCailletaud:
 
 
 @dataclass(frozen=True)
-class NonlinearPhi:
+class EvolvingRecovery:
     """A backstress of Armstrong & Frederick whose dynamic recovery changes with the
-    cumulated strain, ``dX = 2/3 C deps_p - phi(p) D X dp``, ``phi(p) = phim + (1 - phim)
-    exp(-omega p)``: from ``D`` to ``phim D`` at the rate ``omega`` (cyclic hardening or
-    softening of the backstress; Z-mat's ``nonlinear_phi``, Chaboche 2008)."""
+    cumulated strain, ``dX = 2/3 C deps_p - phi(p) D X dp``, ``phi(p) = phi_inf + (1 -
+    phi_inf) exp(-omega p)``: from ``D`` to ``phi_inf D`` at the rate ``omega`` (the cyclic
+    hardening or softening of the backstress, Chaboche 1989, 2008)."""
 
     C: float
     D: float
-    phim: float
+    phi_inf: float
     omega: float
 
-    PARAMS = ("C", "D", "phim", "omega")
-    SYMBOLS: ClassVar[dict] = {"C": "C", "D": "D", "phim": "phim", "omega": "omega"}
-    CODE = eng.NONLINEAR_PHI
-    KEY = "nonlinear_phi"
+    PARAMS = ("C", "D", "phi_inf", "omega")
+    SYMBOLS: ClassVar[dict] = {"C": "C", "D": "D", "phi_inf": "phi_inf", "omega": "omega"}
+    CODE = eng.EVOLVING_RECOVERY
+    KEY = "evolving_recovery"
 
     def __post_init__(self):
-        if not (self.C >= 0 and self.D >= 0 and self.phim >= 0 and self.omega >= 0):
-            raise ValueError("nonlinear_phi: C, D, phim and omega non-negative")
+        if not (self.C >= 0 and self.D >= 0 and self.phi_inf >= 0 and self.omega >= 0):
+            raise ValueError("evolving_recovery: C, D, phi_inf and omega non-negative")
 
     def slots(self) -> list[float]:
-        return [self.C, self.D, self.phim, self.omega, 0.0, 1.0]
+        return [self.C, self.D, self.phi_inf, self.omega, 0.0, 1.0]
 
 
 KINEMATIC = {k.KEY: k for k in (Prager, ArmstrongFrederick, OhnoWang, BurletCailletaud,
-                                NonlinearPhi)}  # fmt: skip
-
-#: The bricks in the ``gen_evp`` behaviour of Z-mat (*Z-set Materials manual*, 9.1): the
-#: keyword of each, or ``None`` when gen_evp has none (:mod:`morphogen.homogenization.zmat`)
-ZMAT = {
-    "mises": "*criterion mises",
-    "hill": "*criterion hill",
-    "drucker_prager": "*criterion linear_drucker_prager",
-    "plastic": "*flow plasticity",
-    "norton": "*flow norton",
-    "garofalo": "*flow hyperbolic",
-    "double_norton": "*flow double_norton",
-    "norton_exp": "*flow norton_exp",
-    "strain_hardening": "*flow strain_hardening",
-    "modified_visco": "*flow modified_visco",
-    "linear": "*isotropic linear",
-    "voce": "*isotropic nonlinear",
-    "power": "*isotropic power_law",
-    "table": "*isotropic by_point",
-    "prager": "*kinematic linear",
-    "armstrong_frederick": "*kinematic nonlinear",
-    "ohno_wang": None,
-    "burlet_cailletaud": "*kinematic nonlinear_evrad",
-    "nonlinear_phi": "*kinematic nonlinear_phi",
-}
-
+                                EvolvingRecovery)}  # fmt: skip
 
 # -- mechanisms, units and branches -------------------------------------------------------
 
@@ -1282,9 +1253,9 @@ def _mechanism_text(m: Mechanism) -> str:
             text += f"; X: Armstrong-Frederick C = {t.C:.6g}, D = {t.D:.6g}"
         elif isinstance(t, OhnoWang):
             text += f"; X: Ohno-Wang C = {t.C:.6g}, D = {t.D:.6g}, m = {t.m:.4g}"
-        elif isinstance(t, NonlinearPhi):
-            text += (f"; X: nonlinear_phi C = {t.C:.6g}, D = {t.D:.6g}, phim = {t.phim:.4g}, "
-                     f"omega = {t.omega:.4g}")  # fmt: skip
+        elif isinstance(t, EvolvingRecovery):
+            text += (f"; X: evolving recovery C = {t.C:.6g}, D = {t.D:.6g}, phi_inf = "
+                     f"{t.phi_inf:.4g}, omega = {t.omega:.4g}")  # fmt: skip
         else:
             text += f"; X: Burlet-Cailletaud C = {t.C:.6g}, D = {t.D:.6g}, eta = {t.eta:.4g}"
         if getattr(t, "M", 0.0) > 0:
@@ -1304,7 +1275,7 @@ def _mechanism_text(m: Mechanism) -> str:
     elif isinstance(flow, DoubleNorton):
         text += (f"; dp/dt = <f / {flow.K1:.6g}>^{flow.n1:.4g} + <f / {flow.K2:.6g}>^"
                  f"{flow.n2:.4g}")  # fmt: skip
-    elif isinstance(flow, ModifiedVisco):
+    elif isinstance(flow, DragHardening):
         k = f"K(p) = {flow.K0:.6g} + {flow.Q:.6g} (1 - exp(-{flow.b:.4g} p))"
         rate = f"<f/K>^{flow.n:.4g}"
         if flow.alpha:

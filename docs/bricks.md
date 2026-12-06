@@ -5,7 +5,7 @@ elasticity, inelastic mechanisms (a yield criterion, an initial yield stress, is
 and kinematic hardening terms, a flow rule), Kelvin units and dashpots. These are the
 bricks of the books of Lemaitre & Chaboche (*Mechanics of Solid Materials*, 1990) and of
 Besson, Cailletaud, Chaboche, Forest & Blétry (*Non-Linear Mechanics of Materials*,
-2010), and of the `gen_evp` behaviour of Z-set. The package `morphogen.behaviours`
+2010). The package `morphogen.behaviours`
 assembles them (in Python, in a configuration or as a rheological formula of springs,
 dashpots and sliders), runs the tests of a material point on them, identifies their
 parameters on measured curves, and searches the bricks themselves: the assembly that
@@ -16,7 +16,7 @@ elements, where a behaviour of bricks is a material like any other
 (`Material(bricks=...)`).
 
 Two tutorials follow a study through: [a steel, from its tests to its
-bricks](tutorial_steel.md) (plasticity, cycles, Z-set) and [a resin that
+bricks](tutorial_steel.md) (plasticity, cycles) and [a resin that
 creeps](tutorial_resin.md) (springs and dashpots); the [theory notes](theory.md) (§206)
 give the equations and how they were checked.
 
@@ -27,44 +27,43 @@ elasticity in series with mechanisms and Kelvin units, and dashpots alone. A mec
 flows when its criterion of `sigma - X` exceeds its size `R0 + R(p)`, `p` its cumulated
 inelastic strain and `X` the sum of its backstresses.
 
-| Kind | Brick | Parameters | In Z-mat's `gen_evp` | What it does |
-|---|---|---|---|---|
-| elasticity | `Isotropic` | `young`, `poisson` | `**elasticity isotropic` | isotropic elasticity |
-| | `Cubic` | `c11`, `c12`, `c44` | `**elasticity cubic` | cubic elasticity in the axes of the sample |
-| | `Anisotropic` | a 6 × 6 stiffness | `**elasticity anisotropic` | any elasticity (Voigt order 11, 22, 33, 23, 31, 12) |
-| | `ShearBulk` | `shear`, `bulk` | the branches of `***behavior linear_viscoelastic` | isotropic elasticity by its shear and bulk moduli, either of which may be zero |
-| criterion | `mises` | | `*criterion mises` | von Mises, `J(sigma - X) = sqrt(3/2 s : s)` |
-| | `hill` | `h11`, `h22`, `h33`, `h12`, `h23`, `h31` | `*criterion hill` (`hill1` ... `hill6`) | Hill's quadratic anisotropy |
-| | `drucker_prager` | `alpha`, `dilatancy` | `*criterion linear_drucker_prager` (`K 1`) | the yield stress falls with the mean stress, the flow dilates |
-| flow | `plastic` | | `*flow plasticity` | rate-independent: the criterion stays at its size while it flows |
-| | `norton` | `K`, `n` | `*flow norton` | `dp/dt = <f/K>^n` |
-| | `garofalo` | `K`, `n`, `rate`, `q` | `*flow hyperbolic`, `sellars_tegart` | a hyperbolic sine: Norton's at low stresses, exponential at high ones |
-| | `double_norton` | `K1`, `n1`, `K2`, `n2` | `*flow double_norton`, `flow_sum` | two Norton flows side by side: two regimes of creep |
-| | `norton_exp` | `K`, `n`, `alpha` | `*flow norton_exp` | Norton's times an exponential of the stress (Lemaitre & Chaboche) |
-| | `strain_hardening` | `K`, `n`, `m`, `v0` | `*flow strain_hardening` | a creep flow that slows down (or speeds up) with the strain |
-| | `modified_visco` | `K0`, `Q`, `b`, `n`, `alpha` | `*flow modified_visco`, `norton_hardening` | `norton_exp` with a viscosity `K = K0 + Q (1 - exp(-b p))` that hardens or softens |
-| isotropic hardening | `linear` | `H` | `*isotropic linear` | `R = H p` |
-| | `voce` | `Q`, `b` | `*isotropic nonlinear` | `R = Q (1 - exp(-b p))`, saturating (`Q < 0`: softening) |
-| | `power` | `K`, `n`, `e0` | `*isotropic power_law` | Swift's `R = K ((e0 + p)^n - e0^n)` (Ludwik's for a small `e0`) |
-| | `table` | `points` | `*isotropic by_point`, `linear_pp` | points `(p, R)` joined by straight lines, constant after the last one |
-| kinematic hardening | `prager` | `C` | `*kinematic linear` | linear, `dX = 2/3 C deps_p` |
-| | `armstrong_frederick` | `C`, `D` (`M`, `m`) | `*kinematic nonlinear` | saturating at `C/D`: `dX = 2/3 C deps_p - D X dp`, with a static recovery `- C (J(X)/M)^m X/J(X) dt` when `M > 0` |
-| | `ohno_wang` | `C`, `D`, `m` | | a recovery that grows as a power of the backstress: less ratcheting |
-| | `burlet_cailletaud` | `C`, `D`, `eta` | `*kinematic nonlinear_evrad` | a recovery along the normal (Armstrong–Frederick's for `eta = 1`) |
-| | `nonlinear_phi` | `C`, `D`, `phim`, `omega` | `*kinematic nonlinear_phi` | a recovery `phi(p) D X dp` that goes from `D` to `phim D` at the rate `omega` |
-| other | `slider(sy)` | `sy` | | in a formula: a mechanism of yield stress `sy` |
-| | `kelvin` | `young`, `viscosity` | `***behavior linear_viscoelastic` | a spring and a dashpot side by side, in series in a chain: a delayed strain |
-| | `dashpot` | `viscosity` | | in series: a linear viscous flow (Maxwell's); alone, a viscous branch |
+| Kind | Brick | Parameters | What it does |
+|---|---|---|---|
+| elasticity | `Isotropic` | `young`, `poisson` | isotropic elasticity |
+| | `Cubic` | `c11`, `c12`, `c44` | cubic elasticity in the axes of the sample |
+| | `Anisotropic` | a 6 × 6 stiffness | any elasticity (Voigt order 11, 22, 33, 23, 31, 12) |
+| | `ShearBulk` | `shear`, `bulk` | isotropic elasticity by its shear and bulk moduli, either of which may be zero (the branches of a generalized Maxwell model) |
+| criterion | `mises` | | von Mises, `J(sigma - X) = sqrt(3/2 s : s)` |
+| | `hill` | `h11`, `h22`, `h33`, `h12`, `h23`, `h31` | Hill's quadratic anisotropy |
+| | `drucker_prager` | `alpha`, `dilatancy` | the yield stress falls with the mean stress, the flow dilates |
+| flow | `plastic` | | rate-independent: the criterion stays at its size while it flows |
+| | `norton` | `K`, `n` | `dp/dt = <f/K>^n` |
+| | `garofalo` | `K`, `n`, `rate`, `q` | a hyperbolic sine: Norton's at low stresses, exponential at high ones (Sellars & Tegart's for `n = 1`) |
+| | `double_norton` | `K1`, `n1`, `K2`, `n2` | two Norton flows side by side: two regimes of creep |
+| | `norton_exp` | `K`, `n`, `alpha` | Norton's times an exponential of the stress (Lemaitre & Chaboche) |
+| | `strain_hardening` | `K`, `n`, `m`, `v0` | a creep flow that slows down (or speeds up) with the strain |
+| | `drag_hardening` | `K0`, `Q`, `b`, `n`, `alpha` | `norton_exp` with a drag stress `K = K0 + Q (1 - exp(-b p))` that hardens or softens |
+| isotropic hardening | `linear` | `H` | `R = H p` |
+| | `voce` | `Q`, `b` | `R = Q (1 - exp(-b p))`, saturating (`Q < 0`: softening) |
+| | `power` | `K`, `n`, `e0` | Swift's `R = K ((e0 + p)^n - e0^n)` (Ludwik's for a small `e0`) |
+| | `table` | `points` | points `(p, R)` joined by straight lines, constant after the last one |
+| kinematic hardening | `prager` | `C` | linear, `dX = 2/3 C deps_p` |
+| | `armstrong_frederick` | `C`, `D` (`M`, `m`) | saturating at `C/D`: `dX = 2/3 C deps_p - D X dp`, with a static recovery `- C (J(X)/M)^m X/J(X) dt` when `M > 0` |
+| | `ohno_wang` | `C`, `D`, `m` | a recovery that grows as a power of the backstress: less ratcheting |
+| | `burlet_cailletaud` | `C`, `D`, `eta` | a recovery along the normal (Armstrong–Frederick's for `eta = 1`) |
+| | `evolving_recovery` | `C`, `D`, `phi_inf`, `omega` | a recovery `phi(p) D X dp` that goes from `D` to `phi_inf D` at the rate `omega`: the cyclic hardening or softening of the backstress |
+| other | `slider(sy)` | `sy` | in a formula: a mechanism of yield stress `sy` |
+| | `kelvin` | `young`, `viscosity` | a spring and a dashpot side by side, in series in a chain: a delayed strain |
+| | `dashpot` | `viscosity` | in series: a linear viscous flow (Maxwell's); alone, a viscous branch |
 
 The isotropic terms of a mechanism add up, and so do its backstresses; a chain takes
 several mechanisms (two-mechanism models) and Kelvin units; a thermal `expansion`
 strains the behaviour under a change of temperature. `morphogen.behaviours.bricks` lists
-them in its tables (`CRITERIA`, `FLOWS`, `ISOTROPIC`, `KINEMATIC`, and `ZMAT` for their
-names in Z-mat), the tool *Catalogue of the bricks* of the interface shows them with
-their equations and their keywords in Z-mat. The bricks, their parameters and their
-conventions (the static recovery, the tables that saturate) are those of the *Z-set
-Materials manual* (version 9.1, 2020), so that a behaviour goes to Z-set and comes back
-unchanged (see [Z-mat](zmat.md)).
+them in its tables (`CRITERIA`, `FLOWS`, `ISOTROPIC`, `KINEMATIC`), the tool *Catalogue
+of the bricks* of the interface shows them with their equations. The static recovery of
+a backstress is that of its backstrain `alpha = 3/2 X / C` (Chaboche 1989), so that `M`
+is a stress whatever `C`; a table saturates after its last point, the hardening
+measured and not extrapolated.
 
 ## Assembling a behaviour
 
@@ -164,8 +163,8 @@ least-squares sense: the gaps relative to the largest measure of each test, each
 counted by its weight whatever its number of points. The trust-region method of SciPy
 works on the logarithms of the positive parameters (within `span` decades of their
 start, or between `bounds`); its Jacobian by finite differences evaluates the perturbed
-sets of parameters together, in parallel. Z-set's other optimizers of identification
-are there too: `method="nelder_mead"` (the simplex, without derivatives) and
+sets of parameters together, in parallel. Two other optimizers are there:
+`method="nelder_mead"` (the simplex, without derivatives) and
 `method="evolution"` (a differential evolution over the box of the bounds, a global
 search that escapes the local minima, then polished by the trust region). The result
 tells how well each parameter is known:
@@ -250,50 +249,39 @@ print(point.stress[-1, 0], point.plastic[-1])
 The tab **Mechanics** of the interface takes a behaviour of bricks of the workspace in
 *Material point* and *Loading path of a morphology* (the behaviour of a phase).
 
-## Z-set, the command line and the interface
+## Prony series
 
-The material files of Z-mat whose `gen_evp` behaviour the bricks cover (an elasticity,
-potentials of a criterion, a flow and hardening terms) are read as behaviours of bricks,
-and every behaviour of bricks of one chain is written as one; the `linear_viscoelastic`
-behaviours (Prony series) are the generalized Maxwell models of springs and dashpots, and
-the networks of springs and dashpots are written as them ([Z-mat material files](zmat.md)):
-
-```python
-from morphogen.homogenization import zmat
-
-zmat.write_zmat(steel, "chaboche.mat", title="a viscoplastic steel")
-law, reason = zmat.zmat_bricks(zmat.read_zmat("chaboche.mat")[0])
-print(law.parameters() == chaboche.parameters(), reason)
-```
-
-The tests go to Z-set's simulator (`zmat.zset_simulation`: a `****simulate` input) and
-an identification to its optimizer: the material file with a variable `?R0`... in place
-of each free parameter, the tests, the measures and `optimize.inp`, for `Zrun -o
-optimize`:
+A network of springs and dashpots on isotropic elasticities is a linear viscoelastic
+behaviour: its relaxation functions in shear and in bulk are sums of exponentials,
+`G(t) = G_inf + sum_i G_i exp(-t / tau_i)`, which `rheology.prony` computes exactly (the
+zeros of the compliance of each chain, Park & Schapery 1999). The series is the
+generalized Maxwell model of bricks, a branch per term, which responds as the network:
 
 ```python
-written = zmat.zset_identification(start, [measured], "zset", free=["R0", "Q1", "b1"])
-print(written["template"].read_text())
+series = rheology.prony(burgers)
+print(series.shear_inf, series.shear)  # 0: a fluid, its terms (G_i, tau_i)
+maxwell = series.behaviour("Burgers as a generalized Maxwell model")
+print(len(maxwell.branches), series.relaxation([0.0, 1e3, 1e5]))
 ```
 
-`morphogen behaviour` does the same from the command line, on a configuration, a
-material file of Z-mat or a formula:
+## The command line and the interface
+
+`morphogen behaviour` does from the command line what the package does, on a
+configuration or a formula:
 
 ```bash
 morphogen behaviour show "spring(200e3) - (slider(250) | spring(2e3))"
 morphogen behaviour run law.yaml --test tension:strain=0.05,rate=1e-3 --test creep:stress=300,duration=1e4 -o out
-morphogen behaviour fit law.yaml tension.csv cycles.csv --free R0,Q1,b1 -o fit --zset fit/zset
+morphogen behaviour fit law.yaml tension.csv cycles.csv --free R0,Q1,b1 -o fit
 morphogen behaviour fit law.yaml creep.csv --method evolution -o global
 morphogen behaviour discover tension.csv cycles.csv --moves plasticity,voce,armstrong_frederick -o found
-morphogen behaviour export found/law.yaml -o law.mat
+morphogen behaviour export found/law.yaml -o law.svg
 ```
 
-`export` writes a configuration (`.yaml`, `.json`), the drawing of the network
-(`.svg`), a material file of Z-mat (`.mat`) or the source of an MFront behaviour
-(`.mfront`). In the interface, the tab **Behaviours** of the section *Materials &
+`export` writes a configuration (`.yaml`, `.json`) or the drawing of the network
+(`.svg`). In the interface, the tab **Behaviours** of the section *Materials &
 behaviours* has the *Catalogue of the bricks*, *A behaviour of bricks* (from a classic
-behaviour, a formula, bricks, a material file of Z-mat or a behaviour of the workspace,
-with its network and its responses to tests) and *Identification on curves* (the
-parameters, by one of the three optimizers, or the bricks, on data files, columns pasted
-or demonstrations; and a project for Z-set's optimizer); the behaviours they make stay in
-the workspace for the other tools.
+behaviour, a formula, bricks or a behaviour of the workspace, with its network and its
+responses to tests) and *Identification on curves* (the parameters, by one of the three
+optimizers, or the bricks, on data files, columns pasted or demonstrations); the
+behaviours they make stay in the workspace for the other tools.

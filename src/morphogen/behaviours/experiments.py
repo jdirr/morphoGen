@@ -215,15 +215,13 @@ class Experiment:
                  substeps: int | None = None) -> Experiment:  # fmt: skip
         """A test from a data file (CSV, or columns separated by blanks or semicolons, a
         header line naming them: ``time``, ``strain``, ``stress``, ``temperature``, and
-        their usual aliases; the outputs of Z-set's simulator, ``# time eto11 sig11``,
-        their shears ``eto12``... those of the tensor, doubled into engineering shears).
-        The strain drives the test (the stress measured) when both are there, unless
-        ``control="stress"`` or ``kind="creep"``; without times, the strain is followed at
-        the ``rate`` (a tensile curve). ``scale_strain`` and ``scale_stress`` convert the
-        columns (0.01 for strains in percent)."""
+        their usual aliases). The strain drives the test (the stress measured) when both
+        are there, unless ``control="stress"`` or ``kind="creep"``; without times, the
+        strain is followed at the ``rate`` (a tensile curve). ``scale_strain`` and
+        ``scale_stress`` convert the columns (0.01 for strains in percent)."""
         path = Path(path)
         columns = read_columns(path)
-        found = {k: _column(columns, k, component) for k in _COLUMNS}
+        found = {k: _column(columns, k) for k in _COLUMNS}
         strain, stress, time = found["strain"], found["stress"], found["time"]
         if strain is not None:
             strain = strain * float(scale_strain)
@@ -303,8 +301,7 @@ def read_columns(path) -> dict[str, np.ndarray]:
     """The columns of a data file by their names (lower case), the rows that are not
     numbers left out; separated by commas, semicolons, tabs or blanks."""
     text = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
-    lines = [line.strip() for line in text if line.strip()]
-    rows = [line for line in lines if not line.startswith("#")]
+    rows = [line.strip() for line in text if line.strip() and not line.lstrip().startswith("#")]
     if not rows:
         raise ValueError(f"{Path(path).name}: an empty file")
     sep = next((s for s in (",", ";", "\t") if s in rows[0]), None)
@@ -314,16 +311,10 @@ def read_columns(path) -> dict[str, np.ndarray]:
 
     header = split(rows[0])
     numeric = all(_is_number(c) for c in header)
-    body = rows if numeric else rows[1:]
-    if numeric:  # a header in a comment before the numbers (Z-set: "# time eto11 sig11")
-        before = lines[: lines.index(rows[0])]
-        named = split(before[-1].lstrip("#")) if before else []
-        if len(named) == len(header) and not any(_is_number(c) for c in named):
-            header, numeric = named, False
     names = ([f"c{i}" for i in range(len(header))] if numeric
              else [h.lower().split("(")[0].split("[")[0].strip() for h in header])  # fmt: skip
     data = []
-    for line in body:
+    for line in rows if numeric else rows[1:]:
         cells = split(line)
         if len(cells) >= len(names) and all(_is_number(c) for c in cells[: len(names)]):
             data.append([float(c) for c in cells[: len(names)]])
@@ -343,14 +334,7 @@ def _is_number(text: str) -> bool:
     return True
 
 
-def _column(columns: dict, kind: str, component: str = "11"):
-    """A column of a data file by its aliases; those of Z-set's outputs for the strain and
-    the stress of ``component`` first (``eto12`` and ``sig12``: the shear of Z-set's
-    strain, the component of the tensor, is doubled into the engineering shear)."""
-    own = {"strain": f"eto{component}", "stress": f"sig{component}"}.get(kind)
-    if own in columns:
-        factor = 2.0 if kind == "strain" and component in ("23", "31", "12") else 1.0
-        return factor * np.asarray(columns[own], dtype=float)
+def _column(columns: dict, kind: str):
     for alias in _COLUMNS[kind]:
         if alias in columns:
             return np.asarray(columns[alias], dtype=float)
