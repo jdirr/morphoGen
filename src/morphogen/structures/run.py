@@ -25,6 +25,7 @@ Example (a bracket of 316L steel made of a gyroid sheet at 30 % of solid)::
       directory: out/bracket
       fields: [vtu]                    # vtu, xdmf
       solvers: [abaqus, calculix, code_aster]
+      run: [calculix]                  # solved by CalculiX too, its results for ParaView
 
 ``part`` may also describe a simple part, written as ``part.step`` in the output
 directory (:func:`morphogen.io.cad.shape_step`): ``{box: {size: [120, 30, 20]}, holes:
@@ -41,6 +42,12 @@ reactions and resultants, the extreme displacement and stress, the compliance, t
 stresses of the architecture, the files), the fields (``structure.vtu``,
 ``structure.xdmf``), the inputs of the solvers (``structure_abaqus.inp``,
 ``structure_calculix.inp``, ``code_aster/``) and the filled part (``filled.stl``...).
+``run: [calculix]`` solves the analysis with CalculiX in ``calculix/``
+(:func:`~morphogen.structures.exports.solve_with_calculix`: ``structure.inp``, its
+results ``structure.frd`` and ``structure.dat``, ``structure.vtu`` and ``structure.pvd``
+for ParaView and the script ``structure_paraview.py`` that shows them), and
+``structure.json`` gives its largest displacement and von Mises stress, its reactions and
+their differences with those of morphoGen (``calculix``).
 """
 
 from __future__ import annotations
@@ -65,7 +72,9 @@ ARCHITECTURE = {"model", "volume_fraction", "solid", "materials", "units", "cell
 SOLVER = {"method", "tolerance"}
 LOCAL = {"points", "candidates", "strength"}
 FILL = {"model", "shell", "resolution", "formats"}
-OUTPUTS = {"directory", "fields", "solvers", "name"}
+OUTPUTS = {"directory", "fields", "solvers", "name", "run"}
+#: The solvers that a configuration runs on its analysis
+RUNS = ("calculix",)
 #: The formats of the filled part
 FILL_FORMATS = ("stl", "3mf", "step", "3dm")
 
@@ -91,6 +100,7 @@ class StructureConfig:
     solvers: list
     name: str
     base: Path
+    run: list = field(default_factory=list)
     source: dict = field(default_factory=dict)
 
 
@@ -252,13 +262,18 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     for s in solvers:
         if s not in SOLVERS:
             raise ConfigError(f"outputs.solvers: among {', '.join(SOLVERS)}, got {s!r}")
+    runs = out.get("run", []) or []
+    runs = [runs] if isinstance(runs, str) else list(runs)
+    for r in runs:
+        if r not in RUNS:
+            raise ConfigError(f"outputs.run: among {', '.join(RUNS)}, got {r!r}")
     return StructureConfig(part=part, unit=unit, file_unit=file_unit,
                            angle=float(sec.get("angle", 40.0)), mesh=mesh, material=material,
                            materials=materials, conditions=conditions, solver=solver,
                            local=local, fill=fill, integration=integration,
                            directory=directory, fields=fields, solvers=solvers,
                            name=str(out.get("name", "structure")), base=base,
-                           source=data)  # fmt: skip
+                           source=data, run=runs)  # fmt: skip
 
 
 def _check_material(spec: dict, where: str) -> None:
@@ -321,10 +336,21 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
     directory."""
     from morphogen import __version__
     from morphogen.io.cad import mesh_cad, read_cad, shape_step
-    from morphogen.structures.exports import write_abaqus, write_code_aster, write_fields
+    from morphogen.structures.exports import (
+        solve_with_calculix,
+        write_abaqus,
+        write_code_aster,
+        write_fields,
+    )
     from morphogen.structures.problem import StructuralProblem
 
     say = log or (lambda *args: None)
+    if "calculix" in cfg.run:
+        from morphogen.io.calculix import ccx_executable
+
+        if ccx_executable() is None:
+            raise RuntimeError("outputs.run: CalculiX not found (ccx on the PATH, or the "
+                               "variable MORPHOGEN_CCX)")  # fmt: skip
     t0 = time.perf_counter()
     outdir = cfg.directory
     outdir.mkdir(parents=True, exist_ok=True)
@@ -379,6 +405,11 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         "conditions": [c.to_dict() for c in problem.conditions],
         "results": result.summary(),
     }
+    if "calculix" in cfg.run:
+        say("solving with CalculiX")
+        check = solve_with_calculix(result, outdir / "calculix", name=cfg.name)
+        summary["calculix"] = check.summary()
+        files["calculix_run"] = {k: str(v) for k, v in check.files.items()}
     if cfg.fill is not None:
         infill = cfg.fill.get("model")
         if infill is None:
@@ -404,6 +435,7 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
 
 __all__ = [
     "FILL_FORMATS",
+    "RUNS",
     "StructureConfig",
     "fill_part",
     "load_structure_config",

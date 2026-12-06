@@ -163,7 +163,7 @@ STAGES: tuple[Stage, ...] = (
            "structure", "printability", "laser", "radioss"), "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files",
-          ("export", "amitex", "code-aster", "openfoam", "cad"), "share"),
+          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad"), "share"),
     Stage("studies", "Run studies and gather their results",
           "split runs and job arrays, their status and merge, RVE scaling laws, databases "
           "of results and Ashby charts", ("submit", "status", "merge", "fit", "db", "ashby")),

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.7 |
+| Version | 2.8 |
 | Date | 2026-12-06 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -191,6 +191,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E26 | Surfaces of directional properties written for ParaView (VTP, VTU, PLY) | S | Done |
 | FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
 | FR-E28 | The periodic equations of the cell of an oblique lattice for Abaqus and CalculiX (a reference node per period, the dual basis for stresses) and the table of the links of its nodes | S | Done |
+| FR-E29 | The open-source chain of a structural analysis: the part meshed by Gmsh, solved by CalculiX, its results read and turned into the files of ParaView with the script that draws it in bands of stress and animates it, CalculiX checked against morphoGen on the same mesh | S | Done |
 
 ### 4.4 Interfaces, parallel runs and results
 
@@ -471,6 +472,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.5 | 2026-12-06 | Behaviours assembled from elementary bricks and their identification on tests, the map of the program and the interface by the stages of a study (FR-H70, FR-I15) |
 | 2.6 | 2026-12-06 | The periodic element of a cell of any shape, its couplings and its hypotheses of the plane, periodic meshes of any lattice and their multi-point constraints for other codes (FR-H71, FR-H72, FR-E28, FR-I16) |
 | 2.7 | 2026-12-06 | The whole cells of power diagrams of any lattice of space and their tetrahedral meshes, linked node to node (FR-H72 extended) |
+| 2.8 | 2026-12-06 | The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (FR-E29) |
 
 ## 14. References
 

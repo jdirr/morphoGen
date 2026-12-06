@@ -252,8 +252,9 @@ def abaqus_anisotropic(stiffness) -> list[float]:
 
 
 def _numbers(values, per_line: int = 8) -> str:
-    """Data lines of at most ``per_line`` numbers, as Abaqus reads them."""
-    text = [f"{float(v):.15g}" for v in values]
+    """Data lines of at most ``per_line`` numbers, as Abaqus reads them (13 significant
+    digits: Abaqus and CalculiX read a number in 20 characters at most)."""
+    text = [f"{float(v):.13g}" for v in values]
     return "".join(", ".join(text[k : k + per_line]) + "\n" for k in range(0, len(text), per_line))
 
 

@@ -907,9 +907,9 @@ def _read_triangles(path: Path) -> SurfaceMesh:
     from morphogen.mesh.distance import merged, read_surface
 
     if path.suffix.lower() == ".3mf":
-        from morphogen.io.printing import read_3mf
+        from morphogen.io.printing import read_3mf_bodies
 
-        bodies = read_3mf(path)
+        bodies = read_3mf_bodies(path)
         if not bodies:
             raise ValueError(f"{path.name}: no mesh in the package")
         vertices, faces, offset = [], [], 0

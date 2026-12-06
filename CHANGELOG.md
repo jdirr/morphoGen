@@ -200,6 +200,24 @@ What changed from one version of morphoGen to the next, newest first.
   are written for the cells of oblique lattices too, with a reference node per period.
 * The command `morphogen periodic` and the tool Periodic element of the tab Mechanics give
   the law of a cell, its response to a loading and the links of its nodes.
+* [The open-source chain of a structural analysis](docs/structures.md#solved-by-calculix-drawn-by-paraview):
+  `solve_with_calculix` runs CalculiX on the analysis of a part meshed by Gmsh, turns its
+  results into the files of ParaView with a script of ParaView that draws the deformed
+  part coloured by its von Mises stress and animates it, and compares the displacements,
+  stresses and reactions of CalculiX with those of morphoGen on the same mesh.
+  `outputs.run: [calculix]` does the same from a configuration.
+* `morphogen.io.calculix` runs `ccx`, reads its results files (`.frd`: every element,
+  field, increment and mode) and printed tables (`.dat`), and writes them for ParaView
+  (`.vtu` and `.pvd`) with the script that draws them. The command `morphogen calculix`
+  does it for any input deck or results file, and `--render` draws them with ParaView.
+* The stresses at the nodes of a structural result (`nodal_stresses`,
+  `nodal_von_mises`) are extrapolated from the integration points and averaged as
+  CalculiX does, and written among its fields.
+* The example `gmsh_calculix_paraview.py` solves a plate with a hole (its stress
+  concentration factor) and a cantilever (against Euler–Bernoulli) with morphoGen and
+  CalculiX, and draws them with ParaView.
+* `io.vtk.write_vtu` writes meshes of cells of several types, and `write_pvd` and
+  `read_pvd` write and read the collections of ParaView.
 
 ### Changed
 
@@ -210,6 +228,9 @@ What changed from one version of morphoGen to the next, newest first.
   random packing of the five Platonic solids it was is the template `platonic_packing`.
 * `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,
   slices, toolpath); `read_3mf_bodies` returns its bodies as `read_3mf` did.
+* The inputs of Abaqus and CalculiX of a structure give an isotropic material by its
+  Young's modulus and Poisson's ratio, and sum the reactions of each held set in the
+  `.dat` file of CalculiX.
 * The specification, the change log, the architecture notes and the README are rewritten
   shorter and plainer.
 * The documentation cites the papers behind its methods; other programs are named where
@@ -223,6 +244,13 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* The inputs of Abaqus and CalculiX write each number in the 20 characters that these
+  programs read (13 significant digits). A number of 15 digits with a negative exponent
+  took 21 characters, and CalculiX read it cut short: the load `-7.91033905045424e-16` of
+  a cantilever became -0.791, and its reaction 102.55 instead of 100. The round-off zeros
+  of the loads are now left out.
+* A part read from a 3MF package (`io.cad.read_cad`) no longer fails since `read_3mf`
+  reads the whole package.
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

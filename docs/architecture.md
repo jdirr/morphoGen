@@ -38,7 +38,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
 * **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, printability, laser-treated sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `printability`, `laser`, `radioss`; in the interface, *Simulate*
-* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files): `export`, `amitex`, `code-aster`, `openfoam`, `cad`; in the interface, *Export & compare*
+* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files): `export`, `amitex`, `calculix`, `code-aster`, `openfoam`, `cad`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the map of the program): `gui`, `desktop`, `info`, `map`
 

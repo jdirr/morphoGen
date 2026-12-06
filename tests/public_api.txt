@@ -3370,10 +3370,12 @@ morphogen.io: EBSDMap
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
 morphogen.io: aster_executable
+morphogen.io: ccx_executable
 morphogen.io: check_3mf
 morphogen.io: export
 morphogen.io: fit_forchheimer
 morphogen.io: forchheimer
+morphogen.io: frd_to_vtu
 morphogen.io: load_image
 morphogen.io: load_microstructure
 morphogen.io: mfront_source
@@ -3388,7 +3390,9 @@ morphogen.io: read_amitex_run
 morphogen.io: read_amitex_zones
 morphogen.io: read_aster_mesh
 morphogen.io: read_code_aster
+morphogen.io: read_dat
 morphogen.io: read_ebsd
+morphogen.io: read_frd
 morphogen.io: read_json
 morphogen.io: read_mhd
 morphogen.io: read_msh
@@ -3397,6 +3401,7 @@ morphogen.io: read_npz
 morphogen.io: read_openfoam
 morphogen.io: read_ply
 morphogen.io: read_polymesh
+morphogen.io: read_pvd
 morphogen.io: read_radioss_listing
 morphogen.io: read_radioss_th
 morphogen.io: read_stl
@@ -3410,8 +3415,10 @@ morphogen.io: read_vtk_grid
 morphogen.io: read_vtp
 morphogen.io: read_vtu
 morphogen.io: read_xdmf
+morphogen.io: run_calculix
 morphogen.io: run_code_aster
 morphogen.io: run_openfoam
+morphogen.io: run_paraview
 morphogen.io: save_image
 morphogen.io: save_mesh
 morphogen.io: save_microstructure
@@ -3443,11 +3450,13 @@ morphogen.io: write_neper
 morphogen.io: write_npy
 morphogen.io: write_npz
 morphogen.io: write_openfoam
+morphogen.io: write_paraview_script
 morphogen.io: write_particles
 morphogen.io: write_periodic_equations
 morphogen.io: write_periodic_pairs
 morphogen.io: write_ply
 morphogen.io: write_polymesh
+morphogen.io: write_pvd
 morphogen.io: write_radioss
 morphogen.io: write_stl
 morphogen.io: write_table
@@ -3520,6 +3529,38 @@ morphogen.io.cad.read_cad(path, *, unit=None, file_unit=None, angle=40.0, size=N
 morphogen.io.cad.shape_step(path, spec, *, unit='millimeter')
 morphogen.io.cad.step_length_unit(path)
 morphogen.io.cad.unit_name(unit)
+morphogen.io.calculix.CCX
+morphogen.io.calculix.CalculixRun(directory, job, frd=None, dat=<factory>, log=None, warnings=<factory>, time_s=0.0)
+morphogen.io.calculix.CalculixRun.files
+morphogen.io.calculix.DatTable(name, components, set, time, ids, values)
+morphogen.io.calculix.FRD_ELEMENTS
+morphogen.io.calculix.FRD_KINDS
+morphogen.io.calculix.FRD_TO_VOIGT
+morphogen.io.calculix.FrdBlock(name, components, nodes, values, computed=())
+morphogen.io.calculix.FrdFrame(step, increment, kind, value, mode=None, parameters=<factory>, blocks=<factory>)
+morphogen.io.calculix.FrdFrame.label
+morphogen.io.calculix.FrdResults(path, node_ids, points, element_ids, element_types, groups, materials, connectivity, frames=<factory>, header=<factory>)
+morphogen.io.calculix.FrdResults.field(self, name, frame=-1)
+morphogen.io.calculix.FrdResults.n_elements
+morphogen.io.calculix.FrdResults.n_nodes
+morphogen.io.calculix.FrdResults.names(self, frame=-1)
+morphogen.io.calculix.FrdResults.rows(self, numbers)
+morphogen.io.calculix.FrdResults.summary(self)
+morphogen.io.calculix.PARAVIEW
+morphogen.io.calculix.STRAIN_COMPONENTS
+morphogen.io.calculix.STRESS_COMPONENTS
+morphogen.io.calculix.VIEWS
+morphogen.io.calculix.ccx_executable()
+morphogen.io.calculix.frd_cells(frd)
+morphogen.io.calculix.frd_to_vtu(source, directory=None, *, name=None)
+morphogen.io.calculix.frd_von_mises(stress)
+morphogen.io.calculix.paraview_executable()
+morphogen.io.calculix.principal_values(tensors)
+morphogen.io.calculix.read_dat(path)
+morphogen.io.calculix.read_frd(path)
+morphogen.io.calculix.run_calculix(inp, *, ccx=None, threads=None, timeout=None, read=True)
+morphogen.io.calculix.run_paraview(script, *, paraview=None, timeout=None)
+morphogen.io.calculix.write_paraview_script(path, results, *, field=None, displacement='DISP', scale=None, magnification=0.05, levels=10, frames=30, picture=None, animation=None, view='iso', size=(1280, 800))
 morphogen.io.code_aster.AsterGroups(faces, elements, nodes, links=<factory>, origin=0)
 morphogen.io.code_aster.CONDITIONS
 morphogen.io.code_aster.CodeAsterExport(directory, name, files, cases)
@@ -3770,12 +3811,14 @@ morphogen.io.tables.write_tables(path, tables, *, precision=None)
 morphogen.io.tiff.read_tiff(path)
 morphogen.io.tiff.write_tiff(path, image)
 morphogen.io.vtk.cells_of_type(grid, cell_type)
+morphogen.io.vtk.read_pvd(path)
 morphogen.io.vtk.read_vti(path, names=None)
 morphogen.io.vtk.read_vtk(path)
 morphogen.io.vtk.read_vtk_grid(path)
 morphogen.io.vtk.read_vtp(path)
 morphogen.io.vtk.read_vtu(path)
 morphogen.io.vtk.vti_names(path)
+morphogen.io.vtk.write_pvd(path, files, times=None)
 morphogen.io.vtk.write_vti(path, images, *, compress=True)
 morphogen.io.vtk.write_vtk(path, images, *, binary=True)
 morphogen.io.vtk.write_vtp(path, points, triangles, point_data=None, *, compress=True)
@@ -7734,6 +7777,7 @@ morphogen.stopping.Stopped(...)
 morphogen.stopping.checkpoint()
 morphogen.stopping.requested()
 morphogen.stopping.stoppable(event)
+morphogen.structures: CalculixCheck
 morphogen.structures: CellFields
 morphogen.structures: Condition
 morphogen.structures: EffectiveMaterial
@@ -7748,6 +7792,7 @@ morphogen.structures: force
 morphogen.structures: gravity
 morphogen.structures: pressure
 morphogen.structures: rotation_matrix
+morphogen.structures: solve_with_calculix
 morphogen.structures: traction
 morphogen.structures: von_mises
 morphogen.structures.conditions.Condition(kind, value=None, where=None, components=(0, 1, 2), name='')
@@ -7769,10 +7814,13 @@ morphogen.structures.conditions.force(where, value, name='')
 morphogen.structures.conditions.gravity(value, name='')
 morphogen.structures.conditions.pressure(where, value, name='')
 morphogen.structures.conditions.traction(where, value, name='')
+morphogen.structures.exports.CalculixCheck(run, files=<factory>, displacement=None, stress=None, max_displacement=nan, max_von_mises=nan, morphogen_max_displacement=nan, morphogen_max_von_mises=nan, displacement_difference=nan, stress_difference=nan, reactions=<factory>, morphogen_reactions=<factory>)
+morphogen.structures.exports.CalculixCheck.summary(self)
 morphogen.structures.exports.FIELD_FORMATS
 morphogen.structures.exports.ISOTROPIC
 morphogen.structures.exports.ORTHOTROPIC
 morphogen.structures.exports.SOLVERS
+morphogen.structures.exports.solve_with_calculix(source, directory, *, name='structure', ccx=None, threads=None, timeout=None, paraview=True)
 morphogen.structures.exports.write_abaqus(path, source, *, flavour='abaqus')
 morphogen.structures.exports.write_calculix(path, source)
 morphogen.structures.exports.write_code_aster(directory, source, *, name='structure', memory=4096.0, time_limit=3600.0, threads=1)
@@ -7809,6 +7857,8 @@ morphogen.structures.problem.StructuralResult(problem, displacement, strain, str
 morphogen.structures.problem.StructuralResult.max_displacement
 morphogen.structures.problem.StructuralResult.max_von_mises
 morphogen.structures.problem.StructuralResult.mesh
+morphogen.structures.problem.StructuralResult.nodal_stresses(self)
+morphogen.structures.problem.StructuralResult.nodal_von_mises(self)
 morphogen.structures.problem.StructuralResult.strains(self, engineering=True)
 morphogen.structures.problem.StructuralResult.summary(self)
 morphogen.structures.problem.StructuralResult.write_vtu(self, path)
@@ -7824,9 +7874,10 @@ morphogen.structures.run.LOCAL
 morphogen.structures.run.MATERIAL
 morphogen.structures.run.MESH
 morphogen.structures.run.OUTPUTS
+morphogen.structures.run.RUNS
 morphogen.structures.run.SECTION
 morphogen.structures.run.SOLVER
-morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, source=<factory>)
+morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>)
 morphogen.structures.run.fill_part(body, infill, *, shell=0.0, resolution=128, formats=('stl',), directory='.', name='filled')
 morphogen.structures.run.load_structure_config(source, *, base_dir=None)
 morphogen.structures.run.run_structure(cfg, *, log=None)
