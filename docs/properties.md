@@ -337,6 +337,7 @@ potential, `D` the electric displacement). In the plane, `plane` is `"strain"`,
 path (§31).
 
 ```python
+import morphogen as mg
 from morphogen.homogenization import Material, PeriodicElement
 from morphogen.mesh import random_germs, whole_cell_mesh
 
