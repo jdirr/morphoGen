@@ -10,11 +10,17 @@ ONERA, Transvalor; *Materials manual*, version 9.1), and translates their behavi
   or `nonlinear_sum` and kinematic hardening `linear` or `nonlinear`, on an isotropic
   elasticity, runs on morphoGen's own kernels (finite elements, FFT, GPU), as the
   plasticity of its materials;
-* the other `gen_evp` behaviours that MFront's brick `StandardElastoViscoPlasticity`
-  expresses (Hill's criterion with them, the flows `hyperbolic`, `double_norton`, `norton_exp`,
-  `strain_hardening`, the isotropic hardening `power_law`, softening, `nonlinear_evrad`,
-  several potentials) become an MFront behaviour, compiled by MFront and integrated by
-  MGIS along the loading paths of the volume elements (Linux, or WSL on Windows);
+* the other `gen_evp` behaviours run as [behaviours of bricks](bricks.md), on the
+  compiled kernels of `morphogen.behaviours` (`zmat.zmat_bricks`): several potentials
+  (the multi-mechanism models, one mechanism each), Hill's criterion with them, the
+  flows `hyperbolic`, `double_norton`, `norton_exp` and `strain_hardening`, the
+  isotropic hardening `power_law` and softening, the kinematic hardening
+  `nonlinear_evrad` (Burlet and Cailletaud's), on an isotropic, cubic or anisotropic
+  elasticity;
+* those that MFront's brick `StandardElastoViscoPlasticity` expresses also become an
+  MFront behaviour (with `native: false`, or when a brick is missing), compiled by MFront
+  and integrated by MGIS along the loading paths of the volume elements (Linux, or WSL
+  on Windows);
 * a `porous_plastic` behaviour of one porous potential (`*porous_criterion gurson`,
   `rousselier`, `modified_rousselier` or `elliptic`, a Norton or rate-independent flow, the
   isotropic hardenings of gen_evp, the nucleation `constant`, `gaussian` or `exponential`,
@@ -70,8 +76,12 @@ porosity (Tvergaard and Needleman's coalescence), `rousselier` (or `modified_rou
 with `q2`) or `elliptic` (`C`, `F`, numbers or tables of `f`), the flow, the kinematic
 terms (the bricks of gen_evp) and `*isotropic_hardening` of the matrix, `*strain_nucleation` (`fn`, `en`, `sn`; `A`; `B`,
 `e0`; the threshold `yield`), and the initial porosity in `*initialize_variable f` before
-the behaviour (as in the examples of the manual). Crystal plasticity and MFront
-behaviours are not written (their MFront sources are).
+the behaviour (as in the examples of the manual). A behaviour of bricks
+(`Material(bricks=...)`, [behaviours of bricks](bricks.md)) of one chain is written as a
+`gen_evp` behaviour, one potential per mechanism (`ep`, or `ep1`, `ep2`... when several)
+with the criteria, flows and hardening terms that read back as its bricks; Kelvin units
+and branches side by side, which `gen_evp` has not, are refused. Crystal plasticity and
+MFront behaviours are not written (their MFront sources are).
 
 ## Coverage of Z-mat's library
 
@@ -82,7 +92,7 @@ user), *no*.
 | category | Z-mat | morphoGen | how |
 |---|---|---|---|
 | model | linear_elastic | native | isotropic, cubic, orthotropic, transverse, anisotropic |
-| model | gen_evp | native | one potential of von Mises or Hill; the others through MFront |
+| model | gen_evp | native | one potential of von Mises or Hill (Plasticity); the others as bricks (morphogen.behaviours: several potentials, other flows and hardenings) |
 | model | reduced_plastic | native | as gen_evp |
 | model | finite_strain crystal (Méric-Cailletaud) | elsewhere | crystal_plasticity, small and finite strains (CrystalPlasticity) |
 | model | porous_plastic (one porous potential) | native | PorousPlasticity: small and finite strains, the CPU and the GPU |
@@ -105,15 +115,15 @@ user), *no*.
 | criterion | linear_drucker_prager, cast_iron, karafillis_boyce, nouailhas, 2M1C | user | an MFront law |
 | flow | plasticity | native | rate-independent |
 | flow | norton | native | dp/dt = <f/K>^n (n >= 1; MFront otherwise) |
-| flow | hyperbolic, double_norton, norton_exp, strain_hardening | mfront | user-defined viscoplastic flows of the brick |
+| flow | hyperbolic, double_norton, norton_exp, strain_hardening | native | bricks Garofalo, DoubleNorton, NortonExp, StrainHardening (morphogen.behaviours); MFront's user-defined viscoplastic flows with native=False |
 | flow | sellars_tegart, gsell, modified_visco, function, flow_sum | user | UserDefinedViscoplasticity of MFront's brick |
-| isotropic | constant, linear, nonlinear, linear_nonlinear, nonlinear_sum | native | three saturating terms at most, without softening (MFront otherwise) |
-| isotropic | power_law | mfront | UserDefined isotropic hardening |
+| isotropic | constant, linear, nonlinear, linear_nonlinear, nonlinear_sum | native | Plasticity: three saturating terms at most, without softening; the bricks Linear and Voce otherwise (softening allowed) |
+| isotropic | power_law | native | the brick Power (Swift) |
 | isotropic | by_point, iso_table, linear_pp, nonlinear recovery | user | MFront's Data hardening (tables) |
 | kinematic | linear, nonlinear | native | Prager, Armstrong-Frederick (four at most) |
-| kinematic | nonlinear_evrad | mfront | Burlet-Cailletaud |
+| kinematic | nonlinear_evrad | native | the brick BurletCailletaud |
 | kinematic | ziegler, aniso_nonlinear, nonlinear with recovery | user | an MFront law |
-| potential | several gen_evp potentials | mfront | one inelastic flow per potential |
+| potential | several gen_evp potentials | native | the mechanisms of a chain of bricks (multi-mechanism models); MFront with native=False |
 | potential | interactions between potentials | no |  |
 | modifier | lagrange_rotate, lagrange_polar (finite strains) | elsewhere | finite strains: logarithmic strains (Hencky) of the loading paths |
 | modifier | plane_stress | no | morphoGen's volume elements are 3D |

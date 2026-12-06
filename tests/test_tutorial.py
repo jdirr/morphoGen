@@ -2,7 +2,9 @@
 docs/tutorial_rubber.md, docs/tutorial_geometry.md, docs/tutorial_iga.md,
 docs/tutorial_contact.md, docs/tutorial_fracture.md, docs/tutorial_texture.md,
 docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md,
-docs/tutorial_honeycombs.md, docs/tutorial_plates.md, docs/tutorial_mre.md) stay correct:
+docs/tutorial_honeycombs.md, docs/tutorial_plates.md, docs/tutorial_mre.md,
+docs/tutorial_hierarchy.md, docs/tutorial_domains.md, docs/tutorial_steel.md,
+docs/tutorial_resin.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes; the
 configuration of the
 first runs with ``morphogen run``; each of their ``morphogen`` commands is one that the
@@ -38,6 +40,8 @@ PLATES = DOCS / "tutorial_plates.md"
 MRE = DOCS / "tutorial_mre.md"
 HIERARCHY = DOCS / "tutorial_hierarchy.md"
 DOMAINS = DOCS / "tutorial_domains.md"
+STEEL = DOCS / "tutorial_steel.md"
+RESIN = DOCS / "tutorial_resin.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -167,7 +171,24 @@ SMALLER_DOMAINS = {
         "curves = reversal_curves(magnet, {1: ndfeb}, 6e6, 8,"
     ),
 }
+#: Those of the steel: fewer bricks to try, fewer points of the long cycles, a coarser
+#: composite along fewer increments
+SMALLER_STEEL = {
+    '"linear", "voce", "prager", "armstrong_frederick"], max_rounds=3': (
+        '"voce", "armstrong_frederick"], max_rounds=2'
+    ),
+    "cycles=20, points=4": "cycles=20, points=2",
+    "image = micro.voxelize(shape=12)": "image = micro.voxelize(shape=8)",
+    "n=5,10,10": "n=3,4,4",
+}
+#: Those of the resin: a coarser composite along fewer increments
+SMALLER_RESIN = {
+    "image = micro.voxelize(shape=12)": "image = micro.voxelize(shape=8)",
+    "n=2,4,6,8": "n=2,2,2,3",
+}
 PAGES = {
+    STEEL: SMALLER_STEEL,
+    RESIN: SMALLER_RESIN,
     DOMAINS: SMALLER_DOMAINS,
     HIERARCHY: SMALLER_HIERARCHY,
     PLANE: SMALLER_PLANE,
@@ -846,4 +867,74 @@ def test_domains_tutorial_snippets(tmp_path, monkeypatch):
     for name in ("domains_platelet.png", "domains_loops.png", "domains_reversal.png",
                  "domains_thermal.png", "domains_magnetostriction.png",
                  "domains_forc.png"):  # fmt: skip
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_steel_tutorial_snippets(tmp_path, monkeypatch):
+    """A steel from its tests: Prager's straight hardening misses the curves; the search
+    finds the bricks of the steel (Voce, Armstrong-Frederick) at the gap of the scatter,
+    with Q1 and b1 correlated; twenty cycles tell them, within a few percent of the
+    steel's; the material file of Z-mat reads back the same behaviour; the carbides raise
+    the loop; the commands of the page run on its files."""
+    from morphogen.behaviours.calibration import structure
+
+    ns = _run(STEEL, tmp_path, monkeypatch)
+    assert ns["first"].error > 0.08
+    found = ns["found"]
+    assert structure(found.law) == "elastic + mechanism(R0, voce, armstrong_frederick)"
+    assert found.best.error < 0.012
+    assert any({a, b} == {"Q1", "b1"} for a, b, _ in found.best.correlated())
+    fit, truth = ns["fit"], ns["kept_aside"].parameters()
+    for name in fit.free:
+        assert fit.values[name] == pytest.approx(truth[name], rel=0.05), name
+    assert ns["again"].parameters() == fit.law.parameters()
+    assert ns["loop"].stress[:, 0].max() > ns["alone"].stress[:, 0].max() > 250.0
+    for name in ("tension.csv", "cycles.csv", "cycles_20.csv", "steel.mat", "steel_fit.png",
+                 "steel_composite.png"):  # fmt: skip
+        assert (tmp_path / name).is_file(), name
+    # the commands of the page (the search of the bricks given its result: it is long)
+    (tmp_path / "found").mkdir()
+    law = {"bricks": found.law.to_config()}
+    (tmp_path / "found" / "law.yaml").write_text(yaml.safe_dump(law), encoding="utf-8")
+    parser = cli.build_parser()
+    (block,) = _blocks("bash", STEEL)
+    for line in block.splitlines():
+        words = shlex.split(line, comments=True)
+        assert words[:2] == ["morphogen", "behaviour"]
+        assert callable(parser.parse_args(words[1:]).func)
+        if words[2] != "discover":
+            assert cli.main(words[1:]) == 0, line
+    assert (tmp_path / "fitted" / "law.yaml").is_file() and (tmp_path / "run").is_dir()
+
+
+@pytest.mark.slow
+def test_resin_tutorial_snippets(tmp_path, monkeypatch):
+    """A resin that creeps: the search finds Burgers' network (a spring, a dashpot, a Kelvin
+    unit) and its exact formula; a Norton element in place of the dashpot comes back
+    linear; glass beads lower the creep more than the instantaneous strain."""
+    from morphogen.behaviours.calibration import structure
+
+    ns = _run(RESIN, tmp_path, monkeypatch)
+    found = ns["found"]
+    assert structure(found.law) == "elastic + dashpot + kelvin"
+    assert found.best.error < 0.012
+    formula = ns["rheology"].exact_formula(found.law)
+    assert formula.startswith("spring(") and formula.count("dashpot(") == 2
+
+    def network(law):  # the spring, the Kelvin unit (modulus, viscosity), the dashpot
+        (chain,) = law.chains
+        unit = next(k for k in chain.kelvin if k.young > 0)
+        flow = next(k for k in chain.kelvin if k.young == 0)
+        return chain.elasticity.young, unit.young, unit.viscosity, flow.viscosity
+
+    got, truth = network(found.law), network(ns["kept_aside"])
+    assert got[:3] == pytest.approx(truth[:3], rel=0.03)
+    assert got[3] == pytest.approx(truth[3], rel=0.3)
+    fit = ns["fit"]
+    assert fit.values["n"] == pytest.approx(1.0, abs=0.3) and "K" in fit.poorly_determined()
+    composite, alone = ns["composite"].strain[:, 0], ns["alone"].strain[:, 0]
+    instant = alone[2] / composite[2]
+    assert 1.3 < instant < (alone[-1] - alone[2]) / (composite[-1] - composite[2])
+    for name in ("resin_networks.png", "resin_fit.png", "resin_composite.png"):
         assert (tmp_path / name).is_file(), name

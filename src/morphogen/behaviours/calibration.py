@@ -16,8 +16,9 @@ the tests do not tell the two apart).
 :func:`discover` searches the bricks: from an elasticity (its modulus read on the first
 points), it adds at each round the brick that best explains the tests (a yield stress, an
 isotropic or kinematic hardening term, a viscous flow, a creep mechanism, a dashpot in
-series, a Kelvin unit),
-each candidate calibrated, and stops when no brick lowers the information criterion
+series, a Kelvin unit: these two of the Poisson's ratio of the elasticity, as in the
+rheological formulas), each candidate calibrated, and stops when no brick lowers the
+information criterion
 (Bayesian, ``bic``; corrected Akaike, ``aicc``) or the error by a share ``min_gain``:
 the simplest assembly that explains the data (forward selection, as for the regressions
 of statistics; Schwarz 1978, Hurvich & Tsai 1989).
@@ -589,6 +590,13 @@ def _add_creep(law, h: Hints):
     return out
 
 
+def _poisson(chain: Chain) -> float:
+    """The Poisson's ratio of the viscous units added to a chain: that of its elasticity,
+    as in the rheological formulas (the deviatoric 0.5 of the units otherwise)."""
+    el = chain.elasticity
+    return el.poisson if isinstance(el, Isotropic) else 0.5
+
+
 def _add_dashpot(law, h: Hints):
     """A linear dashpot in series (the flow of Maxwell's model): a Kelvin unit of zero
     modulus, its viscosity that of the steady rate of the tests."""
@@ -596,7 +604,7 @@ def _add_dashpot(law, h: Hints):
     if any(k.young == 0.0 for k in chain.kelvin):
         return []
     rate = max(h.inelastic / h.duration, 1e-30)
-    unit = Kelvin(0.0, h.stress / rate)
+    unit = Kelvin(0.0, h.stress / rate, _poisson(chain))
     return [_with_chain(law, replace(chain, kelvin=(*chain.kelvin, unit)))]
 
 
@@ -606,7 +614,7 @@ def _add_kelvin(law, h: Hints):
         return []
     out = []
     for delay in (0.2, 0.02):
-        unit = Kelvin(h.young, h.young * delay * h.duration)
+        unit = Kelvin(h.young, h.young * delay * h.duration, _poisson(chain))
         out.append(_with_chain(law, replace(chain, kelvin=(*chain.kelvin, unit))))
     return out
 

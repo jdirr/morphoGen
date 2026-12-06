@@ -139,9 +139,44 @@ What changed from one version of morphoGen to the next, newest first.
   impedances and the stresses transmitted across interfaces, the stress of an impact, yarns
   struck across (Smith et al.), Cunniff's figure of merit of fibres and residual velocities
   (Lambert and Jonas, Recht and Ipson).
+* The new package `morphogen.behaviours` assembles
+  [behaviours from elementary bricks](docs/bricks.md): elasticities, the criteria of von
+  Mises, Hill and Drucker–Prager, rate-independent and viscous flows (Norton, Garofalo,
+  double Norton, exponential, strain hardening), isotropic hardenings (linear, Voce,
+  Swift, tables), backstresses (Prager, Armstrong–Frederick, Ohno–Wang,
+  Burlet–Cailletaud, with static recovery), Kelvin units and dashpots, several mechanisms
+  in a chain and branches side by side. They are written in Python, in configurations or as
+  rheological formulas of springs, dashpots and sliders (`spring(200e3) - (slider(250) |
+  spring(2e3))`), drawn as networks, and integrated by compiled kernels (implicit, Newton
+  with the Jacobian of the complex step, the consistent tangent) at the material points of
+  tests and in the solvers, where `Material(bricks=...)` is a material like any other.
+* The tests of a material point (tension, shear, cycles, creep, relaxation, any history)
+  run on a behaviour of bricks or are read from data files.
+* `calibrate` identifies the parameters of a behaviour on one or several tests, with their
+  standard errors and correlations, and `discover` searches the bricks themselves: the
+  assembly that explains the tests with the fewest parameters, by an information
+  criterion.
+* The command `morphogen behaviour` shows, runs, fits, discovers and exports behaviours of
+  bricks, and the tab Behaviours of the interface has a catalogue of the bricks, a
+  behaviour of bricks from a classic behaviour, a formula, its bricks, a Z-mat file or the
+  workspace, and its identification on curves (data files, pasted columns,
+  demonstrations).
+* The `gen_evp` behaviours of Z-mat that the native plasticity does not cover (several
+  potentials, Hill's criterion with them, the flows `hyperbolic`, `double_norton`,
+  `norton_exp`, `strain_hardening`, power-law hardening and softening,
+  `nonlinear_evrad`) run on the kernels of the bricks, and behaviours of bricks are
+  written as Z-mat files.
+* Two tutorials: [a steel, from its tests to its bricks](docs/tutorial_steel.md) and [a
+  resin that creeps](docs/tutorial_resin.md).
+* [A map of the program](docs/architecture.md): `morphogen.architecture` places each
+  package in a layer and each command in a stage of a study, `morphogen map` prints it,
+  and `import morphogen as mg` reaches every package by name.
 
 ### Changed
 
+* The help of `morphogen` lists its commands by the stages of a study, and the menus of
+  the interface follow the same stages: Create, Characterize, Materials & behaviours,
+  Simulate, Export & compare.
 * The template `platonic_solids` is now an interlocked layer of identical dodecahedra; the
   random packing of the five Platonic solids it was is the template `platonic_packing`.
 * `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,

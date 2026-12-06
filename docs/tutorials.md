@@ -1,9 +1,9 @@
 # Tutorials
 
-Seventeen studies to follow from start to end. The first sixteen are written in Python
+Nineteen studies to follow from start to end. The first eighteen are written in Python
 snippets that follow each other in one session and run in seconds to a few minutes each,
 at sizes chosen for that; the tests of morphoGen run them at each change, so that they
-stay correct. The seventeenth is a tour of the graphical interface, which runs the same
+stay correct. The nineteenth is a tour of the graphical interface, which runs the same
 functions from forms. Each page shows the figures of its own snippets.
 
 ::::{container} gallery tutorials
@@ -235,6 +235,35 @@ particles that the heat turns (superparamagnetism, against Langevin).
 :::
 
 :::{container} gallery-card
+```{image} _static/tutorial/steel_fit.png
+:alt: the tests of a steel and the responses of the bricks found for it
+```
+
+**[A steel, from its tests to its bricks](tutorial_steel.md)** — a behaviour assembled
+from elementary bricks and identified on a tension and cycles: a rheological formula
+calibrated by least squares, the search of the bricks that explain the tests with the
+fewest parameters, the parameters that the tests tell (standard errors, correlations)
+and the test that tells the others, the material file of Z-set, and the steel as the
+matrix of a composite.
+
+*About three minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/resin_composite.png
+:alt: the creep of a resin alone and with glass beads
+```
+
+**[A resin that creeps — springs and dashpots](tutorial_resin.md)** — linear
+viscoelasticity: the networks of Maxwell, Zener, Burgers and a Norton element under one
+creep, the network of a resin found from its creep and relaxation tests and written
+back as its formula, whether it is linear, and glass beads that lower its creep more
+than its elastic strain.
+
+*About a minute.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/tutorial/interface_fracture.png
 :alt: the tab Fracture of the graphical interface
 ```
@@ -273,5 +302,7 @@ tutorial_plates
 tutorial_mre
 tutorial_hierarchy
 tutorial_domains
+tutorial_steel
+tutorial_resin
 tutorial_interface
 ```

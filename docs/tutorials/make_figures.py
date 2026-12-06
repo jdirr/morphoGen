@@ -30,7 +30,8 @@ PAGES = ("tutorial", "tutorial_rubber", "tutorial_geometry", "tutorial_rve", "tu
          "tutorial_contact", "tutorial_fracture", "tutorial_texture",
          "tutorial_morphology", "tutorial_plane", "tutorial_fibres",
          "tutorial_honeycombs", "tutorial_plates", "tutorial_mre",
-         "tutorial_hierarchy", "tutorial_domains")  # fmt: skip
+         "tutorial_hierarchy", "tutorial_domains", "tutorial_steel",
+         "tutorial_resin")  # fmt: skip
 #: Largest number of colours of a figure
 COLOURS = 96
 

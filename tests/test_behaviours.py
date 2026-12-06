@@ -429,3 +429,36 @@ def test_command_line(tmp_path, capsys):
     back, _ = zmat.zmat_bricks(zmat.read_zmat(tmp_path / "law.mat")[0])
     assert back.parameters() == pytest.approx(found.parameters())
     assert main(["behaviour", "show", "spring(1) - piston(2)"]) == 2
+
+
+# -- the page of the documentation --------------------------------------------------------
+
+DOCS = __import__("pathlib").Path(__file__).resolve().parents[1] / "docs"
+
+
+@pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
+def test_the_page_lists_every_brick_and_move():
+    """The page of the behaviours of bricks (docs/bricks.md) has a row for each brick of
+    the tables and for each move of the search."""
+    from morphogen.behaviours import bricks
+
+    page = (DOCS / "bricks.md").read_text(encoding="utf-8")
+    rows = set(re.findall(r"^\|[^|]*\| `(\w+)`", page, flags=re.M))
+    for table in (bricks.CRITERIA, bricks.FLOWS, bricks.ISOTROPIC, bricks.KINEMATIC):
+        assert set(table) <= rows, set(table) - rows
+    moves = set(re.findall(r"^\| `(\w+)` \|", page, flags=re.M))
+    assert set(cb.MOVES) <= moves, set(cb.MOVES) - moves
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not DOCS.is_dir(), reason="the documentation is in the repository")
+def test_the_snippets_of_the_page_run(tmp_path, monkeypatch):
+    """The Python snippets of docs/bricks.md, one after another in one session."""
+    monkeypatch.chdir(tmp_path)
+    page = (DOCS / "bricks.md").read_text(encoding="utf-8")
+    namespace: dict = {"__name__": "bricks"}
+    for block in re.findall(r"^```python\n(.*?)^```$", page, flags=re.M | re.S):
+        exec(compile(block, "bricks.md", "exec"), namespace)
+    assert namespace["fit"].error < 1e-6
+    assert namespace["law"].parameters() == namespace["chaboche"].parameters()
+    assert (tmp_path / "chaboche.mat").is_file() and (tmp_path / "tension.csv").is_file()
