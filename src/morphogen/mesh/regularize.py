@@ -214,9 +214,7 @@ def _translates(cx: _Complex) -> dict:
     """Translates of the vertices of whole cells: ``v -> {offset: copy}``. They are exact
     but for rounding, while distinct vertices are farther apart than the tolerance of
     their assembly (an edge may be shorter than a micrometre of a unit box)."""
-    from morphogen.mesh.polyhedra import torus_classes
-
-    labels, shift = torus_classes(cx.V, cx.lower, cx.size, 0.1 * cx.tol)
+    labels, shift = cx.cx.translate_classes(cx.V, 0.1 * cx.tol)
     members: dict = {}
     for v, lab in enumerate(labels.tolist()):
         members.setdefault(lab, []).append(v)
@@ -559,6 +557,7 @@ def regularize(cx: CellComplex, delta: float) -> CellComplex:
         upper=cx.upper,
         periodic=cx.periodic,
         whole=cx.whole,
+        periods=cx.periods,
         metadata={
             **cx.metadata,
             "regularization": float(delta),

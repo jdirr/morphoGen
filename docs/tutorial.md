@@ -121,9 +121,10 @@ the edge of the domain to 10 and the seed to 1, then **Generate** (or `Ctrl + En
 The page shows the sections of the realization, its summary and its measures against
 the theory of the model, and keeps the morphology in the *workspace*, the strip below
 the menus, from which every other tab takes it: **Characterize** (Statistics: measures,
-correlation functions, percolation threshold, RVE size), **Simulate** (Linear
-homogenization, Mechanics, Fracture, Physics...) and **Export & compare** (Export,
-Solvers & formats). Each of these tabs lists its tools on its left; the search of the
+correlation functions, percolation threshold, RVE size), **Materials & behaviours** (the
+library of materials, behaviours of bricks and their identification on curves, learned
+laws), **Simulate** (Linear homogenization, Mechanics, Fracture, Physics...) and
+**Export & compare** (Export, Solvers & formats). Each of these tabs lists its tools on its left; the search of the
 header (`/`) finds a tool, a model or an option of a form by a word ("percolation",
 "gyroid", "ogden") and opens it; **?** shows the map of the interface. **View in 3D**,
 in the menu of its chip, turns the morphology in the page. The interface runs the same

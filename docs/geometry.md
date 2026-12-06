@@ -54,6 +54,12 @@ nodes on the exact surface.
   faces.
 * Periodic polycrystals meshed from their whole grains (periodized at the design):
   node-to-node periodic links, no cell cut by the faces of the box.
+* Periodic meshes of any shape (`mesh.periodic`): the nodes of a mesh linked to their
+  translates by the periods of any lattice, the multi-point constraints of the
+  [periodic element](properties.md#the-periodic-element-of-a-cell-of-any-shape), and the
+  meshes of the whole cells of the Voronoi and Laguerre diagrams of oblique lattices of
+  the plane and of space (`whole_cell_mesh`: triangles, or tetrahedra by MMG), the
+  facets bounding their union in pairs of translates with the same nodes.
 
 The meshes and images go to files in the formats of other codes
 ([Other codes and file formats](interop.md)).

@@ -26,7 +26,10 @@ Solvers        periodic equations (Abaqus/CalculiX), DAMASK grids and materials,
                (``constant/polyMesh`` of voxels or tetrahedra, the flow through the
                pores and the diffusion through a phase) and their results, and
                Forchheimer's law of the pores from periodic flows at finite Reynolds
-               numbers (:mod:`morphogen.io.openfoam`)
+               numbers (:mod:`morphogen.io.openfoam`); the runs of CalculiX, its results
+               files (``.frd``) and tables (``.dat``), turned into the files of ParaView
+               (``.vtu`` and ``.pvd``) with the script that shows them
+               (:mod:`morphogen.io.calculix`)
 Orientations   ``.ang`` (EDAX/TSL) and ``.ctf`` (Oxford Instruments/HKL) orientation
                maps of EBSD, and their grains (:mod:`morphogen.io.ebsd`)
 Sections       the stiffness of a homogenized periodic plate as the section of its shells
@@ -55,6 +58,15 @@ from morphogen.io.amitex import (
     write_amitex,
     write_amitex_field,
     write_amitex_loading,
+)
+from morphogen.io.calculix import (
+    ccx_executable,
+    frd_to_vtu,
+    read_dat,
+    read_frd,
+    run_calculix,
+    run_paraview,
+    write_paraview_script,
 )
 from morphogen.io.code_aster import (
     aster_executable,
@@ -116,11 +128,13 @@ from morphogen.io.solvers import (
 from morphogen.io.tables import read_table, write_table, write_tables
 from morphogen.io.tiff import read_tiff, write_tiff
 from morphogen.io.vtk import (
+    read_pvd,
     read_vti,
     read_vtk,
     read_vtk_grid,
     read_vtp,
     read_vtu,
+    write_pvd,
     write_vti,
     write_vtk,
     write_vtp,
@@ -255,10 +269,12 @@ __all__ = [
     "abaqus_section",
     "amitex_stiffness",
     "aster_executable",
+    "ccx_executable",
     "check_3mf",
     "export",
     "fit_forchheimer",
     "forchheimer",
+    "frd_to_vtu",
     "load_image",
     "load_microstructure",
     "mfront_source",
@@ -273,7 +289,9 @@ __all__ = [
     "read_amitex_zones",
     "read_aster_mesh",
     "read_code_aster",
+    "read_dat",
     "read_ebsd",
+    "read_frd",
     "read_json",
     "read_mhd",
     "read_msh",
@@ -282,6 +300,7 @@ __all__ = [
     "read_openfoam",
     "read_ply",
     "read_polymesh",
+    "read_pvd",
     "read_radioss_listing",
     "read_radioss_th",
     "read_stl",
@@ -295,8 +314,10 @@ __all__ = [
     "read_vtp",
     "read_vtu",
     "read_xdmf",
+    "run_calculix",
     "run_code_aster",
     "run_openfoam",
+    "run_paraview",
     "save_image",
     "save_mesh",
     "save_microstructure",
@@ -328,11 +349,13 @@ __all__ = [
     "write_npy",
     "write_npz",
     "write_openfoam",
+    "write_paraview_script",
     "write_particles",
     "write_periodic_equations",
     "write_periodic_pairs",
     "write_ply",
     "write_polymesh",
+    "write_pvd",
     "write_radioss",
     "write_stl",
     "write_table",

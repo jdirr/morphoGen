@@ -10,6 +10,11 @@ Two solvers, chosen by the representation of the sample:
   (:mod:`morphogen.homogenization.xfem`), with periodic conditions: no mesher, no stairs;
 * finite elements of the plane on triangular meshes of the structures invariant across it
   (:mod:`morphogen.homogenization.plane`), with kinematic, periodic or static conditions;
+* the periodic element (:class:`PeriodicElement`): the mesh of one cell of any shape (a
+  box, a parallelogram of an oblique lattice, whole grains), its nodes linked by the
+  periods of its lattice (:mod:`morphogen.mesh.periodic`), the macroscopic gradients or
+  their duals as degrees of freedom of the element: the effective law, any mixed
+  loading in strain and stress, the couplings, and loading paths;
 * finite elements of the cell of a plate periodic in its plane, through its thickness
   (:mod:`morphogen.homogenization.plates`): its stiffness of Kirchhoff and Love, and the
   Bloch waves of the cell (:func:`~morphogen.homogenization.bloch.plate_band_structure`).
@@ -146,6 +151,12 @@ from morphogen.homogenization.panels import (
     panel_frequencies,
 )
 from morphogen.homogenization.paths import LoadingPath, PathResult
+from morphogen.homogenization.periodic_element import (
+    EffectiveLaw,
+    PeriodicElement,
+    PeriodicSolution,
+    periodic_element,
+)
 from morphogen.homogenization.photonic import electromagnetic_band_structure
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
 from morphogen.homogenization.plane_flow import plane_permeability
@@ -183,6 +194,7 @@ __all__ = [
     "CrystalPlasticity",
     "Damage",
     "DangVan",
+    "EffectiveLaw",
     "FEElasticProblem",
     "FEThermalProblem",
     "FFTElasticProblem",
@@ -202,6 +214,8 @@ __all__ = [
     "PanelCollapse",
     "PathBifurcation",
     "PathResult",
+    "PeriodicElement",
+    "PeriodicSolution",
     "PhaseStatistics",
     "PlaneElasticProblem",
     "PlaneThermalProblem",
@@ -253,6 +267,7 @@ __all__ = [
     "path_beremin",
     "path_bifurcation",
     "path_fatigue",
+    "periodic_element",
     "permeability_tensor",
     "plane_permeability",
     "plane_waves",

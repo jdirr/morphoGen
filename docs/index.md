@@ -239,6 +239,7 @@ Library of materials <library>
 properties
 Guide to the physics <physics>
 behaviours
+Behaviours of bricks <bricks>
 Generalized continua <continua>
 fracture
 rve

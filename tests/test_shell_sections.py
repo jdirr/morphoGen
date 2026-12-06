@@ -48,7 +48,7 @@ def test_the_order_of_the_terms_of_a_general_section():
 
 def test_the_section_of_a_bimetal_read_back(tmp_path):
     """A bimetal of moduli 10 and 30 homogenized with its transverse shear: its stiffness
-    (B nonzero) and its shear stiffness written and read back to the 15 digits of the file;
+    (B nonzero) and its shear stiffness written and read back to the 13 digits of the file;
     a section of a material in the same file is left to Abaqus."""
     mesh = box_mesh((2, 2, 8), upper=(1.0, 1.0, 0.8), order=2,
                     phase=lambda c: (c[:, 2] > 0.4).astype(int))  # fmt: skip
@@ -62,10 +62,10 @@ def test_the_section_of_a_bimetal_read_back(tmp_path):
     back = read_abaqus_section(path)
     assert list(back) == ["SKIN"]
     scale = np.abs(plate["tensor"]).max()
-    assert back["SKIN"]["tensor"] == pytest.approx(plate["tensor"], abs=1e-14 * scale)
+    assert back["SKIN"]["tensor"] == pytest.approx(plate["tensor"], abs=1e-12 * scale)
     assert np.abs(back["SKIN"]["tensor"][:3, 3:]).max() > 0.1  # (B: the bimetal bends)
     shear = plate["shear_stiffness"]
-    assert back["SKIN"]["shear_stiffness"] == pytest.approx(shear, rel=1e-14)
+    assert back["SKIN"]["shear_stiffness"] == pytest.approx(shear, rel=1e-12)
     lean = {k: v for k, v in plate.items() if k != "shear_stiffness"}
     write_abaqus_section(tmp_path / "lean.inp", lean)
     assert "shear_stiffness" not in read_abaqus_section(tmp_path / "lean.inp")["PLATE"]

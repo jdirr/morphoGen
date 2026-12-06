@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.4 |
-| Date | 2026-12-05 |
+| Version | 2.8 |
+| Date | 2026-12-06 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -190,6 +190,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E25 | CAD files read as the envelope of a part (STEP, IGES, BREP, meshes) with their units and faces; CATIA and SolidWorks parts through these programs | S | Done |
 | FR-E26 | Surfaces of directional properties written for ParaView (VTP, VTU, PLY) | S | Done |
 | FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
+| FR-E28 | The periodic equations of the cell of an oblique lattice for Abaqus and CalculiX (a reference node per period, the dual basis for stresses) and the table of the links of its nodes | S | Done |
+| FR-E29 | The open-source chain of a structural analysis: the part meshed by Gmsh, solved by CalculiX, its results read and turned into the files of ParaView with the script that draws it in bands of stress and animates it, CalculiX checked against morphoGen on the same mesh | S | Done |
 
 ### 4.4 Interfaces, parallel runs and results
 
@@ -209,6 +211,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-I12 | Fracture design of plane cells and fracture in every direction, in the interface | S | Done |
 | FR-I13 | The commands `morphogen directional`, `morphogen cad` and `morphogen structure` | S | Done |
 | FR-I14 | The printability of a part by a process in the interface: its limits, build direction, fixes and files | S | Done |
+| FR-I15 | A map of the program by layers and stages of a study (`morphogen map`, the help of the command line by stages), the interface by the same stages, a tab of behaviours of bricks (catalogue, assembly, identification on curves) and the command `morphogen behaviour` | S | Done |
+| FR-I16 | The command `morphogen periodic` and a tool of the periodic element in the interface: the law of a cell, a loading, the links and equations of its nodes | S | Done |
 | FR-B1 | Multithreaded kernels, with a thread-count option | M | Done |
 | FR-B2 | Studies split across cluster jobs (task id and count), with per-task results and a merge step | M | Done |
 | FR-B3 | Optional GPU backend (NVIDIA, CuPy) for the FFT solvers, linear and along loading paths | S | Done |
@@ -291,6 +295,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H67 | Fracture of plane sections in bending by the phase-field cohesive zone model, with the closed forms of notched beams | S | Done |
 | FR-H68 | Linear static analysis of CAD parts with the homogenized stiffness of an architecture, its local stresses and exports to finite element codes | S | Done |
 | FR-H69 | Flow stresses of metals at high rates and temperatures (Johnson–Cook, Zerilli–Armstrong, Cowper–Symonds and others), with adiabatic heating and the failure of Johnson and Cook, written for explicit dynamics | S | Done |
+| FR-H70 | Behaviours assembled from elementary bricks (elasticities, criteria, flows, isotropic and kinematic hardenings, Kelvin units, dashpots) in Python, in configurations or as rheological formulas, integrated by compiled kernels at material points and in the solvers; their parameters identified on tests (least squares by a trust region, the simplex of Nelder and Mead or differential evolution; standard errors, correlations) and their bricks searched by an information criterion; the Prony series of the linear viscoelastic ones | S | Done |
+| FR-H71 | The periodic element of a mesh of any shape of one cell of a lattice (a box, the cells of an oblique lattice, whole grains): the macroscopic gradient or its dual among its degrees of freedom, any mix of prescribed strains and stresses (exactly condensed, or the bordered system), in space and in plane strain, plane stress and generalized plane strain, for elasticity, transport and the strong couplings (piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric, thermoelectric); loading paths with the behaviours of the nonlinear solver | S | Done |
+| FR-H72 | Periodic meshes of any shape: the nodes of a mesh linked to their translates by the periods of any lattice (multi-point constraints, classes of translates, in any basis); the meshes of the whole cells of power diagrams of lattices of the plane and of space | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -372,6 +379,9 @@ exact description from which voxel images, level sets and conforming meshes are 
 Measures, solvers and exporters work on these, studies run many realizations for the RVE
 statistics, and the API, the command line, the configuration files and the graphical
 interface call the same functions ([architecture.md](architecture.md)).
+`morphogen.architecture` holds the map of the program — the layers of its packages, the
+themes of their modules, the stages of a study — which the help of the command line
+(`morphogen map`) and the menus of the interface follow.
 
 ## 8. Validation
 
@@ -459,6 +469,10 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.2 | 2026-12-04 | Aperiodic tilings as strut lattices (FR-G69) |
 | 2.3 | 2026-12-04 | Printing by a process: the limits of ten processes, the checks and fixes of a part, toolpaths and 3MF packages (FR-E27, FR-I14) |
 | 2.4 | 2026-12-05 | Interlocked layers of any of the five Platonic solids, flow stresses of metals at high rates and temperatures, the printing limits against the literature, multi-material sandwiches for armour (FR-G59 extended, FR-H69, FR-M13, FR-G70) |
+| 2.5 | 2026-12-06 | Behaviours assembled from elementary bricks and their identification on tests, the map of the program and the interface by the stages of a study (FR-H70, FR-I15) |
+| 2.6 | 2026-12-06 | The periodic element of a cell of any shape, its couplings and its hypotheses of the plane, periodic meshes of any lattice and their multi-point constraints for other codes (FR-H71, FR-H72, FR-E28, FR-I16) |
+| 2.7 | 2026-12-06 | The whole cells of power diagrams of any lattice of space and their tetrahedral meshes, linked node to node (FR-H72 extended) |
+| 2.8 | 2026-12-06 | The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (FR-E29) |
 
 ## 14. References
 

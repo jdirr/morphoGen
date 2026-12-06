@@ -139,13 +139,98 @@ What changed from one version of morphoGen to the next, newest first.
   impedances and the stresses transmitted across interfaces, the stress of an impact, yarns
   struck across (Smith et al.), Cunniff's figure of merit of fibres and residual velocities
   (Lambert and Jonas, Recht and Ipson).
+* The new package `morphogen.behaviours` assembles
+  [behaviours from elementary bricks](docs/bricks.md): elasticities (by Young's modulus
+  and Poisson's ratio, by shear and bulk moduli, anisotropic), the criteria of von Mises,
+  Hill and Drucker–Prager, rate-independent and viscous flows (Norton, Garofalo, double
+  Norton, exponential, strain hardening, a drag stress that hardens), isotropic
+  hardenings (linear, Voce, Swift, tables), backstresses (Prager, Armstrong–Frederick,
+  Ohno–Wang, Burlet–Cailletaud, a recovery that evolves with the strain, with static
+  recovery), Kelvin units and dashpots, several mechanisms in a chain and branches side by
+  side. They are written in Python, in configurations or as rheological formulas of
+  springs, dashpots and sliders (`spring(200e3) - (slider(250) | spring(2e3))`), drawn as
+  networks, and integrated by compiled kernels (implicit, Newton with the Jacobian of the
+  complex step, the consistent tangent) at the material points of tests and in the
+  solvers, where `Material(bricks=...)` is a material like any other.
+* The linear viscoelastic behaviours of bricks (springs and dashpots) give the Prony
+  series of their relaxation functions, exactly (`rheology.prony`), and a Prony series
+  gives its generalized Maxwell model of bricks.
+* The tests of a material point (tension, shear, cycles, creep, relaxation, any history)
+  run on a behaviour of bricks or are read from data files.
+* `calibrate` identifies the parameters of a behaviour on one or several tests, by a
+  trust region, the simplex of Nelder and Mead or differential evolution, with their
+  standard errors and correlations, and `discover` searches the bricks themselves: the
+  assembly that explains the tests with the fewest parameters, by an information
+  criterion.
+* The command `morphogen behaviour` shows, runs, fits, discovers and exports behaviours of
+  bricks, and the tab Behaviours of the interface has a catalogue of the bricks, a
+  behaviour of bricks from a classic behaviour, a formula, its bricks or the workspace,
+  and its identification on curves (data files, pasted columns, demonstrations).
+* Two tutorials: [a steel, from its tests to its bricks](docs/tutorial_steel.md) and [a
+  resin that creeps](docs/tutorial_resin.md).
+* [A map of the program](docs/architecture.md): `morphogen.architecture` places each
+  package in a layer and each command in a stage of a study, `morphogen map` prints it,
+  and `import morphogen as mg` reaches every package by name.
+* [The periodic element of a cell of any shape](docs/properties.md#the-periodic-element-of-a-cell-of-any-shape):
+  `PeriodicElement` has the macroscopic strain, or its dual stress, among the degrees of
+  freedom of the mesh of one cell (a box, the cells of an oblique lattice, whole grains),
+  and solves any mix of prescribed strains and stresses by the exact condensation of its
+  law or by the bordered system, in space, in plane strain, in plane stress and in
+  generalized plane strain.
+* The periodic element couples fields: cells in conduction and the other transports, and
+  piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric and thermoelectric
+  cells, loaded by any mix of gradients and fluxes (`"E11=0.01 S22=0 G3=-1e5 dT=10"`).
+* The periodic element follows loading paths with every behaviour of the nonlinear solver
+  (plasticity, crystals, bricks, MFront...), in space and in the plane. Its large meshes of
+  10-node tetrahedra are solved by the two-level multigrid of the finite element solver,
+  and its paths by inexact Newton iterations.
+* `morphogen.mesh.periodic` links the nodes of a periodic mesh of any shape to their
+  translates by the periods of any lattice (its multi-point constraints), and
+  `whole_cell_mesh` meshes the whole cells of the Voronoi and Laguerre diagrams of oblique
+  lattices of the plane.
+* `whole_cell_mesh` meshes the whole cells of germs repeated by any lattice of space too
+  (three periods: tetrahedra by MMG), the facets bounding their union in pairs of
+  translates with the same nodes, so that every node of the boundary is linked; a cell
+  alone in the cell of its lattice, as the Voronoi cell of the face-centred cubic lattice,
+  is meshed alike. `periodic_cells` takes the `periods` of any lattice, `reduce_periods`
+  reduces three periods (Lenstra, Lenstra and Lovász), and `lattice_classes` finds the
+  translates of points by a lattice. `morphogen periodic` with three `--periods` and the
+  tool Periodic element mesh the germs of a periodic tessellation repeated by them.
+* The periodic equations for Abaqus and CalculiX and the table of the links of the nodes
+  are written for the cells of oblique lattices too, with a reference node per period.
+* The command `morphogen periodic` and the tool Periodic element of the tab Mechanics give
+  the law of a cell, its response to a loading and the links of its nodes.
+* [The open-source chain of a structural analysis](docs/structures.md#solved-by-calculix-drawn-by-paraview):
+  `solve_with_calculix` runs CalculiX on the analysis of a part meshed by Gmsh, turns its
+  results into the files of ParaView with a script of ParaView that draws the deformed
+  part coloured by its von Mises stress and animates it, and compares the displacements,
+  stresses and reactions of CalculiX with those of morphoGen on the same mesh.
+  `outputs.run: [calculix]` does the same from a configuration.
+* `morphogen.io.calculix` runs `ccx`, reads its results files (`.frd`: every element,
+  field, increment and mode) and printed tables (`.dat`), and writes them for ParaView
+  (`.vtu` and `.pvd`) with the script that draws them. The command `morphogen calculix`
+  does it for any input deck or results file, and `--render` draws them with ParaView.
+* The stresses at the nodes of a structural result (`nodal_stresses`,
+  `nodal_von_mises`) are extrapolated from the integration points and averaged as
+  CalculiX does, and written among its fields.
+* The example `gmsh_calculix_paraview.py` solves a plate with a hole (its stress
+  concentration factor) and a cantilever (against Euler–Bernoulli) with morphoGen and
+  CalculiX, and draws them with ParaView.
+* `io.vtk.write_vtu` writes meshes of cells of several types, and `write_pvd` and
+  `read_pvd` write and read the collections of ParaView.
 
 ### Changed
 
+* The help of `morphogen` lists its commands by the stages of a study, and the menus of
+  the interface follow the same stages: Create, Characterize, Materials & behaviours,
+  Simulate, Export & compare.
 * The template `platonic_solids` is now an interlocked layer of identical dodecahedra; the
   random packing of the five Platonic solids it was is the template `platonic_packing`.
 * `io.printing.read_3mf` reads the whole package (meshes and their materials, lattices,
   slices, toolpath); `read_3mf_bodies` returns its bodies as `read_3mf` did.
+* The inputs of Abaqus and CalculiX of a structure give an isotropic material by its
+  Young's modulus and Poisson's ratio, and sum the reactions of each held set in the
+  `.dat` file of CalculiX.
 * The specification, the change log, the architecture notes and the README are rewritten
   shorter and plainer.
 * The documentation cites the papers behind its methods; other programs are named where
@@ -159,6 +244,13 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* The inputs of Abaqus and CalculiX write each number in the 20 characters that these
+  programs read (13 significant digits). A number of 15 digits with a negative exponent
+  took 21 characters, and CalculiX read it cut short: the load `-7.91033905045424e-16` of
+  a cantilever became -0.791, and its reaction 102.55 instead of 100. The round-off zeros
+  of the loads are now left out.
+* A part read from a 3MF package (`io.cad.read_cad`) no longer fails since `read_3mf`
+  reads the whole package.
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

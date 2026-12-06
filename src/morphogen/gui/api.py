@@ -451,6 +451,8 @@ CURVE_TOOLS = {
     "learn": "learned_*.csv",
     "radioss_test": "curves.csv",
     "radioss_results": "curves.csv",
+    "brick_law": "curves_*.csv",
+    "brick_identify": "curves_*.csv",
 }
 
 
@@ -492,6 +494,7 @@ BEHAVIOUR_NAMES = {
     "plasticity": "von Mises plasticity",
     "mfront": "MFront behaviour",
     "learned": "learned law",
+    "bricks": "behaviour of bricks",
 }
 
 
@@ -529,6 +532,15 @@ def behaviour_summary(config: dict) -> tuple[str, dict]:
         info.update(families=", ".join(families), τ0=params.get("tau0"))
     if kind == "mfront":
         info["MFront"] = config["mfront"].get("behaviour")
+    if kind == "bricks":  # its assembly, its instantaneous elasticity, its first yield stress
+        from morphogen.behaviours import Behaviour
+        from morphogen.behaviours.calibration import structure
+
+        law = Behaviour.from_config(config["bricks"])
+        young, poisson = law.elastic_constants()
+        info.update(bricks=structure(law), E=young, ν=round(poisson, 6))
+        if law.mechanisms:
+            info["R0"] = law.mechanisms[0].yield_stress
     return name, {k: v for k, v in info.items() if v is not None}
 
 

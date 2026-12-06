@@ -262,6 +262,20 @@ morphogen.analysis.topology.betti_numbers(image, phase=1)
 morphogen.analysis.topology.connectivity_density(image, phase=1)
 morphogen.analysis.topology.mean_curvature_density(image, phase=1, *, periodic=None)
 morphogen.analysis.topology.section_euler_density(image, phase=1, *, periodic=None)
+morphogen.architecture.INTERFACE
+morphogen.architecture.LAYERS
+morphogen.architecture.Layer(key, title, role, packages)
+morphogen.architecture.STAGES
+morphogen.architecture.Stage(key, title, role, commands, gui='')
+morphogen.architecture.THEMES
+morphogen.architecture.layer_of(name)
+morphogen.architecture.layers_table()
+morphogen.architecture.modules(package)
+morphogen.architecture.overview(*, markdown=False)
+morphogen.architecture.package_overview(package, *, markdown=False)
+morphogen.architecture.packages()
+morphogen.architecture.stage_of(command)
+morphogen.architecture.stages_overview(*, markdown=False)
 morphogen.automata: LATTICES
 morphogen.automata: NAMED_RULES
 morphogen.automata: NEIGHBOURHOODS
@@ -438,6 +452,256 @@ morphogen.beams.elements.RADIAL
 morphogen.beams.elements.disc_quadrature(radius, radial=3, angular=8)
 morphogen.beams.elements.fibre_forces(fibre, q, tangent=True)
 morphogen.beams.elements.shape_functions(xi)
+morphogen.behaviours: CRITERIA
+morphogen.behaviours: FLOWS
+morphogen.behaviours: ISOTROPIC
+morphogen.behaviours: KINEMATIC
+morphogen.behaviours: Anisotropic
+morphogen.behaviours: ArmstrongFrederick
+morphogen.behaviours: Behaviour
+morphogen.behaviours: BurletCailletaud
+morphogen.behaviours: Calibration
+morphogen.behaviours: Chain
+morphogen.behaviours: Compiled
+morphogen.behaviours: Cubic
+morphogen.behaviours: Dashpot
+morphogen.behaviours: Discovery
+morphogen.behaviours: DoubleNorton
+morphogen.behaviours: DragHardening
+morphogen.behaviours: DruckerPrager
+morphogen.behaviours: EvolvingRecovery
+morphogen.behaviours: Experiment
+morphogen.behaviours: Garofalo
+morphogen.behaviours: Hill
+morphogen.behaviours: Isotropic
+morphogen.behaviours: Kelvin
+morphogen.behaviours: Linear
+morphogen.behaviours: Mechanism
+morphogen.behaviours: Mises
+morphogen.behaviours: Norton
+morphogen.behaviours: NortonExp
+morphogen.behaviours: OhnoWang
+morphogen.behaviours: Plastic
+morphogen.behaviours: Power
+morphogen.behaviours: Prager
+morphogen.behaviours: Response
+morphogen.behaviours: ShearBulk
+morphogen.behaviours: StrainHardening
+morphogen.behaviours: Table
+morphogen.behaviours: Voce
+morphogen.behaviours: calibrate
+morphogen.behaviours: creep
+morphogen.behaviours: cyclic
+morphogen.behaviours: discover
+morphogen.behaviours: elasticity_from_config
+morphogen.behaviours: history
+morphogen.behaviours: mechanism_from_config
+morphogen.behaviours: relaxation
+morphogen.behaviours: shear
+morphogen.behaviours: tension
+morphogen.behaviours.bricks.Anisotropic(stiffness_matrix)
+morphogen.behaviours.bricks.Anisotropic.stiffness(self)
+morphogen.behaviours.bricks.Anisotropic.to_config(self)
+morphogen.behaviours.bricks.ArmstrongFrederick(C, D, M=0.0, m=1.0)
+morphogen.behaviours.bricks.ArmstrongFrederick.slots(self)
+morphogen.behaviours.bricks.Behaviour(branches, expansion=0.0, name='')
+morphogen.behaviours.bricks.Behaviour.chain(cls, elasticity, mechanisms=(), kelvin=(), *, expansion=0.0, name='')
+morphogen.behaviours.bricks.Behaviour.chains
+morphogen.behaviours.bricks.Behaviour.compile(self, *, expansion=True)
+morphogen.behaviours.bricks.Behaviour.count(self)
+morphogen.behaviours.bricks.Behaviour.describe(self)
+morphogen.behaviours.bricks.Behaviour.elastic_constants(self)
+morphogen.behaviours.bricks.Behaviour.from_config(cls, spec)
+morphogen.behaviours.bricks.Behaviour.from_formula(cls, formula, *, poisson=0.3, name='')
+morphogen.behaviours.bricks.Behaviour.mechanisms
+morphogen.behaviours.bricks.Behaviour.parameter_bricks(self)
+morphogen.behaviours.bricks.Behaviour.parameters(self)
+morphogen.behaviours.bricks.Behaviour.stiffness(self)
+morphogen.behaviours.bricks.Behaviour.to_config(self)
+morphogen.behaviours.bricks.Behaviour.viscous
+morphogen.behaviours.bricks.Behaviour.with_parameters(self, values)
+morphogen.behaviours.bricks.BurletCailletaud(C, D, eta, M=0.0, mr=1.0)
+morphogen.behaviours.bricks.BurletCailletaud.slots(self)
+morphogen.behaviours.bricks.CRITERIA
+morphogen.behaviours.bricks.Chain(elasticity, mechanisms=(), kelvin=())
+morphogen.behaviours.bricks.Chain.to_config(self)
+morphogen.behaviours.bricks.Compiled(ibr, ime, iiso, ikin, ikv, par, n_state, slots)
+morphogen.behaviours.bricks.Cubic(c11, c12, c44)
+morphogen.behaviours.bricks.Cubic.stiffness(self)
+morphogen.behaviours.bricks.Cubic.to_config(self)
+morphogen.behaviours.bricks.Dashpot(viscosity, poisson=None)
+morphogen.behaviours.bricks.Dashpot.to_config(self)
+morphogen.behaviours.bricks.Dashpot.viscosities(self)
+morphogen.behaviours.bricks.DoubleNorton(K1, n1, K2, n2)
+morphogen.behaviours.bricks.DoubleNorton.slots(self)
+morphogen.behaviours.bricks.DoubleNorton.viscous
+morphogen.behaviours.bricks.DragHardening(K0, Q, b, n, alpha=0.0)
+morphogen.behaviours.bricks.DragHardening.slots(self)
+morphogen.behaviours.bricks.DragHardening.viscous
+morphogen.behaviours.bricks.DruckerPrager(alpha, dilatancy=None)
+morphogen.behaviours.bricks.DruckerPrager.slots(self)
+morphogen.behaviours.bricks.EvolvingRecovery(C, D, phi_inf, omega)
+morphogen.behaviours.bricks.EvolvingRecovery.slots(self)
+morphogen.behaviours.bricks.FLOWS
+morphogen.behaviours.bricks.Garofalo(K, n=1.0, rate=1.0, q=1.0)
+morphogen.behaviours.bricks.Garofalo.slots(self)
+morphogen.behaviours.bricks.Garofalo.viscous
+morphogen.behaviours.bricks.Hill(h11=1.0, h22=1.0, h33=1.0, h12=1.0, h23=1.0, h31=1.0)
+morphogen.behaviours.bricks.Hill.slots(self)
+morphogen.behaviours.bricks.ISOTROPIC
+morphogen.behaviours.bricks.Isotropic(young, poisson=0.3)
+morphogen.behaviours.bricks.Isotropic.stiffness(self)
+morphogen.behaviours.bricks.Isotropic.to_config(self)
+morphogen.behaviours.bricks.KINEMATIC
+morphogen.behaviours.bricks.Kelvin(young, viscosity, poisson=0.5)
+morphogen.behaviours.bricks.Kelvin.delay
+morphogen.behaviours.bricks.Kelvin.to_config(self)
+morphogen.behaviours.bricks.Linear(H)
+morphogen.behaviours.bricks.Linear.slots(self)
+morphogen.behaviours.bricks.Mechanism(yield_stress=0.0, criterion=<factory>, flow=<factory>, isotropic=(), kinematic=())
+morphogen.behaviours.bricks.Mechanism.to_config(self)
+morphogen.behaviours.bricks.Mises()
+morphogen.behaviours.bricks.Mises.slots(self)
+morphogen.behaviours.bricks.Norton(K, n)
+morphogen.behaviours.bricks.Norton.slots(self)
+morphogen.behaviours.bricks.Norton.viscous
+morphogen.behaviours.bricks.NortonExp(K, n, alpha)
+morphogen.behaviours.bricks.NortonExp.slots(self)
+morphogen.behaviours.bricks.NortonExp.viscous
+morphogen.behaviours.bricks.OhnoWang(C, D, m, M=0.0, mr=1.0)
+morphogen.behaviours.bricks.OhnoWang.slots(self)
+morphogen.behaviours.bricks.Plastic()
+morphogen.behaviours.bricks.Plastic.slots(self)
+morphogen.behaviours.bricks.Plastic.viscous
+morphogen.behaviours.bricks.Power(K, n, e0=0.0001)
+morphogen.behaviours.bricks.Power.slots(self)
+morphogen.behaviours.bricks.Prager(C, D=0.0, M=0.0, m=1.0)
+morphogen.behaviours.bricks.ShearBulk(shear, bulk)
+morphogen.behaviours.bricks.ShearBulk.stiffness(self)
+morphogen.behaviours.bricks.ShearBulk.to_config(self)
+morphogen.behaviours.bricks.ShearBulk.young
+morphogen.behaviours.bricks.StrainHardening(K, n, m, v0)
+morphogen.behaviours.bricks.StrainHardening.slots(self)
+morphogen.behaviours.bricks.StrainHardening.viscous
+morphogen.behaviours.bricks.Table(points)
+morphogen.behaviours.bricks.Table.slots(self)
+morphogen.behaviours.bricks.Voce(Q, b)
+morphogen.behaviours.bricks.Voce.slots(self)
+morphogen.behaviours.bricks.elasticity_from_config(spec)
+morphogen.behaviours.bricks.mechanism_from_config(spec)
+morphogen.behaviours.calibration.Calibration(law, initial, free, values, start, experiments, responses, initial_responses, errors, error, initial_errors, initial_error, standard_errors, correlation, n_points, evaluations, success=True, message='', method='trust_region')
+morphogen.behaviours.calibration.Calibration.correlated(self, limit=0.95)
+morphogen.behaviours.calibration.Calibration.criterion(self, kind='bic')
+morphogen.behaviours.calibration.Calibration.k
+morphogen.behaviours.calibration.Calibration.poorly_determined(self, limit=0.5)
+morphogen.behaviours.calibration.Calibration.summary(self)
+morphogen.behaviours.calibration.Calibration.table(self)
+morphogen.behaviours.calibration.Discovery(best, path, tried=<factory>, criterion='bic')
+morphogen.behaviours.calibration.Discovery.law
+morphogen.behaviours.calibration.Discovery.summary(self)
+morphogen.behaviours.calibration.Discovery.table(self)
+morphogen.behaviours.calibration.Hints(young, yield_stress, stress, inelastic, rate, duration, timed=True, moves=())
+morphogen.behaviours.calibration.Hints.of(cls, experiments)
+morphogen.behaviours.calibration.METHODS
+morphogen.behaviours.calibration.MOVES
+morphogen.behaviours.calibration.VISCOUS
+morphogen.behaviours.calibration.calibrate(law, experiments, free=None, *, bounds=None, span=3.0, method='trust_region', max_evaluations=None, step=1e-06, seed=0, callback=None)
+morphogen.behaviours.calibration.default_free(law)
+morphogen.behaviours.calibration.discover(experiments, *, start=None, moves=None, poisson=0.3, criterion='bic', min_gain=0.02, max_rounds=6, beam=2, max_evaluations=40, callback=None)
+morphogen.behaviours.calibration.plot(fit, path=None, *, title='')
+morphogen.behaviours.calibration.structure(law)
+morphogen.behaviours.engine.ARMSTRONG_FREDERICK
+morphogen.behaviours.engine.BRANCH_COLS
+morphogen.behaviours.engine.BRANCH_PAR
+morphogen.behaviours.engine.BURLET_CAILLETAUD
+morphogen.behaviours.engine.CHAIN
+morphogen.behaviours.engine.DASHPOT
+morphogen.behaviours.engine.DOUBLE_NORTON
+morphogen.behaviours.engine.DRAG_HARDENING
+morphogen.behaviours.engine.DRUCKER_PRAGER
+morphogen.behaviours.engine.EVOLVING_RECOVERY
+morphogen.behaviours.engine.GAROFALO
+morphogen.behaviours.engine.GLOBAL_PAR
+morphogen.behaviours.engine.GLOBAL_STATE
+morphogen.behaviours.engine.HILL
+morphogen.behaviours.engine.ISO_COLS
+morphogen.behaviours.engine.KELVIN_COLS
+morphogen.behaviours.engine.KELVIN_PAR
+morphogen.behaviours.engine.KIN_COLS
+morphogen.behaviours.engine.KIN_PAR
+morphogen.behaviours.engine.LINEAR
+morphogen.behaviours.engine.MAX_ACTIVE
+morphogen.behaviours.engine.MAX_NEWTON
+morphogen.behaviours.engine.MECH_COLS
+morphogen.behaviours.engine.MECH_PAR
+morphogen.behaviours.engine.MECH_STATE
+morphogen.behaviours.engine.MISES
+morphogen.behaviours.engine.NORTON
+morphogen.behaviours.engine.NORTON_EXP
+morphogen.behaviours.engine.OHNO_WANG
+morphogen.behaviours.engine.PLASTIC
+morphogen.behaviours.engine.POWER
+morphogen.behaviours.engine.STRAIN_HARDENING
+morphogen.behaviours.engine.TABLE
+morphogen.behaviours.engine.TOL
+morphogen.behaviours.engine.VOCE
+morphogen.behaviours.experiments.COMPONENTS
+morphogen.behaviours.experiments.Experiment(times, values, control='strain', component='11', measured=None, temperature=None, substeps=None, weight=1.0, name='', kind='history')
+morphogen.behaviours.experiments.Experiment.arrays(self)
+morphogen.behaviours.experiments.Experiment.from_config(cls, spec)
+morphogen.behaviours.experiments.Experiment.from_csv(cls, path, *, control=None, kind=None, rate=None, component='11', scale_strain=1.0, scale_stress=1.0, weight=1.0, name=None, substeps=None)
+morphogen.behaviours.experiments.Experiment.index
+morphogen.behaviours.experiments.Experiment.label(self)
+morphogen.behaviours.experiments.Experiment.n_points
+morphogen.behaviours.experiments.Experiment.observed
+morphogen.behaviours.experiments.Experiment.response_name
+morphogen.behaviours.experiments.Experiment.run(self, law)
+morphogen.behaviours.experiments.Experiment.scaled(self, factor)
+morphogen.behaviours.experiments.Experiment.simulate(self, law, sets=None, *, tol=1e-10, max_iter=30, max_cuts=14)
+morphogen.behaviours.experiments.Experiment.steps
+morphogen.behaviours.experiments.Experiment.to_config(self)
+morphogen.behaviours.experiments.Experiment.to_csv(self, path)
+morphogen.behaviours.experiments.Experiment.with_measured(self, measured)
+morphogen.behaviours.experiments.KINDS
+morphogen.behaviours.experiments.Response(experiment, times, strain, stress, state, status=0, slots=<factory>)
+morphogen.behaviours.experiments.Response.axes(self)
+morphogen.behaviours.experiments.Response.control
+morphogen.behaviours.experiments.Response.failed
+morphogen.behaviours.experiments.Response.plastic
+morphogen.behaviours.experiments.Response.response
+morphogen.behaviours.experiments.Response.rows(self)
+morphogen.behaviours.experiments.creep(stress, duration, *, load_time=None, points=60, component='11', name='', measured=None)
+morphogen.behaviours.experiments.cyclic(amplitude=0.01, rate=0.001, cycles=3, *, mean=0.0, points=12, control='strain', component='11', name='')
+morphogen.behaviours.experiments.history(times, *, strain=None, stress=None, measured=None, component='11', temperature=None, name='', kind='history')
+morphogen.behaviours.experiments.plot_responses(responses, path=None, *, title='')
+morphogen.behaviours.experiments.read_columns(path)
+morphogen.behaviours.experiments.relaxation(strain, duration, *, load_time=None, points=60, component='11', name='', measured=None)
+morphogen.behaviours.experiments.shear(strain=0.05, rate=0.001, *, points=60, name='')
+morphogen.behaviours.experiments.tension(strain=0.05, rate=0.001, *, points=60, component='11', name='', measured=None)
+morphogen.behaviours.points.BrickLaw(behaviour)
+morphogen.behaviours.points.BrickLaw.plastic_strain(self, h)
+morphogen.behaviours.points.BrickLaw.scalar(self, h)
+morphogen.behaviours.points.BrickLaw.step(self, e_new, e_old, h_old, dt, dtemp=0.0)
+morphogen.behaviours.rheology.ELEMENTS
+morphogen.behaviours.rheology.Element(kind, values, label='')
+morphogen.behaviours.rheology.Parallel(items)
+morphogen.behaviours.rheology.Prony(shear_inf, bulk_inf, shear=(), bulk=())
+morphogen.behaviours.rheology.Prony.behaviour(self, name='')
+morphogen.behaviours.rheology.Prony.bulk_0
+morphogen.behaviours.rheology.Prony.relaxation(self, t)
+morphogen.behaviours.rheology.Prony.shear_0
+morphogen.behaviours.rheology.Series(items)
+morphogen.behaviours.rheology.behaviour(network, *, poisson=0.3, name='')
+morphogen.behaviours.rheology.dashpot(eta, label='')
+morphogen.behaviours.rheology.exact_formula(law)
+morphogen.behaviours.rheology.formula(network)
+morphogen.behaviours.rheology.network(law)
+morphogen.behaviours.rheology.norton(K, n, label='')
+morphogen.behaviours.rheology.parse(text)
+morphogen.behaviours.rheology.prony(law)
+morphogen.behaviours.rheology.slider(sy, label='')
+morphogen.behaviours.rheology.spring(E, label='')
+morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
 morphogen.config.AMITEX_OPTIONS
 morphogen.config.BITMAP_FORMATS
 morphogen.config.CODE_ASTER_OPTIONS
@@ -1594,6 +1858,7 @@ morphogen.homogenization: Crossland
 morphogen.homogenization: CrystalPlasticity
 morphogen.homogenization: Damage
 morphogen.homogenization: DangVan
+morphogen.homogenization: EffectiveLaw
 morphogen.homogenization: FEElasticProblem
 morphogen.homogenization: FEThermalProblem
 morphogen.homogenization: FFTElasticProblem
@@ -1613,6 +1878,8 @@ morphogen.homogenization: NonlinearXFEMProblem
 morphogen.homogenization: PanelCollapse
 morphogen.homogenization: PathBifurcation
 morphogen.homogenization: PathResult
+morphogen.homogenization: PeriodicElement
+morphogen.homogenization: PeriodicSolution
 morphogen.homogenization: PhaseStatistics
 morphogen.homogenization: PlaneElasticProblem
 morphogen.homogenization: PlaneThermalProblem
@@ -1664,6 +1931,7 @@ morphogen.homogenization: panel_frequencies
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
+morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
@@ -2366,7 +2634,7 @@ morphogen.homogenization.magnetoelastic.field_stiffening(mesh, materials, applie
 morphogen.homogenization.magnetoelastic.magnetoelastic_laminate(materials, fractions, gradient, field, *, normal=2, vacuum=1.2566370614359173e-06, tol=1e-14)
 morphogen.homogenization.magnetoelastic.magnetoelastic_response(mesh, materials, gradients, fields, *, stresses=None, inductions=None, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
 morphogen.homogenization.magnetoelastic.magnetostriction(mesh, materials, applied, *, specimen='rod', axis=2, vacuum=1.2566370614359173e-06, tol=1e-09, maxiter=25)
-morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None, flow_stress=None)
+morphogen.homogenization.materials.Material(young=None, poisson=None, conductivity=None, void=False, stiffness=None, conductivities=None, symmetry='isotropic', expansion=None, density=None, plasticity=None, crystal_plasticity=None, mfront=None, porous_plasticity=None, learned=None, electrical_conductivity=None, permittivity=None, permeability=None, diffusivity=None, refractive_index=None, coupling=None, viscoelasticity=None, hyperelasticity=None, damage=None, swelling=None, magnetization=None, ferromagnet=None, flow_stress=None, bricks=None)
 morphogen.homogenization.materials.Material.analytic
 morphogen.homogenization.materials.Material.anisotropic(cls, stiffness=None, *, conductivity=None, expansion=None)
 morphogen.homogenization.materials.Material.bulk
@@ -2586,6 +2854,29 @@ morphogen.homogenization.paths.PathResult.strength(self, component=None, upto=No
 morphogen.homogenization.paths.PathResult.texture(self, time=None)
 morphogen.homogenization.paths.PathResult.value(self, name, time=None)
 morphogen.homogenization.paths.PathResult.work(self, upto=None)
+morphogen.homogenization.periodic_element.EffectiveLaw(physics, plane, names, duals, factors, matrix, eigen, temperature=300.0, info=<factory>)
+morphogen.homogenization.periodic_element.EffectiveLaw.entries(self)
+morphogen.homogenization.periodic_element.EffectiveLaw.tensors(self)
+morphogen.homogenization.periodic_element.EffectiveLaw.to_dict(self)
+morphogen.homogenization.periodic_element.Layout(physics, dim, plane, fields, nd, names, duals, factors, active, condensed, zero, entries, dof_field, row_field)
+morphogen.homogenization.periodic_element.Layout.active_duals
+morphogen.homogenization.periodic_element.Layout.active_names
+morphogen.homogenization.periodic_element.Layout.elastic
+morphogen.homogenization.periodic_element.Layout.n_active
+morphogen.homogenization.periodic_element.Layout.nz
+morphogen.homogenization.periodic_element.PLANES
+morphogen.homogenization.periodic_element.PeriodicElement(mesh, materials, physics='elastic', *, plane=None, periods=None, link_tolerance=None, temperature=300.0, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12)
+morphogen.homogenization.periodic_element.PeriodicElement.bordered_system(self, controls)
+morphogen.homogenization.periodic_element.PeriodicElement.effective(self)
+morphogen.homogenization.periodic_element.PeriodicElement.parse(self, loading=None, **values)
+morphogen.homogenization.periodic_element.PeriodicElement.path(self, path, *, name='path', newton_tol=1e-06, max_newton=25, max_cuts=8, fields=None)
+morphogen.homogenization.periodic_element.PeriodicElement.solve(self, loading=None, *, fields=False, bordered=False, **values)
+morphogen.homogenization.periodic_element.PeriodicSolution(physics, names, duals, gradient, flux, temperature, controls, phases=<factory>, info=<factory>, fields=<factory>)
+morphogen.homogenization.periodic_element.PeriodicSolution.components(self)
+morphogen.homogenization.periodic_element.PeriodicSolution.to_dict(self)
+morphogen.homogenization.periodic_element.element_laws(mesh, materials, physics, *, temperature=300.0)
+morphogen.homogenization.periodic_element.layout_of(physics, dim=3, plane=None, *, temperature=300.0)
+morphogen.homogenization.periodic_element.periodic_element(mesh, materials, physics='elastic', **options)
 morphogen.homogenization.photonic.BLOCK_VALUES
 morphogen.homogenization.photonic.DENSE_LIMIT
 morphogen.homogenization.photonic.PlaneWaves(inverse_permittivity, size, inverse_permeability=1.0)
@@ -3079,10 +3370,12 @@ morphogen.io: EBSDMap
 morphogen.io: abaqus_section
 morphogen.io: amitex_stiffness
 morphogen.io: aster_executable
+morphogen.io: ccx_executable
 morphogen.io: check_3mf
 morphogen.io: export
 morphogen.io: fit_forchheimer
 morphogen.io: forchheimer
+morphogen.io: frd_to_vtu
 morphogen.io: load_image
 morphogen.io: load_microstructure
 morphogen.io: mfront_source
@@ -3097,7 +3390,9 @@ morphogen.io: read_amitex_run
 morphogen.io: read_amitex_zones
 morphogen.io: read_aster_mesh
 morphogen.io: read_code_aster
+morphogen.io: read_dat
 morphogen.io: read_ebsd
+morphogen.io: read_frd
 morphogen.io: read_json
 morphogen.io: read_mhd
 morphogen.io: read_msh
@@ -3106,6 +3401,7 @@ morphogen.io: read_npz
 morphogen.io: read_openfoam
 morphogen.io: read_ply
 morphogen.io: read_polymesh
+morphogen.io: read_pvd
 morphogen.io: read_radioss_listing
 morphogen.io: read_radioss_th
 morphogen.io: read_stl
@@ -3119,8 +3415,10 @@ morphogen.io: read_vtk_grid
 morphogen.io: read_vtp
 morphogen.io: read_vtu
 morphogen.io: read_xdmf
+morphogen.io: run_calculix
 morphogen.io: run_code_aster
 morphogen.io: run_openfoam
+morphogen.io: run_paraview
 morphogen.io: save_image
 morphogen.io: save_mesh
 morphogen.io: save_microstructure
@@ -3152,11 +3450,13 @@ morphogen.io: write_neper
 morphogen.io: write_npy
 morphogen.io: write_npz
 morphogen.io: write_openfoam
+morphogen.io: write_paraview_script
 morphogen.io: write_particles
 morphogen.io: write_periodic_equations
 morphogen.io: write_periodic_pairs
 morphogen.io: write_ply
 morphogen.io: write_polymesh
+morphogen.io: write_pvd
 morphogen.io: write_radioss
 morphogen.io: write_stl
 morphogen.io: write_table
@@ -3229,6 +3529,38 @@ morphogen.io.cad.read_cad(path, *, unit=None, file_unit=None, angle=40.0, size=N
 morphogen.io.cad.shape_step(path, spec, *, unit='millimeter')
 morphogen.io.cad.step_length_unit(path)
 morphogen.io.cad.unit_name(unit)
+morphogen.io.calculix.CCX
+morphogen.io.calculix.CalculixRun(directory, job, frd=None, dat=<factory>, log=None, warnings=<factory>, time_s=0.0)
+morphogen.io.calculix.CalculixRun.files
+morphogen.io.calculix.DatTable(name, components, set, time, ids, values)
+morphogen.io.calculix.FRD_ELEMENTS
+morphogen.io.calculix.FRD_KINDS
+morphogen.io.calculix.FRD_TO_VOIGT
+morphogen.io.calculix.FrdBlock(name, components, nodes, values, computed=())
+morphogen.io.calculix.FrdFrame(step, increment, kind, value, mode=None, parameters=<factory>, blocks=<factory>)
+morphogen.io.calculix.FrdFrame.label
+morphogen.io.calculix.FrdResults(path, node_ids, points, element_ids, element_types, groups, materials, connectivity, frames=<factory>, header=<factory>)
+morphogen.io.calculix.FrdResults.field(self, name, frame=-1)
+morphogen.io.calculix.FrdResults.n_elements
+morphogen.io.calculix.FrdResults.n_nodes
+morphogen.io.calculix.FrdResults.names(self, frame=-1)
+morphogen.io.calculix.FrdResults.rows(self, numbers)
+morphogen.io.calculix.FrdResults.summary(self)
+morphogen.io.calculix.PARAVIEW
+morphogen.io.calculix.STRAIN_COMPONENTS
+morphogen.io.calculix.STRESS_COMPONENTS
+morphogen.io.calculix.VIEWS
+morphogen.io.calculix.ccx_executable()
+morphogen.io.calculix.frd_cells(frd)
+morphogen.io.calculix.frd_to_vtu(source, directory=None, *, name=None)
+morphogen.io.calculix.frd_von_mises(stress)
+morphogen.io.calculix.paraview_executable()
+morphogen.io.calculix.principal_values(tensors)
+morphogen.io.calculix.read_dat(path)
+morphogen.io.calculix.read_frd(path)
+morphogen.io.calculix.run_calculix(inp, *, ccx=None, threads=None, timeout=None, read=True)
+morphogen.io.calculix.run_paraview(script, *, paraview=None, timeout=None)
+morphogen.io.calculix.write_paraview_script(path, results, *, field=None, displacement='DISP', scale=None, magnification=0.05, levels=10, frames=30, picture=None, animation=None, view='iso', size=(1280, 800))
 morphogen.io.code_aster.AsterGroups(faces, elements, nodes, links=<factory>, origin=0)
 morphogen.io.code_aster.CONDITIONS
 morphogen.io.code_aster.CodeAsterExport(directory, name, files, cases)
@@ -3479,12 +3811,14 @@ morphogen.io.tables.write_tables(path, tables, *, precision=None)
 morphogen.io.tiff.read_tiff(path)
 morphogen.io.tiff.write_tiff(path, image)
 morphogen.io.vtk.cells_of_type(grid, cell_type)
+morphogen.io.vtk.read_pvd(path)
 morphogen.io.vtk.read_vti(path, names=None)
 morphogen.io.vtk.read_vtk(path)
 morphogen.io.vtk.read_vtk_grid(path)
 morphogen.io.vtk.read_vtp(path)
 morphogen.io.vtk.read_vtu(path)
 morphogen.io.vtk.vti_names(path)
+morphogen.io.vtk.write_pvd(path, files, times=None)
 morphogen.io.vtk.write_vti(path, images, *, compress=True)
 morphogen.io.vtk.write_vtk(path, images, *, binary=True)
 morphogen.io.vtk.write_vtp(path, points, triangles, point_data=None, *, compress=True)
@@ -4107,6 +4441,7 @@ morphogen.library.units.unit_value(unit, kind)
 morphogen.mesh: HEX_CORNERS
 morphogen.mesh: HEX_FACES
 morphogen.mesh: ImplicitBody
+morphogen.mesh: PeriodicLinks
 morphogen.mesh: SurfaceMesh
 morphogen.mesh: TetMesh
 morphogen.mesh: TriMesh
@@ -4118,12 +4453,16 @@ morphogen.mesh: curved_mesh
 morphogen.mesh: curved_triangles
 morphogen.mesh: exact_mesh
 morphogen.mesh: exact_route
+morphogen.mesh: mesh_links
 morphogen.mesh: mirrored_mesh
 morphogen.mesh: mmg_executable
+morphogen.mesh: periodic_links
 morphogen.mesh: plane_mesh
 morphogen.mesh: polyhedral_mesh
+morphogen.mesh: random_germs
 morphogen.mesh: surface_mesh
 morphogen.mesh: voxel_mesh
+morphogen.mesh: whole_cell_mesh
 morphogen.mesh.ball.BALL
 morphogen.mesh.ball.ball_mesh(radius=0.5, divisions=16, *, centre=(0.0, 0.0, 0.0), order=1, phase=0)
 morphogen.mesh.ball.is_ball(mesh)
@@ -4203,12 +4542,31 @@ morphogen.mesh.octree.Octree.sizes(self, level)
 morphogen.mesh.octree.Octree.split(self, mask)
 morphogen.mesh.octree.Octree.tetrahedra(self)
 morphogen.mesh.octree.Octree.wrap(self, level, ijk)
+morphogen.mesh.periodic.PeriodicLinks(periods, slave, master, shift)
+morphogen.mesh.periodic.PeriodicLinks.classes(self)
+morphogen.mesh.periodic.PeriodicLinks.masters(self, n_nodes)
+morphogen.mesh.periodic.PeriodicLinks.offsets
+morphogen.mesh.periodic.PeriodicLinks.residual(self, nodes)
+morphogen.mesh.periodic.PeriodicLinks.to_dict(self)
+morphogen.mesh.periodic.TOLERANCE
+morphogen.mesh.periodic.as_periods(periods, dim=None)
+morphogen.mesh.periodic.boundary_nodes(mesh)
+morphogen.mesh.periodic.cell_measure(periods)
+morphogen.mesh.periodic.free_edges(elements)
+morphogen.mesh.periodic.lattice_coordinates(points, periods)
+morphogen.mesh.periodic.mesh_links(mesh, periods=None, *, tol=None)
+morphogen.mesh.periodic.mesh_periods(mesh)
+morphogen.mesh.periodic.periodic_links(nodes, periods, *, candidates=None, tol=None)
+morphogen.mesh.periodic.random_germs(n, periods, *, seed=None)
+morphogen.mesh.periodic.reduce_periods(periods)
+morphogen.mesh.periodic.whole_cell_mesh(germs, periods=None, *, size, weights=None, phases=None, orientations=None, order=1, min_feature=None, executable=None, workdir=None, timeout=None)
 morphogen.mesh.polycrystal.REF_GRAIN_BOUNDARY
 morphogen.mesh.polycrystal.initial_mesh(cx, *, size, sizing, periodic, folder, timeout)
+morphogen.mesh.polycrystal.mesh_cells(cx, *, size, sizing, periodic, exact=False, lower=None, upper=None, tol=0.0, executable=None, workdir=None, timeout=None)
 morphogen.mesh.polycrystal.polycrystal_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=2.0, min_feature=None, phases='all', order=1, periodic=None, cells='whole', exact=False, executable=None, workdir=None, timeout=None)
 morphogen.mesh.polycrystal.whole_initial_mesh(cx, *, size)
 morphogen.mesh.polyhedra.BOX_FACES
-morphogen.mesh.polyhedra.CellComplex(vertices, facets, facet_pieces, facet_box, piece_cell, piece_facets, lower, upper, periodic=False, metadata=<factory>, whole=False, facet_shift=None)
+morphogen.mesh.polyhedra.CellComplex(vertices, facets, facet_pieces, facet_box, piece_cell, piece_facets, lower, upper, periodic=False, metadata=<factory>, whole=False, facet_shift=None, periods=None)
 morphogen.mesh.polyhedra.CellComplex.cell_volumes(self, n_cells=None)
 morphogen.mesh.polyhedra.CellComplex.edges(self)
 morphogen.mesh.polyhedra.CellComplex.facet_vectors(self)
@@ -4221,7 +4579,9 @@ morphogen.mesh.polyhedra.CellComplex.n_vertices
 morphogen.mesh.polyhedra.CellComplex.piece_moments(self)
 morphogen.mesh.polyhedra.CellComplex.piece_volumes(self)
 morphogen.mesh.polyhedra.CellComplex.summary(self)
-morphogen.mesh.polyhedra.periodic_cells(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), *, neighbours=30)
+morphogen.mesh.polyhedra.CellComplex.translate_classes(self, points, tol)
+morphogen.mesh.polyhedra.lattice_classes(points, periods, tol)
+morphogen.mesh.polyhedra.periodic_cells(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), *, periods=None, neighbours=30)
 morphogen.mesh.polyhedra.power_complex(germs, weights=None, lower=(0.0, 0.0, 0.0), upper=(1.0, 1.0, 1.0), periodic=False, *, neighbours=30)
 morphogen.mesh.polyhedra.torus_classes(points, lower, size, tol)
 morphogen.mesh.regularize.regularize(cx, delta)
@@ -7417,6 +7777,7 @@ morphogen.stopping.Stopped(...)
 morphogen.stopping.checkpoint()
 morphogen.stopping.requested()
 morphogen.stopping.stoppable(event)
+morphogen.structures: CalculixCheck
 morphogen.structures: CellFields
 morphogen.structures: Condition
 morphogen.structures: EffectiveMaterial
@@ -7431,6 +7792,7 @@ morphogen.structures: force
 morphogen.structures: gravity
 morphogen.structures: pressure
 morphogen.structures: rotation_matrix
+morphogen.structures: solve_with_calculix
 morphogen.structures: traction
 morphogen.structures: von_mises
 morphogen.structures.conditions.Condition(kind, value=None, where=None, components=(0, 1, 2), name='')
@@ -7452,10 +7814,13 @@ morphogen.structures.conditions.force(where, value, name='')
 morphogen.structures.conditions.gravity(value, name='')
 morphogen.structures.conditions.pressure(where, value, name='')
 morphogen.structures.conditions.traction(where, value, name='')
+morphogen.structures.exports.CalculixCheck(run, files=<factory>, displacement=None, stress=None, max_displacement=nan, max_von_mises=nan, morphogen_max_displacement=nan, morphogen_max_von_mises=nan, displacement_difference=nan, stress_difference=nan, reactions=<factory>, morphogen_reactions=<factory>)
+morphogen.structures.exports.CalculixCheck.summary(self)
 morphogen.structures.exports.FIELD_FORMATS
 morphogen.structures.exports.ISOTROPIC
 morphogen.structures.exports.ORTHOTROPIC
 morphogen.structures.exports.SOLVERS
+morphogen.structures.exports.solve_with_calculix(source, directory, *, name='structure', ccx=None, threads=None, timeout=None, paraview=True)
 morphogen.structures.exports.write_abaqus(path, source, *, flavour='abaqus')
 morphogen.structures.exports.write_calculix(path, source)
 morphogen.structures.exports.write_code_aster(directory, source, *, name='structure', memory=4096.0, time_limit=3600.0, threads=1)
@@ -7492,6 +7857,8 @@ morphogen.structures.problem.StructuralResult(problem, displacement, strain, str
 morphogen.structures.problem.StructuralResult.max_displacement
 morphogen.structures.problem.StructuralResult.max_von_mises
 morphogen.structures.problem.StructuralResult.mesh
+morphogen.structures.problem.StructuralResult.nodal_stresses(self)
+morphogen.structures.problem.StructuralResult.nodal_von_mises(self)
 morphogen.structures.problem.StructuralResult.strains(self, engineering=True)
 morphogen.structures.problem.StructuralResult.summary(self)
 morphogen.structures.problem.StructuralResult.write_vtu(self, path)
@@ -7507,9 +7874,10 @@ morphogen.structures.run.LOCAL
 morphogen.structures.run.MATERIAL
 morphogen.structures.run.MESH
 morphogen.structures.run.OUTPUTS
+morphogen.structures.run.RUNS
 morphogen.structures.run.SECTION
 morphogen.structures.run.SOLVER
-morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, source=<factory>)
+morphogen.structures.run.StructureConfig(part, unit, file_unit, angle, mesh, material, materials, conditions, solver, local, fill, integration, directory, fields, solvers, name, base, run=<factory>, source=<factory>)
 morphogen.structures.run.fill_part(body, infill, *, shell=0.0, resolution=128, formats=('stl',), directory='.', name='filled')
 morphogen.structures.run.load_structure_config(source, *, base_dir=None)
 morphogen.structures.run.run_structure(cfg, *, log=None)

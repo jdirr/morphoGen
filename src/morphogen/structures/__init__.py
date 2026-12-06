@@ -12,7 +12,9 @@ morphoGen, or filled with that architecture.
   compliance, reactions, and the local stresses of the architecture at the most loaded
   points;
 * :mod:`~morphogen.structures.exports`: the fields for ParaView (VTU, XDMF), and the
-  inputs of Abaqus, CalculiX and Code_Aster with the homogenized anisotropic material;
+  inputs of Abaqus, CalculiX and Code_Aster with the homogenized anisotropic material; the
+  analysis solved by CalculiX, its results for ParaView with the script that shows them,
+  and its fields compared with those of morphoGen (:func:`solve_with_calculix`);
 * :mod:`~morphogen.structures.run`: the configuration files (``morphogen structure``) and
   the part filled with the architecture.
 
@@ -40,6 +42,7 @@ from morphogen.structures.conditions import (
     pressure,
     traction,
 )
+from morphogen.structures.exports import CalculixCheck, solve_with_calculix
 from morphogen.structures.material import (
     CellFields,
     EffectiveMaterial,
@@ -50,6 +53,7 @@ from morphogen.structures.material import (
 from morphogen.structures.problem import StructuralProblem, StructuralResult, analyze
 
 __all__ = [
+    "CalculixCheck",
     "CellFields",
     "Condition",
     "EffectiveMaterial",
@@ -64,6 +68,7 @@ __all__ = [
     "gravity",
     "pressure",
     "rotation_matrix",
+    "solve_with_calculix",
     "traction",
     "von_mises",
 ]

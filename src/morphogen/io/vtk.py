@@ -412,28 +412,42 @@ def write_vtu(
     path,
     points,
     cells,
-    cell_type: int,
+    cell_type,
     cell_data: dict | None = None,
     *,
     point_data: dict | None = None,
     field_data: dict | None = None,
     compress: bool = True,
 ) -> Path:
-    """VTK XML UnstructuredGrid with a single cell type.
+    """VTK XML UnstructuredGrid.
 
-    Cell types: 12 hexahedron, 10 tetrahedron, 24 quadratic tetrahedron, 5 triangle.
-    ``cell_data`` and ``point_data`` map names to arrays of one value (shape ``(n,)``)
-    or several components (shape ``(n, k)``) per cell or point; ``field_data`` to small
-    arrays describing the whole grid.
+    Cell types: 12 hexahedron, 10 tetrahedron, 24 quadratic tetrahedron, 5 triangle...
+    ``cells`` is an array of the points of cells of one type (``cell_type`` an integer),
+    or a list of the points of each cell with ``cell_type`` the type of each (cells of
+    several types). ``cell_data`` and ``point_data`` map names to arrays of one value
+    (shape ``(n,)``) or several components (shape ``(n, k)``) per cell or point;
+    ``field_data`` to small arrays describing the whole grid.
     """
     points = np.ascontiguousarray(points, dtype=np.float64)
-    cells = np.ascontiguousarray(cells, dtype=np.int64)
-    n_cells, per_cell = cells.shape
+    try:
+        block = np.ascontiguousarray(cells, dtype=np.int64)
+    except ValueError:  # cells of different numbers of points
+        block = None
+    if block is not None and block.ndim == 2:
+        n_cells, per_cell = block.shape
+        connectivity = block.ravel()
+        offsets = np.arange(1, n_cells + 1, dtype=np.int64) * per_cell
+    else:
+        rows = [np.asarray(c, dtype=np.int64).ravel() for c in cells]
+        n_cells = len(rows)
+        connectivity = np.concatenate(rows) if rows else np.zeros(0, dtype=np.int64)
+        offsets = np.cumsum([len(r) for r in rows], dtype=np.int64)
+    types = np.broadcast_to(np.asarray(cell_type, dtype=np.uint8), (n_cells,))
     arrays = [
         ("Points", "Float64", 3, points.ravel(), "Points"),
-        ("connectivity", "Int64", 1, cells.ravel(), "Cells"),
-        ("offsets", "Int64", 1, np.arange(1, n_cells + 1, dtype=np.int64) * per_cell, "Cells"),
-        ("types", "UInt8", 1, np.full(n_cells, cell_type, dtype=np.uint8), "Cells"),
+        ("connectivity", "Int64", 1, connectivity, "Cells"),
+        ("offsets", "Int64", 1, offsets, "Cells"),
+        ("types", "UInt8", 1, np.ascontiguousarray(types), "Cells"),
     ]
     sections = (("CellData", cell_data), ("PointData", point_data), ("FieldData", field_data))
     for section, data in sections:
@@ -519,14 +533,51 @@ def read_vtu(path) -> dict:
         for el in node.findall("DataArray"):
             fields[el.get("Name")] = values(el, int(el.get("NumberOfTuples", "1")))
     per = int(offsets[0]) if n_cells else 0
+    sizes = np.diff(np.concatenate([[0], offsets])) if n_cells else np.zeros(0, dtype=np.int64)
+    if np.all(sizes == per):
+        cells = conn.reshape(n_cells, per)
+    else:  # cells of several types: the points of each
+        cells = np.split(conn, offsets[:-1])
     return {
         "points": pts,
-        "cells": conn.reshape(n_cells, per),
+        "cells": cells,
         "types": types,
         "cell_data": out["CellData"],
         "point_data": out["PointData"],
         "field_data": fields,
     }
+
+
+def write_pvd(path, files, times=None) -> Path:
+    """A ParaView collection (``.pvd``) of data files at their times (by default their
+    numbers 0, 1...), which ParaView opens as one series to animate: ``files`` relative to
+    the folder of the collection, or absolute."""
+    from xml.sax.saxutils import quoteattr
+
+    files = [str(f) for f in files]
+    times = range(len(files)) if times is None else [float(t) for t in times]
+    rows = [f'    <DataSet timestep="{float(t):.10g}" part="0" file={quoteattr(f)}/>'
+            for t, f in zip(times, files, strict=True)]  # fmt: skip
+    path = Path(path)
+    path.write_text(
+        '<?xml version="1.0"?>\n<VTKFile type="Collection" version="0.1">\n  <Collection>\n'
+        + "\n".join(rows)
+        + "\n  </Collection>\n</VTKFile>\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def read_pvd(path) -> list[tuple[float, Path]]:
+    """The times and the files of a ParaView collection (``.pvd``), the files resolved
+    against its folder."""
+    import xml.etree.ElementTree as ET
+
+    path = Path(path)
+    out = []
+    for el in ET.parse(path).getroot().iter("DataSet"):
+        out.append((float(el.get("timestep", "0")), path.parent / el.get("file")))
+    return out
 
 
 def write_vtp(path, points, triangles, point_data: dict | None = None, *,

@@ -8,6 +8,10 @@ alone before it goes into a microstructure; the curves of a morphology then give
 macroscopic law, identified and written for other codes. The
 [tutorial](tutorial.md) follows a plastic loading path of a composite, and the
 [tutorial on a rubber](tutorial_rubber.md) the finite strains of a hyperelastic one.
+Behaviours assembled from elementary bricks (elasticities, criteria, flows, isotropic
+and kinematic hardenings, Kelvin units, dashpots) and identified on tests take the same
+paths: [behaviours of bricks](bricks.md), and the tutorials of [a
+steel](tutorial_steel.md) and of [a resin](tutorial_resin.md).
 
 ## Behaviours
 
@@ -371,8 +375,9 @@ strains are held), as on unit cells.
 
 The material files of Z-mat (Z-set) run as they are: a `gen_evp` behaviour of von Mises
 or Hill elasto-(visco)plasticity on morphoGen's own kernels, the others (hyperbolic or
-double Norton flows, power-law hardening, several potentials...) as MFront behaviours
-(MFront's brick StandardElastoViscoPlasticity):
+double Norton flows, power-law hardening, several potentials...) as [behaviours of
+bricks](bricks.md), on their compiled kernels, or as MFront behaviours (MFront's brick
+StandardElastoViscoPlasticity) with `native: false`:
 
 ```yaml
 homogenization:
