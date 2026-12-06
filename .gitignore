@@ -36,6 +36,9 @@ results/
 *.inp
 # the input decks of the results of CalculiX that the tests read
 !tests/calculix/*.inp
+# the results of the benchmarks received, but not the work folders of their references
+!benchmarks/results/
+benchmarks/work/
 
 # OS / editors
 .DS_Store

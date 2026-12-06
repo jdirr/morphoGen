@@ -1,0 +1,474 @@
+"""The references of the benchmarks of morphoGen, and the results files of its methods and
+of other codes, from series of solutions of decreasing size.
+
+    python benchmarks/compute_references.py run        # the series of morphoGen
+    python benchmarks/compute_references.py aster      # Code_Aster on the finest meshes
+    python benchmarks/compute_references.py openfoam   # OpenFOAM on voxels (flow)
+    python benchmarks/compute_references.py write      # references, results files, report
+
+``run`` solves each case at the resolutions of :data:`SERIES` (``--only flow/random``...,
+``--methods fe``...), each solution in a process of its own, and appends it to
+``benchmarks/convergence.jsonl`` (a line of JSON per solution: benchmark, case, method,
+resolution, unknowns, time, values); a solution already there is not solved again.
+``aster`` runs the studies of Code_Aster of the finest finite element meshes (the program
+that ``MORPHOGEN_RUN_ASTER`` names, or ``run_aster``), ``openfoam`` the periodic flows of
+OpenFOAM on voxels (the environment that ``MORPHOGEN_OPENFOAM`` names), both appended to
+the same file. ``write`` extrapolates each series to an infinitely fine discretization and
+writes:
+
+* ``src/morphogen/benchmarks/references.yaml``: the extrapolations of the finite elements,
+  their uncertainty the size of the extrapolation (the distance from the finest mesh),
+  at least a millionth of the value;
+* ``benchmarks/results/<benchmark>/<code>.yaml``: the results files of morphoGen's finite
+  elements (the finest meshes), FFT and lattice Boltzmann (extrapolated to the first order
+  from the two finest images), Code_Aster and OpenFOAM;
+* ``benchmarks/convergence.md``: the series, their extrapolations and the checks of the
+  references against the other methods and codes.
+
+The finite elements converge as a power of the size ``h`` of the elements, estimated from
+the three finest meshes (between 1 and 4; 2 when the differences change sign); the
+voxels at the first order in the size of a voxel.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+LOG = HERE / "convergence.jsonl"
+REFERENCES = ROOT / "src" / "morphogen" / "benchmarks" / "references.yaml"
+
+#: The resolutions of each case and method: the sizes of the elements, the voxels along an
+#: edge of the cell
+SERIES = {
+    ("spheres", "simple_cubic"): {"fe": [0.1, 0.07, 0.05], "fft": [32, 64, 128]},
+    ("spheres", "random"): {"fe": [0.12, 0.09, 0.07], "fft": [32, 64, 128]},
+    ("lattices", "octet"): {"fe": [0.05, 0.035, 0.025], "fft": [64, 128, 192]},
+    ("lattices", "gyroid"): {"fe": [0.08, 0.055, 0.04], "fft": [64, 128, 192]},
+    ("flow", "simple_cubic"): {"fe": [0.1, 0.07, 0.05], "lbm": [48, 64, 96]},
+    ("flow", "face_centred"): {"fe": [0.1, 0.07, 0.05], "lbm": [48, 64, 96]},
+    ("flow", "random"): {"fe": [0.14, 0.11, 0.09], "lbm": [64, 96, 128]},
+}
+#: The voxels of the flows of OpenFOAM
+OPENFOAM_VOXELS = (48, 64)
+
+
+def records() -> list[dict]:
+    if not LOG.is_file():
+        return []
+    return [json.loads(line) for line in LOG.read_text().splitlines() if line.strip()]
+
+
+def append(record: dict) -> None:
+    with LOG.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+
+
+def done(name, case, method, resolution) -> bool:
+    return any(r["benchmark"] == name and r["case"] == case and r["method"] == method
+               and r["resolution"] == resolution for r in records())  # fmt: skip
+
+
+def one(name: str, case: str, method: str, resolution: str) -> None:
+    """Solve one case at one resolution and print the solution as JSON (in a process of
+    its own: its memory is given back, a failure stops it alone)."""
+    from morphogen.benchmarks import solve
+
+    value = float(resolution) if method == "fe" else int(resolution)
+    res = solve(name, case, method=method, resolution=value)
+    print(json.dumps({"benchmark": name, "case": case, **res}))
+
+
+def run(only, methods) -> None:
+    for (name, case), series in SERIES.items():
+        if only and f"{name}/{case}" not in only and name not in only:
+            continue
+        for method, resolutions in series.items():
+            if methods and method not in methods:
+                continue
+            for resolution in resolutions:
+                if done(name, case, method, resolution):
+                    continue
+                t0 = time.time()
+                proc = subprocess.run(
+                    [sys.executable, __file__, "one", name, case, method, str(resolution)],
+                    capture_output=True, text=True, cwd=ROOT,
+                )  # fmt: skip
+                if proc.returncode != 0:
+                    print(f"{name}/{case} {method} {resolution}: failed\n{proc.stderr[-2000:]}",
+                          flush=True)  # fmt: skip
+                    continue
+                record = json.loads(proc.stdout.strip().splitlines()[-1])
+                record["date"] = time.strftime("%Y-%m-%d")
+                append(record)
+                print(f"{name}/{case} {method} {resolution}: {record['unknowns']} "
+                      f"({time.time() - t0:.0f} s)", flush=True)  # fmt: skip
+
+
+def finest_mesh(name: str, case: str):
+    from morphogen.benchmarks import microstructure
+    from morphogen.benchmarks.solve import hausdorff_of
+    from morphogen.mesh import conforming_mesh
+
+    size = SERIES[(name, case)]["fe"][-1]
+    phases = "solid" if name == "lattices" else "all"
+    mesh = conforming_mesh(microstructure(name, case), size=size, order=2, phases=phases,
+                           sharp_edges=False, hausdorff=hausdorff_of(name, case, size))  # fmt: skip
+    return size, mesh
+
+
+def aster() -> None:
+    """The stiffness (and conductivity) of the finest meshes of the spheres and lattices by
+    Code_Aster: its quantities appended to the log (``method`` ``"code_aster"``)."""
+    from morphogen.benchmarks import benchmark
+    from morphogen.benchmarks.solve import _materials, stiffness_quantities
+    from morphogen.io import run_code_aster, write_code_aster
+
+    for name, case in SERIES:
+        if name == "flow" or done(name, case, "code_aster", SERIES[(name, case)]["fe"][-1]):
+            continue
+        t0 = time.time()
+        size, mesh = finest_mesh(name, case)
+        solid = {p: m for p, m in _materials(name).items() if not m.void}
+        physics = ("elastic", "thermal") if name == "spheres" else ("elastic",)
+        folder = HERE / "work" / f"aster_{name}_{case}"
+        write_code_aster(folder, mesh, solid, physics=physics, name=case)
+        result = run_code_aster(folder, case)
+        names = [q.name for q in benchmark(name).case(case).quantities]
+        values = stiffness_quantities(result.stiffness, names)
+        if result.conductivity is not None:
+            k = np.asarray(result.conductivity, dtype=float)
+            values.update({f"K{i + 1}{i + 1}": float(k[i, i]) for i in range(3)})
+            values["conductivity"] = float(np.trace(k) / 3.0)
+        if name == "lattices":
+            values["relative_density"] = float(np.abs(mesh.volumes()).sum())
+        values = {n: values[n] for n in names if n in values}
+        append({"benchmark": name, "case": case, "method": "code_aster", "resolution": size,
+                "discretization": f"the finest mesh of morphoGen's series, size {size}: "
+                                  f"{mesh.n_elements} 10-node tetrahedra",
+                "unknowns": int(mesh.n_elements), "time_s": round(time.time() - t0, 1),
+                "values": values, "date": time.strftime("%Y-%m-%d")})  # fmt: skip
+        print(f"{name}/{case} code_aster: {values}", flush=True)
+
+
+def openfoam() -> None:
+    """The periodic flows of OpenFOAM (simpleFoam, a cell per voxel of the pores, driven by
+    meanVelocityForce at a Reynolds number of about 1e-4) along x, and along y and z for
+    the random packing, appended to the log (``method`` ``"openfoam"``)."""
+    from morphogen.benchmarks import microstructure
+    from morphogen.benchmarks.definitions import FLOW_FRACTIONS, SPHERES_FRACTION, sphere_radius
+    from morphogen.io import run_openfoam, write_openfoam
+
+    for name, case in SERIES:
+        if name != "flow":
+            continue
+        count = {"simple_cubic": 1, "face_centred": 4, "random": 50}[case]
+        c = SPHERES_FRACTION if case == "random" else FLOW_FRACTIONS[case]
+        a = sphere_radius(c, count)
+        axes = (0, 1, 2) if case == "random" else (0,)
+        for n in OPENFOAM_VOXELS:
+            if done(name, case, "openfoam", n):
+                continue
+            t0 = time.time()
+            image = microstructure(name, case).voxelize(shape=n)
+            k = []
+            for axis in axes:
+                folder = HERE / "work" / f"openfoam_{case}_{n}_{'xyz'[axis]}"
+                write_openfoam(folder, image, kind="flow", phases=(0,), axis=axis,
+                               velocity=1e-4, viscosity=1.0, iterations=20000,
+                               tolerance=1e-9)  # fmt: skip
+                result = run_openfoam(folder)
+                k.append(float(result.properties["permeability"]) / a**2)
+            values = {"permeability": float(np.mean(k))}
+            if case == "random":
+                values.update({f"K{i + 1}{i + 1}": k[i] for i in range(3)})
+            values["drag"] = 2.0 / (9.0 * c * values["permeability"])
+            append({"benchmark": name, "case": case, "method": "openfoam", "resolution": n,
+                    "discretization": f"{n}^3 voxels, a hexahedral cell per voxel of the pores",
+                    "unknowns": int(np.sum(np.asarray(image.data) == 0)),
+                    "time_s": round(time.time() - t0, 1), "values": values,
+                    "date": time.strftime("%Y-%m-%d")})  # fmt: skip
+            print(f"{name}/{case} openfoam {n}: {values}", flush=True)
+
+
+# -- the extrapolations ----------------------------------------------------------------
+
+
+def order_of(h, f) -> float | None:
+    """The order ``p`` of ``f(h) = f0 + C h^p`` through three points (h decreasing), or
+    None when the differences change sign or ``p`` leaves [1, 4]."""
+    (h1, h2, h3), (f1, f2, f3) = h[-3:], f[-3:]
+    d1, d2 = f1 - f2, f2 - f3
+    if d1 == 0 or d2 == 0 or (d1 > 0) != (d2 > 0):
+        return None
+    ratio = d1 / d2
+
+    def gap(p):
+        return (h1**p - h2**p) / (h2**p - h3**p) - ratio
+
+    lo, hi = 0.5, 6.0
+    if gap(lo) * gap(hi) > 0:
+        return None
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        if gap(lo) * gap(mid) <= 0:
+            hi = mid
+        else:
+            lo = mid
+    p = 0.5 * (lo + hi)
+    return p if 1.0 <= p <= 4.0 else None
+
+
+def extrapolate(h, f, order: float | None = None) -> tuple[float, float, float]:
+    """``(f0, uncertainty, p)``: the limit of the two finest values for the order ``p``
+    (``order``, or estimated by :func:`order_of`, 2 by default); the uncertainty is
+    ``|f0 - f_finest|``, at least a millionth of ``f0``."""
+    h, f = list(map(float, h)), list(map(float, f))
+    p = order if order is not None else (order_of(h, f) if len(h) >= 3 else None) or 2.0
+    h2, h3, f2, f3 = h[-2], h[-1], f[-2], f[-1]
+    f0 = f3 + (f3 - f2) * h3**p / (h2**p - h3**p)
+    return f0, max(abs(f0 - f3), 1e-6 * abs(f0)), p
+
+
+def series(recs, name, case, method) -> list[dict]:
+    rows = [r for r in recs if r["benchmark"] == name and r["case"] == case
+            and r["method"] == method]  # fmt: skip
+    if method in ("fe", "code_aster"):
+        return sorted(rows, key=lambda r: -float(r["resolution"]))
+    return sorted(rows, key=lambda r: int(r["resolution"]))
+
+
+def sizes(rows) -> list[float]:
+    return [float(r["resolution"]) if isinstance(r["resolution"], float) or r["resolution"] < 1
+            else 1.0 / int(r["resolution"]) for r in rows]  # fmt: skip
+
+
+def rayleigh(fraction: float, inclusion: float, matrix: float) -> float:
+    """Rayleigh's (1892) conductivity of a simple cubic array of spheres, with its term of
+    the octupoles: ``1 + 3 f / (1 / b - f - 1.305 b3 f^(10/3))``, ``b = (s - m) / (s +
+    2 m)``, ``b3 = (s - m) / (s + 4 m / 3)``."""
+    b = (inclusion - matrix) / (inclusion + 2 * matrix)
+    b3 = (inclusion - matrix) / (inclusion + 4 * matrix / 3)
+    return matrix * (1 + 3 * fraction / (1 / b - fraction - 1.305 * b3 * fraction ** (10 / 3)))
+
+
+def write() -> None:
+    import morphogen
+    from morphogen.benchmarks import benchmarks, write_results
+    from morphogen.benchmarks.definitions import INCLUSION, MATRIX, SPHERES_FRACTION
+    from morphogen.benchmarks.solve import METHOD_TITLES
+
+    recs = records()
+    refs: dict = {"version": 1, "sources": {}}
+    report = ["# The convergence of the references of the benchmarks", "",
+              "Written by `benchmarks/compute_references.py write` from `convergence.jsonl`.",
+              ""]  # fmt: skip
+    other: dict = {}
+    for bench in benchmarks().values():
+        refs[bench.name] = {}
+        refs["sources"][bench.name] = (
+            "morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra "
+            "(Taylor-Hood for the flow), extrapolated from three meshes; see "
+            "benchmarks/convergence.md"
+        )
+        for case in bench.cases:
+            fe = series(recs, bench.name, case.name, "fe")
+            if len(fe) < 2:
+                continue
+            report += [f"## {bench.name} / {case.name}", ""]
+            refs[bench.name][case.name] = {}
+            voxel_method = "fft" if bench.name != "flow" else "lbm"
+            vox = series(recs, bench.name, case.name, voxel_method)
+            columns = [f"fe h={r['resolution']}" for r in fe] + ["fe extrapolated", "order"]
+            columns += [f"{voxel_method} {r['resolution']}" for r in vox]
+            if len(vox) >= 2:
+                columns += [f"{voxel_method} extrapolated", "deviation"]
+            report += ["| quantity | " + " | ".join(columns) + " |",
+                       "|---|" + "---|" * len(columns)]  # fmt: skip
+            for q in case.quantities:
+                values = [r["values"].get(q.name) for r in fe]
+                if any(v is None for v in values):
+                    continue
+                f0, u, p = extrapolate(sizes(fe), values)
+                refs[bench.name][case.name][q.name] = {
+                    "value": float(f"{f0:.7g}"),
+                    "uncertainty": float(f"{u:.2g}"),
+                }
+                cells = [f"{v:.6g}" for v in values] + [f"{f0:.6g} ± {u:.1g}", f"{p:.2f}"]
+                vvalues = [r["values"].get(q.name) for r in vox]
+                cells += ["-" if v is None else f"{v:.6g}" for v in vvalues]
+                if len(vox) >= 2:
+                    if all(v is not None for v in vvalues[-2:]):
+                        g0, _, _ = extrapolate(sizes(vox)[-2:], vvalues[-2:], order=1.0)
+                        cells += [f"{g0:.6g}", f"{100 * (g0 - f0) / abs(f0):+.2f} %"]
+                        other.setdefault((bench.name, voxel_method), {}).setdefault(case.name, {})[
+                            q.name
+                        ] = g0
+                    else:
+                        cells += ["-", "-"]
+                report.append(f"| `{q.name}` | " + " | ".join(cells) + " |")
+            report.append("")
+            if bench.name == "spheres" and case.name == "simple_cubic":
+                k = rayleigh(SPHERES_FRACTION, INCLUSION["conductivity"], MATRIX["conductivity"])
+                ref = refs["spheres"]["simple_cubic"]["conductivity"]["value"]
+                report += [f"Rayleigh's formula: conductivity {k:.6g} W/(m K), "
+                           f"{100 * (k - ref) / ref:+.3f} % from the reference.", ""]  # fmt: skip
+            for code in ("code_aster", "openfoam"):
+                rows = series(recs, bench.name, case.name, code)
+                if not rows:
+                    continue
+                if code == "openfoam" and len(rows) >= 2:
+                    vals = {q.name: extrapolate(sizes(rows)[-2:],
+                                                [r["values"][q.name] for r in rows[-2:]],
+                                                order=1.0)[0]
+                            for q in case.quantities if q.name in rows[-1]["values"]}  # fmt: skip
+                else:
+                    vals = dict(rows[-1]["values"])
+                other.setdefault((bench.name, code), {})[case.name] = vals
+                line = ", ".join(
+                    f"{n} {100 * (v - refs[bench.name][case.name][n]['value']) / abs(refs[bench.name][case.name][n]['value']):+.3f} %"  # noqa: E501
+                    for n, v in vals.items() if n in refs[bench.name][case.name])  # fmt: skip
+                report += [f"{code} ({rows[-1]['discretization']}): {line}.", ""]
+        # the results files
+        for method in ("fe", "fft", "lbm", "code_aster", "openfoam"):
+            doc = {"benchmark": bench.name, "version": 1, "code": "morphoGen",
+                   "code_version": morphogen.__version__, "contributor": "the authors of morphoGen",
+                   "date": time.strftime("%Y-%m-%d"), "method": METHOD_TITLES.get(method, ""),
+                   "notes": "", "cases": {}}  # fmt: skip
+            for case in bench.cases:
+                rows = series(recs, bench.name, case.name, method)
+                if not rows:
+                    continue
+                if method == "fe":
+                    last = rows[-1]
+                    values = dict(last["values"])
+                    text = last["discretization"]
+                    doc["notes"] = "the values of the finest meshes, not extrapolated"
+                elif method in ("fft", "lbm", "openfoam"):
+                    if len(rows) < 2:
+                        continue
+                    values = other.get((bench.name, method), {}).get(case.name, {})
+                    text = (f"{rows[-2]['resolution']}^3 and {rows[-1]['resolution']}^3 voxels, "
+                            "extrapolated to the first order in the size of a voxel")  # fmt: skip
+                    doc["notes"] = ("the values extrapolated from the two finest images: "
+                                    "f = f(n2) + (f(n2) - f(n1)) n1 / (n2 - n1)")  # fmt: skip
+                else:
+                    values = dict(rows[-1]["values"])
+                    text = rows[-1]["discretization"]
+                    doc["notes"] = "Code_Aster's periodic conditions on morphoGen's finest meshes"
+                doc["cases"][case.name] = {"discretization": text,
+                                           "time_s": rows[-1].get("time_s"),
+                                           "values": values}  # fmt: skip
+            if not doc["cases"]:
+                continue
+            if method == "code_aster":
+                doc.update(code="Code_Aster", code_version="18.1",
+                           method="finite elements, 10-node tetrahedra (MECA_STATIQUE, "
+                                  "THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies "
+                                  "written and run by morphoGen")  # fmt: skip
+            if method == "openfoam":
+                doc.update(code="OpenFOAM", code_version="v2412",
+                           method="finite volumes (simpleFoam), a hexahedral cell per voxel "
+                                  "of the pores, periodic, driven by meanVelocityForce; cases "
+                                  "written and run by morphoGen")  # fmt: skip
+            label = {"fe": "morphogen_fe", "fft": "morphogen_fft", "lbm": "morphogen_lbm",
+                     "code_aster": "code_aster", "openfoam": "openfoam"}[method]  # fmt: skip
+            write_results(HERE / "results" / bench.name / f"{label}.yaml", doc)
+    lines = [
+        "# The reference values of the benchmarks of morphoGen (definitions version 1): for each",
+        "# case and quantity, the value and its uncertainty (an estimate of the error of the",
+        "# value, in the unit of the quantity). benchmarks/compute_references.py writes this file",
+        '# from converged solutions; "sources" says how each benchmark was referenced.',
+    ]
+    import yaml
+
+    REFERENCES.write_text("\n".join(lines) + "\n" + yaml.safe_dump(refs, sort_keys=False),
+                          encoding="utf-8")  # fmt: skip
+    (HERE / "convergence.md").write_text("\n".join(report), encoding="utf-8")
+    from morphogen.benchmarks.results import _references
+
+    _references.cache_clear()
+    PAGE.write_text(update_page(PAGE.read_text(encoding="utf-8"), page_tables()), encoding="utf-8")
+    print(f"written: {REFERENCES}, {HERE / 'convergence.md'}, {HERE / 'results'}")
+
+
+PAGE = ROOT / "docs" / "benchmarks.md"
+
+
+def page_tables() -> dict[str, str]:
+    """The tables of the page of the benchmarks: the references (``"references"``) and
+    the results files received (``"results"``), in Markdown."""
+    from morphogen.benchmarks import benchmarks, check, read_results, references, summary
+
+    refs = references()
+    out = []
+    for bench in benchmarks().values():
+        out += [f"**{bench.name}**", "", "| case | quantity | unit | reference | uncertainty | "
+                "tolerance |", "|---|---|---|---|---|---|"]  # fmt: skip
+        for case in bench.cases:
+            for q in case.quantities:
+                ref = (refs.get(bench.name, {}).get(case.name) or {}).get(q.name)
+                if ref is None:
+                    continue
+                out.append(f"| `{case.name}` | `{q.name}` | {q.unit} | {ref['value']:.6g} | "
+                           f"{ref['uncertainty']:.1g} | {100 * q.tolerance:g} % |")  # fmt: skip
+        out.append("")
+    rows = ["| benchmark | file | code | method | pass | fail | missing |",
+            "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for path in sorted((HERE / "results").glob("*/*.yaml")):
+        doc = read_results(path)
+        counts = summary(check(path))
+        method = str(doc.get("method") or "").split(":")[0]
+        rows.append(f"| {doc['benchmark']} | `{path.parent.name}/{path.name}` | "
+                    f"{doc.get('code', '')} | {method} | {counts.get('pass', 0)} | "
+                    f"{counts.get('fail', 0)} | {counts.get('missing', 0)} |")  # fmt: skip
+    return {"references": "\n".join(out).rstrip() + "\n", "results": "\n".join(rows) + "\n"}
+
+
+def update_page(text: str, tables: dict[str, str]) -> str:
+    """The page with its tables between the lines ``% <name>: begin`` and ``% <name>: end``."""
+    for name, table in tables.items():
+        begin, end = f"% {name}: begin\n", f"% {name}: end"
+        i, j = text.index(begin) + len(begin), text.index(end)
+        text = text[:i] + table + text[j:]
+    return text
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = parser.add_subparsers(dest="action", required=True)
+    p = sub.add_parser("run")
+    p.add_argument("--only", nargs="+", default=[], help="benchmarks or benchmark/case")
+    p.add_argument("--methods", nargs="+", default=[], help="fe, fft, lbm")
+    sub.add_parser("aster")
+    sub.add_parser("openfoam")
+    sub.add_parser("write")
+    p = sub.add_parser("one")
+    for arg in ("name", "case", "method", "resolution"):
+        p.add_argument(arg)
+    args = parser.parse_args()
+    if args.action == "one":
+        one(args.name, args.case, args.method, args.resolution)
+    elif args.action == "run":
+        run(args.only, args.methods)
+    elif args.action == "aster":
+        aster()
+    elif args.action == "openfoam":
+        openfoam()
+    else:
+        write()
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONHASHSEED", "0")
+    raise SystemExit(main())

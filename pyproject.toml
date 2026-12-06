@@ -107,6 +107,7 @@ include = [
     "tests",
     "examples",
     "docs",
+    "benchmarks",
     "README.md",
     "CHANGELOG.md",
     "CITATION.cff",

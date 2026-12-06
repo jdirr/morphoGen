@@ -1,0 +1,9 @@
+# The reference values of the benchmarks of morphoGen (definitions version 1): for each
+# case and quantity, the value and its uncertainty (an estimate of the error of the
+# value, in the unit of the quantity). benchmarks/compute_references.py writes this file
+# from converged solutions; "sources" says how each benchmark was referenced.
+version: 1
+sources: {}
+spheres: {}
+lattices: {}
+flow: {}
