@@ -1,8 +1,10 @@
 """Material files of Z-mat (Z-set): reading the bricks of gen_evp behaviours, their
 translation to morphoGen's kernels or to MFront's brick StandardElastoViscoPlasticity
-(Hill's criterion in TFEL's convention), configurations and the command line, the coverage
-of Z-mat's library; with MGIS and MFront, the translations compiled, the native kernels
-against MFront for the same file, and Hill's yield stresses in tension and in each shear."""
+(Hill's criterion in TFEL's convention), bricks refused rather than translated without
+some of their coefficients (a static recovery), configurations and the command line, the
+coverage of Z-mat's library; with MGIS and MFront, the translations compiled, the native
+kernels against MFront for the same file, and Hill's yield stresses in tension and in
+each shear."""
 
 import json
 import shutil
@@ -150,6 +152,26 @@ COMPACTION = """
 ***return
 """
 
+RECOVERY = """
+***behavior gen_evp
+ **elasticity isotropic
+   young 200000.
+   poisson 0.3
+ **potential gen_evp ev
+  *criterion mises
+  *flow norton
+    n 8.
+    K 100.
+  *isotropic constant
+    R0 250.
+  *kinematic nonlinear
+    C 50000.
+    D 400.
+    M 1000.
+    m 3.
+***return
+"""
+
 
 def test_reading_and_translating_behaviours(tmp_path):
     native = zmat.describe(CHABOCHE)
@@ -277,6 +299,64 @@ def test_porous_plastic_files(tmp_path, capsys):
     assert cli.main(["zmat", str(tmp_path / "gtn.mat")]) == 0
     text = capsys.readouterr().out
     assert "(finite elements, FFT, GPU)" in text and "porous_plasticity" in text and "note:" in text
+
+
+def test_static_recovery_and_unused_coefficients_refused(tmp_path, capsys):
+    """A brick is translated whole or refused: a kinematic hardening with a static
+    recovery (M, m) does not become an Armstrong-Frederick backstress without it, on
+    morphoGen's kernels, through MFront (one potential or several) or in porous_plastic;
+    nor is any other coefficient that the type of a brick does not have dropped."""
+    b = zmat.read_zmat(RECOVERY)[0]
+    assert b.potentials[0].kinematic == [
+        ("nonlinear", {"C": 50000.0, "D": 400.0, "M": 1000.0, "m": 3.0})
+    ]
+    assert zmat._native(b) == (None, "kinematic hardening nonlinear with static recovery (M, m)")
+    recovery = r"\*kinematic nonlinear: the static recovery \(M, m\) is not translated"
+    for call in (
+        lambda: zmat.zmat_material(RECOVERY, directory=tmp_path),
+        lambda: zmat.zmat_material(RECOVERY, native=False, directory=tmp_path),
+        lambda: zmat.describe(RECOVERY),
+        lambda: zmat.zmat_mfront_source(b),
+    ):
+        with pytest.raises(ValueError, match=recovery):
+            call()
+    assert not list(tmp_path.iterdir())  # no MFront source written without it
+    (tmp_path / "recovery.mat").write_text(RECOVERY, encoding="utf-8")
+    assert cli.main(["zmat", str(tmp_path / "recovery.mat")]) == 2
+    assert "static recovery (M, m)" in capsys.readouterr().err
+    # either coefficient is a recovery; without both, Armstrong-Frederick on the kernels
+    only_m = RECOVERY.replace("    M 1000.\n", "")
+    assert zmat._native(zmat.read_zmat(only_m)[0])[0] is None
+    plain = zmat.zmat_material(only_m.replace("    m 3.\n", "")).plasticity
+    assert plain.kinematic == ((50000.0, 400.0),) and plain.viscosity == 100.0
+    hardened = "*flow norton K 10. n 5.\n *kinematic nonlinear\n  C 30000. D 200. M 1000. m 3."
+    unused = [
+        # the static recovery through MFront (several potentials) and in porous_plastic
+        (TWO.replace("eta 0.4", "eta 0.4 M 1000. m 3."), r"nonlinear_evrad: the static recovery"),
+        (GURSON.replace("*flow norton K 10. n 5.", hardened), recovery),
+        # coefficients that the type of a brick does not have
+        (CHABOCHE.replace("*criterion mises", "*criterion mises\n hill1 2."),
+         r"\*criterion mises: unknown coefficients \['hill1'\]"),
+        (HILL.format(**ANISO).replace("hill6 0.8", "hill6 0.8 F 0.5"),
+         r"\*criterion hill: unknown coefficients \['F'\]"),
+        (CHABOCHE.replace("K 400.", "K 400.\n eps0 1e-3"),
+         r"norton: unknown coefficients \['eps0'\]"),
+        (PLASTIC.replace("*flow plasticity", "*flow plasticity\n K 100."),
+         r"\*flow plasticity: unknown coefficients \['K'\]"),
+        (CHABOCHE.replace("R0 130.0", "R0 130.0 H 1000."),
+         r"constant: unknown coefficients \['H'\]"),
+        (PLASTIC.replace("b 0.26", "b 0.26\n H 1000."), r"nonlinear: unknown coefficients \['H'\]"),
+        (TWO.replace("b2 20.", "b2 20. b3 5."), r"nonlinear_sum: unknown coefficients \['b3'\]"),
+        (PLASTIC.replace("nonlinear X", "linear X"), r"linear: unknown coefficients \['D'\]"),
+        (GURSON.replace("n 5.", "n 5. eps0 1e-3"), r"norton: unknown coefficients \['eps0'\]"),
+        (GURSON.replace("b 10.", "b 10.\n H 5."), r"nonlinear: unknown coefficients \['H'\]"),
+        (GURSON.replace("*shear_anisotropy mises", "*shear_anisotropy mises\n hill1 2."),
+         r"\*shear_anisotropy mises: unknown coefficients \['hill1'\]"),
+    ]  # fmt: skip
+    for text, match in unused:
+        for native in (True, False) if "gen_evp" in text else (True,):  # and through MFront
+            with pytest.raises(ValueError, match=match):
+                zmat.zmat_material(text, native=native, directory=tmp_path)
 
 
 def test_hill_coefficients_in_tfel_convention():

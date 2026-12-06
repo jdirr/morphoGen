@@ -38,8 +38,9 @@ with ``%``. :func:`zmat_material` turns one into a
   the von Mises criterion, a Norton flow or time-independent plasticity, an isotropic
   hardening ``constant``, ``linear``, ``nonlinear``, ``linear_nonlinear`` or
   ``nonlinear_sum`` (three saturating terms at most, without softening) and kinematic
-  hardening ``linear`` (Prager) or ``nonlinear`` (Armstrong-Frederick, four at most), on
-  an isotropic elasticity (elastic behaviours: any elasticity);
+  hardening ``linear`` (Prager) or ``nonlinear`` (Armstrong-Frederick, four at most,
+  without static recovery), on an isotropic elasticity (elastic behaviours: any
+  elasticity);
 * ``porous_plastic`` by morphoGen's kernels (on the CPU), as
   :class:`~morphogen.homogenization.porous.PorousPlasticity`: one porous potential with
   the criterion ``gurson`` (``q1``, ``q2``, ``q3 = q1²`` as in Z-mat, the effective
@@ -70,6 +71,9 @@ morphoGen's natural
 state (the loading paths give changes of temperature). Coefficients depending on the
 temperature or other variables, interactions between potentials, damage and the other
 models are not translated: :data:`COVERAGE` lists them with what morphoGen offers instead.
+A brick is translated with all its coefficients or refused, never without some of them:
+the static recovery ``M``, ``m`` of a kinematic hardening, or a coefficient that its type
+does not have (a misspelt name), stops the translation with its reason.
 """
 
 from __future__ import annotations
@@ -367,6 +371,44 @@ def _check_known(coefficients: dict, where: str, known: set) -> None:
         raise ValueError(f"zmat: {where}: unknown coefficients {unknown}; known: {sorted(known)}")
 
 
+#: The coefficients that the translations take (morphoGen's kernels and MFront alike), by
+#: brick of gen_evp and type: a brick with any other is refused, not translated without it
+#: (``nonlinear_sum``: ``R0`` and the pairs ``Qi``, ``bi``; user-defined flows: their own)
+_BRICKS = {
+    "criterion": {"mises": set(), "hill": {f"hill{i}" for i in range(1, 7)}},
+    "flow": {"plasticity": set(), "norton": {"K", "n"}},
+    "isotropic": {
+        "constant": {"R0"},
+        "linear": {"R0", "H"},
+        "iso_linear": {"R0", "H"},
+        "nonlinear": {"R0", "Q", "b"},
+        "linear_nonlinear": {"R0", "H", "Q", "b"},
+        "power_law": {"R0", "K", "e0", "n"},
+    },
+    "kinematic": {"linear": {"C"}, "nonlinear": {"C", "D"}, "nonlinear_evrad": {"C", "D", "eta"}},
+}
+#: The static recovery of Z-mat's kinematic bricks: no translation takes it
+_RECOVERY = {"M", "m"}
+
+
+def _check_brick(brick: str, kind: str, c: dict) -> None:
+    """Refuse a brick that the translations would not take whole: the static recovery of a
+    kinematic hardening, or coefficients that its type does not have (types that are not
+    translated at all are left to the translation, which says so)."""
+    known = _BRICKS[brick].get(kind)
+    if brick == "isotropic" and kind in ("nonlinear_sum", "nonlinear_double"):
+        ids = [m.group(1) for name in c if (m := re.fullmatch(r"Q(\d+)", name))]
+        known = {"R0"} | {f"{x}{i}" for i in ids for x in ("Q", "b")}
+    if known is None:
+        return
+    where = f"*{brick} {kind}"
+    if brick == "kinematic" and _RECOVERY & set(c):
+        raise ValueError(
+            f"zmat: {where}: the static recovery (M, m) is not translated ({_see_coverage()})"
+        )
+    _check_known(c, where, known)
+
+
 def _elastic_material_kwargs(behaviour: ZmatBehaviour) -> dict:
     """The elastic part of a material: ``young``/``poisson``, or a stiffness."""
     kind, c = behaviour.elasticity
@@ -422,7 +464,9 @@ def _stiffness(kind: str, c: dict, where: str) -> np.ndarray:
 
 def _native(behaviour: ZmatBehaviour):
     """The :class:`Plasticity` of a behaviour that morphoGen's kernels integrate, or
-    ``None`` (with the reason) when it needs MFront."""
+    ``None`` (with the reason) when they do not: MFront then, if
+    :func:`zmat_mfront_source` translates it (a static recovery, for one, it does not). A
+    brick with a coefficient that no translation takes is refused (``ValueError``)."""
     from morphogen.homogenization.behaviours import MAX_ISOTROPIC, MAX_KINEMATIC, Plasticity
 
     if len(behaviour.potentials) != 1:
@@ -432,6 +476,7 @@ def _native(behaviour: ZmatBehaviour):
     p = behaviour.potentials[0]
     if p.criterion[0] not in ("mises", "hill"):
         return None, f"criterion {p.criterion[0]}"
+    _check_brick("criterion", *p.criterion)
     hill = None
     if p.criterion[0] == "hill":
         c = p.criterion[1]
@@ -450,12 +495,12 @@ def _native(behaviour: ZmatBehaviour):
     kinematic = []
     for kind, c in p.kinematic:
         where = f"*kinematic {kind}"
-        if kind == "linear":
-            kinematic.append((_get(c, where, "C"), 0.0))
-        elif kind == "nonlinear":
-            kinematic.append((_get(c, where, "C"), _get(c, where, "D")))
-        else:
+        if kind not in ("linear", "nonlinear"):
             return None, f"kinematic hardening {kind}"
+        if _RECOVERY & set(c):
+            return None, f"kinematic hardening {kind} with static recovery (M, m)"
+        _check_brick("kinematic", kind, c)
+        kinematic.append((_get(c, where, "C"), _get(c, where, "D") if kind == "nonlinear" else 0.0))
     if len(kinematic) > MAX_KINEMATIC:
         return None, "more than four kinematic terms"
     return (
@@ -468,6 +513,7 @@ def _flow(p: ZmatPotential):
     """``(K, n)`` of a Norton flow, ``(None, None)`` for plasticity, or the reason why the
     flow is not native."""
     flow, fc = p.flow
+    _check_brick("flow", flow, fc)
     if flow == "plasticity":
         return None, None
     if flow == "norton":
@@ -488,6 +534,7 @@ def _isotropic_hardening(p: ZmatPotential, most: int):
         where = f"*isotropic {kind}"
         if any(isinstance(v, tuple) for v in c.values()):
             return "coefficients of the hardening depending on variables"
+        _check_brick("isotropic", kind, c)
         if kind == "constant":
             r0 = _get(c, where, "R0")
         elif kind in ("linear", "iso_linear"):
@@ -553,6 +600,8 @@ def _native_porous(behaviour: ZmatBehaviour, porosity: float | None = None):
             f"zmat: porous_plastic: *shear_anisotropy {p.shear_anisotropy[0]}: mises only "
             f"({_see_coverage()})"
         )
+    if p.shear_anisotropy is not None:  # von Mises's has no coefficient
+        _check_known(p.shear_anisotropy[1], "*shear_anisotropy mises", set())
     flow = _flow(p)
     if isinstance(flow, str):
         raise ValueError(f"zmat: porous_plastic: {flow} ({_see_coverage()})")
@@ -625,7 +674,7 @@ def _native_porous(behaviour: ZmatBehaviour, porosity: float | None = None):
 def _porous_kinematic(p: ZmatPotential) -> tuple:
     """The kinematic terms ``(C, D)`` of a porous potential, with the bricks of gen_evp:
     ``*kinematic linear`` (``C``: Prager) and ``nonlinear`` (``C``, ``D``: Armstrong-Frederick;
-    the type by default), numbers, four at most."""
+    the type by default), numbers, four at most, without static recovery."""
     from morphogen.homogenization.porous import MAX_KINEMATIC
 
     out = []
@@ -639,7 +688,7 @@ def _porous_kinematic(p: ZmatPotential) -> tuple:
             )
         if any(isinstance(v, tuple) for v in c.values()):
             raise ValueError(f"zmat: porous_plastic: {where}: numbers only")
-        _check_known(c, where, {"C"} if kind == "linear" else {"C", "D"})
+        _check_brick("kinematic", kind, c)
         out.append((_get(c, where, "C"), _get(c, where, "D") if kind == "nonlinear" else 0.0))
     if len(out) > MAX_KINEMATIC:
         raise ValueError(f"zmat: porous_plastic: {MAX_KINEMATIC} kinematic terms at most")
@@ -670,6 +719,7 @@ def _brick_terms(items: dict) -> str:
 def _flow_lines(potential: ZmatPotential, index: int) -> tuple[list[str], str]:
     """The ``inelastic_flow`` entry of a potential and the name of its equivalent strain."""
     kind, c = potential.criterion
+    _check_brick("criterion", kind, c)
     if kind == "mises":
         criterion = '"Mises"'
     elif kind == "hill":
@@ -677,6 +727,7 @@ def _flow_lines(potential: ZmatPotential, index: int) -> tuple[list[str], str]:
     else:
         raise ValueError(f"zmat: criterion {kind!r}: mises or hill ({_see_coverage()})")
     flow, fc = potential.flow
+    _check_brick("flow", flow, fc)
     where = f"*flow {flow}"
     extra: dict = {}
     if flow == "plasticity":
@@ -726,6 +777,7 @@ def _flow_lines(potential: ZmatPotential, index: int) -> tuple[list[str], str]:
 
 
 def _isotropic_terms(kind: str, c: dict) -> list[str]:
+    _check_brick("isotropic", kind, c)
     where = f"*isotropic {kind}"
     r0 = _get(c, where, "R0", default=0.0)
     linear = f'"Linear" {{R0 : {_real(r0)}, H : {_real(c.get("H", 0.0))}}}'
@@ -751,6 +803,7 @@ def _isotropic_terms(kind: str, c: dict) -> list[str]:
 
 
 def _kinematic_term(kind: str, c: dict) -> str:
+    _check_brick("kinematic", kind, c)
     where = f"*kinematic {kind}"
     if kind == "linear":
         return f'"Prager" {{C : {_real(_get(c, where, "C"))}}}'
