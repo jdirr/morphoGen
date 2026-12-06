@@ -427,8 +427,9 @@ def brick_catalogue(p: dict, ctx) -> dict:
 
 def catalogue() -> list[dict]:
     """The bricks: their ``kind``, ``name`` (the key of their configuration), ``class``,
-    ``parameters`` (the names of :meth:`~morphogen.behaviours.Behaviour.parameters`) and
-    what they do (the first sentence of their documentation)."""
+    ``parameters`` (the names of :meth:`~morphogen.behaviours.Behaviour.parameters`), what
+    they do (the first sentence of their documentation) and their keyword in Z-mat's
+    material files (:data:`morphogen.behaviours.bricks.ZMAT`; ``-`` when Z-mat has none)."""
     import inspect
 
     from morphogen.behaviours import bricks as bk
@@ -443,22 +444,34 @@ def catalogue() -> list[dict]:
         return ", ".join(symbols.get(n, n) for n in getattr(cls, "PARAMS", ()))
 
     out = []
-    elastic = [bk.Isotropic, bk.Cubic, bk.Anisotropic]
+    elastic = [bk.Isotropic, bk.ShearBulk, bk.Cubic, bk.Anisotropic]
     groups = (("elasticity", {c.__name__.lower(): c for c in elastic}), ("criterion", bk.CRITERIA),
               ("flow", bk.FLOWS), ("isotropic", bk.ISOTROPIC), ("kinematic", bk.KINEMATIC),
               ("other", {"kelvin": bk.Kelvin, "dashpot": bk.Dashpot}))  # fmt: skip
     for kind, table in groups:
         for key, cls in table.items():
-            out.append({"kind": kind, "name": key, "class": cls.__name__,
-                        "parameters": params(cls), "what": sentence(cls)})  # fmt: skip
+            zmat = _ZMAT_OTHERS.get((kind, key)) or bk.ZMAT.get(key) or "-"
+            out.append({"kind": kind, "name": key, "class": cls.__name__, "parameters": params(cls),
+                        "what": sentence(cls), "Z-mat": zmat})  # fmt: skip
     out.append({"kind": "other", "name": "mechanism", "class": "Mechanism",
                 "parameters": "R0 (and those of its bricks)",
-                "what": sentence(bk.Mechanism)})  # fmt: skip
+                "what": sentence(bk.Mechanism), "Z-mat": "***potential gen_evp"})  # fmt: skip
     for name, names in rheology.ELEMENTS.items():
         out.append({"kind": "other", "name": f"{name}({', '.join(names)})",
                     "class": "formula element", "parameters": ", ".join(names),
-                    "what": _ELEMENTS[name]})  # fmt: skip
+                    "what": _ELEMENTS[name], "Z-mat": "-"})  # fmt: skip
     return out
+
+
+#: The keywords of Z-mat of the elasticities and of the linear viscoelastic bricks
+_ZMAT_OTHERS = {
+    ("elasticity", "isotropic"): "**elasticity isotropic (young, poisson)",
+    ("elasticity", "shearbulk"): "**elasticity isotropic (G, K)",
+    ("elasticity", "cubic"): "**elasticity cubic",
+    ("elasticity", "anisotropic"): "**elasticity anisotropic",
+    ("other", "kelvin"): "***behavior linear_viscoelastic (its Prony series)",
+    ("other", "dashpot"): "***behavior linear_viscoelastic (its Prony series)",
+}
 
 
 _ELEMENTS = {
@@ -691,11 +704,32 @@ def brick_law(p: dict, ctx) -> dict:
             doc="of the elasticity found, and of the springs of a formula",
         ),
         Field(
+            "method",
+            "choice",
+            "trust_region",
+            label="optimizer",
+            when={"mode": "fit"},
+            choices=(
+                ("trust_region", "trust region (Levenberg-Marquardt within bounds)"),
+                ("nelder_mead", "simplex of Nelder and Mead (no derivatives)"),
+                ("evolution", "differential evolution (global), then the trust region"),
+            ),
+        ),
+        Field(
             "max_evaluations",
             "int",
-            100,
+            0,
             label="simulations at most",
-            doc="of the least squares (of each candidate of the search: 40)",
+            doc="0: the default of the optimizer (100; 200 per parameter for the simplex, "
+            "500 for the evolution; 40 for each candidate of the search)",
+        ),
+        Field(
+            "zset",
+            "bool",
+            False,
+            label="a project for Z-set's optimizer",
+            doc="the material file with the variables ?name, the tests (simulate.inp), the "
+            "measures (.exp) and optimize.inp, from the values found (Zrun -o optimize)",
         ),
     ],
     order=3,
@@ -708,8 +742,8 @@ def brick_law(p: dict, ctx) -> dict:
 )
 def brick_identify(p: dict, ctx) -> dict:
     from morphogen.behaviours import calibrate, discover
+    from morphogen.behaviours.calibration import default_free, structure
     from morphogen.behaviours.calibration import plot as plot_fit
-    from morphogen.behaviours.calibration import structure
 
     experiments, origin = _data(p, ctx)
     for k, e in enumerate(experiments):  # the data as read, beside the result
@@ -719,13 +753,17 @@ def brick_identify(p: dict, ctx) -> dict:
         free = [n.strip() for n in str(p.get("free") or "").replace(";", ",").split(",")]
         free = [n for n in free if n] or None
         ctx.progress(0.02, f"the parameters of {structure(law)}")
-        limit = max(int(p["max_evaluations"]), 2)
+        method = p.get("method") or "trust_region"
+        given = int(p.get("max_evaluations") or 0)
+        k = len(free) if free else len(default_free(law))
+        limit = max(given or {"nelder_mead": 200 * k, "evolution": 500 * k}.get(method, 100), 2)
 
         def report(evaluation, error):
             ctx.progress(min(0.05 + 0.9 * evaluation / limit, 0.95),
                          f"simulation {evaluation}: error {error:.4g}")  # fmt: skip
 
-        fit = calibrate(law, experiments, free, max_evaluations=limit, callback=report)
+        fit = calibrate(law, experiments, free, method=method, max_evaluations=given or None,
+                        callback=report)  # fmt: skip
         found = None
     else:
         count = [0]
@@ -791,6 +829,20 @@ def brick_identify(p: dict, ctx) -> dict:
                       "Equations:", "", *[f"    {line}" for line in law.describe()], "",
                       *([f"Rheological formula: {formula}", ""] if formula else []),
                       *lines]) + "\n"  # fmt: skip
+    if p.get("zset"):  # the same identification for Z-set's optimizer, from the values found
+        from morphogen.homogenization import zmat
+
+        method = {"nelder_mead": "nelder_mead", "evolution": "evolution"}.get(
+            p.get("method") or "", "levenberg_marquardt"
+        )
+        try:
+            zmat.zset_identification(law, experiments, ctx.path("zset"), free=fit.free,
+                                     method=method)  # fmt: skip
+            text += ("\nzset/: the identification for Z-set's optimizer, from the values "
+                     "found (Zrun -o optimize; its README.md).\n")  # fmt: skip
+            values["Z-set"] = "zset/optimize.inp"
+        except ValueError as exc:
+            text += f"\nNo project for Z-set: {exc}\n"
     ctx.path("README.md").write_text(text, encoding="utf-8")
     item = _add_behaviour(ctx, law, material, f"bricks: {title}")
     return {"values": values, "text": text, "items": [item], "title": title}

@@ -81,6 +81,7 @@ models are not translated: :data:`COVERAGE` lists them with what morphoGen offer
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -90,12 +91,74 @@ import numpy as np
 from morphogen._version import __version__
 
 #: Behaviours of Z-mat read by :func:`read_zmat`
-BEHAVIOURS = ("gen_evp", "reduced_plastic", "linear_elastic", "porous_plastic")
+BEHAVIOURS = ("gen_evp", "reduced_plastic", "linear_elastic", "porous_plastic",
+              "linear_viscoelastic")  # fmt: skip
+#: The keywords of linear_viscoelastic: its moduli, and its terms (Z-set Materials manual,
+#: 10.5)
+_VISCOELASTIC_MODULI = {"k0": "K0", "k_inf": "K_inf", "g0": "G0", "g_inf": "G_inf"}
+_VISCOELASTIC_TERMS = {"shear", "volumic"}
 #: Options of porous_plastic that change nothing in morphoGen (outputs and numerics)
 _POROUS_HARMLESS = {"no_c_trick", "save_d", "save_l", "bifurcation_d", "bifurcation_l",
                     "perturbation", "additional_var_aux"}  # fmt: skip
 #: Options of porous_plastic that morphoGen does not translate
 _POROUS_OPTIONS = {"hf", "hp", "broken_behavior", "adiabatic_heating", "coefficient"}
+#: The types of ``**elasticity`` and ``**thermal_strain`` (Z-set Materials manual, 13.8 and
+#: 13.112): written after the keyword, the coefficients may follow on the same line
+_ELASTICITIES = {"isotropic", "cubic", "transverse", "orthotropic", "anisotropic", "diagonal"}
+_THERMAL_STRAINS = {"isotropic", "anisotropic"}
+#: The bricks of a gen_evp potential that morphoGen translates and their coefficients (the
+#: manual, chapter 13: CRITERION, FLOW, ISOTROPIC, KINEMATIC); ``None``: numbered terms
+_KNOWN = {
+    "criterion": {
+        "mises": set(),
+        "hill": {f"hill{i}" for i in range(1, 7)},
+        "linear_drucker_prager": {
+            "friction_angle",
+            "dilatation_angle",
+            "K",
+            "use_sigma_c",
+            "use_sigma_t",
+            "use_cohesion",
+        },
+    },
+    "flow": {
+        "plasticity": set(),
+        "norton": {"K", "n"},
+        "hyperbolic": {"eps0", "K", "n", "m", "cutoff"},
+        "double_norton": {"K", "n1", "K2", "n2"},
+        "norton_exp": {"K", "n", "alpha"},
+        "strain_hardening": {"K", "n", "m", "v0"},
+        "sellars_tegart": {"de0", "m", "sigma0"},
+        "modified_visco": {"K0", "Q", "b", "n", "alpha"},
+    },
+    "isotropic": {
+        "constant": {"R0"},
+        "linear": {"R0", "H"},
+        "power_law": {"R0", "K", "e0", "n"},
+        "nonlinear": {"R0", "Q", "b"},
+        "linear_nonlinear": {"R0", "H", "Q", "b"},
+        "nonlinear_sum": None,
+        "linear_pp": {"R0", "H", "Ru"},
+        "by_point": {"points"},
+    },
+    "kinematic": {
+        "linear": {"C"},
+        "nonlinear": {"C", "D", "M", "m"},
+        "nonlinear_phi": {"C", "D", "phim", "omega"},
+        "nonlinear_evrad": {"C", "D", "eta"},
+    },
+}
+#: Other names of these bricks in the manual: the same equations
+_ALIASES = {
+    ("isotropic", "iso_linear"): "linear",
+    ("isotropic", "nonlinear_v2"): "nonlinear",
+    ("isotropic", "nonlinear_double"): "nonlinear_sum",
+    ("kinematic", "nonlinear_ai"): "nonlinear",
+    ("kinematic", "armstrong_frederick"): "nonlinear",
+}
+#: The bricks of a potential without a type: the defaults of gen_evp
+_DEFAULT_KIND = {"criterion": "mises", "flow": "plasticity", "isotropic": "constant",
+                 "kinematic": "nonlinear"}  # fmt: skip
 
 
 @dataclass
@@ -119,7 +182,9 @@ class ZmatPotential:
 class ZmatBehaviour:
     """A behaviour of a material file of Z-mat: its type, elasticity and thermal strain
     ``(type, coefficients)`` and potentials; its modifier (``lagrange_rotate``...), the
-    values of ``*initialize_variable`` and the other options (``**name`` -> lines)."""
+    values of ``*initialize_variable`` and the other options (``**name`` -> lines); for
+    ``linear_viscoelastic``, its moduli and terms: ``{"K0": ..., "K_inf": ..., "G0": ...,
+    "G_inf": ..., "shear": [(tau, omega), ...], "volumic": [...]}``."""
 
     kind: str
     elasticity: tuple
@@ -128,6 +193,7 @@ class ZmatBehaviour:
     modifier: str = ""
     initial: dict = field(default_factory=dict)
     options: dict = field(default_factory=dict)
+    viscoelastic: dict = field(default_factory=dict)
 
 
 def _number(token: str, where: str) -> float:
@@ -149,6 +215,109 @@ def _coefficients(lines: list[list[str]], where: str) -> dict:
         for name, value in zip(tokens[0::2], tokens[1::2], strict=True):
             out[name] = _number(value, f"{where}.{name}")
     return out
+
+
+def _brick_coefficients(lines: list[list[str]], where: str) -> dict:
+    """The coefficients of a brick: ``name value`` pairs, and options alone on their line
+    (``use_sigma_c``: ``True``)."""
+    out: dict = {}
+    for tokens in lines:
+        if len(tokens) == 1 and not _is_number(tokens[0]):
+            out[tokens[0]] = True
+        else:
+            out.update(_coefficients([tokens], where))
+    return out
+
+
+def _canonical(key: str, kind: str, c: dict, where: str) -> tuple[str, dict]:
+    """A brick of a gen_evp potential under the name of :data:`_KNOWN` (its aliases, the
+    coefficients ``hilla`` ... ``hillf`` of Hill's criterion, ``norton_hardening``), its
+    coefficients checked: none unknown, none dropped. Other bricks are left as they are,
+    for the translators to refuse."""
+    kind = _ALIASES.get((key, kind), kind)
+    if key == "criterion" and kind == "hill":
+        c = {(f"hill{'abcdef'.index(k[4]) + 1}" if re.fullmatch(r"hill[a-f]", k) else k): v
+             for k, v in c.items()}  # fmt: skip
+    if key == "flow" and kind == "norton_hardening":  # (f / (K0 + K (1 - e^-bv)))^n
+        _check_known(c, where, {"K0", "K", "b", "n"})
+        c = {"K0": _get(c, where, "K0"), "Q": _get(c, where, "K"), "b": _get(c, where, "b"),
+             "n": _get(c, where, "n"), "alpha": 0.0}  # fmt: skip
+        kind = "modified_visco"
+    known = _KNOWN.get(key, {})
+    if kind in known:
+        if known[kind] is None:  # nonlinear_sum: R0, Q1, b1, Q2, b2...
+            bad = [k for k in c if k != "R0" and not re.fullmatch(r"[Qb]\d+", k)]
+            ids = {k[1:] for k in c if re.fullmatch(r"[Qb]\d+", k)}
+            if bad or any(f"Q{i}" not in c or f"b{i}" not in c for i in ids):
+                raise ValueError(f"zmat: {where}: R0 and pairs Q1, b1, Q2, b2..., got {sorted(c)}")
+        else:
+            _check_known(c, where, known[kind])
+    return kind, c
+
+
+def _by_point(lines: list[list[str]], where: str) -> dict:
+    """``*isotropic by_point``: rows ``sigeq epcum`` (the radius of the criterion at the
+    cumulated strain), under a heading that names the columns (by default in this order),
+    as ``{"points": [(p, sigeq)...]}`` sorted by ``p``."""
+    columns, rows = ["sigeq", "epcum"], []
+    for tokens in lines:
+        if not all(map(_is_number, tokens)):
+            names = [t.lower() for t in tokens]
+            strains = {"epcum", "evcum", "p"}
+            if rows or len(names) != 2 or "sigeq" not in names or not strains & set(names):
+                raise ValueError(f"zmat: {where}: a heading 'sigeq epcum', then rows, got {tokens}")
+            columns = ["sigeq" if n == "sigeq" else "epcum" for n in names]
+            continue
+        if len(tokens) != 2:
+            raise ValueError(f"zmat: {where}: rows of two numbers (sigeq, epcum), got {tokens}")
+        row = dict(zip(columns, (_number(t, where) for t in tokens), strict=True))
+        rows.append((row["epcum"], row["sigeq"]))
+    if len(rows) < 2:
+        raise ValueError(f"zmat: {where}: at least two points")
+    return {"points": sorted(rows)}
+
+
+def _flow_sum(lines: list[list[str]], where: str) -> tuple[str, dict]:
+    """``*flow flow_sum``: flows whose rates add, each a type on its line and its
+    coefficients; one or two Norton flows become ``norton`` and ``double_norton``."""
+    flows: list = []
+    for tokens in lines:
+        if len(tokens) % 2 and not _is_number(tokens[0]):
+            flows.append([tokens[0].lower(), [tokens[1:]] if len(tokens) > 1 else []])
+        elif not flows:
+            raise ValueError(f"zmat: {where}: the type of a flow first, got {tokens}")
+        else:
+            flows[-1][1].append(tokens)
+    terms = [_canonical("flow", k, _brick_coefficients(rows, f"{where} {k}"), f"{where} {k}")
+             for k, rows in flows]  # fmt: skip
+    if terms and all(k == "norton" for k, _ in terms) and len(terms) <= 2:
+        if len(terms) == 1:
+            return terms[0]
+        (_, a), (_, b) = terms
+        return "double_norton", {"K": a["K"], "n1": a["n"], "K2": b["K"], "n2": b["n"]}
+    return "flow_sum", {"flows": terms}
+
+
+def _viscoelastic(out: dict, key: str, lines: list[list[str]]) -> None:
+    """A keyword of linear_viscoelastic: a modulus (``**G0 29098.36``, its value on the
+    line or the next one) or a term (``**shear``, then ``tau`` and ``omega``)."""
+    if key in _VISCOELASTIC_MODULI:
+        name = _VISCOELASTIC_MODULI[key]
+        where = f"**{name}"
+        tokens = [token for line in lines for token in line]
+        if len(tokens) != 1:
+            raise ValueError(f"zmat: {where}: one coefficient, not {tokens}")
+        if name in out:
+            raise ValueError(f"zmat: {where} given twice")
+        out[name] = _number(tokens[0], where)
+        return
+    where = f"**{key}"
+    c = _coefficients(lines, where)
+    _check_known(c, where, {"tau", "omega"})
+    tau, omega = _get(c, where, "tau"), _get(c, where, "omega")
+    if not (tau > 0 and omega >= 0):
+        raise ValueError(f"zmat: {where}: tau > 0 and omega >= 0 (tau {tau}, omega {omega})")
+    out.setdefault(key, []).append((tau, omega))
 
 
 def _is_number(token: str) -> bool:
@@ -224,6 +393,8 @@ def read_zmat(source) -> list[ZmatBehaviour]:
             behaviour.thermal_strain = (kind or "isotropic", _coefficients(lines, where))
         elif level == 2 and key == "option":
             behaviour.options[kind] = lines
+        elif level == 2 and key == "viscoelastic":
+            _viscoelastic(behaviour.viscoelastic, kind, lines)
         elif level == 1 and current_potential is not None and current_potential.porous:
             coefficients = _porous_coefficients(lines, where)
             if key == "porous_criterion":
@@ -241,15 +412,22 @@ def read_zmat(source) -> list[ZmatBehaviour]:
             elif key == "shear_anisotropy":
                 current_potential.shear_anisotropy = (kind, coefficients)
         elif level == 1:
-            coefficients = _coefficients(lines, where)
+            kind = kind or _DEFAULT_KIND[key]
+            where = f"*{key} {kind}"
+            if key == "flow" and kind == "flow_sum":
+                brick = _flow_sum(lines, where)
+            elif key == "isotropic" and kind == "by_point":
+                brick = ("by_point", _by_point(lines, where))
+            else:
+                brick = _canonical(key, kind, _brick_coefficients(lines, where), where)
             if key == "criterion":
-                current_potential.criterion = (kind or "mises", coefficients)
+                current_potential.criterion = brick
             elif key == "flow":
-                current_potential.flow = (kind or "plasticity", coefficients)
+                current_potential.flow = brick
             elif key == "isotropic":
-                current_potential.isotropic.append((kind or "constant", coefficients))
+                current_potential.isotropic.append(brick)
             elif key == "kinematic":
-                current_potential.kinematic.append((kind or "nonlinear", coefficients))
+                current_potential.kinematic.append(brick)
         elif lines:
             raise ValueError(f"zmat: unexpected coefficients after {where}: {lines[0]}")
         section = None
@@ -306,8 +484,20 @@ def read_zmat(source) -> list[ZmatBehaviour]:
             ):
                 current_potential = None
                 section = (2, "option", key.lower(), "", [tokens[1:]] if len(tokens) > 1 else [])
+            elif behaviour.kind == "linear_viscoelastic":
+                if key not in _VISCOELASTIC_MODULI and key not in _VISCOELASTIC_TERMS:
+                    raise ValueError(
+                        f"zmat: linear_viscoelastic: **{key}; its keywords are **K0, **K_inf, "
+                        "**G0, **G_inf, **shear and **volumic"
+                    )
+                current_potential = None
+                section = (2, "viscoelastic", key, "", [tokens[1:]] if len(tokens) > 1 else [])
             elif key in ("elasticity", "thermal_strain"):
-                section = (2, key, kind, "", [])
+                # the type, then maybe the coefficients: **elasticity young 2e5 poisson 0.3
+                words = tokens[1:]
+                kinds = _ELASTICITIES if key == "elasticity" else _THERMAL_STRAINS
+                kind = words.pop(0).lower() if words and words[0].lower() in kinds else ""
+                section = (2, key, kind, "", [words] if words else [])
             elif key in ("global_output", "verbose"):
                 section = (2, key, kind, "", [])
             else:
@@ -319,8 +509,8 @@ def read_zmat(source) -> list[ZmatBehaviour]:
         if head.startswith("*"):
             close_section()
             key = head[1:].lower()
-            if key in ("integration", "initialize_variable"):
-                section = None  # options of the integration of Z-set: skipped
+            if key in ("integration", "initialize_variable", "var_coefs", "store_all"):
+                section = None  # options of the integration and outputs of Z-set: skipped
                 continue
             porous = current_potential is not None and current_potential.porous
             bricks = (
@@ -339,6 +529,11 @@ def read_zmat(source) -> list[ZmatBehaviour]:
                     kind, extra = f"crack_like {extra[0].lower()}", extra[1:]
                 # coefficients on the line of the brick (``*flow norton K .01 n 5.``)
                 if len(extra) >= 2 and len(extra) % 2 == 0 and all(map(_is_number, extra[1::2])):
+                    lines.append(extra)
+            else:
+                if key == "kinematic" and len(extra) % 2 and not _is_number(extra[0]):
+                    extra = extra[1:]  # the name of its variable: *kinematic nonlinear X1
+                if extra:  # coefficients or options on the line: *isotropic constant R0 300.
                     lines.append(extra)
             section = (1, key, kind, "", lines)
             continue
@@ -378,7 +573,12 @@ def _elastic_material_kwargs(behaviour: ZmatBehaviour) -> dict:
     kind, c = behaviour.elasticity
     where = f"**elasticity {kind}"
     if kind == "isotropic":
-        _check_known(c, where, {"young", "poisson", "E", "nu"})
+        _check_known(c, where, {"young", "poisson", "E", "nu", "G", "mu", "K", "kappa"})
+        if any(k in c for k in ("G", "mu", "K", "kappa")):  # the shear and bulk moduli
+            if any(k in c for k in ("young", "poisson", "E", "nu")):
+                raise ValueError(f"zmat: {where}: young and poisson, or G and K, not both")
+            g, k = _get(c, where, "G", "mu"), _get(c, where, "K", "kappa")
+            return {"young": 9 * k * g / (3 * k + g), "poisson": (3 * k - 2 * g) / (6 * k + 2 * g)}
         return {"young": _get(c, where, "young", "E"), "poisson": _get(c, where, "poisson", "nu")}
     if kind == "cubic":
         _check_known(c, where, {"y1111", "y1122", "y1212", "c11", "c12", "c44"})
@@ -393,13 +593,32 @@ def _elastic_material_kwargs(behaviour: ZmatBehaviour) -> dict:
     raise ValueError(f"zmat: {where}: isotropic, cubic, orthotropic, transverse or anisotropic")
 
 
+#: The rows of Z-set's 6 x 6 matrices (11, 22, 33, 12, 23, 31: its ``c44`` is ``y1212``) in
+#: the Voigt order of morphoGen (11, 22, 33, 23, 31, 12)
+_ZEBULON = (0, 1, 2, 5, 3, 4)
+
+
 def _stiffness(kind: str, c: dict, where: str) -> np.ndarray:
     """The 6 x 6 stiffness (Voigt order 11, 22, 33, 23, 31, 12) of an anisotropic
-    elasticity of Z-mat (``y<ijkl>`` coefficients, or the engineering constants of a
-    transversely isotropic material, its axis 1)."""
+    elasticity of Z-mat: ``y<ijkl>`` coefficients, or ``c<IJ>`` in Z-set's order of the
+    components (11, 22, 33, 12, 23, 31); for a transversely isotropic material, the
+    engineering constants (its axis 1) or ``c11``, ``c12``, ``c13``, ``c33``, ``c55`` (its
+    axis 3)."""
+    matrix = {"y1111": "c11", "y1122": "c12", "y1133": "c13", "y3333": "c33", "y2323": "c55"}
+    if kind == "transverse" and any(k in c for k in (*matrix, *matrix.values())):
+        _check_known(c, where, {*matrix, *matrix.values()})
+        c11, c12, c13, c33, c55 = (_get(c, where, z, y) for y, z in matrix.items())
+        out = np.zeros((6, 6))
+        out[:3, :3] = [[c11, c12, c13], [c12, c11, c13], [c13, c13, c33]]
+        out[3, 3] = out[4, 4] = c55  # 23 and 31
+        out[5, 5] = 0.5 * (c11 - c12)  # 12, in the isotropic plane
+        return out
     if kind == "transverse":
-        _check_known(c, where, {"El", "Et", "Glt", "nult", "nutt"})
-        el, et, glt = c["El"], c["Et"], c["Glt"]
+        _check_known(c, where, {"El", "Et", "Glt", "glt", "nult", "nutt"})
+        if "glt" in c and "Glt" in c:
+            raise ValueError(f"zmat: {where}: Glt or its old form glt, not both")
+        el, et = c["El"], c["Et"]
+        glt = c["Glt"] if "Glt" in c else 0.5 * _get(c, where, "glt")  # sigma12 = glt eps12
         nult, nutt = c["nult"], c["nutt"]
         s = np.zeros((6, 6))
         s[0, 0], s[1, 1], s[2, 2] = 1 / el, 1 / et, 1 / et
@@ -412,12 +631,18 @@ def _stiffness(kind: str, c: dict, where: str) -> np.ndarray:
     out = np.zeros((6, 6))
     for name, value in c.items():
         m = re.fullmatch(r"y(\d\d)(\d\d)", name)
-        if m is None or m.group(1) not in index or m.group(2) not in index:
+        z = re.fullmatch(r"c([1-6])([1-6])", name)
+        if m is not None and m.group(1) in index and m.group(2) in index:
+            i, j = index[m.group(1)], index[m.group(2)]
+        elif z is not None:  # Z-set's order: c44 is y1212, c55 y2323, c66 y3131
+            i, j = (_ZEBULON[int(g) - 1] for g in z.groups())
+        else:
             raise ValueError(
-                f"zmat: {where}: coefficient {name!r}: give the components y1111, y1122... "
-                "(the numbering c44, c55, c66 depends on the order of the components)"
+                f"zmat: {where}: coefficient {name!r}: the components y1111, y1122... or "
+                "c11, c12... in Z-set's order (11, 22, 33, 12, 23, 31)"
             )
-        i, j = index[m.group(1)], index[m.group(2)]
+        if out[i, j] and out[i, j] != value:
+            raise ValueError(f"zmat: {where}: two values of the component of {name!r}")
         out[i, j] = out[j, i] = value
     if kind == "orthotropic" and np.count_nonzero(out[:3, 3:]) + np.count_nonzero(
         out[3:, 3:] - np.diag(np.diag(out[3:, 3:]))
@@ -458,6 +683,8 @@ def _native(behaviour: ZmatBehaviour):
         where = f"*kinematic {kind}"
         if kind == "linear":
             kinematic.append((_get(c, where, "C"), 0.0))
+        elif kind == "nonlinear" and c.get("M", 0.0) > 0:
+            return None, "a static recovery of a backstress"
         elif kind == "nonlinear":
             kinematic.append((_get(c, where, "C"), _get(c, where, "D")))
         else:
@@ -518,6 +745,30 @@ def _isotropic_hardening(p: ZmatPotential, most: int):
 # -- the bricks of morphogen.behaviours ------------------------------------------------------
 
 
+def zmat_prony(behaviour: ZmatBehaviour):
+    """The Prony series (:class:`morphogen.behaviours.rheology.Prony`) of a
+    ``linear_viscoelastic`` behaviour: the terms ``(G0 - G_inf) omega_i`` of times
+    ``tau_i`` in shear, ``(K0 - K_inf) omega_j`` in bulk, as the differential form of the
+    model in the manual (its stresses ``X_i`` and ``Y_j``): the weights add up to one for
+    ``G0`` and ``K0`` to be the instantaneous moduli, and are taken as they are."""
+    from morphogen.behaviours.rheology import Prony
+
+    if behaviour.kind != "linear_viscoelastic":
+        raise ValueError(f"zmat: {behaviour.kind} is not linear_viscoelastic")
+    v = behaviour.viscoelastic
+    missing = [name for name in _VISCOELASTIC_MODULI.values() if name not in v]
+    if missing:
+        raise ValueError(f"zmat: linear_viscoelastic: missing **{', **'.join(missing)}")
+    terms = {}
+    for key, zero, inf in (("shear", "G0", "G_inf"), ("volumic", "K0", "K_inf")):
+        if not v[zero] >= v[inf] >= 0:
+            raise ValueError(f"zmat: linear_viscoelastic: {zero} >= {inf} >= 0 ({v[zero]}, "
+                             f"{v[inf]})")  # fmt: skip
+        drop = v[zero] - v[inf]
+        terms[key] = [(drop * omega, tau) for tau, omega in v.get(key, []) if drop * omega > 0]
+    return Prony(v["G_inf"], v["K_inf"], tuple(terms["shear"]), tuple(terms["volumic"]))
+
+
 def _variable(c: dict) -> bool:
     """Whether coefficients depend on variables (the temperature...)."""
     return any(isinstance(v, tuple) for v in c.values())
@@ -526,16 +777,22 @@ def _variable(c: dict) -> bool:
 def zmat_bricks(behaviour: ZmatBehaviour):
     """The behaviour of bricks (:class:`morphogen.behaviours.Behaviour`, integrated by its
     compiled kernels) of a ``gen_evp`` or ``reduced_plastic`` behaviour: an elasticity
-    (isotropic, cubic, anisotropic), its thermal strain, and one mechanism per potential
-    (several potentials: the multi-mechanism models), with the criteria ``mises`` and
-    ``hill``, the flows ``plasticity``, ``norton``, ``hyperbolic``, ``double_norton``,
-    ``norton_exp`` and ``strain_hardening``, the isotropic hardenings ``constant``,
-    ``linear``, ``nonlinear``, ``linear_nonlinear``, ``nonlinear_sum`` (softening allowed)
-    and ``power_law``, the kinematic terms ``linear``, ``nonlinear`` and
-    ``nonlinear_evrad``. Returns ``(behaviour, "")``, or ``(None, reason)`` when a brick is
-    missing."""
+    (isotropic, cubic, transverse, orthotropic, anisotropic), its thermal strain, and one
+    mechanism per potential (several potentials: the multi-mechanism models), with the
+    criteria ``mises``, ``hill`` and ``linear_drucker_prager`` (``K = 1``), the flows
+    ``plasticity``, ``norton``, ``hyperbolic``, ``sellars_tegart``, ``double_norton`` (and
+    ``flow_sum`` of one or two Norton flows), ``norton_exp``, ``strain_hardening`` and
+    ``modified_visco`` (``norton_hardening``), the isotropic hardenings ``constant``,
+    ``linear``, ``nonlinear``, ``linear_nonlinear``, ``nonlinear_sum`` (softening allowed),
+    ``power_law``, ``linear_pp`` and ``by_point``, the kinematic terms ``linear``,
+    ``nonlinear`` (with its static recovery ``M``, ``m``), ``nonlinear_phi`` and
+    ``nonlinear_evrad`` (the bricks of :data:`morphogen.behaviours.bricks.ZMAT`); or the
+    generalized Maxwell model of a ``linear_viscoelastic`` behaviour (:func:`zmat_prony`).
+    Returns ``(behaviour, "")``, or ``(None, reason)`` when a brick is missing."""
     from morphogen.behaviours import bricks as bk
 
+    if behaviour.kind == "linear_viscoelastic":
+        return zmat_prony(behaviour).behaviour(), ""
     if behaviour.kind not in ("gen_evp", "reduced_plastic"):
         return None, f"behaviour {behaviour.kind}"
     _, c = behaviour.elasticity
@@ -551,8 +808,10 @@ def zmat_bricks(behaviour: ZmatBehaviour):
     expansion = 0.0
     if behaviour.thermal_strain is not None:
         tk, tc = behaviour.thermal_strain
-        if tk != "isotropic" or _variable(tc):
+        if tk not in ("isotropic", "") or _variable(tc):
             return None, "a thermal strain other than isotropic and constant"
+        # a constant secant expansion: its reference temperature changes no increment
+        _check_known(tc, "**thermal_strain", {"alpha", "ref_temperature"})
         expansion = _get(tc, "**thermal_strain", "alpha")
     mechanisms = []
     for p in behaviour.potentials:
@@ -563,57 +822,155 @@ def zmat_bricks(behaviour: ZmatBehaviour):
     return bk.Behaviour.chain(elasticity, mechanisms, expansion=expansion), ""
 
 
+def _brick_flow(flow: tuple, bk):
+    """The flow of bricks of a flow of gen_evp, or the reason why the bricks miss it."""
+    fk, fc = flow
+    where = f"*flow {fk}"
+    if fk == "plasticity":
+        return bk.Plastic()
+    if fk == "norton":
+        return bk.Norton(_get(fc, where, "K"), _get(fc, where, "n"))
+    if fk == "hyperbolic":  # eps0 sinh(<f / K>^n)^m; its cutoff of f / K (10) left out
+        return bk.Garofalo(_get(fc, where, "K"), n=_get(fc, where, "m", default=1.0),
+                           rate=_get(fc, where, "eps0", default=1.0),
+                           q=_get(fc, where, "n", default=1.0))  # fmt: skip
+    if fk == "sellars_tegart":  # de0 sinh(f / sigma0)^m
+        return bk.Garofalo(_get(fc, where, "sigma0"), n=_get(fc, where, "m"),
+                           rate=_get(fc, where, "de0"))  # fmt: skip
+    if fk == "double_norton":
+        return bk.DoubleNorton(_get(fc, where, "K"), _get(fc, where, "n1"),
+                               _get(fc, where, "K2"), _get(fc, where, "n2"))  # fmt: skip
+    if fk == "norton_exp":
+        return bk.NortonExp(_get(fc, where, "K"), _get(fc, where, "n"), _get(fc, where, "alpha"))
+    if fk == "strain_hardening":
+        return bk.StrainHardening(_get(fc, where, "K"), _get(fc, where, "n"),
+                                  _get(fc, where, "m"), _get(fc, where, "v0"))  # fmt: skip
+    if fk == "modified_visco":
+        return bk.ModifiedVisco(*(_get(fc, where, k) for k in ("K0", "Q", "b", "n")),
+                                alpha=_get(fc, where, "alpha", default=0.0))  # fmt: skip
+    return f"flow {fk}"
+
+
+def _drucker_prager(c: dict, bk):
+    """The criterion of bricks of Z-mat's ``linear_drucker_prager`` with ``K = 1`` (a cone)
+    and the factors ``(a, k)`` of the radius and of the multiplier of the bricks: with ``p =
+    -tr(sigma) / 3`` and ``q`` the von Mises stress, Z-mat's criterion ``q - p tan(beta) -
+    d`` is ``J + alpha tr(sigma) - a R``, ``alpha = tan(beta) / 3``, its flow ``(1 / c)
+    dg/dsigma``, ``g = q - p tan(psi)``, that of the bricks with ``dp = c dv`` (the manual,
+    13.19): ``use_sigma_c`` (the default here, the manual names none), ``d = (1 - tan(beta) /
+    3) sigma_c``, ``c = 1 - tan(psi) / 3``; ``use_sigma_t``, ``d = (1 + tan(beta) / 3)
+    sigma_t``, ``c = 1 + tan(psi) / 3``; ``use_cohesion``, ``d = sqrt(3) tau``, ``c = 1``.
+    The angles are in degrees."""
+    where = "*criterion linear_drucker_prager"
+    if _get(c, where, "K") != 1.0:
+        return "linear_drucker_prager with K other than 1 (not a cone)"
+    options = [o for o in ("use_sigma_c", "use_sigma_t", "use_cohesion") if c.get(o)]
+    if len(options) > 1:
+        raise ValueError(f"zmat: {where}: one of use_sigma_c, use_sigma_t and use_cohesion")
+    alpha = math.tan(math.radians(_get(c, where, "friction_angle"))) / 3.0
+    dilatancy = math.tan(math.radians(_get(c, where, "dilatation_angle"))) / 3.0
+    option = options[0] if options else "use_sigma_c"
+    if option == "use_sigma_c":
+        a, k = 1.0 - alpha, 1.0 - dilatancy
+    elif option == "use_sigma_t":
+        a, k = 1.0 + alpha, 1.0 + dilatancy
+    else:
+        a, k = math.sqrt(3.0), 1.0
+    if not (a > 0 and k > 0):
+        raise ValueError(f"zmat: {where}: the yield stress of {option[4:]} must stay positive")
+    return bk.DruckerPrager(alpha, dilatancy), (a, k)
+
+
+def _scaled(r0: float, iso: list, flow, a: float, k: float, bk):
+    """``(R0, isotropic terms, flow)`` of a mechanism whose radius is ``a`` times and whose
+    multiplier ``1 / k`` times those of the bricks given: ``R'(p) = a R(k p)`` and ``dp'/dt
+    = phi(f) / k`` (:func:`_drucker_prager`; ``(1 / a, 1 / k)`` the other way); or the
+    reason why not."""
+
+    def term(t):
+        if isinstance(t, bk.Linear):
+            return bk.Linear(a * t.H * k)
+        if isinstance(t, bk.Voce):
+            return bk.Voce(a * t.Q, t.b * k)
+        if isinstance(t, bk.Power):
+            return bk.Power(a * t.K * k**t.n, t.n, t.e0 / k)
+        return bk.Table([(q / k, a * r) for q, r in t.points])
+
+    if isinstance(flow, bk.Norton):
+        flow = bk.Norton(flow.K * k ** (1 / flow.n), flow.n)
+    elif isinstance(flow, bk.Garofalo):
+        flow = bk.Garofalo(flow.K, flow.n, flow.rate / k, flow.q)
+    elif isinstance(flow, bk.DoubleNorton):
+        flow = bk.DoubleNorton(flow.K1 * k ** (1 / flow.n1), flow.n1,
+                               flow.K2 * k ** (1 / flow.n2), flow.n2)  # fmt: skip
+    elif isinstance(flow, bk.StrainHardening):
+        flow = bk.StrainHardening(flow.K * k ** ((1 - flow.m) / flow.n), flow.n, flow.m,
+                                  flow.v0 / k)  # fmt: skip
+    elif isinstance(flow, bk.ModifiedVisco) and flow.alpha == 0.0:
+        s = k ** (1 / flow.n)
+        flow = bk.ModifiedVisco(flow.K0 * s, flow.Q * s, flow.b * k, flow.n)
+    elif not isinstance(flow, bk.Plastic) and k != 1.0:
+        return f"the flow {flow.KEY} with linear_drucker_prager and a factor c of its normal"
+    return a * r0, [term(t) for t in iso], flow
+
+
 def _brick_mechanism(p: ZmatPotential, bk):
     """The mechanism of bricks of a potential, or the reason why the bricks miss it."""
     ck, cc = p.criterion
     if _variable(cc) or _variable(p.flow[1]):
         return "coefficients depending on variables"
+    scale = None
     if ck == "mises":
         criterion = bk.Mises()
     elif ck == "hill":  # Z-set's hill1 ... hill6: the components 11, 22, 33, 12, 23, 31
         h = [_get(cc, "*criterion hill", f"hill{i}", default=1.0) for i in range(1, 7)]
         criterion = bk.Hill(*h)
+    elif ck == "linear_drucker_prager":
+        out = _drucker_prager(cc, bk)
+        if isinstance(out, str):
+            return out
+        criterion, scale = out
+        if p.kinematic:
+            return "linear_drucker_prager with kinematic hardening"
     else:
         return f"criterion {ck}"
-    fk, fc = p.flow
-    where = f"*flow {fk}"
-    if fk == "plasticity":
-        flow = bk.Plastic()
-    elif fk == "norton":
-        flow = bk.Norton(_get(fc, where, "K"), _get(fc, where, "n"))
-    elif fk == "hyperbolic":  # eps0 sinh((f / K)^n)^m
-        flow = bk.Garofalo(_get(fc, where, "K"), n=_get(fc, where, "m", default=1.0),
-                           rate=_get(fc, where, "eps0", default=1.0),
-                           q=_get(fc, where, "n", default=1.0))  # fmt: skip
-    elif fk == "double_norton":
-        flow = bk.DoubleNorton(_get(fc, where, "K"), _get(fc, where, "n1"),
-                               _get(fc, where, "K2"), _get(fc, where, "n2"))  # fmt: skip
-    elif fk == "norton_exp":
-        flow = bk.NortonExp(_get(fc, where, "K"), _get(fc, where, "n"), _get(fc, where, "alpha"))
-    elif fk == "strain_hardening":
-        flow = bk.StrainHardening(_get(fc, where, "K"), _get(fc, where, "n"),
-                                  _get(fc, where, "m"), _get(fc, where, "v0"))  # fmt: skip
-    else:
-        return f"flow {fk}"
+    flow = _brick_flow(p.flow, bk)
+    if isinstance(flow, str):
+        return flow
     r0, iso = 0.0, []
     for kind, c in p.isotropic:
         where = f"*isotropic {kind}"
         if _variable(c):
             return "coefficients of the hardening depending on variables"
-        r0 += _get(c, where, "R0", default=0.0)
-        if kind in ("linear", "iso_linear", "linear_nonlinear") and c.get("H", 0.0):
+        if kind == "by_point":  # (p, radius): the first radius until the first p
+            (p0, s0), *_ = points = c["points"]
+            r0 += s0
+            start = [(0.0, 0.0)] if p0 > 0 else []
+            iso.append(bk.Table(start + [(q, s - s0) for q, s in points]))
+            continue
+        here = _get(c, where, "R0", default=0.0)
+        r0 += here
+        if kind == "linear_pp":  # R0 + H p up to Ru, then Ru
+            h, ru = _get(c, where, "H"), _get(c, where, "Ru")
+            if not (h > 0 and ru > here):
+                raise ValueError(f"zmat: {where}: H > 0 and Ru above R0")
+            iso.append(bk.Table([(0.0, 0.0), ((ru - here) / h, ru - here)]))
+        elif kind in ("linear", "linear_nonlinear") and c.get("H", 0.0):
             iso.append(bk.Linear(_get(c, where, "H")))
         if kind in ("nonlinear", "linear_nonlinear"):
             iso.append(bk.Voce(_get(c, where, "Q"), _get(c, where, "b")))
-        elif kind in ("nonlinear_sum", "nonlinear_double"):
+        elif kind == "nonlinear_sum":
             ids = sorted(int(m.group(1)) for name in c if (m := re.fullmatch(r"Q(\d+)", name)))
             iso += [bk.Voce(c[f"Q{i}"], _get(c, where, f"b{i}")) for i in ids]
-        elif kind == "power_law":  # R0 + K (p + e0)^n
+        elif kind == "power_law":  # R0 + K (e0 + p)^n, a negative e0 read as 0 (the manual)
             k, n = _get(c, where, "K"), _get(c, where, "n")
-            e0 = max(_get(c, where, "e0", default=0.0), 1e-12)
+            e0 = max(_get(c, where, "e0", default=0.0), 0.0)
+            if n < 1 and e0 == 0:
+                raise ValueError(f"zmat: {where}: e0 > 0 when n < 1 (an infinite slope)")
+            e0 = max(e0, 1e-12)
             r0 += k * e0**n
             iso.append(bk.Power(k, n, e0))
-        elif kind not in ("constant", "linear", "iso_linear"):
+        elif kind not in ("constant", "linear", "linear_pp"):
             return f"isotropic hardening {kind}"
     kinematic = []
     for kind, c in p.kinematic:
@@ -622,13 +979,23 @@ def _brick_mechanism(p: ZmatPotential, bk):
             return "coefficients of the hardening depending on variables"
         if kind == "linear":
             kinematic.append(bk.Prager(_get(c, where, "C")))
-        elif kind == "nonlinear":
-            kinematic.append(bk.ArmstrongFrederick(_get(c, where, "C"), _get(c, where, "D")))
+        elif kind == "nonlinear":  # a static recovery with M and m (the same convention)
+            d, recovery = _get(c, where, "D"), {"M": c.get("M", 0.0), "m": c.get("m", 1.0)}
+            kinematic.append(bk.Prager(_get(c, where, "C"), **recovery) if d == 0 else
+                             bk.ArmstrongFrederick(_get(c, where, "C"), d, **recovery))  # fmt: skip
+        elif kind == "nonlinear_phi":
+            values = (_get(c, where, k) for k in ("C", "D", "phim", "omega"))
+            kinematic.append(bk.NonlinearPhi(*values))
         elif kind == "nonlinear_evrad":
             kinematic.append(bk.BurletCailletaud(_get(c, where, "C"), _get(c, where, "D"),
                                                  _get(c, where, "eta")))  # fmt: skip
         else:
             return f"kinematic hardening {kind}"
+    if scale is not None:
+        out = _scaled(r0, iso, flow, *scale, bk)
+        if isinstance(out, str):
+            return out
+        r0, iso, flow = out
     try:
         return bk.Mechanism(r0, criterion, flow, tuple(iso), tuple(kinematic))
     except ValueError as exc:
@@ -637,14 +1004,17 @@ def _brick_mechanism(p: ZmatPotential, bk):
 
 def bricks_zmat(law) -> ZmatBehaviour:
     """The ``gen_evp`` behaviour of Z-mat of a behaviour of bricks (one chain: an
-    elasticity and its mechanisms, one potential each; the bricks that Z-mat's gen_evp
-    has, see :func:`zmat_bricks`), for :func:`write_zmat` and :func:`zmat_mfront_source`."""
+    elasticity and its mechanisms, one potential each, named ``ep`` for a plastic flow and
+    ``ev`` for a viscous one as the manual advises, numbered when several; the bricks that
+    gen_evp has, :data:`morphogen.behaviours.bricks.ZMAT`), for :func:`write_zmat` and
+    :func:`zmat_mfront_source`."""
     from morphogen.behaviours import bricks as bk
 
     law = bk.Behaviour.from_config(law)
     if len(law.branches) != 1 or law.chains[0].kelvin:
         raise ValueError("zmat: one chain of an elasticity and mechanisms (no Kelvin unit, no "
-                         "branch in parallel: gen_evp has none)")  # fmt: skip
+                         "branch in parallel: gen_evp has none; linear_viscoelastic takes the "
+                         "springs and dashpots alone)")  # fmt: skip
     chain = law.chains[0]
     el = chain.elasticity
     if isinstance(el, bk.Isotropic):
@@ -659,74 +1029,110 @@ def bricks_zmat(law) -> ZmatBehaviour:
         elasticity = ("anisotropic", terms)
     thermal = ("isotropic", {"alpha": law.expansion}) if law.expansion else None
     many = len(chain.mechanisms) > 1
-    potentials = [_zmat_potential(m, f"ep{i + 1}" if many else "ep", bk)
-                  for i, m in enumerate(chain.mechanisms)]  # fmt: skip
+    potentials = []
+    for i, m in enumerate(chain.mechanisms):
+        name = ("ev" if m.flow.viscous else "ep") + (str(i + 1) if many else "")
+        potentials.append(_zmat_potential(m, name, bk))
     return ZmatBehaviour("gen_evp", elasticity, thermal, potentials)
 
 
 def _zmat_potential(m, name: str, bk) -> ZmatPotential:
+    r0, iso_terms, f = m.yield_stress, list(m.isotropic), m.flow
     crit = m.criterion
     if isinstance(crit, bk.Mises):
         criterion = ("mises", {})
     elif isinstance(crit, bk.Hill):
         values = (crit.h11, crit.h22, crit.h33, crit.h12, crit.h23, crit.h31)
         criterion = ("hill", {f"hill{i}": v for i, v in enumerate(values, start=1)})
-    else:
-        raise ValueError("zmat: the criteria mises and hill (gen_evp)")
-    f = m.flow
+    else:  # linear_drucker_prager (a cone, K = 1), its radius the yield stress in compression
+        if m.kinematic:
+            raise ValueError("zmat: linear_drucker_prager without kinematic hardening")
+        a, k = 1.0 - crit.alpha, 1.0 - crit.dilatancy
+        if not (a > 0 and k > 0):
+            raise ValueError("zmat: a Drucker-Prager criterion with alpha < 1 and dilatancy < 1")
+        criterion = ("linear_drucker_prager", {
+            "friction_angle": math.degrees(math.atan(3.0 * crit.alpha)),
+            "dilatation_angle": math.degrees(math.atan(3.0 * crit.dilatancy)),
+            "K": 1.0, "use_sigma_c": True})  # fmt: skip
+        out = _scaled(r0, iso_terms, f, 1.0 / a, 1.0 / k, bk)
+        if isinstance(out, str):
+            raise ValueError(f"zmat: {out}")
+        r0, iso_terms, f = out
     if isinstance(f, bk.Plastic):
         flow = ("plasticity", {})
     elif isinstance(f, bk.Norton):
         flow = ("norton", {"n": f.n, "K": f.K})
-    elif isinstance(f, bk.Garofalo):
+    elif isinstance(f, bk.Garofalo):  # its cutoff of f / K: 10 by default in Z-mat
         flow = ("hyperbolic", {"eps0": f.rate, "K": f.K, "n": f.q, "m": f.n})
     elif isinstance(f, bk.DoubleNorton):
         flow = ("double_norton", {"K": f.K1, "n1": f.n1, "K2": f.K2, "n2": f.n2})
     elif isinstance(f, bk.NortonExp):
         flow = ("norton_exp", {"K": f.K, "n": f.n, "alpha": f.alpha})
+    elif isinstance(f, bk.ModifiedVisco):
+        flow = ("modified_visco", {"K0": f.K0, "Q": f.Q, "b": f.b, "n": f.n, "alpha": f.alpha})
     else:
         flow = ("strain_hardening", {"K": f.K, "n": f.n, "m": f.m, "v0": f.v0})
-    linear = [t for t in m.isotropic if isinstance(t, bk.Linear)]
-    voce = [t for t in m.isotropic if isinstance(t, bk.Voce)]
-    power = [t for t in m.isotropic if isinstance(t, bk.Power)]
-    if len(m.isotropic) != len(linear) + len(voce) + len(power) or len(linear) > 1 or (
-        power and (linear or voce or len(power) > 1)
-    ) or (linear and len(voce) > 1):  # fmt: skip
+    return ZmatPotential(name, criterion, flow, [_zmat_isotropic(r0, iso_terms, bk)],
+                         [_zmat_kinematic(t, bk) for t in m.kinematic])  # fmt: skip
+
+
+def _zmat_isotropic(r0: float, terms: list, bk) -> tuple:
+    """The one isotropic brick of gen_evp of the yield stress and isotropic terms of a
+    mechanism."""
+    linear = [t for t in terms if isinstance(t, bk.Linear)]
+    voce = [t for t in terms if isinstance(t, bk.Voce)]
+    power = [t for t in terms if isinstance(t, bk.Power)]
+    table = [t for t in terms if isinstance(t, bk.Table)]
+    if (len(linear) > 1 or ((power or table) and len(terms) > 1)
+            or (linear and len(voce) > 1)):  # fmt: skip
         raise ValueError(
             "zmat: one isotropic brick of gen_evp per potential: constant, linear, nonlinear, "
             "linear_nonlinear (one linear and one saturating term), nonlinear_sum (saturating "
-            "terms), power_law"
+            "terms), power_law, by_point (a table)"
         )
-    r0 = m.yield_stress
+    if table:  # the radius at each point, constant after the last one in both
+        return ("by_point", {"points": [(p, r0 + r) for p, r in table[0].points]})
     if power:
         (t,) = power
-        iso = ("power_law", {"R0": r0 - t.K * t.e0**t.n, "K": t.K, "e0": t.e0, "n": t.n})
-    elif linear and voce:
-        iso = ("linear_nonlinear", {"R0": r0, "H": linear[0].H, "Q": voce[0].Q, "b": voce[0].b})
-    elif linear:
-        iso = ("linear", {"R0": r0, "H": linear[0].H})
-    elif len(voce) == 1:
-        iso = ("nonlinear", {"R0": r0, "Q": voce[0].Q, "b": voce[0].b})
-    elif voce:
-        terms = {"R0": r0}
+        return ("power_law", {"R0": r0 - t.K * t.e0**t.n, "K": t.K, "e0": t.e0, "n": t.n})
+    if linear and voce:
+        return ("linear_nonlinear", {"R0": r0, "H": linear[0].H, "Q": voce[0].Q, "b": voce[0].b})
+    if linear:
+        return ("linear", {"R0": r0, "H": linear[0].H})
+    if len(voce) == 1:
+        return ("nonlinear", {"R0": r0, "Q": voce[0].Q, "b": voce[0].b})
+    if voce:
+        values = {"R0": r0}
         for i, t in enumerate(voce, start=1):
-            terms.update({f"Q{i}": t.Q, f"b{i}": t.b})
-        iso = ("nonlinear_sum", terms)
-    else:
-        iso = ("constant", {"R0": r0})
-    kinematic = []
-    for t in m.kinematic:
-        if getattr(t, "M", 0.0):
-            raise ValueError("zmat: no static recovery of the backstresses in gen_evp")
-        if isinstance(t, bk.ArmstrongFrederick) and t.D == 0.0:
-            kinematic.append(("linear", {"C": t.C}))
-        elif isinstance(t, bk.ArmstrongFrederick):
-            kinematic.append(("nonlinear", {"C": t.C, "D": t.D}))
-        elif isinstance(t, bk.BurletCailletaud):
-            kinematic.append(("nonlinear_evrad", {"C": t.C, "D": t.D, "eta": t.eta}))
-        else:
-            raise ValueError("zmat: the kinematic terms linear, nonlinear and nonlinear_evrad")
-    return ZmatPotential(name, criterion, flow, [iso], kinematic)
+            values.update({f"Q{i}": t.Q, f"b{i}": t.b})
+        return ("nonlinear_sum", values)
+    return ("constant", {"R0": r0})
+
+
+def _zmat_kinematic(t, bk) -> tuple:
+    """The kinematic brick of gen_evp of a backstress (the same convention of the static
+    recovery, ``M`` and ``m`` of ``*kinematic nonlinear``)."""
+    recovery = {}
+    if isinstance(t, bk.ArmstrongFrederick) and t.M > 0:
+        recovery = {"M": t.M, "m": t.m}
+    if isinstance(t, bk.ArmstrongFrederick) and t.D == 0.0 and not recovery:
+        return ("linear", {"C": t.C})
+    if isinstance(t, bk.ArmstrongFrederick):
+        return ("nonlinear", {"C": t.C, "D": t.D, **recovery})
+    if isinstance(t, bk.NonlinearPhi):
+        return ("nonlinear_phi", {"C": t.C, "D": t.D, "phim": t.phim, "omega": t.omega})
+    if isinstance(t, bk.BurletCailletaud) and not t.M:
+        return ("nonlinear_evrad", {"C": t.C, "D": t.D, "eta": t.eta})
+    raise ValueError("zmat: the kinematic terms linear, nonlinear (with a static recovery), "
+                     "nonlinear_phi and nonlinear_evrad (without one)")  # fmt: skip
+
+
+def _brick_lines(kind: str, c: dict, real) -> list[str]:
+    """The coefficients of a brick of gen_evp, one per line (options alone, the points of
+    ``by_point`` under their heading)."""
+    if kind == "by_point":
+        return ["      sigeq epcum"] + [f"      {real(s)} {real(p)}" for p, s in c["points"]]
+    return [f"      {k}" if v is True else f"      {k} {real(v)}" for k, v in c.items()]
 
 
 def _zmat_text(b: ZmatBehaviour, real) -> list[str]:
@@ -739,16 +1145,16 @@ def _zmat_text(b: ZmatBehaviour, real) -> list[str]:
     for p in b.potentials:
         lines.append(f" **potential gen_evp {p.name}")
         lines.append(f"   *criterion {p.criterion[0]}")
-        lines += [f"      {k} {real(v)}" for k, v in p.criterion[1].items()]
+        lines += _brick_lines(*p.criterion, real)
         lines.append(f"   *flow {p.flow[0]}")
-        lines += [f"      {k} {real(v)}" for k, v in p.flow[1].items()]
+        lines += _brick_lines(*p.flow, real)
         many = len(p.kinematic) > 1
         for i, (kk, kc) in enumerate(p.kinematic, start=1):
             lines.append(f"   *kinematic {kk}" + (f" X{i}" if many else ""))
-            lines += [f"      {k} {real(v)}" for k, v in kc.items()]
+            lines += _brick_lines(kk, kc, real)
         for ik, ic in p.isotropic:
             lines.append(f"   *isotropic {ik}")
-            lines += [f"      {k} {real(v)}" for k, v in ic.items()]
+            lines += _brick_lines(ik, ic, real)
     return lines
 
 
@@ -947,6 +1353,21 @@ def _flow_lines(potential: ZmatPotential, index: int) -> tuple[list[str], str]:
                 "(f / zK) ** zN * (p + zV) ** zM",
                 {"zK": ("K", None), "zN": ("n", None), "zM": ("m", None), "zV": ("v0", None)},
             ),
+            "sellars_tegart": (
+                "zA * sinh(f / zS) ** zM",
+                {"zA": ("de0", None), "zS": ("sigma0", None), "zM": ("m", None)},
+            ),
+            "modified_visco": (
+                "(f / (zK + zQ * (1 - exp(-zB * p)))) ** zN"
+                " * exp(zA * (f / (zK + zQ * (1 - exp(-zB * p)))) ** (zN + 1))",
+                {
+                    "zK": ("K0", None),
+                    "zQ": ("Q", None),
+                    "zB": ("b", None),
+                    "zN": ("n", None),
+                    "zA": ("alpha", 0.0),
+                },
+            ),
         }
         if flow not in expressions:
             raise ValueError(f"zmat: flow {flow!r} is not translated ({_see_coverage()})")
@@ -998,6 +1419,8 @@ def _kinematic_term(kind: str, c: dict) -> str:
     if kind == "linear":
         return f'"Prager" {{C : {_real(_get(c, where, "C"))}}}'
     if kind == "nonlinear":
+        if c.get("M", 0.0) > 0:
+            raise ValueError(f"zmat: {where}: a static recovery is not translated for MFront")
         return (
             f'"Armstrong-Frederick" {{C : {_real(_get(c, where, "C"))}, '
             f"D : {_real(_get(c, where, 'D'))}}}"
@@ -1089,6 +1512,8 @@ def zmat_material(
     if not 0 <= behaviour < len(behaviours):
         raise ValueError(f"zmat: behaviour {behaviour}: the file has {len(behaviours)}")
     b = behaviours[behaviour]
+    if b.kind == "linear_viscoelastic":  # the kernels of bricks, whatever native says
+        return Material(bricks=zmat_prony(b).behaviour(name or ""))
     kwargs = _elastic_material_kwargs(b)
     expansion = None
     if b.thermal_strain is not None:
@@ -1151,6 +1576,14 @@ def describe(source, behaviour: int = 0, *, native: bool = True) -> dict:
     bricks of :mod:`morphogen.behaviours`) or ``"mfront"`` (and why); ``native=False``:
     MFront for every plastic behaviour (as :func:`zmat_material`)."""
     b = read_zmat(source)[behaviour]
+    if b.kind == "linear_viscoelastic":
+        law = zmat_prony(b).behaviour()
+        return {
+            "translation": "bricks",
+            "kind": "viscoelastic",
+            "reason": "a generalized Maxwell model",
+            "material": {"bricks": law.to_config()},
+        }
     if not b.potentials:
         return {"translation": "native", "kind": "elastic", "material": _elastic_material_kwargs(b)}
     if b.kind == "porous_plastic":
@@ -1238,7 +1671,8 @@ def _potential_lines(p, real) -> list[str]:
     else:
         criterion = ["   *criterion hill"]
         criterion += [f"      hill{i} {real(h)}" for i, h in enumerate(p.hill, start=1)]
-    out = [" **potential gen_evp ev", *criterion, *_written_flow(p, real)]
+    name = "ev" if p.viscous else "ep"  # the names the manual advises
+    out = [f" **potential gen_evp {name}", *criterion, *_written_flow(p, real)]
     return out + _kinematic_lines(p.kinematic, real) + _written_hardening(p, real, "*isotropic")
 
 
@@ -1296,6 +1730,39 @@ def _porous_lines(pp, real) -> list[str]:
     return out
 
 
+def _viscoelastic_bricks(law) -> bool:
+    """Whether a behaviour of bricks is written as ``linear_viscoelastic``: several
+    branches, or Kelvin units, and no mechanism."""
+    chains = law.chains
+    return (len(law.branches) > 1 or any(c.kelvin for c in chains)) and not any(
+        c.mechanisms for c in chains
+    )
+
+
+def _viscoelastic_lines(law, real) -> list[str]:
+    """The ``linear_viscoelastic`` behaviour of a linear viscoelastic behaviour of bricks:
+    its Prony series (:func:`morphogen.behaviours.rheology.prony`), the weights ``omega``
+    of its terms adding up to one."""
+    from morphogen.behaviours.rheology import prony
+
+    if law.expansion:
+        raise ValueError("zmat: linear_viscoelastic has no thermal strain")
+    try:
+        series = prony(law)
+    except ValueError as exc:
+        raise ValueError(f"zmat: linear_viscoelastic: {exc}") from None
+    lines = ["***behavior linear_viscoelastic", f" **K0 {real(series.bulk_0)}",
+             f" **K_inf {real(series.bulk_inf)}", f" **G0 {real(series.shear_0)}",
+             f" **G_inf {real(series.shear_inf)}"]  # fmt: skip
+    for key, terms, drop in (
+        ("shear", series.shear, series.shear_0 - series.shear_inf),
+        ("volumic", series.bulk, series.bulk_0 - series.bulk_inf),
+    ):
+        for modulus, tau in terms:
+            lines += [f" **{key}", f"    tau {real(tau)}", f"    omega {real(modulus / drop)}"]
+    return lines
+
+
 def write_zmat(material, path=None, *, title: str = "", digits: int | None = None) -> str:
     """The material file of Z-mat of a material (a
     :class:`~morphogen.homogenization.materials.Material` or the mapping of its
@@ -1306,7 +1773,9 @@ def write_zmat(material, path=None, *, title: str = "", digits: int | None = Non
     ``nonlinear``, ``linear_nonlinear`` or ``nonlinear_sum``, the kinematic terms
     ``linear`` or ``nonlinear``) on an isotropic elasticity, with an isotropic thermal
     strain; a ``gen_evp`` behaviour of the bricks of a material of bricks (one chain: its
-    elasticity and its mechanisms, one potential each, :func:`bricks_zmat`); or a
+    elasticity and its mechanisms, one potential each, :func:`bricks_zmat`); a
+    ``linear_viscoelastic`` behaviour of a linear viscoelastic material of bricks (springs
+    and dashpots: the Prony series of its relaxation functions); or a
     ``porous_plastic`` behaviour of one porous potential (Gurson's criterion
     with the table of its effective porosity, Rousselier's or the elliptic one with the
     tables of its coefficients, the flow, kinematic terms and isotropic hardening of the
@@ -1340,7 +1809,10 @@ def write_zmat(material, path=None, *, title: str = "", digits: int | None = Non
     lines = [f"% {line}" for line in str(title).splitlines() if line.strip()]
     lines.append(f"% written by morphoGen {__version__}")
     if m.bricks is not None:  # its own elasticity and thermal strain
-        lines += [*_zmat_text(bricks_zmat(m.bricks), real), "***return"]
+        if _viscoelastic_bricks(m.bricks):
+            lines += [*_viscoelastic_lines(m.bricks, real), "***return"]
+        else:
+            lines += [*_zmat_text(bricks_zmat(m.bricks), real), "***return"]
         text = "\n".join(lines) + "\n"
         if path is not None:
             Path(path).write_text(text, encoding="utf-8")
@@ -1367,6 +1839,231 @@ def write_zmat(material, path=None, *, title: str = "", digits: int | None = Non
     if path is not None:
         Path(path).write_text(text, encoding="utf-8")
     return text
+
+
+# -- Z-set's simulator and optimizer ---------------------------------------------------
+
+#: The components of Z-set's tables (11, 22, 33, 12, 23, 31) by those of morphoGen
+_ZSET_COMPONENTS = ("11", "22", "33", "12", "23", "31")
+#: The optimizers of Z-set written by :func:`zset_identification`, and their convergence
+_ZSET_METHODS = {
+    "levenberg_marquardt": "iter",
+    "nelder_mead": "iter",
+    "evolution": "max_nb_analyse",
+}
+
+
+def _zset_name(text: str, taken: set, default: str) -> str:
+    """A name of letters, digits and ``_`` (``-``) for Z-set, not yet taken."""
+    base = re.sub(r"_+", "_", re.sub(r"[^\w-]", "_", str(text))).strip("_") or default
+    name, k = base, 2
+    while name in taken:
+        name, k = f"{base}{k}", k + 1
+    taken.add(name)
+    return name
+
+
+def _zset_columns(e) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """The columns of the loading table of a test (``eto`` of its component when the
+    strain drives it, ``sig`` otherwise; the other components at zero stress), its rows,
+    and the measured response in Z-set's units: the shears of Z-set's strains are the
+    components of the tensor, half the engineering shears of morphoGen."""
+    shear = e.component in ("23", "31", "12")
+    values = np.asarray(e.values, dtype=float)
+    measured = np.full(e.n_points, np.nan) if e.measured is None else np.asarray(e.measured)
+    if shear and e.control == "strain":
+        values = values / 2.0
+    if shear and e.control == "stress":
+        measured = measured / 2.0
+    names = ["time"]
+    rows = [np.asarray(e.times, dtype=float)]
+    for c in _ZSET_COMPONENTS:
+        strain = c == e.component and e.control == "strain"
+        names.append(("eto" if strain else "sig") + c)
+        rows.append(values if c == e.component else np.zeros(e.n_points))
+    if e.temperature is not None:
+        names.append("param:temperature")
+        rows.append(np.asarray(e.temperature, dtype=float))
+    return names, np.column_stack(rows), measured
+
+
+def zset_simulation(experiments, material: str = "law.mat", *,
+                    integration: str = "runge_kutta 1.e-3 1.e-3", names=None) -> str:  # fmt: skip
+    """The input file of Z-set's material point simulator (``Zrun -S``, the ``****simulate``
+    of the *Z-set Materials manual*, 9.1, chapter 15) of tests of a material point
+    (:class:`~morphogen.behaviours.Experiment`): a ``***test`` each (named after the test,
+    its output in ``<name>.test``), its ``**load`` a table of the times of the test (one
+    output per segment) prescribing ``eto`` of the component that the strain drives (or
+    ``sig`` of the one the stress drives) and zero stress on the others, the temperature
+    as ``param:temperature``; the behaviour of the material file ``material`` integrated
+    by ``integration``; the output ``time``, ``eto`` and ``sig`` of the component. The
+    shears of Z-set's strains are the components of the tensor: half the engineering
+    shears of morphoGen. ``names``: those of the tests (by default their names)."""
+    from morphogen.behaviours.experiments import Experiment
+
+    if not isinstance(experiments, (list, tuple)):
+        experiments = [experiments]
+    exps = [Experiment.from_config(e) for e in experiments]
+    if not exps:
+        raise ValueError("zset: at least one test")
+    taken: set = set()
+    names = list(names) if names is not None else [e.name for e in exps]
+    if len(names) != len(exps):
+        raise ValueError("zset: one name per test")
+    lines = [f"% the tests of a material point, written by morphoGen {__version__}",
+             "****simulate"]  # fmt: skip
+    for k, (e, name) in enumerate(zip(exps, names, strict=True)):
+        name = _zset_name(name, taken, f"test{k + 1}")
+        columns, rows, _ = _zset_columns(e)
+        lines += [f" ***test {name}", "  **load", "   *segment 1",
+                  "     " + " ".join(columns)]  # fmt: skip
+        lines += ["     " + " ".join(_real(v) for v in row) for row in rows]
+        lines += ["  **model", f"   *file {material}", f"   *integration {integration}",
+                  f"  **output time eto{e.component} sig{e.component}"]  # fmt: skip
+    lines.append("****return")
+    return "\n".join(lines) + "\n"
+
+
+def zset_identification(law, experiments, folder, *, free=None, bounds: dict | None = None,
+                        span: float = 3.0, method: str = "levenberg_marquardt",
+                        iterations: int = 100, name: str = "law",
+                        integration: str = "runge_kutta 1.e-3 1.e-3") -> dict:  # fmt: skip
+    """The identification of the parameters ``free`` of a behaviour of bricks on tests with
+    a measured response, as a project of Z-set's optimizer (``Zrun -o optimize``, the
+    ``****optimize`` of the *Z-set Materials manual*, 9.1, chapter 16), written in
+    ``folder``: ``<name>.mat.tmpl``, the material file of the behaviour (:func:`write_zmat`)
+    with the variables ``?<parameter>`` in place of the free parameters; ``<name>.mat``,
+    the same with their starting values; ``simulate.inp``, the tests
+    (:func:`zset_simulation`); ``<test>.exp``, the measured responses (``time``, ``eto``,
+    ``sig`` of the component; the points at zero left out); ``optimize.inp``, the
+    optimizer ``method`` (``levenberg_marquardt``, ``nelder_mead`` or ``evolution``, of at
+    most ``iterations`` evaluations) on the variables between their bounds (those of
+    :func:`~morphogen.behaviours.calibrate`: ``bounds``, or ``span`` decades about their
+    starting values), its comparisons ``g_file_file`` (each test by its weight); a
+    ``README.md``. Each free parameter must be one coefficient of the material file, as it
+    is (not those of the Prony series of a linear viscoelastic behaviour, nor those that
+    Drucker-Prager's angles scale), and not zero (Z-set scales the variables by their
+    starting values). Returns the written files by their role."""
+    from morphogen.behaviours.bricks import Behaviour
+    from morphogen.behaviours.calibration import _experiments, _space, default_free
+    from morphogen.homogenization.materials import Material
+
+    if method not in _ZSET_METHODS:
+        raise ValueError(f"zset: method among {sorted(_ZSET_METHODS)}")
+    law = Behaviour.from_config(law)
+    exps = _experiments(experiments)
+    start = law.parameters()
+    free = default_free(law) if free is None else list(free)
+    unknown = [n for n in free if n not in start]
+    if unknown:
+        raise ValueError(f"zset: unknown parameters {unknown}; the behaviour has "
+                         f"{', '.join(start)}")  # fmt: skip
+    if not free:
+        raise ValueError("zset: no parameter to identify")
+    zero = [n for n in free if start[n] == 0.0]
+    if zero:
+        raise ValueError(f"zset: {zero} at zero: Z-set scales the variables by their "
+                         "starting values")  # fmt: skip
+    space = _space(law, free, bounds, span)
+    lower, upper = space.values(space.lower), space.values(space.upper)
+    # the template: each free parameter moved by a part in 10^7 (a mark), its mark found once
+    # in the material file and replaced by its variable
+    marks, values = {}, dict(start)
+    for i, p in enumerate(free):
+        for factor in (1.0 + 1e-7 * (i + 1), 1.0 - 1e-7 * (i + 1)):
+            trial = {**values, p: start[p] * factor}
+            try:
+                law.with_parameters(trial)
+            except ValueError:
+                continue
+            values, marks[p] = trial, start[p] * factor
+            break
+        else:
+            raise ValueError(f"zset: {p} cannot be marked in the material file")
+    text = write_zmat(Material(bricks=law.with_parameters(values)), title=law.name)
+    taken: set = set()
+    variables = {p: _zset_name(re.sub(r"[^A-Za-z0-9]", "", p), taken, "x") for p in free}
+    tokens = [line.split() for line in text.splitlines()]
+    for p in free:
+        mark = _real(marks[p])
+        found = [(i, j) for i, row in enumerate(tokens) for j, t in enumerate(row) if t == mark]
+        if len(found) != 1:
+            raise ValueError(
+                f"zset: {p} is not one coefficient of the material file as it is (the "
+                "Prony series of a linear viscoelastic behaviour, the coefficients scaled by "
+                "Drucker-Prager's angles, the points of a by_point hardening are not): leave "
+                "it out of free"
+            )
+        i, j = found[0]
+        tokens[i][j] = "?" + variables[p]
+    lines = text.splitlines()
+    for i, row in enumerate(tokens):  # the marked lines again, with their indentation
+        if any(t.startswith("?") for t in row):
+            indent = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
+            lines[i] = indent + " ".join(row)
+    template = "\n".join(lines) + "\n"
+    initial = template
+    for p in free:
+        initial = re.sub(rf"\?{variables[p]}(?![A-Za-z0-9])", _real(start[p]), initial)
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = re.sub(r"[^\w-]", "_", name).strip("_") or "law"
+    material = f"{stem}.mat"
+    out = {"template": folder / f"{material}.tmpl", "material": folder / material,
+           "simulation": folder / "simulate.inp", "optimization": folder / "optimize.inp",
+           "readme": folder / "README.md", "references": []}  # fmt: skip
+    out["template"].write_text(template, encoding="utf-8")
+    out["material"].write_text(initial, encoding="utf-8")
+    taken = set()
+    names = [_zset_name(e.name or e.kind, taken, f"test{k + 1}") for k, e in enumerate(exps)]
+    out["simulation"].write_text(zset_simulation(exps, material, integration=integration,
+                                                 names=names), encoding="utf-8")  # fmt: skip
+    total = sum(e.weight for e in exps)
+    compare = []
+    for e, test in zip(exps, names, strict=True):
+        _, rows, measured = _zset_columns(e)
+        keep = np.isfinite(measured) & (measured != 0.0)
+        control = rows[:, 1 + _ZSET_COMPONENTS.index(e.component)]
+        strain = control if e.control == "strain" else measured
+        stress = measured if e.control == "strain" else control
+        c = e.component
+        lines = [f"# time eto{c} sig{c}"]
+        lines += [f"{_real(t)} {_real(a)} {_real(b)}" for t, a, b in
+                  zip(rows[keep, 0], strain[keep], stress[keep], strict=True)]  # fmt: skip
+        path = folder / f"{test}.exp"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        out["references"].append(path)
+        column = 3 if e.control == "strain" else 2  # the response: sig, or eto
+        compare.append(f"   g_file_file {test}.test 1 {column} {test}.exp 1 {column} "
+                       f"weight {_real(e.weight / total)}")  # fmt: skip
+    opt = [f"% the identification of {law.name or stem} by Z-set's optimizer (Zrun -o "
+           f"optimize), written by morphoGen {__version__}", f"****optimize {method}",
+           f" ***files {material}", " ***zrun Zrun -Q -S simulate", " ***values"]  # fmt: skip
+    for p in free:
+        opt.append(f"   {variables[p]} {_real(start[p])} min {lower[p]:.6g} "
+                   f"max {upper[p]:.6g}")  # fmt: skip
+    opt += [" ***convergence", f"   {_ZSET_METHODS[method]} {int(iterations)}", " ***compare",
+            *compare, "****return"]  # fmt: skip
+    out["optimization"].write_text("\n".join(opt) + "\n", encoding="utf-8")
+    rows = "\n".join(f"| `{p}` | `?{variables[p]}` | {start[p]:.6g} | {lower[p]:.6g} | "
+                     f"{upper[p]:.6g} |" for p in free)  # fmt: skip
+    out["readme"].write_text(
+        f"# The identification of {law.name or stem} by Z-set\n\n"
+        "    Zrun -o optimize\n\n"
+        f"runs the optimizer `{method}` of Z-set on the tests: it writes `{material}` from "
+        f"`{material}.tmpl` with the values of its variables, runs the simulations of "
+        "`simulate.inp` (`Zrun -S simulate`: a file `<test>.test` per test) and compares them "
+        "with the measures (`<test>.exp`) by `g_file_file`: the gaps relative to each measured "
+        "value, where morphoGen's calibration takes them relative to the largest of each "
+        "test, so the optimum may differ a little.\n\n"
+        "| parameter | variable | start | min | max |\n|---|---|---|---|---|\n"
+        f"{rows}\n\n"
+        "The shears of Z-set's strains (`eto12`...) are the components of the tensor, half "
+        'the engineering shears of morphoGen. `Experiment.from_csv("<test>.test")` reads '
+        "the simulations back.\n",
+        encoding="utf-8",
+    )
+    return out
 
 
 #: What of Z-mat's library morphoGen covers: (category, Z-mat brick or model, status,
@@ -1435,7 +2132,15 @@ COVERAGE = [
         "user",
         "an MFront law; morphoGen's finite strains: Hencky's elasticity",
     ),
-    ("model", "linear_viscoelastic, viscoelastic_spectral", "user", "an MFront law"),
+    (
+        "model",
+        "linear_viscoelastic",
+        "native",
+        "the generalized Maxwell model of bricks (ShearBulk, Kelvin; Prony, prony): read, and "
+        "written for the linear viscoelastic behaviours of bricks (springs and dashpots of "
+        "isotropic elasticities)",
+    ),
+    ("model", "viscoelastic_spectral", "user", "an MFront law"),
     (
         "model",
         "needleman, crisfield, chaboche, generalized debonding",
@@ -1447,10 +2152,18 @@ COVERAGE = [
         "elasticity",
         "isotropic, cubic, orthotropic, transverse, anisotropic",
         "native",
-        "crystals turned by the orientations of their grains",
+        "young and poisson or G (mu) and K (kappa); y1111... or c11... in Z-set's order (c44 "
+        "is y1212); transverse by El, Et, nult, nutt, Glt (or the old glt) or by c11, c12, "
+        "c13, c33, c55; crystals turned by the orientations of their grains",
     ),
     ("elasticity", "coefficients depending on the temperature", "no", ""),
-    ("thermal_strain", "isotropic", "native", "expansion (crystals: anisotropic)"),
+    (
+        "thermal_strain",
+        "isotropic",
+        "native",
+        "expansion (crystals: anisotropic); a constant secant alpha, so that ref_temperature "
+        "changes no increment",
+    ),
     ("criterion", "mises", "native", ""),
     (
         "criterion",
@@ -1462,7 +2175,15 @@ COVERAGE = [
     ("criterion", "tresca", "user", "MFront's Hosford criterion with a large exponent"),
     (
         "criterion",
-        "linear_drucker_prager, cast_iron, karafillis_boyce, nouailhas, 2M1C",
+        "linear_drucker_prager",
+        "native",
+        "K = 1 (a cone), without kinematic hardening: the brick DruckerPrager, its radius and "
+        "multiplier scaled by the option (use_sigma_c, the default here, use_sigma_t, "
+        "use_cohesion); written with use_sigma_c",
+    ),
+    (
+        "criterion",
+        "linear_drucker_prager with K < 1, cast_iron, karafillis_boyce, nouailhas, 2M1C",
         "user",
         "an MFront law",
     ),
@@ -1470,14 +2191,16 @@ COVERAGE = [
     ("flow", "norton", "native", "dp/dt = <f/K>^n (n >= 1; MFront otherwise)"),
     (
         "flow",
-        "hyperbolic, double_norton, norton_exp, strain_hardening",
+        "hyperbolic, sellars_tegart, double_norton, norton_exp, strain_hardening, "
+        "modified_visco (norton_hardening), flow_sum of one or two Norton flows",
         "native",
-        "bricks Garofalo, DoubleNorton, NortonExp, StrainHardening (morphogen.behaviours); "
-        "MFront's user-defined viscoplastic flows with native=False",
+        "bricks Garofalo (the cutoff of hyperbolic left out), DoubleNorton, NortonExp, "
+        "StrainHardening, ModifiedVisco (morphogen.behaviours); MFront's user-defined "
+        "viscoplastic flows with native=False",
     ),
     (
         "flow",
-        "sellars_tegart, gsell, modified_visco, function, flow_sum",
+        "gsell, function, inv_exp, interface_control, flow_sum_inv, exponential_crystal",
         "user",
         "UserDefinedViscoplasticity of MFront's brick",
     ),
@@ -1491,13 +2214,31 @@ COVERAGE = [
     ("isotropic", "power_law", "native", "the brick Power (Swift)"),
     (
         "isotropic",
-        "by_point, iso_table, linear_pp, nonlinear recovery",
+        "by_point, linear_pp",
+        "native",
+        "the brick Table: straight lines between the points, constant after the last one "
+        "(as Z-set's tables)",
+    ),
+    (
+        "isotropic",
+        "iso_table (tables of the temperature), nonlinear_v1, nonlinear_recovery, function",
         "user",
-        "MFront's Data hardening (tables)",
+        "an MFront law",
     ),
     ("kinematic", "linear, nonlinear", "native", "Prager, Armstrong-Frederick (four at most)"),
-    ("kinematic", "nonlinear_evrad", "native", "the brick BurletCailletaud"),
-    ("kinematic", "ziegler, aniso_nonlinear, nonlinear with recovery", "user", "an MFront law"),
+    (
+        "kinematic",
+        "nonlinear with a static recovery (M, m), nonlinear_ai, armstrong_frederick",
+        "native",
+        "the brick ArmstrongFrederick, the same convention: dX/dt = - C (J(X)/M)^m X/J(X)",
+    ),
+    (
+        "kinematic",
+        "nonlinear_evrad, nonlinear_phi",
+        "native",
+        "the bricks BurletCailletaud, NonlinearPhi",
+    ),
+    ("kinematic", "ziegler, aniso_nonlinear, nonlinear_with_crit", "user", "an MFront law"),
     (
         "potential",
         "several gen_evp potentials",
@@ -1514,16 +2255,25 @@ COVERAGE = [
     ("modifier", "plane_stress", "no", "morphoGen's volume elements are 3D"),
     (
         "simulation",
-        "****simulate (material point)",
-        "elsewhere",
-        "loading paths of a single material point (PathResult) and of volume elements",
+        "****simulate (material point, mixed loading tables)",
+        "native",
+        "the tests of morphogen.behaviours (Experiment: a component driven, the others free "
+        "of stress) and the loading paths of simulate_point; written by zset_simulation, its "
+        "outputs (.test, # time eto11 sig11) read by Experiment.from_csv",
     ),
     (
         "optimization",
-        "****optimize (identification)",
-        "elsewhere",
-        "homogenization.identification: von Mises parameters on references (material "
-        "points), the behaviour found written back by write_zmat",
+        "****optimize levenberg_marquardt, nelder_mead, evolution",
+        "native",
+        "calibrate (method trust_region, nelder_mead, evolution) and discover (the bricks "
+        "themselves); homogenization.identification for volume elements; written for Z-set "
+        "by zset_identification (a template with ?variables, ***values, g_file_file)",
+    ),
+    (
+        "optimization",
+        "augmented_lagrangian, sqp, ***constraint, ***function",
+        "no",
+        "bounds of the parameters only",
     ),
 ]
 

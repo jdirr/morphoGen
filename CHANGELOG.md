@@ -140,19 +140,27 @@ What changed from one version of morphoGen to the next, newest first.
   struck across (Smith et al.), Cunniff's figure of merit of fibres and residual velocities
   (Lambert and Jonas, Recht and Ipson).
 * The new package `morphogen.behaviours` assembles
-  [behaviours from elementary bricks](docs/bricks.md): elasticities, the criteria of von
+  [behaviours from elementary bricks](docs/bricks.md), those of Z-mat's `gen_evp` with
+  their conventions (Z-set Materials manual, version 9.1): elasticities (by Young's
+  modulus and Poisson's ratio, by shear and bulk moduli, anisotropic), the criteria of von
   Mises, Hill and Drucker–Prager, rate-independent and viscous flows (Norton, Garofalo,
-  double Norton, exponential, strain hardening), isotropic hardenings (linear, Voce,
-  Swift, tables), backstresses (Prager, Armstrong–Frederick, Ohno–Wang,
-  Burlet–Cailletaud, with static recovery), Kelvin units and dashpots, several mechanisms
-  in a chain and branches side by side. They are written in Python, in configurations or as
-  rheological formulas of springs, dashpots and sliders (`spring(200e3) - (slider(250) |
-  spring(2e3))`), drawn as networks, and integrated by compiled kernels (implicit, Newton
-  with the Jacobian of the complex step, the consistent tangent) at the material points of
-  tests and in the solvers, where `Material(bricks=...)` is a material like any other.
+  double Norton, exponential, strain hardening, `modified_visco`), isotropic hardenings
+  (linear, Voce, Swift, tables), backstresses (Prager, Armstrong–Frederick, Ohno–Wang,
+  Burlet–Cailletaud, `nonlinear_phi`, with static recovery), Kelvin units and dashpots,
+  several mechanisms in a chain and branches side by side. They are written in Python, in
+  configurations or as rheological formulas of springs, dashpots and sliders
+  (`spring(200e3) - (slider(250) | spring(2e3))`), drawn as networks, and integrated by
+  compiled kernels (implicit, Newton with the Jacobian of the complex step, the consistent
+  tangent) at the material points of tests and in the solvers, where
+  `Material(bricks=...)` is a material like any other.
+* The linear viscoelastic behaviours of bricks (springs and dashpots) give the Prony
+  series of their relaxation functions, exactly (`rheology.prony`), and a Prony series
+  gives its generalized Maxwell model of bricks.
 * The tests of a material point (tension, shear, cycles, creep, relaxation, any history)
-  run on a behaviour of bricks or are read from data files.
-* `calibrate` identifies the parameters of a behaviour on one or several tests, with their
+  run on a behaviour of bricks or are read from data files, those of Z-set's simulations
+  among them.
+* `calibrate` identifies the parameters of a behaviour on one or several tests, by a
+  trust region, the simplex of Nelder and Mead or differential evolution, with their
   standard errors and correlations, and `discover` searches the bricks themselves: the
   assembly that explains the tests with the fewest parameters, by an information
   criterion.
@@ -162,10 +170,24 @@ What changed from one version of morphoGen to the next, newest first.
   workspace, and its identification on curves (data files, pasted columns,
   demonstrations).
 * The `gen_evp` behaviours of Z-mat that the native plasticity does not cover (several
-  potentials, Hill's criterion with them, the flows `hyperbolic`, `double_norton`,
-  `norton_exp`, `strain_hardening`, power-law hardening and softening,
-  `nonlinear_evrad`) run on the kernels of the bricks, and behaviours of bricks are
-  written as Z-mat files.
+  potentials, Hill's criterion with them, linear Drucker–Prager, the flows `hyperbolic`,
+  `sellars_tegart`, `double_norton`, `norton_exp`, `strain_hardening`, `modified_visco`
+  and their sums `flow_sum`, power-law hardening and softening, the hardenings by points
+  `by_point` and `linear_pp`, the backstresses `nonlinear_evrad`, `nonlinear_phi` and
+  those with static recovery) run on the kernels of the bricks, and behaviours of bricks
+  are written as Z-mat files.
+* Z-mat's `linear_viscoelastic` behaviours are read as generalized Maxwell models of
+  bricks, and the linear viscoelastic behaviours of bricks are written as them.
+* Z-mat files are read as the manual writes them: elasticities by shear and bulk moduli,
+  the coefficients `c11` ... `c66` in Z-set's order of the components (11, 22, 33, 12,
+  23, 31), coefficients on the line of a brick or of `**elasticity`, the names of
+  backstresses, the other names of bricks and coefficients (`armstrong_frederick`,
+  `norton_hardening`, `hilla` ... `hillf`...).
+* [Z-set's simulator and optimizer](docs/zmat.md): `zset_simulation` writes tests of a
+  material point as an input of `****simulate`, and `zset_identification` a whole project
+  of `****optimize` (a template of the material file, the tests, their reference curves,
+  the bounds of the parameters) to identify a behaviour of bricks with Z-set; so do
+  `morphogen behaviour fit --zset` and the tab Behaviours.
 * Two tutorials: [a steel, from its tests to its bricks](docs/tutorial_steel.md) and [a
   resin that creeps](docs/tutorial_resin.md).
 * [A map of the program](docs/architecture.md): `morphogen.architecture` places each
@@ -194,6 +216,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* The bricks of Z-mat files are read with all their coefficients: an unknown coefficient
+  is refused, and the static recovery (`M`, `m`) of a backstress `nonlinear` is no longer
+  dropped by the native translation (it runs on the bricks).
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

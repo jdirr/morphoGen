@@ -58,6 +58,10 @@ def test_the_catalogue_lists_every_brick(tmp_path):
         assert {(kind, k) for k in table} <= names
     assert ("other", "slider(sy)") in names and ("other", "kelvin") in names
     assert all(r[4] for r in rows)  # each says what it does
+    zmat = {(r[0], r[1]): r[5] for r in rows}  # and its keyword in Z-mat
+    assert zmat[("flow", "garofalo")] == "*flow hyperbolic"
+    assert zmat[("elasticity", "shearbulk")] == "**elasticity isotropic (G, K)"
+    assert zmat[("kinematic", "ohno_wang")] == "-"
     flows = _run(session, "brick_catalogue", {"kind": "flow"})
     assert flows["values"]["bricks"] == len(bricks.FLOWS)
 

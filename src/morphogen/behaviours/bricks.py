@@ -10,9 +10,9 @@ proportional to the strain rate. A mechanism has a criterion (:class:`Mises`,
 :class:`Hill`, :class:`DruckerPrager`), an initial size ``yield_stress`` (R0), isotropic
 terms (:class:`Linear`, :class:`Voce`, :class:`Power`, :class:`Table`), kinematic terms
 (:class:`Prager`, :class:`ArmstrongFrederick`, :class:`OhnoWang`,
-:class:`BurletCailletaud`, each with an optional static recovery) and a flow
-(:class:`Plastic`, :class:`Norton`, :class:`Garofalo`, :class:`DoubleNorton`,
-:class:`NortonExp`, :class:`StrainHardening`)::
+:class:`BurletCailletaud`, with an optional static recovery, and :class:`NonlinearPhi`)
+and a flow (:class:`Plastic`, :class:`Norton`, :class:`Garofalo`, :class:`DoubleNorton`,
+:class:`NortonExp`, :class:`StrainHardening`, :class:`ModifiedVisco`)::
 
     f = J(sigma - X) - R0 - R(p),    deps_p = dp n,    n = df/dsigma,
     dp/dt = phi(f)   (viscous flows),   f = 0 while it flows (plasticity).
@@ -23,6 +23,12 @@ criteria (2M2C). Every assembly is integrated by the same compiled kernels
 (:mod:`morphogen.behaviours.engine`), at the points of every solver and at material
 points; the rheological formulas of :mod:`morphogen.behaviours.rheology` (springs,
 dashpots and sliders in series and in parallel) compile into these bricks.
+
+The bricks and their parameters follow the conventions of Z-mat, the material library of
+Z-set (*Z-set Materials manual*, version 9.1, 2020: its ``gen_evp`` behaviour, its
+criteria, flows, isotropic and kinematic hardenings), which
+:mod:`morphogen.homogenization.zmat` reads and writes: :data:`ZMAT` gives the name of each
+brick there.
 
 Units: stresses in those of the moduli, times in those of the paths. The parameters of
 the Kelvin units and of the dashpots (a modulus, a viscosity) are those of the
@@ -124,13 +130,53 @@ class Anisotropic:
         return {"stiffness": [list(row) for row in self.stiffness_matrix]}
 
 
+@dataclass(frozen=True)
+class ShearBulk:
+    """Isotropic elasticity by its shear and bulk moduli, ``sigma = 2 G e + K tr(eps) 1``
+    (``e`` the deviator of the strain), one of which may be zero: a spring of the deviator
+    alone or of the volume alone, the branches of a generalized Maxwell model (Z-mat's
+    ``linear_viscoelastic``: one per term of its Prony series)."""
+
+    shear: float
+    bulk: float
+
+    PARAMS = ("shear", "bulk")
+    SYMBOLS: ClassVar[dict] = {"shear": "G", "bulk": "Kv"}
+
+    def __post_init__(self):
+        if not (self.shear >= 0 and self.bulk >= 0 and self.shear + self.bulk > 0):
+            raise ValueError("elasticity: non-negative shear and bulk moduli, not both zero")
+
+    def stiffness(self) -> np.ndarray:
+        g, k = float(self.shear), float(self.bulk)
+        c = np.zeros((6, 6))
+        c[:3, :3] = k - 2.0 * g / 3.0
+        c[[0, 1, 2], [0, 1, 2]] += 2.0 * g
+        c[[3, 4, 5], [3, 4, 5]] = g
+        return c
+
+    @property
+    def young(self) -> float:
+        """The Young's modulus of the spring that draws it (``3 G`` or ``3 K`` alone)."""
+        g, k = self.shear, self.bulk
+        return 9 * k * g / (3 * k + g) if g > 0 and k > 0 else 3.0 * (g + k)
+
+    def to_config(self) -> dict:
+        return {"shear": self.shear, "bulk": self.bulk}
+
+
 def elasticity_from_config(spec):
-    """An elasticity from ``{young, poisson}``, ``{cubic: [c11, c12, c44]}`` or
-    ``{stiffness: 6 x 6}``."""
-    if isinstance(spec, (Isotropic, Cubic, Anisotropic)):
+    """An elasticity from ``{young, poisson}``, ``{shear, bulk}``, ``{cubic: [c11, c12,
+    c44]}`` or ``{stiffness: 6 x 6}``."""
+    if isinstance(spec, (Isotropic, ShearBulk, Cubic, Anisotropic)):
         return spec
     if not isinstance(spec, dict):
-        raise ValueError("elasticity: a mapping {young, poisson}, {cubic: [...]} or {stiffness}")
+        raise ValueError("elasticity: a mapping {young, poisson}, {shear, bulk}, {cubic: [...]} "
+                         "or {stiffness}")  # fmt: skip
+    if "shear" in spec or "bulk" in spec:
+        if set(spec) - {"shear", "bulk"}:
+            raise ValueError(f"elasticity: shear and bulk, got {sorted(spec)}")
+        return ShearBulk(float(spec.get("shear", 0.0)), float(spec.get("bulk", 0.0)))
     if "cubic" in spec:
         return Cubic(*map(float, spec["cubic"]))
     if "stiffness" in spec:
@@ -357,7 +403,38 @@ class StrainHardening:
         return True
 
 
-FLOWS = {f.KEY: f for f in (Plastic, Norton, Garofalo, DoubleNorton, NortonExp, StrainHardening)}
+@dataclass(frozen=True)
+class ModifiedVisco:
+    """Norton's exponential flow with a viscosity that hardens or softens with the strain,
+    ``dp/dt = <f / K>^n exp(alpha <f / K>^(n + 1))``, ``K = K0 + Q (1 - exp(-b p))`` (Z-mat's
+    ``modified_visco``; its ``norton_hardening`` for ``alpha = 0``)."""
+
+    K0: float
+    Q: float
+    b: float
+    n: float
+    alpha: float = 0.0
+
+    PARAMS = ("K0", "Q", "b", "n", "alpha")
+    SYMBOLS: ClassVar[dict] = {"K0": "K0", "Q": "QK", "b": "bK", "n": "n", "alpha": "alpha_v"}
+    CODE = eng.MODIFIED_VISCO
+    KEY = "modified_visco"
+
+    def __post_init__(self):
+        if not (self.K0 > 0 and self.K0 + self.Q > 0 and self.b >= 0 and self.n > 0
+                and self.alpha >= 0):  # fmt: skip
+            raise ValueError("modified_visco: K0 > 0, K0 + Q > 0, b >= 0, n > 0, alpha >= 0")
+
+    def slots(self) -> list[float]:
+        return [self.K0, self.Q, self.b, self.n, self.alpha, 0.0]
+
+    @property
+    def viscous(self) -> bool:
+        return True
+
+
+FLOWS = {f.KEY: f for f in (Plastic, Norton, Garofalo, DoubleNorton, NortonExp, StrainHardening,
+                            ModifiedVisco)}  # fmt: skip
 
 
 # -- isotropic hardening -----------------------------------------------------------------
@@ -427,7 +504,8 @@ class Power:
 @dataclass(frozen=True)
 class Table:
     """A tabulated hardening: points ``(p, R)``, increasing in ``p`` from ``p = 0``, joined
-    by straight lines and extended by the last one."""
+    by straight lines, and constant after the last one (it saturates, as the tables of
+    Z-set: ``by_point``, ``iso_table``)."""
 
     points: tuple
 
@@ -455,8 +533,10 @@ ISOTROPIC = {t.KEY: t for t in (Linear, Voce, Power, Table)}
 @dataclass(frozen=True)
 class ArmstrongFrederick:
     """A backstress of Armstrong & Frederick (1966), ``dX = 2/3 C deps_p - D X dp``, saturating
-    at ``C / D`` in tension; with a static recovery ``- (J(X) / M)^m X / J(X) dt`` when
-    ``M > 0`` (Chaboche 1989)."""
+    at ``C / D`` in tension; with a static recovery ``- C (J(X) / M)^m X / J(X) dt`` when
+    ``M > 0`` (Chaboche 1989; Z-mat's ``*kinematic nonlinear`` with ``M`` and ``m``: the
+    rate of its strain-like variable ``alpha``, ``X = 2/3 C alpha``, is ``3/2 (J(X) /
+    M)^m X / J(X)``)."""
 
     C: float
     D: float
@@ -473,7 +553,7 @@ class ArmstrongFrederick:
             raise ValueError(f"{self.KEY}: C >= 0, D >= 0, M >= 0 and m >= 1")
 
     def slots(self) -> list[float]:
-        return [self.C, self.D, 0.0, self.M, self.m]
+        return [self.C, self.D, 0.0, 0.0, self.M, self.m]
 
 
 @dataclass(frozen=True)
@@ -508,7 +588,7 @@ class OhnoWang:
             raise ValueError("ohno_wang: C > 0, D > 0, m >= 0")
 
     def slots(self) -> list[float]:
-        return [self.C, self.D, self.m, self.M, self.mr]
+        return [self.C, self.D, self.m, 0.0, self.M, self.mr]
 
 
 @dataclass(frozen=True)
@@ -533,10 +613,60 @@ class BurletCailletaud:
             raise ValueError("burlet_cailletaud: C >= 0, D >= 0, 0 <= eta <= 1")
 
     def slots(self) -> list[float]:
-        return [self.C, self.D, self.eta, self.M, self.mr]
+        return [self.C, self.D, self.eta, 0.0, self.M, self.mr]
 
 
-KINEMATIC = {k.KEY: k for k in (Prager, ArmstrongFrederick, OhnoWang, BurletCailletaud)}
+@dataclass(frozen=True)
+class NonlinearPhi:
+    """A backstress of Armstrong & Frederick whose dynamic recovery changes with the
+    cumulated strain, ``dX = 2/3 C deps_p - phi(p) D X dp``, ``phi(p) = phim + (1 - phim)
+    exp(-omega p)``: from ``D`` to ``phim D`` at the rate ``omega`` (cyclic hardening or
+    softening of the backstress; Z-mat's ``nonlinear_phi``, Chaboche 2008)."""
+
+    C: float
+    D: float
+    phim: float
+    omega: float
+
+    PARAMS = ("C", "D", "phim", "omega")
+    SYMBOLS: ClassVar[dict] = {"C": "C", "D": "D", "phim": "phim", "omega": "omega"}
+    CODE = eng.NONLINEAR_PHI
+    KEY = "nonlinear_phi"
+
+    def __post_init__(self):
+        if not (self.C >= 0 and self.D >= 0 and self.phim >= 0 and self.omega >= 0):
+            raise ValueError("nonlinear_phi: C, D, phim and omega non-negative")
+
+    def slots(self) -> list[float]:
+        return [self.C, self.D, self.phim, self.omega, 0.0, 1.0]
+
+
+KINEMATIC = {k.KEY: k for k in (Prager, ArmstrongFrederick, OhnoWang, BurletCailletaud,
+                                NonlinearPhi)}  # fmt: skip
+
+#: The bricks in the ``gen_evp`` behaviour of Z-mat (*Z-set Materials manual*, 9.1): the
+#: keyword of each, or ``None`` when gen_evp has none (:mod:`morphogen.homogenization.zmat`)
+ZMAT = {
+    "mises": "*criterion mises",
+    "hill": "*criterion hill",
+    "drucker_prager": "*criterion linear_drucker_prager",
+    "plastic": "*flow plasticity",
+    "norton": "*flow norton",
+    "garofalo": "*flow hyperbolic",
+    "double_norton": "*flow double_norton",
+    "norton_exp": "*flow norton_exp",
+    "strain_hardening": "*flow strain_hardening",
+    "modified_visco": "*flow modified_visco",
+    "linear": "*isotropic linear",
+    "voce": "*isotropic nonlinear",
+    "power": "*isotropic power_law",
+    "table": "*isotropic by_point",
+    "prager": "*kinematic linear",
+    "armstrong_frederick": "*kinematic nonlinear",
+    "ohno_wang": None,
+    "burlet_cailletaud": "*kinematic nonlinear_evrad",
+    "nonlinear_phi": "*kinematic nonlinear_phi",
+}
 
 
 # -- mechanisms, units and branches -------------------------------------------------------
@@ -1096,16 +1226,19 @@ class Behaviour:
             el = b.elasticity
             if isinstance(el, Isotropic):
                 lines.append(f"{head}elasticity E = {el.young:.6g}, nu = {el.poisson:.4g}")
+            elif isinstance(el, ShearBulk):
+                lines.append(f"{head}elasticity G = {el.shear:.6g}, K = {el.bulk:.6g}")
             else:
                 lines.append(f"{head}elasticity {type(el).__name__.lower()}")
             for mi, m in enumerate(b.mechanisms):
                 lines.append(f"  mechanism {mi + 1}: " + _mechanism_text(m))
             for k in b.kelvin:
+                nu = f", nu = {k.poisson:.4g}" if k.poisson != 0.5 else ""
                 if k.young > 0:
-                    lines.append(f"  Kelvin unit E = {k.young:.6g}, eta = {k.viscosity:.6g} "
+                    lines.append(f"  Kelvin unit E = {k.young:.6g}, eta = {k.viscosity:.6g}{nu} "
                                  f"(delay {k.delay:.4g})")  # fmt: skip
                 else:
-                    lines.append(f"  dashpot in series eta = {k.viscosity:.6g}")
+                    lines.append(f"  dashpot in series eta = {k.viscosity:.6g}{nu}")
         if self.expansion:
             lines.append(f"thermal expansion {self.expansion:.6g}")
         return lines
@@ -1123,6 +1256,8 @@ def _disabled(brick) -> tuple:
         return ("M", "mr")
     if isinstance(brick, Kelvin) and brick.young == 0.0:
         return ("young",)
+    if isinstance(brick, ShearBulk):  # a spring of the deviator or of the volume alone
+        return tuple(p for p in brick.PARAMS if getattr(brick, p) == 0.0)
     return ()
 
 
@@ -1147,8 +1282,14 @@ def _mechanism_text(m: Mechanism) -> str:
             text += f"; X: Armstrong-Frederick C = {t.C:.6g}, D = {t.D:.6g}"
         elif isinstance(t, OhnoWang):
             text += f"; X: Ohno-Wang C = {t.C:.6g}, D = {t.D:.6g}, m = {t.m:.4g}"
+        elif isinstance(t, NonlinearPhi):
+            text += (f"; X: nonlinear_phi C = {t.C:.6g}, D = {t.D:.6g}, phim = {t.phim:.4g}, "
+                     f"omega = {t.omega:.4g}")  # fmt: skip
         else:
             text += f"; X: Burlet-Cailletaud C = {t.C:.6g}, D = {t.D:.6g}, eta = {t.eta:.4g}"
+        if getattr(t, "M", 0.0) > 0:
+            exponent = t.m if isinstance(t, ArmstrongFrederick) else t.mr
+            text += f", static recovery M = {t.M:.6g}, m = {exponent:.4g}"
     flow = m.flow
     if isinstance(flow, Plastic):
         text += "; rate-independent"
@@ -1163,6 +1304,12 @@ def _mechanism_text(m: Mechanism) -> str:
     elif isinstance(flow, DoubleNorton):
         text += (f"; dp/dt = <f / {flow.K1:.6g}>^{flow.n1:.4g} + <f / {flow.K2:.6g}>^"
                  f"{flow.n2:.4g}")  # fmt: skip
+    elif isinstance(flow, ModifiedVisco):
+        k = f"K(p) = {flow.K0:.6g} + {flow.Q:.6g} (1 - exp(-{flow.b:.4g} p))"
+        rate = f"<f/K>^{flow.n:.4g}"
+        if flow.alpha:
+            rate += f" exp({flow.alpha:.4g} <f/K>^(n+1))"
+        text += f"; dp/dt = {rate}, {k}"
     else:
         text += f"; dp/dt = <f/{flow.K:.6g}>^{flow.n:.4g} exp({flow.alpha:.4g} <f/K>^(n+1))"
     return text

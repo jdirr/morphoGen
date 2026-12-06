@@ -23225,8 +23225,10 @@ $$\varepsilon = \varepsilon_e + \sum_I \varepsilon_p^I + \sum_k \varepsilon_v^k 
 or a *dashpot*, $\sigma = \boldsymbol{\eta} : \dot\varepsilon$, deviatoric by default (a
 shear viscosity $\eta/3$ and no bulk one, so that $\sigma_{11} = \eta\,\dot\varepsilon_{11}$
 in an incompressible uniaxial flow) or isotropic of Poisson's ratio $\nu$ (shear and bulk
-viscosities $\eta/2(1+\nu)$ and $\eta/3(1-2\nu)$). The elasticity is isotropic, cubic or
-any $6 \times 6$ stiffness.
+viscosities $\eta/2(1+\nu)$ and $\eta/3(1-2\nu)$). The elasticity is isotropic (by Young's
+modulus and Poisson's ratio, or by the shear and bulk moduli $G$ and $K$, either of which
+may be zero: a spring of the deviator, or of the volume, alone), cubic or any $6 \times 6$
+stiffness.
 
 **A mechanism.** Its criterion is a function of $\sigma - X_I$, $X_I = \sum_j X_{Ij}$ the
 sum of its backstresses: von Mises' $J(\sigma - X) = \sqrt{\tfrac32\, s : s}$ ($s$ the
@@ -23238,25 +23240,32 @@ $$f_I = J(\sigma - X_I) - R_{0I} - R_I(p_I),$$
 
 $p_I$ its cumulated inelastic strain and $R_I = \sum_j R_{Ij}(p_I)$ its isotropic
 hardening: linear $Hp$, saturating $Q(1 - e^{-bp})$ (Voce 1948; softening for $Q < 0$),
-Swift's $K((e_0 + p)^n - e_0^n)$, or a table of points joined by straight lines. The
+Swift's $K((e_0 + p)^n - e_0^n)$, or a table of points joined by straight lines and
+constant after the last one (as the tables of Z-set). The
 inelastic strain follows the normal to the criterion, $\dot\varepsilon_p^I = \dot p_I\,
 n_I$, $n_I = \partial f_I/\partial\sigma$ (for Drucker and Prager, the normal of the
 dilatancy given, by default that of the criterion), and the rate $\dot p_I$ is given by
 the flow: rate-independent plasticity keeps $f_I = 0$ while the mechanism flows (the
 consistency condition), the viscous flows give $\dot p_I = \phi(\langle f_I\rangle)$:
 Norton's $(f/K)^n$, Garofalo's (1963) $\dot\varepsilon_0 \sinh((f/K)^q)^n$, two Norton
-flows side by side, Lemaitre and Chaboche's $(f/K)^n \exp(\alpha (f/K)^{n+1})$, and a
-creep that hardens with the strain, $(f/K)^n (p + v_0)^m$. A backstress evolves by
+flows side by side, Lemaitre and Chaboche's $(f/K)^n \exp(\alpha (f/K)^{n+1})$, the same
+with a viscosity that hardens, $K(p) = K_0 + Q(1 - e^{-bp})$ (`modified_visco` of Z-set,
+solved for $f$ by Newton's method), and a creep that hardens with the strain, $(f/K)^n (p
++ v_0)^m$. A backstress evolves by
 
-$$\dot X = \tfrac23 C\, \dot\varepsilon_p - D\, \Gamma(X)\, \dot p - \Big(\frac{J(X)}{M}
+$$\dot X = \tfrac23 C\, \dot\varepsilon_p - D\, \Gamma(X)\, \dot p - C\,\Big(\frac{J(X)}{M}
 \Big)^m \frac{X}{J(X)},$$
 
 with $\Gamma(X) = 0$ for Prager (1956), $X$ for Armstrong & Frederick (1966), whose
-backstress saturates at $C/D$ in a monotonic tension, $(J(X)D/C)^{m} X$ for the dynamic
-recovery after Ohno & Wang (1993), which grows with the size of the backstress and
-lowers the ratcheting, and $\eta X + (1 - \eta)\tfrac23 (X : n)\, n$ for Burlet & Cailletaud
-(1986), a recovery along the normal; the last term, when $M > 0$, is the static recovery of
-Chaboche (1989).
+backstress saturates at $C/D$ in a monotonic tension, $\varphi(p) X$, $\varphi = \varphi_m
++ (1 - \varphi_m)e^{-\omega p}$, for a dynamic recovery that changes with the cumulated
+strain (`nonlinear_phi` of Z-set), $(J(X)D/C)^{m} X$ for the dynamic recovery after Ohno &
+Wang (1993), which grows with the size of the backstress and lowers the ratcheting, and
+$\eta X + (1 - \eta)\tfrac23 (X : n)\, n$ for Burlet & Cailletaud (1986), a recovery along
+the normal; the last term, when $M > 0$, is the static recovery of Chaboche (1989), times
+$C$ as in Z-set's `nonlinear` kinematic hardening (the backstrain $\alpha = \tfrac32 X / C$
+recovers at the rate $\tfrac32 \langle J(X)/M\rangle^m X / J(X)$; *Z-set Materials manual*,
+2020).
 
 **A Kelvin unit.** A spring of modulus $E$ and a dashpot of viscosity $\eta$ side by side,
 in series in a chain: $\eta\, \dot\varepsilon_v = S\sigma - E\,\varepsilon_v$, $S$ the
@@ -23264,6 +23273,26 @@ compliance of a unit modulus and of a Poisson's ratio $\nu_k$ (0.5 by default: a
 deviatoric delayed strain, $\eta\,\dot\varepsilon_{v,11} = \sigma_{11} - E\varepsilon_{v,11}$
 in a uniaxial stress). With $E = 0$ it is a dashpot in series, the linear flow of Maxwell's
 model.
+
+**Prony series.** A linear viscoelastic behaviour of chains of isotropic elasticities and
+Kelvin units side by side has the relaxation functions $G(t) = G_\infty + \sum_i G_i
+e^{-t/\tau_i}$ in shear and $K(t) = K_\infty + \sum_j K_j e^{-t/\tau_j}$ in bulk, computed
+exactly (`rheology.prony`; Park & Schapery 1999 for such interconversions). In the
+variable $p$ of Laplace, a chain of modulus $M_e$ (its shear or bulk modulus) in series
+with units $(M_k, \eta_k)$ (a Kelvin unit of Poisson's ratio $\nu$: in shear $E/2(1+\nu)$
+and $\eta/2(1+\nu)$, in bulk $E/3(1-2\nu)$ and $\eta/3(1-2\nu)$, rigid for $\nu = 1/2$) has
+the compliance $C(p) = 1/M_e + \sum_k 1/(M_k + \eta_k p)$, which falls from $+\infty$ to
+$-\infty$ between two consecutive poles $-M_k/\eta_k$ (units of the same time merged): one
+zero $p_i$ lies below the first pole and one between each two, found by Brent's method. The
+modulus $1/C$ has the poles $p_i$: $\tau_i = -1/p_i$, $M_i = -\tau_i / C'(p_i)$, and $M_\infty
+= 1/C(0)$ (zero with a dashpot in series). The chains side by side add their terms. The
+series is the generalized Maxwell model of bricks: a branch of $(G_\infty, K_\infty)$, and
+per term a spring of the deviator alone (or of the volume) in series with a Kelvin unit of
+zero modulus, of viscosity $3G_i\tau_i$ and Poisson's ratio 1/2 (or $3K_j\tau_j$ and 0): its
+relaxation time is $\tau_i$. Z-set's `linear_viscoelastic` writes it with $G_0 = G(0)$,
+$G_\infty$ and the weights $\omega_i = G_i/(G_0 - G_\infty)$, which add up to one (alike in
+bulk); its differential form, $\sigma = 2G_\infty e + \sum_i 2(G_0 - G_\infty)\omega_i (e -
+\alpha_i) + \dots$, $\dot\alpha_i = (e - \alpha_i)/\tau_i$, is that of these bricks.
 
 **Integration.** The step of a chain is integrated by the implicit Euler method on the
 increments $y = (\Delta\varepsilon_e, \Delta p_I, \Delta X_{Ij}, \Delta\varepsilon_v^k)$
@@ -23318,7 +23347,11 @@ residuals over $n - k$ degrees of freedom ($n$ points, $k$ parameters), brought 
 the logarithmic coordinates ($\mathrm d\theta = \theta \ln 10\, \mathrm dx$): the standard
 errors are the roots of its diagonal, the correlations its normalized entries. A
 relative standard error above one half, or a correlation beyond $\pm 0.95$, flags what the
-tests do not tell.
+tests do not tell. The optimizers of identification of Z-set are there too: the simplex of
+Nelder & Mead (1965), without derivatives, for responses that are not smooth, and the
+differential evolution of Storn & Price (1997), a global search over the box of the
+bounds that escapes the local minima (its populations evaluated together by the kernels),
+whose best is then polished by the trust region.
 
 **Search of the bricks.** Forward selection, as for the regressions of statistics: from an
 elasticity of the modulus of the first points, each round adds to the assemblies kept each
@@ -23341,14 +23374,24 @@ Kelvin units added take the Poisson's ratio of the elasticity, as in the formula
 assembly has a signature that does not depend on the order of its bricks, so that the same
 assembly reached by two paths is calibrated once a round.
 
-**Z-mat.** A `gen_evp` behaviour of Z-set is a chain: its elasticity, one mechanism per
-potential (several potentials make the multi-mechanism models), the criteria `mises` and
-`hill`, the flows `plasticity`, `norton`, `hyperbolic` (Garofalo's), `double_norton`,
-`norton_exp` and `strain_hardening`, the isotropic hardenings `constant`, `linear`,
-`nonlinear`, `linear_nonlinear`, `nonlinear_sum` (softening allowed) and `power_law`, the
-kinematic terms `linear`, `nonlinear` and `nonlinear_evrad`; it reads as bricks and the
-bricks of one chain without Kelvin units write as it ([Z-mat material files](zmat.md)
-for the other behaviours of Z-mat).
+**Z-mat.** The bricks follow the equations of the *Z-set Materials manual* (version 9.1,
+2020). A `gen_evp` behaviour of Z-set is a chain: its elasticity, one mechanism per
+potential (several potentials make the multi-mechanism models), the criteria `mises`,
+`hill` and `linear_drucker_prager` (with $K = 1$: $q + \tan\beta\, \mathrm{tr}\,\sigma/3$,
+$\alpha = \tan\beta/3$, the radius and the multiplier scaled by the option of the file:
+the yield stress in compression, in tension or the cohesion), the flows `plasticity`,
+`norton`, `hyperbolic` and `sellars_tegart` (Garofalo's), `double_norton` (and `flow_sum`
+of Norton flows), `norton_exp`, `strain_hardening` and `modified_visco`, the isotropic
+hardenings `constant`, `linear`, `nonlinear`, `linear_nonlinear`, `nonlinear_sum` (softening
+allowed), `power_law`, `by_point` and `linear_pp`, the kinematic terms `linear`,
+`nonlinear` (with its static recovery), `nonlinear_phi` and `nonlinear_evrad`; it reads as
+bricks and the bricks of one chain without Kelvin units write as it, and a
+`linear_viscoelastic` behaviour is the generalized Maxwell model of its Prony series. The
+tests of a material point are written as Z-set's simulations (`****simulate`, its
+strains of shear those of the tensor, half the engineering ones), and an identification
+as a project of its optimizer (`****optimize`: the material file with a variable
+`?name` in place of each free parameter, the measures, a comparison per test)
+([Z-mat material files](zmat.md) for the other behaviours of Z-mat).
 
 **Checked** (`tests/test_behaviours.py`). Chaboche's model (a Norton flow, linear and
 Voce isotropic terms, an Armstrong–Frederick backstress) as bricks and as the native
@@ -23360,15 +23403,28 @@ $10^{-5}$ (non-symmetric, by the dynamic recovery). The Ohno–Wang backstress o
 the Burlet–Cailletaud one of $\eta = 1$ against Armstrong and Frederick's, within
 $10^{-8}$; the saturation $R_0 + C/D$ of the latter, within $10^{-6}$; Prager's straight
 hardening, and the yield stresses of Drucker and Prager in tension and in compression,
-within $10^{-8}$; the static recovery of a backstress in a hold; the steady creep rate of
-each flow, within $10^{-6}$; a free thermal expansion without stress. The relaxation of
+within $10^{-8}$; the static recovery of a backstress in a hold, against the implicit Euler
+recurrence of Z-set's form within $10^{-8}$ and down to zero stress (the stress solved
+for, its tolerance floored by the stiffness so that an unloading to zero converges, a
+limit load still refused); the dynamic recovery of `nonlinear_phi` at $p = 0$ and beyond;
+a table constant after its last point; the steady creep rate of each flow, within
+$10^{-6}$; a free thermal expansion without stress. The relaxation of
 Maxwell's network and the creep of Burgers' equal the implicit Euler recurrences of their
 formulas within $10^{-9}$; the Kelvin–Voigt solid gives $\sigma = E\varepsilon + \eta
 \dot\varepsilon$ and Iwan's network of two sliders its piecewise linear curve, within
-$10^{-8}$ and $10^{-10}$. The calibration finds the parameters of a Voce law from its own
+$10^{-8}$ and $10^{-10}$. The Prony series of four networks (Maxwell's, Burgers', a
+standard solid, two Kelvin units): their instantaneous moduli exact, and the generalized
+Maxwell models respond as the networks in creep and in relaxation within $10^{-8}$ (about
+$10^{-10}$ as run); a `linear_viscoelastic` file against the implicit Euler recurrence of
+its differential form, in shear and in bulk, within $10^{-12}$, and the resin of the
+tutorial written to it and read back with the same responses. The criterion
+`linear_drucker_prager` of each option yields between 0.99 and 1.01 times the stress
+that the manual's criterion gives, in tension and in compression. The calibration finds
+the parameters of a Voce law from its own
 curve within $10^{-4}$, and those of a viscoplastic law (seven parameters) on two rates
-and cycles with a scatter of 0.2 %; the search finds the assembly of a Voce law from a
-tension with a scatter. The tutorials of [a steel](tutorial_steel.md) and of [a
+and cycles with a scatter of 0.2 %, the simplex and the differential evolution those of a
+Norton flow from far away within $10^{-4}$; the search finds the assembly of a Voce law
+from a tension with a scatter. The tutorials of [a steel](tutorial_steel.md) and of [a
 resin](tutorial_resin.md) find the bricks of behaviours kept aside, from tests with a
 scatter of 1 % (Voce and Armstrong–Frederick; Burgers' network); their tests check the
 parameters found within 5 % for the steel (1 % at the sizes of the page), within 3 % for
@@ -25280,18 +25336,27 @@ See [specification.md](specification.md#14-references). In addition:
   creep rate in metals. *Trans. Metall. Soc. AIME* 227, 351–356.
 * Hurvich, C. M., Tsai, C.-L. (1989). Regression and time series model selection in small
   samples. *Biometrika* 76, 297–307.
+* Nelder, J. A., Mead, R. (1965). A simplex method for function minimization. *Comput. J.*
+  7, 308–313.
 * Ohno, N., Wang, J.-D. (1993). Kinematic hardening rules with critical state of dynamic
   recovery, part I: formulation and basic features for ratchetting behavior. *Int. J.
   Plast.* 9, 375–390.
+* Park, S. W., Schapery, R. A. (1999). Methods of interconversion between linear
+  viscoelastic material functions. Part I — a numerical method based on Prony series.
+  *Int. J. Solids Struct.* 36, 1653–1675.
 * Prager, W. (1956). A new method of analyzing stresses and strains in work-hardening
   plastic solids. *J. Appl. Mech.* 23, 493–496.
 * Schwarz, G. (1978). Estimating the dimension of a model. *Ann. Stat.* 6, 461–464.
 * Simo, J. C., Hughes, T. J. R. (1998). *Computational Inelasticity*. Springer, New York.
 * Squire, W., Trapp, G. (1998). Using complex variables to estimate derivatives of real
   functions. *SIAM Rev.* 40, 110–112.
+* Storn, R., Price, K. (1997). Differential evolution — a simple and efficient heuristic
+  for global optimization over continuous spaces. *J. Glob. Optim.* 11, 341–359.
 * Tanaka, M., Fujikawa, M., Balzani, D., Schröder, J. (2014). Robust numerical calculation
   of tangent moduli at finite strains based on complex-step derivative approximation and
   its application to localization analysis. *Comput. Methods Appl. Mech. Eng.* 269,
   454–470.
 * Voce, E. (1948). The relationship between stress and strain for homogeneous deformation.
   *J. Inst. Met.* 74, 537–562.
+* Z-set (2020). *Z-set Materials manual*, version 9.1. ARMINES, ONERA, Transvalor (Z-set,
+  non-linear material and structure analysis suite).

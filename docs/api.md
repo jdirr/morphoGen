@@ -34,7 +34,7 @@ the steps of a study:
 | | [`morphogen.theory`](api/morphogen.theory.rst) | the closed forms of stochastic geometry used by the models |
 | | [`morphogen.texture`](api/morphogen.texture.rst) | crystallographic textures and orientation maps |
 | Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
-| | [`morphogen.behaviours`](api/morphogen.behaviours.rst) | behaviours assembled from elementary bricks (elasticities, criteria, flows, hardenings, Kelvin units, dashpots) and rheological formulas, the tests of a material point, the identification of the parameters and of the bricks on data |
+| | [`morphogen.behaviours`](api/morphogen.behaviours.rst) | behaviours assembled from elementary bricks (elasticities, criteria, flows, hardenings, Kelvin units, dashpots) and rheological formulas, their Prony series, the tests of a material point, the identification of the parameters and of the bricks on data |
 | | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
 | | [`morphogen.fracture`](api/morphogen.fracture.rst) | cohesive zones, cracks and their growth, the phase field |
 | | [`morphogen.contact`](api/morphogen.contact.rst) | contact, self-contact and friction of the surfaces of a mesh |

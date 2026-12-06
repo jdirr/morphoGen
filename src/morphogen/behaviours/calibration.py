@@ -44,6 +44,7 @@ from morphogen.behaviours.bricks import (
     Norton,
     Plastic,
     Prager,
+    ShearBulk,
     Voce,
 )
 from morphogen.behaviours.experiments import Experiment
@@ -161,6 +162,7 @@ class Calibration:
     evaluations: int
     success: bool = True
     message: str = ""
+    method: str = "trust_region"
 
     @property
     def k(self) -> int:
@@ -209,7 +211,8 @@ class Calibration:
             lines.append(f"{name:>12s} {self.start[name]:12.5g} {self.values[name]:12.5g} "
                          f"{se:12.3g}")  # fmt: skip
         lines.append(f"relative error {self.initial_error:.4g} -> {self.error:.4g} "
-                     f"({self.n_points} points, {self.evaluations} simulations)")  # fmt: skip
+                     f"({self.n_points} points, {self.evaluations} simulations, "
+                     f"{self.method.replace('_', ' ')})")  # fmt: skip
         for e, before, after in zip(self.experiments, self.initial_errors, self.errors,
                                     strict=True):  # fmt: skip
             lines.append(f"  {e.label()}: {before:.4g} -> {after:.4g}")
@@ -235,6 +238,7 @@ class Calibration:
             "aicc": self.criterion("aicc"),
             "points": self.n_points,
             "simulations": self.evaluations,
+            "method": self.method,
             "success": self.success,
             "poorly_determined": self.poorly_determined(),
             "correlated": [list(c) for c in self.correlated()],
@@ -300,18 +304,33 @@ class _Problem:
         return out, weighted
 
 
+#: The optimizers of :func:`calibrate`
+METHODS = ("trust_region", "nelder_mead", "evolution")
+
+
 def calibrate(law, experiments, free=None, *, bounds: dict | None = None, span: float = 3.0,
-              max_evaluations: int = 100, step: float = 1e-6,
+              method: str = "trust_region", max_evaluations: int | None = None,
+              step: float = 1e-6, seed: int | None = 0,
               callback: Callable[[int, float], None] | None = None) -> Calibration:  # fmt: skip
     """The parameters ``free`` (names of :meth:`~morphogen.behaviours.bricks.Behaviour.
     parameters`; by default :func:`default_free`) of the behaviour ``law`` whose responses
     to the ``experiments`` are closest to their measures (see the module); ``bounds``:
     ``name -> (lower, upper)`` (a parameter at zero needs them), ``span``: the decades
-    about the starting values otherwise; ``max_evaluations``: of the gap;
-    ``callback(evaluation, error)`` after each (it may raise
-    :class:`~morphogen.stopping.Stopped`)."""
-    from scipy.optimize import least_squares
+    about the starting values otherwise. ``method`` (:data:`METHODS`; the optimizers of
+    identification, as Z-set's): ``"trust_region"``, the reflective trust region of
+    :func:`scipy.optimize.least_squares` (a Levenberg-Marquardt method within bounds, its
+    Jacobian by finite differences); ``"nelder_mead"``, the simplex of Nelder and Mead
+    (no derivatives: responses that are not smooth); ``"evolution"``, the differential
+    evolution of Storn and Price over the whole box of the bounds (a global search that
+    escapes the local minima; its populations evaluated at once by the kernels, ``seed``
+    its random draws), its best then polished by the trust region. ``max_evaluations``:
+    of the gap (by default 100; 200 per free parameter for the simplex, 500 for the
+    evolution, besides its polish); ``callback(evaluation, error)`` after each (it may
+    raise :class:`~morphogen.stopping.Stopped`)."""
+    from scipy.optimize import differential_evolution, least_squares, minimize
 
+    if method not in METHODS:
+        raise ValueError(f"calibration: method among {METHODS}, got {method!r}")
     law = Behaviour.from_config(law)
     exps = _experiments(experiments)
     start = law.parameters()
@@ -347,15 +366,49 @@ def calibrate(law, experiments, free=None, *, bounds: dict | None = None, span: 
         rs = problem.residuals(xs)
         return ((rs - r0[None, :]) / h[:, None]).T
 
+    best = [math.inf]
+
+    def population(xs):  # the squared gaps of sets of parameters (columns), at once
+        r = problem.residuals(np.asarray(xs, dtype=float).T)
+        f = np.sum(r**2, axis=1)
+        count[0] += f.size
+        best[0] = min(best[0], float(np.min(f)))
+        if callback is not None:
+            callback(count[0], math.sqrt(best[0]))
+        return f
+
+    def trust_region(start, budget):
+        return least_squares(evaluate, start, jac=jacobian, bounds=(space.lower, space.upper),
+                             method="trf", x_scale="jac", max_nfev=int(budget), ftol=1e-10,
+                             xtol=1e-10, gtol=1e-10)  # fmt: skip
+
+    k = len(free)
     initial_errors, initial_error = problem.errors(x0)
-    result = least_squares(evaluate, x0, jac=jacobian, bounds=(space.lower, space.upper),
-                           method="trf", x_scale="jac", max_nfev=int(max_evaluations),
-                           ftol=1e-10, xtol=1e-10, gtol=1e-10)  # fmt: skip
-    x = result.x
+    if method == "trust_region":
+        result = trust_region(x0, max_evaluations or 100)
+        x, jac, success, message = result.x, result.jac, result.success, result.message
+    elif method == "nelder_mead":
+        result = minimize(lambda x: float(np.sum(evaluate(x) ** 2)), x0, method="Nelder-Mead",
+                          bounds=list(zip(space.lower, space.upper, strict=True)),
+                          options={"maxfev": int(max_evaluations or 200 * k), "xatol": 1e-8,
+                                   "fatol": 1e-14, "adaptive": k > 3})  # fmt: skip
+        x, success, message = result.x, result.success, result.message
+        jac = jacobian(x)
+    else:
+        budget = int(max_evaluations or 500 * k)
+        size = 15  # the population: 15 sets per free parameter
+        found = differential_evolution(
+            population, list(zip(space.lower, space.upper, strict=True)),
+            maxiter=max(1, budget // (size * k) - 1), popsize=size, seed=seed, tol=1e-8,
+            polish=False, vectorized=True, updating="deferred", init="sobol", x0=x0,
+        )  # fmt: skip
+        result = trust_region(found.x, 100)
+        x, jac, success = result.x, result.jac, result.success
+        message = f"{found.message}; polished: {result.message}"
     values = space.values(x)
     fitted = law.with_parameters(values)
     errors, error = problem.errors(x)
-    se, corr = _uncertainties(result.jac, result.fun, problem.n_points, space, x)
+    se, corr = _uncertainties(jac, evaluate(x), problem.n_points, space, x)
     return Calibration(
         law=fitted,
         initial=law,
@@ -373,8 +426,9 @@ def calibrate(law, experiments, free=None, *, bounds: dict | None = None, span: 
         correlation=corr,
         n_points=problem.n_points,
         evaluations=problem.evaluations,
-        success=bool(result.success),
-        message=str(result.message),
+        success=bool(success),
+        message=str(message),
+        method=method,
     )
 
 
@@ -594,6 +648,8 @@ def _poisson(chain: Chain) -> float:
     """The Poisson's ratio of the viscous units added to a chain: that of its elasticity,
     as in the rheological formulas (the deviatoric 0.5 of the units otherwise)."""
     el = chain.elasticity
+    if isinstance(el, ShearBulk) and el.shear > 0 and el.bulk > 0:
+        return (3 * el.bulk - 2 * el.shear) / (6 * el.bulk + 2 * el.shear)
     return el.poisson if isinstance(el, Isotropic) else 0.5
 
 

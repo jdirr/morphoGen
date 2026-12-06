@@ -889,6 +889,7 @@ def test_steel_tutorial_snippets(tmp_path, monkeypatch):
     for name in fit.free:
         assert fit.values[name] == pytest.approx(truth[name], rel=0.05), name
     assert ns["again"].parameters() == fit.law.parameters()
+    assert "?Q1" in ns["written"]["template"].read_text(encoding="utf-8")
     assert ns["loop"].stress[:, 0].max() > ns["alone"].stress[:, 0].max() > 250.0
     for name in ("tension.csv", "cycles.csv", "cycles_20.csv", "steel.mat", "steel_fit.png",
                  "steel_composite.png"):  # fmt: skip
@@ -906,6 +907,7 @@ def test_steel_tutorial_snippets(tmp_path, monkeypatch):
         if words[2] != "discover":
             assert cli.main(words[1:]) == 0, line
     assert (tmp_path / "fitted" / "law.yaml").is_file() and (tmp_path / "run").is_dir()
+    assert (tmp_path / "fitted" / "zset" / "optimize.inp").is_file()
 
 
 @pytest.mark.slow
@@ -936,5 +938,10 @@ def test_resin_tutorial_snippets(tmp_path, monkeypatch):
     composite, alone = ns["composite"].strain[:, 0], ns["alone"].strain[:, 0]
     instant = alone[2] / composite[2]
     assert 1.3 < instant < (alone[-1] - alone[2]) / (composite[-1] - composite[2])
-    for name in ("resin_networks.png", "resin_fit.png", "resin_composite.png"):
+    for name in ("resin_networks.png", "resin_fit.png", "resin_composite.png", "resin.mat"):
         assert (tmp_path / name).is_file(), name
+    series, back = ns["series"], ns["back"]  # the resin to Z-set and back
+    assert series.shear_inf == 0.0 and len(series.shear) == len(series.bulk) == 2
+    held = ns["held"]
+    gap = held.run(back).response - held.run(found.law).response
+    assert np.abs(gap).max() < 1e-8 * np.abs(held.run(found.law).response).max()

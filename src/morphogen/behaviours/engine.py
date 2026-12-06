@@ -56,6 +56,7 @@ GAROFALO = 2
 DOUBLE_NORTON = 3
 NORTON_EXP = 4
 STRAIN_HARDENING = 5
+MODIFIED_VISCO = 6
 #: Isotropic hardening terms
 LINEAR = 0
 VOCE = 1
@@ -65,6 +66,7 @@ TABLE = 3
 ARMSTRONG_FREDERICK = 0
 OHNO_WANG = 1
 BURLET_CAILLETAUD = 2
+NONLINEAR_PHI = 3
 
 #: Columns of the tables: branches, mechanisms, isotropic terms, kinematic terms, Kelvin units
 BRANCH_COLS = 7  # kind, mech start, mech count, kelvin start, kelvin count, state, par
@@ -74,9 +76,9 @@ KIN_COLS = 3  # code, par, state
 KELVIN_COLS = 2  # par, state
 #: Parameters of a mechanism: R0, six of its criterion, six of its flow
 MECH_PAR = 13
-#: Parameters of a kinematic term: C, D, its third (m of Ohno-Wang, eta of Burlet-Cailletaud),
-#: the static recovery M and its exponent
-KIN_PAR = 5
+#: Parameters of a kinematic term: C, D, its third and fourth (m of Ohno-Wang, eta of
+#: Burlet-Cailletaud, phim and omega of nonlinear_phi), the static recovery M and its exponent
+KIN_PAR = 6
 #: Parameters of a Kelvin unit: its modulus, viscosity and Poisson's ratio
 KELVIN_PAR = 3
 #: Parameters of a branch: its 6 x 6 stiffness (chain) or its viscosities (dashpot)
@@ -172,8 +174,11 @@ def _isotropic(iiso, start, count, par, p):
         elif code == POWER:  # K ((e0 + p)^n - e0^n), Swift; Ludwik for a small e0
             e0 = par[q + 2]
             r += par[q] * ((e0 + p) ** par[q + 1] - e0 ** par[q + 1])
-        else:  # TABLE: piecewise linear (p_i, R_i), extended by its last slope
+        else:  # TABLE: piecewise linear (p_i, R_i), constant after its last point (Z-set)
             m = iiso[t, 2]
+            if p.real >= par[q + 2 * (m - 1)]:
+                r += par[q + 2 * (m - 1) + 1]
+                continue
             k = 0
             while k < m - 2 and p.real > par[q + 2 * (k + 1)]:
                 k += 1
@@ -198,6 +203,18 @@ def _overstress(code, par, mp, rate, p):
         return par[f] * u ** (1.0 / par[f + 3])
     if code == STRAIN_HARDENING:  # rate = (s / K)^n (p + v0)^m
         return par[f] * (rate / (p + par[f + 3]) ** par[f + 2]) ** (1.0 / par[f + 1])
+    if code == MODIFIED_VISCO:  # rate = u^n exp(alpha u^(n+1)), u = s / K, K = K0 + Q (1-e^-bp)
+        if rate.real <= 0.0:
+            return 0j
+        k0, qk, bk, n, alpha = par[f], par[f + 1], par[f + 2], par[f + 3], par[f + 4]
+        w = cmath.log(rate) / n  # w = ln u: n w + alpha e^((n+1) w) = ln rate, convex in w
+        for _ in range(100):
+            ew = alpha * cmath.exp((n + 1.0) * w)
+            dw = (n * w + ew - cmath.log(rate)) / (n + (n + 1.0) * ew)
+            w -= dw
+            if abs(dw) <= 1e-15 * (1.0 + abs(w)):
+                break
+        return (k0 + qk * (1.0 - cmath.exp(-bk * p))) * cmath.exp(w)
     if code == DOUBLE_NORTON:  # rate = (s / K1)^n1 + (s / K2)^n2
         k1, n1, k2, n2 = par[f], par[f + 1], par[f + 2], par[f + 3]
         x = min(k1 * rate.real ** (1.0 / n1), k2 * rate.real ** (1.0 / n2)) + 0j
@@ -278,7 +295,8 @@ def _residual(y, r, b, ibr, ime, iiso, ikin, ikv, par, old, de, dt, active, scal
         for k in range(ksc):
             t = ks0 + k
             code, kp, ko = ikin[t, 0], ikin[t, 1], ikin[t, 2]
-            c, d, third, rec, rexp = par[kp], par[kp + 1], par[kp + 2], par[kp + 3], par[kp + 4]
+            c, d, third, fourth = par[kp], par[kp + 1], par[kp + 2], par[kp + 3]
+            rec, rexp = par[kp + 4], par[kp + 5]
             q = pos + 1 + 6 * k
             for i in range(6):
                 xk[i] = old[ko + i] + y[q + i]
@@ -298,14 +316,18 @@ def _residual(y, r, b, ibr, ime, iiso, ikin, ikv, par, old, de, dt, active, scal
                     for i in range(6):
                         fade = d * (third * xk[i] + (1.0 - third) * xn * n_t[i])
                         r[q + i] -= 2.0 / 3.0 * c * dp * n_t[i] - fade * dp
+                elif code == NONLINEAR_PHI:  # D phi(p) X, phi = phim + (1 - phim) e^(-omega p)
+                    phi = third + (1.0 - third) * cmath.exp(-fourth * (old[ms + 6] + dp))
+                    for i in range(6):
+                        r[q + i] -= 2.0 / 3.0 * c * dp * n_t[i] - d * phi * xk[i] * dp
                 else:
                     for i in range(6):
                         r[q + i] -= 2.0 / 3.0 * c * dp * n_t[i] - d * xk[i] * dp
-            if rec > 0.0:  # static recovery: dX = - (J(X) / M)^r X / J(X) dt
+            if rec > 0.0:  # static recovery (Z-mat's): dX = - C (J(X) / M)^m X / J(X) dt
                 jx2 = 1.5 * _contract(xk, xk)
                 if jx2.real > 0.0:
                     jx = cmath.sqrt(jx2)
-                    w = dt * (jx / rec) ** rexp / jx
+                    w = dt * c * (jx / rec) ** rexp / jx
                     for i in range(6):
                         r[q + i] += w * xk[i]
             for i in range(6):
@@ -395,7 +417,7 @@ def _chain_step(b, ibr, ime, iiso, ikin, ikv, par, old, new, de, dt, stress, tan
     recovers = False
     for m in range(m0, m0 + mc):
         for k in range(ime[m, 4], ime[m, 4] + ime[m, 5]):
-            if par[ikin[k, 1] + 3] > 0.0:
+            if par[ikin[k, 1] + 4] > 0.0:
                 recovers = True
     y = np.zeros(n)
     for i in range(6):
@@ -604,8 +626,16 @@ def _mixed_step(ibr, ime, iiso, ikin, ikv, par, old, new, strain, target, contro
             return 0
         big = 0.0
         ref = 0.0
+        stiff = 0.0
+        size = 0.0
         for i in range(6):
             ref = max(ref, abs(stress[i]), abs(target[i]))
+            stiff = max(stiff, abs(tangent[i, i]))
+            size = max(size, abs(old[i]))
+        # a floor for unloadings to zero stress: the stress of a microstrain, or the
+        # rounding of the stresses of the strain at the start of the step (not that of the
+        # iterate: it would accept a divergence beyond a limit load)
+        ref = max(ref, stiff * max(1e-6, 1e-5 * size))
         for k in range(nu):
             big = max(big, abs(stress[unknown[k]] - target[unknown[k]]))
         if not math.isfinite(big):

@@ -197,6 +197,33 @@ phases at that time), which the voxels follow without being told. The increments
 last segment are long beside the delay of the Kelvin unit (225 s against 126 s): the
 implicit integration stays stable, and more increments would round the curve.
 
+## 6. The resin for Z-set
+
+A network of springs and dashpots is a linear viscoelastic behaviour: its relaxation
+functions in shear and in bulk are sums of exponentials (Prony series), which
+`rheology.prony` computes exactly from the network (the zeros of the compliance of each
+chain). Z-set's `linear_viscoelastic` behaviour takes them (`**G0`, `**G_inf`, `**K0`,
+`**K_inf`, a `**shear` or `**volumic` term of `tau` and `omega` each), and the resin goes
+to Z-set as one, then comes back as the generalized Maxwell model of bricks:
+
+```python
+from pathlib import Path
+
+from morphogen.homogenization import zmat
+
+series = rheology.prony(found.law)
+print(series.shear_inf, series.shear)  # G_inf, the terms (G_i, tau_i)
+zmat.write_zmat(Material(bricks=found.law), "resin.mat", title="the resin, Burgers' network")
+print(Path("resin.mat").read_text(encoding="utf-8"))
+back = zmat.zmat_material("resin.mat").bricks
+held = creep(30.0, 2e3, points=30)
+print(np.abs(held.run(back).response - held.run(found.law).response).max())
+```
+
+The dashpot in series leaves no long-term modulus (`G_inf = K_inf = 0`: a fluid), and the
+two terms of each function mix the delay of the Kelvin unit and the flow of the dashpot:
+their times are neither of them, and the generalized Maxwell model creeps as the network.
+
 ## Where next
 
 * The [steel tutorial](tutorial_steel.md): sliders and hardenings, a search on tensile

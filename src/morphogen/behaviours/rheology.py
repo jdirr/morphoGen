@@ -38,6 +38,9 @@ import ast
 import html
 import math
 from dataclasses import dataclass, field
+from itertools import pairwise
+
+import numpy as np
 
 from morphogen.behaviours.bricks import (
     Behaviour,
@@ -51,6 +54,7 @@ from morphogen.behaviours.bricks import (
     Norton,
     Plastic,
     Prager,
+    ShearBulk,
 )
 
 #: The elements, with the names of their parameters
@@ -340,8 +344,10 @@ def network(law: Behaviour) -> _Node:
             branches.append(dashpot(b.viscosity))
             continue
         el = b.elasticity
-        young = el.young if isinstance(el, Isotropic) else law.elastic_constants()[0]
+        young = el.young if isinstance(el, (Isotropic, ShearBulk)) else law.elastic_constants()[0]
         label = f"E = {_g(young)}" if isinstance(el, Isotropic) else type(el).__name__.lower()
+        if isinstance(el, ShearBulk):
+            label = f"G = {_g(el.shear)}, K = {_g(el.bulk)}"
         items: list[_Node] = [spring(young, label)]
         for m in b.mechanisms:
             items.append(_mechanism_network(m))
@@ -542,3 +548,167 @@ __all__ = [
     "spring",
     "svg",
 ]
+
+
+# -- linear viscoelasticity: Prony series ---------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Prony:
+    """The relaxation functions of a linear viscoelastic behaviour (a generalized Maxwell
+    model): ``G(t) = G_inf + sum_i G_i exp(-t / tau_i)`` in shear (``s = 2 int G(t - u)
+    de(u)``) and ``K(t) = K_inf + sum_j K_j exp(-t / tau_j)`` in bulk (``tr(sigma) / 3 =
+    int K(t - u) d tr(eps)(u)``); ``shear`` and ``bulk`` the terms ``(modulus, tau)``.
+    Z-mat's ``linear_viscoelastic`` writes them as ``G0 = G(0)``, ``G_inf`` and the
+    weights ``omega_i = G_i / (G0 - G_inf)`` (*Z-set Materials manual*, 9.1, 10.5)."""
+
+    shear_inf: float
+    bulk_inf: float
+    shear: tuple = ()
+    bulk: tuple = ()
+
+    def __post_init__(self):
+        for name in ("shear", "bulk"):
+            terms = tuple(sorted((float(m), float(t)) for m, t in getattr(self, name)))
+            if any(not (m > 0 and t > 0) for m, t in terms):
+                raise ValueError(f"prony: positive moduli and times of the {name} terms")
+            object.__setattr__(self, name, tuple(sorted(terms, key=lambda mt: mt[1])))
+        if self.shear_inf < 0 or self.bulk_inf < 0:
+            raise ValueError("prony: non-negative long-term moduli")
+
+    @property
+    def shear_0(self) -> float:
+        """The instantaneous shear modulus ``G(0)``."""
+        return self.shear_inf + sum(m for m, _ in self.shear)
+
+    @property
+    def bulk_0(self) -> float:
+        """The instantaneous bulk modulus ``K(0)``."""
+        return self.bulk_inf + sum(m for m, _ in self.bulk)
+
+    def relaxation(self, t) -> tuple[np.ndarray, np.ndarray]:
+        """``G(t)`` and ``K(t)`` at the times ``t``."""
+        t = np.asarray(t, dtype=float)
+        g = self.shear_inf + sum(m * np.exp(-t / tau) for m, tau in self.shear)
+        k = self.bulk_inf + sum(m * np.exp(-t / tau) for m, tau in self.bulk)
+        return g + 0 * t, k + 0 * t
+
+    def behaviour(self, name: str = "") -> Behaviour:
+        """The generalized Maxwell model of bricks: a branch of the long-term moduli, and a
+        branch per term, a spring of the deviator (or of the volume) alone in series with a
+        dashpot of the time of the term (a Kelvin unit of zero modulus: deviatoric,
+        viscosity ``3 G_i tau_i``; of Poisson's ratio 0, ``3 K_j tau_j``)."""
+        branches = []
+        if self.shear_inf > 0 or self.bulk_inf > 0:
+            branches.append(Chain(ShearBulk(self.shear_inf, self.bulk_inf)))
+        for m, tau in self.shear:
+            branches.append(Chain(ShearBulk(m, 0.0), kelvin=(Kelvin(0.0, 3 * m * tau, 0.5),)))
+        for m, tau in self.bulk:
+            branches.append(Chain(ShearBulk(0.0, m), kelvin=(Kelvin(0.0, 3 * m * tau, 0.0),)))
+        if not branches:
+            raise ValueError("prony: no modulus")
+        return Behaviour(tuple(branches), name=name)
+
+
+def _isotropic_moduli(el) -> tuple[float, float]:
+    if isinstance(el, ShearBulk):
+        return el.shear, el.bulk
+    if isinstance(el, Isotropic):
+        e, nu = el.young, el.poisson
+        return e / (2 * (1 + nu)), e / (3 * (1 - 2 * nu))
+    raise ValueError("prony: isotropic elasticities only (Isotropic, ShearBulk)")
+
+
+def _relaxation_terms(modulus: float, units: list) -> tuple[float, list]:
+    """The long-term modulus and the terms ``(M_i, tau_i)`` of a spring ``modulus`` in
+    series with units ``(M_k, eta_k)`` (a spring and a dashpot side by side; ``M_k = 0``: a
+    dashpot): the zeros ``p_i`` of the compliance ``C(p) = 1 / modulus + sum_k 1 / (M_k +
+    eta_k p)`` are the poles of the modulus ``1 / C``, ``tau_i = -1 / p_i`` and ``M_i =
+    -tau_i / C'(p_i)``; one zero between two consecutive poles of ``C`` and one below the
+    first (``C`` decreases from ``+inf`` to ``-inf`` between them)."""
+    from scipy.optimize import brentq
+
+    poles: dict = {}  # the units of the same retardation time act as one
+    for m, eta in units:
+        q = -m / eta
+        key = next((k for k in poles if abs(k - q) <= 1e-12 * max(abs(k), abs(q))), q)
+        poles[key] = poles.get(key, 0.0) + 1.0 / eta  # 1 / (eta (p - q)) add up
+    if not poles:
+        return modulus, []
+    qs = sorted(poles)
+    weights = [poles[q] for q in qs]
+
+    def c(p):
+        return 1.0 / modulus + sum(w / (p - q) for q, w in zip(qs, weights, strict=True))
+
+    def dc(p):
+        return -sum(w / (p - q) ** 2 for q, w in zip(qs, weights, strict=True))
+
+    def above(a, b):  # a point just above the pole a, where c > 0
+        h = 1e-6 * (b - a)
+        while c(a + h) <= 0:
+            h *= 0.5
+        return a + h
+
+    def below(b, a):  # a point just below the pole b, where c < 0
+        h = 1e-6 * (b - a)
+        while c(b - h) >= 0:
+            h *= 0.5
+        return b - h
+
+    # below the first pole, c falls from 1 / modulus > 0: a zero near -modulus sum(w)
+    low = qs[0] - max(abs(qs[0]), modulus * sum(weights))
+    while c(low) <= 0:
+        low = qs[0] - 2 * (qs[0] - low)
+    brackets = [(low, below(qs[0], low))]
+    brackets += [(above(a, b), below(b, a)) for a, b in pairwise(qs)]
+    terms = []
+    for a, b in brackets:
+        p = brentq(c, a, b, xtol=1e-15 * max(abs(a), abs(b)), rtol=1e-15, maxiter=500)
+        tau = -1.0 / p
+        terms.append((-tau / dc(p), tau))
+    infinite = 0.0 if qs[-1] == 0.0 else 1.0 / c(0.0)
+    return infinite, terms
+
+
+def _merged(terms: list) -> tuple:
+    out: dict = {}
+    for m, tau in terms:
+        key = next((k for k in out if abs(k - tau) <= 1e-12 * max(k, tau)), tau)
+        out[key] = out.get(key, 0.0) + m
+    return tuple((m, tau) for tau, m in sorted(out.items()))
+
+
+def prony(law) -> Prony:
+    """The Prony series of a linear viscoelastic behaviour of bricks: its chains of an
+    isotropic elasticity (:class:`~morphogen.behaviours.bricks.Isotropic` or
+    :class:`~morphogen.behaviours.bricks.ShearBulk`) and Kelvin units in series, side by
+    side; the shear and bulk relaxation functions of each chain exactly (the zeros of its
+    compliance, :func:`_relaxation_terms`), added up. A Kelvin unit of Poisson's ratio
+    ``nu`` is, in shear, a spring ``E / (2 (1 + nu))`` beside a dashpot ``eta / (2 (1 +
+    nu))``, in bulk ``E / (3 (1 - 2 nu))`` and ``eta / (3 (1 - 2 nu))`` (rigid for ``nu =
+    1/2``). Mechanisms (plasticity, creep) and dashpots alone in parallel (a viscous stress
+    at once: no relaxation function) are refused."""
+    law = Behaviour.from_config(law)
+    shear_inf = bulk_inf = 0.0
+    shear: list = []
+    bulk: list = []
+    for b in law.branches:
+        if isinstance(b, Dashpot):
+            raise ValueError("prony: a dashpot alone in parallel has no relaxation function")
+        if b.mechanisms:
+            raise ValueError("prony: a linear viscoelastic behaviour (no mechanism)")
+        g, k = _isotropic_moduli(b.elasticity)
+        shear_units, bulk_units = [], []
+        for unit in b.kelvin:
+            e, eta, nu = unit.young, unit.viscosity, unit.poisson
+            shear_units.append((e / (2 * (1 + nu)), eta / (2 * (1 + nu))))
+            if nu < 0.5:
+                bulk_units.append((e / (3 * (1 - 2 * nu)), eta / (3 * (1 - 2 * nu))))
+        if g > 0:
+            inf, terms = _relaxation_terms(g, shear_units)
+            shear_inf, shear = shear_inf + inf, shear + terms
+        if k > 0:
+            inf, terms = _relaxation_terms(k, bulk_units)
+            bulk_inf, bulk = bulk_inf + inf, bulk + terms
+    return Prony(shear_inf, bulk_inf, _merged(shear), _merged(bulk))

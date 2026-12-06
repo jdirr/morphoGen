@@ -20,10 +20,14 @@ from morphogen.behaviours import (
     Kelvin,
     Linear,
     Mechanism,
+    ModifiedVisco,
+    NonlinearPhi,
     Norton,
     NortonExp,
     OhnoWang,
     Prager,
+    ShearBulk,
+    Table,
     Voce,
     calibrate,
     creep,
@@ -155,7 +159,7 @@ def test_prager_and_drucker_prager():
 
 def test_static_recovery_of_a_backstress():
     law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(200, kinematic=[
-        ArmstrongFrederick(40e3, 300, M=50.0)])])  # fmt: skip
+        ArmstrongFrederick(40e3, 300, M=2e6)])])  # fmt: skip
     e = Experiment((0, 1, 101), (0, 0.01, 0.01), "strain", substeps=50)
     _, stresses, states, status = e.simulate(law)
     assert status[0] == 0
@@ -164,11 +168,63 @@ def test_static_recovery_of_a_backstress():
     assert stresses[0, -1, 0] < stresses[0, 1, 0]
 
 
+def test_static_recovery_follows_z_mat():
+    """Z-mat's ``*kinematic nonlinear`` with ``M`` and ``m``: ``dX/dt = - C (J(X) / M)^m X /
+    J(X)`` while nothing flows; for ``m = 1``, a step of implicit Euler divides ``X`` by ``1
+    + dt C / M``."""
+    c, big_m, steps = 40e3, 4e6, 2000
+    law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(200, kinematic=[
+        ArmstrongFrederick(c, 300, M=big_m)])])  # fmt: skip
+    e = Experiment((0, 1, 2, 102), (0, 300, 0, 0), "stress", substeps=steps)
+    _, stresses, states, status = e.simulate(law)
+    assert status[0] == 0 and abs(stresses[0, 3, 0]) < 1e-6
+    x = states[0, :, law.compile().slots["b1.m1.X1"][0]]
+    assert 50 < x[2] < 200  # below R0: no flow at rest
+    expected = (1.0 + 100.0 / steps * c / big_m) ** -steps
+    assert x[3] / x[2] == pytest.approx(expected, rel=1e-8)
+
+
+def test_a_limit_load_is_not_passed():
+    """Beyond the limit load of a perfect plasticity a prescribed stress has no solution:
+    the test fails (its status), it returns no diverged strain."""
+    law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(100)])
+    _, _, status = uniaxial(law, [0, 1], [0, 101], control="stress", steps=20)
+    assert status != 0
+    e, s, status = uniaxial(law, [0, 1], [0, 99], control="stress", steps=20)
+    assert status == 0 and s[-1, 0] == pytest.approx(99) and e[-1, 0] == pytest.approx(99 / 200e3)
+
+
+def test_nonlinear_phi_scales_the_dynamic_recovery():
+    c, d = 40e3, 400.0
+    af = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(100, kinematic=[
+        ArmstrongFrederick(c, d)])])  # fmt: skip
+    _, s_af, _ = uniaxial(af, [0, 1, 2], [0, 0.01, -0.01], steps=100)
+    for phim, omega, top in ((1.0, 50.0, c / d), (0.5, 0.0, c / d), (0.5, 2000.0, 2 * c / d)):
+        law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(100, kinematic=[
+            NonlinearPhi(c, d, phim, omega)])])  # fmt: skip
+        _, s, status = uniaxial(law, [0, 1], [0, 0.1], steps=400)
+        assert status == 0 and s[-1, 0] == pytest.approx(100 + top, rel=1e-6)
+        if phim == 1.0 or omega == 0.0:  # phi = 1: Armstrong-Frederick's
+            _, s2, _ = uniaxial(law, [0, 1, 2], [0, 0.01, -0.01], steps=100)
+            assert np.allclose(s2, s_af, rtol=1e-10, atol=1e-8)
+
+
+def test_a_table_saturates_after_its_last_point():
+    law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(100, isotropic=[
+        Table([(0, 0), (0.005, 30), (0.01, 50)])])])  # fmt: skip
+    _, s, status = uniaxial(law, [0, 1, 2], [0, 0.0075 + 140 / 200e3, 0.05], steps=100)
+    assert status == 0
+    assert s[1, 0] == pytest.approx(140, rel=1e-9)  # between two points: linear
+    assert s[-1, 0] == pytest.approx(150, rel=1e-9)  # after the last one: R = 50
+
+
 @pytest.mark.parametrize("flow, rate", [
     (Norton(100, 5), (60 / 100) ** 5),
     (Garofalo(100, 2, 1e-4, 1), 1e-4 * math.sinh(60 / 100) ** 2),
     (DoubleNorton(100, 5, 300, 1), (60 / 100) ** 5 + 60 / 300),
     (NortonExp(100, 3, 0.5), (60 / 100) ** 3 * math.exp(0.5 * (60 / 100) ** 4)),
+    (ModifiedVisco(100, 0, 0, 3, 0.5), (60 / 100) ** 3 * math.exp(0.5 * (60 / 100) ** 4)),
+    (ModifiedVisco(100, 100, 1e4, 3), (60 / 200) ** 3),  # K saturated at K0 + Q
 ])  # fmt: skip
 def test_steady_creep_of_the_flows(flow, rate):
     law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(0.0, flow=flow)])
@@ -258,6 +314,52 @@ def test_rheological_formulas():
         rh.behaviour("dashpot(1e3)")
 
 
+@pytest.mark.parametrize(
+    ("text", "fluid"),
+    [
+        ("spring(3e3) - dashpot(1e7)", True),
+        ("spring(3.2e3) - dashpot(2e7) - (spring(1.2e3) | dashpot(1.5e5))", True),
+        ("spring(1e3) | spring(2e3) - dashpot(1e4)", False),
+        ("spring(3e3) - (spring(1e3) | dashpot(1e5)) - (spring(2e3) | dashpot(1e3))", False),
+    ],
+)
+def test_prony_series_of_the_networks(text, fluid):
+    """The Prony series of a network of springs and dashpots (the zeros of the compliance
+    of each chain): its instantaneous moduli those of the network, no long-term modulus
+    with a dashpot in series, and its generalized Maxwell model of bricks responds as the
+    network in creep and in relaxation."""
+    law = Behaviour.from_formula(text)
+    series = rh.prony(law)
+    young, poisson = law.elastic_constants()
+    assert series.shear_0 == pytest.approx(young / (2 * (1 + poisson)), rel=1e-12)
+    assert series.bulk_0 == pytest.approx(young / (3 * (1 - 2 * poisson)), rel=1e-12)
+    assert (series.shear_inf == 0.0 and series.bulk_inf == 0.0) == fluid
+    g, _ = series.relaxation([0.0, 1e12])
+    assert g[0] == pytest.approx(series.shear_0) and g[1] == pytest.approx(series.shear_inf)
+    maxwell = series.behaviour()
+    assert all(isinstance(c.elasticity, ShearBulk) for c in maxwell.chains)
+    for test in (relaxation(0.01, 2e3, points=30), creep(30.0, 2e3, points=30)):
+        a, b = test.run(law).response, test.run(maxwell).response
+        assert np.abs(a - b).max() < 1e-8 * np.abs(a).max(), test.kind
+    with pytest.raises(ValueError, match="mechanism"):
+        rh.prony(chaboche())
+
+
+def test_shear_and_bulk_moduli():
+    """The elasticity ShearBulk is the isotropic one of the same moduli, and either may
+    be zero (a branch of the deviator or of the volume alone)."""
+    e, nu = 200e3, 0.3
+    g, k = e / (2 * (1 + nu)), e / (3 * (1 - 2 * nu))
+    assert np.allclose(ShearBulk(g, k).stiffness(), Isotropic(e, nu).stiffness(), rtol=1e-12)
+    law = Behaviour.chain(ShearBulk(g, k), [Mechanism(250.0)])
+    assert Behaviour.from_config(law.to_config()) == law
+    assert law.elastic_constants() == pytest.approx((e, nu), rel=1e-12)
+    deviator = ShearBulk(g, 0.0).stiffness()
+    assert np.allclose(deviator @ [1, 1, 1, 0, 0, 0], 0.0)
+    with pytest.raises(ValueError):
+        ShearBulk(0.0, 0.0)
+
+
 def test_parameters_of_a_behaviour():
     law = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(250, flow=Norton(100, 8))],
                           kelvin=[Kelvin(1e5, 1e7)])  # fmt: skip
@@ -300,6 +402,12 @@ def test_experiments_and_their_files(tmp_path):
     assert xl == "time" and yl.startswith("strain") and np.all(np.diff(y) >= -1e-12)
     _, y, _, yl = relax_test.run(law).axes()
     assert yl.startswith("stress") and y[-1] < y[1]
+    # an output of Z-set's simulator: the header in a comment, the shear of the tensor
+    (tmp_path / "shear.test").write_text(
+        "# time eto12 sig12\n0. 0. 0.\n1. 0.001 80.\n2. 0.002 120.\n", encoding="utf-8"
+    )
+    s = Experiment.from_csv(tmp_path / "shear.test", component="12")
+    assert s.values[-1] == pytest.approx(0.004) and s.measured[-1] == pytest.approx(120.0)
 
 
 # -- identification -----------------------------------------------------------------------
@@ -341,6 +449,23 @@ def test_calibration_of_a_viscoplastic_law_on_several_tests():
     assert fit.error < 0.004 and fit.error < 0.05 * fit.initial_error
     assert fit.values["C1"] / fit.values["D1"] == pytest.approx(40e3 / 350, rel=0.05)
     assert np.all(np.abs(fit.correlation) <= 1 + 1e-9)
+
+
+@pytest.mark.parametrize("method", ["nelder_mead", "evolution"])
+def test_the_optimizers_of_the_calibration(method):
+    """The simplex of Nelder and Mead and the differential evolution (its best polished by
+    the trust region) find a Norton flow from far away."""
+    truth = Behaviour.chain(Isotropic(200e3, 0.3), [Mechanism(0.0, flow=Norton(300.0, 5.0))])
+    data = synthetic(truth, [creep(s, 1000.0, points=20) for s in (150.0, 250.0)])
+    start = truth.with_parameters({"K": 1000.0, "n": 2.0})
+    fit = calibrate(start, data, free=["K", "n"], method=method,
+                    max_evaluations=300 if method == "evolution" else None)  # fmt: skip
+    assert fit.values["K"] == pytest.approx(300.0, rel=1e-4)
+    assert fit.values["n"] == pytest.approx(5.0, rel=1e-4)
+    assert fit.method == method and fit.summary()["method"] == method
+    assert method.replace("_", " ") in fit.table()
+    with pytest.raises(ValueError, match="method"):
+        calibrate(start, data, free=["K"], method="newton")
 
 
 def test_discovery_of_the_bricks():
@@ -401,8 +526,10 @@ def test_command_line(tmp_path, capsys):
     assert (tmp_path / "run" / "responses.png").is_file()
     # the start is perfectly plastic: the fit adds no brick, discover does
     assert main(["behaviour", "fit", str(start), str(tmp_path / "tension.csv"), "--free", "R0",
-                 "-o", str(tmp_path / "fit")]) == 0  # fmt: skip
+                 "-o", str(tmp_path / "fit"), "--zset", str(tmp_path / "zset")]) == 0  # fmt: skip
     assert (tmp_path / "fit" / "law.yaml").is_file()
+    assert "?R0" in (tmp_path / "zset" / "law.mat.tmpl").read_text()
+    assert "****optimize levenberg_marquardt" in (tmp_path / "zset" / "optimize.inp").read_text()
     assert (
         main(
             [

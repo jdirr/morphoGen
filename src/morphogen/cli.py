@@ -2877,9 +2877,18 @@ def cmd_behaviour(args) -> int:
         law = _behaviour_law(args.items[0])
         tests = _behaviour_tests(args.items[1:], args)
         free = [f.strip() for f in args.free.split(",")] if args.free else None
-        result = cb.calibrate(law, tests, free, max_evaluations=args.max_evaluations)
+        result = cb.calibrate(law, tests, free, method=args.method,
+                              max_evaluations=args.max_evaluations)  # fmt: skip
         summary, best, title = result.summary(), result, "calibration"
         text = result.table()
+        if args.zset:  # the same identification for Z-set's optimizer, from the values found
+            from morphogen.homogenization import zmat
+
+            method = {"trust_region": "levenberg_marquardt"}.get(args.method, args.method)
+            written = zmat.zset_identification(result.law, tests, args.zset, free=result.free,
+                                               method=method, name="law")  # fmt: skip
+            summary["zset"] = str(written["optimization"])
+            text += f"\nZ-set: {written['optimization'].parent} (Zrun -o optimize)"
     elif args.action == "discover":
         tests = _behaviour_tests(args.items, args)
         moves = [m.strip() for m in args.moves.split(",")] if args.moves else None
@@ -4925,7 +4934,8 @@ def build_parser() -> argparse.ArgumentParser:
         'such as "spring(200e3) - (slider(250) | spring(2e3))". Examples: '
         "'morphogen behaviour show law.yaml'; 'morphogen behaviour run law.yaml --test "
         "tension:strain=0.05,rate=1e-3 --test creep:stress=300,duration=1e4 -o out'; "
-        "'morphogen behaviour fit law.yaml test1.csv test2.csv --free R0,Q1,b1 -o fit'; "
+        "'morphogen behaviour fit law.yaml test1.csv test2.csv --free R0,Q1,b1 -o fit' "
+        "(--method evolution: a global search; --zset folder: the same for Z-set); "
         "'morphogen behaviour discover test1.csv test2.csv -o found'; 'morphogen behaviour "
         "export law.yaml -o law.mat' (.yaml, .json, .svg, .mat of Z-mat, .mfront).",
     )
@@ -4946,8 +4956,17 @@ def build_parser() -> argparse.ArgumentParser:
                    "kelvin")  # fmt: skip
     p.add_argument("--criterion", default="bic", choices=("bic", "aic", "aicc"),
                    help="discover: the information criterion (default bic)")  # fmt: skip
-    p.add_argument("--max-evaluations", type=int, default=100,
-                   help="fit: the evaluations of the gap (default 100)")  # fmt: skip
+    p.add_argument("--method", default="trust_region",
+                   choices=("trust_region", "nelder_mead", "evolution"),
+                   help="fit: the optimizer, the trust region (default: Levenberg-Marquardt "
+                   "within bounds), the simplex of Nelder and Mead, or the differential "
+                   "evolution (a global search) polished by the trust region")  # fmt: skip
+    p.add_argument("--max-evaluations", type=int,
+                   help="fit: the evaluations of the gap (default 100; 200 per parameter for "
+                   "the simplex, 500 for the evolution)")  # fmt: skip
+    p.add_argument("--zset", metavar="FOLDER",
+                   help="fit: also write the identification for Z-set's optimizer (Zrun -o "
+                   "optimize), from the values found")  # fmt: skip
     p.add_argument("--control", choices=("strain", "stress"),
                    help="data files: the variable that drives the tests (default: the strain "
                    "when both are given)")  # fmt: skip

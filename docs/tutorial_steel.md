@@ -186,11 +186,24 @@ again, _ = zmat.zmat_bricks(zmat.read_zmat("steel.mat")[0])
 print(again.parameters() == fit.law.parameters())  # the same behaviour
 ```
 
+The steel goes to Z-set as a `gen_evp` behaviour of one potential `ev` (a viscous flow,
+named as the manual of Z-mat advises), its isotropic hardening `nonlinear` and its
+backstress `nonlinear`. The identification itself goes too, for Z-set's own optimizer
+and integration: the material file with the variables `?R0`, `?Q1`... in place of the
+parameters identified, the three tests as simulations (`simulate.inp`), their measures
+(`.exp`) and `optimize.inp` (Levenberg and Marquardt's method from the values found,
+between the bounds of the calibration), run by `Zrun -o optimize` in the folder:
+
+```python
+written = zmat.zset_identification(fit.law, tests, "zset", free=fit.free)
+print(written["optimization"].read_text(encoding="utf-8"))
+```
+
 The same steps from the command line, on the same files:
 
 ```bash
 morphogen behaviour discover tension.csv cycles.csv --moves plasticity,linear,voce,prager,armstrong_frederick -o found
-morphogen behaviour fit found/law.yaml tension.csv cycles.csv cycles_20.csv --free R0,Q1,b1,C1,D1 -o fitted
+morphogen behaviour fit found/law.yaml tension.csv cycles.csv cycles_20.csv --free R0,Q1,b1,C1,D1 -o fitted --zset fitted/zset
 morphogen behaviour show fitted/law.yaml
 morphogen behaviour export fitted/law.yaml -o steel.mat
 morphogen behaviour run steel.mat --test cyclic:amplitude=0.01,cycles=5 -o run
