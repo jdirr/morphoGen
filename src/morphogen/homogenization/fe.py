@@ -62,6 +62,7 @@ from numba import njit, prange
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
+from morphogen.homogenization.amg import crowded
 from morphogen.homogenization.core import (
     Loading,
     MacroscopicLoadings,
@@ -98,6 +99,22 @@ EDGES = np.ascontiguousarray(TET_EDGES, dtype=np.int64)
 INTEGRATIONS = ("full", "bbar")
 #: Poisson's ratio from which a phase is nearly incompressible (a warning with ``full``)
 NEARLY_INCOMPRESSIBLE = 0.49
+#: Meshes with fewer elements than this have their loops over the elements and the nodes
+#: (the sums and the fields of each solution, the pattern of the matrix) on the calling
+#: thread: their work, a few milliseconds at most (0.2 ms for the sums of 600 10-node
+#: tetrahedra), would not pay for a parallel region, which waits for a core for each of
+#: its threads where other processes keep the cores busy — milliseconds at each call.
+#: The same result either way. The helpers of these loops hold no array expression (an
+#: ``eps[:] = 0.0``): in a kernel with parallel loops, each would be a parallel region of
+#: its own, at each point of each element, where the loop runs on the calling thread
+THREADED_ELEMENTS = 5_000
+
+
+def _threaded(n_elements: int) -> bool:
+    """Whether the loops of a mesh of ``n_elements`` elements share them between threads:
+    a mesh of :data:`THREADED_ELEMENTS` or more, while the cores are not crowded
+    (:func:`~morphogen.homogenization.amg.crowded`)."""
+    return n_elements >= THREADED_ELEMENTS and not crowded()
 
 
 def integration_of(value) -> str:
@@ -403,19 +420,30 @@ def _fill(nodes, elements, order, nd, mat, matrices, gp, gw, indptr_n, indices_n
                         data[start + p * nd + c2] += ke[nd * a + c, nd * b + c2]
 
 
+@njit(cache=True, inline="always")
+def _expand_node(indptr_n, indices_n, nd, out, na):
+    """The column indices of the rows of the node ``na`` (:func:`_expand_columns`)."""
+    length = indptr_n[na + 1] - indptr_n[na]
+    for c in range(nd):
+        start = nd * nd * indptr_n[na] + c * nd * length
+        for j in range(length):
+            nb = indices_n[indptr_n[na] + j]
+            for c2 in range(nd):
+                out[start + j * nd + c2] = nb * nd + c2
+
+
 @njit(parallel=True, cache=True)
-def _expand_columns(indptr_n, indices_n, nd):
-    """Dof-level column indices of the node-level pattern."""
+def _expand_columns(indptr_n, indices_n, nd, threads=True):
+    """Dof-level column indices of the node-level pattern (``threads``: the nodes shared
+    between the threads, or all on the calling thread)."""
     n = indptr_n.size - 1
     out = np.empty(nd * nd * indptr_n[-1], dtype=np.int64)
-    for na in prange(n):
-        length = indptr_n[na + 1] - indptr_n[na]
-        for c in range(nd):
-            start = nd * nd * indptr_n[na] + c * nd * length
-            for j in range(length):
-                nb = indices_n[indptr_n[na] + j]
-                for c2 in range(nd):
-                    out[start + j * nd + c2] = nb * nd + c2
+    if threads:
+        for na in prange(n):
+            _expand_node(indptr_n, indices_n, nd, out, na)
+    else:
+        for na in range(n):
+            _expand_node(indptr_n, indices_n, nd, out, na)
     return out
 
 
@@ -435,7 +463,8 @@ def _strain_of(grad, elements, e, u, eps):
     """Strain (engineering shears) of element ``e`` from the gradients of its shape
     functions at a point."""
     nn = elements.shape[1]
-    eps[:] = 0.0
+    for r in range(6):  # (no array expression: see THREADED_ELEMENTS)
+        eps[r] = 0.0
     for a in range(nn):
         k = elements[e, a]
         ux, uy, uz = u[3 * k], u[3 * k + 1], u[3 * k + 2]
@@ -453,7 +482,8 @@ def _gradient_of(grad, elements, e, t, gt):
     """Gradient of the potential in element ``e`` from the gradients of its shape
     functions at a point."""
     nn = elements.shape[1]
-    gt[:] = 0.0
+    for d in range(3):  # (no array expression: see THREADED_ELEMENTS)
+        gt[d] = 0.0
     for a in range(nn):
         k = elements[e, a]
         for d in range(3):
@@ -474,113 +504,185 @@ N_ELASTIC = 27
 N_THERMAL = 15
 
 
-@njit(parallel=True, cache=True)
-def _elastic_sums(nodes, elements, order, group, n_groups, mat, matrices, eigen, dt, u, gp, gw):
-    """Integrals over each group of the strain (tensor components), the stress
-    ``D (eps - dt alpha)``, the energy density ``sigma : (eps - dt alpha)`` and their
-    squares (``eigen[mat_e]``: the thermal strain of a unit change of temperature)."""
+@njit(cache=True)
+def _chunk_sums(partial):
+    """The sums of the chunks of the elements (``partial``: chunk, group, sum), added in
+    the order of the chunks."""
+    n_chunks, n_groups, n_sums = partial.shape
+    out = np.empty((n_groups, n_sums))
+    for gr in range(n_groups):
+        for r in range(n_sums):
+            s = 0.0
+            for ch in range(n_chunks):
+                s += partial[ch, gr, r]
+            out[gr, r] = s
+    return out
+
+
+@njit(cache=True, inline="always")
+def _elastic_chunk(nodes, elements, order, group, mat, matrices, eigen, dt, u, gp, gw, partial,
+                   ch):  # fmt: skip
+    """The sums of the chunk ``ch`` of the elements (:func:`_elastic_sums`)."""
     n_el, nn = elements.shape
-    n_chunks = min(max(n_el, 1), 256)
-    partial = np.zeros((n_chunks, n_groups, N_ELASTIC))
-    for ch in prange(n_chunks):
-        x = np.empty((4, 3))
-        gl = np.empty((4, 3))
-        dev = np.empty((6, 3))
-        grad = np.empty((nn, 3))
-        eps = np.empty(6)
-        mech = np.empty(6)
-        sig = np.empty(6)
-        for e in range(ch * n_el // n_chunks, (ch + 1) * n_el // n_chunks):
-            vol, curved = _geometry(nodes, elements, e, x, gl, dev)
-            acc = partial[ch, group[e]]
-            dm = matrices[mat[e]]
-            for g in range(gp.shape[0]):
-                w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
-                _strain_of(grad, elements, e, u, eps)
-                for r in range(6):
-                    mech[r] = eps[r] - dt * eigen[mat[e], r]
-                _product(dm, mech, sig)
-                dens = 0.0
-                for r in range(6):
-                    dens += sig[r] * mech[r]
-                for r in range(6):
-                    et = eps[r] if r < 3 else 0.5 * eps[r]
-                    acc[r] += w * et
-                    acc[6 + r] += w * sig[r]
-                    acc[13 + r] += w * et * et
-                    acc[19 + r] += w * sig[r] * sig[r]
-                acc[12] += w * dens
-                acc[25] += w * dens * dens
-                acc[26] += w
-    return partial.sum(axis=0)
-
-
-@njit(parallel=True, cache=True)
-def _thermal_sums(nodes, elements, order, group, n_groups, mat, matrices, t, gp, gw):
-    n_el, nn = elements.shape
-    n_chunks = min(max(n_el, 1), 256)
-    partial = np.zeros((n_chunks, n_groups, N_THERMAL))
-    for ch in prange(n_chunks):
-        x = np.empty((4, 3))
-        gl = np.empty((4, 3))
-        dev = np.empty((6, 3))
-        grad = np.empty((nn, 3))
-        gt = np.empty(3)
-        q = np.empty(3)
-        for e in range(ch * n_el // n_chunks, (ch + 1) * n_el // n_chunks):
-            vol, curved = _geometry(nodes, elements, e, x, gl, dev)
-            acc = partial[ch, group[e]]
-            km = matrices[mat[e]]
-            for g in range(gp.shape[0]):
-                w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
-                _gradient_of(grad, elements, e, t, gt)
-                _product(km, gt, q)
-                dens = q[0] * gt[0] + q[1] * gt[1] + q[2] * gt[2]
-                for d in range(3):
-                    flux = -q[d]
-                    acc[d] += w * gt[d]
-                    acc[3 + d] += w * flux
-                    acc[7 + d] += w * gt[d] * gt[d]
-                    acc[10 + d] += w * flux * flux
-                acc[6] += w * dens
-                acc[13] += w * dens * dens
-                acc[14] += w
-    return partial.sum(axis=0)
-
-
-@njit(parallel=True, cache=True)
-def _elastic_fields(nodes, elements, order, mat, matrices, eigen, dt, u, gp, gw):
-    """Element means of strain (tensor components), stress and energy density."""
-    n_el, nn = elements.shape
-    strain = np.zeros((n_el, 6))
-    stress = np.zeros((n_el, 6))
-    energy = np.zeros(n_el)
-    for e in prange(n_el):
-        x = np.empty((4, 3))
-        gl = np.empty((4, 3))
-        dev = np.empty((6, 3))
-        grad = np.empty((nn, 3))
-        eps = np.empty(6)
-        mech = np.empty(6)
-        sig = np.empty(6)
-        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+    n_chunks = partial.shape[0]
+    for gr in range(partial.shape[1]):
+        for r in range(N_ELASTIC):
+            partial[ch, gr, r] = 0.0
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    eps = np.empty(6)
+    mech = np.empty(6)
+    sig = np.empty(6)
+    for e in range(ch * n_el // n_chunks, (ch + 1) * n_el // n_chunks):
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        acc = partial[ch, group[e]]
         dm = matrices[mat[e]]
-        total = 0.0
         for g in range(gp.shape[0]):
-            w = gw[g] * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
             _strain_of(grad, elements, e, u, eps)
             for r in range(6):
                 mech[r] = eps[r] - dt * eigen[mat[e], r]
             _product(dm, mech, sig)
-            total += w
+            dens = 0.0
             for r in range(6):
-                strain[e, r] += w * (eps[r] if r < 3 else 0.5 * eps[r])
-                stress[e, r] += w * sig[r]
-                energy[e] += w * sig[r] * mech[r]
+                dens += sig[r] * mech[r]
+            for r in range(6):
+                et = eps[r] if r < 3 else 0.5 * eps[r]
+                acc[r] += w * et
+                acc[6 + r] += w * sig[r]
+                acc[13 + r] += w * et * et
+                acc[19 + r] += w * sig[r] * sig[r]
+            acc[12] += w * dens
+            acc[25] += w * dens * dens
+            acc[26] += w
+
+
+@njit(parallel=True, cache=True)
+def _elastic_sums(nodes, elements, order, group, n_groups, mat, matrices, eigen, dt, u, gp, gw,
+                  threads=True):  # fmt: skip
+    """Integrals over each group of the strain (tensor components), the stress
+    ``D (eps - dt alpha)``, the energy density ``sigma : (eps - dt alpha)`` and their
+    squares (``eigen[mat_e]``: the thermal strain of a unit change of temperature). The
+    elements are summed by chunks, which ``threads`` shares between the threads (all on
+    the calling thread otherwise), and the chunks in their order: the same sums."""
+    n_chunks = min(max(elements.shape[0], 1), 256)
+    partial = np.empty((n_chunks, n_groups, N_ELASTIC))
+    if threads:
+        for ch in prange(n_chunks):
+            _elastic_chunk(nodes, elements, order, group, mat, matrices, eigen, dt, u, gp, gw,
+                           partial, ch)  # fmt: skip
+    else:
+        for ch in range(n_chunks):
+            _elastic_chunk(nodes, elements, order, group, mat, matrices, eigen, dt, u, gp, gw,
+                           partial, ch)  # fmt: skip
+    return _chunk_sums(partial)
+
+
+@njit(cache=True, inline="always")
+def _thermal_chunk(nodes, elements, order, group, mat, matrices, t, gp, gw, partial, ch):
+    """The sums of the chunk ``ch`` of the elements (:func:`_thermal_sums`)."""
+    n_el, nn = elements.shape
+    n_chunks = partial.shape[0]
+    for gr in range(partial.shape[1]):
+        for r in range(N_THERMAL):
+            partial[ch, gr, r] = 0.0
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    gt = np.empty(3)
+    q = np.empty(3)
+    for e in range(ch * n_el // n_chunks, (ch + 1) * n_el // n_chunks):
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        acc = partial[ch, group[e]]
+        km = matrices[mat[e]]
+        for g in range(gp.shape[0]):
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _gradient_of(grad, elements, e, t, gt)
+            _product(km, gt, q)
+            dens = q[0] * gt[0] + q[1] * gt[1] + q[2] * gt[2]
+            for d in range(3):
+                flux = -q[d]
+                acc[d] += w * gt[d]
+                acc[3 + d] += w * flux
+                acc[7 + d] += w * gt[d] * gt[d]
+                acc[10 + d] += w * flux * flux
+            acc[6] += w * dens
+            acc[13] += w * dens * dens
+            acc[14] += w
+
+
+@njit(parallel=True, cache=True)
+def _thermal_sums(nodes, elements, order, group, n_groups, mat, matrices, t, gp, gw,
+                  threads=True):  # fmt: skip
+    """The integrals of :func:`_elastic_sums` for a potential ``t``: its gradient, the
+    flux, the dissipation density and their squares (``threads``: as there)."""
+    n_chunks = min(max(elements.shape[0], 1), 256)
+    partial = np.empty((n_chunks, n_groups, N_THERMAL))
+    if threads:
+        for ch in prange(n_chunks):
+            _thermal_chunk(nodes, elements, order, group, mat, matrices, t, gp, gw, partial, ch)
+    else:
+        for ch in range(n_chunks):
+            _thermal_chunk(nodes, elements, order, group, mat, matrices, t, gp, gw, partial, ch)
+    return _chunk_sums(partial)
+
+
+@njit(cache=True, inline="always")
+def _elastic_means(nodes, elements, order, mat, matrices, eigen, dt, u, gp, gw, strain, stress,
+                   energy, e):  # fmt: skip
+    """The means of the element ``e`` (:func:`_elastic_fields`)."""
+    nn = elements.shape[1]
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    eps = np.empty(6)
+    mech = np.empty(6)
+    sig = np.empty(6)
+    for r in range(6):
+        strain[e, r] = 0.0
+        stress[e, r] = 0.0
+    energy[e] = 0.0
+    _, curved = _geometry(nodes, elements, e, x, gl, dev)
+    dm = matrices[mat[e]]
+    total = 0.0
+    for g in range(gp.shape[0]):
+        w = gw[g] * _point_gradients(order, curved, gl, dev, gp[g], grad)
+        _strain_of(grad, elements, e, u, eps)
         for r in range(6):
-            strain[e, r] /= total
-            stress[e, r] /= total
-        energy[e] /= total
+            mech[r] = eps[r] - dt * eigen[mat[e], r]
+        _product(dm, mech, sig)
+        total += w
+        for r in range(6):
+            strain[e, r] += w * (eps[r] if r < 3 else 0.5 * eps[r])
+            stress[e, r] += w * sig[r]
+            energy[e] += w * sig[r] * mech[r]
+    for r in range(6):
+        strain[e, r] /= total
+        stress[e, r] /= total
+    energy[e] /= total
+
+
+@njit(parallel=True, cache=True)
+def _elastic_fields(nodes, elements, order, mat, matrices, eigen, dt, u, gp, gw, threads=True):
+    """Element means of strain (tensor components), stress and energy density
+    (``threads``: the elements shared between the threads, or all on the calling
+    thread)."""
+    n_el = elements.shape[0]
+    strain = np.empty((n_el, 6))
+    stress = np.empty((n_el, 6))
+    energy = np.empty(n_el)
+    if threads:
+        for e in prange(n_el):
+            _elastic_means(nodes, elements, order, mat, matrices, eigen, dt, u, gp, gw, strain,
+                           stress, energy, e)  # fmt: skip
+    else:
+        for e in range(n_el):
+            _elastic_means(nodes, elements, order, mat, matrices, eigen, dt, u, gp, gw, strain,
+                           stress, energy, e)  # fmt: skip
     return strain, stress, energy
 
 
@@ -618,36 +720,56 @@ def _thermal_forces(nodes, elements, order, mat, matrices, eigen, gp, gw):
     return out, np.sqrt(norm2)
 
 
-@njit(parallel=True, cache=True)
-def _thermal_fields(nodes, elements, order, mat, matrices, t, gp, gw):
-    """Element means of the temperature gradient, heat flux and dissipation density."""
-    n_el, nn = elements.shape
-    grad = np.zeros((n_el, 3))
-    flux = np.zeros((n_el, 3))
-    dissipation = np.zeros(n_el)
-    for e in prange(n_el):
-        x = np.empty((4, 3))
-        gl = np.empty((4, 3))
-        dev = np.empty((6, 3))
-        shape_grad = np.empty((nn, 3))
-        gt = np.empty(3)
-        q = np.empty(3)
-        _, curved = _geometry(nodes, elements, e, x, gl, dev)
-        km = matrices[mat[e]]
-        total = 0.0
-        for g in range(gp.shape[0]):
-            w = gw[g] * _point_gradients(order, curved, gl, dev, gp[g], shape_grad)
-            _gradient_of(shape_grad, elements, e, t, gt)
-            _product(km, gt, q)
-            total += w
-            for d in range(3):
-                grad[e, d] += w * gt[d]
-                flux[e, d] -= w * q[d]
-                dissipation[e] += w * q[d] * gt[d]
+@njit(cache=True, inline="always")
+def _thermal_means(nodes, elements, order, mat, matrices, t, gp, gw, grad, flux, dissipation,
+                   e):  # fmt: skip
+    """The means of the element ``e`` (:func:`_thermal_fields`)."""
+    nn = elements.shape[1]
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    shape_grad = np.empty((nn, 3))
+    gt = np.empty(3)
+    q = np.empty(3)
+    for d in range(3):
+        grad[e, d] = 0.0
+        flux[e, d] = 0.0
+    dissipation[e] = 0.0
+    _, curved = _geometry(nodes, elements, e, x, gl, dev)
+    km = matrices[mat[e]]
+    total = 0.0
+    for g in range(gp.shape[0]):
+        w = gw[g] * _point_gradients(order, curved, gl, dev, gp[g], shape_grad)
+        _gradient_of(shape_grad, elements, e, t, gt)
+        _product(km, gt, q)
+        total += w
         for d in range(3):
-            grad[e, d] /= total
-            flux[e, d] /= total
-        dissipation[e] /= total
+            grad[e, d] += w * gt[d]
+            flux[e, d] -= w * q[d]
+            dissipation[e] += w * q[d] * gt[d]
+    for d in range(3):
+        grad[e, d] /= total
+        flux[e, d] /= total
+    dissipation[e] /= total
+
+
+@njit(parallel=True, cache=True)
+def _thermal_fields(nodes, elements, order, mat, matrices, t, gp, gw, threads=True):
+    """Element means of the temperature gradient, heat flux and dissipation density
+    (``threads``: the elements shared between the threads, or all on the calling
+    thread)."""
+    n_el = elements.shape[0]
+    grad = np.empty((n_el, 3))
+    flux = np.empty((n_el, 3))
+    dissipation = np.empty(n_el)
+    if threads:
+        for e in prange(n_el):
+            _thermal_means(nodes, elements, order, mat, matrices, t, gp, gw, grad, flux,
+                           dissipation, e)  # fmt: skip
+    else:
+        for e in range(n_el):
+            _thermal_means(nodes, elements, order, mat, matrices, t, gp, gw, grad, flux,
+                           dissipation, e)  # fmt: skip
     return grad, flux, dissipation
 
 
@@ -691,29 +813,53 @@ def _neighbours(elements, ptr, idx, i, buf):
     return u
 
 
+@njit(cache=True, inline="always")
+def _count_row(elements, ptr, idx, lengths, i):
+    """The number of nodes that the node ``i`` is coupled to (:func:`_pattern`)."""
+    buf = np.empty((ptr[i + 1] - ptr[i]) * elements.shape[1], dtype=np.int64)
+    lengths[i] = _neighbours(elements, ptr, idx, i, buf)
+
+
+@njit(cache=True, inline="always")
+def _fill_row(elements, ptr, idx, indptr, indices, i):
+    """The nodes that the node ``i`` is coupled to, in their order (:func:`_pattern`)."""
+    buf = np.empty((ptr[i + 1] - ptr[i]) * elements.shape[1], dtype=np.int64)
+    u = _neighbours(elements, ptr, idx, i, buf)
+    for j in range(u):
+        indices[indptr[i] + j] = buf[j]
+
+
 @njit(parallel=True, cache=True)
-def _pattern(elements, ptr, idx, n_nodes):
-    nn = elements.shape[1]
-    lengths = np.zeros(n_nodes, dtype=np.int64)
-    for i in prange(n_nodes):
-        buf = np.empty((ptr[i + 1] - ptr[i]) * nn, dtype=np.int64)
-        lengths[i] = _neighbours(elements, ptr, idx, i, buf)
-    indptr = np.zeros(n_nodes + 1, dtype=np.int64)
+def _pattern(elements, ptr, idx, n_nodes, threads=True):
+    """The node-level CSR pattern of :func:`node_pattern` (``threads``: the nodes shared
+    between the threads, or all on the calling thread)."""
+    lengths = np.empty(n_nodes, dtype=np.int64)
+    if threads:
+        for i in prange(n_nodes):
+            _count_row(elements, ptr, idx, lengths, i)
+    else:
+        for i in range(n_nodes):
+            _count_row(elements, ptr, idx, lengths, i)
+    indptr = np.empty(n_nodes + 1, dtype=np.int64)
+    indptr[0] = 0
     for i in range(n_nodes):
         indptr[i + 1] = indptr[i] + lengths[i]
     indices = np.empty(indptr[-1], dtype=np.int64)
-    for i in prange(n_nodes):
-        buf = np.empty((ptr[i + 1] - ptr[i]) * nn, dtype=np.int64)
-        u = _neighbours(elements, ptr, idx, i, buf)
-        indices[indptr[i] : indptr[i] + u] = buf[:u]
+    if threads:
+        for i in prange(n_nodes):
+            _fill_row(elements, ptr, idx, indptr, indices, i)
+    else:
+        for i in range(n_nodes):
+            _fill_row(elements, ptr, idx, indptr, indices, i)
     return indptr, indices
 
 
 def node_pattern(elements: np.ndarray, n_nodes: int) -> tuple[np.ndarray, np.ndarray]:
-    """Node-level CSR pattern (row pointers, sorted column indices) of a mesh."""
+    """Node-level CSR pattern (row pointers, sorted column indices) of a mesh (on threads
+    for a mesh of many elements, :data:`THREADED_ELEMENTS`)."""
     elements = np.ascontiguousarray(elements, dtype=np.int64)
     ptr, idx = _node_elements(elements, n_nodes)
-    return _pattern(elements, ptr, idx, n_nodes)
+    return _pattern(elements, ptr, idx, n_nodes, _threaded(elements.shape[0]))
 
 
 #: The elements of a colour are shared between the threads by chunks: this many at most
@@ -805,7 +951,7 @@ def assemble(mesh: TetMesh, nd: int, mat, matrices, integration: str = "full") -
         data,
         bbar,
     )
-    indices = _expand_columns(indptr_n, indices_n, nd)
+    indices = _expand_columns(indptr_n, indices_n, nd, _threaded(len(mesh.elements)))
     lengths = np.repeat(np.diff(indptr_n) * nd, nd)
     indptr = np.zeros(nd * mesh.n_nodes + 1, dtype=np.int64)
     np.cumsum(lengths, out=indptr[1:])
@@ -1740,6 +1886,7 @@ class FEElasticProblem(_FEProblem):
             u,
             gp,
             gw,
+            _threaded(len(m.elements)),
         )
 
     def _dual(self, u: np.ndarray, x: np.ndarray, dt: float) -> np.ndarray:
@@ -1773,6 +1920,7 @@ class FEElasticProblem(_FEProblem):
                 u,
                 gp,
                 gw,
+                _threaded(len(m.elements)),
             )
             fld = {"strain": es, "stress": ss, "energy": en, "displacement": u.reshape(-1, 3)}
         info.solve_s = time.perf_counter() - t0
@@ -1863,6 +2011,7 @@ class FEThermalProblem(_FEProblem):
             temp,
             gp,
             gw,
+            _threaded(len(m.elements)),
         )
 
     def _dual(self, temp: np.ndarray, x: np.ndarray, dt: float = 0.0) -> np.ndarray:
@@ -1882,7 +2031,15 @@ class FEThermalProblem(_FEProblem):
         if fields:
             gp, gw = GAUSS[m.order]
             eg, ef, ed = _thermal_fields(
-                m.nodes, m.elements, m.order, self.mat, self.table.matrices, temp, gp, gw
+                m.nodes,
+                m.elements,
+                m.order,
+                self.mat,
+                self.table.matrices,
+                temp,
+                gp,
+                gw,
+                _threaded(len(m.elements)),
             )
             fld = {"gradient": eg, "flux": ef, "dissipation": ed, "temperature": temp}
         info.solve_s = time.perf_counter() - t0
