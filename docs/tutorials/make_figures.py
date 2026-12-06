@@ -1,15 +1,17 @@
-"""The figures of the tutorials of the documentation (docs/_static/tutorial/).
+"""The figures of the tutorials of the documentation (docs/_static/tutorial/), and of
+the other pages whose snippets draw them (the introduction, the case studies).
 
-    python docs/tutorials/make_figures.py                    # every tutorial
+    python docs/tutorials/make_figures.py                    # every page
     python docs/tutorials/make_figures.py tutorial_rubber    # that one
 
 The Python snippets of a tutorial page are run one after another, as they are written,
 in a temporary folder (as tests/test_tutorial.py runs them at smaller sizes): the
 figures that they save there (``fig.savefig("name.png")``), or that a run of theirs
 writes in a folder below (the report of an RVE study), and that the page shows
-(``_static/tutorial/name.png``) are copied to docs/_static/tutorial/, reduced to a
-palette of colours. A page thus shows the figures of its own snippets; run this script
-again when they change. The tutorials take from ten seconds to a few minutes each.
+(``_static/tutorial/name.png``) are copied to docs/_static/tutorial/ (or to the folder of
+the page, :data:`FOLDERS`), reduced to a palette of colours. A page thus shows the
+figures of its own snippets; run this script again when they change. The tutorials take
+from ten seconds to a few minutes each.
 """
 
 from __future__ import annotations
@@ -31,7 +33,9 @@ PAGES = ("tutorial", "tutorial_rubber", "tutorial_geometry", "tutorial_rve", "tu
          "tutorial_morphology", "tutorial_plane", "tutorial_fibres",
          "tutorial_honeycombs", "tutorial_plates", "tutorial_mre",
          "tutorial_hierarchy", "tutorial_domains", "tutorial_steel",
-         "tutorial_resin")  # fmt: skip
+         "tutorial_resin", "introduction")  # fmt: skip
+#: The folders of docs/_static of the figures of the pages that are not tutorials
+FOLDERS = {"introduction": "intro"}
 #: Largest number of colours of a figure
 COLOURS = 96
 
@@ -42,10 +46,15 @@ def snippets(page: str) -> list[str]:
     return re.findall(r"^```python\n(.*?)^```$", text, flags=re.M | re.S)
 
 
+def folder_of(page: str) -> str:
+    """The folder of docs/_static of the figures of a page."""
+    return FOLDERS.get(page, "tutorial")
+
+
 def shown(page: str) -> list[str]:
-    """The names of the figures that a page shows."""
+    """The names of the figures that a page shows (in its own folder)."""
     text = (DOCS / f"{page}.md").read_text(encoding="utf-8")
-    return re.findall(r"_static/tutorial/([\w.-]+\.png)", text)
+    return re.findall(rf"_static/{folder_of(page)}/([\w.-]+\.png)", text)
 
 
 def run(page: str, folder: Path) -> dict:
@@ -74,11 +83,11 @@ def keep(source: Path, target: Path) -> int:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("pages", nargs="*", help="the tutorials whose figures to write (all)")
+    parser.add_argument("pages", nargs="*", help="the pages whose figures to write (all)")
     args = parser.parse_args(argv)
     unknown = sorted(set(args.pages) - set(PAGES))
     if unknown:
-        print(f"unknown tutorials: {unknown} (among {', '.join(PAGES)})", file=sys.stderr)
+        print(f"unknown pages: {unknown} (among {', '.join(PAGES)})", file=sys.stderr)
         return 1
     for page in args.pages or PAGES:
         t0 = time.perf_counter()
@@ -89,7 +98,8 @@ def main(argv=None) -> int:
                 if not found:
                     print(f"{page}: its snippets do not save {name}", file=sys.stderr)
                     return 1
-                size = keep(found[0], FIGURES / name)  # the one nearest to the folder
+                target = DOCS / "_static" / folder_of(page) / name  # the one nearest to the folder
+                size = keep(found[0], target)
                 print(f"{page:20s} {name:28s} {size / 1024:6.1f} kB")
         print(f"{page}: {time.perf_counter() - t0:.0f} s", flush=True)
     return 0

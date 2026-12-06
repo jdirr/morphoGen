@@ -1,5 +1,6 @@
-"""The recipes of the documentation (docs/howto.md) and the first study of its landing
-page (docs/index.md) stay correct: their Python snippets run one after another in one
+"""The recipes of the documentation (docs/howto.md), the first study of its landing
+page (docs/index.md) and the first computation of the page for newcomers
+(docs/introduction.md) stay correct: their Python snippets run one after another in one
 session, as they are written (they are small by design), and give what the pages say;
 the README shows the same first study, and each ``morphogen`` command of the pages of
 the documentation and of the README is one that the command line parses."""
@@ -107,13 +108,39 @@ def test_first_study_of_the_landing_page(tmp_path, monkeypatch):
     assert (tmp_path / "study.yaml").is_file()
 
 
+@pytest.mark.slow
+def test_first_computation_of_the_introduction(tmp_path, monkeypatch):
+    """The three lattices of the page for newcomers (docs/introduction.md): the Young's
+    moduli that its comments give, along an edge and along a diagonal of the cell, and
+    its figure."""
+    monkeypatch.chdir(tmp_path)
+    page = DOCS / "introduction.md"
+    (block,) = _blocks(page, "python")
+    ns: dict = {"__name__": "introduction"}
+    exec(compile(block, str(page), "exec"), ns)
+    expected = {"cubic": (9.4, 1.5), "octet": (4.4, 7.2), "kelvin": (5.8, 4.0)}
+    for name, (edge, diagonal) in expected.items():
+        assert ns["moduli"][name] == pytest.approx((edge, diagonal), abs=0.05), name
+    assert (tmp_path / "introduction_lattices.png").is_file()
+
+
+def test_the_figures_of_the_introduction_are_there():
+    """The figures of docs/_static/intro are those that the introduction shows."""
+    text = (DOCS / "introduction.md").read_text(encoding="utf-8")
+    shown = set(re.findall(r"_static/intro/([\w.-]+\.png)", text))
+    folder = DOCS / "_static" / "intro"
+    assert shown and {p.name for p in folder.glob("*.png")} == shown
+    for name in shown:
+        assert (folder / name).stat().st_size < 400_000
+
+
 def test_first_study_of_the_readme_is_that_of_the_landing_page():
     assert _blocks(README, "python") == _blocks(DOCS / "index.md", "python")
 
 
 #: The pages that give ``morphogen`` commands (the README among them)
 PAGES_WITH_COMMANDS = [
-    "index.md", "installation.md", "tutorial.md", "tutorial_rve.md",
+    "index.md", "introduction.md", "installation.md", "tutorial.md", "tutorial_rve.md",
     "tutorial_interface.md", "howto.md", "gallery.md", "measures.md",
     "properties.md", "physics.md", "behaviours.md", "fracture.md", "rve.md",
     "laser.md", "dynamics.md", "running.md", "interop.md", "configuration.md", "structures.md",

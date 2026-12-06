@@ -86,6 +86,7 @@ morphogen gui                                            # the interface, in the
 
 ## Documentation
 
+* [For newcomers](https://jdirr.github.io/morphoGen/introduction.html): what morphoGen computes, with no prior knowledge.
 * [Tutorials](https://jdirr.github.io/morphoGen/tutorials.html): whole studies, step by step.
 * [Recipes](https://jdirr.github.io/morphoGen/howto.html): short answers to common questions.
 * [User guide](https://jdirr.github.io/morphoGen/guide.html): one page for each step of a study.

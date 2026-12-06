@@ -15,8 +15,8 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::
 
 ::::{container} hero-buttons
-[Get started](installation.md) [Tutorials](tutorials.md) [User guide](guide.md)
-[Gallery of examples](gallery.md)
+[New to microstructures?](introduction.md) [Get started](installation.md)
+[Tutorials](tutorials.md) [User guide](guide.md) [Gallery of examples](gallery.md)
 ::::
 
 :::::
@@ -202,6 +202,7 @@ morphogen gui                                            # the interface, in the
 
 | To... | read |
 |---|---|
+| discover what morphoGen computes, with no prior knowledge | [morphoGen for newcomers](introduction.md) |
 | install morphoGen | [Installation](installation.md) |
 | learn it by a study | the [tutorials](tutorials.md): a whole study, the size of the representative volume, a rubber, exact geometry, isogeometric analysis, contact and damage, fracture, textures, the interface |
 | go through the steps of a study | the [user guide](guide.md), a page for each step |
@@ -219,6 +220,7 @@ morphogen gui                                            # the interface, in the
 :maxdepth: 2
 :hidden:
 
+For newcomers <introduction>
 installation
 tutorials
 Gallery of examples <gallery>

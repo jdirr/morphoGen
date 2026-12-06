@@ -218,6 +218,9 @@ What changed from one version of morphoGen to the next, newest first.
   CalculiX, and draws them with ParaView.
 * `io.vtk.write_vtu` writes meshes of cells of several types, and `write_pvd` and
   `read_pvd` write and read the collections of ParaView.
+* [morphoGen for newcomers](docs/introduction.md): what a microstructure is, why its
+  arrangement matters as much as its material, the three ideas of a study and a first
+  computation, with no prior knowledge.
 
 ### Changed
 
