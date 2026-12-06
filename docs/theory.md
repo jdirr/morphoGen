@@ -14493,7 +14493,7 @@ unknowns of their own, dual to their stresses: $E_{33}$ (and $E_{13}$, $E_{23}$ 
 loaded by the area times $\Sigma_{33}$ ($\Sigma_{13}$, $\Sigma_{23}$), $G_3$ by $-A\,Q_3$. The
 elements are integrated exactly on straight triangles (one point, or three of degree 2 for the
 six-node elements), and the problems take the macroscopic loadings of the solvers in space —
-mixed components condensed (§17), changes of temperature, named loadings — and give their
+mixed components condensed (§25), changes of temperature, named loadings — and give their
 averages, energies, statistics of the phases and fields.
 
 **The layer in space.** `TriMesh.extruded` cuts the prism over each triangle into three
@@ -23468,8 +23468,10 @@ and its links is held. A piece that touches no other cell (no link: an inclusion
 pore) carries nothing and is left out with a warning; a node of a field that no element
 carries (the displacement of a dielectric pore) is held too.
 
-**Condensation.** $K_{ww}$ does not depend on the loading: it is factorized once (or
-preconditioned by algebraic multigrid for large meshes), and the fluctuations of the unit
+**Condensation.** $K_{ww}$ does not depend on the loading: it is factorized once (or, for
+large meshes, preconditioned by the algebraic multigrid of §11, on two levels for the
+10-node tetrahedra: the masters of their corners, interpolated linearly into the masters
+of their mid-edge nodes), and the fluctuations of the unit
 gradients and of the change of temperature, $X = K_{ww}^{-1} K_{wE}$ and $X_T =
 K_{ww}^{-1} f_w$, reduce the system exactly to the effective law of the macroscopic
 degrees of freedom (the static condensation of the element on its own degrees of
@@ -23518,9 +23520,13 @@ with the behaviours of the phases integrated at the Gauss points by the kernels 
 nonlinear solver of §31 (plasticity, viscoelasticity, damage, crystals, the bricks of
 §206, MFront and learned behaviours). Newton's method solves the same bordered system with
 the consistent tangents of the points, for the fluctuations and the free macroscopic
-components, which are eliminated as in §31 (one solve per free component). A step is
-predicted from the previous ones and corrected with a line search on the residual; the
-steps are divided where Newton's method does not converge, and lengthened back. In plane
+components, which are eliminated as in §31 (one solve per free component). Each tangent
+is factorized; with the multigrid preconditioner (kept across the tangents of a step) the
+iterations are inexact Newton ones, as in §31: the correction to the relative residual of
+the forcing term (Eisenstat & Walker 1996), the fluctuations of the free components to
+$10^{-4}$ from those of the previous iteration, the residuals deciding the convergence. A
+step is predicted from the previous ones and corrected with a line search on the residual;
+the steps are divided where Newton's method does not converge, and lengthened back. In plane
 stress each point solves its strains across the plane by Newton's method on
 $\sigma_{33} = \sigma_{23} = \sigma_{31} = 0$, its tangent condensed alike; a path of a
 problem of the plane prescribes its in-plane components only.

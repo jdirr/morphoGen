@@ -134,6 +134,29 @@ def test_the_effective_laws_of_a_box_are_those_of_the_periodic_solver(order):
     assert thermal.names == ("G1", "G2", "G3") and thermal.duals == ("Q1", "Q2", "Q3")
 
 
+def test_whole_grains_have_the_law_of_the_periodic_solver():
+    """The whole grains of a periodic copper polycrystal (a raspberry), 10-node
+    tetrahedra: the same law as the periodic finite element solver of whole cells,
+    factorized or by the two-level multigrid (the linear elements of the corners)."""
+    import morphogen as mg
+    from morphogen.mesh.conforming import conforming_mesh
+
+    micro = mg.models.Voronoi(n_cells=8, crystal_orientations=True).generate(
+        mg.Domain.cube(1.0, periodic=True), seed=3
+    )
+    mesh = conforming_mesh(micro, size=0.25, cells="whole", order=2)
+    copper = {1: Material.cubic(168.4, 121.4, 75.4, conductivity=400.0)}
+    reference = fe_stiffness(FEElasticProblem(mesh, copper, "periodic", solver="direct"))
+    for solver in ("direct", "amg"):
+        law = PeriodicElement(mesh, copper, solver=solver).effective()
+        assert relative(law.matrix, reference) < 1e-7
+        assert law.info["solver"] == {"direct": "direct", "amg": "amg-2level"}[solver]
+    # (the bulk modulus of a cubic polycrystal: (C11 + 2 C12) / 3, exactly)
+    assert law.matrix[:3, :3].sum() / 9 == pytest.approx((168.4 + 2 * 121.4) / 3, rel=1e-9)
+    thermal = PeriodicElement(mesh, copper, "thermal").effective()
+    assert np.allclose(thermal.matrix, 400.0 * np.eye(3), rtol=1e-12)
+
+
 def test_strains_or_stresses_prescribed_on_the_macroscopic_components():
     mesh = box_mesh((4, 4, 4), upper=(1.0, 1.0, 1.0), phase=sphere)
     el = PeriodicElement(mesh, TWO)
@@ -492,6 +515,11 @@ def test_a_path_of_a_heterogeneous_cell_is_that_of_the_nonlinear_solver():
     assert np.allclose(res.stress, ref.stress, rtol=0, atol=1e-5 * np.abs(ref.stress).max())
     assert np.allclose(res.strain, ref.strain, rtol=0, atol=1e-5 * np.abs(ref.strain).max())
     assert res.plastic[-1] == pytest.approx(ref.plastic[-1], rel=1e-5)
+    # the inexact Newton iterations of the multigrid: the path of the factorized tangents
+    amg = PeriodicElement(mesh, mats, solver="amg").path(path)
+    assert np.allclose(amg.stress, res.stress, rtol=0, atol=1e-6 * np.abs(res.stress).max())
+    assert np.allclose(amg.strain, res.strain, rtol=0, atol=1e-6 * np.abs(res.strain).max())
+    assert amg.info["cuts"] == 0 and amg.info["newton"] <= 1.5 * res.info["newton"]
 
 
 def test_the_command_line(tmp_path, capsys):

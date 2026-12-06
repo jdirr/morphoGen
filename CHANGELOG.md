@@ -181,7 +181,9 @@ What changed from one version of morphoGen to the next, newest first.
   piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric and thermoelectric
   cells, loaded by any mix of gradients and fluxes (`"E11=0.01 S22=0 G3=-1e5 dT=10"`).
 * The periodic element follows loading paths with every behaviour of the nonlinear solver
-  (plasticity, crystals, bricks, MFront...), in space and in the plane.
+  (plasticity, crystals, bricks, MFront...), in space and in the plane. Its large meshes of
+  10-node tetrahedra are solved by the two-level multigrid of the finite element solver,
+  and its paths by inexact Newton iterations.
 * `morphogen.mesh.periodic` links the nodes of a periodic mesh of any shape to their
   translates by the periods of any lattice (its multi-point constraints), and
   `whole_cell_mesh` meshes the whole cells of the Voronoi and Laguerre diagrams of oblique

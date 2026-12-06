@@ -692,6 +692,7 @@ class PeriodicElement:
         self._assembled = None
         self._solver = None
         self._influence = None
+        self._coarse = None  # (whether with near-null modes, the coarse space)
         self._geometry: list | None = None
 
     # -- the mesh and its links -----------------------------------------------------------
@@ -892,15 +893,49 @@ class PeriodicElement:
         elif method == "auto" and self.layout.dim == 2:
             method = "direct" if n <= _PLANE_DIRECT_LIMIT else "amg"
         method = choose_method(method, n)
-        near_null, dofs = None, None
+        near_null, dofs, coarse = None, None, None
         if method == "amg" and self.layout.elastic and self.layout.nd == 3:
             dofs = self.free
             modes = np.zeros((len(self.heads) * 3, 3))
             for c in range(3):
                 modes[c::3, c] = 1.0
             near_null = modes[self.free]
+        if (method == "amg" and isinstance(self.mesh, TetMesh) and self.mesh.order == 2
+                and len(self.layout.fields) == 1):  # fmt: skip
+            coarse = self._coarse_space(near_null)
         return LinearSolver(k, method=method, tol=self.tol, maxiter=self.maxiter,
-                            near_null=near_null, symmetric=symmetric, dofs=dofs)  # fmt: skip
+                            near_null=near_null, coarse=coarse, symmetric=symmetric,
+                            dofs=dofs)  # fmt: skip
+
+    def _coarse_space(self, near_null: np.ndarray | None) -> tuple:
+        """The coarse space of the two-level multigrid of the 10-node tetrahedra, as in
+        :mod:`morphogen.homogenization.fe`: the unknowns of the masters of the corner
+        nodes, interpolated linearly into those of all the masters (a mid-edge node takes
+        the mean of the ends of its edge, whose classes carry their values), with their
+        near-null modes and their degrees of freedom."""
+        from morphogen.homogenization.fe import linear_interpolation
+
+        key = near_null is not None
+        if self._coarse is not None and self._coarse[0] == key:  # (the same at each tangent)
+            return self._coarse[1]
+        nd = self.layout.nd
+        n = len(self.heads)
+        p_nodes, corners = linear_interpolation(self.mesh)  # (nodes x corner nodes)
+        classes = sp.csr_matrix((np.ones(corners.size), (np.arange(corners.size),
+                                 self.node_index[corners])), shape=(corners.size, n))  # fmt: skip
+        by_master = (p_nodes[self.heads] @ classes).tocsr()  # (masters x masters)
+        full = sp.kron(by_master, sp.identity(nd), format="csr")
+        on_corner = np.zeros(n, dtype=bool)
+        on_corner[self.node_index[corners]] = True
+        position = np.full(n * nd, -1)
+        position[self.free] = np.arange(self.n_free)
+        cols = self.free[np.repeat(on_corner, nd)[self.free]]  # free unknowns of corners
+        p = full[self.free][:, cols].tocsr()
+        p.eliminate_zeros()
+        coarse_null = None if near_null is None else near_null[position[cols]]
+        space = (p, coarse_null, cols if nd == 3 else None)
+        self._coarse = (key, space)
+        return space
 
     def _solve_columns(self, solver: LinearSolver, rhs: np.ndarray) -> tuple[np.ndarray, list]:
         """Solutions of several right-hand sides (columns)."""
@@ -1314,6 +1349,7 @@ class _PathRun:
         self.across = np.zeros((n_pts, 3))  # the strains across a plane of stress
         self.trial_across = None  # (those of the last iterate)
         self.solver = None
+        self.columns = None  # (unknown components, their fluctuations) of the last solve
         self.pattern = _Pattern(element.mapped, len(element.heads), lay.nd)
         self.n_dof = len(element.heads) * lay.nd
         # the macroscopic components of the path and of the layout
@@ -1480,21 +1516,45 @@ class _PathRun:
                      floor * el.volume)  # fmt: skip
         return r_w, r_u, fscale, escale, (stress, tangent, full)
 
-    def _correction(self, res, u):
+    def _correction(self, res, u, first: bool = True):
         """Newton's correction of the fluctuation and of the unknown macroscopic
-        components (the macroscopic block condensed: ``K_EE - K_Ew K_ww^-1 K_wE``)."""
+        components (the macroscopic block condensed: ``K_EE - K_Ew K_ww^-1 K_wE``). A
+        multigrid preconditioner is kept while it serves, as in the nonlinear solver: its
+        sweeps take the values of each tangent, and it is built again at the start of a
+        step once it is worn (a factorization is made for each tangent). Solved by it, the
+        iterations are inexact Newton ones, as in the nonlinear solver: the correction to
+        the relative residual of the forcing term (an error below the residual that it
+        leaves), the fluctuations of the unknown components to ``_MACRO_TOL`` from those
+        of the last iteration (the residuals decide the convergence)."""
+        from morphogen.homogenization.nonlinear import _MACRO_TOL, _MAX_FORCING
+
         el = self.el
-        r_w, r_u, _, _, (_, tangent, _) = res
+        r_w, r_u, fscale, _, (_, tangent, _) = res
         k_ww, k_we, k_ee = self._tangent(tangent)
         k = el._reduced(k_ww)
-        self.solver = el._linear_solver(k, symmetric=self.symmetric)
+        if self.solver is None or (first and self.solver.worn()):
+            self.solver = el._linear_solver(k, symmetric=self.symmetric)
+        else:
+            self.solver = self.solver.updated(k, self.symmetric)
         side = k_we[el.free][:, u]
-        rhs = np.column_stack([r_w, side]) if u.any() else r_w[:, None]
-        x, _ = el._solve_columns(self.solver, rhs)
-        y = x[:, 0]
+        if self.solver.method == "direct":
+            rhs = np.column_stack([r_w, side]) if u.any() else r_w[:, None]
+            x, _ = el._solve_columns(self.solver, rhs)
+            y, xu = x[:, 0], x[:, 1:]
+        else:
+            ratio = float(np.linalg.norm(r_w)) / max(fscale, 1e-300)
+            eta = min(_MAX_FORCING, max(el.tol, ratio, 0.1 * self.tol / max(ratio, 1e-300)))
+            y, _ = self.solver.solve(r_w, tol=eta)
+            kept = self.columns
+            if kept is not None and not np.array_equal(kept[0], u):
+                kept = None
+            xu = np.zeros((len(r_w), side.shape[1]))
+            for j in range(side.shape[1]):
+                start = None if kept is None else kept[1][:, j]
+                xu[:, j], _ = self.solver.solve(side[:, j], start, tol=max(el.tol, _MACRO_TOL))
+            self.columns = (u.copy(), xu)
         if not u.any():
             return -y, np.zeros(0)
-        xu = x[:, 1:]
         # (the integral of the stress increments of the fluctuations, K_Ew, is K_wE^T for
         # symmetric tangents)
         schur = k_ee[np.ix_(u, u)] - side.T @ xu
@@ -1536,7 +1596,7 @@ class _PathRun:
                 return m, w, res, its
             if its == self.max_newton:
                 return None
-            dw, dm = self._correction(res, u)
+            dw, dm = self._correction(res, u, first=its == 0)
             if dw is None or not (np.all(np.isfinite(dw)) and np.all(np.isfinite(dm))):
                 return None
             dx = np.zeros(n_free + len(m))
