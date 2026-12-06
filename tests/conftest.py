@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 
+import numba
 import numpy as np
 import pytest
 
@@ -60,3 +61,14 @@ def pytest_collection_modifyitems(config, items):
 @pytest.fixture
 def rng():
     return np.random.default_rng(12345)
+
+
+@pytest.fixture
+def several_threads():
+    """Two threads at least for the compiled kernels during the test, where numba has
+    them (the workers of a parallel run take one each), so that their parallel loops run
+    on threads; their number is restored after it."""
+    before = numba.get_num_threads()
+    numba.set_num_threads(max(before, min(2, numba.config.NUMBA_NUM_THREADS)))
+    yield numba.get_num_threads()
+    numba.set_num_threads(before)
