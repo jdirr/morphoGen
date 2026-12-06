@@ -168,6 +168,12 @@ What changed from one version of morphoGen to the next, newest first.
   and its identification on curves (data files, pasted columns, demonstrations).
 * Two tutorials: [a steel, from its tests to its bricks](docs/tutorial_steel.md) and [a
   resin that creeps](docs/tutorial_resin.md).
+* A Z-mat file whose `*kinematic nonlinear` has a static recovery (`M` and `m`), which
+  neither morphoGen's plasticity kernels nor MFront's brick have, now runs on the bricks
+  of `morphogen.behaviours`: [each potential a mechanism](docs/zmat.md), each such
+  backstress an Armstrong–Frederick brick with `M` and `m` as they are. `zmat_material`, a
+  `{zmat: ...}` material, `morphogen zmat` and the import of the interface give the
+  material of bricks; MFront asked for (`native: false`) still refuses it.
 * [A map of the program](docs/architecture.md): `morphogen.architecture` places each
   package in a layer and each command in a stage of a study, `morphogen map` prints it,
   and `import morphogen as mg` reaches every package by name.
@@ -261,9 +267,10 @@ What changed from one version of morphoGen to the next, newest first.
   no longer loses the contact in the round-off of their positions.
 * A Z-mat file whose kinematic hardening has a static recovery (`*kinematic nonlinear`
   with `M` and `m`) is no longer translated into an Armstrong–Frederick backstress without
-  it: it is refused with the reason, for morphoGen's kernels and for MFront alike. So is a
-  file whose `gen_evp` or `porous_plastic` bricks carry any other coefficient that their
-  type does not take, which was dropped without notice.
+  it: it runs on the bricks of `morphogen.behaviours` (see Added), or is refused with the
+  reason where they do not take it (MFront, `porous_plastic`). A file whose `gen_evp` or
+  `porous_plastic` bricks carry any other coefficient that their type does not take,
+  which was dropped without notice, is refused with the reason too.
 
 ## 1.2.0 (2026-12-01)
 
