@@ -22,7 +22,8 @@ writer from the object and the suffix of the file.
   face sets: Abaqus/CalculiX `.inp` (with orientations, sections and the materials of
   the phases: elastic, the nonlinear ones as MFront laws), Gmsh `.msh`,
   `.vtu`, Medit `.mesh`, FEniCSx XDMF with tags, and more through meshio; periodic
-  node pairs and periodic constraint equations (`*EQUATION`).
+  node pairs and periodic constraint equations (`*EQUATION`), for the cells of oblique
+  lattices too, with one reference node per period ([theory notes](theory.md) §207).
 * Code_Aster's meshes (`.mail`, its native format, with the groups of the phases, of
   the grains, of the faces of the box and of their nodes; MED with h5py) and its studies
   of the apparent stiffness and conductivity of a conforming mesh, read back

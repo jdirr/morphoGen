@@ -320,6 +320,66 @@ print(results["thermal_expansion.periodic"]["tensor"])
 print(results["tension.periodic"].components())  # E11 ... E12, S11 ... S12, energy
 ```
 
+## The periodic element of a cell of any shape
+
+The periodic element has the macroscopic strain, or its dual stress, among the degrees
+of freedom of the mesh of one cell: a box, the cells of an oblique lattice of the plane,
+or the whole grains of a periodic polycrystal (a raspberry), whose boundary is not that of
+a box. The nodes of the boundary are linked to their translates by the periods of the
+lattice, the multi-point constraints `u(x + n a) - u(x) = E n a`; each component of a
+loading is a strain or a stress, the others free of stress, and the effective law is
+condensed exactly ([theory](theory.md) §207). The same element couples fields: a
+`physics` of transport (`thermal`, `electrical`...) or a coupling (`piezoelectric`,
+`piezomagnetic`, `magnetoelectroelastic`, `magnetoelectric`, `thermoelectric`), loaded by
+gradients and fluxes (`"E11=0.01 S22=0 G3=-1e5"`, `G` the gradient of the electric
+potential, `D` the electric displacement). In the plane, `plane` is `"strain"`,
+`"stress"` or `"generalized"`; with behaviours, `element.path(...)` follows a loading
+path (§31).
+
+```python
+from morphogen.homogenization import Material, PeriodicElement
+from morphogen.mesh import random_germs, whole_cell_mesh
+
+# the whole Voronoi cells of 16 germs repeated by an oblique lattice of the plane
+lattice = [[1.0, 0.1], [0.35, 0.8]]  # its periods, by rows
+cells = whole_cell_mesh(random_germs(16, lattice, seed=1), lattice, size=0.05, order=2,
+                        phases=[0, 1] * 8)  # fmt: skip
+materials = {
+    0: Material(young=70e3, poisson=0.33, expansion=23e-6),  # aluminium
+    1: Material(young=400e3, poisson=0.2, expansion=4e-6),  # a ceramic
+}
+element = PeriodicElement(cells, materials, plane="stress")
+law = element.effective()  # the stiffness (11, 22, 12) and the thermal expansion
+print(law.matrix, law.tensors()["thermal_expansion"])
+tension = element.solve("S11=100")  # a uniaxial stress, the others free
+print(tension["E11"], tension["E22"], tension.phases[1]["flux"])  # and in the ceramic
+heating = element.solve("dT=100")  # free of stress: the thermal strains
+mg.io.write_periodic_equations("cell_equations.inp", cells)  # the MPC of Abaqus, CalculiX
+
+# a raspberry: the whole grains of a periodic copper polycrystal, in space
+grains = mg.models.Voronoi(n_cells=20, crystal_orientations=True).generate(
+    mg.Domain.cube(1.0, periodic=True), seed=1
+)
+raspberry = mg.mesh.conforming_mesh(grains, size=0.15, cells="whole")
+copper = PeriodicElement(raspberry, {1: Material.cubic(168.4, 121.4, 75.4)})
+print(copper.solve("S11=0.1 S22=0 E12=0").components())  # a mixed loading
+```
+
+The equations written for the cell of an oblique lattice tie each node to its image and to
+one reference node per period, `REF_k`, displaced by `E a_k`; a stress is applied by the
+forces `V S b_k` on these nodes, `b_k` the dual basis of the periods, given in the file.
+`mg.mesh.mesh_links(mesh)` gives the links of any periodic mesh (`periodic_links(nodes,
+periods)` those of any nodes), and `mg.io.write_periodic_pairs` writes them as a table.
+On the command line, `morphogen periodic` meshes a geometry (whole grains by default) or
+reads a mesh, and prints its law and its responses:
+
+```bash
+morphogen periodic grains.json --material 1=copper_crystal --units GPa --size 0.15 \
+    --loading "S11=0.1" "dT=100" --links links.csv --equations equations.inp
+morphogen periodic section.json --plane stress --material 1=aluminium --units GPa \
+    --size 0.05 --path "pull: t=0,1 n=5 E11=0,0.002"   # columnar grains, a loading path
+```
+
 ## Other physics
 
 One homogenization module covers the mechanical, thermal, electrical, electromagnetic,

@@ -37,7 +37,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Create a microstructure** (list and describe the models, generate realizations, grow, design and optimize them): `models`, `template`, `run`, `view`, `alloy`, `fit-rule`, `optimize`, `hops`; in the interface, *Create*
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
-* **Simulate** (apparent properties, properties in every direction, waves, compression and indentation, parts from CAD files, printability, laser-treated sheets, dynamics): `homogenize`, `directional`, `bands`, `compress`, `indent`, `structure`, `printability`, `laser`, `radioss`; in the interface, *Simulate*
+* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, printability, laser-treated sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `printability`, `laser`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files): `export`, `amitex`, `code-aster`, `openfoam`, `cad`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the map of the program): `gui`, `desktop`, `info`, `map`
@@ -397,6 +397,13 @@ assembled system and its preconditioner for every loading of its boundary condit
 apparent moduli and tensors as `Apparent` records, named loadings, and loading paths
 with nonlinear behaviours (`NonlinearFEProblem`, `NonlinearFFTProblem`,
 `NonlinearXFEMProblem`).
+
+`PeriodicElement(mesh, materials, physics, plane=...)` (`homogenization/periodic_element.py`)
+is the periodic element of a mesh of any shape of one cell, a `TetMesh` or a `TriMesh`
+whose nodes `mesh/periodic.py` links to their translates by the periods of the lattice:
+`effective()` gives its condensed law, `solve(loading)` its response to any mix of
+gradients and fluxes (elasticity, transport, couplings), and `path(path)` a loading path
+with the behaviours of the nonlinear solvers.
 
 **Adding a linear solver:**
 

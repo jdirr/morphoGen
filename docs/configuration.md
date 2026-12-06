@@ -745,7 +745,7 @@ set).
 | `.csv` | `<stem>_spheres.csv`, `<stem>_segments.csv`, `<stem>_cells.csv` |
 | `.geo` | Gmsh OpenCASCADE script of phase 1 (union clipped by the box) or phase 0 |
 | `.inp` | Abaqus/CalculiX: `*NODE`, `*ELEMENT, TYPE=C3D8` (voxels) or `C3D4`/`C3D10` (tetrahedra)`, ELSET=PHASE_<p>`, `*ELSET CELL_<id>` (grains), `*ORIENTATION` per grain and `*SOLID SECTION` with the materials, `*NSET X0 ... Z1` |
-| `_equations.inp` | `*EQUATION` of periodic displacements (or temperatures) between facing nodes, with reference nodes `REF_X`, `REF_Y`, `REF_Z` carrying the macroscopic strain, and the `CORNER` node set |
+| `_equations.inp` | `*EQUATION` of periodic displacements (or temperatures) between facing nodes, with reference nodes `REF_X`, `REF_Y`, `REF_Z` carrying the macroscopic strain (`REF_1`, `REF_2`... one per period for the cells of an oblique lattice), and the `CORNER` node set |
 | `_damask.vti`, `_damask_material.yaml` | DAMASK grid (cell data `material`, origin and size) and material file: one material per grain (quaternion with P = −1 convention), elastic constants of the phases |
 | `.msh` | Gmsh 2.2 ASCII: hexahedra or tetrahedra (types 4, 11) with physical volumes `phase_<p>` (tag p + 1), element faces on the box faces with physical surfaces `x0 ... z1` (tags 101–106) |
 | `.vtu` | VTK XML UnstructuredGrid with cell data `phase` (and `cell`); tetrahedral meshes store their box and periodicity as field data, and fields as cell and point data |

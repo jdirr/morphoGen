@@ -1858,6 +1858,7 @@ morphogen.homogenization: Crossland
 morphogen.homogenization: CrystalPlasticity
 morphogen.homogenization: Damage
 morphogen.homogenization: DangVan
+morphogen.homogenization: EffectiveLaw
 morphogen.homogenization: FEElasticProblem
 morphogen.homogenization: FEThermalProblem
 morphogen.homogenization: FFTElasticProblem
@@ -1877,6 +1878,8 @@ morphogen.homogenization: NonlinearXFEMProblem
 morphogen.homogenization: PanelCollapse
 morphogen.homogenization: PathBifurcation
 morphogen.homogenization: PathResult
+morphogen.homogenization: PeriodicElement
+morphogen.homogenization: PeriodicSolution
 morphogen.homogenization: PhaseStatistics
 morphogen.homogenization: PlaneElasticProblem
 morphogen.homogenization: PlaneThermalProblem
@@ -1928,6 +1931,7 @@ morphogen.homogenization: panel_frequencies
 morphogen.homogenization: path_beremin
 morphogen.homogenization: path_bifurcation
 morphogen.homogenization: path_fatigue
+morphogen.homogenization: periodic_element
 morphogen.homogenization: permeability_tensor
 morphogen.homogenization: plane_permeability
 morphogen.homogenization: plane_waves
@@ -2850,6 +2854,29 @@ morphogen.homogenization.paths.PathResult.strength(self, component=None, upto=No
 morphogen.homogenization.paths.PathResult.texture(self, time=None)
 morphogen.homogenization.paths.PathResult.value(self, name, time=None)
 morphogen.homogenization.paths.PathResult.work(self, upto=None)
+morphogen.homogenization.periodic_element.EffectiveLaw(physics, plane, names, duals, factors, matrix, eigen, temperature=300.0, info=<factory>)
+morphogen.homogenization.periodic_element.EffectiveLaw.entries(self)
+morphogen.homogenization.periodic_element.EffectiveLaw.tensors(self)
+morphogen.homogenization.periodic_element.EffectiveLaw.to_dict(self)
+morphogen.homogenization.periodic_element.Layout(physics, dim, plane, fields, nd, names, duals, factors, active, condensed, zero, entries, dof_field, row_field)
+morphogen.homogenization.periodic_element.Layout.active_duals
+morphogen.homogenization.periodic_element.Layout.active_names
+morphogen.homogenization.periodic_element.Layout.elastic
+morphogen.homogenization.periodic_element.Layout.n_active
+morphogen.homogenization.periodic_element.Layout.nz
+morphogen.homogenization.periodic_element.PLANES
+morphogen.homogenization.periodic_element.PeriodicElement(mesh, materials, physics='elastic', *, plane=None, periods=None, link_tolerance=None, temperature=300.0, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12)
+morphogen.homogenization.periodic_element.PeriodicElement.bordered_system(self, controls)
+morphogen.homogenization.periodic_element.PeriodicElement.effective(self)
+morphogen.homogenization.periodic_element.PeriodicElement.parse(self, loading=None, **values)
+morphogen.homogenization.periodic_element.PeriodicElement.path(self, path, *, name='path', newton_tol=1e-06, max_newton=25, max_cuts=8, fields=None)
+morphogen.homogenization.periodic_element.PeriodicElement.solve(self, loading=None, *, fields=False, bordered=False, **values)
+morphogen.homogenization.periodic_element.PeriodicSolution(physics, names, duals, gradient, flux, temperature, controls, phases=<factory>, info=<factory>, fields=<factory>)
+morphogen.homogenization.periodic_element.PeriodicSolution.components(self)
+morphogen.homogenization.periodic_element.PeriodicSolution.to_dict(self)
+morphogen.homogenization.periodic_element.element_laws(mesh, materials, physics, *, temperature=300.0)
+morphogen.homogenization.periodic_element.layout_of(physics, dim=3, plane=None, *, temperature=300.0)
+morphogen.homogenization.periodic_element.periodic_element(mesh, materials, physics='elastic', **options)
 morphogen.homogenization.photonic.BLOCK_VALUES
 morphogen.homogenization.photonic.DENSE_LIMIT
 morphogen.homogenization.photonic.PlaneWaves(inverse_permittivity, size, inverse_permeability=1.0)
@@ -4371,6 +4398,7 @@ morphogen.library.units.unit_value(unit, kind)
 morphogen.mesh: HEX_CORNERS
 morphogen.mesh: HEX_FACES
 morphogen.mesh: ImplicitBody
+morphogen.mesh: PeriodicLinks
 morphogen.mesh: SurfaceMesh
 morphogen.mesh: TetMesh
 morphogen.mesh: TriMesh
@@ -4382,12 +4410,16 @@ morphogen.mesh: curved_mesh
 morphogen.mesh: curved_triangles
 morphogen.mesh: exact_mesh
 morphogen.mesh: exact_route
+morphogen.mesh: mesh_links
 morphogen.mesh: mirrored_mesh
 morphogen.mesh: mmg_executable
+morphogen.mesh: periodic_links
 morphogen.mesh: plane_mesh
 morphogen.mesh: polyhedral_mesh
+morphogen.mesh: random_germs
 morphogen.mesh: surface_mesh
 morphogen.mesh: voxel_mesh
+morphogen.mesh: whole_cell_mesh
 morphogen.mesh.ball.BALL
 morphogen.mesh.ball.ball_mesh(radius=0.5, divisions=16, *, centre=(0.0, 0.0, 0.0), order=1, phase=0)
 morphogen.mesh.ball.is_ball(mesh)
@@ -4467,6 +4499,24 @@ morphogen.mesh.octree.Octree.sizes(self, level)
 morphogen.mesh.octree.Octree.split(self, mask)
 morphogen.mesh.octree.Octree.tetrahedra(self)
 morphogen.mesh.octree.Octree.wrap(self, level, ijk)
+morphogen.mesh.periodic.PeriodicLinks(periods, slave, master, shift)
+morphogen.mesh.periodic.PeriodicLinks.classes(self)
+morphogen.mesh.periodic.PeriodicLinks.masters(self, n_nodes)
+morphogen.mesh.periodic.PeriodicLinks.offsets
+morphogen.mesh.periodic.PeriodicLinks.residual(self, nodes)
+morphogen.mesh.periodic.PeriodicLinks.to_dict(self)
+morphogen.mesh.periodic.TOLERANCE
+morphogen.mesh.periodic.as_periods(periods, dim=None)
+morphogen.mesh.periodic.boundary_nodes(mesh)
+morphogen.mesh.periodic.cell_measure(periods)
+morphogen.mesh.periodic.free_edges(elements)
+morphogen.mesh.periodic.lattice_coordinates(points, periods)
+morphogen.mesh.periodic.mesh_links(mesh, periods=None, *, tol=None)
+morphogen.mesh.periodic.mesh_periods(mesh)
+morphogen.mesh.periodic.periodic_links(nodes, periods, *, candidates=None, tol=None)
+morphogen.mesh.periodic.random_germs(n, periods, *, seed=None)
+morphogen.mesh.periodic.reduce_periods(periods)
+morphogen.mesh.periodic.whole_cell_mesh(germs, periods=None, *, size, weights=None, phases=None, orientations=None, order=1, min_feature=None)
 morphogen.mesh.polycrystal.REF_GRAIN_BOUNDARY
 morphogen.mesh.polycrystal.initial_mesh(cx, *, size, sizing, periodic, folder, timeout)
 morphogen.mesh.polycrystal.polycrystal_mesh(micro, *, size, min_size=None, hausdorff=None, gradation=2.0, min_feature=None, phases='all', order=1, periodic=None, cells='whole', exact=False, executable=None, workdir=None, timeout=None)

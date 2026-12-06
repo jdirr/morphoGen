@@ -171,6 +171,25 @@ What changed from one version of morphoGen to the next, newest first.
 * [A map of the program](docs/architecture.md): `morphogen.architecture` places each
   package in a layer and each command in a stage of a study, `morphogen map` prints it,
   and `import morphogen as mg` reaches every package by name.
+* [The periodic element of a cell of any shape](docs/properties.md#the-periodic-element-of-a-cell-of-any-shape):
+  `PeriodicElement` has the macroscopic strain, or its dual stress, among the degrees of
+  freedom of the mesh of one cell (a box, the cells of an oblique lattice, whole grains),
+  and solves any mix of prescribed strains and stresses by the exact condensation of its
+  law or by the bordered system, in space, in plane strain, in plane stress and in
+  generalized plane strain.
+* The periodic element couples fields: cells in conduction and the other transports, and
+  piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric and thermoelectric
+  cells, loaded by any mix of gradients and fluxes (`"E11=0.01 S22=0 G3=-1e5 dT=10"`).
+* The periodic element follows loading paths with every behaviour of the nonlinear solver
+  (plasticity, crystals, bricks, MFront...), in space and in the plane.
+* `morphogen.mesh.periodic` links the nodes of a periodic mesh of any shape to their
+  translates by the periods of any lattice (its multi-point constraints), and
+  `whole_cell_mesh` meshes the whole cells of the Voronoi and Laguerre diagrams of oblique
+  lattices of the plane.
+* The periodic equations for Abaqus and CalculiX and the table of the links of the nodes
+  are written for the cells of oblique lattices too, with a reference node per period.
+* The command `morphogen periodic` and the tool Periodic element of the tab Mechanics give
+  the law of a cell, its response to a loading and the links of its nodes.
 
 ### Changed
 

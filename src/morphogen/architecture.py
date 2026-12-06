@@ -95,7 +95,8 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
     "homogenization": {
         "problems and their solvers": (
             "core", "apparent", "fe", "elements", "solvers", "amg", "fft", "kernels",
-            "voxel_fe", "gpu", "xfem", "plane", "dilatation", "fenicsx"),
+            "voxel_fe", "gpu", "xfem", "plane", "periodic_element", "dilatation",
+            "fenicsx"),
         "materials and behaviours of the phases": (
             "materials", "behaviours", "crystal", "porous", "laws", "finite", "flow_stress",
             "mfront", "zmat", "identification", "ntfa", "tensors"),
@@ -155,10 +156,11 @@ STAGES: tuple[Stage, ...] = (
           "tests, Z-mat and MFront, behaviours learned from data",
           ("materials", "behaviour", "zmat", "mfront", "learn"), "behaviours"),
     Stage("simulate", "Simulate",
-          "apparent properties, properties in every direction, waves, compression and "
-          "indentation, parts from CAD files, printability, laser-treated sheets, dynamics",
-          ("homogenize", "directional", "bands", "compress", "indent", "structure",
-           "printability", "laser", "radioss"), "simulate"),
+          "apparent properties, the periodic element of cells of any shape, properties in "
+          "every direction, waves, compression and indentation, parts from CAD files, "
+          "printability, laser-treated sheets, dynamics",
+          ("homogenize", "periodic", "directional", "bands", "compress", "indent",
+           "structure", "printability", "laser", "radioss"), "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files",
           ("export", "amitex", "code-aster", "openfoam", "cad"), "share"),

@@ -32,7 +32,8 @@ Nonlocal damage, Stability, Physics, Couplings, Explicit dynamics) and **Export 
 compare** (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
-identification), *Linear elasticity* (tensors, frames of beams) and *Periodic plates*
+identification), *Linear elasticity* (tensors, the periodic element, frames of beams) and
+*Periodic plates*
 (their stiffness, their waves, their buckling and strength); in Statistics,
 *Morphology*, *Representative volume*, *Reconstruction*, *Orientation maps* and *Grains of
 seeds*; in Fracture, *Cracks*, *Cohesive
@@ -161,7 +162,12 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   along z in generalized plane strain, the mesh drawn; for misaligned fibres, the axial
   modulus, conductivity and expansion of the ply from the section turned along the
   segments of its fibres: Voigt, the layers and Reuss) or
-  by extended finite elements (XFEM) on a grid cut by the level set; a hierarchical
+  by extended finite elements (XFEM) on a grid cut by the level set; the periodic element
+  of the mesh of one cell, its box or the whole grains of a periodic tessellation (a
+  raspberry), in space or in its plane (plane strain, plane stress, generalized plane
+  strain): its effective stiffness and thermal expansion, its response to a loading with
+  some components in strain and the others in stress, the links of its nodes and their
+  equations for Abaqus and CalculiX (*Periodic element*); a hierarchical
   structure homogenized level by level from the smallest, its levels one inside the
   other, the laws of the branches of a tree and, for a hierarchy of lattices of struts
   (tubes at its last level too), the compression at which each level buckles
