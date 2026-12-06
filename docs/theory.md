@@ -2250,7 +2250,9 @@ Delaunay triangulation and Lawson flips, lifted onto the facet — and its trans
 the same triangles, reversed: every node of the boundary has its translates, the
 periodic conditions link nodes to nodes, and no cell is cut into slivers by a face of
 the box. A facet warped by the regularization whose triangulation would be seen from
-behind from the centroid of its cell is meshed as a fan from its centre instead.
+behind from the centroid of its cell is meshed as a fan from its centre instead. The
+germs may also be repeated by another lattice than that of the box, oblique: the whole
+cells are then those of §207.
 
 The faces of the elements on the boundary of the union are recorded (`TetMesh.outer`),
 through subsets and exports; the boundary faces, the periodic links (node, image,
@@ -23550,6 +23552,32 @@ germs gives its germs, weights, periods, phases, and the grains of its germs wit
 orientations. In space, the whole grains of periodic tessellations are meshed as in §24,
 and their nodes linked alike.
 
+**Whole cells of space** (`whole_cell_mesh` with three periods, `periodic_cells` with
+`periods`). The germs are repeated by any lattice of space, brought into the cell of its
+periods. Their images are taken by a reduced basis $b_k$ of the lattice (Lenstra,
+Lenstra and Lovász 1982, $\delta = 0.99$: nearly orthogonal vectors by increasing
+lengths), as far as the neighbourhoods of the cells need. A neighbour $j$ of the cell of
+germ $c$ shares one of its vertices $v$, $|v - p_j|^2 = |v - p_c|^2 - w_c + w_j$, so that it
+lies within $\rho_c = r_c + (r_c^2 - w_c + w_{\max})^{1/2}$ of $p_c$ ($r_c$: its farthest
+vertex); the images by $-m_k$ to $m_k$ times each $b_k$ cover these balls when $m_k \ge
+\lceil s_k + \rho\,|b^k| \rceil - 1$ ($s_k$: the spread of the coordinates of the germs
+along $b_k$; $b^k$: the dual vectors), and more images are taken until they do. Each cell
+is the intersection of the half-spaces of its nearest images (§24), closed when no image
+is closer to one of its vertices, within twice the parallelepiped $|x \cdot b_k| \le
+|b_k|^2/2$ that contains the cell of its own images. The vertices that are translates of
+each other are found on the torus of the lattice (their coordinates in the reduced
+basis, a periodic k-d tree, the tolerance scaled by the stretch of that map); each class
+gets one position, its members exact translates by integer combinations of the periods,
+so that the facets bounding the union come in pairs of exact translates. A cell alone in
+the cell of its lattice (the rhombic dodecahedron of the face-centred cubic lattice) has
+several facets on translates of the same vertices: they are paired by their
+translations. The short edges are contracted alike on their translates (§24), and the
+cones from the centroids of the cells over their facets remeshed by MMG, the triangles of
+the facets bounding the union kept (each pair meshed once, the translate taking the same
+triangles); the mesh records its periods, and every node of its boundary is checked to
+have a translate. Three periods along the sides of a box, in any of its bases, give the
+cells of the box of §24.
+
 **Multi-point constraints for other codes** (`io.write_periodic_equations`,
 `io.write_periodic_pairs`). On a box, the equations are those of §111. For the cell of an
 oblique lattice, one reference node $R_k$ per period carries $E\,a_k$: each link gives,
@@ -23593,7 +23621,18 @@ of a box are its 19 classes (12 of the faces, 6 of the edges, the corners); thos
 points of an oblique lattice are found in any basis; the whole cells tile the cell of the
 lattice (their area within $10^{-9}$), their free edges in translated pairs, each
 element in the cell of its germ; the equations written for an oblique cell hold for an
-affine field $u = E x$, $u(R_k) = E\,a_k$, within $10^{-12}$.
+affine field $u = E x$, $u(R_k) = E\,a_k$, within $10^{-12}$. In space, a basis of the
+cubic lattice skewed by integers reduces to the unit vectors, one of the face-centred
+cubic lattice to its shortest vectors, and translates of points are classed in any
+basis; the cells of the unit lattice in two of its bases are those of the periodic box
+(their volumes within $10^{-12}$); the Laguerre cells of a triclinic lattice fill its cell
+within $10^{-12}$, each facet of the boundary the translate of another by the period of
+its neighbour (within $10^{-12}$); their meshes of 4- and 10-node tetrahedra link every
+node of their boundary, within $10^{-12}$, and fill the cell within $10^{-9}$; the cell
+of the face-centred cubic lattice has its vertices in three classes (six of four facets,
+two tetrahedra of four of three); two Laguerre cells in layers across a lattice of
+hexagonal prisms give Backus' law and the series and parallel conductivities within
+$10^{-10}$ ($8\cdot10^{-16}$ as run).
 
 ## References
 
@@ -25524,3 +25563,5 @@ See [specification.md](specification.md#14-references). In addition:
   *J. Inst. Met.* 74, 537–562.
 * Aurenhammer, F. (1987). Power diagrams: properties, algorithms and applications. *SIAM
   J. Comput.* 16, 78–96.
+* Lenstra, A. K., Lenstra, H. W., Lovász, L. (1982). Factoring polynomials with rational
+  coefficients. *Math. Ann.* 261, 515–534.

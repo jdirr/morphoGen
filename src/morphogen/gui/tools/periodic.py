@@ -1,7 +1,8 @@
 """The periodic element in the interface: the mesh of one cell of a morphology of the
-workspace (its box, or the whole grains of a periodic tessellation), its nodes linked to
-their translates by the periods of its lattice, its effective law and its response to a
-loading with some components in strain and the others in stress."""
+workspace (its box, the whole grains of a periodic tessellation, or the whole cells of its
+germs repeated by an oblique lattice), its nodes linked to their translates by the periods
+of its lattice, its effective law and its response to a loading with some components in
+strain and the others in stress."""
 
 from __future__ import annotations
 
@@ -20,8 +21,9 @@ from morphogen.gui.tools.mechanics import BEHAVIOURS_FIELD, CRYSTALS, _elastic, 
     "constraints u(x + n a) - u(x) = E n a), the macroscopic strains or their dual "
     "stresses the degrees of freedom of the element. The cell is the box of the morphology, "
     "or the whole grains of a periodic tessellation (a raspberry, whose boundary follows "
-    "the grain boundaries), in space or in its plane (plane strain, plane stress, "
-    "generalized plane strain); crystals turned by the orientations of the grains. The "
+    "the grain boundaries), its germs repeated by its box or by an oblique lattice, in "
+    "space or in its plane (plane strain, plane stress, generalized plane strain); "
+    "crystals turned by the orientations of the grains. The "
     "effective stiffness (exactly condensed) and thermal expansion, the response to a "
     "loading with some components in strain and the others in stress (the others free), "
     "and the links of the nodes written for other codes (CSV, the equations of Abaqus and "
@@ -67,6 +69,16 @@ from morphogen.gui.tools.mechanics import BEHAVIOURS_FIELD, CRYSTALS, _elastic, 
                 ("whole", "the whole grains of a periodic tessellation (otherwise its box)"),
                 ("box", "the box of the morphology"),
             ),
+        ),
+        Field(
+            "periods",
+            "str",
+            "",
+            label="periods of an oblique lattice",
+            when={"cell": ["whole"]},
+            doc="the germs of the tessellation repeated by another lattice than its box: its "
+            "periods, rows separated by ';' (three in space, '1,0,0; 0.5,0.866,0; 0,0,1'; two "
+            "in its plane, '1,0; 0.5,0.866'); blank: the sides of the box",
         ),
         Field(
             "space",
@@ -132,17 +144,22 @@ def periodic_element(p: dict, ctx) -> dict:
              and bool(micro.domain.periodic))  # fmt: skip
     if p["cell"] == "whole" and not whole:
         ctx.progress(0.02, "not a periodic tessellation: the box of the morphology")
+    periods = _periods(p.get("periods"), 3 if plane is None else 2) if whole else None
     ctx.progress(0.05, "mesh of the cell")
     order = int(p["order"])
     if plane is None:
         from morphogen.mesh.conforming import conforming_mesh
+        from morphogen.mesh.periodic import whole_cell_mesh
 
         edge = float(np.max(micro.domain.lengths))
         size = p.get("element_size") or edge / 8
         if not edge / 200 <= size <= edge:
             raise ValueError(f"element size: between {edge / 200:g} and {edge:g}")
-        spec = MeshSpec(size=size, order=order, cells="whole" if whole else "box")
-        mesh = conforming_mesh(micro, **spec.kwargs(voids))
+        if periods is not None:  # the whole cells of the germs repeated by the lattice
+            mesh = whole_cell_mesh(micro, periods, size=size, order=order)
+        else:
+            spec = MeshSpec(size=size, order=order, cells="whole" if whole else "box")
+            mesh = conforming_mesh(micro, **spec.kwargs(voids))
     else:
         from morphogen.mesh.periodic import whole_cell_mesh
         from morphogen.mesh.triangles import planar_tessellation, plane_mesh
@@ -152,7 +169,10 @@ def periodic_element(p: dict, ctx) -> dict:
         if not edge / 400 <= size <= edge:
             raise ValueError(f"element size: between {edge / 400:g} and {edge:g}")
         if whole and planar_tessellation(micro):
-            mesh = whole_cell_mesh(micro, size=size, order=order)
+            mesh = whole_cell_mesh(micro, periods, size=size, order=order)
+        elif periods is not None:
+            raise ValueError("periods of an oblique lattice: a tessellation of coplanar germs "
+                             "in its plane")  # fmt: skip
         else:
             mesh = plane_mesh(micro, **MeshSpec(size=size, order=order).plane_kwargs(voids))
     # the materials; the crystal: the first phase of the mesh that is not a void
@@ -199,7 +219,7 @@ def periodic_element(p: dict, ctx) -> dict:
     except (ValueError, TypeError) as exc:
         ctx.progress(0.9, f"links not written: {exc}")
     io.save_mesh(el.mesh, ctx.path("cell.vtu"))
-    what = "whole grains" if whole else "box"
+    what = "box" if not whole else "whole grains" if periods is None else "whole cells"
     title = f"the mesh of the cell ({what}, {len(el.links)} links)"
     ctx.figure(mesh_figure(el.mesh, title=title), "cell", title)
     values = {
@@ -210,3 +230,17 @@ def periodic_element(p: dict, ctx) -> dict:
     }
     values.update({k: float(v) for k, v in sol.components().items()})
     return {"values": values}
+
+
+def _periods(text, dim: int):
+    """The periods of the field (rows separated by ';'), ``dim`` of them; None if blank."""
+    if not text or not str(text).strip():
+        return None
+    try:
+        rows = [[float(v) for v in row.split(",")] for row in str(text).split(";") if row.strip()]
+    except ValueError:
+        raise ValueError(f"periods of an oblique lattice: rows of numbers, not {text!r}") from None
+    if len(rows) != dim or any(len(row) != dim for row in rows):
+        where = "in space" if dim == 3 else "in its plane"
+        raise ValueError(f"periods of an oblique lattice: {dim} rows of {dim} numbers {where}")
+    return rows

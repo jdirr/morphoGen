@@ -1,6 +1,7 @@
 """The tool of the periodic element in the interface: the mesh of one cell of a morphology
-of the workspace (its box, or the whole grains of a periodic tessellation), its effective
-law, its response to a mixed loading and the links of its nodes."""
+of the workspace (its box, the whole grains of a periodic tessellation, or the whole cells
+of its germs repeated by an oblique lattice), its effective law, its response to a mixed
+loading and the links of its nodes."""
 
 import numpy as np
 import pytest
@@ -52,6 +53,26 @@ def test_the_whole_grains_of_a_polycrystal(tmp_path):
     assert any("response" in t for t in titles)
     files = str(res["files"])
     assert "links.csv" in files and "equations.inp" in files and "cell.vtu" in files
+
+
+@needs_mmg
+def test_the_whole_cells_of_an_oblique_lattice(tmp_path):
+    """The germs of a periodic Voronoi polycrystal of copper repeated by a lattice of
+    hexagonal prisms: the bulk modulus of the cubic crystals, whatever their grains; the
+    periods of the lattice checked."""
+    session, item = _session(tmp_path, {"type": "voronoi", "n_cells": 5,
+                                        "crystal_orientations": True})  # fmt: skip
+    params = {"source": item, "crystal": "cubic", "cell": "whole", "element_size": 0.3,
+              "order": "1", "periods": "1,0,0; 0.5,0.8660254,0; 0,0,1.2",
+              "loading": "S11=0.01"}  # fmt: skip
+    res = _run(session, params)
+    assert res["values"]["links"] > 0 and res["values"]["S11"] == pytest.approx(0.01, rel=1e-9)
+    stiffness = np.array(res["tables"][0]["rows"])[:, 1:].astype(float)
+    assert stiffness[:3, :3].sum() / 9 == pytest.approx((1.684 + 2 * 1.214) / 3, rel=1e-5)
+    job = ToolJob({"tool": "periodic_element", "params": {**params, "periods": "1,0;0,1"}},
+                  session)  # fmt: skip
+    job._run()
+    assert job.status()["state"] == "error" and "3 rows" in job.status()["error"]
 
 
 @needs_mmg

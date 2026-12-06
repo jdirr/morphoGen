@@ -723,6 +723,39 @@ def _seen(xyz: np.ndarray, triangles: np.ndarray, apex: np.ndarray, sign: float)
     return bool(np.all(sign * vol > 1e-9 * np.abs(vol).sum()))
 
 
+def _translated_pairs(cx: CellComplex, groups: dict, labels: np.ndarray, tol: float) -> list:
+    """The pairs of translated facets bounding whole cells, from the groups of facets of
+    the same classes of vertices: two facets, or more where translates of a vertex bound
+    several facets (a cell alone in the cell of its lattice), then paired by their
+    translations."""
+    out = []
+    for group in groups.values():
+        if len(group) == 2:
+            out.append(tuple(sorted(group)))
+            continue
+        left = sorted(group)
+        while left:
+            f = left.pop(0)
+            loop = cx.vertices[cx.facets[f]]
+            v0 = cx.facets[f][0]
+            match = None
+            for g in left:
+                # the translations taking a vertex of f onto its translates in g
+                for w0 in cx.facets[g][labels[cx.facets[g]] == labels[v0]]:
+                    offset = cx.vertices[w0] - cx.vertices[v0]
+                    dist, _ = cKDTree(cx.vertices[cx.facets[g]]).query(loop + offset)
+                    if np.linalg.norm(offset) > tol and dist.max() <= tol:
+                        match = g
+                        break
+                if match is not None:
+                    break
+            if match is None:
+                raise RuntimeError("polycrystal mesh: a facet bounding the cells has no translate")
+            left.remove(match)
+            out.append((f, match))
+    return out
+
+
 def whole_initial_mesh(cx: CellComplex, *, size: float):
     """Tetrahedra of whole periodic cells (cones from their centroids over their
     triangulated facets), with the cell + 1 of each tetrahedron, the triangles bounding
@@ -732,8 +765,6 @@ def whole_initial_mesh(cx: CellComplex, *, size: float):
     regularization checked that the fans of the facets from their centres are seen from
     the centroids of the pieces; a triangulation of a warped facet that is not (one of its
     triangles seen from the other side) is replaced by that fan."""
-    from morphogen.mesh.polyhedra import torus_classes
-
     size_box = cx.upper - cx.lower
     tol = 1e-9 * float(size_box.max())
     pts = _Points(cx.vertices)
@@ -763,24 +794,23 @@ def whole_initial_mesh(cx: CellComplex, *, size: float):
         return np.array(out, dtype=np.int64)
 
     outer = np.flatnonzero(cx.facet_pieces[:, 1] < 0)
-    labels, _ = torus_classes(vertices, cx.lower, size_box, 0.1 * tol)  # exact translates
-    pairs: dict = {}
+    labels, _ = cx.translate_classes(vertices, 0.1 * tol)  # exact translates
+    groups: dict = {}
     for f in outer:
-        pairs.setdefault(tuple(sorted(labels[cx.facets[f]].tolist())), []).append(int(f))
+        groups.setdefault(tuple(sorted(labels[cx.facets[f]].tolist())), []).append(int(f))
     facet_tris: dict = {}
-    for group in pairs.values():
-        if len(group) != 2:
-            raise RuntimeError("polycrystal mesh: a facet bounding the cells has no translate")
-        f, g = sorted(group)
+    for f, g in _translated_pairs(cx, groups, labels, tol):
         loop_f, loop_g = full_loop(f), full_loop(g)
         xyz = pts.array()
         lifted, tri = _mesh_polygon(xyz[loop_f], size)
         # the translation from f to g, from a vertex and its translate
         v0 = cx.facets[f][0]
-        w0 = next(w for w in cx.facets[g] if labels[w] == labels[v0])
-        offset = vertices[w0] - vertices[v0]
-        dist, near = cKDTree(xyz[loop_g]).query(xyz[loop_f] + offset)
-        if dist.max() > tol:
+        for w0 in cx.facets[g][labels[cx.facets[g]] == labels[v0]]:
+            offset = vertices[w0] - vertices[v0]
+            dist, near = cKDTree(xyz[loop_g]).query(xyz[loop_f] + offset)
+            if dist.max() <= tol:
+                break
+        else:
             raise RuntimeError("polycrystal mesh: translated facets differ")
         # the cones over the fan of f (from the centre of its vertices) and over the
         # triangles, from the centroids of the pieces of f and g
@@ -857,6 +887,85 @@ def _ridges(cx: CellComplex) -> np.ndarray:
         if len(faces) == 1 or np.any(np.abs(n @ n[0]) < 1.0 - 1e-9):
             out.append(edge)
     return np.asarray(out, dtype=np.int64).reshape(-1, 2)
+
+
+def mesh_cells(
+    cx: CellComplex,
+    *,
+    size: float,
+    sizing: list,
+    periodic: bool,
+    exact: bool = False,
+    lower=None,
+    upper=None,
+    tol: float = 0.0,
+    executable: str | None = None,
+    workdir=None,
+    timeout: float | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """The tetrahedra of a complex of cells, remeshed by MMG (``sizing``: its options):
+    nodes, tetrahedra (positive volumes), the reference of each (its cell + 1) and the
+    seconds spent meshing. Whole cells keep the triangles of the pairs of translated
+    facets bounding them; the cells of a periodic box keep those of its faces (their
+    nodes within ``tol`` of the faces ``lower``, ``upper`` put back on them)."""
+    whole = cx.whole
+    exe = mmg_executable(executable)
+    with tempfile.TemporaryDirectory(dir=workdir) as tmp:
+        folder = Path(tmp)
+        t1 = time.perf_counter()
+        if whole:
+            xyz, tets, refs, tri, tri_refs, n_box = whole_initial_mesh(cx, size=size)
+        else:
+            xyz, tets, refs, tri, tri_refs, n_box = initial_mesh(
+                cx, size=size, sizing=sizing, periodic=periodic, folder=folder, timeout=timeout
+            )
+        t_mmg = time.perf_counter() - t1
+        used = np.unique(tets)
+        renum = np.full(len(xyz), -1, dtype=np.int64)
+        renum[used] = np.arange(len(used))
+        required_vertices = None
+        if whole:  # the vertices of the triangles bounding the cells
+            required_vertices = np.unique(renum[tri[:n_box]])
+        elif periodic:
+            on_face = np.zeros(len(used), dtype=bool)
+            for d in range(3):
+                on_face |= np.abs(xyz[used, d] - lower[d]) <= tol
+                on_face |= np.abs(xyz[used, d] - upper[d]) <= tol
+            required_vertices = np.flatnonzero(on_face)
+        ridges = corners = None
+        if exact:  # the bends of the facets as ridges, their ends as corners
+            ridges = _ridges(cx)
+            ridges = ridges[np.all(renum[ridges] >= 0, axis=1)]
+            corners = renum[np.unique(ridges)]
+            required_vertices = (
+                corners if required_vertices is None else np.union1d(required_vertices, corners)
+            )
+            if not len(ridges):
+                ridges = corners = None
+        medit.write_mesh(
+            folder / "cells.mesh",
+            xyz[used],
+            renum[tets],
+            renum[tri],
+            tet_refs=refs,
+            tri_refs=tri_refs,
+            required_triangles=np.arange(n_box) if periodic else None,
+            required_vertices=required_vertices,
+            edges=None if ridges is None else renum[ridges],
+            ridges=None if ridges is None else np.arange(len(ridges)),
+            corners=corners,
+        )
+        t1 = time.perf_counter()
+        data = _run_mmg(exe, folder / "cells.mesh", None, folder / "out.mesh", sizing, timeout)
+        t_mmg += time.perf_counter() - t1
+    nodes = data["Vertices"]
+    for d in range(3 if not whole else 0):  # nodes of the faces exactly on the faces
+        nodes[np.abs(nodes[:, d] - lower[d]) <= tol, d] = lower[d]
+        nodes[np.abs(nodes[:, d] - upper[d]) <= tol, d] = upper[d]
+    elements = data["Tetrahedra"]
+    flip = tet_volumes(nodes, elements) < 0
+    elements[flip] = elements[flip][:, [0, 2, 1, 3]]
+    return nodes, elements, data["Tetrahedra_refs"], t_mmg
 
 
 def polycrystal_mesh(
@@ -965,65 +1074,23 @@ def polycrystal_mesh(
     tol = 1e-9 * float(domain.lengths.max())
     sizing = ["-hmax", f"{size:.10g}", "-hmin", f"{hmin:.10g}", "-hausd", f"{hausd:.10g}"]
     sizing += ["-hgrad", f"{float(gradation):.10g}", "-v", "-1"]
-    with tempfile.TemporaryDirectory(dir=workdir) as tmp:
-        folder = Path(tmp)
-        t1 = time.perf_counter()
-        if whole:
-            xyz, tets, refs, tri, tri_refs, n_box = whole_initial_mesh(cx, size=size)
-        else:
-            xyz, tets, refs, tri, tri_refs, n_box = initial_mesh(
-                cx, size=size, sizing=sizing, periodic=periodic, folder=folder, timeout=timeout
-            )
-        t_mmg = time.perf_counter() - t1
-        used = np.unique(tets)
-        renum = np.full(len(xyz), -1, dtype=np.int64)
-        renum[used] = np.arange(len(used))
-        required_vertices = None
-        if whole:  # the vertices of the triangles bounding the cells
-            required_vertices = np.unique(renum[tri[:n_box]])
-        elif periodic:
-            on_face = np.zeros(len(used), dtype=bool)
-            for d in range(3):
-                on_face |= np.abs(xyz[used, d] - domain.lower[d]) <= tol
-                on_face |= np.abs(xyz[used, d] - domain.upper[d]) <= tol
-            required_vertices = np.flatnonzero(on_face)
-        ridges = corners = None
-        if exact:  # the bends of the facets as ridges, their ends as corners
-            ridges = _ridges(cx)
-            ridges = ridges[np.all(renum[ridges] >= 0, axis=1)]
-            corners = renum[np.unique(ridges)]
-            required_vertices = (
-                corners if required_vertices is None else np.union1d(required_vertices, corners)
-            )
-            if not len(ridges):
-                ridges = corners = None
-        medit.write_mesh(
-            folder / "cells.mesh",
-            xyz[used],
-            renum[tets],
-            renum[tri],
-            tet_refs=refs,
-            tri_refs=tri_refs,
-            required_triangles=np.arange(n_box) if periodic else None,
-            required_vertices=required_vertices,
-            edges=None if ridges is None else renum[ridges],
-            ridges=None if ridges is None else np.arange(len(ridges)),
-            corners=corners,
-        )
-        t1 = time.perf_counter()
-        data = _run_mmg(exe, folder / "cells.mesh", None, folder / "out.mesh", sizing, timeout)
-        t_mmg += time.perf_counter() - t1
-    nodes = data["Vertices"]
-    for d in range(3 if not whole else 0):  # nodes of the faces exactly on the faces
-        nodes[np.abs(nodes[:, d] - domain.lower[d]) <= tol, d] = domain.lower[d]
-        nodes[np.abs(nodes[:, d] - domain.upper[d]) <= tol, d] = domain.upper[d]
-    elements = data["Tetrahedra"]
-    cell = data["Tetrahedra_refs"] - 1  # the grain (the cell, but for the grains of seeds)
+    nodes, elements, refs, t_mmg = mesh_cells(
+        cx,
+        size=size,
+        sizing=sizing,
+        periodic=periodic,
+        exact=exact,
+        lower=domain.lower,
+        upper=domain.upper,
+        tol=tol,
+        executable=exe,
+        workdir=workdir,
+        timeout=timeout,
+    )
+    cell = refs - 1  # the grain (the cell, but for the grains of seeds)
     if by_cell:
         cell = grains[cell]
     phase = grain_phases[cell]
-    flip = tet_volumes(nodes, elements) < 0
-    elements[flip] = elements[flip][:, [0, 2, 1, 3]]
     used, inverse = np.unique(elements, return_inverse=True)
     mesh = TetMesh(
         nodes=nodes[used],

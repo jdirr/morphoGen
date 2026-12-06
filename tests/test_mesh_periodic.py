@@ -1,12 +1,15 @@
 """Periodic meshes of any shape: the links of their nodes by the periods of their lattice
 (the multi-point constraints of the periodic element) and the meshes of whole cells of
-power diagrams of oblique lattices of the plane, and of whole grains in space."""
+power diagrams of oblique lattices of the plane and of space, and of whole grains in
+space."""
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 import morphogen as mg
 from helpers import box_mesh
+from morphogen.mesh.conforming import has_mmg
 from morphogen.mesh.periodic import (
     as_periods,
     boundary_nodes,
@@ -20,9 +23,13 @@ from morphogen.mesh.periodic import (
     reduce_periods,
     whole_cell_mesh,
 )
+from morphogen.mesh.tetra import TetMesh
 
 OBLIQUE = np.array([[1.0, 0.1], [0.35, 0.8]])
 HEXAGONAL = np.array([[1.0, 0.0], [0.5, np.sqrt(3) / 2]])
+TRICLINIC = np.array([[1.0, 0.1, 0.05], [0.35, 0.8, 0.1], [0.2, -0.3, 0.9]])
+FCC = 0.5 * np.array([[0.0, 1.0, 1.0], [1.0, 0.0, 1.0], [1.0, 1.0, 0.0]])
+needs_mmg = pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
 
 
 def test_a_reduced_basis_of_a_lattice_of_the_plane():
@@ -44,6 +51,61 @@ def test_a_reduced_basis_of_a_lattice_of_the_plane():
         as_periods([[1.0, 0.0], [2.0, 0.0]])
     with pytest.raises(ValueError, match="dimension 3"):
         as_periods([[1.0, 0.0], [0.0, 1.0]], 3)
+
+
+def test_a_reduced_basis_of_a_lattice_of_space():
+    """Lenstra, Lenstra and Lovasz: a skewed basis of the cubic lattice reduced to the
+    unit vectors, a basis of the face-centred cubic one to its shortest vectors; the
+    classes of translates of points found in any basis."""
+    from morphogen.mesh.polyhedra import lattice_classes
+
+    skew = np.array([[1.0, 0.0, 0.0], [5.0, 1.0, 0.0], [3.0, 7.0, 1.0]])
+    reduced, m = reduce_periods(skew)
+    assert np.allclose(reduced, m @ skew, atol=1e-12)
+    assert abs(round(np.linalg.det(m))) == 1 and np.issubdtype(m.dtype, np.integer)
+    assert np.allclose(np.abs(reduced) @ np.abs(reduced).T, np.eye(3))  # (+-) unit vectors
+    sheared = np.array([[1, 0, 0], [3, 1, 0], [-2, 4, 1]]) @ FCC
+    reduced, m = reduce_periods(sheared)
+    assert np.allclose(reduced, m @ sheared, atol=1e-12)
+    assert np.allclose(np.linalg.norm(reduced, axis=1), np.sqrt(0.5))
+    assert cell_measure(reduced) == pytest.approx(cell_measure(FCC)) == pytest.approx(0.25)
+    rng = np.random.default_rng(0)
+    points = rng.random((5, 3))
+    n = rng.integers(-3, 4, size=(5, 3))
+    labels, shift = lattice_classes(np.vstack([points, points + n @ sheared]), sheared, 1e-9)
+    assert np.array_equal(labels[:5], labels[5:]) and len(np.unique(labels)) == 5
+    assert np.array_equal(shift[5:] - shift[:5], n)
+
+
+def test_whole_cells_of_a_lattice_of_space_whatever_its_basis():
+    """The whole cells of germs repeated by a lattice of space: those of the unit lattice
+    in any of its bases are the cells of the periodic box; their volumes sum to the
+    measure of the cell of the lattice; each facet bounding their union is the translate
+    of another by the period of its neighbour."""
+    from morphogen.mesh.polyhedra import periodic_cells
+
+    germs = np.random.default_rng(1).random((20, 3))
+    box = periodic_cells(germs).cell_volumes(20)
+    assert np.allclose(periodic_cells(germs, periods=np.eye(3)).cell_volumes(20), box,
+                       rtol=0, atol=1e-14)  # fmt: skip
+    sheared = np.array([[1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [-2.0, 3.0, 1.0]])
+    assert np.allclose(periodic_cells(germs, periods=sheared).cell_volumes(20), box,
+                       rtol=0, atol=1e-12)  # fmt: skip
+    g = random_germs(30, TRICLINIC, seed=2)
+    weights = np.random.default_rng(3).random(30) * 2e-3
+    cx = periodic_cells(g, weights, periods=TRICLINIC)
+    assert cx.n_pieces == 30 and np.allclose(cx.periods, TRICLINIC)
+    assert cx.piece_volumes().sum() == pytest.approx(cell_measure(TRICLINIC), rel=1e-12)
+    outer = np.flatnonzero(cx.facet_pieces[:, 1] < 0)
+    centres = np.array([cx.vertices[cx.facets[f]].mean(axis=0) for f in outer])
+    tree = cKDTree(centres)
+    for k, f in enumerate(outer):
+        offset = cx.facet_shift[f] @ TRICLINIC
+        dist, j = tree.query(centres[k] - offset)
+        assert dist < 1e-12
+        loop = cx.vertices[cx.facets[outer[j]]]
+        assert np.max(cKDTree(loop).query(cx.vertices[cx.facets[f]] - offset)[0]) < 1e-12
+        assert np.array_equal(cx.facet_shift[outer[j]], -cx.facet_shift[f])
 
 
 def test_the_links_of_a_box_are_its_classes_of_translates():
@@ -161,6 +223,49 @@ def test_whole_grains_in_space_are_linked_alike():
     linked[links.slave] = linked[links.master] = True
     assert linked[cells.boundary_nodes()].all()
     assert np.abs(cells.volumes()).sum() == pytest.approx(1.0, rel=1e-9)
+
+
+@needs_mmg
+@pytest.mark.parametrize("order", [1, 2])
+def test_whole_cells_of_an_oblique_lattice_of_space(order):
+    """The tetrahedra of the whole cells of a triclinic lattice (a raspberry of space):
+    every node of its boundary linked to a translate, exactly; the volume of the cell of
+    the lattice; the elements labelled by their cells and phases."""
+    germs = random_germs(12, TRICLINIC, seed=4)
+    phases = np.arange(12) % 2
+    mesh = whole_cell_mesh(germs, TRICLINIC, size=0.15, phases=phases, order=order)
+    assert isinstance(mesh, TetMesh) and mesh.elements.shape[1] == (4, 10)[order - 1]
+    assert np.allclose(mesh_periods(mesh), TRICLINIC) and not mesh.periodic
+    links = mesh_links(mesh)
+    linked = np.zeros(mesh.n_nodes, dtype=bool)
+    linked[links.slave] = linked[links.master] = True
+    assert linked[boundary_nodes(mesh)].all() and mesh.metadata["links"] == len(links)
+    assert links.residual(mesh.nodes) < 1e-12
+    assert np.abs(mesh.volumes()).sum() == pytest.approx(cell_measure(TRICLINIC), rel=1e-9)
+    assert np.array_equal(np.unique(mesh.cell), np.arange(12))
+    assert np.array_equal(mesh.phase, phases[mesh.cell])
+
+
+@needs_mmg
+def test_the_cell_of_the_face_centred_cubic_lattice():
+    """A germ alone in the cell of its lattice: its Voronoi cell, the rhombic
+    dodecahedron, whose facets are each the translate of the opposite one (translates of
+    each of its vertices bound several facets)."""
+    mesh = whole_cell_mesh([[0.1, 0.2, 0.3]], FCC, size=0.1)
+    assert np.abs(mesh.volumes()).sum() == pytest.approx(0.25, rel=1e-9)
+    assert np.allclose(mesh.lower, [-0.4, -0.3, -0.2]) and np.allclose(mesh.upper, [0.6, 0.7, 0.8])
+    links = mesh_links(mesh)
+    linked = np.zeros(mesh.n_nodes, dtype=bool)
+    linked[links.slave] = linked[links.master] = True
+    assert linked[boundary_nodes(mesh)].all() and links.residual(mesh.nodes) < 1e-12
+    # its vertices, nodes of the mesh: the six of four facets translates of each other,
+    # the eight of three facets in two classes (the vertices of two tetrahedra)
+    axes = np.vstack([np.eye(3), -np.eye(3)]) / 2
+    diagonals = np.array(np.meshgrid(*[[-0.25, 0.25]] * 3)).reshape(3, -1).T
+    dist, ids = cKDTree(mesh.nodes).query(np.array([0.1, 0.2, 0.3]) + np.vstack([axes, diagonals]))
+    assert dist.max() < 1e-12
+    master = links.masters(mesh.n_nodes)[ids]
+    assert len(np.unique(master[:6])) == 1 and len(np.unique(master[6:])) == 2
 
 
 def test_the_multi_point_constraints_of_an_oblique_cell_are_written(tmp_path):

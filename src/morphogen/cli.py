@@ -1200,18 +1200,26 @@ def cmd_homogenize(args) -> int:
 def _periodic_sample(args, materials):
     """The mesh of one cell for the periodic element: a mesh (.vtu, .mesh), or a geometry
     (.json) meshed whole: the whole cells of a tessellation of coplanar germs in the
-    plane (``--cells whole``), the whole grains of a periodic tessellation in space, or
-    the conforming mesh of its box."""
+    plane (``--cells whole``), those of its germs repeated by the lattice of three
+    ``--periods`` in space, the whole grains of a periodic tessellation in space, or the
+    conforming mesh of its box."""
     from morphogen.mesh.periodic import whole_cell_mesh
     from morphogen.mesh.triangles import planar_tessellation
+    from morphogen.models.tessellation import Tessellation
 
     if Path(args.sample).suffix.lower() == ".json" and args.cells == "whole":
         micro = io.load_microstructure(args.sample)
-        if planar_tessellation(micro) and micro.domain.periodic:
+        periods = _periods_option(args.periods)
+        lattice = periods is not None and len(periods) == 3
+        if (
+            isinstance(micro, Tessellation)
+            and micro.domain.periodic
+            and (planar_tessellation(micro) or lattice)
+        ):
             from morphogen.config import default_mesh
 
             size = args.size if args.size is not None else default_mesh(micro.domain).size
-            return whole_cell_mesh(micro, size=size, order=args.order,
+            return whole_cell_mesh(micro, periods, size=size, order=args.order,
                                    min_feature=args.min_feature)  # fmt: skip
     sample, _ = _homogenization_sample(args, materials, plane=True)
     if not hasattr(sample, "elements"):
@@ -4235,7 +4243,8 @@ def build_parser() -> argparse.ArgumentParser:
         "sample",
         help="mesh (.vtu, .mesh: tetrahedra, or triangles of the plane) or geometry (.json: "
         "the whole grains of a periodic tessellation, the whole cells of coplanar germs in the "
-        "plane, or the conforming mesh of its box)",
+        "plane, those of its germs repeated by an oblique lattice of space (--periods with "
+        "three rows), or the conforming mesh of its box)",
     )
     p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
     p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
@@ -4256,7 +4265,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--periods",
         help="the periods of the lattice, rows separated by ';' ('1,0;0.35,0.8'); default: "
-        "those recorded by the mesher, or the sides of the box of a periodic mesh",
+        "those recorded by the mesher, or the sides of the box of a periodic mesh. A periodic "
+        "tessellation (.json) is meshed by the whole cells of its germs repeated by them "
+        "(three rows in space: '1,0,0;0.5,0.87,0;0,0,1')",
     )
     p.add_argument(
         "--loading",

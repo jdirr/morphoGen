@@ -1,5 +1,5 @@
 """Periodic meshes of any shape: the links of their nodes by their periods, and meshes of
-whole cells in the plane.
+whole cells in the plane and in space.
 
 A periodic microstructure repeats along the *periods* of its lattice, the rows of a
 matrix ``A`` (two vectors in the plane, three in space; orthogonal or not, the edges of
@@ -37,9 +37,17 @@ edge is subdivided at the element size once for all its translates, and each cel
 by triangles within its subdivided boundary (a triangular lattice of points and a
 constrained Delaunay triangulation). The edges bounding the union come in translated
 pairs with the same nodes, whatever the lattice, so that :func:`periodic_links` links
-every node of the boundary. In space, the meshes of whole grains of periodic
-tessellations are those of :func:`~morphogen.mesh.polycrystal.polycrystal_mesh`
-(``cells="whole"``), linked alike.
+every node of the boundary.
+
+**Whole cells in space** (:func:`whole_cell_mesh` with three periods). The whole cells of
+germs repeated by any lattice of space (:func:`~morphogen.mesh.polyhedra.periodic_cells`
+with ``periods``: the images of the germs by a reduced basis of the lattice, Lenstra,
+Lenstra and Lovasz), their vertices that are translates of each other made exact
+translates, their short edges contracted alike on their translates, then the cones of
+their facets remeshed by MMG with the triangles of the facets bounding their union kept,
+each pair of translated facets meshed once. The meshes of whole grains of periodic
+tessellations in their box are those of
+:func:`~morphogen.mesh.polycrystal.polycrystal_mesh` (``cells="whole"``), linked alike.
 """
 
 from __future__ import annotations
@@ -47,6 +55,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy import sparse
@@ -54,6 +63,9 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import ConvexHull, cKDTree
 
 from morphogen.mesh.triangles import TriMesh
+
+if TYPE_CHECKING:
+    from morphogen.mesh.tetra import TetMesh
 
 log = logging.getLogger("morphogen")
 
@@ -81,11 +93,14 @@ def as_periods(periods, dim: int | None = None) -> np.ndarray:
 
 
 def reduce_periods(periods) -> tuple[np.ndarray, np.ndarray]:
-    """A reduced basis of a lattice of the plane (Lagrange and Gauss: its first vector
-    the shortest of the lattice, its second the shortest independent of it), and the
-    unimodular integer matrix ``M`` with ``reduced = M @ periods``. Other lattices are
-    returned as they are."""
+    """A reduced basis of a lattice, and the unimodular integer matrix ``M`` with
+    ``reduced = M @ periods``: in the plane, the basis of Lagrange and Gauss (its first
+    vector the shortest of the lattice, its second the shortest independent of it); in
+    space, that of Lenstra, Lenstra and Lovasz (``delta = 0.99``: nearly orthogonal
+    vectors, by increasing lengths). A basis already reduced is returned as it is."""
     a = as_periods(periods)
+    if a.shape[0] == 3:
+        return _lll(a)
     if a.shape[0] != 2:
         return a.copy(), np.eye(len(a), dtype=np.int64)
     b = a.copy()
@@ -100,6 +115,46 @@ def reduce_periods(periods) -> tuple[np.ndarray, np.ndarray]:
             break
         b, m = b[::-1].copy(), m[::-1].copy()
     return b, m
+
+
+def _lll(a: np.ndarray, delta: float = 0.99) -> tuple[np.ndarray, np.ndarray]:
+    """The reduction of Lenstra, Lenstra and Lovasz of the rows of ``a``, with its
+    unimodular matrix (the vectors recomputed from it, free of the rounding of the
+    reduction steps)."""
+    k = len(a)
+    m = np.eye(k, dtype=np.int64)
+    b = a.copy()
+
+    def orthogonal() -> tuple[np.ndarray, np.ndarray]:
+        """Gram and Schmidt: the orthogonalized vectors and the coefficients."""
+        star, mu = np.zeros_like(b), np.zeros((k, k))
+        for i in range(k):
+            star[i] = b[i]
+            for j in range(i):
+                mu[i, j] = float(b[i] @ star[j]) / float(star[j] @ star[j])
+                star[i] = star[i] - mu[i, j] * star[j]
+        return star, mu
+
+    i = 1
+    for _ in range(1000):
+        if i >= k:
+            break
+        star, mu = orthogonal()
+        for j in range(i - 1, -1, -1):  # size reduction
+            q = round(mu[i, j])
+            if q:
+                m[i] -= q * m[j]
+                b = (m @ a).astype(float)
+                star, mu = orthogonal()
+        if star[i] @ star[i] >= (delta - mu[i, i - 1] ** 2) * (star[i - 1] @ star[i - 1]):
+            i += 1
+        else:
+            m[[i - 1, i]] = m[[i, i - 1]]
+            b = (m @ a).astype(float)
+            i = max(i - 1, 1)
+    else:
+        raise RuntimeError("reduce periods: the reduction did not end")
+    return (m @ a).astype(float), m
 
 
 def _basis(periods: np.ndarray) -> np.ndarray:
@@ -428,49 +483,68 @@ def whole_cell_mesh(
     orientations=None,
     order: int = 1,
     min_feature: float | None = None,
-) -> TriMesh:
-    """The triangular mesh of the whole cells of the power diagram (Voronoi, or Laguerre
-    with ``weights``) of germs repeated by a lattice of the plane (see the module): a
-    *raspberry*, the union of the cells around the germs brought into the cell of the
-    ``periods`` (two vectors, the rows of a matrix, orthogonal or not), whose boundary
-    is made of pairs of translated edges with the same nodes. ``germs``: their
-    coordinates (n x 2, or n x 3 in a plane of constant z), or a tessellation of
-    coplanar germs of :mod:`morphogen.models` (its germs, weights, phases, orientations
-    and the sides of its periodic box as the periods). Each element gets the phase of
-    its cell (``phases``, default 1) and its grain (``mesh.cell``: the germ, or the grain
-    of the cells of several germs of a seeded tessellation), the index of its crystal
-    orientation (``orientations``, one per germ, or per grain); the periods
-    are recorded in ``mesh.metadata["periods"]``. ``min_feature`` (default ``size / 4``):
-    the edges of the cells shorter than it collapsed first, alike on their translates (0
-    keeps the exact cells, at the price of small elements at their short edges)."""
+    executable: str | None = None,
+    workdir=None,
+    timeout: float | None = None,
+) -> TriMesh | TetMesh:
+    """The mesh of the whole cells of the power diagram (Voronoi, or Laguerre with
+    ``weights``) of germs repeated by a lattice of the plane or of space (see the module):
+    a *raspberry*, the union of the cells around the germs brought into the cell of the
+    ``periods`` (the rows of a matrix: two vectors in the plane, three in space;
+    orthogonal or not), whose boundary is made of pairs of translated edges (facets) with
+    the same nodes. ``germs``: their coordinates (n x 2, or n x 3), or a periodic
+    tessellation of :mod:`morphogen.models` (its germs, weights, phases, orientations and,
+    as the periods, the sides of its box: those of the plane if its germs are coplanar).
+    Triangles in the plane; in space, tetrahedra of the cells regularized and remeshed by
+    MMG (``executable``, ``workdir``, ``timeout`` as for
+    :func:`~morphogen.mesh.polycrystal.polycrystal_mesh`), the triangles of the facets
+    bounding the union kept. Each element gets the phase of its cell (``phases``,
+    default 1) and its grain (``mesh.cell``: the germ, or the grain of the cells of
+    several germs of a seeded tessellation), the index of its crystal orientation
+    (``orientations``, one per germ, or per grain); the periods are recorded in
+    ``mesh.metadata["periods"]``. ``min_feature`` (default ``size / 4``): the edges of
+    the cells shorter than it collapsed first, alike on their translates (0 keeps the
+    exact cells, at the price of small elements at their short edges)."""
     from morphogen.mesh.polycrystal import _mesh_polygon
     from morphogen.models.tessellation import Tessellation
 
     grain_of = None  # the grain of the cell of each germ (the cells of a seeded grain)
+    lower = None
     if isinstance(germs, Tessellation):
         micro = germs
         if not micro.domain.periodic:
             raise ValueError("whole cells: a periodic tessellation")
-        z = np.asarray(micro.germs)[:, 2]
-        if np.ptp(z) > 1e-9 * float(np.max(micro.domain.lengths)):
-            raise ValueError("whole cells: the germs of the tessellation in one plane")
+        lengths = np.asarray(micro.domain.lengths, dtype=float)
+        planar = np.ptp(np.asarray(micro.germs)[:, 2]) <= 1e-9 * float(np.max(lengths))
         if periods is None:
-            periods = np.diag(np.asarray(micro.domain.lengths, dtype=float)[:2])
+            periods = np.diag(lengths[:2]) if planar else np.diag(lengths)
         weights = micro.weights if weights is None else weights
         phases = micro.cell_phases if phases is None else phases
         if orientations is None:
             grain_of = np.asarray(micro.cell_grains(), dtype=np.int64)
             orientations = micro.orientations
-        germs = np.asarray(micro.germs)[:, :2]
+        germs = np.asarray(micro.germs)
+        lower = np.asarray(micro.domain.lower, dtype=float)
+        if as_periods(periods).shape[1] == 2:
+            if not planar:
+                raise ValueError("whole cells: the germs of the tessellation in one plane")
+            germs = germs[:, :2]
     if periods is None:
         raise ValueError("whole cells: give the periods of the lattice")
-    a = as_periods(periods, 2)
-    if a.shape[0] != 2:
+    a = as_periods(periods)
+    if a.shape[1] == 3 and a.shape[0] != 3:
+        raise ValueError("whole cells: three periods in space (two in the plane)")
+    if a.shape[1] == 2 and a.shape[0] != 2:
         raise ValueError("whole cells: two periods in the plane")
+    dim = a.shape[1]
     g = np.asarray(germs, dtype=float)
-    if g.ndim != 2 or g.shape[1] not in (2, 3) or not len(g):
-        raise ValueError("germs: n x 2 coordinates (or n x 3 in a plane)")
-    g = g[:, :2]
+    if g.ndim != 2 or g.shape[1] not in (dim, 3) or not len(g):
+        raise ValueError(
+            "germs: n x 3 coordinates in space"
+            if dim == 3
+            else "germs: n x 2 coordinates (or n x 3 in a plane)"
+        )
+    g = g[:, :dim]
     n = len(g)
     size = float(size)
     if not size > 0:
@@ -487,6 +561,22 @@ def whole_cell_mesh(
         orientations = np.asarray(orientations, dtype=float).reshape(-1, 3)
         if len(orientations) != int(grain_of.max()) + 1:
             raise ValueError("orientations: one per germ (per grain of a tessellation)")
+    if dim == 3:
+        return _whole_cells_in_space(
+            g,
+            a,
+            lower=np.zeros(3) if lower is None else lower,
+            size=size,
+            weights=w,
+            phases=phase_of,
+            grains=grain_of,
+            orientations=orientations,
+            order=order,
+            min_feature=min_feature,
+            executable=executable,
+            workdir=workdir,
+            timeout=timeout,
+        )
     frac = g @ np.linalg.inv(a)
     g = (frac - np.floor(frac)) @ a  # the germs in the cell of the periods
     reduced, _ = reduce_periods(a)
@@ -597,6 +687,108 @@ def whole_cell_mesh(
     if not linked[boundary].all():
         raise RuntimeError("whole cells: nodes of the boundary without an image")
     mesh.metadata["links"] = len(links)
+    return mesh
+
+
+def _whole_cells_in_space(
+    g: np.ndarray,
+    a: np.ndarray,
+    *,
+    lower: np.ndarray,
+    size: float,
+    weights: np.ndarray,
+    phases: np.ndarray,
+    grains: np.ndarray,
+    orientations,
+    order: int,
+    min_feature: float | None,
+    executable,
+    workdir,
+    timeout,
+):
+    """The tetrahedra of the whole cells of germs repeated by a lattice of space (see
+    :func:`whole_cell_mesh`): the exact cells (:func:`~morphogen.mesh.polyhedra.periodic_cells`),
+    their short edges contracted alike on their translates, the cones of their facets
+    remeshed by MMG with the triangles of the facets bounding their union kept."""
+    import time
+
+    from morphogen.mesh.polycrystal import mesh_cells
+    from morphogen.mesh.polyhedra import periodic_cells
+    from morphogen.mesh.regularize import regularize
+    from morphogen.mesh.tetra import TetMesh
+
+    t0 = time.perf_counter()
+    volume = cell_measure(a)
+    cx = periodic_cells(g, weights, lower, periods=a)
+    filled = float(cx.piece_volumes().sum())
+    if abs(filled - volume) > 1e-9 * volume:
+        raise RuntimeError(f"whole cells: the cells fill {filled:.9g}, the lattice {volume:.9g}")
+    n_cells = cx.n_pieces
+    feature = size / 4.0 if min_feature is None else float(min_feature)
+    exact = feature == 0.0  # the exact facets, given to MMG as planes with their ridges
+    seeded = not np.array_equal(grains, np.arange(len(grains)))
+    by_cell = seeded and exact  # MMG does not end with merged grains of exact facets
+    if seeded and not by_cell:
+        cx = cx.merged(grains)
+    if feature > 0:
+        cx = regularize(cx, feature)
+    t_cells = time.perf_counter() - t0
+    hausd = 1e-6 * size if exact else size / 20.0
+    sizing = ["-hmax", f"{size:.10g}", "-hmin", f"{size / 10.0:.10g}", "-hausd", f"{hausd:.10g}"]
+    sizing += ["-hgrad", "2", "-v", "-1"]
+    nodes, elements, refs, t_mmg = mesh_cells(
+        cx,
+        size=size,
+        sizing=sizing,
+        periodic=True,
+        exact=exact,
+        executable=executable,
+        workdir=workdir,
+        timeout=timeout,
+    )
+    cell = refs - 1  # the grain (the germ, but for the grains of seeds)
+    if by_cell:
+        cell = grains[cell]
+    grain_phase = np.ones(int(grains.max()) + 1, dtype=np.int64)
+    grain_phase[grains] = phases
+    used, inverse = np.unique(elements, return_inverse=True)
+    xyz = nodes[used]
+    mesh = TetMesh(
+        nodes=xyz,
+        elements=inverse.reshape(elements.shape),
+        phase=grain_phase[cell],
+        lower=xyz.min(axis=0),
+        upper=xyz.max(axis=0),
+        periodic=False,
+        cell=cell,
+        orientations=orientations,
+        metadata={
+            "mesher": "whole cells of a periodic power diagram (mmg3d)",
+            "periods": a.tolist(),
+            "whole": True,
+            "size": size,
+            "min_feature": feature,
+            "exact_facets": exact,
+            "contracted_edges": int(cx.metadata.get("contracted_edges", 0)),
+            "n_cells": int(n_cells),
+            "time_cells_s": round(t_cells, 3),
+            "time_mmg_s": round(t_mmg, 3),
+        },
+    )
+    if order == 2:
+        mesh = mesh.quadratic()
+    links = mesh_links(mesh)
+    boundary = boundary_nodes(mesh)
+    linked = np.zeros(mesh.n_nodes, dtype=bool)
+    linked[links.slave] = linked[links.master] = True
+    if not linked[boundary].all():
+        raise RuntimeError("whole cells: nodes of the boundary without an image")
+    filled = float(mesh.volumes().sum())
+    if abs(filled - volume) > 1e-6 * volume:
+        raise RuntimeError(f"whole cells: the mesh fills {filled:.9g}, the lattice {volume:.9g}")
+    mesh.metadata["links"] = len(links)
+    log.info("whole cells: %d tetrahedra, %d nodes, %d links", mesh.n_elements, mesh.n_nodes,
+             len(links))  # fmt: skip
     return mesh
 
 

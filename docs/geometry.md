@@ -58,7 +58,8 @@ nodes on the exact surface.
   translates by the periods of any lattice, the multi-point constraints of the
   [periodic element](properties.md#the-periodic-element-of-a-cell-of-any-shape), and the
   meshes of the whole cells of the Voronoi and Laguerre diagrams of oblique lattices of
-  the plane (`whole_cell_mesh`).
+  the plane and of space (`whole_cell_mesh`: triangles, or tetrahedra by MMG), the
+  facets bounding their union in pairs of translates with the same nodes.
 
 The meshes and images go to files in the formats of other codes
 ([Other codes and file formats](interop.md)).

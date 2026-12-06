@@ -188,6 +188,14 @@ What changed from one version of morphoGen to the next, newest first.
   translates by the periods of any lattice (its multi-point constraints), and
   `whole_cell_mesh` meshes the whole cells of the Voronoi and Laguerre diagrams of oblique
   lattices of the plane.
+* `whole_cell_mesh` meshes the whole cells of germs repeated by any lattice of space too
+  (three periods: tetrahedra by MMG), the facets bounding their union in pairs of
+  translates with the same nodes, so that every node of the boundary is linked; a cell
+  alone in the cell of its lattice, as the Voronoi cell of the face-centred cubic lattice,
+  is meshed alike. `periodic_cells` takes the `periods` of any lattice, `reduce_periods`
+  reduces three periods (Lenstra, Lenstra and Lovász), and `lattice_classes` finds the
+  translates of points by a lattice. `morphogen periodic` with three `--periods` and the
+  tool Periodic element mesh the germs of a periodic tessellation repeated by them.
 * The periodic equations for Abaqus and CalculiX and the table of the links of the nodes
   are written for the cells of oblique lattices too, with a reference node per period.
 * The command `morphogen periodic` and the tool Periodic element of the tab Mechanics give

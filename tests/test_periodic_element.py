@@ -27,6 +27,7 @@ from morphogen.homogenization.periodic_element import (
     periodic_element,
 )
 from morphogen.homogenization.plane import PlaneElasticProblem, PlaneThermalProblem
+from morphogen.mesh.conforming import has_mmg
 from morphogen.mesh.periodic import mesh_links, random_germs, whole_cell_mesh
 from morphogen.mesh.tetra import TetMesh
 from morphogen.mesh.triangles import TriMesh, background_triangulation
@@ -437,6 +438,24 @@ def test_the_elastic_laminate_is_backus():
     assert relative(law.matrix, backus(c, [0.625, 0.375])) < 1e-10
 
 
+@pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
+def test_a_laminate_of_whole_cells_of_a_hexagonal_lattice_is_exact():
+    """Two germs on the axis of a lattice of hexagonal prisms, their Laguerre cells
+    layers across it (hexagonal prisms, of heights 0.6 and 0.4 by their weights): the
+    periodic element of the mesh of the whole cells gives the exact laws of the laminate,
+    with the oblique periods of the mesher."""
+    h = 0.6
+    a = np.array([[0.0, 0.0, 1.0], [h, 0.0, 0.0], [h / 2, h * np.sqrt(3) / 2, 0.0]])
+    mesh = whole_cell_mesh([[0.0, 0.0, 0.0], [0.0, 0.0, 0.5]], a, size=0.15,
+                           weights=[0.05, 0.0], phases=[0, 1])  # fmt: skip
+    law = periodic_element(mesh, TWO).effective()
+    c = [TWO[p].matrix("elastic") for p in (0, 1)]
+    assert relative(law.matrix, backus(c, [0.6, 0.4])) < 1e-10
+    thermal = PeriodicElement(mesh, TWO, "thermal").effective().matrix
+    series = 1.0 / (0.6 / 50.0 + 0.4 / 1.0)
+    assert np.allclose(thermal, np.diag([30.4, 30.4, series]), rtol=1e-10, atol=1e-10)
+
+
 # -- loading paths ------------------------------------------------------------------------------
 
 
@@ -570,3 +589,29 @@ def test_the_command_line(tmp_path, capsys):
     assert cli.main(args) == 0
     text = (tmp_path / "ob.inp").read_text(encoding="ascii")
     assert text.count("*EQUATION") == 2 * len(mesh_links(cells)) and "NSET=REF_2" in text
+
+
+@pytest.mark.skipif(not has_mmg(), reason="MMG (pymmg) is not installed")
+def test_the_command_line_meshes_whole_cells_of_a_lattice_of_space(tmp_path, capsys):
+    """``morphogen periodic`` on a periodic tessellation with three periods: the whole
+    cells of its germs repeated by that lattice, the periods of the element; one material
+    gives its own law."""
+    import json
+
+    import morphogen as mg
+    from morphogen import cli
+
+    micro = mg.models.Voronoi(n_cells=5).generate(mg.Domain.cube(1.0, periodic=True), seed=1)
+    geometry = tmp_path / "grains.json"
+    mg.io.save_microstructure(micro, geometry)
+    periods = "1,0,0;0.5,0.8660254037844386,0;0.2,0.1,0.9"
+    args = ["periodic", str(geometry), "--periods", periods, "--size", "0.25", "--order", "1",
+            "--material", "1=young:70e3,poisson:0.3", "--loading", "S11=100",
+            "--save-mesh", str(tmp_path / "cells.vtu"), "--json"]  # fmt: skip
+    assert cli.main(args) == 0
+    out = json.loads(capsys.readouterr().out)
+    lattice = [[float(v) for v in row.split(",")] for row in periods.split(";")]
+    assert np.allclose(out["periods"], lattice)
+    assert out["volume"] == pytest.approx(0.9 * np.sqrt(3) / 2)
+    assert out["loadings"]["loading1"]["E11"] == pytest.approx(100 / 70e3, rel=1e-9)
+    assert out["links"] > 0 and (tmp_path / "cells.vtu").exists()

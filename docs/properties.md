@@ -323,9 +323,9 @@ print(results["tension.periodic"].components())  # E11 ... E12, S11 ... S12, ene
 ## The periodic element of a cell of any shape
 
 The periodic element has the macroscopic strain, or its dual stress, among the degrees
-of freedom of the mesh of one cell: a box, the cells of an oblique lattice of the plane,
-or the whole grains of a periodic polycrystal (a raspberry), whose boundary is not that of
-a box. The nodes of the boundary are linked to their translates by the periods of the
+of freedom of the mesh of one cell: a box, the cells of an oblique lattice of the plane
+or of space, or the whole grains of a periodic polycrystal (a raspberry), whose boundary
+is not that of a box. The nodes of the boundary are linked to their translates by the periods of the
 lattice, the multi-point constraints `u(x + n a) - u(x) = E n a`; each component of a
 loading is a strain or a stress, the others free of stress, and the effective law is
 condensed exactly ([theory](theory.md) §207). The same element couples fields: a
@@ -364,6 +364,13 @@ grains = mg.models.Voronoi(n_cells=20, crystal_orientations=True).generate(
 raspberry = mg.mesh.conforming_mesh(grains, size=0.15, cells="whole")
 copper = PeriodicElement(raspberry, {1: Material.cubic(168.4, 121.4, 75.4)})
 print(copper.solve("S11=0.1 S22=0 E12=0").components())  # a mixed loading
+
+# the whole Laguerre cells of 12 germs repeated by a lattice of hexagonal prisms
+prisms = [[1.0, 0.0, 0.0], [0.5, 0.866, 0.0], [0.0, 0.0, 1.2]]
+germs = random_germs(12, prisms, seed=2)
+cells3d = whole_cell_mesh(germs, prisms, size=0.15, weights=[0.0, 0.002] * 6,
+                          phases=[0, 1] * 6)  # fmt: skip
+print(PeriodicElement(cells3d, materials).effective().matrix)  # tetrahedra, MMG
 ```
 
 The equations written for the cell of an oblique lattice tie each node to its image and to
@@ -379,6 +386,8 @@ morphogen periodic grains.json --material 1=copper_crystal --units GPa --size 0.
     --loading "S11=0.1" "dT=100" --links links.csv --equations equations.inp
 morphogen periodic section.json --plane stress --material 1=aluminium --units GPa \
     --size 0.05 --path "pull: t=0,1 n=5 E11=0,0.002"   # columnar grains, a loading path
+morphogen periodic grains.json --periods "1,0,0;0.5,0.866,0;0,0,1.2" --size 0.15 \
+    --material 1=copper_crystal --units GPa   # its germs repeated by hexagonal prisms
 ```
 
 ## Other physics
