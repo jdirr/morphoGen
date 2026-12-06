@@ -909,14 +909,14 @@ def _read_triangles(path: Path) -> SurfaceMesh:
     if path.suffix.lower() == ".3mf":
         from morphogen.io.printing import read_3mf
 
-        bodies = read_3mf(path)
-        if not bodies:
+        meshes = read_3mf(path)["meshes"]
+        if not meshes:
             raise ValueError(f"{path.name}: no mesh in the package")
         vertices, faces, offset = [], [], 0
-        for _, surface, _ in bodies:
-            vertices.append(np.asarray(surface.vertices, dtype=float))
-            faces.append(np.asarray(surface.faces, dtype=np.int64) + offset)
-            offset += len(surface.vertices)
+        for mesh in meshes:
+            vertices.append(np.asarray(mesh["vertices"], dtype=float))
+            faces.append(np.asarray(mesh["triangles"], dtype=np.int64) + offset)
+            offset += len(mesh["vertices"])
         return merged(SurfaceMesh(np.concatenate(vertices), np.concatenate(faces)))
     return read_surface(path)
 

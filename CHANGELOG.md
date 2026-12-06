@@ -159,6 +159,8 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* A part whose envelope is a 3MF file is read again (`read_cad`): it took the package for
+  a list of bodies, which `read_3mf` no longer returns.
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

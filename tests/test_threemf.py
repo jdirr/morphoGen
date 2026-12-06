@@ -391,3 +391,15 @@ def test_lib3mf_reads_the_packages(tmp_path):
             else:
                 assert obj.BeamLattice().GetBeamCount() == len(lattice.segments)
         assert found >= 1
+
+
+def test_the_meshes_of_a_package_for_cad(tmp_path):
+    """The envelope of a part read from a 3MF package (morphogen.io.cad) takes the meshes of
+    all its objects, which gmsh then meets as one surface: here a box and its cavity."""
+    from morphogen.io.cad import _read_triangles
+
+    outer, inner = box_mesh((0, 0, 0), (4, 4, 4)), box_mesh((1, 1, 1), (3, 3, 2))
+    path = write_3mf(tmp_path / "hollow.3mf", [("outer", outer), ("inner", inner)])
+    surface = _read_triangles(path)
+    assert len(surface.faces) == len(outer.faces) + len(inner.faces)
+    assert surface.volume() == pytest.approx(64.0 + 4.0)  # both shells written outward
