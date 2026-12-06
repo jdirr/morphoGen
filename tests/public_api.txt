@@ -1703,24 +1703,35 @@ morphogen.homogenization.acoustics.surface_absorption(impedance, incidence=0.0, 
 morphogen.homogenization.acoustics.thermal_permeability(image, materials=None, *, pores=None, tol=1e-08, maxiter=None)
 morphogen.homogenization.acoustics.weighted_reduction(loss)
 morphogen.homogenization.amg.COLOURED
+morphogen.homogenization.amg.CROWDED
 morphogen.homogenization.amg.NodeBlocks(matrix, dofs)
+morphogen.homogenization.amg.NodeBlocks.multiply(self, x, threads=True)
 morphogen.homogenization.amg.NodeBlocks.of(cls, matrix, dofs)
 morphogen.homogenization.amg.NodeBlocks.product(self, x)
 morphogen.homogenization.amg.NodeBlocks.refresh(self, matrix)
+morphogen.homogenization.amg.PATIENCE
+morphogen.homogenization.amg.PROBED
+morphogen.homogenization.amg.Pace()
+morphogen.homogenization.amg.Pace.next(self)
+morphogen.homogenization.amg.Pace.took(self, threads, seconds)
+morphogen.homogenization.amg.SHARED
 morphogen.homogenization.amg.SmoothedAggregation(matrix, candidates=None, *, max_coarse=500, max_levels=20, dofs=None, blocks=None)
+morphogen.homogenization.amg.SmoothedAggregation.apply(self, b, threads=True)
 morphogen.homogenization.amg.SmoothedAggregation.operator_complexity(self)
 morphogen.homogenization.amg.SmoothedAggregation.refresh(self, blocks)
 morphogen.homogenization.amg.Smoother(matrix, dofs=None, blocks=None)
+morphogen.homogenization.amg.Smoother.least(self, threads=True)
 morphogen.homogenization.amg.Smoother.refresh(self, blocks)
-morphogen.homogenization.amg.Smoother.relax(self, x, b, forward)
-morphogen.homogenization.amg.Smoother.residual(self, x)
+morphogen.homogenization.amg.Smoother.relax(self, x, b, forward, threads=True)
+morphogen.homogenization.amg.Smoother.residual(self, x, threads=True)
 morphogen.homogenization.amg.Smoother.sorted(self, v)
-morphogen.homogenization.amg.Smoother.start(self, b)
-morphogen.homogenization.amg.Smoother.sweep(self, x, b, forward)
+morphogen.homogenization.amg.Smoother.start(self, b, threads=True)
+morphogen.homogenization.amg.Smoother.sweep(self, x, b, forward, threads=True)
 morphogen.homogenization.amg.Smoother.unsorted(self, v)
 morphogen.homogenization.amg.THREADED
-morphogen.homogenization.amg.dense_product(matrix, x)
-morphogen.homogenization.amg.product(matrix, x)
+morphogen.homogenization.amg.crowded()
+morphogen.homogenization.amg.dense_product(matrix, x, threads=True)
+morphogen.homogenization.amg.product(matrix, x, threads=True)
 morphogen.homogenization.apparent.Apparent(property, bc, value, energy, isotropy, response, solution)
 morphogen.homogenization.apparent.Apparent.row(self)
 morphogen.homogenization.apparent.CONTACT_OPTIONS
@@ -2095,6 +2106,7 @@ morphogen.homogenization.fe.N_ELASTIC
 morphogen.homogenization.fe.N_THERMAL
 morphogen.homogenization.fe.Reduction(t, indptr, indices)
 morphogen.homogenization.fe.Reduction.of(cls, t, indptr, indices)
+morphogen.homogenization.fe.THREADED_ELEMENTS
 morphogen.homogenization.fe.antipodal_map(mesh, centre=None)
 morphogen.homogenization.fe.assemble(mesh, nd, mat, matrices, integration='full')
 morphogen.homogenization.fe.element_colours(elements, n_nodes)
@@ -2767,6 +2779,7 @@ morphogen.homogenization.solvers.SOLVERS
 morphogen.homogenization.solvers.SolveInfo(method, n_dofs, iterations, residual, setup_s, solve_s)
 morphogen.homogenization.solvers.SolveInfo.to_dict(self)
 morphogen.homogenization.solvers.TwoLevelPreconditioner(matrix, prolongation, near_null=None, dofs=None, coarse_dofs=None, blocks=None)
+morphogen.homogenization.solvers.TwoLevelPreconditioner.apply(self, r, threads=True)
 morphogen.homogenization.solvers.TwoLevelPreconditioner.refresh(self, blocks)
 morphogen.homogenization.solvers.WORN
 morphogen.homogenization.solvers.choose_method(method, n)

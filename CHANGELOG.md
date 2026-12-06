@@ -139,6 +139,13 @@ What changed from one version of morphoGen to the next, newest first.
   impedances and the stresses transmitted across interfaces, the stress of an impact, yarns
   struck across (Smith et al.), Cunniff's figure of merit of fibres and residual velocities
   (Lambert and Jonas, Recht and Ipson).
+* The multigrid (`homogenization.amg`) chooses between the threads and the calling thread:
+  `Pace` times a loop of kernels both ways and keeps the faster, `crowded()` says whether
+  other processes keep the cores busy, and `SHARED`, `PATIENCE`, `CROWDED`, `PROBED` and
+  `fe.THREADED_ELEMENTS` set the choice. `product`, `dense_product` and the sweeps of
+  `Smoother` take `threads` (true by default), `Smoother.least` gives the smallest colour
+  relaxed on threads, and `SmoothedAggregation.apply`, `TwoLevelPreconditioner.apply` and
+  `NodeBlocks.multiply` run a cycle or a product the way given.
 
 ### Changed
 
