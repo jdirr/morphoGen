@@ -7,7 +7,9 @@ kept if it is at least 2.1 radii from the others, numpy's ``default_rng(2026)``)
 pushed apart until every pair is at least 2.25 radii apart: at each sweep, every pair
 closer than that is moved apart along the line of its centres, each sphere by half of the
 missing distance. The packing is frozen in ``src/morphogen/benchmarks/random_spheres.csv``:
-this script writes it again, identical, and says so (``--check``)::
+this script writes it again and says whether the file is that packing (``--check``: the
+same centres within :data:`TOLERANCE`, the processors rounding the sweeps differently in
+their last digits, the arm64 of macOS for one)::
 
     python benchmarks/generate_packing.py           # writes the CSV file
     python benchmarks/generate_packing.py --check   # compares it with the file
@@ -23,6 +25,9 @@ import numpy as np
 
 COUNT, FRACTION, SEED = 50, 0.3, 2026
 FIRST_GAP, GAP = 0.1, 0.25  # in radii: of the addition, of the final packing
+#: The largest difference of a coordinate between the packing and the file (a change of
+#: the packing moves its centres by far more, the rounding of a processor by 1e-16)
+TOLERANCE = 1e-10
 TARGET = (
     Path(__file__).resolve().parents[1] / "src" / "morphogen" / "benchmarks" / "random_spheres.csv"
 )
@@ -74,6 +79,19 @@ def text(centres: np.ndarray) -> str:
     return HEADER + rows
 
 
+def matches(centres: np.ndarray, written: str) -> bool:
+    """Whether ``written`` (the text of the file) is the packing ``centres``: the same
+    header, and each centre within :data:`TOLERANCE` of its own (the nearest image)."""
+    lines = written.splitlines(keepends=True)
+    header = "".join(line for line in lines if line.startswith("#"))
+    rows = [line.split(",") for line in lines if line.strip() and not line.startswith("#")]
+    frozen = np.array(rows, dtype=float)
+    if header != HEADER or frozen.shape != centres.shape:
+        return False
+    d = frozen - centres
+    return bool(np.abs(d - np.round(d)).max() <= TOLERANCE)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--check", action="store_true", help="compare with the file")
@@ -84,7 +102,7 @@ def main() -> int:
     print(f"{COUNT} spheres of radius {a:.6f}, fraction {COUNT * 4 / 3 * math.pi * a**3:.6f}, "
           f"smallest gap {(r.min() - 2 * a) / a:.4f} radii")  # fmt: skip
     if args.check:
-        same = TARGET.read_text(encoding="utf-8") == text(c)
+        same = matches(c, TARGET.read_text(encoding="utf-8"))
         print("the file is the packing" if same else "the file differs from the packing")
         return 0 if same else 1
     TARGET.write_text(text(c), encoding="utf-8")

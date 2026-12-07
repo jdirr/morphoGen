@@ -70,7 +70,7 @@ def test_the_random_packing_is_frozen():
     r = np.sqrt((d**2).sum(-1)) + np.eye(50) * 9.0
     radius = definitions.sphere_radius(0.3, 50)
     assert r.min() >= 2.25 * radius  # a quarter of the radius apart
-    # the script that made it writes it again, identical
+    # the script that made it writes it again, to the rounding of the processor
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
@@ -79,7 +79,11 @@ def test_the_random_packing_is_frozen():
     packing = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(packing)
     text = (ROOT / "src" / "morphogen" / "benchmarks" / "random_spheres.csv").read_text()
-    assert packing.text(packing.packing()) == text
+    again = packing.packing()
+    assert packing.matches(again, text) and packing.matches(c, packing.text(again))
+    moved = again.copy()
+    moved[7, 1] += 1e-6  # a change of the packing is seen
+    assert not packing.matches(moved, text)
 
 
 def test_the_octet_has_its_struts():
