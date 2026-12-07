@@ -224,6 +224,13 @@ What changed from one version of morphoGen to the next, newest first.
   CalculiX, and draws them with ParaView.
 * `io.vtk.write_vtu` writes meshes of cells of several types, and `write_pvd` and
   `read_pvd` write and read the collections of ParaView.
+* The multigrid (`homogenization.amg`) chooses between the threads and the calling thread:
+  `Pace` times a loop of kernels both ways and keeps the faster, `crowded()` says whether
+  other processes keep the cores busy, and `SHARED`, `PATIENCE`, `CROWDED`, `PROBED` and
+  `fe.THREADED_ELEMENTS` set the choice. `product`, `dense_product` and the sweeps of
+  `Smoother` take `threads` (true by default), `Smoother.least` gives the smallest colour
+  relaxed on threads, and `SmoothedAggregation.apply`, `TwoLevelPreconditioner.apply` and
+  `NodeBlocks.multiply` run a cycle or a product the way given.
 
 ### Changed
 
@@ -257,6 +264,11 @@ What changed from one version of morphoGen to the next, newest first.
   of the loads are now left out.
 * A part read from a 3MF package (`io.cad.read_cad`) no longer fails since `read_3mf`
   reads the whole package.
+* Solves by multigrid no longer run tens of times slower when other processes keep the
+  cores busy: their sweeps and products, and the loops over the elements of the finite
+  element problems, run on the calling thread while the cores are crowded or where the
+  work is too small to share (the stiffness of a cell of 2,370 unknowns: 0.19 s under
+  load for 6.9 s, of 34,000 unknowns: 2.1 s for 27 s; the same results to the bit).
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

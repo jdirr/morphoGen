@@ -640,6 +640,57 @@ thread (`settings.blas_on_one_thread`: the number of its threads is restored
 afterwards), which the small dense algebra of these loops — 6 × 6 systems, the
 Hessenberg matrices of GMRES — does not need.
 
+*A busy machine.* A parallel region — one per colour of a sweep, one per product —
+costs a few microseconds where its threads have cores to run on. Where other processes
+keep the cores busy, it waits until each of its threads has been given a core, a slice of
+the scheduler: 8 ms, against 5 µs on an idle machine, for an empty region that follows
+another. A two-level preconditioner on threads holds a hundred regions: with three busy
+processes on four cores, the stiffness of a cell of 2 370 unknowns (six solves of 39
+iterations) took 6.9 s for 0.27 s on the idle machine, and one thread alone 0.2 s. The
+threads now serve only where they pay:
+
+* the unknowns (nodes) of a colour are relaxed on threads only where they give each
+  thread 4 000 stored values (`amg.SHARED`), those of a smaller colour on the calling
+  thread: the sweep is fastest so, a sixth faster than with every colour on the threads
+  for 5 445 unknowns;
+* the cycles and the products of the Krylov iterations time themselves, on threads and
+  now and then on one thread, and take the faster way (`amg.Pace`): a way is left as soon
+  as its mean duration exceeds that of the other when last timed, and the other is tried
+  again once the current one has taken twice the time that this took, then four times,
+  and so on up to 64 — the trials of the slower way cost a 64th of the time at most;
+* the threads are not tried while the cores are crowded (`amg.crowded`): a call on them
+  would cost 40 to 200 times one on the calling thread. Two empty regions in a row, the
+  second one timed, tell: 5 µs on an idle machine, 4 to 8 ms on a busy one, from one busy
+  process on — the first one wakes the threads, and a sleeping thread is given a core at
+  once. The probe costs 0.3 ms idle, 12 ms busy, and holds for a second;
+* the loops over the elements and the nodes of a mesh of fewer than 5 000 elements — the
+  sums and the fields of each solution, the pattern of the matrix — run on the calling
+  thread (0.2 ms for the sums of 593 10-node tetrahedra, 15 ms busy on threads), and those
+  of any mesh while the cores are crowded. Their helpers hold no array expression: in a
+  kernel with parallel loops, each would be a parallel region of its own, at each point of
+  each element of a loop on the calling thread;
+* the multigrid hierarchy is built with the BLAS on one thread: the dense eigenproblem of
+  its coarsest level, 500 unknowns, took 3 s on the threads of OpenBLAS on the busy
+  machine, 69 ms on one.
+
+A small system relaxed in the order of its unknowns (`amg.gauss_seidel`) would lose: on
+one thread, the sweeps of the copy by colours are 2.3 to 2.8 times as fast. Every kernel
+gives the same result to the bit on the calling thread as on threads, and the iterations
+and the properties do not change. The stiffness tensors of periodic polycrystals of copper
+(10-node tetrahedra, two-level multigrid), on four cores, idle and with three busy
+processes (medians; before, the times under load varied widely from a run to the next:
+3.7 to 15 s for 2 370 unknowns):
+
+| unknowns | idle, before | idle, after | busy, before | busy, after |
+|---|---|---|---|---|
+| 2 370 | 0.27 s | 0.18 s | 6.9 s | 0.19 s |
+| 5 445 | 0.31 s | 0.31 s | 10 s | 0.45 s |
+| 33 999 | 1.52 s | 1.54 s | 27 s | 2.1 s |
+
+A loading path still assembles its tangents and its forces by colours on threads, one
+region per colour: eight steps of a plastic path on 5 445 unknowns take 1 s idle, 20 s
+busy before and 7.5 to 10 s after, four fifths of which in that assembly.
+
 *The assembly by colours.* The tangent of a path is assembled at each linearization:
 each element adds its matrix at the places of its nodes, and two elements with a
 common node write at the same places — one thread, as written. The elements are
