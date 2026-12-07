@@ -1,0 +1,39 @@
+# Results of the benchmark 'lattices' of morphoGen (definitions version 1):
+# Architected cells: the octet truss and the sheet gyroid. Fill in the values (null for those not computed), then check
+# the file with `morphogen benchmark check <file>` and send it (see the page
+# https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: lattices
+version: 1
+code: "morphoGen"  # the name of the code
+code_version: "1.2.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-07"  # YYYY-MM-DD
+method: "morphoGen, FFT solver: trilinear hexahedra on the voxels (Schneider, Merkert and Kabel 2017), conjugate gradients"  # the method: finite elements (which elements), FFT (which scheme)...
+notes: "the values extrapolated from the two finest images, f = f(n2) + (f(n2) - f(n1)) n1 / (n2 - n1), where the three finest values are monotone in the resolution, otherwise those of the finest image"  # anything worth knowing (optional)
+cases:
+  octet:  # The octet truss, struts of radius 0.05
+    discretization: "128^3 voxels, the finest image (its values not monotone in the resolution)"  # the mesh or the image: its size, its elements or voxels
+    time_s: 143.9  # the time of the solution, s
+    values:
+      relative_density: 0.1128387451171875  # 1: volume fraction of the solid
+      C11: 0.026733204374991586  # E_s: stiffness C_1111 (mean of C11, C22, C33)
+      C12: 0.01324891826328689  # E_s: stiffness C_1122 (mean of C12, C13, C23)
+      C44: 0.012397285040734932  # E_s: stiffness C_2323 (mean of C44, C55, C66)
+      E100: 0.017952588261368717  # E_s: Young's modulus along an edge of the cell
+      E111: 0.03016626026627222  # E_s: Young's modulus along a diagonal of the cell
+      zener_ratio: 1.838775139897659  # 1: 2 C44 / (C11 - C12)
+      mean_von_mises: 21.30313920660262  # 1: mean of the von Mises stress over the solid under a uniaxial macroscopic stress Sigma_11 (its value over Sigma_11)
+      von_mises_99: 39.048205136488875  # 1: the von Mises stress exceeded in 1 % of the volume of the solid under the uniaxial macroscopic stress Sigma_11 (over Sigma_11)
+  gyroid:  # The sheet gyroid, |phi| <= 0.3
+    discretization: "96^3 and 128^3 voxels, extrapolated to the first order in the size of a voxel; relative_density, C11, C12, C44, E100, E111, zener_ratio, mean_von_mises: the finest image"  # the mesh or the image: its size, its elements or voxels
+    time_s: 141.7  # the time of the solution, s
+    values:
+      relative_density: 0.192657470703125  # 1: volume fraction of the solid
+      C11: 0.09568167824235461  # E_s: stiffness C_1111 (mean of C11, C22, C33)
+      C12: 0.04494797375897339  # E_s: stiffness C_1122 (mean of C12, C13, C23)
+      C44: 0.02809915389178573  # E_s: stiffness C_2323 (mean of C44, C55, C66)
+      E100: 0.06694918383188303  # E_s: Young's modulus along an edge of the cell
+      E111: 0.07321208612748753  # E_s: Young's modulus along a diagonal of the cell
+      zener_ratio: 1.107711497826465  # 1: 2 C44 / (C11 - C12)
+      mean_von_mises: 8.197414324826857  # 1: mean of the von Mises stress over the solid under a uniaxial macroscopic stress Sigma_11 (its value over Sigma_11)
+      von_mises_99: 15.071336602540645  # 1: the von Mises stress exceeded in 1 % of the volume of the solid under the uniaxial macroscopic stress Sigma_11 (over Sigma_11)

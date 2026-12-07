@@ -147,10 +147,18 @@ conductivity of the simple cubic array. The series, the extrapolations and these
 checks are in `benchmarks/convergence.md` of the repository, written by
 `benchmarks/compute_references.py` from the solutions of `benchmarks/convergence.jsonl`.
 
-The uncertainties are at most half the tolerances of the checks, most of them less than
-a tenth. The largest is that of `C12` of the octet, a third of its tolerance: the meshes
-round the sharp edges where the struts meet over an element, and the stiffness converges
-at the first order in the size of the elements.
+The uncertainties are at most two fifths of the tolerances of the checks, 29 of the 46
+less than a tenth. The largest is that of `C12` of the octet, 0.37 of its tolerance: the
+meshes round the sharp edges where the struts meet over an element, and the stiffness
+converges at the first order in the size of the elements. Then come the permeabilities
+of the random packing, a fifth to a third of theirs: their three meshes give orders of
+convergence above 4, out of the asymptotic range, and the extrapolation takes the order
+2 instead, a cautious choice (a higher order would put the limit nearer the finest
+mesh). The face-centred array of the flow is solved on five meshes: its spheres are
+0.087 apart, and the two coarsest span the gaps with an element or so; its references
+are extrapolated from the three finest. The `drag` of the flows and Zener's ratio of the
+lattices are computed from the references of the quantities they are functions of, and
+their uncertainties include the distance to their own extrapolation.
 
 **OpenFOAM.** Its flows are those of v1912 of Ubuntu 24.04, on cases written as
 `--openfoam` writes them ($48^3$ and $64^3$ voxels, a cell per voxel of the pores). The build
@@ -161,16 +169,103 @@ equal: isolated on plates, the fault lies in its flows along x between walls nor
 flow along x: check the build of OpenFOAM that runs them on such a slit first, as
 `test_with_openfoam` does. Comparing codes on shared cases is also what finds such faults.
 
+**What the checks found.**
+
+* Code_Aster, on the same meshes, agrees with morphoGen's elements within $4\cdot10^{-7}$
+  (the simple cubic array) and $6\cdot10^{-5}$ (the random packing): the two
+  implementations of the same elements and periodic conditions.
+* Rayleigh's formula, with its term of the octupoles, gives the conductivity of the
+  simple cubic array within 0.014 %.
+* OpenFOAM and the lattice Boltzmann method agree on the same images within half a per
+  cent on the arrays and about one per cent on the random packing: two discretizations
+  of the flow on the same voxels.
+* The voxel methods of morphoGen meet the tolerances on the spheres and miss them where
+  thin sheets, thin struts or narrow gaps span a few voxels: its FFT solver on the
+  stiffness of the gyroid (−2.1 % at $128^3$, for 2 %) and on the relative density of the
+  octet (−1.0 %, for 0.5 %), its lattice Boltzmann method on the face-centred array
+  (−2 % at $96^3$, for 1 %). They are kept in the results, as those of any code would be:
+  the tolerances say what a converged solution reaches, not what a given resolution does.
+
 The references are those of the version 1 of the definitions. They are provisional in
 one sense: results of other codes that agree with them tighten them, and a disagreement
 is examined and published here, with the references revised if they are at fault.
 
 % references: begin
+**spheres**
+
+| case | quantity | unit | reference | uncertainty | tolerance |
+|---|---|---|---|---|---|
+| `simple_cubic` | `C11` | GPa | 8.44427 | 0.0005 | 1 % |
+| `simple_cubic` | `C12` | GPa | 3.4066 | 0.0002 | 1 % |
+| `simple_cubic` | `C44` | GPa | 1.88972 | 8e-05 | 1 % |
+| `simple_cubic` | `conductivity` | W/(m K) | 0.325474 | 9e-07 | 0.5 % |
+| `random` | `C11` | GPa | 8.00111 | 0.008 | 1 % |
+| `random` | `C22` | GPa | 7.96815 | 0.004 | 1 % |
+| `random` | `C33` | GPa | 7.91348 | 0.003 | 1 % |
+| `random` | `C44` | GPa | 2.15116 | 0.0007 | 1 % |
+| `random` | `C55` | GPa | 2.14313 | 0.002 | 1 % |
+| `random` | `C66` | GPa | 2.11786 | 0.002 | 1 % |
+| `random` | `C12` | GPa | 3.66277 | 0.004 | 1 % |
+| `random` | `C13` | GPa | 3.68723 | 0.004 | 1 % |
+| `random` | `C23` | GPa | 3.70153 | 0.004 | 1 % |
+| `random` | `bulk_modulus` | GPa | 5.1085 | 0.004 | 0.5 % |
+| `random` | `shear_modulus` | GPa | 2.13839 | 0.002 | 1 % |
+| `random` | `K11` | W/(m K) | 0.326889 | 0.0002 | 0.5 % |
+| `random` | `K22` | W/(m K) | 0.326595 | 0.0003 | 0.5 % |
+| `random` | `K33` | W/(m K) | 0.325855 | 0.0002 | 0.5 % |
+| `random` | `conductivity` | W/(m K) | 0.326439 | 0.0002 | 0.5 % |
+
+**lattices**
+
+| case | quantity | unit | reference | uncertainty | tolerance |
+|---|---|---|---|---|---|
+| `octet` | `relative_density` | 1 | 0.113984 | 6e-06 | 0.5 % |
+| `octet` | `C11` | E_s | 0.0267502 | 8e-05 | 2 % |
+| `octet` | `C12` | E_s | 0.0131771 | 0.0001 | 2 % |
+| `octet` | `C44` | E_s | 0.012439 | 5e-05 | 2 % |
+| `octet` | `E100` | E_s | 0.0180204 | 2e-05 | 2 % |
+| `octet` | `E111` | E_s | 0.030237 | 0.0001 | 2 % |
+| `octet` | `zener_ratio` | 1 | 1.83289 | 0.008 | 2 % |
+| `octet` | `mean_von_mises` | 1 | 21.1926 | 0.01 | 2 % |
+| `octet` | `von_mises_99` | 1 | 38.588 | 0.05 | 5 % |
+| `gyroid` | `relative_density` | 1 | 0.193448 | 2e-07 | 0.5 % |
+| `gyroid` | `C11` | E_s | 0.0977837 | 6e-07 | 2 % |
+| `gyroid` | `C12` | E_s | 0.0459579 | 1e-07 | 2 % |
+| `gyroid` | `C44` | E_s | 0.0286928 | 6e-07 | 2 % |
+| `gyroid` | `E100` | E_s | 0.0683958 | 9e-07 | 2 % |
+| `gyroid` | `E111` | E_s | 0.0747692 | 1e-06 | 2 % |
+| `gyroid` | `zener_ratio` | 1 | 1.10728 | 8e-06 | 2 % |
+| `gyroid` | `mean_von_mises` | 1 | 8.13786 | 0.009 | 2 % |
+| `gyroid` | `von_mises_99` | 1 | 14.7209 | 0.06 | 5 % |
+
+**flow**
+
+| case | quantity | unit | reference | uncertainty | tolerance |
+|---|---|---|---|---|---|
+| `simple_cubic` | `permeability` | 1 | 0.163976 | 6e-06 | 1 % |
+| `simple_cubic` | `drag` | 1 | 6.77606 | 0.0003 | 1 % |
+| `face_centred` | `permeability` | 1 | 0.00926613 | 2e-06 | 1 % |
+| `face_centred` | `drag` | 1 | 47.9644 | 0.01 | 1 % |
+| `random` | `K11` | 1 | 0.0684247 | 0.0004 | 2 % |
+| `random` | `K22` | 1 | 0.0666025 | 0.0004 | 2 % |
+| `random` | `K33` | 1 | 0.0667337 | 0.0003 | 2 % |
+| `random` | `permeability` | 1 | 0.0672536 | 0.0004 | 2 % |
+| `random` | `drag` | 1 | 11.0141 | 0.06 | 2 % |
 % references: end
 
 ## Results received
 
 % results: begin
+| benchmark | file | code | method | pass | fail | missing |
+|---|---|---|---|---|---|---|
+| flow | `flow/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 9 | 0 | 0 |
+| flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 7 | 2 | 0 |
+| flow | `flow/openfoam.yaml` | OpenFOAM | finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen | 2 | 7 | 0 |
+| lattices | `lattices/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 18 | 0 | 0 |
+| lattices | `lattices/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 12 | 6 | 0 |
+| spheres | `spheres/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 19 | 0 | 0 |
+| spheres | `spheres/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 19 | 0 | 0 |
+| spheres | `spheres/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 19 | 0 | 0 |
 % results: end
 
 ## From Python

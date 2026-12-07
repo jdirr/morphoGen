@@ -1,0 +1,34 @@
+# Results of the benchmark 'flow' of morphoGen (definitions version 1):
+# Stokes flow through arrays and packings of spheres. Fill in the values (null for those not computed), then check
+# the file with `morphogen benchmark check <file>` and send it (see the page
+# https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: flow
+version: 1
+code: "OpenFOAM"  # the name of the code
+code_version: "v1912 (Ubuntu 24.04)"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-07"  # YYYY-MM-DD
+method: "finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen"  # the method: finite elements (which elements), FFT (which scheme)...
+notes: "the values extrapolated from the two finest images, f = f(n2) + (f(n2) - f(n1)) n1 / (n2 - n1), where the three finest values are monotone in the resolution, otherwise those of the finest image; OpenFOAM v1912 of Ubuntu 24.04, whose function objects cannot be read (OpenFOAM's issue 2481), the flow rate the mean velocity of the cells that meanVelocityForce prints; the build v2412 of conda-forge solves wrongly the flows along x between walls normal to z (docs/benchmarks.md)"  # anything worth knowing (optional)
+cases:
+  simple_cubic:  # A simple cubic array, 20 % of spheres
+    discretization: "48^3 and 64^3 voxels, extrapolated to the first order in the size of a voxel"  # the mesh or the image: its size, its elements or voxels
+    time_s: 304.0  # the time of the solution, s
+    values:
+      permeability: 0.16416080362329685  # 1: k / a^2 (a the radius of the spheres)
+      drag: 6.765931158687833  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
+  face_centred:  # A face-centred cubic array, 50 % of spheres
+    discretization: "48^3 and 64^3 voxels, extrapolated to the first order in the size of a voxel"  # the mesh or the image: its size, its elements or voxels
+    time_s: 42.2  # the time of the solution, s
+    values:
+      permeability: 0.00887180250498485  # 1: k / a^2 (a the radius of the spheres)
+      drag: 50.08566556383541  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
+  random:  # The random packing of the benchmark spheres, 30 % of spheres
+    discretization: "48^3 and 64^3 voxels, extrapolated to the first order in the size of a voxel"  # the mesh or the image: its size, its elements or voxels
+    time_s: 180.9  # the time of the solution, s
+    values:
+      K11: 0.0646725912595677  # 1: permeability k11 / a^2
+      K22: 0.0632118427666802  # 1: permeability k22 / a^2
+      K33: 0.06246385677393139  # 1: permeability k33 / a^2
+      permeability: 0.06344943026672646  # 1: (K11 + K22 + K33) / 3
+      drag: 11.643235213102004  # 1: K = 2 / (9 c k / a^2) of the mean permeability

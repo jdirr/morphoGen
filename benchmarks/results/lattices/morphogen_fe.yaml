@@ -1,0 +1,39 @@
+# Results of the benchmark 'lattices' of morphoGen (definitions version 1):
+# Architected cells: the octet truss and the sheet gyroid. Fill in the values (null for those not computed), then check
+# the file with `morphogen benchmark check <file>` and send it (see the page
+# https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: lattices
+version: 1
+code: "morphoGen"  # the name of the code
+code_version: "1.2.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-07"  # YYYY-MM-DD
+method: "morphoGen, finite elements: periodic conforming meshes of 10-node tetrahedra, curved along the interfaces (Taylor-Hood P2-P1 for the flow)"  # the method: finite elements (which elements), FFT (which scheme)...
+notes: "the values of the finest meshes, not extrapolated"  # anything worth knowing (optional)
+cases:
+  octet:  # The octet truss, struts of radius 0.05
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.035: 415473 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 3198.2  # the time of the solution, s
+    values:
+      relative_density: 0.1139894955563067  # 1: volume fraction of the solid
+      C11: 0.02682735256097567  # E_s: stiffness C_1111 (mean of C11, C22, C33)
+      C12: 0.013274915022391748  # E_s: stiffness C_1122 (mean of C12, C13, C23)
+      C44: 0.0124876095330163  # E_s: stiffness C_2323 (mean of C44, C55, C66)
+      E100: 0.01803865401574659  # E_s: Young's modulus along an edge of the cell
+      E111: 0.030360078053270356  # E_s: Young's modulus along a diagonal of the cell
+      zener_ratio: 1.8428580832730574  # 1: 2 C44 / (C11 - C12)
+      mean_von_mises: 21.17971913725402  # 1: mean of the von Mises stress over the solid under a uniaxial macroscopic stress Sigma_11 (its value over Sigma_11)
+      von_mises_99: 38.53691595630541  # 1: the von Mises stress exceeded in 1 % of the volume of the solid under the uniaxial macroscopic stress Sigma_11 (over Sigma_11)
+  gyroid:  # The sheet gyroid, |phi| <= 0.3
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.02: 337897 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 436.2  # the time of the solution, s
+    values:
+      relative_density: 0.19344812070353318  # 1: volume fraction of the solid
+      C11: 0.09778430485106258  # E_s: stiffness C_1111 (mean of C11, C22, C33)
+      C12: 0.045957789115467745  # E_s: stiffness C_1122 (mean of C12, C13, C23)
+      C44: 0.028693426926166773  # E_s: stiffness C_2323 (mean of C44, C55, C66)
+      E100: 0.06839669371923073  # E_s: Young's modulus along an edge of the cell
+      E111: 0.07477069329063477  # E_s: Young's modulus along a diagonal of the cell
+      zener_ratio: 1.1072875156243587  # 1: 2 C44 / (C11 - C12)
+      mean_von_mises: 8.128715347913777  # 1: mean of the von Mises stress over the solid under a uniaxial macroscopic stress Sigma_11 (its value over Sigma_11)
+      von_mises_99: 14.662389184690882  # 1: the von Mises stress exceeded in 1 % of the volume of the solid under the uniaxial macroscopic stress Sigma_11 (over Sigma_11)

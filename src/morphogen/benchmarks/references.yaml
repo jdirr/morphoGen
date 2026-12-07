@@ -3,7 +3,158 @@
 # value, in the unit of the quantity). benchmarks/compute_references.py writes this file
 # from converged solutions; "sources" says how each benchmark was referenced.
 version: 1
-sources: {}
-spheres: {}
-lattices: {}
-flow: {}
+sources:
+  spheres: morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra
+    (Taylor-Hood for the flow), extrapolated from three meshes; see benchmarks/convergence.md
+  lattices: morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra
+    (Taylor-Hood for the flow), extrapolated from three meshes; see benchmarks/convergence.md
+  flow: morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra
+    (Taylor-Hood for the flow), extrapolated from three meshes; see benchmarks/convergence.md
+spheres:
+  simple_cubic:
+    C11:
+      value: 8.444267
+      uncertainty: 0.00049
+    C12:
+      value: 3.406599
+      uncertainty: 0.0002
+    C44:
+      value: 1.889721
+      uncertainty: 7.9e-05
+    conductivity:
+      value: 0.3254736
+      uncertainty: 9.1e-07
+  random:
+    C11:
+      value: 8.001107
+      uncertainty: 0.0077
+    C22:
+      value: 7.968151
+      uncertainty: 0.0044
+    C33:
+      value: 7.913484
+      uncertainty: 0.0033
+    C44:
+      value: 2.151161
+      uncertainty: 0.00071
+    C55:
+      value: 2.143126
+      uncertainty: 0.0016
+    C66:
+      value: 2.117859
+      uncertainty: 0.0017
+    C12:
+      value: 3.66277
+      uncertainty: 0.0039
+    C13:
+      value: 3.687231
+      uncertainty: 0.0045
+    C23:
+      value: 3.701533
+      uncertainty: 0.004
+    bulk_modulus:
+      value: 5.108502
+      uncertainty: 0.0035
+    shear_modulus:
+      value: 2.13839
+      uncertainty: 0.0015
+    K11:
+      value: 0.3268894
+      uncertainty: 0.00016
+    K22:
+      value: 0.3265946
+      uncertainty: 0.00026
+    K33:
+      value: 0.3258552
+      uncertainty: 0.00017
+    conductivity:
+      value: 0.3264386
+      uncertainty: 0.00019
+lattices:
+  octet:
+    relative_density:
+      value: 0.1139835
+      uncertainty: 6.0e-06
+    C11:
+      value: 0.02675015
+      uncertainty: 7.7e-05
+    C12:
+      value: 0.0131771
+      uncertainty: 9.8e-05
+    C44:
+      value: 0.01243897
+      uncertainty: 4.9e-05
+    E100:
+      value: 0.01802041
+      uncertainty: 1.8e-05
+    E111:
+      value: 0.030237
+      uncertainty: 0.00012
+    zener_ratio:
+      value: 1.832892
+      uncertainty: 0.0083
+    mean_von_mises:
+      value: 21.19256
+      uncertainty: 0.013
+    von_mises_99:
+      value: 38.58801
+      uncertainty: 0.051
+  gyroid:
+    relative_density:
+      value: 0.1934481
+      uncertainty: 1.9e-07
+    C11:
+      value: 0.09778369
+      uncertainty: 6.1e-07
+    C12:
+      value: 0.04595793
+      uncertainty: 1.4e-07
+    C44:
+      value: 0.0286928
+      uncertainty: 6.3e-07
+    E100:
+      value: 0.0683958
+      uncertainty: 8.9e-07
+    E111:
+      value: 0.07476925
+      uncertainty: 1.4e-06
+    zener_ratio:
+      value: 1.107279
+      uncertainty: 8.3e-06
+    mean_von_mises:
+      value: 8.137861
+      uncertainty: 0.0091
+    von_mises_99:
+      value: 14.72094
+      uncertainty: 0.059
+flow:
+  simple_cubic:
+    permeability:
+      value: 0.1639761
+      uncertainty: 6.3e-06
+    drag:
+      value: 6.776055
+      uncertainty: 0.00026
+  face_centred:
+    permeability:
+      value: 0.009266131
+      uncertainty: 1.9e-06
+    drag:
+      value: 47.9644
+      uncertainty: 0.0098
+  random:
+    K11:
+      value: 0.06842465
+      uncertainty: 0.00038
+    K22:
+      value: 0.06660254
+      uncertainty: 0.0004
+    K33:
+      value: 0.06673369
+      uncertainty: 0.00029
+    permeability:
+      value: 0.06725363
+      uncertainty: 0.00036
+    drag:
+      value: 11.01414
+      uncertainty: 0.057

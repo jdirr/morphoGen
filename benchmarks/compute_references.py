@@ -279,6 +279,22 @@ def rayleigh(fraction: float, inclusion: float, matrix: float) -> float:
     return matrix * (1 + 3 * fraction / (1 / b - fraction - 1.305 * b3 * fraction ** (10 / 3)))
 
 
+def derive(name: str, case: str, quantity: str, refs: dict) -> float | None:
+    """The reference of a quantity that is a function of others, from their references
+    (written before it): the drag ``2 / (9 c k)`` of the permeability ``k`` (``c`` the
+    fraction of the spheres), Zener's ratio ``2 C44 / (C11 - C12)``; or None. Its
+    extrapolation, a nonlinear function of theirs, would differ from it by a little."""
+    from morphogen.benchmarks.definitions import FLOW_FRACTIONS, SPHERES_FRACTION
+
+    if name == "flow" and quantity == "drag" and "permeability" in refs:
+        c = SPHERES_FRACTION if case == "random" else FLOW_FRACTIONS[case]
+        return 2.0 / (9.0 * c * refs["permeability"]["value"])
+    if quantity == "zener_ratio" and all(n in refs for n in ("C11", "C12", "C44")):
+        c11, c12, c44 = (refs[n]["value"] for n in ("C11", "C12", "C44"))
+        return 2.0 * c44 / (c11 - c12)
+    return None
+
+
 def write() -> None:
     import morphogen
     from morphogen.benchmarks import benchmarks, write_results
@@ -296,7 +312,7 @@ def write() -> None:
         refs[bench.name] = {}
         refs["sources"][bench.name] = (
             "morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra "
-            "(Taylor-Hood for the flow), extrapolated from three meshes; see "
+            "(Taylor-Hood for the flow), extrapolated from their three finest meshes; see "
             "benchmarks/convergence.md"
         )
         for case in bench.cases:
@@ -318,11 +334,16 @@ def write() -> None:
                 if any(v is None for v in values):
                     continue
                 f0, u, p = extrapolate(sizes(fe), values)
+                derived = derive(bench.name, case.name, q.name, refs[bench.name][case.name])
+                if derived is not None:  # from the references it is a function of
+                    u = max(u, abs(derived - f0))
+                    f0 = derived
                 refs[bench.name][case.name][q.name] = {
                     "value": float(f"{f0:.7g}"),
                     "uncertainty": float(f"{u:.2g}"),
                 }
-                cells = [f"{v:.6g}" for v in values] + [f"{f0:.6g} ± {u:.1g}", f"{p:.2f}"]
+                mark = " (derived)" if derived is not None else ""
+                cells = [f"{v:.6g}" for v in values] + [f"{f0:.6g} ± {u:.1g}{mark}", f"{p:.2f}"]
                 vvalues = [r["values"].get(q.name) for r in vox]
                 cells += ["-" if v is None else f"{v:.6g}" for v in vvalues]
                 if len(vox) >= 2:
@@ -366,6 +387,22 @@ def write() -> None:
                     f"{n} {100 * (v - refs[bench.name][case.name][n]['value']) / abs(refs[bench.name][case.name][n]['value']):+.3f} %"  # noqa: E501
                     for n, v in vals.items() if n in refs[bench.name][case.name])  # fmt: skip
                 report += [f"{code} ({text}): {line}.", ""]
+                if code == "code_aster":
+                    # the two implementations of the same elements on the same mesh
+                    same = [r for r in fe if r["resolution"] == rows[-1]["resolution"]]
+                    if same:
+                        mine = same[0]["values"]
+                        dev = {
+                            n: (v - mine[n]) / abs(mine[n])
+                            for n, v in rows[-1]["values"].items()
+                            if n in mine
+                        }
+                        worst = max(dev, key=lambda n: abs(dev[n]))
+                        report += [
+                            "code_aster against morphoGen's elements on the same mesh: within "
+                            f"{abs(dev[worst]):.1e} relative ({worst}).",
+                            "",
+                        ]
                 if code == "openfoam":
                     # the two discretizations of the same images: finite volumes and LBM
                     same = []
@@ -431,9 +468,13 @@ def write() -> None:
                 doc.update(code="OpenFOAM", code_version="v1912 (Ubuntu 24.04)",
                            method="finite volumes (simpleFoam), a hexahedral cell per voxel "
                                   "of the pores, periodic, driven by meanVelocityForce; cases "
-                                  "written and run by morphoGen (the function objects of this "
-                                  "build cannot be read: the flow rate from the log of the "
-                                  "source)")  # fmt: skip
+                                  "written and run by morphoGen")  # fmt: skip
+                doc["notes"] += (
+                    "; OpenFOAM v1912 of Ubuntu 24.04, whose function objects cannot be read "
+                    "(OpenFOAM's issue 2481), the flow rate the mean velocity of the cells that "
+                    "meanVelocityForce prints; the build v2412 of conda-forge solves wrongly the "
+                    "flows along x between walls normal to z (docs/benchmarks.md)"
+                )
             label = {"fe": "morphogen_fe", "fft": "morphogen_fft", "lbm": "morphogen_lbm",
                      "code_aster": "code_aster", "openfoam": "openfoam"}[method]  # fmt: skip
             write_results(HERE / "results" / bench.name / f"{label}.yaml", doc)

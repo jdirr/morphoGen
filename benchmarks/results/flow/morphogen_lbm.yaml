@@ -1,0 +1,34 @@
+# Results of the benchmark 'flow' of morphoGen (definitions version 1):
+# Stokes flow through arrays and packings of spheres. Fill in the values (null for those not computed), then check
+# the file with `morphogen benchmark check <file>` and send it (see the page
+# https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: flow
+version: 1
+code: "morphoGen"  # the name of the code
+code_version: "1.2.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-07"  # YYYY-MM-DD
+method: "morphoGen, lattice Boltzmann method: two relaxation times on the voxels (D3Q19), bounce-back walls"  # the method: finite elements (which elements), FFT (which scheme)...
+notes: "the values extrapolated from the two finest images, f = f(n2) + (f(n2) - f(n1)) n1 / (n2 - n1), where the three finest values are monotone in the resolution, otherwise those of the finest image"  # anything worth knowing (optional)
+cases:
+  simple_cubic:  # A simple cubic array, 20 % of spheres
+    discretization: "64^3 and 96^3 voxels, extrapolated to the first order in the size of a voxel"  # the mesh or the image: its size, its elements or voxels
+    time_s: 235.8  # the time of the solution, s
+    values:
+      permeability: 0.16350744129074293  # 1: k / a^2 (a the radius of the spheres)
+      drag: 6.794305356576661  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
+  face_centred:  # A face-centred cubic array, 50 % of spheres
+    discretization: "96^3 voxels, the finest image (its values not monotone in the resolution)"  # the mesh or the image: its size, its elements or voxels
+    time_s: 32.1  # the time of the solution, s
+    values:
+      permeability: 0.009085535618165108  # 1: k / a^2 (a the radius of the spheres)
+      drag: 48.91780332200198  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
+  random:  # The random packing of the benchmark spheres, 30 % of spheres
+    discretization: "96^3 and 128^3 voxels, extrapolated to the first order in the size of a voxel; K11, K22, permeability, drag: the finest image"  # the mesh or the image: its size, its elements or voxels
+    time_s: 519.5  # the time of the solution, s
+    values:
+      K11: 0.06710109363501872  # 1: permeability k11 / a^2
+      K22: 0.06533545343832571  # 1: permeability k22 / a^2
+      K33: 0.06591020356239444  # 1: permeability k33 / a^2
+      permeability: 0.0659461540101484  # 1: (K11 + K22 + K33) / 3
+      drag: 11.232508580056827  # 1: K = 2 / (9 c k / a^2) of the mean permeability

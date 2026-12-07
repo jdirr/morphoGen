@@ -1,0 +1,40 @@
+# Results of the benchmark 'spheres' of morphoGen (definitions version 1):
+# Spheres in a matrix: stiffness and conductivity. Fill in the values (null for those not computed), then check
+# the file with `morphogen benchmark check <file>` and send it (see the page
+# https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: spheres
+version: 1
+code: "morphoGen"  # the name of the code
+code_version: "1.2.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-07"  # YYYY-MM-DD
+method: "morphoGen, finite elements: periodic conforming meshes of 10-node tetrahedra, curved along the interfaces (Taylor-Hood P2-P1 for the flow)"  # the method: finite elements (which elements), FFT (which scheme)...
+notes: "the values of the finest meshes, not extrapolated"  # anything worth knowing (optional)
+cases:
+  simple_cubic:  # One sphere at the centre of the cell (a simple cubic array)
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.05: 135152 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 52.5  # the time of the solution, s
+    values:
+      C11: 8.444754112033445  # GPa: stiffness C_1111 (mean of C11, C22, C33)
+      C12: 3.406394569549199  # GPa: stiffness C_1122 (mean of C12, C13, C23)
+      C44: 1.8898002755453656  # GPa: stiffness C_2323 (mean of C44, C55, C66)
+      conductivity: 0.3254745498895077  # W/(m K): conductivity K11 (mean of K11, K22, K33)
+  random:  # 50 spheres at random, at least a quarter of their radius apart
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.07: 247845 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 430.3  # the time of the solution, s
+    values:
+      C11: 7.993358641636664  # GPa: stiffness C11 (Voigt notation)
+      C22: 7.963711713313509  # GPa: stiffness C22 (Voigt notation)
+      C33: 7.910171362932939  # GPa: stiffness C33 (Voigt notation)
+      C44: 2.150447954624677  # GPa: stiffness C44 (Voigt notation)
+      C55: 2.1415465297387457  # GPa: stiffness C55 (Voigt notation)
+      C66: 2.1161840575168336  # GPa: stiffness C66 (Voigt notation)
+      C12: 3.658877424473607  # GPa: stiffness C12 (Voigt notation)
+      C13: 3.682682080141825  # GPa: stiffness C13 (Voigt notation)
+      C23: 3.6975486118237795  # GPa: stiffness C23 (Voigt notation)
+      bulk_modulus: 5.105050883417949  # GPa: (C11 + C22 + C33 + 2 (C12 + C13 + C23)) / 9
+      shear_modulus: 2.1368446151389775  # GPa: (C11 + C22 + C33 - C12 - C13 - C23 + 3 (C44 + C55 + C66)) / 15
+      K11: 0.3267324117371237  # W/(m K): conductivity K11
+      K22: 0.3263363479877861  # W/(m K): conductivity K22
+      K33: 0.3256807435802575  # W/(m K): conductivity K33
+      conductivity: 0.3262498344350558  # W/(m K): (K11 + K22 + K33) / 3
