@@ -1,0 +1,334 @@
+# Benchmarks shared with other codes
+
+Three benchmarks compare the codes that compute the apparent properties of periodic
+cells: the stiffness and the conduction of a composite, the stiffness and the stresses
+of two architected cells, the permeability of arrays and packings of spheres. They are
+open to every code, free or not, by finite elements, FFT, boundary elements, lattice
+Boltzmann or any other method: each case is given by its **exact geometry** (centres and
+radii, struts, an implicit function), which every code discretizes its own way; the
+quantities to report have their definitions, units and tolerances; the references
+have their uncertainties; a results file holds the values, a command checks it, and the
+files received are kept in the repository and summed up on this page.
+
+:::{container} strip
+![a simple cubic array of spheres](_static/benchmarks/spheres_simple_cubic.png)
+![a random packing of 50 spheres](_static/benchmarks/spheres_random.png)
+![the octet truss](_static/benchmarks/lattices_octet.png)
+![the sheet gyroid](_static/benchmarks/lattices_gyroid.png)
+![a face-centred cubic array of spheres](_static/benchmarks/flow_face_centred.png)
+:::
+
+*The cells of the benchmarks: a simple cubic array and a random packing of spheres
+(benchmark `spheres`), the octet truss and the sheet gyroid (`lattices`), the
+face-centred cubic array of the flow (`flow`).*
+
+## Taking part
+
+```bash
+pip install morphogen
+morphogen benchmark list                         # the benchmarks, their cases, their quantities
+morphogen benchmark show spheres                 # the protocol of one of them
+morphogen benchmark inputs spheres -o spheres/ --voxels 64 128 --mesh-size 0.05
+# ... solve the cases with your code, fill in spheres/results_template.yaml ...
+morphogen benchmark check spheres/results_template.yaml    # your values against the references
+```
+
+`inputs` writes in a directory the definitions of the benchmark (`spheres.json`: the
+geometry, the materials and the quantities), its protocol (`README.md`), the results
+file to fill in (`results_template.yaml`, each quantity commented with its unit and its
+definition), the shapes of its cases (`*_spheres.csv`, `octet_struts.csv`) and, on
+demand, images of voxels (`--voxels`: `.vti`, `.npy`, `.raw`) and periodic conforming
+meshes of 10-node tetrahedra (`--mesh-size`: Gmsh's `.msh`, Abaqus' and CalculiX's
+`.inp`, `.vtu`, with the pairs of the facing nodes of opposite faces), the studies of
+Code_Aster of these meshes (`--code-aster`) and the cases of OpenFOAM of the flows
+(`--openfoam`). They are a convenience: a code may as well build its own discretization
+from the exact geometry, which is the definition.
+
+`check` prints, for each quantity, the value, the reference, its uncertainty, the
+deviation and the verdict: **pass** within the tolerance, **fail** beyond it (the exit
+status is then 1), **missing** for a quantity left `null`. A partial results file is
+welcome: a code that computes only the stiffness, or only one case, reports that.
+
+To send results: a pull request that adds the file to `benchmarks/results/<benchmark>/`
+of the [repository](https://github.com/jdirr/morphoGen), named after the code (and the
+method, when a code sends several), or an issue that holds it. Say in `method` how the
+cases were discretized and solved, in `discretization` the size of the meshes or images,
+and in `notes` anything a reader needs to reproduce the values (an extrapolation, a
+solver tolerance). The files received are checked by the tests of morphoGen and listed
+[below](#results-received).
+
+## The benchmarks
+
+### Spheres in a matrix
+
+Glass spheres in an epoxy (Young's moduli 70 and 3 GPa, Poisson's ratios 0.2 and 0.35,
+conductivities 1 and 0.2 W/(m K)), 30 % of the volume: the apparent stiffness and
+conductivity of the periodic cell, under periodic conditions.
+
+* `simple_cubic`: one sphere at the centre of the unit cube, of radius
+  $(0.9/4\pi)^{1/3} \approx 0.4153$: `C11`, `C12`, `C44` (the means of the three
+  equivalent components of the cubic tensor) and `conductivity`;
+* `random`: 50 spheres of radius $(0.9/200\pi)^{1/3} \approx 0.1127$, at least a quarter
+  of their radius apart, their centres in the file `random_spheres.csv` of the package
+  (written by `benchmarks/generate_packing.py`): the nine components `C11` ... `C23`,
+  `bulk_modulus` and `shear_modulus` (Voigt's projections of the tensor on the isotropic
+  ones), `K11`, `K22`, `K33` and `conductivity` (their mean).
+
+The simple cubic array checks the treatment of a curved interface of a high contrast
+(23 in stiffness); its conductivity obeys Rayleigh's formula, an independent check of
+its reference. The random packing adds the anisotropy of a small volume of a random
+medium, and gaps between spheres as narrow as a quarter of their radius.
+
+### Architected cells
+
+A solid of Young's modulus $E_s = 1$ and Poisson's ratio 0.3, the void without
+stiffness: the apparent stiffness of the periodic cell (in units of $E_s$, the stresses
+averaged over the whole cell, voids included), its anisotropy, and the statistics of
+the stresses in the solid.
+
+* `octet`: the octet truss, the union of the capsules of radius 0.05 around its 36
+  struts (cylinders closed by balls at the 14 nodes: the corners and the centres of the
+  faces of the cube), of relative density about 0.114;
+* `gyroid`: the sheet gyroid $|\sin X \cos Y + \sin Y \cos Z + \sin Z \cos X| \le 0.3$,
+  $X = 2\pi x$ (and $Y$, $Z$), of relative density about 0.2.
+
+Quantities: `relative_density`, `C11`, `C12`, `C44`, `E100` and `E111` (the Young's
+moduli along an edge and along a diagonal of the cell), `zener_ratio`
+$2C_{44}/(C_{11}-C_{12})$, and, under the uniaxial macroscopic stress $\Sigma_{11}$
+(the other mean stresses zero), the mean of the von Mises stress over the volume of the
+solid, `mean_von_mises`, and the value it exceeds in 1 % of that volume, `von_mises_99`,
+both over $\Sigma_{11}$. Thin struts and sheets test the resolution of a code; the
+largest stress is not asked: the edges where the struts of the octet meet make it
+infinite, and it converges slowly where it is finite.
+
+### Flow through spheres
+
+The creeping flow of a Newtonian fluid around fixed spheres, without slip on their
+surface, driven through the periodic cell by a uniform body force (the mean pressure
+gradient): the permeability $k$ of Darcy's law $\langle v \rangle = -(k/\mu) \nabla p$,
+$\langle v \rangle$ the mean velocity over the whole cell.
+
+* `simple_cubic`: a simple cubic array, 20 % of spheres (radius $(0.6/4\pi)^{1/3}$);
+* `face_centred`: a face-centred cubic array, 50 % of spheres (four per cell, radius
+  $(1.5/16\pi)^{1/3}$);
+* `random`: the random packing of the benchmark `spheres`.
+
+Quantities: `permeability` $k/a^2$ ($a$ the radius of the spheres; for the random
+packing, the mean of `K11`, `K22`, `K33`) and `drag` $K = 2/(9 c\, k/a^2)$, the drag of
+a sphere over that of an isolated sphere at the same mean velocity, Stokes' $6\pi\mu a
+\langle v \rangle$, $c$ the fraction of spheres. The arrays are the classic cases of
+Zick and Homsy (1982) and of Sangani and Acrivos (1982).
+
+## Conventions
+
+| | |
+|---|---|
+| stiffness | Voigt's notation, the components 11, 22, 33, 23, 31, 12 and the shear strains doubled ($\gamma = 2\varepsilon$): `C44` is the shear modulus of the plane 23 |
+| cubic cells | `C11` is the mean of $C_{11}$, $C_{22}$, $C_{33}$, `C12` that of $C_{12}$, $C_{13}$, $C_{23}$, `C44` that of $C_{44}$, $C_{55}$, $C_{66}$ (the random packing reports each component) |
+| `bulk_modulus`, `shear_modulus` | $(C_{11}+C_{22}+C_{33}+2(C_{12}+C_{13}+C_{23}))/9$ and $(C_{11}+C_{22}+C_{33}-C_{12}-C_{13}-C_{23}+3(C_{44}+C_{55}+C_{66}))/15$ |
+| `E100`, `E111` | $1/S_{nnnn}$ for the edges and the diagonals of the cube, averaged over the three edges and the four diagonals, $S = C^{-1}$ |
+| stresses of the solid | volume-weighted: the mean, and the 99th percentile of the distribution by volume, of the von Mises stress over the solid; computed from the values at the points, elements or voxels of the code, as it can |
+| units | GPa, W/(m K); the lattices in units of $E_s$; the flow without dimension |
+
+## The references
+
+The references are morphoGen's finite elements: periodic conforming meshes of 10-node
+tetrahedra, curved along the interfaces (Taylor and Hood's elements for the flow),
+solved on three meshes of decreasing size $h$ and extrapolated to $h = 0$, the order of
+convergence estimated from the three; the uncertainty of a reference is the size of the
+extrapolation, the distance from the finest mesh. They are checked against morphoGen's
+FFT solver and lattice Boltzmann method on voxels (extrapolated to the first order from
+their two finest images where the three finest values are monotone, otherwise those of
+the finest image: the fraction of thin struts and sheets on voxels oscillates with the
+resolution), against Code_Aster run on the same meshes (another implementation of the
+same elements and periodic conditions), against OpenFOAM on voxels (finite volumes,
+another discretization of the flow), against Rayleigh's formula for the conductivity
+of the simple cubic array, and against the drag of cubic arrays and random packings in
+the literature (Zick and Homsy, Sangani and Acrivos, van der Hoef et al.). The series,
+the extrapolations and these checks are in `benchmarks/convergence.md` of the
+repository, written by `benchmarks/compute_references.py` from the solutions of
+`benchmarks/convergence.jsonl`.
+
+The uncertainties are at most two fifths of the tolerances of the checks, 33 of the 46
+less than a tenth. The largest is that of `C12` of the octet, 0.37 of its tolerance: the
+meshes round the sharp edges where the struts meet over an element, and the stiffness
+converges at the first order in the size of the elements. Two cases of the flow need
+more meshes. The face-centred array is solved on five: its spheres are 0.087 apart, and
+the two coarsest span the gaps with an element or so. The random packing is solved on
+four: its three coarsest gave orders of convergence above 4, out of the asymptotic
+range, and with the fourth (0.07) the three finest give orders of 2.6 to 3.1. The
+references of both are extrapolated from their three finest meshes. The `drag` of the
+flows and Zener's ratio of the lattices are computed from the references of the
+quantities they are functions of, and their uncertainties include the distance to
+their own extrapolation.
+
+**OpenFOAM.** Its flows are those of v1912 of Ubuntu 24.04, on cases written as
+`--openfoam` writes them ($48^3$, $64^3$ and $96^3$ voxels, a cell per voxel of the pores). The build
+of v2412 of conda-forge first tried gave, for the simple cubic array on $32^3$ voxels,
+pressure gradients along x, y and z 19 % apart, where the cubic symmetry makes them
+equal: isolated on plates, the fault lies in its flows along x between walls normal to z
+(the [installation guide](installation.md); the theory, §111). The cases of `--openfoam`
+flow along x: check the build of OpenFOAM that runs them on such a slit first, as
+`test_with_openfoam` does. Comparing codes on shared cases is also what finds such faults.
+
+**What the checks found.**
+
+* Code_Aster, on the same meshes, agrees with morphoGen's elements within $4\cdot10^{-7}$
+  (the simple cubic array), $3\cdot10^{-6}$ (the octet), $9\cdot10^{-7}$ (the gyroid, on
+  the second of its meshes: the finest, of 1.6 million equations, asks Code_Aster's
+  direct solver for 12 GB out of core) and $6\cdot10^{-5}$ (the random packing): the two
+  implementations of the same elements and periodic conditions.
+* Rayleigh's formula, with its term of the octupoles, gives the conductivity of the
+  simple cubic array within 0.014 %.
+* The drag of the cubic arrays in the literature, at fractions on either side of those
+  of the benchmark, is found by morphoGen's elements, on meshes as those of the
+  references and extrapolated alike, within the digits of the sources. The simple cubic
+  arrays, on either side of 20 %: Zick and Homsy's (1982,
+  [doi:10.1017/S0022112082000627](https://doi.org/10.1017/S0022112082000627)) 4.292 and
+  7.442 at 12.5 and 21.6 % of spheres within 0.008 %, and Sangani and Acrivos's (1982)
+  at 11, 18, 27 and 38 % within 0.044 %, as Table 1 of Bogner, Mohanty and Rüde
+  ([arXiv:1401.2025](https://arxiv.org/abs/1401.2025)) gives it (their lattice Boltzmann
+  drags and their deviations from it, to three digits). The face-centred cubic arrays,
+  on either side of 50 %: Zick and Homsy's 7.758, 16.6, 33.5 and 57.4 at 21.6, 34.3, 45
+  and 52.36 % (their Table 2), within 0.015, 0.24, 0.04 and 0.07 %: within the
+  uncertainties of both at 21.6 % (7.758 ± 0.001 by their Table 1, 7.757 ± 0.002 here),
+  within the rounding of their third digit beyond. The values of this check are in
+  `benchmarks/convergence.md` (`compute_references.py literature`).
+* The random packing against the lattice Boltzmann simulations of van der Hoef, Beetstra
+  and Kuipers (2005,
+  [doi:10.1017/S0022112004003295](https://doi.org/10.1017/S0022112004003295)): at 30 %,
+  their Table 1 gives $F = (1 - c)K$ = 7.22 ± 0.06 (their drag leaves out the share of
+  the mean pressure gradient), the mean of 10 to 30 flows through packings of 54 spheres
+  of the hard-sphere fluid. The benchmark's packing is not one of those: its spheres are
+  kept a quarter of their radius apart, and its drag, $K$ = 10.994 ($F$ = 7.696), is
+  6.6 % above theirs. Eight packings of the hard-sphere fluid in the same box, with the
+  same 50 spheres (grown by the Lubachevsky–Stillinger algorithm), solved by morphoGen's
+  lattice Boltzmann method on $64^3$ voxels as the benchmark's packing, have a drag
+  0.928 times its own (0.917 for two of them on $64^3$ voxels as on $96^3$): scaled to
+  the reference, $F$ = 7.144 ± 0.03, 1.05 % below van der Hoef et al.'s 7.22 ± 0.06, and
+  1.8 % above their fit (7.015). Grown with the benchmark's gap, the same packings have
+  a drag 13 % higher: the near contacts of the hard-sphere fluid (52 pairs of spheres
+  less than a quarter of a radius apart in each packing), which the benchmark's gap
+  removes for its meshes, lower the drag of a random packing by 7 to 12 %. The values of
+  this check are in `benchmarks/convergence.md` too.
+* OpenFOAM and the lattice Boltzmann method agree on the same images within half a per
+  cent on the arrays and about one per cent on the random packing: two discretizations
+  of the flow on the same voxels.
+* The voxel methods meet the tolerances on the spheres and miss them where thin sheets,
+  thin struts or narrow gaps span a few voxels: the FFT solver of morphoGen on the
+  stiffness of the gyroid (−2.1 % at $128^3$, for 2 %) and on the relative density of the
+  octet (−1.0 %, for 0.5 %); on the face-centred array, whose spheres are 0.087 apart,
+  the lattice Boltzmann method of morphoGen and OpenFOAM alike (−1.9 % at $96^3$, for
+  1 %). Their values there go down from $48^3$ to $64^3$, then up: not monotone, the
+  finest image stands, but extrapolated from $64^3$ and $96^3$ they would come within
+  0.5 % (OpenFOAM) and 0.6 % (lattice Boltzmann) of the reference.
+* The random packing needs finer images: its spheres span 11 voxels in radius at
+  $96^3$ (those of the simple cubic array 35), and its narrowest gaps, a quarter of
+  their radius, 2.7 voxels. From $64^3$ to $128^3$ both voxel methods are 1.4 to 2.5 %
+  low, and their series have not turned: OpenFOAM's goes down from $48^3$ to $96^3$,
+  and its extrapolation from $64^3$ and $96^3$ (−2.6 %) misses the tolerance of 2 %. On
+  $192^3$ the lattice Boltzmann method is 1.5 % low; its values rise from $96^3$ on, and
+  extrapolated from $128^3$ and $192^3$ they come within 0.34 % of the references, an
+  independent confirmation of them.
+
+These results are kept, as those of any code would be: the tolerances say what a
+converged solution reaches, not what a given resolution does.
+
+The references are those of the version 1 of the definitions. They are provisional in
+one sense: results of other codes that agree with them tighten them, and a disagreement
+is examined and published here, with the references revised if they are at fault.
+
+% references: begin
+**spheres**
+
+| case | quantity | unit | reference | uncertainty | tolerance |
+|---|---|---|---|---|---|
+| `simple_cubic` | `C11` | GPa | 8.44427 | 0.0005 | 1 % |
+| `simple_cubic` | `C12` | GPa | 3.4066 | 0.0002 | 1 % |
+| `simple_cubic` | `C44` | GPa | 1.88972 | 8e-05 | 1 % |
+| `simple_cubic` | `conductivity` | W/(m K) | 0.325474 | 9e-07 | 0.5 % |
+| `random` | `C11` | GPa | 8.00111 | 0.008 | 1 % |
+| `random` | `C22` | GPa | 7.96815 | 0.004 | 1 % |
+| `random` | `C33` | GPa | 7.91348 | 0.003 | 1 % |
+| `random` | `C44` | GPa | 2.15116 | 0.0007 | 1 % |
+| `random` | `C55` | GPa | 2.14313 | 0.002 | 1 % |
+| `random` | `C66` | GPa | 2.11786 | 0.002 | 1 % |
+| `random` | `C12` | GPa | 3.66277 | 0.004 | 1 % |
+| `random` | `C13` | GPa | 3.68723 | 0.004 | 1 % |
+| `random` | `C23` | GPa | 3.70153 | 0.004 | 1 % |
+| `random` | `bulk_modulus` | GPa | 5.1085 | 0.004 | 0.5 % |
+| `random` | `shear_modulus` | GPa | 2.13839 | 0.002 | 1 % |
+| `random` | `K11` | W/(m K) | 0.326889 | 0.0002 | 0.5 % |
+| `random` | `K22` | W/(m K) | 0.326595 | 0.0003 | 0.5 % |
+| `random` | `K33` | W/(m K) | 0.325855 | 0.0002 | 0.5 % |
+| `random` | `conductivity` | W/(m K) | 0.326439 | 0.0002 | 0.5 % |
+
+**lattices**
+
+| case | quantity | unit | reference | uncertainty | tolerance |
+|---|---|---|---|---|---|
+| `octet` | `relative_density` | 1 | 0.113984 | 6e-06 | 0.5 % |
+| `octet` | `C11` | E_s | 0.0267502 | 8e-05 | 2 % |
+| `octet` | `C12` | E_s | 0.0131771 | 0.0001 | 2 % |
+| `octet` | `C44` | E_s | 0.012439 | 5e-05 | 2 % |
+| `octet` | `E100` | E_s | 0.0180204 | 2e-05 | 2 % |
+| `octet` | `E111` | E_s | 0.030237 | 0.0001 | 2 % |
+| `octet` | `zener_ratio` | 1 | 1.83289 | 0.008 | 2 % |
+| `octet` | `mean_von_mises` | 1 | 21.1926 | 0.01 | 2 % |
+| `octet` | `von_mises_99` | 1 | 38.588 | 0.05 | 5 % |
+| `gyroid` | `relative_density` | 1 | 0.193448 | 2e-07 | 0.5 % |
+| `gyroid` | `C11` | E_s | 0.0977837 | 6e-07 | 2 % |
+| `gyroid` | `C12` | E_s | 0.0459579 | 1e-07 | 2 % |
+| `gyroid` | `C44` | E_s | 0.0286928 | 6e-07 | 2 % |
+| `gyroid` | `E100` | E_s | 0.0683958 | 9e-07 | 2 % |
+| `gyroid` | `E111` | E_s | 0.0747692 | 1e-06 | 2 % |
+| `gyroid` | `zener_ratio` | 1 | 1.10728 | 8e-06 | 2 % |
+| `gyroid` | `mean_von_mises` | 1 | 8.13786 | 0.009 | 2 % |
+| `gyroid` | `von_mises_99` | 1 | 14.7209 | 0.06 | 5 % |
+
+**flow**
+
+| case | quantity | unit | reference | uncertainty | tolerance |
+|---|---|---|---|---|---|
+| `simple_cubic` | `permeability` | 1 | 0.163976 | 6e-06 | 1 % |
+| `simple_cubic` | `drag` | 1 | 6.77606 | 0.0003 | 1 % |
+| `face_centred` | `permeability` | 1 | 0.00926613 | 2e-06 | 1 % |
+| `face_centred` | `drag` | 1 | 47.9644 | 0.01 | 1 % |
+| `random` | `K11` | 1 | 0.0685348 | 0.0001 | 2 % |
+| `random` | `K22` | 1 | 0.0667426 | 0.0001 | 2 % |
+| `random` | `K33` | 1 | 0.0668557 | 8e-05 | 2 % |
+| `random` | `permeability` | 1 | 0.0673785 | 0.0001 | 2 % |
+| `random` | `drag` | 1 | 10.9937 | 0.02 | 2 % |
+% references: end
+
+## Results received
+
+% results: begin
+| benchmark | file | code | method | pass | fail | missing |
+|---|---|---|---|---|---|---|
+| flow | `flow/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 9 | 0 | 0 |
+| flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 7 | 2 | 0 |
+| flow | `flow/openfoam.yaml` | OpenFOAM | finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen | 2 | 7 | 0 |
+| lattices | `lattices/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 14 | 0 | 4 |
+| lattices | `lattices/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 18 | 0 | 0 |
+| lattices | `lattices/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 12 | 6 | 0 |
+| spheres | `spheres/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 19 | 0 | 0 |
+| spheres | `spheres/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 19 | 0 | 0 |
+| spheres | `spheres/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 19 | 0 | 0 |
+% results: end
+
+## From Python
+
+```python
+from morphogen import benchmarks as bm
+
+print(bm.protocol("flow"))  # the protocol, as `morphogen benchmark show flow`
+doc = bm.document("flow", cases=["simple_cubic"], method="lbm", quick=True)  # a few seconds
+print(bm.format_rows(bm.check(doc)))  # coarse voxels: some per cent from the references
+bm.write_results("flow_lbm.yaml", doc)  # a results file, commented with the units
+```
+
+`bm.solve(name, case, method=..., resolution=...)` solves one case with morphoGen
+(`"fe"`, `"fft"` or `"lbm"`), `bm.write_inputs` writes the inputs of other codes,
+`bm.read_results`, `bm.check` and `bm.compare` read, check and compare results files
+(API reference: {mod}`morphogen.benchmarks`).

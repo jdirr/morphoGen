@@ -22,8 +22,8 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install ruff
-      - run: ruff check src tests examples docs
-      - run: ruff format --check src tests examples docs
+      - run: ruff check src tests examples docs benchmarks
+      - run: ruff format --check src tests examples docs benchmarks
 
   docs:
     runs-on: ubuntu-latest
@@ -59,12 +59,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+      - name: The system libraries of Gmsh (the extra cad), missing on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglu1-mesa libxcursor1 libxft2 libxinerama1
       - name: Build and install the wheel with the optional dependencies
         shell: bash
         run: |
           python -m pip install --upgrade pip build
           python -m build --wheel
-          python -m pip install "$(ls dist/*.whl)[test,surface,io,plot,mesh,rhino]"
+          python -m pip install "$(ls dist/*.whl)[test,surface,io,plot,mesh,rhino,cad]"
       - name: Tests (against the installed wheel, in parallel)
         shell: bash
         run: |

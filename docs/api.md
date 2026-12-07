@@ -46,6 +46,7 @@ the steps of a study:
 | | [`morphogen.gpu`](api/morphogen.gpu.rst) | the choice of the device of the FFT solvers |
 | Study | [`morphogen.rve`](api/morphogen.rve.rst) | the statistical size of the representative volume element |
 | | [`morphogen.results`](api/morphogen.results.rst) | the database of the results and the Ashby charts |
+| | [`morphogen.benchmarks`](api/morphogen.benchmarks.rst) | the benchmarks shared with other codes: their definitions, the inputs of other codes, morphoGen's solutions, the results files and their checks against the references |
 | | [`morphogen.config`](api/morphogen.config.rst), [`morphogen.pipeline`](api/morphogen.pipeline.rst), [`morphogen.parallel`](api/morphogen.parallel.rst) | configuration files, their runs, in parallel and on clusters |
 | Applications | [`morphogen.printing`](api/morphogen.printing.rst) | additive manufacturing: the limits of its processes, the printability of parts and their fixes, their surfaces, beams, slices and toolpaths as STL and 3MF |
 | | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |

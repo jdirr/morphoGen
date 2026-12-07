@@ -78,8 +78,10 @@ LAYERS: tuple[Layer, ...] = (
            "coupling")),
     Layer("studies", "Studies",
           "configuration files, runs of realizations (processes, job arrays, MPI), "
-          "statistics of volume elements, databases of results, the map of the program",
-          ("config", "pipeline", "parallel", "rve", "results", "architecture")),
+          "statistics of volume elements, databases of results, the benchmarks open to "
+          "other codes, the map of the program",
+          ("config", "pipeline", "parallel", "rve", "results", "benchmarks",
+           "architecture")),
     Layer("applications", "Applications",
           "complete studies of one application: parts from CAD files, additive "
           "manufacturing, laser-treated sheets, explicit dynamics",
@@ -162,8 +164,10 @@ STAGES: tuple[Stage, ...] = (
           ("homogenize", "periodic", "directional", "bands", "compress", "indent",
            "structure", "printability", "laser", "radioss"), "simulate"),
     Stage("share", "Export and compare",
-          "convert images, meshes and geometries, run other programs on them, CAD files",
-          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad"), "share"),
+          "convert images, meshes and geometries, run other programs on them, CAD files, "
+          "the benchmarks that compare codes",
+          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad", "benchmark"),
+          "share"),
     Stage("studies", "Run studies and gather their results",
           "split runs and job arrays, their status and merge, RVE scaling laws, databases "
           "of results and Ashby charts", ("submit", "status", "merge", "fit", "db", "ashby")),

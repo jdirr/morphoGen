@@ -26,7 +26,7 @@ by theme). A test keeps this table in step with that map.
 | Measures | `analysis`, `morphology`, `texture` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures |
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
-| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the map of the program |
+| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, the map of the program |
 | Applications | `structures`, `printing`, `laser`, `dynamics` | complete studies of one application: parts from CAD files, additive manufacturing, laser-treated sheets, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
@@ -38,7 +38,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
 * **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, printability, laser-treated sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `printability`, `laser`, `radioss`; in the interface, *Simulate*
-* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files): `export`, `amitex`, `calculix`, `code-aster`, `openfoam`, `cad`; in the interface, *Export & compare*
+* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes): `export`, `amitex`, `calculix`, `code-aster`, `openfoam`, `cad`, `benchmark`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the map of the program): `gui`, `desktop`, `info`, `map`
 
@@ -201,6 +201,7 @@ src/morphogen/
   coupling/           diffusion, oxidation, ageing, hygromorphs, thermo-chemo-elasticity
   learning/           behaviours learned from data: data, networks, training, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
+  benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
   io/                 files: images, meshes, geometries, inputs and results of other codes
     export.py         export: one entry point, the format chosen by the suffix
     cad.py            CAD files (STEP, IGES, BREP, meshes) read and meshed in tetrahedra
@@ -563,9 +564,11 @@ ruff check src tests examples docs && ruff format --check src tests examples doc
   check the inputs, runs and outputs without the real programs.
 * **The interface.** Its tests check what its tools pass to the library and return, on
   small problems. The tests of the library check the physics.
-* **The documentation.** `test_tutorial.py`, `test_howto.py` and `test_physics_guide.py`
-  run the snippets of the pages. `test_gallery.py` checks that every template has its
-  card. `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
+* **The documentation.** `test_tutorial.py`, `test_cases.py`, `test_howto.py` and
+  `test_physics_guide.py` run the snippets of the pages, the tutorials and case studies
+  at smaller sizes. `test_benchmarks.py` checks the definitions, references and results
+  files of the benchmarks. `test_gallery.py` checks that every template has its card.
+  `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel
   on Linux, Windows and macOS. The slow tier runs in one job. `tools/ci_local.sh` runs

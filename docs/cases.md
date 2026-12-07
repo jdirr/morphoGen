@@ -1,0 +1,83 @@
+# Case studies
+
+Four studies from start to end, each set against published work: two from industry,
+where a lattice of titanium is sized and its fatigue is read from tests on specimens,
+and two from research, where the classical laws of lattices and of packed beds are found
+again. Each page is a script in snippets that follow each other in one session, with the
+values that they print and the figures that they draw; the tests of morphoGen run them
+at smaller sizes, so that they stay correct. Their data come from the papers cited on
+each page; their text and figures are morphoGen's.
+
+::::{container} gallery tutorials
+
+:::{container} gallery-card
+```{image} _static/cases/implant_anisotropy.png
+:alt: the Young's modulus of two lattices of titanium along the directions of a plane
+```
+
+**[Sizing the porous part of a titanium implant](case_implant.md)** — cubic and diamond
+lattices of Ti6Al4V melted by laser, set against their specimens (Ahmadi et al. 2015):
+the knock-down factors of the as-built lattices, the density of each cell for a modulus
+of 3 GPa, its strength, its modulus in every direction, its pores, its struts and its
+permeability; which to choose, and when.
+
+*Industry. About forty minutes; eight compressions in plasticity on 64³ voxels.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/fatigue_tension.png
+:alt: the largest principal stress in sections of three cells of a lattice compressed at their yield stress
+```
+
+**[The fatigue of titanium lattices in compression](case_fatigue.md)** — why the cubic
+lattice outlasts the diamond and the rhombic dodecahedron in the tests of Amin Yavari
+et al. (2013, 2015): the tension that bending makes in the struts, three readings of a
+cycle (the largest principal stress, Crossland's and Dang Van's criteria), the
+collapse of the normalized S–N curves, the endurance of the cells predicted from one of
+them.
+
+*Industry. About half an hour.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/lattices_strength.png
+:alt: the strength of the octet truss and of the Kelvin cell against their density
+```
+
+**[Stretching or bending: the scaling laws of lattices](case_lattices.md)** — Maxwell's
+rule, and the laws of Deshpande, Ashby and Fleck (2001) found by frames of beams: the
+modulus ρEs/9 and the strength ρσys/3 of the octet truss, the slopes 1 and 2 of
+stretching and bending, the buckling of light lattices; and where the solid cells, nodes
+included, part from the frames.
+
+*Research. About a quarter of an hour.*
+:::
+
+:::{container} gallery-card
+```{image} _static/cases/packings_drag.png
+:alt: the drag of random packings of spheres against their volume fraction
+```
+
+**[The permeability of random packings of spheres](case_packings.md)** — packings from
+10 % to 60 % by random addition and by growth, their Stokes flow by the lattice
+Boltzmann method, their drag against Carman's law and the fits of van der Hoef et al.
+(2005) and Tenneti et al. (2011), with the resolution and the scatter of the
+realizations.
+
+*Research. About ten minutes.*
+:::
+
+::::
+
+The [benchmarks](benchmarks.md) go the other way: cases with references of known
+uncertainty, open to every code, morphoGen's results among the others.
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+case_implant
+case_fatigue
+case_lattices
+case_packings
+```

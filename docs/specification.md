@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.8 |
-| Date | 2026-12-06 |
+| Version | 2.9 |
+| Date | 2026-12-07 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -192,6 +192,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-E27 | Printing by a process: the limits of ten additive manufacturing processes (ISO/ASTM 52900) with their sources, the checks and fixes of a part, toolpaths, 3MF beam lattices, slices and toolpaths | S | Done |
 | FR-E28 | The periodic equations of the cell of an oblique lattice for Abaqus and CalculiX (a reference node per period, the dual basis for stresses) and the table of the links of its nodes | S | Done |
 | FR-E29 | The open-source chain of a structural analysis: the part meshed by Gmsh, solved by CalculiX, its results read and turned into the files of ParaView with the script that draws it in bands of stress and animates it, CalculiX checked against morphoGen on the same mesh | S | Done |
+| FR-E30 | Benchmarks open to other codes: cases given by their exact geometry, their inputs for other codes (voxels, periodic meshes, studies of Code_Aster, cases of OpenFOAM), reference values with their uncertainties, results files and their check against the references (`morphogen benchmark`) | S | Done |
 
 ### 4.4 Interfaces, parallel runs and results
 
@@ -389,6 +390,8 @@ themes of their modules, the stages of a study — which the help of the command
 * Published RVE sizes are reproduced (Dirrenberger et al. 2014; Yang et al. 2019).
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
+* Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
+* The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
 
@@ -473,6 +476,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.6 | 2026-12-06 | The periodic element of a cell of any shape, its couplings and its hypotheses of the plane, periodic meshes of any lattice and their multi-point constraints for other codes (FR-H71, FR-H72, FR-E28, FR-I16) |
 | 2.7 | 2026-12-06 | The whole cells of power diagrams of any lattice of space and their tetrahedral meshes, linked node to node (FR-H72 extended) |
 | 2.8 | 2026-12-06 | The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (FR-E29) |
+| 2.9 | 2026-12-07 | Benchmarks open to other codes (FR-E30), case studies of published work and tutorials of applications (§8) |
 
 ## 14. References
 

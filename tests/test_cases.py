@@ -1,0 +1,160 @@
+"""The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
+docs/case_lattices.md, docs/case_packings.md) stay correct: the Python snippets of each
+run one after another in one session, at smaller sizes, and come to the conclusions that
+their pages draw; the figures that the pages show are there
+(docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+if not DOCS.is_dir():  # an installed package without its sources
+    pytest.skip("the documentation is not here", allow_module_level=True)
+
+IMPLANT = DOCS / "case_implant.md"
+FATIGUE = DOCS / "case_fatigue.md"
+LATTICES = DOCS / "case_lattices.md"
+PACKINGS = DOCS / "case_packings.md"
+#: The sizes of the snippets made smaller for the tests; each text appears once in its page
+PAGES = {
+    IMPLANT: {
+        "VOXELS = 64  # voxels along the edge of a cell": "VOXELS = 20",
+        "increments=32": "increments=10",
+    },
+    FATIGUE: {"VOXELS = 64": "VOXELS = 20", "increments=32": "increments=10"},
+    LATTICES: {
+        "VOXELS = 64": "VOXELS = 20",
+        "VOXELS_PLASTIC = 48": "VOXELS_PLASTIC = 16",
+        "n=24 E11": "n=8 E11",
+        "radii = np.geomspace(0.004, 0.12, 10)": "radii = np.geomspace(0.004, 0.12, 5)",
+        "for radius in (0.01, 0.03):": "for radius in (0.01,):",
+    },
+    PACKINGS: {
+        "PER_DIAMETER = 12": "PER_DIAMETER = 6",
+        "for per_diameter in (8, 12, 16):": "for per_diameter in (6, 8):",
+        "FRACTIONS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6)": "FRACTIONS = (0.3, 0.5)",
+        "SEEDS = (0, 1, 2)": "SEEDS = (0, 1)",
+    },
+}
+
+
+def _blocks(page: Path) -> list[str]:
+    """The Python snippets of a page, in their order."""
+    text = page.read_text(encoding="utf-8")
+    return re.findall(r"^```python\n(.*?)^```$", text, flags=re.M | re.S)
+
+
+def _smaller(code: str, sizes: dict) -> str:
+    pattern = "|".join(re.escape(k) for k in sizes)
+    return re.sub(pattern, lambda m: sizes[m.group(0)], code)
+
+
+def _run(page: Path, tmp_path, monkeypatch) -> dict:
+    """The snippets of a page run in a session, at the smaller sizes: its namespace."""
+    monkeypatch.chdir(tmp_path)
+    namespace: dict = {"__name__": page.stem}
+    for block in _blocks(page):
+        exec(compile(_smaller(block, PAGES[page]), str(page), "exec"), namespace)
+    return namespace
+
+
+@pytest.mark.parametrize("page", list(PAGES), ids=lambda p: p.stem)
+def test_the_sizes_replaced_are_in_the_page(page):
+    code = "\n".join(_blocks(page))
+    for text in PAGES[page]:
+        assert code.count(text) == 1, text
+
+
+def test_the_figures_of_the_case_studies_are_there():
+    """Every figure that a case study shows is in docs/_static/cases, saved by a snippet of
+    its page, and no other is; the index of the case studies shows and lists them all."""
+    folder = DOCS / "_static" / "cases"
+    shown = set()
+    for page in PAGES:
+        text = page.read_text(encoding="utf-8")
+        names = re.findall(r"_static/cases/([\w.-]+\.png)", text)
+        saved = set(re.findall(r'savefig\(\s*"([\w.-]+\.png)"', text))
+        assert names, page.name
+        for name in names:
+            path = folder / name
+            assert path.is_file(), f"{path}: python docs/tutorials/make_figures.py {page.stem}"
+            assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and path.stat().st_size < 400_000
+            assert name in saved, f"{page.name}: no snippet saves {name}"
+        shown.update(names)
+    assert {p.name for p in folder.glob("*.png")} == shown
+    index = (DOCS / "cases.md").read_text(encoding="utf-8")
+    for page in PAGES:
+        assert f"({page.name})" in index and f"\n{page.stem}\n" in index, page.name
+    assert set(re.findall(r"_static/cases/([\w.-]+\.png)", index)) <= shown
+
+
+@pytest.mark.slow
+def test_implant_case_snippets(tmp_path, monkeypatch):
+    """The sizing of the implant: the perfect cells are stiffer and stronger than their
+    specimens; the cubic cell along its axis is the lighter and the stronger at the
+    modulus asked, and the softer off its axis, where the diamond is the stiffer."""
+    ns = _run(IMPLANT, tmp_path, monkeypatch)
+    for kind, (modulus, strength) in ns["knockdown"].items():
+        assert 0.1 < modulus < 1.0 and 0.3 < strength < 1.2, kind
+    cubic, diamond = ns["design"]["cubic"], ns["design"]["diamond"]
+    assert 0.1 < cubic["density"] < diamond["density"] < 0.4
+    assert cubic["strength"] > 0.0 and diamond["strength"] > 0.0
+    axis, diagonal = np.array([0.0, 0, 1]), np.array([1.0, 1, 1])
+    assert cubic["tensor"].young(diagonal) < 0.5 * cubic["tensor"].young(axis)
+    assert diamond["tensor"].young(diagonal) > diamond["tensor"].young(axis)
+    assert cubic["pore"] > diamond["pore"] > 0.3 and cubic["permeability"] > 0.0
+    for name in ("implant_specimens.png", "implant_anisotropy.png", "implant_design.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_fatigue_case_snippets(tmp_path, monkeypatch):
+    """The fatigue of the lattices: by tension the cubic lattice lasts several times longer
+    than the cells that bend, by the readings of shear it does not; the rhombic
+    dodecahedron is the calibration of every reading."""
+    ns = _run(FATIGUE, tmp_path, monkeypatch)
+    predicted = ns["predicted"]
+    for name in ns["readings"]:
+        assert predicted["rhombic_dodecahedron", name] == pytest.approx(0.12)
+    assert predicted["cubic", "tension"] > 2.0 * predicted["diamond", "tension"]
+    assert predicted["cubic", "Crossland"] < 0.5 * predicted["cubic", "tension"]
+    for name in ("fatigue_tension.png", "fatigue_endurance.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_lattices_case_snippets(tmp_path, monkeypatch):
+    """The scaling laws of lattices: twelve struts per node for the octet truss, the
+    modulus rho Es / 9 and the slope 1 of its frame, the slope 2 of the Kelvin cell, its
+    first yield at rho σys / 3 and its buckling near 0.06 rho² Es."""
+    ns = _run(LATTICES, tmp_path, monkeypatch)
+    octet, kelvin = ns["frames"]["octet"], ns["frames"]["kelvin"]
+    assert octet[0, 1] / octet[0, 0] == pytest.approx(1.0 / 9.0, rel=0.02)
+    slope = np.polyfit(np.log(octet[:3, 0]), np.log(octet[:3, 1]), 1)[0]
+    assert slope == pytest.approx(1.0, abs=0.05)
+    slope = np.polyfit(np.log(kelvin[:3, 0]), np.log(kelvin[:3, 1]), 1)[0]
+    assert slope == pytest.approx(2.0, abs=0.1)
+    assert ns["first_yield"] / ns["rho"] == pytest.approx(1.0 / 3.0, rel=0.03)
+    assert ns["buckling"] / ns["rho"] ** 2 == pytest.approx(0.06, rel=0.05)
+    assert all(value > 0.0 for value in ns["strength"].values())
+    for name in ("lattices_frames.png", "lattices_strength.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_packings_case_snippets(tmp_path, monkeypatch):
+    """The permeability of packings: the drag grows with the fraction of the spheres and
+    stays within the fits of the literature, even on coarse voxels."""
+    ns = _run(PACKINGS, tmp_path, monkeypatch)
+    drags = ns["drags"]
+    assert drags[0.5].mean() > 2.0 * drags[0.3].mean()
+    for phi, values in drags.items():
+        reference = ns["van_der_hoef"](phi)
+        assert 0.5 * reference < values.mean() < 2.0 * reference, phi
+    for name in ("packings_section.png", "packings_drag.png"):
+        assert (tmp_path / name).is_file(), name

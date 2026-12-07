@@ -224,6 +224,29 @@ What changed from one version of morphoGen to the next, newest first.
   CalculiX, and draws them with ParaView.
 * `io.vtk.write_vtu` writes meshes of cells of several types, and `write_pvd` and
   `read_pvd` write and read the collections of ParaView.
+* [morphoGen for newcomers](docs/introduction.md): what a microstructure is, why its
+  arrangement matters as much as its material, the three ideas of a study and a first
+  computation, with no prior knowledge.
+* [Case studies](docs/cases.md) compute published work again, with its sources and data:
+  the sizing of a porous titanium implant against the tests of its specimens, the
+  fatigue of titanium lattices by their stresses, the scaling laws of the stiffness and
+  strength of lattices, and the permeability of random packings of spheres.
+* Three [tutorials of applications](docs/tutorials.md#applications): the tortuosity of
+  a battery electrode (spheres, flakes, carbon and binder), the sound absorption of an
+  open-cell foam (its parameters of Johnson, Champoux and Allard, the thickness and
+  cells of a layer), and the conductivity of a thermal interface material (spheres and
+  flakes of boron nitride against Maxwell's formula and the bounds).
+* [Benchmarks](docs/benchmarks.md) open to every code: spheres in a matrix (stiffness and
+  conduction), two architected cells (stiffness and stresses) and the flow through
+  arrays and packings of spheres (permeability), each case given by its exact geometry,
+  with reference values and their uncertainties, results files of morphoGen, Code_Aster
+  and OpenFOAM, and `morphogen benchmark` to write the inputs of other codes and check
+  their results. The new package `morphogen.benchmarks` does the same from Python.
+* The references of the benchmark `flow` are checked against the literature: the drag of
+  cubic arrays of spheres computed again at the fractions of Zick and Homsy (1982; simple
+  and face-centred) and of Sangani and Acrivos (1982; simple), with
+  `compute_references.py literature`, and that of random packings against the lattice
+  Boltzmann simulations of van der Hoef, Beetstra and Kuipers (2005).
 * The multigrid (`homogenization.amg`) chooses between the threads and the calling thread:
   `Pace` times a loop of kernels both ways and keeps the faster, `crowded()` says whether
   other processes keep the cores busy, and `SHARED`, `PATIENCE`, `CROWDED`, `PROBED` and
@@ -234,6 +257,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The continuous integration installs Gmsh (the extra `cad`, and on Ubuntu the system
+  libraries it needs), so that the tests of the CAD files and of the structural chain run
+  there too; `tools/ci_local.sh` does the same.
 * The help of `morphogen` lists its commands by the stages of a study, and the menus of
   the interface follow the same stages: Create, Characterize, Materials & behaviours,
   Simulate, Export & compare.
@@ -254,9 +280,25 @@ What changed from one version of morphoGen to the next, newest first.
   one.
 * The DOI of version 1.2.0 replaces that of 1.0.0 in `CITATION.cff` and on the page on
   [citing morphoGen](docs/citing.md).
+* OpenFOAM runs where its function objects cannot be read (its issue 2481, v1912 of
+  Ubuntu 24.04): `Allrun` runs the flow again without them, and the flow rate of a
+  periodic flow is read from the log of its source, that of a flow driven by a pressure
+  drop from the flux through the outlet written with the last time
+  (`OpenFoamRun.flow_rate_from`).
+* The OpenFOAM of Debian and Ubuntu (the package `openfoam`), its solvers on the path
+  without their environment, runs: `run_openfoam` sources its
+  `/usr/share/openfoam/etc/bashrc` when no environment of OpenFOAM is set or named.
+* The [installation guide](docs/installation.md) warns that the builds of OpenFOAM v2412
+  of conda-forge solve wrongly the flows along x between walls normal to z (0.66 of the
+  permeability of a slit), which `test_with_openfoam` now checks and
+  `benchmarks/openfoam_x_flow` shows with OpenFOAM alone, and says how to use v1912 of
+  Ubuntu 24.04 instead.
 
 ### Fixed
 
+* Five lines of the theory notes that began with a per cent sign, cut from the number
+  ending the line above, were left out of the site: MyST reads such a line as a comment.
+  A test now checks every page for them.
 * The inputs of Abaqus and CalculiX write each number in the 20 characters that these
   programs read (13 significant digits). A number of 15 digits with a negative exponent
   took 21 characters, and CalculiX read it cut short: the load `-7.91033905045424e-16` of
