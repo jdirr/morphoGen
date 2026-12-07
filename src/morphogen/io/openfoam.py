@@ -83,6 +83,19 @@ permeability ``k``) and the flows of the Reynolds numbers ``Re = U sqrt(k) / nu`
 for, and fits Forchheimer's law ``G = nu U / k_F + beta U^2`` (the coefficient
 ``c_F = beta sqrt(k)`` of Ward) above a Reynolds number and the weak inertia
 ``k / k_app - 1 = A Re^2`` below it (:func:`fit_forchheimer`).
+
+**Versions.** The function objects of builds of OpenFOAM older than v2206 by recent
+compilers cannot be read (OpenFOAM's issue 2481; v1912 of Ubuntu 24.04 among them):
+``Allrun`` then runs simpleFoam again without them (``-noFunctionObjects``), and
+:func:`read_openfoam` reads the flow rate of a periodic flow from the log of its source,
+the mean velocity of the cells along the axis (``uncorrected Ubar``) times their fraction
+of the box and the area of the section; a flow driven by a pressure drop, and the
+diffusion, need the function objects. The build of v2412 of conda-forge that was tried
+(``openfoam 2412 h946d6a9_1``) solves wrongly the creeping flows along x between walls
+normal to z: between two plates, a flow rate 0.698 of that of v1912, or of its own
+icoFoam, on the same case, the velocity oscillating from cell to cell along x and y,
+whether a source or a jump of the pressure drives the flow; the five other pairs of the
+direction of the flow and of the walls are right (see the theory, §111).
 """
 
 from __future__ import annotations
@@ -137,6 +150,18 @@ _FORCE = (
     "else\n"
     "    cp system/meanVelocityForce.foundation constant/fvConstraints\n"
     "fi\n"
+)
+#: The message of OpenFOAM whose function objects cannot be read: the digest of their
+#: dictionaries fails in builds of the versions before v2206 by recent compilers (OpenFOAM's
+#: issue 2481, fixed in v2206 and the maintenance branches), v1912 of Ubuntu 24.04 among them
+SHA1_FAILURE = 'IOstream "sha1"'
+#: The commands of Allrun that run simpleFoam again without its function objects when
+#: they cannot be read (:data:`SHA1_FAILURE`): the flow rate of a periodic flow is then
+#: read from the log of its source (:func:`read_openfoam`)
+_WITHOUT_FUNCTIONS = (
+    f"    if grep -q '{SHA1_FAILURE}' log.simpleFoam; then\n"
+    "        simpleFoam -noFunctionObjects > log.simpleFoam 2>&1\n"
+    "    fi\n"
 )
 #: The commands of Allrun that replace a tetrahedral mesh by its polyhedral dual, the
 #: tetrahedra kept (``constant/polyMesh.tetrahedra``) for the next run: OpenCFD's
@@ -978,7 +1003,7 @@ relaxationFactors
         end, write = int(iterations), int(iterations)
         run = (
             "if command -v simpleFoam >/dev/null 2>&1; then\n"
-            "    simpleFoam > log.simpleFoam 2>&1\nelse\n"
+            "    simpleFoam > log.simpleFoam 2>&1\n" + _WITHOUT_FUNCTIONS + "else\n"
             "    foamRun -solver incompressibleFluid > log.foamRun 2>&1\nfi\n"
         )
     else:
@@ -1209,6 +1234,10 @@ class OpenFoamRun:
     converged: bool | None = None
     iterations: int | None = None
     converged_by: str | None = None
+    #: Where the flow rate was read: ``"flowRate"``, the outputs of the function object;
+    #: ``"log"``, the mean velocity of the cells that the source of a periodic flow printed
+    #: last (the solver run without its function objects, :data:`SHA1_FAILURE`); or None
+    flow_rate_from: str | None = None
 
 
 def _solver_log(directory: Path, kind: str) -> str | None:
@@ -1249,12 +1278,14 @@ def _series(folder: Path) -> list[list[float]]:
 
 def _stationary(directory: Path, text: str, manifest: dict) -> bool:
     """Whether the pressure gradient and the flow rate of a periodic flow no longer changed
-    over the last iterations (see :attr:`OpenFoamRun.converged`)."""
+    over the last iterations (see :attr:`OpenFoamRun.converged`); without the outputs of
+    the function object, the mean velocity of the cells that the source prints."""
     gradients = [
         float(v)
         for v in re.findall(r"Pressure gradient source:.*?pressure gradient = ([-+.\deE]+)", text)
     ]
     rates = [abs(row[-1]) for row in _series(directory / "postProcessing" / "flowRate")]
+    rates = rates or cell_mean_velocities(text)
     tol = 10.0 * float(manifest.get("tolerance", 1e-8))
     for series in (gradients, rates):
         n = max(STATIONARY_LAST, int(STATIONARY_SHARE * len(series)))
@@ -1273,6 +1304,15 @@ def pressure_gradient(text: str) -> float | None:
     gradient source: uncorrected Ubar = ..., pressure gradient = ...``), or None."""
     found = re.findall(r"Pressure gradient source:.*?pressure gradient = ([-+.\deE]+)", text)
     return float(found[-1]) if found else None
+
+
+def cell_mean_velocities(text: str) -> list[float]:
+    """The mean velocities along the axis of the cells of a periodic flow, before the
+    correction of the source ``meanVelocityForce`` (``uncorrected Ubar``), that it prints at
+    each iteration in the log of the solver: the flow rate over the area of the section and
+    the fraction of the cells in the box (both lines of OpenFOAM)."""
+    found = re.findall(r"Pressure gradient source:\s*uncorrected Ubar = ([-+.\deE]+)", text)
+    return [abs(float(v)) for v in found]
 
 
 def read_openfoam(directory) -> OpenFoamRun:
@@ -1305,11 +1345,21 @@ def read_openfoam(directory) -> OpenFoamRun:
                 out.converged_by = "residuals"
             elif manifest.get("velocity") is not None and _stationary(directory, text, manifest):
                 out.converged, out.converged_by = True, "stationary"
-                out.iterations = len(_series(post / "flowRate"))
+                out.iterations = len(_series(post / "flowRate")) or len(cell_mean_velocities(text))
         values = _last_values(post / "flowRate")
+        rate = None
         if values is not None:
             out.values["flowRate"] = values
             rate = abs(values[-1])
+            out.flow_rate_from = "flowRate"
+        elif manifest.get("velocity") is not None and text is not None:
+            # run without its function objects (SHA1_FAILURE): the flow rate of the mean
+            # velocity of the cells that the source printed last
+            means = cell_mean_velocities(text)
+            if means:
+                rate = means[-1] * manifest["connected_fraction"] * area
+                out.flow_rate_from = "log"
+        if rate is not None:
             velocity = rate / area
             out.properties.update(flow_rate=rate, mean_velocity=velocity)
             nu = manifest["viscosity"]
@@ -1402,6 +1452,12 @@ def run_openfoam(directory, *, environment=None, timeout: float | None = None) -
         lines = text.rstrip().splitlines()
         if "FOAM FATAL" in text or "\nFloating point exception" in text or lines[-1:] != ["End"]:
             tail = "\n".join(lines[-12:])
+            if SHA1_FAILURE in text:
+                tail += (
+                    "\n(the function objects of this OpenFOAM cannot be read, its issue 2481: "
+                    "the diffusion needs them; a version from v2206 on, or one built with the "
+                    "fix, runs it)"
+                )
             raise RuntimeError(f"OpenFOAM failed ({log.name}):\n{tail}")
     if code != 0 or not any(log.is_file() for log in logs[1:]):
         tail = (directory / "log.Allrun").read_text(encoding="utf-8", errors="replace")[-2000:]

@@ -13443,6 +13443,36 @@ voxels, $6.71\cdot10^{-4}$ and $6.90\cdot10^{-4}$ of the box for 24 and 48 voxel
 against $7.46\cdot10^{-4}$ and $7.54\cdot10^{-4}$ by morphoGen's lattice Boltzmann method (a
 periodic cell driven by a body force, its walls halfway between the nodes).
 
+**The builds of OpenFOAM.** The build of v2412 of conda-forge that was tried (`openfoam
+2412 h946d6a9_1`) solves wrongly the creeping flows along $x$ between walls normal to
+$z$, and only those; the benchmark `flow` found it (the simple cubic array of 20 % of
+spheres on $32^3$ voxels gave, for the same flow along $x$, $y$ and $z$, pressure
+gradients of $5.819\cdot10^{-3}$, $4.875\cdot10^{-3}$ and $4.947\cdot10^{-3}$, where the
+cubic symmetry makes them equal). Isolated on a case of blockMesh, without morphoGen:
+between two plates normal to $z$, $8^3$ cells, the cyclic pairs along $x$ and $y$, the
+flow along $x$ driven by a uniform source of momentum, the mean velocity is
+$6.398\cdot10^{-4}$ instead of $9.238\cdot10^{-4}$ (0.698), and the velocity oscillates
+from cell to cell along $x$ and $y$ (by up to a third next to the walls), where the flow
+is invariant along both; the same with `pimpleFoam`, and when a jump of the pressure across
+the cyclic pair drives the flow instead (`simpleFoam`); the five other pairs of the
+direction of the flow and of the normal to the plates give $9.238\cdot10^{-4}$, the value
+of the finite volumes, as do `icoFoam` of the same build (no model of the laminar
+stresses) and v1912 of Ubuntu 24.04 on the failing pair. The meshes are not at fault: those
+of morphoGen and of blockMesh fail alike, a case rotated so that its flow runs along $x$
+between walls normal to $z$ goes wrong and comes right when rotated back, and the wrong
+value moves by less than half a per cent whatever the solver of the linear systems, the
+convection, the relaxation or the numbering of the cells. Through the slit of 8 voxels
+between walls normal to $z$, `test_with_openfoam` gets 0.66 of the exact permeability
+from it. Run by v1912, the cubic array gives
+$4.873455\cdot10^{-3}$ along all three axes, within $2\cdot10^{-10}$. The function objects of
+v1912 of Ubuntu cannot be read (the digest of their dictionaries fails, OpenFOAM's issue
+2481 of the builds before v2206 by recent compilers): `Allrun` runs `simpleFoam` again
+without them, and the flow rate of a periodic flow is the mean velocity of the cells along
+the axis that `meanVelocityForce` prints at each iteration (`uncorrected Ubar`, before
+its correction) times their fraction of the box and the area of the section, exact at
+convergence; the flows driven by a pressure drop and the diffusion need the function
+objects.
+
 Sources: EDF, *code_aster* 17, its sources (gitlab.com/codeaster/src:
 the catalogues of the commands `LIRE_MAILLAGE`, `AFFE_CHAR_MECA` (`LIAISON_GROUP`,
 `PRE_EPSI`), `AFFE_CHAR_THER`, `THER_LINEAIRE` (`C_INCREMENT`), `POST_ELEM`,
@@ -13451,7 +13481,8 @@ the catalogues of the commands `LIRE_MAILLAGE`, `AFFE_CHAR_MECA` (`LIAISON_GROUP
 `caliag` of `LIAISON_GROUP`, `eulnau` and `matrot` of the frames, `peecal` of
 `INTEGRALE`; `run_aster/export.py` of the export files); EDF, *code_aster* 18.1.11
 (conda-forge); the MED file format 4.2 and MEDCoupling 9.16 (the layout of the files);
-OpenCFD, *OpenFOAM* v2412 (conda-forge) and v2606, and the OpenFOAM Foundation,
+OpenCFD, *OpenFOAM* v1912 (Ubuntu 24.04), v2412 (conda-forge) and v2606, its issue
+2481 (develop.openfoam.com), and the OpenFOAM Foundation,
 *OpenFOAM* 11, 12 and dev, their sources (`cyclicPolyPatch`, `coupledPolyPatch`,
 `cyclicTransform`, `polyDualMesh`, `surfaceFieldValue`, `volFieldValue`, `grad`); H. G.
 Weller, G. Tabor, H. Jasak, C. Fureby, Comput. Phys. 12 (1998) 620 (the finite volumes of

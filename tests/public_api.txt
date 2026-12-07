@@ -3774,7 +3774,7 @@ morphogen.io.openfoam.KINDS
 morphogen.io.openfoam.LATERAL
 morphogen.io.openfoam.OPENFOAM_ENVIRONMENT
 morphogen.io.openfoam.OpenFoamExport(directory, kind, mesh, files, manifest)
-morphogen.io.openfoam.OpenFoamRun(manifest, values=<factory>, properties=<factory>, mesh_check=None, converged=None, iterations=None, converged_by=None)
+morphogen.io.openfoam.OpenFoamRun(manifest, values=<factory>, properties=<factory>, mesh_check=None, converged=None, iterations=None, converged_by=None, flow_rate_from=None)
 morphogen.io.openfoam.Patch(name, type, start, size, entries=<factory>)
 morphogen.io.openfoam.PolyMesh(points, faces, owner, neighbour, patches, zones=<factory>)
 morphogen.io.openfoam.PolyMesh.cell_volumes(self)
@@ -3785,9 +3785,11 @@ morphogen.io.openfoam.PolyMesh.n_internal
 morphogen.io.openfoam.PolyMesh.patch(self, name)
 morphogen.io.openfoam.REFERENCE
 morphogen.io.openfoam.REYNOLDS
+morphogen.io.openfoam.SHA1_FAILURE
 morphogen.io.openfoam.STATIONARY_LAST
 morphogen.io.openfoam.STATIONARY_SHARE
 morphogen.io.openfoam.WALLS
+morphogen.io.openfoam.cell_mean_velocities(text)
 morphogen.io.openfoam.fit_forchheimer(velocities, gradients, viscosity, darcy, *, fit_from=1.0)
 morphogen.io.openfoam.forchheimer(directory, sample, *, reynolds=(0.1, 0.3, 1.0, 3.0, 10.0), fit_from=1.0, phases=(0,), axis=0, lateral=None, viscosity=1.0, convection='linear', iterations=10000, tolerance=1e-08, connected=True, dual=None, environment=None, timeout=None)
 morphogen.io.openfoam.openfoam_found()

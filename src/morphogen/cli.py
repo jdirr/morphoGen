@@ -395,6 +395,8 @@ def cmd_openfoam(args) -> int:
     out = {**run.manifest, "values": run.values, "properties": run.properties}
     if run.mesh_check is not None:
         out["mesh_check"] = run.mesh_check
+    if run.flow_rate_from is not None:
+        out["flow_rate_from"] = run.flow_rate_from
     if args.output:
         if not run.properties:
             raise ValueError("-o: a table of the results, which needs the outputs of the run")
@@ -409,6 +411,8 @@ def cmd_openfoam(args) -> int:
         return 0
     for key, value in run.properties.items():
         print(f"{key:>22s}: {value:.6g}")
+    if run.flow_rate_from == "log":
+        print(f"{'flow rate':>22s}: from the log of the source (no function objects)")
     return 0
 
 

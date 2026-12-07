@@ -339,7 +339,12 @@ conforming mesh (§111).
 OpenFOAM (its solvers on the PATH, or the file that `MORPHOGEN_OPENFOAM` names, its
 `etc/bashrc`, sourced first) and reads the results with the verdict of `checkMesh`. Run by
 OpenFOAM v2412, the cases of voxels give the permeability and the diffusivity of finite
-volumes written directly on the voxels within $10^{-10}$ (§111).
+volumes written directly on the voxels within $10^{-10}$ (§111), except, with the build of
+conda-forge, the flows along x between walls normal to z, which it solves wrongly (the
+[installation guide](installation.md) says which build to use). Where the function
+objects of OpenFOAM cannot be read (its issue 2481: v1912 of Ubuntu 24.04), `Allrun` runs
+the flow again without them, and the flow rate of a periodic flow is read from the log of
+its source (`OpenFoamRun.flow_rate_from` is then `"log"`).
 
 ```bash
 # the pores of an image (phase 0) along x: the case, run by OpenFOAM, read back

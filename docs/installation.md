@@ -172,6 +172,26 @@ OpenCFD or of the Foundation, or a file that activates the environment of conda-
 (`eval "$(conda shell.bash hook)"` then `conda activate openfoam`). With them, the tests
 run the studies and cases with the programs themselves.
 
+:::{warning}
+The build of OpenFOAM v2412 of conda-forge that was tried (`openfoam 2412 h946d6a9_1`)
+solves wrongly the creeping flows along x between walls normal to z: through a slit of
+8 voxels, 0.66 of the exact permeability, the velocity oscillating from cell to cell. The
+flows along y and z, and along x between walls normal to y, are right. The benchmark
+`flow` found it ([Benchmarks](benchmarks.md#the-references); the details in the theory,
+§111), and `test_with_openfoam` checks it. OpenFOAM v1912 of Ubuntu 24.04 solves these
+flows right:
+
+```bash
+sudo apt install openfoam
+export MORPHOGEN_OPENFOAM=/usr/share/openfoam/etc/bashrc
+```
+
+Its function objects cannot be read (OpenFOAM's issue 2481): `Allrun` then runs the
+flow again without them, and the flow rate of a periodic flow (`write_openfoam(...,
+velocity=U)`, the cases of the benchmark) is read from the log of its source; the flows
+driven by a pressure drop and the diffusion need a version whose function objects work.
+:::
+
 **MFront behaviours.** MGIS and MFront are not on PyPI: install them from
 conda-forge in morphoGen's environment, with a C++ compiler for the behaviours:
 

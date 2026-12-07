@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -30,6 +31,7 @@ from morphogen.io.openfoam import (
     FACES,
     REFERENCE,
     WALLS,
+    cell_mean_velocities,
     fit_forchheimer,
     forchheimer,
     openfoam_found,
@@ -519,7 +521,8 @@ def test_run_openfoam(tmp_path, monkeypatch, capsys):
 def test_with_openfoam(tmp_path):
     """The cases run by OpenFOAM itself: the flow through a slit of voxels, the permeability
     of finite volumes with the walls on the faces of the cells (n^2/12 + 1/6 per voxel of the
-    slit, n voxels across), with symmetry planes and cyclic pairs; the diffusion through a
+    slit, n voxels across), with symmetry planes and cyclic pairs, and between walls normal
+    to z (wrong with the build v2412 of conda-forge); the diffusion through a
     random medium, that of the finite volumes on its voxels; on tetrahedra, the diffusion
     exact for a uniform gradient, and the flow through the slit solved on the polyhedral
     dual, converging at the second order to the exact Poiseuille flow."""
@@ -532,6 +535,16 @@ def test_with_openfoam(tmp_path):
         run = run_openfoam(case)
         assert run.mesh_check == "OK"
         assert run.properties["permeability"] == pytest.approx(0.8 * (64 / 12 + 1 / 6), rel=1e-6)
+    # the walls normal to z, the flow along x: wrong with the build v2412 of conda-forge
+    slit_z = mg.VoxelImage(np.ascontiguousarray(data.transpose(0, 2, 1)), spacing=(1.0, 1.0, 1.0),
+                           periodic=True)  # fmt: skip
+    case = tmp_path / "slit_z"
+    write_openfoam(case, slit_z, lateral="cyclic", tolerance=1e-9, iterations=6000)
+    k = run_openfoam(case).properties["permeability"]
+    assert k == pytest.approx(0.8 * (64 / 12 + 1 / 6), rel=1e-6), (
+        f"the flow along x between walls normal to z: {k / (0.8 * (64 / 12 + 1 / 6)):.4f} of "
+        "the exact; the build v2412 of conda-forge gives 0.66 (installation guide)"
+    )
     image = _image((10, 8, 8), fraction=0.3, seed=1, spacing=(1.0, 1.0, 1.0))
     for lateral, cyclic in (("symmetryPlane", ()), ("cyclic", (1, 2))):
         case = tmp_path / f"random_{lateral}"
@@ -653,21 +666,71 @@ def test_force_put_in_place(tmp_path):
     assert not (case / "system" / "fvOptions").exists()
 
 
-def _outputs(case, velocity, gradient, converged=True):
+@pytest.mark.skipif(os.name != "posix", reason="Allrun: a sh script")
+def test_without_function_objects(tmp_path):
+    """A build of OpenFOAM whose function objects cannot be read (its issue 2481, v1912 of
+    Ubuntu 24.04): Allrun runs simpleFoam again without them, and the flow rate of the
+    periodic flow is read from the log of its source; the diffusion, which needs them,
+    fails with the reason."""
+    case = tmp_path / "case"
+    write_openfoam(case, _rods(), velocity=0.2, viscosity=0.01)
+    mean = json.loads((case / "morphogen_openfoam.json").read_text())["cell_mean_velocity"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    failure = (
+        "echo '--> FOAM FATAL IO ERROR: '\n"
+        'echo \'error in IOstream "sha1" for operation Foam::Ostream& '
+        "Foam::operator<<(Ostream&, const word&)'\nexit 1\n"
+    )
+    (bin_dir / "checkMesh").write_text("#!/bin/sh\necho 'Mesh OK.'\necho End\n")
+    (bin_dir / "simpleFoam").write_text(
+        '#!/bin/sh\nif [ "$1" = "-noFunctionObjects" ]; then\n'
+        + "".join(
+            f"echo 'Pressure gradient source: uncorrected Ubar = {u!r}, "
+            f"pressure gradient = {g!r}'\n"
+            for u, g in ((0.9 * mean, 2.0), (mean, 2.5))
+        )
+        + "echo 'SIMPLE solution converged in 2 iterations'\necho End\nexit 0\nfi\n"
+        + failure
+    )
+    (bin_dir / "laplacianFoam").write_text("#!/bin/sh\n" + failure)
+    for program in bin_dir.iterdir():
+        program.chmod(0o755)
+    environment = tmp_path / "bashrc"
+    environment.write_text(f'export PATH="{bin_dir}:$PATH"\nexport WM_PROJECT_VERSION=v1912\n')
+    run = run_openfoam(case, environment=environment)
+    assert "-noFunctionObjects" in (case / "Allrun").read_text()
+    assert run.flow_rate_from == "log" and run.converged is True and run.iterations == 2
+    assert run.properties["mean_velocity"] == pytest.approx(0.2, rel=1e-10)
+    assert run.properties["permeability"] == pytest.approx(0.01 * 0.2 / 2.5, rel=1e-10)
+    diffusion = tmp_path / "diffusion"
+    write_openfoam(diffusion, _rods(), kind="diffusion")
+    with pytest.raises(RuntimeError, match="issue 2481"):
+        run_openfoam(diffusion, environment=environment)
+
+
+def _outputs(case, velocity, gradient, converged=True, functions=True):
     """The outputs of a run of a periodic flow, as OpenFOAM writes them: the log of the
-    solver (the pressure gradients of the source, SIMPLE's convergence) and the flow rate."""
+    solver (the pressure gradients of the source and the mean velocities of the cells that
+    give the filtration velocity, SIMPLE's convergence) and the flow rate (or not: the run
+    without its function objects)."""
     m = json.loads((case / "morphogen_openfoam.json").read_text())
+    mean = velocity / m["connected_fraction"]
     text = "".join(
-        f"Pressure gradient source: uncorrected Ubar = {m['cell_mean_velocity']!r}, "
-        f"pressure gradient = {g!r}\n"
-        for g in (0.5 * gradient, gradient)
+        f"Pressure gradient source: uncorrected Ubar = {u!r}, pressure gradient = {g!r}\n"
+        for u, g in ((0.5 * mean, 0.5 * gradient), (mean, gradient))
     )
     if converged:
         text += "\nSIMPLE solution converged in 57 iterations\n"
     (case / "log.simpleFoam").write_text(text + "\nEnd\n")
     folder = case / "postProcessing" / "flowRate" / "0"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "surfaceFieldValue.dat").write_text(f"# Time sum(phi)\n57 {velocity * m['area']!r}\n")
+    if functions:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "surfaceFieldValue.dat").write_text(
+            f"# Time sum(phi)\n57 {velocity * m['area']!r}\n"
+        )
+    elif folder.exists():
+        shutil.rmtree(case / "postProcessing")
 
 
 def test_read_periodic_flow(tmp_path):
@@ -683,10 +746,17 @@ def test_read_periodic_flow(tmp_path):
     assert props["pressure_gradient"] == 2.5 and props["mean_velocity"] == pytest.approx(0.19)
     assert props["permeability"] == pytest.approx(0.01 * 0.19 / 2.5)
     assert props["reynolds"] == pytest.approx(0.19 * np.sqrt(0.01 * 0.19 / 2.5) / 0.01)
+    assert run.flow_rate_from == "flowRate"
     _outputs(case, 0.19, 2.5, converged=False)
     run = read_openfoam(case)
     assert run.converged is False and run.iterations is None
     assert pressure_gradient("SIMPLE solution converged in 3 iterations") is None
+    _outputs(case, 0.19, 2.5, functions=False)  # without the function objects: the log
+    run = read_openfoam(case)
+    assert run.flow_rate_from == "log" and run.values == {}
+    assert run.properties["mean_velocity"] == pytest.approx(0.19, rel=1e-12)
+    assert run.properties["permeability"] == pytest.approx(0.01 * 0.19 / 2.5, rel=1e-12)
+    assert cell_mean_velocities("SIMPLE solution converged in 3 iterations") == []
 
 
 def test_fit_forchheimer():
