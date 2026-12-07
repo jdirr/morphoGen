@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from helpers import box_mesh
-from morphogen.homogenization import Material, amg, fe, nonlinear
+from morphogen.homogenization import Material, amg, behaviours, fe, nonlinear
 from morphogen.homogenization import finite as fin
 from morphogen.homogenization.behaviours import Plasticity
 from morphogen.homogenization.crystal import CrystalPlasticity
@@ -155,10 +155,16 @@ def test_ways_of_the_kernels(several_threads, monkeypatch):
     :data:`~morphogen.homogenization.amg.SHARED` values or more (those that an element
     adds: 900 to a tangent at each point of a 10-node tetrahedron); on the calling thread
     while the cores are crowded, and where the kernels have one thread; every kernel and
-    every colour on threads, or none, as a discretization says where it says."""
+    every colour on threads, or none, as a discretization says where it says. The loops
+    over the points (of the paths, of the damage laws) the same, where they make several
+    chunks: one chunk of points is integrated on the calling thread."""
     crowded = [False]
     monkeypatch.setattr(nonlinear, "crowded", lambda: crowded[0])
+    monkeypatch.setattr(behaviours, "crowded", lambda: crowded[0])
+    on_threads = behaviours._points_on_threads
     if several_threads > 1:
+        assert not on_threads(127) and on_threads(128)  # (one chunk of points, two)
+        assert not on_threads(10_000, False)
         per_thread = amg.SHARED * several_threads
         assert nonlinear._ways(None, 3600) == (True, math.ceil(per_thread / 3600))
         assert nonlinear._ways(None, 1) == (True, per_thread)
@@ -173,12 +179,14 @@ def test_ways_of_the_kernels(several_threads, monkeypatch):
         disc.threads = True
         assert disc.ways(900) == (True, 1)
     assert nonlinear._ways(True, 3600) == (True, 1) and nonlinear._ways(False) == (False, 1)
+    assert on_threads(10_000, True) and not on_threads(127, True)
     crowded[0] = True
     assert nonlinear._ways(None, 3600) == (False, 1) and nonlinear._ways() == (False, 1)
     assert nonlinear._ways(True, 3600) == (True, 1)
+    assert not on_threads(10_000) and on_threads(10_000, True)
     crowded[0] = False
     numba.set_num_threads(1)
-    assert nonlinear._ways(None, 3600) == (False, 1)
+    assert nonlinear._ways(None, 3600) == (False, 1) and not on_threads(10_000)
 
 
 def quarters(centres):

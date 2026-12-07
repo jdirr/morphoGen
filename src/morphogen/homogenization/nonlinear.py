@@ -72,8 +72,8 @@ from morphogen.homogenization.behaviours import (
     PLASTIC,
     POROUS,
     STATE_P,
+    _points_on_threads,
     mises,
-    point_chunks,
     update_points,
 )
 from morphogen.homogenization.behaviours import state_width as j2_width
@@ -772,10 +772,10 @@ def _ways(threads: bool | None = None, values: int = 0) -> tuple[bool, int]:
 def _update(finite, beh_kind, mat, pmat, data, grads, dtemp, dt, old, new, stress, tangent, guess,
             ratio, symmetric: bool = True, threads: bool | None = None) -> int:  # fmt: skip
     """Integration of the behaviours of the points in small or finite strains, their
-    tangents symmetrized with ``symmetric``; on threads as ``threads`` says
-    (:func:`_ways`), where there are several chunks of points
-    (:func:`~morphogen.homogenization.behaviours.point_chunks`)."""
-    threads = _ways(threads)[0] and point_chunks(grads.shape[0]) > 1
+    tangents symmetrized with ``symmetric``; on threads as ``threads`` says, where there
+    are several chunks of points
+    (:func:`~morphogen.homogenization.behaviours._points_on_threads`)."""
+    threads = _points_on_threads(grads.shape[0], threads)
     update = fin.update_points_finite if finite else update_points
     return update(beh_kind, mat, pmat, data, grads, dtemp, dt, old, new, stress, tangent,
                   int(guess), float(ratio), bool(symmetric), threads)  # fmt: skip

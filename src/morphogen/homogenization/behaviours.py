@@ -42,6 +42,7 @@ from dataclasses import dataclass
 import numpy as np
 from numba import njit, prange
 
+from morphogen.homogenization.amg import _on_threads, crowded
 from morphogen.homogenization.crystal import _plain, cp_small, work_block, work_blocks
 from morphogen.homogenization.porous import (
     N_POROUS,
@@ -854,6 +855,19 @@ def point_chunks(n):
     """Number of the chunks of consecutive points that the threads integrate, each with
     work arrays of its own: 64 points or more per chunk, 128 chunks at most."""
     return min(max(n // 64, 1), 128)
+
+
+def _points_on_threads(n: int, threads: bool | None = None) -> bool:
+    """Whether :func:`update_points` (or its counterpart in finite strains) shares the
+    chunks of its ``n`` points between the threads: where they make several
+    (:func:`point_chunks`), as ``threads`` says, or (none) where the kernels have several
+    threads and the cores are not crowded (:func:`~morphogen.homogenization.amg.crowded`).
+    On a busy machine its parallel loop would wait for cores for its threads —
+    milliseconds at each call, for one chunk of points as for many. The same result to
+    the bit either way."""
+    if point_chunks(n) < 2:
+        return False
+    return _on_threads(not crowded()) if threads is None else bool(threads)
 
 
 @njit(cache=True, inline="always")

@@ -1810,6 +1810,11 @@ class _PlasticDamage:
     kind = "damage"
     thermal = False
     symmetric = False
+    #: Where the plasticity of the points is integrated, with the same result to the bit
+    #: (:func:`~morphogen.homogenization.behaviours._points_on_threads`): on threads where
+    #: the points make several chunks and the cores are not crowded (none), on threads
+    #: (true), or on the calling thread (false)
+    threads: bool | None = None
 
     def __init__(self, plasticity, damage: DuctileDamage, young: float, poisson: float):
         from morphogen.homogenization import behaviours as beh
@@ -1842,6 +1847,7 @@ class _PlasticDamage:
             np.zeros(1, dtype=np.int64),
         )
         self._update = beh.update_points
+        self._on_threads = beh._points_on_threads
         self._plastic = beh.PLASTIC if plasticity.hill is None else beh.HILL
         # the cumulated plastic strain of a plastic strain increment: the norm dual to the
         # criterion, dp² = dep . a⁺ . dep with J² = x . a . x (a = 3/2 P diag(h) P in
@@ -1874,7 +1880,7 @@ class _PlasticDamage:
         kind = np.full(n, self._plastic, dtype=np.int64)
         zero = np.zeros(n, dtype=np.int64)
         failed = self._update(kind, zero, zero, self._data, e, 0.0, float(dt), old, new, eff,
-                              c_eff, 0, 1.0, False)  # fmt: skip
+                              c_eff, 0, 1.0, False, self._on_threads(n, self.threads))  # fmt: skip
         if failed:
             raise FloatingPointError("damage: the plasticity of the effective stress failed")
         law_old, d_old = h_old[:, -2], h_old[:, -1]
