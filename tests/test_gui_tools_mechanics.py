@@ -561,6 +561,18 @@ def test_material_point_paths(tmp_path):
     # Hill's criterion: on morphoGen's kernels (h12 = 1.5: von Mises in tension along 1)
     out = _run(session, "point", {**tension, "behaviour": "zmat", "zmat": HILL})
     assert out["values"]["S11"] == pytest.approx(0.002 + 0.01 * out["values"]["p"], rel=1e-6)
+    # a static recovery of the backstress (M, m): on the bricks of morphogen.behaviours, no
+    # MFront; a strain held, rate-independent plasticity keeps its stress, the recovery
+    # divides S11 - R0 at each step of the hold by 1 + dt (C / M) / (1 + C / E)
+    hold = {**tension, "behaviour": "zmat", "loading": "relaxation", "hold": 100}
+    kept = _run(session, "point", {**hold, "zmat": RECOVERY.replace(" M 10. m 1.", "")})
+    out = _run(session, "point", {**hold, "zmat": RECOVERY})
+    time, s11, held = (_column(session, o, c) for o, c in ((out, "time"), (out, "S11"),
+                                                          (kept, "S11")))  # fmt: skip
+    i = np.flatnonzero(np.isclose(time, 1.0))[0]  # the end of the strain ramp
+    assert held[-1] == pytest.approx(held[i], rel=1e-12) and len(time) - 1 - i == 20
+    expected = (s11[i] - 0.002) / (1.0 + 5.0 * (0.1 / 10.0) / (1.0 + 0.1 / 1.0)) ** 20
+    assert s11[-1] - 0.002 == pytest.approx(expected, rel=1e-8) and expected < 0.5 * s11[i]
     # an MFront behaviour in the materials of the configurations
     form = {"behaviour": "mfront", "mfront": "Norton.mfront", "mfront_parameters": '{"A": 2}'}
     spec = mechanics._behaviour(form, {"young": E, "poisson": NU}, tmp_path)
@@ -590,6 +602,18 @@ HILL = """***behavior gen_evp
     hill1 1. hill2 1. hill3 1. hill4 1.5 hill5 1. hill6 1.
    *isotropic linear
     R0 0.002 H 0.01
+***return"""
+
+RECOVERY = """***behavior gen_evp
+ **elasticity isotropic
+   young 1. poisson 0.3
+ **potential gen_evp ep
+   *flow plasticity
+   *criterion mises
+   *isotropic constant
+    R0 0.002
+   *kinematic nonlinear
+    C 0.1 D 0. M 10. m 1.
 ***return"""
 
 

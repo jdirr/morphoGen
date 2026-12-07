@@ -3041,6 +3041,10 @@ def cmd_zmat(args) -> int:
         for note in out.get("notes", []):
             print(f"  note: {note}")
         print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
+    elif out["translation"] == "bricks":
+        print(f"the bricks of morphogen.behaviours ({out['reason']}), integrated by their "
+              "compiled kernels; the material of a configuration:")  # fmt: skip
+        print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
     else:
         print(f"an MFront behaviour ({out['reason']}): MFront compiles it, MGIS integrates it;")
         print(out.get("written") or out["source"])

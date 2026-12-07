@@ -168,6 +168,12 @@ What changed from one version of morphoGen to the next, newest first.
   and its identification on curves (data files, pasted columns, demonstrations).
 * Two tutorials: [a steel, from its tests to its bricks](docs/tutorial_steel.md) and [a
   resin that creeps](docs/tutorial_resin.md).
+* A Z-mat file whose `*kinematic nonlinear` has a static recovery (`M` and `m`), which
+  neither morphoGen's plasticity kernels nor MFront's brick have, now runs on the bricks
+  of `morphogen.behaviours`: [each potential a mechanism](docs/zmat.md), each such
+  backstress an Armstrong–Frederick brick with `M` and `m` as they are. `zmat_material`, a
+  `{zmat: ...}` material, `morphogen zmat` and the import of the interface give the
+  material of bricks; MFront asked for (`native: false`) still refuses it.
 * [A map of the program](docs/architecture.md): `morphogen.architecture` places each
   package in a layer and each command in a stage of a study, `morphogen map` prints it,
   and `import morphogen as mg` reaches every package by name.
@@ -241,6 +247,13 @@ What changed from one version of morphoGen to the next, newest first.
   and face-centred) and of Sangani and Acrivos (1982; simple), with
   `compute_references.py literature`, and that of random packings against the lattice
   Boltzmann simulations of van der Hoef, Beetstra and Kuipers (2005).
+* The multigrid (`homogenization.amg`) chooses between the threads and the calling thread:
+  `Pace` times a loop of kernels both ways and keeps the faster, `crowded()` says whether
+  other processes keep the cores busy, and `SHARED`, `PATIENCE`, `CROWDED`, `PROBED` and
+  `fe.THREADED_ELEMENTS` set the choice. `product`, `dense_product` and the sweeps of
+  `Smoother` take `threads` (true by default), `Smoother.least` gives the smallest colour
+  relaxed on threads, and `SmoothedAggregation.apply`, `TwoLevelPreconditioner.apply` and
+  `NodeBlocks.multiply` run a cycle or a product the way given.
 
 ### Changed
 
@@ -293,6 +306,11 @@ What changed from one version of morphoGen to the next, newest first.
   of the loads are now left out.
 * A part read from a 3MF package (`io.cad.read_cad`) no longer fails since `read_3mf`
   reads the whole package.
+* Solves by multigrid no longer run tens of times slower when other processes keep the
+  cores busy: their sweeps and products, and the loops over the elements of the finite
+  element problems, run on the calling thread while the cores are crowded or where the
+  work is too small to share (the stiffness of a cell of 2,370 unknowns: 0.19 s under
+  load for 6.9 s, of 34,000 unknowns: 2.1 s for 27 s; the same results to the bit).
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.
@@ -301,6 +319,12 @@ What changed from one version of morphoGen to the next, newest first.
 * Convex particles no longer overlap where one lies in the mid-plane of another (a needle
   on a triple line of a defective polycrystal, a lens on a face sharing it): their distance
   no longer loses the contact in the round-off of their positions.
+* A Z-mat file whose kinematic hardening has a static recovery (`*kinematic nonlinear`
+  with `M` and `m`) is no longer translated into an Armstrong–Frederick backstress without
+  it: it runs on the bricks of `morphogen.behaviours` (see Added), or is refused with the
+  reason where they do not take it (MFront, `porous_plastic`). A file whose `gen_evp` or
+  `porous_plastic` bricks carry any other coefficient that their type does not take,
+  which was dropped without notice, is refused with the reason too.
 
 ## 1.2.0 (2026-12-01)
 

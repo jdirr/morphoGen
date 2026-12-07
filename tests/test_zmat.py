@@ -1,8 +1,11 @@
 """Material files of Z-mat (Z-set): reading the bricks of gen_evp behaviours, their
 translation to morphoGen's kernels or to MFront's brick StandardElastoViscoPlasticity
-(Hill's criterion in TFEL's convention), configurations and the command line, the coverage
-of Z-mat's library; with MGIS and MFront, the translations compiled, the native kernels
-against MFront for the same file, and Hill's yield stresses in tension and in each shear."""
+(Hill's criterion in TFEL's convention), a static recovery of the backstresses on the
+bricks of morphogen.behaviours (against the native kernels, and the recovery itself),
+bricks refused rather than translated without some of their coefficients, configurations
+and the command line, the coverage of Z-mat's library; with MGIS and MFront, the
+translations compiled, the native kernels against MFront for the same file, and Hill's
+yield stresses in tension and in each shear."""
 
 import json
 import shutil
@@ -12,9 +15,21 @@ import pytest
 import yaml
 
 from morphogen import cli
+from morphogen.behaviours import (
+    ArmstrongFrederick,
+    Behaviour,
+    Experiment,
+    Hill,
+    Isotropic,
+    Linear,
+    Mechanism,
+    Norton,
+    Plastic,
+    Prager,
+)
 from morphogen.config import load_config
+from morphogen.homogenization import LoadingPath, simulate_point, zmat
 from morphogen.homogenization import mfront as mf
-from morphogen.homogenization import zmat
 from morphogen.homogenization.materials import Material
 
 CHABOCHE = """
@@ -150,6 +165,26 @@ COMPACTION = """
 ***return
 """
 
+RECOVERY = """
+***behavior gen_evp
+ **elasticity isotropic
+   young 200000.
+   poisson 0.3
+ **potential gen_evp ev
+  *criterion mises
+  *flow norton
+    n 8.
+    K 100.
+  *isotropic constant
+    R0 250.
+  *kinematic nonlinear
+    C 50000.
+    D 400.
+    M 1000.
+    m 3.
+***return
+"""
+
 
 def test_reading_and_translating_behaviours(tmp_path):
     native = zmat.describe(CHABOCHE)
@@ -277,6 +312,183 @@ def test_porous_plastic_files(tmp_path, capsys):
     assert cli.main(["zmat", str(tmp_path / "gtn.mat")]) == 0
     text = capsys.readouterr().out
     assert "(finite elements, FFT, GPU)" in text and "porous_plasticity" in text and "note:" in text
+
+
+def test_static_recovery_on_the_bricks(tmp_path, capsys):
+    """A static recovery (M, m) of *kinematic nonlinear, which neither morphoGen's
+    plasticity kernels nor MFront's brick have, goes to the bricks of morphogen.behaviours:
+    Armstrong-Frederick with M and m as they are, in a configuration, the command line and
+    the description of the file; MFront asked for, or the recovery with bricks that they
+    do not have, is refused."""
+    b = zmat.read_zmat(RECOVERY)[0]
+    assert b.potentials[0].kinematic == [
+        ("nonlinear", {"C": 50000.0, "D": 400.0, "M": 1000.0, "m": 3.0})
+    ]
+    assert zmat._native(b) == (None, "kinematic hardening nonlinear with static recovery (M, m)")
+    law = Behaviour.chain(
+        Isotropic(200e3, 0.3),
+        [
+            Mechanism(
+                250.0,
+                flow=Norton(100.0, 8.0),
+                kinematic=[ArmstrongFrederick(5e4, 400.0, 1000.0, 3.0)],
+            )
+        ],
+    )
+    material = zmat.zmat_material(RECOVERY, directory=tmp_path)
+    assert material.bricks == law and (material.young, material.poisson) == (200e3, 0.3)
+    assert material.plasticity is None and material.mfront is None
+    described = zmat.describe(RECOVERY)
+    assert described["translation"] == "bricks" and "static recovery" in described["reason"]
+    assert Material.from_config(described["material"]) == material
+    (tmp_path / "recovery.mat").write_text(RECOVERY, encoding="utf-8")
+    assert Material.from_config({"zmat": str(tmp_path / "recovery.mat")}) == material
+    assert cli.main(["zmat", str(tmp_path / "recovery.mat")]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("the bricks of morphogen.behaviours") and "armstrong_frederick" in out
+    assert cli.main(["zmat", str(tmp_path / "recovery.mat"), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["translation"] == "bricks"
+    # the thermal strain and Hill's criterion; one mechanism per potential
+    second = """ **potential gen_evp ep
+  *flow plasticity
+  *criterion hill
+    hill1 1. hill2 1.3 hill3 0.8 hill4 1.4 hill5 1. hill6 0.9
+  *isotropic linear
+    R0 400. H 1000.
+  *kinematic linear
+    C 5000.
+***return"""
+    two = RECOVERY.replace("   poisson 0.3\n", "   poisson 0.3\n **thermal_strain isotropic\n"
+                           "   alpha 1.2e-5\n").replace("***return", second)  # fmt: skip
+    hill = Hill(1.0, 1.3, 0.8, 1.4, 1.0, 0.9)
+    expected = Behaviour.chain(
+        law.chains[0].elasticity,
+        [law.mechanisms[0], Mechanism(400.0, hill, Plastic(), [Linear(1000.0)], [Prager(5000.0)])],
+        expansion=1.2e-5,
+    )
+    assert zmat.zmat_material(two).bricks == expected
+    assert zmat.zmat_material(two).expansion == 1.2e-5
+    assert not list(tmp_path.glob("*/*.mfront"))  # no MFront source: its brick has no recovery
+    # refused: MFront asked for, bricks that the bricks of morphoGen's kernels do not have,
+    # one of M and m, values that the bricks refuse
+    hyperbolic = "  *flow hyperbolic\n    K 22.3\n    m 1.44\n    eps0 2e-9\n"
+    evrad = "    m 3.\n  *kinematic nonlinear_evrad\n    C 1. D 1. eta 0.5\n"
+    refused = [
+        (RECOVERY, False, r"not translated for MFront \(native: false\): the bricks"),
+        (RECOVERY.replace("  *flow norton\n    n 8.\n    K 100.\n", hyperbolic), True,
+         r"bricks of morphogen.behaviours only, which do not take this behaviour \(flow "
+         r"hyperbolic\); MFront's brick has none"),
+        (RECOVERY.replace("    m 3.\n", evrad), True,
+         r"do not take this behaviour \(kinematic hardening nonlinear_evrad\)"),
+        (RECOVERY.replace("    M 1000.\n", ""), True, r"a static recovery needs both M and m"),
+        (RECOVERY.replace("    m 3.\n", ""), True, r"a static recovery needs both M and m"),
+        (RECOVERY.replace("M 1000.", "M 0."), True, r"the static recovery needs M > 0"),
+        (RECOVERY.replace("m 3.", "m 0.5"), True, r"\*kinematic nonlinear: armstrong_frederick: "
+         r"C >= 0, D >= 0, M >= 0 and m >= 1"),
+    ]  # fmt: skip
+    for text, native, match in refused:
+        with pytest.raises(ValueError, match=match):
+            zmat.zmat_material(text, native=native, directory=tmp_path)
+    for text in (RECOVERY, RECOVERY.replace("    m 3.\n", evrad)):
+        with pytest.raises(ValueError, match=r"not translated for MFront nor in porous_plastic"):
+            zmat.zmat_mfront_source(zmat.read_zmat(text)[0])
+    assert not list(tmp_path.glob("*/*.mfront"))
+
+
+def test_bricks_follow_the_native_kernels_and_recover():
+    """The bricks of a gen_evp behaviour (without a static recovery: their translation
+    alone) follow morphoGen's kernels on the same file: Chaboche's viscoplasticity with two
+    backstresses, plasticity with a thermal strain, Hill's criterion; a recovery too slow
+    to matter follows the file without it, and the recovery itself is that of Chaboche's
+    backstrain, M and m unchanged (each step of implicit Euler at rest)."""
+    hill = HILL.format(**ANISO)
+    paths = ["t=0,10,30,50 n=20,40,40 E11=0,0.02,-0.02,0.02 S22=0",
+             "t=0,1,2 n=20,20 E11=0,0.01,0.012 E12=0,0.004,0.01 dT=0,0,200"]  # fmt: skip
+    for text in (CHABOCHE, PLASTIC, hill):
+        native = zmat.zmat_material(text)
+        law, why = zmat._bricks(zmat.read_zmat(text)[0])
+        bricks = Material(bricks=law)
+        assert native.plasticity is not None and why == ""
+        assert bricks.expansion == native.expansion
+        for path in map(LoadingPath.parse, paths):
+            a, b = simulate_point(native, path), simulate_point(bricks, path)
+            assert np.abs(a.stress - b.stress).max() < 1e-8 * np.abs(a.stress).max()
+            assert np.abs(a.plastic - b.plastic).max() < 1e-10
+    plain = RECOVERY.replace("    M 1000.\n", "").replace("    m 3.\n", "")
+    slow = RECOVERY.replace("M 1000.", "M 1e12").replace("m 3.", "m 2.")
+    path = LoadingPath.parse(paths[0])
+    a = simulate_point(zmat.zmat_material(plain), path)
+    b = simulate_point(zmat.zmat_material(slow), path)
+    assert np.abs(a.stress - b.stress).max() < 1e-8 * np.abs(a.stress).max()
+    # in a hold of the strain, the backstress recovers: the stress relaxes further
+    hold = LoadingPath.parse("t=0,1,1001 n=20,200 E11=0,0.01,0.01 S22=0 S33=0")
+    a = simulate_point(zmat.zmat_material(plain), hold)
+    b = simulate_point(zmat.zmat_material(RECOVERY), hold)
+    assert b.stress[-1, 0] < 0.8 * a.stress[-1, 0]
+    # at rest, each step of implicit Euler on J = J(X) = 3/2 X11: J' + dt C (J' / M)^m = J
+    c, steps = 40e3, 2000
+    for big_m, m in ((4e6, 1.0), (4500.0, 3.0)):
+        text = PLASTIC.replace("C 25500.0\n      D 81.", f"C {c}\n D 300. M {big_m} m {m}")
+        law = zmat.zmat_material(text.replace("Q 2000.0", "Q 0.")).bricks
+        assert law.mechanisms[0].kinematic == (ArmstrongFrederick(c, 300.0, big_m, m),)
+        test = Experiment((0, 1, 2, 102), (0, 300, 0, 0), "stress", substeps=steps)
+        _, stresses, states, status = test.simulate(law)
+        x = states[0, :, law.compile().slots["b1.m1.X1"][0]]
+        assert status[0] == 0 and abs(stresses[0, 3, 0]) < 1e-6
+        assert 60 < 1.5 * x[2] < 200  # below R0 = 200: no flow at rest
+        j, dt = 1.5 * x[2], 100.0 / steps
+        for _ in range(steps):
+            new = j
+            for _ in range(30):  # Newton on J' + dt C (J' / M)^m - J
+                new -= (new + dt * c * (new / big_m) ** m - j) / (
+                    1.0 + dt * c * m * new ** (m - 1) / big_m**m
+                )
+            j = new
+        assert j < 0.8 * 1.5 * x[2]  # a recovery, not a rounding
+        assert 1.5 * x[3] == pytest.approx(j, rel=1e-6)  # Newton's tolerance, 2000 steps
+
+
+def test_unused_coefficients_refused(tmp_path):
+    """A brick is translated whole or refused: a static recovery where the bricks of
+    morphogen.behaviours do not integrate it (porous_plastic, the other kinematic
+    hardenings), or any other coefficient that the type of a brick does not have, is not
+    dropped, on morphoGen's kernels or through MFront."""
+    hardened = "*flow norton K 10. n 5.\n *kinematic nonlinear\n  C 30000. D 200. M 1000. m 3."
+    unused = [
+        # the static recovery through MFront (several potentials) and in porous_plastic
+        (TWO.replace("eta 0.4", "eta 0.4 M 1000. m 3."), r"nonlinear_evrad: the static recovery"),
+        (PLASTIC.replace("nonlinear X", "linear X").replace("D 81.", "M 1000. m 3."),
+         r"\*kinematic linear: the static recovery \(M, m\) is not translated"),
+        (GURSON.replace("*flow norton K 10. n 5.", hardened),
+         r"\*kinematic nonlinear: the static recovery \(M, m\) is not translated for MFront "
+         r"nor in porous_plastic"),
+        # coefficients that the type of a brick does not have
+        (CHABOCHE.replace("*criterion mises", "*criterion mises\n hill1 2."),
+         r"\*criterion mises: unknown coefficients \['hill1'\]"),
+        (HILL.format(**ANISO).replace("hill6 0.8", "hill6 0.8 F 0.5"),
+         r"\*criterion hill: unknown coefficients \['F'\]"),
+        (CHABOCHE.replace("K 400.", "K 400.\n eps0 1e-3"),
+         r"norton: unknown coefficients \['eps0'\]"),
+        (PLASTIC.replace("*flow plasticity", "*flow plasticity\n K 100."),
+         r"\*flow plasticity: unknown coefficients \['K'\]"),
+        (CHABOCHE.replace("R0 130.0", "R0 130.0 H 1000."),
+         r"constant: unknown coefficients \['H'\]"),
+        (PLASTIC.replace("b 0.26", "b 0.26\n H 1000."), r"nonlinear: unknown coefficients \['H'\]"),
+        (TWO.replace("b2 20.", "b2 20. b3 5."), r"nonlinear_sum: unknown coefficients \['b3'\]"),
+        (PLASTIC.replace("nonlinear X", "linear X"), r"linear: unknown coefficients \['D'\]"),
+        (GURSON.replace("n 5.", "n 5. eps0 1e-3"), r"norton: unknown coefficients \['eps0'\]"),
+        (GURSON.replace("b 10.", "b 10.\n H 5."), r"nonlinear: unknown coefficients \['H'\]"),
+        (GURSON.replace("*shear_anisotropy mises", "*shear_anisotropy mises\n hill1 2."),
+         r"\*shear_anisotropy mises: unknown coefficients \['hill1'\]"),
+        # on the bricks, with a static recovery
+        (RECOVERY.replace("R0 250.", "R0 250. H 10."), r"constant: unknown coefficients \['H'\]"),
+        (RECOVERY.replace("m 3.", "m 3. eta 0.5"), r"nonlinear: unknown coefficients \['eta'\]"),
+    ]  # fmt: skip
+    for text, match in unused:
+        for native in (True, False) if "gen_evp" in text else (True,):  # and through MFront
+            with pytest.raises(ValueError, match=match):
+                zmat.zmat_material(text, native=native, directory=tmp_path)
+    assert not list(tmp_path.iterdir())  # no MFront source written without them
 
 
 def test_hill_coefficients_in_tfel_convention():
