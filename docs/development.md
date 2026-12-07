@@ -4,8 +4,8 @@ The environment of development, from a clone of the repository, and the checks o
 change:
 
 ```bash
-python -m pip install -e ".[dev]"
-python -m pip install vtk gmsh   # optional: independent readers of the exported files
+python -m pip install -e ".[dev,cad]"   # cad: Gmsh (on Linux, the library libGLU)
+python -m pip install vtk        # optional: an independent reader of the exported files
 python -m pytest -n auto         # 1900+ tests in parallel (pytest-xdist): about 25 minutes
                                  # on 4 cores
 python -m pytest -n auto -m "not slow"   # the fast tier: about 10 minutes on 4 cores
@@ -14,7 +14,7 @@ python tests/test_public_api.py  # the list of the public interface written agai
 ruff check src tests examples docs benchmarks && ruff format --check src tests examples docs benchmarks
 python -m sphinx -b html -W docs site   # the documentation site, without warnings
 tools/ci_local.sh                # the CI jobs of this machine's system, locally
-CI_LOCAL_PACKAGES="vtk gmsh" tools/ci_local.sh   # the same with the VTK and Gmsh checks
+CI_LOCAL_PACKAGES="vtk" tools/ci_local.sh   # the same with the checks by VTK
 ```
 
 The statistical tests compare every model with its theory, using fixed seeds and
@@ -25,8 +25,10 @@ the boundary conditions and the agreement with scikit-fem. The phase-3 tests che
 against brute force, rigidity against Maxwell–Calladine, sensitivities against finite
 differences and optimized cells against the Hashin–Shtrikman bounds. Optional checks
 with VTK and Gmsh (their Python packages: VTK reads the `.vti` files, Gmsh the `.msh`
-meshes and meshes the `.geo` scripts) run when those packages are installed; the GitHub
-workflow does not install them. The GPU tests compare the solutions of both devices
+meshes and meshes the `.geo` scripts) run when those packages are installed. The GitHub
+workflow installs Gmsh, with the extra `cad` (and, on Ubuntu, the system libraries it
+needs: `libglu1-mesa`, `libxcursor1`, `libxft2`, `libxinerama1`), so that the tests of
+the CAD files and of the structural chain run there too; it does not install VTK. The GPU tests compare the solutions of both devices
 where CuPy finds a GPU, and the MFront tests morphoGen's behaviours with their MFront
 twins where MGIS and MFront are installed (in WSL on the development machine).
 Continuous integration runs the tests on Linux, Windows and macOS

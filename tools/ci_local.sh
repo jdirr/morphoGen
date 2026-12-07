@@ -16,8 +16,9 @@
 # environments; without it, venv and pip make them, and a version is looked up as
 # pythonX.Y on the PATH, then through the Windows launcher (py -X.Y). The environments
 # live in .ci_local/ (or $CI_LOCAL_DIR). $CI_LOCAL_PACKAGES names further packages for the
-# environments of the tests, such as "vtk gmsh": these independent readers then check the
-# exported files (the tests skip those checks otherwise, as in the GitHub workflow).
+# environments of the tests, such as "vtk": VTK then reads the exported files (the tests
+# skip those checks otherwise, as in the GitHub workflow). Gmsh comes with the extra cad
+# (on Linux it needs the system library libGLU: libglu1-mesa on Debian and Ubuntu).
 #
 # The Python versions run at the same time. The slow tests (marker slow: two thirds of the
 # time, numerical checks that do not depend on the version of Python) run under one of
@@ -157,7 +158,7 @@ tests() {  # tests PYTHON: the jobs of one Python version
     fi
     step "tests, Python $name: $tier, $workers processes of $threads threads"
     env="$work/py$name"
-    environment "$name" "$version" "$env" test,surface,io,plot,mesh
+    environment "$name" "$version" "$env" test,surface,io,plot,mesh,cad
     (
         cd tests
         export MORPHOGEN_TEST_THREADS=$threads OMP_NUM_THREADS=$threads \
