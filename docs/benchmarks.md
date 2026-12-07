@@ -147,21 +147,21 @@ conductivity of the simple cubic array. The series, the extrapolations and these
 checks are in `benchmarks/convergence.md` of the repository, written by
 `benchmarks/compute_references.py` from the solutions of `benchmarks/convergence.jsonl`.
 
-The uncertainties are at most two fifths of the tolerances of the checks, 29 of the 46
+The uncertainties are at most two fifths of the tolerances of the checks, 33 of the 46
 less than a tenth. The largest is that of `C12` of the octet, 0.37 of its tolerance: the
 meshes round the sharp edges where the struts meet over an element, and the stiffness
-converges at the first order in the size of the elements. Then come the permeabilities
-of the random packing, a fifth to a third of theirs: their three meshes give orders of
-convergence above 4, out of the asymptotic range, and the extrapolation takes the order
-2 instead, a cautious choice (a higher order would put the limit nearer the finest
-mesh). The face-centred array of the flow is solved on five meshes: its spheres are
-0.087 apart, and the two coarsest span the gaps with an element or so; its references
-are extrapolated from the three finest. The `drag` of the flows and Zener's ratio of the
-lattices are computed from the references of the quantities they are functions of, and
-their uncertainties include the distance to their own extrapolation.
+converges at the first order in the size of the elements. Two cases of the flow need
+more meshes. The face-centred array is solved on five: its spheres are 0.087 apart, and
+the two coarsest span the gaps with an element or so. The random packing is solved on
+four: its three coarsest gave orders of convergence above 4, out of the asymptotic
+range, and with the fourth (0.07) the three finest give orders of 2.6 to 3.1. The
+references of both are extrapolated from their three finest meshes. The `drag` of the
+flows and Zener's ratio of the lattices are computed from the references of the
+quantities they are functions of, and their uncertainties include the distance to
+their own extrapolation.
 
 **OpenFOAM.** Its flows are those of v1912 of Ubuntu 24.04, on cases written as
-`--openfoam` writes them ($48^3$ and $64^3$ voxels, a cell per voxel of the pores). The build
+`--openfoam` writes them ($48^3$, $64^3$ and $96^3$ voxels, a cell per voxel of the pores). The build
 of v2412 of conda-forge first tried gave, for the simple cubic array on $32^3$ voxels,
 pressure gradients along x, y and z 19 % apart, where the cubic symmetry makes them
 equal: isolated on plates, the fault lies in its flows along x between walls normal to z
@@ -181,12 +181,16 @@ flow along x: check the build of OpenFOAM that runs them on such a slit first, a
 * OpenFOAM and the lattice Boltzmann method agree on the same images within half a per
   cent on the arrays and about one per cent on the random packing: two discretizations
   of the flow on the same voxels.
-* The voxel methods of morphoGen meet the tolerances on the spheres and miss them where
-  thin sheets, thin struts or narrow gaps span a few voxels: its FFT solver on the
+* The voxel methods meet the tolerances on the spheres and miss them where thin sheets,
+  thin struts or narrow gaps span a few voxels: the FFT solver of morphoGen on the
   stiffness of the gyroid (−2.1 % at $128^3$, for 2 %) and on the relative density of the
-  octet (−1.0 %, for 0.5 %), its lattice Boltzmann method on the face-centred array
-  (−2 % at $96^3$, for 1 %). They are kept in the results, as those of any code would be:
-  the tolerances say what a converged solution reaches, not what a given resolution does.
+  octet (−1.0 %, for 0.5 %); on the face-centred array, whose spheres are 0.087 apart,
+  the lattice Boltzmann method of morphoGen and OpenFOAM alike (−1.9 % at $96^3$, for
+  1 %). Their values there go down from $48^3$ to $64^3$, then up: not monotone, the
+  finest image stands, but extrapolated from $64^3$ and $96^3$ they would come within
+  0.5 % (OpenFOAM) and 0.6 % (lattice Boltzmann) of the reference. These results are
+  kept, as those of any code would be: the tolerances say what a converged solution
+  reaches, not what a given resolution does.
 
 The references are those of the version 1 of the definitions. They are provisional in
 one sense: results of other codes that agree with them tighten them, and a disagreement
@@ -248,11 +252,11 @@ is examined and published here, with the references revised if they are at fault
 | `simple_cubic` | `drag` | 1 | 6.77606 | 0.0003 | 1 % |
 | `face_centred` | `permeability` | 1 | 0.00926613 | 2e-06 | 1 % |
 | `face_centred` | `drag` | 1 | 47.9644 | 0.01 | 1 % |
-| `random` | `K11` | 1 | 0.0684247 | 0.0004 | 2 % |
-| `random` | `K22` | 1 | 0.0666025 | 0.0004 | 2 % |
-| `random` | `K33` | 1 | 0.0667337 | 0.0003 | 2 % |
-| `random` | `permeability` | 1 | 0.0672536 | 0.0004 | 2 % |
-| `random` | `drag` | 1 | 11.0141 | 0.06 | 2 % |
+| `random` | `K11` | 1 | 0.0685348 | 0.0001 | 2 % |
+| `random` | `K22` | 1 | 0.0667426 | 0.0001 | 2 % |
+| `random` | `K33` | 1 | 0.0668557 | 8e-05 | 2 % |
+| `random` | `permeability` | 1 | 0.0673785 | 0.0001 | 2 % |
+| `random` | `drag` | 1 | 10.9937 | 0.02 | 2 % |
 % references: end
 
 ## Results received
@@ -261,7 +265,7 @@ is examined and published here, with the references revised if they are at fault
 | benchmark | file | code | method | pass | fail | missing |
 |---|---|---|---|---|---|---|
 | flow | `flow/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 9 | 0 | 0 |
-| flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 7 | 2 | 0 |
+| flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 3 | 6 | 0 |
 | flow | `flow/openfoam.yaml` | OpenFOAM | finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen | 2 | 7 | 0 |
 | lattices | `lattices/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 14 | 0 | 4 |
 | lattices | `lattices/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 18 | 0 | 0 |

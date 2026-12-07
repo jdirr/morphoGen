@@ -84,9 +84,9 @@ code_aster against morphoGen's elements on the same mesh: within 8.7e-07 relativ
 | `permeability` | 0.163892 | 0.163954 | 0.16397 | 0.163976 ± 6e-06 | 3.72 | 0.159794 | 0.160912 | 0.161777 | 0.163507 | -0.29 % |
 | `drag` | 6.77952 | 6.77697 | 6.77632 | 6.77606 ± 0.0003 (derived) | 3.73 | 6.95338 | 6.90507 | 6.86815 | 6.79431 | +0.27 % |
 
-openfoam (48^3 to 64^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): permeability +0.113 %, drag -0.149 %.
+openfoam (48^3 to 96^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): permeability -0.312 %, drag +0.303 %.
 
-openfoam against the lbm on the same images, permeability: +0.50 % (48^3), +0.35 % (64^3).
+openfoam against the lbm on the same images, permeability: +0.50 % (48^3), +0.35 % (64^3), +0.23 % (96^3).
 
 ## flow / face_centred
 
@@ -95,20 +95,20 @@ openfoam against the lbm on the same images, permeability: +0.50 % (48^3), +0.35
 | `permeability` | 0.00923569 | 0.00906865 | 0.0092615 | 0.00926365 | 0.00926423 | 0.00926613 ± 2e-06 | 2.00 | 0.00901494 | 0.00896674 | 0.00908554 | 0.00908554 (finest) | -1.95 % |
 | `drag` | 48.1225 | 49.0089 | 47.9884 | 47.9773 | 47.9742 | 47.9644 ± 0.01 (derived) | 2.00 | 49.3009 | 49.5659 | 48.9178 | 48.9178 (finest) | +1.99 % |
 
-openfoam (48^3 to 64^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): permeability -4.256 %, drag +4.423 %.
+openfoam (48^3 to 96^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): permeability -1.865 %, drag +1.901 %.
 
-openfoam against the lbm on the same images, permeability: +0.09 % (48^3), +0.21 % (64^3).
+openfoam against the lbm on the same images, permeability: +0.09 % (48^3), +0.21 % (64^3), +0.09 % (96^3).
 
 ## flow / random
 
-| quantity | fe h=0.14 | fe h=0.11 | fe h=0.09 | fe extrapolated | order | lbm 64 | lbm 96 | lbm 128 | lbm limit | deviation |
-|---|---|---|---|---|---|---|---|---|---|---|
-| `K11` | 0.0697836 | 0.068993 | 0.0688051 | 0.0684246 ± 0.0004 | 2.00 | 0.0669387 | 0.0668044 | 0.0671011 | 0.0671011 (finest) | -1.93 % |
-| `K22` | 0.0680549 | 0.0671939 | 0.0669984 | 0.0666025 ± 0.0004 | 2.00 | 0.0651037 | 0.0650629 | 0.0653355 | 0.0653355 (finest) | -1.90 % |
-| `K33` | 0.0679796 | 0.0671664 | 0.0670234 | 0.0667337 ± 0.0003 | 2.00 | 0.0651195 | 0.0652325 | 0.0654019 | 0.0659102 | -1.23 % |
-| `permeability` | 0.0686061 | 0.0677845 | 0.067609 | 0.0672536 ± 0.0004 | 2.00 | 0.0657206 | 0.0656999 | 0.0659462 | 0.0659462 (finest) | -1.94 % |
-| `drag` | 10.797 | 10.9279 | 10.9562 | 11.0141 ± 0.06 (derived) | 2.00 | 11.2711 | 11.2746 | 11.2325 | 11.2325 (finest) | +1.98 % |
+| quantity | fe h=0.14 | fe h=0.11 | fe h=0.09 | fe h=0.07 | fe extrapolated | order | lbm 64 | lbm 96 | lbm 128 | lbm limit | deviation |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `K11` | 0.0697836 | 0.068993 | 0.0688051 | 0.0686744 | 0.0685348 ± 0.0001 | 2.63 | 0.0669387 | 0.0668044 | 0.0671011 | 0.0671011 (finest) | -2.09 % |
+| `K22` | 0.0680549 | 0.0671939 | 0.0669984 | 0.0668682 | 0.0667426 ± 0.0001 | 2.83 | 0.0651037 | 0.0650629 | 0.0653355 | 0.0653355 (finest) | -2.11 % |
+| `K33` | 0.0679796 | 0.0671664 | 0.0670234 | 0.0669331 | 0.0668557 ± 8e-05 | 3.07 | 0.0651195 | 0.0652325 | 0.0654019 | 0.0659102 | -1.41 % |
+| `permeability` | 0.0686061 | 0.0677845 | 0.067609 | 0.0674919 | 0.0673785 ± 0.0001 | 2.82 | 0.0657206 | 0.0656999 | 0.0659462 | 0.0659462 (finest) | -2.13 % |
+| `drag` | 10.797 | 10.9279 | 10.9562 | 10.9753 | 10.9937 ± 0.02 (derived) | 2.80 | 11.2711 | 11.2746 | 11.2325 | 11.2325 (finest) | +2.17 % |
 
-openfoam (48^3 to 64^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): K11 -5.483 %, K22 -5.091 %, K33 -6.398 %, permeability -5.656 %, drag +5.712 %.
+openfoam (48^3 to 96^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): K11 -3.029 %, K22 -2.711 %, K33 -2.149 %, permeability -2.634 %, drag +2.694 %.
 
-openfoam against the lbm on the same images, permeability: +1.11 % (64^3).
+openfoam against the lbm on the same images, permeability: +1.11 % (64^3), +0.71 % (96^3).

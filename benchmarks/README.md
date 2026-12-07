@@ -24,6 +24,7 @@ This folder holds:
 | `convergence.md` | the series, their extrapolations and the checks of the references against the other methods, codes and Rayleigh's formula |
 | `generate_packing.py` | the random packing of 50 spheres, as it was made (`--check` compares it with the frozen file) |
 | `make_figures.py` | the pictures of the geometries on the page |
+| `openfoam_x_flow/` | a case of OpenFOAM alone, a flow along x between walls normal to z, that the v2412 build of conda-forge solves wrongly (its README) |
 
 To send results, add your file to `results/<benchmark>/` in a pull request, or open an
 issue with the template *Benchmark results* and the file attached. A results file is

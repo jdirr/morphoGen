@@ -144,17 +144,17 @@ flow:
       uncertainty: 0.0098
   random:
     K11:
-      value: 0.06842465
-      uncertainty: 0.00038
+      value: 0.06853482
+      uncertainty: 0.00014
     K22:
-      value: 0.06660254
-      uncertainty: 0.0004
+      value: 0.06674256
+      uncertainty: 0.00013
     K33:
-      value: 0.06673369
-      uncertainty: 0.00029
+      value: 0.06685565
+      uncertainty: 7.7e-05
     permeability:
-      value: 0.06725363
-      uncertainty: 0.00036
+      value: 0.06737847
+      uncertainty: 0.00011
     drag:
-      value: 11.01414
-      uncertainty: 0.057
+      value: 10.99373
+      uncertainty: 0.019
