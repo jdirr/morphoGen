@@ -55,6 +55,31 @@ def test_help_and_map(capsys):
     assert main(["map", "domain"]) == 2  # a module, not a package
 
 
+def test_every_help_string_formats():
+    """Every help of every command formats with its ``%(default)s``: a lone per cent sign
+    (``5 % of``) is a bad format, which Python 3.14 refuses when it builds the parser and
+    the others when they print the help of that command."""
+    import argparse
+
+    def parsers(parser):
+        yield parser
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for sub in action.choices.values():
+                    yield from parsers(sub)
+
+    bad = []
+    for parser in parsers(build_parser()):
+        formatter = parser._get_formatter()
+        for action in parser._actions:
+            if action.help and action.help is not argparse.SUPPRESS:
+                try:
+                    formatter._expand_help(action)
+                except (ValueError, TypeError, KeyError) as error:
+                    bad.append(f"{parser.prog} {'/'.join(action.option_strings)}: {error}")
+    assert not bad, bad
+
+
 def test_the_interface_follows_the_stages():
     """The sections of the menus of the interface are those of the stages of a study, in
     their order, with the titles of the page; each tab of tools sits in one of them."""

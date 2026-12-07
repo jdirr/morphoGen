@@ -57,6 +57,7 @@ _LAZY = (
     "architecture",
     "beams",
     "behaviours",
+    "benchmarks",
     "config",
     "contact",
     "continua",
