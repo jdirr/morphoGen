@@ -111,9 +111,7 @@ from dataclasses import dataclass
 from functools import cache
 
 import numpy as np
-from numba import njit, types
-from numba.core import cgutils
-from numba.extending import intrinsic
+from numba import njit
 
 from morphogen.homogenization.tensors import (
     elastic_stress,
@@ -1453,8 +1451,7 @@ def work_block(blocks, k):
     loops over the points (:func:`morphogen.homogenization.behaviours.update_points`,
     :func:`morphogen.homogenization.finite.update_points_finite`) allocate instead the
     sets of all their chunks of points before their parallel loop, which then holds them
-    as plain memory, and take the set of each chunk; on the calling thread, the loop
-    takes all its arrays as plain memory (:func:`_plain`)."""
+    as plain memory, and take the set of each chunk."""
     return (
         blocks[0][k],
         blocks[1][k],
@@ -1471,42 +1468,6 @@ def work_block(blocks, k):
         blocks[12][k],
         blocks[13][k],
     )
-
-
-def _plain_value(context, builder, ty, value):
-    """The code of :func:`_plain` for a value of type ``ty``."""
-    if isinstance(ty, types.Array):
-        source = context.make_array(ty)(context, builder, value=value)
-        out = context.make_array(ty)(context, builder)
-        out.meminfo = cgutils.get_null_value(out.meminfo.type)
-        out.parent = cgutils.get_null_value(out.parent.type)
-        out.nitems = source.nitems
-        out.itemsize = source.itemsize
-        out.data = source.data
-        out.shape = source.shape
-        out.strides = source.strides
-        return out._getvalue()
-    if isinstance(ty, types.BaseTuple):
-        items = [_plain_value(context, builder, item, builder.extract_value(value, i))
-                 for i, item in enumerate(ty)]  # fmt: skip
-        return context.make_tuple(builder, ty, items)
-    return value
-
-
-@intrinsic
-def _plain(typingctx, value):
-    """``value`` — an array, or a tuple of arrays and other values (tuples of them as
-    well) — as plain memory, in compiled code: the same values, whose rows the code takes
-    without counting references, as the body of a parallel loop takes those of its arrays
-    (references counted atomically make a loop of the material laws over the points two
-    to three times as slow on the calling thread as one thread of its parallel loop).
-    Only for arrays that are held elsewhere while the code uses what it takes of them:
-    the arguments of the function, which its caller holds."""
-
-    def codegen(context, builder, signature, args):
-        return _plain_value(context, builder, signature.args[0], args[0])
-
-    return value(value), codegen
 
 
 @njit(cache=True)

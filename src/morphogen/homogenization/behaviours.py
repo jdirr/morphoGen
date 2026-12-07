@@ -42,8 +42,8 @@ from dataclasses import dataclass
 import numpy as np
 from numba import njit, prange
 
-from morphogen.homogenization.amg import _on_threads, crowded
-from morphogen.homogenization.crystal import _plain, cp_small, work_block, work_blocks
+from morphogen.homogenization.amg import _on_threads, _set_threads, _threads_of, crowded
+from morphogen.homogenization.crystal import cp_small, work_block, work_blocks
 from morphogen.homogenization.porous import (
     N_POROUS,
     _porous_set,
@@ -913,26 +913,6 @@ def _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangen
     return failed
 
 
-@njit(cache=True)
-def _update_on_caller(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangent, guess,
-                      ratio, symmetric, failed, blocks, bufs, vectors, hws, pws):  # fmt: skip
-    """The chunks of points of :func:`update_points` on the calling thread, one after the
-    other, with its arrays (which it holds) as plain memory
-    (:func:`~morphogen.homogenization.crystal._plain`), as its parallel loop holds them."""
-    kind, mat, pmat, data, eps, dtemp, old, new, sigma, tangent = _plain(
-        (kind, mat, pmat, data, eps, dtemp, old, new, sigma, tangent)
-    )
-    failed, blocks, bufs, vectors, hws, pws = _plain((failed, blocks, bufs, vectors, hws, pws))
-    n = eps.shape[0]
-    n_chunks = failed.size
-    for ch in range(n_chunks):
-        failed[ch] = _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma,
-                                   tangent, guess, ratio, symmetric, bufs[ch], vectors[ch, 0],
-                                   vectors[ch, 1], work_block(blocks, ch), _hill_set(hws, ch),
-                                   _porous_set(pws, ch), ch * n // n_chunks,
-                                   (ch + 1) * n // n_chunks)  # fmt: skip
-
-
 @njit(parallel=True, cache=True)
 def update_points(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangent, guess, ratio,
                   symmetric=True, threads=True):  # fmt: skip
@@ -951,8 +931,9 @@ def update_points(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangen
     ``ratio``: initial slips of the crystal points (:func:`morphogen.homogenization.
     crystal.cp_small`). ``symmetric``: the consistent tangents symmetrized (for the
     conjugate gradients), or kept whole (for a nonsymmetric solver). ``threads``: the
-    chunks of points shared between the threads, or all on the calling thread (the same
-    result). Returns the number of points whose integration failed."""
+    chunks of points shared between the threads, or all on the calling thread
+    (:func:`~morphogen.homogenization.amg._threads_of`; the same result). Returns the
+    number of points whose integration failed."""
     n = eps.shape[0]
     n_chunks = point_chunks(n)
     failed = np.empty(n_chunks, dtype=np.int64)
@@ -963,16 +944,14 @@ def update_points(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangen
     vectors = np.empty((n_chunks, 2, 6))
     hws = _hill_works(n_chunks)
     pws = _porous_works(n_chunks)
-    if threads:
-        for ch in prange(n_chunks):
-            failed[ch] = _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma,
-                                       tangent, guess, ratio, symmetric, bufs[ch],
-                                       vectors[ch, 0], vectors[ch, 1], work_block(blocks, ch),
-                                       _hill_set(hws, ch), _porous_set(pws, ch),
-                                       ch * n // n_chunks, (ch + 1) * n // n_chunks)  # fmt: skip
-    else:
-        _update_on_caller(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangent, guess,
-                          ratio, symmetric, failed, blocks, bufs, vectors, hws, pws)  # fmt: skip
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        failed[ch] = _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma,
+                                   tangent, guess, ratio, symmetric, bufs[ch], vectors[ch, 0],
+                                   vectors[ch, 1], work_block(blocks, ch), _hill_set(hws, ch),
+                                   _porous_set(pws, ch), ch * n // n_chunks,
+                                   (ch + 1) * n // n_chunks)  # fmt: skip
+    _set_threads(restored)
     total = 0
     for ch in range(n_chunks):
         total += failed[ch]

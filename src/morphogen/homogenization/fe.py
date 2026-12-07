@@ -64,7 +64,14 @@ from numba import njit, prange
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
-from morphogen.homogenization.amg import SHARED, THREADED, crowded
+from morphogen.homogenization.amg import (
+    SHARED,
+    THREADED,
+    _keeps_threads,
+    _set_threads,
+    _threads_of,
+    crowded,
+)
 from morphogen.homogenization.core import (
     Loading,
     MacroscopicLoadings,
@@ -1076,37 +1083,30 @@ def _face_weights(order: int, bary: np.ndarray) -> np.ndarray:
     )
 
 
-@njit(cache=True, inline="always")
-def _places_of_row(indptr, indices, column, r_indptr, r_indices, place, i):
-    """The places of the stored values of the row ``i`` (:func:`_places`)."""
-    a = column[i]
-    for k in range(indptr[i], indptr[i + 1]):
-        b = column[indices[k]]
-        found = -1
-        if a >= 0 and b >= 0:
-            lo, hi = r_indptr[a], r_indptr[a + 1]
-            while lo < hi:
-                mid = (lo + hi) // 2
-                if r_indices[mid] < b:
-                    lo = mid + 1
-                else:
-                    hi = mid
-            found = lo
-        place[k] = found
-
-
 @njit(parallel=True, cache=True)
 def _places(indptr, indices, column, r_indptr, r_indices, place, threads=True):
     """The place in a reduced matrix (CSR pattern ``r_indptr``, ``r_indices``, its rows
     sorted) of each stored value of a matrix (``indptr``, ``indices``): row and column
     are those of the reduced unknowns ``column`` of its own (-1: none, no place). The rows
-    shared between the threads (``threads``), or all on the calling thread."""
-    if threads:
-        for i in prange(indptr.size - 1):
-            _places_of_row(indptr, indices, column, r_indptr, r_indices, place, i)
-    else:
-        for i in range(indptr.size - 1):
-            _places_of_row(indptr, indices, column, r_indptr, r_indices, place, i)
+    shared between the threads (``threads``), or all on the calling thread
+    (:func:`~morphogen.homogenization.amg._threads_of`)."""
+    restored = _threads_of(threads)
+    for i in prange(indptr.size - 1):
+        a = column[i]
+        for k in range(indptr[i], indptr[i + 1]):
+            b = column[indices[k]]
+            found = -1
+            if a >= 0 and b >= 0:
+                lo, hi = r_indptr[a], r_indptr[a + 1]
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    if r_indices[mid] < b:
+                        lo = mid + 1
+                    else:
+                        hi = mid
+                found = lo
+            place[k] = found
+    _set_threads(restored)
 
 
 @njit(cache=True)
@@ -1135,29 +1135,22 @@ def _sources(indptr, indices, place, weight, weighted, n_out):
     return offsets, sources, factors
 
 
-@njit(cache=True, inline="always")
-def _gather_place(offsets, sources, factors, weighted, data, out, p):
-    """The place ``p`` of :func:`_gather`."""
-    s = 0.0
-    for q in range(offsets[p], offsets[p + 1]):
-        if weighted:
-            s += factors[q] * data[sources[q]]
-        else:
-            s += data[sources[q]]
-    out[p] = s
-
-
 @njit(parallel=True, cache=True)
 def _gather(offsets, sources, factors, weighted, data, out, threads=True):
     """``out = T^T K T``: at each place of the reduced matrix, the sum of the stored
     values of ``K`` (``data``) that go there, in their order (:func:`_sources`); the
-    places shared between the threads (``threads``), or all on the calling thread."""
-    if threads:
-        for p in prange(out.size):
-            _gather_place(offsets, sources, factors, weighted, data, out, p)
-    else:
-        for p in range(out.size):
-            _gather_place(offsets, sources, factors, weighted, data, out, p)
+    places shared between the threads (``threads``), or all on the calling thread
+    (:func:`~morphogen.homogenization.amg._threads_of`)."""
+    restored = _threads_of(threads)
+    for p in prange(out.size):
+        s = 0.0
+        for q in range(offsets[p], offsets[p + 1]):
+            if weighted:
+                s += factors[q] * data[sources[q]]
+            else:
+                s += data[sources[q]]
+        out[p] = s
+    _set_threads(restored)
 
 
 class Reduction:
@@ -1172,6 +1165,7 @@ class Reduction:
     none for a ``T`` whose rows interpolate several unknowns (periodic faces that do not
     match)."""
 
+    @_keeps_threads
     def __init__(self, t: sp.csr_matrix, indptr: np.ndarray, indices: np.ndarray):
         n_rows, n_red = t.shape
         has = np.diff(t.indptr) == 1
@@ -1200,6 +1194,7 @@ class Reduction:
             return None
         return cls(t, indptr, indices)
 
+    @_keeps_threads
     def __call__(self, data: np.ndarray, threads: bool | None = None) -> sp.csr_matrix:
         """``T^T K T`` for the stored values ``data`` of ``K``: on threads (``threads``),
         on the calling thread, or as :func:`_shared` decides (none), the same values."""

@@ -696,11 +696,17 @@ crowded; otherwise the loops over the points and the elements on threads, and a 
 of elements on threads where it gives each thread 4 000 values to add, as the sweeps
 relax theirs (at each point of a 10-node tetrahedron, 900 values for the tangent, 180
 for the couplings with the macroscopic strains, 30 for the nodal forces), the smaller
-colours on the calling thread. On the calling thread, the loop over the points takes its
-arrays as plain memory, as the body of a parallel loop does: each row that it took of an
-array that the compiled code manages counted its references atomically, and the 5 440
-plastic points of the path took 4.9 ms on the calling thread, against 1.8 ms on one
-thread of the parallel loop (now 1.8 ms on the calling thread, 0.7 ms on four threads).
+colours on the calling thread. On the calling thread, a kernel runs its parallel loops
+on one thread (`amg._threads_of`), then gives them their threads back: a region on one
+thread waits for no core (5 µs busy, against 1 ms on four threads), and it is the code
+that runs on threads. A loop of its own on the calling thread would cost twice: each row
+that it took of an array that the compiled code manages would count its references
+atomically, where the body of a parallel loop takes its arrays as plain memory (the
+5 440 plastic points of the path took 4.9 ms so, against 1.9 ms in the parallel loop on
+one thread, 0.5 to 0.7 ms on four threads); and its body would be compiled a second
+time (with an empty cache, the first paths of a process, in small and finite strains,
+compiled in 220 s so, against 160 s). A kernel that raises gives the threads back to its
+calling thread through the functions that run it (`amg._keeps_threads`).
 The path now takes 0.5 s idle and 0.63 s busy (medians), the same results to the bit as
 before, idle or busy; most of what it spends busy, 0.44 s, is the multigrid, on the
 calling thread.

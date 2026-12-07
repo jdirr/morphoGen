@@ -1818,6 +1818,7 @@ class _PlasticDamage:
 
     def __init__(self, plasticity, damage: DuctileDamage, young: float, poisson: float):
         from morphogen.homogenization import behaviours as beh
+        from morphogen.homogenization.amg import _keeps_threads
 
         if plasticity is None:
             raise ValueError(
@@ -1846,7 +1847,7 @@ class _PlasticDamage:
             np.zeros((1, 1, 1)),
             np.zeros(1, dtype=np.int64),
         )
-        self._update = beh.update_points
+        self._update = _keeps_threads(beh.update_points)
         self._on_threads = beh._points_on_threads
         self._plastic = beh.PLASTIC if plasticity.hill is None else beh.HILL
         # the cumulated plastic strain of a plastic strain increment: the norm dual to the

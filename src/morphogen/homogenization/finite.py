@@ -39,6 +39,7 @@ import math
 import numpy as np
 from numba import njit, prange
 
+from morphogen.homogenization.amg import _set_threads, _threads_of
 from morphogen.homogenization.behaviours import (
     CRYSTAL,
     HILL,
@@ -51,7 +52,7 @@ from morphogen.homogenization.behaviours import (
     _j2_update,
     point_chunks,
 )
-from morphogen.homogenization.crystal import _plain, cp_finite, work_block, work_blocks
+from morphogen.homogenization.crystal import cp_finite, work_block, work_blocks
 from morphogen.homogenization.fe import (
     CHUNKS,
     _chunk_sums,
@@ -279,28 +280,6 @@ def _finite_chunk(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent, 
     return failed
 
 
-@njit(cache=True)
-def _finite_on_caller(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent, guess, ratio,
-                      symmetric, failed, blocks, bufs, vectors, lws, v6s, tan6s, f2s, hws,
-                      pws):  # fmt: skip
-    """The chunks of points of :func:`update_points_finite` on the calling thread, one
-    after the other, with its arrays (which it holds) as plain memory
-    (:func:`~morphogen.homogenization.crystal._plain`), as its parallel loop holds them."""
-    kind, mat, pmat, data, hg, dtemp, old, new, pk1, tangent = _plain(
-        (kind, mat, pmat, data, hg, dtemp, old, new, pk1, tangent)
-    )
-    failed, blocks, bufs, vectors, hws, pws = _plain((failed, blocks, bufs, vectors, hws, pws))
-    lws, v6s, tan6s, f2s = _plain((lws, v6s, tan6s, f2s))
-    n = hg.shape[0]
-    n_chunks = failed.size
-    for ch in range(n_chunks):
-        failed[ch] = _finite_chunk(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent,
-                                   guess, ratio, symmetric, bufs[ch], vectors[ch], lws[ch],
-                                   v6s[ch], tan6s[ch], f2s[ch], work_block(blocks, ch),
-                                   _hill_set(hws, ch), _porous_set(pws, ch), ch * n // n_chunks,
-                                   (ch + 1) * n // n_chunks)  # fmt: skip
-
-
 @njit(parallel=True, cache=True)
 def update_points_finite(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent, guess,
                          ratio, symmetric=True, threads=True):  # fmt: skip
@@ -308,8 +287,9 @@ def update_points_finite(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, ta
     with ``symmetric``) of every integration point for the displacement gradients ``hg`` at
     the end of a step: the finite strain counterpart of :func:`morphogen.homogenization.
     behaviours.update_points` (same arguments; ``threads``: the chunks of points shared
-    between the threads, or all on the calling thread). Returns the number of points
-    whose integration failed."""
+    between the threads, or all on the calling thread,
+    :func:`~morphogen.homogenization.amg._threads_of`). Returns the number of points whose
+    integration failed."""
     n = hg.shape[0]
     n_chunks = point_chunks(n)
     failed = np.empty(n_chunks, dtype=np.int64)
@@ -321,18 +301,14 @@ def update_points_finite(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, ta
     lws, v6s, tan6s, f2s = _log_works(n_chunks)
     hws = _hill_works(n_chunks)
     pws = _porous_works(n_chunks)
-    if threads:
-        for ch in prange(n_chunks):
-            failed[ch] = _finite_chunk(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1,
-                                       tangent, guess, ratio, symmetric, bufs[ch], vectors[ch],
-                                       lws[ch], v6s[ch], tan6s[ch], f2s[ch],
-                                       work_block(blocks, ch), _hill_set(hws, ch),
-                                       _porous_set(pws, ch), ch * n // n_chunks,
-                                       (ch + 1) * n // n_chunks)  # fmt: skip
-    else:
-        _finite_on_caller(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent, guess,
-                          ratio, symmetric, failed, blocks, bufs, vectors, lws, v6s, tan6s, f2s,
-                          hws, pws)  # fmt: skip
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        failed[ch] = _finite_chunk(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, tangent,
+                                   guess, ratio, symmetric, bufs[ch], vectors[ch], lws[ch],
+                                   v6s[ch], tan6s[ch], f2s[ch], work_block(blocks, ch),
+                                   _hill_set(hws, ch), _porous_set(pws, ch), ch * n // n_chunks,
+                                   (ch + 1) * n // n_chunks)  # fmt: skip
+    _set_threads(restored)
     total = 0
     for ch in range(n_chunks):
         total += failed[ch]
@@ -341,9 +317,10 @@ def update_points_finite(kind, mat, pmat, data, hg, dtemp, dt, old, new, pk1, ta
 
 # -- finite elements -------------------------------------------------------------------------
 #
-# The kernels run their loops on threads or on the calling thread alone (``threads``), the
-# colours of fewer than ``least`` elements on the calling thread, with the same result to
-# the bit (see the kernels of :mod:`morphogen.homogenization.nonlinear`).
+# The kernels run their loops on threads or on the calling thread alone (``threads``:
+# :func:`~morphogen.homogenization.amg._threads_of`), the colours of fewer than ``least``
+# elements on the calling thread, with the same result to the bit (see the kernels of
+# :mod:`morphogen.homogenization.nonlinear`).
 
 
 @njit(cache=True, inline="always")
@@ -378,13 +355,12 @@ def point_gradients(nodes, elements, order, u, gp, gw, hg, wts, threads=True):
     elements shared between the threads by chunks (``threads``), or all on the calling
     thread."""
     n_el = elements.shape[0]
-    if threads:
-        n_chunks = element_chunks(n_el)
-        for ch in prange(n_chunks):
-            _gradients_of(nodes, elements, order, u, gp, gw, hg, wts, ch * n_el // n_chunks,
-                          (ch + 1) * n_el // n_chunks)  # fmt: skip
-    else:
-        _gradients_of(nodes, elements, order, u, gp, gw, hg, wts, 0, n_el)
+    n_chunks = element_chunks(n_el)
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        _gradients_of(nodes, elements, order, u, gp, gw, hg, wts, ch * n_el // n_chunks,
+                      (ch + 1) * n_el // n_chunks)  # fmt: skip
+    _set_threads(restored)
 
 
 @njit(cache=True, inline="always")
@@ -425,12 +401,9 @@ def internal_forces(nodes, elements, order, gp, pk1, wts, by_colour, colours, fo
     elements chunk by chunk, in the same order either way and for any number of
     threads."""
     nn = elements.shape[1]
-    if _colours_on_threads(colours, threads, least):
-        for j in prange(forces.size):
-            forces[j] = 0.0
-    else:
-        for j in range(forces.size):
-            forces[j] = 0.0
+    restored = _threads_of(_colours_on_threads(colours, threads, least))
+    for j in prange(forces.size):
+        forces[j] = 0.0
     n_colours = colours.size - 1
     # the sums of each chunk (rows wide enough for two chunks not to share a cache line)
     slots = chunk_slots(colours)
@@ -443,18 +416,13 @@ def internal_forces(nodes, elements, order, gp, pk1, wts, by_colour, colours, fo
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
-        if threads and count >= least:
-            for chunk in prange(chunks):
-                _forces_of(nodes, elements, order, gp, pk1, wts, by_colour, forces, xs[chunk],
-                           gls[chunk], devs[chunk], grads[chunk], sums[slots[colour] + chunk],
-                           first + chunk * count // chunks,
-                           first + (chunk + 1) * count // chunks)  # fmt: skip
-        else:
-            for chunk in range(chunks):
-                _forces_of(nodes, elements, order, gp, pk1, wts, by_colour, forces, xs[chunk],
-                           gls[chunk], devs[chunk], grads[chunk], sums[slots[colour] + chunk],
-                           first + chunk * count // chunks,
-                           first + (chunk + 1) * count // chunks)  # fmt: skip
+        _set_threads(restored if threads and count >= least else 1)
+        for chunk in prange(chunks):
+            _forces_of(nodes, elements, order, gp, pk1, wts, by_colour, forces, xs[chunk],
+                       gls[chunk], devs[chunk], grads[chunk], sums[slots[colour] + chunk],
+                       first + chunk * count // chunks,
+                       first + (chunk + 1) * count // chunks)  # fmt: skip
+    _set_threads(restored)
     total = np.empty(9)
     for r in range(9):
         total[r] = 0.0
@@ -512,12 +480,9 @@ def fill_tangent(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n, 
     :func:`~morphogen.homogenization.fe.element_colours`) where it has ``least`` elements
     or more and ``threads``, on the calling thread otherwise (the same values)."""
     nn = elements.shape[1]
-    if _colours_on_threads(colours, threads, least):
-        for i in prange(data.size):
-            data[i] = 0.0
-    else:
-        for i in range(data.size):
-            data[i] = 0.0
+    restored = _threads_of(_colours_on_threads(colours, threads, least))
+    for i in prange(data.size):
+        data[i] = 0.0
     xs = np.empty((CHUNKS, 4, 3))
     gls = np.empty((CHUNKS, 4, 3))
     devs = np.empty((CHUNKS, 6, 3))
@@ -529,20 +494,13 @@ def fill_tangent(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n, 
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
-        if threads and count >= least:
-            for chunk in prange(chunks):
-                _tangents_of(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n,
-                             by_colour, data, xs[chunk], gls[chunk], devs[chunk], grads[chunk],
-                             dbs[chunk], kes[chunk], places[chunk],
-                             first + chunk * count // chunks,
-                             first + (chunk + 1) * count // chunks)  # fmt: skip
-        else:
-            for chunk in range(chunks):
-                _tangents_of(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n,
-                             by_colour, data, xs[chunk], gls[chunk], devs[chunk], grads[chunk],
-                             dbs[chunk], kes[chunk], places[chunk],
-                             first + chunk * count // chunks,
-                             first + (chunk + 1) * count // chunks)  # fmt: skip
+        _set_threads(restored if threads and count >= least else 1)
+        for chunk in prange(chunks):
+            _tangents_of(nodes, elements, order, gp, tangent, wts, indptr_n, indices_n,
+                         by_colour, data, xs[chunk], gls[chunk], devs[chunk], grads[chunk],
+                         dbs[chunk], kes[chunk], places[chunk], first + chunk * count // chunks,
+                         first + (chunk + 1) * count // chunks)  # fmt: skip
+    _set_threads(restored)
 
 
 @njit(cache=True, inline="always")
@@ -591,14 +549,10 @@ def coupling(nodes, elements, order, gp, tangent, wts, by_colour, colours, out, 
     parallel where it has ``least`` elements or more and ``threads``, as
     :func:`internal_forces`."""
     nn = elements.shape[1]
-    if _colours_on_threads(colours, threads, least):
-        for j in prange(out.shape[0]):
-            for c in range(6):
-                out[j, c] = 0.0
-    else:
-        for j in range(out.shape[0]):
-            for c in range(6):
-                out[j, c] = 0.0
+    restored = _threads_of(_colours_on_threads(colours, threads, least))
+    for j in prange(out.shape[0]):
+        for c in range(6):
+            out[j, c] = 0.0
     n_colours = colours.size - 1
     slots = chunk_slots(colours)
     sums = np.empty((slots[n_colours], 64))  # (54 values: the rows of two chunks apart)
@@ -611,18 +565,13 @@ def coupling(nodes, elements, order, gp, tangent, wts, by_colour, colours, out, 
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
-        if threads and count >= least:
-            for chunk in prange(chunks):
-                _couplings_of(nodes, elements, order, gp, tangent, wts, by_colour, out,
-                              ams[chunk], xs[chunk], gls[chunk], devs[chunk], grads[chunk],
-                              sums[slots[colour] + chunk], first + chunk * count // chunks,
-                              first + (chunk + 1) * count // chunks)  # fmt: skip
-        else:
-            for chunk in range(chunks):
-                _couplings_of(nodes, elements, order, gp, tangent, wts, by_colour, out,
-                              ams[chunk], xs[chunk], gls[chunk], devs[chunk], grads[chunk],
-                              sums[slots[colour] + chunk], first + chunk * count // chunks,
-                              first + (chunk + 1) * count // chunks)  # fmt: skip
+        _set_threads(restored if threads and count >= least else 1)
+        for chunk in prange(chunks):
+            _couplings_of(nodes, elements, order, gp, tangent, wts, by_colour, out, ams[chunk],
+                          xs[chunk], gls[chunk], devs[chunk], grads[chunk],
+                          sums[slots[colour] + chunk], first + chunk * count // chunks,
+                          first + (chunk + 1) * count // chunks)  # fmt: skip
+    _set_threads(restored)
     total = np.empty((9, 6))
     for r in range(9):
         for c in range(6):
@@ -681,14 +630,11 @@ def group_sums(group, n_groups, wts, pk1, hg, p, threads=True):
     n_chunks = min(max(n, 1), 256)
     partial = np.empty((n_chunks, n_groups, 21))
     fs = np.empty((n_chunks, 3, 3))
-    if threads:
-        for ch in prange(n_chunks):
-            _group_chunk(group, wts, pk1, hg, p, partial, fs[ch], ch, ch * n // n_chunks,
-                         (ch + 1) * n // n_chunks)  # fmt: skip
-    else:
-        for ch in range(n_chunks):
-            _group_chunk(group, wts, pk1, hg, p, partial, fs[ch], ch, ch * n // n_chunks,
-                         (ch + 1) * n // n_chunks)  # fmt: skip
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        _group_chunk(group, wts, pk1, hg, p, partial, fs[ch], ch, ch * n // n_chunks,
+                     (ch + 1) * n // n_chunks)  # fmt: skip
+    _set_threads(restored)
     return _chunk_sums(partial)
 
 

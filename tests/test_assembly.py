@@ -129,6 +129,7 @@ def test_assembly_by_colours(kinematics, integration, cells, order, several_thre
         numba.set_num_threads(several)
     disc.threads = False
     on_the_calling_thread = assembled(disc, sigma, tangent, wts)
+    assert numba.get_num_threads() == several
     disc.threads = None
     by_themselves = assembled(disc, sigma, tangent, wts)
     for more, one, alone, chosen in zip(by_colours, on_one_thread, on_the_calling_thread,
@@ -198,8 +199,9 @@ def test_points_on_the_calling_thread(kinematics, several_threads):
     """The integration of the behaviours of the points — plasticity of von Mises and of
     Hill, porous plasticity, crystal plasticity —, the sums over their phases, the norms
     of their tangents and their symmetric parts give the same result to the bit on
-    threads and on the calling thread alone (whose loop over the points holds its arrays
-    as plain memory: :func:`~morphogen.homogenization.crystal._plain`)."""
+    threads and on the calling thread alone, where their parallel loops run on one thread
+    (:func:`~morphogen.homogenization.amg._threads_of`) and then give the kernels their
+    threads back."""
     young, poisson = 120e3, 0.34
     crystal = CrystalPlasticity.from_config({"tau0": 100.0, "K": 5.0, "n": 20.0})
     materials = {
@@ -241,6 +243,31 @@ def test_points_on_the_calling_thread(kinematics, several_threads):
     assert on_threads[0][0] == 0 and np.all(np.abs(on_threads[4]).max(axis=1) > 0.0)
     for found, expected in zip(on_threads, points(False), strict=True):
         assert np.array_equal(found, expected)
+    assert numba.get_num_threads() == several_threads
+
+
+@numba.njit(parallel=True)
+def _halves(x, out, threads):
+    restored = amg._threads_of(threads)
+    for i in numba.prange(x.size):
+        out[i] = 0.5 * x[i]
+    out[0] = 1.0 / x[0]  # (out of the parallel loop: raises for a zero)
+    amg._set_threads(restored)
+
+
+def test_threads_given_back_when_a_kernel_raises(several_threads):
+    """A kernel that raises may stop before it gives the calling thread its threads
+    back (:func:`~morphogen.homogenization.amg._threads_of`): the functions that run the
+    kernels give them back (:func:`~morphogen.homogenization.amg._keeps_threads`), else
+    every kernel that follows would run on one thread."""
+    halves = amg._keeps_threads(_halves)
+    out = np.empty(4)
+    halves(np.full(4, 2.0), out, False)
+    assert np.array_equal(out, [0.5, 1.0, 1.0, 1.0])
+    assert numba.get_num_threads() == several_threads
+    with pytest.raises(ZeroDivisionError):
+        halves(np.zeros(4), out, False)
+    assert numba.get_num_threads() == several_threads
 
 
 @pytest.mark.parametrize("order", [1, 2])
