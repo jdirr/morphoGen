@@ -138,12 +138,28 @@ solved on three meshes of decreasing size $h$ and extrapolated to $h = 0$, the o
 convergence estimated from the three; the uncertainty of a reference is the size of the
 extrapolation, the distance from the finest mesh. They are checked against morphoGen's
 FFT solver and lattice Boltzmann method on voxels (extrapolated to the first order from
-their two finest images), against Code_Aster run on the same meshes (another
-implementation of the same elements and periodic conditions), against OpenFOAM on voxels
-(finite volumes, another discretization of the flow), and against Rayleigh's formula
-for the conductivity of the simple cubic array. The series, the extrapolations and these
+their two finest images where the three finest values are monotone, otherwise those of
+the finest image: the fraction of thin struts and sheets on voxels oscillates with the
+resolution), against Code_Aster run on the same meshes (another implementation of the
+same elements and periodic conditions), against OpenFOAM on voxels (finite volumes,
+another discretization of the flow), and against Rayleigh's formula for the
+conductivity of the simple cubic array. The series, the extrapolations and these
 checks are in `benchmarks/convergence.md` of the repository, written by
 `benchmarks/compute_references.py` from the solutions of `benchmarks/convergence.jsonl`.
+
+The uncertainties are at most half the tolerances of the checks, most of them less than
+a tenth. The largest is that of `C12` of the octet, a third of its tolerance: the meshes
+round the sharp edges where the struts meet over an element, and the stiffness converges
+at the first order in the size of the elements.
+
+**OpenFOAM.** Its flows are those of v1912 of Ubuntu 24.04, on cases written as
+`--openfoam` writes them ($48^3$ and $64^3$ voxels, a cell per voxel of the pores). The build
+of v2412 of conda-forge first tried gave, for the simple cubic array on $32^3$ voxels,
+pressure gradients along x, y and z 19 % apart, where the cubic symmetry makes them
+equal: isolated on plates, the fault lies in its flows along x between walls normal to z
+(the [installation guide](installation.md); the theory, §111). The cases of `--openfoam`
+flow along x: check the build of OpenFOAM that runs them on such a slit first, as
+`test_with_openfoam` does. Comparing codes on shared cases is also what finds such faults.
 
 The references are those of the version 1 of the definitions. They are provisional in
 one sense: results of other codes that agree with them tighten them, and a disagreement

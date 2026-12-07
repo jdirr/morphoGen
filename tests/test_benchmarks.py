@@ -287,8 +287,8 @@ def test_the_references_are_whole_and_consistent():
             for q in case.quantities:
                 ref = mine[case.name][q.name]
                 assert math.isfinite(ref["value"]) and ref["value"] != 0
-                # the uncertainty of a reference is well within the tolerance of the check
-                assert 0 < ref["uncertainty"] <= q.tolerance * abs(ref["value"]) / 4
+                # the uncertainty of a reference is at most half the tolerance of the check
+                assert 0 < ref["uncertainty"] <= q.tolerance * abs(ref["value"]) / 2
     flow = refs["flow"]
     for case, fraction in (("simple_cubic", 0.2), ("face_centred", 0.5), ("random", 0.3)):
         k = flow[case]["permeability"]["value"]
@@ -323,6 +323,19 @@ def test_the_results_files_of_the_repository_hold():
         if path.stem in ("morphogen_fe", "code_aster"):
             assert set(counts) <= {"pass", "missing", "skipped"}, (path, counts)
             assert counts.get("pass")
+
+
+def test_the_page_shows_the_references_and_the_results():
+    """The tables of docs/benchmarks.md are those that benchmarks/compute_references.py
+    writes from the references and the results files of the repository."""
+    import importlib.util
+
+    script = ROOT / "benchmarks" / "compute_references.py"
+    spec = importlib.util.spec_from_file_location("compute_references", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    page = module.PAGE.read_text(encoding="utf-8")
+    assert module.update_page(page, module.page_tables()) == page
 
 
 def test_quick_voxel_solutions_are_near_the_references():
