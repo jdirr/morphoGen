@@ -89,8 +89,9 @@ compilers cannot be read (OpenFOAM's issue 2481; v1912 of Ubuntu 24.04 among the
 ``Allrun`` then runs simpleFoam again without them (``-noFunctionObjects``), and
 :func:`read_openfoam` reads the flow rate of a periodic flow from the log of its source,
 the mean velocity of the cells along the axis (``uncorrected Ubar``) times their fraction
-of the box and the area of the section; a flow driven by a pressure drop, and the
-diffusion, need the function objects. The build of v2412 of conda-forge that was tried
+of the box and the area of the section, and that of a flow driven by a pressure drop from
+the flux ``phi`` through the outlet written with the last time (what the function object
+sums); the diffusion needs the function objects. The build of v2412 of conda-forge that was tried
 (``openfoam 2412 h946d6a9_1``) solves wrongly the creeping flows along x between walls
 normal to z: between two plates, a flow rate 0.698 of that of v1912, or of its own
 icoFoam, on the same case, the velocity oscillating from cell to cell along x and y,
@@ -1206,6 +1207,54 @@ functions
 # -- the results -----------------------------------------------------------------------
 
 
+#: The name of a time directory of a case
+_TIME = r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?"
+
+
+def _last_time(directory: Path) -> Path | None:
+    """The newest time of a case after 0 (the directory named by it), or None."""
+    times = [p for p in directory.iterdir()
+             if p.is_dir() and re.fullmatch(_TIME, p.name) and float(p.name) > 0]  # fmt: skip
+    return max(times, key=lambda p: float(p.name), default=None)
+
+
+def _patch_values(path: Path, patch: str) -> tuple[np.ndarray, bool] | None:
+    """The values of a scalar field of OpenFOAM (an ASCII file of a time) on a patch, those
+    of its ``value`` entry, and whether they are uniform (one value for all its faces); or
+    None without them."""
+    body = _body(path)
+    start = body.find("boundaryField")
+    found = (
+        re.search(rf"\b{re.escape(patch)}\s*\{{([^{{}}]*)\}}", body[start:]) if start >= 0 else None
+    )
+    if found is None:
+        return None
+    listed = re.search(r"\bvalue\s+nonuniform\s+List<scalar>\s*\d*\s*\(([^()]*)\)", found.group(1))
+    if listed is not None:
+        return np.array(listed.group(1).split(), dtype=float), False
+    single = re.search(r"\bvalue\s+uniform\s+([-+.\deE]+)\s*;", found.group(1))
+    return (np.array([float(single.group(1))]), True) if single is not None else None
+
+
+def _outlet_flux(directory: Path, outlet: str) -> float | None:
+    """The flux through the patch ``outlet`` of a case, the sum over its faces of ``phi``
+    written with the last time (what the function object of the flow rate sums), or None."""
+    last = _last_time(directory)
+    if last is None or not (last / "phi").is_file():
+        return None
+    found = _patch_values(last / "phi", outlet)
+    if found is None:
+        return None
+    values, uniform = found
+    if uniform:
+        inner, _ = _list(directory / "constant" / "polyMesh" / "boundary")
+        for name, block in re.findall(r"(\w+)\s*\{([^{}]*)\}", inner):
+            if name == outlet:
+                return float(values[0]) * int(re.search(r"nFaces\s+(\d+)", block).group(1))
+        return None
+    return float(values.sum())
+
+
 def _last_values(folder: Path) -> list[float] | None:
     """The numbers of the last line of the outputs of a function object (the newest file of
     its last start time: a run again writes ``<name>_0.dat`` beside ``<name>.dat``), or
@@ -1235,8 +1284,10 @@ class OpenFoamRun:
     iterations: int | None = None
     converged_by: str | None = None
     #: Where the flow rate was read: ``"flowRate"``, the outputs of the function object;
+    #: without them (the solver run without its function objects, :data:`SHA1_FAILURE`),
     #: ``"log"``, the mean velocity of the cells that the source of a periodic flow printed
-    #: last (the solver run without its function objects, :data:`SHA1_FAILURE`); or None
+    #: last, or ``"phi"``, the flux through the outlet written with the last time (a flow
+    #: driven by a pressure drop); or None
     flow_rate_from: str | None = None
 
 
@@ -1359,6 +1410,12 @@ def read_openfoam(directory) -> OpenFoamRun:
             if means:
                 rate = means[-1] * manifest["connected_fraction"] * area
                 out.flow_rate_from = "log"
+        elif manifest.get("velocity") is None:
+            # the same, driven by a pressure drop: the flux through the outlet
+            flux = _outlet_flux(directory, manifest["outlet"])
+            if flux is not None:
+                rate = abs(flux)
+                out.flow_rate_from = "phi"
         if rate is not None:
             velocity = rate / area
             out.properties.update(flow_rate=rate, mean_velocity=velocity)
@@ -1398,6 +1455,22 @@ OPENFOAM_ENVIRONMENT = "MORPHOGEN_OPENFOAM"
 _SOLVER_LOGS = {"flow": ("log.simpleFoam", "log.foamRun"), "diffusion": ("log.laplacianFoam",)}
 
 
+#: The package of OpenFOAM of Debian and Ubuntu (``openfoam``): its solvers in /usr/bin,
+#: which fail without the environment its bashrc sets (``Could not find mandatory etc
+#: entry``)
+_DEBIAN_BIN = Path("/usr/bin")
+_DEBIAN_ENVIRONMENT = Path("/usr/share/openfoam/etc/bashrc")
+
+
+def _packaged_environment() -> Path | None:
+    """The bashrc of the package of OpenFOAM of Debian and Ubuntu when its solvers are those
+    on the PATH and no environment of OpenFOAM is set (no ``WM_PROJECT_DIR``), or None."""
+    solver = shutil.which("simpleFoam") or shutil.which("laplacianFoam")
+    if solver is None or os.environ.get("WM_PROJECT_DIR") or not _DEBIAN_ENVIRONMENT.is_file():
+        return None
+    return _DEBIAN_ENVIRONMENT if Path(solver).resolve().parent == _DEBIAN_BIN.resolve() else None
+
+
 def openfoam_found() -> bool:
     """Whether OpenFOAM can run the cases: ``MORPHOGEN_OPENFOAM`` set, or its solvers on the
     PATH (its environment sourced)."""
@@ -1411,14 +1484,16 @@ def run_openfoam(directory, *, environment=None, timeout: float | None = None) -
     """Run a case written by :func:`write_openfoam` with OpenFOAM, its ``Allrun`` (the
     polyhedral dual of a tetrahedral mesh, ``checkMesh``, the solver): after sourcing
     ``environment`` (a file that sets OpenFOAM's environment, its ``etc/bashrc``; by default
-    the file named by ``MORPHOGEN_OPENFOAM``) in bash, or with the solvers on the PATH. The
+    the file named by ``MORPHOGEN_OPENFOAM``, or the bashrc of the package of Debian and
+    Ubuntu whose solvers are on the PATH without it) in bash, or with the solvers on the
+    PATH. The
     outputs of an earlier run are removed first (the logs, ``postProcessing``, the times
     after 0); the output of ``Allrun`` in ``log.Allrun``, those of the programs in their
     logs; returns the results (:func:`read_openfoam`). Raises RuntimeError with the end of
     the log of the program that failed."""
     directory = Path(directory)
     manifest = json.loads((directory / "morphogen_openfoam.json").read_text(encoding="utf-8"))
-    source = environment or os.environ.get(OPENFOAM_ENVIRONMENT)
+    source = environment or os.environ.get(OPENFOAM_ENVIRONMENT) or _packaged_environment()
     if source:
         command = ["bash", "-c", f". {shlex.quote(str(source))} && sh ./Allrun"]
     elif openfoam_found():
@@ -1433,10 +1508,7 @@ def run_openfoam(directory, *, environment=None, timeout: float | None = None) -
     for stale in directory.iterdir():
         if stale.is_dir() and (
             stale.name == "postProcessing"
-            or (
-                re.fullmatch(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?", stale.name)
-                and float(stale.name) != 0
-            )
+            or (re.fullmatch(_TIME, stale.name) and float(stale.name) != 0)
         ):
             shutil.rmtree(stale)
     with open(directory / "log.Allrun", "w", encoding="utf-8") as out:

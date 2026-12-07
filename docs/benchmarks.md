@@ -261,6 +261,7 @@ is examined and published here, with the references revised if they are at fault
 | flow | `flow/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 9 | 0 | 0 |
 | flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 7 | 2 | 0 |
 | flow | `flow/openfoam.yaml` | OpenFOAM | finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen | 2 | 7 | 0 |
+| lattices | `lattices/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 7 | 0 | 11 |
 | lattices | `lattices/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 18 | 0 | 0 |
 | lattices | `lattices/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 12 | 6 | 0 |
 | spheres | `spheres/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 19 | 0 | 0 |

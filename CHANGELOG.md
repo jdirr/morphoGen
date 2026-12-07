@@ -261,7 +261,12 @@ What changed from one version of morphoGen to the next, newest first.
   [citing morphoGen](docs/citing.md).
 * OpenFOAM runs where its function objects cannot be read (its issue 2481, v1912 of
   Ubuntu 24.04): `Allrun` runs the flow again without them, and the flow rate of a
-  periodic flow is read from the log of its source (`OpenFoamRun.flow_rate_from`).
+  periodic flow is read from the log of its source, that of a flow driven by a pressure
+  drop from the flux through the outlet written with the last time
+  (`OpenFoamRun.flow_rate_from`).
+* The OpenFOAM of Debian and Ubuntu (the package `openfoam`), its solvers on the path
+  without their environment, runs: `run_openfoam` sources its
+  `/usr/share/openfoam/etc/bashrc` when no environment of OpenFOAM is set or named.
 * The [installation guide](docs/installation.md) warns that the build of OpenFOAM v2412
   of conda-forge solves wrongly the flows along x between walls normal to z (0.66 of the
   permeability of a slit), which `test_with_openfoam` now checks, and says how to use

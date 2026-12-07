@@ -55,6 +55,10 @@ code_aster against morphoGen's elements on the same mesh: within 5.7e-05 relativ
 | `mean_von_mises` | 21.1049 | 21.1581 | 21.1797 | 21.1926 ± 0.01 | 2.77 | 22.8624 | 21.274 | 21.3031 | 21.3031 (finest) | +0.52 % |
 | `von_mises_99` | 38.0379 | 38.4144 | 38.5369 | 38.588 ± 0.05 | 3.43 | 39.162 | 38.8397 | 39.0482 | 39.0482 (finest) | +1.19 % |
 
+code_aster (the finest mesh of morphoGen's series, size 0.035: 415473 10-node tetrahedra): relative_density +0.005 %, C11 +0.288 %, C12 +0.742 %, C44 +0.391 %, E100 +0.101 %, E111 +0.407 %, zener_ratio +0.544 %.
+
+code_aster against morphoGen's elements on the same mesh: within 2.6e-06 relative (E100).
+
 ## lattices / gyroid
 
 | quantity | fe h=0.04 | fe h=0.028 | fe h=0.02 | fe extrapolated | order | fft 64 | fft 96 | fft 128 | fft limit | deviation |

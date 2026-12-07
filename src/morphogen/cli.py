@@ -413,6 +413,8 @@ def cmd_openfoam(args) -> int:
         print(f"{key:>22s}: {value:.6g}")
     if run.flow_rate_from == "log":
         print(f"{'flow rate':>22s}: from the log of the source (no function objects)")
+    elif run.flow_rate_from == "phi":
+        print(f"{'flow rate':>22s}: from the flux through the outlet (no function objects)")
     return 0
 
 

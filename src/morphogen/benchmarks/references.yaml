@@ -5,11 +5,11 @@
 version: 1
 sources:
   spheres: morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra
-    (Taylor-Hood for the flow), extrapolated from three meshes; see benchmarks/convergence.md
+    (Taylor-Hood for the flow), extrapolated from their three finest meshes; see benchmarks/convergence.md
   lattices: morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra
-    (Taylor-Hood for the flow), extrapolated from three meshes; see benchmarks/convergence.md
+    (Taylor-Hood for the flow), extrapolated from their three finest meshes; see benchmarks/convergence.md
   flow: morphoGen's finite elements on periodic conforming meshes of 10-node tetrahedra
-    (Taylor-Hood for the flow), extrapolated from three meshes; see benchmarks/convergence.md
+    (Taylor-Hood for the flow), extrapolated from their three finest meshes; see benchmarks/convergence.md
 spheres:
   simple_cubic:
     C11:

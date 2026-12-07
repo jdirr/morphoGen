@@ -2,7 +2,7 @@
 of other codes, from series of solutions of decreasing size.
 
     python benchmarks/compute_references.py run        # the series of morphoGen
-    python benchmarks/compute_references.py aster      # Code_Aster on the finest meshes
+    python benchmarks/compute_references.py aster      # Code_Aster on the meshes
     python benchmarks/compute_references.py openfoam   # OpenFOAM on voxels (flow)
     python benchmarks/compute_references.py write      # references, results files, report
 
@@ -10,8 +10,9 @@ of other codes, from series of solutions of decreasing size.
 ``--methods fe``...), each solution in a process of its own, and appends it to
 ``benchmarks/convergence.jsonl`` (a line of JSON per solution: benchmark, case, method,
 resolution, unknowns, time, values); a solution already there is not solved again.
-``aster`` runs the studies of Code_Aster of the finest finite element meshes (the program
-that ``MORPHOGEN_RUN_ASTER`` names, or ``run_aster``), ``openfoam`` the periodic flows of
+``aster`` runs the studies of Code_Aster of finite element meshes of the series (the
+finest but for :data:`ASTER_SIZES`; the program that ``MORPHOGEN_RUN_ASTER`` names, or
+``run_aster``), ``openfoam`` the periodic flows of
 OpenFOAM on voxels (the environment that ``MORPHOGEN_OPENFOAM`` names), both appended to
 the same file. ``write`` extrapolates each series to an infinitely fine discretization and
 writes:
@@ -63,6 +64,9 @@ SERIES = {
 }
 #: The voxels of the flows of OpenFOAM
 OPENFOAM_VOXELS = (48, 64, 96)
+#: The meshes of Code_Aster other than the finest of their series: that of the gyroid
+#: (1.59 million equations) asks MUMPS for 35 GB in core, 12 GB out of core
+ASTER_SIZES = {("lattices", "gyroid"): 0.028}
 
 
 def records() -> list[dict]:
@@ -117,12 +121,13 @@ def run(only, methods) -> None:
                       f"({time.time() - t0:.0f} s)", flush=True)  # fmt: skip
 
 
-def finest_mesh(name: str, case: str):
+def series_mesh(name: str, case: str, size: float | None = None):
+    """A mesh of the series of a case: of the size ``size``, by default the finest."""
     from morphogen.benchmarks import microstructure
     from morphogen.benchmarks.solve import hausdorff_of
     from morphogen.mesh import conforming_mesh
 
-    size = SERIES[(name, case)]["fe"][-1]
+    size = SERIES[(name, case)]["fe"][-1] if size is None else size
     phases = "solid" if name == "lattices" else "all"
     mesh = conforming_mesh(microstructure(name, case), size=size, order=2, phases=phases,
                            sharp_edges=False, hausdorff=hausdorff_of(name, case, size))  # fmt: skip
@@ -130,17 +135,20 @@ def finest_mesh(name: str, case: str):
 
 
 def aster() -> None:
-    """The stiffness (and conductivity) of the finest meshes of the spheres and lattices by
-    Code_Aster: its quantities appended to the log (``method`` ``"code_aster"``)."""
+    """The stiffness (and conductivity) of meshes of the spheres and lattices by Code_Aster,
+    the finest of their series but for :data:`ASTER_SIZES`: its quantities appended to the
+    log (``method`` ``"code_aster"``)."""
     from morphogen.benchmarks import benchmark
     from morphogen.benchmarks.solve import _materials, stiffness_quantities
     from morphogen.io import run_code_aster, write_code_aster
 
     for name, case in SERIES:
-        if name == "flow" or done(name, case, "code_aster", SERIES[(name, case)]["fe"][-1]):
+        finest = SERIES[(name, case)]["fe"][-1]
+        size = ASTER_SIZES.get((name, case), finest)
+        if name == "flow" or done(name, case, "code_aster", size):
             continue
         t0 = time.time()
-        size, mesh = finest_mesh(name, case)
+        size, mesh = series_mesh(name, case, size)
         solid = {p: m for p, m in _materials(name).items() if not m.void}
         physics = ("elastic", "thermal") if name == "spheres" else ("elastic",)
         folder = HERE / "work" / f"aster_{name}_{case}"
@@ -157,8 +165,9 @@ def aster() -> None:
             values["relative_density"] = float(np.abs(mesh.volumes()).sum())
         values = {n: values[n] for n in names if n in values}
         append({"benchmark": name, "case": case, "method": "code_aster", "resolution": size,
-                "discretization": f"the finest mesh of morphoGen's series, size {size}: "
-                                  f"{mesh.n_elements} 10-node tetrahedra",
+                "discretization": f"{'the finest' if size == finest else 'a'} mesh of "
+                                  f"morphoGen's series, size {size}: {mesh.n_elements} 10-node "
+                                  "tetrahedra",
                 "unknowns": int(mesh.n_elements), "time_s": round(time.time() - t0, 1),
                 "values": values, "date": time.strftime("%Y-%m-%d")})  # fmt: skip
         print(f"{name}/{case} code_aster: {values}", flush=True)
@@ -453,7 +462,11 @@ def write() -> None:
                 else:
                     values = dict(rows[-1]["values"])
                     text = rows[-1]["discretization"]
-                    doc["notes"] = "Code_Aster's periodic conditions on morphoGen's finest meshes"
+                    doc["notes"] = (
+                        "Code_Aster's periodic conditions on morphoGen's meshes, the finest of "
+                        "each series but the gyroid's (0.028: the finest asks MUMPS for 12 GB "
+                        "out of core)"
+                    )
                 doc["cases"][case.name] = {"discretization": text,
                                            "time_s": rows[-1].get("time_s"),
                                            "values": values}  # fmt: skip

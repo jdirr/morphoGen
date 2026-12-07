@@ -13470,8 +13470,10 @@ v1912 of Ubuntu cannot be read (the digest of their dictionaries fails, OpenFOAM
 without them, and the flow rate of a periodic flow is the mean velocity of the cells along
 the axis that `meanVelocityForce` prints at each iteration (`uncorrected Ubar`, before
 its correction) times their fraction of the box and the area of the section, exact at
-convergence; the flows driven by a pressure drop and the diffusion need the function
-objects.
+convergence; that of a flow driven by a pressure drop is the sum of the flux `phi` over
+the faces of the outlet written with the last iteration, what the function object sums
+(the slit of 8 voxels: $4.4\,(1 + 1.2\cdot10^{-10})$ for 4.4 exactly); the diffusion needs
+the function objects.
 
 Sources: EDF, *code_aster* 17, its sources (gitlab.com/codeaster/src:
 the catalogues of the commands `LIRE_MAILLAGE`, `AFFE_CHAR_MECA` (`LIAISON_GROUP`,

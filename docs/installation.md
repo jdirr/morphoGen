@@ -169,8 +169,10 @@ server without a display, through `xvfb-run` when it is installed
 run` runs where OpenFOAM's environment is set (its solvers on the path), or sources first
 the file that `MORPHOGEN_OPENFOAM` names: OpenFOAM's `etc/bashrc` of an installation of
 OpenCFD or of the Foundation, or a file that activates the environment of conda-forge
-(`eval "$(conda shell.bash hook)"` then `conda activate openfoam`). With them, the tests
-run the studies and cases with the programs themselves.
+(`eval "$(conda shell.bash hook)"` then `conda activate openfoam`). The package of
+Debian and Ubuntu puts its solvers on the path, but they need the environment of its
+`/usr/share/openfoam/etc/bashrc`, which morphoGen then sources by itself. With them, the
+tests run the studies and cases with the programs themselves.
 
 :::{warning}
 The build of OpenFOAM v2412 of conda-forge that was tried (`openfoam 2412 h946d6a9_1`)
@@ -182,14 +184,14 @@ flows along y and z, and along x between walls normal to y, are right. The bench
 flows right:
 
 ```bash
-sudo apt install openfoam
-export MORPHOGEN_OPENFOAM=/usr/share/openfoam/etc/bashrc
+sudo apt install openfoam     # morphoGen sources its /usr/share/openfoam/etc/bashrc
 ```
 
 Its function objects cannot be read (OpenFOAM's issue 2481): `Allrun` then runs the
-flow again without them, and the flow rate of a periodic flow (`write_openfoam(...,
-velocity=U)`, the cases of the benchmark) is read from the log of its source; the flows
-driven by a pressure drop and the diffusion need a version whose function objects work.
+flow again without them, and the flow rate is read from the log of the source of a
+periodic flow (`write_openfoam(..., velocity=U)`, the cases of the benchmark), from the
+flux through the outlet written with the last time of a flow driven by a pressure drop;
+the diffusion needs a version whose function objects work.
 :::
 
 **MFront behaviours.** MGIS and MFront are not on PyPI: install them from
