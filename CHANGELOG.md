@@ -236,9 +236,17 @@ What changed from one version of morphoGen to the next, newest first.
   with reference values and their uncertainties, results files of morphoGen, Code_Aster
   and OpenFOAM, and `morphogen benchmark` to write the inputs of other codes and check
   their results. The new package `morphogen.benchmarks` does the same from Python.
+* The references of the benchmark `flow` are checked against the literature: the drag of
+  cubic arrays of spheres computed again at the fractions of Zick and Homsy (1982; simple
+  and face-centred) and of Sangani and Acrivos (1982; simple), with
+  `compute_references.py literature`, and that of random packings against the lattice
+  Boltzmann simulations of van der Hoef, Beetstra and Kuipers (2005).
 
 ### Changed
 
+* The continuous integration installs Gmsh (the extra `cad`, and on Ubuntu the system
+  libraries it needs), so that the tests of the CAD files and of the structural chain run
+  there too; `tools/ci_local.sh` does the same.
 * The help of `morphogen` lists its commands by the stages of a study, and the menus of
   the interface follow the same stages: Create, Characterize, Materials & behaviours,
   Simulate, Export & compare.
@@ -267,14 +275,17 @@ What changed from one version of morphoGen to the next, newest first.
 * The OpenFOAM of Debian and Ubuntu (the package `openfoam`), its solvers on the path
   without their environment, runs: `run_openfoam` sources its
   `/usr/share/openfoam/etc/bashrc` when no environment of OpenFOAM is set or named.
-* The [installation guide](docs/installation.md) warns that the build of OpenFOAM v2412
-  of conda-forge solves wrongly the flows along x between walls normal to z (0.66 of the
+* The [installation guide](docs/installation.md) warns that the builds of OpenFOAM v2412
+  of conda-forge solve wrongly the flows along x between walls normal to z (0.66 of the
   permeability of a slit), which `test_with_openfoam` now checks and
   `benchmarks/openfoam_x_flow` shows with OpenFOAM alone, and says how to use v1912 of
   Ubuntu 24.04 instead.
 
 ### Fixed
 
+* Five lines of the theory notes that began with a per cent sign, cut from the number
+  ending the line above, were left out of the site: MyST reads such a line as a comment.
+  A test now checks every page for them.
 * The inputs of Abaqus and CalculiX write each number in the 20 characters that these
   programs read (13 significant digits). A number of 15 digits with a negative exponent
   took 21 characters, and CalculiX read it cut short: the load `-7.91033905045424e-16` of

@@ -91,12 +91,13 @@ compilers cannot be read (OpenFOAM's issue 2481; v1912 of Ubuntu 24.04 among the
 the mean velocity of the cells along the axis (``uncorrected Ubar``) times their fraction
 of the box and the area of the section, and that of a flow driven by a pressure drop from
 the flux ``phi`` through the outlet written with the last time (what the function object
-sums); the diffusion needs the function objects. The build of v2412 of conda-forge that was tried
-(``openfoam 2412 h946d6a9_1``) solves wrongly the creeping flows along x between walls
-normal to z: between two plates, a flow rate 0.698 of that of v1912, or of its own
-icoFoam, on the same case, the velocity oscillating from cell to cell along x and y,
-whether a source or a jump of the pressure drives the flow; the five other pairs of the
-direction of the flow and of the walls are right (see the theory, §111).
+sums); the diffusion needs the function objects. The builds of v2412 of conda-forge that
+were tried (``openfoam 2412 h946d6a9_1`` and ``h9f65adc_0``) solve wrongly the creeping
+flows along x between walls normal to z: between two plates, a flow rate 0.693 of that
+of v1912, or of its own icoFoam, on the same case, the velocity oscillating from cell to
+cell along x and y, whether a source or a jump of the pressure drives the flow; the five
+other pairs of the direction of the flow and of the walls are right (see the theory,
+§111).
 """
 
 from __future__ import annotations

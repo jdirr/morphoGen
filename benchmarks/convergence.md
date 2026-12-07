@@ -112,6 +112,17 @@ openfoam (48^3 to 96^3 voxels, a cell per voxel of the pores, their limit as for
 
 openfoam against the lbm on the same images, permeability: +0.09 % (48^3), +0.21 % (64^3), +0.09 % (96^3).
 
+## flow / face-centred cubic arrays of the literature
+
+morphoGen's elements on face-centred cubic arrays of spheres at the fractions of the literature, on meshes as those of the references and extrapolated alike, against the drag `K` of the sources (`LITERATURE` of `compute_references.py`).
+
+| fraction | source | K of the source | fe h: K | fe extrapolated | order | deviation |
+|---|---|---|---|---|---|---|
+| 0.2160 | Zick and Homsy (1982) | 7.758 | 0.1: 7.76817, 0.07: 7.76192, 0.05: 7.75922 | 7.75683 ± 0.002 | 2.25 | -0.015 % |
+| 0.3430 | Zick and Homsy (1982) | 16.6 | 0.1: 16.6605, 0.07: 16.6483, 0.05: 16.6436 | 16.6402 ± 0.003 | 2.56 | +0.242 % |
+| 0.4500 | Zick and Homsy (1982) | 33.5 | 0.05: 33.4989, 0.04: 33.4954, 0.035: 33.4935 | 33.4873 ± 0.006 | 2.00 | -0.038 % |
+| 0.5236 | Zick and Homsy (1982) | 57.4 | 0.05: 57.3962, 0.04: 57.3821, 0.035: 57.3766 | 57.361 ± 0.02 | 2.29 | -0.068 % |
+
 ## flow / random
 
 | quantity | fe h=0.14 | fe h=0.11 | fe h=0.09 | fe h=0.07 | fe extrapolated | order | lbm 64 | lbm 96 | lbm 128 | lbm 192 | lbm limit | deviation |
@@ -125,3 +136,15 @@ openfoam against the lbm on the same images, permeability: +0.09 % (48^3), +0.21
 openfoam (48^3 to 96^3 voxels, a cell per voxel of the pores, their limit as for the voxels of morphoGen): K11 -3.029 %, K22 -2.711 %, K33 -2.149 %, permeability -2.634 %, drag +2.694 %.
 
 openfoam against the lbm on the same images, permeability: +1.11 % (64^3), +0.71 % (96^3).
+
+## flow / random packings of the literature
+
+Packings of the hard-sphere fluid in the box and with the spheres of the benchmark's random packing (50 spheres, 30 %), grown by the Lubachevsky-Stillinger algorithm without a gap, as those of van der Hoef, Beetstra and Kuipers (2005), and with the benchmark's gap of a quarter of the radius, solved by the lattice Boltzmann method along the three axes as the benchmark's packing (`PACKINGS` of `compute_references.py`). Their drag `K` is scaled to the reference by its ratio to the benchmark's packing on the same voxels, and set against van der Hoef et al.'s Table 1 at 0.3: `F = (1 - c) K` = 7.22 ± 0.06 (`K` = 10.314 ± 0.09), packings of 54 spheres of the hard-sphere fluid.
+
+| gap (radii) | voxels | packings | pairs closer than a quarter of the radius | K | ratio to the benchmark's packing | the same packings on the coarsest voxels | K scaled to the reference | F = (1 - c) K | from van der Hoef et al. |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 64^3 | 8 | 52 | 10.4634 ± 0.046 | 0.9283 | - | 10.2060 ± 0.045 | 7.1442 | -1.05 % |
+| 0.25 | 64^3 | 8 | 0 | 11.8267 ± 0.055 | 1.0493 | - | 11.5357 ± 0.053 | 8.0750 | +11.84 % |
+| 0 | 96^3 | 2 | 56 | 10.3354 ± 0.11 | 0.9167 | 0.9173 | - | - | - |
+
+The benchmark's packing (no pair closer than a quarter of the radius): `K` 10.9937 (the reference), `F = (1 - c) K` = 7.6956, +6.59 % from van der Hoef et al.; their fit (31) gives `F` = 7.0150 at 0.3.

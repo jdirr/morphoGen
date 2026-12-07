@@ -391,7 +391,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
-* The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster and OpenFOAM.
+* The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
 

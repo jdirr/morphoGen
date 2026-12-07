@@ -4,7 +4,7 @@ of other codes, from series of solutions of decreasing size.
     python benchmarks/compute_references.py run        # the series of morphoGen
     python benchmarks/compute_references.py aster      # Code_Aster on the meshes
     python benchmarks/compute_references.py openfoam   # OpenFOAM on voxels (flow)
-    python benchmarks/compute_references.py literature # arrays of the literature (flow)
+    python benchmarks/compute_references.py literature # arrays and packings of the literature
     python benchmarks/compute_references.py write      # references, results files, report
 
 ``run`` solves each case at the resolutions of :data:`SERIES` (``--only flow/random``...,
@@ -15,8 +15,10 @@ resolution, unknowns, time, values); a solution already there is not solved agai
 finest but for :data:`ASTER_SIZES`; the program that ``MORPHOGEN_RUN_ASTER`` names, or
 ``run_aster``), ``openfoam`` the periodic flows of
 OpenFOAM on voxels (the environment that ``MORPHOGEN_OPENFOAM`` names), both appended to
-the same file. ``write`` extrapolates each series to an infinitely fine discretization and
-writes:
+the same file. ``literature`` solves the cubic arrays of :data:`LITERATURE` by the
+elements and the packings of the hard-sphere fluid of :data:`PACKINGS` by the lattice
+Boltzmann method, appended alike. ``write`` extrapolates each series to an infinitely
+fine discretization and writes:
 
 * ``src/morphogen/benchmarks/references.yaml``: the extrapolations of the finite elements,
   their uncertainty the size of the extrapolation (the distance from the finest mesh),
@@ -71,27 +73,56 @@ OPENFOAM_VOXELS = (48, 64, 96)
 #: The meshes of Code_Aster other than the finest of their series: that of the gyroid
 #: (1.59 million equations) asks MUMPS for 35 GB in core, 12 GB out of core
 ASTER_SIZES = {("lattices", "gyroid"): 0.028}
-#: The drag ``K`` of simple cubic arrays of spheres in the literature, by the fraction of
-#: the spheres. Zick and Homsy (1982), at 0.125 and 0.216. Sangani and Acrivos (1982) as
-#: Table 1 of Bogner, Mohanty and Rüde (arXiv:1401.2025) gives it, at the diameters 0.6
-#: to 0.9 of the edge of the cell: their lattice Boltzmann drags ``C*`` on cells of 32
-#: and 64 nodes, with their deviations ``(C* - C) / C`` from it, whence ``C``, the mean
-#: of the two (each to the precision of the three digits of ``C*``).
+#: The drag ``K`` of the cubic arrays of spheres in the literature, by the array and the
+#: fraction of the spheres. Zick and Homsy (1982), their Table 2: the simple cubic arrays
+#: at 0.125 and 0.216, the face-centred at 0.216 (7.758, within 0.001 by their Table 1),
+#: 0.343, 0.45 and 0.5236 (three digits), on either side of the benchmark's 0.5. Sangani
+#: and Acrivos (1982) as Table 1 of Bogner, Mohanty and Rüde (arXiv:1401.2025) gives it,
+#: the simple cubic arrays at the diameters 0.6 to 0.9 of the edge of the cell: their
+#: lattice Boltzmann drags ``C*`` on cells of 32 and 64 nodes, with their deviations
+#: ``(C* - C) / C`` from it, whence ``C``, the mean of the two (each to the precision of
+#: the three digits of ``C*``).
 LITERATURE = {
-    "Zick and Homsy (1982)": {0.125: 4.292, 0.216: 7.442},
-    "Sangani and Acrivos (1982)": {
-        math.pi * chi**3 / 6: sum(c / (1 + e) for c, e in pairs) / 2
-        for chi, pairs in (
-            (0.6, ((4.00, 0.0057), (4.00, 0.0073))),
-            (0.7, ((6.15, 0.0249), (6.08, 0.0127))),
-            (0.8, ((10.29, 0.0243), (10.25, 0.0195))),
-            (0.9, ((20.06, 0.0469), (19.52, 0.0186))),
-        )
+    "simple_cubic": {
+        "Zick and Homsy (1982)": {0.125: 4.292, 0.216: 7.442},
+        "Sangani and Acrivos (1982)": {
+            math.pi * chi**3 / 6: sum(c / (1 + e) for c, e in pairs) / 2
+            for chi, pairs in (
+                (0.6, ((4.00, 0.0057), (4.00, 0.0073))),
+                (0.7, ((6.15, 0.0249), (6.08, 0.0127))),
+                (0.8, ((10.29, 0.0243), (10.25, 0.0195))),
+                (0.9, ((20.06, 0.0469), (19.52, 0.0186))),
+            )
+        },
+    },
+    "face_centred": {
+        "Zick and Homsy (1982)": {0.216: 7.758, 0.343: 16.6, 0.45: 33.5, 0.5236: 57.4},
     },
 }
-#: The meshes of the arrays of the literature: those of the benchmark's array, finer
-#: where the spheres are less than 0.15 apart
-LITERATURE_SIZES = {"close": [0.07, 0.05, 0.035], "other": [0.1, 0.07, 0.05]}
+#: The meshes of the arrays of the literature: those of the benchmark's arrays, finer
+#: where the spheres are less than 0.15 apart (the three finest of the face-centred
+#: array of the benchmark, whose spheres are 0.087 apart)
+LITERATURE_SIZES = {
+    "simple_cubic": {"close": [0.07, 0.05, 0.035], "other": [0.1, 0.07, 0.05]},
+    "face_centred": {"close": [0.05, 0.04, 0.035], "other": [0.1, 0.07, 0.05]},
+}
+#: Van der Hoef, Beetstra and Kuipers (2005), their Table 1 at the fraction 0.3: the drag
+#: ``F`` of packings of 54 spheres of the hard-sphere fluid (Monte Carlo) by the lattice
+#: Boltzmann method, the mean of 10 to 30 flows, with its error. Their ``F`` leaves out
+#: the share of the mean pressure gradient: ``F = (1 - c) K``.
+HOEF = {"fraction": 0.3, "F": 7.22, "error": 0.06}
+#: The packings of the hard-sphere fluid in the box and with the spheres of the
+#: benchmark's random packing, by their gap in radii and their voxels: the seeds of the
+#: Lubachevsky-Stillinger algorithm. Without a gap, as those of van der Hoef et al.; with
+#: the benchmark's quarter of the radius; two of them on finer voxels.
+PACKINGS = {(0.0, 64): range(8), (0.25, 64): range(8), (0.0, 96): range(2)}
+#: The arrays of the literature: the centres of their spheres in the unit cell, and the
+#: distance between the centres of nearest neighbours
+ARRAYS = {
+    "simple_cubic": (((0.5, 0.5, 0.5),), 1.0),
+    "face_centred": (((0.0, 0.0, 0.0), (0.5, 0.5, 0.0), (0.5, 0.0, 0.5), (0.0, 0.5, 0.5)),
+                     math.sqrt(0.5)),
+}  # fmt: skip
 
 
 def records() -> list[dict]:
@@ -241,10 +272,10 @@ def openfoam() -> None:
             print(f"{name}/{case} openfoam {n}: {values}", flush=True)
 
 
-def array_drag(fraction: float, size: float) -> dict:
-    """The permeability and the drag of a simple cubic array of spheres of the fraction
-    ``fraction`` by morphoGen's elements on a mesh of the size ``size``, built and solved
-    as those of the benchmark's array."""
+def array_drag(fraction: float, size: float, array: str = "simple_cubic") -> dict:
+    """The permeability and the drag of a cubic array of spheres (:data:`ARRAYS`) of the
+    fraction ``fraction`` by morphoGen's elements on a mesh of the size ``size``, built and
+    solved as those of the benchmark's arrays."""
     import morphogen as mg
     from morphogen.benchmarks.definitions import sphere_radius
     from morphogen.benchmarks.solve import _materials, hausdorff_of
@@ -253,12 +284,13 @@ def array_drag(fraction: float, size: float) -> dict:
     from morphogen.models.union import PrimitiveUnion
     from morphogen.primitives import Spheres
 
-    a = sphere_radius(fraction)
+    centres = np.array(ARRAYS[array][0], dtype=float)
+    a = sphere_radius(fraction, len(centres))
     micro = PrimitiveUnion(mg.Domain.cube(1.0, periodic=True),
-                           spheres=Spheres(np.array([[0.5, 0.5, 0.5]]), np.array([a])))  # fmt: skip
+                           spheres=Spheres(centres, np.full(len(centres), a)))  # fmt: skip
     t0 = time.time()
     mesh = conforming_mesh(micro, size=size, order=2, phases="all", sharp_edges=False,
-                           hausdorff=hausdorff_of("flow", "simple_cubic", size))  # fmt: skip
+                           hausdorff=hausdorff_of("flow", array, size))  # fmt: skip
     res = mesh_permeability(mesh, _materials("flow"), axes=(0,))
     k = float(np.asarray(res["tensor"], dtype=float)[0, 0]) / a**2
     return {"unknowns": int(mesh.n_elements), "time_s": round(time.time() - t0, 1),
@@ -266,37 +298,45 @@ def array_drag(fraction: float, size: float) -> dict:
 
 
 def literature() -> None:
-    """The simple cubic arrays of :data:`LITERATURE` by morphoGen's elements, on the meshes
-    of :data:`LITERATURE_SIZES`, appended to the log (case ``"simple_cubic_literature"``,
-    with their ``fraction``)."""
-    for source, drags in LITERATURE.items():
-        for fraction in drags:
-            gap = 1.0 - 2.0 * (3.0 * fraction / (4.0 * math.pi)) ** (1.0 / 3.0)
-            for size in LITERATURE_SIZES["close" if gap < 0.15 else "other"]:
-                if any(r["case"] == "simple_cubic_literature" and r["resolution"] == size
-                       and abs(r["fraction"] - fraction) < 1e-12 for r in records()):  # fmt: skip
-                    continue
-                res = array_drag(fraction, size)
-                append({"benchmark": "flow", "case": "simple_cubic_literature", "method": "fe",
-                        "fraction": fraction, "source": source, "resolution": size,
-                        "discretization": f"periodic conforming mesh of 10-node tetrahedra, "
-                                          f"size {size}: {res['unknowns']} elements",
-                        **res, "date": time.strftime("%Y-%m-%d")})  # fmt: skip
-                print(f"{source} {fraction:.4f} {size}: {res['values']['drag']:.6g}", flush=True)
+    """The arrays of :data:`LITERATURE` by morphoGen's elements, on the meshes of
+    :data:`LITERATURE_SIZES`, appended to the log (case ``"<array>_literature"``, with
+    their ``fraction``)."""
+    from morphogen.benchmarks.definitions import sphere_radius
+
+    for array, sources in LITERATURE.items():
+        centres, spacing = ARRAYS[array]
+        for source, drags in sources.items():
+            for fraction in drags:
+                gap = spacing - 2.0 * sphere_radius(fraction, len(centres))
+                for size in LITERATURE_SIZES[array]["close" if gap < 0.15 else "other"]:
+                    if any(r["case"] == f"{array}_literature" and r["resolution"] == size
+                           and abs(r["fraction"] - fraction) < 1e-12
+                           for r in records()):  # fmt: skip
+                        continue
+                    res = array_drag(fraction, size, array)
+                    append({"benchmark": "flow", "case": f"{array}_literature", "method": "fe",
+                            "fraction": fraction, "source": source, "resolution": size,
+                            "discretization": f"periodic conforming mesh of 10-node "
+                                              f"tetrahedra, size {size}: {res['unknowns']} "
+                                              f"elements",
+                            **res, "date": time.strftime("%Y-%m-%d")})  # fmt: skip
+                    print(f"{array} {source} {fraction:.4f} {size}: "
+                          f"{res['values']['drag']:.6g}", flush=True)  # fmt: skip
 
 
-def literature_report(recs) -> list[str]:
-    """The lines of the report on the arrays of the literature."""
-    rows = [r for r in recs if r["case"] == "simple_cubic_literature"]
+def literature_report(recs, array: str = "simple_cubic") -> list[str]:
+    """The lines of the report on the arrays of the literature of the kind ``array``."""
+    rows = [r for r in recs if r["case"] == f"{array}_literature"]
     if not rows:
         return []
-    out = ["## flow / simple cubic arrays of the literature", "",
-           "morphoGen's elements on simple cubic arrays of spheres at the fractions of the "
+    kind = {"simple_cubic": "simple cubic", "face_centred": "face-centred cubic"}[array]
+    out = [f"## flow / {kind} arrays of the literature", "",
+           f"morphoGen's elements on {kind} arrays of spheres at the fractions of the "
            "literature, on meshes as those of the references and extrapolated alike, against "
            "the drag `K` of the sources (`LITERATURE` of `compute_references.py`).", "",
            "| fraction | source | K of the source | fe h: K | fe extrapolated | order | "
            "deviation |", "|---|---|---|---|---|---|---|"]  # fmt: skip
-    for source, drags in LITERATURE.items():
+    for source, drags in LITERATURE[array].items():
         for fraction, drag in sorted(drags.items()):
             fe = sorted((r for r in rows if abs(r["fraction"] - fraction) < 1e-12),
                         key=lambda r: -r["resolution"])  # fmt: skip
@@ -310,6 +350,115 @@ def literature_report(recs) -> list[str]:
             out.append(f"| {fraction:.4f} | {source} | {drag:.5g} | {series_text} | "
                        f"{f0:.6g} ± {u:.1g} | {p:.2f} | {deviation} % |")  # fmt: skip
     return [*out, ""]
+
+
+def hoef_fit(c: float) -> float:
+    """The drag ``F`` of random packings of spheres by van der Hoef et al.'s fit (31)."""
+    return 10.0 * c / (1.0 - c) ** 2 + (1.0 - c) ** 2 * (1.0 + 1.5 * math.sqrt(c))
+
+
+def packing_drag(gap: float, seed: int, voxels: int) -> dict:
+    """The drag of a packing of the hard-sphere fluid in the box and with the spheres of
+    the benchmark's random packing, its spheres at least ``gap`` radii apart, grown by the
+    Lubachevsky-Stillinger algorithm, by the lattice Boltzmann method on ``voxels``^3
+    voxels along the three axes, as the benchmark's packing."""
+    import morphogen as mg
+    from morphogen.benchmarks.definitions import SPHERES_FRACTION, sphere_radius
+    from morphogen.benchmarks.solve import _materials
+    from morphogen.homogenization.flow import permeability_tensor
+
+    c = SPHERES_FRACTION
+    a = sphere_radius(c, 50)
+    t0 = time.time()
+    model = mg.models.HardcoreSpheres(radius=a, volume_fraction=c,
+                                      method="lubachevsky_stillinger", min_gap=gap * a)  # fmt: skip
+    micro = model.generate(mg.Domain.cube(1.0, periodic=True), seed=seed)
+    centres = np.asarray(micro.spheres.centers, dtype=float)
+    d = centres[None, :, :] - centres[:, None, :]
+    d -= np.round(d)
+    distance = np.linalg.norm(d, axis=2)[np.triu_indices(len(centres), 1)]
+    image = micro.voxelize(shape=voxels)
+    res = permeability_tensor(image, _materials("flow"), axes=(0, 1, 2), tol=1e-7)
+    k = np.asarray(res["tensor"], dtype=float)
+    values = {f"K{i + 1}{i + 1}": float(k[i, i]) / a**2 for i in range(3)}
+    values["permeability"] = float(np.mean(list(values.values())))
+    values["drag"] = 2.0 / (9.0 * c * values["permeability"])
+    return {"spheres": len(centres), "closest_gap": float(distance.min() / a - 2.0),
+            "close_pairs": int(np.sum(distance < 2.25 * a)),
+            "unknowns": int(np.sum(np.asarray(image.data) == 0)),
+            "time_s": round(time.time() - t0, 1), "values": values}  # fmt: skip
+
+
+def packings() -> None:
+    """The packings of :data:`PACKINGS` by the lattice Boltzmann method, appended to the log
+    (case ``"random_hard_spheres"``, with their ``gap`` in radii and their ``seed``)."""
+    for (gap, voxels), seeds in PACKINGS.items():
+        for seed in seeds:
+            if any(r["case"] == "random_hard_spheres" and r["gap"] == gap
+                   and r["seed"] == seed and r["resolution"] == voxels
+                   for r in records()):  # fmt: skip
+                continue
+            res = packing_drag(gap, seed, voxels)
+            append({"benchmark": "flow", "case": "random_hard_spheres", "method": "lbm",
+                    "gap": gap, "seed": seed, "resolution": voxels,
+                    "discretization": f"{voxels}^3 voxels, a packing of the hard-sphere "
+                                      "fluid grown by the Lubachevsky-Stillinger algorithm",
+                    **res, "date": time.strftime("%Y-%m-%d")})  # fmt: skip
+            print(f"hard spheres, gap {gap:g}, seed {seed}, {voxels}^3: "
+                  f"{res['values']['drag']:.6g}", flush=True)  # fmt: skip
+
+
+def packings_report(recs, reference: float) -> list[str]:
+    """The lines of the report on the packings of the hard-sphere fluid against van der
+    Hoef et al., ``reference`` the drag of the benchmark's random packing."""
+    rows = [r for r in recs if r["case"] == "random_hard_spheres"]
+    lbm = {r["resolution"]: r["values"]["drag"] for r in recs
+           if r["case"] == "random" and r["method"] == "lbm"}  # fmt: skip
+    if not rows:
+        return []
+    c = HOEF["fraction"]
+    k_hoef, u_hoef = HOEF["F"] / (1.0 - c), HOEF["error"] / (1.0 - c)
+    out = ["## flow / random packings of the literature", "",
+           "Packings of the hard-sphere fluid in the box and with the spheres of the "
+           "benchmark's random packing (50 spheres, 30 %), grown by the "
+           "Lubachevsky-Stillinger algorithm without a gap, as those of van der Hoef, "
+           "Beetstra and Kuipers (2005), and with the benchmark's gap of a quarter of the "
+           "radius, solved by the lattice Boltzmann method along the three axes as the "
+           "benchmark's packing (`PACKINGS` of `compute_references.py`). Their drag `K` is "
+           "scaled to the reference by its ratio to the benchmark's packing on the same "
+           f"voxels, and set against van der Hoef et al.'s Table 1 at {c:g}: "
+           f"`F = (1 - c) K` = {HOEF['F']} ± {HOEF['error']} (`K` = {k_hoef:.3f} ± "
+           f"{u_hoef:.2f}), packings of 54 spheres of the hard-sphere fluid.", "",
+           "| gap (radii) | voxels | packings | pairs closer than a quarter of the radius | "
+           "K | ratio to the benchmark's packing | the same packings on the coarsest voxels "
+           "| K scaled to the reference | F = (1 - c) K | from van der Hoef et al. |",
+           "|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+    coarsest = min(v for _, v in PACKINGS)
+    for (gap, voxels), seeds in PACKINGS.items():
+        group = [r for r in rows if r["gap"] == gap and r["resolution"] == voxels]
+        if len(group) < 2 or voxels not in lbm or coarsest not in lbm:
+            continue
+        k = np.array([r["values"]["drag"] for r in group])
+        se = float(np.std(k, ddof=1) / math.sqrt(len(k)))
+        ratio = float(np.mean(k)) / lbm[voxels]
+        scaled = ratio * reference
+        cells = [f"{scaled:.4f} ± {reference * se / lbm[voxels]:.2g}",
+                 f"{(1.0 - c) * scaled:.4f}",
+                 f"{100 * (scaled - k_hoef) / k_hoef:+.2f} %"]  # fmt: skip
+        same = "-"
+        if voxels != coarsest:  # a check of the resolution: the same packings on both
+            twins = [r["values"]["drag"] for r in rows if r["gap"] == gap
+                     and r["resolution"] == coarsest and r["seed"] in set(seeds)]  # fmt: skip
+            same = f"{np.mean(twins) / lbm[coarsest]:.4f}"
+            cells = ["-", "-", "-"]
+        close = np.mean([r["close_pairs"] for r in group])
+        out.append(f"| {gap:g} | {voxels}^3 | {len(k)} | {close:.0f} | {np.mean(k):.4f} ± "
+                   f"{se:.2g} | {ratio:.4f} | {same} | " + " | ".join(cells) + " |")  # fmt: skip
+    out += ["", f"The benchmark's packing (no pair closer than a quarter of the radius): `K` "
+                f"{reference:.4f} (the reference), `F = (1 - c) K` = {(1.0 - c) * reference:.4f}, "
+                f"{100 * (reference - k_hoef) / k_hoef:+.2f} % from van der Hoef et al.; their "
+                f"fit (31) gives `F` = {hoef_fit(c):.4f} at {c:g}.", ""]  # fmt: skip
+    return out
 
 
 # -- the extrapolations ----------------------------------------------------------------
@@ -519,8 +668,10 @@ def write() -> None:
                     if same:
                         report += ["openfoam against the lbm on the same images, permeability: "
                                    + ", ".join(same) + ".", ""]  # fmt: skip
-            if bench.name == "flow" and case.name == "simple_cubic":
-                report += literature_report(recs)
+            if bench.name == "flow" and case.name in LITERATURE:
+                report += literature_report(recs, case.name)
+            if bench.name == "flow" and case.name == "random":
+                report += packings_report(recs, refs["flow"]["random"]["drag"]["value"])
         # the results files
         for method in ("fe", "fft", "lbm", "code_aster", "openfoam"):
             doc = {"benchmark": bench.name, "version": 1, "code": "morphoGen",
@@ -674,6 +825,7 @@ def main() -> int:
         openfoam()
     elif args.action == "literature":
         literature()
+        packings()
     else:
         write()
     return 0

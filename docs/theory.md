@@ -5160,8 +5160,8 @@ meshes the body again for the kinked crack, solves it and advances the front by 
 increment in that direction, the cycles by Paris' law with `ΔK = sqrt(E' G)`. Checks: the
 edge crack in tension and shear (`τ / σ = 0.7`) kinks at -41°, after which `K_II / K_I`
 falls from 0.52 to -0.1 (0.40 without the kink); the path then turns towards the normal
-of the largest principal stress (-27°): -41°, -32°, -28°; `G` of the kinked crack within 2
-% of `Σ K² / E'` and within 5 % of the energies of the body for the crack shorter and
+of the largest principal stress (-27°): -41°, -32°, -28°; `G` of the kinked crack within
+2 % of `Σ K² / E'` and within 5 % of the energies of the body for the crack shorter and
 longer by an element, each meshed for itself (on one mesh, whose front zigzags for the
 other lengths, the differences scatter by 5 to 10 %).
 
@@ -7298,8 +7298,8 @@ which 300 epochs leave under-fitted (the best epoch the last; 1000 epochs give 8
 the validation paths, 8.4 % on the training paths, the best epoch 611). The dissipation of
 the 1024 validation steps is nonnegative (2.5·10⁻² MPa the least) and the tangent
 symmetric, with a negative eigenvalue at 14 steps (-385 MPa against 585 GPa, the geometric
-term). Along the unseen paths the learned work is within 6
-%, 6 % and 20 % of the reference's and the cumulated dissipation of the cycle and of the
+term). Along the unseen paths the learned work is within
+6 %, 6 % and 20 % of the reference's and the cumulated dissipation of the cycle and of the
 shear between its dissipation and plastic work (92 MPa within 51 and 115), that of the
 turn 4 % above (43 MPa, its work 20 % too large). It trains in 70 s against 6 s for the
 recurrent network.
@@ -9972,8 +9972,8 @@ damaged in tension has the stiffness of the sound material in compression and th
 damaged one in tension again. The tangents of the four against differences of the
 stresses (1e-6). In the solvers: stiff particles in a matrix of Lemaitre, by FFT in small
 and finite strains; the template `homogenization_ductile_damage` (SiC particles in an
-aluminium matrix, a delayed damage): the strength at 3.6 % of strain, the softening to 6
-%, the unloading along the damaged modulus.
+aluminium matrix, a delayed damage): the strength at 3.6 % of strain, the softening to
+6 %, the unloading along the damaged modulus.
 
 *Limits.* No source for MFront, no material file of Z-set, no reduced model (NTFA) of a
 damaged plastic phase; the damage is a scalar (no anisotropic damage, for which an MFront
@@ -13443,37 +13443,39 @@ voxels, $6.71\cdot10^{-4}$ and $6.90\cdot10^{-4}$ of the box for 24 and 48 voxel
 against $7.46\cdot10^{-4}$ and $7.54\cdot10^{-4}$ by morphoGen's lattice Boltzmann method (a
 periodic cell driven by a body force, its walls halfway between the nodes).
 
-**The builds of OpenFOAM.** The build of v2412 of conda-forge that was tried (`openfoam
-2412 h946d6a9_1`) solves wrongly the creeping flows along $x$ between walls normal to
-$z$, and only those; the benchmark `flow` found it (the simple cubic array of 20 % of
-spheres on $32^3$ voxels gave, for the same flow along $x$, $y$ and $z$, pressure
-gradients of $5.819\cdot10^{-3}$, $4.875\cdot10^{-3}$ and $4.947\cdot10^{-3}$, where the
-cubic symmetry makes them equal). Isolated on a case of blockMesh, without morphoGen:
-between two plates normal to $z$, $8^3$ cells, the cyclic pairs along $x$ and $y$, the
-flow along $x$ driven by a uniform source of momentum, the mean velocity is
-$6.398\cdot10^{-4}$ instead of $9.238\cdot10^{-4}$ (0.698), and the velocity oscillates
-from cell to cell along $x$ and $y$ (by up to a third next to the walls), where the flow
-is invariant along both; the same with `pimpleFoam`, and when a jump of the pressure across
-the cyclic pair drives the flow instead (`simpleFoam`); the five other pairs of the
-direction of the flow and of the normal to the plates give $9.238\cdot10^{-4}$, the value
-of the finite volumes, as do `icoFoam` of the same build (no model of the laminar
-stresses) and v1912 of Ubuntu 24.04 on the failing pair. The meshes are not at fault: those
-of morphoGen and of blockMesh fail alike, a case rotated so that its flow runs along $x$
-between walls normal to $z$ goes wrong and comes right when rotated back, and the wrong
-value moves by less than half a per cent whatever the solver of the linear systems, the
-convection, the relaxation or the numbering of the cells. Through the slit of 8 voxels
-between walls normal to $z$, `test_with_openfoam` gets 0.66 of the exact permeability
-from it. Run by v1912, the cubic array gives
-$4.873455\cdot10^{-3}$ along all three axes, within $2\cdot10^{-10}$. The function objects of
-v1912 of Ubuntu cannot be read (the digest of their dictionaries fails, OpenFOAM's issue
-2481 of the builds before v2206 by recent compilers): `Allrun` runs `simpleFoam` again
-without them, and the flow rate of a periodic flow is the mean velocity of the cells along
-the axis that `meanVelocityForce` prints at each iteration (`uncorrected Ubar`, before
-its correction) times their fraction of the box and the area of the section, exact at
-convergence; that of a flow driven by a pressure drop is the sum of the flux `phi` over
-the faces of the outlet written with the last iteration, what the function object sums
-(the slit of 8 voxels: $4.4\,(1 + 1.2\cdot10^{-10})$ for 4.4 exactly); the diffusion needs
-the function objects.
+**The builds of OpenFOAM.** The two builds of v2412 of conda-forge that were tried
+(`openfoam 2412 h946d6a9_1` and `h9f65adc_0`) solve wrongly the creeping flows along $x$
+between walls normal to $z$, and only those; the benchmark `flow` found it (the simple
+cubic array of 20 % of spheres on $32^3$ voxels gave, for the same flow along $x$, $y$
+and $z$, pressure gradients of $5.819\cdot10^{-3}$, $4.875\cdot10^{-3}$ and
+$4.947\cdot10^{-3}$, where the cubic symmetry makes them equal). Isolated on a case of
+blockMesh, without morphoGen: between two plates normal to $z$, $8^3$ cells, the cyclic
+pairs along $x$ and $y$, the flow along $x$ driven by a uniform source of momentum, the
+mean velocity is $6.398\cdot10^{-4}$ instead of $9.238\cdot10^{-4}$ (0.693), and the
+velocity oscillates from cell to cell along $x$ and $y$ (by up to a third next to the
+walls), where the flow is invariant along both; the same with `pimpleFoam`, and when a
+jump of the pressure across the cyclic pair drives the flow instead (`simpleFoam`); the
+five other pairs of the direction of the flow and of the normal to the plates give
+$9.238\cdot10^{-4}$, the value of the finite volumes, as do `icoFoam` of the same build
+(no model of the laminar stresses) and v1912 of Ubuntu 24.04 on the failing pair. The
+meshes are not at fault: those of morphoGen and of blockMesh fail alike, a case rotated
+so that its flow runs along $x$ between walls normal to $z$ goes wrong and comes right
+when rotated back, and the wrong value moves by less than half a per cent whatever the
+algorithm (SIMPLE or SIMPLEC), the solver of the linear systems, the convection, the
+relaxation, the numbering of the cells or the sides along $y$ (cyclic or symmetry
+planes); the solver converges to the wrong field. Through the slit of 8 voxels between
+walls normal to $z$, `test_with_openfoam` gets 0.66 of the exact permeability from it.
+Run by v1912, the cubic array gives $4.873455\cdot10^{-3}$ along all three axes, within
+$2\cdot10^{-10}$. The function objects of v1912 of Ubuntu cannot be read (the digest of
+their dictionaries fails, OpenFOAM's issue 2481 of the builds before v2206 by recent
+compilers): `Allrun` runs `simpleFoam` again without them, and the flow rate of a
+periodic flow is the mean velocity of the cells along the axis that `meanVelocityForce`
+prints at each iteration (`uncorrected Ubar`, before its correction) times their
+fraction of the box and the area of the section, exact at convergence; that of a flow
+driven by a pressure drop is the sum of the flux `phi` over the faces of the outlet
+written with the last iteration, what the function object sums (the slit of 8 voxels:
+$4.4\,(1 + 1.2\cdot10^{-10})$ for 4.4 exactly); the diffusion needs the function
+objects.
 
 Sources: EDF, *code_aster* 17, its sources (gitlab.com/codeaster/src:
 the catalogues of the commands `LIRE_MAILLAGE`, `AFFE_CHAR_MECA` (`LIAISON_GROUP`,
@@ -19097,8 +19099,8 @@ shear along its line, tension along it):
   3 %, the corners of the seam (a fraction $w/\lambda$ of it) fitting neither field. Its
   position between them, $(\Delta S_{\rm FFT} - \Delta S_{\rm jump})/(\Delta S_{\rm stress}
   - \Delta S_{\rm jump})$, rises as the seam stiffens: 0.23, 0.15, 0.15 for $E_s = 0.2$
-  (rigid teeth), 0.40, 0.39, 0.46 for $E_s = 1$, 1.02, 0.79, 0.95 for $E_s = 10$ (1.02: 0.2
-  % above the uniform-stress form; over other depths, contrasts and offsets of the teeth
+  (rigid teeth), 0.40, 0.39, 0.46 for $E_s = 1$, 1.02, 0.79, 0.95 for $E_s = 10$ (1.02:
+  0.2 % above the uniform-stress form; over other depths, contrasts and offsets of the teeth
   on the voxels the excursions reached 2.4 % at $w = \lambda/16$ and 1.6 % at
   $\lambda/32$);
 * a zigzag at 45° ($A = \lambda/4$, $w = \lambda/16$, $E_s = 1$, 128 × 128 voxels): the
@@ -19823,8 +19825,8 @@ laminates is an estimate there.
 10 µm, both lognormal, dip of 45 degrees, undulation of 0.3, macrolayers of 40 µm in a box of
 160 × 160 × 120 µm, voxels of 2 µm, laths of aragonite as above, no organic matter; 10 s): the
 FFT gives $E_1$ = 112.1, $E_2$ = 127.6 and $E_3$ = 96.1 GPa, the shear moduli 30.0 to 30.7
-GPa; the laminate of laminates of the realization 112.5, 128.7 and 96.1 GPa (0.3, 0.8 and 0.01
-%). The couplings of the shears and the normal strains stay below 0.4 GPa: the lamellae of
+GPa; the laminate of laminates of the realization 112.5, 128.7 and 96.1 GPa (0.3, 0.8 and
+0.01 %). The couplings of the shears and the normal strains stay below 0.4 GPa: the lamellae of
 each sign take 0.489, 0.527 and 0.536 of the three macrolayers. Voxels of 1 µm change the
 moduli by 0.01 GPa.
 

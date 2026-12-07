@@ -159,7 +159,12 @@ fig.savefig("packings_drag.png", dpi=150)
 The drag grows thirtyfold from 10 % to 60 %, and the packings of morphoGen follow the fit
 of van der Hoef et al. over the whole range: within 2 % from 40 % on, 6 % to 10 % above
 it in the dilute packings, where a box of five diameters holds a few tens of spheres and
-the realizations scatter by as much. The fit of Tenneti et al., from another method,
+the realizations scatter by as much. Their simulations themselves (their Table 1: at
+each fraction, the mean of 10 to 30 flows through packings of 54 spheres, which the fit
+follows within 3 %) lie closer: the packings of morphoGen come within 2 % of them from 40 % on (+1 %, +2 %
+and −2 % at 40, 50 and 60 %), 3 % above at 30 % (2 % for the grown packings of section 5,
+the hard-sphere fluid of their own packings), 5 % and 10 % above at 20 and 10 %, within
+the scatter of three realizations there. The fit of Tenneti et al., from another method,
 lies 5 % to 10 % below that of van der Hoef et al.: the spread of the literature itself.
 Carman's law, the tubes of a dense bed, holds where it was made, in the dense packings,
 and fails in the dilute ones, where the spheres no longer make tubes but stand in the

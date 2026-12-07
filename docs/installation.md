@@ -175,14 +175,14 @@ Debian and Ubuntu puts its solvers on the path, but they need the environment of
 tests run the studies and cases with the programs themselves.
 
 :::{warning}
-The build of OpenFOAM v2412 of conda-forge that was tried (`openfoam 2412 h946d6a9_1`)
-solves wrongly the creeping flows along x between walls normal to z: through a slit of
-8 voxels, 0.66 of the exact permeability, the velocity oscillating from cell to cell. The
-flows along y and z, and along x between walls normal to y, are right. The benchmark
-`flow` found it ([Benchmarks](benchmarks.md#the-references); the details in the theory,
-§111), and `test_with_openfoam` checks it; `benchmarks/openfoam_x_flow` of the repository
-is a case of OpenFOAM alone that shows it. OpenFOAM v1912 of Ubuntu 24.04 solves these
-flows right:
+The builds of OpenFOAM v2412 of conda-forge that were tried (`openfoam 2412 h946d6a9_1`
+and `h9f65adc_0`) solve wrongly the creeping flows along x between walls normal to z:
+through a slit of 8 voxels, 0.66 of the exact permeability, the velocity oscillating
+from cell to cell. The flows along y and z, and along x between walls normal to y, are
+right. The benchmark `flow` found it ([Benchmarks](benchmarks.md#the-references); the
+details in the theory, §111), and `test_with_openfoam` checks it;
+`benchmarks/openfoam_x_flow` of the repository is a case of OpenFOAM alone that shows
+it. OpenFOAM v1912 of Ubuntu 24.04 solves these flows right:
 
 ```bash
 sudo apt install openfoam     # morphoGen sources its /usr/share/openfoam/etc/bashrc
