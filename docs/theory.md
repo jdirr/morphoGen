@@ -23795,6 +23795,207 @@ within 0.13 % of $Mc/I$; CalculiX: the same deflection, the displacements within
 $2.6\cdot10^{-6}$, the stresses within $1.0\cdot10^{-5}$, the reaction of the clamp the
 load.
 
+## 209. Lattice structures of struts: frames of beams with stiffened joints (`lattices`)
+
+**The structure.** A block of `n_x × n_y × n_z` cells, the edges of each along an axis set
+by the sizes of the cells (graded or not), holds in each cell the struts of its families
+(Cadart et al. 2026): segments between points of the unit cube, mapped into the cell.
+The nodes of neighbouring cells within `10⁻⁷` of the smallest width of a cell are merged, and a strut
+on a face or an edge of several cells (the edges of a cubic cell, the diagonals of a face)
+is kept once, its radius the mean of those of the cells that hold it. Each family has a
+radius in each cell (`cell_radii`, cells × families); a strut takes the mean of those of
+the cells that hold it, times its gradient factor: `r = W r_cells`, `W` sparse. The gradients
+multiply the radii, sizes or materials by a law of the reduced coordinate along an axis
+(linear, power, exponential, steps, sigmoid, parabolic, sine) or by an expression of the
+positions. Removed cells drop the struts that no present cell holds; trims keep the
+struts inside a shape (a box, a cylinder, a tube, a sphere, a closed surface or a signed
+distance), cutting those that cross its surface at the root of the distance along them
+(40 bisections).
+
+**A strut.** A strut of length `L` and radius `r` is the chain of up to three beams: its
+ends `[0, a₁]` and `[L − a₂, L]` and its middle. Its flexibility, clamped at its first
+node and loaded at its second by the forces and moments `P` in its local axes, is
+
+$$F = \int_0^L B^{\mathsf T}(x)\,D^{-1}(x)\,B(x)\,dx,\qquad
+D = \operatorname{diag}(EA,\ \kappa GA,\ \kappa GA,\ GJ,\ EI,\ EI),$$
+
+`B(x)P` the axial force, shear forces, torque and bending moments of the section at `x`
+(`M_y = P_{θy} − (L − x)P_z`, `M_z = P_{θz} + (L − x)P_y`), `D` constant on each beam (no
+compliance on a rigid end; `κGA` infinite for Euler–Bernoulli beams), Cowper's
+`κ = 6(1 + ν)/(7 + 6ν)` (Cowper 1966). Its stiffness is `Hᵀ F⁻¹ H`, `H` the motion of the
+second node relative to the rigid motion of the first: exact for beams loaded at their
+ends, the two-node Timoshenko beam (`Φ = 12EI/κGAL²`) for a uniform strut, and the end
+loads give the forces and moments of every section.
+
+**The joints.** Where struts meet, the material of the joint stiffens the beams that
+overlap there. At each end of a strut, the neighbours `k` at the angle `γ_k` set the
+length
+
+$$L_p = \max_k \frac{r_k}{\tan(\gamma_k/2)}$$
+
+(Cadart et al. 2025): that over which a cylinder of radius `r_k` at the angle `γ_k`
+overlaps the strut; `rule = c` gives `L_p = c r` instead. Neighbours aligned with the
+strut (`γ > 170°`) set none, and the two ends together take at most 90 % of the strut,
+both scaled down beyond. *Penalized* ends are beams of radius `1.5 r`, the factor that
+fits solid lattices of many cells (Cadart et al. 2025); *rigid* ends have no compliance;
+with *none* the strut is a beam from node to node.
+
+**Sensitivities.** The compliance `J = fᵀu − ūᵀr̄` (the work of the forces less that of
+the reactions of the prescribed displacements) is self-adjoint:
+
+$$\frac{dJ}{d\rho} = -u^{\mathsf T}\frac{\partial K}{\partial\rho}u
+= \sum_{\text{struts}} P^{\mathsf T}\frac{\partial F}{\partial\rho}P,$$
+
+and any linear function of the displacements has `dJ/dρ = −λᵀ(∂K/∂ρ)u` with its adjoint
+state `λ`. The flexibility depends on the radius of the strut, `∂D⁻¹/∂r = −pD⁻¹/r` (`p =
+2` for `EA` and `κGA`, 4 for `GJ` and `EI`), and on the lengths of its ends (the
+integrands of the two beams on either side of each boundary), which the radii of their
+neighbours set: `∂L_p/∂r_k = 1/tan(γ_k/2)` for the neighbour that sets the maximum. Where
+several neighbours set it together (equal radii, symmetric angles) the maximum is not
+differentiable; its derivative is shared equally among them, a subgradient that is exact
+along a change of their radii together (the radii of a family, or all of them), not along
+the change of one neighbour alone. Gravity adds `ρ g π r² L / 2` to each node of a strut,
+and its derivative to the gradient.
+
+**Periodic cells.** The effective stiffness of a periodic cell is that of the frame whose
+nodes move by `Ex + w` and turn by `θ`, `w` and `θ` periodic, the nodes of opposite faces
+identified and each strut once: `C_IJ = (1/V) Σ u_Iᵀ K_e u_J` in morphoGen's Voigt order
+with engineering shears.
+
+**Checked** (`tests/test_lattice_beams.py`, `tests/test_lattice_structures.py`): a uniform
+strut in any direction is the exact two-node beam of the periodic frames
+(`homogenization.frames`, §23, §45), with and without shear, to 1e-12; a clamped column of a custom cell under a tip force deflects
+by `PL³/3EI + PL/κGA` to 1e-12, turns by `PL²/2EI`, its moment at the clamp `PL`, its
+largest stress `PLr/I`, its compliance twice its energy; the joints of the centre of a
+BCC cell, whose diagonals meet at 70.5°, are `√2 r` long, a free corner and aligned
+struts have none, a rule `c r` is scaled to 90 % of the struts; the periodic cells of
+cubic, BCC and octet struts without joints are morphoGen's periodic frames to 1e-12,
+and with rigid ends of `c = 1` its frames with rigid joints; penalized cells are stiffer
+and keep their cubic symmetry; the sensitivities of the compliance and of a displacement by its
+adjoint against central differences (1e-5), and where the lengths tie, with gravity, the
+derivative along the radii of a family together (1e-7); the merged nodes, shared
+struts and their mean radii, the gradients, removed cells, random radii and nodes,
+mappings (the seam of a closed cylinder merged) and trims (the struts cut on a sphere).
+
+## 210. The decomposition into cells and the surrogates of their Schur complements (`lattices.decomposition`, `lattices.reduced`)
+
+**The decomposition.** A strut is *inner* to a cell when that cell alone holds it and its
+middle lies strictly inside the box of the cell; the others are *interface struts*. A
+node is on the interface when it lies on the box of a cell, belongs to struts of two cells
+or to an interface strut, or carries a condition. The inner struts of a cell condense on
+its interface nodes `b`, their interior nodes `i` eliminated:
+
+$$S_c = K_{bb} - K_{bi}K_{ii}^{-1}K_{ib},\qquad g_c = f_b - K_{bi}K_{ii}^{-1}f_i,$$
+
+and the interface problem `(Σ_c B_cᵀ S_c B_c + K_Γ) u_B = Σ_c B_cᵀ g_c + f_Γ` (`B_c` the
+assembly of the interface of cell `c`, `K_Γ` the interface struts), its prescribed degrees
+of freedom eliminated, is solved by conjugate gradients preconditioned by the inverses of
+its 6 × 6 blocks of the nodes (or directly); then `u_i = K_ii⁻¹(f_i − K_ib u_b)` cell by
+cell. It is the primal, BDD-like method of Cadart et al. (2026) (Mandel 1993; Gosselet &
+Rey 2006), exact to the tolerance of the solver. Without interior loads, the derivative of
+the compliance with respect to a parameter `μ` of cell `c` is `−u_bᵀ(∂S_c/∂μ)u_b` (Cadart
+et al. 2026, eq. 5) plus that of the interface struts.
+
+**Scaling.** The interface of a cubic cell holds the nodes of its box in the order of
+their positions: the cells of the same families have the same interface, and the Schur
+complement of a cell of edge `a`, Young's modulus `E` and radii `r` is
+
+$$S(r) = E\,a\,D\,\tilde S(r/a)\,D,\qquad D = \operatorname{diag}(1, 1, 1, a, a, a)\ \text{on each node},$$
+
+`S̃` that of the unit cell of unit modulus (forces scale as `E a²`, moments as `E a³`,
+displacements as `a`, rotations as 1), the joints those of the cell in a periodic lattice
+of its own radii.
+
+**The reduced basis.** Snapshots `S̃(μ_j)` at training radii `μ_j` (a grid in `log μ`, or
+Halton points) are written as vectors of their upper triangles, the terms off the diagonal
+times `√2`, so that `‖vec S‖₂ = ‖S‖_F`, and normalized: `ŝ_j`. The greedy algorithm (Cadart
+et al. 2026, eq. 4) adds to the orthonormal basis `Φ_N` the normalized residual
+`r_j = ŝ_j − Φ_N Φ_Nᵀ ŝ_j` of the largest `‖r_j‖_∞`, until `max_j ‖r_j‖₁ ≤ ε max_j ‖ŝ_j‖₁`.
+
+**The interpolation.** The Schur complements vary as powers of the radii, `r²` in tension
+and `r⁴` in bending, over decades across the box; their coefficients on the basis are
+therefore interpolated for the normalized snapshots, `c_j = Φᵀŝ_j`, with the logarithm of
+their norms `ℓ_j = log‖vec S̃_j‖`, in the coordinates `x = (log μ − log μ_lo)/(log μ_hi −
+log μ_lo)` of the unit cube:
+
+$$\tilde S(\mu) = e^{\ell(x)}\sum_k c_k(x)\,\Phi_k,$$
+
+by thin-plate splines `φ(ρ) = ρ² log ρ` with a linear tail (Duchon 1977; Wendland 2004),
+piecewise linear functions (barycentric in the Delaunay simplices of the snapshots) or the
+nearest snapshot. The derivatives follow, `∂S̃/∂μ = e^ℓ Σ_k (∂c_k/∂x + c_k ∂ℓ/∂x)Φ_k ·
+dx/dμ`, `dx/dμ = 1/(μ(log μ_hi − log μ_lo))`. Every snapshot annihilates the rigid motions of
+the cell, and so does any combination of them. Interpolating the normalized coefficients
+and the logarithms, rather than the coefficients of the snapshots themselves, divides the
+largest error by more than ten on a cell of BCC and cubic struts ([lattice
+structures](lattices.md), §3, gives the errors).
+
+**Checked** (`tests/test_lattice_decomposition.py`): the cell by cell solution of hybrid
+cells of random radii is the whole frame's (displacements to 1e-9, compliance to 1e-9),
+by conjugate gradients and directly, with conditions on interior nodes; its gradient
+with respect to the radii of the cells is the frame's; the symmetric vectors keep the
+Frobenius norm, the greedy basis of snapshots of a space of dimension 3 is orthonormal, of
+three vectors, and represents them; the interpolations are exact at their snapshots and
+their derivatives agree with central differences (1e-5); the surrogate of a cell of BCC
+and cubic struts is exact at its snapshots (1e-9), within 5e-3 between them, annihilates
+the six rigid motions (1e-12), its derivatives agree with central differences (1e-6), and
+it is saved and read back the same; a structure solved with it is within 1e-2 of the
+exact cells (the joints of a surrogate's cell are those of its own periodic lattice, not
+those its neighbours set), and its gradient is that of its compliance (1e-5).
+
+## 211. The radii optimized (`lattices.optimization`)
+
+The radii of the families in the cells are `r = Px + r₀`: one factor for all (`global`),
+a radius per family, per cell and family, or per family a tensor product of Bernstein
+polynomials `Π_a C(n, i_a) t_a^{i_a}(1 − t_a)^{n − i_a}` of the centres of the cells along
+the axes of the grading (`graded`, `t_a` their reduced coordinates). Every radius is a
+convex combination of the variables, so that the bounds of the variables are those of the
+radii. The gradient of an objective is `Pᵀ Wᵀ dJ/dr`. The objectives are the compliance,
+the mean `d = wᵀu` of a component of the displacements of some nodes (its magnitude
+reduced or increased) and the product `d_out d_in` of two such means, minimized: an
+inverter, its output moving against its input (the displacement ratio of the code of
+Cadart et al. 2026); the last two by their adjoint states, `K λ = w` (and `K λ =
+d_out w_in + d_in w_out`). The relative density to first order, `Σ π r² L / V` (`V` the
+volume of the cells present; the overlaps at the nodes counted again), linear in `r²`, is
+at most its initial value or a given one. The problem is solved by the method of moving
+asymptotes (Svanberg 1987; §18), its moves bounded,
+or by SLSQP; the decomposition with a surrogate solves the compliance cell by cell.
+
+**Checked** (`tests/test_lattice_optimization.py`): the parameterizations reproduce their
+radii (the cells removed left as they are), the Bernstein polynomials a partition of unity
+and the graded radii within their control radii; the gradients of the compliance (by cell
+and graded), of a displacement and of a mechanism agree with central differences at
+designs without ties (1e-5), those of the density too (1e-6), and those of the
+decomposition with those of the frame (1e-6); a beam in three-point bending, optimized by
+family with MMA and SLSQP, reaches the same compliance (1e-3) within its density, and by
+cell a compliance at least 20 % lower, its improvement above 30 %.
+
+## 212. Rough struts (`lattices.roughness`)
+
+A strut of length `L` and radius `r` has the surface `ρ = r₀ + h(s, θ)` (`s` along its
+axis, `θ` around it),
+
+$$h(s,\theta) = \sum_{m=0}^{M}\sum_{n=-N}^{N} a_{mn}\cos\!\left(\frac{2\pi m s}{L} + n\theta + \varphi_{mn}\right)\qquad(n \ge 1 \text{ for } m = 0),$$
+
+`φ_mn` uniform in `[0, 2π)` and `a_mn = A ξ_mn |q_mn|^{−(1+H)}`, `ξ_mn` normal and `q_mn =
+(2πm/L, n/r)`: the power spectral density `∝ |q|^{−2(1+H)}` of a self-affine surface of
+Hurst exponent `H` (after the rough surfaces of Iteney et al. 2024), `A` set so that the
+root mean square of `h` over the strut is `Sq` exactly, `Sq² = Σ a²/2`. Each strut draws
+its field from the seed and its index, so that the images of a strut of a periodic cell
+are the same. The volume of the strut is `πL(r₀² + Sq²)`: keeping the volume, `r₀ =
+√(r² − Sq²)`, isolates the effect of the roughness; keeping the radius, `r₀ = r`, adds its
+material. Spheres of the largest `r₀` of their struts fill the joints. On a grid of
+voxels the function `ρ − r₀ − h` of each strut (where `0 ≤ s ≤ L`, negative inside) and
+the distances to the spheres are reduced by their minimum: the phases (or a level set) of
+the struts, periodic when the structure is (indices wrapped), for the FFT solver with
+the pores void.
+
+**Checked** (`tests/test_lattice_roughness.py`): the heights of a strut have the root mean
+square `Sq` (2 %) and a zero mean, and are periodic along it; with `Sq = 0` the images are
+the voxelization of the struts with round caps, periodic or not; keeping the volume keeps
+the density of the voxels within the resolution; the rough BCC cell (`Sq = r/4`) is softer
+than the smooth one, `E1` 3 % lower at least, at the same density (6 %, the voxels as
+large as the roughness).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -25733,3 +25934,20 @@ See [specification.md](specification.md#14-references). In addition:
 * Heywood, R. B. (1952). *Designing by Photoelasticity*. Chapman & Hall, London.
 * Howland, R. C. J. (1930). On the stresses in the neighbourhood of a circular hole in a
   strip under tension. *Phil. Trans. R. Soc. Lond. A* 229, 49–86.
+* Cadart, T., Hirschler, T., Bahi, S., Roth, S., Demoly, F., Lebaal, N. (2025). An optimal
+  penalty method for the joint stiffening in beam models of additively manufactured
+  lattice structures. *Int. J. Solids Struct.* 306, 113107.
+* Cadart, T., Hirschler, T., Roth, S., Demoly, F., Lebaal, N. (2026). pyLatticeDSO: a
+  design, simulation, and optimization framework for truss lattice structures. *Comput.
+  Phys. Commun.*, 110559.
+* Duchon, J. (1977). Splines minimizing rotation-invariant semi-norms in Sobolev spaces.
+  In *Constructive Theory of Functions of Several Variables*, Lecture Notes in
+  Mathematics 571, Springer, 85–100.
+* Gosselet, P., Rey, C. (2006). Non-overlapping domain decomposition methods in structural
+  mechanics. *Arch. Comput. Methods Eng.* 13, 515–572.
+* Iteney, H., Gonzalez Joa, J. A., Le Bourlot, C., Cornelius, T. W., Thomas, O., Amodeo,
+  J. (2024). Pyrough: a tool to build 3D samples with rough surfaces for atomistic and
+  finite-element simulations. *Comput. Phys. Commun.* 295, 108958.
+* Mandel, J. (1993). Balancing domain decomposition. *Commun. Numer. Methods Eng.* 9,
+  233–241.
+* Wendland, H. (2004). *Scattered Data Approximation*. Cambridge University Press.

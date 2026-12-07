@@ -1,0 +1,29 @@
+# A beam of hybrid cells (body-centred struts and the edges of the cubes) of titanium in
+# three-point bending (morphogen lattice): the frame of Timoshenko beams whose ends are
+# stiffened at the joints (penalized, Cadart et al. 2025), its radii optimized cell by
+# cell for its stiffness at the same relative density (method of moving asymptotes), and
+# the stiffness of its periodic cell.
+lattice:
+  cells: [12, 2, 4]
+  cell_size: 5.0                   # mm
+  families: [bcc, cubic]
+  radius: [0.4, 0.3]               # mm, one per family
+material: Ti-6Al-4V
+units: MPa mm                      # the moduli in MPa, the lengths in mm
+analysis:
+  conditions:
+    - {type: pinned, where: {box: [[0, 0, 0], [0, 10, 0]]}}      # the supports
+    - {type: pinned, where: {box: [[60, 0, 0], [60, 10, 0]]}}
+    - {type: force, where: {box: [[30, 0, 20], [30, 10, 20]]}, value: [0, 0, -100]}  # N
+  joints: penalized                # none, rigid
+  shear: cowper                    # Timoshenko beams; none: Euler-Bernoulli
+optimization:
+  parameterization: cell           # global, family, graded
+  objective: compliance
+  bounds: [0.1, 1.0]               # mm, the radii
+  method: mma
+  maxiter: 40
+homogenization: true
+outputs:
+  directory: out/lattice_beam
+  figures: true

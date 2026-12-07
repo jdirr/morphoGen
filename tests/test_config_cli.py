@@ -40,6 +40,14 @@ def test_all_templates_are_valid(tmp_path):
             cfg = load_laser_config(data, base_dir=tmp_path)
             assert cfg.case.material.name, name
             continue
+        if "lattice" in data:
+            from morphogen.lattices.run import load_lattice_config
+
+            cfg = load_lattice_config(data, base_dir=tmp_path)
+            assert cfg.conditions and cfg.structure.n_struts, name
+            with pytest.raises(ConfigError, match="morphogen lattice"):
+                load_config(data)
+            continue
         if "structure" in data:
             from morphogen.structures.run import load_structure_config
 

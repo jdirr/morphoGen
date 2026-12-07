@@ -621,10 +621,13 @@ class ToolJob:
 def meshes_of_result(folder: Path) -> list[Path]:
     """The meshes of the fields of the result of a tool (.vtu files of tetrahedra with
     their displacement: cracked bodies, damaged specimens, bifurcated patterns), the last
-    (that of the last step) last; the meshes alone (``*_tet.vtu``) and the cohesive
-    interfaces (``*_interfaces.vtu``, wedges) left out."""
+    (that of the last step) last; the meshes alone (``*_tet.vtu``), the cohesive
+    interfaces (``*_interfaces.vtu``, wedges) and the struts of lattices (``*_struts.vtu``,
+    lines) left out."""
     return sorted(
-        p for p in Path(folder).glob("*.vtu") if not p.stem.endswith(("_tet", "_interfaces"))
+        p
+        for p in Path(folder).glob("*.vtu")
+        if not p.stem.endswith(("_tet", "_interfaces", "_struts"))
     )
 
 

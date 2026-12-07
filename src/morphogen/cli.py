@@ -2669,6 +2669,57 @@ def cmd_laser(args) -> int:
     return 0
 
 
+def cmd_lattice(args) -> int:
+    """Lattice structures of struts: the analysis of a configuration file, the optimization
+    of its radii, the stiffness of its periodic cell."""
+    from morphogen.lattices.run import load_lattice_config, run_lattice
+
+    cfg = load_lattice_config(args.config)
+    if args.output is not None:
+        cfg.directory = Path(args.output)
+    if args.no_optimization:
+        cfg.optimization = None
+    if args.iterations is not None and cfg.optimization is not None:
+        cfg.optimization["maxiter"] = args.iterations
+    summary, outdir = run_lattice(cfg, log=log.info)
+    if args.json:
+        print(json.dumps(to_jsonable(summary), indent=2))
+        return 0
+    print(f"results written to {outdir}")
+    s = summary["structure"]
+    print(
+        f"structure: {s['cells_present']} cells of {' + '.join(s['families'])}, "
+        f"{s['nodes']} nodes, {s['struts']} struts, radii {s.get('radius_min', 0):.4g} to "
+        f"{s.get('radius_max', 0):.4g}"
+    )
+    a = summary.get("analysis")
+    if a is not None:
+        line = f"analysis: compliance {a['compliance']:.6g}"
+        if "max_displacement" in a:
+            line += f", largest displacement {a['max_displacement']:.4g}"
+            line += f", largest von Mises stress {a['max_stress']:.4g}"
+        if a.get("iterations"):
+            line += f", {a['iterations']} iterations of the interface"
+        print(line)
+    o = summary.get("optimization")
+    if o is not None:
+        print(
+            f"optimization ({o['method']}, {o['variables']} variables, {o['iterations']} "
+            f"iterations): objective {o['initial_objective']:.6g} -> {o['objective']:.6g} "
+            f"({100 * o['improvement']:.1f} %), relative density {o['density']:.4f}"
+        )
+    h = summary.get("homogenization")
+    if h is not None and "engineering_constants" in h:
+        e = h["engineering_constants"]
+        print(
+            "periodic cell: E1 {:.4g}, E2 {:.4g}, E3 {:.4g}, G23 {:.4g}, G31 {:.4g}, "
+            "G12 {:.4g}".format(*(e[k] for k in ("E1", "E2", "E3", "G23", "G31", "G12")))
+        )
+    elif h is not None:
+        print(f"periodic cell: {h['error']}")
+    return 0
+
+
 def _view_source(path: Path, shape):
     """Microstructure or image of a file: geometry (.json), configuration (first
     realization of its model) or voxel image."""
@@ -5131,6 +5182,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-optimization", action="store_true", help="evaluate the designs only")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_laser)
+
+    p = sub.add_parser(
+        "lattice",
+        help="lattice structures of struts: frames of beams with stiffened joints, their "
+        "decomposition into cells, the optimization of their radii",
+    )
+    p.add_argument("config", help="configuration file with a 'lattice' section")
+    p.add_argument("-o", "--output", help="output directory (overrides outputs.directory)")
+    p.add_argument("--iterations", type=int, help="iterations of the optimization")
+    p.add_argument("--no-optimization", action="store_true", help="analyse the structure only")
+    p.add_argument("--json", action="store_true", help="print the summary as JSON")
+    p.set_defaults(func=cmd_lattice)
 
     p = sub.add_parser(
         "learn",

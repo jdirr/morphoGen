@@ -377,4 +377,32 @@ template
 workspace
   In the graphical interface, the list of the morphologies, simulations, behaviours and
   runs of the session, from which every tab takes its inputs.
+
+lattice structure
+  A finite structure of struts built cell by cell (`morphogen.lattices`), its cells
+  graded, removed, mapped or cut by a shape, as it is printed: not one periodic cell. It is
+  computed as a frame of beams whose joints are stiffened
+  ([lattice structures](lattices.md)).
+
+family of struts
+  The struts of one kind of cell (BCC, cubic, octet...) in a {term}`lattice structure`,
+  with its own radius in each cell; a cell holding several families is a hybrid cell.
+
+penalized joint
+  The end of a strut at a joint of a frame of beams, stiffer than the strut (its radius
+  1.5 times larger) over the length that its neighbours set, `r_k / tan(γ_k / 2)`: what
+  the material of the joint adds to the beams that overlap there (Cadart et al. 2025;
+  [lattice structures](lattices.md), §2).
+
+Schur complement
+  The stiffness of a cell condensed on the nodes of its faces, its inner nodes
+  eliminated: the cell as the rest of the structure sees it. The decomposition of a
+  {term}`lattice structure` into its cells solves the faces alone, then recovers the inner
+  nodes cell by cell ([lattice structures](lattices.md), §3).
+
+surrogate of a cell
+  The {term}`Schur complement` of a cell interpolated in its radii: a reduced basis of
+  complements computed at training radii, chosen greedily, and their coefficients
+  interpolated; it stands for the exact condensation of every cell of the same families
+  ([lattice structures](lattices.md), §3).
 ```

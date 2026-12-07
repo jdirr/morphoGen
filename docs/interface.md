@@ -28,7 +28,7 @@ each with its tabs: **Create** (Generate, Topology optimization, Inverse design,
 assemblies, Additive manufacturing),
 **Characterize** (Statistics), **Materials & behaviours** (Materials, Behaviours,
 Learning), **Simulate** (Linear homogenization, Mechanics, Fracture, Contact, Cables,
-Nonlocal damage, Stability, Physics, Couplings, Explicit dynamics) and **Export &
+Lattices, Nonlocal damage, Stability, Physics, Couplings, Explicit dynamics) and **Export &
 compare** (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
@@ -245,6 +245,16 @@ The workspace is saved to a folder and opened again in another session (**Save�
   the thin-rod theory and Papailiou's bounds, and, bent under that tension, the moment
   against the curvature, in a cycle: the wires stick, slide, and leave the hysteresis of
   their slips ([theory notes](theory.md) §149–151);
+* **Lattices**: *Lattice structure*, a structure of struts built cell by cell (hybrid
+  cells of several families, their radii graded) under three-point bending, compression,
+  a cantilever or conditions of one's own, as a frame of Timoshenko beams whose joints
+  are penalized, rigid or none, solved whole or cell by cell (the Schur complements of
+  its cells, by a surrogate if asked), its radii optimized for its compliance under a
+  relative density, the stiffness of its periodic cell, its struts for ParaView;
+  *Rough struts*, the stiffness of the periodic cell of a family whose struts are rough
+  (self-affine surfaces), seed by seed, against the smooth one; *Beams against solid*,
+  the stiffness of a cell as beams against that of its solid (voxels, FFT), radius by
+  radius ([lattice structures](lattices.md));
 * **Nonlocal damage**: the microfoam model of metallic foams (Dillard, Forest & Ienny),
   micromorphic ductile damage with the stress triaxiality (Rice & Tracey, Johnson &
   Cook, Lemaitre) and micromorphic damage of quasi-brittle solids, on notched plates,

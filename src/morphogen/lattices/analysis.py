@@ -282,6 +282,7 @@ class BeamModel:
         factor: float = PENALTY_FACTOR,
         fraction: float = END_FRACTION,
         structure=None,
+        groups=None,
     ):
         if joints not in JOINTS:
             raise ValueError(f"joints: one of {', '.join(JOINTS)}, got {joints!r}")
@@ -304,6 +305,8 @@ class BeamModel:
         self.factor = float(factor)
         self.fraction = float(fraction)
         self.structure = structure
+        #: The classes of the nodes whose struts meet at the same joint (a periodic cell)
+        self.groups = None if groups is None else np.asarray(groups, dtype=np.int64)
         self.axes, self.lengths = local_axes(self.vectors)
         dofs = 6 * self.struts[:, :, None] + np.arange(6)
         self.dofs = dofs.reshape(m, 12)
@@ -375,6 +378,7 @@ class BeamModel:
             rule=self.rule,
             factor=self.factor,
             fraction=self.fraction,
+            groups=self.groups,
             vectors=self.vectors,
         )
 
@@ -424,7 +428,10 @@ class BeamModel:
     def gradient(self, loads, adjoint=None, elements: Elements | None = None) -> np.ndarray:
         """The derivatives ``Σ Qᵀ (∂F/∂r_s) P`` with respect to the radius of each strut
         ``s`` (see the module): ``loads`` the end loads ``P`` of the solution, ``adjoint``
-        those ``Q`` of the adjoint state (``P``: the derivative of the compliance)."""
+        those ``Q`` of the adjoint state (``P``: the derivative of the compliance). Where
+        several neighbours set the length of a joint at once (equal radii), that length
+        is not differentiable: its derivative is shared equally among them (the mean of
+        theirs, exact along a change of their radii together)."""
         e = elements if elements is not None else self.elements()
         p = np.asarray(loads, dtype=float)
         q = p if adjoint is None else np.asarray(adjoint, dtype=float)
@@ -445,10 +452,9 @@ class BeamModel:
         )
         same, other = length_derivatives(e.joints, lengths)
         d_raw = q_l * same + q_l[:, ::-1] * other
-        if isinstance(self.rule, str):  # raw = r_neighbour / tan(γ/2)
-            k = e.joints.neighbour
-            valid = k >= 0
-            np.add.at(g, k[valid], (d_raw * e.joints.slope)[valid])
+        if isinstance(self.rule, str):  # raw = r_neighbour / tan(γ/2), shared at ties
+            end, neighbour, share = e.joints.ties
+            np.add.at(g, neighbour, d_raw.ravel()[end] * share)
         else:  # raw = c r
             g += (d_raw * e.joints.raw).sum(axis=1) / r
         return g
@@ -456,6 +462,21 @@ class BeamModel:
     def volume(self, radii=None) -> np.ndarray:
         """The volume of each strut as a cylinder, ``π r² L``."""
         return np.pi * self._radii(radii) ** 2 * self.lengths
+
+    def weight_gradient(self, conditions, w, radii=None) -> np.ndarray:
+        """``wᵀ ∂f/∂r_s`` for each strut ``s``: the loads of the weight of the struts
+        (gravity) depend on their radii, ``∂f/∂r = ρ π r L g`` at each of its nodes."""
+        from morphogen.lattices.conditions import loads_of
+
+        g = np.zeros(3)
+        for load in loads_of(conditions):
+            if load.kind == "gravity":
+                g += np.asarray(load.value, dtype=float)
+        if not np.any(g):
+            return np.zeros(self.n_struts)
+        w = np.nan_to_num(np.asarray(w, dtype=float).reshape(-1, 6)[:, :3])
+        ends = w[self.struts[:, 0]] + w[self.struts[:, 1]]
+        return self.density * np.pi * self._radii(radii) * self.lengths * (ends @ g)
 
     # -- static analysis ---------------------------------------------------------------------
 
@@ -723,13 +744,18 @@ class BeamResult:
         return float(0.5 * np.einsum("mi,mij,mj->", p, self.elements.F, p))
 
     def gradient(self, adjoint=None) -> np.ndarray:
-        """The derivative of the compliance (or, with the ``adjoint`` state ``λ`` of an
-        objective, 6n values, of that objective: ``-λᵀ (∂K/∂r) u``) with respect to the
-        radius of each strut."""
+        """The derivative of the compliance (``-uᵀ (∂K/∂r) u + 2 uᵀ ∂f/∂r``) or, with the
+        ``adjoint`` state ``λ`` of an objective (6n values), of that objective (``λᵀ (∂f/∂r -
+        (∂K/∂r) u)``) with respect to the radius of each strut; the loads depend on the
+        radii through the weight of the struts alone."""
+        model, e = self.model, self.elements
         if adjoint is None:
-            return self.model.gradient(self.tips, None, self.elements)
-        q = self.model.tip_loads(adjoint, self.elements)
-        return self.model.gradient(self.tips, q, self.elements)
+            weight = 2.0 * model.weight_gradient(self.conditions, self.u, e.radii)
+            return model.gradient(self.tips, None, e) + weight
+        q = model.tip_loads(adjoint, e)
+        return model.gradient(self.tips, q, e) + model.weight_gradient(
+            self.conditions, adjoint, e.radii
+        )
 
     def reaction_total(self) -> np.ndarray:
         """The sum of the reactions (forces and moments about the origin), 6 values."""
@@ -880,11 +906,12 @@ class PeriodicCell:
         return float(np.prod(self.periods))
 
 
-def periodic_cell(structure, tol: float | None = None) -> PeriodicCell:
-    """The periodic cell of a structure (its block of cells repeated along the three axes):
-    its nodes on the upper faces identified with those of the lower faces, and each strut
-    once (the radius that of its first occurrence). Raises if the structure is not
-    periodic (a node of a face without its image on the opposite face)."""
+def periodic_groups(structure, tol: float | None = None):
+    """The classes of the nodes of a structure repeated along the three axes (those of its
+    upper faces with their images on the lower faces): the class of each node, the
+    position of each class and the periods from the class to each node (n x 3 integers).
+    Raises if the structure is not periodic (a node of an upper face without its image on
+    the lower face)."""
     from morphogen.lattices.structure import MERGE_TOLERANCE, merge_points
 
     lower, upper = structure.lower, structure.upper
@@ -898,7 +925,6 @@ def periodic_cell(structure, tol: float | None = None) -> PeriodicCell:
         p[on, a] -= periods[a]
         shift[on, a] += 1
     unique, group = merge_points(p, tol)
-    # a node of an upper face without an image on the lower face is not periodic
     upper_only = np.zeros(len(unique), dtype=bool)
     lower_hit = np.zeros(len(unique), dtype=bool)
     for a in range(3):
@@ -908,9 +934,19 @@ def periodic_cell(structure, tol: float | None = None) -> PeriodicCell:
         lower_hit[group[on_lower]] = True
     if np.any(upper_only & ~lower_hit):
         raise ValueError(
-            "periodic_cell: the structure is not periodic (a node of an upper "
-            "face has no image on the lower face)"
+            "periodic_cell: the structure is not periodic (a node of an upper face has no "
+            "image on the lower face)"
         )
+    return group, unique, shift
+
+
+def periodic_cell(structure, tol: float | None = None) -> PeriodicCell:
+    """The periodic cell of a structure (its block of cells repeated along the three axes):
+    its nodes on the upper faces identified with those of the lower faces
+    (:func:`periodic_groups`), and each strut once (the radius that of its first
+    occurrence). Raises if the structure is not periodic."""
+    periods = structure.upper - structure.lower
+    group, unique, shift = periodic_groups(structure, tol)
     i, j = group[structure.struts[:, 0]], group[structure.struts[:, 1]]
     s = shift[structure.struts[:, 1]] - shift[structure.struts[:, 0]]
     # a strut and its image: the same pair of classes and shift, or the reversed pair; a

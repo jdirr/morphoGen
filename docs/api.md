@@ -51,6 +51,7 @@ the steps of a study:
 | Applications | [`morphogen.printing`](api/morphogen.printing.rst) | additive manufacturing: the limits of its processes, the printability of parts and their fixes, their surfaces, beams, slices and toolpaths as STL and 3MF |
 | | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |
 | | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it |
+| | [`morphogen.lattices`](api/morphogen.lattices.rst) | lattice structures of struts built cell by cell, their frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized, rough struts |
 | | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |
 | | [`morphogen.distributions`](api/morphogen.distributions.rst), [`morphogen.orientations`](api/morphogen.orientations.rst), [`morphogen.seeding`](api/morphogen.seeding.rst) | laws of sizes and of orientations, reproducible random numbers |

@@ -30,7 +30,7 @@ argument ``groups``: the index of its class for each node).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -45,6 +45,12 @@ ALIGNED = 170.0
 #: The angle (degrees) below which two ends are the same strut (two images of a strut
 #: of a periodic cell)
 SAME = 1e-3
+#: The relative difference below which two lengths of the rule at an end are equal
+TIE = 1e-12
+
+
+def _no_ties():
+    return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros(0)
 
 
 @dataclass
@@ -54,7 +60,10 @@ class Joints:
     :data:`END_FRACTION`), those of the rule (``raw``), the strut whose radius sets each
     (``neighbour``, -1: none or a rule ``c r``), the derivative of each raw length with
     respect to that radius (``slope``: ``1 / tan(γ / 2)``), the ``factor`` of the radius
-    of the penalized ends and the ``rule``."""
+    of the penalized ends and the ``rule``; ``ties``: the ends (``2 s + side``), the
+    neighbours that reach the largest length there and their shares of its derivative (the
+    neighbours at equal lengths share it: the largest length is not differentiable there,
+    and the shares give its derivative along any change of their radii together)."""
 
     kind: str
     lengths: np.ndarray
@@ -64,6 +73,7 @@ class Joints:
     factor: float = PENALTY_FACTOR
     rule: object = "angle"
     fraction: float = END_FRACTION
+    ties: tuple = field(default_factory=_no_ties)
 
     @property
     def scale(self) -> np.ndarray:
@@ -163,12 +173,17 @@ def joint_lengths(
         raw[a[best]] = length[best]
         neighbour[a[best]] = b[best] // 2
         slope[a[best]] = inv_tan[best]
+        # the neighbours at the largest length share its derivative
+        top = length >= raw[a] * (1.0 - TIE)
+        count = np.bincount(a[top], minlength=2 * m)
+        ties = (a[top], b[top] // 2, inv_tan[top] / count[a[top]])
     else:
         c = float(rule)
         if not np.isfinite(c) or c < 0:
             raise ValueError("joints: the rule c of ends c r non-negative")
         ends = np.flatnonzero(joined)
         raw[ends] = c * radii[ends // 2]
+        ties = _no_ties()
     raw = raw.reshape(m, 2)
     lengths_of = np.linalg.norm(vectors, axis=1)
     total = raw.sum(axis=1)
@@ -183,6 +198,7 @@ def joint_lengths(
         float(factor),
         rule,
         float(fraction),
+        ties,
     )
 
 

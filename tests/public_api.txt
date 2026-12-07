@@ -4309,6 +4309,8 @@ morphogen.laser.structures.load_test(membrane, fixed, moved, direction, *, lengt
 morphogen.laser.structures.pin_springs(domain, stiffness)
 morphogen.lattices: BeamModel
 morphogen.lattices: BeamResult
+morphogen.lattices: Decomposition
+morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
 morphogen.lattices: Gradient
 morphogen.lattices: Homogenized
@@ -4316,9 +4318,16 @@ morphogen.lattices: Joints
 morphogen.lattices: LatticeStructure
 morphogen.lattices: Load
 morphogen.lattices: NodeSelection
+morphogen.lattices: OptimizationResult
+morphogen.lattices: RadiusOptimization
+morphogen.lattices: Roughness
+morphogen.lattices: SchurSurrogate
+morphogen.lattices: UnitCell
 morphogen.lattices: analyze
+morphogen.lattices: beam_versus_solid
 morphogen.lattices: coordinates
 morphogen.lattices: cylindrical
+morphogen.lattices: decompose
 morphogen.lattices: displacement
 morphogen.lattices: effective_stiffness
 morphogen.lattices: fixed
@@ -4327,10 +4336,16 @@ morphogen.lattices: gravity
 morphogen.lattices: joint_lengths
 morphogen.lattices: lattice_structure
 morphogen.lattices: moment
+morphogen.lattices: optimize_radii
+morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
 morphogen.lattices: pinned
+morphogen.lattices: rough_image
+morphogen.lattices: rough_stiffness
+morphogen.lattices: solid_stiffness
 morphogen.lattices: surface
-morphogen.lattices.analysis.BeamModel(nodes, struts, radii, *, vectors=None, young=1.0, poisson=0.3, density=1.0, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, structure=None)
+morphogen.lattices: train_surrogate
+morphogen.lattices.analysis.BeamModel(nodes, struts, radii, *, vectors=None, young=1.0, poisson=0.3, density=1.0, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, structure=None, groups=None)
 morphogen.lattices.analysis.BeamModel.elements(self, radii=None)
 morphogen.lattices.analysis.BeamModel.from_structure(cls, structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9)
 morphogen.lattices.analysis.BeamModel.gradient(self, loads, adjoint=None, elements=None)
@@ -4343,6 +4358,7 @@ morphogen.lattices.analysis.BeamModel.solve(self, conditions, *, radii=None, sol
 morphogen.lattices.analysis.BeamModel.stiffness(self, radii=None, elements=None)
 morphogen.lattices.analysis.BeamModel.tip_loads(self, u, elements)
 morphogen.lattices.analysis.BeamModel.volume(self, radii=None)
+morphogen.lattices.analysis.BeamModel.weight_gradient(self, conditions, w, radii=None)
 morphogen.lattices.analysis.BeamResult(model, elements, u, forces, reactions, prescribed, conditions=<factory>, adjoint=None, info=<factory>)
 morphogen.lattices.analysis.BeamResult.axial_force
 morphogen.lattices.analysis.BeamResult.compliance
@@ -4379,6 +4395,7 @@ morphogen.lattices.analysis.integrand(c, s)
 morphogen.lattices.analysis.local_axes(vectors)
 morphogen.lattices.analysis.material_values(spec=None, units=None)
 morphogen.lattices.analysis.periodic_cell(structure, tol=None)
+morphogen.lattices.analysis.periodic_groups(structure, tol=None)
 morphogen.lattices.analysis.relative_motion(lengths)
 morphogen.lattices.analysis.section_compliances(radii, young, poisson, kappa=None)
 morphogen.lattices.analysis.shear_coefficients(shear, poisson)
@@ -4405,6 +4422,22 @@ morphogen.lattices.conditions.gravity(value, name='')
 morphogen.lattices.conditions.loads_of(specs)
 morphogen.lattices.conditions.moment(where, value, *, per_node=False, name='')
 morphogen.lattices.conditions.pinned(where, name='')
+morphogen.lattices.decomposition.CellBlock(index, struts, interface, interior, local, positions, signature)
+morphogen.lattices.decomposition.Decomposition(model, extra=None)
+morphogen.lattices.decomposition.Decomposition.condense(self, elements, cells=None)
+morphogen.lattices.decomposition.Decomposition.interface_operator(self, schur, elements)
+morphogen.lattices.decomposition.Decomposition.n_interface
+morphogen.lattices.decomposition.Decomposition.solve(self, conditions, *, radii=None, cell_radii=None, surrogate=None, solver='cg', preconditioner='jacobi', tol=1e-10, maxiter=None)
+morphogen.lattices.decomposition.Decomposition.summary(self)
+morphogen.lattices.decomposition.DecompositionResult(decomposition, elements, u, forces, u_b, g, reactions, fixed, schur, covered, surrogate=None, history=<factory>, info=<factory>, conditions=<factory>)
+morphogen.lattices.decomposition.DecompositionResult.cell_gradient(self)
+morphogen.lattices.decomposition.DecompositionResult.compliance
+morphogen.lattices.decomposition.DecompositionResult.interface_displacements(self)
+morphogen.lattices.decomposition.DecompositionResult.summary(self)
+morphogen.lattices.decomposition.POSITION_TOLERANCE
+morphogen.lattices.decomposition.PRECONDITIONERS
+morphogen.lattices.decomposition.SOLVERS
+morphogen.lattices.decomposition.decompose(structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=None, fraction=None, conditions=None)
 morphogen.lattices.grading.ALONG
 morphogen.lattices.grading.CONSTANTS
 morphogen.lattices.grading.Expression(text)
@@ -4421,15 +4454,87 @@ morphogen.lattices.grading.gradients_of(specs)
 morphogen.lattices.joints.ALIGNED
 morphogen.lattices.joints.END_FRACTION
 morphogen.lattices.joints.JOINTS
-morphogen.lattices.joints.Joints(kind, lengths, raw, neighbour, slope, factor=1.5, rule='angle', fraction=0.9)
+morphogen.lattices.joints.Joints(kind, lengths, raw, neighbour, slope, factor=1.5, rule='angle', fraction=0.9, ties=<factory>)
 morphogen.lattices.joints.Joints.scale
 morphogen.lattices.joints.Joints.summary(self)
 morphogen.lattices.joints.PENALTY_FACTOR
 morphogen.lattices.joints.SAME
+morphogen.lattices.joints.TIE
 morphogen.lattices.joints.end_directions(vectors)
 morphogen.lattices.joints.end_pairs(struts, groups=None)
 morphogen.lattices.joints.joint_lengths(nodes, struts, radii, *, kind='penalized', rule='angle', factor=1.5, fraction=0.9, groups=None, vectors=None)
 morphogen.lattices.joints.length_derivatives(joints, lengths)
+morphogen.lattices.optimization.Evaluation(x, objective, gradient, density, density_gradient, cell_radii, result=None)
+morphogen.lattices.optimization.METHODS
+morphogen.lattices.optimization.OBJECTIVES
+morphogen.lattices.optimization.OptimizationResult(x, cell_radii, structure, objective, initial_objective, density, history, converged, evaluations, method, message='', seconds=0.0)
+morphogen.lattices.optimization.OptimizationResult.summary(self)
+morphogen.lattices.optimization.PARAMETERIZATIONS
+morphogen.lattices.optimization.Parameterization(kind, matrix, fixed, shape, labels=<factory>)
+morphogen.lattices.optimization.Parameterization.fit(self, cell_radii)
+morphogen.lattices.optimization.Parameterization.pullback(self, gradient)
+morphogen.lattices.optimization.Parameterization.radii(self, x)
+morphogen.lattices.optimization.Parameterization.size
+morphogen.lattices.optimization.RadiusOptimization(structure, conditions, material=None, *, units=None, parameterization='cell', families=None, axes='x', degree=2, objective='compliance', where=None, component='z', sense='min', output=None, output_component='x', density=None, bounds=None, solver='frame', surrogate=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9)
+morphogen.lattices.optimization.RadiusOptimization.check_gradient(self, x=None, indices=None, step=1e-06)
+morphogen.lattices.optimization.RadiusOptimization.evaluate(self, x)
+morphogen.lattices.optimization.RadiusOptimization.relative_density(self, x)
+morphogen.lattices.optimization.RadiusOptimization.run(self, x0=None, *, method='mma', maxiter=50, tol=0.001, move=0.2, callback=None)
+morphogen.lattices.optimization.SOLVERS
+morphogen.lattices.optimization.bernstein(t, degree)
+morphogen.lattices.optimization.optimize_radii(structure, conditions, material=None, **options)
+morphogen.lattices.optimization.parameterization(structure, kind='cell', *, families=None, axes='x', degree=2)
+morphogen.lattices.reduced.BOX_MARGIN
+morphogen.lattices.reduced.FORMAT
+morphogen.lattices.reduced.GREEDY_TOLERANCE
+morphogen.lattices.reduced.INTERPOLATIONS
+morphogen.lattices.reduced.Interpolation(kind, x, y, regularization=0.0)
+morphogen.lattices.reduced.SAMPLINGS
+morphogen.lattices.reduced.SCALES
+morphogen.lattices.reduced.SchurSurrogate(families, poisson, shear, joints, rule, factor, fraction, lower, upper, interface_positions, n_interior, layout, samples, basis, coefficients, norms, chosen, history, tolerance=1e-08, interpolation='rbf', regularization=0.0, scale='log', _interpolant=None)
+morphogen.lattices.reduced.SchurSurrogate.compatible(self, model)
+morphogen.lattices.reduced.SchurSurrogate.contains(self, mu)
+morphogen.lattices.reduced.SchurSurrogate.errors(self, mu)
+morphogen.lattices.reduced.SchurSurrogate.evaluate(self, mu, derivatives=False)
+morphogen.lattices.reduced.SchurSurrogate.load(cls, path, interpolation=None)
+morphogen.lattices.reduced.SchurSurrogate.matches(self, block)
+morphogen.lattices.reduced.SchurSurrogate.n_families
+morphogen.lattices.reduced.SchurSurrogate.n_interface
+morphogen.lattices.reduced.SchurSurrogate.rank
+morphogen.lattices.reduced.SchurSurrogate.save(self, path)
+morphogen.lattices.reduced.SchurSurrogate.size
+morphogen.lattices.reduced.SchurSurrogate.summary(self)
+morphogen.lattices.reduced.SchurSurrogate.unit_cell(self)
+morphogen.lattices.reduced.SchurSurrogate.with_interpolation(self, interpolation, regularization=0.0)
+morphogen.lattices.reduced.UnitCell(families, *, poisson=0.3, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9)
+morphogen.lattices.reduced.UnitCell.n_families
+morphogen.lattices.reduced.UnitCell.schur(self, mu)
+morphogen.lattices.reduced.from_unit(x, lower, upper, scale='log')
+morphogen.lattices.reduced.greedy_basis(snapshots, tolerance=1e-08, max_size=None)
+morphogen.lattices.reduced.symmetric_matrix(vectors, n)
+morphogen.lattices.reduced.symmetric_vector(matrices)
+morphogen.lattices.reduced.to_unit(mu, lower, upper, scale='log')
+morphogen.lattices.reduced.train_surrogate(families, lower, upper, *, samples=9, sampling='grid', material=None, units=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, tolerance=1e-08, interpolation='rbf', regularization=0.0, scale='log', seed=0)
+morphogen.lattices.reduced.training_radii(lower, upper, samples=9, sampling='grid', scale='log', seed=0)
+morphogen.lattices.roughness.FIELDS
+morphogen.lattices.roughness.KEEPS
+morphogen.lattices.roughness.Roughness(sq, hurst=0.8, modes=(12, 8), keep='volume')
+morphogen.lattices.roughness.Roughness.coefficients(self, length, radius, rng)
+morphogen.lattices.roughness.Roughness.core(self, radius)
+morphogen.lattices.roughness.Roughness.height(self, coefficients, s, theta, length)
+morphogen.lattices.roughness.rough_image(structure, roughness, *, shape=96, voxel_size=None, periodic=False, seed=0, field='phase')
+morphogen.lattices.roughness.rough_stiffness(structure, material, roughness, *, units=None, shape=96, seeds=(0,), tol=1e-06)
+morphogen.lattices.run.ANALYSIS
+morphogen.lattices.run.LATTICE
+morphogen.lattices.run.LatticeConfig(structure, material, units, analysis, conditions, optimization, homogenization, directory, outputs, source=<factory>)
+morphogen.lattices.run.OPTIMIZATION
+morphogen.lattices.run.OUTPUTS
+morphogen.lattices.run.SOLVERS
+morphogen.lattices.run.SURROGATE
+morphogen.lattices.run.TOP
+morphogen.lattices.run.load_lattice_config(source, *, base_dir=None)
+morphogen.lattices.run.run_lattice(cfg, *, log=None, progress=None, figure=None)
+morphogen.lattices.run.structure_from_config(sec)
 morphogen.lattices.structure.BISECTIONS
 morphogen.lattices.structure.LatticeStructure(nodes, reference, struts, family, sharing, scatter, cell_radii, cell_material, present, edges, families, materials=(), metadata=<factory>)
 morphogen.lattices.structure.LatticeStructure.beams_3mf(self)
@@ -4485,6 +4590,8 @@ morphogen.lattices.structure.gradient(**spec)
 morphogen.lattices.structure.lattice_structure(cells=(3, 3, 3), cell_size=1.0, families=('bcc',), radius=0.1, *, origin=(0.0, 0.0, 0.0), gradients=None, material=0, materials=())
 morphogen.lattices.structure.merge_points(points, tol)
 morphogen.lattices.structure.surface(height, *, axis='z', scale=1.0)
+morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
+morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
 morphogen.learning: KINDS
 morphogen.learning: Dataset
 morphogen.learning: FeedForward

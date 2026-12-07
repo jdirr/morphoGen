@@ -142,6 +142,14 @@ then filled with it for printing.
 ::::
 
 ::::{container} card
+**[Lattice structures of struts](lattices.md)**
+
+Structures built cell by cell from hybrid cells and graded radii, frames of beams whose
+joints are stiffened, solved cell by cell with reduced cells, their radii optimized;
+rough struts, and the beams against their solid cells.
+::::
+
+::::{container} card
 **[Crush and impact](dynamics.md)**
 
 Explicit dynamics with OpenRadioss: the crushing, tension, shear and impact of a
@@ -267,6 +275,7 @@ Benchmarks <benchmarks>
 
 Laser-architectured sheets <laser>
 Parts from CAD files <structures>
+Lattice structures <lattices>
 dynamics
 ```
 

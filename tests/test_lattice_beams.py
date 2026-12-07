@@ -199,6 +199,33 @@ def test_the_sensitivities_of_the_compliance(joints, rule):
         assert g[i] == pytest.approx(fd, rel=1e-5, abs=1e-8 * np.abs(g).max())
 
 
+@pytest.mark.parametrize("joints", ["penalized", "rigid"])
+def test_the_sensitivities_where_the_joint_lengths_tie(joints):
+    # uniform radii: several neighbours set the length of an end at once; the largest
+    # length is not differentiable there, its derivative is shared among them, exact
+    # along a change of the radii of a family together
+    s = lattice_structure((3, 2, 2), 1.0, ("bcc", "cubic"), (0.06, 0.05))
+    conditions = [
+        fixed({"plane": {"x": "min"}}),
+        force({"plane": {"x": "max"}}, [0.0, 0.0, -1.0]),
+        gravity([0.0, 0.0, -9.81e3]),
+    ]
+    model = BeamModel.from_structure(s, STEEL, joints=joints)
+    g = s.radius_weights().T @ model.solve(conditions).gradient()
+    g = g.reshape(s.cell_radii.shape)
+    for f in range(s.n_families):
+        h = 1e-6
+        up, down = s.cell_radii.copy(), s.cell_radii.copy()
+        up[:, f] += h
+        down[:, f] -= h
+
+        def compliance(cell_radii):
+            return model.solve(conditions, radii=s.radii_of(cell_radii)).compliance
+
+        fd = (compliance(up) - compliance(down)) / (2 * h)
+        assert g[:, f].sum() == pytest.approx(fd, rel=1e-7)
+
+
 def test_the_sensitivities_of_a_displacement_by_its_adjoint():
     s = lattice_structure((2, 2, 2), 1.0, "octet", 0.06).random_radii(cv=0.2, seed=5)
     conditions = [

@@ -10,7 +10,18 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.conditions`: the boundary conditions and loads on the nodes;
 * :mod:`~morphogen.lattices.analysis`: the frame of Timoshenko beams of a structure, its
   static analysis, the sensitivities of its compliance to the radii, and the effective
-  stiffness of a periodic cell.
+  stiffness of a periodic cell;
+* :mod:`~morphogen.lattices.decomposition`: the decomposition of a structure into its
+  cells condensed on their interfaces, solved by conjugate gradients;
+* :mod:`~morphogen.lattices.reduced`: the surrogates of the Schur complements of the cells
+  (a greedy reduced basis, its coefficients interpolated in the radii);
+* :mod:`~morphogen.lattices.optimization`: the optimization of the radii (global, per
+  family, per cell or graded) for the compliance or a displacement, the density bounded;
+* :mod:`~morphogen.lattices.roughness`: rough struts (self-affine surfaces), voxelized for
+  the homogenization of their cells;
+* :mod:`~morphogen.lattices.validation`: the beam models of a cell against its solid,
+  voxelized and homogenized;
+* :mod:`~morphogen.lattices.run`: the configuration files of ``morphogen lattice``.
 
 Typical use::
 
@@ -43,8 +54,17 @@ from morphogen.lattices.conditions import (
     moment,
     pinned,
 )
+from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
 from morphogen.lattices.grading import Expression, Gradient
 from morphogen.lattices.joints import Joints, joint_lengths
+from morphogen.lattices.optimization import (
+    OptimizationResult,
+    RadiusOptimization,
+    optimize_radii,
+    parameterization,
+)
+from morphogen.lattices.reduced import SchurSurrogate, UnitCell, train_surrogate
+from morphogen.lattices.roughness import Roughness, rough_image, rough_stiffness
 from morphogen.lattices.structure import (
     LatticeStructure,
     coordinates,
@@ -52,10 +72,13 @@ from morphogen.lattices.structure import (
     lattice_structure,
     surface,
 )
+from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
 
 __all__ = [
     "BeamModel",
     "BeamResult",
+    "Decomposition",
+    "DecompositionResult",
     "Expression",
     "Gradient",
     "Homogenized",
@@ -63,9 +86,16 @@ __all__ = [
     "LatticeStructure",
     "Load",
     "NodeSelection",
+    "OptimizationResult",
+    "RadiusOptimization",
+    "Roughness",
+    "SchurSurrogate",
+    "UnitCell",
     "analyze",
+    "beam_versus_solid",
     "coordinates",
     "cylindrical",
+    "decompose",
     "displacement",
     "effective_stiffness",
     "fixed",
@@ -74,7 +104,13 @@ __all__ = [
     "joint_lengths",
     "lattice_structure",
     "moment",
+    "optimize_radii",
+    "parameterization",
     "periodic_cell",
     "pinned",
+    "rough_image",
+    "rough_stiffness",
+    "solid_stiffness",
     "surface",
+    "train_surrogate",
 ]

@@ -247,7 +247,9 @@ class Load:
         if isinstance(spec, Load):
             return spec
         if not isinstance(spec, dict) or "type" not in spec:
-            raise ValueError(f"condition {index}: a mapping with its type ({', '.join(KINDS)})")
+            raise ValueError(
+                f"condition {index}: a mapping with its type ({', '.join(KINDS)}, pinned)"
+            )
         allowed = {"type", "where", "value", "components", "per_node", "name"}
         unknown = sorted(set(spec) - allowed)
         if unknown:
@@ -256,11 +258,14 @@ class Load:
             )
         kind = spec["type"]
         where = spec.get("where")
+        components = spec.get("components", "all")
+        if kind == "pinned":  # the translations held, the rotations free
+            kind, components = "fixed", spec.get("components", "xyz")
         return cls(
             kind=kind,
             where=None if where is None else NodeSelection.from_config(where),
             value=spec.get("value"),
-            components=components_of(spec.get("components", "all")),
+            components=components_of(components),
             per_node=bool(spec.get("per_node", False)),
             name=str(spec.get("name", "")),
         )

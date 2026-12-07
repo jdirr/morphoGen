@@ -160,9 +160,9 @@ STAGES: tuple[Stage, ...] = (
     Stage("simulate", "Simulate",
           "apparent properties, the periodic element of cells of any shape, properties in "
           "every direction, waves, compression and indentation, parts from CAD files, "
-          "printability, laser-treated sheets, dynamics",
+          "lattice structures of struts, printability, laser-treated sheets, dynamics",
           ("homogenize", "periodic", "directional", "bands", "compress", "indent",
-           "structure", "printability", "laser", "radioss"), "simulate"),
+           "structure", "lattice", "printability", "laser", "radioss"), "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "
           "the benchmarks that compare codes",

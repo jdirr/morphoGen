@@ -597,6 +597,25 @@ of the faces of a mesh; the `mesh`: `size`, `order`, `min_size`, `curvature`,
 CalculiX too). The template `structure_gyroid_beam` is
 a cantilever beam made of a gyroid sheet.
 
+Lattice structures of struts have theirs (`morphogen lattice`, [lattices.md](lattices.md)):
+a `lattice` section (the `cells` along x, y, z, the `cell_size`, the `families` of each
+cell, names or mappings `{cell, reinforcement, axis, curvature}`, a `radius` per family,
+the `origin`, the `gradients` of the radii, sizes and materials, the cells to `remove`,
+`random` radii `{low, high}` or `{cv}`, nodes `perturb`ed by `{sigma}`, a `map`
+`{cylindrical | surface | coordinates: ...}` and a `trim` `{shape, ...}`), the `material`
+and `units`, an `analysis` (the `conditions`, each a `type` — `fixed`, `pinned`,
+`displacement`, `force`, `moment`, `gravity` — with `where` and its `value`,
+`components` or `per_node`; the `joints`, `penalized`, `rigid` or `none`, their `rule`,
+`factor` and `fraction`; the `shear`; the `solver`, `direct`, `cg` or `decomposition`,
+and its `surrogate` `{lower, upper, samples, sampling, interpolation, tolerance,
+scale}`), an optional `optimization` (`parameterization`: `global`, `family`, `cell`,
+`graded` with `axes` and `degree`; `objective`: `compliance`, `displacement` with
+`where`, `component` and `sense`, `mechanism` with `output` and `output_component`;
+`density`, `bounds`, `method`, `maxiter`, `tol`, `move`), `homogenization` (the
+stiffness of the periodic cell) and `outputs` (`directory`, `vtu`, `structure`,
+`beams_3mf`, `figures`). The template `lattice_beam` is a beam of hybrid cells in
+three-point bending, its radii optimized cell by cell.
+
 ## Command line
 
 | Command | Purpose |
@@ -645,6 +664,7 @@ a cantilever beam made of a gyroid sheet.
 | `morphogen info` | versions, threads, models, the GPU (or why none is usable) |
 | `morphogen optimize CONFIG [-o DIR] [--seed S]` | topology optimization of a periodic cell |
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
+| `morphogen lattice CONFIG [-o DIR] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |
 | `morphogen learn CONFIG [-o MODEL] [--data FILE] [--model feedforward\|potential\|recurrent\|standard] [--epochs N] [--paths N] [--seed S] [--json]` | a behaviour learned from data: random paths of a material point (`material`) or of a voxel image (`sample`, `materials`), a network trained and saved (`.npz`), its errors on the validation paths and on named `paths` that the learned law runs at a material point |
 | `morphogen fit-rule IMAGE [--neighbourhood N] [--steps S] [--lattice L] [--tiling T] [--population P] [--generations G] [-o CONFIG] [--json]` | automaton rule whose structures match an image, on the grid or the cells of a tiling `T`; writes the configuration that generates them |
@@ -714,6 +734,11 @@ A run directory contains:
   (hardness, treated share, peak temperature and carbon of the parallel part, a pixel
   per `resolution` mm and a slice per layer) and the figures `hardness.png`,
   `curves.png`, `strain.png` and `history.png`;
+* a lattice run (`morphogen lattice`) writes `lattice.json` (the settings, the structure,
+  the analysis, the optimization and the homogenization), `structure.json` and
+  `optimized.json` (the structures), `results.vtu` and `optimized.vtu` (the struts and
+  their fields), `history.csv` (the iterations of the optimization) and the figures
+  `stress.png`, `optimized.png` and `history.png`;
 * exports for other codes: `<stem>_tet_equations.inp` and `<stem>_equations.inp`
   (periodic constraints of the conforming and voxel meshes), `<stem>_damask.vti` and
   `<stem>_damask_material.yaml`, `<stem>_seeds.txt`, `<stem>_weights.txt`,
