@@ -269,8 +269,9 @@ What changed from one version of morphoGen to the next, newest first.
   `/usr/share/openfoam/etc/bashrc` when no environment of OpenFOAM is set or named.
 * The [installation guide](docs/installation.md) warns that the build of OpenFOAM v2412
   of conda-forge solves wrongly the flows along x between walls normal to z (0.66 of the
-  permeability of a slit), which `test_with_openfoam` now checks, and says how to use
-  v1912 of Ubuntu 24.04 instead.
+  permeability of a slit), which `test_with_openfoam` now checks and
+  `benchmarks/openfoam_x_flow` shows with OpenFOAM alone, and says how to use v1912 of
+  Ubuntu 24.04 instead.
 
 ### Fixed
 

@@ -180,7 +180,8 @@ solves wrongly the creeping flows along x between walls normal to z: through a s
 8 voxels, 0.66 of the exact permeability, the velocity oscillating from cell to cell. The
 flows along y and z, and along x between walls normal to y, are right. The benchmark
 `flow` found it ([Benchmarks](benchmarks.md#the-references); the details in the theory,
-§111), and `test_with_openfoam` checks it. OpenFOAM v1912 of Ubuntu 24.04 solves these
+§111), and `test_with_openfoam` checks it; `benchmarks/openfoam_x_flow` of the repository
+is a case of OpenFOAM alone that shows it. OpenFOAM v1912 of Ubuntu 24.04 solves these
 flows right:
 
 ```bash
