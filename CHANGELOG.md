@@ -278,6 +278,11 @@ What changed from one version of morphoGen to the next, newest first.
   while the cores are crowded, and otherwise share a colour of elements between the
   threads only where it is large enough to pay (eight steps of a plastic path on 5,445
   unknowns: 0.63 s under load for 8 to 10 s; the same results to the bit).
+* The material points of the ductile damage laws of Lemaitre and Kachanov no longer run
+  forty times slower when other processes keep the cores busy: their plasticity is
+  integrated on the calling thread for fewer than 128 points or while the cores are
+  crowded (a point pulled in 100 increments: 20 ms under load for 0.8 s; the same
+  results to the bit).
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

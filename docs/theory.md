@@ -705,6 +705,13 @@ The path now takes 0.5 s idle and 0.63 s busy (medians), the same results to the
 before, idle or busy; most of what it spends busy, 0.44 s, is the multigrid, on the
 calling thread.
 
+The plasticity of the ductile damage laws, Lemaitre's and Kachanov's, integrates its
+points by the same loop and on the same rule as the paths: on threads where there are
+128 points or more (two chunks of 64) and the cores are not crowded, on the calling
+thread otherwise. Their points were integrated on threads however few: the one point of
+a test waited for cores at each iteration, and pulled in 100 increments it took 25 ms
+idle and 0.8 s busy; it now takes 20 ms either way, the same to the bit.
+
 *The assembly by colours.* The tangent of a path is assembled at each linearization:
 each element adds its matrix at the places of its nodes, and two elements with a
 common node write at the same places — one thread, as written. The elements are
