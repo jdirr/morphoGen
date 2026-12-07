@@ -11,7 +11,7 @@ writes in a folder below (the report of an RVE study), and that the page shows
 (``_static/tutorial/name.png``) are copied to docs/_static/tutorial/ (or to the folder of
 the page, :data:`FOLDERS`), reduced to a palette of colours. A page thus shows the
 figures of its own snippets; run this script again when they change. The tutorials take
-from ten seconds to a few minutes each.
+from ten seconds to a few minutes each; the case studies from ten to forty minutes.
 """
 
 from __future__ import annotations
@@ -33,9 +33,12 @@ PAGES = ("tutorial", "tutorial_rubber", "tutorial_geometry", "tutorial_rve", "tu
          "tutorial_morphology", "tutorial_plane", "tutorial_fibres",
          "tutorial_honeycombs", "tutorial_plates", "tutorial_mre",
          "tutorial_hierarchy", "tutorial_domains", "tutorial_steel",
-         "tutorial_resin", "introduction")  # fmt: skip
+         "tutorial_resin", "tutorial_battery", "tutorial_acoustics", "tutorial_thermal",
+         "introduction", "case_implant", "case_fatigue", "case_lattices",
+         "case_packings")  # fmt: skip
 #: The folders of docs/_static of the figures of the pages that are not tutorials
-FOLDERS = {"introduction": "intro"}
+FOLDERS = {"introduction": "intro", "case_implant": "cases", "case_fatigue": "cases",
+           "case_lattices": "cases", "case_packings": "cases"}  # fmt: skip
 #: Largest number of colours of a figure
 COLOURS = 96
 

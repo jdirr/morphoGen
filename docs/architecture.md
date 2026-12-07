@@ -564,9 +564,11 @@ ruff check src tests examples docs && ruff format --check src tests examples doc
   check the inputs, runs and outputs without the real programs.
 * **The interface.** Its tests check what its tools pass to the library and return, on
   small problems. The tests of the library check the physics.
-* **The documentation.** `test_tutorial.py`, `test_howto.py` and `test_physics_guide.py`
-  run the snippets of the pages. `test_gallery.py` checks that every template has its
-  card. `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
+* **The documentation.** `test_tutorial.py`, `test_cases.py`, `test_howto.py` and
+  `test_physics_guide.py` run the snippets of the pages, the tutorials and case studies
+  at smaller sizes. `test_benchmarks.py` checks the definitions, references and results
+  files of the benchmarks. `test_gallery.py` checks that every template has its card.
+  `test_public_api.py` keeps the list of public names (`tests/public_api.txt`).
 * **Continuous integration** (`.github/workflows/ci.yml`) runs ruff, builds the
   documentation with its warnings as errors, and runs the tests against the built wheel
   on Linux, Windows and macOS. The slow tier runs in one job. `tools/ci_local.sh` runs

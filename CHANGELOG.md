@@ -221,6 +221,21 @@ What changed from one version of morphoGen to the next, newest first.
 * [morphoGen for newcomers](docs/introduction.md): what a microstructure is, why its
   arrangement matters as much as its material, the three ideas of a study and a first
   computation, with no prior knowledge.
+* [Case studies](docs/cases.md) compute published work again, with its sources and data:
+  the sizing of a porous titanium implant against the tests of its specimens, the
+  fatigue of titanium lattices by their stresses, the scaling laws of the stiffness and
+  strength of lattices, and the permeability of random packings of spheres.
+* Three [tutorials of applications](docs/tutorials.md#applications): the tortuosity of
+  a battery electrode (spheres, flakes, carbon and binder), the sound absorption of an
+  open-cell foam (its parameters of Johnson, Champoux and Allard, the thickness and
+  cells of a layer), and the conductivity of a thermal interface material (spheres and
+  flakes of boron nitride against Maxwell's formula and the bounds).
+* [Benchmarks](docs/benchmarks.md) open to every code: spheres in a matrix (stiffness and
+  conduction), two architected cells (stiffness and stresses) and the flow through
+  arrays and packings of spheres (permeability), each case given by its exact geometry,
+  with reference values and their uncertainties, results files of morphoGen, Code_Aster
+  and OpenFOAM, and `morphogen benchmark` to write the inputs of other codes and check
+  their results. The new package `morphogen.benchmarks` does the same from Python.
 
 ### Changed
 

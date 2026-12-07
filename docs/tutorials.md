@@ -1,10 +1,12 @@
 # Tutorials
 
-Nineteen studies to follow from start to end. The first eighteen are written in Python
+Twenty-two studies to follow from start to end. All but one are written in Python
 snippets that follow each other in one session and run in seconds to a few minutes each,
 at sizes chosen for that; the tests of morphoGen run them at each change, so that they
-stay correct. The nineteenth is a tour of the graphical interface, which runs the same
-functions from forms. Each page shows the figures of its own snippets.
+stay correct. One is a tour of the graphical interface, which runs the same functions
+from forms. The last three are [applications](#applications): a field each, from the
+microstructure to the number that its engineers use. Each page shows the figures of its
+own snippets.
 
 ::::{container} gallery tutorials
 
@@ -277,6 +279,59 @@ loading path, a crack, its files.
 
 ::::
 
+## Applications
+
+Three fields, each from the microstructure to the number that its engineers use — a
+tortuosity, an absorption coefficient, a thermal resistance —, set against the relations
+of the field and the measurements it publishes. The [case studies](cases.md) go further
+still, each against a published study.
+
+::::{container} gallery tutorials
+
+:::{container} gallery-card
+```{image} _static/tutorial/battery_flakes.png
+:alt: sections of an electrode of spheres and of flakes laid flat, and the tortuosity of flakes against their aspect ratio
+```
+
+**[A battery electrode, from its particles to its tortuosity](tutorial_battery.md)** —
+the pores of a lithium-ion electrode: packings of spheres against Bruggeman's relation,
+flakes of graphite laid flat by the calendering, turned at random or standing on end,
+the carbon and the binder that bridge the particles for the electrons and narrow the way
+of the ions, and the resistance of an electrode to its ions.
+
+*Energy storage. About seven minutes.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/acoustics_layers.png
+:alt: the absorption of layers of a foam against the frequency, and their mean absorption against the size of the cells
+```
+
+**[A sound absorber, from its cells to its absorption](tutorial_acoustics.md)** — the
+six parameters of an open-cell foam from its pores (a Stokes flow, a conduction, a
+diffusion), the model of Johnson, Champoux, Allard and Lafarge checked on exact pores,
+the absorption of layers on a wall, the size of the cells that each thickness wants, and
+the noise reduction coefficient in a room.
+
+*Acoustics. About a minute and a half.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/thermal_joints.png
+:alt: the conductivity of alumina spheres in silicone, and the temperature across joints of five fillers
+```
+
+**[A thermal interface material, from its fillers to its conductivity](tutorial_thermal.md)**
+— spheres of alumina in a silicone against Maxwell's formula and the bounds, what the
+voxels make of the contacts between particles, flakes of boron nitride (a crystal of
+anisotropic conductivity) laid flat or turned at random, and the temperature that a
+joint costs a processor.
+
+*Thermal management. About five minutes.*
+:::
+
+::::
+
 What the tutorials do not cover is in the [guide to the physics](physics.md) (every
 problem of the homogenization module, in snippets that the tests run too), the
 [recipes](howto.md) (short answers to "how do I...") and the [gallery](gallery.md) (a
@@ -305,4 +360,7 @@ tutorial_domains
 tutorial_steel
 tutorial_resin
 tutorial_interface
+tutorial_battery
+tutorial_acoustics
+tutorial_thermal
 ```

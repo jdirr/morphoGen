@@ -87,7 +87,12 @@ morphogen gui                                            # the interface, in the
 ## Documentation
 
 * [For newcomers](https://jdirr.github.io/morphoGen/introduction.html): what morphoGen computes, with no prior knowledge.
-* [Tutorials](https://jdirr.github.io/morphoGen/tutorials.html): whole studies, step by step.
+* [Tutorials](https://jdirr.github.io/morphoGen/tutorials.html): whole studies, step by step, and
+  applications to batteries, acoustics and thermal management.
+* [Case studies](https://jdirr.github.io/morphoGen/cases.html): published work computed again, from
+  a titanium implant to the permeability of packed beds.
+* [Benchmarks](https://jdirr.github.io/morphoGen/benchmarks.html): cases open to every code, with
+  their references, to compare yours with morphoGen and others.
 * [Recipes](https://jdirr.github.io/morphoGen/howto.html): short answers to common questions.
 * [User guide](https://jdirr.github.io/morphoGen/guide.html): one page for each step of a study.
 * [Gallery](https://jdirr.github.io/morphoGen/gallery.html): an example for each template.
