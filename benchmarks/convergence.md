@@ -88,6 +88,19 @@ openfoam (48^3 to 96^3 voxels, a cell per voxel of the pores, their limit as for
 
 openfoam against the lbm on the same images, permeability: +0.50 % (48^3), +0.35 % (64^3), +0.23 % (96^3).
 
+## flow / simple cubic arrays of the literature
+
+morphoGen's elements on simple cubic arrays of spheres at the fractions of the literature, on meshes as those of the references and extrapolated alike, against the drag `K` of the sources (`LITERATURE` of `compute_references.py`).
+
+| fraction | source | K of the source | fe h: K | fe extrapolated | order | deviation |
+|---|---|---|---|---|---|---|
+| 0.1250 | Zick and Homsy (1982) | 4.292 | 0.1: 4.29416, 0.07: 4.29233, 0.05: 4.29186 | 4.29167 ± 0.0002 | 3.74 | -0.008 % |
+| 0.2160 | Zick and Homsy (1982) | 7.442 | 0.1: 7.44572, 0.07: 7.44313, 0.05: 7.44236 | 7.44198 ± 0.0004 | 3.32 | +0.000 % |
+| 0.1131 | Sangani and Acrivos (1982) | 3.9742 | 0.1: 3.97599, 0.07: 3.97449, 0.05: 3.97396 | 3.97363 ± 0.0003 | 2.85 | -0.013 % |
+| 0.1796 | Sangani and Acrivos (1982) | 6.0022 | 0.1: 6.00665, 0.07: 6.00507, 0.05: 6.00435 | 6.00364 ± 0.0007 | 2.08 | +0.024 % |
+| 0.2681 | Sangani and Acrivos (1982) | 10.05 | 0.1: 10.0588, 0.07: 10.0555, 0.05: 10.0547 | 10.0544 ± 0.0003 | 3.79 | +0.044 % |
+| 0.3817 | Sangani and Acrivos (1982) | 19.162 | 0.07: 19.1644, 0.05: 19.1622, 0.035: 19.1614 | 19.161 ± 0.0004 | 3.04 | -0.007 % |
+
 ## flow / face_centred
 
 | quantity | fe h=0.1 | fe h=0.07 | fe h=0.05 | fe h=0.04 | fe h=0.035 | fe extrapolated | order | lbm 48 | lbm 64 | lbm 96 | lbm limit | deviation |

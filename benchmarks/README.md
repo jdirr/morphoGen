@@ -21,7 +21,7 @@ This folder holds:
 | `results/<benchmark>/<code>.yaml` | the results files received, one per code (and method); the tests of morphoGen read and check each |
 | `compute_references.py` | the series of morphoGen's solutions, Code_Aster's and OpenFOAM's, their extrapolations, the references (`src/morphogen/benchmarks/references.yaml`), morphoGen's results files and the tables of the page |
 | `convergence.jsonl` | the solutions of the series, a line of JSON each |
-| `convergence.md` | the series, their extrapolations and the checks of the references against the other methods, codes and Rayleigh's formula |
+| `convergence.md` | the series, their extrapolations and the checks of the references against the other methods, codes, Rayleigh's formula and the drag of simple cubic arrays in the literature (`compute_references.py literature`) |
 | `generate_packing.py` | the random packing of 50 spheres, as it was made (`--check` compares it with the frozen file) |
 | `make_figures.py` | the pictures of the geometries on the page |
 | `openfoam_x_flow/` | a case of OpenFOAM alone, a flow along x between walls normal to z, that the v2412 build of conda-forge solves wrongly (its README) |

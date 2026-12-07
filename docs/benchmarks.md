@@ -142,9 +142,10 @@ their two finest images where the three finest values are monotone, otherwise th
 the finest image: the fraction of thin struts and sheets on voxels oscillates with the
 resolution), against Code_Aster run on the same meshes (another implementation of the
 same elements and periodic conditions), against OpenFOAM on voxels (finite volumes,
-another discretization of the flow), and against Rayleigh's formula for the
-conductivity of the simple cubic array. The series, the extrapolations and these
-checks are in `benchmarks/convergence.md` of the repository, written by
+another discretization of the flow), against Rayleigh's formula for the conductivity
+of the simple cubic array, and against the drag of simple cubic arrays in the
+literature (Zick and Homsy, Sangani and Acrivos). The series, the extrapolations and
+these checks are in `benchmarks/convergence.md` of the repository, written by
 `benchmarks/compute_references.py` from the solutions of `benchmarks/convergence.jsonl`.
 
 The uncertainties are at most two fifths of the tolerances of the checks, 33 of the 46
@@ -178,6 +179,14 @@ flow along x: check the build of OpenFOAM that runs them on such a slit first, a
   implementations of the same elements and periodic conditions.
 * Rayleigh's formula, with its term of the octupoles, gives the conductivity of the
   simple cubic array within 0.014 %.
+* The drag of simple cubic arrays in the literature, at fractions on either side of the
+  20 % of the benchmark, is found by morphoGen's elements, on meshes as those of the
+  references and extrapolated alike, within 0.05 %: Zick and Homsy's (1982) 4.292 and
+  7.442 at 12.5 and 21.6 % of spheres within 0.008 %, and Sangani and Acrivos's (1982)
+  at 11, 18, 27 and 38 % within 0.044 %, as Table 1 of Bogner, Mohanty and Rüde
+  ([arXiv:1401.2025](https://arxiv.org/abs/1401.2025)) gives it (their lattice
+  Boltzmann drags and their deviations from it, to three digits). The values of this
+  check are in `benchmarks/convergence.md` (`compute_references.py literature`).
 * OpenFOAM and the lattice Boltzmann method agree on the same images within half a per
   cent on the arrays and about one per cent on the random packing: two discretizations
   of the flow on the same voxels.

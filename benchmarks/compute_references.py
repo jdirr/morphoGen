@@ -4,6 +4,7 @@ of other codes, from series of solutions of decreasing size.
     python benchmarks/compute_references.py run        # the series of morphoGen
     python benchmarks/compute_references.py aster      # Code_Aster on the meshes
     python benchmarks/compute_references.py openfoam   # OpenFOAM on voxels (flow)
+    python benchmarks/compute_references.py literature # arrays of the literature (flow)
     python benchmarks/compute_references.py write      # references, results files, report
 
 ``run`` solves each case at the resolutions of :data:`SERIES` (``--only flow/random``...,
@@ -36,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -69,6 +71,27 @@ OPENFOAM_VOXELS = (48, 64, 96)
 #: The meshes of Code_Aster other than the finest of their series: that of the gyroid
 #: (1.59 million equations) asks MUMPS for 35 GB in core, 12 GB out of core
 ASTER_SIZES = {("lattices", "gyroid"): 0.028}
+#: The drag ``K`` of simple cubic arrays of spheres in the literature, by the fraction of
+#: the spheres. Zick and Homsy (1982), at 0.125 and 0.216. Sangani and Acrivos (1982) as
+#: Table 1 of Bogner, Mohanty and Rüde (arXiv:1401.2025) gives it, at the diameters 0.6
+#: to 0.9 of the edge of the cell: their lattice Boltzmann drags ``C*`` on cells of 32
+#: and 64 nodes, with their deviations ``(C* - C) / C`` from it, whence ``C``, the mean
+#: of the two (each to the precision of the three digits of ``C*``).
+LITERATURE = {
+    "Zick and Homsy (1982)": {0.125: 4.292, 0.216: 7.442},
+    "Sangani and Acrivos (1982)": {
+        math.pi * chi**3 / 6: sum(c / (1 + e) for c, e in pairs) / 2
+        for chi, pairs in (
+            (0.6, ((4.00, 0.0057), (4.00, 0.0073))),
+            (0.7, ((6.15, 0.0249), (6.08, 0.0127))),
+            (0.8, ((10.29, 0.0243), (10.25, 0.0195))),
+            (0.9, ((20.06, 0.0469), (19.52, 0.0186))),
+        )
+    },
+}
+#: The meshes of the arrays of the literature: those of the benchmark's array, finer
+#: where the spheres are less than 0.15 apart
+LITERATURE_SIZES = {"close": [0.07, 0.05, 0.035], "other": [0.1, 0.07, 0.05]}
 
 
 def records() -> list[dict]:
@@ -216,6 +239,77 @@ def openfoam() -> None:
                     "time_s": round(time.time() - t0, 1), "values": values,
                     "date": time.strftime("%Y-%m-%d")})  # fmt: skip
             print(f"{name}/{case} openfoam {n}: {values}", flush=True)
+
+
+def array_drag(fraction: float, size: float) -> dict:
+    """The permeability and the drag of a simple cubic array of spheres of the fraction
+    ``fraction`` by morphoGen's elements on a mesh of the size ``size``, built and solved
+    as those of the benchmark's array."""
+    import morphogen as mg
+    from morphogen.benchmarks.definitions import sphere_radius
+    from morphogen.benchmarks.solve import _materials, hausdorff_of
+    from morphogen.homogenization.mesh_flow import mesh_permeability
+    from morphogen.mesh import conforming_mesh
+    from morphogen.models.union import PrimitiveUnion
+    from morphogen.primitives import Spheres
+
+    a = sphere_radius(fraction)
+    micro = PrimitiveUnion(mg.Domain.cube(1.0, periodic=True),
+                           spheres=Spheres(np.array([[0.5, 0.5, 0.5]]), np.array([a])))  # fmt: skip
+    t0 = time.time()
+    mesh = conforming_mesh(micro, size=size, order=2, phases="all", sharp_edges=False,
+                           hausdorff=hausdorff_of("flow", "simple_cubic", size))  # fmt: skip
+    res = mesh_permeability(mesh, _materials("flow"), axes=(0,))
+    k = float(np.asarray(res["tensor"], dtype=float)[0, 0]) / a**2
+    return {"unknowns": int(mesh.n_elements), "time_s": round(time.time() - t0, 1),
+            "values": {"permeability": k, "drag": 2.0 / (9.0 * fraction * k)}}  # fmt: skip
+
+
+def literature() -> None:
+    """The simple cubic arrays of :data:`LITERATURE` by morphoGen's elements, on the meshes
+    of :data:`LITERATURE_SIZES`, appended to the log (case ``"simple_cubic_literature"``,
+    with their ``fraction``)."""
+    for source, drags in LITERATURE.items():
+        for fraction in drags:
+            gap = 1.0 - 2.0 * (3.0 * fraction / (4.0 * math.pi)) ** (1.0 / 3.0)
+            for size in LITERATURE_SIZES["close" if gap < 0.15 else "other"]:
+                if any(r["case"] == "simple_cubic_literature" and r["resolution"] == size
+                       and abs(r["fraction"] - fraction) < 1e-12 for r in records()):  # fmt: skip
+                    continue
+                res = array_drag(fraction, size)
+                append({"benchmark": "flow", "case": "simple_cubic_literature", "method": "fe",
+                        "fraction": fraction, "source": source, "resolution": size,
+                        "discretization": f"periodic conforming mesh of 10-node tetrahedra, "
+                                          f"size {size}: {res['unknowns']} elements",
+                        **res, "date": time.strftime("%Y-%m-%d")})  # fmt: skip
+                print(f"{source} {fraction:.4f} {size}: {res['values']['drag']:.6g}", flush=True)
+
+
+def literature_report(recs) -> list[str]:
+    """The lines of the report on the arrays of the literature."""
+    rows = [r for r in recs if r["case"] == "simple_cubic_literature"]
+    if not rows:
+        return []
+    out = ["## flow / simple cubic arrays of the literature", "",
+           "morphoGen's elements on simple cubic arrays of spheres at the fractions of the "
+           "literature, on meshes as those of the references and extrapolated alike, against "
+           "the drag `K` of the sources (`LITERATURE` of `compute_references.py`).", "",
+           "| fraction | source | K of the source | fe h: K | fe extrapolated | order | "
+           "deviation |", "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for source, drags in LITERATURE.items():
+        for fraction, drag in sorted(drags.items()):
+            fe = sorted((r for r in rows if abs(r["fraction"] - fraction) < 1e-12),
+                        key=lambda r: -r["resolution"])  # fmt: skip
+            if len(fe) < 3:
+                continue
+            h = [r["resolution"] for r in fe]
+            f = [r["values"]["drag"] for r in fe]
+            f0, u, p = extrapolate(h, f)
+            series_text = ", ".join(f"{a}: {b:.6g}" for a, b in zip(h, f, strict=True))
+            deviation = f"{100 * (f0 - drag) / drag:+.3f}".replace("-0.000", "+0.000")
+            out.append(f"| {fraction:.4f} | {source} | {drag:.5g} | {series_text} | "
+                       f"{f0:.6g} ± {u:.1g} | {p:.2f} | {deviation} % |")  # fmt: skip
+    return [*out, ""]
 
 
 # -- the extrapolations ----------------------------------------------------------------
@@ -425,6 +519,8 @@ def write() -> None:
                     if same:
                         report += ["openfoam against the lbm on the same images, permeability: "
                                    + ", ".join(same) + ".", ""]  # fmt: skip
+            if bench.name == "flow" and case.name == "simple_cubic":
+                report += literature_report(recs)
         # the results files
         for method in ("fe", "fft", "lbm", "code_aster", "openfoam"):
             doc = {"benchmark": bench.name, "version": 1, "code": "morphoGen",
@@ -562,6 +658,7 @@ def main() -> int:
     p.add_argument("--methods", nargs="+", default=[], help="fe, fft, lbm")
     sub.add_parser("aster")
     sub.add_parser("openfoam")
+    sub.add_parser("literature")
     sub.add_parser("write")
     p = sub.add_parser("one")
     for arg in ("name", "case", "method", "resolution"):
@@ -575,6 +672,8 @@ def main() -> int:
         aster()
     elif args.action == "openfoam":
         openfoam()
+    elif args.action == "literature":
+        literature()
     else:
         write()
     return 0
