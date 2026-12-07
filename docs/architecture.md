@@ -27,7 +27,7 @@ by theme). A test keeps this table in step with that map.
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, the map of the program |
-| Applications | `structures`, `printing`, `laser`, `dynamics` | complete studies of one application: parts from CAD files, additive manufacturing, laser-treated sheets, explicit dynamics |
+| Applications | `structures`, `lattices`, `printing`, `laser`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage

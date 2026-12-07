@@ -69,6 +69,7 @@ _LAZY = (
     "image",
     "interop",
     "laser",
+    "lattices",
     "learning",
     "micromorphic",
     "optimization",
