@@ -142,25 +142,58 @@ phase fields of `morphogen.interop.arrays` (`python -m pip install jax exponax`)
 of morphoGen (`python -m pip install --pre microgen`; its mesher gmsh needs the system's
 GLU library, e.g. `apt install libglu1-mesa`). Blender, a separate
 program, runs the scenes of `morphogen.interop.blender` (`blender` on the path, or
-`MORPHOGEN_BLENDER`; or a Python with the module `bpy`). Code_Aster (`run_aster`) and
-OpenFOAM, separate programs, run the studies and cases that `morphogen.io.code_aster` and
-`morphogen.io.openfoam` write: morphoGen writes their files and reads their results
-without them; the MED meshes of Code_Aster need h5py (`python -m pip install h5py`), its
-own format does not. morphoGen never requires them. Both are on conda-forge, in an
-environment of their own:
+`MORPHOGEN_BLENDER`; or a Python with the module `bpy`). Code_Aster (`run_aster`),
+OpenFOAM and CalculiX (`ccx`), separate programs, run the studies, cases and input decks
+that `morphogen.io.code_aster`, `morphogen.io.openfoam` and `morphogen.structures`
+write, and ParaView draws the results of CalculiX: morphoGen writes their files and reads
+their results without them; the MED meshes of Code_Aster need h5py (`python -m pip
+install h5py`), its own format does not. morphoGen never requires them. All are on
+conda-forge, each in an environment of its own (CalculiX and ParaView for Linux, macOS and
+Windows):
 
 ```bash
 conda create -n aster -c conda-forge "code-aster=*=*nompi*"   # run_aster
 conda create -n openfoam -c conda-forge openfoam               # OpenCFD's OpenFOAM
+conda create -n calculix -c conda-forge calculix               # ccx
+conda create -n paraview -c conda-forge paraview               # pvbatch, pvpython
 ```
+
+`morphogen calculix` and `structures.solve_with_calculix` find `ccx` on the path, or the
+program that `MORPHOGEN_CCX` names (e.g. `.../envs/calculix/bin/ccx`), and draw with
+`pvbatch` or `pvpython` on the path, or the program that `MORPHOGEN_PARAVIEW` names; on a
+server without a display, through `xvfb-run` when it is installed
+([CalculiX and ParaView](interop.md#calculix-and-paraview)).
 
 `morphogen code-aster run` finds `run_aster` on the path, or the program that
 `MORPHOGEN_RUN_ASTER` names (e.g. `.../envs/aster/bin/run_aster`); `morphogen openfoam
 run` runs where OpenFOAM's environment is set (its solvers on the path), or sources first
 the file that `MORPHOGEN_OPENFOAM` names: OpenFOAM's `etc/bashrc` of an installation of
 OpenCFD or of the Foundation, or a file that activates the environment of conda-forge
-(`eval "$(conda shell.bash hook)"` then `conda activate openfoam`). With them, the tests
-run the studies and cases with the programs themselves.
+(`eval "$(conda shell.bash hook)"` then `conda activate openfoam`). The package of
+Debian and Ubuntu puts its solvers on the path, but they need the environment of its
+`/usr/share/openfoam/etc/bashrc`, which morphoGen then sources by itself. With them, the
+tests run the studies and cases with the programs themselves.
+
+:::{warning}
+The builds of OpenFOAM v2412 of conda-forge that were tried (`openfoam 2412 h946d6a9_1`
+and `h9f65adc_0`) solve wrongly the creeping flows along x between walls normal to z:
+through a slit of 8 voxels, 0.66 of the exact permeability, the velocity oscillating
+from cell to cell. The flows along y and z, and along x between walls normal to y, are
+right. The benchmark `flow` found it ([Benchmarks](benchmarks.md#the-references); the
+details in the theory, §111), and `test_with_openfoam` checks it;
+`benchmarks/openfoam_x_flow` of the repository is a case of OpenFOAM alone that shows
+it. OpenFOAM v1912 of Ubuntu 24.04 solves these flows right:
+
+```bash
+sudo apt install openfoam     # morphoGen sources its /usr/share/openfoam/etc/bashrc
+```
+
+Its function objects cannot be read (OpenFOAM's issue 2481): `Allrun` then runs the
+flow again without them, and the flow rate is read from the log of the source of a
+periodic flow (`write_openfoam(..., velocity=U)`, the cases of the benchmark), from the
+flux through the outlet written with the last time of a flow driven by a pressure drop;
+the diffusion needs a version whose function objects work.
+:::
 
 **MFront behaviours.** MGIS and MFront are not on PyPI: install them from
 conda-forge in morphoGen's environment, with a C++ compiler for the behaviours:

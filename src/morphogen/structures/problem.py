@@ -17,7 +17,10 @@ preconditioned by algebraic multigrid (two levels for 10-node elements;
 
 **Results** (:class:`StructuralResult`): the displacements of the nodes; in each element
 the mean of the macroscopic strain (tensor components) and stress (Voigt order 11, 22, 33,
-23, 31, 12), their von Mises stress and strain energy density; the compliance ``fᵀ u``
+23, 31, 12), their von Mises stress and strain energy density; the stresses at the nodes
+as CalculiX and Abaqus give them (those of the integration points extrapolated to the
+corners of each element, the middle of an edge the mean of its ends, averaged over the
+elements of each node: :meth:`StructuralResult.nodal_stresses`); the compliance ``fᵀ u``
 (the work of the loads) and the strain energy ``½ uᵀ K u``; the reaction ``K u - f``
 summed over the nodes of each condition that holds displacements, and the resultant of
 each load; and the local stresses in the architecture at the most loaded points: in the
@@ -211,18 +214,61 @@ class StructuralResult:
             out[:, 3:] *= 2.0
         return out
 
+    def nodal_stresses(self) -> np.ndarray:
+        """The stresses at the nodes (nodes x 6, Voigt order) as CalculiX and Abaqus give
+        them: in each element, the stresses of its integration points extrapolated to its
+        corners (the constant of a 4-node element, the linear function through the four
+        points of a 10-node one), the middle of an edge given the mean of its ends, and at
+        each node the mean over the elements that hold it. Where the stress is smooth they
+        converge to it, and at a free surface (a hole, a notch) they give the peak stress
+        that the element means miss."""
+        cached = self.__dict__.get("_nodal_stresses")
+        if cached is not None:
+            return cached
+        from morphogen.homogenization.fe import GAUSS, _point_stresses
+        from morphogen.mesh.tetra import TET_EDGES
+
+        mesh = self.problem.mesh
+        gp, _ = GAUSS[mesh.order]
+        matrices = np.array([m.part_stiffness for m in self.problem.materials])
+        phase = np.ascontiguousarray(mesh.phase, dtype=np.int64)
+        u = np.ascontiguousarray(self.displacement.reshape(-1))
+        points = _point_stresses(mesh.nodes, mesh.elements, mesh.order, phase, matrices, u, gp)
+        if mesh.order == 1:
+            values = np.repeat(points, 4, axis=1)
+        else:
+            corners = np.einsum("cg,egr->ecr", np.linalg.inv(gp), points)
+            mids = 0.5 * (corners[:, TET_EDGES[:, 0]] + corners[:, TET_EDGES[:, 1]])
+            values = np.concatenate([corners, mids], axis=1)
+        nodes = mesh.elements.ravel()
+        count = np.bincount(nodes, minlength=mesh.n_nodes).astype(float)
+        flat = values.reshape(-1, 6)
+        out = np.stack([np.bincount(nodes, weights=flat[:, r], minlength=mesh.n_nodes)
+                        for r in range(6)], axis=1)  # fmt: skip
+        out /= np.maximum(count, 1.0)[:, None]
+        self.__dict__["_nodal_stresses"] = out
+        return out
+
+    def nodal_von_mises(self) -> np.ndarray:
+        """The von Mises stress of the stresses at the nodes (:meth:`nodal_stresses`)."""
+        return von_mises(self.nodal_stresses())
+
     def summary(self) -> dict:
         """The results in a mapping of plain values (JSON)."""
         nodes = self.problem.mesh.nodes
         k = int(np.argmax(np.linalg.norm(self.displacement, axis=1)))
         e = int(np.argmax(self.von_mises))
         centre = nodes[self.problem.mesh.elements[e, :4]].mean(axis=0)
+        nodal = self.nodal_von_mises()
+        n = int(np.argmax(nodal))
         return {
             "max_displacement": self.max_displacement,
             "max_displacement_at": nodes[k].tolist(),
             "max_displacement_vector": self.displacement[k].tolist(),
             "max_von_mises": self.max_von_mises,
             "max_von_mises_at": centre.tolist(),
+            "max_nodal_von_mises": float(nodal[n]),
+            "max_nodal_von_mises_at": nodes[n].tolist(),
             "compliance": self.compliance,
             "strain_energy": self.strain_energy,
             "reactions": {k: np.asarray(v).tolist() for k, v in self.reactions.items()},

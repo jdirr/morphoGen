@@ -407,10 +407,12 @@ def test_orientation_map_tool(tmp_path):
 
 def test_tabs_of_the_tools_have_their_sections():
     """Every tab of tools sits in a section of the menus: Statistics characterizes, Design
-    creates, Solvers & formats shares, the others simulate."""
+    creates, Materials, Behaviours and Learning give the materials their behaviours,
+    Solvers & formats shares, the others simulate."""
     tabs = {t["name"]: t["section"] for t in tools.catalog()["tabs"]}
     assert set(tabs.values()) <= set(tools.SECTIONS)
     assert tabs["statistics"] == "characterize" and tabs["design"] == "create"
+    assert tabs["materials"] == tabs["behaviours"] == tabs["learning"] == "behaviours"
     assert tabs["interop"] == "share" and tabs["fracture"] == tabs["mechanics"] == "simulate"
     with pytest.raises(ValueError, match="section"):
         tools.tab("nothing", "Nothing", "", 1, section="elsewhere")
@@ -444,7 +446,7 @@ def test_menus_of_the_tabs():
     assert menu("mechanics") == {
         "Loading paths": ["path", "macroscopic_law", "ntfa"],
         "Behaviours of materials": ["point", "identify"],
-        "Linear elasticity": ["tensors", "hierarchy_levels", "frame"],
+        "Linear elasticity": ["tensors", "periodic_element", "hierarchy_levels", "frame"],
         "Periodic plates": ["plate", "plate_waves", "plate_stability"],
     }
     assert menu("statistics") == {

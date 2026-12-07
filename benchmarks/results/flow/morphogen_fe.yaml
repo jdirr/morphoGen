@@ -1,0 +1,34 @@
+# Results of the benchmark 'flow' of morphoGen (definitions version 1):
+# Stokes flow through arrays and packings of spheres. Fill in the values (null for those not computed), then check
+# the file with `morphogen benchmark check <file>` and send it (see the page
+# https://jdirr.github.io/morphoGen/benchmarks.html).
+benchmark: flow
+version: 1
+code: "morphoGen"  # the name of the code
+code_version: "1.2.0"  # its version
+contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
+date: "2026-12-07"  # YYYY-MM-DD
+method: "morphoGen, finite elements: periodic conforming meshes of 10-node tetrahedra, curved along the interfaces (Taylor-Hood P2-P1 for the flow)"  # the method: finite elements (which elements), FFT (which scheme)...
+notes: "the values of the finest meshes, not extrapolated"  # anything worth knowing (optional)
+cases:
+  simple_cubic:  # A simple cubic array, 20 % of spheres
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.05: 101819 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 22.0  # the time of the solution, s
+    values:
+      permeability: 0.16396979833350653  # 1: k / a^2 (a the radius of the spheres)
+      drag: 6.776315653271498  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
+  face_centred:  # A face-centred cubic array, 50 % of spheres
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.035: 365829 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 90.8  # the time of the solution, s
+    values:
+      permeability: 0.009264230751964518  # 1: k / a^2 (a the radius of the spheres)
+      drag: 47.97424161204082  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
+  random:  # The random packing of the benchmark spheres, 30 % of spheres
+    discretization: "periodic conforming mesh of 10-node tetrahedra, size 0.07: 247845 elements"  # the mesh or the image: its size, its elements or voxels
+    time_s: 159.3  # the time of the solution, s
+    values:
+      K11: 0.06867440044886347  # 1: permeability k11 / a^2
+      K22: 0.06686824290034643  # 1: permeability k22 / a^2
+      K33: 0.06693312360304976  # 1: permeability k33 / a^2
+      permeability: 0.06749192231741989  # 1: (K11 + K22 + K33) / 3
+      drag: 10.975250301169051  # 1: K = 2 / (9 c k / a^2) of the mean permeability

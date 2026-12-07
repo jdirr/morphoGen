@@ -28,23 +28,65 @@ it. Where the unknowns are components of the displacements of the nodes of a mes
 the colours are those of the nodes and the copy holds the 3 x 3 blocks of their
 couplings: one column index for nine values, and the three components of a node read
 together.
+
+The threads serve only where they pay. Each parallel region (one per colour in a sweep,
+one per product) costs a few microseconds on an idle machine, but where other
+processes keep the cores busy it waits until each of its threads has been given a core
+— a slice of the scheduler, milliseconds —: a solve of a few thousand unknowns ran
+thirty times slower than on an idle machine, a hundred times slower than on one
+thread. A colour is relaxed on threads only where it gives each enough stored values
+(:data:`SHARED`), a product only for a large matrix (:data:`THREADED`); the cycles and
+the products of the Krylov iterations time themselves, on threads and now and then on
+one thread, and take the faster way (:class:`Pace`); and the threads are not tried
+while the cores are crowded (:func:`crowded`). Every kernel has the same result to the
+bit either way.
 """
 
 from __future__ import annotations
 
+import math
+import time
+
+import numba
 import numpy as np
 import scipy.linalg as sla
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from numba import njit, prange
 
-#: Matrices with fewer stored values than this are multiplied on one thread: starting
-#: the threads of the compiled loop would cost more than they bring
+from morphogen.settings import blas_on_one_thread
+
+#: Matrices with fewer stored values than this, and dense matrices with fewer values,
+#: are multiplied on one thread: a parallel region would cost more than it brings. The
+#: larger ones share their rows between the threads while these pay (:class:`Pace`)
 THREADED = 50_000
 #: Matrices with fewer stored values than this are relaxed in the order of their
-#: unknowns on one thread (a sweep in the order of the colours starts the threads once
-#: per colour)
+#: unknowns (:func:`gauss_seidel`, on one thread); the larger ones in the order of the
+#: colours of their unknowns, from a copy of the matrix that the sweeps read faster
+#: (:class:`Smoother`), so that the unknowns of a colour can be relaxed on threads: split
+#: into its 16 to 50 colours, a smaller matrix would have few with enough stored values
+#: to share between four threads (:data:`SHARED`). On one thread, as where the cores are
+#: crowded, the sweeps of the copy are still 2.3 to 2.8 times as fast as those in the
+#: order of the unknowns (tangents of 10-node tetrahedra, 2,400 to 34,000 unknowns)
 COLOURED = 200_000
+#: The fewest stored values per thread for which a sweep relaxes the unknowns of a
+#: colour on threads: those of a smaller colour are relaxed on the calling thread, which
+#: costs less than a parallel region and its barrier. On the tangents of 10-node
+#: tetrahedra (some 260 stored values per node), the sweeps are the fastest on four
+#: threads with the colours of 32 to 64 nodes or more on them (4,000 values per thread:
+#: 62 nodes), a sixth faster than with every colour on them (5,400 unknowns)
+SHARED = 4_000
+#: A loop of kernels on threads (or on one thread) times the other way again once it
+#: has run, since that way was last timed, this many times as long as it took then
+#: (:class:`Pace`): the trials of the slower way cost at most a 64th of the time
+PATIENCE = 64
+#: The cores are crowded (:func:`crowded`) where an empty parallel region that follows
+#: another takes longer than this (seconds): it takes some microseconds where the threads
+#: have cores to run on, 4 to 8 ms where other processes keep the cores busy (a slice of
+#: the scheduler: the region waits until each of its threads has been given a core)
+CROWDED = 5e-4
+#: How long (seconds) a probe of the cores holds (:func:`crowded`)
+PROBED = 1.0
 
 
 @njit(cache=True)
@@ -301,188 +343,288 @@ def _cuts(indptr: np.ndarray, chunks: int = 64) -> np.ndarray:
     return np.unique(cuts).astype(np.int64)
 
 
+def _on_threads(threads: bool) -> bool:
+    """Whether a kernel that may run on threads (``threads``) has several to run on."""
+    return threads and numba.get_num_threads() > 1
+
+
+@njit(inline="always")
+def _forward_row(l_indptr, l_indices, l_data, diag, b, x, i):
+    """The unknown ``i`` of :func:`_forward`."""
+    s = b[i]
+    for k in range(l_indptr[i], l_indptr[i + 1]):
+        s -= l_data[k] * x[l_indices[k]]
+    x[i] = s / diag[i] if diag[i] != 0.0 else 0.0
+
+
 @njit(parallel=True, cache=True)
-def _forward(l_indptr, l_indices, l_data, diag, starts, b, x):
+def _forward(l_indptr, l_indices, l_data, diag, starts, b, x, least):
     """``x = (D + L)^-1 b`` for a matrix sorted by colour: the forward Gauss-Seidel sweep
     from zero, colour by colour (``starts``: the offsets of the colours) — the unknowns
-    of a colour, which no stored value couples, are relaxed in parallel."""
+    of a colour, which no stored value couples, are relaxed in parallel where they are
+    ``least`` or more, on the calling thread otherwise (the same result)."""
     for c in range(starts.size - 1):
-        for i in prange(starts[c], starts[c + 1]):
-            s = b[i]
-            for k in range(l_indptr[i], l_indptr[i + 1]):
-                s -= l_data[k] * x[l_indices[k]]
-            x[i] = s / diag[i] if diag[i] != 0.0 else 0.0
+        lo, hi = starts[c], starts[c + 1]
+        if hi - lo >= least:
+            for i in prange(lo, hi):
+                _forward_row(l_indptr, l_indices, l_data, diag, b, x, i)
+        else:
+            for i in range(lo, hi):
+                _forward_row(l_indptr, l_indices, l_data, diag, b, x, i)
+
+
+@njit(inline="always")
+def _upper_rows(u_indptr, u_indices, u_data, x, out, lo, hi):
+    """The rows ``lo`` to ``hi`` of :func:`_upper`."""
+    for i in range(lo, hi):
+        s = 0.0
+        for k in range(u_indptr[i], u_indptr[i + 1]):
+            s -= u_data[k] * x[u_indices[k]]
+        out[i] = s
 
 
 @njit(parallel=True, cache=True)
-def _upper(u_indptr, u_indices, u_data, cuts, x, out):
+def _upper(u_indptr, u_indices, u_data, cuts, x, out, threads):
     """``out = -U x``: the residual ``b - A x`` of the ``x`` of a forward sweep from
     zero, for which ``b - (D + L) x`` is zero (``cuts``: the rows that share the stored
-    values equally between the threads, :func:`_cuts`)."""
-    for t in prange(cuts.size - 1):
-        for i in range(cuts[t], cuts[t + 1]):
-            s = 0.0
-            for k in range(u_indptr[i], u_indptr[i + 1]):
-                s -= u_data[k] * x[u_indices[k]]
-            out[i] = s
+    values equally between the threads, :func:`_cuts`; all the rows on the calling
+    thread without ``threads``)."""
+    if threads:
+        for t in prange(cuts.size - 1):
+            _upper_rows(u_indptr, u_indices, u_data, x, out, cuts[t], cuts[t + 1])
+    else:
+        _upper_rows(u_indptr, u_indices, u_data, x, out, 0, out.size)
+
+
+@njit(inline="always")
+def _relax_row(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, x, b, i):
+    """The unknown ``i`` of :func:`_relax`."""
+    s = b[i]
+    for k in range(l_indptr[i], l_indptr[i + 1]):
+        s -= l_data[k] * x[l_indices[k]]
+    for k in range(u_indptr[i], u_indptr[i + 1]):
+        s -= u_data[k] * x[u_indices[k]]
+    if diag[i] != 0.0:
+        x[i] = s / diag[i]
 
 
 @njit(parallel=True, cache=True)
 def _relax(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, starts, x, b,
-           forward):  # fmt: skip
+           forward, least):  # fmt: skip
     """One Gauss-Seidel sweep on ``A x = b``, in place, for a matrix sorted by colour: in
-    the order of the colours or the reverse one, the unknowns of a colour in parallel."""
+    the order of the colours or the reverse one, the unknowns of a colour in parallel
+    where they are ``least`` or more (:func:`_forward`)."""
     count = starts.size - 1
     for step in range(count):
         c = step if forward else count - 1 - step
-        for i in prange(starts[c], starts[c + 1]):
-            s = b[i]
-            for k in range(l_indptr[i], l_indptr[i + 1]):
-                s -= l_data[k] * x[l_indices[k]]
-            for k in range(u_indptr[i], u_indptr[i + 1]):
-                s -= u_data[k] * x[u_indices[k]]
-            if diag[i] != 0.0:
-                x[i] = s / diag[i]
+        lo, hi = starts[c], starts[c + 1]
+        if hi - lo >= least:
+            for i in prange(lo, hi):
+                _relax_row(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, x, b, i)
+        else:
+            for i in range(lo, hi):
+                _relax_row(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, x, b, i)
+
+
+@njit(inline="always")
+def _forward_node(l_indptr, l_indices, l_data, diag, b, x, i):
+    """The node ``i`` of :func:`_forward3`."""
+    s0 = b[3 * i]
+    s1 = b[3 * i + 1]
+    s2 = b[3 * i + 2]
+    for k in range(l_indptr[i], l_indptr[i + 1]):
+        j = 3 * l_indices[k]
+        x0 = x[j]
+        x1 = x[j + 1]
+        x2 = x[j + 2]
+        s0 -= l_data[k, 0] * x0 + l_data[k, 1] * x1 + l_data[k, 2] * x2
+        s1 -= l_data[k, 3] * x0 + l_data[k, 4] * x1 + l_data[k, 5] * x2
+        s2 -= l_data[k, 6] * x0 + l_data[k, 7] * x1 + l_data[k, 8] * x2
+    d = diag[i]
+    y0 = s0 / d[0] if d[0] != 0.0 else 0.0
+    s1 -= d[3] * y0
+    y1 = s1 / d[4] if d[4] != 0.0 else 0.0
+    s2 -= d[6] * y0 + d[7] * y1
+    y2 = s2 / d[8] if d[8] != 0.0 else 0.0
+    x[3 * i] = y0
+    x[3 * i + 1] = y1
+    x[3 * i + 2] = y2
 
 
 @njit(parallel=True, cache=True)
-def _forward3(l_indptr, l_indices, l_data, diag, starts, b, x):
-    """:func:`_forward` by 3 x 3 blocks: the nodes of a colour in parallel, the three
-    components of a node one after the other."""
+def _forward3(l_indptr, l_indices, l_data, diag, starts, b, x, least):
+    """:func:`_forward` by 3 x 3 blocks: the nodes of a colour in parallel where they are
+    ``least`` or more, the three components of a node one after the other."""
     for c in range(starts.size - 1):
-        for i in prange(starts[c], starts[c + 1]):
-            s0 = b[3 * i]
-            s1 = b[3 * i + 1]
-            s2 = b[3 * i + 2]
-            for k in range(l_indptr[i], l_indptr[i + 1]):
-                j = 3 * l_indices[k]
-                x0 = x[j]
-                x1 = x[j + 1]
-                x2 = x[j + 2]
-                s0 -= l_data[k, 0] * x0 + l_data[k, 1] * x1 + l_data[k, 2] * x2
-                s1 -= l_data[k, 3] * x0 + l_data[k, 4] * x1 + l_data[k, 5] * x2
-                s2 -= l_data[k, 6] * x0 + l_data[k, 7] * x1 + l_data[k, 8] * x2
-            d = diag[i]
-            y0 = s0 / d[0] if d[0] != 0.0 else 0.0
-            s1 -= d[3] * y0
-            y1 = s1 / d[4] if d[4] != 0.0 else 0.0
-            s2 -= d[6] * y0 + d[7] * y1
-            y2 = s2 / d[8] if d[8] != 0.0 else 0.0
-            x[3 * i] = y0
-            x[3 * i + 1] = y1
-            x[3 * i + 2] = y2
+        lo, hi = starts[c], starts[c + 1]
+        if hi - lo >= least:
+            for i in prange(lo, hi):
+                _forward_node(l_indptr, l_indices, l_data, diag, b, x, i)
+        else:
+            for i in range(lo, hi):
+                _forward_node(l_indptr, l_indices, l_data, diag, b, x, i)
+
+
+@njit(inline="always")
+def _upper_nodes(u_indptr, u_indices, u_data, diag, x, out, lo, hi):
+    """The nodes ``lo`` to ``hi`` of :func:`_upper3`."""
+    for i in range(lo, hi):
+        s0 = 0.0
+        s1 = 0.0
+        s2 = 0.0
+        for k in range(u_indptr[i], u_indptr[i + 1]):
+            j = 3 * u_indices[k]
+            x0 = x[j]
+            x1 = x[j + 1]
+            x2 = x[j + 2]
+            s0 -= u_data[k, 0] * x0 + u_data[k, 1] * x1 + u_data[k, 2] * x2
+            s1 -= u_data[k, 3] * x0 + u_data[k, 4] * x1 + u_data[k, 5] * x2
+            s2 -= u_data[k, 6] * x0 + u_data[k, 7] * x1 + u_data[k, 8] * x2
+        d = diag[i]
+        out[3 * i] = s0 - d[1] * x[3 * i + 1] - d[2] * x[3 * i + 2]
+        out[3 * i + 1] = s1 - d[5] * x[3 * i + 2]
+        out[3 * i + 2] = s2
 
 
 @njit(parallel=True, cache=True)
-def _upper3(u_indptr, u_indices, u_data, diag, cuts, x, out):
+def _upper3(u_indptr, u_indices, u_data, diag, cuts, x, out, threads):
     """:func:`_upper` by 3 x 3 blocks: the blocks above the diagonal and the part of the
     diagonal blocks above the diagonal."""
-    for t in prange(cuts.size - 1):
-        for i in range(cuts[t], cuts[t + 1]):
-            s0 = 0.0
-            s1 = 0.0
-            s2 = 0.0
-            for k in range(u_indptr[i], u_indptr[i + 1]):
-                j = 3 * u_indices[k]
-                x0 = x[j]
-                x1 = x[j + 1]
-                x2 = x[j + 2]
-                s0 -= u_data[k, 0] * x0 + u_data[k, 1] * x1 + u_data[k, 2] * x2
-                s1 -= u_data[k, 3] * x0 + u_data[k, 4] * x1 + u_data[k, 5] * x2
-                s2 -= u_data[k, 6] * x0 + u_data[k, 7] * x1 + u_data[k, 8] * x2
-            d = diag[i]
-            out[3 * i] = s0 - d[1] * x[3 * i + 1] - d[2] * x[3 * i + 2]
-            out[3 * i + 1] = s1 - d[5] * x[3 * i + 2]
-            out[3 * i + 2] = s2
+    if threads:
+        for t in prange(cuts.size - 1):
+            _upper_nodes(u_indptr, u_indices, u_data, diag, x, out, cuts[t], cuts[t + 1])
+    else:
+        _upper_nodes(u_indptr, u_indices, u_data, diag, x, out, 0, diag.shape[0])
+
+
+@njit(inline="always")
+def _relax_node(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, x, b, i,
+                forward):  # fmt: skip
+    """The node ``i`` of :func:`_relax3`."""
+    s0 = b[3 * i]
+    s1 = b[3 * i + 1]
+    s2 = b[3 * i + 2]
+    for k in range(l_indptr[i], l_indptr[i + 1]):
+        j = 3 * l_indices[k]
+        x0 = x[j]
+        x1 = x[j + 1]
+        x2 = x[j + 2]
+        s0 -= l_data[k, 0] * x0 + l_data[k, 1] * x1 + l_data[k, 2] * x2
+        s1 -= l_data[k, 3] * x0 + l_data[k, 4] * x1 + l_data[k, 5] * x2
+        s2 -= l_data[k, 6] * x0 + l_data[k, 7] * x1 + l_data[k, 8] * x2
+    for k in range(u_indptr[i], u_indptr[i + 1]):
+        j = 3 * u_indices[k]
+        x0 = x[j]
+        x1 = x[j + 1]
+        x2 = x[j + 2]
+        s0 -= u_data[k, 0] * x0 + u_data[k, 1] * x1 + u_data[k, 2] * x2
+        s1 -= u_data[k, 3] * x0 + u_data[k, 4] * x1 + u_data[k, 5] * x2
+        s2 -= u_data[k, 6] * x0 + u_data[k, 7] * x1 + u_data[k, 8] * x2
+    d = diag[i]
+    y0 = x[3 * i]
+    y1 = x[3 * i + 1]
+    y2 = x[3 * i + 2]
+    if forward:
+        if d[0] != 0.0:
+            y0 = (s0 - d[1] * y1 - d[2] * y2) / d[0]
+        if d[4] != 0.0:
+            y1 = (s1 - d[3] * y0 - d[5] * y2) / d[4]
+        if d[8] != 0.0:
+            y2 = (s2 - d[6] * y0 - d[7] * y1) / d[8]
+    else:
+        if d[8] != 0.0:
+            y2 = (s2 - d[6] * y0 - d[7] * y1) / d[8]
+        if d[4] != 0.0:
+            y1 = (s1 - d[3] * y0 - d[5] * y2) / d[4]
+        if d[0] != 0.0:
+            y0 = (s0 - d[1] * y1 - d[2] * y2) / d[0]
+    x[3 * i] = y0
+    x[3 * i + 1] = y1
+    x[3 * i + 2] = y2
 
 
 @njit(parallel=True, cache=True)
 def _relax3(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, starts, x, b,
-            forward):  # fmt: skip
+            forward, least):  # fmt: skip
     """:func:`_relax` by 3 x 3 blocks: the colours of the nodes in their order or the
-    reverse one, the three components of a node in theirs or the reverse one."""
+    reverse one (the nodes of a colour in parallel where they are ``least`` or more), the
+    three components of a node in theirs or the reverse one."""
     count = starts.size - 1
     for step in range(count):
         c = step if forward else count - 1 - step
-        for i in prange(starts[c], starts[c + 1]):
-            s0 = b[3 * i]
-            s1 = b[3 * i + 1]
-            s2 = b[3 * i + 2]
-            for k in range(l_indptr[i], l_indptr[i + 1]):
-                j = 3 * l_indices[k]
-                x0 = x[j]
-                x1 = x[j + 1]
-                x2 = x[j + 2]
-                s0 -= l_data[k, 0] * x0 + l_data[k, 1] * x1 + l_data[k, 2] * x2
-                s1 -= l_data[k, 3] * x0 + l_data[k, 4] * x1 + l_data[k, 5] * x2
-                s2 -= l_data[k, 6] * x0 + l_data[k, 7] * x1 + l_data[k, 8] * x2
-            for k in range(u_indptr[i], u_indptr[i + 1]):
-                j = 3 * u_indices[k]
-                x0 = x[j]
-                x1 = x[j + 1]
-                x2 = x[j + 2]
-                s0 -= u_data[k, 0] * x0 + u_data[k, 1] * x1 + u_data[k, 2] * x2
-                s1 -= u_data[k, 3] * x0 + u_data[k, 4] * x1 + u_data[k, 5] * x2
-                s2 -= u_data[k, 6] * x0 + u_data[k, 7] * x1 + u_data[k, 8] * x2
-            d = diag[i]
-            y0 = x[3 * i]
-            y1 = x[3 * i + 1]
-            y2 = x[3 * i + 2]
-            if forward:
-                if d[0] != 0.0:
-                    y0 = (s0 - d[1] * y1 - d[2] * y2) / d[0]
-                if d[4] != 0.0:
-                    y1 = (s1 - d[3] * y0 - d[5] * y2) / d[4]
-                if d[8] != 0.0:
-                    y2 = (s2 - d[6] * y0 - d[7] * y1) / d[8]
-            else:
-                if d[8] != 0.0:
-                    y2 = (s2 - d[6] * y0 - d[7] * y1) / d[8]
-                if d[4] != 0.0:
-                    y1 = (s1 - d[3] * y0 - d[5] * y2) / d[4]
-                if d[0] != 0.0:
-                    y0 = (s0 - d[1] * y1 - d[2] * y2) / d[0]
-            x[3 * i] = y0
-            x[3 * i + 1] = y1
-            x[3 * i + 2] = y2
+        lo, hi = starts[c], starts[c + 1]
+        if hi - lo >= least:
+            for i in prange(lo, hi):
+                _relax_node(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, x,
+                            b, i, forward)  # fmt: skip
+        else:
+            for i in range(lo, hi):
+                _relax_node(l_indptr, l_indices, l_data, u_indptr, u_indices, u_data, diag, x,
+                            b, i, forward)  # fmt: skip
+
+
+@njit(inline="always")
+def _row_sum(indptr, indices, data, x, i):
+    """The row ``i`` of :func:`_matvec`."""
+    s = 0.0
+    for k in range(indptr[i], indptr[i + 1]):
+        s += data[k] * x[indices[k]]
+    return s
 
 
 @njit(parallel=True, cache=True)
-def _matvec(indptr, indices, data, x, out):
-    """``out = A x`` (CSR), the rows shared between the threads; each row is summed in
-    the order of its stored values, as SciPy sums it: the same product to the bit."""
-    for i in prange(out.size):
-        s = 0.0
-        for k in range(indptr[i], indptr[i + 1]):
-            s += data[k] * x[indices[k]]
-        out[i] = s
+def _matvec(indptr, indices, data, x, out, threads):
+    """``out = A x`` (CSR), the rows shared between the threads (on the calling thread
+    without ``threads``); each row is summed in the order of its stored values, as SciPy
+    sums it: the same product to the bit."""
+    if threads:
+        for i in prange(out.size):
+            out[i] = _row_sum(indptr, indices, data, x, i)
+    else:
+        for i in range(out.size):
+            out[i] = _row_sum(indptr, indices, data, x, i)
+
+
+@njit(inline="always")
+def _dense_row(matrix, x, i):
+    """The row ``i`` of :func:`_dense`."""
+    row = matrix[i]
+    s = 0.0
+    for j in range(x.size):
+        s += row[j] * x[j]
+    return s
 
 
 @njit(parallel=True, cache=True)
-def _dense(matrix, x, out):
-    """``out = M x`` for a dense matrix, its rows shared between the threads."""
-    for i in prange(out.size):
-        row = matrix[i]
-        s = 0.0
-        for j in range(x.size):
-            s += row[j] * x[j]
-        out[i] = s
+def _dense(matrix, x, out, threads):
+    """``out = M x`` for a dense matrix, its rows shared between the threads (on the
+    calling thread without ``threads``)."""
+    if threads:
+        for i in prange(out.size):
+            out[i] = _dense_row(matrix, x, i)
+    else:
+        for i in range(out.size):
+            out[i] = _dense_row(matrix, x, i)
 
 
-def dense_product(matrix: np.ndarray, x: np.ndarray) -> np.ndarray:
-    """``M x`` of a dense matrix and a vector on the threads of the compiled kernels. The
-    product of BLAS (``M @ x``) runs on its own threads, which then stay busy for a tenth
-    of a second (OpenBLAS: they wait for the next product) and take the cores of the
-    kernels that follow: a sweep or a product several times slower, at each iteration
-    where the coarsest level of a multigrid cycle is such a product."""
+def dense_product(matrix: np.ndarray, x: np.ndarray, threads: bool = True) -> np.ndarray:
+    """``M x`` of a dense matrix and a vector on the threads of the compiled kernels
+    (``threads``: whether it may use them; a small matrix, :data:`THREADED`, is multiplied
+    on the calling thread). The product of BLAS (``M @ x``) runs on its own threads,
+    which then stay busy for a tenth of a second (OpenBLAS: they wait for the next
+    product) and take the cores of the kernels that follow: a sweep or a product several
+    times slower, at each iteration where the coarsest level of a multigrid cycle is such
+    a product."""
     out = np.empty(matrix.shape[0])
-    _dense(np.ascontiguousarray(matrix), np.ascontiguousarray(x, dtype=np.float64), out)
+    shared = _on_threads(threads) and matrix.size >= THREADED
+    _dense(np.ascontiguousarray(matrix), np.ascontiguousarray(x, dtype=np.float64), out, shared)
     return out
 
 
-def product(matrix: sp.csr_matrix, x: np.ndarray) -> np.ndarray:
-    """``A x`` of a CSR matrix and a vector: on several threads for a large matrix (the
-    product of SciPy runs on one), with the same result to the bit."""
+def product(matrix: sp.csr_matrix, x: np.ndarray, threads: bool = True) -> np.ndarray:
+    """``A x`` of a CSR matrix and a vector: on several threads for a large matrix where
+    ``threads`` (the product of SciPy runs on one), compiled on the calling thread
+    otherwise, with the same result to the bit."""
     if (
         matrix.nnz < THREADED
         or matrix.format != "csr"
@@ -492,39 +634,50 @@ def product(matrix: sp.csr_matrix, x: np.ndarray) -> np.ndarray:
     ):
         return matrix @ x
     out = np.empty(matrix.shape[0])
-    _matvec(matrix.indptr, matrix.indices, matrix.data, np.ascontiguousarray(x), out)
+    _matvec(matrix.indptr, matrix.indices, matrix.data, np.ascontiguousarray(x), out,
+            _on_threads(threads))  # fmt: skip
     return out
 
 
+@njit(inline="always")
+def _block_rows(indptr, indices, data, x, out, lo, hi):
+    """The rows of the nodes ``lo`` to ``hi`` of :func:`_block_matvec`."""
+    for i in range(lo, hi):
+        s0 = 0.0
+        s1 = 0.0
+        s2 = 0.0
+        for k in range(indptr[i], indptr[i + 1]):
+            j = 3 * indices[k]
+            x0 = x[j]
+            x1 = x[j + 1]
+            x2 = x[j + 2]
+            s0 += data[k, 0] * x0
+            s0 += data[k, 1] * x1
+            s0 += data[k, 2] * x2
+            s1 += data[k, 3] * x0
+            s1 += data[k, 4] * x1
+            s1 += data[k, 5] * x2
+            s2 += data[k, 6] * x0
+            s2 += data[k, 7] * x1
+            s2 += data[k, 8] * x2
+        out[3 * i] = s0
+        out[3 * i + 1] = s1
+        out[3 * i + 2] = s2
+
+
 @njit(parallel=True, cache=True)
-def _block_matvec(indptr, indices, data, cuts, x, out):
+def _block_matvec(indptr, indices, data, cuts, x, out, threads):
     """``out = A x`` for a matrix stored by 3 x 3 blocks of nodes (block CSR, nine values
     per block, row by row), the rows of the nodes shared between the threads by equal
-    numbers of blocks (``cuts``). The three components of a row are summed term by term
-    in the order of the columns, as the product of the stored values of the matrix sums
-    them (a value that is not stored adds a zero): the same product to the bit."""
-    for t in prange(cuts.size - 1):
-        for i in range(cuts[t], cuts[t + 1]):
-            s0 = 0.0
-            s1 = 0.0
-            s2 = 0.0
-            for k in range(indptr[i], indptr[i + 1]):
-                j = 3 * indices[k]
-                x0 = x[j]
-                x1 = x[j + 1]
-                x2 = x[j + 2]
-                s0 += data[k, 0] * x0
-                s0 += data[k, 1] * x1
-                s0 += data[k, 2] * x2
-                s1 += data[k, 3] * x0
-                s1 += data[k, 4] * x1
-                s1 += data[k, 5] * x2
-                s2 += data[k, 6] * x0
-                s2 += data[k, 7] * x1
-                s2 += data[k, 8] * x2
-            out[3 * i] = s0
-            out[3 * i + 1] = s1
-            out[3 * i + 2] = s2
+    numbers of blocks (``cuts``; all on the calling thread without ``threads``). The
+    three components of a row are summed term by term in the order of the columns, as
+    the product of the stored values of the matrix sums them (a value that is not stored
+    adds a zero): the same product to the bit."""
+    if threads:
+        for t in prange(cuts.size - 1):
+            _block_rows(indptr, indices, data, x, out, cuts[t], cuts[t + 1])
+    else:
+        _block_rows(indptr, indices, data, x, out, 0, indptr.size - 1)
 
 
 @njit(parallel=True, cache=True)
@@ -576,6 +729,111 @@ def _same(a: np.ndarray, b: np.ndarray) -> bool:
     )
 
 
+@njit(parallel=True, cache=True)
+def _empty(out):
+    """A parallel region that does nothing (one iteration for each thread)."""
+    for t in prange(out.size):
+        out[t] += 1.0
+
+
+#: The time of the last probe of the cores (:func:`time.perf_counter`) and its finding
+_probe = [-math.inf, False]
+
+
+def crowded() -> bool:
+    """Whether other processes keep the cores busy, so that each parallel region of the
+    compiled kernels would wait for cores for its threads — milliseconds, where a call
+    on threads (a multigrid cycle) has a hundred regions. Probed by two empty regions in
+    a row, the second timed against :data:`CROWDED` (the first wakes the threads: a
+    sleeping thread is given a core at once, a busy one waits for its turn); the probe
+    costs some 0.3 ms on an idle machine, 12 ms on a busy one, and holds for
+    :data:`PROBED` seconds. Never crowded with one thread."""
+    count = numba.get_num_threads()
+    if count < 2:
+        return False
+    now = time.perf_counter()
+    if now - _probe[0] < PROBED:
+        return _probe[1]
+    out = np.zeros(count)
+    _empty(out)
+    start = time.perf_counter()
+    _empty(out)
+    end = time.perf_counter()
+    _probe[0], _probe[1] = end, end - start > CROWDED
+    return _probe[1]
+
+
+class Pace:
+    """The way of each call of a loop of compiled kernels — on threads, or on the calling
+    thread alone — chosen from the durations of the calls. The kernels give the same
+    result to the bit either way: the choice changes only the time.
+
+    On an idle machine the threads are the faster (a cycle of 34,000 unknowns nearly
+    twice as fast on four). Where other processes keep the cores busy, a parallel region
+    waits until each of its threads has been given a core, a slice of the scheduler —
+    milliseconds, at each colour of a sweep —, and the calling thread alone, which needs
+    one core, is the faster by far. The calls start on the calling thread. The current
+    way is followed and its durations averaged (a moving average, a quarter for the
+    last), and it is left as soon as its average exceeds the duration of the other way
+    when that was last timed. The other way is timed again, for one call, once the
+    current one has run twice as long as it took then, four times after the next trial,
+    and so on up to :data:`PATIENCE` times, and taken if it was the faster: a trial of
+    the slower way costs at most a 64th of the time spent the other way after it. The
+    threads are not tried while the cores are crowded (:func:`crowded`): a call on them
+    would cost 40 to 200 times one on the calling thread (2,400 to 34,000 unknowns).
+
+    ``pace(run, *args)`` returns ``run(*args, threads=...)``. Where the kernels have one
+    thread (:func:`morphogen.settings.set_num_threads`), the two ways are the same and
+    the calls are not timed."""
+
+    def __init__(self):
+        #: Whether the calls run on threads (the current way)
+        self.threads = False
+        self._mean: float | None = None  # the average duration of the current way
+        self._other: float | None = None  # that of the other way, when last timed
+        self._spent = 0.0  # the time of the current way since the other was timed
+        self._patience = 1  # (doubled at each trial of the other way, up to PATIENCE)
+
+    def next(self) -> bool:
+        """Whether the next call runs on threads: the current way, or the other one when
+        it is to be timed again (the threads only where the cores are not crowded)."""
+        mean, other = self._mean, self._other
+        if mean is None or (other is not None and self._spent < self._patience * other):
+            return self.threads
+        if not self.threads and crowded():
+            return False
+        return not self.threads
+
+    def took(self, threads: bool, seconds: float) -> None:
+        """The duration of a call, on threads or not."""
+        if threads == self.threads:
+            self._mean = seconds if self._mean is None else self._mean + (seconds - self._mean) / 4
+            self._spent += seconds
+            if self._other is not None and self._other < self._mean:  # the other was faster
+                self._switch(max(self._mean, seconds))
+            return
+        self._other = seconds  # (a trial of the other way)
+        self._spent = 0.0
+        self._patience = min(2 * self._patience, PATIENCE)
+        if self._mean is None or seconds < self._mean:
+            self._switch(self._mean)
+
+    def _switch(self, left: float | None) -> None:
+        """Takes the other way; ``left``: the duration kept for the way left."""
+        self.threads = not self.threads
+        self._mean, self._other = self._other, left
+        self._spent = 0.0
+
+    def __call__(self, run, *args):
+        if numba.get_num_threads() < 2:
+            return run(*args, threads=False)
+        threads = self.next()
+        start = time.perf_counter()
+        out = run(*args, threads=threads)
+        self.took(threads, time.perf_counter() - start)
+        return out
+
+
 class NodeBlocks:
     """A square matrix whose unknowns are components of the displacements of the nodes of
     a mesh, by the 3 x 3 blocks of the couplings of its nodes, in double precision (block
@@ -583,8 +841,9 @@ class NodeBlocks:
     :attr:`data`, nine values per block, row by row). It is the form that the products
     of the Krylov iterations read (:meth:`product`: one column index for nine values, the
     three components of a neighbour read together; the same product to the bit as that
-    of the stored values taken in the order of their columns), and from which the sweeps
-    take their copy (:class:`Smoother`).
+    of the stored values taken in the order of their columns; on threads while they are
+    the faster, :attr:`pace`), and from which the sweeps take their copy
+    (:class:`Smoother`).
 
     ``dofs``: the degree of freedom ``3 node + component`` of each unknown, in increasing
     order. A component that is not an unknown (one that a condition holds) is an empty
@@ -608,6 +867,8 @@ class NodeBlocks:
         self.indptr, self.indices = blocks.indptr, blocks.indices
         self.data = np.ascontiguousarray(blocks.data, dtype=np.float64).reshape(-1, 9)
         self.cuts = _cuts(self.indptr)
+        #: The choice of the threads for the products
+        self.pace = Pace()
         self._pattern = None  # the CSR pattern of the places of :meth:`refresh`
         self._place = None
 
@@ -630,16 +891,20 @@ class NodeBlocks:
         return cls(matrix, dofs)
 
     def product(self, x: np.ndarray) -> np.ndarray:
-        """``A x``, on several threads."""
-        x = np.ascontiguousarray(x, dtype=np.float64)
+        """``A x``, on several threads while they are the faster (:attr:`pace`)."""
+        return self.pace(self.multiply, np.ascontiguousarray(x, dtype=np.float64))
+
+    def multiply(self, x: np.ndarray, threads: bool = True) -> np.ndarray:
+        """``A x``, on several threads or on the calling thread (``threads``)."""
+        threads = _on_threads(threads)
         if self.size == self.n:
             out = np.empty(self.n)
-            _block_matvec(self.indptr, self.indices, self.data, self.cuts, x, out)
+            _block_matvec(self.indptr, self.indices, self.data, self.cuts, x, out, threads)
             return out
         wide = np.zeros(self.size)
         wide[self.slot] = x
         out = np.empty(self.size)
-        _block_matvec(self.indptr, self.indices, self.data, self.cuts, wide, out)
+        _block_matvec(self.indptr, self.indices, self.data, self.cuts, wide, out, threads)
         return out[self.slot]
 
     def refresh(self, matrix: sp.csr_matrix) -> bool:
@@ -675,6 +940,12 @@ class Smoother:
     sorted by colour (:attr:`coloured`). The forward and the backward sweeps are the
     adjoints of each other in both cases, and the result does not depend on the number
     of threads.
+
+    The methods that relax or multiply may use the threads (``threads``, by default) or
+    not (the calling thread alone, as when other processes keep the cores busy: see
+    :class:`Pace`); with them, the unknowns of a colour are relaxed in parallel only
+    where they hold enough stored values for each thread (:data:`SHARED`), those of the
+    smaller colours on the calling thread. The result is the same either way.
 
     With colours, :meth:`sorted`, :meth:`start`, :meth:`residual`, :meth:`relax` and
     :meth:`unsorted` work on vectors in the order of the colours (a multigrid cycle
@@ -721,7 +992,19 @@ class Smoother:
             self.place[order] = np.arange(n)
         self.lower, self.upper, self.diag = arrays[:3], arrays[3:6], arrays[6]
         self.cuts = _cuts(self.upper[0])
+        self._rows = int(self.starts[-1])  # (the unknowns, or the nodes, of the colours)
+        self._per_row = matrix.nnz / max(self._rows, 1)  # their stored values, on average
         self.coloured = True
+
+    def least(self, threads: bool = True) -> int:
+        """The fewest unknowns (nodes) of a colour that the sweeps relax on threads, where
+        they may use them (``threads``): enough for each thread to relax :data:`SHARED`
+        stored values, more than all the unknowns (nodes) where they may not or where the
+        kernels have one thread."""
+        count = numba.get_num_threads() if threads else 1
+        if count < 2:
+            return self._rows + 1
+        return max(1, math.ceil(SHARED * count / self._per_row))
 
     def refresh(self, blocks: NodeBlocks) -> bool:
         """The sweeps of the values that the blocks of the matrix have now (those that
@@ -742,36 +1025,37 @@ class Smoother:
         """A vector of the order of the colours, in the order of the unknowns."""
         return v[self.place]
 
-    def start(self, b: np.ndarray) -> np.ndarray:
+    def start(self, b: np.ndarray, threads: bool = True) -> np.ndarray:
         """The forward sweep from zero (vectors in the order of the colours)."""
         x = np.empty_like(b)
         forward = _forward3 if self.block == 3 else _forward
-        forward(*self.lower, self.diag, self.starts, b, x)
+        forward(*self.lower, self.diag, self.starts, b, x, self.least(threads))
         return x
 
-    def residual(self, x: np.ndarray) -> np.ndarray:
+    def residual(self, x: np.ndarray, threads: bool = True) -> np.ndarray:
         """``b - A x`` for the ``x`` that :meth:`start` returns (in the order of the
         colours): the part of the matrix above the diagonal only."""
         out = np.empty_like(x)
         if self.block == 3:
-            _upper3(*self.upper, self.diag, self.cuts, x, out)
+            _upper3(*self.upper, self.diag, self.cuts, x, out, _on_threads(threads))
         else:
-            _upper(*self.upper, self.cuts, x, out)
+            _upper(*self.upper, self.cuts, x, out, _on_threads(threads))
         return out
 
-    def relax(self, x: np.ndarray, b: np.ndarray, forward: bool) -> None:
+    def relax(self, x: np.ndarray, b: np.ndarray, forward: bool, threads: bool = True) -> None:
         """A sweep on vectors in the order of the colours, in place."""
         relax = _relax3 if self.block == 3 else _relax
-        relax(*self.lower, *self.upper, self.diag, self.starts, x, b, forward)
+        relax(*self.lower, *self.upper, self.diag, self.starts, x, b, forward,
+              self.least(threads))  # fmt: skip
 
-    def sweep(self, x: np.ndarray, b: np.ndarray, forward: bool) -> None:
+    def sweep(self, x: np.ndarray, b: np.ndarray, forward: bool, threads: bool = True) -> None:
         """A sweep on vectors in the order of the unknowns, in place."""
         if not self.coloured:
             a = self.matrix
             gauss_seidel(a.indptr, a.indices, a.data, x, b, forward)
             return
         xs = self.sorted(x)
-        self.relax(xs, self.sorted(b), forward)
+        self.relax(xs, self.sorted(b), forward, threads)
         x[:] = xs[self.place]
 
 
@@ -916,16 +1200,27 @@ class SmoothedAggregation:
     """Smoothed-aggregation hierarchy of a symmetric positive (semi-)definite matrix.
 
     ``candidates`` (n x k) are the near-null modes (default: constants). Calling the
-    object applies one V-cycle from a zero initial guess. ``dofs``: the degree of
+    object applies one V-cycle from a zero initial guess, on threads while they are the
+    faster (:attr:`pace`; :meth:`apply` takes the way given). ``dofs``: the degree of
     freedom ``3 node + component`` of each unknown, for unknowns that are components of
     the nodes of a mesh (the sweeps of the first level then work by nodes, see
     :class:`Smoother`); ``blocks``: the blocks of the matrix, where they have been made
     already (:class:`NodeBlocks`; :meth:`refresh` then gives the sweeps of the first
-    level the values that they have taken since).
+    level the values that they have taken since). The hierarchy is built with the BLAS
+    on one thread (:func:`~morphogen.settings.blas_on_one_thread`): the dense
+    eigenproblem of its coarsest level, a few hundred unknowns, is solved as fast by
+    one, and many times slower by its threads where other processes keep the cores
+    busy (3 s for 69 ms with 500 unknowns).
     """
 
     def __init__(self, matrix, candidates=None, *, max_coarse: int = 500, max_levels: int = 20,
                  dofs=None, blocks=None):  # fmt: skip
+        #: The choice of the threads for the cycles
+        self.pace = Pace()
+        with blas_on_one_thread():
+            self._build(matrix, candidates, max_coarse, max_levels, dofs, blocks)
+
+    def _build(self, matrix, candidates, max_coarse, max_levels, dofs, blocks) -> None:
         a = sp.csr_matrix(matrix, dtype=np.float64)
         a.sum_duplicates()
         a.sort_indices()
@@ -979,27 +1274,33 @@ class SmoothedAggregation:
         nnz = [lvl["A"].nnz for lvl in self.levels]
         return float(sum(nnz) / nnz[0]) if nnz[0] else 1.0
 
-    def _cycle(self, level: int, b: np.ndarray) -> np.ndarray:
+    def _cycle(self, level: int, b: np.ndarray, threads: bool) -> np.ndarray:
         lvl = self.levels[level]
         if level == len(self.levels) - 1:
             if isinstance(self._coarse, np.ndarray):
-                return dense_product(self._coarse, b)
+                return dense_product(self._coarse, b, threads)
             return self._coarse @ b
         a, smoother = lvl["A"], lvl["smoother"]
         if smoother.coloured:  # (the cycle of this level in the order of the colours)
             bs = smoother.sorted(b)
-            xs = smoother.start(bs)
-            residual = smoother.unsorted(smoother.residual(xs))
-            coarse = product(lvl["P"], self._cycle(level + 1, product(lvl["R"], residual)))
-            xs += smoother.sorted(coarse)
-            smoother.relax(xs, bs, False)
+            xs = smoother.start(bs, threads)
+            residual = smoother.unsorted(smoother.residual(xs, threads))
+            coarse = self._cycle(level + 1, product(lvl["R"], residual, threads), threads)
+            xs += smoother.sorted(product(lvl["P"], coarse, threads))
+            smoother.relax(xs, bs, False, threads)
             return smoother.unsorted(xs)
         x = np.zeros_like(b)
         smoother.sweep(x, b, True)
-        residual = b - product(a, x)
-        x += product(lvl["P"], self._cycle(level + 1, product(lvl["R"], residual)))
+        residual = b - product(a, x, threads)
+        coarse = self._cycle(level + 1, product(lvl["R"], residual, threads), threads)
+        x += product(lvl["P"], coarse, threads)
         smoother.sweep(x, b, False)
         return x
 
+    def apply(self, b: np.ndarray, threads: bool = True) -> np.ndarray:
+        """One V-cycle from zero, on threads or on the calling thread (``threads``): the
+        same result."""
+        return self._cycle(0, np.ascontiguousarray(b, dtype=np.float64), threads)
+
     def __call__(self, b: np.ndarray) -> np.ndarray:
-        return self._cycle(0, np.ascontiguousarray(b, dtype=np.float64))
+        return self.pace(self.apply, b)

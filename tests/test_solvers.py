@@ -4,7 +4,8 @@ the unknowns or of the nodes (3 x 3 blocks), the two-level preconditioner that t
 make, the reduction of a tangent by the places of its stored values, the products
 that leave the threads of BLAS asleep between the compiled kernels, the matrix by blocks
 of nodes (its product, its values taken from another matrix), the sweeps that follow
-them, and the preconditioner kept from a step of a loading path to the next."""
+them, the preconditioner kept from a step of a loading path to the next, and the loops
+that run on threads or on the calling thread alone, whichever is the faster."""
 
 import platform
 
@@ -284,6 +285,124 @@ def test_sweeps_do_not_depend_on_the_threads(kind):
         numba.set_num_threads(several)
     for one, more in zip(*results, strict=True):
         assert np.array_equal(one, more)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_threads_or_the_calling_thread(kind, several_threads, monkeypatch):
+    """The kernels give the same result to the bit on threads and on the calling thread
+    alone (``threads=False``): the sweeps, whatever colours they relax on threads (every
+    one, those of :data:`~morphogen.homogenization.amg.SHARED` stored values per thread or
+    more, none), their residual, the products by the stored values, by the blocks of the
+    nodes and by a dense matrix, the cycles of the multigrid and the two-level
+    preconditioner."""
+    rng = np.random.default_rng(7)
+    a, dofs = system(kind)
+    n = a.shape[0]
+    b = rng.normal(size=n)
+    pre = solvers.TwoLevelPreconditioner(a, aggregation(n), None, dofs)
+    smoother = pre.smoother
+    bs = smoother.sorted(b)
+
+    def sweeps(threads):
+        x = smoother.start(bs, threads)
+        residual = smoother.residual(x, threads)
+        smoother.relax(x, bs, False, threads)
+        smoother.relax(x, bs, True, threads)
+        y = smoother.unsorted(x)
+        smoother.sweep(y, b, False, threads)
+        return x, residual, y
+
+    reference = sweeps(False)
+    sizes = np.diff(smoother.starts)
+    for shared in (0, amg.SHARED, 10**12):
+        monkeypatch.setattr(amg, "SHARED", shared)
+        least = smoother.least()
+        assert least >= 1 and smoother.least(False) > sizes.sum()
+        if several_threads > 1:
+            on_threads = int(np.sum(sizes >= least))
+            assert (on_threads == sizes.size) == (shared == 0)
+            assert (on_threads == 0) == (shared > 10**9)  # (and some of each in between)
+        for found, expected in zip(sweeps(True), reference, strict=True):
+            assert np.array_equal(found, expected)
+    assert np.array_equal(amg.product(a, b, threads=False), amg.product(a, b))
+    if dofs is not None:
+        blocks = amg.NodeBlocks.of(a, dofs)
+        alone = blocks.multiply(b, threads=False)
+        assert np.array_equal(blocks.multiply(b), alone)
+        assert np.array_equal(blocks.product(b), alone)
+    dense, y = rng.normal(size=(300, 300)), b[:300]
+    assert np.array_equal(amg.dense_product(dense, y, False), amg.dense_product(dense, y))
+    multigrid = amg.SmoothedAggregation(a, dofs=dofs)
+    assert multigrid.levels[0]["smoother"].coloured
+    alone = multigrid.apply(b, threads=False)
+    assert np.array_equal(multigrid.apply(b), alone) and np.array_equal(multigrid(b), alone)
+    alone = pre.apply(b, threads=False)
+    assert np.array_equal(pre.apply(b), alone) and np.array_equal(pre(b), alone)
+
+
+def test_pace_of_a_loop(monkeypatch):
+    """A loop of kernels starts on the calling thread and tries the threads at its second
+    call; it takes the faster way and leaves it as soon as its average exceeds the last
+    duration of the other; it tries the other way again once the current one has taken
+    twice the time that this took, then four times, and so on; it does not try the
+    threads while the cores are crowded; with one thread, it runs on the calling thread
+    untimed."""
+    crowded = [False]
+    monkeypatch.setattr(amg, "crowded", lambda: crowded[0])
+    pace = amg.Pace()
+    assert not pace.threads and not pace.next()
+    pace.took(False, 1.0)
+    assert pace.next()  # (a trial of the threads)
+    pace.took(True, 0.5)
+    assert pace.threads  # (the faster)
+    for _ in range(4):  # (twice the second that the calling thread took)
+        assert pace.next()
+        pace.took(True, 0.5)
+    assert not pace.next()  # (a trial of the calling thread)
+    pace.took(False, 1.0)
+    assert pace.threads
+    assert pace.next()
+    pace.took(True, 10.0)  # (other processes busy: the threads now the slower)
+    assert not pace.threads
+    for _ in range(40):  # (four times the ten seconds that the threads took)
+        assert not pace.next()
+        pace.took(False, 1.0)
+    crowded[0] = True
+    assert not pace.next()  # (not while the cores are crowded)
+    crowded[0] = False
+    assert pace.next()
+    pace.took(True, 0.5)
+    assert pace.threads
+    calls = []
+
+    def run(x, threads):
+        calls.append(threads)
+        return 2 * x
+
+    several = numba.get_num_threads()
+    try:
+        numba.set_num_threads(1)
+        alone = amg.Pace()
+        assert [alone(run, 3) for _ in range(3)] == [6, 6, 6] and calls == [False] * 3
+    finally:
+        numba.set_num_threads(several)
+
+
+def test_crowded_cores(several_threads, monkeypatch):
+    """The cores are crowded where an empty parallel region that follows another takes
+    longer than :data:`~morphogen.homogenization.amg.CROWDED`; a probe holds for
+    :data:`~morphogen.homogenization.amg.PROBED` seconds; with one thread, never."""
+    monkeypatch.setattr(amg, "_probe", [-np.inf, False])
+    if several_threads > 1:
+        monkeypatch.setattr(amg, "CROWDED", -1.0)  # (any region too long)
+        assert amg.crowded()
+        monkeypatch.setattr(amg, "CROWDED", 1e9)
+        assert amg.crowded()  # (the last probe holds)
+        monkeypatch.setattr(amg, "PROBED", 0.0)
+        assert not amg.crowded()
+    monkeypatch.setattr(amg, "CROWDED", -1.0)
+    numba.set_num_threads(1)
+    assert not amg.crowded()
 
 
 @pytest.mark.parametrize("weighted", [False, True])

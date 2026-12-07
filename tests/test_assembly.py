@@ -1,15 +1,16 @@
 """The assembly of the finite element paths on several threads: the colours of the
 elements (two elements of a colour have no node in common), and the tangents, the nodal
 forces and the couplings assembled colour by colour against their sums element by
-element, with the same results on one thread and on several."""
+element, with the same results on one thread and on several; and the loops over the
+elements of a mesh on threads or on the calling thread alone."""
 
 import numba
 import numpy as np
 import pytest
 
 from helpers import box_mesh
-from morphogen.homogenization import Material
-from morphogen.homogenization.fe import CHUNKS, element_colours
+from morphogen.homogenization import Material, fe
+from morphogen.homogenization.fe import CHUNKS, GAUSS, FEElasticProblem, element_colours
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 
 
@@ -120,3 +121,49 @@ def test_assembly_by_colours(kinematics, integration, cells, order):
         scale = np.abs(reference).max()
         assert scale > 0.0
         assert np.abs(found - reference).max() <= 1e-13 * scale
+
+
+@pytest.mark.parametrize("order", [1, 2])
+def test_loops_of_a_mesh_on_the_calling_thread(order, several_threads, monkeypatch):
+    """The loops over the elements and the nodes of a mesh — the sums and the fields of a
+    solution, elastic or thermal, the pattern of its matrix — give the same result to the
+    bit on threads and on the calling thread, which takes those of a mesh of fewer than
+    :data:`~morphogen.homogenization.fe.THREADED_ELEMENTS` elements and those of any mesh
+    while the cores are crowded."""
+    rng = np.random.default_rng(8)
+    mesh = box_mesh((3, 3, 4), order=order, perturb=0.2, phase=two_phases)
+    copper, steel = Material.cubic(168.4, 121.4, 75.4), Material(young=210.0, poisson=0.3)
+    problem = FEElasticProblem(mesh, {0: copper, 1: steel}, "periodic")
+    gp, gw = GAUSS[order]
+    u = rng.normal(size=3 * mesh.n_nodes)
+    t = rng.normal(size=mesh.n_nodes)
+    eigen = rng.normal(size=problem.table.eigen.shape)
+    conductivities = np.stack([np.diag(rng.uniform(1.0, 2.0, size=3)) for _ in eigen])
+    elements = np.ascontiguousarray(mesh.elements, dtype=np.int64)
+    ptr, idx = fe._node_elements(elements, mesh.n_nodes)
+    group, n_groups, mat = problem.group, len(problem.groups), problem.mat
+
+    def loops(threads):
+        indptr, indices = fe._pattern(elements, ptr, idx, mesh.n_nodes, threads)
+        return (
+            fe._elastic_sums(mesh.nodes, mesh.elements, order, group, n_groups, mat,
+                             problem.table.matrices, eigen, 0.3, u, gp, gw, threads),
+            fe._thermal_sums(mesh.nodes, mesh.elements, order, group, n_groups, mat,
+                             conductivities, t, gp, gw, threads),
+            *fe._elastic_fields(mesh.nodes, mesh.elements, order, mat, problem.table.matrices,
+                                eigen, 0.3, u, gp, gw, threads),
+            *fe._thermal_fields(mesh.nodes, mesh.elements, order, mat, conductivities, t, gp,
+                                gw, threads),
+            indptr,
+            indices,
+            fe._expand_columns(indptr, indices, 3, threads),
+        )  # fmt: skip
+
+    for found, expected in zip(loops(True), loops(False), strict=True):
+        assert np.array_equal(found, expected)
+    assert np.array_equal(fe.node_pattern(mesh.elements, mesh.n_nodes)[1], loops(False)[-2])
+    crowded = [False]
+    monkeypatch.setattr(fe, "crowded", lambda: crowded[0])
+    assert fe._threaded(fe.THREADED_ELEMENTS) and not fe._threaded(fe.THREADED_ELEMENTS - 1)
+    crowded[0] = True
+    assert not fe._threaded(10 * fe.THREADED_ELEMENTS)

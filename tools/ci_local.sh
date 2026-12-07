@@ -3,7 +3,7 @@
 # development machine (Linux, macOS, or Windows with Git Bash), for when GitHub Actions is
 # not available.
 #
-#   lint     ruff check and ruff format --check of src, tests, examples and docs
+#   lint     ruff check and ruff format --check of src, tests, examples, docs and benchmarks
 #   wheel    the wheel built once, installed with its optional dependencies in a virtual
 #            environment per Python version
 #   tests    the test suite against the installed wheel (from the tests directory, as
@@ -16,8 +16,9 @@
 # environments; without it, venv and pip make them, and a version is looked up as
 # pythonX.Y on the PATH, then through the Windows launcher (py -X.Y). The environments
 # live in .ci_local/ (or $CI_LOCAL_DIR). $CI_LOCAL_PACKAGES names further packages for the
-# environments of the tests, such as "vtk gmsh": these independent readers then check the
-# exported files (the tests skip those checks otherwise, as in the GitHub workflow).
+# environments of the tests, such as "vtk": VTK then reads the exported files (the tests
+# skip those checks otherwise, as in the GitHub workflow). Gmsh comes with the extra cad
+# (on Linux it needs the system library libGLU: libglu1-mesa on Debian and Ubuntu).
 #
 # The Python versions run at the same time. The slow tests (marker slow: two thirds of the
 # time, numerical checks that do not depend on the version of Python) run under one of
@@ -157,7 +158,7 @@ tests() {  # tests PYTHON: the jobs of one Python version
     fi
     step "tests, Python $name: $tier, $workers processes of $threads threads"
     env="$work/py$name"
-    environment "$name" "$version" "$env" test,surface,io,plot,mesh
+    environment "$name" "$version" "$env" test,surface,io,plot,mesh,cad
     (
         cd tests
         export MORPHOGEN_TEST_THREADS=$threads OMP_NUM_THREADS=$threads \
@@ -191,8 +192,8 @@ if [ ! -x "$work/lint/$bin/python" ]; then
     new_env "${versions[${#versions[@]} - 1]}" "$work/lint"
 fi
 install "$work/lint" -q ruff
-run lint "$work/lint/$bin/ruff" check src tests examples docs
-run format "$work/lint/$bin/ruff" format --check src tests examples docs
+run lint "$work/lint/$bin/ruff" check src tests examples docs benchmarks
+run format "$work/lint/$bin/ruff" format --check src tests examples docs benchmarks
 
 step "wheel"
 rm -rf "$work/dist"

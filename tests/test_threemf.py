@@ -395,7 +395,8 @@ def test_lib3mf_reads_the_packages(tmp_path):
 
 def test_the_meshes_of_a_package_for_cad(tmp_path):
     """The envelope of a part read from a 3MF package (morphogen.io.cad) takes the meshes of
-    all its objects, which gmsh then meets as one surface: here a box and its cavity."""
+    the objects that its build prints, which gmsh then meets as one surface: here a box and
+    its cavity."""
     from morphogen.io.cad import _read_triangles
 
     outer, inner = box_mesh((0, 0, 0), (4, 4, 4)), box_mesh((1, 1, 1), (3, 3, 2))

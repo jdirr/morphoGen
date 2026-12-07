@@ -7,7 +7,9 @@
   near-null space. For 10-node tetrahedra, the preconditioner has two levels: a
   Gauss-Seidel sweep on the quadratic system, and an AMG cycle on the linear system of
   the corner nodes (Galerkin projection). The hierarchy is reused for every right-hand
-  side.
+  side. The cycles and the products of the iterations run on threads while these are
+  the faster, on the calling thread while other processes keep the cores busy
+  (:class:`~morphogen.homogenization.amg.Pace`), with the same result.
 * ``cg``: conjugate gradient with a Jacobi preconditioner (slow on large or
   high-contrast problems; for checks).
 * ``auto``: ``direct`` up to :data:`DIRECT_LIMIT` unknowns, ``amg`` above.
@@ -35,7 +37,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from numba import njit, prange
 
-from morphogen.homogenization.amg import NodeBlocks, SmoothedAggregation, Smoother, product
+from morphogen.homogenization.amg import NodeBlocks, Pace, SmoothedAggregation, Smoother, product
 from morphogen.settings import without_blas_threads
 from morphogen.stopping import checkpoint
 
@@ -916,11 +918,15 @@ class TwoLevelPreconditioner:
     the coarse space, where they are components of the nodes of a mesh (the sweeps then
     work by nodes, see :class:`~morphogen.homogenization.amg.Smoother`); ``blocks``:
     the blocks of the matrix, where they have been made already
-    (:class:`~morphogen.homogenization.amg.NodeBlocks`).
+    (:class:`~morphogen.homogenization.amg.NodeBlocks`). A call runs on threads while
+    they are the faster (:attr:`pace`, :class:`~morphogen.homogenization.amg.Pace`);
+    :meth:`apply` takes the way given, with the same result.
     """
 
     def __init__(self, matrix, prolongation, near_null=None, dofs=None, coarse_dofs=None,
                  blocks=None):  # fmt: skip
+        #: The choice of the threads for the calls
+        self.pace = Pace()
         self.matrix = sp.csr_matrix(matrix)
         self.matrix.sort_indices()
         self.p = sp.csr_matrix(prolongation)
@@ -946,19 +952,26 @@ class TwoLevelPreconditioner:
         return self.smoother.refresh(blocks)
 
     def __call__(self, r: np.ndarray) -> np.ndarray:
-        smoother = self.smoother
+        return self.pace(self.apply, r)
+
+    def apply(self, r: np.ndarray, threads: bool = True) -> np.ndarray:
+        """The preconditioner applied to ``r``, on threads or on the calling thread
+        (``threads``)."""
+        smoother, amg = self.smoother, self.amg
         if smoother.coloured:
             b = smoother.sorted(np.ascontiguousarray(r, dtype=float))
-            x = smoother.start(b)
-            residual = smoother.residual(x)
-            x += product(self.p, self.amg(product(self.pt, residual)))
-            smoother.relax(x, b, False)
+            x = smoother.start(b, threads)
+            residual = smoother.residual(x, threads)
+            coarse = amg.apply(product(self.pt, residual, threads), threads)
+            x += product(self.p, coarse, threads)
+            smoother.relax(x, b, False, threads)
             return smoother.unsorted(x)
         x = np.zeros_like(r)
-        smoother.sweep(x, r, True)
-        residual = r - product(self.matrix, x)
-        x += product(self.p, self.amg(product(self.pt, residual)))
-        smoother.sweep(x, r, False)
+        smoother.sweep(x, r, True, threads)
+        residual = r - product(self.matrix, x, threads)
+        coarse = amg.apply(product(self.pt, residual, threads), threads)
+        x += product(self.p, coarse, threads)
+        smoother.sweep(x, r, False, threads)
         return x
 
 
@@ -1013,6 +1026,9 @@ class LinearSolver:
         #: The iterations per decade of the residual of the solves since the last step
         #: of a path, and those of the step for which the preconditioner was built
         self._wear = {"rates": [], "reference": None}
+        #: The choice of the threads for the products by the stored values (those by the
+        #: blocks have their own)
+        self._pace = Pace()
         if n and method != "direct":
             # (rows in the order of their columns: the order in which the blocks sum them)
             self.matrix.sort_indices()
@@ -1085,10 +1101,11 @@ class LinearSolver:
         return last > WORN * wear["reference"]
 
     def _product(self, x: np.ndarray) -> np.ndarray:
-        """``A x``: by the blocks of the nodes where the matrix has them."""
+        """``A x``: by the blocks of the nodes where the matrix has them; on threads while
+        they are the faster."""
         if self.blocks is not None and x.ndim == 1:
             return self.blocks.product(x)
-        return product(self.matrix, x)
+        return self._pace(product, self.matrix, x)
 
     def solve(
         self, rhs: np.ndarray, x0: np.ndarray | None = None, tol: float | None = None

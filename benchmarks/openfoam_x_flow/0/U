@@ -1,0 +1,11 @@
+FoamFile { version 2.0; format ascii; class volVectorField; object U; }
+dimensions [0 1 -1 0 0 0 0];
+internalField uniform (0 0 0);
+boundaryField
+{
+    XMIN { type cyclic; }
+    XMAX { type cyclic; }
+    YMIN { type cyclic; }
+    YMAX { type cyclic; }
+    WALLS { type noSlip; }
+}

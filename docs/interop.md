@@ -2,7 +2,8 @@
 
 What morphoGen generates and computes goes to the codes of the field, and comes back:
 images and meshes for ParaView, Abaqus, CalculiX, Gmsh, FEniCSx, DAMASK and Neper, runs of
-AMITEX_FFTP and studies of Code_Aster prepared and read back, cases of OpenFOAM (the flow
+AMITEX_FFTP, CalculiX and Code_Aster prepared and read back, the results of CalculiX drawn
+by ParaView, cases of OpenFOAM (the flow
 through the pores, the diffusion through a phase) and their results, behaviours written
 as MFront sources and Z-set material files, and Z-set files run as they are; the particles of a phase go to the
 codes of discrete elements (LMGC90, LAMMPS, LIGGGHTS, YADE), microstructures to the arrays
@@ -22,7 +23,12 @@ writer from the object and the suffix of the file.
   face sets: Abaqus/CalculiX `.inp` (with orientations, sections and the materials of
   the phases: elastic, the nonlinear ones as MFront laws), Gmsh `.msh`,
   `.vtu`, Medit `.mesh`, FEniCSx XDMF with tags, and more through meshio; periodic
-  node pairs and periodic constraint equations (`*EQUATION`).
+  node pairs and periodic constraint equations (`*EQUATION`), for the cells of oblique
+  lattices too, with one reference node per period ([theory notes](theory.md) §207).
+* CalculiX's results files (`.frd`: every element, field, increment and mode) and printed
+  tables (`.dat`) read, and written for ParaView (`.vtu` per output and their `.pvd`
+  collection) with the script of ParaView that draws them (`morphogen calculix`;
+  [CalculiX and ParaView](#calculix-and-paraview)).
 * Code_Aster's meshes (`.mail`, its native format, with the groups of the phases, of
   the grains, of the faces of the box and of their nodes; MED with h5py) and its studies
   of the apparent stiffness and conductivity of a conforming mesh, read back
@@ -82,7 +88,7 @@ writer from the object and the suffix of the file.
   their faces numbered for the boundary conditions; the files of CATIA V5 and SolidWorks
   exported as STEP by the programs themselves on Windows; the tetrahedral meshes of the
   solids; the analysis of a part written for Abaqus, CalculiX and Code_Aster with its
-  homogenized anisotropic material.
+  homogenized anisotropic material, and solved by CalculiX.
 * Gmsh OpenCASCADE scripts.
 * Raw data and figures: tables as `.csv`, `.txt` and `.xlsx` (no dependency),
   figures as `.png`, `.tif`, `.svg`, `.pdf` and TikZ (pgfplots code for LaTeX).
@@ -232,6 +238,32 @@ cd laws && mfront --obuild --interface=abaqus alloyPhase0.mfront
 Behaviours written in MFront also take the place of morphoGen's own along loading paths
 ([MFront behaviours](behaviours.md#mfront-behaviours)).
 
+## CalculiX and ParaView
+
+`morphogen.io.run_calculix` runs CalculiX (`ccx` on the PATH, or the program that
+`MORPHOGEN_CCX` names; CalculiX 2.24 is on conda-forge, `calculix`, for Linux, macOS and
+Windows) on an input deck, its output in `<job>.log`, and reads its results file
+(`read_frd`: the nodes, the elements, the outputs of every step, increment and mode with
+their fields) and the tables of its `*NODE PRINT` and `*EL PRINT` (`read_dat`); a run that
+fails raises its errors. `frd_to_vtu` writes the results for ParaView, a `.vtu` per output
+(the quadratic elements as the quadratic cells of VTK, the stresses and strains as
+tensors with their von Mises and principal values) and their `.pvd` collection, and
+`write_paraview_script` the script of ParaView that draws the deformed part coloured by
+a field in bands with their isolines and animates its deformation; `run_paraview` runs it
+with `pvbatch` or `pvpython` (or `MORPHOGEN_PARAVIEW`), through `xvfb-run` on a server
+without a display.
+
+```bash
+morphogen calculix job.inp --render         # ccx, the files of ParaView, the pictures
+morphogen calculix job.frd --view=-z        # the results of a run done elsewhere
+```
+
+The analysis of a part read from its CAD file goes through the whole chain, Gmsh, CalculiX
+and ParaView, with `structures.solve_with_calculix` or `outputs.run: [calculix]`, and is
+checked against morphoGen's own on the same mesh ([Parts from CAD
+files](structures.md#solved-by-calculix-drawn-by-paraview); [theory notes](theory.md)
+§208).
+
 ## Code_Aster
 
 `morphogen.io.write_code_aster` writes the study of Code_Aster (EDF's finite element
@@ -305,9 +337,18 @@ interfaces the voxels are the robust case, and `write_openfoam` warns of a flow 
 conforming mesh (§111).
 `morphogen.io.run_openfoam` (`morphogen openfoam run`) runs `Allrun` in the environment of
 OpenFOAM (its solvers on the PATH, or the file that `MORPHOGEN_OPENFOAM` names, its
-`etc/bashrc`, sourced first) and reads the results with the verdict of `checkMesh`. Run by
+`etc/bashrc`, sourced first; that of the package of Debian and Ubuntu, whose solvers are
+on the PATH without it, is sourced by itself) and reads the results with the verdict of
+`checkMesh`. Run by
 OpenFOAM v2412, the cases of voxels give the permeability and the diffusivity of finite
-volumes written directly on the voxels within $10^{-10}$ (§111).
+volumes written directly on the voxels within $10^{-10}$ (§111), except, with the build of
+conda-forge, the flows along x between walls normal to z, which it solves wrongly (the
+[installation guide](installation.md) says which build to use). Where the function
+objects of OpenFOAM cannot be read (its issue 2481: v1912 of Ubuntu 24.04), `Allrun` runs
+the flow again without them, and the flow rate of a periodic flow is read from the log of
+its source, that of a flow driven by a pressure drop from the flux `phi` through the
+outlet written with the last time (`OpenFoamRun.flow_rate_from` is then `"log"` or
+`"phi"`); the diffusion needs the function objects.
 
 ```bash
 # the pores of an image (phase 0) along x: the case, run by OpenFOAM, read back

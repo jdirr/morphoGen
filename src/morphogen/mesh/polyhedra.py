@@ -19,7 +19,11 @@ each cell once, around its germ in the box, uncut. Their union fills the volume 
 box and tiles space by the translations of the box; its boundary is made of facets
 between a cell and a translate of another one, which come in pairs of translates, so
 that a mesh of the union naturally has matching nodes on them (periodization at the
-design rather than at the meshing).
+design rather than at the meshing). The germs may be repeated by any lattice of space
+instead of the box (``periods``: three vectors, orthogonal or not): the images of the
+germs are then taken in a reduced basis of the lattice (Lenstra, Lenstra and Lovász),
+and the vertices that are translates of each other are found on the torus of the
+lattice (:func:`lattice_classes`).
 """
 
 from __future__ import annotations
@@ -50,7 +54,9 @@ class CellComplex:
 
     ``whole``: the pieces are the whole cells of a periodic tessellation
     (:func:`periodic_cells`); the facets with no second piece then bound their union, and
-    ``facet_shift[f]`` is the translation (in box lengths) of the cell beyond them.
+    ``facet_shift[f]`` is the translation (in box lengths) of the cell beyond them. Whole
+    cells of another lattice than that of the box have its ``periods`` (rows), in which
+    ``facet_shift`` is counted; ``lower`` and ``upper`` are then the box around them.
     """
 
     vertices: np.ndarray
@@ -65,6 +71,7 @@ class CellComplex:
     metadata: dict = field(default_factory=dict)
     whole: bool = False
     facet_shift: np.ndarray | None = None
+    periods: np.ndarray | None = None
 
     @property
     def n_vertices(self) -> int:
@@ -179,6 +186,14 @@ class CellComplex:
         cell ``c``): the same pieces and facets, those between cells of a group no longer
         between cells (the grains of seeds, unions of the cells of their spheres)."""
         return replace(self, piece_cell=np.asarray(groups, dtype=np.int64)[self.piece_cell])
+
+    def translate_classes(self, points: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
+        """The classes of points that are translates of each other by the periods of the
+        complex (the sides of its box, or its ``periods``) and their shifts in them
+        (:func:`torus_classes`, :func:`lattice_classes`)."""
+        if self.periods is None:
+            return torus_classes(points, self.lower, self.upper - self.lower, tol)
+        return lattice_classes(points, self.periods, tol)
 
     def edges(self) -> np.ndarray:
         """Unique edges (sorted vertex pairs) of the facets."""
@@ -398,27 +413,83 @@ def periodic_cells(
     lower=(0.0, 0.0, 0.0),
     upper=(1.0, 1.0, 1.0),
     *,
+    periods=None,
     neighbours: int = 30,
 ) -> CellComplex:
     """Whole cells of the periodic power diagram of ``germs`` (Voronoi without
     ``weights``) of period ``upper - lower``: one piece per non-empty cell, around its germ
     brought into the box (see the module). Facets between two cells of the set are shared;
-    the others bound the union and come in pairs of translates."""
+    the others bound the union and come in pairs of translates. ``periods`` (three
+    vectors, the rows of a matrix, orthogonal or not): the germs repeated by that lattice
+    instead of the box, brought into the cell of the periods from ``lower`` (``upper``
+    unused); the volumes of the cells then sum to ``|det periods|``."""
     lower = np.asarray(lower, dtype=float)
-    upper = np.asarray(upper, dtype=float)
-    size = upper - lower
-    g = np.mod(np.asarray(germs, dtype=float).reshape(-1, 3) - lower, size)
-    g[g >= size] = 0.0
+    germs = np.asarray(germs, dtype=float).reshape(-1, 3)
+    if periods is None:
+        upper = np.asarray(upper, dtype=float)
+        size = upper - lower
+        g = np.mod(germs - lower, size)
+        g[g >= size] = 0.0
+        basis = np.diag(size)  # the translations of the images
+        unimodular = np.eye(3, dtype=np.int64)
+        lattice = None
+    else:
+        from morphogen.mesh.periodic import as_periods, reduce_periods
+
+        lattice = as_periods(periods, 3)
+        if lattice.shape[0] != 3:
+            raise ValueError("periodic_cells: three periods in space")
+        basis, unimodular = reduce_periods(lattice)  # images by a reduced basis
+        frac = (germs - lower) @ np.linalg.inv(lattice)
+        frac -= np.floor(frac)
+        frac[frac >= 1.0] = 0.0
+        g = frac @ lattice
+        size = None
     n = len(g)
     if n == 0:
         raise ValueError("periodic_cells: no germs")
     w = np.zeros(n) if weights is None else np.asarray(weights, dtype=float).reshape(n)
-    scale = float(size.max())
+    scale = float(np.linalg.norm(basis, axis=1).max())
     tol = 1e-9 * scale
-    shifts = np.array(list(itertools.product((-1, 0, 1), repeat=3)), dtype=np.int64)
-    pts = (g[None, :, :] + shifts[:, None, :] * size).reshape(-1, 3)
+    inv = np.linalg.inv(basis)
+    # a box around each germ bounds its first intersections: four times as wide as the
+    # parallelepiped |x . b_i| <= |b_i|^2 / 2 that holds the cell of its own images
+    half = 2.0 * np.maximum(
+        np.abs(basis).sum(axis=0), ((basis**2).sum(axis=1)[:, None] * np.abs(inv.T)).sum(axis=0)
+    )
+    # the images by -reach to reach times each vector b_k cover the neighbourhoods of the
+    # cells (of radius rho: the farthest a neighbour may be) when reach_k >= ceil(spread_k
+    # + rho |b^k|) - 1, ``spread`` that of the coordinates of the germs along the b_k and
+    # ``across`` the lengths of the dual vectors b^k
+    spread = np.ptp(g @ inv, axis=0)
+    across = np.linalg.norm(inv, axis=0)
+    reach = np.maximum(1, np.ceil(spread - 1e-9)).astype(np.int64)
+    for _ in range(8):
+        shifts = np.array(list(itertools.product(*(range(-r, r + 1) for r in reach))),
+                          dtype=np.int64)  # fmt: skip
+        steps = shifts * np.diag(basis) if lattice is None else shifts @ basis
+        raw, ids, image, radius = _whole_pieces(
+            g, w, shifts, steps, shifts @ unimodular, half, tol, neighbours
+        )
+        need = np.ceil(spread + float(radius.max()) * across - 1e-9).astype(np.int64) - 1
+        if np.all(reach >= need):
+            break
+        reach = np.maximum(reach, need)
+    else:
+        raise RuntimeError("periodic_cells: the images do not cover the cells")
+    return _assemble_whole(raw, ids, image, size, lower, tol, lattice)
+
+
+def _whole_pieces(g, w, shifts, steps, image, half, tol, neighbours):
+    """The whole cells of the germs ``g`` (weights ``w``) among their images ``steps``
+    (``shifts`` of the basis of the images, ``image`` of the periods): the pieces (germ,
+    vertices, loops by neighbour), the germ and shift of each image, and the radius of
+    the neighbourhood of each cell (the farthest a neighbour may be from its germ)."""
+    n = len(g)
+    scale = 1e9 * tol  # (the tolerance: 1e-9 of the longest vector of the basis)
+    pts = (g[None, :, :] + steps[:, None, :]).reshape(-1, 3)
     ids = np.tile(np.arange(n), len(shifts))
-    image = np.repeat(shifts, n, axis=0)
+    image = np.repeat(image, n, axis=0)
     wts = np.tile(w, len(shifts))
     zero = int(np.flatnonzero(np.all(shifts == 0, axis=1))[0])
     wmax = float(wts.max())
@@ -427,14 +498,13 @@ def periodic_cells(
     box_a = np.array([[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]], float)
     voronoi = bool(np.all(w == w[0]))
     raw = []
+    radius = np.zeros(n)
     for c in range(n):
         own_index = zero * n + c
         pc, wc = pts[own_index], wts[own_index]
         # a box around the germ keeps the first intersections bounded; it must not bound
         # the cell in the end
-        box_b = np.concatenate(
-            [[-(pc[d] - 2.0 * size[d]), pc[d] + 2.0 * size[d]] for d in range(3)]
-        )
+        box_b = np.concatenate([[-(pc[d] - half[d]), pc[d] + half[d]] for d in range(3)])
         k = min(neighbours, len(pts) - 1)
         _, near = tree.query(np.concatenate([pc, [lift[own_index]]]), k=k + 1)
         near = [int(j) for j in np.atleast_1d(near) if j != own_index and j < len(pts)]
@@ -443,8 +513,8 @@ def periodic_cells(
             nb = np.asarray(near, dtype=np.int64)
             a = np.vstack([2.0 * (pts[nb] - pc), box_a])
             b = np.concatenate([(pts[nb] ** 2).sum(axis=1) - pc @ pc - wts[nb] + wc, box_b])
-            centre, radius = (pc, 1.0) if voronoi else _chebyshev_centre(a, b)
-            if radius <= 10.0 * tol:
+            centre, r = (pc, 1.0) if voronoi else _chebyshev_centre(a, b)
+            if r <= 10.0 * tol:
                 piece = None
                 break
             piece = _piece(a, b, centre, tol)
@@ -472,9 +542,12 @@ def periodic_cells(
         if piece is None:
             continue  # an empty Laguerre cell
         verts, facets = piece
+        # a neighbour shares a vertex v: |v - g_j|^2 = |v - g_c|^2 - w_c + w_j
+        far = float(np.sqrt(((verts - pc) ** 2).sum(axis=1).max()))
+        radius[c] = far + math.sqrt(max(far**2 - wc + wmax, 0.0))
         keyed = {int(nb[plane]): loop for plane, loop in facets.items() if plane < nb.size}
         raw.append((c, verts, keyed))
-    return _assemble_whole(raw, ids, image, size, lower, tol)
+    return raw, ids, image, radius
 
 
 def _merge_periodic(points: np.ndarray, size: np.ndarray, tol: float) -> np.ndarray:
@@ -499,15 +572,42 @@ def torus_classes(points: np.ndarray, lower, size, tol: float) -> tuple[np.ndarr
     return labels, shift
 
 
-def _assemble_whole(raw, ids, image, size, lower, tol) -> CellComplex:
+def lattice_classes(points: np.ndarray, periods, tol: float) -> tuple[np.ndarray, np.ndarray]:
+    """Points that are translates of each other by the lattice of ``periods`` (three
+    vectors, the rows of a matrix): the class of each point and its translation (in
+    periods) from the first point of its class, as :func:`torus_classes` for a box. The
+    points are brought onto the torus of a reduced basis of the lattice."""
+    from morphogen.mesh.periodic import _torus_labels, as_periods, reduce_periods
+
+    a = as_periods(periods, 3)
+    reduced, unimodular = reduce_periods(a)
+    p = np.asarray(points, dtype=float).reshape(-1, 3)
+    if not len(p):
+        return np.zeros(0, dtype=np.int64), np.zeros((0, 3), dtype=np.int64)
+    # the torus is searched in fractional coordinates times the lengths of the vectors,
+    # which stretches distances by at most ``stretch``
+    lengths = np.linalg.norm(reduced, axis=1)
+    stretch = float(np.linalg.norm(np.linalg.inv(reduced) * lengths[None, :], 2))
+    labels, frac = _torus_labels(p, reduced, tol * stretch)
+    first = np.full(int(labels.max()) + 1, -1)
+    first[labels[::-1]] = np.arange(len(labels))[::-1]
+    shift = np.rint(frac - frac[first[labels]]).astype(np.int64)
+    return labels, shift @ unimodular
+
+
+def _assemble_whole(raw, ids, image, size, lower, tol, periods=None) -> CellComplex:
     """Vertices and facets of whole cells: the vertices are translates of torus points by
-    whole periods, so that the facets bounding the union are exact translates."""
+    whole periods (the sides ``size`` of the box, or the rows of ``periods``), so that the
+    facets bounding the union are exact translates."""
     all_pts = np.concatenate([v for _, v, _ in raw])
     offsets = np.cumsum([0] + [len(v) for _, v, _ in raw])
-    labels, shift = torus_classes(all_pts, np.zeros(3), size, 50.0 * tol)
+    if periods is None:
+        labels, shift = torus_classes(all_pts, np.zeros(3), size, 50.0 * tol)
+    else:
+        labels, shift = lattice_classes(all_pts, periods, 50.0 * tol)
     n_lab = int(labels.max()) + 1
     # one position per torus point (the mean of its copies brought back by their shifts)
-    base = all_pts - shift * size
+    base = all_pts - shift * size if periods is None else all_pts - shift @ periods
     sums = np.zeros((n_lab, 3))
     np.add.at(sums, labels, base)
     canonical = sums / np.bincount(labels, minlength=n_lab)[:, None]
@@ -517,7 +617,8 @@ def _assemble_whole(raw, ids, image, size, lower, tol) -> CellComplex:
         vertex_of[i] = key_index.setdefault((lab, s), len(key_index))
     verts = np.empty((len(key_index), 3))
     for (lab, s), v in key_index.items():
-        verts[v] = canonical[lab] + np.asarray(s) * size
+        t = np.asarray(s)
+        verts[v] = canonical[lab] + (t * size if periods is None else t @ periods)
     piece_of = {c: p for p, (c, _, _) in enumerate(raw)}
     facet_index: dict = {}
     facets: list[np.ndarray] = []
@@ -564,7 +665,7 @@ def _assemble_whole(raw, ids, image, size, lower, tol) -> CellComplex:
             and ("out", key[2], key[1], tuple(-v for v in key[3])) not in facet_index
         ):
             drop.add(f)
-    scale = float(size.max())
+    scale = 1e9 * tol  # (the tolerance: 1e-9 of the scale of the cells)
     if any(_loop_area(verts[facets[f]]) > 1e-6 * scale**2 for f in drop):
         raise RuntimeError(
             "periodic_cells: a facet has no counterpart; the tessellation is degenerate"
@@ -580,13 +681,14 @@ def _assemble_whole(raw, ids, image, size, lower, tol) -> CellComplex:
         piece_facets=[
             np.array([remap[f] for f in pf if keep[f]], dtype=np.int64) for pf in piece_facets
         ],
-        lower=lower,
-        upper=lower + size,
+        lower=lower if periods is None else lower + verts.min(axis=0),
+        upper=lower + size if periods is None else lower + verts.max(axis=0),
         periodic=True,
         whole=True,
         facet_shift=np.array(
             [s for s, k in zip(facet_shift, keep, strict=True) if k], dtype=np.int64
         ).reshape(-1, 3),
+        periods=None if periods is None else np.array(periods, dtype=float),
     )
     _orient_and_close(cx)
     return cx

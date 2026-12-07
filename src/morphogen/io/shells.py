@@ -27,7 +27,7 @@ __all__ = ["abaqus_section", "read_abaqus_section", "write_abaqus_section"]
 
 def _numbers(values, per_line: int = 8) -> list[str]:
     """Data lines of at most ``per_line`` numbers, as Abaqus reads them."""
-    text = [f"{float(v):.15g}" for v in values]
+    text = [f"{float(v):.13g}" for v in values]  # 20 characters at most
     return [", ".join(text[k : k + per_line]) for k in range(0, len(text), per_line)]
 
 
