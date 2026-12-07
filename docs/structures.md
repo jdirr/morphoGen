@@ -158,6 +158,66 @@ groups, `ELAS_ORTH` turned by the Bunge angles of the cell, the loads of Code_As
 its 3D elasticity being orthotropic at most, a cell that couples normal and shear
 components in its axes is refused there).
 
+## Solved by CalculiX, drawn by ParaView
+
+The open-source chain of a structural analysis runs from morphoGen: Gmsh meshes the part,
+CalculiX solves it and ParaView draws it. `solve_with_calculix` writes the analysis as the
+input deck of CalculiX (`<name>.inp`), runs `ccx` on it (found on the `PATH`, or named by
+`MORPHOGEN_CCX`), reads its results file (`<name>.frd`) and the sums of the reactions of
+each held set (`<name>.dat`), and turns the results into the files of ParaView
+(`<name>.vtu`, a file per output, and their collection `<name>.pvd` with the time of
+each) with a script of ParaView (`<name>_paraview.py`) that draws the deformed part
+coloured by its von Mises stress in bands with their isolines (`<name>.png`) and the
+frames of the animation of its deformation (`<name>_animation.<k>.png`):
+
+```python
+from morphogen.io.calculix import run_paraview
+from morphogen.structures import solve_with_calculix
+
+view = {"view": "-z"}  # the part seen from above
+check = solve_with_calculix(result, "out/bracket/calculix", name="bracket", paraview=view)
+print(check.summary())  # CalculiX's extremes and reactions beside morphoGen's
+run_paraview(check.files["paraview"])  # pvbatch or pvpython, or MORPHOGEN_PARAVIEW
+```
+
+The nodes of the deck are those of the mesh, so that CalculiX and morphoGen check each
+other on the same mesh: the displacements agree to the six digits of the results file,
+and the stresses at the nodes to those of `result.nodal_stresses()`, which extrapolates
+the stresses of the integration points of each element to its nodes and averages them
+over the elements of each node as CalculiX does (`result.nodal_von_mises()`, and the
+fields `nodal_stress` and `nodal_von_mises` of the `.vtu` and `.xdmf` files). The
+`summary()` gives CalculiX's largest displacement and von Mises stress, the reaction of
+each condition that holds displacements, and morphoGen's beside them with the largest
+relative differences of the two fields. An isotropic material is written as its modulus
+and Poisson's ratio, another by its 21 constants; every number of the deck holds the 20
+characters that CalculiX (and Abaqus) read, 13 significant digits.
+
+Any deck of CalculiX, or its results, goes the same way from the command line:
+
+```bash
+morphogen calculix plate.inp --render              # run, convert, draw
+morphogen calculix plate.frd --view=-z --json      # results of a run done elsewhere
+```
+
+The command runs `ccx` on an input deck (or reads a results file and the `.dat` file
+beside it), writes the files of ParaView and its script beside the deck (`-o` elsewhere),
+prints the largest displacement and von Mises stress of each output and the sums of the
+`*NODE PRINT, TOTALS=ONLY` sets, and with `--render` draws the picture with ParaView;
+`--field` chooses the field drawn, `--view` the direction (`--view=-z`: from above),
+`--scale` the magnification of the displacements, `--levels` the bands of colours. Every
+element of the results file (the linear and quadratic solids, triangles, quadrilaterals
+and beams) becomes its cell of VTK, with every field of every increment and mode.
+
+`examples/gmsh_calculix_paraview.py` runs the whole chain on two classical cases: a
+square steel plate 100 mm wide with a central hole of 10 mm pulled by 10 MPa (the stress
+concentration factor at the edge of the hole, 3.10; 3.04 in a strip three times as long,
+against Howland's 3.03 for an infinite strip) and a cantilever beam loaded at its free
+end (its deflection between Euler-Bernoulli's and Timoshenko's, its bending stress within
+0.2 % of $Mc/I$); without CalculiX, morphoGen alone solves them and writes its own fields
+with the same script. CalculiX is packaged by conda-forge for Linux, macOS and Windows
+(`conda install -c conda-forge calculix`), as ParaView is (`paraview`); on a server
+without a display, `run_paraview` draws through `xvfb-run` when it is installed.
+
 ## Filling the part
 
 ```python
@@ -216,11 +276,15 @@ outputs:
   directory: out/bracket
   fields: [vtu, xdmf]
   solvers: [abaqus, calculix, code_aster]
+  run: [calculix]                  # solved by CalculiX too (ccx), its results for ParaView
 ```
 
 The run writes `structure.json` (the part, the mesh, the materials, the conditions with
 their reactions and resultants, the extremes, the compliance, the local stresses, the
-files), the fields, the inputs of the solvers and the filled part. The template
+files), the fields, the inputs of the solvers and the filled part; with `run: [calculix]`,
+the analysis solved by CalculiX in `calculix/` (its deck, results, files of ParaView and
+script), its extremes and reactions under `calculix` in `structure.json` beside
+morphoGen's (the run is refused at once when `ccx` is not found). The template
 `structure_gyroid_beam` builds its part from a box with a hole (`part.step` in its
 output directory), so that it runs as it is.
 
@@ -237,7 +301,14 @@ orthotropic bar turned by 30 degrees at the modulus of its turned axes to 1e-9; 
 resultants of pressures on curved faces and of gravity; the local stresses of a gyroid
 cell superposed from its unit solutions against the cell solved under the same strain;
 the inputs of Abaqus read back by meshio and the mesh of Code_Aster by morphoGen; a cube
-filled with a gyroid at its target fraction within 0.015.
+filled with a gyroid at its target fraction within 0.015. The chain through CalculiX
+(`tests/test_calculix.py`, `tests/test_calculix_structures.py`; §208) reads results files
+written by CalculiX 2.24 for its three quadratic solids, every increment and mode, into
+cells of VTK of positive Jacobians; extrapolates a pure bending of 10-node tetrahedra to
+the nodes exactly; checks that every number of the deck holds 20 characters; finds the
+stress concentration factor of a plate with a hole; and, where `ccx` and ParaView are
+found, solves a cantilever by both programs (displacements and stresses at the nodes
+within 1e-4 of each other, the reaction of the clamp the load) and draws it.
 
 **Limits.** Linear elasticity and statics: no contact between solids, no buckling, no
 plasticity of the part (the local stresses tell where the architecture would yield). The

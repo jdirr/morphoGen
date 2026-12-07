@@ -26,7 +26,7 @@ the steps of a study:
 | | [`morphogen.optimization`](api/morphogen.optimization.rst) | topology optimization of periodic cells by inverse homogenization, and the inverse design of active structures |
 | | [`morphogen.iga`](api/morphogen.iga.rst) | isogeometric analysis of NURBS geometries and their shape optimization |
 | Describe | [`morphogen.mesh`](api/morphogen.mesh.rst) | conforming, exact and voxel meshes |
-| | [`morphogen.io`](api/morphogen.io.rst) | images, meshes, geometries and the inputs of other codes (Abaqus, AMITEX_FFTP, Code_Aster, OpenFOAM...), read and written |
+| | [`morphogen.io`](api/morphogen.io.rst) | images, meshes, geometries and the inputs of other codes (Abaqus, AMITEX_FFTP, CalculiX, Code_Aster, OpenFOAM...), read and written, and runs of CalculiX drawn by ParaView |
 | | [`morphogen.interop`](api/morphogen.interop.rst) | other libraries and programs: the arrays of JAX, PyTorch and CuPy, Microgen (3MAH), Blender, the tools of alloy design, VIMSEO (the credibility of the simulations) |
 | | [`morphogen.viz`](api/morphogen.viz.rst) | sections, figures, 3D views and videos |
 | Measure | [`morphogen.morphology`](api/morphogen.morphology.rst) | mathematical morphology on the implicit geometry: the probes of the realizations, the exact Minkowski functionals of unions of spheres and of their sections, the segmentation of images, the model of an image |
@@ -34,6 +34,7 @@ the steps of a study:
 | | [`morphogen.theory`](api/morphogen.theory.rst) | the closed forms of stochastic geometry used by the models |
 | | [`morphogen.texture`](api/morphogen.texture.rst) | crystallographic textures and orientation maps |
 | Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
+| | [`morphogen.behaviours`](api/morphogen.behaviours.rst) | behaviours assembled from elementary bricks (elasticities, criteria, flows, hardenings, Kelvin units, dashpots) and rheological formulas, their Prony series, the tests of a material point, the identification of the parameters and of the bricks on data |
 | | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |
 | | [`morphogen.fracture`](api/morphogen.fracture.rst) | cohesive zones, cracks and their growth, the phase field |
 | | [`morphogen.contact`](api/morphogen.contact.rst) | contact, self-contact and friction of the surfaces of a mesh |
@@ -53,6 +54,7 @@ the steps of a study:
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |
 | | [`morphogen.distributions`](api/morphogen.distributions.rst), [`morphogen.orientations`](api/morphogen.orientations.rst), [`morphogen.seeding`](api/morphogen.seeding.rst) | laws of sizes and of orientations, reproducible random numbers |
 | | [`morphogen.settings`](api/morphogen.settings.rst), [`morphogen.stopping`](api/morphogen.stopping.rst) | threads, and the stop of long computations |
+| | [`morphogen.architecture`](api/morphogen.architecture.rst) | the map of the program: its layers of packages, the themes of their modules, the stages of a study and their commands |
 
 ## Modules
 

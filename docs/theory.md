@@ -17,9 +17,9 @@ them by these numbers (§75); by theme:
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
 | Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
-| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction |
+| Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
-| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures |
+| Behaviours along loading paths | [§31](#31-nonlinear-behaviours-along-loading-paths-the-periodic-element) Nonlinear behaviours along loading paths: the periodic element, [§32](#32-crystal-plasticity-homogenizationcrystal) Crystal plasticity, [§33](#33-finite-strains-homogenizationfinite) Finite strains, [§34](#34-loading-paths-on-voxel-images-the-nonlinear-fft-solver-homogenizationfft_nonlinear) Loading paths on voxel images: the nonlinear FFT solver, [§36](#36-mfront-behaviours-homogenizationmfront) MFront behaviours, [§37](#37-mfront-sources-of-morphogens-behaviours-iomfront) MFront sources of morphoGen's behaviours, [§43](#43-the-nonuniform-transformation-field-analysis-homogenizationntfa) The nonuniform transformation field analysis, [§49](#49-porous-plasticity-gurson-tvergaard-needleman-rousselier-compaction-homogenizationporous) Porous plasticity: Gurson-Tvergaard-Needleman, Rousselier, compaction, [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§53](#53-identification-of-a-behaviour-homogenizationidentification) Identification of a behaviour, [§54](#54-hills-anisotropic-plasticity-homogenizationbehaviours) Hill's anisotropic plasticity, [§57](#57-behaviours-learned-from-data-learning) Behaviours learned from data, [§61](#61-viscoelasticity-hyperelasticity-and-damage-homogenizationlaws) Viscoelasticity, hyperelasticity and damage, [§83](#83-damage-coupled-to-plasticity-of-concrete-and-the-unilateral-effect-homogenizationlaws) Damage: coupled to plasticity, of concrete, and the unilateral effect, [§86](#86-twinning-of-crystals-and-hexagonal-lattices-homogenizationcrystal) Twinning of crystals, and hexagonal lattices, [§89](#89-cracks-that-close-twins-that-shear-back-and-turn-the-lattice-homogenizationcrystal) Cracks that close, twins that shear back and turn the lattice, [§204](#204-flow-stresses-of-metals-at-high-rates-and-temperatures-homogenizationflow_stress) Flow stresses of metals at high rates and temperatures, [§206](#206-behaviours-assembled-from-elementary-bricks-and-their-identification-behaviours) Behaviours assembled from elementary bricks, and their identification |
 | Generalized continua | [§50](#50-micromorphic-continua-the-microfoam-model-and-micromorphic-damage-micromorphic) Micromorphic continua: the microfoam model and micromorphic damage, [§171](#171-generalized-continua-kinematics-and-elastic-laws-continuatheories-continuaelasticity) Generalized continua: kinematics and elastic laws, [§172](#172-mixed-elements-of-generalized-continua-and-their-closed-forms-continuaspace-continuaproblem-continuaanalytical) Mixed elements of generalized continua and their closed forms, [§173](#173-homogenization-towards-and-from-generalized-continua-continuahomogenization) Homogenization towards and from generalized continua, [§174](#174-generalized-continuum-crystal-plasticity-and-the-laminate-in-single-slip-continuaplasticity-continualaminate) Generalized continuum crystal plasticity and the laminate in single slip, [§175](#175-bounds-and-estimates-of-generalized-continua-continuaestimates) Bounds and estimates of generalized continua, [§189](#189-thermoelasticity-of-generalized-continua-continuathermal) Thermoelasticity of generalized continua, [§190](#190-flexoelectricity-of-second-gradient-media-continuaelectric) Flexoelectricity of second gradient media, [§191](#191-higher-order-homogenization-of-scalar-transport-continuatransport) Higher-order homogenization of scalar transport |
 | Fracture, contact and fatigue | [§46](#46-cohesive-zone-elements-fracturecohesive) Cohesive zone elements, [§47](#47-cracks-conforming-meshes-and-xfem-fracturelefm) Cracks: conforming meshes and XFEM, [§48](#48-mixed-mode-cracks-in-3d-in-small-and-finite-strains-fracturemixed) Mixed-mode cracks in 3D, in small and finite strains, [§51](#51-cracks-in-inelastic-solids-in-small-and-finite-strains-fracturebulk) Cracks in inelastic solids, in small and finite strains, [§64](#64-phase-field-of-brittle-fracture-fracturephasefield) Phase field of brittle fracture, [§73](#73-cracks-of-any-surface-and-front-fracturesurface) Cracks of any surface and front, [§81](#81-friction-of-interfaces-and-of-the-lips-of-cracks-fracturecohesive-fracturemixed) Friction of interfaces and of the lips of cracks, [§82](#82-contact-of-surfaces-self-contact-and-friction-contact) Contact of surfaces, self-contact and friction, [§84](#84-interfaces-that-debond-in-periodic-cells-fractureperiodic) Interfaces that debond in periodic cells, [§85](#85-multiaxial-high-cycle-fatigue-of-the-points-of-a-cell-homogenizationfatigue) Multiaxial high-cycle fatigue of the points of a cell, [§87](#87-cleavage-of-crystals-cracks-through-the-grains-and-between-them-homogenizationcrystal-fractureperiodic) Cleavage of crystals; cracks through the grains and between them, [§88](#88-cleavage-by-the-local-approach-the-weibull-stress-of-beremin-homogenizationberemin) Cleavage by the local approach: the Weibull stress of Beremin, [§90](#90-cleavage-that-the-slip-nucleates-homogenizationcrystal) Cleavage that the slip nucleates, [§91](#91-cleavage-planes-regularized-by-their-microdamage-homogenizationcrystal) Cleavage planes regularized by their microdamage, [§149](#149-beams-of-deformable-sections-the-first-order-kinematics-of-durville-beamselements) Beams of deformable sections: the first-order kinematics of Durville, [§150](#150-contact-and-friction-between-beams-intermediate-geometries-beamscontact) Contact and friction between beams: intermediate geometries, [§152](#152-fracture-of-periodic-cells-of-the-plane-the-phase-field-cohesive-zone-model-and-the-derivatives-of-its-path-fracturepfczm-fracturedisorder) Fracture of periodic cells of the plane: the phase-field cohesive zone model and the derivatives of its path |
 | Stability of periodic architectures | [§45](#45-post-bifurcated-patterns-by-group-theory-symmetry-homogenizationframes) Post-bifurcated patterns by group theory, [§128](#128-periodic-plates-their-local-buckling-homogenizationplate_buckling) Periodic plates: their local buckling, [§130](#130-periodic-plates-their-thermal-and-hygral-buckling-homogenizationplate_buckling) Periodic plates: their thermal and hygral buckling, [§132](#132-panels-of-homogenized-plates-homogenizationpanels) Panels of homogenized plates |
@@ -2301,7 +2301,9 @@ Delaunay triangulation and Lawson flips, lifted onto the facet — and its trans
 the same triangles, reversed: every node of the boundary has its translates, the
 periodic conditions link nodes to nodes, and no cell is cut into slivers by a face of
 the box. A facet warped by the regularization whose triangulation would be seen from
-behind from the centroid of its cell is meshed as a fan from its centre instead.
+behind from the centroid of its cell is meshed as a fan from its centre instead. The
+germs may also be repeated by another lattice than that of the box, oblique: the whole
+cells are then those of §207.
 
 The faces of the elements on the boundary of the union are recorded (`TetMesh.outer`),
 through subsets and exports; the boundary faces, the periodic links (node, image,
@@ -2337,7 +2339,9 @@ unchanged, and gives the same solutions as the extra degrees of freedom. A uniax
 stress $\Sigma_{11}$ gives back $E_1 = 1/S_{11}$ and the Poisson ratios of the compliance;
 a heating at zero macroscopic stress gives the thermal expansion tensor. Nonlinear
 behaviours need the extra degrees of freedom themselves: they are unknowns of the Newton
-iterations of the loading paths (§31).
+iterations of the loading paths (§31). The element of a mesh of any shape of one cell, with
+the macroscopic components among its own degrees of freedom, couplings and hypotheses of
+the plane, is that of §207.
 
 ## 26. Thermo-elasticity
 
@@ -14542,7 +14546,7 @@ unknowns of their own, dual to their stresses: $E_{33}$ (and $E_{13}$, $E_{23}$ 
 loaded by the area times $\Sigma_{33}$ ($\Sigma_{13}$, $\Sigma_{23}$), $G_3$ by $-A\,Q_3$. The
 elements are integrated exactly on straight triangles (one point, or three of degree 2 for the
 six-node elements), and the problems take the macroscopic loadings of the solvers in space —
-mixed components condensed (§17), changes of temperature, named loadings — and give their
+mixed components condensed (§25), changes of temperature, named loadings — and give their
 averages, energies, statistics of the phases and fields.
 
 **The layer in space.** `TriMesh.extruded` cuts the prism over each triangle into three
@@ -23256,6 +23260,506 @@ layers and the fibres of a stack and frame what an explicit simulation of it com
 (`dynamics.explicit_test` with OpenRadioss, its metals by the laws of §204); they replace
 neither that simulation nor tests.
 
+## 206. Behaviours assembled from elementary bricks, and their identification (`behaviours`)
+
+The constitutive laws of metals, polymers and composites are put together from a few
+kinds of pieces (Lemaitre & Chaboche 1990; Besson et al. 2010): an elasticity, inelastic
+mechanisms that each flow when their criterion reaches their size, hardening terms that
+change that size (isotropic) or move its centre (kinematic), flow rules, and the springs
+and dashpots of linear viscoelasticity. `morphogen.behaviours` assembles such bricks
+freely, integrates every assembly by the same compiled kernels, and identifies the
+parameters, and the bricks themselves, on tests.
+
+**The assembly.** A behaviour is a sum of branches side by side, which all see the total
+strain $\varepsilon$ and whose stresses add. A branch is a *chain*, an elasticity in series
+with mechanisms $I$ and Kelvin units $k$,
+
+$$\varepsilon = \varepsilon_e + \sum_I \varepsilon_p^I + \sum_k \varepsilon_v^k +
+\alpha\,\Delta T\, \mathbf{1}, \qquad \sigma = \mathbb{C} : \varepsilon_e,$$
+
+or a *dashpot*, $\sigma = \boldsymbol{\eta} : \dot\varepsilon$, deviatoric by default (a
+shear viscosity $\eta/3$ and no bulk one, so that $\sigma_{11} = \eta\,\dot\varepsilon_{11}$
+in an incompressible uniaxial flow) or isotropic of Poisson's ratio $\nu$ (shear and bulk
+viscosities $\eta/2(1+\nu)$ and $\eta/3(1-2\nu)$). The elasticity is isotropic (by Young's
+modulus and Poisson's ratio, or by the shear and bulk moduli $G$ and $K$, either of which
+may be zero: a spring of the deviator, or of the volume, alone), cubic or any $6 \times 6$
+stiffness.
+
+**A mechanism.** Its criterion is a function of $\sigma - X_I$, $X_I = \sum_j X_{Ij}$ the
+sum of its backstresses: von Mises' $J(\sigma - X) = \sqrt{\tfrac32\, s : s}$ ($s$ the
+deviator of $\sigma - X$), Hill's $\sqrt{\tfrac32\, s : M : s}$ ($M$ diagonal, the
+coefficients $h_{11} \dots h_{31}$) or that of Drucker & Prager (1952),
+$J(\sigma - X) + \alpha\, \mathrm{tr}\,\sigma$. Its overstress is
+
+$$f_I = J(\sigma - X_I) - R_{0I} - R_I(p_I),$$
+
+$p_I$ its cumulated inelastic strain and $R_I = \sum_j R_{Ij}(p_I)$ its isotropic
+hardening: linear $Hp$, saturating $Q(1 - e^{-bp})$ (Voce 1948; softening for $Q < 0$),
+Swift's $K((e_0 + p)^n - e_0^n)$, or a table of points joined by straight lines and
+constant after the last one (the hardening measured, not extrapolated). The
+inelastic strain follows the normal to the criterion, $\dot\varepsilon_p^I = \dot p_I\,
+n_I$, $n_I = \partial f_I/\partial\sigma$ (for Drucker and Prager, the normal of the
+dilatancy given, by default that of the criterion), and the rate $\dot p_I$ is given by
+the flow: rate-independent plasticity keeps $f_I = 0$ while the mechanism flows (the
+consistency condition), the viscous flows give $\dot p_I = \phi(\langle f_I\rangle)$:
+Norton's $(f/K)^n$, Garofalo's (1963) $\dot\varepsilon_0 \sinh((f/K)^q)^n$, two Norton
+flows side by side, Lemaitre and Chaboche's $(f/K)^n \exp(\alpha (f/K)^{n+1})$, the same
+with a drag stress that hardens, $K(p) = K_0 + Q(1 - e^{-bp})$ (Lemaitre & Chaboche
+1990; solved for $f$ by Newton's method), and a creep that hardens with the strain, $(f/K)^n (p
++ v_0)^m$. A backstress evolves by
+
+$$\dot X = \tfrac23 C\, \dot\varepsilon_p - D\, \Gamma(X)\, \dot p - C\,\Big(\frac{J(X)}{M}
+\Big)^m \frac{X}{J(X)},$$
+
+with $\Gamma(X) = 0$ for Prager (1956), $X$ for Armstrong & Frederick (1966), whose
+backstress saturates at $C/D$ in a monotonic tension, $\varphi(p) X$, $\varphi =
+\varphi_\infty + (1 - \varphi_\infty)e^{-\omega p}$, for a dynamic recovery that changes
+with the cumulated strain (the cyclic hardening or softening of the backstress, Chaboche
+1989), $(J(X)D/C)^{m} X$ for the dynamic recovery after Ohno &
+Wang (1993), which grows with the size of the backstress and lowers the ratcheting, and
+$\eta X + (1 - \eta)\tfrac23 (X : n)\, n$ for Burlet & Cailletaud (1986), a recovery along
+the normal; the last term, when $M > 0$, is the static recovery of Chaboche (1989)
+written on the backstrain $\alpha = \tfrac32 X / C$, which recovers at the rate $\tfrac32
+\langle J(X)/M\rangle^m X / J(X)$ (his $\beta J(X)^{m-1} X$ with $\beta = C/M^m$: $M$ is a
+stress whatever $C$).
+
+**A Kelvin unit.** A spring of modulus $E$ and a dashpot of viscosity $\eta$ side by side,
+in series in a chain: $\eta\, \dot\varepsilon_v = S\sigma - E\,\varepsilon_v$, $S$ the
+compliance of a unit modulus and of a Poisson's ratio $\nu_k$ (0.5 by default: a
+deviatoric delayed strain, $\eta\,\dot\varepsilon_{v,11} = \sigma_{11} - E\varepsilon_{v,11}$
+in a uniaxial stress). With $E = 0$ it is a dashpot in series, the linear flow of Maxwell's
+model.
+
+**Prony series.** A linear viscoelastic behaviour of chains of isotropic elasticities and
+Kelvin units side by side has the relaxation functions $G(t) = G_\infty + \sum_i G_i
+e^{-t/\tau_i}$ in shear and $K(t) = K_\infty + \sum_j K_j e^{-t/\tau_j}$ in bulk, computed
+exactly (`rheology.prony`; Park & Schapery 1999 for such interconversions). In the
+variable $p$ of Laplace, a chain of modulus $M_e$ (its shear or bulk modulus) in series
+with units $(M_k, \eta_k)$ (a Kelvin unit of Poisson's ratio $\nu$: in shear $E/2(1+\nu)$
+and $\eta/2(1+\nu)$, in bulk $E/3(1-2\nu)$ and $\eta/3(1-2\nu)$, rigid for $\nu = 1/2$) has
+the compliance $C(p) = 1/M_e + \sum_k 1/(M_k + \eta_k p)$, which falls from $+\infty$ to
+$-\infty$ between two consecutive poles $-M_k/\eta_k$ (units of the same time merged): one
+zero $p_i$ lies below the first pole and one between each two, found by Brent's method. The
+modulus $1/C$ has the poles $p_i$: $\tau_i = -1/p_i$, $M_i = -\tau_i / C'(p_i)$, and $M_\infty
+= 1/C(0)$ (zero with a dashpot in series). The chains side by side add their terms. The
+series is the generalized Maxwell model of bricks: a branch of $(G_\infty, K_\infty)$, and
+per term a spring of the deviator alone (or of the volume) in series with a Kelvin unit of
+zero modulus, of viscosity $3G_i\tau_i$ and Poisson's ratio 1/2 (or $3K_j\tau_j$ and 0): its
+relaxation time is $\tau_i$.
+
+**Integration.** The step of a chain is integrated by the implicit Euler method on the
+increments $y = (\Delta\varepsilon_e, \Delta p_I, \Delta X_{Ij}, \Delta\varepsilon_v^k)$
+(Besson et al. 2010, chapter 6): the residuals are the split of the increment of strain,
+the condition $f_I - \phi^{-1}(\Delta p_I/\Delta t) = 0$ of each active mechanism
+($\phi^{-1} = 0$ when rate-independent; $\Delta p_I = 0$ for the others), and the implicit
+evolutions of the backstresses and of the Kelvin strains. Newton's method solves them with
+the exact Jacobian of the residuals computed by the complex step, $\partial R/\partial y_j
+= \mathrm{Im}\, R(y + \mathrm{i} h e_j)/h$ (Squire & Trapp 1998; Tanaka et al. 2014 for
+constitutive updates), so that each brick only writes its equations, for complex numbers.
+The active mechanisms are those that the elastic trial exceeds, corrected until each
+active one has a positive increment and no inactive one is exceeded (the active set of
+multisurface plasticity; Simo & Hughes 1998). The consistent tangent is $\mathrm d\sigma/
+\mathrm d\varepsilon = \mathbb C\,(\mathbf J^{-1})_{ee}$, from the same Jacobian; the
+dashpots add $\boldsymbol\eta/\Delta t$. The residuals are written relative to the largest
+diagonal stiffness of the chain. In finite strains the solvers give the bricks the
+logarithmic strains of Hencky's points.
+
+**Rheological formulas.** A formula of springs `spring(E)`, dashpots `dashpot(eta)`,
+sliders `slider(sy)` and Norton elements `norton(K, n)`, in series (`-`) and side by side
+(`|`), is read as bricks: the springs in series of a branch are its elasticity (their
+compliances add), a group side by side in series is a Kelvin unit (springs and dashpots),
+a mechanism (a slider, with Prager backstresses for the springs beside it and a Norton
+flow of exponent 1 for the dashpots — Bingham's — or of the Norton element), or a spring;
+a dashpot or a Norton element alone in series is a Kelvin unit of zero modulus or a
+mechanism of zero yield stress; the groups at the top are the branches. Every element takes
+the Poisson's ratio of the formula. In one dimension the bricks are then exactly the
+network: a formula is written back from a behaviour when the network of its bricks
+rebuilds it (`exact_formula`; Voce's and Armstrong and Frederick's terms have no element).
+
+**Tests of a material point.** A test drives one component of the strain or of the
+stress in time, the others free of stress, the change of temperature given; the free
+components are found by Newton's method with the consistent tangent. Monotonic tests are
+sampled more closely at their start, creep and relaxation tests at times spread
+logarithmically, and each interval is cut into substeps (about two hundred steps a test
+by default).
+
+**Calibration.** The parameters $\theta$ minimize the weighted mean square of the gaps
+relative to the largest measure of each test,
+
+$$\Phi(\theta) = \sum_t \frac{w_t}{W\, N_t} \sum_{i \in t} \Big(\frac{y_i(\theta) -
+m_i}{\max_{i \in t} |m_i|}\Big)^2, \qquad W = \sum_t w_t,$$
+
+$N_t$ the number of points measured in the test $t$, so that a test counts by its weight
+$w_t$ whatever its number of points; $e = \sqrt{\Phi}$ is the relative error reported. The
+trust-region method of `scipy.optimize.least_squares` works on the decimal logarithms of
+the positive parameters (within `span` decades of their starting values, or within
+`bounds`); its Jacobian by finite differences evaluates the perturbed sets of parameters
+together, in parallel, by the kernels. At the solution, the covariance of the linearized
+model is $s^2 (\mathbf J^T \mathbf J)^{-1}$, $s^2$ the sum of the squares of the
+residuals over $n - k$ degrees of freedom ($n$ points, $k$ parameters), brought back from
+the logarithmic coordinates ($\mathrm d\theta = \theta \ln 10\, \mathrm dx$): the standard
+errors are the roots of its diagonal, the correlations its normalized entries. A
+relative standard error above one half, or a correlation beyond $\pm 0.95$, flags what the
+tests do not tell. Two other optimizers are there: the simplex of
+Nelder & Mead (1965), without derivatives, for responses that are not smooth, and the
+differential evolution of Storn & Price (1997), a global search over the box of the
+bounds that escapes the local minima (its populations evaluated together by the kernels),
+whose best is then polished by the trust region.
+
+**Search of the bricks.** Forward selection, as for the regressions of statistics: from an
+elasticity of the modulus of the first points, each round adds to the assemblies kept each
+brick of the moves (a yield stress, a linear or Voce hardening, a Prager or
+Armstrong–Frederick backstress, a Norton flow, a creep mechanism, a dashpot in series, a
+Kelvin unit), with starting values read on the tests (the yield stress at 0.2 % of
+inelastic strain, the largest stress and inelastic strain, the rate and the duration),
+calibrates each candidate and ranks it by Schwarz's (1978) criterion
+
+$$\mathrm{BIC} = n \ln e^2 + (k + 1) \ln n$$
+
+(the variance of the residuals counted as a parameter), or Akaike's (1974) $n \ln e^2 +
+2(k+1)$ corrected for small samples (Hurvich & Tsai 1989). A candidate is kept if it lowers
+the criterion of the assembly it grew from and its error by a share `min_gain`; the `beam`
+best go on (a beam search: a brick that explains much alone does not hide a better pair),
+and the search stops when no candidate lowers the best criterion found. The viscous moves
+are tried only on tests that tell a time (a creep, a relaxation, a hold, or rates at least
+twice apart), without which a viscosity cannot be told from a hardening; the dashpots and
+Kelvin units added take the Poisson's ratio of the elasticity, as in the formulas. Each
+assembly has a signature that does not depend on the order of its bricks, so that the same
+assembly reached by two paths is calibrated once a round.
+
+**Checked** (`tests/test_behaviours.py`). Chaboche's model (a Norton flow, linear and
+Voce isotropic terms, an Armstrong–Frederick backstress) as bricks and as the native
+plasticity of the solvers, along cycles with a lateral stress held at zero: stresses within
+$10^{-7}$ of their largest value and plastic strains within $10^{-9}$, in small and in
+finite strains; Hill's criterion of distinct coefficients along a multiaxial path, within
+$10^{-7}$. The consistent tangent against finite differences of the stresses, within
+$10^{-5}$ (non-symmetric, by the dynamic recovery). The Ohno–Wang backstress of $m = 0$ and
+the Burlet–Cailletaud one of $\eta = 1$ against Armstrong and Frederick's, within
+$10^{-8}$; the saturation $R_0 + C/D$ of the latter, within $10^{-6}$; Prager's straight
+hardening, and the yield stresses of Drucker and Prager in tension and in compression,
+within $10^{-8}$; the static recovery of a backstress in a hold, against the implicit Euler
+recurrence of the backstrain's form within $10^{-8}$ and down to zero stress (the stress solved
+for, its tolerance floored by the stiffness so that an unloading to zero converges, a
+limit load still refused); the evolving dynamic recovery at $p = 0$ and beyond;
+a table constant after its last point; the steady creep rate of each flow, within
+$10^{-6}$; a free thermal expansion without stress. The relaxation of
+Maxwell's network and the creep of Burgers' equal the implicit Euler recurrences of their
+formulas within $10^{-9}$; the Kelvin–Voigt solid gives $\sigma = E\varepsilon + \eta
+\dot\varepsilon$ and Iwan's network of two sliders its piecewise linear curve, within
+$10^{-8}$ and $10^{-10}$. The Prony series of four networks (Maxwell's, Burgers', a
+standard solid, two Kelvin units): their instantaneous moduli exact, and the generalized
+Maxwell models respond as the networks in creep and in relaxation within $10^{-8}$ (about
+$10^{-10}$ as run). The calibration finds the parameters of a Voce law from its own
+curve within $10^{-4}$, and those of a viscoplastic law (seven parameters) on two rates
+and cycles with a scatter of 0.2 %, the simplex and the differential evolution those of a
+Norton flow from far away within $10^{-4}$; the search finds the assembly of a Voce law
+from a tension with a scatter. The tutorials of [a steel](tutorial_steel.md) and of [a
+resin](tutorial_resin.md) find the bricks of behaviours kept aside, from tests with a
+scatter of 1 % (Voce and Armstrong–Frederick; Burgers' network); their tests check the
+parameters found within 5 % for the steel (1 % at the sizes of the page), within 3 % for
+the springs and the Kelvin unit of the resin and 30 % for its dashpot (14 % on the page),
+whose flow over the tests is a tenth of their strain.
+
+## 207. The periodic element of a cell of any shape, its couplings and its meshes (`homogenization.periodic_element`, `mesh.periodic`)
+
+The periodic element of §25 and §31 adds the macroscopic strain to the unknowns of a box
+meshed with matching opposite faces. `PeriodicElement` gives it to a mesh of any shape of
+one cell of a lattice: a box, the parallelogram or the Voronoi cells of an oblique
+lattice of the plane, the union of the whole grains of a periodic polycrystal (a
+*raspberry*, §24, whose boundary follows the grain boundaries). The macroscopic gradient,
+or its dual, is among the degrees of freedom of the element, in space and in the plane,
+for elasticity, the transport of a potential and the strong couplings of §60.
+
+**The lattice and the links of the nodes** (`mesh.periodic`). The periods are the rows
+$a_k$ of a matrix $A$ (two vectors in the plane, three in space), and the measure of the
+cell is $V = |\det A|$, its pores included. A mesh of a cell is periodic when the nodes
+of its boundary come in classes of translates: with a node at $x$, its images $x + nA$
+on the boundary ($n$ a row of integers) are nodes too. `periodic_links` finds the classes
+from the periods alone. The coordinates $\xi = x A^{-1}$ of the nodes of the boundary in
+the basis of the periods, wrapped onto the torus ($\xi - \lfloor \xi \rfloor$, scaled by
+the lengths of the periods), are matched within $10^{-7}$ times the longest period by a
+k-d tree with periodic boundaries. The pairs found are joined into classes (the
+connected components of their graph), each tied to its node of lowest index, its
+*master*, by the integers $n = \operatorname{round}(\xi_s - \xi_m)$ of each other node, a
+*slave*. The nodes of an edge of a box form one class of four, its corners one class of
+eight: no equation is written twice, nor in a cycle. The classes do not depend on the
+basis of the lattice: $A$ and $UA$ ($U$ integer and unimodular) give the same ones, with
+other integers. Refused: two distinct nodes at the same place (the faces of a crack: the
+nodes of the outer boundary are then the candidates), a slave farther than ten times the
+tolerance from the image of its master, and a mesh whose elements cover more than $V$
+(periods that are not those of the mesh).
+
+**The element.** With $u = E\,x + w$, $w$ periodic, the strain of an element is
+$Z = E + B\,w$ ($B$ the gradients of its shape functions): besides the fluctuations of its
+nodes, each element has the components of $E$ for degrees of freedom of its own, shared
+by all the elements of the mesh. In the displacements of the nodes, each link is the
+multi-point constraint
+
+$$u(x_s) - u(x_m) = E\,(x_s - x_m),\qquad x_s - x_m = \textstyle\sum_k n_k\,a_k,$$
+
+so that the unknowns are the fluctuations of the masters, which the slaves take, and the
+macroscopic components. Whatever the shape of the cell, the mean of $Z$ over it is $E$:
+the integrals of $w \otimes \nu$ over its boundary cancel on the translated faces, of
+opposite normals. The energy $\tfrac12\int_\Omega Z \cdot L Z - \int_\Omega Z \cdot
+\lambda\,\Delta T$ of the law $S = L Z - \lambda\,\Delta T$ of the elements ($\lambda = C
+\alpha$ the thermal stress) is stationary for the bordered system
+
+$$\begin{pmatrix} K_{ww} & K_{wE} \\ K_{Ew} & K_{EE} \end{pmatrix}
+\begin{pmatrix} w \\ E \end{pmatrix} =
+\begin{pmatrix} f_w\,\Delta T \\ V\,\bar S + f_E\,\Delta T \end{pmatrix},$$
+
+$$K_{ww} = \int_\Omega B^T L B,\quad K_{wE} = K_{Ew}^T = \int_\Omega B^T L,\quad
+K_{EE} = \int_\Omega L,\quad f_w = \int_\Omega B^T \lambda,\quad f_E = \int_\Omega \lambda,$$
+
+whose second row says that the mean flux $\bar S = \frac1V \int_\Omega S$ (zero in the
+pores) is the dual of $E$: its reactions are $V \bar S$. Each component of $E$ is
+prescribed (a strain: its row is removed, its column goes to the right-hand side) or free,
+its dual prescribed (a stress; zero when the loading does not name it): a uniaxial
+stress, a plane strain with free stresses, a heating free of stress. The fluctuation is
+defined up to a constant: one node of each piece of the mesh connected by its elements
+and its links is held. A piece that touches no other cell (no link: an inclusion in a
+pore) carries nothing and is left out with a warning; a node of a field that no element
+carries (the displacement of a dielectric pore) is held too.
+
+**Condensation.** $K_{ww}$ does not depend on the loading: it is factorized once (or, for
+large meshes, preconditioned by the algebraic multigrid of §11, on two levels for the
+10-node tetrahedra: the masters of their corners, interpolated linearly into the masters
+of their mid-edge nodes), and the fluctuations of the unit
+gradients and of the change of temperature, $X = K_{ww}^{-1} K_{wE}$ and $X_T =
+K_{ww}^{-1} f_w$, reduce the system exactly to the effective law of the macroscopic
+degrees of freedom (the static condensation of the element on its own degrees of
+freedom):
+
+$$\bar S = L^* E - \lambda^* \Delta T,\qquad L^* = \frac{K_{EE} - K_{Ew} X}{V},\qquad
+\lambda^* = \frac{f_E - K_{Ew} X_T}{V},$$
+
+with the thermal expansion $A^* = L^{*-1} \lambda^*$ (§26). Every loading is then a small
+dense system on the free components $U$, the others $P$ prescribed:
+
+$$E_U = (L^*_{UU})^{-1}\left(\bar S_U + \lambda^*_U\,\Delta T - L^*_{UP}\,E_P\right),
+\qquad w = X_T\,\Delta T - X E.$$
+
+The bordered system itself (`bordered_system`; `solve(..., bordered=True)`: its rows and
+columns scaled by the square roots of their diagonals, then solved by sparse LU) gives the
+same solutions to the round-off.
+
+**In the plane** (`TriMesh`, the fields independent of $x_3$). Plane strain has the
+in-plane displacements for unknowns and $E_{11}, E_{22}, E_{12}$ for macroscopic degrees
+of freedom, the strains across the plane zero. Plane stress has the same unknowns and
+$\sigma_{33} = \sigma_{23} = \sigma_{31} = 0$ at each point: the law of each point is
+condensed on the in-plane components $a$, $L_{aa} - L_{ac} L_{cc}^{-1} L_{ca}$ and
+$\lambda_a - L_{ac} L_{cc}^{-1} \lambda_c$ ($c$: the components across the plane,
+recovered after the solve), and the normal flux of a potential vanishes likewise.
+Generalized plane strain has the three displacements for unknowns, the anti-plane one
+giving the shears 23 and 31, and the six components of $E$ (the three of a gradient) for
+macroscopic degrees of freedom: a cell of columnar grains as a slice of the solid, its
+$E_{33}$ free or prescribed.
+
+**Couplings.** The fields of a coupling of §60 are solved together, their generalized
+gradient $Z$ (the strain and the gradients of the potentials) and flux $S = L Z$ stacked,
+each with its macroscopic components: piezoelectric ($E$ and the gradient $G$ of the
+electric potential; $S$ and $D$), piezomagnetic ($E$ and $G$ of the magnetic potential;
+$S$ and $B$), magnetoelectroelastic ($E$, $G$ and $H$ of the magnetic potential; $S$, $D$
+and $B$), magnetoelectric ($G$, $H$; $D$, $B$) and thermoelectric ($G$ of the electric
+potential, $H$ of the temperature; the current $J$ and the heat flux $Q$). The physical
+fluxes are those of $S$ but for their signs: $-1$ for the potentials of the
+magnetoelectric and thermoelectric laws, and $-T_0$ for the heat flux (§60); a transport
+alone has $Q = -K G$. The coupled matrices are indefinite (saddle points of the electric
+enthalpy) and are factorized. A loading names any of these components,
+`"E11=0.01 S22=0 G3=-1e5 dT=10"`, the others free of flux.
+
+**Loading paths** (`PeriodicElement.path`). The elastic problems follow a loading path
+with the behaviours of the phases integrated at the Gauss points by the kernels of the
+nonlinear solver of §31 (plasticity, viscoelasticity, damage, crystals, the bricks of
+§206, MFront and learned behaviours). Newton's method solves the same bordered system with
+the consistent tangents of the points, for the fluctuations and the free macroscopic
+components, which are eliminated as in §31 (one solve per free component). Each tangent
+is factorized; with the multigrid preconditioner (kept across the tangents of a step) the
+iterations are inexact Newton ones, as in §31: the correction to the relative residual of
+the forcing term (Eisenstat & Walker 1996), the fluctuations of the free components to
+$10^{-4}$ from those of the previous iteration, the residuals deciding the convergence. A
+step is predicted from the previous ones and corrected with a line search on the residual;
+the steps are divided where Newton's method does not converge, and lengthened back. In plane
+stress each point solves its strains across the plane by Newton's method on
+$\sigma_{33} = \sigma_{23} = \sigma_{31} = 0$, its tangent condensed alike; a path of a
+problem of the plane prescribes its in-plane components only.
+
+**Whole cells of the plane** (`whole_cell_mesh`). The power diagram (Voronoi, Laguerre)
+of germs $p_i$ of weights $w_i$ repeated by a lattice of the plane is the projection of
+the lower convex hull of the points $(p_i, |p_i|^2 - w_i)$ (their regular triangulation;
+Aurenhammer 1987). It is computed with the images of the germs by a reduced basis of the
+lattice (Lagrange and Gauss: its first vector the shortest of the lattice, the second the
+shortest independent of it), more images being added until they cover the neighbourhoods
+of the cells. Each cell is taken whole around its germ: a convex polygon whose vertices
+are the power centres of triangles of the hull, computed once for the triangles that are
+translates of each other, so that the vertices of translated edges are translates to the
+last bit; vertices that coincide (four cocircular germs) are merged on the torus. Each
+edge is divided at the element size once for all its translates, and each cell is meshed
+by triangles within its divided boundary (a triangular lattice of points and a
+constrained Delaunay triangulation; quadratic triangles have straight sides). The cells
+tile the plane by the lattice, and the edges of the boundary of their union come in
+translated pairs with the same nodes, whatever the lattice. A tessellation of coplanar
+germs gives its germs, weights, periods, phases, and the grains of its germs with their
+orientations. In space, the whole grains of periodic tessellations are meshed as in §24,
+and their nodes linked alike.
+
+**Whole cells of space** (`whole_cell_mesh` with three periods, `periodic_cells` with
+`periods`). The germs are repeated by any lattice of space, brought into the cell of its
+periods. Their images are taken by a reduced basis $b_k$ of the lattice (Lenstra,
+Lenstra and Lovász 1982, $\delta = 0.99$: nearly orthogonal vectors by increasing
+lengths), as far as the neighbourhoods of the cells need. A neighbour $j$ of the cell of
+germ $c$ shares one of its vertices $v$, $|v - p_j|^2 = |v - p_c|^2 - w_c + w_j$, so that it
+lies within $\rho_c = r_c + (r_c^2 - w_c + w_{\max})^{1/2}$ of $p_c$ ($r_c$: its farthest
+vertex); the images by $-m_k$ to $m_k$ times each $b_k$ cover these balls when $m_k \ge
+\lceil s_k + \rho\,|b^k| \rceil - 1$ ($s_k$: the spread of the coordinates of the germs
+along $b_k$; $b^k$: the dual vectors), and more images are taken until they do. Each cell
+is the intersection of the half-spaces of its nearest images (§24), closed when no image
+is closer to one of its vertices, within twice the parallelepiped $|x \cdot b_k| \le
+|b_k|^2/2$ that contains the cell of its own images. The vertices that are translates of
+each other are found on the torus of the lattice (their coordinates in the reduced
+basis, a periodic k-d tree, the tolerance scaled by the stretch of that map); each class
+gets one position, its members exact translates by integer combinations of the periods,
+so that the facets bounding the union come in pairs of exact translates. A cell alone in
+the cell of its lattice (the rhombic dodecahedron of the face-centred cubic lattice) has
+several facets on translates of the same vertices: they are paired by their
+translations. The short edges are contracted alike on their translates (§24), and the
+cones from the centroids of the cells over their facets remeshed by MMG, the triangles of
+the facets bounding the union kept (each pair meshed once, the translate taking the same
+triangles); the mesh records its periods, and every node of its boundary is checked to
+have a translate. Three periods along the sides of a box, in any of its bases, give the
+cells of the box of §24.
+
+**Multi-point constraints for other codes** (`io.write_periodic_equations`,
+`io.write_periodic_pairs`). On a box, the equations are those of §111. For the cell of an
+oblique lattice, one reference node $R_k$ per period carries $E\,a_k$: each link gives,
+for each component,
+
+$$u(x_s) - u(x_m) - \textstyle\sum_k n_k\,u(R_k) = 0$$
+
+(`*EQUATION` of Abaqus and CalculiX), and $u(R_k) = E\,a_k$ prescribed applies the
+macroscopic displacement gradient $E$. The reactions $F_k$ of the reference nodes satisfy
+$\sum_k F_k \otimes a_k = V\,\Sigma$ (the virtual work of $\delta u(R_k) = \delta E\,a_k$),
+so that a macroscopic stress is applied by the forces $F_k = V\,\Sigma\,b_k$, $b_k$ the
+dual basis of the periods ($a_j \cdot b_k = \delta_{jk}$, the columns of $A^{-1}$:
+$\sum_k b_k \otimes a_k = I$). The rotation, then free, is held by one component of $R_1$
+in the plane (three components of $R_1$ and $R_2$ in space), the translation by the node
+`CORNER`; the temperature has one equation per link and the concentrated fluxes $-V\,Q
+\cdot b_k$. The table of the links gives each node, its image, the integers $n$ and the
+translation.
+
+**Validation** (`tests/test_periodic_element.py`, `tests/test_mesh_periodic.py`). On
+boxes, the effective stiffness and conductivity of the 4- and 10-node tetrahedra equal
+those of the periodic finite element solver (§11) within $10^{-7}$, and those of the
+plane those of the solver of the plane, in plane strain and generalized plane strain.
+The laminates of an elastic stack and of every coupling equal Backus' formula and the
+exact laminate of §60 within $10^{-9}$, in space and in the plane (generalized plane
+strain is the stack in space; plane strain and plane stress, the laminates of the laws
+restricted or condensed to the plane). A uniaxial stress gives the compliance within
+$10^{-10}$, the other stresses below $10^{-11}$ of it; a heating free of stress, the
+effective expansion within $10^{-9}$; the bordered system, the condensed solutions within
+$10^{-8}$ of the size of each field; a homogeneous cell, its law exactly with a
+fluctuation below $10^{-12}$. The whole cells of hexagonal and oblique lattices give the
+law of their material exactly (a patch test, within $10^{-8}$), and the law of two
+phases does not change when a cell is moved by a period, nor when a box is cut into
+another cell of its lattice or given another basis (within $10^{-9}$). Paths: a laminate
+of an elasto-viscoplastic layer (two hardenings, Norton's flow) and an elastic one along
+a cycle with a shear stress and a heating equals the exact laminate within $10^{-6}$ of
+its stresses ($5\cdot10^{-8}$ as run); elements of a behaviour of bricks equal the
+material point in space, in plane stress and in generalized plane strain within
+$10^{-5}$ ($5\cdot10^{-7}$ as run); a sphere of bricks in an elastic matrix equals the
+nonlinear solver of §31 within $10^{-5}$ ($1.6\cdot10^{-7}$ as run). Meshes: the links
+of a box are its 19 classes (12 of the faces, 6 of the edges, the corners); those of
+points of an oblique lattice are found in any basis; the whole cells tile the cell of the
+lattice (their area within $10^{-9}$), their free edges in translated pairs, each
+element in the cell of its germ; the equations written for an oblique cell hold for an
+affine field $u = E x$, $u(R_k) = E\,a_k$, within $10^{-12}$. In space, a basis of the
+cubic lattice skewed by integers reduces to the unit vectors, one of the face-centred
+cubic lattice to its shortest vectors, and translates of points are classed in any
+basis; the cells of the unit lattice in two of its bases are those of the periodic box
+(their volumes within $10^{-12}$); the Laguerre cells of a triclinic lattice fill its cell
+within $10^{-12}$, each facet of the boundary the translate of another by the period of
+its neighbour (within $10^{-12}$); their meshes of 4- and 10-node tetrahedra link every
+node of their boundary, within $10^{-12}$, and fill the cell within $10^{-9}$; the cell
+of the face-centred cubic lattice has its vertices in three classes (six of four facets,
+two tetrahedra of four of three); two Laguerre cells in layers across a lattice of
+hexagonal prisms give Backus' law and the series and parallel conductivities within
+$10^{-10}$ ($8\cdot10^{-16}$ as run).
+
+## 208. The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (`io.calculix`, `structures.exports`)
+
+**The chain.** A part is drawn and meshed by Gmsh (§200; Geuzaine & Remacle 2009), its
+analysis (§201) written as the input deck of CalculiX and solved by `ccx` (Dhondt 2004) on
+the same nodes and elements as morphoGen's, the results file of CalculiX read and turned
+into the files of ParaView (Ahrens, Geveci & Law 2005), with a script of ParaView's Python
+that draws the deformed part coloured by its von Mises stress and animates it. Each program
+is free and runs on Linux, macOS and Windows. The two solvers check each other: the
+displacements of the same mesh agree to the six digits of the results file.
+
+**The deck.** Abaqus and CalculiX read a number of a data line in 20 characters at most.
+Written with 15 significant digits a number can take 21 (`-7.91033905045424e-16`), which
+CalculiX reads as `-0.791`: a component of a load at the round-off of the others, read so,
+added 2.5 % to the reaction of a cantilever. The numbers are written with 13 significant
+digits, at most 20 characters (`-1.234567890123e-100`), and the components of the nodal
+loads below $10^{-13}$ of the largest are left out. An isotropic stiffness (within $10^{-6}$
+of the isotropic one of its two Lamé coefficients) is written as Young's modulus and
+Poisson's ratio, another as its 21 constants. The reactions of each held set of nodes are
+summed in the `.dat` file (`*NODE PRINT, TOTALS=ONLY`); the reaction of a condition takes
+the component $i$ of the sum over the nodes whose degree of freedom $i$ it holds.
+
+**The stresses at the nodes.** CalculiX, as Abaqus, gives the stresses at the nodes: in each
+element the stresses of its integration points extrapolated to its nodes, at each node the
+mean over the elements that hold it, unweighted. The four points of the rule of the 10-node
+tetrahedron (barycentric coordinates $a = (5 + 3\sqrt5)/20$ and $b = (5 - \sqrt5)/20$, exact
+to the degree 2) carry a linear field exactly, and its values at the corners are
+$\sigma_c = \sum_g (B^{-1})_{cg}\,\sigma_g$, $B_{gc}$ the coordinate $c$ of the point $g$:
+since $a - b = 1/\sqrt5$ and $a + 3b = 1$, $B^{-1} = \sqrt5\,(I - bJ)$, with $1.927051$ on
+its diagonal and $-0.309017$ elsewhere; the middle node of an edge takes the mean of its
+corners. The 4-node tetrahedron gives its constant stress to its nodes. morphoGen computes
+them alike (`StructuralResult.nodal_stresses`), so that the stresses of the two programs
+agree as their displacements do. Where the stress is smooth they converge to it, and at a
+free surface they give the peak that the means of the elements miss: the edge of a hole.
+
+**The results file** is in the ASCII format of CGX, the post-processor of CalculiX: its
+nodes, its elements with their CGX type, and blocks of nodal results, one field of one
+output each (its step and increment, its time or the frequency of its mode), every value in
+12 characters with six significant digits. The stresses and strains are symmetric tensors in
+the order $xx, yy, zz, xy, yz, zx$ (ParaView's), morphoGen's Voigt order
+$11, 22, 33, 23, 31, 12$ taking the components $0, 1, 2, 4, 5, 3$. The quadratic bricks and
+wedges list the middle nodes of their vertical edges before those of their upper face, VTK
+after them. Each output becomes a VTK unstructured grid with the von Mises stress
+$\sqrt{\tfrac32\,s:s}$ and the principal stresses of each stress field, the outputs a
+collection at their times (their numbers for the modes).
+
+**ParaView.** The part deformed by its displacements magnified $m\,D/\max|u|$ times ($D$ the
+diagonal of the part, $m = 0.05$), coloured by the field in $N$ bands of equal width between
+its extreme values over the outputs, with the isolines at the bounds of the bands and the
+edges of the undeformed part; one output is animated by the magnification from 0 to its
+value, several by their times. Without a display, ParaView draws through a virtual one
+(`xvfb-run`), unless it was built to draw off screen.
+
+**Checked** (`tests/test_calculix.py`, `tests/test_calculix_structures.py`,
+`examples/gmsh_calculix_paraview.py`): the results of CalculiX 2.24 for a 20-node brick, a
+15-node wedge (four increments, then two modes) and a 10-node tetrahedron read, every middle
+node halfway between the corners of its edge in VTK's order, the reactions summed from the
+nodal forces equal to the totals of the `.dat` file, the times and frequencies of the
+outputs; the stresses at the nodes of a pure bending of 10-node tetrahedra (a quadratic
+displacement) equal to the linear stress of the beam within $10^{-9}$ of its scale; the
+numbers of a deck within 20 characters. A square plate of steel, $100 \times 100 \times 1$,
+with a central hole of $d = 10$ pulled by 10 MPa at both ends and held by three points:
+$K_t = \sigma_{\max}/\sigma_\infty = 3.097$ (10-node tetrahedra of 3, 96 along a turn of the
+hole; 3.095 with elements of 2), above the 3.03 of a long strip (Howland 1930; Heywood's
+$K_t = [2 + (1 - d/W)^3]/(1 - d/W) = 3.032$, Heywood 1952) because its ends are near the
+hole; a strip of 300: 3.044, and 3.153 with $d/W = 0.2$ against Howland's 3.14, within
+0.5 %; Kirsch's infinite plate gives 3 (Kirsch 1898). CalculiX on the same mesh gives the
+same $K_t$, the displacements within $1.1\cdot10^{-6}$ of the largest and the stresses at the
+nodes within $1.1\cdot10^{-5}$ of the largest von Mises stress. A cantilever of steel
+$100 \times 10 \times 10$ clamped at one end and loaded by 100 N at the other: the
+deflection of its free end 0.19054 mm, between Euler-Bernoulli's $PL^3/3EI = 0.19048$ and
+Timoshenko's 0.19193 (§201), the bending stress of its upper face between $L/5$ and $4L/5$
+within 0.13 % of $Mc/I$; CalculiX: the same deflection, the displacements within
+$2.6\cdot10^{-6}$, the stresses within $1.0\cdot10^{-5}$, the reaction of the clamp the
+load.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -25148,3 +25652,49 @@ See [specification.md](specification.md#14-references). In addition:
 * Smith, J. C., McCrackin, F. L., Schiefer, H. F. (1958). Stress–strain relationships in
   yarns subjected to rapid impact loading. Part V: wave propagation in long textile yarns
   impacted transversely. *Text. Res. J.* 28, 288–302.
+
+* Akaike, H. (1974). A new look at the statistical model identification. *IEEE Trans.
+  Autom. Control* 19, 716–723.
+* Burlet, H., Cailletaud, G. (1986). Numerical techniques for cyclic plasticity at
+  variable temperature. *Eng. Comput.* 3, 143–153.
+* Chaboche, J.-L. (1989). Constitutive equations for cyclic plasticity and cyclic
+  viscoplasticity. *Int. J. Plast.* 5, 247–302.
+* Drucker, D. C., Prager, W. (1952). Soil mechanics and plastic analysis or limit design.
+  *Q. Appl. Math.* 10, 157–165.
+* Garofalo, F. (1963). An empirical relation defining the stress dependence of minimum
+  creep rate in metals. *Trans. Metall. Soc. AIME* 227, 351–356.
+* Hurvich, C. M., Tsai, C.-L. (1989). Regression and time series model selection in small
+  samples. *Biometrika* 76, 297–307.
+* Nelder, J. A., Mead, R. (1965). A simplex method for function minimization. *Comput. J.*
+  7, 308–313.
+* Ohno, N., Wang, J.-D. (1993). Kinematic hardening rules with critical state of dynamic
+  recovery, part I: formulation and basic features for ratchetting behavior. *Int. J.
+  Plast.* 9, 375–390.
+* Park, S. W., Schapery, R. A. (1999). Methods of interconversion between linear
+  viscoelastic material functions. Part I — a numerical method based on Prony series.
+  *Int. J. Solids Struct.* 36, 1653–1675.
+* Prager, W. (1956). A new method of analyzing stresses and strains in work-hardening
+  plastic solids. *J. Appl. Mech.* 23, 493–496.
+* Schwarz, G. (1978). Estimating the dimension of a model. *Ann. Stat.* 6, 461–464.
+* Simo, J. C., Hughes, T. J. R. (1998). *Computational Inelasticity*. Springer, New York.
+* Squire, W., Trapp, G. (1998). Using complex variables to estimate derivatives of real
+  functions. *SIAM Rev.* 40, 110–112.
+* Storn, R., Price, K. (1997). Differential evolution — a simple and efficient heuristic
+  for global optimization over continuous spaces. *J. Glob. Optim.* 11, 341–359.
+* Tanaka, M., Fujikawa, M., Balzani, D., Schröder, J. (2014). Robust numerical calculation
+  of tangent moduli at finite strains based on complex-step derivative approximation and
+  its application to localization analysis. *Comput. Methods Appl. Mech. Eng.* 269,
+  454–470.
+* Voce, E. (1948). The relationship between stress and strain for homogeneous deformation.
+  *J. Inst. Met.* 74, 537–562.
+* Aurenhammer, F. (1987). Power diagrams: properties, algorithms and applications. *SIAM
+  J. Comput.* 16, 78–96.
+* Lenstra, A. K., Lenstra, H. W., Lovász, L. (1982). Factoring polynomials with rational
+  coefficients. *Math. Ann.* 261, 515–534.
+* Ahrens, J., Geveci, B., Law, C. (2005). ParaView: an end-user tool for large data
+  visualization. In *The Visualization Handbook*, Elsevier, 717–731.
+* Dhondt, G. (2004). *The Finite Element Method for Three-Dimensional Thermomechanical
+  Applications*. Wiley.
+* Heywood, R. B. (1952). *Designing by Photoelasticity*. Chapman & Hall, London.
+* Howland, R. C. J. (1930). On the stresses in the neighbourhood of a circular hole in a
+  strip under tension. *Phil. Trans. R. Soc. Lond. A* 229, 49–86.

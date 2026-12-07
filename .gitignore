@@ -34,6 +34,8 @@ results/
 *.stl
 *.msh
 *.inp
+# the input decks of the results of CalculiX that the tests read
+!tests/calculix/*.inp
 
 # OS / editors
 .DS_Store

@@ -10,6 +10,15 @@ ONERA, Transvalor; *Materials manual*, version 9.1), and translates their behavi
   or `nonlinear_sum` and kinematic hardening `linear` or `nonlinear`, on an isotropic
   elasticity, runs on morphoGen's own kernels (finite elements, FFT, GPU), as the
   plasticity of its materials;
+* such a behaviour (one potential or several, any number of terms, softening, any Norton
+  exponent) whose `*kinematic nonlinear` has a static recovery (`M`, `m`), which neither
+  those kernels nor MFront's brick have, runs on the bricks of `morphogen.behaviours`
+  (a material with `bricks`, integrated by their compiled kernels at a material point and
+  in the solvers of voxels and of finite elements; [Behaviours of bricks](bricks.md)):
+  each potential a mechanism, each `*kinematic nonlinear` an `ArmstrongFrederick`
+  backstress with `M` and `m` as they are, the same equation, Chaboche's static recovery
+  of the backstrain: `dX = 2/3 C deps_p - D X dp - C (J(X) / M)^m X / J(X) dt` (both
+  coefficients given, `M > 0`, `m >= 1`);
 * the other `gen_evp` behaviours that MFront's brick `StandardElastoViscoPlasticity`
   expresses (Hill's criterion with them, the flows `hyperbolic`, `double_norton`, `norton_exp`,
   `strain_hardening`, the isotropic hardening `power_law`, softening, `nonlinear_evrad`,
@@ -34,16 +43,18 @@ ONERA, Transvalor; *Materials manual*, version 9.1), and translates their behavi
 * `linear_elastic` behaviours: any elasticity (isotropic, cubic, orthotropic,
   transverse, anisotropic).
 
-A brick is translated with all its coefficients or not at all: the static recovery (`M`,
-`m`) of `*kinematic nonlinear` (an MFront law of one's own, as the table below says), or
-a coefficient that the type of a brick does not have (a misspelt name), stops the
-translation with its reason rather than being dropped.
+A brick is translated with all its coefficients or not at all: a coefficient that the
+type of a brick does not have (a misspelt name), or a static recovery that the bricks do
+not integrate (MFront asked for with `native: false`, `porous_plastic`, a recovery on
+another kinematic hardening, or beside bricks that they do not have, such as a
+hyperbolic flow), stops the translation with its reason rather than being dropped.
 
 In a configuration, a material is `{zmat: alloy.mat}` (a path relative to the
 configuration), or `{zmat: {file: alloy.mat, behaviour: 0, native: false}}` to have
 MFront integrate even the behaviours of the native kernels (for the exports to other
 codes); `morphogen zmat alloy.mat` shows the translation, `-o laws/` writes the MFront
-source, `morphogen zmat --coverage` prints the table below.
+source, `morphogen zmat --coverage` prints the table below; for a static recovery it shows
+the configuration of the bricks, `{bricks: {elasticity: ..., mechanisms: [...]}}`.
 
 Checks: the native kernels and MFront agree on the same files (Chaboche's viscoplasticity
 with two backstresses, Voce and Armstrong-Frederick plasticity: relative gaps below
@@ -53,6 +64,11 @@ tension along x and y and in the three shears (distinct coefficients) are the an
 ones, which fixes the order of the shear components between Z-set (11, 22, 33, 12, 23,
 31), TFEL (its Hill tensor: `F (s11 - s22)^2 + G (s22 - s33)^2 + H (s33 - s11)^2 + 2 L
 s12^2 + 2 M s13^2 + 2 N s23^2`) and morphoGen (11, 22, 33, 23, 31, 12).
+The bricks of a file follow the native kernels on the same file (Chaboche's
+viscoplasticity, plasticity with a thermal strain, Hill's criterion: relative gaps below
+1e-8), and a static recovery too slow to matter follows the file without it; at rest, the
+recovery of a backstress is the step of implicit Euler of `dJ(X)/dt = - C (J(X) / M)^m`
+for `m = 1` and `m = 3`.
 
 ## Material files written
 
@@ -80,14 +96,15 @@ behaviours are not written (their MFront sources are).
 
 ## Coverage of Z-mat's library
 
-Status: *native* (morphoGen's kernels), *mfront* (translated into an MFront behaviour),
+Status: *native* (morphoGen's kernels: those of its plasticity, or the bricks of
+`morphogen.behaviours`), *mfront* (translated into an MFront behaviour),
 *elsewhere* (morphoGen has it in another form), *user* (an MFront law written by the
 user), *no*.
 
 | category | Z-mat | morphoGen | how |
 |---|---|---|---|
 | model | linear_elastic | native | isotropic, cubic, orthotropic, transverse, anisotropic |
-| model | gen_evp | native | one potential of von Mises or Hill; the others through MFront |
+| model | gen_evp | native | one potential of von Mises or Hill; a static recovery: the bricks of morphogen.behaviours; the others through MFront |
 | model | reduced_plastic | native | as gen_evp |
 | model | finite_strain crystal (Méric-Cailletaud) | elsewhere | crystal_plasticity, small and finite strains (CrystalPlasticity) |
 | model | porous_plastic (one porous potential) | native | PorousPlasticity: small and finite strains, the CPU and the GPU |
@@ -117,7 +134,8 @@ user), *no*.
 | isotropic | by_point, iso_table, linear_pp, nonlinear recovery | user | MFront's Data hardening (tables) |
 | kinematic | linear, nonlinear | native | Prager, Armstrong-Frederick (four at most) |
 | kinematic | nonlinear_evrad | mfront | Burlet-Cailletaud |
-| kinematic | ziegler, aniso_nonlinear, nonlinear with recovery | user | an MFront law |
+| kinematic | nonlinear with static recovery (M, m) | native | the bricks of morphogen.behaviours: ArmstrongFrederick with M and m (Chaboche 1989), a mechanism per potential of the bricks of the kernels; not in MFront, porous_plastic |
+| kinematic | ziegler, aniso_nonlinear | user | an MFront law |
 | potential | several gen_evp potentials | mfront | one inelastic flow per potential |
 | potential | interactions between potentials | no |  |
 | modifier | lagrange_rotate, lagrange_polar (finite strains) | elsewhere | finite strains: logarithmic strains (Hencky) of the loading paths |

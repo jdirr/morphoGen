@@ -179,8 +179,26 @@ def write_periodic_pairs(path, mesh: VoxelMesh | TetMesh | TriMesh) -> Path:
     """CSV of facing nodes on opposite faces (1-based ids, as in .inp and .msh files).
     Meshes of whole periodic cells: each node of their boundary that is a translate of
     another, that node and the periods between them (``x_node = x_image + shift * edges``).
+    Meshes with the periods of their lattice (``mesh.metadata["periods"]``, oblique or
+    not): each node, its image, the integers ``n_k`` along the periods ``a_k`` and the
+    translation between them (``x_node = x_image + sum_k n_k a_k``), the multi-point
+    constraints ``u_node - u_image = E (x_node - x_image)`` of the periodic element.
     """
     path = Path(path)
+    meta = getattr(mesh, "metadata", None) or {}
+    if meta.get("periods") is not None:
+        from morphogen.mesh.periodic import mesh_links
+
+        links = mesh_links(mesh)
+        k, dim = links.periods.shape
+        with open(path, "w", encoding="ascii", newline="\n") as f:
+            f.write(",".join(["node", "image", *(f"n_{i + 1}" for i in range(k)),
+                              *(f"offset_{c}" for c in "xyz"[:dim])]) + "\n")  # fmt: skip
+            for s, m, n, d in zip(links.slave, links.master, links.shift, links.offsets,
+                                  strict=True):  # fmt: skip
+                f.write(",".join([str(s + 1), str(m + 1), *(str(int(v)) for v in n),
+                                  *(f"{v:.17g}" for v in d)]) + "\n")  # fmt: skip
+        return path
     if isinstance(mesh, TetMesh) and mesh.whole:
         slave, master, shift = mesh.periodic_links()
         rows = np.column_stack([slave + 1, master + 1, shift])
@@ -234,8 +252,9 @@ def abaqus_anisotropic(stiffness) -> list[float]:
 
 
 def _numbers(values, per_line: int = 8) -> str:
-    """Data lines of at most ``per_line`` numbers, as Abaqus reads them."""
-    text = [f"{float(v):.15g}" for v in values]
+    """Data lines of at most ``per_line`` numbers, as Abaqus reads them (13 significant
+    digits: Abaqus and CalculiX read a number in 20 characters at most)."""
+    text = [f"{float(v):.13g}" for v in values]
     return "".join(", ".join(text[k : k + per_line]) + "\n" for k in range(0, len(text), per_line))
 
 

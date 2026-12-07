@@ -4,20 +4,36 @@
 (``.vtu``) or as XDMF (``.xdmf``, its arrays in raw binary files beside it): the
 displacement of the nodes (point data) and, in each element, the macroscopic strain
 (tensor components) and stress in morphoGen's Voigt order (11, 22, 33, 23, 31, 12), the
-von Mises stress, the strain energy density and the solid (cell data); XDMF writes the
-components of the strain and stress as scalars of their own (``stress_11``...).
+von Mises stress, the strain energy density and the solid (cell data), and the stresses at
+the nodes as CalculiX and Abaqus give them, with their von Mises stress (point data
+``nodal_stress`` and ``nodal_von_mises``: :meth:`~morphogen.structures.problem.
+StructuralResult.nodal_stresses`); XDMF writes the components of the strain and stress as
+scalars of their own (``stress_11``...).
 
 **Abaqus and CalculiX** (:func:`write_abaqus`, :func:`write_calculix`): an input file of
 the whole analysis: the nodes, the elements (``C3D4`` or ``C3D10``, the element sets
-``SOLID_<k>`` of the solids), the material of each solid (``*ELASTIC,
-TYPE=ANISOTROPIC``: the 21 constants of its stiffness in the axes of the part,
+``SOLID_<k>`` of the solids), the material of each solid (``*ELASTIC``: Young's modulus
+and Poisson's ratio of an isotropic stiffness, else ``TYPE=ANISOTROPIC`` and the 21
+constants of its stiffness in the axes of the part,
 :func:`morphogen.io.meshes.abaqus_anisotropic`; ``*DENSITY``), the node sets and
 surfaces of the conditions, the step (``*STATIC``), the prescribed displacements
 (``*BOUNDARY``, a node set per condition and component) and the loads as the nodal forces
 that morphoGen computed (``*CLOAD``: the same consistent loads of the pressures, tractions,
-forces and gravity; the element-based surfaces ``<NAME>_SURF`` of the faces of the loads
-are defined to replace them by distributed loads), and the outputs (displacements,
-reactions, stresses and strains).
+forces and gravity, their round-off zeros left out; the element-based surfaces
+``<NAME>_SURF`` of the faces of the loads are defined to replace them by distributed
+loads), and the outputs (displacements, reactions, stresses and strains; the sums of the
+reactions of each held set, ``*NODE PRINT, TOTALS=ONLY``, in the ``.dat`` file of
+CalculiX). Abaqus and CalculiX read a number in 20 characters at most: the numbers are
+written with 13 significant digits (``%.13g``), which fit in them.
+
+**Runs of CalculiX** (:func:`solve_with_calculix`): the input file written, run by
+``ccx`` (:func:`morphogen.io.calculix.run_calculix`), its results turned into the files of
+ParaView with the script that shows the deformed part coloured by its von Mises stress
+(:mod:`morphogen.io.calculix`), and its fields compared with those of morphoGen on the
+same mesh (:class:`CalculixCheck`): the displacements agree to the six digits of the
+results file, the stresses at the nodes to those of :meth:`~morphogen.structures.problem.
+StructuralResult.nodal_stresses`, and the reactions of the held sets are read from the
+``.dat`` file.
 
 **Code_Aster** (:func:`write_code_aster`): the mesh (``.mail``, with the groups of the
 solids, of the faces of the loads and of the nodes of the conditions), the command file
@@ -35,6 +51,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -67,7 +84,11 @@ def _name(text: str, width: int = 24) -> str:
 def _arrays(result) -> tuple[dict, dict]:
     """The point and cell data of a result."""
     mesh = result.problem.mesh
-    point = {"displacement": np.asarray(result.displacement, dtype=np.float64)}
+    point = {
+        "displacement": np.asarray(result.displacement, dtype=np.float64),
+        "nodal_stress": np.asarray(result.nodal_stresses(), dtype=np.float64),
+        "nodal_von_mises": np.asarray(result.nodal_von_mises(), dtype=np.float64),
+    }
     cell = {
         "strain": np.asarray(result.strain, dtype=np.float64),
         "stress": np.asarray(result.stress, dtype=np.float64),
@@ -119,7 +140,11 @@ def _write_xdmf(path: Path, mesh, point: dict, cell: dict) -> Path:
                      f"        {item(values, raw(name, values))}\n      </Attribute>")  # fmt: skip
 
     for name, values in point.items():
-        attribute(name, values, "Node")
+        if values.ndim == 2 and values.shape[1] == 6:
+            for k, label in enumerate(names):
+                attribute(f"{name}_{label}", np.ascontiguousarray(values[:, k]), "Node")
+        else:
+            attribute(name, values, "Node")
     for name, values in cell.items():
         if values.ndim == 2 and values.shape[1] == 6:
             for k, label in enumerate(names):
@@ -209,7 +234,8 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
                   "material, forces in their product\n")  # fmt: skip
         out.write("*NODE, NSET=ALL_NODES\n")
         ids = np.arange(1, mesh.n_nodes + 1)
-        np.savetxt(out, np.column_stack([ids, mesh.nodes]), fmt=["%d"] + ["%.15g"] * 3,
+        # 13 significant digits: Abaqus and CalculiX read a number in 20 characters at most
+        np.savetxt(out, np.column_stack([ids, mesh.nodes]), fmt=["%d"] + ["%.13g"] * 3,
                    delimiter=", ")  # fmt: skip
         out.write(f"*ELEMENT, TYPE={etype}, ELSET=ALL_ELEMENTS\n")
         rows = np.column_stack([np.arange(1, mesh.n_elements + 1), mesh.elements + 1])
@@ -237,10 +263,14 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
         for k, (solid, material) in enumerate(zip(solids, problem.materials, strict=True)):
             out.write(f"** solid {k + 1}: {solid.name}; {material.name}\n")
             out.write(f"*MATERIAL, NAME=MATERIAL_{k + 1}\n")
-            out.write("*ELASTIC, TYPE=ANISOTROPIC\n")
-            constants = [f"{v:.12g}" for v in abaqus_anisotropic(material.part_stiffness)]
-            for start in range(0, 21, 8):
-                out.write(", ".join(constants[start : start + 8]) + "\n")
+            isotropic = _isotropic(material.part_stiffness)
+            if isotropic is not None:
+                out.write(f"*ELASTIC\n{isotropic[0]:.12g}, {isotropic[1]:.12g}\n")
+            else:
+                out.write("*ELASTIC, TYPE=ANISOTROPIC\n")
+                constants = [f"{v:.12g}" for v in abaqus_anisotropic(material.part_stiffness)]
+                for start in range(0, 21, 8):
+                    out.write(", ".join(constants[start : start + 8]) + "\n")
             if material.density is not None:
                 out.write(f"*DENSITY\n{float(material.density):.12g}\n")
             out.write(f"*SOLID SECTION, ELSET=SOLID_{k + 1}, MATERIAL=MATERIAL_{k + 1}\n")
@@ -249,11 +279,12 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
         if held:
             out.write("*BOUNDARY\n")
             for label, c, value, _ in held:
-                out.write(f"{_name(label)}_{'XYZ'[c]}, {c + 1}, {c + 1}, {value:.15g}\n")
+                out.write(f"{_name(label)}_{'XYZ'[c]}, {c + 1}, {c + 1}, {value:.13g}\n")
         for cond in problem.conditions:
             if cond.kind in ("fixed", "displacement"):
                 continue
-            part = problem.condition_loads(cond).reshape(-1, 3)
+            part = problem.condition_loads(cond).reshape(-1, 3).copy()
+            part[np.abs(part) <= 1e-13 * np.abs(part).max(initial=0.0)] = 0.0  # round-off
             nodes = np.flatnonzero(np.any(part != 0.0, axis=1))
             if not len(nodes):
                 continue
@@ -262,18 +293,155 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
             for node in nodes:
                 for c in range(3):
                     if part[node, c] != 0.0:
-                        out.write(f"{node + 1}, {c + 1}, {part[node, c]:.15g}\n")
+                        out.write(f"{node + 1}, {c + 1}, {part[node, c]:.13g}\n")
         if flavour == "abaqus":
             out.write("*OUTPUT, FIELD\n*NODE OUTPUT\nU, RF\n*ELEMENT OUTPUT\nS, E\n")
         else:
             out.write("*NODE FILE\nU, RF\n*EL FILE\nS, E\n")
+        for label, c, _, _ in held:  # the reactions of each held set, summed
+            out.write(f"*NODE PRINT, NSET={_name(label)}_{'XYZ'[c]}, TOTALS=ONLY\nRF\n")
         out.write("*END STEP\n")
     return path
+
+
+def _isotropic(stiffness) -> tuple[float, float] | None:
+    """Young's modulus and Poisson's ratio of an isotropic stiffness (Voigt order), or
+    None."""
+    from morphogen.homogenization.materials import isotropic_matrix, lame
+
+    c = np.asarray(stiffness, dtype=float)
+    s = np.linalg.inv(c)
+    young, poisson = 1.0 / s[0, 0], -s[0, 1] / s[0, 0]
+    if not (young > 0 and -1.0 < poisson < 0.5):
+        return None
+    iso = isotropic_matrix(*lame(young, poisson))
+    if np.abs(c - iso).max() > ISOTROPIC * float(np.abs(c).max()):
+        return None
+    return float(young), float(poisson)
 
 
 def write_calculix(path, source) -> Path:
     """The input file of the analysis of a structure for CalculiX (:func:`write_abaqus`)."""
     return write_abaqus(path, source, flavour="calculix")
+
+
+# -- runs of CalculiX ------------------------------------------------------------------------------
+
+
+@dataclass
+class CalculixCheck:
+    """The analysis of a structure run by CalculiX (:func:`solve_with_calculix`): the run,
+    the files of ParaView, the fields of CalculiX at the nodes of the mesh (its
+    ``displacement``, n x 3, and its ``stress``, n x 6 in morphoGen's Voigt order) and the
+    reactions of its conditions (the sums of the ``.dat`` file, each component over the
+    nodes whose degree of freedom the condition holds), against those of morphoGen on the
+    same mesh: the largest displacement and nodal von Mises stress of each, the largest
+    difference of the displacements (relative to the largest displacement of morphoGen)
+    and of the nodal stresses (relative to its largest nodal von Mises stress)."""
+
+    run: object = field(repr=False)
+    files: dict = field(default_factory=dict)
+    displacement: np.ndarray | None = field(default=None, repr=False)
+    stress: np.ndarray | None = field(default=None, repr=False)
+    max_displacement: float = float("nan")
+    max_von_mises: float = float("nan")
+    morphogen_max_displacement: float = float("nan")
+    morphogen_max_von_mises: float = float("nan")
+    displacement_difference: float = float("nan")
+    stress_difference: float = float("nan")
+    reactions: dict = field(default_factory=dict)
+    morphogen_reactions: dict = field(default_factory=dict)
+
+    def summary(self) -> dict:
+        frd = self.run.frd
+        program = " ".join(str(frd.header[k]) for k in ("PGM", "VERSION")
+                           if frd is not None and frd.header.get(k))  # fmt: skip
+        ours = {k: np.asarray(v).tolist() for k, v in self.morphogen_reactions.items()}
+        return {
+            "program": program,
+            "time_s": self.run.time_s,
+            "max_displacement": self.max_displacement,
+            "max_von_mises": self.max_von_mises,
+            "morphogen_max_displacement": self.morphogen_max_displacement,
+            "morphogen_max_von_mises": self.morphogen_max_von_mises,
+            "displacement_difference": self.displacement_difference,
+            "stress_difference": self.stress_difference,
+            "reactions": {k: np.asarray(v).tolist() for k, v in self.reactions.items()},
+            "morphogen_reactions": ours,
+            "warnings": list(self.run.warnings),
+            "files": {k: str(v) for k, v in self.files.items()},
+        }
+
+
+def solve_with_calculix(source, directory, *, name: str = "structure", ccx=None,
+                        threads: int | None = None, timeout: float | None = None,
+                        paraview=True) -> CalculixCheck:  # fmt: skip
+    """The analysis of a structure solved by CalculiX: its input deck written
+    (:func:`write_calculix`, ``<name>.inp`` in ``directory``), run by ``ccx``
+    (:func:`morphogen.io.calculix.run_calculix`), its results converted for ParaView
+    (``<name>.vtu`` and ``<name>.pvd``) with the script that shows them
+    (``<name>_paraview.py``, unless ``paraview`` is false; a mapping gives the options of
+    :func:`~morphogen.io.calculix.write_paraview_script`: ``view``, ``field``...; the
+    picture ``<name>.png`` and the frames ``<name>_animation.<k>.png`` by default), and,
+    when ``source`` is a :class:`~morphogen.structures.problem.StructuralResult`,
+    compared with it: the nodes of the deck are those of the mesh, so that the
+    displacements agree to the six digits of the results file, and the stresses at the
+    nodes to those of :meth:`~morphogen.structures.problem.StructuralResult.
+    nodal_stresses`, extrapolated and averaged as CalculiX does."""
+    from morphogen.io.calculix import (
+        FRD_TO_VOIGT,
+        frd_to_vtu,
+        run_calculix,
+        write_paraview_script,
+    )
+
+    problem = _problem(source)
+    result = source if source is not problem else None
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    inp = write_calculix(directory / f"{name}.inp", problem)
+    run = run_calculix(inp, ccx=ccx, threads=threads, timeout=timeout)
+    files = dict(run.files)
+    written = frd_to_vtu(run.frd, directory, name=name)
+    files["vtu"], files["pvd"] = written[0], written[-1]
+    if paraview:
+        options = dict(paraview) if isinstance(paraview, dict) else {}
+        options.setdefault("picture", directory / f"{name}.png")
+        options.setdefault("animation", directory / f"{name}_animation.png")
+        files["paraview"] = write_paraview_script(directory / f"{name}_paraview.py",
+                                                  written[-1], **options)  # fmt: skip
+    check = CalculixCheck(run=run, files=files)
+    frd = run.frd
+    n = problem.mesh.n_nodes
+    rows = frd.rows(np.arange(1, n + 1))
+    if np.any(rows < 0):
+        raise RuntimeError(f"{files['frd']}: the nodes of the mesh are not all in the results")
+    if "DISP" in frd.names():
+        check.displacement = frd.field("DISP")[rows]
+        check.max_displacement = float(np.nanmax(np.linalg.norm(check.displacement, axis=1)))
+    if "STRESS" in frd.names():
+        from morphogen.structures.material import von_mises
+
+        check.stress = frd.field("STRESS")[rows][:, list(FRD_TO_VOIGT)]
+        check.max_von_mises = float(np.nanmax(von_mises(check.stress)))
+    sets = {f"{_name(label)}_{'XYZ'[c]}": (label, c) for label, c, _, _ in _held(problem)}
+    for table in run.dat:
+        held = sets.get(table.set.upper())
+        if held and table.name.lower().startswith("total force") and table.values.size:
+            label, c = held
+            check.reactions.setdefault(label, np.zeros(3))[c] = table.values[-1, c]
+    if result is not None:
+        check.morphogen_max_displacement = result.max_displacement
+        check.morphogen_max_von_mises = float(result.nodal_von_mises().max())
+        check.morphogen_reactions = {k: np.asarray(v, dtype=float)
+                                     for k, v in result.reactions.items()}  # fmt: skip
+        if check.displacement is not None and result.max_displacement > 0:
+            gap = np.abs(check.displacement - result.displacement).max()
+            check.displacement_difference = float(gap / result.max_displacement)
+        if check.stress is not None and check.morphogen_max_von_mises > 0:
+            gap = np.abs(check.stress - result.nodal_stresses()).max()
+            check.stress_difference = float(gap / check.morphogen_max_von_mises)
+    return check
 
 
 # -- Code_Aster ------------------------------------------------------------------------------------
@@ -470,6 +638,8 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
 __all__ = [
     "FIELD_FORMATS",
     "SOLVERS",
+    "CalculixCheck",
+    "solve_with_calculix",
     "write_abaqus",
     "write_calculix",
     "write_code_aster",

@@ -22,21 +22,25 @@ the workspace holds items not saved.
 ## Sections, tabs and tools
 
 The forms of every model open filled with its example configuration (its template: parameters and domain), so that
-any model runs as it opens. Its menus follow the work in four sections, each with its
-tabs: **Create** (Generate, Topology optimization, Inverse design, Tile assemblies,
-Additive manufacturing),
-**Characterize** (Statistics), **Simulate** (Linear homogenization, Materials, Mechanics,
-Learning, Fracture, Contact, Cables, Nonlocal damage, Stability, Physics, Couplings,
-Explicit dynamics) and **Export & compare**
-(Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
+any model runs as it opens. Its menus follow the work in five sections — the stages of a
+study of the map of the program (`morphogen map`, [Architecture](architecture.md)) —
+each with its tabs: **Create** (Generate, Topology optimization, Inverse design, Tile
+assemblies, Additive manufacturing),
+**Characterize** (Statistics), **Materials & behaviours** (Materials, Behaviours,
+Learning), **Simulate** (Linear homogenization, Mechanics, Fracture, Contact, Cables,
+Nonlocal damage, Stability, Physics, Couplings, Explicit dynamics) and **Export &
+compare** (Export, Solvers & formats, Comparisons, Ashby charts). A tab lists its tools in a menu
 on its left, under the headings of what they do: in Mechanics, *Loading paths* (of a
 morphology, its macroscopic law, the NTFA), *Behaviours of materials* (material point,
-identification), *Linear elasticity* (tensors, frames of beams) and *Periodic plates*
+identification), *Linear elasticity* (tensors, the periodic element, frames of beams) and
+*Periodic plates*
 (their stiffness, their waves, their buckling and strength); in Statistics,
 *Morphology*, *Representative volume*, *Reconstruction*, *Orientation maps* and *Grains of
 seeds*; in Fracture, *Cracks*, *Cohesive
 zones* and *Phase field*; in Solvers & formats, *AMITEX_FFTP*, *Abaqus and meshes*,
-*Code_Aster and OpenFOAM* and *Behaviours of materials*. Generate lists its models by family, with a filter.
+*Code_Aster and OpenFOAM* and *Behaviours of materials*; in Behaviours, *Assemble* (the
+catalogue of the bricks, a behaviour of bricks and its tests) and *Identify* (a behaviour
+identified on curves). Generate lists its models by family, with a filter.
 
 The **search** of the header (`/`) finds a tool, a model or an option of their forms (a
 behaviour, a strain energy, a file format) and opens it with the option set: "arruda"
@@ -158,7 +162,12 @@ The workspace is saved to a folder and opened again in another session (**Save�
   along z in generalized plane strain, the mesh drawn; for misaligned fibres, the axial
   modulus, conductivity and expansion of the ply from the section turned along the
   segments of its fibres: Voigt, the layers and Reuss) or
-  by extended finite elements (XFEM) on a grid cut by the level set; a hierarchical
+  by extended finite elements (XFEM) on a grid cut by the level set; the periodic element
+  of the mesh of one cell, its box or the whole grains of a periodic tessellation (a
+  raspberry), in space or in its plane (plane strain, plane stress, generalized plane
+  strain): its effective stiffness and thermal expansion, its response to a loading with
+  some components in strain and the others in stress, the links of its nodes and their
+  equations for Abaqus and CalculiX (*Periodic element*); a hierarchical
   structure homogenized level by level from the smallest, its levels one inside the
   other, the laws of the branches of a tree and, for a hierarchy of lattices of struts
   (tubes at its last level too), the compression at which each level buckles

@@ -18,7 +18,7 @@ from morphogen import analysis, gpu, io, pipeline, settings
 from morphogen._platform import full_speed
 from morphogen._utils import to_jsonable
 from morphogen._version import __version__
-from morphogen.config import ConfigError, RVESpec, _mfront_paths, load_config
+from morphogen.config import ConfigError, RVESpec, _mfront_paths, load_config, read_config_file
 from morphogen.models.base import get_model, list_models
 from morphogen.rve import report as rve_report
 
@@ -1194,6 +1194,112 @@ def cmd_homogenize(args) -> int:
             print(_matrix_text(res["tensor"]))
     for prop, b in out["bounds"].items():
         print(f"bounds of {prop}: " + ", ".join(f"{k} {v:.6g}" for k, v in b.items()))
+    return 0
+
+
+def _periodic_sample(args, materials):
+    """The mesh of one cell for the periodic element: a mesh (.vtu, .mesh), or a geometry
+    (.json) meshed whole: the whole cells of a tessellation of coplanar germs in the
+    plane (``--cells whole``), those of its germs repeated by the lattice of three
+    ``--periods`` in space, the whole grains of a periodic tessellation in space, or the
+    conforming mesh of its box."""
+    from morphogen.mesh.periodic import whole_cell_mesh
+    from morphogen.mesh.triangles import planar_tessellation
+    from morphogen.models.tessellation import Tessellation
+
+    if Path(args.sample).suffix.lower() == ".json" and args.cells == "whole":
+        micro = io.load_microstructure(args.sample)
+        periods = _periods_option(args.periods)
+        lattice = periods is not None and len(periods) == 3
+        if (
+            isinstance(micro, Tessellation)
+            and micro.domain.periodic
+            and (planar_tessellation(micro) or lattice)
+        ):
+            from morphogen.config import default_mesh
+
+            size = args.size if args.size is not None else default_mesh(micro.domain).size
+            return whole_cell_mesh(micro, periods, size=size, order=args.order,
+                                   min_feature=args.min_feature)  # fmt: skip
+    sample, _ = _homogenization_sample(args, materials, plane=True)
+    if not hasattr(sample, "elements"):
+        raise ValueError("the periodic element needs a mesh (.vtu, .mesh) or a geometry (.json)")
+    return sample
+
+
+def _periods_option(text):
+    """``--periods 'a11,a12;a21,a22'``: the periods of the lattice (rows)."""
+    if text is None:
+        return None
+    try:
+        return [[float(v) for v in row.split(",")] for row in text.split(";") if row.strip()]
+    except ValueError:
+        raise ValueError(f"--periods {text!r}: rows of numbers, e.g. '1,0;0.35,0.8'") from None
+
+
+def cmd_periodic(args) -> int:
+    from morphogen.homogenization import materials_from_config
+    from morphogen.homogenization.periodic_element import PeriodicElement
+
+    materials = materials_from_config(_material_spec(args))
+    mesh = _periodic_sample(args, materials)
+    if args.save_mesh:
+        io.save_mesh(mesh, args.save_mesh)
+    el = PeriodicElement(mesh, materials, args.physics, plane=args.plane,
+                         periods=_periods_option(args.periods), temperature=args.temperature,
+                         solver=args.solver, tol=args.tol)  # fmt: skip
+    law = el.effective()
+    kind = "tetrahedra" if mesh.nodes.shape[1] == 3 else "triangles of the plane"
+    out = {"file": str(args.sample), "elements": int(mesh.n_elements), "nodes": int(mesh.n_nodes),
+           "order": int(mesh.order), "periods": el.periods.tolist(), "volume": el.volume,
+           "links": len(el.links), "link_classes": el.links.classes(), "law": law.to_dict(),
+           "loadings": {}, "paths": {}}  # fmt: skip
+    periods = " ".join("(" + ", ".join(f"{v:.6g}" for v in row) + ")" for row in el.periods)
+    lines = [
+        f"{args.sample}: {mesh.n_elements} {kind} ({mesh.elements.shape[1]}-node), "
+        f"{mesh.n_nodes} nodes; {len(el.links)} links in {el.links.classes()} classes",
+        f"periods: {periods}, cell measure {el.volume:.6g}",
+        f"effective law of the {law.physics} problem"
+        + (f" (plane {law.plane})" if law.plane else "")
+        + f", {' '.join(law.names)} -> {' '.join(law.duals)}:",
+        _matrix_text(law.matrix),
+    ]
+    expansion = law.tensors().get("thermal_expansion") if np.any(law.eigen) else None
+    if expansion is not None:
+        pairs = zip(law.names, expansion, strict=True)
+        lines.append("thermal expansion: " + "  ".join(f"{n} {v:.6g}" for n, v in pairs))
+    for k, text in enumerate(args.loading or []):
+        name, sep, rest = text.partition(":")
+        name, rest = (name.strip(), rest) if sep else (f"loading{k + 1}", text)
+        sol = el.solve(rest, bordered=args.bordered)
+        out["loadings"][name] = sol.to_dict()
+        values = sol.components()
+        lines.append(f"{name}: " + "  ".join(f"{n}={values[n]:.6g}" for n in values))
+    for k, text in enumerate(args.path or []):
+        name, sep, rest = text.partition(":")
+        name, rest = (name.strip(), rest) if sep else (f"path{k + 1}", text)
+        res = el.path(rest, name=name)
+        folder = Path(args.curves)
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f"{Path(args.sample).stem}_{name}.csv"
+        pipeline.write_rows(target, res.rows())
+        out["paths"][name] = {**res.components(), "steps": res.n_steps, "curve": str(target)}
+        newton = int(res.info["newton"])
+        lines.append(f"{name}: {res.n_steps} steps, {newton} Newton iteration"
+                     f"{'' if newton == 1 else 's'} -> {target}")  # fmt: skip
+    if args.periods and (args.links or args.equations):  # the links by the periods given
+        import dataclasses
+
+        mesh = dataclasses.replace(mesh, metadata={**mesh.metadata, "periods": out["periods"]})
+    if args.links:
+        io.write_periodic_pairs(args.links, mesh)
+        lines.append(f"links of the nodes -> {args.links}")
+    if args.equations:
+        io.write_periodic_equations(args.equations, mesh)
+        lines.append(f"equations of Abaqus/CalculiX -> {args.equations}")
+    if args.output:
+        Path(args.output).write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(json.dumps(out, indent=2) if args.json else "\n".join(lines))
     return 0
 
 
@@ -2721,6 +2827,190 @@ def cmd_export(args) -> int:
     return 0
 
 
+def _behaviour_law(text: str):
+    """A behaviour of bricks from the command line: a configuration file (the bricks, or a
+    material with ``bricks``) or a rheological formula."""
+    from morphogen.behaviours import Behaviour
+
+    path = Path(text)
+    if path.is_file():
+        if path.suffix.lower() not in (".yaml", ".yml", ".json", ".toml"):
+            raise ValueError(f"{path.name}: a configuration file (.yaml, .json, .toml) of bricks")
+        spec = read_config_file(path)
+        for key in ("bricks", "behaviour", "law"):
+            if isinstance(spec, dict) and key in spec:
+                spec = spec[key]
+        return Behaviour.from_config(spec)
+    return Behaviour.from_formula(text)
+
+
+def _behaviour_tests(items, args) -> list:
+    """The tests of ``morphogen behaviour fit|discover``: data files (the options of the
+    command read them) or configuration files listing tests."""
+    from morphogen.behaviours import Experiment
+
+    out = []
+    for item in items:
+        path = Path(item)
+        if path.suffix.lower() in (".yaml", ".yml", ".json", ".toml"):
+            if path.suffix.lower() == ".toml":
+                spec = read_config_file(path)
+            else:  # a mapping, or the list of the tests
+                spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+            specs = spec.get("experiments", spec.get("tests")) if isinstance(spec, dict) else spec
+            for one in specs if isinstance(specs, list) else [specs]:
+                if isinstance(one, dict) and "file" in one:
+                    one = {**one, "file": str(path.parent / one["file"])}
+                out.append(Experiment.from_config(one))
+            continue
+        out.append(Experiment.from_csv(
+            path, control=args.control, kind=args.kind, rate=args.rate,
+            component=args.component, scale_strain=args.scale_strain,
+            scale_stress=args.scale_stress))  # fmt: skip
+    if not out:
+        raise ValueError("behaviour: give the data of the tests (CSV files, or a YAML list)")
+    return out
+
+
+def _standard_test(text: str):
+    """``tension:strain=0.05,rate=1e-3`` (the functions of morphogen.behaviours.experiments)."""
+    from morphogen.behaviours import Experiment
+
+    kind, _, rest = text.partition(":")
+    options = {}
+    for item in filter(None, (t.strip() for t in rest.split(","))):
+        key, sep, value = item.partition("=")
+        if not sep:
+            raise ValueError(f"--test {text!r}: options as key=value")
+        try:
+            options[key.strip()] = (
+                int(value) if value.strip().lstrip("+-").isdigit() else float(value)
+            )
+        except ValueError:
+            options[key.strip()] = value.strip()
+    return Experiment.from_config({kind.strip(): options})
+
+
+def cmd_behaviour(args) -> int:
+    """Behaviours of bricks: describe, simulate, identify on data, search the bricks, export
+    (``morphogen behaviour show|run|fit|discover|export``)."""
+    from morphogen.behaviours import calibration as cb
+    from morphogen.behaviours import experiments as ex
+    from morphogen.behaviours import rheology as rh
+
+    out_dir = Path(args.output) if args.output else None
+    if args.action in ("show", "run", "fit", "export") and not args.items:
+        raise ValueError(f"behaviour {args.action}: give the behaviour (a file or a formula)")
+    if args.action == "show":
+        law = _behaviour_law(args.items[0])
+        exact = rh.exact_formula(law)
+        summary = {
+            "description": law.describe(),
+            "parameters": law.parameters(),
+            "formula": exact or rh.formula(rh.network(law)),
+            "formula_exact": exact is not None,  # else a skeleton of the behaviour
+            "configuration": law.to_config(),
+        }
+        if args.json:
+            print(json.dumps(to_jsonable(summary), indent=2))
+        else:
+            print("\n".join(summary["description"]))
+            what = "rheological formula:" if exact else "rheological skeleton:"
+            print(what, summary["formula"])
+            print("parameters:", ", ".join(f"{k} = {v:g}" for k, v in law.parameters().items()))
+        return 0
+    if args.action == "export":
+        law = _behaviour_law(args.items[0])
+        if not args.output:
+            raise ValueError("behaviour export: -o file (.yaml, .json, .svg)")
+        target = Path(args.output)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        suffix = target.suffix.lower()
+        if suffix in (".yaml", ".yml"):
+            target.write_text(yaml.safe_dump(to_jsonable({"bricks": law.to_config()}),
+                                             sort_keys=False), encoding="utf-8")  # fmt: skip
+        elif suffix == ".json":
+            target.write_text(json.dumps(to_jsonable({"bricks": law.to_config()}), indent=2),
+                              encoding="utf-8")  # fmt: skip
+        elif suffix == ".svg":
+            target.write_text(rh.svg(law, title=law.name), encoding="utf-8")
+        else:
+            raise ValueError(f"behaviour export: {target.name}: .yaml, .json or .svg")
+        print(f"written {target}")
+        return 0
+    if args.action == "run":
+        law = _behaviour_law(args.items[0])
+        tests = [_standard_test(t) for t in (args.test or ["tension"])]
+        tests += _behaviour_tests(args.items[1:], args) if args.items[1:] else []
+        responses = [t.run(law) for t in tests]
+        rows = []
+        for r in responses:
+            last = r.rows()[-1]
+            rows.append({"test": r.experiment.label(), "failed": r.failed, **last})
+            if r.failed:  # the step that failed, in the points of the test
+                rows[-1]["failed_at"] = float(
+                    r.experiment.times[(r.status - 1) // r.experiment.steps]
+                )
+            if out_dir is not None:
+                out_dir.mkdir(parents=True, exist_ok=True)
+                _write_rows(out_dir / f"{_slug(r.experiment.label())}.csv", r.rows())
+        if out_dir is not None:
+            ex.plot_responses(responses, out_dir / "responses.png", title=law.name)
+        if args.json:
+            print(json.dumps(to_jsonable(rows), indent=2))
+        else:
+            for row in rows:
+                flag = (f" (failed after t = {row['failed_at']:.6g}: a stress beyond the "
+                        "strength of the behaviour?)" if row["failed"] else "")  # fmt: skip
+                print(f"{row['test']}{flag}: at t = {row['time']:.6g}, strain {row['strain']:.6g}"
+                      f", stress {row['stress']:.6g}, p {row['p']:.6g}")  # fmt: skip
+        return 0
+    if args.action == "fit":
+        law = _behaviour_law(args.items[0])
+        tests = _behaviour_tests(args.items[1:], args)
+        free = [f.strip() for f in args.free.split(",")] if args.free else None
+        result = cb.calibrate(law, tests, free, method=args.method,
+                              max_evaluations=args.max_evaluations)  # fmt: skip
+        summary, best, title = result.summary(), result, "calibration"
+        text = result.table()
+    elif args.action == "discover":
+        tests = _behaviour_tests(args.items, args)
+        moves = [m.strip() for m in args.moves.split(",")] if args.moves else None
+        progress = print if args.verbose else None
+        found = cb.discover(tests, moves=moves, criterion=args.criterion, callback=progress)
+        summary, best, title = found.summary(), found.best, "discovery"
+        text = found.table() + "\n\n" + cb.structure(found.law) + "\n" + found.best.table()
+    else:  # pragma: no cover (argparse checks the choices)
+        raise ValueError(f"behaviour: unknown action {args.action!r}")
+    if out_dir is not None:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "law.yaml").write_text(
+            yaml.safe_dump(to_jsonable({"bricks": best.law.to_config()}), sort_keys=False),
+            encoding="utf-8")  # fmt: skip
+        (out_dir / f"{title}.json").write_text(json.dumps(to_jsonable(summary), indent=2),
+                                               encoding="utf-8")  # fmt: skip
+        cb.plot(best, out_dir / f"{title}.png", title=cb.structure(best.law))
+    if args.json:
+        print(json.dumps(to_jsonable(summary), indent=2))
+    else:
+        print(text)
+        print("\n".join(best.law.describe()))
+        if out_dir is not None:
+            print(f"written {out_dir / 'law.yaml'}, {title}.json and {title}.png")
+    return 0
+
+
+def _slug(text: str) -> str:
+    return "".join(c if c.isalnum() or c in "-_." else "_" for c in text).strip("_") or "test"
+
+
+def _write_rows(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
 def cmd_zmat(args) -> int:
     """How morphoGen reads a material file of Z-mat, or what of Z-mat it covers."""
     from morphogen.homogenization import zmat
@@ -2744,6 +3034,10 @@ def cmd_zmat(args) -> int:
         print("morphoGen's kernels (finite elements, FFT, GPU); the material of a configuration:")
         for note in out.get("notes", []):
             print(f"  note: {note}")
+        print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
+    elif out["translation"] == "bricks":
+        print(f"the bricks of morphogen.behaviours ({out['reason']}), integrated by their "
+              "compiled kernels; the material of a configuration:")  # fmt: skip
         print(yaml.safe_dump(to_jsonable(out["material"]), sort_keys=False).rstrip())
     else:
         print(f"an MFront behaviour ({out['reason']}): MFront compiles it, MGIS integrates it;")
@@ -2882,6 +3176,76 @@ def cmd_structure(args) -> int:
         f = summary["fill"]
         print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
               f"{', '.join(f['files'].values())}")  # fmt: skip
+    return 0
+
+
+def cmd_calculix(args) -> int:
+    """An input deck run by CalculiX (``.inp``), or a results file of CalculiX (``.frd``),
+    turned into the files of ParaView with the script of ParaView that shows them."""
+    from morphogen.io.calculix import (
+        frd_to_vtu,
+        frd_von_mises,
+        read_dat,
+        read_frd,
+        run_calculix,
+        run_paraview,
+        write_paraview_script,
+    )
+
+    path = Path(args.file)
+    run = None
+    if path.suffix.lower() == ".frd":
+        frd = read_frd(path)
+        dat = path.with_suffix(".dat")
+        tables = read_dat(dat) if dat.exists() else []
+    else:  # an input deck, or its job
+        run = run_calculix(path, threads=args.threads, timeout=args.timeout)
+        frd, tables = run.frd, run.dat
+    directory = Path(args.output) if args.output else frd.path.parent
+    name = args.name or frd.path.stem
+    files = frd_to_vtu(frd, directory, name=name)
+    script = write_paraview_script(
+        directory / f"{name}_paraview.py", files[-1], field=args.field, view=args.view,
+        scale=args.scale, levels=args.levels, frames=args.frames,
+        picture=directory / f"{name}.png", animation=directory / f"{name}_animation.png",
+    )  # fmt: skip
+    summary = frd.summary()
+    for k, (frame, out) in enumerate(zip(frd.frames, summary["outputs"], strict=True)):
+        if "DISP" in frame.blocks:
+            out["max_displacement"] = float(np.nanmax(np.linalg.norm(frd.field("DISP", k), axis=1)))
+        if "STRESS" in frame.blocks:
+            out["max_von_mises"] = float(np.nanmax(frd_von_mises(frd.field("STRESS", k))))
+    summary["totals"] = {t.set: t.values[-1].tolist() for t in tables
+                         if t.name.lower().startswith("total") and t.values.size}  # fmt: skip
+    if run is not None:
+        summary["time_s"] = run.time_s
+        summary["warnings"] = run.warnings
+    summary["files"] = [str(f) for f in files] + [str(script)]
+    if args.render:
+        run_paraview(script)
+        summary["files"] += [str(directory / f"{name}.png")]
+    if args.json:
+        print(json.dumps(to_jsonable(summary), indent=2))
+        return 0
+    took = "" if run is None else f" ({run.time_s:.2f} s)"
+    print(f"{summary['program'] or 'CalculiX'}{took}: {summary['nodes']} nodes, "
+          f"{summary['elements']} elements ({', '.join(summary['element_types'])})")  # fmt: skip
+    for out in summary["outputs"]:
+        extremes = []
+        if "max_displacement" in out:
+            extremes.append(f"largest displacement {out['max_displacement']:.6g}")
+        if "max_von_mises" in out:
+            extremes.append(f"largest von Mises stress {out['max_von_mises']:.6g}")
+        print(f"  {out['label']}: {', '.join(extremes) or ', '.join(out['fields'])}")
+    for label, values in summary["totals"].items():
+        print(f"  total force of {label}: {', '.join(f'{v:.6g}' for v in values)}")
+    for warning in summary.get("warnings", [])[:5]:
+        print(f"  {warning}")
+    print(f"for ParaView: {', '.join(Path(f).name for f in files)} in {directory}")
+    if args.render:
+        print(f"drawn by ParaView: {directory / f'{name}.png'} and the frames of its animation")
+    else:
+        print(f"to draw it: pvpython {script}")
     return 0
 
 
@@ -3943,6 +4307,86 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--threads", type=int, help="number of threads")
     p.set_defaults(func=cmd_homogenize)
 
+    p = sub.add_parser(
+        "periodic",
+        help="the periodic element of the mesh of one cell of any shape (a box, the cell of "
+        "an oblique lattice, whole grains): its effective law, loadings in strain and stress, "
+        "couplings, loading paths, and the links of its nodes",
+    )
+    p.add_argument(
+        "sample",
+        help="mesh (.vtu, .mesh: tetrahedra, or triangles of the plane) or geometry (.json: "
+        "the whole grains of a periodic tessellation, the whole cells of coplanar germs in the "
+        "plane, those of its germs repeated by an oblique lattice of space (--periods with "
+        "three rows), or the conforming mesh of its box)",
+    )
+    p.add_argument("--material", nargs="+", help="materials, as for morphogen homogenize")
+    p.add_argument("--materials", help="YAML/JSON file of the materials of the phases")
+    _library_arguments(p)
+    p.add_argument(
+        "--physics",
+        default="elastic",
+        help="elastic (default), a transport phenomenon (thermal, electrical, dielectric, "
+        "magnetic, diffusion) or a coupling (piezoelectric, piezomagnetic, "
+        "magnetoelectroelastic, magnetoelectric, thermoelectric)",
+    )
+    p.add_argument(
+        "--plane",
+        choices=("strain", "stress", "generalized"),
+        help="a mesh of the plane: plane strain (default), plane stress (the stresses across "
+        "the plane vanish at each point) or generalized plane strain",
+    )
+    p.add_argument(
+        "--periods",
+        help="the periods of the lattice, rows separated by ';' ('1,0;0.35,0.8'); default: "
+        "those recorded by the mesher, or the sides of the box of a periodic mesh. A periodic "
+        "tessellation (.json) is meshed by the whole cells of its germs repeated by them "
+        "(three rows in space: '1,0,0;0.5,0.87,0;0,0,1')",
+    )
+    p.add_argument(
+        "--loading",
+        nargs="+",
+        help="loadings, each component a gradient (E11, G3...) or a flux (S11, D3...), the "
+        "others free of flux, with the change of temperature dT ('tension: S11=100 dT=10')",
+    )
+    p.add_argument(
+        "--bordered",
+        action="store_true",
+        help="solve the loadings with the bordered system (the macroscopic unknowns with the "
+        "fluctuations) rather than with the condensed law",
+    )
+    p.add_argument(
+        "--path",
+        nargs="+",
+        help="loading paths in small strains ('cycle: t=0,1,2 n=10 E11=0,0.01,0'), the "
+        "materials of any behaviour (plasticity, crystals, MFront, bricks...)",
+    )
+    p.add_argument("--curves", default=".", help="folder of the curves of the paths (CSV)")
+    p.add_argument("--temperature", type=float, default=300.0,
+                   help="the mean temperature of a thermoelectric law (K)")  # fmt: skip
+    p.add_argument("--solver", choices=("auto", "direct", "amg", "cg"), default="auto")
+    p.add_argument("--tol", type=float, default=1e-8, help="tolerance of the iterative solvers")
+    p.add_argument("--size", type=float, help="element size of the mesh of a geometry")
+    p.add_argument("--order", type=int, choices=(1, 2), default=2,
+                   help="elements of the mesh of a geometry: 2 (default) or 1")  # fmt: skip
+    p.add_argument("--cells", choices=("whole", "box"), default="whole",
+                   help="periodic tessellations: their whole grains (default), or the "
+                   "grains cut by the faces of the box")  # fmt: skip
+    p.add_argument("--min-feature", type=float,
+                   help="tessellations: the edges of the cells shorter than this collapsed "
+                   "(default size / 4; 0 keeps the exact cells)")  # fmt: skip
+    p.add_argument("--hausdorff", type=float, help="Hausdorff distance of the interface mesh")
+    p.add_argument("--mesh-method", choices=("auto", "exact", "grid"), default="auto")
+    p.add_argument("--mesh-phases", choices=("auto", "all", "solid"), default="auto")
+    p.add_argument("--periodic", action="store_true",
+                   help="a periodic mesh of a box (.vtu, .mesh)")  # fmt: skip
+    p.add_argument("--save-mesh", help="write the mesh of the cell (.vtu, .mesh, .inp...)")
+    p.add_argument("--links", help="write the links of the nodes, the MPC (CSV)")
+    p.add_argument("--equations", help="write the periodic equations of Abaqus/CalculiX (.inp)")
+    p.add_argument("-o", "--output", help="write the results to this JSON file")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_periodic, voxels=None, array=None, z=None)
+
     def contact_test(name: str, help_text: str):
         """The parser of a test of contact, with the arguments of its sample."""
         p = sub.add_parser(name, help=help_text)
@@ -4715,6 +5159,61 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_export)
 
     p = sub.add_parser(
+        "behaviour",
+        help="behaviours assembled from bricks: describe, simulate tests, identify the "
+        "parameters (fit) or the bricks (discover) on data, export",
+        description="Behaviours of bricks (morphogen.behaviours). A behaviour is a "
+        "configuration file (its bricks) or a rheological formula "
+        'such as "spring(200e3) - (slider(250) | spring(2e3))". Examples: '
+        "'morphogen behaviour show law.yaml'; 'morphogen behaviour run law.yaml --test "
+        "tension:strain=0.05,rate=1e-3 --test creep:stress=300,duration=1e4 -o out'; "
+        "'morphogen behaviour fit law.yaml test1.csv test2.csv --free R0,Q1,b1 -o fit' "
+        "(--method evolution: a global search); "
+        "'morphogen behaviour discover test1.csv test2.csv -o found'; 'morphogen behaviour "
+        "export law.yaml -o law.svg' (.yaml, .json, .svg).",
+    )
+    p.add_argument("action", choices=("show", "run", "fit", "discover", "export"),
+                   help="show the bricks, run tests, fit the parameters, discover the bricks, "
+                   "export")  # fmt: skip
+    p.add_argument("items", nargs="*",
+                   help="the behaviour (show, run, fit, export), then the data of the tests "
+                   "(CSV files, or a YAML list of tests)")  # fmt: skip
+    p.add_argument("--test", action="append",
+                   help="run: a standard test, e.g. tension:strain=0.05,rate=1e-3, cyclic:"
+                   "amplitude=0.01,cycles=3, creep:stress=100,duration=1e4, relaxation:"
+                   "strain=0.01,duration=1e3 (repeatable)")  # fmt: skip
+    p.add_argument("--free", help="fit: the parameters identified, e.g. R0,Q1,b1 (default all "
+                   "but Poisson's ratios)")  # fmt: skip
+    p.add_argument("--moves", help="discover: the bricks that may be added, among plasticity, "
+                   "linear, voce, armstrong_frederick, prager, norton, creep, dashpot, "
+                   "kelvin")  # fmt: skip
+    p.add_argument("--criterion", default="bic", choices=("bic", "aic", "aicc"),
+                   help="discover: the information criterion (default bic)")  # fmt: skip
+    p.add_argument("--method", default="trust_region",
+                   choices=("trust_region", "nelder_mead", "evolution"),
+                   help="fit: the optimizer, the trust region (default: Levenberg-Marquardt "
+                   "within bounds), the simplex of Nelder and Mead, or the differential "
+                   "evolution (a global search) polished by the trust region")  # fmt: skip
+    p.add_argument("--max-evaluations", type=int,
+                   help="fit: the evaluations of the gap (default 100; 200 per parameter for "
+                   "the simplex, 500 for the evolution)")  # fmt: skip
+    p.add_argument("--control", choices=("strain", "stress"),
+                   help="data files: the variable that drives the tests (default: the strain "
+                   "when both are given)")  # fmt: skip
+    p.add_argument("--kind", choices=("tension", "cyclic", "creep", "relaxation", "history"),
+                   help="data files: the kind of tests")  # fmt: skip
+    p.add_argument("--rate", type=float,
+                   help="data files without times: the strain rate of the tests")  # fmt: skip
+    p.add_argument("--component", default="11", help="data files: the component (default 11)")
+    p.add_argument("--scale-strain", type=float, default=1.0,
+                   help="data files: factor of the strains (0.01 for percents)")  # fmt: skip
+    p.add_argument("--scale-stress", type=float, default=1.0,
+                   help="data files: factor of the stresses")  # fmt: skip
+    p.add_argument("-o", "--output", help="output folder (export: the file written)")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_behaviour)
+
+    p = sub.add_parser(
         "zmat",
         help="read a material file of Z-mat (Z-set): its translation to morphoGen, or the "
         "coverage of Z-mat's library",
@@ -4736,6 +5235,31 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_structure)
+
+    p = sub.add_parser(
+        "calculix",
+        help="an input deck run by CalculiX (.inp: ccx on the PATH, or MORPHOGEN_CCX) or its "
+        "results (.frd), turned into the files of ParaView (.vtu, .pvd) with the script of "
+        "ParaView that draws the deformed part coloured by a stress and animates it",
+    )
+    p.add_argument("file", help="input deck (.inp) or results file (.frd) of CalculiX")
+    p.add_argument("-o", "--output", help="folder of the files of ParaView (default: the file's)")
+    p.add_argument("--name", help="name of the files of ParaView (default: the job's)")
+    p.add_argument("--threads", type=int, help="number of threads of CalculiX")
+    p.add_argument("--timeout", type=float, help="seconds after which the run is stopped")
+    p.add_argument("--field", help="the field drawn (default: the von Mises stress, "
+                                   "STRESS_von_Mises)")  # fmt: skip
+    p.add_argument("--view", choices=("iso", "+x", "-x", "+y", "-y", "+z", "-z"), default="iso",
+                   help="the direction of the view: iso, or the axis it looks along "
+                        "(--view=-z: from above)")  # fmt: skip
+    p.add_argument("--scale", type=float, help="magnification of the displacements (default: "
+                                               "the largest 5 %% of the diagonal)")  # fmt: skip
+    p.add_argument("--levels", type=int, default=10, help="bands of colours (default 10)")
+    p.add_argument("--frames", type=int, default=30, help="frames of the animation of an output")
+    p.add_argument("--render", action="store_true", help="run the script with ParaView (pvbatch, "
+                   "pvpython or MORPHOGEN_PARAVIEW): the picture and the frames")  # fmt: skip
+    p.add_argument("--json", action="store_true", help="print the summary as JSON")
+    p.set_defaults(func=cmd_calculix)
 
     p = sub.add_parser(
         "cad",
@@ -5009,7 +5533,69 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("info", help="versions and settings")
     p.set_defaults(func=cmd_info)
+
+    p = sub.add_parser(
+        "map",
+        help="the map of morphoGen: its layers and packages, the modules of a package by "
+        "theme, the stages of a study and their commands",
+    )
+    p.add_argument("package", nargs="?", help="a package whose modules are listed "
+                   "(homogenization, behaviours...)")  # fmt: skip
+    p.add_argument("--stages", action="store_true", help="the stages of a study, their commands")
+    p.add_argument("--markdown", action="store_true", help="Markdown output")
+    p.set_defaults(func=cmd_map)
+    _commands_by_stage(parser, sub)
     return parser
+
+
+def _commands_by_stage(parser: argparse.ArgumentParser, sub) -> None:
+    """``morphogen --help`` lists the commands by stage of a study
+    (:data:`morphogen.architecture.STAGES`) instead of one long list."""
+    import shutil
+    import textwrap
+
+    from morphogen.architecture import STAGES
+
+    helps = {a.dest: a.help or "" for a in sub._choices_actions}
+    width = max(min(shutil.get_terminal_size((100, 20)).columns, 110), 60)
+    lines = ["commands, by stage of a study ('morphogen <command> --help' for each one):"]
+    for stage in STAGES:
+        lines.append("")
+        lines.append(f"{stage.title}:")
+        for name in stage.commands:
+            text = textwrap.wrap(helps.get(name, ""), width - 22) or [""]
+            lines.append(f"  {name:18s}{text[0]}")
+            lines.extend(f"{'':20s}{rest}" for rest in text[1:])
+    listed = {c for stage in STAGES for c in stage.commands}
+    others = [name for name in helps if name not in listed]
+    if others:  # a command not yet in the map
+        lines += ["", "Other commands:"] + [f"  {n:18s}{helps[n]}" for n in others]
+    lines += ["", "morphogen map: the layers and packages of the library; morphogen map <package>:"
+              " its modules."]  # fmt: skip
+    parser.epilog = "\n".join(lines)
+    parser.formatter_class = argparse.RawDescriptionHelpFormatter
+    sub.metavar = "<command>"
+    sub.help = "the command to run (below)"
+    sub._choices_actions.clear()  # listed by stage in the epilog
+
+
+def cmd_map(args) -> int:
+    """The map of morphoGen (:mod:`morphogen.architecture`)."""
+    from morphogen import architecture
+
+    if args.stages:
+        sys.stdout.write(architecture.stages_overview(markdown=args.markdown))
+    elif args.package:
+        try:
+            sys.stdout.write(architecture.package_overview(args.package, markdown=args.markdown))
+        except KeyError:
+            folder = Path(architecture.__file__).parent
+            names = [n for n in architecture.packages() if (folder / n / "__init__.py").is_file()]
+            raise ValueError(f"map: {args.package!r} is not a package of morphoGen; among "
+                             f"{', '.join(names)}") from None  # fmt: skip
+    else:
+        sys.stdout.write(architecture.overview(markdown=args.markdown))
+    return 0
 
 
 def main(argv=None) -> int:

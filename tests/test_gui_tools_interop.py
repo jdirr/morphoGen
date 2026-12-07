@@ -533,8 +533,9 @@ def test_mfront_sources_compile(tmp_path, monkeypatch):
 
 def test_zmat_import(tmp_path):
     """A gen_evp behaviour on morphoGen's kernels (its brick for the other codes too), the
-    same through MFront, a behaviour of two potentials through MFront; the bricks read,
-    the coverage of Z-mat."""
+    same through MFront, a behaviour of two potentials through MFront, a static recovery
+    on the bricks of morphogen.behaviours (no MFront source: its brick has none); the
+    bricks read, the coverage of Z-mat."""
     session = api.Session(tmp_path / "session")
     result, folder = _run(session, "zmat_import", {"text": CHABOCHE})
     values = result["values"]
@@ -558,6 +559,14 @@ def test_zmat_import(tmp_path):
     result, folder = _run(session, "zmat_import", {"text": TWO_POTENTIALS})
     assert result["values"]["translation"] == "mfront" and result["values"]["potentials"] == 2
     assert "several potentials" in result["text"]
+    recovery = CHABOCHE.replace("D 300.0", "D 300.0 M 1000. m 3.")
+    result, folder = _run(session, "zmat_import", {"text": recovery})
+    assert result["values"]["translation"] == "bricks" and "static recovery" in result["text"]
+    assert not list(folder.glob("*.mfront"))
+    material = yaml.safe_load((folder / "material.yaml").read_text(encoding="utf-8"))
+    (kinematic,) = materials_from_config(material["materials"])[1].bricks.mechanisms[0].kinematic
+    assert (kinematic.C, kinematic.D, kinematic.M, kinematic.m) == (15000, 300, 1000, 3)
+    assert result["items"][0]["info"]["behaviour"] == "behaviour of bricks"
     assert "the file has 1" in _error(session, "zmat_import", {"text": CHABOCHE, "behaviour": 1})
     with pytest.raises(ValueError, match="required"):
         tools.TOOLS["zmat_import"].parse({}, None)

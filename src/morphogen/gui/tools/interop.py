@@ -1728,10 +1728,11 @@ def _mfront_readme(name, kinematics, symmetry, states, measure, values) -> str:
     "potential (Norton or rate-independent flow, the isotropic and kinematic hardenings of "
     "morphoGen) and the porous_plastic behaviours run on morphoGen's kernels; the other "
     "gen_evp behaviours (Hill's criterion, other flows and hardenings, several potentials) "
-    "become an MFront behaviour of the brick StandardElastoViscoPlasticity; linear_elastic: "
-    "any elasticity. With the material of the configurations, the MFront source and the "
-    "coverage of Z-mat's library. The behaviour joins the workspace (B), for the other "
-    "tools.",
+    "become an MFront behaviour of the brick StandardElastoViscoPlasticity; a static "
+    "recovery of the backstresses (M, m), which that brick does not have, runs on the "
+    "bricks of morphogen.behaviours; linear_elastic: any elasticity. With the material of "
+    "the configurations, the MFront source and the coverage of Z-mat's library. The "
+    "behaviour joins the workspace (B), for the other tools.",
     [
         Field(
             "text",
@@ -1781,6 +1782,9 @@ def zmat_import(p: dict, ctx) -> dict:
     if material.mfront is not None:
         translation = "mfront"
         why = described.get("reason") or "native: false, MFront for the exports to other codes"
+    elif material.bricks is not None:  # MFront's brick has no static recovery: no source
+        translation = "bricks"
+        why = f"the bricks of morphogen.behaviours: {described['reason']}"
     else:
         translation = "native"
         why = "morphoGen's kernels"

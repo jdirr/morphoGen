@@ -686,6 +686,31 @@ def _elastic_fields(nodes, elements, order, mat, matrices, eigen, dt, u, gp, gw,
     return strain, stress, energy
 
 
+@njit(parallel=True, cache=True)
+def _point_stresses(nodes, elements, order, mat, matrices, u, gp):
+    """Stresses (Voigt order) at the integration points ``gp`` (barycentric coordinates)
+    of every element (elements x points x 6)."""
+    n_el, nn = elements.shape
+    q = gp.shape[0]
+    out = np.zeros((n_el, q, 6))
+    for e in prange(n_el):
+        x = np.empty((4, 3))
+        gl = np.empty((4, 3))
+        dev = np.empty((6, 3))
+        grad = np.empty((nn, 3))
+        eps = np.empty(6)
+        sig = np.empty(6)
+        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+        dm = matrices[mat[e]]
+        for g in range(q):
+            _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _strain_of(grad, elements, e, u, eps)
+            _product(dm, eps, sig)
+            for r in range(6):
+                out[e, g, r] = sig[r]
+    return out
+
+
 @njit(cache=True)
 def _thermal_forces(nodes, elements, order, mat, matrices, eigen, gp, gw):
     """Nodal forces of a unit change of temperature, ``sum_e int B^T D alpha dV``, and
