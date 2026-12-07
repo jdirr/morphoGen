@@ -10,8 +10,8 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 ([docs/development.md](docs/development.md)) describes the environment
 (`python -m pip install -e ".[dev]"`) and the checks. Before a pull request:
 
-* `ruff check src tests examples docs` and `ruff format --check src tests examples docs`
-  pass.
+* `ruff check src tests examples docs benchmarks` and `ruff format --check src tests
+  examples docs benchmarks` pass.
 * `python -m pytest -n auto` passes. With `-m "not slow"`, the fast tier runs in about a
   third of the time.
 * New code comes with its tests. Mark the tests that take more than about 15 s with
@@ -47,6 +47,17 @@ Changes go through pull requests to `main`. The *Development* page of the docume
 Code, comments and documentation are in English. Where morphoGen meets another code
 (Z-set, MFront, Abaqus, AMITEX_FFTP), the order of the tensor components on each side is
 stated and tested with distinct shear moduli.
+
+## Benchmark results
+
+The [benchmarks](docs/benchmarks.md) are open to every code, free or not.
+`morphogen benchmark inputs <benchmark> -o <directory>` writes their definitions, their
+protocol and the results file to fill in; `morphogen benchmark check <file>` checks it
+against the references. Send the file by a pull request that adds it to
+`benchmarks/results/<benchmark>/`, named after the code (and the method, when a code
+sends several), or by an issue of the template *Benchmark results*. A result that
+disagrees with the references is examined and published on the page, and the references
+are revised if they are at fault.
 
 ## Support
 

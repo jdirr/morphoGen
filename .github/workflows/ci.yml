@@ -22,8 +22,8 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install ruff
-      - run: ruff check src tests examples docs
-      - run: ruff format --check src tests examples docs
+      - run: ruff check src tests examples docs benchmarks
+      - run: ruff format --check src tests examples docs benchmarks
 
   docs:
     runs-on: ubuntu-latest

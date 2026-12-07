@@ -11,7 +11,7 @@ python -m pytest -n auto         # 1900+ tests in parallel (pytest-xdist): about
 python -m pytest -n auto -m "not slow"   # the fast tier: about 10 minutes on 4 cores
 python tests/test_public_api.py  # the list of the public interface written again,
                                  # after a change of it made on purpose
-ruff check src tests examples docs && ruff format --check src tests examples docs
+ruff check src tests examples docs benchmarks && ruff format --check src tests examples docs benchmarks
 python -m sphinx -b html -W docs site   # the documentation site, without warnings
 tools/ci_local.sh                # the CI jobs of this machine's system, locally
 CI_LOCAL_PACKAGES="vtk gmsh" tools/ci_local.sh   # the same with the VTK and Gmsh checks
