@@ -63,6 +63,7 @@ tests:
         - morphogen.automata
         - morphogen.beams
         - morphogen.behaviours
+        - morphogen.benchmarks
         - morphogen.contact
         - morphogen.continua
         - morphogen.coupling

@@ -702,6 +702,79 @@ morphogen.behaviours.rheology.prony(law)
 morphogen.behaviours.rheology.slider(sy, label='')
 morphogen.behaviours.rheology.spring(E, label='')
 morphogen.behaviours.rheology.svg(item, *, title='', scale=1.0)
+morphogen.benchmarks: METHODS
+morphogen.benchmarks: NAMES
+morphogen.benchmarks: QUICK
+morphogen.benchmarks: RESOLUTIONS
+morphogen.benchmarks: VERSION
+morphogen.benchmarks: Benchmark
+morphogen.benchmarks: Case
+morphogen.benchmarks: Quantity
+morphogen.benchmarks: benchmark
+morphogen.benchmarks: benchmarks
+morphogen.benchmarks: check
+morphogen.benchmarks: compare
+morphogen.benchmarks: document
+morphogen.benchmarks: format_rows
+morphogen.benchmarks: microstructure
+morphogen.benchmarks: protocol
+morphogen.benchmarks: read_results
+morphogen.benchmarks: references
+morphogen.benchmarks: solve
+morphogen.benchmarks: summary
+morphogen.benchmarks: template
+morphogen.benchmarks: template_text
+morphogen.benchmarks: write_inputs
+morphogen.benchmarks: write_results
+morphogen.benchmarks.definitions.Benchmark(name, title, summary, physics, materials, conditions, cases, notes=())
+morphogen.benchmarks.definitions.Benchmark.case(self, name)
+morphogen.benchmarks.definitions.Benchmark.describe(self)
+morphogen.benchmarks.definitions.Case(name, title, geometry, quantities)
+morphogen.benchmarks.definitions.Case.quantity(self, name)
+morphogen.benchmarks.definitions.FCC_CENTRES
+morphogen.benchmarks.definitions.FLOW_FRACTIONS
+morphogen.benchmarks.definitions.FLUID
+morphogen.benchmarks.definitions.GYROID_LEVEL
+morphogen.benchmarks.definitions.INCLUSION
+morphogen.benchmarks.definitions.MATRIX
+morphogen.benchmarks.definitions.NAMES
+morphogen.benchmarks.definitions.OCTET_RADIUS
+morphogen.benchmarks.definitions.Quantity(name, description, unit, tolerance, required=True)
+morphogen.benchmarks.definitions.SOLID
+morphogen.benchmarks.definitions.SPHERES_FRACTION
+morphogen.benchmarks.definitions.VERSION
+morphogen.benchmarks.definitions.benchmark(name)
+morphogen.benchmarks.definitions.microstructure(name, case)
+morphogen.benchmarks.definitions.octet_struts()
+morphogen.benchmarks.definitions.sphere_radius(fraction, count=1)
+morphogen.benchmarks.inputs.IMAGE_FORMATS
+morphogen.benchmarks.inputs.MESH_FORMATS
+morphogen.benchmarks.inputs.protocol(name)
+morphogen.benchmarks.inputs.write_inputs(name, directory, *, cases=None, voxels=(), mesh_size=None, image_formats=('vti', 'npy'), mesh_formats=('msh', 'inp'), code_aster=False, openfoam=False)
+morphogen.benchmarks.results.FIELDS
+morphogen.benchmarks.results.PAGE
+morphogen.benchmarks.results.check(results, refs=None)
+morphogen.benchmarks.results.compare(documents, refs=None)
+morphogen.benchmarks.results.format_rows(rows, *, markdown=False)
+morphogen.benchmarks.results.read_results(source)
+morphogen.benchmarks.results.references(name=None)
+morphogen.benchmarks.results.summary(rows)
+morphogen.benchmarks.results.template(name, *, code='')
+morphogen.benchmarks.results.template_text(name, document=None)
+morphogen.benchmarks.results.write_results(path, document)
+morphogen.benchmarks.solve.DIAGONALS
+morphogen.benchmarks.solve.HAUSDORFF
+morphogen.benchmarks.solve.METHODS
+morphogen.benchmarks.solve.METHOD_TITLES
+morphogen.benchmarks.solve.QUICK
+morphogen.benchmarks.solve.RESOLUTIONS
+morphogen.benchmarks.solve.document(name, *, cases=None, method=None, resolution=None, quick=False, progress=None)
+morphogen.benchmarks.solve.hausdorff_of(name, case, size)
+morphogen.benchmarks.solve.solve(name, case, *, method=None, resolution=None, quick=False)
+morphogen.benchmarks.solve.stiffness_quantities(tensor, names)
+morphogen.benchmarks.solve.stress_quantities(response, phase=1)
+morphogen.benchmarks.solve.von_mises(stress)
+morphogen.benchmarks.solve.weighted_percentile(values, weights, q)
 morphogen.config.AMITEX_OPTIONS
 morphogen.config.BITMAP_FORMATS
 morphogen.config.CODE_ASTER_OPTIONS
