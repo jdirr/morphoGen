@@ -13,8 +13,9 @@ morphogen gui --port 9000 --no-browser
 
 ## 1. The page
 
-The menus follow the work. Four **sections** in the header — *Create*, *Characterize*,
-*Simulate*, *Export & compare* — each with its **tabs** below; a tab lists its **tools**
+The menus follow the work. Five **sections** in the header — *Create*, *Characterize*,
+*Materials & behaviours*, *Simulate*, *Export & compare* — each with its **tabs** below
+(the stages of a study, as `morphogen map --stages` lists them); a tab lists its **tools**
 on its left, under the headings of what they do, with the form of the tool chosen beside
 them and its results on the right. Below the menus, the **workspace** keeps every
 morphology (M), simulation (S), behaviour of a material (B) and run of a tool (R) of the

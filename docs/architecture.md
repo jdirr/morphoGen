@@ -13,17 +13,37 @@ morphoGen is a Python library with two front ends: the command line (`morphogen`
 `cli.py`) and the interface in the browser (`morphogen gui`, in `gui/`). Both call the
 functions that a Python script calls.
 
-The library falls into seven layers:
+The library falls into nine layers, from the foundations to the front ends. The map
+of the program, `morphogen.architecture`, keeps them, and `morphogen map` prints them
+with what each package does (`morphogen map homogenization`: the modules of a package,
+by theme). A test keeps this table in step with that map.
 
 | Layer | Packages and modules | Role |
 |---|---|---|
-| Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `variants`, `theory`, `settings`, `stopping` | boxes, grids, voxel images, random numbers, laws of sizes and directions, threads |
-| Generation | `models`, `automata`, `design`, `optimization`, `iga`, `kernels` | models, their realizations and the compiled kernels behind them |
-| Geometry | `mesh`, `io`, `interop`, `viz` | meshes, files, other programs, figures |
-| Measures | `analysis`, `morphology`, `texture` | measures of images, of the exact geometry and of crystal orientations |
-| Computation | `homogenization`, `library`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling`, `learning`, `symmetry`, `gpu` | materials, solvers and the physics built on them |
-| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `cli`, `gui` | configurations, runs, statistics of volume elements, front ends |
-| Applications | `laser`, `dynamics` | complete studies of one application |
+| Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; random numbers, laws of sizes and directions; symmetries; threads, devices and stops |
+| Generation | `models`, `automata`, `design`, `optimization`, `iga`, `kernels` | the models of microstructures and their realizations, the processes that grow them, their design and optimization, and the compiled kernels behind them |
+| Geometry and files | `mesh`, `io`, `interop`, `viz` | meshes of the realizations, files of images, meshes and geometries, other programs and libraries, figures |
+| Measures | `analysis`, `morphology`, `texture` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures |
+| Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
+| Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
+| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the map of the program |
+| Applications | `structures`, `printing`, `laser`, `dynamics` | complete studies of one application: parts from CAD files, additive manufacturing, laser-treated sheets, explicit dynamics |
+| Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
+
+A study goes through stages, and the command line lists its commands by stage
+(`morphogen --help`), as the interface groups its tabs under the same headings
+(create, characterize, simulate, export and compare):
+
+* **Create a microstructure** (list and describe the models, generate realizations, grow, design and optimize them): `models`, `template`, `run`, `view`, `alloy`, `fit-rule`, `optimize`, `hops`; in the interface, *Create*
+* **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
+* **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
+* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, printability, laser-treated sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `printability`, `laser`, `radioss`; in the interface, *Simulate*
+* **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files): `export`, `amitex`, `calculix`, `code-aster`, `openfoam`, `cad`; in the interface, *Export & compare*
+* **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
+* **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the map of the program): `gui`, `desktop`, `info`, `map`
+
+From Python, `import morphogen as mg` reaches every package: the most used at once,
+the others (`mg.behaviours`, `mg.fracture`, ...) on first use.
 
 A study flows through these layers as follows.
 
@@ -98,6 +118,7 @@ src/morphogen/
   pipeline.py         runs of configurations: batches, RVE and window studies, outputs
   parallel.py         processes, job arrays, MPI; records, merge, job scripts
   results.py          database of the runs (SQLite) and Ashby charts
+  architecture.py     the map of the program: layers, packages, themes, stages (morphogen map)
   cli.py              the command line: morphogen <command>
   settings.py         number of threads; BLAS on one thread beside the compiled kernels
   stopping.py         cooperative stops of long computations
@@ -188,6 +209,13 @@ src/morphogen/
   structures/         parts from CAD files computed with the homogenized architecture
   printing/           additive manufacturing: processes, printability, toolpaths, 3MF (printing.md)
   library/            materials by name: values, units and sources (data/*.yaml)
+  behaviours/         behaviours assembled from bricks, and their identification
+    bricks.py         the bricks (elasticities, criteria, flows, hardenings, Kelvin units)
+    rheology.py       formulas of springs, dashpots and sliders, and their drawings
+    engine.py         the compiled implicit integration of every assembly
+    points.py         the points of the solvers: Material(bricks=...)
+    experiments.py    tests of a material point: tension, cycles, creep, data files
+    calibration.py    identification of the parameters (calibrate) and bricks (discover)
   viz/                figures, sections, surfaces, videos; PNG without plotting libraries
   gui/                the interface: local server, JSON actions, page, 3D viewer, window
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
@@ -369,6 +397,13 @@ assembled system and its preconditioner for every loading of its boundary condit
 apparent moduli and tensors as `Apparent` records, named loadings, and loading paths
 with nonlinear behaviours (`NonlinearFEProblem`, `NonlinearFFTProblem`,
 `NonlinearXFEMProblem`).
+
+`PeriodicElement(mesh, materials, physics, plane=...)` (`homogenization/periodic_element.py`)
+is the periodic element of a mesh of any shape of one cell, a `TetMesh` or a `TriMesh`
+whose nodes `mesh/periodic.py` links to their translates by the periods of the lattice:
+`effective()` gives its condensed law, `solve(loading)` its response to any mix of
+gradients and fluxes (elasticity, transport, couplings), and `path(path)` a loading path
+with the behaviours of the nonlinear solvers.
 
 **Adding a linear solver:**
 

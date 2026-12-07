@@ -237,7 +237,8 @@ def test_abaqus_materials(tmp_path):
     block = text.split("*MATERIAL, NAME=PHASE_1\n*ELASTIC, TYPE=ANISOTROPIC\n")[1]
     rows = block.split("*")[0].splitlines()
     assert [len(r.split(",")) for r in rows] == [8, 8, 5]
-    assert [float(v) for r in rows for v in r.split(",")] == pytest.approx(expected, rel=1e-14)
+    # 13 digits: a number of Abaqus and CalculiX holds at most 20 characters
+    assert [float(v) for r in rows for v in r.split(",")] == pytest.approx(expected, rel=1e-12)
     assert "*EXPANSION, TYPE=ORTHO\n1e-05, 2e-05, 3e-05\n" in text
     # the expanding materials count their expansion from the nodes' initial 293.15 K
     assert text.endswith(

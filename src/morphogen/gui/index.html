@@ -752,7 +752,8 @@ $("gen-filter").addEventListener("keydown", (e) => {  // Enter: the first model 
 const SECTIONS = [
   {name: "create", title: "Create", doc: "make a morphology: generate a model, optimize a cell, design it inversely, assemble tiles"},
   {name: "characterize", title: "Characterize", doc: "its statistics: measures, correlation functions, stereology, percolation, the size of its representative volume, reconstructions"},
-  {name: "simulate", title: "Simulate", doc: "its mechanics and physics: linear homogenization, loading paths and behaviours, behaviours learned from data, fracture, nonlocal damage, stability, transport and waves, couplings"},
+  {name: "behaviours", title: "Materials & behaviours", doc: "the materials of its phases and their behaviours: the library of materials, behaviours assembled from elementary bricks and identified on curves, behaviours learned from data"},
+  {name: "simulate", title: "Simulate", doc: "its mechanics and physics: linear homogenization, loading paths, material points and identifications, fracture, contact, nonlocal damage, stability, transport and waves, couplings, explicit dynamics"},
   {name: "share", title: "Export & compare", doc: "files of every kind, the inputs of other solvers, the curves of runs compared, Ashby charts of the results"},
 ];
 // the tabs of the page itself; those of the tools come from the catalog with their section
@@ -978,7 +979,7 @@ function sendButtons(it) {  // the usual next steps as buttons, the others in a 
   if (!it) return "";
   const all = destinations(it);
   if (!all.length) return "";
-  const main = {morphology: ["simulate", "statistics", "export"], behaviour: ["mechanics", "fracture", "compare"],
+  const main = {morphology: ["simulate", "statistics", "export"], behaviour: ["behaviours", "mechanics", "fracture", "compare"],
                 result: ["compare"]}[it.kind] || ["export", "optimize", "compare"];
   const primary = all.filter(([t]) => main.includes(t));
   const others = all.filter(([t]) => !main.includes(t));
@@ -1022,8 +1023,8 @@ function showHelp() {  // the map of the interface: its sections, their tabs, th
     }).join("");
     return `<h3>${esc(s.title)} <span class="muted">— ${esc(s.doc)}</span></h3><dl>${rows}</dl>`;
   }).join("");
-  $("help").innerHTML = `<p class="doc">The menus follow the work: create a morphology, characterize it, simulate it, export and compare. A section holds tabs; a tab lists its tools on its left, under the headings of what they do, and Generate its models by family. The search of the header (<kbd>/</kbd>) finds a tool, a model or an option of their forms (a behaviour, a law, a file format) and opens it; <kbd>Ctrl</kbd> + <kbd>Enter</kbd> runs the form shown; the address of the page (#tab/tool) is a link to what is shown.
-Every morphology, simulation and design is kept in the workspace below the menus, from which any tab takes its input, in any order, and so is every run of a tool (R), shown again with its form filled, and every behaviour of a material (B: a material point, an import of Z-set), which the loading paths, cracks and inputs of other solvers take. Click an item of the workspace to send it on, show it again, view it in 3D or remove it; save the workspace to a folder and open it again later.</p>${html}`;
+  $("help").innerHTML = `<p class="doc">The menus follow the work: create a morphology, characterize it, give its materials their behaviours, simulate it, export and compare. A section holds tabs; a tab lists its tools on its left, under the headings of what they do, and Generate its models by family. The search of the header (<kbd>/</kbd>) finds a tool, a model or an option of their forms (a behaviour, a law, a file format) and opens it; <kbd>Ctrl</kbd> + <kbd>Enter</kbd> runs the form shown; the address of the page (#tab/tool) is a link to what is shown.
+Every morphology, simulation and design is kept in the workspace below the menus, from which any tab takes its input, in any order, and so is every run of a tool (R), shown again with its form filled, and every behaviour of a material (B: assembled from bricks or identified on curves, a material point, an import of Z-set), which the loading paths, cracks and inputs of other solvers take. Click an item of the workspace to send it on, show it again, view it in 3D or remove it; save the workspace to a folder and open it again later.</p>${html}`;
 }
 $("help-toggle").onclick = () => { $("help").hidden = !$("help").hidden; if (!$("help").hidden) showHelp(); };
 $("help").addEventListener("click", (e) => { if (e.target.closest("a[href^='#']")) $("help").hidden = true; });

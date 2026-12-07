@@ -5,7 +5,9 @@ grids and materials for DAMASK, seeds for Neper.
   matching opposite faces (conforming tetrahedra or voxels) to its image on the lower
   faces and to three reference nodes, whose displacements (temperatures) are the
   macroscopic strain (gradient) times the edges of the box. Meshes of whole periodic
-  cells tie the translates of every node of their boundary alike.
+  cells tie the translates of every node of their boundary alike; those of the cells of
+  an oblique lattice (the periods recorded by their mesher, :mod:`morphogen.mesh.
+  periodic`) have one reference node per period ``a_k``, of displacement ``E . a_k``.
 * :func:`write_damask` writes the grid of a polycrystal (``.vti`` with the ``material``
   of each voxel) and its ``material.yaml``: one material per grain, with the quaternion
   of its orientation (DAMASK convention, P = -1) and its phase.
@@ -44,16 +46,34 @@ def _upper(mesh, axis: int) -> np.ndarray:
     return np.flatnonzero(mesh.node_ijk[:, axis] == mesh.grid_shape[axis])
 
 
+def _lattice(mesh) -> np.ndarray | None:
+    """The periods recorded by the mesher of the cell of an oblique lattice, or None."""
+    meta = getattr(mesh, "metadata", None) or {}
+    if meta.get("periods") is None:
+        return None
+    from morphogen.mesh.periodic import as_periods
+
+    return as_periods(meta["periods"], mesh.nodes.shape[1])
+
+
 def periodic_images(mesh) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Nodes of the upper faces (``slaves``), their images on the lower faces
     (``masters``, translated along every axis whose upper face holds the node) and the
     periods between them, ``x_slave = x_master + shift * edges`` (shift: 0 or 1 along
     each axis). Meshes of whole periodic cells: every node of their boundary that is a
-    translate of another, ``mesh.periodic_links()``. Meshes of the plane: their two axes."""
+    translate of another, ``mesh.periodic_links()``. Meshes of the plane: their two axes.
+    Meshes with the periods of their lattice (``mesh.metadata["periods"]``): the links of
+    the nodes of their boundary by its periods, ``x_slave = x_master + shift @ periods``
+    (:func:`morphogen.mesh.periodic.mesh_links`)."""
     from morphogen.mesh.triangles import TriMesh
 
     if not isinstance(mesh, (TetMesh, VoxelMesh, TriMesh)):
         raise TypeError("periodic equations need a TetMesh, a TriMesh or a VoxelMesh")
+    if _lattice(mesh) is not None:  # the cells of an oblique lattice: shifts along its periods
+        from morphogen.mesh.periodic import mesh_links
+
+        links = mesh_links(mesh)
+        return links.slave, links.master, links.shift
     if isinstance(mesh, TetMesh) and mesh.whole:
         if not mesh.matching_faces():
             raise ValueError(
@@ -98,12 +118,16 @@ def write_periodic_equations(path, mesh, *, physics: str = "elastic") -> Path:
     mesh of the box holding the node; -1, 0 or 1 for whole periodic cells), degrees of
     freedom 1-3, or 11 for ``physics='thermal'``. A mesh of the plane (its plane elements)
     has the reference nodes ``REF_X`` and ``REF_Y``, the degrees of freedom 1 and 2, and
-    the areas of its sides times its thickness."""
+    the areas of its sides times its thickness. The cells of an oblique lattice (its
+    periods recorded by their mesher) have a reference node ``REF_k`` per period ``a_k``,
+    of displacement ``E . a_k`` (temperature ``G . a_k``)."""
     from morphogen.mesh.triangles import TriMesh
 
     if physics not in ("elastic", "thermal"):
         raise ValueError("physics: 'elastic' or 'thermal'")
     path = Path(path)
+    if _lattice(mesh) is not None:
+        return _lattice_equations(path, mesh, physics)
     slaves, masters, shifts = periodic_images(mesh)
     lower, upper = _box(mesh)
     length = upper - lower
@@ -151,6 +175,68 @@ def write_periodic_equations(path, mesh, *, physics: str = "elastic") -> Path:
     lines += ["*NSET, NSET=CORNER", str(corner + 1)]
     for s, m, shift in zip(slaves, masters, shifts.tolist(), strict=True):
         terms_ref = [(refs[d], -float(shift[d])) for d in range(dim) if shift[d]]
+        for dof in dofs:
+            terms = [(s + 1, dof, 1.0), (m + 1, dof, -1.0)] + [(r, dof, c) for r, c in terms_ref]
+            lines += ["*EQUATION", str(len(terms))]
+            for start in range(0, len(terms), 4):  # at most four terms per line
+                chunk = terms[start : start + 4]
+                lines.append(", ".join(f"{a}, {b}, {c:g}" for a, b, c in chunk))
+    path.write_text("\n".join(lines) + "\n", encoding="ascii")
+    return path
+
+
+def _lattice_equations(path: Path, mesh, physics: str) -> Path:
+    """The periodic equations of the cell of an oblique lattice: one reference node per
+    period (see :func:`write_periodic_equations`)."""
+    from morphogen.mesh.periodic import cell_measure
+    from morphogen.mesh.triangles import TriMesh
+
+    periods = _lattice(mesh)
+    slaves, masters, shifts = periodic_images(mesh)
+    n = mesh.n_nodes
+    k, dim = periods.shape
+    refs = n + 1 + np.arange(k)
+    dofs = tuple(range(1, dim + 1)) if physics == "elastic" else (11,)
+    lowest = mesh.nodes.min(axis=0)
+    corner = int(np.argmin(np.linalg.norm(mesh.nodes - lowest, axis=1)))
+    volume = cell_measure(periods) * (mesh.thickness if isinstance(mesh, TriMesh) else 1.0)
+    dual = np.linalg.inv(periods)  # its columns b_k: a_j . b_k = 1 if j = k, else 0
+    vec = lambda v: "(" + ", ".join(f"{x:.9g}" for x in v) + ")"  # noqa: E731
+    lines = [
+        f"** morphoGen {__version__}: periodic boundary conditions of the cell of an oblique "
+        f"lattice ({physics})",
+        "** Include after the mesh. The periods: "
+        + "; ".join(f"a_{i + 1} = {vec(periods[i])}" for i in range(k)),
+        "** Macroscopic strain E (gradient G): impose on REF_k the displacement E . a_k "
+        "(the temperature G . a_k) and fix CORNER.",
+        "** Macroscopic stress S (flux Q): the reference nodes are the macroscopic degrees "
+        "of freedom; apply on REF_k the force V S . b_k (the concentrated flux -V Q . b_k), "
+        "b_k the dual basis of the periods: "
+        + "; ".join(f"b_{i + 1} = {vec(dual[:, i])}" for i in range(k))
+        + f"; V = {volume:.9g}"
+        + (" (the area of the cell times the thickness)" if isinstance(mesh, TriMesh) else "")
+        + (
+            ". Fix the rotation: the component 2 of REF_1 (a_1 not normal to x1)."
+            if dim == 2
+            else ". Fix the rotation: the components 2 and 3 of REF_1 and 3 of REF_2 "
+            "(a_1 not normal to x1, a_1 and a_2 not in a plane parallel to x3)."
+        )
+        if physics == "elastic"
+        else "** Macroscopic flux Q: apply on REF_k the concentrated flux -V Q . b_k, b_k the "
+        "dual basis of the periods: "
+        + "; ".join(f"b_{i + 1} = {vec(dual[:, i])}" for i in range(k))
+        + f"; V = {volume:.9g}.",
+        "*NODE",
+    ]
+    top = mesh.nodes.max(axis=0)
+    for i in range(k):
+        x = top + 0.1 * periods[i]  # outside the cell, for display
+        lines.append(f"{refs[i]}, " + ", ".join(f"{v:.12g}" for v in x))
+    for i in range(k):
+        lines += [f"*NSET, NSET=REF_{i + 1}", str(refs[i])]
+    lines += ["*NSET, NSET=CORNER", str(corner + 1)]
+    for s, m, shift in zip(slaves, masters, shifts.tolist(), strict=True):
+        terms_ref = [(refs[i], -float(shift[i])) for i in range(k) if shift[i]]
         for dof in dofs:
             terms = [(s + 1, dof, 1.0), (m + 1, dof, -1.0)] + [(r, dof, c) for r, c in terms_ref]
             lines += ["*EQUATION", str(len(terms))]

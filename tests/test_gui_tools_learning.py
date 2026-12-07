@@ -58,11 +58,11 @@ def _error(session, name, params) -> str:
 
 
 def test_the_form_of_the_sections_of_the_configurations():
-    """The tab sits in Simulate; the fields of the paths, the model and the training take
-    the defaults of the configurations of morphogen learn."""
+    """The tab sits in Materials & behaviours; the fields of the paths, the model and the
+    training take the defaults of the configurations of morphogen learn."""
     catalog = tools.catalog()
     tab = next(t for t in catalog["tabs"] if t["name"] == "learning")
-    assert tab["section"] == "simulate" and tab["title"] == "Learning"
+    assert tab["section"] == "behaviours" and tab["title"] == "Learning"
     (learn_tool,) = [t for t in catalog["tools"] if t["tab"] == "learning"]
     fields = {f["name"]: f for f in learn_tool["fields"]}
     assert fields["paths"]["default"] == DATA["paths"] and fields["kind"]["default"] == "walk"
