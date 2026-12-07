@@ -62,7 +62,7 @@ SERIES = {
     ("flow", "face_centred"): {"fe": [0.1, 0.07, 0.05, 0.04, 0.035], "lbm": [48, 64, 96]},
     # the random packing: its three coarsest meshes gave orders of convergence above 4,
     # out of its range; the three finest are in it
-    ("flow", "random"): {"fe": [0.14, 0.11, 0.09, 0.07], "lbm": [64, 96, 128]},
+    ("flow", "random"): {"fe": [0.14, 0.11, 0.09, 0.07], "lbm": [64, 96, 128, 192]},
 }
 #: The voxels of the flows of OpenFOAM
 OPENFOAM_VOXELS = (48, 64, 96)

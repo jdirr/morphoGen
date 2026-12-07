@@ -24,11 +24,11 @@ cases:
       permeability: 0.009085535618165108  # 1: k / a^2 (a the radius of the spheres)
       drag: 48.91780332200198  # 1: K = 2 / (9 c k / a^2): the drag on a sphere over Stokes'
   random:  # The random packing of the benchmark spheres, 30 % of spheres
-    discretization: "96^3 and 128^3 voxels, extrapolated to the first order in the size of a voxel; K11, K22, permeability, drag: the finest image"  # the mesh or the image: its size, its elements or voxels
-    time_s: 519.5  # the time of the solution, s
+    discretization: "128^3 and 192^3 voxels, extrapolated to the first order in the size of a voxel"  # the mesh or the image: its size, its elements or voxels
+    time_s: 2351.1  # the time of the solution, s
     values:
-      K11: 0.06710109363501872  # 1: permeability k11 / a^2
-      K22: 0.06533545343832571  # 1: permeability k22 / a^2
-      K33: 0.06591020356239444  # 1: permeability k33 / a^2
-      permeability: 0.0659461540101484  # 1: (K11 + K22 + K33) / 3
-      drag: 11.232508580056827  # 1: K = 2 / (9 c k / a^2) of the mean permeability
+      K11: 0.06833009470403306  # 1: permeability k11 / a^2
+      K22: 0.06651846281645539  # 1: permeability k22 / a^2
+      K33: 0.06666469750860939  # 1: permeability k33 / a^2
+      permeability: 0.06717108500969929  # 1: (K11 + K22 + K33) / 3
+      drag: 11.02515180160043  # 1: K = 2 / (9 c k / a^2) of the mean permeability

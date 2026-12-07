@@ -188,9 +188,18 @@ flow along x: check the build of OpenFOAM that runs them on such a slit first, a
   the lattice Boltzmann method of morphoGen and OpenFOAM alike (−1.9 % at $96^3$, for
   1 %). Their values there go down from $48^3$ to $64^3$, then up: not monotone, the
   finest image stands, but extrapolated from $64^3$ and $96^3$ they would come within
-  0.5 % (OpenFOAM) and 0.6 % (lattice Boltzmann) of the reference. These results are
-  kept, as those of any code would be: the tolerances say what a converged solution
-  reaches, not what a given resolution does.
+  0.5 % (OpenFOAM) and 0.6 % (lattice Boltzmann) of the reference.
+* The random packing needs finer images: its spheres span 11 voxels in radius at
+  $96^3$ (those of the simple cubic array 35), and its narrowest gaps, a quarter of
+  their radius, 2.7 voxels. From $64^3$ to $128^3$ both voxel methods are 1.4 to 2.5 %
+  low, and their series have not turned: OpenFOAM's goes down from $48^3$ to $96^3$,
+  and its extrapolation from $64^3$ and $96^3$ (−2.6 %) misses the tolerance of 2 %. On
+  $192^3$ the lattice Boltzmann method is 1.5 % low; its values rise from $96^3$ on, and
+  extrapolated from $128^3$ and $192^3$ they come within 0.34 % of the references, an
+  independent confirmation of them.
+
+These results are kept, as those of any code would be: the tolerances say what a
+converged solution reaches, not what a given resolution does.
 
 The references are those of the version 1 of the definitions. They are provisional in
 one sense: results of other codes that agree with them tighten them, and a disagreement
@@ -265,7 +274,7 @@ is examined and published here, with the references revised if they are at fault
 | benchmark | file | code | method | pass | fail | missing |
 |---|---|---|---|---|---|---|
 | flow | `flow/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 9 | 0 | 0 |
-| flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 3 | 6 | 0 |
+| flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 7 | 2 | 0 |
 | flow | `flow/openfoam.yaml` | OpenFOAM | finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen | 2 | 7 | 0 |
 | lattices | `lattices/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 14 | 0 | 4 |
 | lattices | `lattices/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 18 | 0 | 0 |
