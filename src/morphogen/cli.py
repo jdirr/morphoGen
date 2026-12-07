@@ -5253,7 +5253,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="the direction of the view: iso, or the axis it looks along "
                         "(--view=-z: from above)")  # fmt: skip
     p.add_argument("--scale", type=float, help="magnification of the displacements (default: "
-                                               "the largest 5 % of the diagonal)")  # fmt: skip
+                                               "the largest 5 %% of the diagonal)")  # fmt: skip
     p.add_argument("--levels", type=int, default=10, help="bands of colours (default 10)")
     p.add_argument("--frames", type=int, default=30, help="frames of the animation of an output")
     p.add_argument("--render", action="store_true", help="run the script with ParaView (pvbatch, "

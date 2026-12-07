@@ -336,3 +336,21 @@ def test_python_dash_m_entry_point():
         [sys.executable, "-m", "morphogen", "--version"], capture_output=True, text=True, check=True
     )
     assert result.stdout.strip() == f"morphogen {mg.__version__}"
+
+
+def test_every_help_string_is_written():
+    """The help of every command and subcommand is written. Argparse expands each help
+    string with ``%`` (Python 3.14 as soon as it builds the parser), so a bare ``%`` breaks
+    the whole command line: it is written ``%%``."""
+    import argparse
+
+    def commands(parser):
+        yield parser
+        for action in parser._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for command in action.choices.values():
+                    yield from commands(command)
+
+    written = [command.format_help() for command in commands(cli.build_parser())]
+    assert len(written) > 40
+    assert all(written)
