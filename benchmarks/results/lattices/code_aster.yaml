@@ -9,7 +9,7 @@ code_version: "18.1"  # its version
 contributor: "the authors of morphoGen"  # a name, an affiliation (optional)
 date: "2026-12-07"  # YYYY-MM-DD
 method: "finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen"  # the method: finite elements (which elements), FFT (which scheme)...
-notes: "Code_Aster's periodic conditions on morphoGen's finest meshes"  # anything worth knowing (optional)
+notes: "Code_Aster's periodic conditions on morphoGen's finest meshes, but the gyroid's second (0.028: its finest asks MUMPS for 12 GB out of core)"  # anything worth knowing (optional)
 cases:
   octet:  # The octet truss, struts of radius 0.05
     discretization: "the finest mesh of morphoGen's series, size 0.035: 415473 10-node tetrahedra"  # the mesh or the image: its size, its elements or voxels
@@ -25,15 +25,15 @@ cases:
       mean_von_mises: null  # 1: mean of the von Mises stress over the solid under a uniaxial macroscopic stress Sigma_11 (its value over Sigma_11)
       von_mises_99: null  # 1: the von Mises stress exceeded in 1 % of the volume of the solid under the uniaxial macroscopic stress Sigma_11 (over Sigma_11)
   gyroid:  # The sheet gyroid, |phi| <= 0.3
-    discretization: ""  # the mesh or the image: its size, its elements or voxels
-    time_s: null  # the time of the solution, s
+    discretization: "a mesh of morphoGen's series, size 0.028: 158183 10-node tetrahedra"  # the mesh or the image: its size, its elements or voxels
+    time_s: 736.5  # the time of the solution, s
     values:
-      relative_density: null  # 1: volume fraction of the solid
-      C11: null  # E_s: stiffness C_1111 (mean of C11, C22, C33)
-      C12: null  # E_s: stiffness C_1122 (mean of C12, C13, C23)
-      C44: null  # E_s: stiffness C_2323 (mean of C44, C55, C66)
-      E100: null  # E_s: Young's modulus along an edge of the cell
-      E111: null  # E_s: Young's modulus along a diagonal of the cell
-      zener_ratio: null  # 1: 2 C44 / (C11 - C12)
+      relative_density: 0.19344812418837115  # 1: volume fraction of the solid
+      C11: 0.09778580976588368  # E_s: stiffness C_1111 (mean of C11, C22, C33)
+      C12: 0.04595741063733617  # E_s: stiffness C_1122 (mean of C12, C13, C23)
+      C44: 0.028694937980804996  # E_s: stiffness C_2323 (mean of C44, C55, C66)
+      E100: 0.06839891295691007  # E_s: Young's modulus along an edge of the cell
+      E111: 0.07477415224613018  # E_s: Young's modulus along a diagonal of the cell
+      zener_ratio: 1.107305587796926  # 1: 2 C44 / (C11 - C12)
       mean_von_mises: null  # 1: mean of the von Mises stress over the solid under a uniaxial macroscopic stress Sigma_11 (its value over Sigma_11)
       von_mises_99: null  # 1: the von Mises stress exceeded in 1 % of the volume of the solid under the uniaxial macroscopic stress Sigma_11 (over Sigma_11)

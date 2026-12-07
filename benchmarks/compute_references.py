@@ -462,11 +462,12 @@ def write() -> None:
                 else:
                     values = dict(rows[-1]["values"])
                     text = rows[-1]["discretization"]
-                    doc["notes"] = (
-                        "Code_Aster's periodic conditions on morphoGen's meshes, the finest of "
-                        "each series but the gyroid's (0.028: the finest asks MUMPS for 12 GB "
-                        "out of core)"
-                    )
+                    doc["notes"] = "Code_Aster's periodic conditions on morphoGen's finest meshes"
+                    if (bench.name, "gyroid") in ASTER_SIZES:
+                        doc["notes"] += (
+                            ", but the gyroid's second (0.028: its finest asks MUMPS for 12 GB "
+                            "out of core)"
+                        )
                 doc["cases"][case.name] = {"discretization": text,
                                            "time_s": rows[-1].get("time_s"),
                                            "values": values}  # fmt: skip

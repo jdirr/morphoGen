@@ -172,7 +172,9 @@ flow along x: check the build of OpenFOAM that runs them on such a slit first, a
 **What the checks found.**
 
 * Code_Aster, on the same meshes, agrees with morphoGen's elements within $4\cdot10^{-7}$
-  (the simple cubic array) and $6\cdot10^{-5}$ (the random packing): the two
+  (the simple cubic array), $3\cdot10^{-6}$ (the octet), $9\cdot10^{-7}$ (the gyroid, on
+  the second of its meshes: the finest, of 1.6 million equations, asks Code_Aster's
+  direct solver for 12 GB out of core) and $6\cdot10^{-5}$ (the random packing): the two
   implementations of the same elements and periodic conditions.
 * Rayleigh's formula, with its term of the octupoles, gives the conductivity of the
   simple cubic array within 0.014 %.
@@ -261,7 +263,7 @@ is examined and published here, with the references revised if they are at fault
 | flow | `flow/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 9 | 0 | 0 |
 | flow | `flow/morphogen_lbm.yaml` | morphoGen | morphoGen, lattice Boltzmann method | 7 | 2 | 0 |
 | flow | `flow/openfoam.yaml` | OpenFOAM | finite volumes (simpleFoam), a hexahedral cell per voxel of the pores, periodic, driven by meanVelocityForce; cases written and run by morphoGen | 2 | 7 | 0 |
-| lattices | `lattices/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 7 | 0 | 11 |
+| lattices | `lattices/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 14 | 0 | 4 |
 | lattices | `lattices/morphogen_fe.yaml` | morphoGen | morphoGen, finite elements | 18 | 0 | 0 |
 | lattices | `lattices/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 12 | 6 | 0 |
 | spheres | `spheres/code_aster.yaml` | Code_Aster | finite elements, 10-node tetrahedra (MECA_STATIQUE, THER_LINEAIRE), periodic conditions LIAISON_GROUP, studies written and run by morphoGen | 19 | 0 | 0 |

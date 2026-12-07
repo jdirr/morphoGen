@@ -73,6 +73,10 @@ code_aster against morphoGen's elements on the same mesh: within 2.6e-06 relativ
 | `mean_von_mises` | 8.10509 | 8.12087 | 8.12872 | 8.13786 ± 0.009 | 1.84 | 8.27021 | 8.13369 | 8.19741 | 8.19741 (finest) | +0.73 % |
 | `von_mises_99` | 14.5504 | 14.6062 | 14.6624 | 14.7209 ± 0.06 | 2.00 | 15.7035 | 15.292 | 15.2369 | 15.0713 | +2.38 % |
 
+code_aster (a mesh of morphoGen's series, size 0.028: 158183 10-node tetrahedra): relative_density +0.000 %, C11 +0.002 %, C12 -0.001 %, C44 +0.007 %, E100 +0.005 %, E111 +0.007 %, zener_ratio +0.002 %.
+
+code_aster against morphoGen's elements on the same mesh: within 8.7e-07 relative (C44).
+
 ## flow / simple_cubic
 
 | quantity | fe h=0.1 | fe h=0.07 | fe h=0.05 | fe extrapolated | order | lbm 48 | lbm 64 | lbm 96 | lbm limit | deviation |
