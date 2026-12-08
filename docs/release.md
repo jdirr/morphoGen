@@ -44,7 +44,7 @@ These steps were done once, before version 1.0.0.
    10.5281/zenodo.24340315; 1.0.0 (2026-11-18): 10.5281/zenodo.24340316; 1.0.1
    (2026-11-18): 10.5281/zenodo.24350608; 1.0.2 (2026-11-19): 10.5281/zenodo.24380802;
    1.1.0 (2026-11-25): 10.5281/zenodo.24533154; 1.2.0 (2026-12-01):
-   10.5281/zenodo.24715723.
+   10.5281/zenodo.24715723; 1.3.0 (2026-12-08): 10.5281/zenodo.24988324.
 5. **PyPI.** The workflow `.github/workflows/release.yml` builds the archives of each
    published GitHub release, checks them and uploads them by trusted publishing. The
    publisher is declared once on pypi.org for the project `morphogen` (owner `jdirr`,
