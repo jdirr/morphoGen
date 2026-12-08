@@ -164,6 +164,16 @@ def test_probes_follow_the_sheet(slit):
         shell.position(x, [(25.0, 5.0)])
 
 
+def test_paths_stop_where_asked(slit):
+    """``run(..., at=...)``: the path of the plate and of the shell also stops at the
+    displacements asked for below its end, the others left out."""
+    for model in (Plate(slit, PET), Shell(slit, PET)):
+        path = model.run(0.2, steps=3, keep=False, at=[0.1, 0.15, 0.3, -1.0])
+        assert {0.1, 0.15} <= set(np.round(path.delta, 12))
+        assert path.delta[-1] == pytest.approx(0.2) and 0.3 not in path.delta
+        assert np.all(np.diff(path.delta) > 0.0)
+
+
 def test_the_shell_in_a_simulation(tmp_path, capsys):
     """simulate(model='shell') and `morphogen kirigami simulate --shell`: the linear
     analyses of the interior penalty (above the plate's Morley element on so coarse a

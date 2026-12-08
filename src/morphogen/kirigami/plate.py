@@ -730,13 +730,15 @@ class Plate:
         return float(r @ self.pull())
 
     def run(self, delta: float, steps: int = 20, *, imperfection: float = 1e-3, sign: int = 1,
-            tol: float = 1e-8, max_iter: int = 25, keep: bool = True) -> Path:  # fmt: skip
+            tol: float = 1e-8, max_iter: int = 25, keep: bool = True,
+            at=None) -> Path:  # fmt: skip
         """The post-buckling path up to ``delta`` (mm): a first step at ``Delta_c / 2``, then
         ``steps`` geometrically spaced steps from ``1.05 Delta_c`` (equal steps if the
         threshold lies beyond ``delta``); the first mode, deflecting upwards (``sign``
         +1) or downwards (-1), as an imperfection of amplitude ``imperfection * h``, and the
         weakly nonlinear solution as the first guess past the threshold; a step that does
-        not converge is halved. ``keep``: the states kept."""
+        not converge is halved. ``keep``: the states kept; ``at``: displacements the path
+        also stops at (mm, below ``delta``)."""
         sp = self.space
         b = self.buckling(1)
         kt = self.koiter()
@@ -747,6 +749,8 @@ class Plate:
             targets = list(np.linspace(delta / steps, delta, steps))
         else:
             targets = [0.5 * dc, *np.geomspace(1.05 * dc, delta, steps)]
+        if at is not None:  # displacements of the path asked for
+            targets = sorted(set(targets) | {float(d) for d in at if 0.0 < d < delta})
         x = np.zeros(sp.n_dofs)
         x[2 * sp.size :] = w0
         uhat = self.in_plane().displacement.T.ravel()
@@ -781,6 +785,7 @@ class Plate:
             prev, prev_x = done, x
             x, done = new, target
             deltas.append(target)
+            log.info("kirigami plate: Delta = %.6g mm in %d iterations", target, it)
             forces.append(self.force(x, w0))
             defl.append(self.deflection(x))
             iters.append(it)
@@ -961,6 +966,7 @@ class Membrane:
             prev, prev_x = done, x
             x, done = new, target
             deltas.append(target)
+            log.info("kirigami membrane: Delta = %.6g mm in %d iterations", target, it)
             forces.append(self.force(x))
             iters.append(it)
             if keep:

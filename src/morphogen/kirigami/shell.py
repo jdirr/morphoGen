@@ -87,7 +87,7 @@ class _Frame:
 
     def grad(self, v: np.ndarray) -> np.ndarray:
         """``d (v . n) / d a`` (``(N, 6)``)."""
-        return np.einsum("nia,ni->na", self.dn, v)
+        return np.matmul(v[:, None, :], self.dn)[:, 0]
 
     def hess(self, v: np.ndarray) -> np.ndarray:
         """``d2 (v . n) / d a2`` (``(N, 6, 6)``): through ``n(m)`` and ``m(a)``, bilinear."""
@@ -99,7 +99,7 @@ class _Frame:
             - vn[:, None, None] * np.eye(3)
             + 3.0 * vn[:, None, None] * nn
         ) / (j * j)[:, None, None]
-        out = np.einsum("nia,nij,njb->nab", self.ja, hm, self.ja)
+        out = np.matmul(np.swapaxes(self.ja, 1, 2), np.matmul(hm, self.ja))
         g = (v - vn[:, None] * n) / j[:, None]  # d (v . n) / d m
         sk = _skew(g)
         out[:, :3, 3:] -= sk  # d2 m / da1 da2 contracted with g: -[g]x
@@ -376,16 +376,16 @@ class Shell(Plate):
             gm[:, 0, :3], gm[:, 1, 3:] = a1, a2
             gm[:, 2, :3], gm[:, 2, 3:] = a2, a1
             psi += psi_m
-            g[:, :6] += np.einsum("nka,nk->na", gm, s)
+            g[:, :6] += np.matmul(s[:, None, :], gm)[:, 0]
             if hessian:
-                hs[:, :6, :6] += np.einsum("nka,nkl,nlb->nab", gm, tangent, gm)
+                hs[:, :6, :6] += np.matmul(np.swapaxes(gm, 1, 2), np.matmul(tangent, gm))
                 eye = np.eye(3)
                 hs[:, :3, :3] += s[:, 0, None, None] * eye
                 hs[:, 3:6, 3:6] += s[:, 1, None, None] * eye
                 hs[:, :3, 3:6] += s[:, 2, None, None] * eye
                 hs[:, 3:6, :3] += s[:, 2, None, None] * eye
         fr = _Frame(a)
-        kv = _F * np.einsum("nki,ni->nk", hh, fr.n)
+        kv = _F * np.matmul(hh, fr.n[:, :, None])[:, :, 0]
         mv = kv @ self._bending
         psi += 0.5 * np.einsum("nk,nk->n", kv, mv)
         c = _F * mv
@@ -393,9 +393,9 @@ class Shell(Plate):
         g[:, :6] += fr.grad(ht)
         g[:, 6:] = (c[:, :, None] * fr.n[:, None, :]).reshape(n_pts, 9)
         if hessian:
-            gk = np.einsum("nia,nki->nka", fr.dn, hh)  # d (H_k . n) / d a
+            gk = np.matmul(hh, fr.dn)  # d (H_k . n) / d a
             dd = _F[:, None] * self._bending * _F[None, :]
-            hs[:, :6, :6] += np.einsum("nka,kl,nlb->nab", gk, dd, gk) + fr.hess(ht)
+            hs[:, :6, :6] += np.matmul(np.swapaxes(gk, 1, 2), np.matmul(dd, gk)) + fr.hess(ht)
             nn = _outer(fr.n, fr.n)
             for k in range(3):
                 rk = slice(6 + 3 * k, 9 + 3 * k)
@@ -551,9 +551,13 @@ class Shell(Plate):
                 fp = np.einsum("psi,psc->pci", b, gl)
                 fe[els] = fp.reshape(-1, per, 3, n_nodes).sum(axis=1)
                 if tangent:
+                    # K_cd = B^T L_cd B for each pair of components (batched products)
                     hl = h.reshape(len(w), s, 3, s, 3) * w[:, None, None, None, None]
-                    kp = np.einsum("psi,psctd,ptj->pcidj", b, hl, b, optimize=True)
-                    ke[els] = kp.reshape(-1, per, 3, n_nodes, 3, n_nodes).sum(axis=1)
+                    lcd = hl.transpose(0, 2, 4, 1, 3)  # (P, c, d, s, t)
+                    kp = np.matmul(np.matmul(np.swapaxes(b, 1, 2)[:, None, None], lcd),
+                                   b[:, None, None])  # (P, c, d, i, j)  # fmt: skip
+                    kp = kp.reshape(-1, per, 3, 3, n_nodes, n_nodes).sum(axis=1)
+                    ke[els] = kp.transpose(0, 1, 3, 2, 4)
             el_dofs = self._dofs(pts.element_nodes())
             forces += _vector(el_dofs, fe.reshape(pts.elements, -1), n)
             if tangent:
@@ -589,7 +593,7 @@ class Shell(Plate):
     # -- the path
     def run(self, delta: float, steps: int = 20, *, imperfection: float = 1e-3, sign: int = 1,
             tol: float = 1e-8, max_iter: int = 25, keep: bool = True,
-            probes: dict | None = None) -> Path:  # fmt: skip
+            probes: dict | None = None, at=None) -> Path:  # fmt: skip
         """The path up to ``delta`` (mm): a first step at ``Delta_c / 2``, then ``steps``
         geometrically spaced steps from ``1.05 Delta_c`` (equal steps if the threshold lies
         beyond ``delta``). The flat state is broken by a transverse load in the shape of
@@ -599,7 +603,8 @@ class Shell(Plate):
         the next, then a secant predictor; a step that does not converge is halved.
         ``probes``: named pairs of points of the flat sheet (``{name: ((x1, y1), (x2,
         y2))}``) whose tilt, in-plane rotation and lift are recorded at each step
-        (:meth:`probe`); ``keep``: the states kept."""
+        (:meth:`probe`); ``keep``: the states kept; ``at``: displacements the path also
+        stops at (mm, below ``delta``)."""
         sp = self.space
         b = self.buckling(1)
         kt = self.koiter()
@@ -613,6 +618,8 @@ class Shell(Plate):
             targets = list(np.linspace(delta / steps, delta, steps))
         else:
             targets = [0.5 * dc, *np.geomspace(1.05 * dc, delta, steps)]
+        if at is not None:  # displacements of the path asked for
+            targets = sorted(set(targets) | {float(d) for d in at if 0.0 < d < delta})
         x = np.zeros(sp.n_dofs)
         uhat = self.in_plane().displacement.T.ravel()
         probes = dict(probes or {})
@@ -660,6 +667,7 @@ class Shell(Plate):
             prev, prev_x = done, x
             x, done = new, target
             deltas.append(target)
+            log.info("kirigami shell: Delta = %.6g mm in %d iterations", target, it)
             forces.append(self.force(x))
             defl.append(self.deflection(x))
             iters.append(it)
