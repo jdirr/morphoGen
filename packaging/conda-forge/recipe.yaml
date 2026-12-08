@@ -75,6 +75,7 @@ tests:
         - morphogen.interop
         - morphogen.io
         - morphogen.laser
+        - morphogen.lattices
         - morphogen.learning
         - morphogen.library
         - morphogen.mesh
