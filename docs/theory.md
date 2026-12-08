@@ -4623,9 +4623,12 @@ between corners, −4 and −6 between a corner and an edge through it or not, 3
 shift-invert Arnoldi on the Hermitian problem itself, in complex arithmetic (ARPACK has no
 Lanczos for complex Hermitian matrices; the eigenvalues of its Arnoldi iterations are real
 to their rounding), below a negative shift that keeps the translations of `k = 0` (three
-zero frequencies) out of the factorization, itself ordered by minimum degree on `A + Aᴴ`
-(a quarter of the fill of SuperLU's default ordering, six times faster on a cell of 6³
-voxels). ARPACK's symmetric Lanczos on the real form `[[A, −B], [B, A]]` of `A + iB`, of
+zero frequencies) out of the factorization and the shifted matrix positive definite: its
+pivots stay on the diagonal, those of its Cholesky factorization, in the ordering of
+minimum degree on `A + Aᴴ` (a quarter of the fill of SuperLU's default ordering, six times
+faster on a cell of 6³ voxels; the pivots on the diagonal take 30 % less fill than partial
+pivoting, and about half the time, on the plates of §127). ARPACK's symmetric Lanczos on
+the real form `[[A, −B], [B, A]]` of `A + iB`, of
 twice the size and each frequency twice, took four times as long on a sphere in a cell of
 8³ voxels (10-node elements, the same frequencies within 2·10⁻¹³) and 1.8 times on the
 trampoline plate of §127. More values than the bands are asked, with forty

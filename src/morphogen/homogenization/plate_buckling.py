@@ -51,8 +51,9 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.linalg import eigh
-from scipy.sparse.linalg import LinearOperator, eigs, splu
+from scipy.sparse.linalg import LinearOperator, eigs
 
+from morphogen._sparse import definite_lu
 from morphogen.homogenization.bloch import (
     PLATE_PATH,
     _bloch_map,
@@ -404,7 +405,7 @@ def _factor_at(data: dict, k) -> tuple[np.ndarray, float]:
         keep[[0, 1, 2]] = False
         index = np.flatnonzero(keep)
         kc, gc = kc[index][:, index], gc[index][:, index]
-    lu = splu(kc.tocsc(), permc_spec="MMD_AT_PLUS_A")
+    lu = definite_lu(kc)
     inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
     count = min(modes + 2, kc.shape[0] - 2)
     ncv = min(kc.shape[0], max(4 * count + 1, 40))  # (the modes of ±k alike at X)

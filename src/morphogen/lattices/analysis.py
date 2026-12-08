@@ -49,6 +49,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 from scipy.sparse.csgraph import connected_components
 
+from morphogen._sparse import definite_lu
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.joints import (
     END_FRACTION,
@@ -601,9 +602,7 @@ def _factorize(matrix, solver: str, tol: float):
         return lambda b: np.zeros(0)
     if solver == "direct":
         try:
-            lu = spla.splu(
-                matrix.tocsc(), permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True}
-            )
+            lu = definite_lu(matrix)
         except RuntimeError as exc:
             raise ValueError(
                 "the frame is a mechanism under these conditions: hold more components"
@@ -1064,9 +1063,7 @@ def effective_stiffness(
     rhs = np.zeros((n, 6))
     np.add.at(rhs, model.dofs, -np.einsum("mab,mbc->mac", ke, affine))
     free = np.arange(3, n)  # the translations of the first node held
-    lu = spla.splu(
-        k[free][:, free].tocsc(), permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True}
-    )
+    lu = definite_lu(k[free][:, free])
     w = np.zeros((n, 6))
     w[free] = lu.solve(rhs[free])
     ue = w[model.dofs] + affine  # m x 12 x 6

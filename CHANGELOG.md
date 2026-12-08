@@ -346,6 +346,17 @@ What changed from one version of morphoGen to the next, newest first.
   integrated on the calling thread for fewer than 128 points or while the cores are
   crowded (a point pulled in 100 increments: 20 ms under load for 0.8 s; the same
   results to the bit).
+* The frames of lattice structures with curved struts (`curvature`, eight beams each by
+  default) no longer take tens of seconds to solve: their stiffness, positive definite, is
+  factorized with its pivots on the diagonal, those of its Cholesky factorization, which
+  keep the ordering of minimum degree. The partial pivoting of SuperLU took the couplings
+  of the rotations with the translations for pivots instead, and filled the factors in (a
+  curved octet column of 3 × 3 × 4 cells, 19,320 unknowns: 0.10 s and 0.85 million
+  entries for 50 s and 106 million). The results are the same within 1.1e-9, and closer
+  to the exact ones (1e-12 where partial pivoting erred by up to 1e-9). The interface of
+  a decomposition solved directly, the effective stiffness of a periodic cell, the Bloch
+  waves of a cell and the local buckling of a periodic plate are factorized in the same
+  way (those of plates 1.6 to 3.2 times faster).
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

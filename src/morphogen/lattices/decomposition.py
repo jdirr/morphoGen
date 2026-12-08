@@ -43,8 +43,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 
+from morphogen._sparse import definite_lu
 from morphogen.lattices.analysis import BeamModel, Elements
 from morphogen.lattices.conditions import loads_of
 from morphogen.lattices.structure import _cell_radii
@@ -305,9 +305,7 @@ class Decomposition:
         a = op[free][:, free].tocsr()
         history: list[float] = []
         if solver == "direct":
-            x = spla.splu(
-                a.tocsc(), permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True}
-            ).solve(rhs)
+            x = definite_lu(a).solve(rhs)
             iterations = 0
         else:
             x, iterations, history = _pcg(
