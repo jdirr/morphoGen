@@ -122,6 +122,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `auxetic_lattice` | Auxetic lattices with the parameter of their mechanism: re-entrant honeycombs (the angle of their ribs; the flexure, hinging and stretching of Masters and Evans), double arrowheads, four-, six- and three-pointed stars joined at their re-entrant vertices, the missing rib lattice, the chiral lattices of rings and tangent ligaments (tetra-, hexa- and trichiral, anti-tetra- and anti-trichiral; the wrap of the ligaments on the turning nodes), and in space the re-entrant lattice of bow-ties in two planes, the double arrowhead and a chiral cubic lattice; the kinematic Poisson's ratios of their mechanisms, the closed forms of their moduli, their frames of beams ([below](#auxetic-structures), [theory notes](theory.md) §192) |
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
+| `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
 
 ### Automata and growth
 
@@ -2248,6 +2249,13 @@ finite density (FFT, finite elements on conforming meshes).
   shape cos 2φ)`) at a `porosity`, alternately along the two axes of a square array of
   `cell_size`, and the `slots` of cubes: three families of slots through the cell, the slits
   of the three planes.
+* `kirigami`: a sheet of `length` by `width` (by default the domain across `axis`),
+  centred in the domain, cut by the pattern of a `string` of the line notation of kirigami
+  ([kirigami.md](kirigami.md)): the rectangle less its holes and the slots of its cuts, the
+  cuts of zero width as slots of `cut_width` (the kerf of the tool; finer voxels than it),
+  a slot that starts on a free edge run `overcut` beyond it, the solids added back; in a
+  domain that is not periodic, its convex pieces of at most eight vertices give the
+  implicit function and `theory()` the exact share of the material.
 
 ```python
 import morphogen as mg
@@ -2263,6 +2271,8 @@ squares = mg.models.RotatingUnits(unit="squares", opening=30.0, hinge_width=0.02
 squares.theory()["nu12_kinematic"]  # -1
 sheet = mg.models.PerforatedAuxetic(pattern="ellipses", porosity=0.15, aspect=6.0)
 sheet.theory()["porosity"]  # 0.15, exact
+cut = mg.models.Kirigami(string="P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4", cut_width=0.2)
+cut.theory(mg.Domain((72.0, 64.0, 2.0), periodic=False))["volume_fraction"]  # 0.96770, exact
 ```
 
 The frames of thin ribs reproduce the closed forms: the re-entrant honeycomb exactly (the

@@ -6,6 +6,61 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Kirigami sheets written in one line](docs/kirigami.md) (`morphogen.kirigami`) follow
+  the line notation of KiriSMILES (Hanakata 2026): slits, cracks, polylines, holes and
+  solids (polygons, ellipses, Bézier strips), kerfs and groups of symmetries in the free
+  form, lattices of cells in the lattice form. Each design has a canonical string and a
+  geometry key, the same however it is written and under the mirrors of the sheet.
+* The checks of a pattern locate its faults: pieces that reach a clamped end or leave the
+  sheet, cuts of zero width that meet, cuts into holes, polygons that are not simple,
+  ligaments narrower than a width, clamped ends cut apart, pieces cut loose.
+* A corpus of twenty published designs (rotating squares and triangles, actuator cells,
+  skins and shells, hierarchical, graded, multistable and random patterns), each with its
+  sheet.
+* Cut sheets are meshed in triangles graded to their cuts, tips and hinges, the nodes of
+  the cuts duplicated, and written for gmsh, Abaqus, Nastran, VTK and XDMF with their
+  groups.
+* Their mechanics: the Föppl-von Kármán plate (Morley's element for the deflection) gives
+  the stiffness, the buckling thresholds and modes, Koiter's post-buckling coefficient and
+  the path past the threshold; the geometrically exact membrane (St Venant-Kirchhoff,
+  neo-Hookean) gives the in-plane mechanisms of sheets held flat. The single cut of the
+  paper is found again within 2 %.
+* Cut files for laser cutters (SVG, DXF) are written, and read back as strings of the
+  notation, those drawn elsewhere too; a cut sheet is written as a solid to print (STL).
+* The model `kirigami` (`models.Kirigami`, its realization `models.KirigamiSheet`) and its
+  template make a cut sheet a prism for the rest of morphoGen (voxels, implicit function,
+  the exact share of its material).
+* The command `morphogen kirigami` gives the canonical string, the key and the checks of
+  a design, lists the corpus, writes and reads cut files, meshes and simulates; the
+  example `examples/kirigami.py` runs the single cut of the paper.
+* The geometrically exact Kirchhoff-Love shell of a cut sheet (`kirigami.Shell`,
+  `simulate(model="shell")`, `morphogen kirigami simulate --shell`) follows the pitch,
+  roll and lift of multi-cut actuators through rotations of tens of degrees, where the
+  plate overestimates the deflection: quadratic elements in three dimensions, the kinks
+  across their edges penalized as in the paper (C0 interior penalty), the clamped ends
+  held by Nitsche's terms, exact forces and stiffness. Probes record the tilt, the
+  in-plane rotation and the lift of parts of the sheet along the path. It is checked
+  against finite rotations, a rolled cylinder, Euler's elastica up to rotations of 65°
+  and the paper's shell.
+* The multi-cut actuators of the paper are run with the shell
+  (`examples/kirigami_actuators.py`): two cuts that lift a strip, the pitch cells concave
+  and convex, the roll and yaw cells, a chain of three pitch cells and a supercell of
+  pitch and roll cells, built as the paper describes it; their motions against the
+  stretch, their shapes, and the paper's values beside them ([kirigami](docs/kirigami.md),
+  §7).
+* A path of the plate or of the shell can be seeded by any buckling mode or by the sum of
+  several (`run(..., mode=k)`, `mode=(0, 1)`; `koiter(mode=k)`), where nearly equal modes
+  leave the branch to their order or stand on separate parts of the sheet, and stops at
+  the displacements asked for (`run(..., at=[...])`).
+* At a fold of a path, where the sheet snaps, Newton's steps are damped (Levenberg and
+  Marquardt) and the next step is tried whole with room to snap, rather than creeping
+  toward the fold; each step is logged with its deflection and its probes.
+* The shell's stiffness is assembled a third faster (batched products of the local
+  Hessians).
+* The paths of the plate and of the shell minimize their energy: a Newton step must lower
+  it, which reaches the same equilibria in fewer iterations (half as many on the shell's
+  single cut).
+
 * [Lattice structures of struts](docs/lattices.md) (`morphogen.lattices`) are built cell by
   cell: hybrid cells of several families of struts with their own radii, shared struts
   merged, gradients of the radii, sizes and materials, removed cells, random radii and
@@ -289,6 +344,8 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The map of the program lists the package `kirigami` among the applications and the
+  command `morphogen kirigami` in the stage Simulate.
 * The continuous integration installs Gmsh (the extra `cad`, and on Ubuntu the system
   libraries it needs), so that the tests of the CAD files and of the structural chain run
   there too; `tools/ci_local.sh` does the same.

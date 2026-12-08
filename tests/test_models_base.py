@@ -524,6 +524,13 @@ CONFIGS = {
         {"pattern": "ellipses", "cell_size": 2.0, "porosity": 0.25, "aspect": 3.0},
         False,
     ),
+    "kirigami": (
+        {
+            "string": "V5@1,0;C(2,-3;3,0;2,3)k0.3;X(-3,-3;-1,-3;-1,-1;-3,-1);+E(0.6,0.4,30)@-2,-2",
+            "cut_width": 0.4,
+        },
+        False,
+    ),
     "chocolate": (
         {
             "recipe": "milk",

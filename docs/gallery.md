@@ -1653,6 +1653,30 @@ morphogen run auxetic_slotted_cube.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-kirigami
+
+```{image} _static/gallery/kirigami.png
+:alt: kirigami
+:loading: lazy
+```
+
+**`kirigami`** — Rotating squares cut in a rubber sheet, written as one line of the notation of kirigami: P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4.
+
+```bash
+morphogen template kirigami -o kirigami.yaml
+morphogen run kirigami.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/kirigami.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Cracked, interlocked and granular media
