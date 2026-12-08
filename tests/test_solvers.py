@@ -16,7 +16,7 @@ import scipy.sparse as sp
 
 from helpers import box_mesh
 from morphogen import settings
-from morphogen.homogenization import Material, Plasticity, amg, solvers
+from morphogen.homogenization import Material, Plasticity, amg, fe, solvers
 from morphogen.homogenization.fe import Reduction
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
 
@@ -592,6 +592,39 @@ def test_sweeps_follow_the_blocks(kind):
     assert not amg.Smoother(a).refresh(blocks)
     plain, _ = system("unknowns")
     assert not amg.Smoother(plain).refresh(blocks)
+
+
+@pytest.mark.parametrize("kind", ["nodes", "held"])
+def test_values_taken_on_threads_or_the_calling_thread(kind, several_threads, monkeypatch):
+    """The blocks of the nodes and the copy of the sweeps take the values of another
+    matrix (:meth:`~morphogen.homogenization.amg.NodeBlocks.refresh`,
+    :meth:`~morphogen.homogenization.amg.Smoother.refresh`), and a reduction those of a
+    tangent (:class:`~morphogen.homogenization.fe.Reduction`: the places of its values
+    and their sums), the same to the bit on threads and on the calling thread alone."""
+    a, dofs = system(kind)
+    b = another(a)
+    taken = []
+    for threads in (True, False):
+        blocks = amg.NodeBlocks.of(a, dofs)
+        smoother = amg.Smoother(a, dofs, blocks)
+        assert blocks.refresh(b, threads) and smoother.refresh(blocks, threads)
+        taken.append((blocks.data, *smoother.lower, *smoother.upper, smoother.diag))
+    for on_threads, alone in zip(*taken, strict=True):
+        assert np.array_equal(on_threads, alone)
+    rows = np.flatnonzero(np.arange(a.shape[0]) % 7 != 3)  # (some unknowns held)
+    t = sp.csr_matrix((np.ones(rows.size), (rows, np.arange(rows.size))),
+                      shape=(a.shape[0], rows.size))  # fmt: skip
+    monkeypatch.setattr(fe, "crowded", lambda: False)
+    reduced = []
+    for threaded in (0, 10**12):  # (the places found on threads, or not)
+        monkeypatch.setattr(fe, "THREADED", threaded)
+        plan = Reduction.of(t, b.indptr, b.indices)
+        reduced += [plan(b.data, threads=True), plan(b.data, threads=False)]
+    first = reduced[0]
+    for other in reduced[1:]:
+        assert np.array_equal(first.indptr, other.indptr)
+        assert np.array_equal(first.indices, other.indices)
+        assert np.array_equal(first.data, other.data)
 
 
 @pytest.mark.parametrize("kind", ["nodes", "held"])

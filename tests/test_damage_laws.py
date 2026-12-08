@@ -405,6 +405,35 @@ def test_tangents_of_the_damage_laws():
         assert new[:, -1].max() > 0.01 and (weights or np.all(new[:, -1] > state[:, -1]))
 
 
+@pytest.mark.parametrize("which", ["lemaitre", "hill", "kachanov"])
+def test_plasticity_of_the_damage_on_threads_or_the_calling_thread(which, several_threads):
+    """The plasticity of the effective stress of a ductile damage law, integrated at a
+    thousand points at once, gives the same stresses, tangents and states to the bit on
+    threads and on the calling thread alone, and as the law chooses by itself (on threads
+    where the points make several chunks and the cores are not crowded)."""
+    lemaitre = {"law": "lemaitre", "S": 1.5, "s": 1.5, "threshold": 0.002, "closure": 0.3}
+    hardening = {"hardening": 1500.0, "isotropic": [{"Q": 80.0, "b": 12.0}],
+                 "kinematic": [{"C": 20000.0, "D": 150.0}]}  # fmt: skip
+    m = {"lemaitre": steel(lemaitre, **hardening), "hill": steel(lemaitre, **hardening, hill=HILL),
+         "kachanov": creeping(alpha=0.4, beta=0.2)}[which]  # fmt: skip
+    law = analytic_model(m, finite=False)
+    n = 1000
+    rng = np.random.default_rng(3)
+    scale, dt = (2e-3, 20.0) if which == "kachanov" else (6e-3, 1.0)
+    e1 = scale * rng.standard_normal((n, 6))
+    e2 = e1 + 0.5 * scale * rng.standard_normal((n, 6))
+    steps = []
+    for threads in (True, False, None):
+        law.threads = threads
+        state = law.step(e1, np.zeros((n, 6)), np.zeros((n, law.n_state)), dt)[2]
+        steps.append((state, *law.step(e2, e1, state, dt)))
+    for found in steps[1:]:
+        for expected, got in zip(steps[0], found, strict=True):
+            assert np.array_equal(expected, got)
+    damage = steps[0][3][:, -1]
+    assert np.all(damage >= steps[0][0][:, -1]) and np.count_nonzero(damage) > n // 10
+
+
 # -- configurations ------------------------------------------------------------------------------
 
 

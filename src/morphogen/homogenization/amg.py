@@ -44,6 +44,7 @@ bit either way.
 
 from __future__ import annotations
 
+import functools
 import math
 import time
 
@@ -52,7 +53,11 @@ import numpy as np
 import scipy.linalg as sla
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
-from numba import njit, prange
+from llvmlite import ir
+from numba import njit, prange, types
+from numba.core import cgutils
+from numba.extending import intrinsic
+from numba.np.ufunc.parallel import _iget_num_threads, _launch_threads
 
 from morphogen.settings import blas_on_one_thread
 
@@ -288,12 +293,14 @@ def _sorted_blocks(indptr, indices, data, order):
 
 
 @njit(parallel=True, cache=True)
-def _refresh_blocks(data, dest, l_data, u_data, diag):
+def _refresh_blocks(data, dest, l_data, u_data, diag, threads=True):
     """Other values of the blocks of a matrix (``data``: nine per stored block) at their
     places in the copy of the sweeps (``dest``: :func:`_sorted_blocks`), in single
-    precision."""
+    precision; the blocks shared between the threads (``threads``), or all on the calling
+    thread (:func:`_threads_of`)."""
     nl = l_data.shape[0]
     nu = u_data.shape[0]
+    restored = _threads_of(threads)
     for q in prange(dest.size):
         d = dest[q]
         if d < nl:
@@ -305,6 +312,7 @@ def _refresh_blocks(data, dest, l_data, u_data, diag):
         else:
             for r in range(9):
                 diag[d - nl - nu, r] = data[q, r]
+    _set_threads(restored)
 
 
 def _node_blocks(matrix: sp.csr_matrix, dofs: np.ndarray):
@@ -346,6 +354,56 @@ def _cuts(indptr: np.ndarray, chunks: int = 64) -> np.ndarray:
 def _on_threads(threads: bool) -> bool:
     """Whether a kernel that may run on threads (``threads``) has several to run on."""
     return threads and numba.get_num_threads() > 1
+
+
+@intrinsic
+def _set_threads(typingctx, count):
+    """``numba.set_num_threads(count)`` in compiled code: the threading layer called by
+    its symbol, as the parallel loops call it for the number they read. Numba's own call
+    holds the address of the layer, and a kernel that holds an address is not cached."""
+    if not isinstance(count, types.Integer):
+        return None
+    _launch_threads()
+
+    def codegen(context, builder, signature, args):
+        fnty = ir.FunctionType(ir.VoidType(), [ir.IntType(32)])
+        fn = cgutils.get_or_insert_function(builder.module, fnty, "set_num_threads")
+        builder.call(fn, [context.cast(builder, args[0], signature.args[0], types.int32)])
+        return context.get_dummy_value()
+
+    return types.void(count), codegen
+
+
+@njit(inline="always")
+def _threads_of(threads):
+    """Sets the threads of the parallel loops of a kernel that follow: all those of the
+    kernels (``threads``), or one, the calling thread (:func:`_set_threads`). A parallel
+    loop on one thread waits for no core (5 µs on a busy machine, against 1 ms on four
+    threads), and its body is compiled once, where a loop of its own beside it would
+    compile it twice. Returns the number of threads to set back once the loops have
+    run. A kernel that raises may stop before it sets them back: the functions that run
+    these kernels give them back then (:func:`_keeps_threads`)."""
+    count = _iget_num_threads()
+    if not threads:
+        _set_threads(1)
+    return count
+
+
+def _keeps_threads(function):
+    """``function``, which runs kernels whose parallel loops may run on one thread
+    (:func:`_threads_of`), giving the threads of the calling thread back if it raises:
+    without it, the kernels that follow would run on one thread."""
+
+    @functools.wraps(function)
+    def kept(*args, **kwargs):
+        count = numba.get_num_threads()
+        try:
+            return function(*args, **kwargs)
+        except BaseException:
+            numba.set_num_threads(count)
+            raise
+
+    return kept
 
 
 @njit(inline="always")
@@ -681,12 +739,14 @@ def _block_matvec(indptr, indices, data, cuts, x, out, threads):
 
 
 @njit(parallel=True, cache=True)
-def _block_places(indptr, indices, slot, b_indptr, b_indices, place):
+def _block_places(indptr, indices, slot, b_indptr, b_indices, place, threads=True):
     """The place of each stored value of a CSR matrix among the values of its blocks
     (nine per block of the block pattern ``b_indptr``, ``b_indices``, its rows sorted;
-    ``slot``: the place ``3 node + component`` of each unknown). Returns the number of
-    stored values without a block."""
+    ``slot``: the place ``3 node + component`` of each unknown), the rows shared between
+    the threads (``threads``) or all on the calling thread (:func:`_threads_of`). Returns
+    the number of stored values without a block."""
     missing = 0
+    restored = _threads_of(threads)
     for i in prange(indptr.size - 1):
         node = slot[i] // 3
         row = slot[i] - 3 * node
@@ -704,18 +764,23 @@ def _block_places(indptr, indices, slot, b_indptr, b_indices, place):
             else:
                 place[k] = 0
                 missing += 1
+    _set_threads(restored)
     return missing
 
 
 @njit(parallel=True, cache=True)
-def _fill_blocks(indptr, place, values, data):
+def _fill_blocks(indptr, place, values, data, threads=True):
     """The stored values of a CSR matrix at their places in the values of its blocks
-    (``place``: :func:`_block_places`; two rows of the matrix never write at one place)."""
+    (``place``: :func:`_block_places`; two rows of the matrix never write at one place);
+    the values and the rows shared between the threads (``threads``), or all on the
+    calling thread (:func:`_threads_of`)."""
+    restored = _threads_of(threads)
     for p in prange(data.size):
         data[p] = 0.0
     for i in prange(indptr.size - 1):
         for k in range(indptr[i], indptr[i + 1]):
             data[place[k]] += values[k]
+    _set_threads(restored)
 
 
 def _same(a: np.ndarray, b: np.ndarray) -> bool:
@@ -907,14 +972,17 @@ class NodeBlocks:
         _block_matvec(self.indptr, self.indices, self.data, self.cuts, wide, out, threads)
         return out[self.slot]
 
-    def refresh(self, matrix: sp.csr_matrix) -> bool:
+    @_keeps_threads
+    def refresh(self, matrix: sp.csr_matrix, threads: bool | None = None) -> bool:
         """Takes the values of another matrix of the same unknowns, whose stored values
         all have a block here; returns false, and leaves the blocks as they are, for a
         matrix with other stored values. The places of the stored values are found once
         for the matrices that share the arrays of their pattern (which are kept, and
-        must not be changed in place)."""
+        must not be changed in place). On threads (``threads``), on the calling thread,
+        or on threads while the cores are not crowded (none): the same values."""
         if matrix.format != "csr" or matrix.shape[0] != self.n or matrix.data.dtype != np.float64:
             return False
+        threads = _on_threads(not crowded() if threads is None else threads)
         pattern = self._pattern
         if (
             pattern is None
@@ -924,10 +992,10 @@ class NodeBlocks:
             kind = np.int32 if 9 * self.indices.size < 2**31 - 1 else np.int64
             place = np.empty(matrix.indices.size, dtype=kind)
             if _block_places(matrix.indptr, matrix.indices, self.slot, self.indptr, self.indices,
-                             place):  # fmt: skip
+                             place, threads):  # fmt: skip
                 return False
             self._pattern, self._place = (matrix.indptr, matrix.indices), place
-        _fill_blocks(matrix.indptr, self._place, matrix.data, self.data.reshape(-1))
+        _fill_blocks(matrix.indptr, self._place, matrix.data, self.data.reshape(-1), threads)
         return True
 
 
@@ -1006,13 +1074,17 @@ class Smoother:
             return self._rows + 1
         return max(1, math.ceil(SHARED * count / self._per_row))
 
-    def refresh(self, blocks: NodeBlocks) -> bool:
+    @_keeps_threads
+    def refresh(self, blocks: NodeBlocks, threads: bool | None = None) -> bool:
         """The sweeps of the values that the blocks of the matrix have now (those that
         the copy of the sweeps was taken from: false otherwise, and for sweeps that do
-        not work by nodes)."""
+        not work by nodes); on threads (``threads``), on the calling thread, or on threads
+        while the cores are not crowded (none)."""
         if self._source is None or blocks is not self._source:
             return False
-        _refresh_blocks(blocks.data, self._dest, self.lower[2], self.upper[2], self.diag)
+        threads = _on_threads(not crowded() if threads is None else threads)
+        _refresh_blocks(blocks.data, self._dest, self.lower[2], self.upper[2], self.diag,
+                        threads)  # fmt: skip
         return True
 
     def sorted(self, v: np.ndarray) -> np.ndarray:

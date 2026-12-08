@@ -740,6 +740,11 @@ class _XFEMPaths:
     and the macroscopic gradient is upper triangular
     (:mod:`morphogen.homogenization.finite`)."""
 
+    #: Where the kernels of the points run (those of
+    #: :class:`~morphogen.homogenization.nonlinear._PointArrays`, whose integration these
+    #: paths take): on threads where they pay and the cores are not crowded (none)
+    threads: bool | None = None
+
     def __init__(self, problem):
         from morphogen.homogenization.solvers import choose_method
 

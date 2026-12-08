@@ -42,6 +42,7 @@ from dataclasses import dataclass
 import numpy as np
 from numba import njit, prange
 
+from morphogen.homogenization.amg import _on_threads, _set_threads, _threads_of, crowded
 from morphogen.homogenization.crystal import cp_small, work_block, work_blocks
 from morphogen.homogenization.porous import (
     N_POROUS,
@@ -856,9 +857,65 @@ def point_chunks(n):
     return min(max(n // 64, 1), 128)
 
 
+def _points_on_threads(n: int, threads: bool | None = None) -> bool:
+    """Whether :func:`update_points` (or its counterpart in finite strains) shares the
+    chunks of its ``n`` points between the threads: where they make several
+    (:func:`point_chunks`), as ``threads`` says, or (none) where the kernels have several
+    threads and the cores are not crowded (:func:`~morphogen.homogenization.amg.crowded`).
+    On a busy machine its parallel loop would wait for cores for its threads —
+    milliseconds at each call, for one chunk of points as for many. The same result to
+    the bit either way."""
+    if point_chunks(n) < 2:
+        return False
+    return _on_threads(not crowded()) if threads is None else bool(threads)
+
+
+@njit(cache=True, inline="always")
+def _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangent, guess, ratio,
+                  symmetric, buf, mech, eth, work, hw, pw, lo, hi):  # fmt: skip
+    """The points ``lo`` to ``hi`` of :func:`update_points`, with the work arrays of their
+    chunk; returns the number of those whose integration failed."""
+    matrices, eigen, params, nk, systems, cp_par, cp_h, cp_n = data
+    failed = 0
+    for i in range(lo, hi):
+        m = mat[i]
+        k = kind[i]
+        if k == MFRONT:
+            continue
+        if k == ELASTIC:
+            dm = matrices[m]
+            for r in range(6):
+                mech[r] = eps[i, r] - dtemp * eigen[m, r]
+            for r in range(6):
+                s = 0.0
+                for c in range(6):
+                    s += dm[r, c] * mech[c]
+                    tangent[i, r, c] = dm[r, c]
+                sigma[i, r] = s
+            continue
+        for r in range(6):
+            eth[r] = dtemp * eigen[m, r] * (1.0 if r < 3 else 0.5)
+        if k == PLASTIC:
+            failed += _j2_update(params[pmat[i]], nk, eps[i], eth, dt, old[i], new[i], sigma[i],
+                                 tangent[i], buf, symmetric)  # fmt: skip
+        elif k == HILL:
+            failed += _hill_update(params[pmat[i]], nk, eps[i], eth, dt, old[i], new[i],
+                                   sigma[i], tangent[i], hw, symmetric)  # fmt: skip
+        elif k == POROUS:
+            failed += _porous_update(params[pmat[i]], eps[i], eth, dt, old[i], new[i], sigma[i],
+                                     tangent[i], pw, symmetric)  # fmt: skip
+        else:
+            c = pmat[i]
+            # (the Schmid tensors of a material are kept from a point to the next)
+            failed += cp_small(systems[m], cp_par[c], cp_h[c], cp_n[c], matrices[m], eps[i],
+                               eth, dt, old[i], new[i], sigma[i], tangent[i], guess, ratio,
+                               work, symmetric, m)  # fmt: skip
+    return failed
+
+
 @njit(parallel=True, cache=True)
 def update_points(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangent, guess, ratio,
-                  symmetric=True):  # fmt: skip
+                  symmetric=True, threads=True):  # fmt: skip
     """Stress, internal variables and tangent of every integration point for the strains
     ``eps`` (engineering) at the end of a step ``dt``, from the internal variables
     ``old`` at its start, at the change of temperature ``dtemp``.
@@ -873,61 +930,32 @@ def update_points(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma, tangen
     ``mat`` and the row of parameters ``pmat`` of their behaviour ``kind``. ``guess`` and
     ``ratio``: initial slips of the crystal points (:func:`morphogen.homogenization.
     crystal.cp_small`). ``symmetric``: the consistent tangents symmetrized (for the
-    conjugate gradients), or kept whole (for a nonsymmetric solver). Returns the number of
-    points whose integration failed."""
-    matrices, eigen, params, nk, systems, cp_par, cp_h, cp_n = data
+    conjugate gradients), or kept whole (for a nonsymmetric solver). ``threads``: the
+    chunks of points shared between the threads, or all on the calling thread
+    (:func:`~morphogen.homogenization.amg._threads_of`; the same result). Returns the
+    number of points whose integration failed."""
     n = eps.shape[0]
     n_chunks = point_chunks(n)
-    failed = np.zeros(n_chunks, dtype=np.int64)
+    failed = np.empty(n_chunks, dtype=np.int64)
     # the work arrays of the laws, a set per chunk of points: allocated before the
     # parallel loop, which holds them as plain memory (crystal.work_block)
-    blocks = work_blocks(n_chunks, cp_par.shape[1])
+    blocks = work_blocks(n_chunks, data[5].shape[1])
     bufs = np.empty((n_chunks, 7, 6))
     vectors = np.empty((n_chunks, 2, 6))
     hws = _hill_works(n_chunks)
     pws = _porous_works(n_chunks)
+    restored = _threads_of(threads)
     for ch in prange(n_chunks):
-        buf = bufs[ch]
-        mech = vectors[ch, 0]
-        eth = vectors[ch, 1]
-        work = work_block(blocks, ch)
-        hw = _hill_set(hws, ch)
-        pw = _porous_set(pws, ch)
-        for i in range(ch * n // n_chunks, (ch + 1) * n // n_chunks):
-            m = mat[i]
-            k = kind[i]
-            if k == MFRONT:
-                continue
-            if k == ELASTIC:
-                dm = matrices[m]
-                for r in range(6):
-                    mech[r] = eps[i, r] - dtemp * eigen[m, r]
-                for r in range(6):
-                    s = 0.0
-                    for c in range(6):
-                        s += dm[r, c] * mech[c]
-                        tangent[i, r, c] = dm[r, c]
-                    sigma[i, r] = s
-                continue
-            for r in range(6):
-                eth[r] = dtemp * eigen[m, r] * (1.0 if r < 3 else 0.5)
-            if k == PLASTIC:
-                failed[ch] += _j2_update(params[pmat[i]], nk, eps[i], eth, dt, old[i], new[i],
-                                         sigma[i], tangent[i], buf, symmetric)  # fmt: skip
-            elif k == HILL:
-                failed[ch] += _hill_update(params[pmat[i]], nk, eps[i], eth, dt, old[i],
-                                           new[i], sigma[i], tangent[i], hw,
-                                           symmetric)  # fmt: skip
-            elif k == POROUS:
-                failed[ch] += _porous_update(params[pmat[i]], eps[i], eth, dt, old[i], new[i],
-                                             sigma[i], tangent[i], pw, symmetric)  # fmt: skip
-            else:
-                c = pmat[i]
-                # (the Schmid tensors of a material are kept from a point to the next)
-                failed[ch] += cp_small(systems[m], cp_par[c], cp_h[c], cp_n[c], matrices[m],
-                                       eps[i], eth, dt, old[i], new[i], sigma[i], tangent[i],
-                                       guess, ratio, work, symmetric, m)  # fmt: skip
-    return int(failed.sum())
+        failed[ch] = _update_chunk(kind, mat, pmat, data, eps, dtemp, dt, old, new, sigma,
+                                   tangent, guess, ratio, symmetric, bufs[ch], vectors[ch, 0],
+                                   vectors[ch, 1], work_block(blocks, ch), _hill_set(hws, ch),
+                                   _porous_set(pws, ch), ch * n // n_chunks,
+                                   (ch + 1) * n // n_chunks)  # fmt: skip
+    _set_threads(restored)
+    total = 0
+    for ch in range(n_chunks):
+        total += failed[ch]
+    return total
 
 
 def mises(stress) -> np.ndarray:

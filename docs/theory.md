@@ -687,9 +687,36 @@ processes (medians; before, the times under load varied widely from a run to the
 | 5 445 | 0.31 s | 0.31 s | 10 s | 0.45 s |
 | 33 999 | 1.52 s | 1.54 s | 27 s | 2.1 s |
 
-A loading path still assembles its tangents and its forces by colours on threads, one
-region per colour: eight steps of a plastic path on 5 445 unknowns take 1 s idle, 20 s
-busy before and 7.5 to 10 s after, four fifths of which in that assembly.
+A loading path assembled its tangents and its forces by colours on threads, one region
+per colour (below), and integrated its points on threads: eight steps of a plastic path
+on 5 445 unknowns (1 360 10-node tetrahedra, 42 colours of 1 to 58 elements) took 0.5 s
+idle and 8 to 10 s busy, four fifths of which in that assembly. The kernels of an
+iteration now choose their way at each call: on the calling thread while the cores are
+crowded; otherwise the loops over the points and the elements on threads, and a colour
+of elements on threads where it gives each thread 4 000 values to add, as the sweeps
+relax theirs (at each point of a 10-node tetrahedron, 900 values for the tangent, 180
+for the couplings with the macroscopic strains, 30 for the nodal forces), the smaller
+colours on the calling thread. On the calling thread, a kernel runs its parallel loops
+on one thread (`amg._threads_of`), then gives them their threads back: a region on one
+thread waits for no core (5 µs busy, against 1 ms on four threads), and it is the code
+that runs on threads. A loop of its own on the calling thread would cost twice: each row
+that it took of an array that the compiled code manages would count its references
+atomically, where the body of a parallel loop takes its arrays as plain memory (the
+5 440 plastic points of the path took 4.9 ms so, against 1.9 ms in the parallel loop on
+one thread, 0.5 to 0.7 ms on four threads); and its body would be compiled a second
+time (with an empty cache, the first paths of a process, in small and finite strains,
+compiled in 220 s so, against 160 s). A kernel that raises gives the threads back to its
+calling thread through the functions that run it (`amg._keeps_threads`).
+The path now takes 0.5 s idle and 0.63 s busy (medians), the same results to the bit as
+before, idle or busy; most of what it spends busy, 0.44 s, is the multigrid, on the
+calling thread.
+
+The plasticity of the ductile damage laws, Lemaitre's and Kachanov's, integrates its
+points by the same loop and on the same rule as the paths: on threads where there are
+128 points or more (two chunks of 64) and the cores are not crowded, on the calling
+thread otherwise. Their points were integrated on threads however few: the one point of
+a test waited for cores at each iteration, and pulled in 100 increments it took 25 ms
+idle and 0.8 s busy; it now takes 20 ms either way, the same to the bit.
 
 *The assembly by colours.* The tangent of a path is assembled at each linearization:
 each element adds its matrix at the places of its nodes, and two elements with a

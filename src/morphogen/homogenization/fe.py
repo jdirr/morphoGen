@@ -54,15 +54,24 @@ up to the four-point rule, exact for straight elements only).
 from __future__ import annotations
 
 import logging
+import math
 import time
 
+import numba
 import numpy as np
 import scipy.sparse as sp
 from numba import njit, prange
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 
-from morphogen.homogenization.amg import crowded
+from morphogen.homogenization.amg import (
+    SHARED,
+    THREADED,
+    _keeps_threads,
+    _set_threads,
+    _threads_of,
+    crowded,
+)
 from morphogen.homogenization.core import (
     Loading,
     MacroscopicLoadings,
@@ -115,6 +124,14 @@ def _threaded(n_elements: int) -> bool:
     a mesh of :data:`THREADED_ELEMENTS` or more, while the cores are not crowded
     (:func:`~morphogen.homogenization.amg.crowded`)."""
     return n_elements >= THREADED_ELEMENTS and not crowded()
+
+
+def _shared(n_values: int) -> bool:
+    """Whether a loop over the ``n_values`` stored values of a matrix (its reduction, the
+    places of its values) shares them between threads: a matrix of
+    :data:`~morphogen.homogenization.amg.THREADED` stored values or more, as for its
+    products, while the cores are not crowded."""
+    return n_values >= THREADED and numba.get_num_threads() > 1 and not crowded()
 
 
 def integration_of(value) -> str:
@@ -941,6 +958,68 @@ def chunk_slots(colours):
     return slots
 
 
+@njit(cache=True)
+def element_chunks(n):
+    """Number of the chunks of consecutive elements (or points) of a loop on threads,
+    each with work arrays of its own: 32 elements or more per chunk, 64 chunks at most."""
+    return min(max(n // 32, 1), 64)
+
+
+@njit(cache=True)
+def _colours_on_threads(colours, threads, least):
+    """Whether a kernel by colours runs a colour on threads (``threads``, a colour of
+    ``least`` elements or more): its other loops then share their work as well."""
+    if not threads:
+        return False
+    for c in range(colours.size - 1):
+        if colours[c + 1] - colours[c] >= least:
+            return True
+    return False
+
+
+def _least(values: int) -> int:
+    """The fewest elements of a colour that a kernel by colours assembles on threads:
+    enough for each thread to add :data:`~morphogen.homogenization.amg.SHARED` values, as
+    the sweeps of the multigrid relax a colour on threads (``values``: those that an
+    element adds — at each of its points, a 10-node tetrahedron adds 900 values to a
+    tangent, 180 to the couplings of the macroscopic strains, 30 to the nodal forces). The
+    work of a smaller colour costs less on the calling thread than a parallel region and
+    its barrier."""
+    return max(1, math.ceil(SHARED * numba.get_num_threads() / max(values, 1)))
+
+
+@njit(cache=True, inline="always")
+def _scatter(elements, e, indptr_n, indices_n, ke, pos, data):
+    """The element matrix ``ke`` (by nodes and components) of element ``e`` added at its
+    places among the CSR values of a matrix of node-level pattern ``indptr_n``,
+    ``indices_n`` (sorted), three components per node (``pos``: work array, nodes x
+    nodes)."""
+    nn = elements.shape[1]
+    for a in range(nn):
+        na = elements[e, a]
+        lo = indptr_n[na]
+        hi = indptr_n[na + 1]
+        for b in range(nn):
+            nb = elements[e, b]
+            left, right = lo, hi
+            while left < right:
+                mid = (left + right) // 2
+                if indices_n[mid] < nb:
+                    left = mid + 1
+                else:
+                    right = mid
+            pos[a, b] = left - lo
+    for a in range(nn):
+        na = elements[e, a]
+        length = indptr_n[na + 1] - indptr_n[na]
+        for c in range(3):
+            start = 9 * indptr_n[na] + c * 3 * length
+            for b in range(nn):
+                p = pos[a, b]
+                for c2 in range(3):
+                    data[start + p * 3 + c2] += ke[3 * a + c, 3 * b + c2]
+
+
 def element_colours(elements: np.ndarray, n_nodes: int) -> tuple[np.ndarray, np.ndarray]:
     """The elements of a mesh sorted by colour, and the offsets of the colours in that
     list: two elements of a colour have no node in common. The loops that add the
@@ -1005,10 +1084,13 @@ def _face_weights(order: int, bary: np.ndarray) -> np.ndarray:
 
 
 @njit(parallel=True, cache=True)
-def _places(indptr, indices, column, r_indptr, r_indices, place):
+def _places(indptr, indices, column, r_indptr, r_indices, place, threads=True):
     """The place in a reduced matrix (CSR pattern ``r_indptr``, ``r_indices``, its rows
     sorted) of each stored value of a matrix (``indptr``, ``indices``): row and column
-    are those of the reduced unknowns ``column`` of its own (-1: none, no place)."""
+    are those of the reduced unknowns ``column`` of its own (-1: none, no place). The rows
+    shared between the threads (``threads``), or all on the calling thread
+    (:func:`~morphogen.homogenization.amg._threads_of`)."""
+    restored = _threads_of(threads)
     for i in prange(indptr.size - 1):
         a = column[i]
         for k in range(indptr[i], indptr[i + 1]):
@@ -1024,6 +1106,7 @@ def _places(indptr, indices, column, r_indptr, r_indices, place):
                         hi = mid
                 found = lo
             place[k] = found
+    _set_threads(restored)
 
 
 @njit(cache=True)
@@ -1053,10 +1136,12 @@ def _sources(indptr, indices, place, weight, weighted, n_out):
 
 
 @njit(parallel=True, cache=True)
-def _gather(offsets, sources, factors, weighted, data, out):
+def _gather(offsets, sources, factors, weighted, data, out, threads=True):
     """``out = T^T K T``: at each place of the reduced matrix, the sum of the stored
     values of ``K`` (``data``) that go there, in their order (:func:`_sources`); the
-    places are shared between the threads."""
+    places shared between the threads (``threads``), or all on the calling thread
+    (:func:`~morphogen.homogenization.amg._threads_of`)."""
+    restored = _threads_of(threads)
     for p in prange(out.size):
         s = 0.0
         for q in range(offsets[p], offsets[p + 1]):
@@ -1065,6 +1150,7 @@ def _gather(offsets, sources, factors, weighted, data, out):
             else:
                 s += data[sources[q]]
         out[p] = s
+    _set_threads(restored)
 
 
 class Reduction:
@@ -1072,12 +1158,14 @@ class Reduction:
     reduction ``T`` that has one stored value per row at most (periodic faces that match,
     kinematic conditions): each stored value of ``K`` goes to one place of the reduced
     matrix, found once (:func:`_places`), and each place sums the values that go there
-    (:func:`_gather`, on several threads). The tangent of a loading path is reduced at
-    each linearization; the two products of sparse matrices and their conversions take
-    much longer. The reduced matrices share the arrays of their pattern. :meth:`of`
-    returns none for a ``T`` whose rows interpolate several unknowns (periodic faces
-    that do not match)."""
+    (:func:`_gather`, on several threads for a large matrix while the cores are not
+    crowded: :func:`_shared`). The tangent of a loading path is reduced at each
+    linearization; the two products of sparse matrices and their conversions take much
+    longer. The reduced matrices share the arrays of their pattern. :meth:`of` returns
+    none for a ``T`` whose rows interpolate several unknowns (periodic faces that do not
+    match)."""
 
+    @_keeps_threads
     def __init__(self, t: sp.csr_matrix, indptr: np.ndarray, indices: np.ndarray):
         n_rows, n_red = t.shape
         has = np.diff(t.indptr) == 1
@@ -1095,7 +1183,7 @@ class Reduction:
         self.indptr, self.indices = pattern.indptr, pattern.indices
         small = max(pattern.nnz, indices.size) < 2**31 - 1
         place = np.empty(indices.size, dtype=np.int32 if small else np.int64)
-        _places(indptr, indices, column, self.indptr, self.indices, place)
+        _places(indptr, indices, column, self.indptr, self.indices, place, _shared(indices.size))
         self._sources = _sources(indptr, indices, place, self.weight, self.weighted, pattern.nnz)
 
     @classmethod
@@ -1106,10 +1194,15 @@ class Reduction:
             return None
         return cls(t, indptr, indices)
 
-    def __call__(self, data: np.ndarray) -> sp.csr_matrix:
-        """``T^T K T`` for the stored values ``data`` of ``K``."""
+    @_keeps_threads
+    def __call__(self, data: np.ndarray, threads: bool | None = None) -> sp.csr_matrix:
+        """``T^T K T`` for the stored values ``data`` of ``K``: on threads (``threads``),
+        on the calling thread, or as :func:`_shared` decides (none), the same values."""
         out = np.empty(self.indices.size)
-        _gather(*self._sources, self.weighted, np.ascontiguousarray(data, dtype=float), out)
+        if threads is None:
+            threads = _shared(out.size)
+        _gather(*self._sources, self.weighted, np.ascontiguousarray(data, dtype=float), out,
+                threads)  # fmt: skip
         reduced = sp.csr_matrix((out, self.indices, self.indptr), shape=self.shape)
         reduced.has_sorted_indices = True
         return reduced

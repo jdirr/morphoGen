@@ -275,6 +275,9 @@ What changed from one version of morphoGen to the next, newest first.
   `Smoother` take `threads` (true by default), `Smoother.least` gives the smallest colour
   relaxed on threads, and `SmoothedAggregation.apply`, `TwoLevelPreconditioner.apply` and
   `NodeBlocks.multiply` run a cycle or a product the way given.
+* `NodeBlocks.refresh` and `Smoother.refresh` (`homogenization.amg`), which take the
+  values of each tangent of a loading path, take `threads` as well: none by default, on
+  threads while the cores are not crowded (`crowded()`), the same values either way.
 
 ### Changed
 
@@ -332,6 +335,17 @@ What changed from one version of morphoGen to the next, newest first.
   element problems, run on the calling thread while the cores are crowded or where the
   work is too small to share (the stiffness of a cell of 2,370 unknowns: 0.19 s under
   load for 6.9 s, of 34,000 unknowns: 2.1 s for 27 s; the same results to the bit).
+* The loading paths of the finite element problems no longer run ten times slower or more
+  when other processes keep the cores busy: the integration of the points and the
+  assembly of the tangents, the nodal forces and the couplings run on the calling thread
+  while the cores are crowded, and otherwise share a colour of elements between the
+  threads only where it is large enough to pay (eight steps of a plastic path on 5,445
+  unknowns: 0.63 s under load for 8 to 10 s; the same results to the bit).
+* The material points of the ductile damage laws of Lemaitre and Kachanov no longer run
+  forty times slower when other processes keep the cores busy: their plasticity is
+  integrated on the calling thread for fewer than 128 points or while the cores are
+  crowded (a point pulled in 100 increments: 20 ms under load for 0.8 s; the same
+  results to the bit).
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

@@ -1,17 +1,25 @@
 """The assembly of the finite element paths on several threads: the colours of the
 elements (two elements of a colour have no node in common), and the tangents, the nodal
 forces and the couplings assembled colour by colour against their sums element by
-element, with the same results on one thread and on several; and the loops over the
-elements of a mesh on threads or on the calling thread alone."""
+element, with the same results on one thread and on several, and on the calling thread
+alone; the integration of the points and the loops over the elements of a mesh on
+threads or on the calling thread alone; and the choice between the two."""
+
+import dataclasses
+import math
 
 import numba
 import numpy as np
 import pytest
 
 from helpers import box_mesh
-from morphogen.homogenization import Material, fe
+from morphogen.homogenization import Material, amg, behaviours, fe, nonlinear
+from morphogen.homogenization import finite as fin
+from morphogen.homogenization.behaviours import Plasticity
+from morphogen.homogenization.crystal import CrystalPlasticity
 from morphogen.homogenization.fe import CHUNKS, GAUSS, FEElasticProblem, element_colours
 from morphogen.homogenization.nonlinear import NonlinearFEProblem
+from morphogen.homogenization.porous import PorousPlasticity
 
 
 def two_phases(centres):
@@ -41,10 +49,12 @@ def test_colours_of_the_elements(order):
     assert np.array_equal(again[0], by_colour) and np.array_equal(again[1], colours)
 
 
-def state(kinematics, integration, cells=3, order=2):
+def state(kinematics, integration, cells=3, order=2, threads=None):
     """A discretization of two phases of rubber on tetrahedra moved at random (10-node
     ones by default), with the stresses and the tangents of its points at a strained
-    state."""
+    state, and the measures of strain and the internal variables of its points; its
+    kernels run as ``threads`` says
+    (:attr:`~morphogen.homogenization.nonlinear._PointArrays.threads`)."""
     law = {"model": "neo_hookean"}
     materials = {
         0: Material(young=3.0, poisson=0.4, hyperelasticity=law),
@@ -55,6 +65,7 @@ def state(kinematics, integration, cells=3, order=2):
     problem = NonlinearFEProblem(mesh, materials, "periodic", kinematics=kinematics,
                                  integration=integration, tangent="full")  # fmt: skip
     disc = problem._discretization()
+    disc.threads = threads
     assert disc.bbar == (integration == "bbar")
     nc = 9 if problem.finite else 6
     grads, wts, sigma, tangent, old, new = disc.arrays(
@@ -65,7 +76,7 @@ def state(kinematics, integration, cells=3, order=2):
     e = np.array([0.05, -0.02, 0.01, 0.03, -0.01, 0.02])
     disc.measures(q, e, grads, wts)
     assert disc.integrate(grads, 0.0, 1.0, old, new, sigma, tangent, 0, 1.0) == 0
-    return disc, sigma, tangent, wts
+    return disc, sigma, tangent, wts, (grads, new)
 
 
 def assembled(disc, sigma, tangent, wts):
@@ -92,12 +103,20 @@ CASES = [
 
 
 @pytest.mark.parametrize("kinematics, integration, cells, order", CASES)
-def test_assembly_by_colours(kinematics, integration, cells, order):
+def test_assembly_by_colours(kinematics, integration, cells, order, several_threads):
     """The tangent, the nodal forces, their sums and the couplings assembled colour by
     colour, the elements of a colour in parallel, are those of the elements taken one by
     one in their order (to round-off: the contributions at a node are added colour by
-    colour), and are the same to the bit on one thread and on several."""
-    disc, sigma, tangent, wts = state(kinematics, integration, cells, order)
+    colour), and are the same to the bit on one thread and on several, and on the
+    calling thread alone, as are the measures of strain of the points (with the mean
+    dilatation of B-bar and F-bar) and their stresses: every kernel on threads, every
+    colour of elements (``threads`` true), or none (false); and as they run by
+    themselves, on threads where they pay."""
+    disc, sigma, tangent, wts, points = state(kinematics, integration, cells, order, True)
+    _, *alone, alone_points = state(kinematics, integration, cells, order, False)
+    for on_threads, on_the_calling_thread in zip((sigma, tangent, wts, *points),
+                                                 (*alone, *alone_points), strict=True):  # fmt: skip
+        assert np.array_equal(on_threads, on_the_calling_thread)
     n_el = disc.mesh.elements.shape[0]
     assert disc.colours.size - 1 < n_el
     assert (np.diff(disc.colours).max() > CHUNKS) == (order == 1)
@@ -108,8 +127,16 @@ def test_assembly_by_colours(kinematics, integration, cells, order):
         on_one_thread = assembled(disc, sigma, tangent, wts)
     finally:
         numba.set_num_threads(several)
-    for more, one in zip(by_colours, on_one_thread, strict=True):
+    disc.threads = False
+    on_the_calling_thread = assembled(disc, sigma, tangent, wts)
+    assert numba.get_num_threads() == several
+    disc.threads = None
+    by_themselves = assembled(disc, sigma, tangent, wts)
+    for more, one, alone, chosen in zip(by_colours, on_one_thread, on_the_calling_thread,
+                                        by_themselves, strict=True):  # fmt: skip
         assert np.array_equal(more, one)
+        assert np.array_equal(more, alone)
+        assert np.array_equal(more, chosen)
     # one element per colour: the elements one by one, in their order
     colours = disc.by_colour, disc.colours
     disc.by_colour, disc.colours = np.arange(n_el), np.arange(n_el + 1)
@@ -121,6 +148,126 @@ def test_assembly_by_colours(kinematics, integration, cells, order):
         scale = np.abs(reference).max()
         assert scale > 0.0
         assert np.abs(found - reference).max() <= 1e-13 * scale
+
+
+def test_ways_of_the_kernels(several_threads, monkeypatch):
+    """The kernels of an iteration of a loading path run on threads while the cores are
+    not crowded, a colour of elements where each thread adds
+    :data:`~morphogen.homogenization.amg.SHARED` values or more (those that an element
+    adds: 900 to a tangent at each point of a 10-node tetrahedron); on the calling thread
+    while the cores are crowded, and where the kernels have one thread; every kernel and
+    every colour on threads, or none, as a discretization says where it says. The loops
+    over the points (of the paths, of the damage laws) the same, where they make several
+    chunks: one chunk of points is integrated on the calling thread."""
+    crowded = [False]
+    monkeypatch.setattr(nonlinear, "crowded", lambda: crowded[0])
+    monkeypatch.setattr(behaviours, "crowded", lambda: crowded[0])
+    on_threads = behaviours._points_on_threads
+    if several_threads > 1:
+        assert not on_threads(127) and on_threads(128)  # (one chunk of points, two)
+        assert not on_threads(10_000, False)
+        per_thread = amg.SHARED * several_threads
+        assert nonlinear._ways(None, 3600) == (True, math.ceil(per_thread / 3600))
+        assert nonlinear._ways(None, 1) == (True, per_thread)
+        assert nonlinear._ways(None, 10 * per_thread) == (True, 1)
+        assert nonlinear._ways() == (True, 1)  # (the loops over the points)
+        mesh = box_mesh((2, 2, 2), upper=(1.0, 1.0, 1.0), order=2)
+        materials = {0: Material(young=1.0, poisson=0.3, plasticity=Plasticity(1e-3))}
+        disc = NonlinearFEProblem(mesh, materials, "periodic")._discretization()
+        assert disc.threads is None and disc.ways(900) == nonlinear._ways(None, 3600)
+        disc.threads = False
+        assert disc.ways(900) == (False, 1)
+        disc.threads = True
+        assert disc.ways(900) == (True, 1)
+    assert nonlinear._ways(True, 3600) == (True, 1) and nonlinear._ways(False) == (False, 1)
+    assert on_threads(10_000, True) and not on_threads(127, True)
+    crowded[0] = True
+    assert nonlinear._ways(None, 3600) == (False, 1) and nonlinear._ways() == (False, 1)
+    assert nonlinear._ways(True, 3600) == (True, 1)
+    assert not on_threads(10_000) and on_threads(10_000, True)
+    crowded[0] = False
+    numba.set_num_threads(1)
+    assert nonlinear._ways(None, 3600) == (False, 1) and not on_threads(10_000)
+
+
+def quarters(centres):
+    return (centres[:, 0] > 0.5).astype(int) + 2 * (centres[:, 1] > 0.5)
+
+
+@pytest.mark.parametrize("kinematics", ["small", "finite"])
+def test_points_on_the_calling_thread(kinematics, several_threads):
+    """The integration of the behaviours of the points — plasticity of von Mises and of
+    Hill, porous plasticity, crystal plasticity —, the sums over their phases, the norms
+    of their tangents and their symmetric parts give the same result to the bit on
+    threads and on the calling thread alone, where their parallel loops run on one thread
+    (:func:`~morphogen.homogenization.amg._threads_of`) and then give the kernels their
+    threads back."""
+    young, poisson = 120e3, 0.34
+    crystal = CrystalPlasticity.from_config({"tau0": 100.0, "K": 5.0, "n": 20.0})
+    materials = {
+        0: Material(young=young, poisson=poisson,
+                    plasticity=Plasticity(200.0, isotropic=((150.0, 30.0),),
+                                          kinematic=((2e4, 100.0),))),
+        1: Material(young=young, poisson=poisson,
+                    plasticity=Plasticity(200.0, 500.0, hill=(0.5, 0.6, 0.4, 1.5, 1.5, 1.6))),
+        2: Material(young=young, poisson=poisson,
+                    porous_plasticity=PorousPlasticity("gurson", 300.0, porosity=0.02,
+                                                       hardening=500.0)),
+        3: dataclasses.replace(Material.cubic(168e3, 121e3, 75e3), crystal_plasticity=crystal),
+    }  # fmt: skip
+    mesh = box_mesh((3, 3, 3), upper=(1.0, 1.0, 1.0), phase=quarters, order=2, perturb=0.15)
+    problem = NonlinearFEProblem(mesh, materials, "periodic", kinematics=kinematics)
+    disc = problem._discretization()
+    assert np.unique(problem.kind).size == 4
+    nc = 9 if problem.finite else 6
+    groups = fin.group_sums if problem.finite else nonlinear._group_sums
+
+    def points(threads):
+        disc.threads = threads
+        grads, wts, sigma, tangent, old, new = disc.arrays(problem.kind.size, nc,
+                                                           problem.behaviours.width)  # fmt: skip
+        rng = np.random.default_rng(2)
+        q = 2e-3 * rng.standard_normal(disc.n_q)
+        disc.measures(q, np.array([0.006, -0.002, -0.001, 0.003, -0.001, 0.002]), grads, wts)
+        failed = disc.integrate(grads, 0.0, 1.0, old, new, sigma, tangent, 0, 1.0)
+        plastic = new[:, 0].copy()  # (a value of each point)
+        sums = groups(problem.point_group, len(problem.groups), wts, sigma, grads, plastic,
+                      threads)  # fmt: skip
+        norms = np.empty((tangent.shape[0], 2))
+        nonlinear._tangent_norms(tangent, norms, threads)
+        symmetric = tangent.copy()
+        disc.symmetrize(symmetric)
+        return np.array([failed]), grads, sigma, tangent, new, sums, norms, symmetric
+
+    on_threads = points(True)
+    assert on_threads[0][0] == 0 and np.all(np.abs(on_threads[4]).max(axis=1) > 0.0)
+    for found, expected in zip(on_threads, points(False), strict=True):
+        assert np.array_equal(found, expected)
+    assert numba.get_num_threads() == several_threads
+
+
+@numba.njit(parallel=True)
+def _halves(x, out, threads):
+    restored = amg._threads_of(threads)
+    for i in numba.prange(x.size):
+        out[i] = 0.5 * x[i]
+    out[0] = 1.0 / x[0]  # (out of the parallel loop: raises for a zero)
+    amg._set_threads(restored)
+
+
+def test_threads_given_back_when_a_kernel_raises(several_threads):
+    """A kernel that raises may stop before it gives the calling thread its threads
+    back (:func:`~morphogen.homogenization.amg._threads_of`): the functions that run the
+    kernels give them back (:func:`~morphogen.homogenization.amg._keeps_threads`), else
+    every kernel that follows would run on one thread."""
+    halves = amg._keeps_threads(_halves)
+    out = np.empty(4)
+    halves(np.full(4, 2.0), out, False)
+    assert np.array_equal(out, [0.5, 1.0, 1.0, 1.0])
+    assert numba.get_num_threads() == several_threads
+    with pytest.raises(ZeroDivisionError):
+        halves(np.zeros(4), out, False)
+    assert numba.get_num_threads() == several_threads
 
 
 @pytest.mark.parametrize("order", [1, 2])
