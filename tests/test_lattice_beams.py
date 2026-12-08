@@ -6,6 +6,7 @@ compliance and the effective stiffness of periodic cells."""
 import numpy as np
 import pytest
 
+from morphogen._sparse import spd_lu
 from morphogen.homogenization.frames import (
     SpaceFrame,
     _rigid_ends,
@@ -315,3 +316,23 @@ def test_vtu_of_the_results(tmp_path):
     assert len(grid["points"]) == s.n_nodes
     summary = result.summary()
     assert summary["struts"] == s.n_struts and summary["max_stress"] > 0
+
+
+def test_the_factors_of_a_frame_keep_its_diagonal_at_any_unit_of_length():
+    """The sparse LU factors of a stiffness keep their pivots on its diagonal, so their fill
+    does not depend on the unit of length: SuperLU's partial pivoting took the couplings of
+    the translations and rotations of the nodes as pivots once the struts were short in that
+    unit (cells of 10 mm in metres: five times the fill, twenty times the time)."""
+    fills = []
+    for size in (1.0, 0.01):
+        s = lattice_structure((3, 3, 4), size, ("octet",), 0.04 * size)
+        k = BeamModel.from_structure(s, STEEL).stiffness()
+        free = np.arange(6, k.shape[0])  # the first node clamped
+        kff = k[free][:, free].tocsr()
+        lu = spd_lu(kff)
+        b = np.random.default_rng(0).standard_normal(kff.shape[0])
+        x = lu.solve(b)
+        scale = abs(kff).sum(axis=1).max() * np.abs(x).max() + np.abs(b).max()
+        assert np.abs(kff @ x - b).max() < 1e-13 * scale
+        fills.append(lu.nnz)
+    assert fills[0] == fills[1]

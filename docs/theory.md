@@ -15622,7 +15622,9 @@ arithmetic with the factorization of $K$ (at the corners of the zone the modes o
 are one: forty Arnoldi vectors at least resolve them; Lanczos on the real form of the
 Hermitian pencil, of twice the size, took three times as long on the trampoline plate of
 §127), the wave vectors on threads as in §44, the translations held at Γ
-(`plate_buckling`).
+(`plate_buckling`). $K$ is Hermitian positive definite: its factors keep their pivots on its
+diagonal and the minimum degree ordering of its pattern (SuperLU's partial pivoting took 1.5
+times the fill and 1.8 times the time on a cell of 10,080 unknowns).
 The long waves are the global buckling of the plate, whose load falls to zero with $k$ — an
 infinite plate buckles under any compression, a panel of span $\ell$ near $k = \pi/\ell$ —;
 the corners of the zone carry the local modes that repeat over one cell or two (the faces
@@ -23884,6 +23886,17 @@ along a change of their radii together (the radii of a family, or all of them), 
 the change of one neighbour alone. Gravity adds `ρ g π r² L / 2` to each node of a strut,
 and its derivative to the gradient.
 
+**The factorization.** The stiffness on the free degrees of freedom is factorized by
+SuperLU, ordered by minimum degree on its symmetric pattern, with its pivots on its
+diagonal: those of its Cholesky factorization, stable without pivoting, so that the factors
+do not depend on the unit of length. SuperLU's default partial pivoting takes a coupling of
+a translation and a rotation as pivot wherever it outweighs the rotation's diagonal, as it
+does once the struts are short in that unit: in metres, a column of 6 × 6 × 8 octet cells
+of 10 mm (8,112 unknowns) took five times the fill and twenty times the time (24 s instead
+of 1.2 s), and its rotations lost five digits (2e-8 against the same column in units of
+the cell, rescaled; 1e-13 now). The periodic cells, the interface problem of §210 solved
+directly and the frames of §218 are factorized the same way.
+
 **Periodic cells.** The effective stiffness of a periodic cell is that of the frame whose
 nodes move by `Ex + w` and turn by `θ`, `w` and `θ` periodic, the nodes of opposite faces
 identified and each strut once: `C_IJ = (1/V) Σ u_Iᵀ K_e u_J` in morphoGen's Voigt order
@@ -23902,7 +23915,8 @@ and keep their cubic symmetry; the sensitivities of the compliance and of a disp
 adjoint against central differences (1e-5), and where the lengths tie, with gravity, the
 derivative along the radii of a family together (1e-7); the merged nodes, shared
 struts and their mean radii, the gradients, removed cells, random radii and nodes,
-mappings (the seam of a closed cylinder merged) and trims (the struts cut on a sphere).
+mappings (the seam of a closed cylinder merged) and trims (the struts cut on a sphere);
+the factors of the stiffness of a column as sparse with cells of 0.01 as of 1.
 
 ## 210. The decomposition into cells and the surrogates of their Schur complements (`lattices.decomposition`, `lattices.reduced`)
 

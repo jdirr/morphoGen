@@ -65,6 +65,7 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
+from morphogen._sparse import spd_lu
 from morphogen.lattices.analysis import local_axes, shear_coefficients, strut_materials
 from morphogen.lattices.conditions import NodeSelection, loads_of
 from morphogen.lattices.joints import END_FRACTION, JOINTS, PENALTY_FACTOR, joint_lengths
@@ -800,16 +801,9 @@ def factorize(matrix):
     ordering of ``A + Aᵀ`` and the pivots on the diagonal, which keep that ordering (the
     partial pivoting of SuperLU, which the rotations of the nodes drive off the diagonal,
     multiplied the fill by 100 on these frames, and the ordering of ``AᵀA`` by 3 to 5); with
-    partial pivoting again should a pivot vanish."""
-    a = sp.csc_matrix(matrix)
+    partial pivoting again should a pivot vanish, and a ``ValueError`` for a mechanism."""
     try:
-        return spla.splu(
-            a, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True}
-        )
-    except RuntimeError:
-        pass
-    try:
-        return spla.splu(a, permc_spec="COLAMD")
+        return spd_lu(matrix)
     except RuntimeError as exc:
         raise ValueError(
             "the frame is a mechanism under these conditions: hold more components"
