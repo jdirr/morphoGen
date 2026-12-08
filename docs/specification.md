@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.10 |
-| Date | 2026-12-07 |
+| Version | 2.11 |
+| Date | 2026-12-08 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -128,6 +128,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G68 | The coconut shell: stone cells with thick walls and pit canals, crossed by vascular bundles | S | Done |
 | FR-G69 | Aperiodic tilings: struts along the edges of the Penrose, Ammann–Beenker and icosahedral tilings (stationary windows or periodic approximants) and of the pinwheel, hat and spectre tilings | S | Done |
 | FR-G70 | Multi-material sandwiches for armour: plates, square or hexagonal tiles with their joints, layers of any model and fibrous media (nonwoven felts, mats, 2D and 3D weaves) stacked along an axis, the share of each phase and its implicit function; the closed forms of impacts on layered armour (areal density, impedances, yarns struck across, residual velocity) | S | Done |
+| FR-G71 | Kirigami sheets: a sheet cut by a pattern written in one line, its cuts of zero width drawn as slots of the width of the tool, the exact share of its material and its implicit function | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -358,6 +359,16 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T7 | Rough struts: self-affine surfaces of a root mean square and a Hurst exponent, the volume or the radius kept, voxelized for the FFT solver and homogenized | S | Done |
 | FR-T8 | The beam models of a cell against its solid (voxels, FFT), and a tab of the interface for the structures, rough struts and the comparison | S | Done |
 
+### 4.9 Kirigami sheets
+
+| ID | Requirement | Prio. | Status |
+|---|---|---|---|
+| FR-K1 | The line notation of kirigami (Hanakata 2026): slits, cracks, polylines, holes and solids (polygons, ellipses, Bézier strips), kerfs and groups of symmetries in the free form, lattices of cells in the lattice form; the canonical string and the geometry key, the same however a design is written | M | Done |
+| FR-K2 | The checks of a pattern, each fault located: pieces reaching a clamped end or leaving the sheet, cuts of zero width that meet, cuts into holes, polygons that are not simple, ligaments narrower than a width, the clamped ends cut apart, pieces cut loose | M | Done |
+| FR-K3 | Triangular meshes of cut sheets graded to their cuts, tips and hinges, the nodes of the cuts duplicated; gmsh, Abaqus, Nastran, VTK and XDMF files with their groups | M | Done |
+| FR-K4 | The mechanics of a cut sheet: the Föppl-von Kármán plate (stiffness, linear buckling, Koiter's post-buckling coefficient, the path by Newton's method) and the geometrically exact membrane held flat (St Venant-Kirchhoff, neo-Hookean), clamped, between rollers or stretched along both axes | M | Done |
+| FR-K5 | Cut files for laser cutters (SVG, DXF) written and read back as strings, solids to print (STL), a corpus of published designs, `morphogen kirigami` | S | Done |
+
 ## 5. Non-functional requirements
 
 * **NFR-1 Portability.** Windows, macOS (Apple Silicon) and Linux; Python 3.12 to 3.14; binary wheels only, no compiler.
@@ -406,6 +417,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
+* Cut sheets are checked against the single cut of Hanakata (2026): its stiffness, buckling threshold, post-buckling coefficient and path within 2 %.
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
 
@@ -492,6 +504,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.8 | 2026-12-06 | The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (FR-E29) |
 | 2.9 | 2026-12-07 | Benchmarks open to other codes (FR-E30), case studies of published work and tutorials of applications (§8) |
 | 2.10 | 2026-12-07 | Lattice structures of struts: built cell by cell, frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized; rough struts (FR-T1 to FR-T8) |
+| 2.11 | 2026-12-08 | Kirigami sheets written in one line: the notation and the identity of designs, their checks, meshes, plates and membranes, cut files (FR-G71, FR-K1 to FR-K5) |
 
 ## 14. References
 
@@ -500,6 +513,7 @@ Cited here and in the theory notes, which list the others ([theory.md](theory.md
 * Bironeau, A., Dirrenberger, J., Sollogoub, C., Miquelard-Garnier, G., Roland, S. (2016). Evaluation of morphological representative sample sizes for nanolayered polymer blends. *J. Microscopy* 264, 48–58.
 * Dirrenberger, J., Forest, S., Jeulin, D. (2014). Towards gigantic RVE sizes for 3D stochastic fibrous networks. *Int. J. Solids Struct.* 51, 359–376.
 * Gilbert, E. N. (1962). Random subdivisions of space into crystals. *Ann. Math. Stat.* 33, 958–972.
+* Hanakata, P. Z. (2026). KiriSMILES: a line notation and open platform for kirigami design, simulation, and AI agents. arXiv:2612.00034.
 * Jeulin, D. (2011). Variance scaling of Boolean random varieties. Technical report, Centre de Morphologie Mathématique, hal-00618967.
 * Kanit, T., Forest, S., Galliet, I., Mounoury, V., Jeulin, D. (2003). Determination of the size of the representative volume element for random composites. *Int. J. Solids Struct.* 40, 3647–3679.
 * Lantuéjoul, C. (1991). Ergodicity and integral range. *J. Microscopy* 161, 387–403.

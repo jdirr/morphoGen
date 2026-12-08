@@ -27,7 +27,7 @@ by theme). A test keeps this table in step with that map.
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, the map of the program |
-| Applications | `structures`, `lattices`, `printing`, `laser`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, explicit dynamics |
+| Applications | `structures`, `lattices`, `printing`, `laser`, `kirigami`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage
@@ -37,7 +37,7 @@ A study goes through stages, and the command line lists its commands by stage
 * **Create a microstructure** (list and describe the models, generate realizations, grow, design and optimize them): `models`, `template`, `run`, `view`, `alloy`, `fit-rule`, `optimize`, `hops`; in the interface, *Create*
 * **Characterize it** (measure images and realizations, find the model of an image, textures, percolation, the stiffness of frames): `analyze`, `identify`, `texture`, `percolation`, `frame-stiffness`; in the interface, *Characterize*
 * **Give the materials their behaviours** (the library of materials, behaviours of bricks and their identification on tests, Z-mat and MFront, behaviours learned from data): `materials`, `behaviour`, `zmat`, `mfront`, `learn`; in the interface, *Materials & behaviours*
-* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `radioss`; in the interface, *Simulate*
+* **Simulate** (apparent properties, the periodic element of cells of any shape, properties in every direction, waves, compression and indentation, parts from CAD files, lattice structures of struts, printability, laser-treated sheets, kirigami sheets, dynamics): `homogenize`, `periodic`, `directional`, `bands`, `compress`, `indent`, `structure`, `lattice`, `printability`, `laser`, `kirigami`, `radioss`; in the interface, *Simulate*
 * **Export and compare** (convert images, meshes and geometries, run other programs on them, CAD files, the benchmarks that compare codes): `export`, `amitex`, `calculix`, `code-aster`, `openfoam`, `cad`, `benchmark`; in the interface, *Export & compare*
 * **Run studies and gather their results** (split runs and job arrays, their status and merge, RVE scaling laws, databases of results and Ashby charts): `submit`, `status`, `merge`, `fit`, `db`, `ashby`
 * **Interfaces and settings** (the interface in the browser or in a window, the versions and settings, the map of the program): `gui`, `desktop`, `info`, `map`
@@ -221,6 +221,7 @@ src/morphogen/
   gui/                the interface: local server, JSON actions, page, 3D viewer, window
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
   laser/              sheets architectured by localized laser treatment (laser.md)
+  kirigami/           cut sheets written in one line: notation, checks, meshes, plates (kirigami.md)
   dynamics/           explicit dynamics with OpenRadioss: inputs, runs, results
 ```
 

@@ -405,4 +405,31 @@ surrogate of a cell
   complements computed at training radii, chosen greedily, and their coefficients
   interpolated; it stands for the exact condensation of every cell of the same families
   ([lattice structures](lattices.md), §3).
+
+kirigami sheet
+  A thin sheet cut by a pattern of slits, holes and solids, clamped at its ends and
+  stretched: its ligaments bend, twist and buckle out of its plane, or its units rotate in
+  it (`morphogen.kirigami`; [kirigami sheets](kirigami.md)).
+
+line notation of kirigami
+  A cut pattern written as one string (Hanakata 2026): slits, cracks, polylines, holes and
+  solids, their {term}`kerf` and their symmetries in the free form, a motif repeated on a
+  lattice of cells in the lattice form ([kirigami sheets](kirigami.md), §1).
+
+kerf
+  The width of the material that the tool removes along a cut: a cut with a kerf is a
+  slot, a cut of zero width only parts the material, and cuts that meet must have one
+  ([kirigami sheets](kirigami.md), §1 and §2).
+
+geometry key
+  The first 12 hexadecimal digits of a hash of the cuts of a {term}`kirigami sheet`, its
+  coordinates rounded to 0.01 mm: the same however the design is written, and under the
+  mirrors of the sheet ([kirigami sheets](kirigami.md), §1; [theory notes](theory.md),
+  §213).
+
+post-buckling coefficient
+  The coefficient `c` of the amplitude `δ₀² = c h² (Δ/Δ_c − 1)` of the deflection of a
+  sheet stretched past its buckling threshold `Δ_c`, from the expansion of its energy
+  about the flat state (Koiter 1945; [kirigami sheets](kirigami.md), §6; [theory
+  notes](theory.md), §215).
 ```

@@ -149,6 +149,9 @@
                              vertices by hinges, counter-rotating as they open
 ``perforated_auxetic``       Sheets cut by orthogonal slits or perforated by alternating
                              elliptic or peanut holes, cubes cut by orthogonal slots
+``kirigami``                 Sheets cut by a pattern written in the line notation of
+                             kirigami (KiriSMILES): slits, cuts, cracks, holes and solids,
+                             free or on a lattice
 ``chocolate``                Chocolate: sugar crystals, cocoa and milk solids in cocoa butter,
                              the volume fractions of a recipe (dark, milk, white), the bubbles
                              of aerated chocolates
@@ -230,6 +233,7 @@ from morphogen.models.honeycomb import Honeycomb, PrismaticCells
 from morphogen.models.hybrid import Hybrid, HybridStructure
 from morphogen.models.image import ImageModel, ImageStructure
 from morphogen.models.interlocking import Interlocking, OsteomorphicLayer
+from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
@@ -361,6 +365,8 @@ __all__ = [
     "ImageModel",
     "ImageStructure",
     "Interlocking",
+    "Kirigami",
+    "KirigamiSheet",
     "Laguerre",
     "Laminate",
     "LatticeField",

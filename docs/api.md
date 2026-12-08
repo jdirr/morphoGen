@@ -50,6 +50,7 @@ the steps of a study:
 | | [`morphogen.config`](api/morphogen.config.rst), [`morphogen.pipeline`](api/morphogen.pipeline.rst), [`morphogen.parallel`](api/morphogen.parallel.rst) | configuration files, their runs, in parallel and on clusters |
 | Applications | [`morphogen.printing`](api/morphogen.printing.rst) | additive manufacturing: the limits of its processes, the printability of parts and their fixes, their surfaces, beams, slices and toolpaths as STL and 3MF |
 | | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |
+| | [`morphogen.kirigami`](api/morphogen.kirigami.rst) | kirigami written in one line: the notation, checks, meshes, plates and cut files |
 | | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it |
 | | [`morphogen.lattices`](api/morphogen.lattices.rst) | lattice structures of struts built cell by cell, their frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized, rough struts |
 | | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |

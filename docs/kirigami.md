@@ -1,0 +1,345 @@
+# Kirigami sheets written in one line
+
+`morphogen.kirigami` takes a cut sheet from one line of text to its mechanics. The line
+notation of kirigami of Hanakata (2026, *KiriSMILES*, arXiv:2612.00034) writes a pattern
+of cuts as a short string, as the line notations of chemistry write a molecule:
+`V80@0,0` is a cut of 80 mm across the middle of a sheet, `P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4`
+the rotating squares of Cho et al. (2014). From the string, morphoGen checks that the
+sheet can be cut and clamped, reduces it to a canonical form and to the key of its
+geometry, meshes the sheet with its cuts free to open, pulls it as a thin plate (its
+stiffness, its buckling out of its plane, its post-buckling) or as an exact membrane
+held flat (the in-plane mechanisms of rotating units), writes the meshes for other codes
+and the cut files of a laser cutter, and reads cut files back as strings. The model
+`kirigami` makes the cut sheet a microstructure of morphoGen, a prism of its material.
+
+The notation, the engine and the corpus follow the paper; the code is morphoGen's own,
+written from the paper, and its plate is discretized differently (Morley's element for the
+deflection, §6). The formulas are in the [theory notes](theory.md) (§213 to §216), the
+classes and functions in the [API reference](api.md), the model among the
+[auxetic structures](models.md#auxetic-structures).
+
+```python
+from morphogen.kirigami import check, geometry_key, mesh_sheet, parse, simulate
+
+design = parse("V80@0,0")  # a NotationError points at the fault of a string
+print(check(design, 182.0, 100.0))  # valid, or its faults, located
+print(design.canonical, geometry_key(design, 182.0, 100.0))
+mesh = mesh_sheet(design, 182.0, 100.0, h_cut=0.8, h_far=6.0)  # the nodes of the cut doubled
+run = simulate(design, 182.0, 100.0, delta=0.1, mesh=mesh)  # PET, ends clamped
+print(run.linear)  # stiffness, buckling threshold and force, second mode, c
+for row in run.table():  # the post-buckling path
+    print(row["delta"], row["force"], row["deflection"])
+```
+
+## 1. The notation
+
+A string describes only what is cut. The sheet, its size, its thickness, its material and
+its loading are the context of the string: the sheet is the rectangle `[0, L] × [0, W]`
+(mm), clamped at its ends `x = 0` and `x = L` and pulled along `x`, its edges `y = 0`
+(`b`, the bottom) and `y = W` (`t`, the top) free. A string has one of two forms (spaces
+are ignored).
+
+**The free form** places pieces, joined by semicolons, `x` from the middle of the sheet
+and `y` from its centre line, or from a free edge (`b+2.9`: 2.9 mm above the bottom edge;
+`t-3.5`: 3.5 mm below the top edge; `b`, `t`: the edges):
+
+| Piece | Meaning |
+|---|---|
+| `V80@x,y` | a straight slit of 80 mm centred at `(x, y)` across the pull; `H` along it; `D`, `A` at 45° and 135°; `R30:24@x,y` at any whole angle (here 30°) |
+| `C(x,y;x,y;...)` | a cut along the polyline through the points |
+| `K15@x`, `K15@xt` | a crack running 15 mm in from the bottom (or top) edge at `x` |
+| `X(x,y;...)` | a hole: the polygon is removed |
+| `+(x,y;...)` | a solid: the polygon is added back after the holes |
+| `+E(a,b,deg)@x,y` | an ellipse of semi-axes `a`, `b` turned by `deg`, added back |
+| `+B(p0;p1;p2;p3)w2` | a strip of width 2 along the cubic Bézier curve of four control points, added back |
+| `k0.5` after a cut | a kerf: each straight segment a slot of 0.5 mm with square ends; after a group, every cut inside without its own |
+| `(...){op}` | a group, wherever a piece can stand, its operations applied from left to right about the origin: `{mx}` (`x → −x`), `{my}` (`y → −y`), `{i}` (inversion), each adding the images of the pieces, and `{t20x3}`, 3 copies 20 mm apart along `x`, centred on the original |
+
+**The lattice form** repeats a motif: `P<px>x<py>S<s>O<o>[motif]N<n>E<e>` places the
+points of a lattice at `x = x₀ + i px`, `y = W/2 + o + (i s + j) py`, for `n` columns
+`i` centred in the sheet (solid pads at the clamped ends) and every row `j` that reaches
+it. The slits of the motif are placed in fractions of the cell (`V12@0,1/2`) and kept if
+they lie within the band of the columns; any other piece is placed in mm from the
+lattice point. Every cut that crosses a free edge is clipped there (an edge crack), and
+every piece of a cut shorter than the trim `e` dropped. `P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4`
+is a band of 9 columns of 8 mm, each column shifted by half a cell of 16 mm, holding a
+slit along the pull and one across it: the rotating squares, panels of 8 mm joined by
+hinges of 2 mm.
+
+The grammar is given in full, in extended Backus-Naur form, in the docstring of
+`morphogen.kirigami.notation`. A string that does not parse raises a `NotationError` (a
+`ValueError`) that names the fault and its position: `expected a number (the x of a slit)
+(character 4: 'V5@' ^ '')`.
+
+**Two levels of identity.** The *canonical string* (`canonical`, `Design.canonical`)
+rounds the numbers to 1 µm, reduces the fractions and sorts and removes the repeated
+pieces of every group, so that it parses back to itself. The *geometry key*
+(`geometry_key`, `Pattern.key`) is a hash of the cut geometry itself on an `L × W`
+sheet, its coordinates rounded to 0.01 mm: the same however the design is written (the
+order of the pieces and of the points of a polygon, the operations of the groups, the
+free or the lattice form, points added along a straight cut) and under the two mirror
+symmetries of the sheet. `same_design(a, b, L, W)` compares two strings. The key is
+morphoGen's own hash: equal for equal designs here, but not the digits of other
+implementations of the notation.
+
+## 2. Can it be cut and clamped?
+
+Every string that parses describes a pattern, but not every pattern can be cut and
+tested. `check(design, L, W, min_width=1.0)` reports, each fault with its location:
+
+| Kind | Fault |
+|---|---|
+| `clamped`, `outside` | a piece reaches a clamped end; a cut leaves the sheet |
+| `crossing` | cuts of zero width cross or touch (where cuts meet, they must be slots: a kerf); a cut crosses itself; the sides of a hole or a solid cross (a polygon that is not simple) |
+| `into_hole` | a cut of zero width runs into a hole or a slot |
+| `ligament`, `edge` | a ligament narrower than `min_width` between two pieces, or between a piece and a free edge it does not open onto |
+| `split`, `loose` | the clamped ends no longer joined through material; a piece cut loose from both |
+
+Distances are exact (between the segments of the cuts and the sides of the holes and
+slots); the connectivity is found on pixels of 0.1 mm (a quarter of `min_width` below
+0.4 mm), the cuts of zero width drawn as lines that part the pixels on their two sides.
+
+## 3. The corpus
+
+`morphogen.kirigami.corpus` holds the twenty designs of the corpus of the paper, each
+with its sheet and its sources: the single slit, the two parallel slits and the lift,
+pitch, roll and yaw cells of the kirigami actuators of Dias et al. (2017), staggered
+slits, rotating squares and triangles, the triangular and circular-arc cuts of kirigami
+skins and shells (Rafsanjani et al. 2018, 2019), a grid of rectangular cuts of
+machine-learning design, hierarchical, graded and random rotating squares, a multistable
+star pattern and precursors of compressive 3D assembly. All can be cut and clamped; the
+skins, the shell and the star have hinges of 0.43 to 0.65 mm, valid at `min_width=0.4`.
+
+```python
+from morphogen.kirigami import corpus
+
+entry = corpus.get("rotating squares (orthogonal slits)")
+entry.string, entry.length, entry.width, entry.key()
+pattern = entry.pattern()  # its cuts on its own sheet
+```
+
+## 4. The model `kirigami`
+
+The model `kirigami` makes a cut sheet a microstructure: a sheet of `length` by `width`
+(by default the domain across `axis`), centred in the domain, cut by the pattern of
+`string`, a prism along `axis` (the thickness of the sheet). Its material is the
+rectangle less its holes and the slots of its cuts, its solids added back within it.
+The cuts of zero width part no voxel; the model draws them as slots of `cut_width`, the
+kerf of the cutting tool (0.2 mm by default), a slot that starts on a free edge run
+`overcut` beyond it. The realization is a structure of shapes: convex polygons of at most
+eight vertices, an implicit function exact near the boundary, voxels and their
+sub-samples, levels sets and meshes like the other models. `theory()` gives the exact
+share of the material (the oriented boundary of the arrangement of the pieces), the
+number of cuts and their length per unit area of the sheet.
+
+```python
+import morphogen as mg
+
+model = mg.models.Kirigami(string="P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4", cut_width=0.2)
+domain = mg.Domain((72.0, 64.0, 2.0), periodic=False)  # a rubber sheet of 2 mm
+model.theory(domain)["volume_fraction"]  # 0.96770, exact
+sheet = model.generate(domain)
+sheet.metadata["kirigami"]  # its canonical string, its key, its sheet
+image = sheet.voxelize(voxel_size=0.1, supersampling=2)  # 0.96770 again
+```
+
+The domain is not periodic: a sheet has its ends and edges. The voxels must be finer than
+the slots (`cut_width` 0.2 mm on voxels of 0.1 mm) for the cuts to part them. The
+template `kirigami` is the rotating squares in a rubber sheet of 72 × 64 × 2 mm.
+
+## 5. Meshes
+
+`mesh_sheet(design, L, W)` meshes the sheet in linear triangles, the cuts of zero width as
+lines whose nodes are then duplicated, one copy for the triangles of each side, so that
+the two lips can part (the tips of the cuts inside the sheet stay single nodes); the holes
+and slots are removed and the solids added back. The size of the triangles is `h_cut`
+along the cuts and the sides of the pieces (by default a fiftieth of the width, at most
+1 mm), `h_cut / 2` at the tips of the cuts, `h_far` far from them (ten times `h_cut`, at
+most a tenth of the width), growing linearly over `grading`; `h_hinge` within the necks
+narrower than `gap`. The mesher is morphoGen's own Delaunay refinement (Ruppert 1995):
+the arrangement of the segments of the pattern, a conforming Delaunay triangulation
+(Qhull) refined until no angle is below `min_angle` (25°) and no triangle is too large.
+
+`SheetMesh` gives its nodes, triangles, the kinds of its boundary edges (the two clamped
+ends, the free edges, the lips of the cuts, the sides of the holes), the pairs of nodes of
+the lips (`lips()`), the area, angles and lengths, and writes itself for other codes:
+gmsh `.msh` (2.2: the sheet, the groups of the edges and the cut lines as physical
+groups), Abaqus `.inp` (S3 shells and node sets), Nastran `.bdf` (CTRIA3 and sets), VTK
+`.vtk`, `.vtu` and XDMF `.xdmf` (the group of each node), linear triangles in mm, the
+nodes of the cuts already duplicated. `write_mesh(mesh, path, young=..., poisson=...,
+thickness=...)` adds the material and the shell section (Abaqus, Nastran).
+`material_area(pattern)` is the exact area of the material.
+
+## 6. The mechanics of the cut sheet
+
+The sheet is a thin elastic plate of thickness `h`, Young's modulus `E` and Poisson's
+ratio `ν`, pulled by `Δ` along `x` (`Material`, by default the PET of the experiments of
+Dias et al. 2017: 3.5 GPa, 0.38, 0.127 mm). Three loading modes (`mode`):
+
+| Mode | In plane | Out of plane |
+|---|---|---|
+| `clamped` (default) | `x = 0` fixed, `x = L` displaced by `(Δ, 0)` | no deflection, no rotation at both ends |
+| `roller` | the ends move only along `x`, by 0 and `Δ`, one point pinned across | no deflection at the ends, free to rotate |
+| `biaxial` | `x = 0, L` by `∓Δ/2` along `x`, `y = 0, W` by `∓ΔW/2L` along `y` | no deflection on the edges, free to rotate |
+
+The force is the virtual work of the internal forces against the field `(x/L, 0)`: the
+pull on the end at equilibrium.
+
+**The plate** (`Plate`) is that of Föppl and von Kármán: the in-plane displacement `u`
+and the deflection `w`, the membrane strain `ε = sym ∇u + ∇w ⊗ ∇w / 2` and the curvature
+`κ = ∇∇w`. The displacement is approximated by quadratic Lagrange elements, the deflection
+by Morley's element (its values at the vertices and its slopes along the normals at the
+middles of the edges): the slopes are continuous across the edges in the mean, so the
+bending energy is that of the triangles and no penalty is needed (the paper uses
+quadratic Lagrange elements with an interior penalty and Nitsche's terms); the two lips
+of a cut, their nodes duplicated, are free edges along which the sheet folds freely, and
+the clamped ends hold their normal slopes at zero exactly. A run follows the engine of the
+paper:
+
+1. the linear problem of the flat sheet for a unit displacement: its membrane forces
+   `N̂` and its stiffness `k`;
+2. the linear buckling `K_b φ = Δ (−K_g(N̂)) φ`: the threshold `Δ_c`, the critical force
+   `F_c = k Δ_c` and the next modes (`Plate.buckling`);
+3. the expansion of Koiter about the flat state: `δ₀² = c h² (Δ/Δ_c − 1)`, `c = K_b /
+   (2 a₄ h²)`, `a₄` the membrane energy that the slopes of the mode leave once the in-plane
+   displacement has relaxed them (`Plate.koiter`; `β₁` of `(δ₀/b)² = β₁ (Δ − Δ_c)/W`);
+4. the post-buckling path by Newton's method under increasing `Δ`, the mode as an
+   imperfection of `10⁻³ h` (upwards or downwards: `sign`) and the expansion as the first
+   guess past the threshold, a step that does not converge halved (`Plate.run`).
+
+**The membrane** (`Membrane`, `in_plane=True`) is the geometrically exact plane-stress
+membrane of the sheet held flat: the deformation gradient `F = I + ∇u`, the
+Green-Lagrange strain, the law of St Venant-Kirchhoff or the compressible neo-Hookean
+law `ψ = h [μ/2 (tr C − 2 − 2 ln J) + λ′/2 (ln J)²]` (`λ′ = Eν/(1 − ν²)`, which an
+inverted triangle cannot enter): the in-plane mechanisms of rotating units, which cannot
+buckle when held flat.
+
+```python
+from morphogen.kirigami import Material, Plate, mesh_sheet
+
+mesh = mesh_sheet("V80@0,0", 182.0, 100.0, h_cut=0.8, h_far=6.0)
+plate = Plate(mesh)  # PET, clamped
+plate.summary()  # stiffness 124.9 N/mm, threshold 2.874 um, force 0.3588 N, second 1.586, c 7.96
+plate.koiter().beta1(80.0, 100.0)  # 0.698
+path = plate.run(0.1, steps=20)  # path.delta, path.force, path.deflection
+plate.fields(path.states[-1])["w"]  # the deflection at the vertices
+plate.strain(path.states[-1])  # the largest principal strain of each triangle
+```
+
+**The single cut of the paper.** A cut of 80 mm across a PET sheet of 182 × 100 mm, its
+ends clamped (Sec. V A and Table IX of the paper), on a mesh of 3353 triangles (`h_cut`
+0.8 mm, `h_far` 6 mm), against the converged values of the paper:
+
+| | morphoGen | Paper |
+|---|---|---|
+| stiffness `k / (EhW/L)` | 0.511 | 0.51 |
+| threshold `Δ_c` | 2.874 µm | 2.908 µm |
+| critical force `F_c` | 0.3588 N | 0.3624 N |
+| second threshold / first | 1.586 | 1.60 |
+| `c` | 7.96 | 7.2 to 8.1 |
+| `β₁` | 0.698 | 0.70 |
+| `δ₀` at `Δ` = 0.0117, 0.0447, 0.1 mm | 0.677, 1.598, 2.506 mm | 0.674, 1.595, 2.476 mm (FvK) |
+
+Morley's element converges from below: the threshold rises as the mesh is refined away
+from the cut (2.892, 2.897 and 2.900 µm at `h_far` 3, 2 and 1 mm), while refining the cut
+alone hardly moves it (2.8737, 2.8740 and 2.8738 µm at `h_cut` 0.8, 0.5 and 0.4 mm, `h_far`
+6 mm). The plate holds for moderate rotations; the paper's Kirchhoff-Love shell,
+geometrically exact for the rotations of tens of degrees of the multi-cut actuators, is
+not part of morphoGen: beyond deflections of a few millimetres (`Δ/W` of a few
+percent on the single cut) the plate overestimates the deflection (by 38 % at `Δ/W = 0.1`
+in the paper).
+
+**Rotating squares.** The rotating squares of the template, in rubber (2 MPa, 0.49), held
+flat and stretched equally along both axes: the linear stiffness 0.340 N/mm for `h = 2 mm`
+(the paper: 0.34 N/mm for hinges of 2 mm); the exact membrane then stiffens as the panels
+turn and the hinges stretch, its tangent stiffness three times its initial value at
+`Δ ≈ 10 mm` (`Δ/W ≈ 0.16`).
+
+## 7. Cut files and solids to print
+
+`write_svg` and `write_dxf` write the cut file of a pattern for a laser cutter, every piece
+by itself: a cut as its line (a hairline of 0.01 mm), a slot as its centre line stroked
+with the width of its kerf (square caps and mitred joins, which draw it exactly), a hole
+as its polygon, a solid as its outline, marked (`class="hole"`, `class="solid"` in SVG;
+the layers `CUTS`, `HOLES`, `SOLIDS` in DXF, beside `SHEET`); a cut that opens a free edge
+starts `overcut` (1 mm) outside the sheet. `read_cut_file(path)` reads an SVG or DXF file
+back as a string in the free form: lines, polylines (with their bulges), rectangles,
+circles, ellipses, arcs, Bézier curves and splines, the units and transformations of SVG,
+segments that meet end to end joined; open curves are cuts, closed curves holes or solids
+as the file marks them (otherwise holes, and a closed curve wholly inside a hole a solid);
+a curve stroked wider than a hairline is a slot of that kerf; the sheet is the rectangle
+around the drawing, or of the size given. It reports the largest distance between the
+string and the file (`deviation`: the rounding to 1 µm), the pieces read and the entities
+left out. Seventeen of the twenty designs of the corpus come back from SVG and from DXF
+with the same geometry key; the other three within 1 µm of their geometry: the yaw cell
+(its strips read back as polygons), the unrolled shell and the circular-arc skin (their
+coordinates near the rounding boundaries of the key).
+
+`write_stl(design, path, L, W, thickness=0.5, kerf=0.2)` writes the cut sheet as a solid
+of its thickness (its faces and walls; the cuts of zero width as slots of `kerf`) for 3D
+printing.
+
+## 8. The command line
+
+```bash
+morphogen kirigami check "V80@0,0" -L 182 -W 100             # valid, or its faults (--strict: exit 1)
+morphogen kirigami canonical "V5@1,0;H5@0,0"                 # H5@0,0;V5@1,0
+morphogen kirigami key --corpus "orthogonal slits"           # a design of the corpus, its sheet
+morphogen kirigami corpus                                    # the twenty designs
+morphogen kirigami mesh "V80@0,0" -L 182 -W 100 -o sheet.msh --h-cut 0.8
+morphogen kirigami export --corpus "yaw" -o yaw.svg          # .svg, .dxf, or .stl --thickness 0.5
+morphogen kirigami import yaw.svg --json                     # the string of a cut file
+morphogen kirigami simulate "V80@0,0" -L 182 -W 100 --delta 0.1 --table path.csv
+morphogen kirigami simulate --corpus "orthogonal slits" --young 2 --poisson 0.49 \
+    --thickness 2 --mode biaxial --in-plane --law neo-hookean --delta 5
+```
+
+`morphogen template kirigami` writes the configuration of the model (the rotating
+squares), which `morphogen run` realizes like any other.
+
+## 9. What is checked
+
+* The notation (`tests/test_kirigami_notation.py`): strings written differently with the
+  same key (orders, operations, the free and the lattice forms, extra points, mirrors),
+  strings that differ, canonical strings that parse back to themselves, the faults of the
+  strings located, the lattice of the rotating squares (65 cuts, 732 mm), slots and
+  their areas, ellipses and strips, the twenty keys of the corpus.
+* The checks (`tests/test_kirigami_checks.py`): each fault of the paper's Fig. 12 found
+  and located, polygons that are not simple, slots that may meet, the corpus valid with
+  its hinges.
+* The meshes and files (`tests/test_kirigami_mesh.py`): the single cut (its area, its 79
+  doubled nodes, its open lips, its angles above 25°), the pitch cell (its boundary of
+  1047 mm), the area of the material against the mesh, every design of the corpus meshed
+  (slow), the meshes read by meshio, cut files read back to the same key, SVG and DXF
+  files drawn elsewhere, the volume of the STL solid.
+* The plate (`tests/test_kirigami_plate.py`): Euler's columns pinned and clamped
+  (`Δ_c = π²h²/12L` and four times it, the elastica `c` = 1/3 and 4/3, the path past the
+  threshold), the stiffness `EhW/L` of a stretched strip, the simply supported square
+  plate under equal biaxial compression (its threshold and its double second mode at
+  5/2), the forces and tangents of the plate and of both membranes against finite
+  differences, the exact uniaxial stretch of both membranes, and the single cut of the
+  paper (slow): its linear analyses and its post-buckling against Table IX.
+* The model and the command (`tests/test_kirigami_model.py`): the exact share of the
+  material against sub-sampled voxels, the implicit function, every axis, the round trip,
+  convex parts, the errors, the actions of `morphogen kirigami`.
+
+## References
+
+* Cho, Y., Shin, J.-H., Costa, A., Kim, T. A., Kunin, V., Li, J., Lee, S. Y., Yang, S.,
+  Han, H. N., Choi, I.-S., Srolovitz, D. J. (2014). Engineering the shape and structure
+  of materials by fractal cut. *PNAS* 111, 17390–17395.
+* Dias, M. A., McCarron, M. P., Rayneau-Kirkhope, D., Hanakata, P. Z., Campbell, D. K.,
+  Park, H. S., Holmes, D. P. (2017). Kirigami actuators. *Soft Matter* 13, 9087–9092.
+* Hanakata, P. Z. (2026). KiriSMILES: a line notation and open platform for kirigami
+  design, simulation, and AI agents. arXiv:2612.00034.
+* Koiter, W. T. (1945). *Over de stabiliteit van het elastisch evenwicht*. Thesis, Delft.
+* Morley, L. S. D. (1968). The triangular equilibrium element in the solution of plate
+  bending problems. *Aeronaut. Q.* 19, 149–169.
+* Rafsanjani, A., Bertoldi, K. (2017). Buckling-induced kirigami. *Phys. Rev. Lett.* 118,
+  084301.
+* Rafsanjani, A., Zhang, Y., Liu, B., Rubinstein, S. M., Bertoldi, K. (2018).
+  Kirigami skins make a simple soft actuator crawl. *Sci. Robot.* 3, eaar7555.
+* Ruppert, J. (1995). A Delaunay refinement algorithm for quality 2-dimensional mesh
+  generation. *J. Algorithms* 18, 548–585.
+* Weininger, D. (1988). SMILES, a chemical language and information system. *J. Chem. Inf.
+  Comput. Sci.* 28, 31–36.

@@ -6,6 +6,34 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Kirigami sheets written in one line](docs/kirigami.md) (`morphogen.kirigami`) follow
+  the line notation of KiriSMILES (Hanakata 2026): slits, cracks, polylines, holes and
+  solids (polygons, ellipses, Bézier strips), kerfs and groups of symmetries in the free
+  form, lattices of cells in the lattice form. Each design has a canonical string and a
+  geometry key, the same however it is written and under the mirrors of the sheet.
+* The checks of a pattern locate its faults: pieces that reach a clamped end or leave the
+  sheet, cuts of zero width that meet, cuts into holes, polygons that are not simple,
+  ligaments narrower than a width, clamped ends cut apart, pieces cut loose.
+* A corpus of twenty published designs (rotating squares and triangles, actuator cells,
+  skins and shells, hierarchical, graded, multistable and random patterns), each with its
+  sheet.
+* Cut sheets are meshed in triangles graded to their cuts, tips and hinges, the nodes of
+  the cuts duplicated, and written for gmsh, Abaqus, Nastran, VTK and XDMF with their
+  groups.
+* Their mechanics: the Föppl-von Kármán plate (Morley's element for the deflection) gives
+  the stiffness, the buckling thresholds and modes, Koiter's post-buckling coefficient and
+  the path past the threshold; the geometrically exact membrane (St Venant-Kirchhoff,
+  neo-Hookean) gives the in-plane mechanisms of sheets held flat. The single cut of the
+  paper is found again within 2 %.
+* Cut files for laser cutters (SVG, DXF) are written, and read back as strings of the
+  notation, those drawn elsewhere too; a cut sheet is written as a solid to print (STL).
+* The model `kirigami` (`models.Kirigami`, its realization `models.KirigamiSheet`) and its
+  template make a cut sheet a prism for the rest of morphoGen (voxels, implicit function,
+  the exact share of its material).
+* The command `morphogen kirigami` gives the canonical string, the key and the checks of
+  a design, lists the corpus, writes and reads cut files, meshes and simulates; the
+  example `examples/kirigami.py` runs the single cut of the paper.
+
 * [Lattice structures of struts](docs/lattices.md) (`morphogen.lattices`) are built cell by
   cell: hybrid cells of several families of struts with their own radii, shared struts
   merged, gradients of the radii, sizes and materials, removed cells, random radii and
@@ -278,6 +306,8 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* The map of the program lists the package `kirigami` among the applications and the
+  command `morphogen kirigami` in the stage Simulate.
 * The continuous integration installs Gmsh (the extra `cad`, and on Ubuntu the system
   libraries it needs), so that the tests of the CAD files and of the structural chain run
   there too; `tools/ci_local.sh` does the same.

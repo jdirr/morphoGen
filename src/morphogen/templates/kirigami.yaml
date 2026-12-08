@@ -1,0 +1,23 @@
+# Kirigami written in one line (Hanakata 2026, arXiv:2612.00034): rotating squares cut in a
+# rubber sheet of 72 by 64 mm, 2 mm thick, a band of 8 by 8 square panels of 8 mm joined
+# by hinges about 2 mm wide between solid pads of 4 mm at the clamped ends (Cho et al.
+# 2014). The pattern is the lattice string of its corpus; its slits are drawn as slots
+# 0.2 mm wide, the kerf of a laser, on voxels of 0.1 mm (the cut width at least two
+# voxels, so that every cut parts the material). `morphogen kirigami` checks, meshes and
+# simulates the pattern itself: it opens in plane before it buckles, its initial
+# stiffness 0.34 N/mm under equal-biaxial stretch (rubber of 2 MPa, Poisson's ratio 0.49).
+model:
+  type: kirigami
+  string: P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4
+  cut_width: 0.2
+domain:
+  size: [72.0, 64.0, 2.0]
+  periodic: false
+  unit: mm
+voxels:
+  voxel_size: 0.1
+outputs:
+  directory: out/kirigami
+  name: kirigami
+  image: [vti]
+analysis: [volume_fraction]
