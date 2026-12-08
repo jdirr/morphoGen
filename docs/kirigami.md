@@ -8,10 +8,11 @@ the rotating squares of Cho et al. (2014). From the string, morphoGen checks tha
 sheet can be cut and clamped, reduces it to a canonical form and to the key of its
 geometry, meshes the sheet with its cuts free to open, pulls it as a thin plate (its
 stiffness, its buckling out of its plane, its post-buckling), as a geometrically exact
-shell (the rotations of tens of degrees of actuators) or as an exact membrane held flat
-(the in-plane mechanisms of rotating units), writes the meshes for other codes
-and the cut files of a laser cutter, and reads cut files back as strings. The model
-`kirigami` makes the cut sheet a microstructure of morphoGen, a prism of its material.
+shell (the rotations of tens of degrees of the paper's actuators, §7) or as an exact
+membrane held flat (the in-plane mechanisms of rotating units), writes the meshes for
+other codes and the cut files of a laser cutter, and reads cut files back as strings.
+The model `kirigami` makes the cut sheet a microstructure of morphoGen, a prism of its
+material.
 
 The notation, the engine and the corpus follow the paper; the code is morphoGen's own,
 written from the paper; its shell is discretized as the paper's (an interior penalty on
@@ -313,7 +314,7 @@ flat and stretched equally along both axes: the linear stiffness 0.340 N/mm for 
 turn and the hinges stretch, its tangent stiffness three times its initial value at
 `Δ ≈ 10 mm` (`Δ/W ≈ 0.16`).
 
-## 7. Cut files and solids to print
+## 8. Cut files and solids to print
 
 `write_svg` and `write_dxf` write the cut file of a pattern for a laser cutter, every piece
 by itself: a cut as its line (a hairline of 0.01 mm), a slot as its centre line stroked
@@ -337,7 +338,7 @@ coordinates near the rounding boundaries of the key).
 of its thickness (its faces and walls; the cuts of zero width as slots of `kerf`) for 3D
 printing.
 
-## 8. The command line
+## 9. The command line
 
 ```bash
 morphogen kirigami check "V80@0,0" -L 182 -W 100             # valid, or its faults (--strict: exit 1)
@@ -360,7 +361,7 @@ in-plane rotation and the lift of a segment of the sheet to the path of the shel
 `morphogen template kirigami` writes the configuration of the model (the rotating
 squares), which `morphogen run` realizes like any other.
 
-## 9. What is checked
+## 10. What is checked
 
 * The notation (`tests/test_kirigami_notation.py`): strings written differently with the
   same key (orders, operations, the free and the lattice forms, extra points, mirrors),
@@ -387,7 +388,11 @@ squares), which `morphogen run` realizes like any other.
   unchanged by a rotation of 70°, the bending energy of half a cylinder, the thresholds
   of the paper's interior penalty (Table VIII) and its trend with `α`, Euler's elastica
   pinned and clamped to a shortening of 30 %, the probes of a sheet turned rigidly,
-  `simulate` and the command, and the single cut against the paper's shell (slow).
+  paths stopped where asked and seeded by another mode or by the sum of two, the first
+  modes of the concave and convex pitch cells (the one pitching, the other lifting),
+  `simulate` and the command, the single cut against the paper's shell (slow), and the
+  actuators of the example: their sheets valid, the supercell built as the paper
+  describes it, their figures those of §7.
 * The model and the command (`tests/test_kirigami_model.py`): the exact share of the
   material against sub-sampled voxels, the implicit function, every axis, the round trip,
   convex parts, the errors, the actions of `morphogen kirigami`.

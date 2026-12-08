@@ -5,8 +5,11 @@ interior penalty gives the thresholds of the KiriSMILES engine (Hanakata 2026, T
 VIII), a compressed strip follows Euler's elastica to large rotations, and the single cut
 deflects as the paper's shell (Table IX)."""
 
+import importlib.util
 import json
 import math
+import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -15,8 +18,8 @@ from scipy.spatial.transform import Rotation
 from scipy.special import ellipe, ellipk
 
 from morphogen import cli
-from morphogen.kirigami import corpus, mesh_sheet
-from morphogen.kirigami.notation import Pattern
+from morphogen.kirigami import check, corpus, mesh_sheet
+from morphogen.kirigami.notation import Cut, Pattern, parse, piece_key
 from morphogen.kirigami.plate import PET, Material, Plate, simulate
 from morphogen.kirigami.shell import Shell
 
@@ -213,6 +216,47 @@ def test_the_pitch_cell_switches_with_its_cracks():
         assert pitching > 0.2 and lifting < 0.05, (first_pitches, tilts)
         if not first_pitches:
             assert b.thresholds[1] / b.thresholds[0] == pytest.approx(1.058, abs=0.02)
+
+
+def test_the_actuators_of_the_example(tmp_path):
+    """examples/kirigami_actuators.py: its sheets are valid and its probes on them; its
+    supercell is built as the paper describes it, a slot between the two rows stopping
+    10 mm short of the clamped ends, the top row the inversion of the bottom one through
+    the centre; its figures are drawn, and those of the guide are there."""
+    script = Path(__file__).resolve().parents[1] / "examples" / "kirigami_actuators.py"
+    if not script.is_file():  # an installed package without its examples
+        return
+    spec = importlib.util.spec_from_file_location("kirigami_actuators", script)
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
+    for name, case in example.CASES.items():
+        string = case["string"] or example.supercell()
+        sheet = parse(string).pattern(*case["sheet"])
+        assert check(string, *case["sheet"]).valid, name
+        for a, b in case["probes"].values():
+            assert all(0 < x < sheet.length and 0 < y < sheet.width for x, y in (a, b)), name
+    sheet = parse(example.supercell()).pattern(290.0, 121.0)
+    corner = np.array([290.0, 121.0])  # the inversion through the centre: corner - point
+    keys = {piece_key(c) for c in sheet.cuts}
+    assert keys == {piece_key(Cut(corner - c.points, c.kerf, c.kind)) for c in sheet.cuts}
+    slot = [c for c in sheet.cuts if np.allclose(c.points[:, 1], 60.5)]
+    assert len(slot) == 1 and slot[0].kerf == 1.0
+    assert np.sort(slot[0].points[:, 0]) == pytest.approx([10.0, 280.0])
+    pytest.importorskip("matplotlib")
+    grid = np.array([(x, y) for y in (0.0, 1.0) for x in (0.0, 1.0, 2.0)])
+    result = {"name": "two_cuts", "length": 2.0, "delta": np.array([0.0, 0.01]),
+              "probes": {"strip": {"lift": np.array([0.0, 0.5])}}, "nodes": grid,
+              "triangles": np.array([[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4]]),
+              "u": np.column_stack([np.zeros((6, 2)), [0.0, 0.5, 0.0, 0.0, 0.5, 0.0]])}  # fmt: skip
+    example.figures([result], prefix=str(tmp_path / "actuators"))
+    assert (tmp_path / "actuators.png").is_file() and (tmp_path / "actuators_shapes.png").is_file()
+    docs = Path(__file__).resolve().parents[1] / "docs"
+    guide = (docs / "kirigami.md").read_text(encoding="utf-8")
+    shown = set(re.findall(r"_static/kirigami/([\w.-]+\.png)", guide))
+    folder = docs / "_static" / "kirigami"
+    assert shown == {"actuators.png", "actuators_shapes.png"}
+    assert {p.name for p in folder.glob("*.png")} == shown
+    assert all((folder / name).stat().st_size < 400_000 for name in shown)
 
 
 def test_the_shell_in_a_simulation(tmp_path, capsys):

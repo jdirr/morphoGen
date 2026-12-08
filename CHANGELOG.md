@@ -42,6 +42,21 @@ What changed from one version of morphoGen to the next, newest first.
   in-plane rotation and the lift of parts of the sheet along the path. It is checked
   against finite rotations, a rolled cylinder, Euler's elastica up to rotations of 65°
   and the paper's shell.
+* The multi-cut actuators of the paper are run with the shell
+  (`examples/kirigami_actuators.py`): two cuts that lift a strip, the pitch cells concave
+  and convex, the roll and yaw cells, a chain of three pitch cells and a supercell of
+  pitch and roll cells, built as the paper describes it; their motions against the
+  stretch, their shapes, and the paper's values beside them ([kirigami](docs/kirigami.md),
+  §7).
+* A path of the plate or of the shell can be seeded by any buckling mode or by the sum of
+  several (`run(..., mode=k)`, `mode=(0, 1)`; `koiter(mode=k)`), where nearly equal modes
+  leave the branch to their order or stand on separate parts of the sheet, and stops at
+  the displacements asked for (`run(..., at=[...])`).
+* At a fold of a path, where the sheet snaps, Newton's steps are damped (Levenberg and
+  Marquardt) and the next step is tried whole with room to snap, rather than creeping
+  toward the fold; each step is logged with its deflection and its probes.
+* The shell's stiffness is assembled a third faster (batched products of the local
+  Hessians).
 * The paths of the plate and of the shell minimize their energy: a Newton step must lower
   it, which reaches the same equilibria in fewer iterations (half as many on the shell's
   single cut).

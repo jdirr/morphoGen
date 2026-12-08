@@ -24328,6 +24328,24 @@ secant predictor. Newton's method minimizes the potential `Π − f · u`: a ste
 of the residual alone halved the steps of a stiff membrane on a soft plate that lowered
 the energy, and took twice as many iterations.
 
+**Modes, stretches and folds of a path.** Where several buckling modes are nearly equal,
+the first is not always the branch sought, and a path can be seeded by another mode or by
+several (`mode`): the transverse load is in the shape of their sum, scaled to a largest
+deflection of one, the steps start from the lowest of their thresholds, and the first
+guess is the expansion of Koiter of that mode (`c`, `a₄` and `u₂` computed with it).
+Nearly equal modes that stand on separate parts of the sheet, such as the two rows of a
+supercell, must all be seeded: a part that the load leaves out stays on its flat path
+past its threshold, where that path is no longer stable. A path also stops at
+displacements asked for (`at`), to compare with published values without interpolating.
+At a fold of the path, where the sheet snaps, a load step fails however it is halved, and
+halving alone creeps toward the fold by ever smaller steps: once a step has been halved
+three times, Newton's steps are damped in the manner of Levenberg (1944) and Marquardt
+(1963), `(K + λ D) Δx = −r` with `D` the diagonal of `K`, `λ` raised tenfold from `10⁻⁶`
+until the potential falls (at most `10³`) and lowered tenfold after each step, a descent
+that slides into the next minimum, the last iterations undamped; and after a step that
+needed it, the whole next step is tried again so, with ten times as many iterations, for
+the sheet to complete its snap. Paths that converge without it are unchanged.
+
 **Probes.** The position of a point of the flat sheet in a state is the quadratic
 interpolation of `φ` in its triangle; a segment between two points gives the tilt of the
 part out of the plane, its rotation in the plane and the lift of its middle.
@@ -26337,3 +26355,7 @@ See [specification.md](specification.md#14-references). In addition:
 * Nitsche, J. (1971). Über ein Variationsprinzip zur Lösung von Dirichlet-Problemen bei
   Verwendung von Teilräumen, die keinen Randbedingungen unterworfen sind. *Abh. Math.
   Semin. Univ. Hambg.* 36, 9–15.
+* Levenberg, K. (1944). A method for the solution of certain non-linear problems in least
+  squares. *Q. Appl. Math.* 2, 164–168.
+* Marquardt, D. W. (1963). An algorithm for least-squares estimation of nonlinear
+  parameters. *J. Soc. Ind. Appl. Math.* 11, 431–441.
