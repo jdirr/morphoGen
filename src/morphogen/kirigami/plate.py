@@ -523,6 +523,18 @@ def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int,
     return None, max_iter
 
 
+def _seed(buckling, mode, sign: int, vertices: int):
+    """The shape that breaks the symmetry of a path: a buckling mode (``mode``), or the sum
+    of several (a sequence), its largest value at the vertices ``sign``; the mode of the
+    smallest threshold among them, and that threshold."""
+    modes = (int(mode),) if np.ndim(mode) == 0 else tuple(int(k) for k in mode)
+    phi = np.sum([buckling.modes[:, k] for k in modes], axis=0)
+    peak = phi[:vertices][np.argmax(np.abs(phi[:vertices]))]
+    phi = sign * phi / (peak if peak != 0.0 else 1.0)
+    first = min(modes, key=lambda k: buckling.thresholds[k])
+    return phi, first, float(buckling.thresholds[first])
+
+
 # -- the plate ------------------------------------------------------------------------------------
 
 
@@ -758,7 +770,7 @@ class Plate:
 
     def run(self, delta: float, steps: int = 20, *, imperfection: float = 1e-3, sign: int = 1,
             tol: float = 1e-8, max_iter: int = 25, keep: bool = True,
-            at=None, mode: int = 0) -> Path:  # fmt: skip
+            at=None, mode=0) -> Path:  # fmt: skip
         """The post-buckling path up to ``delta`` (mm): a first step at ``Delta_c / 2``, then
         ``steps`` geometrically spaced steps from ``1.05 Delta_c`` (equal steps if the
         threshold lies beyond ``delta``); the first mode, deflecting upwards (``sign``
@@ -767,13 +779,13 @@ class Plate:
         not converge is halved. ``keep``: the states kept; ``at``: displacements the path
         also stops at (mm, below ``delta``); ``mode``: the buckling mode that breaks the
         symmetry (0: the first; another where modes are nearly equal and the first is not
-        the branch sought), ``Delta_c`` then its threshold."""
+        the branch sought), ``Delta_c`` then its threshold; or several modes, summed, where
+        nearly equal modes stand on separate parts of the sheet that all buckle."""
         sp = self.space
-        b = self.buckling(mode + 1)
-        kt = self.koiter(mode)
-        phi = sign * b.modes[:, mode]
+        b = self.buckling(int(np.max(mode)) + 1)
+        phi, first, dc = _seed(b, mode, sign, sp.n)
+        kt = self.koiter(first)
         w0 = imperfection * self.material.thickness * phi
-        dc = float(b.thresholds[mode])
         if delta <= 1.05 * dc:
             targets = list(np.linspace(delta / steps, delta, steps))
         else:

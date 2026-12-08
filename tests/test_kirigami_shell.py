@@ -176,7 +176,8 @@ def test_paths_stop_where_asked(slit):
 
 def test_a_path_seeded_by_another_mode(slit):
     """``run(..., mode=1)``: the second buckling mode breaks the symmetry, the steps start
-    from its threshold, and the expansion of Koiter is that of this mode."""
+    from its threshold, and the expansion of Koiter is that of this mode; ``mode=(0,
+    1)``: the two, summed."""
     for model in (Plate(slit, PET), Shell(slit, PET)):
         b = model.buckling(2)
         second = model.koiter(1)
@@ -186,6 +187,10 @@ def test_a_path_seeded_by_another_mode(slit):
         path = model.run(0.2, steps=3, keep=False, mode=1)
         assert path.delta[1] == pytest.approx(0.5 * b.thresholds[1])
         assert path.delta[-1] == pytest.approx(0.2)
+        # two modes summed: both break the symmetry, the steps start from the lower one
+        both = model.run(0.2, steps=3, keep=False, mode=(0, 1))
+        assert both.delta[1] == pytest.approx(0.5 * b.thresholds[0])
+        assert both.deflection[-1] > 0.0
 
 
 def test_the_pitch_cell_switches_with_its_cracks():
