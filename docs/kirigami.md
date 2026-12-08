@@ -314,6 +314,128 @@ flat and stretched equally along both axes: the linear stiffness 0.340 N/mm for 
 turn and the hinges stretch, its tangent stiffness three times its initial value at
 `Δ ≈ 10 mm` (`Δ/W ≈ 0.16`).
 
+## 7. The actuators of the paper
+
+The multi-cut actuators of Sec. VI of the paper, traced there from the designs of Dias et
+al. (2017), are PET sheets (0.127 mm) stretched between clamped ends whose cuts make a
+part of the sheet lift, pitch, roll or yaw by tens of degrees. Each is run with the shell
+(`examples/kirigami_actuators.py`), its motion measured by probes, pairs of points on the
+moving part:
+
+* **lift**: two parallel cuts of 40 mm lift the strip between them as one bump (§6);
+* **pitch**: a ribbon of 95 × 32 mm hangs on two ligaments of 4 mm at mid-length, through
+  which edge cracks run from the free edges (180 × 60 mm, the corpus's `pitch actuator
+  cell`): long cracks (18.75 mm, a concave cell, `(2L_c + L_∥)/W = 1.16`) make the ribbon
+  turn about the cross axis, short ones (8 mm, a convex cell, 0.80) only lift it, the
+  switch of Dias et al. at `(2L_c + L_∥)/W = 1`;
+* **roll**: the two halves of a central panel, folded along a horizontal slit, turn about
+  the pull in opposite directions (150 × 60 mm; its cuts meet, and are slots of 1 mm);
+* **yaw**: an elliptical leaf hung in a window on two S-shaped strips anchored on opposite
+  sides turns in its own plane (150 × 60 mm);
+* **cells in series**: three pitch cells in a chain on 415 × 60 mm share the stretch; the
+  supercell `[A, B; B, A]` of pitch (A) and roll (B) cells on 290 × 121 mm deploys them in
+  sequence. Its string is not in the paper (a script of its repository writes it, 1474
+  characters long): it is built here as the paper describes it, two rows of 60 mm, a slot
+  of 1 mm between them that stops 10 mm short of the clamped ends, the cracks that meet it
+  written as slots of 1 mm overlapping it, the cells at a quarter and three quarters of
+  the length, the top row the inversion of the bottom one (`supercell()` in the example,
+  812 characters).
+
+```python
+from morphogen.kirigami import PET, Shell, corpus, mesh_sheet
+
+cell = corpus.get("pitch actuator cell").string  # the concave cell
+shell = Shell(mesh_sheet(cell, 180.0, 60.0, h_cut=0.4), PET)  # clamped ends
+ribbon = ((60.0, 30.0), (120.0, 30.0))  # along the pull, through the middle of the ribbon
+at = [1.8, 5.4, 9.0]  # also stop at Delta/L = 0.01, 0.03 and 0.05
+path = shell.run(0.062 * 180.0, steps=40, probes={"ribbon": ribbon}, at=at)
+path.probes["ribbon"]["tilt"]  # its pitch at each step (degrees): -37.2, -62.1, -68.3 there
+```
+
+`run(..., mode=k)` seeds the path by the buckling mode `k` (0: the first), and
+`mode=(0, 1)` by the sum of several, where the branch sought is not that of the first mode
+(below).
+
+| Actuator (elements at the cuts) | morphoGen | Paper |
+|---|---|---|
+| two cuts 10 and 30 mm apart (0.8 mm), lift of the strip at `Δ/L = 3.4·10⁻³` | 2.63 and 2.31 mm | 2.65 and 2.34 mm |
+| concave pitch cell (0.4 mm), pitch of the ribbon at `Δ/L` = 0.01, 0.03, 0.05 | 37.2°, 62.1°, 68.3°, at most 68.7° (0.055) | 37°, 61°, 67°, level from 0.05 |
+| the work of the stretch up to `Δ/L = 0.055` | 288 N mm | 291 N mm |
+| concave pitch cell (0.8 mm), the same | 37.1°, 62.0°, 68.3°, at most 68.7° (0.059); 294 N mm | at most 26° (0.041), then unwinding; 340 N mm |
+| convex pitch cell (0.8 mm), pitch of the ribbon | 0.07° at `Δ/L = 0.022`, 0.26° at 0.0255; then 3.6°, 11.7° and 13.7° at 0.03, 0.05 and 0.057 (0.4 mm: 3.8°, 11.8°, 13.7°) | below 0.1° up to 0.057 |
+| roll cell (1 mm), roll of the two halves at `Δ/L = 0.15` | 53.9° and 52.5° | 54° and 53° |
+| yaw cell (1 mm), yaw of the leaf at `Δ/L` = 0.07, 0.092, 0.095, 0.1 | 2.7°; past its snap at 0.084 (4.9° there), 0.1°, 0.2°, 0.6° | 3.0°, 8.0°, 10.1°, 12.9° |
+| its tilt and lift at `Δ/L = 0.1` | 42.5°, 16.2 mm (below 0.5° and 19.8 mm up to 0.083) | 4.7°, about 20 mm |
+| chain of three pitch cells (0.8 mm), pitch of the ribbons at `Δ/L = 0.03`; at 0.06 | 52.4°, 52.0° and 52.5°, the same way; 67.5° to 68.4° | 51°, 54° and 51°, the same way; 66 to 68° |
+| supercell (0.8 mm): stretch of each cell at `Δ = 8.7 mm` | roll cells 8.70 mm, pitch cells 0.003 mm | roll cells 8.7 mm, pitch cells below 0.01 mm |
+| its force per row at `Δ/L` = 0.008 and 0.071 | 0.17 and 0.50 N | 0.18 and 0.62 N |
+| its pitch cells at `Δ/L` = 0.036, 0.06, 0.1; its roll cells at 0.1 | 0.05°, 3.1°, 26.5°; 68.2° (the two rows within 0.1°) | 1°, 4°, 36 to 37°; 67° |
+
+![The motions of the actuators against the stretch, the paper's values as circles](_static/kirigami/actuators.png)
+
+![The actuators at the end of their paths, coloured by height](_static/kirigami/actuators_shapes.png)
+
+**The branch a path takes.** Cells that repeat have nearly equal modes, and a path takes
+the branch it is seeded by (`mode`). The first three modes of the chain lie within 3.5 %
+(thresholds 33.60, 34.25 and 34.78 µm): the ribbons pitching alternately, the outer two
+against each other with the middle one still, and all three the same way, the paper's.
+Seeded by the first, the ribbons turn by 51.0°, 52.5° and 51.1° at `Δ/L = 0.03` and by
+67.1°, 67.6° and 67.0° at 0.06: the paper's angles, but alternately. Seeded by the third
+(`mode=2`, with a load of 0.3 h, `imperfection=0.3`: the default, 10⁻³ h, left the sheet
+flat), they turn the same way, by 52.4°, 52.0° and 52.5° at 0.03 and by 67.5° to 68.4° at
+0.06, as in the paper; the two paths take the same work within 1 % (255 and 257 N mm up to
+0.06). The two rows of the supercell buckle each in its own mode (15.62 and 15.64 µm, the
+roll cell of one row each; the paper: 0.015 mm): seeded by the first alone, only the roll
+cell of the bottom row opens; seeded by both (`mode=(0, 1)`), the two rows deploy
+together, as in the paper.
+
+**The convex cell.** As in the paper, the convex cell lifts without pitching at first: up
+to `Δ/L = 0.022` its ribbon, level (tilting by less than 0.1°), lifts by 0.5 mm, while the
+sheet bulges by up to 4.5 mm at the ends of the window (the paper: lifting by up to 6 mm).
+Near `Δ/L = 0.026` that level path loses its stability: the lowest eigenvalue of the
+tangent stiffness falls to a third of its value at 0.013 by 0.0255 and rises again once
+the ribbon has pitched, which it then does, by 3.6° at 0.03 and 13.7° at 0.057, on both
+meshes. The pitch is the second mode of the convex cell, 6 % above the first. Each Newton
+step must here lower the energy, and a path that is no longer stable is left; the paper's
+run stays level up to 0.057, where its Newton's method stopped converging, as a solver
+that does not test the stability of its equilibria can.
+
+**The concave cell on a coarser mesh.** On elements of 0.8 mm at the cuts, the concave
+cell follows the path of the finer mesh within 0.1°: 66.8° at `Δ/L = 0.041` on both, 68.3°
+at 0.05, the work of its stretch up to 0.055 294 N mm (288 N mm on 0.4 mm). The paper's
+run on elements of that size found a stiffer path, its ribbon turning by at most 26°, at
+0.041, then unwinding, with 340 N mm of work: that path is not found here, on meshes that
+also halve their elements at the tips of the cuts.
+
+**The yaw cell.** Up to `Δ/L = 0.083` the yaw cell does as in the paper: its leaf turns in
+its plane, ever faster, by 2.7° at 0.07 (the paper: 3.0°) and 4.7° at 0.083, while it
+stays flat (tilting by less than 0.5°) and is lifted by 20 mm (the paper: about 20 mm).
+Then it snaps: past a step that only damped Newton steps cross (theory notes §217), the
+leaf tumbles out of its plane, its long axis tilting by 15° at 0.085 and 42° at 0.1 while
+its yaw comes undone, as the leaf of the paper's first version of the cell did (by 69°,
+without the strips of the frame that join the clamped ends). The paper's leaf goes on
+yawing, by 8.0° at 0.092 and 12.9° at 0.1, tilting by 4.7°. On elements of 0.5 mm the path
+is the same: 2.8° at 0.07, the snap at the same stretch, 42.7° of tilt at 0.1.
+
+**The supercell** deploys in sequence, as in the paper: its roll cells buckle first and
+take up almost the whole stretch, by 8.70 mm each at `Δ = 8.7 mm` against 0.003 mm for
+each pitch cell; as they open, the force carried by each row rises, from 0.17 N at `Δ/L =
+0.008` to 0.50 N at 0.071 (the paper: 0.18 and 0.62 N), and the pitch cells, which deploy
+under that force, start to turn: by 1.7° at 0.05, 3.1° at 0.06 and 7.2° at 0.08, then
+steeply, 26.5° at 0.1, while the roll cells reach 68.2°. The two rows give the same
+curves. The force rising more slowly than in the paper, the pitch cells turn later: 26.5°
+at 0.1 against 36 to 37°.
+
+**Where the angles are measured.** The paper does not give its pairs of points, and the
+angles depend on them: the halves of the roll cell twist along the pull, rolling by 53.9°
+and 52.5° at `Δ/L = 0.15` 9 mm beside the middle of the panel (the example's probes), by
+49.0° and 48.1° 20 mm from it on the other side.
+
+**Times**, each run on one core, four at a time: the two cuts 4 min, the concave cell 37
+min (0.4 mm, 15,047 triangles, 94,926 unknowns), the convex cell 16 min, the roll cell 8
+min, the yaw cell 34 min (41 min on 0.5 mm), the chain 50 min (20,180 triangles; 40 min
+alternately), the supercell 74 min (30,291 triangles, 193,701 unknowns).
+
 ## 8. Cut files and solids to print
 
 `write_svg` and `write_dxf` write the cut file of a pattern for a laser cutter, every piece

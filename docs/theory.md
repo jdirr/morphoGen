@@ -24369,7 +24369,23 @@ paper stretched to 0.5 mm: its deflection that of the paper's shell (Table IX, w
 0.5 % of the paper's shell up to 1.9 mm, 4 % at 5.4 mm and 3 % at 10 mm (0.4 %, 3.1 % and
 1.9 % on the paper's mesh size, `h_cut` 0.5 mm and `h_far` 4 mm), where the plate deflects
 60 % more (the paper's two runs: 38 % less for the shell), and two parallel cuts lifting
-the strip between them by 2.63 and 2.31 mm (the paper: 2.65 and 2.34 mm).
+the strip between them by 2.63 and 2.31 mm (the paper: 2.65 and 2.34 mm). The paths stop
+where asked and start from the threshold of the mode they are seeded by, or the lowest of
+several; the first mode of the concave pitch cell pitches its ribbon and that of the
+convex cell lifts it, its pitch second, 6 % higher. The multi-cut actuators of the paper
+(`examples/kirigami_actuators.py`, [kirigami.md](kirigami.md) §7): the concave pitch
+cell turning by 37.2°, 62.1° and 68.3° at `Δ/L` = 0.01, 0.03 and 0.05 (the paper: 37°,
+61°, 67°), the work of its stretch up to 0.055 288 N mm (291 N mm); the roll cell, its
+halves rolling by 53.9° and 52.5° at 0.15 (54° and 53°); the chain of three pitch cells,
+seeded by its third mode, its ribbons turning the same way by 52.4°, 52.0° and 52.5° at
+0.03 (51°, 54°, 51°) and by 67.5° to 68.4° at 0.06 (66° to 68°); the yaw cell yawing by
+2.7° at 0.07 (3.0°) until it snaps at 0.084 and its leaf tumbles out of its plane; the
+supercell deploying its roll cells first, stretched by 8.70 mm at `Δ = 8.7 mm` while its
+pitch cells are by 0.003 mm (8.7 mm and below 0.01 mm), its roll cells turning by 68.2° at
+0.1 (67°) and its pitch cells, under a force per row 20 % below the paper's at 0.071, by
+26.5° (36° to 37°); the convex cell, level as in the paper up to 0.022, pitches past
+0.026, the lowest eigenvalue of the tangent stiffness of its level path having fallen to a
+third of its value at 0.013 by 0.0255.
 
 ## References
 
