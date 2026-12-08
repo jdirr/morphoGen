@@ -638,7 +638,7 @@ class Shell(Plate):
 
         done, prev, prev_x = 0.0, 0.0, None
         queue = list(targets)
-        halvings = 0
+        halvings, jump = 0, False
         while queue:
             target = queue[0]
             guess = x.copy()
@@ -654,12 +654,15 @@ class Shell(Plate):
                 guess[:nw] = target * uhat + a * a * kt.u2.T.ravel()
                 guess[nw:] = a * phi
             values = target * self._pattern
-            fold = halvings >= 3  # a fold of the path: damped steps, room for a snap
-            budget = 4 * max_iter if fold else max_iter
+            # at a fold of the path (a step halved three times), damped steps; after a step
+            # that needed them, the whole step again with room for the sheet to snap
+            fold = halvings >= 3 or jump
+            budget = (10 if jump else 4 if fold else 1) * max_iter
             args = (load, guess, self._fixed, values, tol, budget, fold)
             new, it = _minimize(self._assemble, *args)
             if new is None and not np.allclose(guess, x):
                 new, it = _minimize(self._assemble, load, x, *args[2:])
+            jump = False
             if new is None:
                 halvings += 1
                 if halvings > 12:
@@ -668,15 +671,18 @@ class Shell(Plate):
                 queue.insert(0, 0.5 * (done + target))
                 continue
             queue.pop(0)
+            jump = halvings >= 3
             halvings = 0
             prev, prev_x = done, x
             x, done = new, target
             deltas.append(target)
-            log.info("kirigami shell: Delta = %.6g mm in %d iterations", target, it)
             forces.append(self.force(x))
             defl.append(self.deflection(x))
             iters.append(it)
             record(x)
+            log.info("kirigami shell: Delta = %.6g mm in %d iterations, deflection %.4g mm%s",
+                     target, it, defl[-1],
+                     "".join(f", {n} {found[n]['tilt'][-1]:+.2f} deg" for n in probes))  # fmt: skip
             if keep:
                 states.append(x.copy())
         out = Path(np.array(deltas), np.array(forces), np.array(defl), states, iters)
