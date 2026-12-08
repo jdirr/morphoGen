@@ -1,0 +1,331 @@
+# Lattice structures of struts
+
+`morphogen.lattices` builds finite structures of struts cell by cell — a part of a lattice
+as it is printed, its cells graded, hybrid or cut, not one periodic cell — and computes
+them as frames of beams whose joints are stiffened. It follows the workflow of Cadart et
+al. (2026): the struts of each cell belong to *families*, each with its own radius in each
+cell; the joints, too soft in plain beam models, are stiffened by penalized ends (Cadart et
+al. 2025); large structures are solved cell by cell, each cell condensed on its faces and
+its Schur complement given by a reduced model; the radii are optimized with exact
+gradients. The struts can be made rough, as printed, and every cell can be checked
+against its solid.
+
+The formulas are in the [theory notes](theory.md) (§209 to §212), the classes and
+functions in the [API reference](api.md). The periodic frames of one cell, without joints,
+are those of the [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams),
+and the voxel models of strut lattices those of the model `strut_lattice`
+([models](models.md)).
+
+## 1. A structure, cell by cell
+
+```python
+from morphogen.lattices import cylindrical, lattice_structure
+
+bccz = {"cell": "bcc", "reinforcement": "edges", "axis": "z"}  # BCC with its edges along z
+s = lattice_structure(
+    (12, 2, 4),  # cells along x, y, z
+    5.0,  # their size (mm): one, or three
+    ("bcc", bccz),  # the families of every cell (a hybrid cell)
+    (0.4, 0.3),  # a radius per family (or per cell and family)
+    gradients=[{"property": "radius", "along": "x", "values": [1.0, 1.5]}],
+)
+s = s.remove_cells({"i": [0, 0], "k": [3, 3]})  # the cells within the ranges
+s = s.random_radii(cv=0.05, seed=1)  # scattered radii
+print(s.summary())
+s.save("beam.json")  # LatticeStructure.load("beam.json")
+s.write_3mf("beam.3mf")  # the struts as a 3MF beam lattice
+ring = lattice_structure((24, 2, 2), 2.0, "bcc", 0.15).mapped(cylindrical(10.0, around="x"))
+ball = lattice_structure((6, 6, 6), 5.0, "octet", 0.4).trimmed("sphere", radius=14.0)
+```
+
+| Step | How |
+|---|---|
+| Families | the cells of morphoGen (`cubic`, `bcc`, `fcc`, `octet`, `kelvin`, `diamond`, `pyrochlore`, `octahedral`, `rhombic_dodecahedron`), their reinforcements (`edges`, `faces` along an axis), curved struts (`curvature`) or struts of one's own (`custom`); several per cell |
+| Shared struts | a strut on a face or an edge of several cells is one strut, its radius the mean of theirs; the nodes of neighbouring cells merged |
+| Gradients | of the radii, of the sizes of the cells along an axis and of their materials: linear, power, exponential, steps, sigmoid, parabolic, sine, or expressions of the positions |
+| Defects | removed cells (a mask, indices, a box, index ranges), random radii (uniform for each cell and family, or a scatter of each strut of a coefficient of variation), nodes moved at random |
+| Shapes | cylindrical mappings (the seam of a closed cylinder merged), surfaces `z + f(x, y)`, expressions of the coordinates; trims by a box, cylinder, tube, sphere, closed surface (STL) or signed distance, the struts cut at the surface |
+| Outputs | JSON (`save`, `load`), 3MF beam lattices, a realization of morphoGen (`realization()`: cylinders with round caps) to voxelize, mesh and homogenize like the other models, Matplotlib (`plot`) |
+
+## 2. The frame of beams and its joints
+
+A strut is a Timoshenko beam (Cowper's shear coefficient; `shear="none"`: Euler-Bernoulli)
+from node to node. Where struts meet, the material of the joint is stiffer than the
+beams that overlap there, and a plain beam model is too soft, more so as the struts
+thicken. The joints are stiffened along a length of each end of a strut:
+
+| `joints` | Ends of the struts |
+|---|---|
+| `penalized` (default) | of radius `1.5 r`, over `L_p = max_k r_k / tan(γ_k / 2)`, the largest over the struts `k` that meet it at the angle `γ_k` (Cadart et al. 2025); `rule=c`: `L_p = c r` |
+| `rigid` | rigid over the same lengths |
+| `none` | the struts from node to node |
+
+Each strut is the chain of its two ends and its middle, its stiffness exact from the
+flexibility of the chain; the ends are at most 90 % of the strut.
+
+```python
+from morphogen.lattices import analyze, force, pinned
+
+conditions = [
+    pinned({"box": [[0, 0, 0], [0, 10, 0]]}),  # the line under one end
+    pinned({"box": [[60, 0, 0], [60, 10, 0]]}),  # and under the other
+    force({"box": [[30, 0, 20], [30, 10, 20]]}, [0, 0, -100.0]),
+]
+result = analyze(s, conditions, "Ti-6Al-4V", units="MPa mm", joints="penalized")
+print(result.compliance, result.displacements.min(axis=0), result.stress().max())
+print(result.supports())  # the reactions of each support
+result.write_vtu("beam.vtu")  # the struts and their fields (ParaView)
+```
+
+Conditions act on selections of nodes: `plane` (`{x: min}`), `box`, `sphere`, `point`,
+`nodes`, `cells`, several keys meeting. They are `fixed` (the components held), `pinned`,
+`displacement`, `force` and `moment` (shared by the nodes, or `per_node`) and `gravity`
+(the density of the material). With lengths in millimetres, give the units `MPa mm`: the
+moduli in MPa, the forces in newtons. The results are the displacements and rotations of
+the nodes, the axial and shear forces, torques, bending moments and von Mises stresses of
+the struts, the reactions, the compliance; `BeamModel.gradient` gives the exact
+sensitivities of the compliance (and of any objective, by its adjoint) to the radii,
+through the lengths of the joints. `effective_stiffness(cell)` homogenizes a periodic
+cell of the same beams (its 6 × 6 stiffness and engineering constants).
+
+## 3. Cell by cell: the decomposition and its reduced cells
+
+`decompose` splits a structure into its cells: the struts inside a cell are condensed on
+the nodes of its faces (its Schur complement), the struts on the faces between cells are
+assembled directly, and the interface is solved by conjugate gradients with a block
+Jacobi preconditioner (or directly); the inner nodes are then recovered cell by cell. It
+is exact: the cell by cell solution is that of the whole frame to round-off.
+
+The Schur complement of a cell depends only on its families and its radii: a *surrogate*
+(`train_surrogate`) computes it on a unit cell at training radii, keeps a reduced basis of
+these snapshots chosen greedily, and interpolates their coefficients in the radii
+(thin-plate splines, piecewise linear or nearest); a cell of size `a`, Young's modulus `E`
+and radii `r` is then `E a D S̃(r / a) D`. The coefficients of the normalized snapshots and
+the logarithm of their norms are interpolated in the logarithms of the radii, which keeps
+the relative error even over the decades that the stiffness spans.
+
+```python
+from morphogen.lattices import decompose, train_surrogate
+
+hybrid = lattice_structure((12, 2, 4), 5.0, ("bcc", bccz), (0.4, 0.3))
+hybrid = hybrid.random_radii(0.25, 0.5, seed=1)  # a radius per cell and family
+surrogate = train_surrogate(
+    ("bcc", bccz), 0.02, 0.12, samples=9, material="Ti-6Al-4V", units="MPa mm"
+)
+cells = decompose(hybrid, "Ti-6Al-4V", units="MPa mm", conditions=conditions)
+res = cells.solve(conditions, surrogate=surrogate)
+print(res.compliance, res.info["surrogate_cells"], res.info["exact_cells"])
+surrogate.save("bcc_bccz.npz")  # SchurSurrogate.load(...)
+```
+
+The cells outside the box of the surrogate (its relative radii `r / a`), whose faces
+differ (cut, removed neighbours) or whose struts are scattered one by one
+(`random_radii(cv=...)`, the struts as printed) are condensed exactly. On a unit cell of BCC and cubic families, radii in
+`[0.02, 0.12]`, the surrogate's Schur complements against the exact ones at 100 random
+radii (relative Frobenius error):
+
+| Snapshots | Thin-plate splines, mean / max | Linear, mean / max | Nearest, mean / max |
+|---|---|---|---|
+| 5 × 5 | 2.6e-3 / 1.4e-2 | 5.9e-3 / 2.1e-2 | 0.23 / 0.68 |
+| 9 × 9 | 4.7e-4 / 3.9e-3 | 1.6e-3 / 8.0e-3 | 0.13 / 0.30 |
+| 13 × 13 | 1.4e-4 / 1.1e-3 | 6.0e-4 / 2.5e-3 | 0.08 / 0.18 |
+
+On a beam of 10 × 5 × 5 hybrid cells in three-point bending, each cell's radii drawn in
+`[0.02, 0.09]`, the cell by cell solution with a surrogate of 9 × 9 snapshots is within
+1.1e-3 of the compliance of the whole frame (1.8e-3 on 24 × 12 × 12 cells). Each strut
+being one element here, the whole frame is small and its direct solution fast (46 000
+degrees of freedom: 10 s); the decomposition pays where the cells are expensive to
+condense (struts of many elements, curved struts) and in optimizations, where only the
+surrogate is evaluated.
+
+## 4. The radii optimized
+
+```python
+from morphogen.lattices import optimize_radii
+
+best = optimize_radii(
+    s,
+    conditions,
+    "Ti-6Al-4V",
+    units="MPa mm",
+    parameterization="cell",
+    objective="compliance",
+    density=0.15,
+    bounds=(0.1, 1.0),
+    method="mma",
+    maxiter=40,
+)
+print(best.summary())  # objective, improvement, density...
+best.structure.save("optimized.json")
+```
+
+| Parameterization | Variables |
+|---|---|
+| `global` | one factor of all the radii |
+| `family` | a radius per family |
+| `cell` | a radius per cell and family |
+| `graded` | Bernstein polynomials of degree `degree` along `axes`, per family |
+
+Each is linear in its variables and keeps the radii within their bounds. The objectives
+are the `compliance`, the `displacement` of some nodes along a component (`where`,
+`component`, `sense`) and a `mechanism` (the product of the mean displacements of an
+input and an output, minimized: an inverter, whose output moves against its input), the
+last two by their adjoint states; the relative density (first order, the
+volume of the struts over that of the cells) is bounded, by default to its initial value.
+The methods are MMA (Svanberg 1987) and SLSQP; `solver="decomposition"` with a surrogate
+optimizes the compliance cell by cell. `RadiusOptimization.check_gradient` compares the
+gradients with finite differences.
+
+## 5. Rough struts
+
+Printed struts are rough. A `Roughness` gives each strut a self-affine surface: a sum of
+Fourier modes along and around its axis, of random phases and amplitudes of the power
+spectrum `|q|^-2(1+H)`, scaled so that its root mean square is `Sq` (after Iteney et al.
+2024). It keeps the volume of the smooth strut (its core of radius `√(r² - Sq²)`: the
+effect of the roughness alone) or its radius (the material added); spheres fill the
+joints.
+
+```python
+from morphogen.lattices import Roughness, lattice_structure, rough_image, rough_stiffness
+
+cell = lattice_structure((1, 1, 1), 1.0, "bcc", 0.1)
+rough = Roughness(sq=0.02, hurst=0.8, modes=(12, 8))
+image = rough_image(cell, rough, shape=96, periodic=True, seed=0)  # a voxel image
+rows = rough_stiffness(cell, {"young": 1.0, "poisson": 0.3}, rough, shape=96, seeds=(0, 1, 2))
+print([(r["density"], r["E1"]) for r in rows])
+```
+
+`rough_image` voxelizes a structure (its periodic cell, or its struts in their box) as
+phases or as a level set, for the FFT solver, meshes and STL; `rough_stiffness`
+homogenizes the periodic cell seed by seed.
+
+## 6. The beams against the solid
+
+`beam_versus_solid` compares the stiffness of the periodic cell of a family as beams
+(each kind of joints) with that of its solid: the union of its struts with round caps,
+voxelized and homogenized by the FFT solver with periodic conditions, `‖C_beam -
+C_solid‖ / ‖C_solid‖` (Frobenius norms). Against 128 voxels along the edge of the cell
+(Poisson's ratio 0.3), with Cadart et al. (2026, Table 3: solid P2 finite elements) for
+comparison:
+
+| Cell | r | ρ (voxels) | none | penalized | rigid | Cadart et al.: ρ, beams, penalized |
+|---|---|---|---|---|---|---|
+| BCC | 0.05 | 0.050 | 0.088 | 0.036 | 0.104 | 0.050, 0.099, 0.034 |
+| BCC | 0.075 | 0.105 | 0.141 | 0.054 | 0.163 | 0.106, 0.151, 0.052 |
+| BCC | 0.1 | 0.178 | 0.195 | 0.073 | 0.236 | 0.178, 0.205, 0.072 |
+| BCC | 0.15 | 0.356 | 0.310 | 0.117 | 0.465 | 0.357, 0.326, 0.120 |
+| BCC | 0.2 | 0.558 | 0.455 | 0.194 | 0.832 | 0.557, 0.468, 0.203 |
+| BCCZ | 0.05 | 0.056 | 0.088 | 0.040 | 0.141 | 0.056, 0.101, 0.030 |
+| BCCZ | 0.075 | 0.119 | 0.144 | 0.054 | 0.225 | 0.119, 0.154, 0.047 |
+| BCCZ | 0.1 | 0.200 | 0.205 | 0.069 | 0.335 | 0.200, 0.210, 0.065 |
+| BCCZ | 0.15 | 0.393 | 0.319 | 0.117 | 0.760 | 0.394, 0.334, 0.110 |
+| BCCZ | 0.2 | 0.603 | 0.455 | 0.182 | 1.775 | 0.603, 0.468, 0.182 |
+| cubic | 0.05 | 0.021 | 0.035 | 0.075 | 0.124 | 0.022, 0.047, 0.044 |
+| cubic | 0.075 | 0.047 | 0.060 | 0.083 | 0.155 | 0.048, 0.072, 0.068 |
+| cubic | 0.1 | 0.084 | 0.108 | 0.085 | 0.170 | 0.083, 0.099, 0.092 |
+| cubic | 0.15 | 0.174 | 0.153 | 0.146 | 0.315 | 0.174, 0.157, 0.143 |
+| cubic | 0.2 | 0.286 | 0.215 | 0.204 | 0.474 | 0.286, 0.225, 0.198 |
+
+The two solids, voxels here and curved tetrahedra there, hold the same volumes, and the
+errors of the beams agree within 0.016 (without joints) and 0.010 (penalized). The
+penalized joints divide the error of the bending-dominated cells (BCC, BCCZ) by two to
+three at every density, and keep it below 0.075 up to relative densities of 20 %; rigid
+joints are too stiff. On the stretching-dominated cubic cell the joints change little
+where the voxels resolve the struts (r ≥ 0.1); below, the voxels miss the volume of its
+thin struts by up to 5 % (0.021 for 0.022), as much as the models differ, and these rows
+decide nothing. At high densities the struts are no longer slender, and the solid is
+needed. The solid converges from above as its voxels shrink: keep `2 r n` above ten
+voxels across a strut (the table: `examples/lattice_structures.py --table`).
+
+```python
+from morphogen.lattices import beam_versus_solid
+
+rows = beam_versus_solid("bcc", [0.05, 0.1, 0.15], {"young": 1.0, "poisson": 0.3}, shape=96)
+```
+
+## 7. Configuration files and the command line
+
+A configuration with a section `lattice` (not `model`) runs with `morphogen lattice`:
+
+```yaml
+lattice:
+  cells: [12, 2, 4]
+  cell_size: 5.0
+  families: [bcc, cubic]
+  radius: [0.4, 0.3]
+material: Ti-6Al-4V
+units: MPa mm
+analysis:
+  conditions:
+    - {type: pinned, where: {box: [[0, 0, 0], [0, 10, 0]]}}
+    - {type: pinned, where: {box: [[60, 0, 0], [60, 10, 0]]}}
+    - {type: force, where: {box: [[30, 0, 20], [30, 10, 20]]}, value: [0, 0, -100]}
+  joints: penalized
+  solver: direct            # cg, decomposition (with a surrogate: {lower, upper, samples})
+optimization:
+  parameterization: cell
+  objective: compliance
+  bounds: [0.1, 1.0]
+  method: mma
+  maxiter: 40
+homogenization: true
+outputs:
+  directory: out/lattice_beam
+```
+
+```bash
+morphogen template lattice_beam -o beam.yaml   # the template
+morphogen lattice beam.yaml               # the analysis, the optimization, the cell
+morphogen lattice beam.yaml --no-optimization --json
+```
+
+The keys are those of `morphogen.lattices.run` (gradients, removed cells, random radii
+and nodes, mappings and trims in `lattice`; the joints, rule, shear, solver and surrogate
+in `analysis`; the parameterization, objective, density, bounds and method in
+`optimization`). A run writes `lattice.json` (the settings, the structure, the analysis,
+the optimization, the homogenization), `structure.json` and `optimized.json`,
+`results.vtu` and `optimized.vtu` (the struts and their fields, for ParaView),
+`history.csv` (the iterations) and its figures. The
+[gallery](gallery.md#lattice-structures-of-struts) shows the beam of the template as its
+optimization leaves it: an arch of thick struts from the supports to the load.
+
+## 8. In the interface
+
+The tab **Lattices** (section Simulate) holds *Lattice structure* (a structure of hybrid
+cells under three-point bending, compression, a cantilever or conditions of one's own,
+solved whole or cell by cell, its radii optimized, the stiffness of its periodic cell),
+*Rough struts* (the stiffness of a rough cell, seed by seed, against the smooth one) and
+*Beams against solid* (the table above for any family). See [the interface](interface.md).
+
+## 9. What is checked
+
+`tests/test_lattice_structures.py`, `test_lattice_beams.py`,
+`test_lattice_decomposition.py`, `test_lattice_optimization.py`,
+`test_lattice_roughness.py`, `test_lattice_validation.py` and
+`test_gui_tools_lattices.py`: the merged nodes and shared struts of the cells; the
+beams against Euler-Bernoulli and Timoshenko's cantilevers and morphoGen's periodic
+frames; the sensitivities against finite differences (where the lengths of the joints
+tie, their shared derivative along a change of the tied radii together); the cell by
+cell solution against the whole frame to 1e-9, its gradients against those of the
+frame; the surrogates exact at their snapshots, annihilating the rigid motions of the
+cells, their derivatives against finite differences; the optimizations decreasing
+their objectives within their density, MMA and SLSQP agreeing; rough images whose
+smooth limit is the voxelization of the struts, the density they keep, their stiffness
+below that of the smooth cell; the cubic cell, whose modulus along an edge is `E π r²`
+without joints.
+
+## References
+
+* Cadart, T., Hirschler, T., Bahi, S., Roth, S., Demoly, F., Lebaal, N. (2025). An optimal
+  penalty method for the joint stiffening in beam models of additively manufactured
+  lattice structures. *Int. J. Solids Struct.* 306, 113107.
+* Cadart, T., Hirschler, T., Roth, S., Demoly, F., Lebaal, N. (2026). pyLatticeDSO: a
+  design, simulation, and optimization framework for truss lattice structures. *Comput.
+  Phys. Commun.*, 110559.
+* Gosselet, P., Rey, C. (2006). Non-overlapping domain decomposition methods in structural
+  mechanics. *Arch. Comput. Methods Eng.* 13, 515–572.
+* Iteney, H., Gonzalez Joa, J. A., Le Bourlot, C., Cornelius, T. W., Thomas, O., Amodeo,
+  J. (2024). Pyrough: a tool to build 3D samples with rough surfaces for atomistic and
+  finite-element simulations. *Comput. Phys. Commun.* 295, 108958.
+* Svanberg, K. (1987). The method of moving asymptotes — a new method for structural
+  optimization. *Int. J. Numer. Methods Eng.* 24, 359–373.

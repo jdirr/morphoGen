@@ -52,7 +52,7 @@ def test_every_template_has_its_card_and_every_card_its_template():
         assert (DOCS / f"../src/morphogen/templates/{name}.yaml").is_file()
         assert f"morphogen template {name} -o {name}.yaml" in block
         assert any(f"morphogen {c} {name}.yaml" in block
-                   for c in ("run", "optimize", "laser", "structure"))  # fmt: skip
+                   for c in ("run", "optimize", "laser", "structure", "lattice"))  # fmt: skip
         assert f"**`{name}`** — " in block  # its name and description
 
 

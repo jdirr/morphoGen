@@ -114,7 +114,9 @@ tabs of *Simulate*:
 **Linear homogenization** (an apparent modulus with its fields), **Learning** (a
 behaviour learned from responses), **Fracture**, **Contact** (a morphology between two
 platens, or under an indenter), **Cables** (the stiffness of a strand whose wires touch
-and rub, its bending under tension), **Nonlocal damage**, **Stability**
+and rub, its bending under tension), **Lattices** (a structure of struts built cell by
+cell as a frame of beams, its radii optimized; rough struts; beams against solids),
+**Nonlocal damage**, **Stability**
 (bifurcations, Bloch waves), **Physics** (transport, flow and sound, dynamic moduli,
 band structures) and **Couplings** (diffusion, oxidation, hygromorphs).
 

@@ -83,9 +83,9 @@ LAYERS: tuple[Layer, ...] = (
           ("config", "pipeline", "parallel", "rve", "results", "benchmarks",
            "architecture")),
     Layer("applications", "Applications",
-          "complete studies of one application: parts from CAD files, additive "
-          "manufacturing, laser-treated sheets, explicit dynamics",
-          ("structures", "printing", "laser", "dynamics")),
+          "complete studies of one application: parts from CAD files, lattice structures "
+          "of struts, additive manufacturing, laser-treated sheets, explicit dynamics",
+          ("structures", "lattices", "printing", "laser", "dynamics")),
     Layer("interfaces", "Front ends",
           "the command line and the interface in the browser, which call the functions "
           "that a script calls",
@@ -160,9 +160,9 @@ STAGES: tuple[Stage, ...] = (
     Stage("simulate", "Simulate",
           "apparent properties, the periodic element of cells of any shape, properties in "
           "every direction, waves, compression and indentation, parts from CAD files, "
-          "printability, laser-treated sheets, dynamics",
+          "lattice structures of struts, printability, laser-treated sheets, dynamics",
           ("homogenize", "periodic", "directional", "bands", "compress", "indent",
-           "structure", "printability", "laser", "radioss"), "simulate"),
+           "structure", "lattice", "printability", "laser", "radioss"), "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "
           "the benchmarks that compare codes",

@@ -3551,6 +3551,8 @@ def load_config(source, *, base_dir=None) -> RunConfig:
         "strand_mechanics",
         "coextrusion",
     }
+    if "lattice" in data and "model" not in data:
+        raise ConfigError("this is a lattice structure: run it with 'morphogen lattice'")
     if ("optimization" in data or "fracture_design" in data) and "model" not in data:
         raise ConfigError("this is a topology optimization: run it with 'morphogen optimize'")
     if "structure" in data and "model" not in data:

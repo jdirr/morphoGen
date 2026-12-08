@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.9 |
+| Version | 2.10 |
 | Date | 2026-12-07 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -345,6 +345,19 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-L13 | Compensation of the rolling texture of a sheet by the treatment | M | Done |
 | FR-L14 | Yld2000-2d for rolled sheets, crack growth through treated sheets, anisotropy set by an architecture | M | Done |
 
+### 4.8 Lattice structures of struts
+
+| ID | Requirement | Prio. | Status |
+|---|---|---|---|
+| FR-T1 | Finite lattice structures built cell by cell: families of struts per cell (hybrid cells) with their own radii, shared struts merged, gradients of the radii, sizes and materials, removed cells, random radii and nodes, cylindrical, surface and expression mappings, trims by shapes; JSON, 3MF beam lattices and realizations of morphoGen | M | Done |
+| FR-T2 | Frames of Timoshenko beams whose joints are stiffened (penalized ends over the lengths set by the angles of the neighbours, rigid ends, none), each strut exact from the flexibility of its ends and middle; conditions on selections of nodes; displacements, forces, stresses, reactions and VTU output | M | Done |
+| FR-T3 | The exact sensitivities of the compliance and of any objective, by its adjoint, to the radii, through the lengths of the joints | M | Done |
+| FR-T4 | The decomposition of a structure into its cells condensed on their interfaces (Schur complements), solved by preconditioned conjugate gradients or directly, exact to round-off | S | Done |
+| FR-T5 | Surrogates of the Schur complements of the cells: a greedy reduced basis of snapshots, its coefficients interpolated in the radii (thin-plate splines, linear, nearest) with their derivatives, saved and read back | S | Done |
+| FR-T6 | The radii optimized (one for all, per family, per cell, graded) for the compliance, a displacement or a mechanism under a relative density, by MMA or SLSQP; `morphogen lattice` and its configuration files | M | Done |
+| FR-T7 | Rough struts: self-affine surfaces of a root mean square and a Hurst exponent, the volume or the radius kept, voxelized for the FFT solver and homogenized | S | Done |
+| FR-T8 | The beam models of a cell against its solid (voxels, FFT), and a tab of the interface for the structures, rough struts and the comparison | S | Done |
+
 ## 5. Non-functional requirements
 
 * **NFR-1 Portability.** Windows, macOS (Apple Silicon) and Linux; Python 3.12 to 3.14; binary wheels only, no compiler.
@@ -391,6 +404,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
+* The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
@@ -410,7 +424,7 @@ themes of their modules, the stages of a study — which the help of the command
 | 4 | 1.0 | Phases 2a to 3b gathered; stable interface, documentation site, PyPI release, DOI | Done, 2026-11-18 |
 | 3c | 1.1 | Long fibres, woven textiles, nested grains, polydisperse sizes, particles and arrays for other codes | Done, 2026-11-25 |
 | 3d | 1.2 | Exact morphology on implicit geometry, models from images, couplings in time, periodic plates | Done, 2026-12-01 |
-| Next | | Additive manufacturing, CAD, cables, fracture design, biological materials, alloys, generalized continua | In progress |
+| Next | | Additive manufacturing, CAD, cables, fracture design, biological materials, alloys, generalized continua, lattice structures of struts | In progress |
 | Later | | One very large volume across jobs (FR-B4), several scaling regimes (FR-V6), conda-forge (`packaging/conda-forge/`), the JOSS paper (`paper/`) | Planned |
 
 ## 11. Decisions
@@ -477,6 +491,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.7 | 2026-12-06 | The whole cells of power diagrams of any lattice of space and their tetrahedral meshes, linked node to node (FR-H72 extended) |
 | 2.8 | 2026-12-06 | The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (FR-E29) |
 | 2.9 | 2026-12-07 | Benchmarks open to other codes (FR-E30), case studies of published work and tutorials of applications (§8) |
+| 2.10 | 2026-12-07 | Lattice structures of struts: built cell by cell, frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized; rough struts (FR-T1 to FR-T8) |
 
 ## 14. References
 

@@ -5,8 +5,8 @@ image of its first realization, a line of description, the commands that reprodu
 the configuration itself, to change at will. `morphogen template` lists them, `morphogen
 template NAME -o NAME.yaml` writes one, `morphogen run NAME.yaml` runs it (`morphogen
 optimize` for the topology optimizations, `morphogen laser` for the laser-architectured
-sheets, `morphogen structure` for the parts from CAD files), and the graphical interface
-(`morphogen gui`)
+sheets, `morphogen structure` for the parts from CAD files, `morphogen lattice` for the
+lattice structures of struts), and the graphical interface (`morphogen gui`)
 opens the form of each model filled with its template. The [tutorial](tutorial.md) walks
 through a whole study; the [configuration reference](configuration.md) describes the configurations.
 
@@ -4780,6 +4780,38 @@ morphogen structure structure_gyroid_beam.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/structure_gyroid_beam.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+::::
+
+## Lattice structures of struts
+
+Finite lattice structures built cell by cell, computed as frames of beams whose joints are stiffened, and their radii optimized (`morphogen lattice`); the image shows the struts as the optimization leaves them, their width and colour their radius.
+
+::::{container} gallery
+
+:::{container} gallery-card
+:name: gallery-lattice-beam
+
+```{image} _static/gallery/lattice_beam.png
+:alt: lattice_beam
+:loading: lazy
+```
+
+**`lattice_beam`** — A beam of 12 x 2 x 4 hybrid cells of titanium (body-centred struts and the edges of the cubes) in three-point bending: Timoshenko beams whose joints are penalized, the radii optimized cell by cell for the stiffness at the same relative density (method of moving asymptotes), and the effective stiffness of its periodic cell.
+
+```bash
+morphogen template lattice_beam -o lattice_beam.yaml
+morphogen lattice lattice_beam.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/lattice_beam.yaml
 :language: yaml
 ```
 

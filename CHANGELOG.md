@@ -6,6 +6,27 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Lattice structures of struts](docs/lattices.md) (`morphogen.lattices`) are built cell by
+  cell: hybrid cells of several families of struts with their own radii, shared struts
+  merged, gradients of the radii, sizes and materials, removed cells, random radii and
+  nodes, cylindrical and surface mappings, trims by shapes; saved as JSON and 3MF beam
+  lattices.
+* They are computed as frames of Timoshenko beams whose joints are stiffened (penalized
+  ends over the lengths that the angles of their neighbours set, rigid ends, or none),
+  with the exact sensitivities of the compliance and of any displacement to the radii.
+* Large structures are solved cell by cell: the cells condensed on their faces, the
+  interface solved by conjugate gradients, and the Schur complements of the cells given
+  by surrogates (a greedy reduced basis interpolated in the radii).
+* The radii are optimized globally, by family, by cell or graded, for the compliance, a
+  displacement or a mechanism under a relative density, by MMA or SLSQP.
+* Rough struts have self-affine surfaces, voxelized and homogenized seed by seed.
+* The beam models of a cell are compared with its solid, voxelized and homogenized: the
+  errors of the published beam models found again with an independent solid.
+* The command `morphogen lattice`, its configuration files and the template
+  `lattice_beam` run a structure, its optimization and its periodic cell; the tab
+  Lattices of the interface does the same, and compares rough struts and beams with
+  solids.
+
 * [Printing by a process](docs/printing.md) gives the limits of ten additive manufacturing
   processes of ISO/ASTM 52900, each with its sources, or those of a machine of one's own.
 * The printability of a part by a process checks its walls, holes, closed cavities,

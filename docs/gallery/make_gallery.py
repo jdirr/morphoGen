@@ -881,6 +881,20 @@ FAMILIES = [
         ],
     ),
     (
+        "Lattice structures of struts",
+        "Finite lattice structures built cell by cell, computed as frames of beams whose "
+        "joints are stiffened, and their radii optimized (`morphogen lattice`); the image "
+        "shows the struts as the optimization leaves them, their width and colour their "
+        "radius.",
+        [
+            ("lattice_beam", "A beam of 12 x 2 x 4 hybrid cells of titanium (body-centred "
+             "struts and the edges of the cubes) in three-point bending: Timoshenko beams "
+             "whose joints are penalized, the radii optimized cell by cell for the stiffness "
+             "at the same relative density (method of moving asymptotes), and the effective "
+             "stiffness of its periodic cell."),
+        ],
+    ),
+    (
         "Couplings and the whole chain",
         "Transient diffusion in a microstructure, and every step from the model to the "
         "figures and videos.",
@@ -912,12 +926,17 @@ def is_structure(spec: dict) -> bool:
     return "structure" in spec
 
 
+def is_lattice(spec: dict) -> bool:
+    return "lattice" in spec
+
+
 def is_optimization(spec: dict) -> bool:
     return (
         ("optimization" in spec or "fracture_design" in spec)
         and "model" not in spec
         and (not is_laser(spec))
         and (not is_structure(spec))
+        and (not is_lattice(spec))
     )
 
 
@@ -932,6 +951,8 @@ def commands(name: str, spec: dict) -> list[str]:
         out.append(f"morphogen laser {name}.yaml")
     elif is_structure(spec):
         out.append(f"morphogen structure {name}.yaml")
+    elif is_lattice(spec):
+        out.append(f"morphogen lattice {name}.yaml")
     elif is_optimization(spec):
         out.append(f"morphogen optimize {name}.yaml")
     elif spec.get("seed") is None and name in RANDOM_WITHOUT_SEED:
@@ -969,8 +990,8 @@ image of its first realization, a line of description, the commands that reprodu
 the configuration itself, to change at will. `morphogen template` lists them, `morphogen
 template NAME -o NAME.yaml` writes one, `morphogen run NAME.yaml` runs it (`morphogen
 optimize` for the topology optimizations, `morphogen laser` for the laser-architectured
-sheets, `morphogen structure` for the parts from CAD files), and the graphical interface
-(`morphogen gui`)
+sheets, `morphogen structure` for the parts from CAD files, `morphogen lattice` for the
+lattice structures of struts), and the graphical interface (`morphogen gui`)
 opens the form of each model filled with its template. The [tutorial](tutorial.md) walks
 through a whole study; the [configuration reference](configuration.md) describes the configurations.
 
@@ -1357,6 +1378,58 @@ def structure_image(name: str, canvas=CANVAS) -> np.ndarray:
         set_limits(c - 0.55 * half, c + 0.55 * half)
     ax.set_box_aspect((1, 1, 1))
     ax.view_init(elev=28, azim=-58)
+    drawn = FigureCanvasAgg(fig)
+    drawn.draw()
+    return np.asarray(drawn.buffer_rgba()).copy()
+
+
+def lattice_image(name: str, canvas=CANVAS) -> np.ndarray:
+    """RGBA of a lattice template: its struts in axonometry, their width and colour the
+    radii that its run leaves them (optimized, or those of the template), drawn from the
+    back to the front (the template run in a temporary folder, without its homogenization,
+    fields and figures)."""
+    import tempfile
+
+    from matplotlib import colormaps
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from mpl_toolkits.mplot3d.art3d import Line3DCollection
+
+    from morphogen.lattices.run import load_lattice_config, run_lattice
+    from morphogen.lattices.structure import LatticeStructure
+
+    spec = config(name)
+    spec["homogenization"] = False
+    with tempfile.TemporaryDirectory() as folder:
+        spec["outputs"] = {"directory": folder, "vtu": False, "figures": False}
+        run_lattice(load_lattice_config(spec))
+        kept = "optimized.json" if spec.get("optimization") else "structure.json"
+        structure = LatticeStructure.load(Path(folder) / kept)
+    lines = structure.nodes[structure.struts]
+    radii = np.asarray(structure.radii, dtype=float)
+    elevation, azimuth = 24.0, -62.0
+    eye = np.array([np.cos(np.radians(elevation)) * np.cos(np.radians(azimuth)),
+                    np.cos(np.radians(elevation)) * np.sin(np.radians(azimuth)),
+                    np.sin(np.radians(elevation))])  # fmt: skip
+    order = np.argsort(lines.mean(axis=1) @ eye, kind="stable")  # the farthest first
+    width, height = canvas
+    fig = Figure(figsize=(width / 100.0, height / 100.0), dpi=100)
+    fig.patch.set_alpha(0.0)
+    ax = fig.add_axes((0, 0, 1, 1), projection="3d")
+    ax.set_axis_off()
+    ax.patch.set_alpha(0.0)
+    ax.set_proj_type("ortho")
+    span = float(np.ptp(radii))
+    t = (radii - radii.min()) / span if span > 0 else np.full(len(radii), 0.5)
+    widths = 7.0 * radii / float(radii.max())  # points: the thickest strut 7 pt wide
+    ax.add_collection3d(Line3DCollection(lines[order], colors=colormaps["viridis"](t[order]),
+                                         linewidths=widths[order], capstyle="round"))  # fmt: skip
+    lower, upper = structure.nodes.min(axis=0), structure.nodes.max(axis=0)
+    for set_limits, lo, hi in zip((ax.set_xlim, ax.set_ylim, ax.set_zlim), lower, upper,
+                                  strict=True):  # fmt: skip
+        set_limits(lo, hi)
+    ax.set_box_aspect(tuple(np.maximum(upper - lower, 1e-9)))
+    ax.view_init(elev=elevation, azim=azimuth)
     drawn = FigureCanvasAgg(fig)
     drawn.draw()
     return np.asarray(drawn.buffer_rgba()).copy()
@@ -1900,6 +1973,9 @@ def render(name: str) -> tuple[int, float]:
     if is_structure(config(name)):
         size = save_png(structure_image(name), IMAGES / f"{name}.png")
         return size, time.perf_counter() - t0
+    if is_lattice(config(name)):
+        size = save_png(lattice_image(name), IMAGES / f"{name}.png")
+        return size, time.perf_counter() - t0
     micro = realization(name)
     rgba = image(micro, surface=name in SURFACE, section=_studied_section(name, micro),
                  solid=SOLID.get(name), kind="labels" if name in BY_LABELS else None,
@@ -1914,7 +1990,7 @@ def _studied_section(name: str, micro):
     from morphogen.config import load_config
 
     spec = config(name)
-    if is_laser(spec) or is_optimization(spec) or is_structure(spec):
+    if is_laser(spec) or is_optimization(spec) or is_structure(spec) or is_lattice(spec):
         return None
     voxels = load_config(spec).voxels
     if voxels is None or voxels.section is None:
