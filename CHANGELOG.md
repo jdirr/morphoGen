@@ -2,7 +2,7 @@
 
 What changed from one version of morphoGen to the next, newest first.
 
-## Unreleased
+## 1.3.0 (2026-12-08)
 
 ### Added
 
@@ -34,7 +34,6 @@ What changed from one version of morphoGen to the next, newest first.
   faces, at the lateral faces, in the core or inside. Hierarchical structures carry their
   levels: lattices whose struts are lattice beams (`nested_lattice`), and the fractal
   frames of the hierarchical lattices (`fractal_column`).
-
 * [Printing by a process](docs/printing.md) gives the limits of ten additive manufacturing
   processes of ISO/ASTM 52900, each with its sources, or those of a machine of one's own.
 * The printability of a part by a process checks its walls, holes, closed cavities,
@@ -310,6 +309,8 @@ What changed from one version of morphoGen to the next, newest first.
   before the references, which they now share with the other notes.
 * A parameter that takes a list of numbers also takes a single number, read as a list of
   one.
+* New fields of `OutputSpec` (`surface_phases`, `surface_unit`) sit among the others:
+  give its fields by name, not by position.
 * The DOI of version 1.2.0 replaces that of 1.0.0 in `CITATION.cff` and on the page on
   [citing morphoGen](docs/citing.md).
 * OpenFOAM runs where its function objects cannot be read (its issue 2481, v1912 of
