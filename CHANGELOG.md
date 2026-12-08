@@ -26,6 +26,14 @@ What changed from one version of morphoGen to the next, newest first.
   `lattice_beam` run a structure, its optimization and its periodic cell; the tab
   Lattices of the interface does the same, and compares rough struts and beams with
   solids.
+* [Their buckling, level by level](docs/lattices.md#9-buckling-level-by-level)
+  (`linear_buckling`): the critical loads and modes of a finite structure, a lattice
+  column between rigid plates or any structure under its conditions, and for each mode the
+  level that buckles (the structure as a whole, a level of its hierarchy, its struts), its
+  coupling with another level, and where it lies: near the ends, at the rims of the end
+  faces, at the lateral faces, in the core or inside. Hierarchical structures carry their
+  levels: lattices whose struts are lattice beams (`nested_lattice`), and the fractal
+  frames of the hierarchical lattices (`fractal_column`).
 
 * [Printing by a process](docs/printing.md) gives the limits of ten additive manufacturing
   processes of ISO/ASTM 52900, each with its sources, or those of a machine of one's own.
