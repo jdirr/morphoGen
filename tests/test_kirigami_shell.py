@@ -174,6 +174,20 @@ def test_paths_stop_where_asked(slit):
         assert np.all(np.diff(path.delta) > 0.0)
 
 
+def test_a_path_seeded_by_another_mode(slit):
+    """``run(..., mode=1)``: the second buckling mode breaks the symmetry, the steps start
+    from its threshold, and the expansion of Koiter is that of this mode."""
+    for model in (Plate(slit, PET), Shell(slit, PET)):
+        b = model.buckling(2)
+        second = model.koiter(1)
+        assert second.threshold == pytest.approx(b.thresholds[1])
+        assert second.kb == pytest.approx(b.modes[:, 1] @ (model.kb @ b.modes[:, 1]))
+        assert model.koiter(0).threshold == pytest.approx(b.threshold)
+        path = model.run(0.2, steps=3, keep=False, mode=1)
+        assert path.delta[1] == pytest.approx(0.5 * b.thresholds[1])
+        assert path.delta[-1] == pytest.approx(0.2)
+
+
 def test_the_shell_in_a_simulation(tmp_path, capsys):
     """simulate(model='shell') and `morphogen kirigami simulate --shell`: the linear
     analyses of the interior penalty (above the plate's Morley element on so coarse a

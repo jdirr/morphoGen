@@ -535,7 +535,8 @@ class Plate:
         self._bu = self._membrane_b()
         self._fixed, self._pattern = _conditions(sp, mesh, mode, -1.0 if compress else 1.0)
         self._free = np.setdiff1d(np.arange(sp.n_dofs), self._fixed)
-        self._inplane = self._buckling = self._koiter = None
+        self._inplane = self._buckling = None
+        self._koiters = {}
 
     def _membrane_b(self) -> np.ndarray:
         """``B_u`` at the points of the quadrature: ``(m, nq, 3, 12)``."""
@@ -638,12 +639,13 @@ class Plate:
         self._buckling = Buckling(thresholds, out, ip.stiffness)
         return self._buckling
 
-    def koiter(self) -> Koiter:
-        """The coefficient ``c`` of the post-buckling amplitude at the threshold."""
-        if self._koiter is not None:
-            return self._koiter
-        b = self.buckling(1)
-        phi = b.modes[:, 0]
+    def koiter(self, mode: int = 0) -> Koiter:
+        """The coefficient ``c`` of the post-buckling amplitude at the threshold of a
+        buckling ``mode`` (0: the first)."""
+        if mode in self._koiters:
+            return self._koiters[mode]
+        b = self.buckling(mode + 1)
+        phi = b.modes[:, mode]
         sp = self.space
         g = np.einsum("mqai,ma->mqi", self._wgrad, phi[sp.dof_w - 2 * sp.size])
         ew = np.stack([0.5 * g[..., 0] ** 2, 0.5 * g[..., 1] ** 2, g[..., 0] * g[..., 1]], -1)
@@ -660,8 +662,11 @@ class Plate:
         a4 = c0 + float(u2 @ f)
         kb = float(phi @ (self.kb @ phi))
         h = self.material.thickness
-        self._koiter = Koiter(kb / (2.0 * a4 * h * h), a4, kb, u2.reshape(2, -1).T, b.threshold, h)
-        return self._koiter
+        found = Koiter(
+            kb / (2.0 * a4 * h * h), a4, kb, u2.reshape(2, -1).T, float(b.thresholds[mode]), h
+        )
+        self._koiters[mode] = found
+        return found
 
     # -- the nonlinear problem
     def _state(self, x: np.ndarray, w0: np.ndarray):
@@ -731,20 +736,22 @@ class Plate:
 
     def run(self, delta: float, steps: int = 20, *, imperfection: float = 1e-3, sign: int = 1,
             tol: float = 1e-8, max_iter: int = 25, keep: bool = True,
-            at=None) -> Path:  # fmt: skip
+            at=None, mode: int = 0) -> Path:  # fmt: skip
         """The post-buckling path up to ``delta`` (mm): a first step at ``Delta_c / 2``, then
         ``steps`` geometrically spaced steps from ``1.05 Delta_c`` (equal steps if the
         threshold lies beyond ``delta``); the first mode, deflecting upwards (``sign``
         +1) or downwards (-1), as an imperfection of amplitude ``imperfection * h``, and the
         weakly nonlinear solution as the first guess past the threshold; a step that does
         not converge is halved. ``keep``: the states kept; ``at``: displacements the path
-        also stops at (mm, below ``delta``)."""
+        also stops at (mm, below ``delta``); ``mode``: the buckling mode that breaks the
+        symmetry (0: the first; another where modes are nearly equal and the first is not
+        the branch sought), ``Delta_c`` then its threshold."""
         sp = self.space
-        b = self.buckling(1)
-        kt = self.koiter()
-        phi = sign * b.modes[:, 0]
+        b = self.buckling(mode + 1)
+        kt = self.koiter(mode)
+        phi = sign * b.modes[:, mode]
         w0 = imperfection * self.material.thickness * phi
-        dc = b.threshold
+        dc = float(b.thresholds[mode])
         if delta <= 1.05 * dc:
             targets = list(np.linspace(delta / steps, delta, steps))
         else:

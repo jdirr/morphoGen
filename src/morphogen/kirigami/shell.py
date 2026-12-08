@@ -593,7 +593,7 @@ class Shell(Plate):
     # -- the path
     def run(self, delta: float, steps: int = 20, *, imperfection: float = 1e-3, sign: int = 1,
             tol: float = 1e-8, max_iter: int = 25, keep: bool = True,
-            probes: dict | None = None, at=None) -> Path:  # fmt: skip
+            probes: dict | None = None, at=None, mode: int = 0) -> Path:  # fmt: skip
         """The path up to ``delta`` (mm): a first step at ``Delta_c / 2``, then ``steps``
         geometrically spaced steps from ``1.05 Delta_c`` (equal steps if the threshold lies
         beyond ``delta``). The flat state is broken by a transverse load in the shape of
@@ -604,16 +604,18 @@ class Shell(Plate):
         ``probes``: named pairs of points of the flat sheet (``{name: ((x1, y1), (x2,
         y2))}``) whose tilt, in-plane rotation and lift are recorded at each step
         (:meth:`probe`); ``keep``: the states kept; ``at``: displacements the path also
-        stops at (mm, below ``delta``)."""
+        stops at (mm, below ``delta``); ``mode``: the buckling mode that breaks the symmetry
+        (0: the first; another where modes are nearly equal and the first is not the branch
+        sought), ``Delta_c`` then its threshold."""
         sp = self.space
-        b = self.buckling(1)
-        kt = self.koiter()
-        phi = sign * b.modes[:, 0]
+        b = self.buckling(mode + 1)
+        kt = self.koiter(mode)
+        phi = sign * b.modes[:, mode]
         nw = 2 * sp.size
         load = np.zeros(sp.n_dofs)
         load[nw:] = imperfection * self.material.thickness * (self.kb @ phi)
         load[self._fixed] = 0.0
-        dc = b.threshold
+        dc = float(b.thresholds[mode])
         if delta <= 1.05 * dc:
             targets = list(np.linspace(delta / steps, delta, steps))
         else:
