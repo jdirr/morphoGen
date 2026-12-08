@@ -7,14 +7,16 @@ of cuts as a short string, as the line notations of chemistry write a molecule:
 the rotating squares of Cho et al. (2014). From the string, morphoGen checks that the
 sheet can be cut and clamped, reduces it to a canonical form and to the key of its
 geometry, meshes the sheet with its cuts free to open, pulls it as a thin plate (its
-stiffness, its buckling out of its plane, its post-buckling) or as an exact membrane
-held flat (the in-plane mechanisms of rotating units), writes the meshes for other codes
+stiffness, its buckling out of its plane, its post-buckling), as a geometrically exact
+shell (the rotations of tens of degrees of actuators) or as an exact membrane held flat
+(the in-plane mechanisms of rotating units), writes the meshes for other codes
 and the cut files of a laser cutter, and reads cut files back as strings. The model
 `kirigami` makes the cut sheet a microstructure of morphoGen, a prism of its material.
 
 The notation, the engine and the corpus follow the paper; the code is morphoGen's own,
-written from the paper, and its plate is discretized differently (Morley's element for the
-deflection, §6). The formulas are in the [theory notes](theory.md) (§213 to §216), the
+written from the paper; its shell is discretized as the paper's (an interior penalty on
+quadratic elements), its plate differently (Morley's element for the deflection, §6). The
+formulas are in the [theory notes](theory.md) (§213 to §217), the
 classes and functions in the [API reference](api.md), the model among the
 [auxetic structures](models.md#auxetic-structures).
 
@@ -174,7 +176,9 @@ thickness=...)` adds the material and the shell section (Abaqus, Nastran).
 
 The sheet is a thin elastic plate of thickness `h`, Young's modulus `E` and Poisson's
 ratio `ν`, pulled by `Δ` along `x` (`Material`, by default the PET of the experiments of
-Dias et al. 2017: 3.5 GPa, 0.38, 0.127 mm). Three loading modes (`mode`):
+Dias et al. 2017: 3.5 GPa, 0.38, 0.127 mm), modelled as a plate (moderate rotations), as a
+shell (rotations of tens of degrees) or as a membrane held flat. Three loading modes
+(`mode`):
 
 | Mode | In plane | Out of plane |
 |---|---|---|
@@ -243,11 +247,65 @@ ends clamped (Sec. V A and Table IX of the paper), on a mesh of 3353 triangles (
 Morley's element converges from below: the threshold rises as the mesh is refined away
 from the cut (2.892, 2.897 and 2.900 µm at `h_far` 3, 2 and 1 mm), while refining the cut
 alone hardly moves it (2.8737, 2.8740 and 2.8738 µm at `h_cut` 0.8, 0.5 and 0.4 mm, `h_far`
-6 mm). The plate holds for moderate rotations; the paper's Kirchhoff-Love shell,
-geometrically exact for the rotations of tens of degrees of the multi-cut actuators, is
-not part of morphoGen: beyond deflections of a few millimetres (`Δ/W` of a few
-percent on the single cut) the plate overestimates the deflection (by 38 % at `Δ/W = 0.1`
-in the paper).
+6 mm). The plate holds for moderate rotations: beyond deflections of a few millimetres it
+overestimates the deflection (the shell, below).
+
+**The shell** (`Shell`, `simulate(..., model="shell")`) is the geometrically exact
+Kirchhoff-Love shell of the paper, for the rotations of tens of degrees of the multi-cut
+actuators. The three components of the displacement are approximated by quadratic
+elements; the membrane strain is the Green-Lagrange strain of the surface, `E = (∇φᵀ∇φ −
+I)/2`, and the bending strain is measured with the normal `n` of the deformed surface,
+`K_αβ = φ,αβ · n`, with the laws of the plate (or the neo-Hookean membrane). A rigid
+rotation of any size costs it no energy. The slopes of the quadratic elements jump across
+their edges: as in the paper, the kink between two triangles, `θ = ⟦∂_ν φ⟧ · n̄`, is
+penalized on each interior edge by `⟨M_νν⟩ θ + α D θ²/2h_e` (the C0 interior penalty
+method, `α = 10`, `penalty`), the lips of the cuts left free, and the clamped ends hold
+their rotation by Nitsche's terms of the same form. Its forces and stiffness are the exact
+derivatives of its energy, so that Newton's method converges in a few iterations per step,
+each step lowering the energy. Its linear analyses are those of the plate with this bending;
+past the threshold, a small transverse load in the shape of the mode breaks the symmetry.
+Probes record the tilt, the in-plane rotation and the lift of segments of the sheet along
+the path.
+
+```python
+from morphogen.kirigami import Shell, mesh_sheet
+
+shell = Shell(mesh_sheet("V80@0,0", 182.0, 100.0, h_cut=0.8, h_far=6.0))  # PET, clamped
+shell.summary()  # threshold 2.934 um, force 0.3663 N (the paper's engine: 2.928 um, 0.3655 N)
+path = shell.run(10.0, steps=24, probes={"lip": ((91.5, 50.0), (96.0, 50.0))})
+path.probes["lip"]["tilt"]  # the tilt of the segment at each step (degrees)
+shell.position(path.states[-1], [(91.0, 50.0)])  # where a point of the flat sheet went
+```
+
+**Plate and shell on the single cut** (Appendix B and Table IX of the paper), on the mesh
+above, against the paper's runs (its plate at `h_cut` 0.35 mm, its shell at 0.5 mm): the
+largest deflection (mm) as the sheet is stretched far past its threshold.
+
+| `Δ` (mm) | plate | paper (plate) | shell | paper (shell) |
+|---|---|---|---|---|
+| 0.0117 | 0.673 | 0.674 | 0.671 | 0.674 |
+| 0.0447 | 1.591 | 1.595 | 1.582 | 1.590 |
+| 0.1 | 2.503 | 2.476 | 2.460 | 2.462 |
+| 0.171 | 3.318 | 3.258 | 3.217 | 3.227 |
+| 0.2924 | 4.403 | 4.272 | 4.190 | 4.190 |
+| 0.5 | 5.738 | 5.557 | 5.357 | 5.375 |
+| 1.02 | 7.930 | 7.770 | 7.224 | 7.230 |
+| 1.902 | 10.546 | 10.440 | 9.224 | 9.240 |
+| 5.366 | 17.301 | 17.080 | 12.980 | 12.460 |
+| 10 | 23.509 | 22.930 | 14.694 | 14.280 |
+
+On the paper's mesh size (`h_cut` 0.5 mm, `h_far` 4 mm, 6006 triangles) the shell is
+within 0.4 % of the paper's up to 1.9 mm, 3.1 % at 5.4 mm and 1.9 % at 10 mm: the
+differences at the largest rotations shrink as the mesh is refined. The two models agree
+to 1 % up to a deflection of about 3 mm; beyond, the lips of the cut turn and the plate,
+which keeps the rotations to leading order only, deflects more: at
+`Δ = 10 mm` (`Δ/W = 0.1`) the shell deflects 14.7 mm and the plate 23.5 mm (the
+paper: 14.28 and 22.93 mm). On the same mesh, two parallel cuts of 40 mm 10 or 30 mm
+apart (`(V40@5,0){mx}`, `(V40@15,0){mx}`) lift the middle of the strip between them by
+2.631 and 2.306 mm at `Δ/L = 3.4·10⁻³` (the paper: 2.65 and 2.34 mm), the strip level
+across. A strip with no Poisson's ratio (a beam) shortened by 30 % of its length, turning by up
+to 65°, follows Euler's elastica to 0.1 %, where the plate errs by 11 %. The run of the shell to 10 mm
+takes about five minutes (3353 triangles, 21,000 unknowns; the plate, about three).
 
 **Rotating squares.** The rotating squares of the template, in rubber (2 MPa, 0.49), held
 flat and stretched equally along both axes: the linear stiffness 0.340 N/mm for `h = 2 mm`
@@ -292,7 +350,12 @@ morphogen kirigami import yaw.svg --json                     # the string of a c
 morphogen kirigami simulate "V80@0,0" -L 182 -W 100 --delta 0.1 --table path.csv
 morphogen kirigami simulate --corpus "orthogonal slits" --young 2 --poisson 0.49 \
     --thickness 2 --mode biaxial --in-plane --law neo-hookean --delta 5
+morphogen kirigami simulate "V80@0,0" -L 182 -W 100 --shell --delta 10 --steps 24 \
+    --probe 91.5,50,96,50 --table shell.csv                  # the shell, a lip followed
 ```
+
+`--probe X1,Y1,X2,Y2` (mm from the corner of the sheet, repeatable) adds the tilt, the
+in-plane rotation and the lift of a segment of the sheet to the path of the shell.
 
 `morphogen template kirigami` writes the configuration of the model (the rotating
 squares), which `morphogen run` realizes like any other.
@@ -319,6 +382,12 @@ squares), which `morphogen run` realizes like any other.
   5/2), the forces and tangents of the plate and of both membranes against finite
   differences, the exact uniaxial stretch of both membranes, and the single cut of the
   paper (slow): its linear analyses and its post-buckling against Table IX.
+* The shell (`tests/test_kirigami_shell.py`): its forces and stiffness against finite
+  differences of its energy (both laws, the edges and the clamped ends), its energy
+  unchanged by a rotation of 70°, the bending energy of half a cylinder, the thresholds
+  of the paper's interior penalty (Table VIII) and its trend with `α`, Euler's elastica
+  pinned and clamped to a shortening of 30 %, the probes of a sheet turned rigidly,
+  `simulate` and the command, and the single cut against the paper's shell (slow).
 * The model and the command (`tests/test_kirigami_model.py`): the exact share of the
   material against sub-sampled voxels, the implicit function, every axis, the round trip,
   convex parts, the errors, the actions of `morphogen kirigami`.
@@ -330,11 +399,21 @@ squares), which `morphogen run` realizes like any other.
   of materials by fractal cut. *PNAS* 111, 17390–17395.
 * Dias, M. A., McCarron, M. P., Rayneau-Kirkhope, D., Hanakata, P. Z., Campbell, D. K.,
   Park, H. S., Holmes, D. P. (2017). Kirigami actuators. *Soft Matter* 13, 9087–9092.
+* Brenner, S. C., Sung, L.-Y. (2005). C0 interior penalty methods for fourth order
+  elliptic boundary value problems on polygonal domains. *J. Sci. Comput.* 22, 83–118.
+* Engel, G., Garikipati, K., Hughes, T. J. R., Larson, M. G., Mazzei, L., Taylor, R. L.
+  (2002). Continuous/discontinuous finite element approximations of fourth-order elliptic
+  problems in structural and continuum mechanics with applications to thin beams and
+  plates, and strain gradient elasticity. *Comput. Methods Appl. Mech. Eng.* 191,
+  3669–3750.
 * Hanakata, P. Z. (2026). KiriSMILES: a line notation and open platform for kirigami
   design, simulation, and AI agents. arXiv:2612.00034.
 * Koiter, W. T. (1945). *Over de stabiliteit van het elastisch evenwicht*. Thesis, Delft.
 * Morley, L. S. D. (1968). The triangular equilibrium element in the solution of plate
   bending problems. *Aeronaut. Q.* 19, 149–169.
+* Nitsche, J. (1971). Über ein Variationsprinzip zur Lösung von Dirichlet-Problemen bei
+  Verwendung von Teilräumen, die keinen Randbedingungen unterworfen sind. *Abh. Math.
+  Semin. Univ. Hambg.* 36, 9–15.
 * Rafsanjani, A., Bertoldi, K. (2017). Buckling-induced kirigami. *Phys. Rev. Lett.* 118,
   084301.
 * Rafsanjani, A., Zhang, Y., Liu, B., Rubinstein, S. M., Bertoldi, K. (2018).

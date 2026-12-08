@@ -427,6 +427,14 @@ geometry key
   mirrors of the sheet ([kirigami sheets](kirigami.md), §1; [theory notes](theory.md),
   §213).
 
+Kirchhoff-Love shell
+  A thin shell whose strains are those of its deformed surface: the Green-Lagrange
+  strain of the surface and its curvature measured with the normal of the deformed
+  surface, so that a rigid rotation of any size costs no energy. The shell of a
+  {term}`kirigami sheet` follows its parts through rotations of tens of degrees, where the
+  Föppl-von Kármán plate, which keeps the rotations to leading order only, overestimates
+  the deflection ([kirigami sheets](kirigami.md), §6; [theory notes](theory.md), §217).
+
 post-buckling coefficient
   The coefficient `c` of the amplitude `δ₀² = c h² (Δ/Δ_c − 1)` of the deflection of a
   sheet stretched past its buckling threshold `Δ_c`, from the expansion of its energy

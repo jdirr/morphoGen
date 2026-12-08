@@ -33,6 +33,18 @@ What changed from one version of morphoGen to the next, newest first.
 * The command `morphogen kirigami` gives the canonical string, the key and the checks of
   a design, lists the corpus, writes and reads cut files, meshes and simulates; the
   example `examples/kirigami.py` runs the single cut of the paper.
+* The geometrically exact Kirchhoff-Love shell of a cut sheet (`kirigami.Shell`,
+  `simulate(model="shell")`, `morphogen kirigami simulate --shell`) follows the pitch,
+  roll and lift of multi-cut actuators through rotations of tens of degrees, where the
+  plate overestimates the deflection: quadratic elements in three dimensions, the kinks
+  across their edges penalized as in the paper (C0 interior penalty), the clamped ends
+  held by Nitsche's terms, exact forces and stiffness. Probes record the tilt, the
+  in-plane rotation and the lift of parts of the sheet along the path. It is checked
+  against finite rotations, a rolled cylinder, Euler's elastica up to rotations of 65°
+  and the paper's shell.
+* The paths of the plate and of the shell minimize their energy: a Newton step must lower
+  it, which reaches the same equilibria in fewer iterations (half as many on the shell's
+  single cut).
 
 * [Lattice structures of struts](docs/lattices.md) (`morphogen.lattices`) are built cell by
   cell: hybrid cells of several families of struts with their own radii, shared struts

@@ -148,6 +148,18 @@ class _Space:
                 q[None, :, a, None] * grad_l[:, None, b] + q[None, :, b, None] * grad_l[:, None, a]
             )
         self.gu = gu
+        self.grad_l = grad_l  # (m, 3, 2): the gradients of the barycentric coordinates
+        # the second derivatives of the quadratic functions (xx, yy, xy), constant
+        hu = np.empty((m, 6, 3))
+        for i in range(3):
+            g = grad_l[:, i]
+            hu[:, i] = 4.0 * np.stack([g[:, 0] ** 2, g[:, 1] ** 2, g[:, 0] * g[:, 1]], -1)
+        for k in range(3):
+            ga, gb = grad_l[:, local[k, 0]], grad_l[:, local[k, 1]]
+            hu[:, 3 + k] = 4.0 * np.stack(
+                [2.0 * ga[:, 0] * gb[:, 0], 2.0 * ga[:, 1] * gb[:, 1],
+                 ga[:, 0] * gb[:, 1] + ga[:, 1] * gb[:, 0]], -1)  # fmt: skip
+        self.hu = hu
         self.weights = self.area[:, None] * _QW[None, :]  # (m, nq)
         self.points = np.einsum("qi,mij->mqj", q, p)
         # the Morley elements, from the monomials of scaled local coordinates
@@ -322,14 +334,16 @@ class Koiter:
 @dataclass
 class Path:
     """A loading path: the displacements, the forces on the pulled end (N), the largest
-    deflections (mm), the states (the vectors of the dofs) and the number of Newton
-    iterations of each step."""
+    deflections (mm), the states (the vectors of the dofs), the number of Newton
+    iterations of each step and, for the shell, the motions of its probes (``{name:
+    {"tilt", "rotation", "lift": arrays}}``)."""
 
     delta: np.ndarray
     force: np.ndarray
     deflection: np.ndarray
     states: list = field(default_factory=list)
     iterations: list = field(default_factory=list)
+    probes: dict = field(default_factory=dict)
 
 
 def _group(space: _Space, mesh, kind: int):
@@ -427,6 +441,67 @@ def _newton(residual, x, fixed, values, tol: float, max_iter: int):
     return None, max_iter
 
 
+def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int):
+    """Newton's method on the potential ``energy(x) - load . x`` with the dofs ``fixed``
+    at ``values``: ``assemble(x, tangent)`` returns the energy, the internal forces and
+    the tangent stiffness (None where the state is not admissible). A step must lower the
+    potential (Armijo's condition) or, where it is not a descent direction, the residual;
+    otherwise it is halved. The state and the number of iterations, or None if it did not
+    converge."""
+    x = x.copy()
+    x[fixed] = values
+    free = np.setdiff1d(np.arange(len(x)), fixed)
+    out = assemble(x, True)
+    if out is None:
+        return None, 0
+    energy, r, k = out
+    energy, r = energy - load @ x, r - load
+    scale = np.linalg.norm(r[fixed]) + 1e-300
+    for it in range(1, max_iter + 1):
+        rf = r[free]
+        norm = np.linalg.norm(rf)
+        if not np.isfinite(norm):
+            return None, it
+        try:
+            dx = _factor(k[free][:, free].tocsc()).solve(-rf)
+        except RuntimeError:
+            return None, it
+        if not np.all(np.isfinite(dx)):
+            return None, it
+        slope = float(rf @ dx)
+        step, accepted = 1.0, None
+        for _ in range(12):
+            trial = x.copy()
+            trial[free] += step * dx
+            res = assemble(trial, False)
+            if res is not None:
+                et, rt = res[0] - load @ trial, res[1] - load
+                if slope < 0.0:
+                    ok = et <= energy + 1e-4 * step * slope + 1e-11 * abs(energy)
+                else:
+                    ok = np.linalg.norm(rt[free]) < norm
+                if ok:
+                    accepted = trial
+                    break
+            step *= 0.5
+        if accepted is None:
+            return None, it
+        x = accepted
+        out = assemble(x, True)
+        if out is None:
+            return None, it
+        energy, r, k = out
+        energy, r = energy - load @ x, r - load
+        scale = max(scale, np.linalg.norm(r[fixed]))
+        if np.linalg.norm(r[free]) <= tol * scale and step * np.abs(dx).max() <= 1e-6 * max(
+            1e-3, np.abs(x).max()
+        ):
+            return x, it
+    if np.linalg.norm(r[free]) <= 10.0 * tol * scale:
+        return x, max_iter
+    return None, max_iter
+
+
 # -- the plate ------------------------------------------------------------------------------------
 
 
@@ -456,6 +531,7 @@ class Plate:
         kb = sp.area[:, None, None] * np.matmul(sp.hw.transpose(0, 2, 1), np.matmul(self.dm, sp.hw))
         self._kb_blocks = kb
         self.kb = self._ww(kb)
+        self._wgrad = sp.gw  # the gradients of the deflection's functions (m, nq, 6, 2)
         self._bu = self._membrane_b()
         self._fixed, self._pattern = _conditions(sp, mesh, mode, -1.0 if compress else 1.0)
         self._free = np.setdiff1d(np.arange(sp.n_dofs), self._fixed)
@@ -521,7 +597,7 @@ class Plate:
         sp = self.space
         nmat = np.stack([np.stack([forces[..., 0], forces[..., 2]], -1),
                          np.stack([forces[..., 2], forces[..., 1]], -1)], -2)  # fmt: skip
-        return self._ww(_gram(sp.gw.transpose(0, 1, 3, 2), nmat, sp.weights))
+        return self._ww(_gram(self._wgrad.transpose(0, 1, 3, 2), nmat, sp.weights))
 
     def _w_fixed(self) -> np.ndarray:
         nu = 2 * self.space.size
@@ -569,7 +645,7 @@ class Plate:
         b = self.buckling(1)
         phi = b.modes[:, 0]
         sp = self.space
-        g = np.einsum("mqai,ma->mqi", sp.gw, phi[sp.dof_w - 2 * sp.size])
+        g = np.einsum("mqai,ma->mqi", self._wgrad, phi[sp.dof_w - 2 * sp.size])
         ew = np.stack([0.5 * g[..., 0] ** 2, 0.5 * g[..., 1] ** 2, g[..., 0] * g[..., 1]], -1)
         f = _vector(
             sp.dof_u,
@@ -634,14 +710,12 @@ class Plate:
         return r, self._full(ke)
 
     def _newton(self, x, w0, delta, tol, max_iter):
-        return _newton(
-            lambda y, t: self.residual(y, w0, t),
-            x,
-            self._fixed,
-            delta * self._pattern,
-            tol,
-            max_iter,
-        )
+        def assemble(y, tangent):
+            r, k = self.residual(y, w0, tangent)
+            return self.energy(y, w0), r, k
+
+        load = np.zeros(self.space.n_dofs)
+        return _minimize(assemble, load, x, self._fixed, delta * self._pattern, tol, max_iter)
 
     def deflection(self, x: np.ndarray) -> float:
         """The largest deflection of a state, at the vertices (mm)."""
@@ -903,9 +977,10 @@ class Membrane:
 
 @dataclass
 class Run:
-    """A simulation of a design: the mesh, the model (:class:`Plate` or :class:`Membrane`),
-    its linear analyses (``linear``: stiffness, threshold, force, second, c; empty for the
-    membrane) and its path (``None`` for a linear run)."""
+    """A simulation of a design: the mesh, the model (:class:`Plate`,
+    :class:`~morphogen.kirigami.shell.Shell` or :class:`Membrane`), its linear analyses
+    (``linear``: stiffness, threshold, force, second, c; empty for the membrane) and its
+    path (``None`` for a linear run)."""
 
     mesh: object
     model: object
@@ -913,35 +988,64 @@ class Run:
     path: Path | None = None
 
     def table(self) -> list[dict]:
-        """The path as rows: displacement, force, largest deflection."""
+        """The path as rows: displacement, force, largest deflection, and the tilt, the
+        in-plane rotation (degrees) and the lift (mm) of each probe of the shell
+        (``<name>_tilt``, ``<name>_rotation``, ``<name>_lift``)."""
         if self.path is None:
             return []
-        return [
+        rows = [
             {"delta": float(d), "force": float(f), "deflection": float(w)}
             for d, f, w in zip(self.path.delta, self.path.force, self.path.deflection, strict=True)
         ]
+        for name, found in self.path.probes.items():
+            for key, values in found.items():
+                for row, value in zip(rows, values, strict=True):
+                    row[f"{name}_{key}"] = float(value)
+        return rows
+
+
+#: The models of the bending sheet: the Foppl-von Karman plate, the Kirchhoff-Love shell
+MODELS = ("plate", "shell")
 
 
 def simulate(design, length: float | None = None, width: float | None = None, *,
              material: Material = PET, mode: str = "clamped", delta: float | None = None,
              steps: int = 20, in_plane: bool = False, sign: int = 1, h_cut: float | None = None,
-             h_far: float | None = None, mesh=None, keep: bool = False) -> Run:  # fmt: skip
+             h_far: float | None = None, mesh=None, keep: bool = False, model: str = "plate",
+             penalty: float = 10.0, probes: dict | None = None) -> Run:  # fmt: skip
     """Simulates a design (a string, a :class:`~morphogen.kirigami.notation.Design` or
     :class:`~morphogen.kirigami.notation.Pattern`) on a sheet of ``length`` x ``width``
     (mm) of a :class:`Material` under a loading ``mode``: its linear analyses, then, given
-    ``delta`` (mm), its path in ``steps`` steps (the post-buckling of the plate, the
-    deflection upwards for ``sign`` +1; ``in_plane``: the geometrically exact membrane held
-    flat). ``h_cut``, ``h_far``: the sizes of the mesh
-    (:func:`~morphogen.kirigami.mesh.mesh_sheet`), or a ``mesh`` already made."""
+    ``delta`` (mm), its path in ``steps`` steps, the deflection upwards for ``sign`` +1.
+    ``model``: ``plate``, the Foppl-von Karman plate (moderate rotations), or ``shell``,
+    the geometrically exact Kirchhoff-Love shell (:class:`~morphogen.kirigami.shell.
+    Shell`, of interior ``penalty`` alpha; ``probes``: named segments of the flat sheet,
+    ``{name: ((x1, y1), (x2, y2))}`` in mm, whose tilt, rotation and lift are recorded);
+    ``in_plane``: the geometrically exact membrane held flat instead. ``h_cut``,
+    ``h_far``: the sizes of the mesh (:func:`~morphogen.kirigami.mesh.mesh_sheet`), or a
+    ``mesh`` already made."""
     from morphogen.kirigami.mesh import mesh_sheet
 
+    if model not in MODELS:
+        raise ValueError(f"model: one of {', '.join(MODELS)}")
+    if probes and (model != "shell" or in_plane):
+        raise ValueError("probes are recorded by the shell (model='shell')")
     if mesh is None:
         mesh = mesh_sheet(design, length, width, h_cut=h_cut, h_far=h_far)
     if in_plane:
-        model = Membrane(mesh, material, mode)
-        path = model.run(delta, steps, keep=keep) if delta is not None else None
-        return Run(mesh, model, {}, path)
-    model = Plate(mesh, material, mode)
-    linear = model.summary()
-    path = model.run(delta, steps, sign=sign, keep=keep) if delta is not None else None
-    return Run(mesh, model, linear, path)
+        engine = Membrane(mesh, material, mode)
+        path = engine.run(delta, steps, keep=keep) if delta is not None else None
+        return Run(mesh, engine, {}, path)
+    if model == "shell":
+        from morphogen.kirigami.shell import Shell
+
+        engine = Shell(mesh, material, mode, penalty=penalty)
+        linear = engine.summary()
+        path = None
+        if delta is not None:
+            path = engine.run(delta, steps, sign=sign, keep=keep, probes=probes)
+        return Run(mesh, engine, linear, path)
+    engine = Plate(mesh, material, mode)
+    linear = engine.summary()
+    path = engine.run(delta, steps, sign=sign, keep=keep) if delta is not None else None
+    return Run(mesh, engine, linear, path)

@@ -35,7 +35,7 @@ material. It is a Python package, with a command line and a graphical interface.
 | **Size the RVE** | The statistical method of Kanit et al. (2003): the volume and number of realizations for a given precision |
 | **Design** | Topology optimization of periodic cells, inverse design of active structures, assemblies of building blocks |
 | **Print** | The limits of ten additive manufacturing processes, the printability of parts and their fixes, toolpaths and 3MF packages |
-| **Apply** | Parts from CAD files computed with homogenized architectures; lattice structures of struts as frames of beams with stiffened joints, solved cell by cell, their radii optimized; laser-architectured sheets; kirigami sheets written in one line, checked, meshed and buckled; explicit dynamics with OpenRadioss |
+| **Apply** | Parts from CAD files computed with homogenized architectures; lattice structures of struts as frames of beams with stiffened joints, solved cell by cell, their radii optimized; laser-architectured sheets; kirigami sheets written in one line, checked, meshed and buckled as plates and shells; explicit dynamics with OpenRadioss |
 
 Meshes, images, material laws and input files go to Abaqus, CalculiX, Code_Aster, FEniCSx,
 OpenFOAM, AMITEX_FFTP, DAMASK, MFront, Z-set, Gmsh, Neper and ParaView. Particles go to

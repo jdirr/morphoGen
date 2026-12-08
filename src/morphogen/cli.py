@@ -2828,27 +2828,42 @@ def cmd_kirigami(args) -> int:
     from morphogen.kirigami.plate import Material, simulate
 
     material = Material(args.young, args.poisson, args.thickness, args.law)
+    if args.shell and args.in_plane:
+        raise ValueError("kirigami simulate: --shell or --in-plane, not both")
+    probes = {}
+    for k, text in enumerate(args.probe or [], start=1):
+        values = [float(v) for v in text.split(",")]
+        if len(values) != 4:
+            raise ValueError(f"kirigami simulate: a probe is X1,Y1,X2,Y2 (mm), not {text!r}")
+        probes[f"probe{k}"] = ((values[0], values[1]), (values[2], values[3]))
+    kind = "membrane" if args.in_plane else "shell" if args.shell else "plate"
     run = simulate(string, length, width, material=material, mode=args.mode, delta=args.delta,
                    steps=args.steps, in_plane=args.in_plane, sign=args.sign,
-                   h_cut=args.h_cut, h_far=args.h_far)  # fmt: skip
+                   h_cut=args.h_cut, h_far=args.h_far, model="shell" if args.shell else "plate",
+                   penalty=args.penalty, probes=probes)  # fmt: skip
     out = {"string": notation.canonical(string), "sheet": [length, width],
            "material": {"young": material.young, "poisson": material.poisson,
                         "thickness": material.thickness, "law": material.law},
-           "mode": args.mode, "mesh": {"nodes": run.mesh.n_nodes,
-                                       "triangles": run.mesh.n_triangles},
+           "mode": args.mode, "model": kind, "mesh": {"nodes": run.mesh.n_nodes,
+                                                      "triangles": run.mesh.n_triangles},
            "linear": dict(run.linear), "path": run.table()}  # fmt: skip
     k0 = material.stretching * width / length
     if run.linear:
         out["linear"]["stiffness_ratio"] = run.linear["stiffness"] / k0
+    extra = [f"{name}_{key}" for name in probes for key in ("tilt", "rotation", "lift")]
     if args.table and run.path is not None:
+        units = {"tilt": "deg", "rotation": "deg", "lift": "mm"}
+        header = ["delta_mm", "force_N", "deflection_mm"]
+        header += [f"{c}_{units[c.rsplit('_', 1)[1]]}" for c in extra]
         with open(args.table, "w", encoding="utf-8", newline="") as file:
-            file.write("delta_mm,force_N,deflection_mm\n")
+            file.write(",".join(header) + "\n")
             for row in out["path"]:
-                file.write(f"{row['delta']:.9g},{row['force']:.9g},{row['deflection']:.9g}\n")
+                values = [row["delta"], row["force"], row["deflection"], *(row[c] for c in extra)]
+                file.write(",".join(f"{v:.9g}" for v in values) + "\n")
     if args.json:
         print(json.dumps(to_jsonable(out), indent=2))
         return 0
-    print(f"{out['string'][:60]} on {length:g} x {width:g} mm, {args.mode}: "
+    print(f"{out['string'][:60]} on {length:g} x {width:g} mm, {args.mode}, {kind}: "
           f"{run.mesh.n_triangles} triangles")  # fmt: skip
     lin = run.linear
     if lin:
@@ -2857,9 +2872,11 @@ def cmd_kirigami(args) -> int:
               f"{lin['force']:.6g} N; second threshold x{lin.get('second', float('nan')):.4g}; "
               f"c = {lin['c']:.4g}")  # fmt: skip
     if run.path is not None:
-        print(f"{'delta (mm)':>12s} {'force (N)':>12s} {'deflection (mm)':>16s}")
+        print(f"{'delta (mm)':>12s} {'force (N)':>12s} {'deflection (mm)':>16s}"
+              + "".join(f" {c:>16s}" for c in extra))  # fmt: skip
         for row in out["path"]:
-            print(f"{row['delta']:12.6g} {row['force']:12.6g} {row['deflection']:16.6g}")
+            print(f"{row['delta']:12.6g} {row['force']:12.6g} {row['deflection']:16.6g}"
+                  + "".join(f" {row[c]:16.6g}" for c in extra))  # fmt: skip
     if args.table and run.path is not None:
         print(f"the path written to {args.table}")
     return 0
@@ -5353,8 +5370,8 @@ def build_parser() -> argparse.ArgumentParser:
         ("key", "the geometry key of the pattern on its sheet"),
         ("mesh", "the triangular mesh of the cut sheet (.msh, .inp, .bdf, .vtk, .vtu, .xdmf)"),
         ("export", "the cut file of the pattern (.svg, .dxf) or the solid sheet (.stl)"),
-        ("simulate", "the sheet stretched: its stiffness, buckling and post-buckling (plate), "
-                     "or its in-plane path (membrane)"),
+        ("simulate", "the sheet stretched: its stiffness, buckling and post-buckling (plate, "
+                     "or shell for large rotations), or its in-plane path (membrane)"),
     ):  # fmt: skip
         action = actions.add_parser(name, help=text)
         action.add_argument("design", nargs="?", help="a string of the notation (quoted)")
@@ -5398,7 +5415,7 @@ def build_parser() -> argparse.ArgumentParser:
             action.add_argument("--thickness", type=float, default=0.127,
                                 help="thickness (mm, default 0.127)")  # fmt: skip
             action.add_argument("--law", choices=("svk", "neo-hookean"), default="svk",
-                                help="law of the membrane (--in-plane)")  # fmt: skip
+                                help="law of the membrane (--in-plane, --shell)")  # fmt: skip
             action.add_argument("--mode", choices=("clamped", "roller", "biaxial"),
                                 default="clamped", help="loading (default clamped)")  # fmt: skip
             action.add_argument(
@@ -5407,6 +5424,22 @@ def build_parser() -> argparse.ArgumentParser:
             action.add_argument("--steps", type=int, default=20, help="steps of the path")
             action.add_argument("--in-plane", action="store_true",
                                 help="the geometrically exact membrane, held flat")  # fmt: skip
+            action.add_argument(
+                "--shell",
+                action="store_true",
+                help="the geometrically exact Kirchhoff-Love shell, for rotations of tens of "
+                "degrees (default: the plate)",
+            )
+            action.add_argument(
+                "--penalty",
+                type=float,
+                default=10.0,
+                help="the interior penalty alpha of the shell (default 10)",
+            )
+            action.add_argument("--probe", action="append", metavar="X1,Y1,X2,Y2",
+                                help="a segment of the flat sheet (mm from its corner) whose "
+                                     "tilt, in-plane rotation and lift are recorded (shell; "
+                                     "repeatable)")  # fmt: skip
             action.add_argument("--sign", type=int, choices=(1, -1), default=1,
                                 help="the side the sheet buckles to")  # fmt: skip
             action.add_argument("--table", help="the path as a table (.csv)")

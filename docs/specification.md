@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.11 |
+| Version | 2.12 |
 | Date | 2026-12-08 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -368,6 +368,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-K3 | Triangular meshes of cut sheets graded to their cuts, tips and hinges, the nodes of the cuts duplicated; gmsh, Abaqus, Nastran, VTK and XDMF files with their groups | M | Done |
 | FR-K4 | The mechanics of a cut sheet: the Föppl-von Kármán plate (stiffness, linear buckling, Koiter's post-buckling coefficient, the path by Newton's method) and the geometrically exact membrane held flat (St Venant-Kirchhoff, neo-Hookean), clamped, between rollers or stretched along both axes | M | Done |
 | FR-K5 | Cut files for laser cutters (SVG, DXF) written and read back as strings, solids to print (STL), a corpus of published designs, `morphogen kirigami` | S | Done |
+| FR-K6 | The geometrically exact Kirchhoff-Love shell of a cut sheet, for rotations of tens of degrees: quadratic elements, the kinks across their edges penalized (C0 interior penalty), the clamped ends held by Nitsche's terms, exact forces and stiffness, the path past the threshold, probes of the tilt, rotation and lift of parts of the sheet | M | Done |
 
 ## 5. Non-functional requirements
 
@@ -417,7 +418,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
-* Cut sheets are checked against the single cut of Hanakata (2026): its stiffness, buckling threshold, post-buckling coefficient and path within 2 %.
+* Cut sheets are checked against the single cut of Hanakata (2026): its stiffness, buckling threshold, post-buckling coefficient and path within 2 %; the shell against Euler's elastica to large rotations and against the paper's shell.
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
 
@@ -505,6 +506,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.9 | 2026-12-07 | Benchmarks open to other codes (FR-E30), case studies of published work and tutorials of applications (§8) |
 | 2.10 | 2026-12-07 | Lattice structures of struts: built cell by cell, frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized; rough struts (FR-T1 to FR-T8) |
 | 2.11 | 2026-12-08 | Kirigami sheets written in one line: the notation and the identity of designs, their checks, meshes, plates and membranes, cut files (FR-G71, FR-K1 to FR-K5) |
+| 2.12 | 2026-12-08 | The geometrically exact Kirchhoff-Love shell of cut sheets (FR-K6) |
 
 ## 14. References
 

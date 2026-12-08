@@ -221,7 +221,7 @@ src/morphogen/
   gui/                the interface: local server, JSON actions, page, 3D viewer, window
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
   laser/              sheets architectured by localized laser treatment (laser.md)
-  kirigami/           cut sheets written in one line: notation, checks, meshes, plates (kirigami.md)
+  kirigami/           cut sheets written in one line: notation, checks, meshes, plates, shells (kirigami.md)
   dynamics/           explicit dynamics with OpenRadioss: inputs, runs, results
 ```
 

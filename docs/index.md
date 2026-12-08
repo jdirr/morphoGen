@@ -153,8 +153,9 @@ rough struts, and the beams against their solid cells.
 **[Kirigami written in one line](kirigami.md)**
 
 A cut sheet from one line of the notation of kirigami: checked, keyed, meshed with its cuts
-free to open, pulled as a plate until it buckles out of its plane, or as a membrane whose
-rotating units open; cut files for the laser and back.
+free to open, pulled as a plate until it buckles out of its plane, as a shell whose parts
+turn by tens of degrees, or as a membrane whose rotating units open; cut files for the
+laser and back.
 ::::
 
 ::::{container} card

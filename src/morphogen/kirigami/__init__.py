@@ -25,6 +25,11 @@ The chain of a study:
   its plane, the expansion of Koiter and its post-buckling path) or the geometrically
   exact membrane of the sheet held flat (St Venant-Kirchhoff or neo-Hookean, for the
   in-plane mechanisms of rotating units): :func:`simulate`;
+* :mod:`morphogen.kirigami.shell`: the geometrically exact Kirchhoff-Love shell of the
+  sheet (:class:`Shell`), for the rotations of tens of degrees of multi-cut actuators: its
+  quadratic elements, the kinks across their edges penalized (the C0 interior penalty
+  method), its path past the threshold, and probes of the tilt and the rotation of parts
+  of the sheet;
 * :mod:`morphogen.kirigami.files`: the meshes for other codes (gmsh, Abaqus, Nastran,
   VTK, XDMF), the cut files of a laser cutter (SVG, DXF), written and read back as a
   string, and the sheet as a solid to print (STL);
@@ -66,6 +71,7 @@ _LAZY = {
     "PET": "plate",
     "Plate": "plate",
     "Membrane": "plate",
+    "Shell": "shell",
     "simulate": "plate",
     "read_cut_file": "files",
     "write_svg": "files",
@@ -104,6 +110,7 @@ __all__ = [
     "Pattern",
     "Plate",
     "SheetMesh",
+    "Shell",
     "Solid",
     "canonical",
     "check",
