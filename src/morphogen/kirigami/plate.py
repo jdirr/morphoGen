@@ -441,13 +441,15 @@ def _newton(residual, x, fixed, values, tol: float, max_iter: int):
     return None, max_iter
 
 
-def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int):
+def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int,
+              damped: bool = False):  # fmt: skip
     """Newton's method on the potential ``energy(x) - load . x`` with the dofs ``fixed``
     at ``values``: ``assemble(x, tangent)`` returns the energy, the internal forces and
     the tangent stiffness (None where the state is not admissible). A step must lower the
     potential (Armijo's condition) or, where it is not a descent direction, the residual;
-    otherwise it is halved. Where no halving helps (near a fold of the path, or past it,
-    where the sheet snaps), the step is damped in the manner of Levenberg and Marquardt,
+    otherwise it is halved. With ``damped``, where no halving helps (near a fold of the
+    path, or past it, where the sheet snaps), the step is damped in the manner of Levenberg
+    and Marquardt,
     ``(K + lambda D) dx = -r`` with ``D`` the diagonal of ``K``, ``lambda`` raised until
     the potential falls and lowered again after: a descent that slides to the next
     minimum. The state and the number of iterations, or None if it did not converge."""
@@ -496,6 +498,8 @@ def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int):
                             break
                     step *= 0.5
             if accepted is None:
+                if not damped:
+                    return None, it
                 damping = 1e-6 if damping == 0.0 else 10.0 * damping
                 if damping > 1e3:
                     return None, it
@@ -731,13 +735,14 @@ class Plate:
         ke[:, 12:, 12:] += _gram(gw.transpose(0, 1, 3, 2), nmat, sp.weights) + self._kb_blocks
         return r, self._full(ke)
 
-    def _newton(self, x, w0, delta, tol, max_iter):
+    def _newton(self, x, w0, delta, tol, max_iter, damped=False):
         def assemble(y, tangent):
             r, k = self.residual(y, w0, tangent)
             return self.energy(y, w0), r, k
 
         load = np.zeros(self.space.n_dofs)
-        return _minimize(assemble, load, x, self._fixed, delta * self._pattern, tol, max_iter)
+        values = delta * self._pattern
+        return _minimize(assemble, load, x, self._fixed, values, tol, max_iter, damped)
 
     def deflection(self, x: np.ndarray) -> float:
         """The largest deflection of a state, at the vertices (mm)."""
@@ -794,10 +799,11 @@ class Plate:
                 guess = np.zeros(sp.n_dofs)
                 guess[: 2 * sp.size] = target * uhat + a * a * kt.u2.T.ravel()
                 guess[2 * sp.size :] = w0 + a * phi
-            budget = max_iter if halvings < 3 else 4 * max_iter  # room for a snap
-            new, it = self._newton(guess, w0, target, tol, budget)
+            fold = halvings >= 3  # a fold of the path: damped steps, room for a snap
+            budget = 4 * max_iter if fold else max_iter
+            new, it = self._newton(guess, w0, target, tol, budget, fold)
             if new is None and not np.allclose(guess, x):
-                new, it = self._newton(x, w0, target, tol, budget)
+                new, it = self._newton(x, w0, target, tol, budget, fold)
             if new is None:
                 halvings += 1
                 if halvings > 12:
