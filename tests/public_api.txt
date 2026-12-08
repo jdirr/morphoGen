@@ -2049,7 +2049,7 @@ morphogen.homogenization.amg.NodeBlocks(matrix, dofs)
 morphogen.homogenization.amg.NodeBlocks.multiply(self, x, threads=True)
 morphogen.homogenization.amg.NodeBlocks.of(cls, matrix, dofs)
 morphogen.homogenization.amg.NodeBlocks.product(self, x)
-morphogen.homogenization.amg.NodeBlocks.refresh(self, matrix)
+morphogen.homogenization.amg.NodeBlocks.refresh(self, matrix, threads=None)
 morphogen.homogenization.amg.PATIENCE
 morphogen.homogenization.amg.PROBED
 morphogen.homogenization.amg.Pace()
@@ -2062,7 +2062,7 @@ morphogen.homogenization.amg.SmoothedAggregation.operator_complexity(self)
 morphogen.homogenization.amg.SmoothedAggregation.refresh(self, blocks)
 morphogen.homogenization.amg.Smoother(matrix, dofs=None, blocks=None)
 morphogen.homogenization.amg.Smoother.least(self, threads=True)
-morphogen.homogenization.amg.Smoother.refresh(self, blocks)
+morphogen.homogenization.amg.Smoother.refresh(self, blocks, threads=None)
 morphogen.homogenization.amg.Smoother.relax(self, x, b, forward, threads=True)
 morphogen.homogenization.amg.Smoother.residual(self, x, threads=True)
 morphogen.homogenization.amg.Smoother.sorted(self, v)
@@ -4503,22 +4503,28 @@ morphogen.laser.structures.load_test(membrane, fixed, moved, direction, *, lengt
 morphogen.laser.structures.pin_springs(domain, stiffness)
 morphogen.lattices: BeamModel
 morphogen.lattices: BeamResult
+morphogen.lattices: BucklingResult
 morphogen.lattices: Decomposition
 morphogen.lattices: DecompositionResult
 morphogen.lattices: Expression
 morphogen.lattices: Gradient
 morphogen.lattices: Homogenized
 morphogen.lattices: Joints
+morphogen.lattices: LatticeBeam
 morphogen.lattices: LatticeStructure
+morphogen.lattices: Level
 morphogen.lattices: Load
+morphogen.lattices: ModeReport
 morphogen.lattices: NodeSelection
 morphogen.lattices: OptimizationResult
 morphogen.lattices: RadiusOptimization
 morphogen.lattices: Roughness
 morphogen.lattices: SchurSurrogate
+morphogen.lattices: StrutFrame
 morphogen.lattices: UnitCell
 morphogen.lattices: analyze
 morphogen.lattices: beam_versus_solid
+morphogen.lattices: column_conditions
 morphogen.lattices: coordinates
 morphogen.lattices: cylindrical
 morphogen.lattices: decompose
@@ -4526,10 +4532,13 @@ morphogen.lattices: displacement
 morphogen.lattices: effective_stiffness
 morphogen.lattices: fixed
 morphogen.lattices: force
+morphogen.lattices: fractal_column
 morphogen.lattices: gravity
 morphogen.lattices: joint_lengths
 morphogen.lattices: lattice_structure
+morphogen.lattices: linear_buckling
 morphogen.lattices: moment
+morphogen.lattices: nested_lattice
 morphogen.lattices: optimize_radii
 morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
@@ -4537,8 +4546,10 @@ morphogen.lattices: pinned
 morphogen.lattices: rough_image
 morphogen.lattices: rough_stiffness
 morphogen.lattices: solid_stiffness
+morphogen.lattices: strut_frame
 morphogen.lattices: surface
 morphogen.lattices: train_surrogate
+morphogen.lattices: with_plates
 morphogen.lattices.analysis.BeamModel(nodes, struts, radii, *, vectors=None, young=1.0, poisson=0.3, density=1.0, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, structure=None, groups=None)
 morphogen.lattices.analysis.BeamModel.elements(self, radii=None)
 morphogen.lattices.analysis.BeamModel.from_structure(cls, structure, material=None, *, units=None, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9)
@@ -4594,6 +4605,70 @@ morphogen.lattices.analysis.relative_motion(lengths)
 morphogen.lattices.analysis.section_compliances(radii, young, poisson, kappa=None)
 morphogen.lattices.analysis.shear_coefficients(shear, poisson)
 morphogen.lattices.analysis.strut_materials(indices, materials=(), material=None, units=None)
+morphogen.lattices.buckling.BOUNDARY
+morphogen.lattices.buckling.BeamMesh(nodes, elements, strut, radius, bore, young, poisson, density, chain_nodes, chain_start, joints=None)
+morphogen.lattices.buckling.BeamMesh.chain(self, strut)
+morphogen.lattices.buckling.BeamMesh.n_nodes
+morphogen.lattices.buckling.BeamMesh.vectors(self)
+morphogen.lattices.buckling.BucklingModel(frame, elements=4, *, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9)
+morphogen.lattices.buckling.BucklingModel.assemble(self, blocks)
+morphogen.lattices.buckling.BucklingModel.axial_forces(self, u)
+morphogen.lattices.buckling.BucklingModel.expand(self, q, free)
+morphogen.lattices.buckling.BucklingModel.geometric(self, forces)
+morphogen.lattices.buckling.BucklingModel.loads(self, conditions)
+morphogen.lattices.buckling.BucklingModel.n_reduced
+morphogen.lattices.buckling.BucklingModel.static(self, conditions)
+morphogen.lattices.buckling.BucklingResult(model, factors, modes, u0, forces, levels, conditions=<factory>, info=<factory>)
+morphogen.lattices.buckling.BucklingResult.cluster(self, k)
+morphogen.lattices.buckling.BucklingResult.critical
+morphogen.lattices.buckling.BucklingResult.energies(self, k)
+morphogen.lattices.buckling.BucklingResult.frame
+morphogen.lattices.buckling.BucklingResult.mesh
+morphogen.lattices.buckling.BucklingResult.plot(self, k=0, ax=None, *, scale=None, color='level', cmap='viridis', linewidth=1.2)
+morphogen.lattices.buckling.BucklingResult.report(self, k=0)
+morphogen.lattices.buckling.BucklingResult.reports(self)
+morphogen.lattices.buckling.BucklingResult.scores(self, k, level=None)
+morphogen.lattices.buckling.BucklingResult.strut_forces(self)
+morphogen.lattices.buckling.BucklingResult.summary(self)
+morphogen.lattices.buckling.BucklingResult.table(self)
+morphogen.lattices.buckling.BucklingResult.write_vtu(self, path, k=0, *, scale=0.0)
+morphogen.lattices.buckling.CLUSTER
+morphogen.lattices.buckling.CONCENTRATION
+morphogen.lattices.buckling.DENSE_LIMIT
+morphogen.lattices.buckling.INTERACTION
+morphogen.lattices.buckling.LOCAL_SHARE
+morphogen.lattices.buckling.Level(name, member, ends)
+morphogen.lattices.buckling.Level.n_members
+morphogen.lattices.buckling.Level.whole(cls, n_struts, start, end, name='structure')
+morphogen.lattices.buckling.ModeReport(index, factor, level, name, scores, shares, where, coupled=-1, coupled_name='', multiplicity=1, open_cluster=False, end_share=0.0, end_fraction=0.0, face_share=0.0, face_fraction=0.0, edge_share=0.0, edge_fraction=0.0, in_core=False, bottom_share=0.5, participation=1.0, span=(0.0, 1.0), members=<factory>)
+morphogen.lattices.buckling.ModeReport.describe(self)
+morphogen.lattices.buckling.ModeReport.is_global
+morphogen.lattices.buckling.ModeReport.to_dict(self)
+morphogen.lattices.buckling.PLACES
+morphogen.lattices.buckling.RIGID_FACTOR
+morphogen.lattices.buckling.SHIFT
+morphogen.lattices.buckling.SPAN
+morphogen.lattices.buckling.SPREAD
+morphogen.lattices.buckling.StrutFrame(nodes, struts, radii, young, poisson, density, bores=None, links=<factory>, levels=<factory>, cell=None, base=None, metadata=<factory>)
+morphogen.lattices.buckling.StrutFrame.boundary_width(self)
+morphogen.lattices.buckling.StrutFrame.lengths(self)
+morphogen.lattices.buckling.StrutFrame.masters(self)
+morphogen.lattices.buckling.StrutFrame.n_nodes
+morphogen.lattices.buckling.StrutFrame.n_struts
+morphogen.lattices.buckling.StrutFrame.summary(self)
+morphogen.lattices.buckling.as_frame(structure, material=None, *, units=None, axis=None)
+morphogen.lattices.buckling.beam_matrices(vectors, axial, bending, torsion, shear=None, force=None, polar=None)
+morphogen.lattices.buckling.column_conditions(frame, *, ends='clamped', load=1.0, axis=None)
+morphogen.lattices.buckling.cowper_tube(poisson, ratio)
+morphogen.lattices.buckling.end_faces(nodes, used, axis, tol=None)
+morphogen.lattices.buckling.factorize(matrix)
+morphogen.lattices.buckling.linear_buckling(structure, conditions, material=None, *, units=None, modes=6, elements=4, shear='cowper', joints='penalized', rule='angle', factor=1.5, fraction=0.9, axis=None, tol=1e-10)
+morphogen.lattices.buckling.longest_axis(nodes)
+morphogen.lattices.buckling.member_scores(mesh, u, level, ends=None, incidence=None)
+morphogen.lattices.buckling.mesh_frame(frame, elements=4, *, joints='penalized', rule='angle', factor=1.5, fraction=0.9)
+morphogen.lattices.buckling.section_stiffness(radius, bore, young, poisson, shear='cowper')
+morphogen.lattices.buckling.strut_frame(structure, material=None, *, units=None, axis=None)
+morphogen.lattices.buckling.with_plates(frame, axis=None)
 morphogen.lattices.conditions.COMPONENTS
 morphogen.lattices.conditions.KINDS
 morphogen.lattices.conditions.Load(kind, where=None, value=None, components=(0, 1, 2, 3, 4, 5), per_node=False, name='')
@@ -4645,6 +4720,11 @@ morphogen.lattices.grading.PROPERTIES
 morphogen.lattices.grading.VARIABLES
 morphogen.lattices.grading.axis_index(name)
 morphogen.lattices.grading.gradients_of(specs)
+morphogen.lattices.hierarchy.LatticeBeam(family='octet', cells=6, across=1, radius=0.08, gap=0.5, name=None)
+morphogen.lattices.hierarchy.LatticeBeam.cell_size(self, length)
+morphogen.lattices.hierarchy.fractal_column(generation, cells=4, radius=0.01, *, length=1.0, wall=None, material=None, units=None)
+morphogen.lattices.hierarchy.lattice_beam(beam, length)
+morphogen.lattices.hierarchy.nested_lattice(structure, beams, material=None, *, units=None, axis=None)
 morphogen.lattices.joints.ALIGNED
 morphogen.lattices.joints.END_FRACTION
 morphogen.lattices.joints.JOINTS

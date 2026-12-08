@@ -10,7 +10,7 @@ its Schur complement given by a reduced model; the radii are optimized with exac
 gradients. The struts can be made rough, as printed, and every cell can be checked
 against its solid.
 
-The formulas are in the [theory notes](theory.md) (§209 to §212), the classes and
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218), the classes and
 functions in the [API reference](api.md). The periodic frames of one cell, without joints,
 are those of the [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams),
 and the voxel models of strut lattices those of the model `strut_lattice`
@@ -297,12 +297,84 @@ solved whole or cell by cell, its radii optimized, the stiffness of its periodic
 *Rough struts* (the stiffness of a rough cell, seed by seed, against the smooth one) and
 *Beams against solid* (the table above for any family). See [the interface](interface.md).
 
-## 9. What is checked
+## 9. Buckling, level by level
+
+`linear_buckling` computes the critical loads of a finite structure under its conditions,
+and their modes: its struts are cut into Timoshenko beams (four by default), their ends
+stiffened at the joints, and the consistent geometric stiffness of the beams under the
+axial forces of the loads gives the critical factors of these loads. Each mode is then given to
+the level of the structure that buckles: the structure as a whole (global buckling), a
+level of its hierarchy, or its struts (local buckling), and placed: near its ends, at the
+rims of its end faces, at its lateral faces, in its core, inside it or throughout.
+
+```python
+from morphogen.lattices import (
+    column_conditions,
+    lattice_structure,
+    linear_buckling,
+    strut_frame,
+    with_plates,
+)
+
+cells = lattice_structure((4, 4, 4), 5.0, ("octet",), 0.2)
+column = with_plates(strut_frame(cells, "Ti-6Al-4V", units="MPa mm", axis="z"))
+result = linear_buckling(column, column_conditions(column, ends="clamped"), modes=6)
+print(result.table())  # the factors, the shares of the levels, the places
+print(result.report(0).describe())
+result.write_vtu("modes.vtu", 0, scale=1.0)
+```
+
+`with_plates` welds a rigid plate to each end face (the nodes of the face move with a
+master at its centre); `column_conditions` holds and loads the plates (`clamped`,
+`pinned` or `free`, a load of 1: the factors are the critical loads, in newtons here).
+Any conditions of section 1 do too.
+
+**The level.** Each member of a level has two ends; in a mode, the straight member that
+follows its ends leaves a deviation at each of its nodes, and its score is the slope of
+its bow, the largest deviation over its length. The structure as a whole is measured at
+the nodes of its lattice, a strut along its beams: a pure local mode leaves the nodes in
+place, a pure global one bends the struts with the column. The level whose members bow
+the most governs the mode; the shares of the levels (`report.shares`) say how much of
+the other levels it holds, and a second level holding a quarter of it is *coupled* with
+the first, as near the transition from local to global buckling. Modes within 0.5 % of
+each other are a cluster (the modes of identical struts): any of their combinations is a
+mode, and they are placed together.
+
+**The place.** A boundary layer one cell thick lines the ends and the lateral faces. A
+local mode is localized in a region when the members that bow there hold at least 60 %
+of its weight (their scores squared), and at least halfway from their share of the
+members to all of it; a global mode is placed along the axis by its elastic energy.
+
+**Hierarchical structures.** The levels come with the structure. `nested_lattice`
+replaces each strut of a lattice by a lattice beam (`LatticeBeam`: a family, its cells
+along and across, the radius of its struts as a fraction of a cell), welded to the nodes
+it joins, and again for a deeper hierarchy; `fractal_column` builds a frame of generation
+G of the hierarchical lattices (the model `hierarchical_lattice`), whose levels are the
+frames of each generation:
+
+```python
+from morphogen.lattices import LatticeBeam, nested_lattice
+
+cells = lattice_structure((1, 1, 4), 5.0, ("octet",), 0.2)
+coarse = with_plates(strut_frame(cells, "Ti-6Al-4V", units="MPa mm", axis="z"))
+column = nested_lattice(coarse, LatticeBeam("cubic", cells=5, radius=0.08))
+conditions = column_conditions(column, ends="pinned")
+result = linear_buckling(column, conditions, joints="none", elements=2)
+print(result.report(0).describe())  # local buckling of the level-0 struts, ...
+```
+
+`examples/lattice_column_buckling.py` draws the transition from local to global buckling
+of octet columns, the modes localized near their boundaries and those of hierarchical
+columns (a few minutes). The analysis is linear, on the perfect structure:
+imperfections, which lower the critical loads, plasticity and the path after buckling
+are not modelled.
+
+## 10. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
-`test_lattice_roughness.py`, `test_lattice_validation.py` and
-`test_gui_tools_lattices.py`: the merged nodes and shared struts of the cells; the
+`test_lattice_roughness.py`, `test_lattice_validation.py`, `test_lattice_buckling.py`
+and `test_gui_tools_lattices.py`: the merged nodes and shared struts of the cells; the
 beams against Euler-Bernoulli and Timoshenko's cantilevers and morphoGen's periodic
 frames; the sensitivities against finite differences (where the lengths of the joints
 tie, their shared derivative along a change of the tied radii together); the cell by
@@ -312,7 +384,11 @@ cells, their derivatives against finite differences; the optimizations decreasin
 their objectives within their density, MMA and SLSQP agreeing; rough images whose
 smooth limit is the voxelization of the struts, the density they keep, their stiffness
 below that of the smooth cell; the cubic cell, whose modulus along an edge is `E π r²`
-without joints.
+without joints; Euler's columns (pinned, cantilever, clamped) and Engesser's load of a
+column soft in shear; the level that buckles first, global or local, and the places of
+the modes (an end, the inside, the rims of the end faces, the core) where thinner struts
+or the plates put them; the fractal frames tube by tube against the hierarchical
+lattices.
 
 ## References
 

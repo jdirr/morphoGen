@@ -46,45 +46,61 @@ import math
 import numpy as np
 from numba import njit, prange
 
+from morphogen.homogenization.amg import _set_threads, _threads_of
 from morphogen.homogenization.fe import (
     CHUNKS,
     INTEGRATIONS,
+    _colours_on_threads,
     _geometry,
     _point_gradients,
+    _scatter,
+    element_chunks,
     integration_of,
     nearly_incompressible,
 )
 from morphogen.homogenization.kernels import _det3, _inverse_transpose
 
+# The kernels run their loops on threads or on the calling thread alone (``threads``:
+# :func:`~morphogen.homogenization.amg._threads_of`), the colours of fewer than ``least``
+# elements on the calling thread, with the same result to the bit (see the kernels of
+# :mod:`morphogen.homogenization.nonlinear`).
+
+
+@njit(cache=True, inline="always")
+def _mean_strain(eps, wts, ng, e):
+    """The strains of the points of element ``e`` (:func:`mean_strains`)."""
+    vol = 0.0
+    mean = 0.0
+    for g in range(ng):
+        i = e * ng + g
+        vol += wts[i]
+        mean += wts[i] * (eps[i, 0] + eps[i, 1] + eps[i, 2])
+    mean /= vol
+    for g in range(ng):
+        i = e * ng + g
+        shift = (mean - (eps[i, 0] + eps[i, 1] + eps[i, 2])) / 3.0
+        for r in range(3):
+            eps[i, r] += shift
+
 
 @njit(parallel=True, cache=True)
-def mean_strains(eps, wts, ng):
+def mean_strains(eps, wts, ng, threads=True):
     """``B``-bar: the trace of the strains of the points (points x 6) replaced, in place,
-    by its mean over each element (``ng`` points, weights ``wts``)."""
+    by its mean over each element (``ng`` points, weights ``wts``; ``threads``: the
+    elements shared between the threads, or all on the calling thread)."""
+    restored = _threads_of(threads)
     for e in prange(eps.shape[0] // ng):
-        vol = 0.0
-        mean = 0.0
-        for g in range(ng):
-            i = e * ng + g
-            vol += wts[i]
-            mean += wts[i] * (eps[i, 0] + eps[i, 1] + eps[i, 2])
-        mean /= vol
-        for g in range(ng):
-            i = e * ng + g
-            shift = (mean - (eps[i, 0] + eps[i, 1] + eps[i, 2])) / 3.0
-            for r in range(3):
-                eps[i, r] += shift
+        _mean_strain(eps, wts, ng, e)
+    _set_threads(restored)
 
 
-@njit(parallel=True, cache=True)
-def mean_gradients(hg, wts, ng, base):
-    """``F``-bar: the displacement gradients of the points (points x 9) kept in ``base``
-    and replaced, in place, by ``alpha F - 1``, the gradients scaled to the geometric
-    mean of the Jacobians of each element. An element with an inverted point keeps its
-    gradients (the behaviours fail there, and the step is divided)."""
-    for e in prange(hg.shape[0] // ng):
-        f = np.empty((3, 3))
-        logs = np.empty(ng)
+@njit(cache=True, inline="always")
+def _mean_gradients_of(hg, wts, ng, base, lo, hi):
+    """The gradients of the points of the elements ``lo`` to ``hi``
+    (:func:`mean_gradients`)."""
+    f = np.empty((3, 3))
+    logs = np.empty(ng)
+    for e in range(lo, hi):
         vol = 0.0
         mean = 0.0
         valid = True
@@ -116,22 +132,48 @@ def mean_gradients(hg, wts, ng, base):
 
 
 @njit(parallel=True, cache=True)
-def conjugate_stresses(sigma, wts, ng):
+def mean_gradients(hg, wts, ng, base, threads=True):
+    """``F``-bar: the displacement gradients of the points (points x 9) kept in ``base``
+    and replaced, in place, by ``alpha F - 1``, the gradients scaled to the geometric
+    mean of the Jacobians of each element. An element with an inverted point keeps its
+    gradients (the behaviours fail there, and the step is divided). ``threads``: the
+    elements shared between the threads by chunks, or all on the calling thread."""
+    n_el = hg.shape[0] // ng
+    n_chunks = element_chunks(n_el)
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        _mean_gradients_of(hg, wts, ng, base, ch * n_el // n_chunks,
+                           (ch + 1) * n_el // n_chunks)  # fmt: skip
+    _set_threads(restored)
+
+
+@njit(cache=True, inline="always")
+def _conjugate_stress(sigma, wts, ng, e):
+    """The stresses of the points of element ``e`` (:func:`conjugate_stresses`)."""
+    vol = 0.0
+    mean = 0.0
+    for g in range(ng):
+        i = e * ng + g
+        vol += wts[i]
+        mean += wts[i] * (sigma[i, 0] + sigma[i, 1] + sigma[i, 2])
+    mean /= 3.0 * vol
+    for g in range(ng):
+        i = e * ng + g
+        shift = mean - (sigma[i, 0] + sigma[i, 1] + sigma[i, 2]) / 3.0
+        for r in range(3):
+            sigma[i, r] += shift
+
+
+@njit(parallel=True, cache=True)
+def conjugate_stresses(sigma, wts, ng, threads=True):
     """The stresses of the points (points x 6) replaced, in place, by those conjugate to
-    the strains of ``B``-bar: their deviator and the mean pressure of the element."""
+    the strains of ``B``-bar: their deviator and the mean pressure of the element
+    (``threads``: the elements shared between the threads, or all on the calling
+    thread)."""
+    restored = _threads_of(threads)
     for e in prange(sigma.shape[0] // ng):
-        vol = 0.0
-        mean = 0.0
-        for g in range(ng):
-            i = e * ng + g
-            vol += wts[i]
-            mean += wts[i] * (sigma[i, 0] + sigma[i, 1] + sigma[i, 2])
-        mean /= 3.0 * vol
-        for g in range(ng):
-            i = e * ng + g
-            shift = mean - (sigma[i, 0] + sigma[i, 1] + sigma[i, 2]) / 3.0
-            for r in range(3):
-                sigma[i, r] += shift
+        _conjugate_stress(sigma, wts, ng, e)
+    _set_threads(restored)
 
 
 @njit(cache=True, inline="always")
@@ -159,17 +201,16 @@ def _element_scales(base, wts, ng, e, f, fit, alpha, finv):
     return True
 
 
-@njit(parallel=True, cache=True)
-def conjugate_piola(pk1, wts, ng, base, kept):
-    """The first Piola-Kirchhoff stresses of the points (points x 9, those of the
-    behaviours at ``F_bar``) kept in ``kept`` and replaced, in place, by those conjugate
-    to the gradients ``base`` of the points: ``alpha P + (tau_bar - tau) F^-T``."""
-    for e in prange(pk1.shape[0] // ng):
-        f = np.empty((3, 3))
-        fit = np.empty((3, 3))
-        alpha = np.empty(ng)
-        tau = np.empty(ng)
-        finv = np.empty((ng, 9))
+@njit(cache=True, inline="always")
+def _conjugates_of(pk1, wts, ng, base, kept, lo, hi):
+    """The stresses of the points of the elements ``lo`` to ``hi``
+    (:func:`conjugate_piola`)."""
+    f = np.empty((3, 3))
+    fit = np.empty((3, 3))
+    alpha = np.empty(ng)
+    tau = np.empty(ng)
+    finv = np.empty((ng, 9))
+    for e in range(lo, hi):
         for g in range(ng):
             i = e * ng + g
             for k in range(9):
@@ -194,14 +235,28 @@ def conjugate_piola(pk1, wts, ng, base, kept):
 
 
 @njit(parallel=True, cache=True)
-def bar_moduli(tangent, moduli, vl, vr, kappa):
-    """Small strains: the moduli ``P C P`` of the points, the vectors ``(C 1 - k 1 / 3) /
-    3`` (``vl``) and ``(C^T 1 - k 1 / 3) / 3`` (``vr``) and ``k / 9`` (see the module)."""
-    for i in prange(tangent.shape[0]):
+def conjugate_piola(pk1, wts, ng, base, kept, threads=True):
+    """The first Piola-Kirchhoff stresses of the points (points x 9, those of the
+    behaviours at ``F_bar``) kept in ``kept`` and replaced, in place, by those conjugate
+    to the gradients ``base`` of the points: ``alpha P + (tau_bar - tau) F^-T``
+    (``threads``: the elements shared between the threads by chunks, or all on the
+    calling thread)."""
+    n_el = pk1.shape[0] // ng
+    n_chunks = element_chunks(n_el)
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        _conjugates_of(pk1, wts, ng, base, kept, ch * n_el // n_chunks,
+                       (ch + 1) * n_el // n_chunks)  # fmt: skip
+    _set_threads(restored)
+
+
+@njit(cache=True, inline="always")
+def _bar_moduli_of(tangent, moduli, vl, vr, kappa, lo, hi):
+    """The moduli of the points ``lo`` to ``hi`` (:func:`bar_moduli`)."""
+    cm = np.empty(6)
+    mc = np.empty(6)
+    for i in range(lo, hi):
         d = tangent[i]
-        cm = np.empty(6)
-        mc = np.empty(6)
-        k = 0.0
         for r in range(6):
             cm[r] = d[r, 0] + d[r, 1] + d[r, 2]
             mc[r] = d[0, r] + d[1, r] + d[2, r]
@@ -217,20 +272,33 @@ def bar_moduli(tangent, moduli, vl, vr, kappa):
 
 
 @njit(parallel=True, cache=True)
-def bar_moduli_finite(tangent, wts, ng, base, kept, moduli, vl, vr, kappa, fvec):
-    """Finite strains: the moduli ``M`` of the points, the vectors of the terms of rank
-    two, their scalar and ``F^-T`` (``fvec``), from the tangents ``dP/dF`` at ``F_bar``,
-    the gradients ``base`` and the stresses ``kept`` of the behaviours (see the module).
-    An inverted element keeps the moduli of its points (and no term of rank two)."""
-    for e in prange(tangent.shape[0] // ng):
-        f = np.empty((3, 3))
-        fit = np.empty((3, 3))
-        alpha = np.empty(ng)
-        tau = np.empty(ng)
-        finv = np.empty((ng, 9))
-        fv = np.empty(9)
-        a = np.empty(9)
-        b = np.empty(9)
+def bar_moduli(tangent, moduli, vl, vr, kappa, threads=True):
+    """Small strains: the moduli ``P C P`` of the points, the vectors ``(C 1 - k 1 / 3) /
+    3`` (``vl``) and ``(C^T 1 - k 1 / 3) / 3`` (``vr``) and ``k / 9`` (see the module;
+    ``threads``: the points shared between the threads by chunks, or all on the calling
+    thread)."""
+    n = tangent.shape[0]
+    n_chunks = element_chunks(n)
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        _bar_moduli_of(tangent, moduli, vl, vr, kappa, ch * n // n_chunks,
+                       (ch + 1) * n // n_chunks)  # fmt: skip
+    _set_threads(restored)
+
+
+@njit(cache=True, inline="always")
+def _bar_moduli_finite_of(tangent, wts, ng, base, kept, moduli, vl, vr, kappa, fvec, lo, hi):
+    """The moduli of the points of the elements ``lo`` to ``hi``
+    (:func:`bar_moduli_finite`)."""
+    f = np.empty((3, 3))
+    fit = np.empty((3, 3))
+    alpha = np.empty(ng)
+    tau = np.empty(ng)
+    finv = np.empty((ng, 9))
+    fv = np.empty(9)
+    a = np.empty(9)
+    b = np.empty(9)
+    for e in range(lo, hi):
         if not _element_scales(base, wts, ng, e, f, fit, alpha, finv):
             for g in range(ng):
                 i = e * ng + g
@@ -297,6 +365,23 @@ def bar_moduli_finite(tangent, wts, ng, base, kept, moduli, vl, vr, kappa, fvec)
             kappa[i] = al * al * s / 9.0 + t / 3.0
 
 
+@njit(parallel=True, cache=True)
+def bar_moduli_finite(tangent, wts, ng, base, kept, moduli, vl, vr, kappa, fvec, threads=True):
+    """Finite strains: the moduli ``M`` of the points, the vectors of the terms of rank
+    two, their scalar and ``F^-T`` (``fvec``), from the tangents ``dP/dF`` at ``F_bar``,
+    the gradients ``base`` and the stresses ``kept`` of the behaviours (see the module).
+    An inverted element keeps the moduli of its points (and no term of rank two).
+    ``threads``: the elements shared between the threads by chunks, or all on the calling
+    thread."""
+    n_el = tangent.shape[0] // ng
+    n_chunks = element_chunks(n_el)
+    restored = _threads_of(threads)
+    for ch in prange(n_chunks):
+        _bar_moduli_finite_of(tangent, wts, ng, base, kept, moduli, vl, vr, kappa, fvec,
+                              ch * n_el // n_chunks, (ch + 1) * n_el // n_chunks)  # fmt: skip
+    _set_threads(restored)
+
+
 @njit(cache=True, inline="always")
 def _operator(finite, grad, nn, gop):
     """The strain operator (6 x 3 nn: Voigt, engineering shears) or the gradient
@@ -323,18 +408,86 @@ def _operator(finite, grad, nn, gop):
             gop[b, 2, 4] = gx
 
 
-@njit(parallel=True, cache=True)
-def fill_bar(nodes, elements, order, gp, wts, finite, moduli, vl, vr, kappa, fvec, indptr_n,
-             indices_n, by_colour, colours, data):  # fmt: skip
-    """CSR values of the tangent of ``B``-bar or ``F``-bar (node-level pattern): for
-    each element, ``sum_g w_g G_g^T M_g G_g + q_L c^T + c q_R^T + k c c^T`` (see the
-    module; ``fvec``: the vectors ``f`` of the points in finite strains, unused in small
-    strains, where ``f = 1``), the elements of a colour in parallel (``by_colour``,
-    ``colours``: :func:`~morphogen.homogenization.fe.element_colours`)."""
+@njit(cache=True, inline="always")
+def _bar_matrices_of(nodes, elements, order, gp, wts, finite, moduli, vl, vr, kappa, fvec,
+                     indptr_n, indices_n, by_colour, data, x, gl, dev, grad, gop, mg, ke, c, ql,
+                     qr, pos, lo, hi):  # fmt: skip
+    """The element matrices of the elements ``lo`` to ``hi`` of the list by colour, added
+    at their places (:func:`fill_bar`)."""
     nn = elements.shape[1]
     ng = gp.shape[0]
     nc = 9 if finite else 6
     nd = 3 * nn
+    for j in range(lo, hi):
+        e = by_colour[j]
+        _, curved = _geometry(nodes, elements, e, x, gl, dev)
+        for a in range(nd):
+            c[a] = 0.0
+            ql[a] = 0.0
+            qr[a] = 0.0
+            for b in range(nd):
+                ke[a, b] = 0.0
+        kap = 0.0
+        vol = 0.0
+        for g in range(ng):
+            _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _operator(finite, grad, nn, gop)
+            i = e * ng + g
+            w = wts[i]
+            m = moduli[i]
+            vol += w
+            kap += w * kappa[i]
+            for b in range(nn):
+                for k in range(3):
+                    col = gop[b, k]
+                    fc = 0.0
+                    fl = 0.0
+                    fr = 0.0
+                    for r in range(nc):
+                        if finite:
+                            fc += col[r] * fvec[i, r]
+                        elif r < 3:
+                            fc += col[r]
+                        fl += col[r] * vl[i, r]
+                        fr += col[r] * vr[i, r]
+                        acc = 0.0
+                        for s in range(nc):
+                            acc += m[r, s] * col[s]
+                        mg[b, k, r] = acc
+                    c[3 * b + k] += w * fc
+                    ql[3 * b + k] += w * fl
+                    qr[3 * b + k] += w * fr
+            for a in range(nn):
+                for k in range(3):
+                    row = gop[a, k]
+                    for b in range(nn):
+                        for k2 in range(3):
+                            acc = 0.0
+                            for r in range(nc):
+                                acc += row[r] * mg[b, k2, r]
+                            ke[3 * a + k, 3 * b + k2] += w * acc
+        for a in range(nd):
+            c[a] /= vol
+        for a in range(nd):
+            for b in range(nd):
+                ke[a, b] += ql[a] * c[b] + c[a] * qr[b] + kap * c[a] * c[b]
+        _scatter(elements, e, indptr_n, indices_n, ke, pos, data)
+
+
+@njit(parallel=True, cache=True)
+def fill_bar(nodes, elements, order, gp, wts, finite, moduli, vl, vr, kappa, fvec, indptr_n,
+             indices_n, by_colour, colours, data, threads=True, least=1):  # fmt: skip
+    """CSR values of the tangent of ``B``-bar or ``F``-bar (node-level pattern): for
+    each element, ``sum_g w_g G_g^T M_g G_g + q_L c^T + c q_R^T + k c c^T`` (see the
+    module; ``fvec``: the vectors ``f`` of the points in finite strains, unused in small
+    strains, where ``f = 1``), the elements of a colour in parallel (``by_colour``,
+    ``colours``: :func:`~morphogen.homogenization.fe.element_colours`) where it has
+    ``least`` elements or more and ``threads``, on the calling thread otherwise (the same
+    values)."""
+    nn = elements.shape[1]
+    nc = 9 if finite else 6
+    nd = 3 * nn
+    restored = _threads_of(_colours_on_threads(colours, threads, least))
     for i in prange(data.size):
         data[i] = 0.0
     xs = np.empty((CHUNKS, 4, 3))
@@ -352,92 +505,15 @@ def fill_bar(nodes, elements, order, gp, wts, finite, moduli, vl, vr, kappa, fve
         first = colours[colour]
         count = colours[colour + 1] - first
         chunks = min(count, CHUNKS)
+        _set_threads(restored if threads and count >= least else 1)
         for chunk in prange(chunks):
-            x = xs[chunk]
-            gl = gls[chunk]
-            dev = devs[chunk]
-            grad = grads[chunk]
-            gop = gops[chunk]
-            mg = mgs[chunk]
-            ke = kes[chunk]
-            c = cs[chunk]
-            ql = qls[chunk]
-            qr = qrs[chunk]
-            pos = places[chunk]
-            for j in range(first + chunk * count // chunks, first + (chunk + 1) * count // chunks):
-                e = by_colour[j]
-                _, curved = _geometry(nodes, elements, e, x, gl, dev)
-                ke[:, :] = 0.0
-                c[:] = 0.0
-                ql[:] = 0.0
-                qr[:] = 0.0
-                kap = 0.0
-                vol = 0.0
-                for g in range(ng):
-                    _point_gradients(order, curved, gl, dev, gp[g], grad)
-                    _operator(finite, grad, nn, gop)
-                    i = e * ng + g
-                    w = wts[i]
-                    m = moduli[i]
-                    vol += w
-                    kap += w * kappa[i]
-                    for b in range(nn):
-                        for k in range(3):
-                            col = gop[b, k]
-                            fc = 0.0
-                            fl = 0.0
-                            fr = 0.0
-                            for r in range(nc):
-                                if finite:
-                                    fc += col[r] * fvec[i, r]
-                                elif r < 3:
-                                    fc += col[r]
-                                fl += col[r] * vl[i, r]
-                                fr += col[r] * vr[i, r]
-                                acc = 0.0
-                                for s in range(nc):
-                                    acc += m[r, s] * col[s]
-                                mg[b, k, r] = acc
-                            c[3 * b + k] += w * fc
-                            ql[3 * b + k] += w * fl
-                            qr[3 * b + k] += w * fr
-                    for a in range(nn):
-                        for k in range(3):
-                            row = gop[a, k]
-                            for b in range(nn):
-                                for k2 in range(3):
-                                    acc = 0.0
-                                    for r in range(nc):
-                                        acc += row[r] * mg[b, k2, r]
-                                    ke[3 * a + k, 3 * b + k2] += w * acc
-                for a in range(nd):
-                    c[a] /= vol
-                for a in range(nd):
-                    for b in range(nd):
-                        ke[a, b] += ql[a] * c[b] + c[a] * qr[b] + kap * c[a] * c[b]
-                for a in range(nn):
-                    na = elements[e, a]
-                    lo = indptr_n[na]
-                    hi = indptr_n[na + 1]
-                    for b in range(nn):
-                        nb = elements[e, b]
-                        left, right = lo, hi
-                        while left < right:
-                            mid = (left + right) // 2
-                            if indices_n[mid] < nb:
-                                left = mid + 1
-                            else:
-                                right = mid
-                        pos[a, b] = left - lo
-                for a in range(nn):
-                    na = elements[e, a]
-                    length = indptr_n[na + 1] - indptr_n[na]
-                    for k in range(3):
-                        start = 9 * indptr_n[na] + k * 3 * length
-                        for b in range(nn):
-                            p = pos[a, b]
-                            for k2 in range(3):
-                                data[start + p * 3 + k2] += ke[3 * a + k, 3 * b + k2]
+            _bar_matrices_of(nodes, elements, order, gp, wts, finite, moduli, vl, vr, kappa,
+                             fvec, indptr_n, indices_n, by_colour, data, xs[chunk], gls[chunk],
+                             devs[chunk], grads[chunk], gops[chunk], mgs[chunk], kes[chunk],
+                             cs[chunk], qls[chunk], qrs[chunk], places[chunk],
+                             first + chunk * count // chunks,
+                             first + (chunk + 1) * count // chunks)  # fmt: skip
+    _set_threads(restored)
 
 
 __all__ = [

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.13 |
+| Version | 2.14 |
 | Date | 2026-12-08 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -358,6 +358,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T6 | The radii optimized (one for all, per family, per cell, graded) for the compliance, a displacement or a mechanism under a relative density, by MMA or SLSQP; `morphogen lattice` and its configuration files | M | Done |
 | FR-T7 | Rough struts: self-affine surfaces of a root mean square and a Hurst exponent, the volume or the radius kept, voxelized for the FFT solver and homogenized | S | Done |
 | FR-T8 | The beam models of a cell against its solid (voxels, FFT), and a tab of the interface for the structures, rough struts and the comparison | S | Done |
+| FR-T9 | The linear buckling of finite structures of struts (lattice columns between rigid plates, lattices whose struts are lattice beams, fractal frames): their critical loads and modes, and for each mode the level of the hierarchy that governs it (the structure as a whole, a level of its members, its struts), its coupling with another level, and where it lies (near the ends, at the rims of the end faces, at the lateral faces, in the core, inside, throughout) | M | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -508,7 +509,8 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.10 | 2026-12-07 | Lattice structures of struts: built cell by cell, frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized; rough struts (FR-T1 to FR-T8) |
 | 2.11 | 2026-12-08 | Kirigami sheets written in one line: the notation and the identity of designs, their checks, meshes, plates and membranes, cut files (FR-G71, FR-K1 to FR-K5) |
 | 2.12 | 2026-12-08 | The geometrically exact Kirchhoff-Love shell of cut sheets (FR-K6) |
-| 2.13 | 2026-12-08 | The multi-cut actuators of the paper computed with the shell (FR-K7) |
+| 2.13 | 2026-12-08 | The buckling of finite lattice structures, and the level of their hierarchy that buckles first, in their bulk or near their boundaries (FR-T9) |
+| 2.14 | 2026-12-08 | The multi-cut actuators of the paper computed with the shell (FR-K7) |
 
 ## 14. References
 
