@@ -68,6 +68,7 @@ _LAZY = (
     "iga",
     "image",
     "interop",
+    "kirigami",
     "laser",
     "lattices",
     "learning",

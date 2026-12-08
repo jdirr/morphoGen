@@ -4623,13 +4623,16 @@ between corners, −4 and −6 between a corner and an edge through it or not, 3
 shift-invert Arnoldi on the Hermitian problem itself, in complex arithmetic (ARPACK has no
 Lanczos for complex Hermitian matrices; the eigenvalues of its Arnoldi iterations are real
 to their rounding), below a negative shift that keeps the translations of `k = 0` (three
-zero frequencies) out of the factorization, itself ordered by minimum degree on `A + Aᴴ`
-(a quarter of the fill of SuperLU's default ordering, six times faster on a cell of 6³
-voxels). ARPACK's symmetric Lanczos on the real form `[[A, −B], [B, A]]` of `A + iB`, of
-twice the size and each frequency twice, took four times as long on a sphere in a cell of
-8³ voxels (10-node elements, the same frequencies within 2·10⁻¹³) and 1.8 times on the
-trampoline plate of §127. More values than the bands are asked, with forty
-Arnoldi vectors at least, from a starting vector that is the same on every run and every
+zero frequencies) out of the factorization and the shifted matrix positive definite: its
+factors keep their pivots on its diagonal, those of its Cholesky factorization, in the
+minimum degree ordering of `A + Aᴴ` (a quarter of the fill of SuperLU's default ordering,
+six times faster on a cell of 6³ voxels; partial pivoting took 1.4 times the fill and 1.6
+to 1.8 times the time on the plates of §127). ARPACK's symmetric Lanczos on the real form
+`[[A, −B], [B, A]]` of `A + iB`, of twice the size and each frequency twice, took four
+times as long on a sphere in a cell of 8³ voxels (10-node elements, the same frequencies
+within 2·10⁻¹³) and 1.8 times on the trampoline plate of §127. More values than the bands
+are asked, with forty Arnoldi vectors at least, from a starting vector that is the same on
+every run and every
 platform: at the corners of the zone the modes of `k` and `−k`, or the images of a wave
 folded into the zone, are alike, and a copy that the iterations missed would shift the
 bands above it; a cell of fewer unknowns than ARPACK needs has all its values from the
@@ -15622,7 +15625,9 @@ arithmetic with the factorization of $K$ (at the corners of the zone the modes o
 are one: forty Arnoldi vectors at least resolve them; Lanczos on the real form of the
 Hermitian pencil, of twice the size, took three times as long on the trampoline plate of
 §127), the wave vectors on threads as in §44, the translations held at Γ
-(`plate_buckling`).
+(`plate_buckling`). $K$ is Hermitian positive definite: its factors keep their pivots on its
+diagonal and the minimum degree ordering of its pattern (SuperLU's partial pivoting took 1.5
+times the fill and 1.8 times the time on a cell of 10,080 unknowns).
 The long waves are the global buckling of the plate, whose load falls to zero with $k$ — an
 infinite plate buckles under any compression, a panel of span $\ell$ near $k = \pi/\ell$ —;
 the corners of the zone carry the local modes that repeat over one cell or two (the faces
@@ -23884,6 +23889,19 @@ along a change of their radii together (the radii of a family, or all of them), 
 the change of one neighbour alone. Gravity adds `ρ g π r² L / 2` to each node of a strut,
 and its derivative to the gradient.
 
+**The factorization.** The stiffness on the free degrees of freedom is factorized by
+SuperLU, ordered by minimum degree on its symmetric pattern, with its pivots on its
+diagonal: those of its Cholesky factorization, stable without pivoting, so that the factors
+do not depend on the unit of length. SuperLU's default partial pivoting takes a coupling of
+a translation and a rotation as pivot wherever it outweighs the rotation's diagonal, as it
+does once the beams are short in that unit, the struts small in it or curved (eight beams
+each): in metres, a column of 6 × 6 × 8 octet cells of 10 mm (8,112 unknowns) took five
+times the fill and twenty times the time (24 s instead of 1.2 s), and its rotations lost
+five digits (2e-8 against the same column in units of the cell, rescaled; 1e-13 now); a
+column of 3 × 3 × 4 curved octet cells (19,320 unknowns) took 125 times the fill and 52 s
+instead of 0.05 s. The periodic cells, the interface problem of §210 solved
+directly and the frames of §218 are factorized the same way.
+
 **Periodic cells.** The effective stiffness of a periodic cell is that of the frame whose
 nodes move by `Ex + w` and turn by `θ`, `w` and `θ` periodic, the nodes of opposite faces
 identified and each strut once: `C_IJ = (1/V) Σ u_Iᵀ K_e u_J` in morphoGen's Voigt order
@@ -23902,7 +23920,9 @@ and keep their cubic symmetry; the sensitivities of the compliance and of a disp
 adjoint against central differences (1e-5), and where the lengths tie, with gravity, the
 derivative along the radii of a family together (1e-7); the merged nodes, shared
 struts and their mean radii, the gradients, removed cells, random radii and nodes,
-mappings (the seam of a closed cylinder merged) and trims (the struts cut on a sphere).
+mappings (the seam of a closed cylinder merged) and trims (the struts cut on a sphere);
+the factors of the stiffness of a column as sparse with cells of 0.01 as of 1, and those
+of curved struts with their pivots on the diagonal.
 
 ## 210. The decomposition into cells and the surrogates of their Schur complements (`lattices.decomposition`, `lattices.reduced`)
 
@@ -24022,6 +24042,397 @@ the voxelization of the struts with round caps, periodic or not; keeping the vol
 the density of the voxels within the resolution; the rough BCC cell (`Sq = r/4`) is softer
 than the smooth one, `E1` 3 % lower at least, at the same density (6 %, the voxels as
 large as the roughness).
+
+## 213. Kirigami written in one line: the notation and the identity of designs (`kirigami.notation`)
+
+**The sheet and its pieces.** A string of the line notation of kirigami (Hanakata 2026)
+describes only what is cut in the sheet `[0, L] × [0, W]` (mm), clamped at `x = 0` and
+`x = L`, pulled along `x`, free along `y = 0` and `y = W`. In the free form a point
+`(x, y)` of the string is the point `(L/2 + x, W/2 + y)` of the sheet, or `(L/2 + x, d)`
+and `(L/2 + x, W − d)` for `b+d` and `t-d`. A slit `V`, `H`, `D`, `A` or `Rθ:` of length
+`ℓ` at `c` is the segment `c ± (ℓ/2)(cos θ, sin θ)`, `θ` = 90°, 0°, 45°, 135° or the
+angle given; a crack `Kℓ@x` the segment from `(L/2 + x, 0)` to `(L/2 + x, ℓ)` (from the
+top edge with `t`); an ellipse the polygon inscribed in it whose chords stray at most
+0.01 mm from it; a strip of width `w` along the cubic Bézier curve `B(t)` the polygon of
+the points `B(t) ± (w/2) n(t)`, sampled within the same tolerance. A group applies its
+operations from left to right about the origin of the string, each adding images to its
+pieces: `{mx}` `(x, y) → (−x, y)`, `{my}` `(x, y) → (x, −y)`, `{i}` `(x, y) → (−x, −y)`,
+`{tpxn}` the translations `(k − (n − 1)/2) p` along `x`, `k = 0 … n − 1`; a piece that is
+its own image (within 1 nm) is kept once.
+
+**The lattice form.** `P px x py S s O o [motif] N n E e` places the points `x_i = x₀ +
+i px`, `x₀ = (L − (n − 1) px)/2`, `y_ij = W/2 + o + (i s + j) py` (`i = 0 … n − 1`, every
+`j` whose motif reaches the sheet). A slit of the motif written at `(u, v)`, fractions of
+the cell, is centred at `(x_i + u px, y_ij + v py)` and kept if its extent along `x` lies
+within the band `[x₀, x₀ + (n − 1) px]`, so that solid pads remain at the clamped ends;
+any other piece is placed in mm from the point and copied whole. Every cut is clipped
+where it crosses a free edge (an edge crack), and every piece of a cut shorter than `e`
+is dropped.
+
+**Kerfs.** A cut with a kerf `k` is a slot: each straight segment the rectangle of width
+`k` along it, extended by `k/2` at the two ends of the cut (square caps), mitred wedges
+where segments meet (bevelled beyond a mitre of four half-widths), the union convex
+pieces; an end on a free edge carried `max(overcut, k/2)` beyond it (1 mm by default), so
+that the slot opens the edge.
+
+**Canonical string.** The numbers rounded to 1 µm (half away from zero, in whole
+nanometres, so that the image of a rounded number is the rounded image), the fractions
+reduced, the pieces of every group sorted and those repeated removed: printing the
+canonical string again returns it.
+
+**Geometry key.** The pieces in the frame of the centre of the sheet are keyed with
+their coordinates rounded to 0.01 mm: a slot or a polyline by its points in the order
+that gives the smaller tuple of the two directions, a hole or a solid polygon by its
+smallest rotation and direction, extra points along straight stretches left out; an
+ellipse by its centre, its semi-axes (the larger first) and its angle modulo 180°; a
+strip by its control points and width. The cuts of zero width are keyed as the chains of
+their network: their segments split where they meet (their arrangement), joined through
+the points where exactly two meet, each chain running between ends, crossings and
+junctions or around a loop, so that two slits end to end and the polyline through them,
+or two crossing slits and their four arms, have the same chains. The key is the first 12
+hexadecimal digits of the SHA-256 of the size of the sheet and of the smallest, among the
+sorted keys of the pieces under the four symmetries `(±x, ±y)` of the sheet, of their
+texts: the same however the design is written, and under the two mirrors of the sheet.
+
+**Checked** (`tests/test_kirigami_notation.py`): equal keys for designs written in other
+orders, with symmetry operations, in the free and the lattice forms, with extra points,
+mirrored or split at a junction; different keys for different designs; canonical strings
+that parse back to themselves; refused strings with the position of their fault; the
+lattice of the rotating squares (65 cuts, 732 mm of cut, its band) and its free form
+with the same key; the area of slots (`84 mm²` for a slit of 40 mm of kerf 2, mitred
+polylines, the overcut at an edge); the outlines of ellipses within their chord
+tolerance; the keys of the twenty designs of the corpus, frozen.
+
+## 214. The material of a cut sheet, its checks and its meshes (`kirigami.geometry`, `kirigami.checks`, `kirigami.mesh`)
+
+**The material.** The sheet less its holes and the slots of its cuts with a kerf, its
+solids added back within the sheet; the cuts of zero width have no area. The segments of
+all the pieces are split where they meet (their arrangement: the intersections of the
+segments, their points closer than `10⁻⁶` mm merged); each sub-segment knows whether the
+material lies on its left and on its right (from two points just beside its middle: in
+the sheet and in no hole or slot, or in a solid), and the area of the material is that of
+its oriented boundary,
+
+$$A = \frac12 \sum_{\text{sub-segments } a \to b} (x_a y_b - x_b y_a),$$
+
+over the sub-segments with the material on one side only, each run with it on its left
+(`material_area`).
+
+**Checks.** The distances between the pieces are exact: between segments, zero where
+they cross, and between a segment and a polygon. The faults: a piece reaching a clamped
+end `x = 0` or `x = L` (within `10⁻⁶` mm), or a cut leaving the sheet; cuts of zero width
+that cross or touch (where cuts meet they must be slots); a cut of zero width running
+into a hole or a slot; a hole or a solid whose sides meet other than at the vertex they
+share (a polygon that is not simple); a ligament narrower than `min_width` (1 mm) between
+two pieces, or between a piece and a free edge that it does not open onto, reported at
+the middle of its narrowest gap. The connectivity is found on pixels of 0.1 mm
+(`min_width/4` below 0.4 mm, coarser beyond `3·10⁷` pixels): the holes and slots removed
+(their middle lines too, so that a slot narrower than a pixel still parts the material),
+the solids added back, the cuts of zero width drawn as the pixels they cross, the
+material labelled by its 4-connected components; the sheet is cut in two if no component
+touches both clamped ends, and a piece of four pixels or more is loose if its component
+touches neither.
+
+**Meshes.** The size field is the smallest over its sources of
+
+$$h(p) = h_i + (h_{\text{far}} - h_i)\,\min\!\left(1, \frac{\max(0, d(p, S_i) - r_i)}{g}\right),$$
+
+`h_far` far from all: the cuts and the sides of the holes, slots and solids (`h_cut`),
+the tips of the cuts within the sheet (`h_tip = h_cut/2`), the necks narrower than `gap`
+(`h_hinge` within `r_i = gap/2`), and the short sub-segments and close vertices of the
+pattern (by octaves of `h_cut`), `g` the grading (`4 h_far`). The sub-segments of the
+arrangement are split at the size of the field, the far field seeded on a hexagonal
+lattice of side `h_far`, and the Delaunay triangulation (Qhull) refined in the manner of
+Ruppert (1995): a sub-segment whose diametral circle holds another point is split (the
+free points within it removed), at its middle or, from an end that is a vertex of the
+pattern, at the distance nearest to its middle that is a power of two times 1 µm (the
+concentric shells that end the refinement near small angles); then the triangles of the material larger than the field
+or with an angle below `min_angle` (25°; not those whose shortest side is already below a
+quarter of the field and of the finest size) receive their circumcentres, worst first, unless these encroach a
+sub-segment, which is split instead. The triangles of the material are those of the
+regions bounded by the sides of the holes, slots and solids and by the outline of the
+sheet that lie in the material. The points of the cuts of zero width are then
+duplicated: around each point, the corners of the triangles joined across the edges that
+are not on a cut make one node, so that a point on a cut has two (its lips, free edges
+of the mesh), a junction of `k` arms `k`, and a tip inside the sheet one.
+
+**Checked** (`tests/test_kirigami_checks.py`, `tests/test_kirigami_mesh.py`): each fault
+of the paper's Fig. 12 found and located within 0.2 mm, self-crossing holes and solids,
+slots that meet, the corpus valid with its hinges; the area of the material from the
+arrangement against the sum of the triangles of the mesh (`10⁻¹⁰`), and against the closed
+form of a hole, a slot and a solid; the single cut of the paper (79 nodes doubled, its
+lips apart, no two triangles of its two lips sharing a node, its angles above 25°), the
+pitch cell (its boundary of 1047 mm, as in the paper); every design of the corpus meshed,
+its angles above 23° and its area that of the material (`10⁻⁹`; slow).
+
+## 215. The cut sheet as a Föppl-von Kármán plate: buckling, Koiter's expansion and the path (`kirigami.plate`)
+
+**The plate.** The in-plane displacement `u` and the deflection `w` of the sheet, of
+stretching rigidity `Y = Eh` and bending rigidity `D = Eh³/12(1 − ν²)`, have the energy
+
+$$\Pi = \frac12\int N:\varepsilon\,dA + \frac12\int M:\kappa\,dA,\qquad
+\varepsilon = \operatorname{sym}\nabla u + \tfrac12\nabla w\otimes\nabla w,\quad
+\kappa = \nabla\nabla w,$$
+
+`N = Y/(1 − ν²) [(1 − ν) ε + ν tr ε I]`, `M = D [(1 − ν) κ + ν tr κ I]` (plane stress).
+`u` is approximated by quadratic Lagrange elements (the vertices and the middles of the
+edges), `w` by Morley's element (Morley 1968): a quadratic on each triangle, its values at
+the vertices and its slopes along the normals of the edges at their middles shared by the
+neighbours, so that the slope is continuous across an edge in the mean and the bending
+energy is the sum of the energies of the triangles, `κ` constant on each, with no
+penalty of the jumps of the slope. On a lip of a cut, whose nodes the mesh duplicates, the
+two sides have their own values and slopes: the sheet folds freely there. The membrane
+terms are integrated by the 6-point rule of degree 4, exact for the quartic integrand of
+the energy. The ends of the `clamped` mode hold their normal slopes at zero (the Morley
+dofs of the edges of the ends): no rotation, exactly. The pull is the virtual work of the
+internal forces `r(x)` against the field `(x/L, 0)` of the quadratic nodes, `F = r · v`,
+which equals the reaction on the end at equilibrium.
+
+**The steps of a run** (Hanakata 2026, Sec. IV E). (1) The linear plane-stress problem for
+`Δ = 1`: the displacement `û`, the membrane forces `N̂`, the stiffness `k = F(û)`. (2) The
+linear buckling: the smallest `Δ` of
+
+$$K_b\,\varphi = \Delta\,(-K_g(\hat N))\,\varphi,\qquad
+\varphi^{\mathsf T}K_g(\hat N)\,\psi = \int \nabla\varphi\cdot\hat N\,\nabla\psi\,dA,$$
+
+solved as the largest `μ = 1/Δ` of `(−K_g) φ = μ K_b φ` (Lanczos, the factor of `K_b`
+inverting it), its free dofs those that the mode leaves free; the threshold `Δ_c`, the
+critical force `F_c = k Δ_c`, the ratios of the next thresholds; the mode scaled to a
+largest value 1 at the vertices, upwards. (3) Koiter's expansion (Koiter 1945): with `w =
+δ φ` and `u = Δ û + δ² u₂`, the energy about the flat state is
+
+$$\Pi(\delta) = \Pi_0(\Delta) + \tfrac12\,\delta^2\,(K_b - \Delta\,G) + \tfrac12\,a_4\,\delta^4,\qquad
+a_4 = \min_{u_2}\int \varepsilon_2 : \mathbb C : \varepsilon_2\,dA,\quad
+\varepsilon_2 = \operatorname{sym}\nabla u_2 + \tfrac12\nabla\varphi\otimes\nabla\varphi,$$
+
+`K_b = φᵀK_bφ`, `G = φᵀ(−K_g)φ = K_b/Δ_c`, `u₂` vanishing where the displacement is
+prescribed; its stationary points past the threshold are
+
+$$\delta_0^2 = c\,h^2\left(\frac{\Delta}{\Delta_c} - 1\right),\qquad c = \frac{K_b}{2\,a_4\,h^2},$$
+
+and for a cut of length `b` across a sheet of width `W`, `(δ₀/b)² = β₁ (Δ − Δ_c)/W`, `β₁ =
+c h² W/(b² Δ_c)`. (4) The path: Newton's method on the dofs of `u` and `w` together, the
+tangent `K_t = ∫ Bᵀ C B + ∫ ∇ᵀ N ∇ + K_b` exact, the mode as an imperfection `w₀ = 10⁻³ h
+φ` (its strain and curvature subtracted), a first step at `Δ_c/2`, then geometric steps
+from `1.05 Δ_c`, the expansion `(Δ û + δ₀² u₂, w₀ + δ₀ φ)` as the first guess past the
+threshold and a secant predictor beyond; a Newton step that does not lower the residual
+is halved (line search), a load step that does not converge is halved.
+
+The paper discretizes `w` by quadratic Lagrange elements with an interior penalty of the
+jumps of the slope (`α = 10`) and holds the rotation of the ends by Nitsche's terms;
+Morley's element needs neither, and converges from below (a softer plate): the threshold
+of the single cut, 2.874 µm on the mesh of the benchmark (`h_cut` 0.8 mm, `h_far` 6 mm),
+rises to 2.892, 2.897 and 2.900 µm as the far field is refined to 3, 2 and 1 mm (`h_cut`
+0.4 mm at the last), while refining the cut alone moves it by `10⁻⁴` (the paper: 2.908
+µm, converged). The plate holds for moderate rotations; the large rotations of multi-cut
+actuators need the geometrically exact Kirchhoff-Love shell of §217.
+
+**Checked** (`tests/test_kirigami_plate.py`): a strip of 100 × 4 mm pushed between rollers
+(pinned ends) buckles at Euler's `Δ_c = π²h²/12L` (1 %, the free sides letting it bend as a beam)
+and four times it between clamped ends, with the coefficients `c` = 1/3 and 4/3 of the
+elastica (`δ₀² = (4L/π²)(Δ − Δ_c)` for both, 1 %), its path past the threshold on the
+expansion (3 %) and its force on a plateau; a sheet pulled between rollers has the
+stiffness `EhW/L` and the uniform forces `Eh/L` to `10⁻⁹`; a simply supported square
+plate under equal biaxial compression buckles at `ε_c = 2π²D(1 − ν)/(a² Eh)` (0.5 %, from
+below), its second mode the double `(1, 2)`, `(2, 1)` at 5/2 of the first; the forces are
+the gradient of the energy and the tangent the gradient of the forces, with an
+imperfection, against central differences (`10⁻⁶`); the single cut of the paper (182 ×
+100 mm, PET, `b` = 80 mm, clamped; slow): `k/(EhW/L)` 0.511 (0.51), `Δ_c` 2.874 µm
+(2.908), `F_c` 0.3588 N (0.3624), the second threshold 1.586 times the first (1.60), `c`
+7.96 (7.2 to 8.1), `β₁` 0.698 (0.70), the largest deflection 0.677, 1.598 and 2.506 mm at
+`Δ` = 0.0117, 0.0447 and 0.1 mm (Table IX, plate: 0.674, 1.595, 2.476), all within 2 %.
+
+## 216. The exact membrane of a cut sheet held flat, and the cut sheet as a prism (`kirigami.plate`, `models.kirigami`, `kirigami.files`)
+
+**The membrane.** Held flat, the sheet cannot buckle: its rotating units open in its plane.
+`F = I + ∇u`, `C = FᵀF`, `J = det F`; the St Venant-Kirchhoff law `ψ = λ′/2 (tr E)² +
+μ E:E` (`E = (C − I)/2`) or the compressible neo-Hookean law
+
+$$\psi = h\left[\frac{\mu}{2}\,(\operatorname{tr}C - 2 - 2\ln J) + \frac{\lambda'}{2}\,(\ln J)^2\right],\qquad
+S = h\left[\mu\,(I - C^{-1}) + \lambda'\ln J\,C^{-1}\right],$$
+
+`μ = E/2(1 + ν)`, `λ′ = Eν/(1 − ν²)`, which are the plane-stress law at small strains;
+its tangent `𝕊 = h[λ′ C⁻¹ ⊗ C⁻¹ + (μ − λ′ ln J)(C⁻¹ ⊙ C⁻¹ + C⁻¹ ⊠ C⁻¹)]`, the forces
+`∫ FS : ∇δu` and the stiffness `∫ ∇δu : (δ_ik S_jl + F_im F_kn 𝕊_mjnl) : ∇Δu` exact, on
+the quadratic elements. A triangle whose `J ≤ 0` at a point of the quadrature has no
+neo-Hookean state: its energy is infinite and Newton's line search steps back from it.
+The path is Newton's method under equal steps of `Δ`, the secant predictor, a step that
+does not converge halved.
+
+**The prism.** The model `kirigami` draws its cuts of zero width as slots of `cut_width`
+(the kerf of the tool), so that they part the voxels and the implicit function. The
+material, the sheet less its holes and slots with its solids added back within it, is a
+table of convex polygons: the sheet and, as holes of the sheet, the holes split into
+convex parts (whole if convex, fans of at most eight vertices if convex and larger, the
+triangles of their ears otherwise) and the convex pieces of the slots; the solids are
+islands of convex parts (a strip the hulls of the quadrilaterals between the samples of
+its two sides) clipped to the rectangle of the sheet. The implicit function is
+
+$$f(p) = \min\left(f_{\text{main}}(p),\ \max\left(f_{\text{islands}}(p),\ f_{\text{sheet}}(p)\right)\right),$$
+
+`f_main` that of the table of the sheet less its holes and slots, `f_islands` that of the
+solids, `f_sheet` the signed distance to the rectangle of the sheet, so that a solid adds
+material only within it. The cell of the table is the sheet padded by a quarter of its
+larger side (at least the reach of its pieces beyond it, plus 1 mm), so that no periodic
+image reaches it. The exact share of the material, when the sheet lies in the domain, is
+`A / (L_u L_v)` (§214, its cuts of zero width as slots of `cut_width`), `L_u L_v` the
+section of the domain across the axis.
+
+**Cut files.** A pattern is written piece by piece: a cut as its polyline (a hairline of
+0.01 mm), a slot as its centre line stroked with its kerf (square caps and mitred joins,
+the slot exactly), a hole and a solid as their polygons, marked by the class of the SVG
+element or the layer of the DXF entity. Read back, the curves are flattened within
+0.01 mm (arcs, bulges, ellipses, Bézier curves, splines) and the open curves of zero width
+that meet end to end are joined (two ends within `10⁻⁴` mm and nothing else there); the
+open curves are cuts, the closed curves holes or solids as marked (otherwise holes, and
+solids if wholly inside a hole), the strokes wider than 0.0254 mm slots of that kerf; the
+string is written in the free form to 1 µm, its pieces within 1 µm of the curves of the
+file (`deviation`).
+
+**Checked** (`tests/test_kirigami_plate.py`, `tests/test_kirigami_model.py`,
+`tests/test_kirigami_mesh.py`): the uniform stretch of a strip by 30 % between rollers
+gives the force of each law exactly (`10⁻⁸`): `W E h λ(λ² − 1)/2` for St Venant-Kirchhoff,
+and `W h λ [μ(1 − 1/λ²) + λ′ ln J/λ²]` for the neo-Hookean law, `J = λ s` with the
+transverse stretch `s` the root of `μ(s² − 1) + λ′ ln(λ s) = 0`; the forces and tangents
+of both laws against central differences (`10⁻⁶`), inverted triangles refused; the
+rotating squares of the template in rubber (2 MPa, 0.49, 2 mm) stretched equally along
+both axes, held flat: an initial stiffness of 0.34 N/mm (1.5 %; the paper's, Sec. VII);
+the share of the material of a sheet with a slot, a hole and a solid against its closed
+form and against the voxels sub-sampled four times (`10⁻⁶`), the implicit function at
+points of each piece, the sheet across each axis, smaller and larger than the domain; the
+convex parts of polygons (their areas, at most eight vertices, convex), self-crossing
+polygons refused; seven designs of the corpus written as SVG and DXF and read back with
+the same key (within `10⁻³` mm), the solids of the yaw cell kept, SVG and DXF files drawn
+elsewhere (units, transformations, arcs, bulges, strokes), the volume of the STL solid of
+a sheet with a slot (`10⁻⁶`).
+
+## 217. The cut sheet as a geometrically exact Kirchhoff-Love shell (`kirigami.shell`)
+
+**The shell.** The plate of §215 keeps only the leading order of the rotations: its strain
+`sym ∇u + ½ ∇w ⊗ ∇w` and its curvature `∇∇w` are those of small slopes, and the pitch,
+roll and yaw of multi-cut actuators reach tens of degrees. The shell follows the point
+`X = (x, y, 0)` of the flat sheet to `φ = X + u`, the three components of `u` on quadratic
+Lagrange elements; its membrane strain is the Green-Lagrange strain of the surface and its
+bending strain is measured with the unit normal of the deformed surface (Hanakata 2026,
+Sec. IV C),
+
+$$E = \tfrac12\left(\nabla\varphi^{\mathsf T}\nabla\varphi - I\right),\qquad
+K_{\alpha\beta} = \varphi_{,\alpha\beta}\cdot n,\qquad
+n = \frac{\varphi_{,1}\times\varphi_{,2}}{|\varphi_{,1}\times\varphi_{,2}|},$$
+
+with the energy of the plate, `½ ∫ N:E dA + ½ ∫ M:K dA`, `N` and `M` the plane-stress laws
+of §215 (St Venant-Kirchhoff), or the neo-Hookean membrane of §216 with `C = ∇φᵀ∇φ`. A
+rigid rotation changes neither `E` nor `K`: the energy is the same in any orientation.
+
+**The interior penalty.** The second derivatives of `φ` are taken in each triangle,
+whose slopes jump across its edges. Across an interior edge of normal `ν`, from the
+triangle `T⁻` to `T⁺`, the surface kinks by
+
+$$\theta = [\![\partial_\nu\varphi]\!]\cdot\bar n
+= \tfrac12\left(\partial_\nu\varphi^{+}\cdot n^{-} - \partial_\nu\varphi^{-}\cdot n^{+}\right),$$
+
+the jump of the tangent vector along `ν` projected on the mean `n̄ = ½(n⁺ + n⁻)` of the
+two normals (`∂_ν φ · n = 0` on each side), and the C0 interior penalty method (Engel et
+al. 2002; Brenner & Sung 2005) adds to the energy
+
+$$\sum_e \int_e \left(\langle M_{\nu\nu}\rangle\,\theta + \frac{\alpha D}{2 h_e}\,\theta^2\right) ds,$$
+
+`⟨M_νν⟩` the mean of `ν · M ν` on the two sides, `h_e` the mean diameter (longest side) of
+the two triangles and `α = 10`. The first term is what the integration by parts of the
+bending energy leaves on the edges: it makes the method consistent, the solution of the
+continuous problem (`θ = 0`) satisfying the discrete one; the second makes it stable. In
+the flat limit `θ = ⟦∂_ν w⟧` and the bending is that of the interior penalty method of
+the plate. The lips of the cuts are boundaries of the mesh, where no penalty acts: the
+sheet folds freely there. The clamped ends hold their rotation by Nitsche's terms of the
+same form (Nitsche 1971), `− M_νν θ + α D θ² / 2h_e` with `θ = (∂_ν φ − ν) · n = − ν · n`
+along the outward normal `ν` of the end. Gauss's rule of three points on the edges, of six points
+(degree 4) in the triangles.
+
+**Exact derivatives.** With `m = a₁ × a₂` (`a_α = φ,α`), `j = |m|`, `n = m/j` and
+`P = I − n ⊗ n`, `dn = P dm / j` and `dm = da₁ × a₂ + a₁ × da₂`; for a fixed vector `v`,
+
+$$\frac{\partial^2 (v\cdot n)}{\partial m\,\partial m}
+= \frac{-(v\otimes n + n\otimes v) - (v\cdot n)\,I + 3\,(v\cdot n)\,n\otimes n}{j^2},$$
+
+to which the bilinear map `m(a₁, a₂)` adds `−[g]×` between `a₁` and `a₂` (`g = Pv/j`).
+The curvature `K_k = H_k · n` (`H` the second derivatives of `φ`), the moment `M_νν = h ·
+n` on an edge (`h = Σ e_k H_k`, `e` from `ν` and `D`) and the kink are all products `v · n`
+of this kind, so that the energy, its gradient (the internal forces) and its Hessian (the
+tangent stiffness) are exact: at each point of integration, with respect to its local
+variables (the derivatives `d_α = a_α − e_α` of the displacement and the second
+derivatives; on the edges, those of the two sides, their moments condensed to `h`), mapped
+to the nodes of the triangles. The strain is taken from the derivatives of the
+displacement, `E₁₁ = d₁,ₓ + ½ |d₁|²`, `2E₁₂ = d₁,ᵧ + d₂,ₓ + d₁ · d₂`, free of the
+cancellations of `a · a − 1`: the residual then falls to `10⁻¹²` of the reactions.
+
+**The path.** About the flat state the Hessian of the shell's bending is that of the
+plate's interior penalty, so that its linear analyses (§215) are the plate's with that
+bending. Past the threshold, a transverse load `η K_b φ` (`η = 10⁻³ h`, the load that
+would bend the unstressed sheet by `η φ`) breaks the symmetry, as in the paper; the
+expansion of Koiter is the first guess past the threshold and scales the next, then a
+secant predictor. Newton's method minimizes the potential `Π − f · u`: a step must lower it
+(Armijo's condition, within the round-off of the energy), otherwise it is halved. A merit
+of the residual alone halved the steps of a stiff membrane on a soft plate that lowered
+the energy, and took twice as many iterations.
+
+**Modes, stretches and folds of a path.** Where several buckling modes are nearly equal,
+the first is not always the branch sought, and a path can be seeded by another mode or by
+several (`mode`): the transverse load is in the shape of their sum, scaled to a largest
+deflection of one, the steps start from the lowest of their thresholds, and the first
+guess is the expansion of Koiter of that mode (`c`, `a₄` and `u₂` computed with it).
+Nearly equal modes that stand on separate parts of the sheet, such as the two rows of a
+supercell, must all be seeded: a part that the load leaves out stays on its flat path
+past its threshold, where that path is no longer stable. A path also stops at
+displacements asked for (`at`), to compare with published values without interpolating.
+At a fold of the path, where the sheet snaps, a load step fails however it is halved, and
+halving alone creeps toward the fold by ever smaller steps: once a step has been halved
+three times, Newton's steps are damped in the manner of Levenberg (1944) and Marquardt
+(1963), `(K + λ D) Δx = −r` with `D` the diagonal of `K`, `λ` raised tenfold from `10⁻⁶`
+until the potential falls (at most `10³`) and lowered tenfold after each step, a descent
+that slides into the next minimum, the last iterations undamped; and after a step that
+needed it, the whole next step is tried again so, with ten times as many iterations, for
+the sheet to complete its snap. Paths that converge without it are unchanged.
+
+**Probes.** The position of a point of the flat sheet in a state is the quadratic
+interpolation of `φ` in its triangle; a segment between two points gives the tilt of the
+part out of the plane, its rotation in the plane and the lift of its middle.
+
+**Checked** (`tests/test_kirigami_shell.py`): the forces and the stiffness against
+central differences of the energy (`10⁻⁶`, both laws, with the edges and the clamped
+ends), the stiffness symmetric; the energy of a bent and twisted sheet unchanged by a
+rotation of 70° about an oblique axis (`10⁻¹²`), its forces turned with it; a strip rolled
+into half a cylinder: the bending energy `D L W / 2R²` (`10⁻⁴`), its stretching (the
+interpolation of the cylinder) vanishing as `h⁴`; the single cut on the mesh of the first
+row of Table VIII of the paper (`h_cut` 0.8 mm, `h_far` 6 mm): `Δ_c` 2.934 µm and `F_c`
+0.3663 N against 2.928 µm and 0.3655 N (2.919 µm against 2.914 µm at 0.5 and 4 mm), and
+a penalty doubled or quadrupled stiffening it (+0.4 % and +1.1 %; the paper, +0.3 % and
++0.8 %); a strip of 100 × 4 mm with `ν = 0` (a beam) compressed between pinned or clamped
+ends to a shortening of 30 %, turning by up to 65°: Euler's elastica, `δ/L = k/K(k)` at
+`Δ/L = 2(1 − E(k)/K(k))` and the load `(2K/π)²` of Euler's (within 0.13 % and 0.02 %; the
+difference is the compression of the strip, which the elastica leaves out); the tilt,
+rotation and positions of a sheet tilted and turned rigidly, exact; the single cut of the
+paper stretched to 0.5 mm: its deflection that of the paper's shell (Table IX, within
+0.7 %; slow); stretched to 10 mm on the same mesh (`examples/kirigami_shell.py`), within
+0.5 % of the paper's shell up to 1.9 mm, 4 % at 5.4 mm and 3 % at 10 mm (0.4 %, 3.1 % and
+1.9 % on the paper's mesh size, `h_cut` 0.5 mm and `h_far` 4 mm), where the plate deflects
+60 % more (the paper's two runs: 38 % less for the shell), and two parallel cuts lifting
+the strip between them by 2.63 and 2.31 mm (the paper: 2.65 and 2.34 mm). The paths stop
+where asked and start from the threshold of the mode they are seeded by, or the lowest of
+several; the first mode of the concave pitch cell pitches its ribbon and that of the
+convex cell lifts it, its pitch second, 6 % higher. The multi-cut actuators of the paper
+(`examples/kirigami_actuators.py`, [kirigami.md](kirigami.md) §7): the concave pitch
+cell turning by 37.2°, 62.1° and 68.3° at `Δ/L` = 0.01, 0.03 and 0.05 (the paper: 37°,
+61°, 67°), the work of its stretch up to 0.055 288 N mm (291 N mm); the roll cell, its
+halves rolling by 53.9° and 52.5° at 0.15 (54° and 53°); the chain of three pitch cells,
+seeded by its third mode, its ribbons turning the same way by 52.4°, 52.0° and 52.5° at
+0.03 (51°, 54°, 51°) and by 67.5° to 68.4° at 0.06 (66° to 68°); the yaw cell yawing by
+2.7° at 0.07 (3.0°) until it snaps at 0.084 and its leaf tumbles out of its plane; the
+supercell deploying its roll cells first, stretched by 8.70 mm at `Δ = 8.7 mm` while its
+pitch cells are by 0.003 mm (8.7 mm and below 0.01 mm), its roll cells turning by 68.2° at
+0.1 (67°) and its pitch cells, under a force per row 20 % below the paper's at 0.071, by
+26.5° (36° to 37°); the convex cell, level as in the paper up to 0.022, pitches past
+0.026, the lowest eigenvalue of the tangent stiffness of its level path having fallen to a
+third of its value at 0.013 by 0.0255.
 
 ## 218. The buckling of finite lattice structures, and the level that governs each mode (`lattices.buckling`, `lattices.hierarchy`)
 
@@ -26114,6 +26525,40 @@ See [specification.md](specification.md#14-references). In addition:
 * Mandel, J. (1993). Balancing domain decomposition. *Commun. Numer. Methods Eng.* 9,
   233–241.
 * Wendland, H. (2004). *Scattered Data Approximation*. Cambridge University Press.
+* Cho, Y., Shin, J.-H., Costa, A., Kim, T. A., Kunin, V., Li, J., Lee, S. Y., Yang, S.,
+  Han, H. N., Choi, I.-S. & Srolovitz, D. J. (2014). Engineering the shape and structure
+  of materials by fractal cut. *Proc. Natl. Acad. Sci. USA* 111, 17390–17395.
+* Dias, M. A., McCarron, M. P., Rayneau-Kirkhope, D., Hanakata, P. Z., Campbell, D. K.,
+  Park, H. S. & Holmes, D. P. (2017). Kirigami actuators. *Soft Matter* 13, 9087–9092.
+* Hanakata, P. Z. (2026). KiriSMILES: a line notation and open platform for kirigami
+  design, simulation, and AI agents. arXiv:2612.00034.
+* Koiter, W. T. (1945). *Over de stabiliteit van het elastisch evenwicht* (On the
+  stability of elastic equilibrium). Thesis, Delft.
+* Morley, L. S. D. (1968). The triangular equilibrium element in the solution of plate
+  bending problems. *Aeronaut. Q.* 19, 149–169.
+* Rafsanjani, A. & Bertoldi, K. (2017). Buckling-induced kirigami. *Phys. Rev. Lett.* 118,
+  084301.
+* Rafsanjani, A., Zhang, Y., Liu, B., Rubinstein, S. M. & Bertoldi, K. (2018). Kirigami
+  skins make a simple soft actuator crawl. *Sci. Robot.* 3, eaar7555.
+* Ruppert, J. (1995). A Delaunay refinement algorithm for quality 2-dimensional mesh
+  generation. *J. Algorithms* 18, 548–585.
+* Weininger, D. (1988). SMILES, a chemical language and information system. 1.
+  Introduction to methodology and encoding rules. *J. Chem. Inf. Comput. Sci.* 28, 31–36.
+* Brenner, S. C. & Sung, L.-Y. (2005). C0 interior penalty methods for fourth order
+  elliptic boundary value problems on polygonal domains. *J. Sci. Comput.* 22, 83–118.
+* Engel, G., Garikipati, K., Hughes, T. J. R., Larson, M. G., Mazzei, L. & Taylor, R. L.
+  (2002). Continuous/discontinuous finite element approximations of fourth-order elliptic
+  problems in structural and continuum mechanics with applications to thin beams and
+  plates, and strain gradient elasticity. *Comput. Methods Appl. Mech. Eng.* 191,
+  3669–3750.
+* Nitsche, J. (1971). Über ein Variationsprinzip zur Lösung von Dirichlet-Problemen bei
+  Verwendung von Teilräumen, die keinen Randbedingungen unterworfen sind. *Abh. Math.
+  Semin. Univ. Hambg.* 36, 9–15.
+* Levenberg, K. (1944). A method for the solution of certain non-linear problems in least
+  squares. *Q. Appl. Math.* 2, 164–168.
+* Marquardt, D. W. (1963). An algorithm for least-squares estimation of nonlinear
+  parameters. *J. Soc. Ind. Appl. Math.* 11, 431–441.
+
 * Grimes, R. G., Lewis, J. G., Simon, H. D. (1994). A shifted block Lanczos algorithm for
   solving sparse symmetric generalized eigenproblems. *SIAM J. Matrix Anal. Appl.* 15,
   228–272.

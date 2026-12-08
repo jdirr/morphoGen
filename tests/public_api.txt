@@ -3914,6 +3914,200 @@ morphogen.io.vtk.write_vtu(path, points, cells, cell_type, cell_data=None, *, po
 morphogen.io.xdmf.read_xdmf(path, name=None)
 morphogen.io.xdmf.voxelize_to_file(micro, path, shape=None, *, voxel_size=None, labels=False, slab=None, max_voxels=16777216)
 morphogen.io.xdmf.write_xdmf(path, images)
+morphogen.kirigami: PET
+morphogen.kirigami: CheckReport
+morphogen.kirigami: Cut
+morphogen.kirigami: Design
+morphogen.kirigami: Hole
+morphogen.kirigami: Issue
+morphogen.kirigami: Material
+morphogen.kirigami: Membrane
+morphogen.kirigami: MeshError
+morphogen.kirigami: NotationError
+morphogen.kirigami: Pattern
+morphogen.kirigami: Plate
+morphogen.kirigami: SheetMesh
+morphogen.kirigami: Shell
+morphogen.kirigami: Solid
+morphogen.kirigami: canonical
+morphogen.kirigami: check
+morphogen.kirigami: expand
+morphogen.kirigami: geometry_key
+morphogen.kirigami: material_area
+morphogen.kirigami: mesh_sheet
+morphogen.kirigami: parse
+morphogen.kirigami: read_cut_file
+morphogen.kirigami: same_design
+morphogen.kirigami: simulate
+morphogen.kirigami: write_dxf
+morphogen.kirigami: write_mesh
+morphogen.kirigami: write_stl
+morphogen.kirigami: write_svg
+morphogen.kirigami.checks.CheckReport(valid, issues, canonical, key, length, width, min_width, pixel, counts=<factory>)
+morphogen.kirigami.checks.CheckReport.as_dict(self)
+morphogen.kirigami.checks.CheckReport.kinds(self)
+morphogen.kirigami.checks.Issue(kind, message, location=None, pieces=())
+morphogen.kirigami.checks.Issue.as_dict(self)
+morphogen.kirigami.checks.KINDS
+morphogen.kirigami.checks.MAX_PIXELS
+morphogen.kirigami.checks.MIN_WIDTH
+morphogen.kirigami.checks.PIXEL
+morphogen.kirigami.checks.check(design, length=None, width=None, *, min_width=1.0, pixel=None, connectivity=True)
+morphogen.kirigami.corpus.CORPUS
+morphogen.kirigami.corpus.Entry(name, string, length, width, references='')
+morphogen.kirigami.corpus.Entry.design(self)
+morphogen.kirigami.corpus.Entry.key(self)
+morphogen.kirigami.corpus.Entry.pattern(self)
+morphogen.kirigami.corpus.get(name)
+morphogen.kirigami.corpus.names()
+morphogen.kirigami.files.CUT_TAG
+morphogen.kirigami.files.CutFile(design, length, width, origin, deviation, tolerance, counts, skipped=<factory>)
+morphogen.kirigami.files.CutFile.key(self)
+morphogen.kirigami.files.CutFile.string
+morphogen.kirigami.files.GROUPS
+morphogen.kirigami.files.HAIRLINE
+morphogen.kirigami.files.HAIRLINE_READ
+morphogen.kirigami.files.MESH_FORMATS
+morphogen.kirigami.files.node_groups(mesh)
+morphogen.kirigami.files.read_cut_file(path, length=None, width=None, *, tolerance=0.01)
+morphogen.kirigami.files.write_dxf(design, path, length=None, width=None, *, overcut=1.0)
+morphogen.kirigami.files.write_mesh(mesh, path, fmt=None, *, young=None, poisson=None, thickness=None, density=None)
+morphogen.kirigami.files.write_stl(design, path, length=None, width=None, *, thickness, kerf=None, h_cut=None)
+morphogen.kirigami.files.write_svg(design, path, length=None, width=None, *, overcut=1.0)
+morphogen.kirigami.geometry.PixelGrid(length, width, pixel)
+morphogen.kirigami.geometry.PixelGrid.centre(self, row, col)
+morphogen.kirigami.geometry.PixelGrid.draw(self, mask, segments, value)
+morphogen.kirigami.geometry.PixelGrid.fill(self, mask, polygon, value)
+morphogen.kirigami.geometry.PixelGrid.shape
+morphogen.kirigami.geometry.classify(pattern, points, overcut=1.0)
+morphogen.kirigami.geometry.edges_of(polygon)
+morphogen.kirigami.geometry.in_polygon(points, polygon)
+morphogen.kirigami.geometry.line_segments(pattern, kerf=False)
+morphogen.kirigami.geometry.material_mask(pattern, pixel, overcut=1.0)
+morphogen.kirigami.geometry.point_segments(points, a, b)
+morphogen.kirigami.geometry.polygon_area(points)
+morphogen.kirigami.geometry.polygon_crossing(points, tol=1e-06)
+morphogen.kirigami.geometry.removed_polygons(pattern, overcut=1.0)
+morphogen.kirigami.geometry.segment_distances(a0, a1, b0, b1)
+morphogen.kirigami.geometry.segments_cross(a0, a1, b0, b1, tol=0.0)
+morphogen.kirigami.geometry.slot_polygons(pattern, overcut=1.0)
+morphogen.kirigami.mesh.CUT
+morphogen.kirigami.mesh.EDGE_KINDS
+morphogen.kirigami.mesh.MAX_POINTS
+morphogen.kirigami.mesh.MeshError(...)
+morphogen.kirigami.mesh.SHEET
+morphogen.kirigami.mesh.SIDE
+morphogen.kirigami.mesh.SheetMesh(nodes, triangles, length, width, origin, edges, edge_kind, points, cut_edges, sizes=<factory>, pattern=None)
+morphogen.kirigami.mesh.SheetMesh.area(self)
+morphogen.kirigami.mesh.SheetMesh.areas(self)
+morphogen.kirigami.mesh.SheetMesh.boundary_length(self, kinds=None)
+morphogen.kirigami.mesh.SheetMesh.clamped(self, side)
+morphogen.kirigami.mesh.SheetMesh.edge_nodes(self, kind)
+morphogen.kirigami.mesh.SheetMesh.lips(self)
+morphogen.kirigami.mesh.SheetMesh.min_angles(self)
+morphogen.kirigami.mesh.SheetMesh.n_nodes
+morphogen.kirigami.mesh.SheetMesh.n_triangles
+morphogen.kirigami.mesh.SheetMesh.summary(self)
+morphogen.kirigami.mesh.SheetMesh.to_trimesh(self)
+morphogen.kirigami.mesh.SheetMesh.write(self, path, fmt=None)
+morphogen.kirigami.mesh.SizeField(h_far, grading, sources=<factory>)
+morphogen.kirigami.mesh.SizeField.add(self, points, h, radius=0.0)
+morphogen.kirigami.mesh.material_area(pattern, overcut=1.0, tol=None)
+morphogen.kirigami.mesh.mesh_sheet(design, length=None, width=None, *, h_cut=None, h_far=None, h_tip=None, grading=None, h_hinge=None, gap=None, min_angle=25.0, overcut=1.0, max_iterations=200)
+morphogen.kirigami.mesh.outline(pattern, overcut=1.0, tol=None)
+morphogen.kirigami.notation.CANONICAL_PRECISION
+morphogen.kirigami.notation.CellSlit(letter, angle, length, u, v)
+morphogen.kirigami.notation.Crack(length, x, edge='b', kerf=None)
+morphogen.kirigami.notation.Cut(points, kerf=0.0, kind='polyline')
+morphogen.kirigami.notation.Cut.length
+morphogen.kirigami.notation.Cut.slot
+morphogen.kirigami.notation.DIRECTIONS
+morphogen.kirigami.notation.Design(items=(), lattice=None, text='')
+morphogen.kirigami.notation.Design.canonical
+morphogen.kirigami.notation.Design.form
+morphogen.kirigami.notation.Design.key(self, length, width)
+morphogen.kirigami.notation.Design.pattern(self, length, width)
+morphogen.kirigami.notation.EllipseItem(a, b, angle, at=None)
+morphogen.kirigami.notation.Group(items, ops=(), kerf=None)
+morphogen.kirigami.notation.Hole(points)
+morphogen.kirigami.notation.HoleItem(points)
+morphogen.kirigami.notation.KEY_PRECISION
+morphogen.kirigami.notation.Lattice(px, py, s, o, motif, n, e)
+morphogen.kirigami.notation.MAX_DENOMINATOR
+morphogen.kirigami.notation.MAX_DEPTH
+morphogen.kirigami.notation.NotationError(message, text='', position=None)
+morphogen.kirigami.notation.OUTLINE_TOLERANCE
+morphogen.kirigami.notation.OVERCUT
+morphogen.kirigami.notation.Pattern(length, width, cuts=(), holes=(), solids=(), band=None, lattice_points=None, text='')
+morphogen.kirigami.notation.Pattern.cut_length(self)
+morphogen.kirigami.notation.Pattern.key(self)
+morphogen.kirigami.notation.Pattern.n_pieces
+morphogen.kirigami.notation.Pattern.size
+morphogen.kirigami.notation.Pattern.slots(self, overcut=1.0)
+morphogen.kirigami.notation.PolyCut(points, kerf=None)
+morphogen.kirigami.notation.Slit(letter, angle, length, x, y, kerf=None)
+morphogen.kirigami.notation.Solid(points, shape='polygon', params=())
+morphogen.kirigami.notation.SolidItem(points)
+morphogen.kirigami.notation.StripItem(points, width)
+morphogen.kirigami.notation.bezier(control, t)
+morphogen.kirigami.notation.canonical(text)
+morphogen.kirigami.notation.ellipse_outline(cx, cy, a, b, angle, tolerance=0.01)
+morphogen.kirigami.notation.expand(text, length, width)
+morphogen.kirigami.notation.freeform(pattern)
+morphogen.kirigami.notation.geometry_key(text, length=None, width=None)
+morphogen.kirigami.notation.parse(text)
+morphogen.kirigami.notation.piece_key(piece, quantum=1e-06, simplify=False)
+morphogen.kirigami.notation.same_design(a, b, length, width)
+morphogen.kirigami.notation.slot_pieces(points, kerf, width=None, overcut=1.0, miter_limit=4.0)
+morphogen.kirigami.notation.strip_outline(control, width, tolerance=0.01)
+morphogen.kirigami.plate.Buckling(thresholds, modes, stiffness)
+morphogen.kirigami.plate.Buckling.force
+morphogen.kirigami.plate.Buckling.threshold
+morphogen.kirigami.plate.InPlane(displacement, forces, stiffness)
+morphogen.kirigami.plate.Koiter(c, a4, kb, u2, threshold, thickness)
+morphogen.kirigami.plate.Koiter.amplitude(self, delta)
+morphogen.kirigami.plate.Koiter.beta1(self, length, width)
+morphogen.kirigami.plate.LAWS
+morphogen.kirigami.plate.MODELS
+morphogen.kirigami.plate.MODES
+morphogen.kirigami.plate.Material(young=3500.0, poisson=0.38, thickness=0.127, law='svk')
+morphogen.kirigami.plate.Material.bending
+morphogen.kirigami.plate.Material.plane(self, rigidity)
+morphogen.kirigami.plate.Material.stretching
+morphogen.kirigami.plate.Membrane(mesh, material=Material(young=3500.0, poisson=0.38, thickness=0.127, law='svk'), mode='biaxial')
+morphogen.kirigami.plate.Membrane.energy(self, x)
+morphogen.kirigami.plate.Membrane.force(self, x)
+morphogen.kirigami.plate.Membrane.residual(self, x, tangent=True)
+morphogen.kirigami.plate.Membrane.run(self, delta, steps=20, *, tol=1e-08, max_iter=30, keep=True)
+morphogen.kirigami.plate.Path(delta, force, deflection, states=<factory>, iterations=<factory>, probes=<factory>)
+morphogen.kirigami.plate.Plate(mesh, material=Material(young=3500.0, poisson=0.38, thickness=0.127, law='svk'), mode='clamped', *, compress=False)
+morphogen.kirigami.plate.Plate.buckling(self, modes=4)
+morphogen.kirigami.plate.Plate.deflection(self, x)
+morphogen.kirigami.plate.Plate.energy(self, x, w0=None)
+morphogen.kirigami.plate.Plate.fields(self, x)
+morphogen.kirigami.plate.Plate.force(self, x, w0=None)
+morphogen.kirigami.plate.Plate.geometric(self, forces)
+morphogen.kirigami.plate.Plate.in_plane(self)
+morphogen.kirigami.plate.Plate.koiter(self, mode=0)
+morphogen.kirigami.plate.Plate.pull(self)
+morphogen.kirigami.plate.Plate.residual(self, x, w0, tangent=True)
+morphogen.kirigami.plate.Plate.run(self, delta, steps=20, *, imperfection=0.001, sign=1, tol=1e-08, max_iter=25, keep=True, at=None, mode=0)
+morphogen.kirigami.plate.Plate.strain(self, x, w0=None)
+morphogen.kirigami.plate.Plate.summary(self)
+morphogen.kirigami.plate.Run(mesh, model, linear, path=None)
+morphogen.kirigami.plate.Run.table(self)
+morphogen.kirigami.plate.simulate(design, length=None, width=None, *, material=Material(young=3500.0, poisson=0.38, thickness=0.127, law='svk'), mode='clamped', delta=None, steps=20, in_plane=False, sign=1, h_cut=None, h_far=None, mesh=None, keep=False, model='plate', penalty=10.0, probes=None)
+morphogen.kirigami.shell.PENALTY
+morphogen.kirigami.shell.Shell(mesh, material=Material(young=3500.0, poisson=0.38, thickness=0.127, law='svk'), mode='clamped', *, compress=False, penalty=10.0)
+morphogen.kirigami.shell.Shell.deflection(self, x)
+morphogen.kirigami.shell.Shell.energy(self, x)
+morphogen.kirigami.shell.Shell.fields(self, x)
+morphogen.kirigami.shell.Shell.force(self, x)
+morphogen.kirigami.shell.Shell.position(self, x, points)
+morphogen.kirigami.shell.Shell.probe(self, x, a, b)
+morphogen.kirigami.shell.Shell.residual(self, x, tangent=True)
+morphogen.kirigami.shell.Shell.run(self, delta, steps=20, *, imperfection=0.001, sign=1, tol=1e-08, max_iter=25, keep=True, probes=None, at=None, mode=0)
+morphogen.kirigami.shell.Shell.strain(self, x)
 morphogen.laser: LOADINGS
 morphogen.laser: MEASURES
 morphogen.laser: METHODS
@@ -5277,6 +5471,8 @@ morphogen.models: HybridStructure
 morphogen.models: ImageModel
 morphogen.models: ImageStructure
 morphogen.models: Interlocking
+morphogen.models: Kirigami
+morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
 morphogen.models: Laminate
 morphogen.models: LatticeField
@@ -6321,6 +6517,31 @@ morphogen.models.interlocking.interlocked(normals, tol=1e-09)
 morphogen.models.interlocking.platonic_block(name, tile, thickness=None, joint=0.0, cap_joint=0.0)
 morphogen.models.interlocking.tile_centres(tiling, tile, lower, lengths, periodic, margin, offset=(0.0, 0.0))
 morphogen.models.interlocking.tilted_block(tiling, tile, tilt, thickness, joint=0.0, cap_joint=0.0)
+morphogen.models.kirigami.Kirigami(string='P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4', length=None, width=None, cut_width=0.2, overcut=1.0, axis=2)
+morphogen.models.kirigami.Kirigami.design
+morphogen.models.kirigami.Kirigami.expected_count(self, domain)
+morphogen.models.kirigami.Kirigami.generate(self, domain, seed=None)
+morphogen.models.kirigami.Kirigami.pattern(self, domain=None)
+morphogen.models.kirigami.Kirigami.sheet_size(self, domain=None)
+morphogen.models.kirigami.Kirigami.theory(self, domain=None)
+morphogen.models.kirigami.KirigamiSheet(domain, table, *, axis=2, origin=None, **kwargs)
+morphogen.models.kirigami.KirigamiSheet.key
+morphogen.models.kirigami.KirigamiSheet.string
+morphogen.models.kirigami.KirigamiSheet.summary(self)
+morphogen.models.kirigami.SheetTable(main, islands, sheet)
+morphogen.models.kirigami.SheetTable.evaluate(self, points, reach)
+morphogen.models.kirigami.SheetTable.from_dict(cls, data)
+morphogen.models.kirigami.SheetTable.holes
+morphogen.models.kirigami.SheetTable.kinds
+morphogen.models.kirigami.SheetTable.lipschitz
+morphogen.models.kirigami.SheetTable.matrix
+morphogen.models.kirigami.SheetTable.period
+morphogen.models.kirigami.SheetTable.rectangle(self, points)
+morphogen.models.kirigami.SheetTable.to_dict(self)
+morphogen.models.kirigami.convex_parts(points)
+morphogen.models.kirigami.drawn(pattern, cut_width)
+morphogen.models.kirigami.sheet_table(pattern, cut_width, overcut=1.0, pad=None)
+morphogen.models.kirigami.solid_parts(solid)
 morphogen.models.laminate.Laminate(domain, axis, starts, ends, layer_ids=None, hole_layers=None, hole_centers=None, hole_radii=None, **kwargs)
 morphogen.models.laminate.Laminate.contains(self, points)
 morphogen.models.laminate.Laminate.discs(self, layer)

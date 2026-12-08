@@ -67,9 +67,10 @@ from itertools import product
 import numpy as np
 import scipy.sparse as sp
 from scipy.linalg import eigh
-from scipy.sparse.linalg import LinearOperator, eigs, splu
+from scipy.sparse.linalg import LinearOperator, eigs
 from scipy.special import roots_jacobi, roots_legendre
 
+from morphogen._sparse import spd_lu
 from morphogen.homogenization.fe import FEElasticProblem, FEThermalProblem, periodic_map
 from morphogen.homogenization.materials import Material
 from morphogen.image import VoxelImage
@@ -533,8 +534,10 @@ def _band_at(data: dict, k) -> tuple[np.ndarray, float]:
     if n + 4 > size - 2:  # (too few unknowns for ARPACK: all the values)
         values = eigh(kc.toarray(), mc.toarray(), eigvals_only=True)[:n]
         return np.sqrt(np.clip(values, 0.0, None)), 32.0 * size * size
-    # minimum degree on A + A^H: a quarter of the fill of SuperLU's default ordering
-    lu = splu((kc - sigma * mc).tocsc(), permc_spec="MMD_AT_PLUS_A")
+    # the shift below zero: the matrix Hermitian positive definite, its pivots on the diagonal
+    # in the minimum degree ordering of A + A^H (a quarter of the fill of SuperLU's default
+    # ordering; partial pivoting took 1.4 times the fill on plate cells)
+    lu = spd_lu(kc - sigma * mc)
     inverse = LinearOperator(kc.shape, matvec=lu.solve, dtype=complex)
     # the Arnoldi iterations of ARPACK in complex arithmetic (it has no Lanczos for complex
     # Hermitian matrices; its symmetric one on their real form, of twice the size and each

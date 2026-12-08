@@ -150,6 +150,15 @@ rough struts, and the beams against their solid cells.
 ::::
 
 ::::{container} card
+**[Kirigami written in one line](kirigami.md)**
+
+A cut sheet from one line of the notation of kirigami: checked, keyed, meshed with its cuts
+free to open, pulled as a plate until it buckles out of its plane, as a shell whose parts
+turn by tens of degrees, or as a membrane whose rotating units open; cut files for the
+laser and back.
+::::
+
+::::{container} card
 **[Crush and impact](dynamics.md)**
 
 Explicit dynamics with OpenRadioss: the crushing, tension, shear and impact of a
@@ -276,6 +285,7 @@ Benchmarks <benchmarks>
 Laser-architectured sheets <laser>
 Parts from CAD files <structures>
 Lattice structures <lattices>
+Kirigami sheets <kirigami>
 dynamics
 ```
 

@@ -204,7 +204,7 @@ MODEL_FAMILIES = {
         "defective_polycrystal", "dendrites",
     ),
     "Cracked, interlocked and granular media": ("cracks", "interlocking", "granular"),
-    "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic"),
+    "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic", "kirigami"),
     "Bio-inspired": (
         "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
         "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",

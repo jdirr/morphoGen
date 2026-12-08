@@ -74,6 +74,7 @@ tests:
         - morphogen.iga
         - morphogen.interop
         - morphogen.io
+        - morphogen.kirigami
         - morphogen.laser
         - morphogen.lattices
         - morphogen.learning

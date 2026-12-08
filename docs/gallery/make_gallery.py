@@ -398,6 +398,8 @@ FAMILIES = [
              "sharing their period along z, negative ratios in every direction."),
             ("auxetic_slotted_cube", "Cubes cut by orthogonal slots: a Poisson's ratio of -0.50 "
              "in every direction of the cubic cell (FFT)."),
+            ("kirigami", "Rotating squares cut in a rubber sheet, written as one line of the "
+             "notation of kirigami: P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4."),
         ],
     ),
     (
