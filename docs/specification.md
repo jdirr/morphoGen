@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.10 |
-| Date | 2026-12-07 |
+| Version | 2.13 |
+| Date | 2026-12-08 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -357,6 +357,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T6 | The radii optimized (one for all, per family, per cell, graded) for the compliance, a displacement or a mechanism under a relative density, by MMA or SLSQP; `morphogen lattice` and its configuration files | M | Done |
 | FR-T7 | Rough struts: self-affine surfaces of a root mean square and a Hurst exponent, the volume or the radius kept, voxelized for the FFT solver and homogenized | S | Done |
 | FR-T8 | The beam models of a cell against its solid (voxels, FFT), and a tab of the interface for the structures, rough struts and the comparison | S | Done |
+| FR-T9 | The linear buckling of finite structures of struts (lattice columns between rigid plates, lattices whose struts are lattice beams, fractal frames): their critical loads and modes, and for each mode the level of the hierarchy that governs it (the structure as a whole, a level of its members, its struts), its coupling with another level, and where it lies (near the ends, at the rims of the end faces, at the lateral faces, in the core, inside, throughout) | M | Done |
 
 ## 5. Non-functional requirements
 
@@ -492,6 +493,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.8 | 2026-12-06 | The open-source chain of a structural analysis: Gmsh, CalculiX and ParaView (FR-E29) |
 | 2.9 | 2026-12-07 | Benchmarks open to other codes (FR-E30), case studies of published work and tutorials of applications (§8) |
 | 2.10 | 2026-12-07 | Lattice structures of struts: built cell by cell, frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized; rough struts (FR-T1 to FR-T8) |
+| 2.13 | 2026-12-08 | The buckling of finite lattice structures, and the level of their hierarchy that buckles first, in their bulk or near their boundaries (FR-T9) |
 
 ## 14. References
 

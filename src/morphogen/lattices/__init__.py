@@ -21,6 +21,11 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   the homogenization of their cells;
 * :mod:`~morphogen.lattices.validation`: the beam models of a cell against its solid,
   voxelized and homogenized;
+* :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
+  column between plates, say), and the level that governs each mode: the structure as a
+  whole, a level of its hierarchy or its struts, in the bulk or near its boundaries;
+* :mod:`~morphogen.lattices.hierarchy`: hierarchical structures with the levels of their
+  members: lattices whose struts are lattice beams, and fractal frames;
 * :mod:`~morphogen.lattices.run`: the configuration files of ``morphogen lattice``.
 
 Typical use::
@@ -44,6 +49,16 @@ from morphogen.lattices.analysis import (
     effective_stiffness,
     periodic_cell,
 )
+from morphogen.lattices.buckling import (
+    BucklingResult,
+    Level,
+    ModeReport,
+    StrutFrame,
+    column_conditions,
+    linear_buckling,
+    strut_frame,
+    with_plates,
+)
 from morphogen.lattices.conditions import (
     Load,
     NodeSelection,
@@ -56,6 +71,7 @@ from morphogen.lattices.conditions import (
 )
 from morphogen.lattices.decomposition import Decomposition, DecompositionResult, decompose
 from morphogen.lattices.grading import Expression, Gradient
+from morphogen.lattices.hierarchy import LatticeBeam, fractal_column, nested_lattice
 from morphogen.lattices.joints import Joints, joint_lengths
 from morphogen.lattices.optimization import (
     OptimizationResult,
@@ -77,22 +93,28 @@ from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
 __all__ = [
     "BeamModel",
     "BeamResult",
+    "BucklingResult",
     "Decomposition",
     "DecompositionResult",
     "Expression",
     "Gradient",
     "Homogenized",
     "Joints",
+    "LatticeBeam",
     "LatticeStructure",
+    "Level",
     "Load",
+    "ModeReport",
     "NodeSelection",
     "OptimizationResult",
     "RadiusOptimization",
     "Roughness",
     "SchurSurrogate",
+    "StrutFrame",
     "UnitCell",
     "analyze",
     "beam_versus_solid",
+    "column_conditions",
     "coordinates",
     "cylindrical",
     "decompose",
@@ -100,10 +122,13 @@ __all__ = [
     "effective_stiffness",
     "fixed",
     "force",
+    "fractal_column",
     "gravity",
     "joint_lengths",
     "lattice_structure",
+    "linear_buckling",
     "moment",
+    "nested_lattice",
     "optimize_radii",
     "parameterization",
     "periodic_cell",
@@ -111,6 +136,8 @@ __all__ = [
     "rough_image",
     "rough_stiffness",
     "solid_stiffness",
+    "strut_frame",
     "surface",
     "train_surrogate",
+    "with_plates",
 ]
