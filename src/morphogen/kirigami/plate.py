@@ -42,7 +42,7 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.sparse import csr_matrix
+from scipy.sparse import csr_matrix, diags
 from scipy.sparse.linalg import eigsh, splu
 
 log = logging.getLogger(__name__)
@@ -446,8 +446,11 @@ def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int):
     at ``values``: ``assemble(x, tangent)`` returns the energy, the internal forces and
     the tangent stiffness (None where the state is not admissible). A step must lower the
     potential (Armijo's condition) or, where it is not a descent direction, the residual;
-    otherwise it is halved. The state and the number of iterations, or None if it did not
-    converge."""
+    otherwise it is halved. Where no halving helps (near a fold of the path, or past it,
+    where the sheet snaps), the step is damped in the manner of Levenberg and Marquardt,
+    ``(K + lambda D) dx = -r`` with ``D`` the diagonal of ``K``, ``lambda`` raised until
+    the potential falls and lowered again after: a descent that slides to the next
+    minimum. The state and the number of iterations, or None if it did not converge."""
     x = x.copy()
     x[fixed] = values
     free = np.setdiff1d(np.arange(len(x)), fixed)
@@ -457,44 +460,58 @@ def _minimize(assemble, load, x, fixed, values, tol: float, max_iter: int):
     energy, r, k = out
     energy, r = energy - load @ x, r - load
     scale = np.linalg.norm(r[fixed]) + 1e-300
+    damping = 0.0
     for it in range(1, max_iter + 1):
         rf = r[free]
         norm = np.linalg.norm(rf)
         if not np.isfinite(norm):
             return None, it
-        try:
-            dx = _factor(k[free][:, free].tocsc()).solve(-rf)
-        except RuntimeError:
-            return None, it
-        if not np.all(np.isfinite(dx)):
-            return None, it
-        slope = float(rf @ dx)
-        step, accepted = 1.0, None
-        for _ in range(12):
-            trial = x.copy()
-            trial[free] += step * dx
-            res = assemble(trial, False)
-            if res is not None:
-                et, rt = res[0] - load @ trial, res[1] - load
-                if slope < 0.0:
-                    ok = et <= energy + 1e-4 * step * slope + 1e-11 * abs(energy)
-                else:
-                    ok = np.linalg.norm(rt[free]) < norm
-                if ok:
-                    accepted = trial
-                    break
-            step *= 0.5
-        if accepted is None:
-            return None, it
+        kff = k[free][:, free].tocsc()
+        accepted = None
+        while accepted is None:
+            matrix = kff
+            if damping > 0.0:
+                matrix = (kff + diags(damping * (np.abs(kff.diagonal()) + 1e-300))).tocsc()
+            try:
+                dx = _factor(matrix).solve(-rf)
+            except RuntimeError:
+                dx = None
+            if dx is not None and np.all(np.isfinite(dx)):
+                slope = float(rf @ dx)
+                step = 1.0
+                for _ in range(12 if damping == 0.0 else 1):  # damped: the whole step
+                    trial = x.copy()
+                    trial[free] += step * dx
+                    res = assemble(trial, False)
+                    if res is not None:
+                        et, rt = res[0] - load @ trial, res[1] - load
+                        if slope < 0.0:
+                            ok = et <= energy + 1e-4 * step * slope + 1e-11 * abs(energy)
+                        elif damping == 0.0:
+                            ok = np.linalg.norm(rt[free]) < norm
+                        else:
+                            ok = et < energy
+                        if ok:
+                            accepted = trial
+                            break
+                    step *= 0.5
+            if accepted is None:
+                damping = 1e-6 if damping == 0.0 else 10.0 * damping
+                if damping > 1e3:
+                    return None, it
+        increment = np.abs(accepted[free] - x[free]).max()
         x = accepted
+        damping = 0.0 if damping <= 1e-6 else 0.1 * damping
         out = assemble(x, True)
         if out is None:
             return None, it
         energy, r, k = out
         energy, r = energy - load @ x, r - load
         scale = max(scale, np.linalg.norm(r[fixed]))
-        if np.linalg.norm(r[free]) <= tol * scale and step * np.abs(dx).max() <= 1e-6 * max(
-            1e-3, np.abs(x).max()
+        if (
+            damping == 0.0
+            and np.linalg.norm(r[free]) <= tol * scale
+            and increment <= 1e-6 * max(1e-3, np.abs(x).max())
         ):
             return x, it
     if np.linalg.norm(r[free]) <= 10.0 * tol * scale:
@@ -777,9 +794,10 @@ class Plate:
                 guess = np.zeros(sp.n_dofs)
                 guess[: 2 * sp.size] = target * uhat + a * a * kt.u2.T.ravel()
                 guess[2 * sp.size :] = w0 + a * phi
-            new, it = self._newton(guess, w0, target, tol, max_iter)
+            budget = max_iter if halvings < 3 else 4 * max_iter  # room for a snap
+            new, it = self._newton(guess, w0, target, tol, budget)
             if new is None and not np.allclose(guess, x):
-                new, it = self._newton(x, w0, target, tol, max_iter)
+                new, it = self._newton(x, w0, target, tol, budget)
             if new is None:
                 halvings += 1
                 if halvings > 12:

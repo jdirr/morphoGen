@@ -15,7 +15,7 @@ from scipy.spatial.transform import Rotation
 from scipy.special import ellipe, ellipk
 
 from morphogen import cli
-from morphogen.kirigami import mesh_sheet
+from morphogen.kirigami import corpus, mesh_sheet
 from morphogen.kirigami.notation import Pattern
 from morphogen.kirigami.plate import PET, Material, Plate, simulate
 from morphogen.kirigami.shell import Shell
@@ -186,6 +186,28 @@ def test_a_path_seeded_by_another_mode(slit):
         path = model.run(0.2, steps=3, keep=False, mode=1)
         assert path.delta[1] == pytest.approx(0.5 * b.thresholds[1])
         assert path.delta[-1] == pytest.approx(0.2)
+
+
+def test_the_pitch_cell_switches_with_its_cracks():
+    """The pitch cell of the paper (180 x 60 mm: a ribbon of 95 x 32 mm hung on two
+    ligaments of 4 mm, edge cracks through them): with cracks of 18.75 mm (a concave cell)
+    its first buckling mode pitches the ribbon about the cross axis; with cracks of 8 mm
+    (convex) it lifts it, the pitch coming second, 6 % higher. The switch of Dias et al.
+    (2017) at (2 Lc + L_ribbon)/W = 1."""
+    concave = corpus.get("pitch actuator cell").string
+    ribbon = ((60.0, 30.0), (120.0, 30.0))
+    for string, first_pitches in ((concave, True), (concave.replace("K18.75@0", "K8@0"), False)):
+        shell = Shell(mesh_sheet(string, 180.0, 60.0, h_cut=1.2, h_far=6.0), PET)
+        b = shell.buckling(2)
+        tilts = []
+        for k in range(2):
+            x = np.zeros(shell.space.n_dofs)
+            x[2 * shell.space.size :] = b.modes[:, k]  # the mode, its largest value 1 mm
+            tilts.append(abs(shell.probe(x, *ribbon)["tilt"]))
+        pitching, lifting = (tilts[0], tilts[1]) if first_pitches else (tilts[1], tilts[0])
+        assert pitching > 0.2 and lifting < 0.05, (first_pitches, tilts)
+        if not first_pitches:
+            assert b.thresholds[1] / b.thresholds[0] == pytest.approx(1.058, abs=0.02)
 
 
 def test_the_shell_in_a_simulation(tmp_path, capsys):

@@ -654,9 +654,10 @@ class Shell(Plate):
                 guess[:nw] = target * uhat + a * a * kt.u2.T.ravel()
                 guess[nw:] = a * phi
             values = target * self._pattern
-            new, it = _minimize(self._assemble, load, guess, self._fixed, values, tol, max_iter)
+            budget = max_iter if halvings < 3 else 4 * max_iter  # room for a snap
+            new, it = _minimize(self._assemble, load, guess, self._fixed, values, tol, budget)
             if new is None and not np.allclose(guess, x):
-                new, it = _minimize(self._assemble, load, x, self._fixed, values, tol, max_iter)
+                new, it = _minimize(self._assemble, load, x, self._fixed, values, tol, budget)
             if new is None:
                 halvings += 1
                 if halvings > 12:
