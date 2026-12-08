@@ -24059,7 +24059,10 @@ the largest eigenvalues `λ/(λ − σ)` of `(K_e + σ K_g)⁻¹ K_e`, the shift
 below any factor found under it. Both start from the vector of a seeded generator, so
 that a frame gives the same modes from one run to the next (in a cluster, the same
 combination of them). The factorizations order the symmetric matrices by the minimum
-degree of `AᵀA` with diagonal pivots, the static one reused by the Lanczos steps.
+degree of `A + Aᵀ` and keep their pivots on the diagonal, which keeps that ordering (the
+partial pivoting of SuperLU, which the rotations of the nodes drive off the diagonal,
+multiplies the fill by a hundred on these frames); the static one is reused by the
+Lanczos steps.
 The analysis is linear, on the perfect structure: the imperfections that lower the
 critical loads, plasticity and the path after buckling are not modelled.
 

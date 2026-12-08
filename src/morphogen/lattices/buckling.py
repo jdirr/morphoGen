@@ -797,13 +797,14 @@ class BucklingModel:
 
 def factorize(matrix):
     """The sparse LU factors of a symmetric positive definite stiffness: the minimum degree
-    ordering of ``AᵀA`` and the pivots on the diagonal (no search: a tenth of the fill of the
-    ordering of ``A + Aᵀ`` with partial pivoting on these frames), with partial pivoting
-    again should a pivot vanish."""
+    ordering of ``A + Aᵀ`` and the pivots on the diagonal, which keep that ordering (the
+    partial pivoting of SuperLU, which the rotations of the nodes drive off the diagonal,
+    multiplied the fill by 100 on these frames, and the ordering of ``AᵀA`` by 3 to 5); with
+    partial pivoting again should a pivot vanish."""
     a = sp.csc_matrix(matrix)
     try:
         return spla.splu(
-            a, permc_spec="MMD_ATA", diag_pivot_thresh=0.0, options={"SymmetricMode": True}
+            a, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True}
         )
     except RuntimeError:
         pass
