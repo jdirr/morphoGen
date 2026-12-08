@@ -106,9 +106,9 @@ import time
 
 import numpy as np
 import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 from numba import njit
 
+from morphogen._sparse import spd_lu
 from morphogen.homogenization import kernels
 from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.solvers import NEGLIGIBLE, SolveInfo, conjugate_gradient, norm
@@ -379,18 +379,6 @@ def _restarted(apply, precondition, rhs, tol: float, maxiter: int, cycle: int = 
     return x, total, res
 
 
-def _factorize(shifted: sp.csr_matrix):
-    """The sparse LU factors of a shifted matrix (positive definite): minimum-degree ordering
-    of ``A^T + A``, the pivots on the diagonal (those of its Cholesky factorization, stable
-    without pivoting), or partial pivoting if one vanishes."""
-    matrix = shifted.tocsc()
-    try:
-        return spla.splu(matrix, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0,
-                         options={"SymmetricMode": True})  # fmt: skip
-    except RuntimeError:  # pragma: no cover - a pivot cancelled to zero
-        return spla.splu(matrix, permc_spec="MMD_AT_PLUS_A", options={"SymmetricMode": True})
-
-
 class _AssembledProblem:
     """The linear solutions of an FFT problem by its assembled matrix (see the module)."""
 
@@ -421,7 +409,7 @@ class _AssembledProblem:
             matrix, dofs = voxel_stiffness(self.shape, self.mat, self.element_matrices, self.nd)
             diagonal = matrix.diagonal()
             shifted = matrix + sp.diags(np.full(dofs.size, self.shift * float(diagonal.mean())))
-            factors = _factorize(shifted)
+            factors = spd_lu(shifted)  # (positive definite)
             self._factors = (matrix, dofs, factors, time.perf_counter() - t0)
         return self._factors
 

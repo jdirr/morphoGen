@@ -355,14 +355,16 @@ What changed from one version of morphoGen to the next, newest first.
   crowded (a point pulled in 100 increments: 20 ms under load for 0.8 s; the same
   results to the bit).
 * The static analysis of lattice structures and their decomposition into cells no longer
-  slow down, nor lose digits, when the unit of length is small against their struts:
-  their sparse factorizations keep the pivots on the diagonal, which SuperLU's partial
-  pivoting left for the couplings of the translations and rotations of the nodes (in
-  metres, with cells of 10 mm: a column of 6 × 6 × 8 octet cells in 1.2 s instead of 24 s,
-  its rotations exact to 1e-13 instead of 2e-8; a cantilever of 12 × 6 × 6 BCC and cubic
-  cells decomposed in 0.34 s instead of 2.0 s). The local buckling of plate cells
-  (`plate_buckling`) factorizes its stiffness the same way: 1.8 times faster on 10,080
-  unknowns, the same load factors within 1e-12.
+  slow down, nor lose digits, when their struts are curved or short against the unit of
+  length: their sparse factorizations keep the pivots on the diagonal, which SuperLU's
+  partial pivoting left for the couplings of the translations and rotations of the nodes
+  (a column of 3 × 3 × 4 curved octet cells, 19,320 unknowns, factorized in 0.05 s instead
+  of 52 s; in metres, with cells of 10 mm, a column of 6 × 6 × 8 octet cells solved in
+  1.2 s instead of 24 s, its rotations exact to 1e-13 instead of 2e-8; a cantilever of
+  12 × 6 × 6 BCC and cubic cells decomposed in 0.34 s instead of 2.0 s). The Bloch waves
+  of plate cells and their local buckling (`plate_buckling`) factorize their Hermitian
+  matrices the same way: 1.6 to 1.8 times faster, the same frequencies and load factors
+  within 1e-12.
 * The coupling and strain gradient tensors of `strain_gradient` no longer depend on the
   numbering of the nodes in cells without a centre of symmetry: the first-order
   correctors have zero mean.

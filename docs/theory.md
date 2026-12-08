@@ -4623,13 +4623,16 @@ between corners, −4 and −6 between a corner and an edge through it or not, 3
 shift-invert Arnoldi on the Hermitian problem itself, in complex arithmetic (ARPACK has no
 Lanczos for complex Hermitian matrices; the eigenvalues of its Arnoldi iterations are real
 to their rounding), below a negative shift that keeps the translations of `k = 0` (three
-zero frequencies) out of the factorization, itself ordered by minimum degree on `A + Aᴴ`
-(a quarter of the fill of SuperLU's default ordering, six times faster on a cell of 6³
-voxels). ARPACK's symmetric Lanczos on the real form `[[A, −B], [B, A]]` of `A + iB`, of
-twice the size and each frequency twice, took four times as long on a sphere in a cell of
-8³ voxels (10-node elements, the same frequencies within 2·10⁻¹³) and 1.8 times on the
-trampoline plate of §127. More values than the bands are asked, with forty
-Arnoldi vectors at least, from a starting vector that is the same on every run and every
+zero frequencies) out of the factorization and the shifted matrix positive definite: its
+factors keep their pivots on its diagonal, those of its Cholesky factorization, in the
+minimum degree ordering of `A + Aᴴ` (a quarter of the fill of SuperLU's default ordering,
+six times faster on a cell of 6³ voxels; partial pivoting took 1.4 times the fill and 1.6
+to 1.8 times the time on the plates of §127). ARPACK's symmetric Lanczos on the real form
+`[[A, −B], [B, A]]` of `A + iB`, of twice the size and each frequency twice, took four
+times as long on a sphere in a cell of 8³ voxels (10-node elements, the same frequencies
+within 2·10⁻¹³) and 1.8 times on the trampoline plate of §127. More values than the bands
+are asked, with forty Arnoldi vectors at least, from a starting vector that is the same on
+every run and every
 platform: at the corners of the zone the modes of `k` and `−k`, or the images of a wave
 folded into the zone, are alike, and a copy that the iterations missed would shift the
 bands above it; a cell of fewer unknowns than ARPACK needs has all its values from the
@@ -23891,10 +23894,12 @@ SuperLU, ordered by minimum degree on its symmetric pattern, with its pivots on 
 diagonal: those of its Cholesky factorization, stable without pivoting, so that the factors
 do not depend on the unit of length. SuperLU's default partial pivoting takes a coupling of
 a translation and a rotation as pivot wherever it outweighs the rotation's diagonal, as it
-does once the struts are short in that unit: in metres, a column of 6 × 6 × 8 octet cells
-of 10 mm (8,112 unknowns) took five times the fill and twenty times the time (24 s instead
-of 1.2 s), and its rotations lost five digits (2e-8 against the same column in units of
-the cell, rescaled; 1e-13 now). The periodic cells, the interface problem of §210 solved
+does once the beams are short in that unit, the struts small in it or curved (eight beams
+each): in metres, a column of 6 × 6 × 8 octet cells of 10 mm (8,112 unknowns) took five
+times the fill and twenty times the time (24 s instead of 1.2 s), and its rotations lost
+five digits (2e-8 against the same column in units of the cell, rescaled; 1e-13 now); a
+column of 3 × 3 × 4 curved octet cells (19,320 unknowns) took 125 times the fill and 52 s
+instead of 0.05 s. The periodic cells, the interface problem of §210 solved
 directly and the frames of §218 are factorized the same way.
 
 **Periodic cells.** The effective stiffness of a periodic cell is that of the frame whose
@@ -23916,7 +23921,8 @@ adjoint against central differences (1e-5), and where the lengths tie, with grav
 derivative along the radii of a family together (1e-7); the merged nodes, shared
 struts and their mean radii, the gradients, removed cells, random radii and nodes,
 mappings (the seam of a closed cylinder merged) and trims (the struts cut on a sphere);
-the factors of the stiffness of a column as sparse with cells of 0.01 as of 1.
+the factors of the stiffness of a column as sparse with cells of 0.01 as of 1, and those
+of curved struts with their pivots on the diagonal.
 
 ## 210. The decomposition into cells and the surrogates of their Schur complements (`lattices.decomposition`, `lattices.reduced`)
 
