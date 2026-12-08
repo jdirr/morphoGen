@@ -60,7 +60,6 @@ What changed from one version of morphoGen to the next, newest first.
 * The paths of the plate and of the shell minimize their energy: a Newton step must lower
   it, which reaches the same equilibria in fewer iterations (half as many on the shell's
   single cut).
-
 * [Lattice structures of struts](docs/lattices.md) (`morphogen.lattices`) are built cell by
   cell: hybrid cells of several families of struts with their own radii, shared struts
   merged, gradients of the radii, sizes and materials, removed cells, random radii and
