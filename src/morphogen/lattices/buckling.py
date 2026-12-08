@@ -818,9 +818,12 @@ def factorize(matrix):
 def _eigen(ke, kg, modes: int, lu=None, tol: float = 1e-10):
     """The lowest positive factors ``λ`` of ``(K_e + λ K_g) φ = 0`` and their vectors:
     densely, the largest ``μ = 1/λ`` of ``−K_g φ = μ K_e φ``; else that largest ``μ``
-    roughly (Lanczos on ``K_e⁻¹ K_g``), then the factors next to ``σ = 0.9 / μ`` by the
-    shift and invert of the buckling mode of ARPACK, ``(K_e + σ K_g)⁻¹ K_e`` (Grimes,
-    Lewis & Simon 1994), the clusters of the modes of the struts of a lattice resolved."""
+    roughly (Lanczos on ``K_e⁻¹ K_g``), then the factors next to ``σ =`` :data:`SHIFT`
+    ``/ μ`` by the shift and invert of the buckling mode of ARPACK, ``(K_e + σ K_g)⁻¹
+    K_e`` (Grimes, Lewis & Simon 1994), the clusters of the modes of the struts of a
+    lattice resolved. Both start from the same vector of a seeded generator, so that a
+    frame gives the same modes from one run to the next (in a cluster, the same
+    combination of them)."""
     n = ke.shape[0]
     if n == 0:
         return np.zeros(0), np.zeros((0, 0))
@@ -831,6 +834,7 @@ def _eigen(ke, kg, modes: int, lu=None, tol: float = 1e-10):
     k = min(int(modes), n - 2)
     lu = factorize(ke) if lu is None else lu
     minv = spla.LinearOperator((n, n), matvec=lu.solve, dtype=float)
+    start = np.random.default_rng(0).standard_normal(n)
     # the Ritz value of the largest μ is below it: 1 / it is above the least factor
     first = spla.eigsh(
         -kg,
@@ -840,6 +844,7 @@ def _eigen(ke, kg, modes: int, lu=None, tol: float = 1e-10):
         which="LA",
         ncv=min(n, 20),
         tol=1e-2,
+        v0=start,
         return_eigenvectors=False,
         maxiter=100 * n,
     )
@@ -861,6 +866,7 @@ def _eigen(ke, kg, modes: int, lu=None, tol: float = 1e-10):
             ncv=ncv,
             OPinv=opinv,
             tol=tol,
+            v0=start,
             maxiter=100 * n,
         )
         keep = lam > 0

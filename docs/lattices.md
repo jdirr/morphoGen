@@ -365,7 +365,7 @@ print(result.report(0).describe())  # local buckling of the level-0 struts, ...
 
 `examples/lattice_column_buckling.py` draws the transition from local to global buckling
 of octet columns, the modes localized near their boundaries and those of hierarchical
-columns (about two minutes). The analysis is linear, on the perfect structure:
+columns (a few minutes). The analysis is linear, on the perfect structure:
 imperfections, which lower the critical loads, plasticity and the path after buckling
 are not modelled.
 

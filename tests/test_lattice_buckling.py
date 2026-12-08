@@ -11,6 +11,7 @@ import pytest
 from morphogen.homogenization.frames import space_beam_matrices
 from morphogen.lattices import lattice_structure
 from morphogen.lattices.buckling import (
+    DENSE_LIMIT,
     Level,
     StrutFrame,
     beam_matrices,
@@ -185,6 +186,17 @@ def test_the_results_report_and_export(tmp_path):
 
     matplotlib.use("Agg")
     res.plot(0)
+
+
+def test_the_sparse_solver_gives_the_same_modes_from_one_run_to_the_next():
+    # it starts from a seeded vector: in a cluster, the same combination of the modes
+    frame = with_plates(strut_frame(lattice_structure((2, 2, 3), 1.0, ("octet",), 0.04), axis="z"))
+    runs = [
+        linear_buckling(frame, column_conditions(frame), modes=3, joints="none") for _ in range(2)
+    ]
+    assert runs[0].info["dofs"] > DENSE_LIMIT
+    np.testing.assert_allclose(runs[0].factors, runs[1].factors, rtol=1e-12)
+    np.testing.assert_allclose(runs[0].modes, runs[1].modes, atol=1e-9)
 
 
 def test_errors():

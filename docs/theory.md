@@ -24056,8 +24056,10 @@ the buckling mode resolves (Grimes, Lewis & Simon 1994). A few steps of Lanczos 
 K_g` estimate its largest eigenvalue `μ₁ = 1/λ₁` by a Ritz value `μ ≤ μ₁`, so that the
 shift `σ = 0.95/μ` lies below the least factor, and the factors next to it are those of
 the largest eigenvalues `λ/(λ − σ)` of `(K_e + σ K_g)⁻¹ K_e`, the shift lowered again
-below any factor found under it. The factorizations order the symmetric matrices by the
-minimum degree of `AᵀA` with diagonal pivots, the static one reused by the Lanczos steps.
+below any factor found under it. Both start from the vector of a seeded generator, so
+that a frame gives the same modes from one run to the next (in a cluster, the same
+combination of them). The factorizations order the symmetric matrices by the minimum
+degree of `AᵀA` with diagonal pivots, the static one reused by the Lanczos steps.
 The analysis is linear, on the perfect structure: the imperfections that lower the
 critical loads, plasticity and the path after buckling are not modelled.
 
@@ -24145,8 +24147,9 @@ in its two planes, throughout; thinner struts in the bottom cells of an octet co
 its first mode near its bottom end, in its middle cells inside it, and a weak layer of
 struts half as thick localizes the global mode of a cubic column inside it; between
 plates, the struts at the rims of the end faces of a wide octet column buckle first,
-those of the core of a bcc one; the plates move as rigid bodies; the factors are positive
-and ascending, the modes normalized, their reports, table, file and drawing; the fractal
+those of the core of a bcc one; the plates move as rigid bodies; the sparse solver gives
+the same modes from one run to the next; the factors are positive and ascending, the
+modes normalized, their reports, table, file and drawing; the fractal
 frames are those of `models.hierarchical` tube by tube, their levels counted (for `G = 2`,
 18 frames of the first generation of 36 tubes each), the edges of the end tetrahedra of a
 frame of generation 1 twice as compressed as its lateral edges, and buckling first; a

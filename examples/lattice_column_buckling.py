@@ -10,7 +10,7 @@ at the level that its lattice beams set: the column as a whole, the lattice beam
 level-0 struts) between its nodes, or the struts inside them (theory notes, §218).
 
 Usage: python examples/lattice_column_buckling.py [output directory]
-       (about two minutes; the figure lattice_column_buckling.png and the results as JSON)
+       (a few minutes; the figure lattice_column_buckling.png and the results as JSON)
 """
 
 import json
