@@ -42,6 +42,20 @@ What changed from one version of morphoGen to the next, newest first.
 * A case study, [a polyurethane adhesive, fitted and tested on coupons it has not
   seen](docs/case_polyurethane.md): four hyperelastic laws scored on a coupon, a rate and a
   range of strain held out, and the stretches where the best fits stop being materials.
+* [Heat in parts](docs/structures.md#heat-and-thermal-stresses)
+  (`morphogen.structures.thermal`): the conduction of heat with the homogenized behaviour
+  of an architecture, whose cell gives its effective conductivity, heat capacity and
+  expansion (`effective_material(..., thermal=True)`), steady or transient by the
+  θ-method (`conduct`), under held temperatures, fluxes, powers, exchanges with a fluid
+  and sources (`temperature`, `heat_flux`, `convection`, `heat_source`), their values
+  varying in time; the heat entering through each condition and its balance, the fields of
+  each time kept for ParaView. The temperature strains the part from a reference
+  temperature (`analyze(..., temperature=..., reference=...)`), the local stresses of the
+  cell taking it into account, and goes to the inputs of Abaqus and CalculiX; a section
+  `thermal` in the configurations of parts.
+* NAFEMS T3 (36.640 °C against 36.60 °C) and T4 (18.258 °C against 18.25 °C) and the
+  thermal stresses of a thick hollow sphere (−203.96 MPa against −204.08 MPa) among the
+  benchmarks of the analysis of parts (`morphogen verify t3 t4 sphere`).
 
 ### Changed
 

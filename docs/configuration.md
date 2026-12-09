@@ -586,11 +586,16 @@ part `{box: ..., holes: [...]}` written as STEP; its `unit` and `file_unit`, the
 of the faces of a mesh; the `mesh`: `size`, `order`, `min_size`, `curvature`,
 `optimize`; the `material` of every solid, or `materials` by solid: an `architecture`
 (`model`, `volume_fraction`, `solid` or `materials`, `units`, `cell_size`, `voxels`,
-`method`, `mesh_size`, `seed`, `tolerance`), a `stiffness` or a material, with its
-`density` and the `rotation` of its axes; the `conditions`, each a `type` (`fixed`,
-`displacement`, `pressure`, `traction`, `force`, `gravity`) with its `value`, its
-`components`, its `name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`,
-`normal` and `angle`, or `point`; the `solver` (`method`, `tolerance`); `local` (`points`,
+`method`, `mesh_size`, `seed`, `tolerance`, `thermal`, `capacity`), a `stiffness` or a
+material, with its `density`, its `expansion`, `conductivity` and `capacity` and the
+`rotation` of its axes; the `conditions`, each a `type` (`fixed`, `displacement`,
+`pressure`, `traction`, `force`, `gravity`) with its `value`, its `components`, its
+`name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`, `normal` and
+`angle`, `line`, or `point`; `thermal`, the heat conducted in the part before its
+analysis (`conditions`, each a `type`: `temperature`, `flux`, `heat`, `convection` with
+its `ambient`, `source`, their values numbers or tables `[[t, value], ...]`; `transient`:
+`duration`, `steps`, `theta`, `initial`, `save`; the `reference` temperature free of
+stress; `stresses`); the `solver` (`method`, `tolerance`); `local` (`points`,
 `candidates`, `strength`, or `false`); `fill` (`model`, `shell`, `resolution`,
 `formats`); `integration`) and `outputs` (`directory`, `name`, `fields`: `vtu`, `xdmf`;
 `solvers`: `abaqus`, `calculix`, `code_aster`; `run`: `calculix`, the analysis solved by
@@ -647,7 +652,7 @@ three-point bending, its radii optimized cell by cell.
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
 | `morphogen structure CONFIG [-o DIR] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the analysis solved by CalculiX (`outputs.run: [calculix]`), the part filled ([structures.md](structures.md)) |
-| `morphogen verify [CASES] [--refine F] [--size H] [--order N] [--convergence] [--refinements F F F] [-o DIR] [--json]` | the analysis of parts checked on benchmarks of published reference values, NAFEMS LE1 and LE10 and Cook's membrane: each value against its reference (exit status 1 outside its tolerance), or its convergence on three meshes with Richardson's extrapolation ([structures.md](structures.md#verification)) |
+| `morphogen verify [CASES] [--refine F] [--size H] [--order N] [--convergence] [--refinements F F F] [-o DIR] [--json]` | the analysis of parts checked on benchmarks of published reference values, NAFEMS LE1 and LE10 and Cook's membrane, and the conduction of heat and its stresses, NAFEMS T3 and T4 and a thick hollow sphere: each value against its reference (exit status 1 outside its tolerance), or its convergence on three meshes with Richardson's extrapolation ([structures.md](structures.md#verification)) |
 | `morphogen calculix FILE [-o DIR] [--name N] [--threads N] [--field F] [--view V] [--scale S] [--levels N] [--frames N] [--render] [--json]` | an input deck of CalculiX run by `ccx` (or a results file `.frd` read): the files of ParaView (`.vtu`, `.pvd`), the script of ParaView that draws the deformed part coloured by a field and animates it, the largest displacement and von Mises stress of each output and the sums of the reactions; `--render` draws the picture with ParaView, `--view=-z` from above ([CalculiX and ParaView](interop.md#calculix-and-paraview)) |
 | `morphogen cad info\|mesh\|fill FILE [--unit U] [--file-unit U] ...` | a part of a CAD file (STEP, IGES, BREP, STL, OBJ, PLY, 3MF, 3DM, CATIA V5 and SolidWorks files): its solids, faces, volume, area and box (`info [--json]`), its tetrahedral mesh (`mesh --size H --order 1\|2 -o MESH`), the part filled with an architecture inside a shell (`fill --architecture A --cell-size C --volume-fraction F --shell T --resolution N -o OUT`) |
 | `morphogen cad convert FILE [-o STEP] [--program catia\|solidworks]` | the STEP file of a CATIA V5 or SolidWorks part, exported by the program itself (Windows, pywin32) |

@@ -1,6 +1,9 @@
 """The verification of the analysis of parts (:mod:`morphogen.structures`) on benchmarks of
 published reference values: two of the standard benchmarks of NAFEMS, the elliptic membrane
-(LE1) and the thick elliptic plate under pressure (LE10), and Cook's membrane.
+(LE1) and the thick elliptic plate under pressure (LE10), and Cook's membrane; and of the
+conduction of heat and its thermal stresses (:mod:`morphogen.structures.thermal`): the
+transient (T3) and steady (T4) benchmarks of NAFEMS, and the thick sphere of Timoshenko and
+Goodier under a radial flow of heat.
 
 Each case builds its part with the OpenCascade kernel of gmsh, writes it as a STEP file,
 meshes it with 10-node tetrahedra (:func:`~morphogen.io.cad.mesh_cad`), solves it
@@ -35,6 +38,25 @@ convergence index (:func:`grid_convergence`).
     edge (48, 52), 23.96. The panel, 1 thick, is computed in three dimensions free across
     its thickness: its half, held along z on its mid-plane (a plane of symmetry) and in its
     plane on its left face, its faces free (generalized plane stress).
+``t3``
+    NAFEMS T3: a bar 0.1 m long of steel (k = 35 W/(m K), ρ = 7200 kg/m³, c = 440.5
+    J/(kg K)) at 0 °C, its end ``x = 0`` held at 0 °C and its end ``x = 0.1`` at ``100
+    sin(πt/40)`` °C, its sides insulated: the temperature at C (0.08 m) at 32 s, 36.60 °C.
+    Crank–Nicolson in 128 steps (more as the mesh is refined, the steps and the elements
+    refined together); a bar 1 cm square, the heat flowing along it.
+``t4``
+    NAFEMS T4: a plate 0.6 m x 1.0 m (k = 52 W/(m K)) at 100 °C on its edge ``y = 0``,
+    insulated on its edge ``x = 0``, and exchanging heat with air at 0 °C (h = 750 W/(m² K))
+    on its two other edges: the temperature at E (0.6, 0.2), 18.25 °C. A slab 5 cm thick,
+    its faces insulated.
+``sphere``
+    The thick hollow sphere of radii 1 and 2 m (E = 200 GPa, ν = 0.3, α = 10⁻⁵/K) whose
+    inner face is held at 100 °C and its outer one at 0 °C (Timoshenko and Goodier, §152):
+    the steady temperature ``T = 100 (2/r - 1)`` and the hoop stress at the inner face,
+    ``σ_t(a) = αE/(1 - ν) (3 ∫ T r² dr / (b³ - a³) - T(a))``, -204.08 MPa. Its octant, the
+    three planes of symmetry held across; the temperature of the conduction loads the
+    elastic analysis, and the hoop stress is the mean over the nodes of the inner face of
+    the half trace of the stresses less the radial one.
 """
 
 from __future__ import annotations
@@ -81,6 +103,38 @@ CASES = {
         "curvature": 12,
         "source": "R. D. Cook, J. Struct. Div. ASCE 100 (1974) 1851; the converged value "
         "of the literature at the middle of the loaded edge",
+    },
+    "t3": {
+        "title": "NAFEMS T3, one-dimensional transient heat transfer",
+        "quantity": "temperature at C (0.08 m) at 32 s",
+        "reference": 36.60,
+        "unit": "°C",
+        "tolerance": 0.01,
+        "size": 0.005,
+        "curvature": 0,
+        "steps": 128,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test T3",
+    },
+    "t4": {
+        "title": "NAFEMS T4, two-dimensional heat transfer with convection",
+        "quantity": "temperature at E (0.6, 0.2)",
+        "reference": 18.25,
+        "unit": "°C",
+        "tolerance": 0.01,
+        "size": 0.05,
+        "curvature": 0,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test T4",
+    },
+    "sphere": {
+        "title": "Thick sphere under a radial flow of heat",
+        "quantity": "hoop stress at the inner face",
+        "reference": -1000.0 / 4.9,  # αE/(1 - ν) (3 J / (b³ - a³) - T(a)) = (2/0.7)(200/7 - 100)
+        "unit": "MPa",
+        "tolerance": 0.01,
+        "size": 0.15,
+        "curvature": 24,
+        "source": "S. P. Timoshenko and J. N. Goodier, Theory of Elasticity, 3rd ed., "
+        "McGraw-Hill (1970), §152: the closed form of the steady radial flow",
     },
 }
 #: The safety factor of the grid convergence index of three meshes (Roache)
@@ -135,6 +189,37 @@ class Verification:
 
 
 # -- the parts ------------------------------------------------------------------------------------
+
+
+def sphere_temperature(r, inner: float = 1.0, outer: float = 2.0, hot: float = 100.0):
+    """The steady temperature of a hollow sphere of radii ``inner`` and ``outer``, its inner
+    face at ``hot`` and its outer one at 0: ``T = hot a (b/r - 1) / (b - a)``."""
+    return hot * inner * (outer / np.asarray(r, dtype=float) - 1.0) / (outer - inner)
+
+
+def sphere_stresses(r, *, young: float = 200e3, poisson: float = 0.3, expansion: float = 1e-5,
+                    inner: float = 1.0, outer: float = 2.0,
+                    hot: float = 100.0) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
+    """The radial and hoop stresses of a hollow sphere free of tractions under the steady
+    temperature of :func:`sphere_temperature` (Timoshenko and Goodier, §152)::
+
+        σ_r = 2β ((r³ - a³) J / ((b³ - a³) r³) - I(r) / r³)
+        σ_t = β ((2r³ + a³) J / ((b³ - a³) r³) + I(r) / r³ - T(r))
+
+    ``β = αE/(1 - ν)``, ``I(r) = ∫_a^r T ρ² dρ`` and ``J = I(b)``."""
+    a, b = float(inner), float(outer)
+    r = np.asarray(r, dtype=float)
+    scale = hot * a / (b - a)
+
+    def integral(x):
+        return scale * (b * (x**2 - a**2) / 2.0 - (x**3 - a**3) / 3.0)
+
+    beta = expansion * young / (1.0 - poisson)
+    j, d = integral(b), b**3 - a**3
+    radial = 2.0 * beta * ((r**3 - a**3) * j / (d * r**3) - integral(r) / r**3)
+    hoop = beta * ((2.0 * r**3 + a**3) * j / (d * r**3) + integral(r) / r**3
+                   - sphere_temperature(r, a, b, hot))  # fmt: skip
+    return radial, hoop
 
 
 def _write_step(session, path: Path, unit: str) -> Path:
@@ -194,6 +279,20 @@ def cook_step(path, thickness: float = 0.5) -> Path:
         surface = occ.addPlaneSurface([occ.addCurveLoop(lines)])
         occ.extrude([(2, surface)], 0.0, 0.0, float(thickness))
         return _write_step(session, path, "millimeter")
+
+
+def sphere_step(path, inner: float = 1.0, outer: float = 2.0) -> Path:
+    """The STEP file (metres) of the octant (x, y, z >= 0) of a hollow sphere."""
+    from morphogen.io.cad import _session
+
+    path = Path(path)
+    with _session("morphogen_verification") as session:
+        occ = session.gmsh.model.occ
+        shell, _ = occ.cut([(3, occ.addSphere(0.0, 0.0, 0.0, float(outer)))],
+                           [(3, occ.addSphere(0.0, 0.0, 0.0, float(inner)))])  # fmt: skip
+        box = occ.addBox(0.0, 0.0, 0.0, *(2.0 * float(outer),) * 3)
+        occ.intersect(shell, [(3, box)])
+        return _write_step(session, path, "meter")
 
 
 # -- the cases -------------------------------------------------------------------------------------
@@ -310,7 +409,95 @@ def _cook(directory: Path, size: float, curvature: int, order: int, solver: str)
     return cad, float(u[middle, 1].mean()), details
 
 
-_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook}
+def _t3(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad, shape_step
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.thermal import conduct, temperature
+
+    spec = CASES["t3"]
+    steps = max(8, round(spec["steps"] * spec["size"] / size))
+    step = shape_step(directory / "t3.step", {"box": {"size": [0.1, 0.01, 0.01]}}, unit="meter")
+    cad = mesh_cad(step, size=size, order=order, curvature=curvature)
+    steel = EffectiveMaterial.isotropic(210e9, 0.3, conductivity=35.0, capacity=7200.0 * 440.5)
+
+    def heated(t):
+        return 100.0 * math.sin(math.pi * t / 40.0)
+
+    heated.__name__ = "100 sin(pi t / 40)"
+    result = conduct(cad, steel, [temperature({"plane": {"x": "max"}}, heated, name="heated"),
+                                  temperature({"plane": {"x": "min"}}, 0.0, name="cold")],
+                     duration=32.0, steps=steps, theta=0.5, save=max(steps // 32, 1),
+                     solver=solver if solver != "auto" else "direct")  # fmt: skip
+    history = result.at([[0.08, 0.005, 0.005]])[:, 0]
+    details = {"steps": steps, "times": result.times.tolist(), "temperature_at_C": history.tolist(),
+               "balance": float(np.nanmax(np.abs(result.balance())))}  # fmt: skip
+    return cad, float(history[-1]), details
+
+
+def _t4(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad, shape_step
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.thermal import conduct, convection, temperature
+
+    step = shape_step(directory / "t4.step", {"box": {"size": [0.6, 1.0, 0.05]}}, unit="meter")
+    cad = mesh_cad(step, size=size, order=order, curvature=curvature)
+    plate = EffectiveMaterial.isotropic(1.0, 0.3, conductivity=52.0)
+    result = conduct(cad, plate, [temperature({"plane": {"y": 0.0}}, 100.0, name="AB"),
+                                  convection({"plane": {"x": "max"}}, 750.0, 0.0, name="right"),
+                                  convection({"plane": {"y": "max"}}, 750.0, 0.0, name="top")],
+                     solver=solver)  # fmt: skip
+    across = result.at([[0.6, 0.2, z] for z in (0.0, 0.025, 0.05)], time=0.0)
+    details = {"temperature_across_E": across.tolist(),
+               "flows": {k: float(v[-1]) for k, v in result.flows.items()},
+               "balance": float(np.abs(result.balance()).max())}  # fmt: skip
+    return cad, float(across.mean()), details
+
+
+def _sphere(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import analyze
+    from morphogen.structures.thermal import conduct, temperature
+
+    a, b, hot = 1.0, 2.0, 100.0
+    cad = mesh_cad(sphere_step(directory / "sphere.step", a, b), size=size, order=order,
+                   curvature=curvature)  # fmt: skip
+    curved = {k: float(np.linalg.norm(f.centroid)) for k, f in cad.body.faces.items()
+              if not f.planar}  # fmt: skip
+    inner = sorted(k for k, r in curved.items() if r < 0.5 * (a + b))
+    outer = sorted(k for k, r in curved.items() if r >= 0.5 * (a + b))
+    steel = EffectiveMaterial.isotropic(200e3, 0.3, expansion=1e-5, conductivity=50.0)
+    heat = conduct(cad, steel, [temperature({"faces": inner}, hot, name="inner"),
+                                temperature({"faces": outer}, 0.0, name="outer")],
+                   solver=solver)  # fmt: skip
+    result = analyze(cad, steel, [fixed({"plane": {"x": 0.0}}, "x", name="symmetry_x"),
+                                  fixed({"plane": {"y": 0.0}}, "y", name="symmetry_y"),
+                                  fixed({"plane": {"z": 0.0}}, "z", name="symmetry_z")],
+                     temperature=heat, local=False, solver=solver)  # fmt: skip
+    x = cad.mesh.nodes
+    r = np.linalg.norm(x, axis=1)
+    n = x / np.maximum(r, 1e-300)[:, None]
+    s = result.nodal_stresses()
+    tensor = np.zeros((len(x), 3, 3))
+    for k, (p, q) in enumerate(((0, 0), (1, 1), (2, 2), (1, 2), (2, 0), (0, 1))):
+        tensor[:, p, q] = tensor[:, q, p] = s[:, k]
+    radial = np.einsum("ni,nij,nj->n", n, tensor, n)
+    hoop = 0.5 * (np.trace(tensor, axis1=1, axis2=2) - radial)
+    on_a, on_b = np.abs(r - a) < 1e-9 * b, np.abs(r - b) < 1e-9 * b
+    flow = 4.0 * math.pi * 50.0 * hot / (1.0 / a - 1.0 / b) / 8.0  # the octant
+    details = {
+        "hoop_at_outer_face": float(hoop[on_b].mean()),
+        "hoop_at_outer_face_exact": float(sphere_stresses(b)[1]),
+        "radial_at_inner_face": float(radial[on_a].mean()),
+        "heat_flow": float(heat.flows["inner"][-1]),
+        "heat_flow_exact": flow,
+        "temperature_error": float(np.abs(heat.final - sphere_temperature(r)).max()),
+    }
+    return cad, float(hoop[on_a].mean()), details
+
+
+_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook, "t3": _t3, "t4": _t4, "sphere": _sphere}
 
 
 def verify(case: str, *, size: float | None = None, curvature: int | None = None,
@@ -431,6 +618,9 @@ __all__ = [
     "format_table",
     "grid_convergence",
     "ring_step",
+    "sphere_step",
+    "sphere_stresses",
+    "sphere_temperature",
     "verify",
     "verify_all",
 ]

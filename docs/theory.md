@@ -24875,6 +24875,158 @@ range five times worse than within it, the stability of the law of the virtual f
 method ending at 1.30 and that of the fitted Mooney–Rivlin law before 1.6, the
 neo-Hookean solid stable.
 
+## 222. The conduction of heat in parts and their thermal stresses (`structures.thermal`, `structures.material`, `structures.problem`)
+
+§201 computes a part with the effective stiffness of its cell. The same cell gives the
+properties of the heat: its conductivity, its expansion and its heat capacity, so that the
+part conducts heat with the homogenized behaviour too, and its temperature strains it.
+
+**The thermal properties of a cell.** The effective conductivity `K*` is that of the
+periodic problem of transport on the cell (§59): the mean flux under a unit mean
+gradient, for each of three directions. The expansion `A*` is the macroscopic strain of
+the cell heated by one degree under no macroscopic stress (§26): the problem of the
+eigenstrain `α ΔT` of each phase, solved once, gives `A*` and the stresses `σ_T(x)` that
+the heating causes in the cell; `A*` obeys Levin's relation (Levin 1967). A cell of one
+solid and void expands as its solid, `A* = α`, without stress: the uniform strain `α ΔT`
+is compatible and loads no wall. The heat capacity per unit volume is exact, the heat
+stored being additive: `(ρc)* = Σ_p φ_p ρ_p c_p` over the phases of fractions `φ_p`. In
+the part, the axes of the cell turned by `g` (from the axes of the part to those of the
+cell), the tensors of the second order turn as `K = gᵀ K* g` and `A = gᵀ A* g`. Under a
+macroscopic strain `E` and a change of temperature `ΔT`, the cell is the superposition of
+its heated state, of strain `A ΔT`, and of the mechanical strain `E − A ΔT` that remains:
+
+$$\sigma(x) = \sum_J \left(E - A\,\Delta T\right)_J \sigma_J(x) + \Delta T\,\sigma_T(x),$$
+
+with `σ_J` the stresses of its six unit strains; the local stresses of the most loaded
+points (§201) take the change of temperature of their element.
+
+**Conduction.** The temperature `T` of the part obeys `ρc Ṫ = ∇·(K ∇T) + s`, with
+`T = T_D` held on some faces, lines or points, a flux `q` entering through others, and on
+others an exchange with a fluid at `T∞`, of coefficient `h`: the heat `h (T∞ − T)`
+entering per unit area. With the shape functions `N` of the tetrahedra (4 or 10 nodes),
+
+$$\mathbf{C}\,\dot{\mathbf{T}} + (\mathbf{K} + \mathbf{H})\,\mathbf{T} = \mathbf{f}(t),
+\quad \mathbf{K} = \int \nabla N^\mathsf{T} K\,\nabla N\,dV,\ \mathbf{H} = \int h\,N^\mathsf{T}
+N\,dA,\ \mathbf{C} = \int \rho c\,N^\mathsf{T} N\,dV,$$
+
+`f = ∫ q N dA + ∫ h T∞ N dA + ∫ s N dV`; a total power `P` spread over faces of area `S`
+enters as the flux `P/S`. The capacity matrix is consistent, integrated by the rule of 27
+points of degree 5 (exact for the products of quadratic functions on straight elements),
+with the Jacobian of curved elements at each point. The steady state solves `(K + H) T =
+f`, the held temperatures eliminated; the transient, from an initial temperature, the
+θ-method (Crank and Nicolson 1947 for `θ = 1/2`, of the second order; `θ = 1`, the
+implicit Euler, of the first order and damping),
+
+$$\left(\frac{\mathbf{C}}{\Delta t} + \theta(\mathbf{K} + \mathbf{H})\right)\mathbf{T}^{1} =
+\left(\frac{\mathbf{C}}{\Delta t} - (1 - \theta)(\mathbf{K} + \mathbf{H})\right)\mathbf{T}^{0} +
+\theta\,\mathbf{f}^{1} + (1 - \theta)\,\mathbf{f}^{0},$$
+
+`θ` between 1/2 and 1 (unconditionally stable); its matrix factorized once, again at each
+step when a coefficient of exchange varies in time. The values of the conditions are
+numbers, functions of the time or tables interpolated linearly, held beyond their ends.
+The consistent capacity and the quadratic elements do not keep the discrete maximum
+principle: ahead of a front the temperature dips slightly below its initial value (by
+10⁻³ °C at C after 1 s in T3 below), and Crank–Nicolson, which does not damp the
+highest modes, keeps such ripples longer than the implicit Euler.
+
+**The balance of the heat.** The constant temperatures conduct no heat, `1ᵀK = 0`: the sum
+of the rows of the equation of a step is its balance. The heat entering over the step
+through each condition is its `θ`-weighted integral (of the flux, the power, the source,
+or the exchange `∫ h (T∞ − T) dA`), and through the held temperatures the sum of the
+residuals of their rows; their sum is the heat stored, `1ᵀC (T¹ − T⁰)/Δt`, and
+vanishes in a steady state. The two sides agree to the round-off at every step, which
+checks the assembly of the loads and of the exchanges, not the discretization.
+
+**Thermal strains.** The temperature of a conduction (or a number, a value per node, a
+function of the positions) strains the part from the reference temperature `T_ref` at
+which it is free of stress: `σ = C (ε − A ΔT)`, `ΔT = T − T_ref` interpolated by the shape
+functions at the points of integration. The stationary point of `½ ∫ (ε − A ΔT) : C : (ε −
+A ΔT) dV − W` gives the loads `∫ Bᵀ C A ΔT dV` beside the mechanical ones, the stresses,
+reactions and strain energy being those of the strain that remains; the compliance is the
+work of the mechanical loads. The stresses at the nodes are those of the elements, less
+`C A ΔT` at their points, extrapolated and averaged. A temperature linear in the positions
+gives a compatible thermal strain (`ε = A ΔT` with `ΔT` linear: `∇∇ΔT = 0`), which
+quadratic displacements represent exactly: a free part stays free of stress on any mesh
+of 10-node tetrahedra. The deck of Abaqus and CalculiX (§208) writes `*EXPANSION,
+ZERO=T_ref` (`TYPE=ANISO` and `α₁₁, α₂₂, α₃₃, α₁₂, α₁₃, α₂₃` in the axes of the part
+when it is not isotropic), the initial temperature `T_ref` of all the nodes and the
+temperature of each node in the step: the thermal strain `α (T − T_ref)` of morphoGen.
+Code_Aster's file holds no temperature, and a part under one is refused there.
+
+**T3, transient conduction in a bar** (NAFEMS 1990). A bar 0.1 m long (`k` = 35 W/(m K),
+`ρ` = 7200 kg/m³, `c` = 440.5 J/(kg K)) at 0 °C, its end `x = 0` held at 0 °C and its end
+`x = 0.1` at `100 sin(πt/40)` °C, its sides insulated: the temperature at C (0.08 m) at
+32 s is 36.60 °C. The bar is computed in three dimensions, 1 cm square, by Crank–Nicolson
+in 128 steps on elements of 5 mm, the steps refined with the elements. A fine computation
+along the bar (800 linear elements, 12 800 steps of Crank–Nicolson) gives 36.6032 °C.
+
+**T4, a plate held and cooled** (NAFEMS 1990). The plate 0.6 m × 1.0 m (`k` = 52 W/(m K))
+at 100 °C on its edge `y = 0`, insulated on `x = 0`, exchanging heat with air at 0 °C
+(`h` = 750 W/(m² K)) on `x = 0.6` and `y = 1.0`: the temperature at E (0.6, 0.2) is
+18.25 °C. The plate is a slab 5 cm thick, its faces insulated, so that its temperature
+is that of the plane; the value is the mean of three points across it at E. The corner
+(0.6, 0), where the held edge meets a cooled one, is singular.
+
+**The thick hollow sphere under a radial flow of heat** (Timoshenko and Goodier 1970,
+§152). Its radii `a` = 1 m and `b` = 2 m, its inner face held at 100 °C and its outer one
+at 0 °C (`k` = 50 W/(m K)): the steady temperature `T = 100 (2/r − 1)` and the heat
+`4π k a b (T_a − T_b)/(b − a)`. With `E` = 200 GPa, `ν` = 0.3, `α` = 10⁻⁵ /K and the
+sphere free of stress at 0 °C, the hoop stress is
+
+$$\sigma_t = \frac{\alpha E}{1 - \nu}\left(\frac{2r^3 + a^3}{(b^3 - a^3)\,r^3}\int_a^b T r^2\,dr
++ \frac{1}{r^3}\int_a^r T r^2\,dr - T\right),$$
+
+−204.08 MPa at `r = a` (`(2/0.7)(200/7 − 100)`) and 81.63 MPa at `r = b`. The octant is
+computed, its three planes of symmetry held across; the conduction gives its temperature,
+which strains it; the hoop stress is the mean, over the nodes of the inner face, of half
+the trace of their stresses less the radial one (`σ_t = (tr σ − σ_r)/2`).
+
+**Observed** (`morphogen verify t3 t4 sphere --convergence`; 4 vCPUs):
+
+| Case | Default mesh | Value | Error | Meshes ×1.5, ×2.25 | Order | Extrapolated | GCI |
+|---|---|---|---|---|---|---|---|
+| T3 | 1 500 nodes, 128 steps, 0.6 s | 36.640 °C | +0.11 % | 36.608, 36.603 | 5.9 | 36.6026 °C (+0.007 %) | 0.002 % |
+| T4 | 4 600 nodes, 0.3 s | 18.258 °C | +0.04 % | 18.2544, 18.2543 | — | — | — |
+| Sphere | 9 500 nodes, 1.4 s | −203.96 MPa | −0.06 % | −204.01, −204.06 | 0.55 | −204.24 MPa | 0.11 % |
+
+T3 converges fast, its steps and elements refined together, to within 0.002 % of the fine
+computation along the bar: the observed order mixes the two. The two finer meshes of T4
+agree within 2·10⁻⁵ °C, 0.02 % above the value of the benchmark, given to four digits:
+the order of three values whose last two are equal means nothing. The hoop stress of the
+sphere approaches its closed form from above, its error falling by 1.7 then 2.6 from one
+mesh to the next (the orders 1.3 and 2.4): not yet in the asymptotic range, where the
+extrapolation from the values alone (order 0.55) overshoots by 0.08 %; the error of the
+finest mesh (0.013 %) lies within its index. The heat through the sphere is within
+0.003 % of its closed form, the hoop stress of its outer face within 0.13 %.
+
+**Checked** (`tests/test_structures_thermal.py`, `tests/test_structures_verification.py`):
+a gyroid sheet of one solid expanding as its solid, its stresses of heating below 10⁻⁴
+of `Eα`, its local stresses under a free expansion nil, its conductivity isotropic
+between `0.3 φ k` and the bound of Voigt `φ k`, its heat capacity `φ ρc` of the library;
+a capacity given, by phase or for the solid; expansions and conductivities given by a
+number, three principal values or a tensor, turned with the cell (their engineering
+shears), refused when not symmetric or not positive; those of a material of morphoGen. A
+bar held at two temperatures linear to 10⁻⁹, its gradient, flux and flows exact; in series
+with an exchange with a fluid, its flow `ΔT/(L/k + 1/h)` and the temperature of its cooled
+end exact; a flux, a total power, a source and an exchange whose flows balance to 10⁻⁹. A
+transient with a held temperature ramped by a table, an exchange with a fluid warming in
+time and a source, for `θ` = 1/2 and 1: the times kept, the balance of every step to
+10⁻⁹ of the heat stored, the temperatures between the times kept interpolated; a long
+transient reaching the steady state to 10⁻⁶; the capacity matrix symmetric, its sum the
+heat capacity of the part. A block free under a temperature linear in the positions free
+of stress and reaction to 10⁻⁸ of `EαΔT`; under a quadratic one strained; held along x at
+both ends and heated by 50 degrees, `σxx = −EαΔT` to 10⁻⁷, the reactions and the strain
+energy exact; the temperature of a conduction carried to the analysis. The files for
+ParaView of a transient (one per time kept and their collection), the expansions, initial
+and nodal temperatures of the deck of Abaqus and CalculiX (anisotropic ones too), Code_Aster
+refusing a temperature. A configuration that conducts heat in a transient and strains the
+part, its flows summing to the heat stored; one that only conducts; the reference
+temperature asked when a steady temperature strains the part. T3, T4 and the sphere within
+their tolerances (1 %), their balances to the round-off, the temperature at C rising from
+rest, the heat of T4 entering through the held edge and leaving through the cooled ones,
+the heat through the sphere within 10⁻⁴ and the hoop stress of its outer face within
+0.5 % of their closed forms.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -26901,3 +27053,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Nowak, M., Szeptyński, P., Musiał, S., Maj, M. (2026). Dataset for hyperelastic material
   parameter identification of a polymer using the virtual fields method and uniaxial
   tensile tests. Zenodo, doi:10.5281/zenodo.18617429 (CC BY 4.0).
+* Timoshenko, S. P., Goodier, J. N. (1970). *Theory of Elasticity*, 3rd ed. McGraw-Hill,
+  New York.
+* Crank, J., Nicolson, P. (1947). A practical method for numerical evaluation of solutions
+  of partial differential equations of the heat-conduction type. *Math. Proc. Camb.
+  Philos. Soc.* 43, 50–67.

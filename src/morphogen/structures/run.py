@@ -42,6 +42,41 @@ reactions and resultants, the extreme displacement and stress, the compliance, t
 stresses of the architecture, the files), the fields (``structure.vtu``,
 ``structure.xdmf``), the inputs of the solvers (``structure_abaqus.inp``,
 ``structure_calculix.inp``, ``code_aster/``) and the filled part (``filled.stl``...).
+
+``thermal`` conducts heat in the part first (:class:`~morphogen.structures.thermal.
+ThermalProblem`): its ``conditions`` (``temperature``, ``flux``, ``heat``, ``convection``,
+``source``; their values numbers or tables ``[[t, value]...]``), steady, or ``transient``
+(``duration``, ``steps``, ``theta``, ``initial``, ``save``); the materials need their
+conductivity (``conductivity`` of a material, ``thermal: true`` of an architecture) and,
+transient, their heat ``capacity`` per unit volume (that of the library for its
+materials). Its temperature then strains the part from the ``reference`` temperature at
+which it is free of stress (the ``initial`` temperature of a transient by default; given in
+a steady state), unless ``stresses: false``; without ``conditions`` the part only conducts
+heat. Results: ``thermal`` in ``structure.json`` (the extreme temperatures, the heat
+entering through each condition), the fields ``structure_thermal.vtu`` (the temperature,
+its gradient and the heat flux), or of a transient ``structure_thermal/`` (a file per time
+kept and the collection ``structure_thermal.pvd``), and the temperature among the fields of
+the analysis. Example::
+
+    structure:
+      part: {box: {size: [100, 20, 10]}}
+      unit: millimeter
+      mesh: {size: 4.0, order: 2}
+      material:
+        architecture:
+          model: {type: tpms, surface: gyroid, variant: sheet, cell_size: 5.0}
+          volume_fraction: 0.3
+          solid: stainless_316l
+          units: {stress: MPa, length: mm, density: t/mm^3, specific_heat: mJ/(Mg K)}
+          thermal: true
+      thermal:
+        conditions:
+          - {type: temperature, plane: {x: min}, value: [[0, 20], [60, 220]]}
+          - {type: convection, plane: {x: max}, value: 0.025, ambient: 20}
+        transient: {duration: 600, steps: 120, initial: 20, save: 10}
+      conditions:
+        - {type: fixed, plane: {x: min}}
+
 ``run: [calculix]`` solves the analysis with CalculiX in ``calculix/``
 (:func:`~morphogen.structures.exports.solve_with_calculix`: ``structure.inp``, its
 results ``structure.frd`` and ``structure.dat``, ``structure.vtu`` and ``structure.pvd``
@@ -64,11 +99,16 @@ from morphogen.config import ConfigError, _check_keys, read_config_file
 
 #: The keys of the section ``structure`` and of its parts
 SECTION = {"part", "unit", "file_unit", "angle", "mesh", "material", "materials", "conditions",
-           "solver", "local", "fill", "integration"}  # fmt: skip
+           "solver", "local", "fill", "integration", "thermal"}  # fmt: skip
 MESH = {"size", "order", "min_size", "curvature", "optimize"}
-MATERIAL = {"architecture", "stiffness", "density", "rotation", "units", "name"}
+MATERIAL = {"architecture", "stiffness", "density", "rotation", "units", "name", "expansion",
+            "conductivity", "capacity"}  # fmt: skip
 ARCHITECTURE = {"model", "volume_fraction", "solid", "materials", "units", "cell_size",
-                "voxels", "method", "mesh_size", "seed", "tolerance"}  # fmt: skip
+                "voxels", "method", "mesh_size", "seed", "tolerance", "thermal",
+                "capacity"}  # fmt: skip
+#: The keys of the conduction of heat (``thermal``) and of its transient
+THERMAL = {"conditions", "transient", "reference", "stresses"}
+TRANSIENT = {"duration", "steps", "theta", "initial", "save"}
 SOLVER = {"method", "tolerance"}
 LOCAL = {"points", "candidates", "strength"}
 FILL = {"model", "shell", "resolution", "formats"}
@@ -102,6 +142,7 @@ class StructureConfig:
     base: Path
     run: list = field(default_factory=list)
     source: dict = field(default_factory=dict)
+    thermal: dict | None = None
 
 
 def _library_strength(spec, units) -> float | None:
@@ -142,28 +183,57 @@ def structure_material(spec):
         solid, materials = arch.pop("solid", None), arch.pop("materials", None)
         if (solid is None) == (materials is None):
             raise ValueError("material.architecture: solid (its phase 1) or materials")
+        given_solid, given_materials = solid, materials
         chosen = lib.Units.parse(arch_units)
         if solid is not None:
             solid = Material.from_config(solid, units=chosen)
         else:
             materials = materials_from_config({**dict(materials), "units": chosen})
         model = dict(arch.pop("model"))
+        if arch.get("thermal") and arch.get("capacity") is None:
+            arch["capacity"] = _named_capacity(given_solid, given_materials, chosen)
         out = effective_material(model, solid, materials=materials, rotation=rotation,
                                  name=name, **arch)  # fmt: skip
         if density is not None:
             out.density = float(density)
         return out
+    capacity = spec.pop("capacity", None)
     if "stiffness" in spec:
         stiffness = spec.pop("stiffness")
+        thermal = {k: spec.pop(k) for k in ("expansion", "conductivity") if k in spec}
         if spec:
             raise ValueError(f"material: unknown keys {sorted(spec)} beside stiffness")
         return EffectiveMaterial(np.asarray(stiffness, dtype=float), rotation=rotation,
-                                 density=density, name=name or "stiffness")  # fmt: skip
+                                 density=density, name=name or "stiffness", capacity=capacity,
+                                 **thermal)  # fmt: skip
     if density is not None:
         spec["density"] = density
-    material = Material.from_config(spec if len(spec) != 1 or "library" not in spec
-                                    else spec["library"], units=lib.Units.parse(units))  # fmt: skip
-    return EffectiveMaterial.from_material(material, rotation=rotation, name=name or "material")
+    named = spec if len(spec) != 1 or "library" not in spec else spec["library"]
+    if capacity is None:
+        from morphogen.structures.material import _library_capacity
+
+        capacity = _library_capacity(named, lib.Units.parse(units))
+    material = Material.from_config(named, units=lib.Units.parse(units))
+    return EffectiveMaterial.from_material(material, rotation=rotation, capacity=capacity,
+                                           name=name or "material")  # fmt: skip
+
+
+def _named_capacity(solid, materials, units):
+    """The heat capacity per unit volume of the materials of an architecture named in the
+    library (one value for its solid, a mapping of its phases), or None."""
+    from morphogen.structures.material import _library_capacity
+
+    if solid is not None:
+        return _library_capacity(solid, units)
+    values = {}
+    for phase, spec in dict(materials).items():
+        if spec == "void" or (isinstance(spec, dict) and spec.get("void")):
+            continue
+        value = _library_capacity(spec, units)
+        if value is None:
+            return None
+        values[int(phase)] = value
+    return values or None
 
 
 def _material_strength(spec) -> float | None:
@@ -190,7 +260,7 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
     _check_keys("configuration", data, {"structure", "outputs", "version", "threads"},
                 {"structure"})  # fmt: skip
     sec = dict(data["structure"] or {})
-    _check_keys("structure", sec, SECTION, {"part", "conditions"})
+    _check_keys("structure", sec, SECTION, {"part"})
     part = sec["part"]
     if isinstance(part, dict):
         from morphogen.io.cad import SHAPES
@@ -220,9 +290,11 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
         materials = {str(k): dict(v) for k, v in dict(sec["materials"]).items()}
         for k, v in materials.items():
             _check_material(v, f"structure.materials.{k}")
-    conditions = list(sec["conditions"] or [])
-    if not conditions:
-        raise ConfigError("structure.conditions: the supports and loads of the part")
+    conditions = list(sec.get("conditions") or [])
+    thermal = _thermal_config(sec.get("thermal"), bool(conditions))
+    if not conditions and thermal is None:
+        raise ConfigError("structure.conditions: the supports and loads of the part (or "
+                          "thermal: the conduction of heat in it)")  # fmt: skip
     try:
         for k, c in enumerate(conditions):
             Condition.from_config(c, k)
@@ -273,7 +345,42 @@ def load_structure_config(source, *, base_dir=None) -> StructureConfig:
                            local=local, fill=fill, integration=integration,
                            directory=directory, fields=fields, solvers=solvers,
                            name=str(out.get("name", "structure")), base=base,
-                           source=data, run=runs)  # fmt: skip
+                           source=data, run=runs, thermal=thermal)  # fmt: skip
+
+
+def _thermal_config(spec, stressed: bool) -> dict | None:
+    """The validated section ``thermal`` (see the module), or None."""
+    from morphogen.structures.thermal import ThermalCondition
+
+    if spec is None:
+        return None
+    spec = dict(spec)
+    _check_keys("structure.thermal", spec, THERMAL, {"conditions"})
+    conditions = list(spec["conditions"] or [])
+    if not conditions:
+        raise ConfigError("structure.thermal.conditions: the temperatures, fluxes, exchanges "
+                          "and sources of the part")  # fmt: skip
+    try:
+        for k, c in enumerate(conditions):
+            ThermalCondition.from_config(c, k)
+    except ValueError as exc:
+        raise ConfigError(f"structure.thermal.{exc}") from None
+    transient = spec.get("transient")
+    if transient is not None:
+        transient = dict(transient)
+        _check_keys("structure.thermal.transient", transient, TRANSIENT, {"duration", "steps"})
+        if not float(transient["duration"]) > 0 or int(transient["steps"]) < 1:
+            raise ConfigError("structure.thermal.transient: a positive duration, one step or more")
+    stresses = bool(spec.get("stresses", True))
+    reference = spec.get("reference")
+    if reference is None and transient is not None:
+        initial = transient.get("initial", 0.0)
+        reference = float(initial) if np.ndim(initial) == 0 else None
+    if stressed and stresses and reference is None:
+        raise ConfigError("structure.thermal.reference: the temperature at which the part is "
+                          "free of stress")  # fmt: skip
+    return {"conditions": conditions, "transient": transient, "stresses": stresses,
+            "reference": None if reference is None else float(reference)}  # fmt: skip
 
 
 def _check_material(spec: dict, where: str) -> None:
@@ -377,7 +484,30 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
             if "architecture" in spec:
                 say(f"homogenizing the architecture of {k}")
             materials[int(k) if str(k).isdigit() else k] = structure_material(spec)
-    problem = StructuralProblem(mesh, materials, cfg.conditions, integration=cfg.integration)
+    files: dict = {}
+    summary = {"morphogen": __version__, "part": body.summary(), "mesh": mesh.summary()}
+    heat = None
+    if cfg.thermal is not None:
+        heat = _conduct(cfg, mesh, materials, outdir, files, say)
+        summary["thermal"] = {"conditions": [c.to_dict() for c in heat.problem.conditions],
+                              "transient": cfg.thermal["transient"],
+                              "results": heat.summary()}  # fmt: skip
+    if not cfg.conditions:
+        from morphogen.structures.problem import solid_materials
+
+        solids = solid_materials(mesh, materials)
+        summary["materials"] = [m.summary() for m in solids]
+        _fill(cfg, solids, body, outdir, files, summary, say)
+        return _finish(cfg, summary, files, outdir, t0)
+    stressed = heat is not None and cfg.thermal["stresses"]
+    problem = StructuralProblem(
+        mesh,
+        materials,
+        cfg.conditions,
+        integration=cfg.integration,
+        temperature=heat if stressed else None,
+        reference=cfg.thermal["reference"] if stressed else 0.0,
+    )
     local = cfg.local or {}
     if local.get("strength") is not None:
         strength = float(local["strength"])
@@ -387,7 +517,6 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
                            local=cfg.local is not None, points=int(local.get("points", 3)),
                            candidates=int(local.get("candidates", 64)),
                            strength=strength)  # fmt: skip
-    files: dict = {}
     for fmt in cfg.fields:
         files[fmt] = str(write_fields(outdir / f"{cfg.name}.{fmt}", result))
     for solver in cfg.solvers:
@@ -397,35 +526,72 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
         else:
             target = outdir / f"{cfg.name}_{solver}.inp"
             files[solver] = str(write_abaqus(target, result, flavour=solver))
-    summary = {
-        "morphogen": __version__,
-        "part": body.summary(),
-        "mesh": mesh.summary(),
+    summary.update({
         "materials": [m.summary() for m in problem.materials],
         "conditions": [c.to_dict() for c in problem.conditions],
         "results": result.summary(),
-    }
+    })  # fmt: skip
     if "calculix" in cfg.run:
         say("solving with CalculiX")
         check = solve_with_calculix(result, outdir / "calculix", name=cfg.name)
         summary["calculix"] = check.summary()
         files["calculix_run"] = {k: str(v) for k, v in check.files.items()}
-    if cfg.fill is not None:
-        infill = cfg.fill.get("model")
-        if infill is None:
-            model = problem.materials[0].model
-            if model is None:
-                raise ValueError("structure.fill.model: the model that fills the part (the "
-                                 "material is not an architecture)")  # fmt: skip
-            infill = dict(model)
-        say("filling the part")
-        filled = fill_part(body, infill, shell=float(cfg.fill.get("shell", 0.0)),
-                           resolution=int(cfg.fill.get("resolution", 128)),
-                           formats=cfg.fill.get("formats", ["stl"]), directory=outdir)  # fmt: skip
-        relative = problem.materials[0].relative_density
-        filled["relative_density"] = relative
-        files["filled"] = filled["files"]
-        summary["fill"] = filled
+    _fill(cfg, problem.materials, body, outdir, files, summary, say)
+    return _finish(cfg, summary, files, outdir, t0)
+
+
+def _fill(cfg: StructureConfig, materials: list, body, outdir: Path, files: dict,
+          summary: dict, say) -> None:  # fmt: skip
+    """The part filled with the architecture of its first material (``fill``)."""
+    if cfg.fill is None:
+        return
+    infill = cfg.fill.get("model")
+    if infill is None:
+        model = materials[0].model
+        if model is None:
+            raise ValueError("structure.fill.model: the model that fills the part (the "
+                             "material is not an architecture)")  # fmt: skip
+        infill = dict(model)
+    say("filling the part")
+    filled = fill_part(body, infill, shell=float(cfg.fill.get("shell", 0.0)),
+                       resolution=int(cfg.fill.get("resolution", 128)),
+                       formats=cfg.fill.get("formats", ["stl"]), directory=outdir)  # fmt: skip
+    filled["relative_density"] = materials[0].relative_density
+    files["filled"] = filled["files"]
+    summary["fill"] = filled
+
+
+def _conduct(cfg: StructureConfig, mesh, materials, outdir: Path, files: dict, say):
+    """The conduction of heat of a configuration, solved and its fields written."""
+    from morphogen.structures.thermal import ThermalProblem
+
+    spec = cfg.thermal
+    problem = ThermalProblem(mesh, materials, spec["conditions"])
+    method = cfg.solver.get("method", "auto")
+    tolerance = float(cfg.solver.get("tolerance", 1e-10))
+    transient = spec["transient"]
+    if transient is None:
+        say("conducting heat (steady)")
+        heat = problem.solve(solver=method, tolerance=tolerance)
+        if "vtu" in cfg.fields:
+            files["thermal"] = str(heat.write_vtu(outdir / f"{cfg.name}_thermal.vtu"))
+        return heat
+    say(f"conducting heat ({int(transient['steps'])} steps)")
+    heat = problem.transient(float(transient["duration"]), int(transient["steps"]),
+                             theta=float(transient.get("theta", 1.0)),
+                             initial=transient.get("initial", 0.0),
+                             save=int(transient.get("save", 1)),
+                             solver="direct" if method == "auto" else method,
+                             tolerance=tolerance)  # fmt: skip
+    if "vtu" in cfg.fields:
+        files["thermal"] = str(heat.write_series(outdir / f"{cfg.name}_thermal",
+                                                 f"{cfg.name}_thermal"))  # fmt: skip
+    return heat
+
+
+def _finish(cfg: StructureConfig, summary: dict, files: dict, outdir: Path,
+            t0: float) -> tuple[dict, Path]:  # fmt: skip
+    """The summary completed and written (``<name>.json``)."""
     summary["files"] = files
     summary["time_s"] = round(time.perf_counter() - t0, 3)
     target = outdir / f"{cfg.name}.json"
@@ -436,6 +602,8 @@ def run_structure(cfg: StructureConfig, *, log=None) -> tuple[dict, Path]:
 __all__ = [
     "FILL_FORMATS",
     "RUNS",
+    "THERMAL",
+    "TRANSIENT",
     "StructureConfig",
     "fill_part",
     "load_structure_config",

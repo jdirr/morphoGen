@@ -1,7 +1,9 @@
 """The homogenized behaviour of an architecture in a part: the effective stiffness of the
 periodic cell of a model of morphoGen at its relative density, or a stiffness given, the
-axes of the cell turned in the part, and the stresses of the solid of the cell under a
-macroscopic strain.
+axes of the cell turned in the part, the stresses of the solid of the cell under a
+macroscopic strain, and its thermal properties: the effective conductivity, thermal
+expansion and heat capacity, for the conduction of heat in the part
+(:mod:`morphogen.structures.thermal`) and its thermal stresses.
 
 **The cell** (:func:`effective_material`). The model is generated on one periodic cell
 (its ``cell_size``, or the size given), its volume fraction set to the relative density
@@ -22,11 +24,22 @@ stiffness in the axes of the part is ``C_ijkl = g_pi g_qj g_rk g_sl C'_pqrs``.
 ``σ(x) = Σ_J E_J σ_J(x)``, ``σ_J`` the stress of the unit strain ``J``: the cell solved
 under the strain of a point of the part, without another solution
 (:meth:`EffectiveMaterial.local`).
+
+**Thermal properties** (``thermal=True``). The same cell solved for heat: the effective
+conductivity ``K`` from three unit gradients of temperature under periodic conditions
+(:func:`~morphogen.homogenization.apparent.conductivity_tensor`), the effective thermal
+expansion ``A``, the macroscopic strain of a unit change of temperature under zero
+macroscopic stress (:func:`~morphogen.homogenization.apparent.thermal_expansion`), and
+the heat capacity per unit volume ``ρc``, the mean of those of the phases weighted by
+their volume fractions (exact: the heat that a uniform change of temperature stores). A
+cell of one solid and a void expands as its solid does: its pores open with it. ``K`` and
+``A`` turn as second-order tensors, ``K = gᵀ K' g`` in the axes of the part.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -119,31 +132,62 @@ def cell_strains(strains, g) -> np.ndarray:
     return np.stack([turned[:, a, b] / half[k] for k, (a, b) in enumerate(VOIGT)], axis=1)
 
 
+def _second_order(value, name: str, *, positive: bool) -> np.ndarray | None:
+    """A symmetric second-order tensor (3 x 3) of one value (isotropic), three (its
+    principal values along the axes) or nine; None stays None."""
+    if value is None:
+        return None
+    t = np.asarray(value, dtype=float)
+    if t.ndim == 0:
+        t = float(t) * np.eye(3)
+    elif t.shape == (3,):
+        t = np.diag(t)
+    if t.shape != (3, 3) or not np.all(np.isfinite(t)):
+        raise ValueError(f"{name}: one value, three (principal) or a 3 x 3 tensor")
+    scale = max(float(np.abs(t).max()), 1e-300)
+    if not np.allclose(t, t.T, rtol=1e-8, atol=1e-10 * scale):
+        raise ValueError(f"{name}: a symmetric tensor")
+    t = 0.5 * (t + t.T)
+    if positive and np.linalg.eigvalsh(t).min() <= 1e-12 * scale:
+        raise ValueError(f"{name}: a positive definite tensor")
+    return t
+
+
 @dataclass
 class CellFields:
     """The stresses of the six unit strains at the points of the solid of a periodic cell
     (``stresses``: 6 x n x 6, Voigt order, the unit strains with engineering shears), the
-    volume of each point (``weights``) and the method that solved them."""
+    volume of each point (``weights``), the method that solved them, and the stresses of a
+    unit change of temperature under zero macroscopic stress (``thermal``: n x 6, zero in a
+    cell of one solid, whose pores open freely; None when not solved)."""
 
     stresses: np.ndarray
     weights: np.ndarray
     method: str = "fft"
+    thermal: np.ndarray | None = None
 
-    def stress(self, strain) -> np.ndarray:
-        """The stresses (n x 6) of a macroscopic strain of the axes of the cell."""
+    def stress(self, strain, change: float = 0.0) -> np.ndarray:
+        """The stresses (n x 6) of a macroscopic strain of the axes of the cell, less the
+        thermal strain of the cell (``E - A ΔT``), and a ``change`` of temperature."""
         e = np.asarray(strain, dtype=float).reshape(6)
-        return np.einsum("j,jnk->nk", e, self.stresses, optimize=True)
+        out = np.einsum("j,jnk->nk", e, self.stresses, optimize=True)
+        if change and self.thermal is not None:
+            out = out + float(change) * np.asarray(self.thermal, dtype=float)
+        return out
 
-    def peaks(self, strains) -> dict[str, np.ndarray]:
+    def peaks(self, strains, changes=None) -> dict[str, np.ndarray]:
         """The largest, the 99th percentile (by volume) and the mean of the von Mises
-        stress over the solid under each strain of the axes of the cell (m x 6)."""
+        stress over the solid under each strain of the axes of the cell (m x 6; less the
+        thermal strain of the cell) and change of temperature (``changes``: m, none by
+        default)."""
         e = np.atleast_2d(np.asarray(strains, dtype=float))
+        dt = np.zeros(len(e)) if changes is None else np.asarray(changes, dtype=float).ravel()
         out = {"peak": [], "p99": [], "mean": []}
         w = np.asarray(self.weights, dtype=float)
         total = float(w.sum())
         order_cache = None
-        for row in e:
-            vm = von_mises(self.stress(row))
+        for row, change in zip(e, dt, strict=True):
+            vm = von_mises(self.stress(row, change))
             order_cache = np.argsort(vm)
             cumulative = np.cumsum(w[order_cache])
             k = int(np.searchsorted(cumulative, 0.99 * total))
@@ -162,7 +206,11 @@ class EffectiveMaterial:
     base material), the ``relative_density`` of the cell (its solid volume fraction), the
     base material (``solid``), the configuration of the model (``model``), the stresses of
     the unit strains in the solid of the cell (``cell``: :class:`CellFields`, for the
-    local stresses) and the ``method`` that gave the stiffness."""
+    local stresses), the ``method`` that gave the stiffness, and the thermal properties in
+    the axes of the cell: the ``expansion`` (3 x 3, the strain of a unit change of
+    temperature), the ``conductivity`` (3 x 3) and the heat ``capacity`` per unit volume
+    (``ρc``); each one value (isotropic), three (principal, along the axes of the cell) or
+    a tensor, None when not known."""
 
     stiffness: np.ndarray
     rotation: np.ndarray = dataclasses.field(default_factory=lambda: np.eye(3))
@@ -173,6 +221,9 @@ class EffectiveMaterial:
     cell: CellFields | None = None
     method: str = "given"
     name: str = "architecture"
+    expansion: np.ndarray | None = None
+    conductivity: np.ndarray | None = None
+    capacity: float | None = None
 
     def __post_init__(self):
         c = np.asarray(self.stiffness, dtype=float)
@@ -188,28 +239,73 @@ class EffectiveMaterial:
         self.rotation = rotation_matrix(self.rotation)
         if self.density is not None and not float(self.density) >= 0.0:
             raise ValueError("density: non-negative")
+        self.expansion = _second_order(self.expansion, "expansion", positive=False)
+        self.conductivity = _second_order(self.conductivity, "conductivity", positive=True)
+        if self.capacity is not None:
+            if not (math.isfinite(float(self.capacity)) and float(self.capacity) > 0.0):
+                raise ValueError("capacity: the heat capacity per unit volume, positive")
+            self.capacity = float(self.capacity)
 
     @classmethod
     def isotropic(cls, young: float, poisson: float, *, density: float | None = None,
+                  expansion: float | None = None, conductivity: float | None = None,
+                  capacity: float | None = None,
                   name: str = "isotropic") -> EffectiveMaterial:  # fmt: skip
-        """A homogeneous isotropic material."""
+        """A homogeneous isotropic material, with its thermal ``expansion`` (the strain of
+        a unit change of temperature), ``conductivity`` and heat ``capacity`` per unit
+        volume when they are given."""
         from morphogen.homogenization.materials import isotropic_matrix, lame
 
         if not young > 0 or not -1.0 < poisson < 0.5:
             raise ValueError("young: positive; poisson: in (-1, 0.5)")
-        return cls(isotropic_matrix(*lame(young, poisson)), density=density, name=name)
+        return cls(isotropic_matrix(*lame(young, poisson)), density=density, name=name,
+                   expansion=expansion, conductivity=conductivity,
+                   capacity=capacity)  # fmt: skip
 
     @classmethod
-    def from_material(cls, material, *, rotation=None, name: str = "material"):
+    def from_material(cls, material, *, rotation=None, capacity: float | None = None,
+                      name: str = "material"):  # fmt: skip
         """A :class:`~morphogen.homogenization.Material` of morphoGen (isotropic, or a
-        crystal whose axes the rotation turns)."""
+        crystal whose axes the rotation turns), with its thermal expansion and
+        conductivity when it has them, and the heat ``capacity`` per unit volume given
+        (a material of morphoGen has none)."""
+        expansion = material.expansion_tensor() if material.expands else None
+        conductivity = np.asarray(material.matrix("thermal"), dtype=float) \
+            if material.thermal else None  # fmt: skip
         return cls(np.asarray(material.matrix("elastic"), dtype=float), rotation=rotation,
-                   density=material.density, solid=material, name=name)  # fmt: skip
+                   density=material.density, solid=material, name=name,
+                   expansion=expansion, conductivity=conductivity,
+                   capacity=capacity)  # fmt: skip
 
     @property
     def part_stiffness(self) -> np.ndarray:
         """The stiffness in the axes of the part."""
         return turned_stiffness(self.stiffness, self.rotation)
+
+    @property
+    def part_expansion(self) -> np.ndarray | None:
+        """The thermal expansion in the axes of the part (3 x 3), ``gᵀ A g``."""
+        if self.expansion is None:
+            return None
+        a = self.rotation.T @ self.expansion @ self.rotation
+        return 0.5 * (a + a.T)
+
+    @property
+    def part_conductivity(self) -> np.ndarray | None:
+        """The conductivity in the axes of the part (3 x 3), ``gᵀ K g``."""
+        if self.conductivity is None:
+            return None
+        k = self.rotation.T @ self.conductivity @ self.rotation
+        return 0.5 * (k + k.T)
+
+    @property
+    def thermal_strain(self) -> np.ndarray:
+        """The strain of a unit change of temperature in the axes of the part, in Voigt
+        order with engineering shears (zero without an expansion)."""
+        from morphogen.homogenization.elements import tensor_to_voigt
+
+        a = self.part_expansion
+        return np.zeros(6) if a is None else tensor_to_voigt(a, strain=True)
 
     def turned(self, rotation) -> EffectiveMaterial:
         """The same architecture with its cell turned by ``rotation``
@@ -229,13 +325,20 @@ class EffectiveMaterial:
 
         return engineering_constants(self.stiffness)
 
-    def local(self, strains) -> dict[str, np.ndarray] | None:
+    def local(self, strains, changes=None) -> dict[str, np.ndarray] | None:
         """The von Mises stresses of the solid of the cell under macroscopic strains of the
-        axes of the part (m x 6, engineering shears): their largest, 99th percentile and
-        mean over the solid (see the module); None without the fields of the cell."""
+        axes of the part (m x 6, engineering shears) and changes of temperature
+        (``changes``: m; the cell strained by ``E - A ΔT``, and its own thermal stresses
+        when it has them): their largest, 99th percentile and mean over the solid (see
+        the module); None without the fields of the cell."""
         if self.cell is None:
             return None
-        return self.cell.peaks(cell_strains(strains, self.rotation))
+        e = np.atleast_2d(np.asarray(strains, dtype=float))
+        if changes is None:
+            return self.cell.peaks(cell_strains(e, self.rotation))
+        dt = np.asarray(changes, dtype=float).ravel()
+        mechanical = e - dt[:, None] * self.thermal_strain[None, :]
+        return self.cell.peaks(cell_strains(mechanical, self.rotation), dt)
 
     def summary(self) -> dict:
         from morphogen.orientations import matrix_to_euler
@@ -250,6 +353,12 @@ class EffectiveMaterial:
             "density": self.density,
             "relative_density": self.relative_density,
         }
+        for key in ("expansion", "conductivity"):
+            value = getattr(self, key)
+            if value is not None:
+                out[key] = value.tolist()
+        if self.capacity is not None:
+            out["capacity"] = self.capacity
         if self.model is not None:
             out["model"] = self.model
         return out
@@ -269,11 +378,45 @@ def _cell_size(model, cell_size) -> tuple[float, float, float]:
     return tuple(float(e) for e in edges)
 
 
+def _library_capacity(spec, units) -> float | None:
+    """The heat capacity per unit volume of a material of the library named in a
+    configuration (its name, or a mapping of ``library``), in ``units``; None otherwise."""
+    from morphogen.library import entry
+
+    name = spec if isinstance(spec, str) else (
+        spec.get("library") if isinstance(spec, dict) else None)  # fmt: skip
+    if not isinstance(name, str):
+        return None
+    try:
+        found = entry(name)
+    except (KeyError, ValueError):
+        return None
+    return float(found.value("heat_capacity", units)) if found.has("heat_capacity") else None
+
+
+def _capacities(capacity, given: dict, mats: dict, units) -> dict | None:
+    """The heat capacity per unit volume of each solid phase: ``capacity`` (one value, for
+    the phases other than voids, or a mapping of phases), or that of the library for the
+    materials named there; None when one is not known."""
+    solids = [p for p, m in mats.items() if not m.void]
+    if capacity is None:
+        out = {p: _library_capacity(given.get(p), units) for p in solids}
+        return None if any(v is None for v in out.values()) else out
+    if isinstance(capacity, dict):
+        out = {int(p): float(v) for p, v in capacity.items()}
+        missing = sorted(set(solids) - set(out))
+        if missing:
+            raise ValueError(f"capacity: the heat capacity of the phases {missing}")
+        return out
+    return dict.fromkeys(solids, float(capacity))
+
+
 def effective_material(model, solid=None, *, materials=None, volume_fraction=None,
                        cell_size=None, voxels: int = VOXELS, method: str = "fft",
                        mesh_size: float | None = None, rotation=None, seed=0,
                        tolerance: float = 1e-6, fields: bool = True, units=None,
-                       name: str | None = None) -> EffectiveMaterial:  # fmt: skip
+                       name: str | None = None, thermal: bool = False,
+                       capacity=None) -> EffectiveMaterial:  # fmt: skip
     """The homogenized behaviour of a model of morphoGen on one periodic cell (see the
     module): ``model`` (a :class:`~morphogen.models.base.Model` or its configuration),
     ``solid`` the material of its phase 1 (its phase 0 a void; a
@@ -287,7 +430,11 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
     model; ``fields``: the stresses of the unit strains kept, for the local stresses;
     ``units``: those of the values of the library of materials for the materials named
     there (:class:`morphogen.library.Units`: ``"MPa mm t/mm^3"`` for a part in millimetres
-    loaded in newtons; SI by default)."""
+    loaded in newtons; SI by default); ``thermal``: the effective conductivity, thermal
+    expansion and heat capacity of the cell too (see the module; those that its materials
+    have), ``capacity`` the heat capacity per unit volume of its solid (one value, or a
+    mapping of the phases; by default that of the library for the materials named
+    there)."""
     from morphogen.domain import Domain
     from morphogen.homogenization import VOID, Loading, Material, make_problem
     from morphogen.homogenization.apparent import stiffness_tensor
@@ -314,11 +461,13 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
         chosen = Units.parse(units)
         base = solid if isinstance(solid, Material) else Material.from_config(solid, units=chosen)
         mats = {0: VOID, 1: base}
+        given = {1: solid}
     else:
         chosen = Units.parse(units)
         mats = {int(k): v if isinstance(v, Material) else Material.from_config(v, units=chosen)
                 for k, v in dict(materials).items()}  # fmt: skip
         base = next((m for m in mats.values() if not m.void), None)
+        given = {int(k): v for k, v in dict(materials).items()}
     edges = _cell_size(model, cell_size)
     domain = Domain(size=edges, periodic=True)
     micro = model.generate(domain, seed)
@@ -328,6 +477,7 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
         phases = np.asarray(sample.data)
         solid_mask = np.isin(phases, [p for p, m in mats.items() if not m.void])
         relative = float(solid_mask.mean())
+        fractions = {p: float(np.mean(phases == p)) for p in mats}
     else:
         from morphogen.mesh.conforming import conforming_mesh
 
@@ -342,6 +492,7 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
         assert isinstance(sample, TetMesh)
         volumes = np.abs(sample.volumes())
         relative = float(volumes[np.isin(sample.phase, keep)].sum() / np.prod(edges))
+        fractions = {p: float(volumes[sample.phase == p].sum() / np.prod(edges)) for p in mats}
     problem = make_problem(sample, mats, "elastic", "periodic", tol=tolerance)
     stiffness, _ = stiffness_tensor(problem)
     cell = None
@@ -365,10 +516,53 @@ def effective_material(model, solid=None, *, materials=None, volume_fraction=Non
     density = None
     if base is not None and base.density is not None:
         density = relative * float(base.density)
+    expansion = conductivity = heat = None
+    if thermal:
+        expansion, conductivity, heat, stresses = _thermal_properties(
+            sample,
+            mats,
+            problem,
+            fractions,
+            _capacities(capacity, given, mats, chosen),
+            tolerance,
+            fields=cell is not None,
+        )
+        if stresses is not None:
+            cell.thermal = np.asarray(stresses[solid_mask] if method == "fft" else stresses,
+                                      dtype=np.float32)  # fmt: skip
     return EffectiveMaterial(stiffness, rotation=rotation_matrix(rotation), density=density,
                              relative_density=relative, solid=base,
                              model=model.to_config(), cell=cell, method=method,
-                             name=name or model.name)  # fmt: skip
+                             name=name or model.name, expansion=expansion,
+                             conductivity=conductivity, capacity=heat)  # fmt: skip
+
+
+def _thermal_properties(sample, mats: dict, elastic, fractions: dict, capacities,
+                        tolerance: float, fields: bool = False):  # fmt: skip
+    """The effective expansion, conductivity and heat capacity per unit volume of a cell
+    (see the module), each None when its materials do not have what it needs, and the
+    stresses of a unit change of temperature under zero macroscopic stress (``fields``)."""
+    from morphogen.homogenization import Loading, make_problem
+    from morphogen.homogenization.apparent import conductivity_tensor
+
+    solids = {p: m for p, m in mats.items() if not m.void}
+    if not solids:
+        raise ValueError("thermal: the cell has no solid")
+    expansion = conductivity = heat = stresses = None
+    if any(m.expands for m in solids.values()):
+        free = elastic.solve(Loading.stress(np.zeros(6), temperature=1.0), fields=fields)
+        expansion = 0.5 * (free.strain + free.strain.T)
+        if fields:
+            stresses = np.asarray(free.fields["stress"], dtype=float)
+    if all(m.thermal for m in solids.values()):
+        problem = make_problem(sample, mats, "thermal", "periodic", tol=tolerance)
+        conductivity, _ = conductivity_tensor(problem)
+    if capacities is not None:
+        heat = float(sum(fractions[p] * capacities[p] for p in solids))
+    if expansion is None and conductivity is None and heat is None:
+        raise ValueError("thermal: the materials of the cell have no conductivity, no "
+                         "thermal expansion, and no heat capacity is known")  # fmt: skip
+    return expansion, conductivity, heat, stresses
 
 
 __all__ = [

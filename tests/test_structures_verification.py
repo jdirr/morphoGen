@@ -1,9 +1,11 @@
 """The verification of the analysis of parts (morphogen.structures.verification): the NAFEMS
 benchmarks LE1 (elliptic membrane, σyy at D 92.7 MPa) and LE10 (thick plate under
-pressure, σyy at D -5.38 MPa) and Cook's membrane (23.96) within their tolerances, their
-convergence as the meshes are refined (Richardson's extrapolation, the grid convergence
-index); the lines of nodes of the selections (an edge of a part, the middle line of
-LE10)."""
+pressure, σyy at D -5.38 MPa), Cook's membrane (23.96), the NAFEMS benchmarks of
+conduction T3 (a bar heated at one end, 36.60 °C at C after 32 s) and T4 (a plate held and
+cooled, 18.25 °C at E) and the thermal stresses of a thick hollow sphere (the hoop stress
+of its hot face, -204.08 MPa) within their tolerances, their convergence as the meshes are
+refined (Richardson's extrapolation, the grid convergence index); the lines of nodes of the
+selections (an edge of a part, the middle line of LE10)."""
 
 import json
 import math
@@ -44,8 +46,27 @@ def test_the_benchmarks_within_their_tolerances():
     # the loaded edge of Cook's membrane turns: its upper corner rises more than its middle
     assert 25.0 < cook.details["uy_at_48_60"] < 25.3
     assert abs(cook.error) < 0.001
+    t3, t4, sphere = results["t3"], results["t4"], results["sphere"]
+    # the heat balances: what enters leaves or is stored, to the round-off
+    assert t3.details["balance"] < 1e-9 and t4.details["balance"] < 1e-9
+    # T3: C warms from rest, behind the heated end, and still warms at 32 s
+    history = np.asarray(t3.details["temperature_at_C"])
+    assert history[0] == 0.0 and np.all(np.diff(history[2:]) > 0.0)
+    assert abs(t3.error) < 0.002
+    # T4: the heat that the held edge gives leaves by the two cooled ones; the same
+    # temperature across the slab at E
+    flows = t4.details["flows"]
+    assert flows["AB"] > 0.0 and flows["right"] < 0.0 and flows["top"] < 0.0
+    assert np.ptp(t4.details["temperature_across_E"]) < 0.02
+    assert abs(t4.error) < 0.001
+    # the sphere: the heat that flows through it, and the hoop stress of its cold face
+    flow, exact = sphere.details["heat_flow"], sphere.details["heat_flow_exact"]
+    assert flow == pytest.approx(exact, rel=1e-4)
+    hoop, exact = sphere.details["hoop_at_outer_face"], sphere.details["hoop_at_outer_face_exact"]
+    assert hoop == pytest.approx(exact, rel=0.005)
+    assert abs(sphere.error) < 0.002
     table = format_table(results.values())
-    assert "le10" in table and "yes" in table
+    assert "le10" in table and "t4" in table and "yes" in table
 
 
 def test_the_lines_of_nodes_of_a_selection(tmp_path):
@@ -123,6 +144,9 @@ def test_verify_from_the_command_line(capsys, tmp_path):
     # 4-node tetrahedra lock in bending: outside the tolerance, the exit status 1
     assert cli.main(["verify", "cook", "--order", "1"]) == 1
     assert "NO" in capsys.readouterr().out
+    assert cli.main(["verify", "t4", "--json"]) == 0
+    (row,) = json.loads(capsys.readouterr().out)
+    assert row["unit"] == "°C" and row["passed"] and row["source"].endswith("test T4")
     assert cli.main(["verify", "le7"]) == 2
     with pytest.raises(ValueError, match="case"):
         verify("le7")

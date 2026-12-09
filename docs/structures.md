@@ -6,7 +6,8 @@ meshes its solids and computes the part with the homogenized behaviour of an arc
 for printing. The main path is the homogenized one: the effective stiffness of one
 periodic cell, turned in the part, carries the static analysis of the whole part, and the
 cell, solved again under the strain found at the most loaded points, gives the local
-stresses of its solid there. The modules are `morphogen.io.cad` (reading and meshing) and
+stresses of its solid there; its effective conductivity, heat capacity and expansion carry
+the conduction of heat in the part and its thermal stresses. The modules are `morphogen.io.cad` (reading and meshing) and
 `morphogen.structures` (the analysis); they need gmsh (`python -m pip install
 "morphogen[cad]"`), whose OpenCascade kernel reads STEP, IGES and BREP files.
 
@@ -95,7 +96,8 @@ solid are kept for the local stresses. The rotation of the cell in the part (Bun
 stiffness may be given directly (`EffectiveMaterial(stiffness)`,
 `EffectiveMaterial.isotropic(young, poisson)`), and a part of several solids takes a
 material per solid (a list, or a mapping of their names). The effective density is the
-relative density times that of the solid, for gravity.
+relative density times that of the solid, for gravity. With `thermal=True` the cell gives
+its thermal properties too ([below](#heat-and-thermal-stresses)).
 
 ## Boundary conditions and loads
 
@@ -167,10 +169,83 @@ The fields go to ParaView (`.vtu`, `.xdmf`), and the whole analysis to other cod
 Abaqus and CalculiX (`structures.exports.write_abaqus`, `write_calculix`: the elements,
 the anisotropic material of each solid by its 21 constants in the axes of the part, the
 sets and surfaces of the conditions, the step with its boundary conditions and the nodal
-loads that morphoGen computed) and Code_Aster (`write_code_aster`: the mesh and its
-groups, `ELAS_ORTH` turned by the Bunge angles of the cell, the loads of Code_Aster's own;
-its 3D elasticity being orthotropic at most, a cell that couples normal and shear
-components in its axes is refused there).
+loads that morphoGen computed; under a temperature, the expansion of each material from
+its reference temperature and the temperature of each node) and Code_Aster
+(`write_code_aster`: the mesh and its groups, `ELAS_ORTH` turned by the Bunge angles of the
+cell, the loads of Code_Aster's own; its 3D elasticity being orthotropic at most, a cell
+that couples normal and shear components in its axes is refused there, and so is a part
+under a temperature).
+
+## Heat and thermal stresses
+
+```python
+from morphogen.structures import analyze, conduct, convection, effective_material
+from morphogen.structures import fixed, heat_flux, temperature
+
+gyroid = effective_material(
+    {"type": "tpms", "surface": "gyroid", "variant": "sheet", "cell_size": 5.0},
+    "stainless_316l",
+    units={"stress": "MPa", "length": "mm", "density": "t/mm^3", "specific_heat": "mJ/(Mg K)"},
+    volume_fraction=0.3,
+    voxels=40,
+    thermal=True,  # its conductivity, heat capacity and expansion too
+)
+print(gyroid.conductivity, gyroid.capacity, gyroid.expansion)
+
+conditions = [
+    temperature({"faces": [4]}, 20.0),  # held at 20 °C
+    heat_flux({"plane": {"x": "max"}}, 5000.0, total=True),  # 5 W (in mW) entering
+    convection({"plane": {"z": "max"}}, 0.01, ambient=20.0),  # to air, h = 10 W/(m² K)
+]
+steady = conduct(mesh, gyroid, conditions)
+heat = conduct(mesh, gyroid, conditions, duration=600.0, steps=120, initial=20.0, save=10)
+print(heat.final.max(), heat.flows, heat.balance())  # the heat of each condition
+heat.write_series("heat")  # a file per time kept and their collection (.pvd)
+
+result = analyze(mesh, gyroid, [fixed({"faces": [4]})], temperature=heat, reference=20.0)
+print(result.max_von_mises, result.info["temperature"])
+```
+
+With `thermal=True`, the cell gives three more properties, in its axes and turned with
+its stiffness: its effective conductivity, from the conduction of the cell under periodic
+conditions (the [transport of a scalar potential](physics.md#transport-of-a-scalar-potential));
+its expansion, the mean strain of the cell heated by one degree under no mean stress; and
+its heat capacity per unit volume, the sum over its phases of their fractions times their
+density and specific heat (those of the library, or `capacity`). A cell of one solid and void
+expands as its solid, freely; a cell of two solids that expand differently is strained
+inside, and its local stresses add the stresses that the change of temperature causes.
+Given directly, the properties go with the stiffness:
+`EffectiveMaterial.isotropic(young, poisson, expansion=..., conductivity=...,
+capacity=...)`, or a number, three principal values or a symmetric tensor in the axes of
+the cell; `EffectiveMaterial.from_material` takes those of a material of morphoGen.
+
+The conditions of the heat act on the faces that the conditions of the analysis select:
+
+| Condition | Value |
+|---|---|
+| `temperature` | the temperature held (on faces, a line or a point) |
+| `heat_flux` | the heat entering per unit area; with `total=True`, the power spread over the faces by their area |
+| `convection` | the exchange with a fluid at the `ambient` temperature, of coefficient `h`: the heat `h (T∞ − T)` per unit area |
+| `heat_source` | the heat produced per unit volume, in all the solids or in some (`names`) |
+
+Their values are numbers, functions of the time or tables `[[t, value], ...]` interpolated
+(held beyond their ends). `conduct` solves the steady state, or the transient from an
+`initial` temperature over `duration` in `steps` (the θ-method: `theta=1` implicit,
+`0.5` Crank–Nicolson), keeping every `save`-th step. The result gives the temperature of
+the nodes at each time kept (`at(points)` anywhere in the part, `temperature_at(time)`
+between them), the gradient and the heat flux of each element, the heat entering through
+each condition and the heat stored, whose balance closes to the round-off at each step;
+`write_vtu` and `write_series` write them for ParaView.
+
+The temperature of a conduction (or a number, a value per node, a function of the
+positions) strains the part from the `reference` temperature at which it is free of
+stress: the analysis subtracts the thermal strain `α ΔT` from the strain of its elements,
+and its stresses, reactions and strain energy are those of the strain that remains. The
+temperature goes with the fields for ParaView, and to Abaqus and CalculiX. The units are
+those of the part: in millimetres, tonnes and seconds, the conductivity in W/(m K) reads
+as mW/(mm K) (the same number), the heat capacity per unit volume in mJ/(mm³ K), the heat
+fluxes in mW/mm² and the coefficients of exchange in mW/(mm² K), so that the library
+gives the specific heat of its materials in `mJ/(Mg K)` (`units` above).
 
 ## Solved by CalculiX, drawn by ParaView
 
@@ -302,18 +377,57 @@ morphoGen's (the run is refused at once when `ccx` is not found). The template
 `structure_gyroid_beam` builds its part from a box with a hole (`part.step` in its
 output directory), so that it runs as it is.
 
+A section `thermal` conducts heat in the part before its analysis: its `conditions`
+(`temperature`, `flux`, `heat`, a total power, `convection` with its `ambient`
+temperature, `source`), steady, or `transient`, and the `reference` temperature at which
+the part is free of stress (in a transient, its `initial` temperature by default). The
+materials give their conductivity and heat capacity (`conductivity`, `capacity`; an
+architecture with `thermal: true`). Without `conditions`, the part only conducts heat;
+with `stresses: false`, its temperature does not strain it.
+
+```yaml
+structure:
+  part: {box: {size: [100, 20, 10]}}
+  unit: millimeter
+  mesh: {size: 4.0, order: 2}
+  material:
+    architecture:
+      model: {type: tpms, surface: gyroid, variant: sheet, cell_size: 5.0}
+      volume_fraction: 0.3
+      solid: stainless_316l
+      units: {stress: MPa, length: mm, density: t/mm^3, specific_heat: mJ/(Mg K)}
+      thermal: true
+  thermal:
+    conditions:
+      - {type: temperature, plane: {x: min}, value: [[0, 20], [60, 220]]}
+      - {type: convection, plane: {x: max}, value: 0.025, ambient: 20}
+    transient: {duration: 600, steps: 120, initial: 20, save: 10}
+  conditions:
+    - {type: fixed, plane: {x: min}}
+```
+
+The run then writes `thermal` in `structure.json` (the extreme temperatures, the heat of
+each condition and the heat stored), and `structure_thermal.vtu` or, transient,
+`structure_thermal/structure_thermal.pvd` with a file per time kept.
+
 ## Verification
 
 `morphogen.structures.verification` solves benchmarks of published reference values (the
-[theory notes](theory.md) §219): two of the standard benchmarks of NAFEMS, the elliptic
-membrane LE1 (σyy at D, 92.7 MPa) and the thick elliptic plate under pressure LE10 (σyy at
-D, −5.38 MPa), and Cook's membrane (the vertical displacement of the middle of its loaded
-edge, 23.96). Each case builds its part with gmsh's OpenCascade kernel, meshes it with
-10-node tetrahedra and compares its value with the reference:
+[theory notes](theory.md) §219 and §222): two of the standard benchmarks of NAFEMS, the
+elliptic membrane LE1 (σyy at D, 92.7 MPa) and the thick elliptic plate under pressure
+LE10 (σyy at D, −5.38 MPa), and Cook's membrane (the vertical displacement of the middle
+of its loaded edge, 23.96); for the heat, the benchmarks of NAFEMS T3 (a bar heated at
+one end by a temperature that varies in time, the temperature at C after 32 s, 36.60 °C)
+and T4 (a plate held at 100 °C on one edge and cooled by air on two, the temperature at
+E, 18.25 °C), and the thick hollow sphere of Timoshenko and Goodier under a radial flow
+of heat (the hoop stress of its hot face, −204.08 MPa). Each case builds its part with
+gmsh's OpenCascade kernel, meshes it with 10-node tetrahedra and compares its value with
+the reference:
 
 ```bash
-morphogen verify                     # the three cases against their references
+morphogen verify                     # the six cases against their references
 morphogen verify le1 --refine 2      # the meshes twice as fine
+morphogen verify t3 t4 sphere        # the conduction of heat and its stresses
 morphogen verify --convergence       # three meshes each, and Richardson's extrapolation
 ```
 
@@ -330,6 +444,9 @@ print(study["richardson"])  # observed order, extrapolated value, grid convergen
 | LE1 | σyy at D (2, 0) | 92.7 MPa | 92.60 MPa (−0.11 %), 18 000 nodes | 92.656 MPa (order 3.0) |
 | LE10 | σyy at D (2, 0, 0.3) | −5.38 MPa | −5.378 MPa (−0.04 %), 31 000 nodes | −5.35 to −5.36 MPa on finer meshes |
 | Cook | uy at (48, 52) | 23.96 | 23.960, 6 500 nodes | 23.973 (order 1.2) |
+| T3 | T at C (0.08 m), 32 s | 36.60 °C | 36.640 °C (+0.11 %), 1 500 nodes, 128 steps | 36.6026 °C |
+| T4 | T at E (0.6, 0.2) | 18.25 °C | 18.258 °C (+0.04 %), 4 600 nodes | 18.2543 °C |
+| Sphere | σ hoop at r = 1 | −204.08 MPa | −203.96 MPa (−0.06 %), 9 500 nodes | −204.055 MPa at 81 000 nodes |
 
 LE1 is computed in plane strain, whose stresses are those of the plane stress of the
 benchmark: its tractions are given on the whole boundary of the ring, with no resultant
@@ -342,6 +459,16 @@ is recovered at a node shared by few elements, and moves by a few tenths of a pe
 from one mesh to the next: 0.4 % below the magnitude of the reference on the finer meshes.
 Its outer face is held in z along its middle line only, as the benchmark asks: held on
 the whole face, the plate gives −5.22 MPa (−2.9 %).
+The bar of T3 is computed in three dimensions, 1 cm square, its sides insulated, by
+Crank–Nicolson, its steps refined with its elements: its values converge fast (36.640,
+36.608, 36.603 °C) to 36.6026 °C, within 0.002 % of a fine computation along the bar
+alone (36.6032 °C). T4 is computed on a slab 5 cm thick, its faces insulated; its two
+finer meshes agree within 2·10⁻⁵ °C (18.2543 °C), 0.02 % above the rounded value of the
+benchmark. The hoop stress of the sphere, the mean over the nodes of its inner face of the
+stresses recovered there, approaches its closed form from above (−203.96, −204.01,
+−204.06 MPa) at an observed order (0.6) below that of the elements, so that its
+extrapolation is not to be trusted; the heat that flows through the sphere is within
+0.003 % of its closed form, and the hoop stress of its outer face within 0.13 %.
 `grid_convergence` estimates the error of the finest of three meshes: the observed order
 of convergence, the extrapolated value and the grid convergence index of Roache (the
 procedure of Celik et al. for ratios of refinement that differ).
@@ -370,10 +497,24 @@ within 1e-4 of each other, the reaction of the clamp the load) and draws it. The
 benchmarks (`tests/test_structures_verification.py`; §219) solve LE1, LE10 and Cook's
 membrane within their tolerances, LE1 and Cook's membrane converging monotonically to
 within 0.1 % of their references by Richardson's extrapolation, and select the middle
-line of LE10 on the ellipse of its CAD geometry.
+line of LE10 on the ellipse of its CAD geometry; T3, T4 and the sphere within their
+tolerances too, the heat of T3 and T4 balanced to the round-off. The heat
+(`tests/test_structures_thermal.py`; §222): the expansion of a gyroid of one solid that of
+its solid, free of stress, its conductivity isotropic between bounds and its heat
+capacity exact; the expansion and conductivity of a cell turned in the part; a bar held
+at two temperatures linear to 1e-9 with its flows exact, in series with an exchange with
+a fluid exact too; transient conduction whose balance closes at every step for θ = 1/2
+and 1, reaching the steady state; a free block under a temperature linear in the
+positions free of stress and reaction, a bar held at both ends under a uniform heating at
+−EαΔT to 1e-7 with its reactions and strain energy; the temperatures and expansions of the
+inputs of Abaqus and CalculiX; a configuration that conducts heat and strains the part.
 
 **Limits.** Linear elasticity and statics: no contact between solids, no buckling, no
 plasticity of the part (the local stresses tell where the architecture would yield). The
 homogenized behaviour assumes cells much smaller than the part and than the variations of
 its strain; near the boundary the actual cells are cut, which the effective stiffness
-ignores.
+ignores. The conduction is linear: properties that do not depend on the temperature, no
+radiation, no resistance between solids in contact; the temperature strains the part
+without the part warming it back (no thermoelastic coupling), each time of a transient
+read as a static state. CalculiX reads the temperatures of the deck; its run under a
+temperature was not checked against a run of `ccx` in the tests.
