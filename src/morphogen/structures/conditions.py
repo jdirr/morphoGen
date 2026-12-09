@@ -10,6 +10,13 @@ the part), ``box`` (the faces inside a box ``[[x0, y0, z0], [x1, y1, z1]]``), ``
 degrees of a direction, 5 by default) and ``point`` (the node nearest to a point: a
 support, a point load). Several keys select the faces that meet all of them.
 
+``line`` selects nodes, not faces: the nodes of the faces that the other keys select (of
+the whole boundary when there are none) that lie on its ``plane`` and in its ``box`` (a
+mapping of one or both): the line where a face meets a plane, an edge of the part, a knife
+edge (a box flat in two directions). The mesh has nodes there when the line is an edge of
+the CAD geometry (a solid split along the plane, the edge between two faces). A line holds
+displacements (``fixed``, ``displacement``), and bears no load.
+
 **Conditions** (Voigt order and units of the part: lengths of its unit, stresses of the
 units of its material, forces of their product):
 
@@ -40,7 +47,9 @@ import numpy as np
 #: The kinds of conditions
 KINDS = ("fixed", "displacement", "pressure", "traction", "force", "gravity")
 #: The keys of a selection
-SELECTION_KEYS = ("faces", "names", "plane", "box", "sphere", "normal", "angle", "point")
+SELECTION_KEYS = ("faces", "names", "plane", "box", "sphere", "normal", "angle", "point", "line")
+#: The keys of the nodes of a line (``line``)
+LINE_KEYS = ("plane", "box")
 #: The tolerance of the plane selections, relative to the diagonal of the box of the part
 PLANE_TOLERANCE = 1e-6
 _AXES = {"x": 0, "y": 1, "z": 2}
@@ -55,10 +64,42 @@ def _axis(name) -> int:
     return _AXES[key]
 
 
+def _plane(spec, where: str) -> dict:
+    """A plane ``{x: value}`` (a coordinate, ``min`` or ``max``)."""
+    plane = dict(spec)
+    if len(plane) != 1:
+        raise ValueError(f"{where}: one coordinate, {{x: value}}")
+    ((key, value),) = plane.items()
+    _axis(key)
+    if not (value in ("min", "max") or np.isfinite(float(value))):
+        raise ValueError(f"{where}: a coordinate, min or max")
+    return {str(key).lower(): value if value in ("min", "max") else float(value)}
+
+
+def _box(spec, where: str) -> tuple:
+    box = np.asarray(spec, dtype=float)
+    if box.shape != (2, 3):
+        raise ValueError(f"{where}: [[x0, y0, z0], [x1, y1, z1]]")
+    return tuple(map(tuple, box.tolist()))
+
+
+def _on_plane(points: np.ndarray, plane: dict, lower, upper, tolerance: float) -> np.ndarray:
+    """The mask of the points (... x 3) on a plane ``{x: value}`` of :func:`_plane`."""
+    ((key, value),) = plane.items()
+    a = _axis(key)
+    target = lower[a] if value == "min" else upper[a] if value == "max" else float(value)
+    return np.abs(points[..., a] - target) <= tolerance
+
+
+def _in_box(points: np.ndarray, box, slack: float) -> np.ndarray:
+    lo, hi = np.asarray(box[0]), np.asarray(box[1])
+    return np.all((points >= lo - slack) & (points <= hi + slack), axis=-1)
+
+
 @dataclass(frozen=True)
 class Selection:
     """What a condition acts on (see the module): the boundary faces that meet every key
-    given, or the node nearest to ``point``."""
+    given, the node nearest to ``point``, or the nodes of the faces on a ``line``."""
 
     faces: tuple[int, ...] | None = None
     names: tuple[str, ...] | None = None
@@ -68,6 +109,7 @@ class Selection:
     normal: tuple[float, ...] | None = None
     angle: float = 5.0
     point: tuple[float, ...] | None = None
+    line: dict | None = None
 
     @classmethod
     def from_config(cls, spec) -> Selection:
@@ -91,19 +133,9 @@ class Selection:
             names = spec["names"]
             out["names"] = (names,) if isinstance(names, str) else tuple(str(n) for n in names)
         if spec.get("plane") is not None:
-            plane = dict(spec["plane"])
-            if len(plane) != 1:
-                raise ValueError("selection.plane: one coordinate, {x: value}")
-            ((key, value),) = plane.items()
-            _axis(key)
-            if not (value in ("min", "max") or np.isfinite(float(value))):
-                raise ValueError("selection.plane: a coordinate, min or max")
-            out["plane"] = {str(key).lower(): value if value in ("min", "max") else float(value)}
+            out["plane"] = _plane(spec["plane"], "selection.plane")
         if spec.get("box") is not None:
-            box = np.asarray(spec["box"], dtype=float)
-            if box.shape != (2, 3):
-                raise ValueError("selection.box: [[x0, y0, z0], [x1, y1, z1]]")
-            out["box"] = tuple(map(tuple, box.tolist()))
+            out["box"] = _box(spec["box"], "selection.box")
         if spec.get("sphere") is not None:
             sphere = dict(spec["sphere"])
             if set(sphere) != {"center", "radius"}:
@@ -121,9 +153,21 @@ class Selection:
             point = np.asarray(spec["point"], dtype=float)
             if point.shape != (3,):
                 raise ValueError("selection.point: three coordinates")
-            if len(out) - ("angle" in out):
+            if len(out) - ("angle" in out) or spec.get("line") is not None:
                 raise ValueError("selection.point: alone (the node nearest to it)")
             out["point"] = tuple(point.tolist())
+        if spec.get("line") is not None:
+            line = spec["line"]
+            if not isinstance(line, dict) or not line or set(line) - set(LINE_KEYS):
+                raise ValueError("selection.line: a mapping of plane and box (the nodes "
+                                 "of the faces on them)")  # fmt: skip
+            out["line"] = {}
+            if line.get("plane") is not None:
+                out["line"]["plane"] = _plane(line["plane"], "selection.line.plane")
+            if line.get("box") is not None:
+                out["line"]["box"] = _box(line["box"], "selection.line.box")
+            if not out["line"]:
+                raise ValueError("selection.line: a plane or a box")
         if not out or set(out) == {"angle"}:
             raise ValueError(f"a selection needs one of {', '.join(SELECTION_KEYS)}")
         return cls(**out)
@@ -136,7 +180,10 @@ class Selection:
                 if self.normal is not None:
                     out[key] = value
                 continue
-            if value is not None:
+            if key == "line" and value is not None:
+                out[key] = {k: [list(c) for c in v] if k == "box" else v
+                            for k, v in value.items()}  # fmt: skip
+            elif value is not None:
                 out[key] = list(value) if isinstance(value, tuple) else value
         return out
 
@@ -147,11 +194,22 @@ class Selection:
             parts.append(f"{key} {value}")
         return ", ".join(parts)
 
+    @property
+    def selects_nodes(self) -> bool:
+        """Whether the selection selects nodes (a point or a line), not faces."""
+        return self.point is not None or self.line is not None
+
     def triangles(self, cad) -> np.ndarray:
         """The mask of the boundary faces of the mesh of a part (:class:`~morphogen.io.cad.
         CadMesh`) that this selection selects; an error when none."""
         if self.point is not None:
             raise ValueError("a point selects a node, not faces")
+        if self.line is not None:
+            raise ValueError("a line selects nodes, not faces")
+        return self._faces(cad)
+
+    def _faces(self, cad) -> np.ndarray:
+        """The mask of the faces that the keys of faces select (all when there are none)."""
         corners = cad.mesh.nodes[cad.faces[:, :3]]  # (k, 3, 3)
         mask = np.ones(len(cad.faces), dtype=bool)
         lower, upper = cad.mesh.nodes.min(axis=0), cad.mesh.nodes.max(axis=0)
@@ -167,16 +225,10 @@ class Selection:
             ids = [k for n in self.names for k in cad.body.face_named(n)]
             mask &= cad.triangles(ids)
         if self.plane is not None:
-            ((key, value),) = self.plane.items()
-            a = _axis(key)
-            target = lower[a] if value == "min" else upper[a] if value == "max" else float(value)
-            tolerance = PLANE_TOLERANCE * diagonal
-            mask &= np.all(np.abs(corners[:, :, a] - target) <= tolerance, axis=1)
+            on = _on_plane(corners, self.plane, lower, upper, PLANE_TOLERANCE * diagonal)
+            mask &= np.all(on, axis=1)
         if self.box is not None:
-            lo, hi = np.asarray(self.box[0]), np.asarray(self.box[1])
-            slack = PLANE_TOLERANCE * diagonal
-            inside = np.all((corners >= lo - slack) & (corners <= hi + slack), axis=2)
-            mask &= np.all(inside, axis=1)
+            mask &= np.all(_in_box(corners, self.box, PLANE_TOLERANCE * diagonal), axis=1)
         if self.sphere is not None:
             centre = np.asarray(self.sphere["center"])
             radius = float(self.sphere["radius"])
@@ -192,12 +244,26 @@ class Selection:
         return mask
 
     def nodes(self, cad) -> np.ndarray:
-        """The nodes that this selection selects: those of its faces, or the node nearest
-        to its point."""
+        """The nodes that this selection selects: those of its faces, the node nearest to
+        its point, or the nodes of its faces on its line."""
         if self.point is not None:
             d = np.linalg.norm(cad.mesh.nodes - np.asarray(self.point), axis=1)
             return np.array([int(np.argmin(d))])
-        return cad.nodes_of(self.triangles(cad))
+        if self.line is None:
+            return cad.nodes_of(self.triangles(cad))
+        nodes = cad.nodes_of(self._faces(cad))
+        x = cad.mesh.nodes[nodes]
+        lower, upper = cad.mesh.nodes.min(axis=0), cad.mesh.nodes.max(axis=0)
+        tolerance = PLANE_TOLERANCE * float(np.linalg.norm(upper - lower))
+        keep = np.ones(len(nodes), dtype=bool)
+        if "plane" in self.line:
+            keep &= _on_plane(x, self.line["plane"], lower, upper, tolerance)
+        if "box" in self.line:
+            keep &= _in_box(x, self.line["box"], tolerance)
+        if not keep.any():
+            raise ValueError(f"the selection ({self.describe()}) holds no node of the part: "
+                             "a line holds the nodes of an edge of the geometry")  # fmt: skip
+        return nodes[keep]
 
 
 @dataclass(frozen=True)
@@ -251,6 +317,9 @@ class Condition:
             and self.kind in ("pressure", "traction")
         ):
             raise ValueError(f"{self.kind}: on faces, not at a point")
+        line = self.where is not None and self.where.line is not None
+        if line and self.kind not in ("fixed", "displacement"):
+            raise ValueError(f"{self.kind}: on faces or at a point, not on a line of nodes")
 
     @property
     def label(self) -> str:
@@ -334,6 +403,7 @@ def gravity(value, name: str = "") -> Condition:
 
 __all__ = [
     "KINDS",
+    "LINE_KEYS",
     "SELECTION_KEYS",
     "Condition",
     "Selection",

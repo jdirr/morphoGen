@@ -4,6 +4,20 @@ What changed from one version of morphoGen to the next, newest first.
 
 ## Unreleased
 
+### Added
+
+* [The analysis of parts verified](docs/structures.md#verification) on benchmarks of
+  published reference values (`morphogen.structures.verification`, `morphogen verify`):
+  NAFEMS LE1, the elliptic membrane (σyy at D 92.60 MPa against 92.7 MPa), NAFEMS LE10,
+  the thick plate under pressure (−5.378 MPa against −5.38 MPa), and Cook's membrane
+  (23.960 against 23.96). Each part is built by gmsh's OpenCascade kernel and meshed with
+  10-node tetrahedra. `convergence` solves a case on three meshes and estimates its
+  error by Richardson's extrapolation: the observed order, the extrapolated value and the
+  grid convergence index (`grid_convergence`).
+* The selections of the conditions of a part hold lines of nodes (`line`): the nodes of
+  the faces selected on a plane or in a box, such as an edge of the part, the line where a
+  face meets a plane, or a knife edge.
+
 ### Changed
 
 * The DOI of version 1.3.0, 10.5281/zenodo.24988324, replaces that of 1.2.0 in

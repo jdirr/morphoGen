@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.14 |
-| Date | 2026-12-08 |
+| Version | 2.15 |
+| Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -300,6 +300,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H70 | Behaviours assembled from elementary bricks (elasticities, criteria, flows, isotropic and kinematic hardenings, Kelvin units, dashpots) in Python, in configurations or as rheological formulas, integrated by compiled kernels at material points and in the solvers; their parameters identified on tests (least squares by a trust region, the simplex of Nelder and Mead or differential evolution; standard errors, correlations) and their bricks searched by an information criterion; the Prony series of the linear viscoelastic ones | S | Done |
 | FR-H71 | The periodic element of a mesh of any shape of one cell of a lattice (a box, the cells of an oblique lattice, whole grains): the macroscopic gradient or its dual among its degrees of freedom, any mix of prescribed strains and stresses (exactly condensed, or the bordered system), in space and in plane strain, plane stress and generalized plane strain, for elasticity, transport and the strong couplings (piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric, thermoelectric); loading paths with the behaviours of the nonlinear solver | S | Done |
 | FR-H72 | Periodic meshes of any shape: the nodes of a mesh linked to their translates by the periods of any lattice (multi-point constraints, classes of translates, in any basis); the meshes of the whole cells of power diagrams of lattices of the plane and of space | S | Done |
+| FR-H73 | The analysis of parts verified on benchmarks of published reference values (NAFEMS LE1 and LE10, Cook's membrane), the convergence of its meshes estimated by Richardson's extrapolation and the grid convergence index; lines of nodes held by the conditions of a part | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -417,6 +418,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Published RVE sizes are reproduced (Dirrenberger et al. 2014; Yang et al. 2019).
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
+* The analysis of parts is checked on benchmarks of NAFEMS (LE1, LE10) and on Cook's membrane, each within its tolerance, the error of its meshes estimated by Richardson's extrapolation.
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
@@ -511,6 +513,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.12 | 2026-12-08 | The geometrically exact Kirchhoff-Love shell of cut sheets (FR-K6) |
 | 2.13 | 2026-12-08 | The buckling of finite lattice structures, and the level of their hierarchy that buckles first, in their bulk or near their boundaries (FR-T9) |
 | 2.14 | 2026-12-08 | The multi-cut actuators of the paper computed with the shell (FR-K7) |
+| 2.15 | 2026-12-09 | The analysis of parts verified on NAFEMS LE1 and LE10 and on Cook's membrane, with Richardson's extrapolation of its meshes (FR-H73) |
 
 ## 14. References
 

@@ -16,7 +16,10 @@ morphoGen, or filled with that architecture.
   analysis solved by CalculiX, its results for ParaView with the script that shows them,
   and its fields compared with those of morphoGen (:func:`solve_with_calculix`);
 * :mod:`~morphogen.structures.run`: the configuration files (``morphogen structure``) and
-  the part filled with the architecture.
+  the part filled with the architecture;
+* :mod:`~morphogen.structures.verification`: the analysis checked on benchmarks of
+  published reference values (NAFEMS LE1 and LE10, Cook's membrane; ``morphogen verify``)
+  and the convergence of its meshes (Richardson's extrapolation).
 
 Typical use::
 

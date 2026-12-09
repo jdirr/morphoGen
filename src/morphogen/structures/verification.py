@@ -1,0 +1,436 @@
+"""The verification of the analysis of parts (:mod:`morphogen.structures`) on benchmarks of
+published reference values: two of the standard benchmarks of NAFEMS, the elliptic membrane
+(LE1) and the thick elliptic plate under pressure (LE10), and Cook's membrane.
+
+Each case builds its part with the OpenCascade kernel of gmsh, writes it as a STEP file,
+meshes it with 10-node tetrahedra (:func:`~morphogen.io.cad.mesh_cad`), solves it
+(:func:`~morphogen.structures.problem.analyze`) and compares the quantity of the benchmark
+with its reference value (:class:`Verification`: the value, the reference, the relative
+error and whether it lies within the tolerance). :func:`convergence` solves a case on
+meshes refined in turn and estimates the error of the finest by Richardson's
+extrapolation: the observed order of convergence, the extrapolated value and the grid
+convergence index (:func:`grid_convergence`).
+
+``le1``
+    NAFEMS LE1: the quarter of an elliptic membrane between the ellipses
+    ``(x/2)² + y² = 1`` and ``(x/3.25)² + (y/2.75)² = 1`` (metres), 0.1 thick, of steel
+    (E = 210 GPa, ν = 0.3), pulled by a normal traction of 10 MPa on its outer edge, its
+    edges on the axes held across them (planes of symmetry): the stress σyy at D (2, 0),
+    92.7 MPa. The benchmark is in plane stress, and the plate is computed in plane strain
+    (``uz = 0`` on both faces), whose stresses are the same here: the tractions are given
+    on the whole boundary of the full membrane (a ring), their resultant vanishes on each
+    of its two contours, so that its stresses depend on no elastic constant (Michell's
+    theorem), nor on the change of constants that turns plane strain into plane stress.
+``le10``
+    NAFEMS LE10: the same quarter of ring, 0.6 thick (``-0.3 ≤ z ≤ 0.3``), under a
+    pressure of 1 MPa on its upper face, its outer face held across (``ux = uy = 0``) and
+    along z on its middle line (``uz = 0`` where the plane ``z = 0`` meets it), its faces
+    ``x = 0`` and ``y = 0`` planes of symmetry: the stress σyy at D (2, 0, 0.3),
+    -5.38 MPa. The part is made of two solids split along its mid-plane, so that its mesh
+    has the nodes of the middle line.
+``cook``
+    Cook's membrane: the tapered panel of corners (0, 0), (48, 44), (48, 60) and (0, 44)
+    clamped on its left edge and sheared by a total vertical force 1 on its right edge,
+    E = 1, ν = 1/3, in plane stress: the vertical displacement of the middle of the loaded
+    edge (48, 52), 23.96. The panel, 1 thick, is computed in three dimensions free across
+    its thickness: its half, held along z on its mid-plane (a plane of symmetry) and in its
+    plane on its left face, its faces free (generalized plane stress).
+"""
+
+from __future__ import annotations
+
+import itertools
+import math
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+#: The cases, their quantity, reference value, unit and tolerance (relative), the
+#: elements of their default mesh, and the source of their reference
+CASES = {
+    "le1": {
+        "title": "NAFEMS LE1, elliptic membrane",
+        "quantity": "sigma_yy at D (2, 0)",
+        "reference": 92.7,
+        "unit": "MPa",
+        "tolerance": 0.01,
+        "size": 0.1,
+        "curvature": 200,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test LE1",
+    },
+    "le10": {
+        "title": "NAFEMS LE10, thick plate under pressure",
+        "quantity": "sigma_yy at D (2, 0, 0.3)",
+        "reference": -5.38,
+        "unit": "MPa",
+        "tolerance": 0.01,
+        "size": 0.1,
+        "curvature": 12,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test LE10",
+    },
+    "cook": {
+        "title": "Cook's membrane, plane stress",
+        "quantity": "vertical displacement at (48, 52)",
+        "reference": 23.96,
+        "unit": "",
+        "tolerance": 0.005,
+        "size": 2.0,
+        "curvature": 12,
+        "source": "R. D. Cook, J. Struct. Div. ASCE 100 (1974) 1851; the converged value "
+        "of the literature at the middle of the loaded edge",
+    },
+}
+#: The safety factor of the grid convergence index of three meshes (Roache)
+SAFETY_FACTOR = 1.25
+
+_STEEL = (210e3, 0.3)  # MPa
+
+
+@dataclass
+class Verification:
+    """A case solved (:func:`verify`): its quantity, the ``value`` computed and the
+    ``reference`` of the benchmark, the relative ``tolerance``, the mesh (``mesh``: its
+    nodes, elements, order, largest size and representative size), the seconds of the
+    run, and other values of the solution (``details``)."""
+
+    case: str
+    title: str
+    quantity: str
+    value: float
+    reference: float
+    unit: str
+    tolerance: float
+    mesh: dict = field(default_factory=dict)
+    seconds: float = 0.0
+    details: dict = field(default_factory=dict)
+
+    @property
+    def error(self) -> float:
+        """The error relative to the reference."""
+        return (self.value - self.reference) / abs(self.reference)
+
+    @property
+    def passed(self) -> bool:
+        return bool(abs(self.error) <= self.tolerance)
+
+    def to_dict(self) -> dict:
+        return {
+            "case": self.case,
+            "title": self.title,
+            "quantity": self.quantity,
+            "value": self.value,
+            "reference": self.reference,
+            "unit": self.unit,
+            "error": self.error,
+            "tolerance": self.tolerance,
+            "passed": self.passed,
+            "mesh": self.mesh,
+            "seconds": self.seconds,
+            "details": self.details,
+            "source": CASES[self.case]["source"],
+        }
+
+
+# -- the parts ------------------------------------------------------------------------------------
+
+
+def _write_step(session, path: Path, unit: str) -> Path:
+    from morphogen.io.cad import _finish_step, _silenced
+
+    session.gmsh.model.occ.synchronize()
+    session.string("Geometry.OCCTargetUnit", "MM")  # the numbers written as they are
+    with _silenced():
+        session.gmsh.write(str(path))
+    _finish_step(path, unit, path.stem)
+    return path
+
+
+def _ring_quarter(occ, z: float) -> list:
+    """The quarter (x, y >= 0) of the elliptic ring of LE1 and LE10 at the height z."""
+    outer = occ.addDisk(0.0, 0.0, z, 3.25, 2.75)
+    inner = occ.addDisk(0.0, 0.0, z, 2.0, 1.0)
+    ring, _ = occ.cut([(2, outer)], [(2, inner)])
+    quadrant = occ.addRectangle(0.0, 0.0, z, 4.0, 4.0)
+    quarter, _ = occ.intersect(ring, [(2, quadrant)])
+    return quarter
+
+
+def ring_step(path, levels) -> Path:
+    """The STEP file (metres) of the quarter of elliptic ring of LE1 and LE10 between the
+    heights ``levels`` (increasing): a solid between each two, the solids sharing their
+    faces."""
+    from morphogen.io.cad import _session
+
+    levels = [float(z) for z in levels]
+    if len(levels) < 2 or np.any(np.diff(levels) <= 0):
+        raise ValueError("levels: two heights or more, increasing")
+    path = Path(path)
+    with _session("morphogen_verification") as session:
+        occ = session.gmsh.model.occ
+        volumes = []
+        for lower, upper in itertools.pairwise(levels):
+            extruded = occ.extrude(_ring_quarter(occ, lower), 0.0, 0.0, upper - lower)
+            volumes += [d for d in extruded if d[0] == 3]
+        if len(volumes) > 1:
+            occ.fragment(volumes[:1], volumes[1:])
+        return _write_step(session, path, "meter")
+
+
+def cook_step(path, thickness: float = 0.5) -> Path:
+    """The STEP file (millimetres) of Cook's membrane, ``thickness`` thick (``z >= 0``),
+    its loaded edge split at its middle (48, 52) so that its mesh has a node there."""
+    from morphogen.io.cad import _session
+
+    path = Path(path)
+    corners = ((0.0, 0.0), (48.0, 44.0), (48.0, 52.0), (48.0, 60.0), (0.0, 44.0))
+    with _session("morphogen_verification") as session:
+        occ = session.gmsh.model.occ
+        points = [occ.addPoint(x, y, 0.0) for x, y in corners]
+        lines = [occ.addLine(points[k], points[(k + 1) % len(points)])
+                 for k in range(len(points))]  # fmt: skip
+        surface = occ.addPlaneSurface([occ.addCurveLoop(lines)])
+        occ.extrude([(2, surface)], 0.0, 0.0, float(thickness))
+        return _write_step(session, path, "millimeter")
+
+
+# -- the cases -------------------------------------------------------------------------------------
+
+
+def _vertical_edge(nodes: np.ndarray, x: float, y: float) -> np.ndarray:
+    """The nodes on the vertical line (x, y), sorted along z."""
+    scale = float(np.abs(nodes).max())
+    on = np.flatnonzero(np.hypot(nodes[:, 0] - x, nodes[:, 1] - y) <= 1e-9 * scale)
+    if not len(on):
+        raise RuntimeError(f"no node on the line x = {x}, y = {y}")
+    return on[np.argsort(nodes[on, 2])]
+
+
+def _outer_faces(body) -> list[int]:
+    """The faces of the outer elliptic face of the ring (one per solid): curved, their
+    centroid outside the inner ellipse."""
+    out = []
+    for k, f in body.faces.items():
+        x, y = float(f.centroid[0]), float(f.centroid[1])
+        if not f.planar and (x / 2.0) ** 2 + y**2 > 1.5:
+            out.append(k)
+    return sorted(out)
+
+
+def _mesh_info(cad, size: float, curvature: int) -> dict:
+    mesh = cad.mesh
+    volume = float(np.abs(mesh.volumes()).sum())
+    return {
+        "nodes": int(mesh.n_nodes),
+        "elements": int(mesh.n_elements),
+        "order": int(mesh.order),
+        "size": float(size),
+        "curvature": int(curvature),
+        "h": (volume / mesh.n_elements) ** (1.0 / 3.0),  # the representative size
+    }
+
+
+def _le1(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed, pressure
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import analyze
+
+    step = ring_step(directory / "le1.step", (0.0, 0.1))
+    cad = mesh_cad(step, size=size, order=order, curvature=curvature)
+    conditions = [
+        fixed({"plane": {"x": 0.0}}, "x", name="symmetry_x"),
+        fixed({"plane": {"y": 0.0}}, "y", name="symmetry_y"),
+        fixed({"plane": {"z": "min"}}, "z", name="plane_strain_lower"),
+        fixed({"plane": {"z": "max"}}, "z", name="plane_strain_upper"),
+        pressure({"faces": _outer_faces(cad.body)}, -10.0, name="traction"),
+    ]
+    result = analyze(cad, EffectiveMaterial.isotropic(*_STEEL), conditions, local=False,
+                     solver=solver)  # fmt: skip
+    edge = _vertical_edge(cad.mesh.nodes, 2.0, 0.0)
+    stresses = result.nodal_stresses()[edge]
+    value = float(stresses[:, 1].mean())
+    details = {"sigma_yy_through_thickness": stresses[:, 1].tolist(),
+               "sigma_xx_at_D": float(stresses[:, 0].mean())}  # fmt: skip
+    return cad, value, details
+
+
+def _le10(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed, pressure
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import analyze
+
+    step = ring_step(directory / "le10.step", (-0.3, 0.0, 0.3))
+    cad = mesh_cad(step, size=size, order=order, curvature=curvature)
+    outer = _outer_faces(cad.body)
+    conditions = [
+        fixed({"plane": {"x": 0.0}}, "x", name="symmetry_x"),
+        fixed({"plane": {"y": 0.0}}, "y", name="symmetry_y"),
+        fixed({"faces": outer}, "xy", name="outer_face"),
+        fixed({"faces": outer, "line": {"plane": {"z": 0.0}}}, "z", name="middle_line"),
+        pressure({"plane": {"z": "max"}}, 1.0, name="pressure"),
+    ]
+    result = analyze(cad, EffectiveMaterial.isotropic(*_STEEL), conditions, local=False,
+                     solver=solver)  # fmt: skip
+    edge = _vertical_edge(cad.mesh.nodes, 2.0, 0.0)
+    d = int(edge[-1])  # the top of the edge: D (2, 0, 0.3)
+    if abs(cad.mesh.nodes[d, 2] - 0.3) > 1e-9:
+        raise RuntimeError("no node at D (2, 0, 0.3)")
+    stresses = result.nodal_stresses()
+    details = {"sigma_xx_at_D": float(stresses[d, 0]),
+               "sigma_yy_along_D": stresses[edge, 1].tolist(),
+               "z_along_D": cad.mesh.nodes[edge, 2].tolist()}  # fmt: skip
+    return cad, float(stresses[d, 1]), details
+
+
+def _cook(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed, force
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import analyze
+
+    half = 0.5  # the half of the thickness 1, held on its mid-plane z = 0
+    step = cook_step(directory / "cook.step", half)
+    cad = mesh_cad(step, size=size, order=order, curvature=curvature)
+    conditions = [
+        fixed({"plane": {"x": "min"}}, "xy", name="clamp"),
+        fixed({"plane": {"z": "min"}}, "z", name="symmetry_z"),
+        force({"plane": {"x": "max"}}, [0.0, half, 0.0], name="shear"),
+    ]
+    result = analyze(cad, EffectiveMaterial.isotropic(1.0, 1.0 / 3.0), conditions,
+                     local=False, solver=solver)  # fmt: skip
+    middle = _vertical_edge(cad.mesh.nodes, 48.0, 52.0)
+    corner = _vertical_edge(cad.mesh.nodes, 48.0, 60.0)
+    u = result.displacement
+    details = {"uy_at_48_60": float(u[corner, 1].mean()),
+               "ux_at_48_52": float(u[middle, 0].mean())}  # fmt: skip
+    return cad, float(u[middle, 1].mean()), details
+
+
+_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook}
+
+
+def verify(case: str, *, size: float | None = None, curvature: int | None = None,
+           refine: float = 1.0, order: int = 2, directory=None,
+           solver: str = "auto") -> Verification:  # fmt: skip
+    """A case of :data:`CASES` solved (:class:`Verification`): its mesh of largest
+    element ``size`` and ``curvature`` elements along a turn of its curved faces (those of
+    the case by default), both refined by the factor ``refine`` (the size divided, the
+    curvature multiplied), of 10-node (``order=2``) or 4-node tetrahedra; its STEP file
+    written in ``directory`` (a temporary one by default); ``solver`` that of
+    :meth:`~morphogen.structures.problem.StructuralProblem.solve`."""
+    if case not in CASES:
+        raise ValueError(f"case: one of {', '.join(CASES)}, got {case!r}")
+    if not refine > 0:
+        raise ValueError("refine: positive")
+    spec = CASES[case]
+    h = float(size if size is not None else spec["size"]) / float(refine)
+    turns = max(round(float(curvature if curvature is not None else spec["curvature"])
+                      * float(refine)), 0)  # fmt: skip
+    t0 = time.perf_counter()
+    with tempfile.TemporaryDirectory(prefix="morphogen_verify_") as scratch:
+        folder = Path(directory) if directory is not None else Path(scratch)
+        folder.mkdir(parents=True, exist_ok=True)
+        cad, value, details = _SOLVERS[case](folder, h, turns, int(order), solver)
+    return Verification(case=case, title=spec["title"], quantity=spec["quantity"],
+                        value=float(value), reference=float(spec["reference"]),
+                        unit=spec["unit"], tolerance=float(spec["tolerance"]),
+                        mesh=_mesh_info(cad, h, turns), seconds=time.perf_counter() - t0,
+                        details=details)  # fmt: skip
+
+
+def verify_all(cases=None, **options) -> list[Verification]:
+    """The cases (all those of :data:`CASES` by default) solved by :func:`verify` with the
+    same ``options``."""
+    return [verify(c, **options) for c in (tuple(CASES) if cases is None else cases)]
+
+
+# -- solution verification -------------------------------------------------------------------------
+
+
+def grid_convergence(sizes, values, *, safety: float = SAFETY_FACTOR) -> dict:
+    """Richardson's extrapolation of a quantity computed on three meshes (Roache; the
+    procedure of Celik et al. 2008 for ratios of refinement that differ): ``sizes`` their
+    representative element sizes and ``values`` the quantity on each, in any order. The
+    observed order of convergence ``p`` solves::
+
+        p = |ln|ε32/ε21| + ln((r21^p - s) / (r32^p - s))| / ln r21
+
+    (1 the finest mesh, 3 the coarsest; ``r21 = h2/h1``, ``ε21 = φ2 - φ1``, ``s`` the sign
+    of ``ε32/ε21``); the extrapolated value is ``(r21^p φ1 - φ2) / (r21^p - 1)``, and the
+    grid convergence index of the finest mesh ``safety |φ1 - φ2| / |φ1| / (r21^p - 1)``,
+    the band of relative error that holds the exact value. ``oscillating`` when the
+    differences change sign; the order and the index are NaN when two values are equal."""
+    h = np.asarray(sizes, dtype=float)
+    phi = np.asarray(values, dtype=float)
+    if h.shape != (3,) or phi.shape != (3,):
+        raise ValueError("grid_convergence: three sizes and three values")
+    order = np.argsort(h)
+    (h1, h2, h3), (f1, f2, f3) = h[order], phi[order]
+    if not (h1 < h2 < h3):
+        raise ValueError("grid_convergence: three different sizes")
+    r21, r32 = h2 / h1, h3 / h2
+    e21, e32 = f2 - f1, f3 - f2
+    out = {"sizes": [h1, h2, h3], "values": [f1, f2, f3], "ratios": [r21, r32],
+           "oscillating": bool(e21 * e32 < 0)}  # fmt: skip
+    nan = float("nan")
+    if e21 == 0.0 or e32 == 0.0:
+        return {**out, "order": nan, "extrapolated": f1, "gci": nan}
+    s = math.copysign(1.0, e32 / e21)
+    ratio = abs(e32 / e21)
+    p = abs(math.log(ratio)) / math.log(r21)
+    for _ in range(200):
+        q = math.log((r21**p - s) / (r32**p - s))
+        new = abs(math.log(ratio) + q) / math.log(r21)
+        if abs(new - p) <= 1e-12 * max(1.0, p):
+            p = new
+            break
+        p = new
+    growth = r21**p
+    extrapolated = (growth * f1 - f2) / (growth - 1.0)
+    gci = safety * abs(e21 / f1) / (growth - 1.0) if f1 != 0.0 else nan
+    return {**out, "order": p, "extrapolated": extrapolated, "gci": gci}
+
+
+def convergence(case: str, refinements=(1.0, 1.5, 2.25), **options) -> dict:
+    """A case solved on three meshes refined by the factors ``refinements`` (``options``
+    those of :func:`verify`): the cases (:class:`Verification`), the Richardson
+    extrapolation of their values (:func:`grid_convergence` on the representative sizes of
+    the meshes, the cube root of their volume per element), and the error of the
+    extrapolated value relative to the reference."""
+    runs = [verify(case, refine=float(f), **options) for f in refinements]
+    study = grid_convergence([r.mesh["h"] for r in runs], [r.value for r in runs])
+    reference = float(CASES[case]["reference"])
+    study["error"] = (study["extrapolated"] - reference) / abs(reference)
+    return {"case": case, "reference": reference, "runs": runs, "richardson": study}
+
+
+def format_table(results) -> str:
+    """The cases solved, a line each: the value, the reference, the error and the verdict."""
+    rows = [("case", "quantity", "value", "reference", "error", "within", "nodes", "s")]
+    for r in results:
+        unit = f" {r.unit}" if r.unit else ""
+        rows.append((r.case, r.quantity, f"{r.value:.5g}{unit}", f"{r.reference:.5g}{unit}",
+                     f"{100 * r.error:+.3f} %", f"{100 * r.tolerance:g} %: "
+                     + ("yes" if r.passed else "NO"), str(r.mesh.get("nodes", "")),
+                     f"{r.seconds:.1f}"))  # fmt: skip
+    widths = [max(len(row[k]) for row in rows) for k in range(len(rows[0]))]
+    return "\n".join("  ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True))
+                     .rstrip() for row in rows)  # fmt: skip
+
+
+__all__ = [
+    "CASES",
+    "SAFETY_FACTOR",
+    "Verification",
+    "convergence",
+    "cook_step",
+    "format_table",
+    "grid_convergence",
+    "ring_step",
+    "verify",
+    "verify_all",
+]

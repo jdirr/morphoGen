@@ -102,7 +102,21 @@ relative density times that of the solid, for gravity.
 Conditions act on CAD faces by their numbers (`faces`), on faces named in the file
 (`names`), or on faces selected by their geometry: on a `plane` (`{x: 0}`, or `{x: max}`
 for the face of the box of the part), in a `box` or a `sphere`, of outward `normal` within
-an `angle`; or on the node nearest to a `point`.
+an `angle`; or on the node nearest to a `point`. A `line` holds the nodes of the faces
+selected (of the whole boundary when no other key is given) that lie on its `plane` and in
+its `box`: the line where a face meets a plane, an edge of the part, a knife edge along a
+box flat in two directions. The mesh has nodes there when the line is an edge of the CAD
+geometry: the edge between two faces, or the line where a solid split along a plane meets
+its boundary (two solids that share a face, meshed together). A line holds displacements
+(`fixed`, `displacement`), not loads.
+
+```python
+# the outer face held across, and along z on its middle line only (NAFEMS LE10)
+fixed({"faces": [4, 10]}, "xy")
+fixed({"faces": [4, 10], "line": {"plane": {"z": 0.0}}}, "z")
+# a beam on a knife edge along the bottom edge of its end x = 0
+fixed({"line": {"box": [[0, 0, 0], [0, 20, 0]]}}, "z")
+```
 
 | Condition | Value |
 |---|---|
@@ -288,6 +302,50 @@ morphoGen's (the run is refused at once when `ccx` is not found). The template
 `structure_gyroid_beam` builds its part from a box with a hole (`part.step` in its
 output directory), so that it runs as it is.
 
+## Verification
+
+`morphogen.structures.verification` solves benchmarks of published reference values (the
+[theory notes](theory.md) §219): two of the standard benchmarks of NAFEMS, the elliptic
+membrane LE1 (σyy at D, 92.7 MPa) and the thick elliptic plate under pressure LE10 (σyy at
+D, −5.38 MPa), and Cook's membrane (the vertical displacement of the middle of its loaded
+edge, 23.96). Each case builds its part with gmsh's OpenCascade kernel, meshes it with
+10-node tetrahedra and compares its value with the reference:
+
+```bash
+morphogen verify                     # the three cases against their references
+morphogen verify le1 --refine 2      # the meshes twice as fine
+morphogen verify --convergence       # three meshes each, and Richardson's extrapolation
+```
+
+```python
+from morphogen.structures.verification import convergence, format_table, verify_all
+
+print(format_table(verify_all()))
+study = convergence("le1", refinements=(1.0, 1.5, 2.25))
+print(study["richardson"])  # observed order, extrapolated value, grid convergence index
+```
+
+| Case | Quantity | Reference | morphoGen (default mesh) | Extrapolated |
+|---|---|---|---|---|
+| LE1 | σyy at D (2, 0) | 92.7 MPa | 92.60 MPa (−0.11 %), 18 000 nodes | 92.656 MPa (order 3.0) |
+| LE10 | σyy at D (2, 0, 0.3) | −5.38 MPa | −5.378 MPa (−0.04 %), 31 000 nodes | −5.35 to −5.36 MPa on finer meshes |
+| Cook | uy at (48, 52) | 23.96 | 23.960, 6 500 nodes | 23.973 (order 1.2) |
+
+LE1 is computed in plane strain, whose stresses are those of the plane stress of the
+benchmark: its tractions are given on the whole boundary of the ring, with no resultant
+on either contour, so that its stresses depend on no elastic constant (Michell's
+theorem). Cook's membrane is computed as a thin plate free across its thickness
+(generalized plane stress), its loaded edge split at its middle so that the mesh has a
+node there; the singular corners of its clamped edge slow its convergence to the order
+1.2. The stress of LE10 at D, a corner of the part where the pressure meets a free face,
+is recovered at a node shared by few elements, and moves by a few tenths of a percent
+from one mesh to the next: 0.4 % below the magnitude of the reference on the finer meshes.
+Its outer face is held in z along its middle line only, as the benchmark asks: held on
+the whole face, the plate gives −5.22 MPa (−2.9 %).
+`grid_convergence` estimates the error of the finest of three meshes: the observed order
+of convergence, the extrapolated value and the grid convergence index of Roache (the
+procedure of Celik et al. for ratios of refinement that differ).
+
 ## Checks
 
 The tests (`tests/test_cad.py`, `tests/test_cad_structures.py`; the [theory
@@ -308,7 +366,11 @@ cells of VTK of positive Jacobians; extrapolates a pure bending of 10-node tetra
 the nodes exactly; checks that every number of the deck holds 20 characters; finds the
 stress concentration factor of a plate with a hole; and, where `ccx` and ParaView are
 found, solves a cantilever by both programs (displacements and stresses at the nodes
-within 1e-4 of each other, the reaction of the clamp the load) and draws it.
+within 1e-4 of each other, the reaction of the clamp the load) and draws it. The
+benchmarks (`tests/test_structures_verification.py`; §219) solve LE1, LE10 and Cook's
+membrane within their tolerances, LE1 and Cook's membrane converging monotonically to
+within 0.1 % of their references by Richardson's extrapolation, and select the middle
+line of LE10 on the ellipse of its CAD geometry.
 
 **Limits.** Linear elasticity and statics: no contact between solids, no buckling, no
 plasticity of the part (the local stresses tell where the architecture would yield). The
