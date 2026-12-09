@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.18 |
+| Version | 2.19 |
 | Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -304,6 +304,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H74 | Simulations compared with experiments in the terms of ASME V&V 20 (the comparison error, the validation uncertainty of the numerics, the inputs and the data, and their interval), on the published curves of six notched mortar beams in three-point bending, packaged with their provenance and their checks; the sections in bending soften by the linear, exponential or Cornelissen law, read their deflection by a yoke, and give the fracture energy of RILEM | S | Done |
 | FR-H75 | Fitted laws judged on the tests they were not fitted to: a group of tests held out at a time (a coupon, a condition such as a strain rate, a range of loading), and the range of stretch over which a fitted uniaxial response keeps rising (Considère); the published tension curves of eighteen dumb-bells of a polyurethane adhesive at three strain rates, packaged with their provenance and their checks | S | Done |
 | FR-H76 | The conduction of heat in parts with the homogenized behaviour of an architecture (the effective conductivity, heat capacity and expansion of its cell, turned in the part): steady or transient by the θ-method, held temperatures, fluxes, powers, exchanges with a fluid and sources varying in time, the heat of each condition and its balance; the thermal strains of the part from a reference temperature and the local stresses of the cell under a change of temperature; the temperatures and expansions in the inputs of Abaqus and CalculiX; verified on NAFEMS T3 and T4 and on a thick hollow sphere | S | Done |
+| FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -521,6 +522,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.16 | 2026-12-09 | Simulations compared with experiments in the terms of ASME V&V 20, on six notched mortar beams; the softening laws, the yoke and the fracture energy of RILEM of the sections in bending (FR-H74) |
 | 2.17 | 2026-12-09 | Fitted laws scored on held-out coupons, strain rates and ranges of strain, and their range of stability; eighteen dumb-bells of a polyurethane adhesive (FR-H75) |
 | 2.18 | 2026-12-09 | The conduction of heat in parts and their thermal stresses, with the conductivity, heat capacity and expansion of the cell; NAFEMS T3 and T4 and a thick hollow sphere (FR-H76) |
+| 2.19 | 2026-12-09 | Learned laws that say how far to trust them: test paths held out of the training, the domain of their training strains guarding their points, conformal bands of their stresses over whole paths and their break-even count (FR-H77) |
 
 ## 14. References
 

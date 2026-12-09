@@ -41,7 +41,7 @@ the steps of a study:
 | | [`morphogen.continua`](api/morphogen.continua.rst) | generalized continua: Cosserat, microstretch, microstrain, micromorphic and second gradient media, their crystal plasticity and their homogenization |
 | | [`morphogen.micromorphic`](api/morphogen.micromorphic.rst) | micromorphic continua: the microfoam model, micromorphic damage |
 | | [`morphogen.coupling`](api/morphogen.coupling.rst) | transient diffusion, oxidation, ageing, hygromorphs, and the thermo-chemo-elastic fields in time |
-| | [`morphogen.learning`](api/morphogen.learning.rst) | behaviours learned from data |
+| | [`morphogen.learning`](api/morphogen.learning.rst) | behaviours learned from data, and how far to trust them |
 | | [`morphogen.symmetry`](api/morphogen.symmetry.rst) | symmetry groups of periodic cells, for the patterns after buckling |
 | | [`morphogen.gpu`](api/morphogen.gpu.rst) | the choice of the device of the FFT solvers |
 | Study | [`morphogen.rve`](api/morphogen.rve.rst) | the statistical size of the representative volume element |

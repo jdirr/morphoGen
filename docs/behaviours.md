@@ -453,6 +453,92 @@ port of its model, in small or finite strains, its state as state variables), fo
 Abaqus, Cast3M, Code_Aster and AMITEX_FFTP, checked against morphoGen's own
 integration to round-off.
 
+### Trusting a learned law
+
+The errors of the validation paths flatter a learned law: these paths chose the epoch
+whose parameters are kept. `morphogen learn` holds two more sets of paths out of the
+training, fractions of the paths of its section `data` (none by default;
+`Dataset.partition` gives all the sets by name):
+
+* `test` paths, which neither the training nor its early stopping see: their errors
+  (`summary["test"]`) estimate those of new paths drawn in the same way;
+* `calibration` paths, which give the conformal band of the stresses (`conformal_band`):
+  the band `± q s_c` about each stress component `c` of the model, where `s_c` is the
+  root mean square of that component over the training paths and `q` a quantile, over
+  the calibration paths, of the largest gap of each path relative to these scales. A
+  new path drawn like them lies within the band, at all its points and in all its
+  components, with a probability of at least the `level` of the section `trust` (0.9 by
+  default).
+
+```python
+from morphogen.learning import Domain, learn
+
+steel = {"young": 200e3, "poisson": 0.3, "plasticity": {"yield": 200, "hardening": 10e3}}
+config = {
+    "material": steel,  # random strain walks of a material point
+    "data": {"paths": 160, "validation": 0.15, "test": 0.15, "calibration": 0.2},
+    "training": {"epochs": 200, "rotate": True},
+    "trust": {"level": 0.9},
+    "output": "steel.npz",
+}
+model, summary = learn(config)
+print(summary["test"]["relative"])  # 24 paths that the training never saw
+print(summary["band"]["halfwidths"])  # MPa, by component: every stress of 9 paths in 10
+print(summary["band"]["coverage"])  # the share of the test paths within the band
+print(summary["cost"]["break_even"])  # the new paths beyond which the model costs less
+domain = Domain.from_dict(model.metadata["domain"])
+print(domain.excess([[0.005, 0, 0, 0, 0, 0], [0.05, 0, 0, 0, 0, 0]]))  # zero inside
+```
+
+Here 80 paths train a recurrent network. The relative error of the test paths is 5.9 %,
+that of the validation paths 5.3 %. The band at the level 0.9, from 32 calibration
+paths, is ±213 to ±219 MPa on the normal stresses and ±63 to ±69 MPa on the shears, and
+23 of the 24 test paths lie within it. The band bounds the largest gap of a path, three
+to five times the root mean square of its gaps here. Its guarantee is marginal: it holds
+on average over the draws of the calibration paths and of the new path, not for a given
+path nor for a given set of calibration paths. It holds only for paths drawn like the
+calibration paths, by the same random generator: a path of another kind (larger
+strains, other components, a long cyclic history) has no guarantee at all. With fewer
+than `level/(1 - level)` calibration paths (9 at 0.9, 19 at 0.95) the band is infinite,
+and a warning says so.
+
+The model keeps the domain of its training strains (`model.metadata["domain"]`, read by
+`Domain.from_dict`): the box of each strain component, and the ellipsoid of their mean
+and covariance that reaches the farthest training strain (in the Mahalanobis distance).
+With `rotate`, it is the domain of the strains turned by the rotations of the training:
+all the rotations with `rotate: true`, the 24 of the cube with `rotate: cubic`.
+`Domain.excess` says how far a strain lies outside: zero inside, 4.6 for the uniaxial
+strain of 5 % above, whose volumetric strain is eight times the largest of the data.
+The learned law of the model counts the points that it evaluates outside the domain (by
+more than a thousandth of the width of the box or of the radius of the ellipsoid), on
+the strain that its model sees: the mechanical strain, in the axes of its material. The
+stresses of these points are extrapolated. By default the law warns once per
+computation (a `DomainWarning`); `guard: raise` makes it an error, and `guard: off`
+keeps it silent:
+
+```yaml
+materials:
+  0: {young: 200000, poisson: 0.3, learned: {model: steel.npz, guard: raise}}
+```
+
+The guard counts every evaluation, the iterations of Newton's method included. It costs
+a few per cent of the time of the model at a single point, and less than one per cent
+over the points of a mesh or of a voxel image.
+
+The summary also gives the cost of the model (`summary["cost"]`): `solve`, the seconds of
+the solution of a path of the data (the time of the data divided by their number of
+paths); `train`, the seconds of the training; `infer`, the seconds of the prediction of a
+path by the model (all the paths at once, divided by their number). The model, its data
+and its training included, costs less than solving `N` new paths when `N` passes the
+break-even count `N* = (samples · solve + train)/(solve - infer)` (`break_even`), where
+`samples` is the number of paths of the data. On one machine, a path of the material
+point above took 3.7 ms to solve, the training 2.5 s and the prediction of a path 57 µs:
+the model pays off beyond about 840 new paths. When solving the data takes far longer
+than the training, and a path far longer to solve than to predict (a microstructure),
+`N*` comes close to the number of paths of the data. `infer` times the model alone,
+along given strain paths; a learned law in a solver calls its model at each iteration
+of Newton's method, several times a step.
+
 ## Micromorphic continua
 
 `morphogen.micromorphic` solves micromorphic media on tetrahedral meshes (quadratic

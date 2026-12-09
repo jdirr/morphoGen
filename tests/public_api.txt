@@ -4872,7 +4872,10 @@ morphogen.lattices.structure.surface(height, *, axis='z', scale=1.0)
 morphogen.lattices.validation.beam_versus_solid(families, radii, material=None, *, units=None, joints=('none', 'penalized', 'rigid'), shear='cowper', shape=96, tol=1e-06)
 morphogen.lattices.validation.solid_stiffness(structure, material=None, *, units=None, shape=96, tol=1e-06)
 morphogen.learning: KINDS
+morphogen.learning: Band
 morphogen.learning: Dataset
+morphogen.learning: Domain
+morphogen.learning: DomainWarning
 morphogen.learning: FeedForward
 morphogen.learning: LearnedBehaviour
 morphogen.learning: LearnedLaw
@@ -4883,6 +4886,8 @@ morphogen.learning: Recurrent
 morphogen.learning: Scales
 morphogen.learning: Standard
 morphogen.learning: Training
+morphogen.learning: break_even
+morphogen.learning: conformal_band
 morphogen.learning: errors
 morphogen.learning: generate
 morphogen.learning: isotropic_constants
@@ -4892,14 +4897,18 @@ morphogen.learning: learned_material
 morphogen.learning: load_model
 morphogen.learning: make_model
 morphogen.learning: path_errors
+morphogen.learning: path_scores
 morphogen.learning: random_paths
 morphogen.learning: responder
+morphogen.learning: stress_scales
 morphogen.learning: train
-morphogen.learning.behaviour.LearnedBehaviour(model, oriented=True)
+morphogen.learning.behaviour.GUARDS
+morphogen.learning.behaviour.LearnedBehaviour(model, oriented=True, guard='warn')
 morphogen.learning.behaviour.LearnedBehaviour.from_config(cls, spec)
 morphogen.learning.behaviour.LearnedBehaviour.load(self)
 morphogen.learning.behaviour.LearnedBehaviour.to_config(self)
 morphogen.learning.behaviour.LearnedLaw(spec, model, finite, expansion=None)
+morphogen.learning.behaviour.LearnedLaw.domain
 morphogen.learning.behaviour.LearnedLaw.symmetric
 morphogen.learning.behaviour.LearnedLaw.width
 morphogen.learning.behaviour.LearnedPoints(laws, kind, pmat, point_mat, rotations, finite, threads=None, symmetric=True)
@@ -4917,6 +4926,7 @@ morphogen.learning.data.Dataset(times, strain, stress, measure='small', info=<fa
 morphogen.learning.data.Dataset.load(cls, path)
 morphogen.learning.data.Dataset.n_paths
 morphogen.learning.data.Dataset.n_points
+morphogen.learning.data.Dataset.partition(self, validation=0.2, test=0.0, calibration=0.0, *, seed=0)
 morphogen.learning.data.Dataset.save(self, path)
 morphogen.learning.data.Dataset.split(self, validation=0.2, *, seed=0)
 morphogen.learning.data.Dataset.subset(self, index)
@@ -4970,6 +4980,7 @@ morphogen.learning.run.DATA
 morphogen.learning.run.KEYS
 morphogen.learning.run.MODEL
 morphogen.learning.run.TRAINING
+morphogen.learning.run.TRUST
 morphogen.learning.run.compare_path(material, respond, path, kinematics='small', orientation=None)
 morphogen.learning.run.learn(config, base=None, *, callback=None, model=None)
 morphogen.learning.run.path_errors(model, source, paths, kinematics='small', orientation=None)
@@ -4997,6 +5008,25 @@ morphogen.learning.training.rotated(data, rng, points=False)
 morphogen.learning.training.rotations(n, rng)
 morphogen.learning.training.train(model, data, validation=None, *, epochs=200, batch=32, learning_rate=0.01, final=0.1, patience=None, clip=1.0, rotate=False, seed=0, callback=None)
 morphogen.learning.training.voigt_rotations(rot)
+morphogen.learning.trust.Band(level, quantile, scales, n, scores)
+morphogen.learning.trust.Band.covers(self, model, data)
+morphogen.learning.trust.Band.from_dict(cls, spec)
+morphogen.learning.trust.Band.halfwidths
+morphogen.learning.trust.Band.to_dict(self)
+morphogen.learning.trust.Domain(low, high, mean, covariance, radius, symmetry='none', points=0)
+morphogen.learning.trust.Domain.contains(self, strains, margin=0.0)
+morphogen.learning.trust.Domain.excess(self, strains)
+morphogen.learning.trust.Domain.from_data(cls, data, *, rotate=False)
+morphogen.learning.trust.Domain.from_dict(cls, spec)
+morphogen.learning.trust.Domain.outside(self, strains, margin=0.0)
+morphogen.learning.trust.Domain.to_dict(self)
+morphogen.learning.trust.DomainWarning(...)
+morphogen.learning.trust.FLOOR
+morphogen.learning.trust.TOLERANCE
+morphogen.learning.trust.break_even(*, samples, solve, train, infer)
+morphogen.learning.trust.conformal_band(model, calibration, level=0.9, scales=None)
+morphogen.learning.trust.path_scores(model, data, scales)
+morphogen.learning.trust.stress_scales(data)
 morphogen.library: BEHAVIOURS
 morphogen.library: CRYSTAL_CONSTANTS
 morphogen.library: DATA

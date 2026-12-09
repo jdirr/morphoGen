@@ -50,11 +50,19 @@ Slots of the internal variables of a point: the plastic strain and the cumulated
 strain of the outputs (zero: the model has no plastic strain), the strain (or ``E``) of
 the model at the end of the step (in the axes of its material), then the state of the
 model.
+
+A model learned by :func:`~morphogen.learning.run.learn` carries the domain of its
+training strains (:class:`~morphogen.learning.trust.Domain`): the points of its law check
+the strain given to the model (mechanical, in the axes of its material) against it at
+each integration, the iterations of Newton's method included, and the law warns once
+(``guard: warn``, the default), raises (``raise``) or keeps silent (``off``) where they
+fall outside.
 """
 
 from __future__ import annotations
 
 import math
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -64,11 +72,15 @@ from morphogen.homogenization.behaviours import MFRONT, STATE_P
 from morphogen.learning.data import PAIRS, _tensor, _voigt
 from morphogen.learning.logarithmic import _measures, _pullback
 from morphogen.learning.networks import Model, load_model
+from morphogen.learning.trust import TOLERANCE, Domain, DomainWarning
 
 _STRAIN = STATE_P + 1
 _STATE = _STRAIN + 6
 #: The models loaded from their files (path -> (modification time, model))
 _LOADED: dict[str, tuple[float, Model]] = {}
+#: What a learned law does where its points fall outside the domain of its training
+#: strains: warn once, raise a ValueError, or nothing
+GUARDS = ("warn", "raise", "off")
 
 
 @dataclass(frozen=True)
@@ -77,13 +89,22 @@ class LearnedBehaviour:
     :mod:`morphogen.learning` (``.npz``, :meth:`~morphogen.learning.networks.Model.save`)
     or the model itself; ``oriented``: the law in the axes of its material, turned by the
     orientation of its point (that of its grain in a polycrystal) as a crystal is, or
-    (false) in the axes of the sample everywhere."""
+    (false) in the axes of the sample everywhere; ``guard`` (:data:`GUARDS`): where the
+    strains of its points fall outside the domain of the training strains of the model
+    (:class:`~morphogen.learning.trust.Domain`, if it has one), a
+    :class:`~morphogen.learning.trust.DomainWarning` the first time (``"warn"``), a
+    ValueError (``"raise"``) or nothing (``"off"``, or false: YAML reads ``off`` so)."""
 
     model: object
     oriented: bool = True
+    guard: str = "warn"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "oriented", bool(self.oriented))
+        if isinstance(self.guard, (bool, np.bool_)):
+            object.__setattr__(self, "guard", "warn" if self.guard else "off")
+        if self.guard not in GUARDS:
+            raise ValueError(f"learned.guard: one of {GUARDS}, got {self.guard!r}")
         if isinstance(self.model, (str, Path)):
             object.__setattr__(self, "model", str(self.model))
         elif not isinstance(self.model, Model):
@@ -93,14 +114,16 @@ class LearnedBehaviour:
 
     @classmethod
     def from_config(cls, spec) -> LearnedBehaviour:
-        """The file of a model, or a mapping ``model: <file>`` (and ``oriented``)."""
+        """The file of a model, or a mapping ``model: <file>`` (and ``oriented``,
+        ``guard``)."""
         if isinstance(spec, LearnedBehaviour):
             return spec
         if isinstance(spec, dict):
-            unknown = sorted(set(spec) - {"model", "oriented"})
+            unknown = sorted(set(spec) - {"model", "oriented", "guard"})
             if unknown or "model" not in spec:
-                raise ValueError(f"learned: a mapping of model (and oriented), got {sorted(spec)}")
-            return cls(spec["model"], spec.get("oriented", True))
+                raise ValueError("learned: a mapping of model (and oriented, guard), got "
+                                 f"{sorted(spec)}")  # fmt: skip
+            return cls(spec["model"], spec.get("oriented", True), spec.get("guard", "warn"))
         return cls(spec)
 
     def to_config(self) -> dict:
@@ -109,6 +132,8 @@ class LearnedBehaviour:
         out = {"model": None if path is None else str(path)}
         if not self.oriented:
             out["oriented"] = False
+        if self.guard != "warn":
+            out["guard"] = self.guard
         return out
 
     def load(self) -> Model:
@@ -151,6 +176,17 @@ class LearnedLaw:
         :mod:`morphogen.homogenization.laws`)."""
         own = getattr(self.model, "symmetric", None)
         return self.model.kind in ("potential", "standard") if own is None else bool(own)
+
+    @property
+    def domain(self) -> Domain | None:
+        """The domain of the training strains of its model, which
+        :func:`~morphogen.learning.run.learn` keeps in its metadata
+        (:class:`~morphogen.learning.trust.Domain`); None for a model without one (trained
+        by :func:`~morphogen.learning.training.train` alone, or before the domains) and for
+        the laws of other kinds."""
+        metadata = getattr(self.model, "metadata", None)
+        spec = metadata.get("domain") if isinstance(metadata, dict) else None
+        return None if spec is None else Domain.from_dict(spec)
 
 
 def learned_law(spec, *, finite: bool, expansion=None) -> LearnedLaw:
@@ -266,7 +302,14 @@ class LearnedPoints:
     ``MFRONT`` among ``kind``, of the laws ``pmat``), integrated by their models in the
     axes of their materials (``rotations``: the orientation of each row ``point_mat`` of
     the materials, ``crystal = g sample``; the laws not oriented in the axes of the
-    sample); the interface of :class:`~morphogen.homogenization.mfront.MFrontPoints`."""
+    sample); the interface of :class:`~morphogen.homogenization.mfront.MFrontPoints`.
+
+    The guard of the laws whose model has a domain (:attr:`LearnedLaw.domain`; ``guard``
+    of :class:`LearnedBehaviour` not ``"off"``): :attr:`outside`, the number of points
+    whose strain given to the model lay outside it (by more than :data:`~morphogen.
+    learning.trust.TOLERANCE`), summed over the integrations (each iteration of Newton's
+    method counts), and :attr:`excess`, the largest excess over it
+    (:meth:`~morphogen.learning.trust.Domain.excess`)."""
 
     def __init__(self, laws, kind, pmat, point_mat, rotations, finite: bool, threads=None,
                  symmetric: bool = True):  # fmt: skip
@@ -274,6 +317,9 @@ class LearnedPoints:
 
         self.finite = bool(finite)
         self.symmetric = bool(symmetric)
+        self.outside = 0
+        self.excess = 0.0
+        self._warned = False
         self.points = np.flatnonzero(np.asarray(kind) == MFRONT)
         pmat = np.asarray(pmat)[self.points]
         point_mat = np.asarray(point_mat)[self.points]
@@ -299,7 +345,10 @@ class LearnedPoints:
                 heat = np.repeat(law.expansion[None], local.size, axis=0)
                 if not law.spec.oriented:
                     heat = np.einsum("npi,pq,nqj->nij", g, law.expansion, g)
-            self.groups.append((law, local, t, heat))
+            # the domain of the training strains of the model and what its guard does
+            guard = getattr(law.spec, "guard", "off")
+            domain = law.domain if guard != "off" else None
+            self.groups.append((law, local, t, heat, None if domain is None else (domain, guard)))
 
     def integrate(self, grads, dtemp, dt, old, new, stress, tangent) -> int:
         """Integration of the points of learned laws among the arrays of all the points;
@@ -314,7 +363,7 @@ class LearnedPoints:
         """The same for the arrays of these points only (in the order of :attr:`points`)."""
         failed = 0
         dtemp = float(dtemp)
-        for law, local, t, heat in self.groups:
+        for law, local, t, heat, guard in self.groups:
             o = old[local]
             n_state = law.model.n_state
             if self.finite:  # E = (H + H^T + H^T H) / 2: no cancellation of 1
@@ -332,6 +381,8 @@ class LearnedPoints:
                     total, e = e, thermal_split(e, heat, dtemp)
                 else:
                     e = e - dtemp * _voigt(heat, engineering=True)
+            if guard is not None:  # the strains the model sees against its domain
+                self._guard(law, *guard, e)
             s, c, h = _model_step(law.model, e, o[:, _STRAIN:_STATE],
                                   o[:, _STATE : _STATE + n_state], dt, dtemp)  # fmt: skip
             if total is not None:  # S = J^T T, T = J_m^-T S_m: conjugate to E
@@ -355,6 +406,28 @@ class LearnedPoints:
                 state[:, :STATE_P] = law.model.plastic_strain(h)
             new[local] = state
         return failed
+
+    def _guard(self, law: LearnedLaw, domain: Domain, guard: str, e) -> None:
+        """The points of strains ``e`` (n, 6; those the model sees) outside ``domain``
+        counted, the largest excess kept; the first time, a warning (``"warn"``), every
+        time a ValueError (``"raise"``). Points of strains that are not finite (failed)
+        are left to the failures."""
+        count, largest = domain.outside(e, TOLERANCE)
+        if not count:
+            return
+        self.outside += count
+        self.excess = max(self.excess, largest)
+        if guard == "warn" and self._warned:
+            return
+        path = law.model.path if isinstance(law.spec.model, Model) else law.spec.model
+        name = f" {Path(path).name}" if path else ""
+        message = (f"learned law{name}: {count} of {len(e)} points outside the domain of its "
+                   f"training strains (largest excess {largest:.3g}), where its stresses are "
+                   "extrapolated")  # fmt: skip
+        if guard == "raise":
+            raise ValueError(message)
+        self._warned = True
+        warnings.warn(message, DomainWarning, stacklevel=3)
 
 
 def isotropic_constants(stiffness) -> tuple[float, float]:

@@ -2516,6 +2516,32 @@ def cmd_learn(args) -> int:
         f"epochs ({t['time_s']:.1f} s), the best {t['best_epoch']}; validation paths: relative "
         f"error {v['relative']:.4f} (mean {v['mean']:.4f}, max {v['max']:.4f})"
     )
+    if "test" in out:  # held out of the training and of its early stopping
+        e = out["test"]
+        print(
+            f"test paths: relative error {e['relative']:.4f} (mean {e['mean']:.4f}, max "
+            f"{e['max']:.4f})"
+        )
+    if "band" in out:
+        b = out["band"]
+        widths = ", ".join(f"{w:.4g}" for w in b["halfwidths"])
+        covered = (
+            f"; it holds over {b['coverage']:.3f} of the test paths" if "coverage" in b else ""
+        )
+        print(
+            f"conformal band at the level {b['level']} ({b['n']} calibration paths): ± "
+            f"[{widths}]{covered}"
+        )
+    c = out["cost"]
+    pays = (
+        f"pays off beyond {c['break_even']:.1f} new paths"
+        if np.isfinite(c["break_even"])
+        else "never pays off"
+    )
+    print(
+        f"cost: {c['solve']:.3g} s per path solved, {c['train']:.3g} s of training, "
+        f"{c['infer']:.3g} s per path predicted: the model {pays}"
+    )
     for name, row in out.get("tests", {}).items():
         failed = f" (failed: {row['failed']})" if "failed" in row else ""
         print(

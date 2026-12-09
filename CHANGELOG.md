@@ -56,6 +56,19 @@ What changed from one version of morphoGen to the next, newest first.
 * NAFEMS T3 (36.640 °C against 36.60 °C) and T4 (18.258 °C against 18.25 °C) and the
   thermal stresses of a thick hollow sphere (−203.96 MPa against −204.08 MPa) among the
   benchmarks of the analysis of parts (`morphogen verify t3 t4 sphere`).
+* [Learned laws that say how far to trust them](docs/behaviours.md#trusting-a-learned-law)
+  (`morphogen.learning.trust`). `Dataset.partition` holds test and calibration paths out
+  of the training beside its validation paths, and `morphogen learn` reports the errors
+  of the test paths, which neither the training nor its early stopping saw (`data: {test,
+  calibration}`, none by default: the configurations of before train the same models). A
+  learned model keeps the domain of its training strains (`Domain`: their box and their
+  Mahalanobis ellipsoid, turned by the rotations of the training), and its law counts
+  the points that it evaluates outside it, with a warning, an error or nothing
+  (`learned: {model: ..., guard: warn | raise | off}`). `conformal_band` gives the band of
+  the stresses within which a new path, drawn like the calibration paths, lies at all its
+  points with a chosen probability (split conformal prediction; `trust: {level: 0.9}`),
+  and `break_even` the number of new paths beyond which the model, its data and its
+  training included, costs less than the behaviour it learned.
 
 ### Changed
 

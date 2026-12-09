@@ -199,7 +199,7 @@ src/morphogen/
   continua/           generalized continua: elements, plasticity, homogenization, couplings
   micromorphic/       micromorphic continua: the microfoam model, micromorphic damage
   coupling/           diffusion, oxidation, ageing, hygromorphs, thermo-chemo-elasticity
-  learning/           behaviours learned from data: data, networks, training, MFront sources
+  learning/           behaviours learned from data: data, networks, training, trust, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
   validation/         simulations compared with experiments (ASME V&V 20), and their data
