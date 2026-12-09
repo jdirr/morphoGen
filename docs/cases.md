@@ -1,12 +1,13 @@
 # Case studies
 
-Four studies from start to end, each set against published work: two from industry,
-where a lattice of titanium is sized and its fatigue is read from tests on specimens,
-and two from research, where the classical laws of lattices and of packed beds are found
-again. Each page is a script in snippets that follow each other in one session, with the
-values that they print and the figures that they draw; the tests of morphoGen run them
-at smaller sizes, so that they stay correct. Their data come from the papers cited on
-each page; their text and figures are morphoGen's.
+Five studies from start to end, each set against published work: two from industry,
+where a lattice of titanium is sized and its fatigue is read from tests on specimens;
+two from research, where the classical laws of lattices and of packed beds are found
+again; and one validation, where a model of fracture is compared with beams that were
+broken, in the terms of ASME V&V 20. Each page is a script in snippets that follow each
+other in one session, with the values that they print and the figures that they draw;
+the tests of morphoGen run them at smaller sizes, so that they stay correct. Their data
+come from the papers cited on each page; their text and figures are morphoGen's.
 
 ::::{container} gallery tutorials
 
@@ -67,6 +68,19 @@ realizations.
 *Research. About ten minutes.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/mortar_curves.png
+:alt: the force against the deflection of six notched beams of mortar and of the model
+```
+
+**[Six notched beams of mortar, computed and measured](case_mortar.md)** — a validation
+in the terms of ASME V&V 20: the published curves of six beams in three-point bending,
+the phase-field cohesive zone model fed by three readings of the mortar's tests, the
+uncertainty of its grids, of its inputs and of the data, and what the comparison says.
+
+*Research. About an hour.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -80,4 +94,5 @@ case_implant
 case_fatigue
 case_lattices
 case_packings
+case_mortar
 ```

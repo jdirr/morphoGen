@@ -1590,6 +1590,7 @@ morphogen.dynamics.results.summary(result)
 morphogen.dynamics.results.write_frames(result, folder, *, prefix='frame')
 morphogen.dynamics.results.write_tables(result, folder)
 morphogen.fracture: ROSE
+morphogen.fracture: SOFTENING
 morphogen.fracture: XFEM
 morphogen.fracture: Advance
 morphogen.fracture: BendingFracture
@@ -1665,6 +1666,7 @@ morphogen.fracture: propagate_kinked
 morphogen.fracture: quarter_points
 morphogen.fracture: refine_front
 morphogen.fracture: release_rate
+morphogen.fracture: rilem_fracture_energy
 morphogen.fracture: sent_factor
 morphogen.fracture: snap_front
 morphogen.fracture: solve_crack
@@ -1677,20 +1679,21 @@ morphogen.fracture: with_grains
 morphogen.fracture: with_phases
 morphogen.fracture: without_voids
 morphogen.fracture: xfem_work
-morphogen.fracture.bending.BendingFracture(deflection, force, damage, crack_energy, damage_field, peak_damage_field, iterations, pixel, center, info=<factory>)
+morphogen.fracture.bending.BendingFracture(deflection, force, damage, crack_energy, damage_field, peak_damage_field, iterations, pixel, center, info=<factory>, gauge=None)
 morphogen.fracture.bending.BendingFracture.crack_path(self, threshold=0.5, field='end')
 morphogen.fracture.bending.BendingFracture.crack_statistics(self, threshold=0.5)
+morphogen.fracture.bending.BendingFracture.gauge_stiffness
 morphogen.fracture.bending.BendingFracture.peak
 morphogen.fracture.bending.BendingFracture.peak_deflection
 morphogen.fracture.bending.BendingFracture.stiffness
 morphogen.fracture.bending.BendingFracture.summary(self)
 morphogen.fracture.bending.BendingFracture.work
-morphogen.fracture.bending.BendingSpecimen(phases, pixel, materials, *, length, span, inner_span=None, center=None, plane='strain', fractions=None, pad=None, guard=None, nose_guard=None, residual=1e-09, damage_tol=1e-09, damage_iterations=60)
+morphogen.fracture.bending.BendingSpecimen(phases, pixel, materials, *, length, span, inner_span=None, center=None, plane='strain', fractions=None, pad=None, guard=None, nose_guard=None, gauge=None, residual=1e-09, damage_tol=1e-09, damage_iterations=60)
 morphogen.fracture.bending.BendingSpecimen.crack_energy(self, d)
 morphogen.fracture.bending.BendingSpecimen.run(self, deflection, steps=50, *, staggered_tol=0.001, max_staggered=300, stop=0.05)
 morphogen.fracture.bending.LOADS
 morphogen.fracture.bending.PLANES
-morphogen.fracture.bending.SectionSolid(young, poisson=0.3, strength=None, toughness=None)
+morphogen.fracture.bending.SectionSolid(young, poisson=0.3, strength=None, toughness=None, softening='linear')
 morphogen.fracture.bending.SectionSolid.breaks
 morphogen.fracture.bending.SectionSolid.characteristic_length
 morphogen.fracture.bending.SectionSolid.from_config(cls, spec)
@@ -1702,6 +1705,7 @@ morphogen.fracture.bending.lefm_force(toughness, young, poisson, depth, notch, s
 morphogen.fracture.bending.net_section_force(strength, depth, notch, span, *, inner_span=None)
 morphogen.fracture.bending.notch_exponent(opening)
 morphogen.fracture.bending.plane_modulus(young, poisson, plane='strain')
+morphogen.fracture.bending.rilem_fracture_energy(deflection, force, ligament, *, weight=0.0)
 morphogen.fracture.bulk.PointBulk(mesh, materials, finite)
 morphogen.fracture.bulk.PointBulk.commit(self)
 morphogen.fracture.bulk.PointBulk.configurational(self)
@@ -1858,6 +1862,7 @@ morphogen.fracture.pfczm.FractureCell.objective(self, result, objective='work', 
 morphogen.fracture.pfczm.FractureCell.run(self, density, direction=0.0, *, strain=0.02, steps=20, sweeps=2, strength=None, toughness=None, record=False)
 morphogen.fracture.pfczm.OBJECTIVES
 morphogen.fracture.pfczm.PLANES
+morphogen.fracture.pfczm.SOFTENING
 morphogen.fracture.pfczm.direction_strain(direction)
 morphogen.fracture.pfczm.path_gradient(cell, density, direction, strength, toughness, path, objective='work', temperature=0.05, scale=None)
 morphogen.fracture.phasefield.MODELS
@@ -8633,6 +8638,42 @@ morphogen.theory.oriented_covariance(q, rate, covariogram, h, orientation, direc
 morphogen.theory.radial_integral(f, upper)
 morphogen.theory.sphere_covariogram(h, r)
 morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
+morphogen.validation: MORTAR_BEAMS
+morphogen.validation: Beam
+morphogen.validation: ValidationComparison
+morphogen.validation: compare
+morphogen.validation: fetch_mortar_beams
+morphogen.validation: input_uncertainty
+morphogen.validation: loading_stiffness
+morphogen.validation: mortar_beams
+morphogen.validation: numerical_uncertainty
+morphogen.validation: prepare_mortar_beams
+morphogen.validation: read_raw_beam
+morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
+morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
+morphogen.validation.comparison.ValidationComparison.error
+morphogen.validation.comparison.ValidationComparison.interval(self, coverage=2.0)
+morphogen.validation.comparison.ValidationComparison.relative_error
+morphogen.validation.comparison.ValidationComparison.to_dict(self, coverage=2.0)
+morphogen.validation.comparison.ValidationComparison.uncertainty
+morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, inputs=0.0, data=None, instrument=0.0)
+morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
+morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
+morphogen.validation.mortar.Beam(name, test, hours, mass, deflection, force)
+morphogen.validation.mortar.Beam.fracture_energy(self, gravity=9.81)
+morphogen.validation.mortar.Beam.peak
+morphogen.validation.mortar.Beam.peak_deflection
+morphogen.validation.mortar.Beam.stiffness(self, low=0.2, high=0.6)
+morphogen.validation.mortar.Beam.work(self)
+morphogen.validation.mortar.MORTAR_BEAMS
+morphogen.validation.mortar.RAW_FILES
+morphogen.validation.mortar.RAW_URL
+morphogen.validation.mortar.TESTS
+morphogen.validation.mortar.fetch_mortar_beams(directory, *, timeout=60.0)
+morphogen.validation.mortar.loading_stiffness(deflection, force, low=0.2, high=0.6)
+morphogen.validation.mortar.mortar_beams()
+morphogen.validation.mortar.prepare_mortar_beams(directory, output=None)
+morphogen.validation.mortar.read_raw_beam(path)
 morphogen.variants.RELATIONSHIPS
 morphogen.variants.disorientation_angle(name, i, j)
 morphogen.variants.plane_groups(planes)

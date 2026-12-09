@@ -12,7 +12,10 @@ displacement of their nodes (the left one also the horizontal displacement of it
 node, the right one is a roller), the noses impose the deflection ``delta`` on theirs. The
 force ``F`` is the sum of the reactions of the noses, per unit thickness of the section (in
 plane strain or in plane stress). The material near the supports and noses does not break
-(``guard``): the specimen breaks between them.
+(``guard``): the specimen breaks between them. A yoke (``gauge``) may measure the deflection
+as the tests of RILEM do: the vertical displacement of the middle of the span at a height
+(the neutral axis, half the depth) relative to that of the points above the supports at the
+same height, free of the indentation of the noses and supports.
 
 **The model.** The phase-field cohesive zone model of :mod:`morphogen.fracture.pfczm` (Wu
 2017; Wu & Nguyen 2018), on bilinear elements with four Gauss points: the energy::
@@ -22,7 +25,9 @@ plane strain or in plane stress). The material near the supports and noses does 
     omega(d) = (1 - d)^2 / ((1 - d)^2 + a_1 d (1 - d / 2)),   a_1 = 4 E G_c / (pi l f_t^2),
 
 opens the cracks by the linear softening law of a cohesive crack of strength ``f_t`` and
-toughness ``G_c``, whatever the regularization length ``l``: the peak force does not depend on
+toughness ``G_c``, whatever the regularization length ``l`` (or by the exponential law, or
+that of concrete of Cornelissen et al. 1986, through the generalized degradation of
+:data:`morphogen.fracture.pfczm.SOFTENING`, Wu 2018): the peak force does not depend on
 it (unlike the models AT1 and AT2 of :mod:`morphogen.fracture.phasefield`), provided ``l`` is
 small against Irwin's length ``l_ch = E G_c / f_t^2`` and resolved by two pixels or more. The
 damage is driven by the history of the Rankine measure ``Y = <sigma_1>_+^2 / (2 E)`` of the
@@ -41,7 +46,10 @@ it when the stress intensity ``K_I = sigma sqrt(pi a) F(a / W)`` of an edge crac
 reaches the toughness ``K_c = sqrt(E' G_c)``. A V-notch of opening angle ``omega`` concentrates
 the stress as ``r^(lambda - 1)``, ``lambda`` the root of Williams' equation ``sin(2 lambda
 alpha) + lambda sin(2 alpha) = 0``, ``2 alpha = 2 pi - omega``: 1/2 for a crack (the toughness
-governs), 1 for a flat face (the strength governs).
+governs), 1 for a flat face (the strength governs). The fracture energy of a notched beam
+by RILEM (1985), :func:`rilem_fracture_energy`: ``G_F = (W_0 + m g delta_0) / A_lig``, the
+work of the force over the whole path, that of the weight of the beam between the supports
+at the final deflection, over the area of the ligament.
 """
 
 from __future__ import annotations
@@ -55,7 +63,7 @@ import scipy.sparse as sp
 from scipy import ndimage
 from scipy.optimize import brentq
 
-from morphogen.fracture.pfczm import _bilinear, _omega, _pattern, _principal, _splu
+from morphogen.fracture.pfczm import SOFTENING, _bilinear, _omega, _pattern, _principal, _splu
 
 log = logging.getLogger("morphogen")
 
@@ -69,13 +77,16 @@ PLANES = ("strain", "stress")
 @dataclass(frozen=True)
 class SectionSolid:
     """The material of a phase of a section: ``young`` and ``poisson``, and when it breaks its
-    tensile ``strength`` ``f_t`` and ``toughness`` ``G_c`` (critical energy release rate); without
-    them it stays elastic."""
+    tensile ``strength`` ``f_t``, its ``toughness`` ``G_c`` (critical energy release rate, the
+    area under its softening curve) and its ``softening`` law (one of
+    :data:`morphogen.fracture.pfczm.SOFTENING`: ``"linear"``, ``"exponential"`` or
+    ``"cornelissen"``, that of concrete); without them it stays elastic."""
 
     young: float
     poisson: float = 0.3
     strength: float | None = None
     toughness: float | None = None
+    softening: str = "linear"
 
     def __post_init__(self) -> None:
         if not (math.isfinite(self.young) and self.young > 0):
@@ -88,6 +99,8 @@ class SectionSolid:
             value = getattr(self, name)
             if value is not None and not (math.isfinite(value) and value > 0):
                 raise ValueError(f"{name}: a positive value")
+        if self.softening not in SOFTENING:
+            raise ValueError(f"softening: one of {sorted(SOFTENING)}, got {self.softening!r}")
 
     @property
     def breaks(self) -> bool:
@@ -117,7 +130,8 @@ class SectionSolid:
         unknown = set(spec) - known
         if unknown:
             raise ValueError(f"material: unknown keys {sorted(unknown)} (known: {sorted(known)})")
-        return cls(**{k: (None if v is None else float(v)) for k, v in spec.items()})
+        return cls(**{k: (v if k == "softening" or v is None else float(v))
+                      for k, v in spec.items()})  # fmt: skip
 
 
 def _elasticity(poisson: float, plane: str) -> np.ndarray:
@@ -143,7 +157,8 @@ class BendingFracture:
     the cracks (``crack_energy``, per unit thickness: ``int G_c gamma dA``), the nodal damage
     at the end (``damage_field``, ``(nx + 1, ny + 1)``, NaN off the solid) and at the peak
     (``peak_damage_field``), the ``iterations`` of alternate minimization of each step, the
-    ``pixel`` size and the middle of the span ``center``."""
+    ``pixel`` size and the middle of the span ``center``; the deflection of the yoke at each
+    step (``gauge``, None without a yoke)."""
 
     deflection: np.ndarray
     force: np.ndarray
@@ -155,6 +170,7 @@ class BendingFracture:
     pixel: float
     center: float
     info: dict = field(default_factory=dict)
+    gauge: np.ndarray | None = None
 
     @property
     def peak(self) -> float:
@@ -170,6 +186,14 @@ class BendingFracture:
         """The slope of the first step (the sound specimen)."""
         k = 1 if len(self.force) > 1 else 0
         return float(self.force[k] / self.deflection[k]) if self.deflection[k] else 0.0
+
+    @property
+    def gauge_stiffness(self) -> float:
+        """The slope of the first step along the deflection of the yoke (NaN without one)."""
+        if self.gauge is None:
+            return math.nan
+        k = 1 if len(self.force) > 1 else 0
+        return float(self.force[k] / self.gauge[k]) if self.gauge[k] else 0.0
 
     @property
     def work(self) -> float:
@@ -216,6 +240,9 @@ class BendingFracture:
             "crack_energy": float(self.crack_energy[-1]),
             "final_damage": float(self.damage[-1]),
         }
+        if self.gauge is not None:
+            out["peak_gauge"] = float(self.gauge[int(np.argmax(self.force))])
+            out["gauge_stiffness"] = self.gauge_stiffness
         out.update(self.crack_statistics())
         return out
 
@@ -233,8 +260,12 @@ class BendingSpecimen:
     ``fractions`` of the pixels (optional), the half width ``pad`` of the supports and noses
     (one pixel by default), the radius ``guard`` about the supports in which nothing breaks (four
     lengths and two pads by default) and that about the noses, ``nose_guard`` (the pad and one
-    pixel and a half: the pixels under it). ``damage_tol``: the projected gradient of the damage
-    that ends its Newton iterations."""
+    pixel and a half: the pixels under it). ``gauge``: the height of a yoke that measures the
+    deflection (the neutral axis of a beam: half its depth; None: none), the vertical
+    displacement of the middle of the span at that height relative to the mean of those of the
+    points above the supports (the solid nodes of the row nearest that height, either side of a
+    notch that crosses it). ``damage_tol``: the projected gradient of the damage that ends its
+    Newton iterations."""
 
     def __init__(
         self,
@@ -251,6 +282,7 @@ class BendingSpecimen:
         pad: float | None = None,
         guard: float | None = None,
         nose_guard: float | None = None,
+        gauge: float | None = None,
         residual: float = 1e-9,
         damage_tol: float = 1e-9,
         damage_iterations: int = 60,
@@ -310,6 +342,8 @@ class BendingSpecimen:
         poisson = np.empty(ne)
         strength = np.zeros(ne)
         toughness = np.zeros(ne)
+        law = np.zeros((ne, 3))
+        law[:] = SOFTENING["linear"]
         phase_of = ph[ii, jj]
         f_e = frac[ii, jj]
         for k, m in mats.items():
@@ -321,6 +355,7 @@ class BendingSpecimen:
             if m.breaks:
                 strength[sel] = m.strength * f_e[sel]
                 toughness[sel] = m.toughness * f_e[sel]
+                law[sel] = SOFTENING[m.softening]
         # the nodes of the supports and noses, and the guard about them
         y_low, y_high = self._faces(solid)
         x_supports = (self.center - 0.5 * self.span, self.center + 0.5 * self.span)
@@ -349,6 +384,12 @@ class BendingSpecimen:
         self.young, self.poisson = young, poisson
         self.strength, self.toughness = np.where(breakable, strength, 0.0), np.where(
             breakable, toughness, 0.0)  # fmt: skip
+        # the law of the pixels that break: one for all (scalars), or one each (columns)
+        law = law[breakable]
+        if len(law) and np.all(law == law[0]):
+            self._law = tuple(float(v) for v in law[0])
+        else:
+            self._law = tuple(law[:, k : k + 1] for k in range(3))
         with np.errstate(divide="ignore", invalid="ignore"):
             self.a1 = np.where(breakable, 4.0 * young * self.toughness
                                / (math.pi * self.length * np.maximum(self.strength, 1e-300) ** 2),
@@ -385,6 +426,12 @@ class BendingSpecimen:
             self._d_rows = np.repeat(np.arange(self.n_d), np.diff(indptr))
         self._boundary_conditions()
         self._blocks()
+        self.gauge = None
+        if gauge is not None:
+            if not 0.0 <= float(gauge) <= ny * self.h:
+                raise ValueError("gauge: a height within the section")
+            self.gauge = (float(gauge), self._row_nodes(self.center, float(gauge)),
+                          [self._row_nodes(x, float(gauge)) for x in x_supports])  # fmt: skip
 
     # -- geometry -------------------------------------------------------------------------------
 
@@ -422,6 +469,28 @@ class BendingSpecimen:
         if not out:
             raise ValueError(f"bending: no solid under the pad at x = {x:g}")
         return np.asarray(out, dtype=np.int64)
+
+    def _row_nodes(self, x: float, y: float) -> np.ndarray:
+        """The solid node of the row of nodes nearest the height ``y`` at the column nearest
+        ``x``, or, where none is there (a notch), the nearest solid node of the row on either
+        side."""
+        nx, ny = self.shape
+        i0 = self._column(x)
+        j = int(np.clip(round(y / self.h), 0, ny))
+        row = self.node_index[np.arange(nx + 1) * (ny + 1) + j]
+        if row[i0] >= 0:
+            return np.array([row[i0]], dtype=np.int64)
+        solid = np.flatnonzero(row >= 0)
+        left, right = solid[solid < i0], solid[solid > i0]
+        if not (left.size and right.size):
+            raise ValueError(f"gauge: no solid node either side of x = {x:g} at the height {y:g}")
+        return row[[left[-1], right[0]]]
+
+    def _gauge(self, u: np.ndarray) -> float:
+        """The deflection of the yoke under the displacement ``u``."""
+        _, middle, supports = self.gauge
+        uy = u[1::2]
+        return -float(uy[middle].mean() - np.mean([uy[s].mean() for s in supports]))
 
     def _boundary_conditions(self) -> None:
         sup = [self._pad_nodes(x, False) for x, _ in self.points["supports"]]
@@ -462,7 +531,9 @@ class BendingSpecimen:
         g = np.ones((len(self.elements), 4))
         if self.n_d:
             dq = d_nodes_val[self.d_conn] @ self.N.T
-            g[self.breakable] = _omega(dq, self.a1[self.breakable][:, None])[0] + self.residual
+            g[self.breakable] = (
+                _omega(dq, self.a1[self.breakable][:, None], *self._law)[0] + self.residual
+            )
         return g
 
     def _solve(self, d: np.ndarray, deflection: float):
@@ -510,7 +581,7 @@ class BendingSpecimen:
         gc, a1 = self.toughness[sel], self.a1[sel]
         de = d[self.d_conn]
         dq = de @ self.N.T
-        _, om_d, om_dd, _, _ = _omega(dq, a1[:, None])
+        _, om_d, om_dd, _, _ = _omega(dq, a1[:, None], *self._law)
         c = 2.0 / (math.pi * ell)
         loc = self.w * (om_d * hist + c * gc[:, None] * (1.0 - dq))
         ge = loc @ self.N + (2.0 * ell / math.pi) * gc[:, None] * (de @ self.L)
@@ -530,7 +601,7 @@ class BendingSpecimen:
         gc, a1 = self.toughness[sel], self.a1[sel]
         de = d[self.d_conn]
         dq = de @ self.N.T
-        om = _omega(dq, a1[:, None])[0]
+        om = _omega(dq, a1[:, None], *self._law)[0]
         local = self.w * (om * hist + gc[:, None] / math.pi * (2.0 * dq - dq * dq) / ell)
         grad = (gc * ell / math.pi) * np.einsum("ea,ab,eb->e", de, self.L, de)
         return float(local.sum() + grad.sum())
@@ -621,6 +692,7 @@ class BendingSpecimen:
         d = np.zeros(self.n_d)
         hist = np.zeros((int(self.breakable.sum()), 4))
         defl, force, damage, energy, its = [0.0], [0.0], [0.0], [0.0], []
+        gauge = [0.0]
         peak, peak_field = 0.0, self._field(d)
         areas = self.w * 4.0
         for n in range(1, int(steps) + 1):
@@ -639,9 +711,11 @@ class BendingSpecimen:
             else:
                 log.warning("bending: the alternate minimization of the step %d stopped at a "
                             "change of the damage of %.2e", n, change)  # fmt: skip
-            _, f, eps = self._solve(d, delta)
+            u, f, eps = self._solve(d, delta)
             if self.n_d:
                 hist = np.maximum(hist, self._history(eps))
+            if self.gauge is not None:
+                gauge.append(self._gauge(u))
             defl.append(delta)
             force.append(f)
             dq = d[self.d_conn] @ self.N.T if self.n_d else np.zeros((0, 4))
@@ -670,6 +744,7 @@ class BendingSpecimen:
                 "supports": self.points["supports"],
                 "noses": self.points["noses"],
             },
+            gauge=None if self.gauge is None else np.array(gauge),
         )
 
 
@@ -771,6 +846,26 @@ def lefm_force(toughness: float, young: float, poisson: float, depth: float, not
     moment = stress * w * w / 6.0
     lever = float(span) if inner_span is None else float(span) - float(inner_span)
     return 4.0 * moment / lever
+
+
+def rilem_fracture_energy(deflection, force, ligament: float, *, weight: float = 0.0) -> float:
+    """The fracture energy of a notched beam broken in three-point bending by the
+    recommendation of RILEM (1985): ``G_F = (W_0 + m g delta_0) / A_lig``, ``W_0`` the work of
+    the ``force`` along the ``deflection`` (trapezoids, the whole path until the beam is
+    broken), ``m g`` the ``weight`` of the beam between the supports (and of the parts of the
+    loading that follow it), ``delta_0`` the last deflection and ``A_lig`` the area of the
+    ``ligament`` (its depth times the thickness), in consistent units: N, mm and mm² give
+    N/mm."""
+    d = np.asarray(deflection, dtype=float)
+    f = np.asarray(force, dtype=float)
+    if d.ndim != 1 or d.shape != f.shape or d.size < 2:
+        raise ValueError("deflection and force: two curves of one length, two points at least")
+    if not (math.isfinite(ligament) and ligament > 0):
+        raise ValueError("ligament: a positive area")
+    if not (math.isfinite(weight) and weight >= 0):
+        raise ValueError("weight: a positive or zero force")
+    work = float(np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(d)))
+    return (work + float(weight) * float(d[-1])) / float(ligament)
 
 
 def notch_exponent(opening: float) -> float:

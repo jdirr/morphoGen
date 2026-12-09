@@ -35,6 +35,7 @@ from morphogen.fracture.bending import (
     lefm_force,
     net_section_force,
     notch_exponent,
+    rilem_fracture_energy,
 )
 from morphogen.fracture.bulk import PointBulk
 from morphogen.fracture.cohesive import (
@@ -104,6 +105,7 @@ from morphogen.fracture.mixed import (
 )
 from morphogen.fracture.periodic import CohesiveCell, interface_law, open_cell
 from morphogen.fracture.pfczm import (
+    SOFTENING,
     CellFracture,
     CohesiveSolid,
     FractureCell,
@@ -130,6 +132,7 @@ from morphogen.fracture.toughness import (
 
 __all__ = [
     "ROSE",
+    "SOFTENING",
     "XFEM",
     "Advance",
     "BendingFracture",
@@ -205,6 +208,7 @@ __all__ = [
     "quarter_points",
     "refine_front",
     "release_rate",
+    "rilem_fracture_energy",
     "sent_factor",
     "snap_front",
     "solve_crack",

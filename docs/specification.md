@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.15 |
+| Version | 2.16 |
 | Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -301,6 +301,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H71 | The periodic element of a mesh of any shape of one cell of a lattice (a box, the cells of an oblique lattice, whole grains): the macroscopic gradient or its dual among its degrees of freedom, any mix of prescribed strains and stresses (exactly condensed, or the bordered system), in space and in plane strain, plane stress and generalized plane strain, for elasticity, transport and the strong couplings (piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric, thermoelectric); loading paths with the behaviours of the nonlinear solver | S | Done |
 | FR-H72 | Periodic meshes of any shape: the nodes of a mesh linked to their translates by the periods of any lattice (multi-point constraints, classes of translates, in any basis); the meshes of the whole cells of power diagrams of lattices of the plane and of space | S | Done |
 | FR-H73 | The analysis of parts verified on benchmarks of published reference values (NAFEMS LE1 and LE10, Cook's membrane), the convergence of its meshes estimated by Richardson's extrapolation and the grid convergence index; lines of nodes held by the conditions of a part | S | Done |
+| FR-H74 | Simulations compared with experiments in the terms of ASME V&V 20 (the comparison error, the validation uncertainty of the numerics, the inputs and the data, and their interval), on the published curves of six notched mortar beams in three-point bending, packaged with their provenance and their checks; the sections in bending soften by the linear, exponential or Cornelissen law, read their deflection by a yoke, and give the fracture energy of RILEM | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -419,6 +420,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
 * The analysis of parts is checked on benchmarks of NAFEMS (LE1, LE10) and on Cook's membrane, each within its tolerance, the error of its meshes estimated by Richardson's extrapolation.
+* Simulations are compared with experiments in the terms of ASME V&V 20, the comparison error against the validation uncertainty of the numerics, the inputs and the data: the sections in bending against six notched mortar beams (Carpiuc 2015; Poncelet 2018).
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
@@ -514,6 +516,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.13 | 2026-12-08 | The buckling of finite lattice structures, and the level of their hierarchy that buckles first, in their bulk or near their boundaries (FR-T9) |
 | 2.14 | 2026-12-08 | The multi-cut actuators of the paper computed with the shell (FR-K7) |
 | 2.15 | 2026-12-09 | The analysis of parts verified on NAFEMS LE1 and LE10 and on Cook's membrane, with Richardson's extrapolation of its meshes (FR-H73) |
+| 2.16 | 2026-12-09 | Simulations compared with experiments in the terms of ASME V&V 20, on six notched mortar beams; the softening laws, the yoke and the fracture energy of RILEM of the sections in bending (FR-H74) |
 
 ## 14. References
 

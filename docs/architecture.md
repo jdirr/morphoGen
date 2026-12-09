@@ -26,7 +26,7 @@ by theme). A test keeps this table in step with that map.
 | Measures | `analysis`, `morphology`, `texture` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures |
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
-| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, the map of the program |
+| Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program |
 | Applications | `structures`, `lattices`, `printing`, `laser`, `kirigami`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
@@ -202,6 +202,7 @@ src/morphogen/
   learning/           behaviours learned from data: data, networks, training, MFront sources
   rve/                statistics and scaling laws of RVE studies; window method; reports
   benchmarks/         the benchmarks open to other codes: definitions, inputs, results, checks
+  validation/         simulations compared with experiments (ASME V&V 20), and their data
   io/                 files: images, meshes, geometries, inputs and results of other codes
     export.py         export: one entry point, the format chosen by the suffix
     cad.py            CAD files (STEP, IGES, BREP, meshes) read and meshed in tetrahedra

@@ -17,6 +17,21 @@ What changed from one version of morphoGen to the next, newest first.
 * The selections of the conditions of a part hold lines of nodes (`line`): the nodes of
   the faces selected on a plane or in a box, such as an edge of the part, the line where a
   face meets a plane, or a knife edge.
+* [Simulations compared with experiments](docs/case_mortar.md) in the terms of ASME
+  V&V 20 (`morphogen.validation`): the comparison error, the validation uncertainty of
+  the numerics, the inputs and the data, and the interval of the model's error
+  (`compare`, `input_uncertainty`, `numerical_uncertainty`). The package holds the
+  force–deflection curves of six notched mortar beams in three-point bending (Carpiuc
+  2015, published by Poncelet 2018 under CC BY 4.0; `mortar_beams`), and downloads and
+  checks the raw files (`fetch_mortar_beams`, `prepare_mortar_beams`).
+* The sections in bending (`fracture.bending`) soften by the linear, exponential or
+  Cornelissen law of Wu's phase-field cohesive zone model (`softening`), read their
+  deflection by a yoke, relative to the supports and without the indentation under the
+  nose (`gauge`), and give the fracture energy of a notched beam as RILEM (1985) defines
+  it (`rilem_fracture_energy`).
+* A case study, [six notched beams of mortar, computed and measured](docs/case_mortar.md):
+  the model fed by three readings of the mortar's tests, the uncertainty of its grids, of
+  its inputs and of the data, and what the comparison says.
 
 ### Changed
 

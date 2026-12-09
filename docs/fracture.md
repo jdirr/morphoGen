@@ -24,6 +24,16 @@ break the voxels by the phase-field method; the
 [tutorial on a rubber](tutorial_rubber.md) tears a cracked strip at the stretch of Rivlin
 and Thomas, and the [guide to the physics](physics.md#7-fracture) compares the routes.
 
+The sections in bending of `morphogen.fracture.bending` (`BendingSpecimen`: a pixel image
+in three- or four-point bending) break by the phase-field cohesive zone model of Wu
+(2017), whose peak force does not depend on the width of the field. Their `softening` is
+linear, exponential or that of Cornelissen et al. (1986) for concrete (Wu and Nguyen
+2018); a `gauge` reads their deflection as a yoke does, at a height of the section and
+relative to the supports, without the indentation under the nose; and
+`rilem_fracture_energy` gives the fracture energy of a notched beam from its curve, as
+RILEM (1985) defines it. The [case study of six mortar beams](case_mortar.md) compares
+them with beams that were broken.
+
 ## Cohesive zones and cracks
 
 `morphogen.fracture` opens the interfaces of a tetrahedral mesh (between phases, or

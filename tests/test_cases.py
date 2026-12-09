@@ -1,7 +1,7 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
-docs/case_lattices.md, docs/case_packings.md) stay correct: the Python snippets of each
-run one after another in one session, at smaller sizes, and come to the conclusions that
-their pages draw; the figures that the pages show are there
+docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md) stay correct: the
+Python snippets of each run one after another in one session, at smaller sizes, and come
+to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ IMPLANT = DOCS / "case_implant.md"
 FATIGUE = DOCS / "case_fatigue.md"
 LATTICES = DOCS / "case_lattices.md"
 PACKINGS = DOCS / "case_packings.md"
+MORTAR = DOCS / "case_mortar.md"
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
     IMPLANT: {
@@ -39,6 +40,12 @@ PAGES = {
         "for per_diameter in (8, 12, 16):": "for per_diameter in (6, 8):",
         "FRACTIONS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6)": "FRACTIONS = (0.3, 0.5)",
         "SEEDS = (0, 1, 2)": "SEEDS = (0, 1)",
+    },
+    MORTAR: {
+        "PIXEL = 1.0  # mm": "PIXEL = 2.5  # mm",
+        "LENGTH_SCALE = 2.5  # mm": "LENGTH_SCALE = 6.0  # mm",
+        "STEPS = 125": "STEPS = 40",
+        "GRIDS = (1.25, 5 / 6, 5 / 9)": "GRIDS = (5.0, 10 / 3, 20 / 9)",
     },
 }
 
@@ -157,4 +164,29 @@ def test_packings_case_snippets(tmp_path, monkeypatch):
         reference = ns["van_der_hoef"](phi)
         assert 0.5 * reference < values.mean() < 2.0 * reference, phi
     for name in ("packings_section.png", "packings_drag.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_mortar_case_snippets(tmp_path, monkeypatch):
+    """The six beams of mortar: the prism of EN 196-1 bends to a nominal stress well above
+    the tensile strength that it is computed with; the beam computed with the prisms'
+    strength read as flexural falls far below the measured peaks, and above them with it
+    read as tensile; the comparison of V&V 20 has all its parts, the numerical one from the
+    grids, the steps and the tolerance."""
+    ns = _run(MORTAR, tmp_path, monkeypatch)
+    assert 1.5 < ns["STRENGTH"] / ns["tensile"] < 3.5
+    assert ns["E_BEAMS"] > 1.4 * ns["E_PRISMS"]
+    peak = {name: curve[1].max() for name, curve in ns["curves"].items()}
+    measured = ns["peaks"].mean()
+    assert peak["the prisms as measured"] < 0.8 * measured
+    assert peak["the modulus of the beams"] > 0.9 * measured
+    assert peak["the same, linear softening"] > peak["the modulus of the beams"]
+    out = ns["comparison"].to_dict()
+    assert out["u_D"] == pytest.approx(ns["peaks"].std(ddof=1) / np.sqrt(6))
+    assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
+    assert set(ns["numerics"]) == {"grids", "steps", "tolerance"}
+    assert out["u_num"] == pytest.approx(np.sqrt(sum(v**2 for v in ns["numerics"].values())))
+    assert abs(ns["moves"]["steps"]) < 0.05 * ns["base"]  # the steps halved move the peak little
+    for name in ("mortar_curves.png", "mortar_validation.png"):
         assert (tmp_path / name).is_file(), name

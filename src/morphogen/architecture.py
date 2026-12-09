@@ -79,8 +79,8 @@ LAYERS: tuple[Layer, ...] = (
     Layer("studies", "Studies",
           "configuration files, runs of realizations (processes, job arrays, MPI), "
           "statistics of volume elements, databases of results, the benchmarks open to "
-          "other codes, the map of the program",
-          ("config", "pipeline", "parallel", "rve", "results", "benchmarks",
+          "other codes, simulations compared with experiments, the map of the program",
+          ("config", "pipeline", "parallel", "rve", "results", "benchmarks", "validation",
            "architecture")),
     Layer("applications", "Applications",
           "complete studies of one application: parts from CAD files, lattice structures "
