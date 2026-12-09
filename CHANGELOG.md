@@ -53,9 +53,18 @@ What changed from one version of morphoGen to the next, newest first.
   temperature (`analyze(..., temperature=..., reference=...)`), the local stresses of the
   cell taking it into account, and goes to the inputs of Abaqus and CalculiX; a section
   `thermal` in the configurations of parts.
-* NAFEMS T3 (36.640 °C against 36.60 °C) and T4 (18.258 °C against 18.25 °C) and the
-  thermal stresses of a thick hollow sphere (−203.96 MPa against −204.08 MPa) among the
-  benchmarks of the analysis of parts (`morphogen verify t3 t4 sphere`).
+* NAFEMS T3 (36.640 °C against 36.60 °C) and T4 (18.258 °C against 18.25 °C), the thermal
+  stresses of NAFEMS LE11, a solid of revolution heated by a temperature that varies in it
+  (σzz at A −104.38 MPa against −105 MPa), and of T1, a membrane whose hot spot expands
+  (σyy at D 50.33 MPa against 50 MPa), and those of a thick hollow sphere (−203.96 MPa
+  against −204.08 MPa) among the benchmarks of the analysis of parts
+  (`morphogen verify le11 t1 t3 t4 sphere`; `le11_step`, `t1_step`). T1 is plane stress,
+  computed in plane strain with the constants of `plane_strain_constants`, whose plane
+  strain has the in-plane stresses of the plane stress of E, ν and α.
+* The stresses at the nodes averaged over the elements of some solids alone
+  (`StructuralResult.nodal_stresses(solids=...)`, their indices or names), as CalculiX and
+  Abaqus average within a section: where a stress jumps between two materials, each side
+  keeps its own.
 * [Learned laws that say how far to trust them](docs/behaviours.md#trusting-a-learned-law)
   (`morphogen.learning.trust`). `Dataset.partition` holds test and calibration paths out
   of the training beside its validation paths, and `morphogen learn` reports the errors
@@ -96,6 +105,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* A displacement prescribed on some components only (`displacement(where, {"z": ...})`)
+  and left unnamed no longer fails in `analyze`: the copy that names it took the values of
+  its components for a vector of three.
 * Kirigami cut files in DXF (`read_cut_file`, `morphogen kirigami import`): a drawing in
   decimetres (`$INSUNITS` 14) was read as if each unit were 1e-4 mm instead of 100 mm. The
   arcs, circles, ellipses, bulges and splines of a drawing in any unit other than the

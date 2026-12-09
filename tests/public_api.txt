@@ -8597,7 +8597,7 @@ morphogen.structures.problem.StructuralResult(problem, displacement, strain, str
 morphogen.structures.problem.StructuralResult.max_displacement
 morphogen.structures.problem.StructuralResult.max_von_mises
 morphogen.structures.problem.StructuralResult.mesh
-morphogen.structures.problem.StructuralResult.nodal_stresses(self)
+morphogen.structures.problem.StructuralResult.nodal_stresses(self, solids=None)
 morphogen.structures.problem.StructuralResult.nodal_von_mises(self)
 morphogen.structures.problem.StructuralResult.strains(self, engineering=True)
 morphogen.structures.problem.StructuralResult.summary(self)
@@ -8676,10 +8676,13 @@ morphogen.structures.verification.convergence(case, refinements=(1.0, 1.5, 2.25)
 morphogen.structures.verification.cook_step(path, thickness=0.5)
 morphogen.structures.verification.format_table(results)
 morphogen.structures.verification.grid_convergence(sizes, values, *, safety=1.25)
+morphogen.structures.verification.le11_step(path)
+morphogen.structures.verification.plane_strain_constants(young, poisson, expansion=0.0)
 morphogen.structures.verification.ring_step(path, levels)
 morphogen.structures.verification.sphere_step(path, inner=1.0, outer=2.0)
 morphogen.structures.verification.sphere_stresses(r, *, young=200000.0, poisson=0.3, expansion=1e-05, inner=1.0, outer=2.0, hot=100.0)
 morphogen.structures.verification.sphere_temperature(r, inner=1.0, outer=2.0, hot=100.0)
+morphogen.structures.verification.t1_step(path, width=20.0, radius=1.0, thickness=1.0)
 morphogen.structures.verification.verify(case, *, size=None, curvature=None, refine=1.0, order=2, directory=None, solver='auto')
 morphogen.structures.verification.verify_all(cases=None, **options)
 morphogen.symmetry.AxialClass(subgroups, vector, description)

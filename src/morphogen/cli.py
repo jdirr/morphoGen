@@ -3426,10 +3426,11 @@ def cmd_structure(args) -> int:
 
 def cmd_verify(args) -> int:
     """The analysis of parts checked on benchmarks of published reference values (NAFEMS LE1
-    and LE10, Cook's membrane; the conduction of NAFEMS T3 and T4 and the thermal stresses
-    of a hollow sphere): the value of each case against its reference, or its convergence
-    as its mesh is refined (Richardson's extrapolation). The exit status is 1 when a value
-    lies outside the tolerance of its case."""
+    and LE10, Cook's membrane; the thermal stresses of NAFEMS LE11 and T1; the conduction
+    of NAFEMS T3 and T4 and the thermal stresses of a hollow sphere): the value of each
+    case against its reference, or its convergence as its mesh is refined (Richardson's
+    extrapolation). The exit status is 1 when a value lies outside the tolerance of its
+    case."""
     from morphogen.structures.verification import CASES, convergence, format_table, verify
 
     cases = list(args.cases) or list(CASES)
@@ -5724,12 +5725,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser(
         "verify",
         help="the analysis of parts checked on benchmarks of published reference values "
-        "(NAFEMS LE1 and LE10, Cook's membrane; NAFEMS T3 and T4 in conduction, the thermal "
-        "stresses of a hollow sphere): each value against its reference, or its convergence "
-        "as the mesh is refined",
+        "(NAFEMS LE1 and LE10, Cook's membrane; NAFEMS LE11 and T1 in thermal stresses, T3 "
+        "and T4 in conduction, the thermal stresses of a hollow sphere): each value against "
+        "its reference, or its convergence as the mesh is refined",
     )
     p.add_argument(
-        "cases", nargs="*", help="cases among le1, le10, cook, t3, t4 and sphere (default: all)"
+        "cases",
+        nargs="*",
+        help="cases among le1, le10, cook, le11, t1, t3, t4 and sphere (default: all)",
     )
     p.add_argument("--refine", type=float, default=1.0,
                    help="the meshes refined by this factor (sizes divided by it)")  # fmt: skip

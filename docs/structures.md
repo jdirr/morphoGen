@@ -274,12 +274,17 @@ other on the same mesh: the displacements agree to the six digits of the results
 and the stresses at the nodes to those of `result.nodal_stresses()`, which extrapolates
 the stresses of the integration points of each element to its nodes and averages them
 over the elements of each node as CalculiX does (`result.nodal_von_mises()`, and the
-fields `nodal_stress` and `nodal_von_mises` of the `.vtu` and `.xdmf` files). The
-`summary()` gives CalculiX's largest displacement and von Mises stress, the reaction of
-each condition that holds displacements, and morphoGen's beside them with the largest
-relative differences of the two fields. An isotropic material is written as its modulus
-and Poisson's ratio, another by its 21 constants; every number of the deck holds the 20
-characters that CalculiX (and Abaqus) read, 13 significant digits.
+fields `nodal_stress` and `nodal_von_mises` of the `.vtu` and `.xdmf` files).
+`result.nodal_stresses(solids=[...])` averages them over the elements of some solids
+alone (their indices in the part, or their names), as CalculiX and Abaqus average within
+a section: where two materials meet and the stress jumps across their interface, each
+side keeps its own stress rather than a mean of the two that neither has, and the nodes
+of none of their elements are NaN. The `summary()` gives CalculiX's largest displacement
+and von Mises stress, the reaction of each condition that holds displacements, and
+morphoGen's beside them with the largest relative differences of the two fields. An
+isotropic material is written as its modulus and Poisson's ratio, another by its 21
+constants; every number of the deck holds the 20 characters that CalculiX (and Abaqus)
+read, 13 significant digits.
 
 Any deck of CalculiX, or its results, goes the same way from the command line:
 
@@ -416,17 +421,21 @@ each condition and the heat stored), and `structure_thermal.vtu` or, transient,
 [theory notes](theory.md) §219 and §222): two of the standard benchmarks of NAFEMS, the
 elliptic membrane LE1 (σyy at D, 92.7 MPa) and the thick elliptic plate under pressure
 LE10 (σyy at D, −5.38 MPa), and Cook's membrane (the vertical displacement of the middle
-of its loaded edge, 23.96); for the heat, the benchmarks of NAFEMS T3 (a bar heated at
-one end by a temperature that varies in time, the temperature at C after 32 s, 36.60 °C)
-and T4 (a plate held at 100 °C on one edge and cooled by air on two, the temperature at
-E, 18.25 °C), and the thick hollow sphere of Timoshenko and Goodier under a radial flow
-of heat (the hoop stress of its hot face, −204.08 MPa). Each case builds its part with
-gmsh's OpenCascade kernel, meshes it with 10-node tetrahedra and compares its value with
-the reference:
+of its loaded edge, 23.96); two benchmarks of NAFEMS in thermal stresses, LE11, a solid of
+revolution (a cylinder, a taper and a sphere) heated by a temperature that varies in it
+(the axial stress σzz at A, −105 MPa), and T1, a membrane whose hot spot expands (σyy at
+D, just outside the hot spot, 50 MPa); for the heat, the benchmarks of NAFEMS T3 (a bar
+heated at one end by a temperature that varies in time, the temperature at C after 32 s,
+36.60 °C) and T4 (a plate held at 100 °C on one edge and cooled by air on two, the
+temperature at E, 18.25 °C), and the thick hollow sphere of Timoshenko and Goodier under
+a radial flow of heat (the hoop stress of its hot face, −204.08 MPa). Each case builds its
+part with gmsh's OpenCascade kernel, meshes it with 10-node tetrahedra and compares its
+value with the reference:
 
 ```bash
-morphogen verify                     # the six cases against their references
+morphogen verify                     # the eight cases against their references
 morphogen verify le1 --refine 2      # the meshes twice as fine
+morphogen verify le11 t1             # the thermal stresses of NAFEMS
 morphogen verify t3 t4 sphere        # the conduction of heat and its stresses
 morphogen verify --convergence       # three meshes each, and Richardson's extrapolation
 ```
@@ -444,6 +453,8 @@ print(study["richardson"])  # observed order, extrapolated value, grid convergen
 | LE1 | σyy at D (2, 0) | 92.7 MPa | 92.60 MPa (−0.11 %), 18 000 nodes | 92.656 MPa (order 3.0) |
 | LE10 | σyy at D (2, 0, 0.3) | −5.38 MPa | −5.378 MPa (−0.04 %), 31 000 nodes | −5.35 to −5.36 MPa on finer meshes |
 | Cook | uy at (48, 52) | 23.96 | 23.960, 6 500 nodes | 23.973 (order 1.2) |
+| LE11 | σzz at A (1, 0, 0) | −105 MPa | −104.38 MPa (+0.59 %), 39 000 nodes | none (order near 1); −105.67 MPa axisymmetric |
+| T1 | σyy at D (1, 0), outside | 50 MPa | 50.33 MPa (+0.66 %), 13 000 nodes | 50.475 MPa (order 1.8) |
 | T3 | T at C (0.08 m), 32 s | 36.60 °C | 36.640 °C (+0.11 %), 1 500 nodes, 128 steps | 36.6026 °C |
 | T4 | T at E (0.6, 0.2) | 18.25 °C | 18.258 °C (+0.04 %), 4 600 nodes | 18.2543 °C |
 | Sphere | σ hoop at r = 1 | −204.08 MPa | −203.96 MPa (−0.06 %), 9 500 nodes | −204.055 MPa at 81 000 nodes |
@@ -459,6 +470,26 @@ is recovered at a node shared by few elements, and moves by a few tenths of a pe
 from one mesh to the next: 0.4 % below the magnitude of the reference on the finer meshes.
 Its outer face is held in z along its middle line only, as the benchmark asks: held on
 the whole face, the plate gives −5.22 MPa (−2.9 %).
+LE11 is computed on the quarter of its solid of revolution, held along z on its base and
+its top and across its planes of symmetry; σzz at A is the mean over the nodes of the
+circle r = 1 of its base, on which it is the same by symmetry. It converges slowly as the
+mesh is refined (−104.38, −104.74 and −105.13 MPa at 39 000, 112 000 and 347 000 nodes),
+at an order near 1 and with a noise of a few tenths of MPa, so that three meshes give no
+order of convergence; an axisymmetric computation, its 6-node triangles graded towards A,
+converges to −105.67 MPa, 0.64 % beyond the value of NAFEMS, itself a computed one. Its
+tolerance is 2 %: published results of 20-node bricks reach −103.3 MPa on a fine mesh.
+T1 is plane stress, which a solid computes in plane strain: held along z on both its
+faces, the plate is given the constants of `plane_strain_constants`, ν* = ν/(1 + ν),
+E* = E (1 − ν*²) and α* = α/(1 + ν*), whose plane strain has the displacements and the
+stresses in the plane of the plane stress of E, ν and α (plane strain is plane stress with
+E/(1 − ν²), ν/(1 − ν) and (1 + ν) α). The hot spot and the rest of the plate are two
+solids that share their face, the hot spot alone expanding, so that the thermal strain
+jumps across its edge. σyy jumps there too, from −50 to 50 MPa: averaged over all the
+elements of the nodes of D, the stresses at the nodes mix the two sides (about 1 MPa);
+averaged over the elements of the plate alone (`result.nodal_stresses(solids=[...])`),
+they give the stress outside. The reference is the hoop stress EαT/2 of an infinite
+plate, (EαT/2)(1 + a²/R²) in a disk of radius R, and the plate of the benchmark converges
+from below to 50.475 MPa, 0.95 % above it: its tolerance is 1.5 %.
 The bar of T3 is computed in three dimensions, 1 cm square, its sides insulated, by
 Crank–Nicolson, its steps refined with its elements: its values converge fast (36.640,
 36.608, 36.603 °C) to 36.6026 °C, within 0.002 % of a fine computation along the bar
@@ -497,8 +528,12 @@ within 1e-4 of each other, the reaction of the clamp the load) and draws it. The
 benchmarks (`tests/test_structures_verification.py`; §219) solve LE1, LE10 and Cook's
 membrane within their tolerances, LE1 and Cook's membrane converging monotonically to
 within 0.1 % of their references by Richardson's extrapolation, and select the middle
-line of LE10 on the ellipse of its CAD geometry; T3, T4 and the sphere within their
-tolerances too, the heat of T3 and T4 balanced to the round-off. The heat
+line of LE10 on the ellipse of its CAD geometry; LE11, T1, T3, T4 and the sphere within
+their tolerances too, the heat of T3 and T4 balanced to the round-off, the jump of the
+stress across the edge of the hot spot of T1 that of the closed form; the stresses at the
+nodes averaged within each of two solids their own to 1e-9 across the face they share;
+plane stress computed in plane strain, exact for a block stretched and heated and within
+0.5 % of the closed form of a disk with a hot spot (§222). The heat
 (`tests/test_structures_thermal.py`; §222): the expansion of a gyroid of one solid that of
 its solid, free of stress, its conductivity isotropic between bounds and its heat
 capacity exact; the expansion and conductivity of a cell turned in the part; a bar held

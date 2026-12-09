@@ -24981,14 +24981,76 @@ computed, its three planes of symmetry held across; the conduction gives its tem
 which strains it; the hoop stress is the mean, over the nodes of the inner face, of half
 the trace of their stresses less the radial one (`σ_t = (tr σ − σ_r)/2`).
 
-**Observed** (`morphogen verify t3 t4 sphere --convergence`; 4 vCPUs):
+**LE11, a solid of revolution under a temperature** (NAFEMS 1990). The solid of revolution
+about the z axis whose profile in the half-plane `(r, z)` runs from A (1, 0) along its base
+to B (1.4, 0), along the sphere of radius 1.4 about the origin to D (1.2124, 0.7), along a
+taper to G (1, 1.39), up the cylinder `r = 1` to I (1, 1.79), along its top to H (0.7071,
+1.79), down the cylinder `r = 1/√2` to E (0.7071, 0.7071) and along the sphere of radius 1
+back to A (metres), of steel (`E` = 210 GPa, `ν` = 0.3, `α` = 2.3·10⁻⁴ /°C), heated from
+0 °C to `T = r + z` and held along z on its base and its top: `σzz` at A is −105 MPa. Its
+quarter is computed, its planes of symmetry held across, its STEP file the profile turned
+about the axis by OpenCascade; `σzz` is the mean over the nodes of the circle
+`r = 1, z = 0`, which bears the same stress all along. A lies on the free inner sphere,
+whose normal is radial there, so that `σrr = 0` at A checks the stresses recovered at the
+nodes. The value of NAFEMS is itself computed. An axisymmetric computation of 6-node
+triangles graded towards A (a program apart, which gives the plane-strain stresses of a
+hollow cylinder under `T = r` to 10⁻⁵) converges to −105.67 MPa: −105.638, −105.664 and
+−105.668 MPa as the triangles at A shrink from 10⁻³ to 2·10⁻⁴ and 5·10⁻⁵ m, 0.64 % beyond
+the reference.
+
+**T1, a membrane with a hot spot** (NAFEMS 1990). A square plate 20 mm wide (`E` =
+100 GPa, `ν` = 0.3) in plane stress, its hot spot the disk of radius `a` = 1 mm at its
+centre, whose free thermal strain is `αT = 10⁻³`, the rest of the plate none: `σyy` at D
+(1, 0) just outside the hot spot is 50 MPa. In a disk of radius `R`, free at its rim, the
+hot spot bears the uniform `σrr = σθθ = −(EαT/2)(1 − a²/R²)` and, outside,
+
+$$\sigma_{rr} = \frac{E\alpha T}{2}\,a^2\left(\frac{1}{R^2} - \frac{1}{r^2}\right),\quad
+\sigma_{\theta\theta} = \frac{E\alpha T}{2}\,a^2\left(\frac{1}{R^2} + \frac{1}{r^2}\right),
+\quad u_r(R) = \alpha T\,\frac{a^2}{R};$$
+
+`σθθ(a⁺) = (EαT/2)(1 + a²/R²)`, 50 MPa in an infinite plate. Whatever the plate, `σrr` is
+continuous across the edge of the hot spot and `σθθ` jumps by `EαT`, its tangential strain
+being continuous. A solid computes plane stress as plane strain: plane strain is plane
+stress with the constants `E/(1 − ν²)`, `ν/(1 − ν)` and `(1 + ν) α`, so that
+
+$$\nu^* = \frac{\nu}{1 + \nu},\qquad E^* = E\,(1 - \nu^{*2}),\qquad
+\alpha^* = \frac{\alpha}{1 + \nu^*}$$
+
+(`plane_strain_constants`) give in plane strain the displacements and the stresses in the
+plane of the plane stress of `E`, `ν` and `α`, and across it
+`σzz = ν*(σxx + σyy) − E*α*ΔT`. The quarter of the plate, 1 mm thick, is held along z on
+both its faces (an exact plane strain) and across its edges on the axes. The hot spot and
+the rest of the plate are two solids that share their face, the hot spot alone expanding
+under a uniform change of temperature of 1, so that the thermal strain jumps across its
+edge (a temperature at the nodes, interpolated in the elements, would spread the jump over
+one element). The stresses at the nodes of D, averaged over all their elements, mix the
+two sides of the jump of `σyy`; averaged over the elements of the plate alone, as Abaqus
+and CalculiX average within a section (`StructuralResult.nodal_stresses(solids=...)`),
+they give the stress outside, and over those of the hot spot the stress inside.
+
+**Observed** (`morphogen verify le11 t1 t3 t4 sphere --convergence`; 4 vCPUs):
 
 | Case | Default mesh | Value | Error | Meshes ×1.5, ×2.25 | Order | Extrapolated | GCI |
 |---|---|---|---|---|---|---|---|
+| LE11 | 39 000 nodes, 7.5 s | −104.38 MPa | +0.59 % | −104.74, −105.13 | — | — (−105.67 MPa axisymmetric) | — |
+| T1 | 13 000 nodes, 1.6 s | 50.329 MPa | +0.66 % | 50.395, 50.431 | 1.8 | 50.475 MPa (+0.95 %) | 0.11 % |
 | T3 | 1 500 nodes, 128 steps, 0.6 s | 36.640 °C | +0.11 % | 36.608, 36.603 | 5.9 | 36.6026 °C (+0.007 %) | 0.002 % |
 | T4 | 4 600 nodes, 0.3 s | 18.258 °C | +0.04 % | 18.2544, 18.2543 | — | — | — |
 | Sphere | 9 500 nodes, 1.4 s | −203.96 MPa | −0.06 % | −204.01, −204.06 | 0.55 | −204.24 MPa | 0.11 % |
 
+LE11 and T1 were timed with other jobs sharing the machine. LE11 converges slowly. Its
+values fall by 0.36 and then 0.38 MPa from one mesh to the next (39 000, 112 000 and
+347 000 nodes), so that the three meshes give no order of convergence (the observed
+order is near 0 and the extrapolation meaningless); they lie 1.29, 0.93 and 0.54 MPa
+short of the axisymmetric −105.67 MPa, an order near 1, with a noise of a few tenths of
+MPa from one mesh to another (on the default mesh, `σzz` spreads over 1.3 % along the
+circle of A). Its tolerance is 2 %: the default mesh lies 0.59 % short of the reference
+and the converged value 0.64 % beyond it, and published results of 20-node bricks reach
+−103.3 MPa (+1.6 %) on a fine mesh. T1 converges from below at the order 1.8 to
+50.475 MPa, 0.95 % above the hoop stress of the infinite plate, between those of the
+disks inscribed in the plate and around it (radii 10 and 14.1 mm: 50.50 and 50.25 MPa);
+its tolerance, 1.5 %, keeps a margin above the value of the finite plate. Averaged over
+all the elements of its nodes, the stress at D would be 0.93 MPa.
 T3 converges fast, its steps and elements refined together, to within 0.002 % of the fine
 computation along the bar: the observed order mixes the two. The two finer meshes of T4
 agree within 2·10⁻⁵ °C, 0.02 % above the value of the benchmark, given to four digits:
@@ -25025,7 +25087,21 @@ temperature asked when a steady temperature strains the part. T3, T4 and the sph
 their tolerances (1 %), their balances to the round-off, the temperature at C rising from
 rest, the heat of T4 entering through the held edge and leaving through the cooled ones,
 the heat through the sphere within 10⁻⁴ and the hoop stress of its outer face within
-0.5 % of their closed forms.
+0.5 % of their closed forms. LE11 and T1 within their tolerances (2 % and 1.5 %): the
+radial stress at A nil within 0.2 % of the reference, `σzz` the same along the circle of A
+within 2 %; across the edge of the hot spot of T1, `σyy` jumping by `EαT` within 0.5 % and
+`σxx` continuous within 0.5 %, the stress inside `−EαT/2` within 1.5 %, the mean over all
+the elements between the two sides, `σyy` the same across the thickness within 2 % and at
+D′ (0, 1) within 0.5 %. The volume of LE11 that of its profile turned about the axis to
+10⁻⁹, its faces two spheres, a cone, two cylinders and four planes; the two solids of T1
+of the volumes of the hot spot and of the rest. Two blocks of different moduli pulled
+along the face they share: the stresses at the nodes averaged within each one its own to
+10⁻⁹, NaN elsewhere, the default mixing them on the face, a choice by name, each choice
+computed once, unknown solids refused. A block in plane strain with `E*`, `ν*` and `α*`,
+stretched and heated: the stresses and displacements of the plane stress of `E`, `ν` and
+`α` to 10⁻⁹; a disk of radius 2 with a hot spot of radius 1, computed so: its stresses at
+the edge of the hot spot and at the rim within 0.5 %, and the radial displacement of the
+rim within 0.1 %, of the closed form.
 
 ## 223. Trusting a learned law: held-out paths, its domain, conformal bands and its break-even count (`learning.trust`)
 

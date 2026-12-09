@@ -22,9 +22,9 @@ morphoGen, or filled with that architecture.
 * :mod:`~morphogen.structures.run`: the configuration files (``morphogen structure``) and
   the part filled with the architecture;
 * :mod:`~morphogen.structures.verification`: the analysis checked on benchmarks of
-  published reference values (NAFEMS LE1, LE10, T3 and T4, Cook's membrane, the thick
-  sphere under a radial flow of heat; ``morphogen verify``) and the convergence of its
-  meshes (Richardson's extrapolation).
+  published reference values (NAFEMS LE1, LE10, LE11, T1, T3 and T4, Cook's membrane, the
+  thick sphere under a radial flow of heat; ``morphogen verify``) and the convergence of
+  its meshes (Richardson's extrapolation).
 
 Typical use::
 

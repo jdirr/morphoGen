@@ -1,9 +1,11 @@
 """The verification of the analysis of parts (:mod:`morphogen.structures`) on benchmarks of
 published reference values: two of the standard benchmarks of NAFEMS, the elliptic membrane
-(LE1) and the thick elliptic plate under pressure (LE10), and Cook's membrane; and of the
-conduction of heat and its thermal stresses (:mod:`morphogen.structures.thermal`): the
-transient (T3) and steady (T4) benchmarks of NAFEMS, and the thick sphere of Timoshenko and
-Goodier under a radial flow of heat.
+(LE1) and the thick elliptic plate under pressure (LE10), and Cook's membrane; the thermal
+stresses of two more, a solid of revolution heated by a temperature that varies in it
+(LE11) and a membrane with a hot spot (T1); and the conduction of heat and its thermal
+stresses (:mod:`morphogen.structures.thermal`): the transient (T3) and steady (T4)
+benchmarks of NAFEMS, and the thick sphere of Timoshenko and Goodier under a radial flow
+of heat.
 
 Each case builds its part with the OpenCascade kernel of gmsh, writes it as a STEP file,
 meshes it with 10-node tetrahedra (:func:`~morphogen.io.cad.mesh_cad`), solves it
@@ -38,6 +40,28 @@ convergence index (:func:`grid_convergence`).
     edge (48, 52), 23.96. The panel, 1 thick, is computed in three dimensions free across
     its thickness: its half, held along z on its mid-plane (a plane of symmetry) and in its
     plane on its left face, its faces free (generalized plane stress).
+``le11``
+    NAFEMS LE11: the solid of revolution about the z axis bounded by the spheres of radii
+    1 and 1.4 about the origin, a taper and the cylinders ``r = 1/√2`` and ``r = 1``,
+    from ``z = 0`` to ``z = 1.79`` (metres; :func:`le11_step`), of steel (E = 210 GPa,
+    ν = 0.3, α = 2.3·10⁻⁴/°C) heated from 0 to ``T = r + z`` (°C, ``r = √(x² + y²)``)
+    and held along z on its base and its top: the axial stress σzz at A (1, 0, 0), where
+    the inner sphere meets the base, -105 MPa. Its quarter, its planes of symmetry held
+    across; σzz is the mean over the nodes of the circle of A (``r = 1, z = 0``), on which
+    it is the same by symmetry.
+``t1``
+    NAFEMS T1: a square plate 20 mm wide (E = 100 GPa, ν = 0.3) in plane stress, whose
+    hot spot, the disk of radius 1 mm at its centre, has the free thermal strain
+    ``αT = 10⁻³`` and the rest none: σyy at D (1, 0), just outside the hot spot, 50 MPa,
+    the hoop stress ``EαT/2`` of an infinite plate (-50 MPa inside). Its quarter, its
+    edges on the axes held across them, the others free. The hot spot and the plate are
+    two solids that share their face (:func:`t1_step`), the hot spot alone expanding, so
+    that the thermal strain jumps across its edge; the stresses at the nodes of D are
+    averaged over the elements of the plate alone
+    (:meth:`~morphogen.structures.problem.StructuralResult.nodal_stresses`, ``solids``).
+    The plate, 1 mm thick, is computed in plane strain (``uz = 0`` on both faces) with
+    the constants of :func:`plane_strain_constants`, whose stresses in its plane are those
+    of the plane stress of the benchmark.
 ``t3``
     NAFEMS T3: a bar 0.1 m long of steel (k = 35 W/(m K), ρ = 7200 kg/m³, c = 440.5
     J/(kg K)) at 0 °C, its end ``x = 0`` held at 0 °C and its end ``x = 0.1`` at ``100
@@ -103,6 +127,26 @@ CASES = {
         "curvature": 12,
         "source": "R. D. Cook, J. Struct. Div. ASCE 100 (1974) 1851; the converged value "
         "of the literature at the middle of the loaded edge",
+    },
+    "le11": {
+        "title": "NAFEMS LE11, solid cylinder/taper/sphere, temperature loading",
+        "quantity": "sigma_zz at A (1, 0, 0)",
+        "reference": -105.0,
+        "unit": "MPa",
+        "tolerance": 0.02,
+        "size": 0.06,
+        "curvature": 0,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test LE11",
+    },
+    "t1": {
+        "title": "NAFEMS T1, plane stress membrane with a hot spot",
+        "quantity": "sigma_yy at D (1, 0), outside the hot spot",
+        "reference": 50.0,
+        "unit": "MPa",
+        "tolerance": 0.015,
+        "size": 0.5,
+        "curvature": 48,
+        "source": "NAFEMS, The Standard NAFEMS Benchmarks, TNSB Rev. 3 (1990), test T1",
     },
     "t3": {
         "title": "NAFEMS T3, one-dimensional transient heat transfer",
@@ -295,6 +339,66 @@ def sphere_step(path, inner: float = 1.0, outer: float = 2.0) -> Path:
         return _write_step(session, path, "meter")
 
 
+def le11_step(path) -> Path:
+    """The STEP file (metres) of the quarter (x, y >= 0) of the solid of revolution of
+    NAFEMS LE11 about the z axis. Its profile in the half-plane ``(r, z)``, ``r`` the
+    distance to the axis, runs from A (1, 0) along the base to B (1.4, 0), along the sphere
+    of radius 1.4 about the origin to D (1.4 cos 30°, 0.7), along a straight taper to G
+    (1, 1.39), up the cylinder ``r = 1`` to I (1, 1.79), along the top to H (1/√2, 1.79),
+    down the cylinder ``r = 1/√2`` to E (1/√2, 1/√2), and along the sphere of radius 1
+    about the origin back to A."""
+    from morphogen.io.cad import _session
+
+    path = Path(path)
+    s = math.sqrt(0.5)
+    corners = ((1.0, 0.0), (1.4, 0.0), (1.4 * math.cos(math.pi / 6.0), 0.7), (1.0, 1.39),
+               (1.0, 1.79), (s, 1.79), (s, s))  # fmt: skip
+    with _session("morphogen_verification") as session:
+        occ = session.gmsh.model.occ
+        a, b, d, g, i, h, e = (occ.addPoint(r, 0.0, z) for r, z in corners)
+        centre = occ.addPoint(0.0, 0.0, 0.0)
+        curves = [occ.addLine(a, b), occ.addCircleArc(b, centre, d), occ.addLine(d, g),
+                  occ.addLine(g, i), occ.addLine(i, h), occ.addLine(h, e),
+                  occ.addCircleArc(e, centre, a)]  # fmt: skip
+        occ.remove([(0, centre)])
+        profile = occ.addPlaneSurface([occ.addCurveLoop(curves)])
+        occ.revolve([(2, profile)], 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, math.pi / 2.0)
+        return _write_step(session, path, "meter")
+
+
+def t1_step(path, width: float = 20.0, radius: float = 1.0, thickness: float = 1.0) -> Path:
+    """The STEP file (millimetres) of the quarter (x, y >= 0) of the square plate of NAFEMS
+    T1, ``width`` wide and ``thickness`` thick (``0 <= z <= thickness``), its centre on the
+    z axis, and of its hot spot, the disk of ``radius`` at its centre: two solids that
+    share their face, the hot spot the smaller."""
+    from morphogen.io.cad import _session
+
+    half, radius, thickness = 0.5 * float(width), float(radius), float(thickness)
+    if not (0.0 < radius < half and thickness > 0.0):
+        raise ValueError("t1_step: 0 < radius < width / 2, and a positive thickness")
+    path = Path(path)
+    with _session("morphogen_verification") as session:
+        occ = session.gmsh.model.occ
+        plate = occ.addBox(0.0, 0.0, 0.0, half, half, thickness)
+        disk = occ.addCylinder(0.0, 0.0, 0.0, 0.0, 0.0, thickness, radius)
+        spot, _ = occ.intersect([(3, disk)], [(3, plate)], removeTool=False)
+        occ.fragment([(3, plate)], spot)
+        return _write_step(session, path, "millimeter")
+
+
+def plane_strain_constants(young: float, poisson: float,
+                           expansion: float = 0.0) -> tuple[float, float, float]:  # fmt: skip
+    """The constants ``(E*, ν*, α*)`` whose plane strain is the plane stress of an
+    isotropic material ``(E, ν, α)``: ``ν* = ν/(1 + ν)``, ``E* = E (1 - ν*²)`` and
+    ``α* = α/(1 + ν*)``. Plane strain is plane stress with the constants ``E/(1 - ν²)``,
+    ``ν/(1 - ν)`` and ``(1 + ν) α``, so that a slab held along z on both its faces
+    (``uz = 0``: an exact plane strain) and given ``(E*, ν*, α*)`` has the displacements
+    and the in-plane stresses of the membrane of ``(E, ν, α)``; across its thickness it
+    bears ``σzz = ν* (σxx + σyy) - E* α* ΔT``, which the membrane does not."""
+    nu = float(poisson) / (1.0 + float(poisson))
+    return float(young) * (1.0 - nu**2), nu, float(expansion) / (1.0 + nu)
+
+
 # -- the cases -------------------------------------------------------------------------------------
 
 
@@ -409,6 +513,85 @@ def _cook(directory: Path, size: float, curvature: int, order: int, solver: str)
     return cad, float(u[middle, 1].mean()), details
 
 
+def _le11(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import analyze
+
+    cad = mesh_cad(le11_step(directory / "le11.step"), size=size, order=order,
+                   curvature=curvature)  # fmt: skip
+    steel = EffectiveMaterial.isotropic(*_STEEL, expansion=2.3e-4)
+
+    def heated(x):  # T = r + z (°C, metres)
+        return np.hypot(x[:, 0], x[:, 1]) + x[:, 2]
+
+    conditions = [
+        fixed({"plane": {"x": 0.0}}, "x", name="symmetry_x"),
+        fixed({"plane": {"y": 0.0}}, "y", name="symmetry_y"),
+        fixed({"plane": {"z": 0.0}}, "z", name="base"),
+        fixed({"plane": {"z": "max"}}, "z", name="top"),
+    ]
+    result = analyze(cad, steel, conditions, temperature=heated, local=False, solver=solver)
+    x = cad.mesh.nodes
+    r = np.hypot(x[:, 0], x[:, 1])
+    circle = np.flatnonzero((np.abs(r - 1.0) <= 1e-9) & (np.abs(x[:, 2]) <= 1e-9))
+    a, a2 = (int(np.argmin(np.linalg.norm(x - p, axis=1))) for p in ([1, 0, 0], [0, 1, 0]))
+    if a not in circle or a2 not in circle or np.linalg.norm(x[a] - [1.0, 0.0, 0.0]) > 1e-9:
+        raise RuntimeError("no node at A (1, 0, 0)")
+    s = result.nodal_stresses()
+    c, n = x[circle, 0] / r[circle], x[circle, 1] / r[circle]  # the cosine and sine of θ
+    radial = c**2 * s[circle, 0] + n**2 * s[circle, 1] + 2.0 * c * n * s[circle, 5]
+    hoop = n**2 * s[circle, 0] + c**2 * s[circle, 1] - 2.0 * c * n * s[circle, 5]
+    details = {
+        "sigma_zz_at_A": float(s[a, 2]),
+        "sigma_zz_at_A_prime": float(s[a2, 2]),
+        "sigma_zz_along_the_circle_of_A": [float(s[circle, 2].min()), float(s[circle, 2].max())],
+        "sigma_radial_at_A": float(radial.mean()),
+        "sigma_hoop_at_A": float(hoop.mean()),
+        "temperature_max": float(result.problem.temperature.max()),
+    }
+    return cad, float(s[circle, 2].mean()), details
+
+
+def _t1(directory: Path, size: float, curvature: int, order: int, solver: str):
+    from morphogen.io.cad import mesh_cad
+    from morphogen.structures.conditions import fixed
+    from morphogen.structures.material import EffectiveMaterial
+    from morphogen.structures.problem import analyze
+
+    cad = mesh_cad(t1_step(directory / "t1.step"), size=size, order=order, curvature=curvature)
+    volumes = [s.volume for s in cad.body.solids]
+    spot = int(np.argmin(volumes))  # the hot spot, the smaller solid
+    plate = [k for k in range(len(volumes)) if k != spot]
+    # the plane stress of E = 100 GPa, ν = 0.3 and a free thermal strain αT = 10⁻³ in the
+    # hot spot, computed in plane strain (uz = 0 on both faces) with E*, ν* and α*
+    e, nu, alpha = plane_strain_constants(100e3, 0.3, 1e-3)
+    materials = [EffectiveMaterial.isotropic(e, nu, expansion=alpha if k == spot else None)
+                 for k in range(len(volumes))]  # fmt: skip
+    conditions = [
+        fixed({"plane": {"x": 0.0}}, "x", name="symmetry_x"),
+        fixed({"plane": {"y": 0.0}}, "y", name="symmetry_y"),
+        fixed({"plane": {"z": "min"}}, "z", name="plane_strain_lower"),
+        fixed({"plane": {"z": "max"}}, "z", name="plane_strain_upper"),
+    ]
+    result = analyze(cad, materials, conditions, temperature=1.0, local=False, solver=solver)
+    d = _vertical_edge(cad.mesh.nodes, 1.0, 0.0)  # D (1, 0) across the thickness
+    d2 = _vertical_edge(cad.mesh.nodes, 0.0, 1.0)  # D' (0, 1)
+    outside = result.nodal_stresses(solids=plate)
+    inside = result.nodal_stresses(solids=[spot])
+    details = {
+        "sigma_yy_through_thickness": outside[d, 1].tolist(),
+        "sigma_xx_at_D": float(outside[d, 0].mean()),
+        "sigma_yy_inside_D": float(inside[d, 1].mean()),
+        "sigma_xx_inside_D": float(inside[d, 0].mean()),
+        "sigma_xx_at_D_prime": float(outside[d2, 0].mean()),
+        "sigma_yy_averaged_at_D": float(result.nodal_stresses()[d, 1].mean()),
+        "plane_strain_constants": [e, nu, alpha],
+    }
+    return cad, float(outside[d, 1].mean()), details
+
+
 def _t3(directory: Path, size: float, curvature: int, order: int, solver: str):
     from morphogen.io.cad import mesh_cad, shape_step
     from morphogen.structures.material import EffectiveMaterial
@@ -497,7 +680,8 @@ def _sphere(directory: Path, size: float, curvature: int, order: int, solver: st
     return cad, float(hoop[on_a].mean()), details
 
 
-_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook, "t3": _t3, "t4": _t4, "sphere": _sphere}
+_SOLVERS = {"le1": _le1, "le10": _le10, "cook": _cook, "le11": _le11, "t1": _t1, "t3": _t3,
+            "t4": _t4, "sphere": _sphere}  # fmt: skip
 
 
 def verify(case: str, *, size: float | None = None, curvature: int | None = None,
@@ -617,10 +801,13 @@ __all__ = [
     "cook_step",
     "format_table",
     "grid_convergence",
+    "le11_step",
+    "plane_strain_constants",
     "ring_step",
     "sphere_step",
     "sphere_stresses",
     "sphere_temperature",
+    "t1_step",
     "verify",
     "verify_all",
 ]

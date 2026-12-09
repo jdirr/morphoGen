@@ -193,6 +193,28 @@ def test_conditions_refused(steps):
         analyze(mesh, material, [{"type": "fixed", "plane": {"x": "min"}, "colour": 1}])
 
 
+def test_a_displacement_of_some_components_named_and_copied(steps):
+    """A displacement prescribed on one component and left unnamed: named by its kind and
+    rank, copied with the values of its components; the bar pulled by it stretches uniformly
+    away from its clamped end."""
+    import dataclasses
+
+    from morphogen.structures import displacement
+
+    pull = displacement({"plane": {"x": "max"}}, {"x": 0.01})
+    assert pull.components == (0,) and pull.value == (0.01,)
+    assert dataclasses.replace(pull, name="pull").value == (0.01,)
+    mesh = mesh_cad(steps["bar"], size=1.0)
+    result = analyze(mesh, EffectiveMaterial.isotropic(E, NU),
+                     [fixed({"plane": {"x": "min"}}), pull])  # fmt: skip
+    nodes, u = mesh.mesh.nodes, result.displacement
+    end = np.isclose(nodes[:, 0], nodes[:, 0].max())
+    assert np.allclose(u[end, 0], 0.01)
+    middle = np.isclose(nodes[:, 0], 5.0)
+    assert u[middle, 0].mean() == pytest.approx(0.005, rel=0.02)
+    assert [c.name for c in result.problem.conditions] == ["fixed_1", "displacement_2"]
+
+
 @pytest.fixture(scope="module")
 def gyroid():
     """The gyroid sheet at 30 % of a solid of E = 1000, on a cell of 16 voxels."""

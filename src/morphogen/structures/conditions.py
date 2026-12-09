@@ -301,9 +301,14 @@ class Condition:
                 object.__setattr__(self, "value", tuple(values[c] for c in sorted(values)))
             else:
                 vector = np.asarray(value, dtype=float).ravel()
-                if vector.shape != (3,):
-                    raise ValueError("displacement: a vector, or a mapping {x: ...}")
-                object.__setattr__(self, "value", tuple(vector[list(self.components)].tolist()))
+                if vector.shape == (len(self.components),):  # the values of its components
+                    object.__setattr__(self, "value", tuple(vector.tolist()))
+                elif vector.shape == (3,):
+                    object.__setattr__(self, "value",
+                                       tuple(vector[list(self.components)].tolist()))  # fmt: skip
+                else:
+                    raise ValueError("displacement: a vector, the values of its components, "
+                                     "or a mapping {x: ...}")  # fmt: skip
         elif self.kind == "pressure":
             object.__setattr__(self, "value", float(value))
         else:

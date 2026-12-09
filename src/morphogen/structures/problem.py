@@ -30,15 +30,16 @@ the mean of the macroscopic strain (tensor components) and stress (Voigt order 1
 23, 31, 12), their von Mises stress and strain energy density; the stresses at the nodes
 as CalculiX and Abaqus give them (those of the integration points extrapolated to the
 corners of each element, the middle of an edge the mean of its ends, averaged over the
-elements of each node: :meth:`StructuralResult.nodal_stresses`); the compliance ``fᵀ u``
-(the work of the loads) and the strain energy (``½ uᵀ K u`` without thermal strains,
-``½ ∫ (ε - α ΔT) : C (ε - α ΔT) dV`` with them); the reaction ``K u - f``
-summed over the nodes of each condition that holds displacements, and the resultant of
-each load; and the local stresses in the architecture at the most loaded points: in the
-elements of the largest macroscopic von Mises stress, the cell of the architecture under
-the macroscopic strain of the element (:meth:`~morphogen.structures.material.
-EffectiveMaterial.local`), the largest stress of its solid, its 99th percentile and its
-mean, and their ratio to the macroscopic stress.
+elements of each node, or over those of some solids where the stress jumps between them:
+:meth:`StructuralResult.nodal_stresses`); the compliance ``fᵀ u`` (the work of the loads)
+and the strain energy (``½ uᵀ K u`` without thermal strains,
+``½ ∫ (ε - α ΔT) : C (ε - α ΔT) dV`` with them); the reaction ``K u - f`` summed over the
+nodes of each condition that holds displacements, and the resultant of each load; and the
+local stresses in the architecture at the most loaded points: in the elements of the
+largest macroscopic von Mises stress, the cell of the architecture under the macroscopic
+strain of the element (:meth:`~morphogen.structures.material.EffectiveMaterial.local`),
+the largest stress of its solid, its 99th percentile and its mean, and their ratio to the
+macroscopic stress.
 """
 
 from __future__ import annotations
@@ -353,29 +354,41 @@ class StructuralResult:
             out[:, 3:] *= 2.0
         return out
 
-    def nodal_stresses(self) -> np.ndarray:
+    def nodal_stresses(self, solids=None) -> np.ndarray:
         """The stresses at the nodes (nodes x 6, Voigt order) as CalculiX and Abaqus give
         them: in each element, the stresses of its integration points extrapolated to its
         corners (the constant of a 4-node element, the linear function through the four
         points of a 10-node one), the middle of an edge given the mean of its ends, and at
         each node the mean over the elements that hold it. Where the stress is smooth they
         converge to it, and at a free surface (a hole, a notch) they give the peak stress
-        that the element means miss."""
-        cached = self.__dict__.get("_nodal_stresses")
-        if cached is not None:
-            return cached
+        that the element means miss.
+
+        ``solids``: the solids whose elements are averaged (their indices in the solids of
+        the part, ``body.solids``, or their names; all of them by default), as Abaqus and
+        CalculiX average within a section. Where two solids of different materials meet,
+        a stress that jumps across their interface is averaged on each side apart, rather
+        than into a mean of the two that neither side has; the nodes that no element of
+        these solids holds are NaN."""
+        chosen = _solid_indices(self.problem.cad, solids)
+        cache = self.__dict__.setdefault("_nodal_stresses", {})
+        if chosen in cache:
+            return cache[chosen]
         from morphogen.homogenization.fe import GAUSS, _point_stresses
         from morphogen.mesh.tetra import TET_EDGES
 
         mesh = self.problem.mesh
+        elements = mesh.elements
+        phase = np.ascontiguousarray(mesh.phase, dtype=np.int64)
+        if chosen is not None:  # the elements of the solids chosen
+            keep = np.isin(phase, chosen)
+            elements, phase = np.ascontiguousarray(elements[keep]), phase[keep]
         gp, _ = GAUSS[mesh.order]
         matrices = np.array([m.part_stiffness for m in self.problem.materials])
-        phase = np.ascontiguousarray(mesh.phase, dtype=np.int64)
         u = np.ascontiguousarray(self.displacement.reshape(-1))
-        points = _point_stresses(mesh.nodes, mesh.elements, mesh.order, phase, matrices, u, gp)
+        points = _point_stresses(mesh.nodes, elements, mesh.order, phase, matrices, u, gp)
         dt = self.problem.temperature_change()
         if dt is not None:  # less the stresses of the thermal strains at the points
-            at_points = dt[mesh.elements] @ shape_values(mesh.order, gp).T  # (elements, points)
+            at_points = dt[elements] @ shape_values(mesh.order, gp).T  # (elements, points)
             thermal = np.einsum("mij,mj->mi", matrices, self.problem._expansions())
             points = points - at_points[:, :, None] * thermal[phase][:, None, :]
         if mesh.order == 1:
@@ -384,13 +397,18 @@ class StructuralResult:
             corners = np.einsum("cg,egr->ecr", np.linalg.inv(gp), points)
             mids = 0.5 * (corners[:, TET_EDGES[:, 0]] + corners[:, TET_EDGES[:, 1]])
             values = np.concatenate([corners, mids], axis=1)
-        nodes = mesh.elements.ravel()
+        nodes = elements.ravel()
         count = np.bincount(nodes, minlength=mesh.n_nodes).astype(float)
         flat = values.reshape(-1, 6)
         out = np.stack([np.bincount(nodes, weights=flat[:, r], minlength=mesh.n_nodes)
                         for r in range(6)], axis=1)  # fmt: skip
-        out /= np.maximum(count, 1.0)[:, None]
-        self.__dict__["_nodal_stresses"] = out
+        if chosen is None:
+            out /= np.maximum(count, 1.0)[:, None]
+        else:
+            held = count > 0
+            out[held] /= count[held, None]
+            out[~held] = np.nan
+        cache[chosen] = out
         return out
 
     def nodal_von_mises(self) -> np.ndarray:
@@ -467,6 +485,30 @@ def solid_materials(cad, materials) -> list[EffectiveMaterial]:
     if len(materials) != n:
         raise ValueError(f"materials: one per solid ({n}), got {len(materials)}")
     return [as_effective(m) for m in materials]
+
+
+def _solid_indices(cad, solids) -> tuple[int, ...] | None:
+    """The indices of the solids of a part (in ``cad.body.solids``) given by their indices
+    or names (a name, all the solids of that name); None for all of them."""
+    if solids is None:
+        return None
+    names = [s.name for s in cad.body.solids]
+    items = [solids] if isinstance(solids, (str, int, np.integer)) else list(solids)
+    out = set()
+    for item in items:
+        if isinstance(item, str):
+            found = [k for k, name in enumerate(names) if name == item]
+            if not found:
+                raise ValueError(f"solids: no solid named {item!r} (the solids: {names})")
+            out.update(found)
+        elif isinstance(item, (int, np.integer)) and 0 <= int(item) < len(names):
+            out.add(int(item))
+        else:
+            raise ValueError(f"solids: the indices (0 to {len(names) - 1}) or names of "
+                             f"solids of the part, got {item!r}")  # fmt: skip
+    if not out:
+        raise ValueError("solids: one solid at least")
+    return tuple(sorted(out))
 
 
 def nodal_field(cad, value, name: str = "temperature") -> np.ndarray:

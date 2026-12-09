@@ -1,14 +1,19 @@
 """The verification of the analysis of parts (morphogen.structures.verification): the NAFEMS
 benchmarks LE1 (elliptic membrane, σyy at D 92.7 MPa) and LE10 (thick plate under
 pressure, σyy at D -5.38 MPa), Cook's membrane (23.96), the NAFEMS benchmarks of
-conduction T3 (a bar heated at one end, 36.60 °C at C after 32 s) and T4 (a plate held and
-cooled, 18.25 °C at E) and the thermal stresses of a thick hollow sphere (the hoop stress
-of its hot face, -204.08 MPa) within their tolerances, their convergence as the meshes are
-refined (Richardson's extrapolation, the grid convergence index); the lines of nodes of the
-selections (an edge of a part, the middle line of LE10)."""
+thermal stresses LE11 (a solid of revolution under a temperature, σzz at A -105 MPa) and
+T1 (a membrane with a hot spot, σyy at D 50 MPa), the NAFEMS benchmarks of conduction T3
+(a bar heated at one end, 36.60 °C at C after 32 s) and T4 (a plate held and cooled,
+18.25 °C at E) and the thermal stresses of a thick hollow sphere (the hoop stress of its
+hot face, -204.08 MPa) within their tolerances, their convergence as the meshes are refined
+(Richardson's extrapolation, the grid convergence index); the stresses at the nodes
+averaged within solids; plane stress computed in plane strain (a block stretched and
+heated, a disk with a hot spot); the lines of nodes of the selections (an edge of a part,
+the middle line of LE10)."""
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -16,22 +21,38 @@ import pytest
 gmsh = pytest.importorskip("gmsh")
 
 from morphogen import cli  # noqa: E402
-from morphogen.io.cad import mesh_cad, shape_step  # noqa: E402
-from morphogen.structures import Condition, Selection, fixed  # noqa: E402
+from morphogen.io.cad import _session, mesh_cad, read_cad, shape_step  # noqa: E402
+from morphogen.structures import (  # noqa: E402
+    Condition,
+    EffectiveMaterial,
+    Selection,
+    analyze,
+    displacement,
+    fixed,
+)
 from morphogen.structures.verification import (  # noqa: E402
     CASES,
+    _vertical_edge,
+    _write_step,
     convergence,
     format_table,
     grid_convergence,
+    le11_step,
+    plane_strain_constants,
     ring_step,
+    t1_step,
     verify,
     verify_all,
 )
 
+#: The cases of the two tests of the default meshes: the mechanical ones, and those of the
+#: heat and its stresses
+MECHANICAL, THERMAL = ("le1", "le10", "cook"), ("le11", "t1", "t3", "t4", "sphere")
+
 
 def test_the_benchmarks_within_their_tolerances():
-    results = {r.case: r for r in verify_all()}
-    assert set(results) == set(CASES)
+    assert sorted(MECHANICAL + THERMAL) == sorted(CASES)
+    results = {r.case: r for r in verify_all(MECHANICAL)}
     for r in results.values():
         assert r.passed, format_table([r])
         assert r.mesh["order"] == 2 and r.mesh["nodes"] > 1000
@@ -46,6 +67,15 @@ def test_the_benchmarks_within_their_tolerances():
     # the loaded edge of Cook's membrane turns: its upper corner rises more than its middle
     assert 25.0 < cook.details["uy_at_48_60"] < 25.3
     assert abs(cook.error) < 0.001
+    table = format_table(results.values())
+    assert "le10" in table and "yes" in table
+
+
+def test_the_thermal_benchmarks_within_their_tolerances():
+    results = {r.case: r for r in verify_all(THERMAL)}
+    for r in results.values():
+        assert r.passed, format_table([r])
+        assert r.mesh["order"] == 2 and r.mesh["nodes"] > 1000
     t3, t4, sphere = results["t3"], results["t4"], results["sphere"]
     # the heat balances: what enters leaves or is stored, to the round-off
     assert t3.details["balance"] < 1e-9 and t4.details["balance"] < 1e-9
@@ -65,8 +95,185 @@ def test_the_benchmarks_within_their_tolerances():
     hoop, exact = sphere.details["hoop_at_outer_face"], sphere.details["hoop_at_outer_face_exact"]
     assert hoop == pytest.approx(exact, rel=0.005)
     assert abs(sphere.error) < 0.002
+    le11, t1 = results["le11"], results["t1"]
+    # LE11: A lies on the free inner sphere, whose normal is radial there, and bears no
+    # radial stress; σzz the same along the circle of A (the part is one of revolution);
+    # the hottest point, I (r = 1, z = 1.79), at 2.79 °C
+    assert abs(le11.details["sigma_radial_at_A"]) < 0.002 * abs(le11.reference)
+    low, high = le11.details["sigma_zz_along_the_circle_of_A"]
+    assert high - low < 0.02 * abs(le11.reference)
+    assert le11.details["temperature_max"] == pytest.approx(2.79, rel=1e-12)
+    assert abs(le11.error) < 0.01
+    # T1: across the edge of the hot spot the radial stress is continuous and the hoop
+    # stress jumps by EαT = 100 MPa; inside, -EαT/2 = -50 MPa, less 1 % in a plate of
+    # finite size; the mean over all the elements of D lies between the two sides
+    inside = t1.details["sigma_yy_inside_D"]
+    assert t1.value - inside == pytest.approx(100.0, rel=0.005)
+    assert t1.details["sigma_xx_at_D"] == pytest.approx(t1.details["sigma_xx_inside_D"],
+                                                         rel=0.005)  # fmt: skip
+    assert inside == pytest.approx(-50.0, rel=0.015)
+    assert inside < t1.details["sigma_yy_averaged_at_D"] < t1.value
+    # the same σyy across the thickness (plane strain), and at D' (0, 1) by the symmetry
+    # of the square; the finite plate above the infinite one, (EαT/2)(1 + a²/R²) in a disk
+    assert np.ptp(t1.details["sigma_yy_through_thickness"]) < 0.02 * t1.reference
+    assert t1.details["sigma_xx_at_D_prime"] == pytest.approx(t1.value, rel=0.005)
+    assert 0.0 < t1.error < 0.01
     table = format_table(results.values())
-    assert "le10" in table and "t4" in table and "yes" in table
+    assert "le11" in table and "t4" in table and "yes" in table
+
+
+def test_the_parts_of_le11_and_t1(tmp_path):
+    # the volume of revolution of the profile of LE11, (π/4) ∫ (r_out² - r_in²) dz: its
+    # outer sphere, taper and cylinder, its inner sphere and cylinder
+    s, r0 = math.sqrt(0.5), math.sqrt(1.47)
+    outer = (1.96 * 0.7 - 0.7**3 / 3) + 0.69 * (r0**2 + r0 + 1.0) / 3 + 0.4
+    inner = (s - s**3 / 3) + 0.5 * (1.79 - s)
+    body = read_cad(le11_step(tmp_path / "le11.step"))
+    assert body.volume == pytest.approx(0.25 * math.pi * (outer - inner), rel=1e-9)
+    kinds = sorted(f.kind for f in body.faces.values())
+    assert kinds == ["Cone", "Cylinder", "Cylinder", "Plane", "Plane", "Plane", "Plane",
+                     "Sphere", "Sphere"]  # fmt: skip
+    assert np.allclose(body.bounds, [[0.0, 0.0, 0.0], [1.4, 1.4, 1.79]], atol=1e-7)
+    # T1: the quarter of the hot spot and the rest of the plate, sharing their face
+    body = read_cad(t1_step(tmp_path / "t1.step"))
+    volumes = sorted(solid.volume for solid in body.solids)
+    assert volumes == pytest.approx([0.25 * math.pi, 100.0 - 0.25 * math.pi], rel=1e-9)
+    assert len(set(body.solids[0].faces) & set(body.solids[1].faces)) == 1
+    with pytest.raises(ValueError, match="radius"):
+        t1_step(tmp_path / "bad.step", width=2.0, radius=1.0)
+
+
+def _step(path, build) -> Path:
+    """The STEP file (millimetres) of the solids that ``build(occ)`` makes with gmsh's
+    OpenCascade kernel, its products named after the file."""
+    with _session("test_verification") as session:
+        build(session.gmsh.model.occ)
+        return _write_step(session, Path(path), "millimeter")
+
+
+def test_the_stresses_at_the_nodes_averaged_within_solids(tmp_path):
+    """Two blocks of different moduli and the same Poisson's ratio, sharing a face, pulled
+    along it: each bears its own uniform stress, which jumps across the face. Averaged
+    over the elements of one solid, the stresses at the nodes are its own to the
+    round-off, NaN at the nodes of none of its elements; averaged over all the elements
+    (the default), those of the shared face lie between the two."""
+    step = _step(tmp_path / "two.step",
+                 lambda occ: occ.fragment([(3, occ.addBox(0, 0, 0, 1, 1, 1))],
+                                          [(3, occ.addBox(1, 0, 0, 2, 1, 1))]))  # fmt: skip
+    cad = mesh_cad(step, size=0.4, order=2)
+    small = int(np.argmin([solid.volume for solid in cad.body.solids]))
+    stiff, soft, strain = 3000.0, 1000.0, 1e-3
+    materials = [EffectiveMaterial.isotropic(stiff if k == small else soft, 0.3)
+                 for k in range(2)]  # fmt: skip
+    conditions = [fixed({"plane": {"x": 0.0}}, "x", name="x0"),
+                  fixed({"plane": {"y": 0.0}}, "y", name="y0"),
+                  fixed({"plane": {"z": 0.0}}, "z", name="z0"),
+                  displacement({"plane": {"z": 1.0}}, {"z": strain}, name="pulled")]  # fmt: skip
+    result = analyze(cad, materials, conditions, local=False, solver="direct")
+    mesh = cad.mesh
+    held = np.zeros((2, mesh.n_nodes), dtype=bool)
+    for k in range(2):
+        held[k, mesh.elements[mesh.phase == k].ravel()] = True
+    for k in range(2):
+        stress = result.nodal_stresses(solids=[k])
+        modulus = stiff if k == small else soft
+        np.testing.assert_allclose(stress[held[k], 2], modulus * strain, rtol=1e-9)
+        others = stress[held[k]][:, [0, 1, 3, 4, 5]]
+        np.testing.assert_allclose(others, 0.0, atol=1e-9 * stiff * strain)
+        assert np.isnan(stress[~held[k]]).all()
+    shared = held.all(axis=0)
+    mixed = result.nodal_stresses()
+    assert shared.any() and np.allclose(mesh.nodes[shared, 0], 1.0)
+    assert np.all((mixed[shared, 2] > soft * strain) & (mixed[shared, 2] < stiff * strain))
+    alone = held[small] & ~shared
+    np.testing.assert_allclose(mixed[alone, 2], stiff * strain, rtol=1e-9)
+    # by name (the solids of a STEP file of the verification bear its name, both here),
+    # the default kept, each choice computed once
+    assert [solid.name for solid in cad.body.solids] == ["two", "two"]
+    np.testing.assert_array_equal(result.nodal_stresses(solids="two"), mixed)
+    assert result.nodal_stresses() is mixed
+    assert result.nodal_stresses(solids=(small,)) is result.nodal_stresses(solids=[small])
+    for bad in (2, -1, "three", []):
+        with pytest.raises(ValueError, match="solids"):
+            result.nodal_stresses(solids=bad)
+
+
+def test_plane_stress_computed_in_plane_strain(tmp_path):
+    """A block held along z on both faces (plane strain) with the constants of
+    plane_strain_constants, stretched along x and heated, free along y: the displacements
+    and the stresses in its plane of the plane stress of (E, ν, α), σxx = E (ε - αΔT),
+    σyy = 0 and εyy = -ν (ε - αΔT) + αΔT, and across it σzz = ν* σxx - E* α* ΔT, to the
+    round-off."""
+    young, poisson, alpha, strain, change = 100e3, 0.3, 1e-5, 1e-3, 40.0
+    e, nu, a = plane_strain_constants(young, poisson, alpha)
+    # plane strain is plane stress with E/(1 - ν²), ν/(1 - ν) and (1 + ν) α
+    assert (e / (1 - nu**2), nu / (1 - nu), (1 + nu) * a) == pytest.approx(
+        (young, poisson, alpha), rel=1e-14
+    )
+    cad = mesh_cad(shape_step(tmp_path / "block.step", {"box": {"size": [2.0, 1.0, 0.5]}}),
+                   size=0.4, order=2)  # fmt: skip
+    conditions = [fixed({"plane": {"x": "min"}}, "x"),
+                  displacement({"plane": {"x": "max"}}, {"x": 2.0 * strain}, name="pulled"),
+                  fixed({"plane": {"y": "min"}}, "y"), fixed({"plane": {"z": "min"}}, "z"),
+                  fixed({"plane": {"z": "max"}}, "z")]  # fmt: skip
+    result = analyze(cad, EffectiveMaterial.isotropic(e, nu, expansion=a), conditions,
+                     temperature=change, local=False, solver="direct")  # fmt: skip
+    mechanical = strain - alpha * change
+    stress = result.nodal_stresses()
+    np.testing.assert_allclose(stress[:, 0], young * mechanical, rtol=1e-9)
+    np.testing.assert_allclose(stress[:, [1, 3, 4, 5]], 0.0, atol=1e-9 * young * mechanical)
+    np.testing.assert_allclose(stress[:, 2], nu * young * mechanical - e * a * change,
+                               rtol=1e-9)  # fmt: skip
+    y = cad.mesh.nodes[:, 1]
+    np.testing.assert_allclose(result.displacement[:, 1],
+                               (alpha * change - poisson * mechanical) * y,
+                               atol=1e-12)  # fmt: skip
+    np.testing.assert_allclose(result.displacement[:, 2], 0.0, atol=1e-15)
+
+
+def _quarter_disk(occ, outer: float, inner: float, thickness: float) -> None:
+    """The quarter (x, y >= 0) of a disk of radius ``outer``, ``thickness`` thick, and its
+    hot spot, the disk of radius ``inner`` at its centre: two solids sharing their face."""
+    quarter, _ = occ.intersect([(3, occ.addCylinder(0, 0, 0, 0, 0, thickness, outer))],
+                               [(3, occ.addBox(0, 0, 0, outer, outer, thickness))])  # fmt: skip
+    spot, _ = occ.intersect([(3, occ.addCylinder(0, 0, 0, 0, 0, thickness, inner))], quarter,
+                            removeTool=False)  # fmt: skip
+    occ.fragment(quarter, spot)
+
+
+def test_a_disk_with_a_hot_spot_in_plane_stress(tmp_path):
+    """The closed form of a disk of radius R in plane stress whose hot spot, the disk of
+    radius a at its centre, has the free thermal strain αT: inside, σrr = σθθ =
+    -(EαT/2)(1 - a²/R²); outside, σθθ(a) = (EαT/2)(1 + a²/R²) (T1's 50 MPa as R grows),
+    and at the rim σθθ(R) = EαT a²/R² and u_r(R) = αT a²/R. Computed as T1 is, in plane
+    strain with the constants of plane_strain_constants (with E, ν and α themselves, its
+    stresses would be 1/(1 - ν) = 1.43 times as large), its stresses averaged within each
+    solid."""
+    young, poisson, free, a, r = 100e3, 0.3, 1e-3, 1.0, 2.0
+    step = _step(tmp_path / "disk.step", lambda occ: _quarter_disk(occ, r, a, 0.5))
+    cad = mesh_cad(step, size=0.25, order=2, curvature=48)
+    spot = int(np.argmin([solid.volume for solid in cad.body.solids]))
+    e, nu, alpha = plane_strain_constants(young, poisson, free)
+    materials = [EffectiveMaterial.isotropic(e, nu, expansion=alpha if k == spot else None)
+                 for k in range(2)]  # fmt: skip
+    conditions = [
+        fixed({"plane": {"x": 0.0}}, "x"),
+        fixed({"plane": {"y": 0.0}}, "y"),
+        fixed({"plane": {"z": "min"}}, "z"),
+        fixed({"plane": {"z": "max"}}, "z"),
+    ]
+    result = analyze(cad, materials, conditions, temperature=1.0, local=False)
+    half, ratio = 0.5 * young * free, (a / r) ** 2
+    edge = _vertical_edge(cad.mesh.nodes, a, 0.0)
+    outside = result.nodal_stresses(solids=[1 - spot])[edge].mean(axis=0)
+    inside = result.nodal_stresses(solids=[spot])[edge].mean(axis=0)
+    assert outside[1] == pytest.approx(half * (1 + ratio), rel=0.005)
+    assert outside[0] == pytest.approx(-half * (1 - ratio), rel=0.005)
+    assert inside[:2] == pytest.approx([-half * (1 - ratio)] * 2, rel=0.005)
+    rim = _vertical_edge(cad.mesh.nodes, r, 0.0)
+    assert result.displacement[rim, 0].mean() == pytest.approx(free * a**2 / r, rel=1e-3)
+    hoop = result.nodal_stresses(solids=[1 - spot])[rim, 1].mean()
+    assert hoop == pytest.approx(young * free * ratio, rel=0.005)
 
 
 def test_the_lines_of_nodes_of_a_selection(tmp_path):
