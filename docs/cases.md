@@ -1,10 +1,11 @@
 # Case studies
 
-Five studies from start to end, each set against published work: two from industry,
+Six studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and one validation, where a model of fracture is compared with beams that were
-broken, in the terms of ASME V&V 20. Each page is a script in snippets that follow each
+again; and two validations, where a model of fracture is compared with beams that were
+broken, in the terms of ASME V&V 20, and fitted laws of a polymer with tests that they
+were not fitted to. Each page is a script in snippets that follow each
 other in one session, with the values that they print and the figures that they draw;
 the tests of morphoGen run them at smaller sizes, so that they stay correct. Their data
 come from the papers cited on each page; their text and figures are morphoGen's.
@@ -81,6 +82,18 @@ uncertainty of its grids, of its inputs and of the data, and what the comparison
 *Research. About an hour.*
 :::
 
+:::{container} gallery-card
+```{image} _static/cases/polyurethane_holdout.png
+:alt: the curves of eighteen dumb-bells of a polyurethane adhesive and the errors of four laws held out in four ways
+```
+
+**[A polyurethane adhesive, fitted and tested on coupons it has not seen](case_polyurethane.md)**
+— four hyperelastic laws fitted to eighteen tension tests, then scored on a coupon, a
+strain rate and a range of strain held out, and read where their force stops rising.
+
+*Research. About a minute.*
+:::
+
 ::::
 
 The [benchmarks](benchmarks.md) go the other way: cases with references of known
@@ -95,4 +108,5 @@ case_fatigue
 case_lattices
 case_packings
 case_mortar
+case_polyurethane
 ```

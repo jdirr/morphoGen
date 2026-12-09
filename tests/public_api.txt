@@ -8639,16 +8639,23 @@ morphogen.theory.radial_integral(f, upper)
 morphogen.theory.sphere_covariogram(h, r)
 morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
 morphogen.validation: MORTAR_BEAMS
+morphogen.validation: POLYURETHANE
 morphogen.validation: Beam
+morphogen.validation: TensileCurve
 morphogen.validation: ValidationComparison
 morphogen.validation: compare
+morphogen.validation: cross_validate
 morphogen.validation: fetch_mortar_beams
+morphogen.validation: fetch_polyurethane_curves
 morphogen.validation: input_uncertainty
 morphogen.validation: loading_stiffness
 morphogen.validation: mortar_beams
 morphogen.validation: numerical_uncertainty
+morphogen.validation: polyurethane_curves
 morphogen.validation: prepare_mortar_beams
+morphogen.validation: prepare_polyurethane_curves
 morphogen.validation: read_raw_beam
+morphogen.validation: stable_range
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
 morphogen.validation.comparison.ValidationComparison.error
@@ -8659,6 +8666,8 @@ morphogen.validation.comparison.ValidationComparison.uncertainty
 morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, inputs=0.0, data=None, instrument=0.0)
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
+morphogen.validation.holdout.cross_validate(items, fit, score, *, groups=None)
+morphogen.validation.holdout.stable_range(stretch, stress)
 morphogen.validation.mortar.Beam(name, test, hours, mass, deflection, force)
 morphogen.validation.mortar.Beam.fracture_energy(self, gravity=9.81)
 morphogen.validation.mortar.Beam.peak
@@ -8674,6 +8683,17 @@ morphogen.validation.mortar.loading_stiffness(deflection, force, low=0.2, high=0
 morphogen.validation.mortar.mortar_beams()
 morphogen.validation.mortar.prepare_mortar_beams(directory, output=None)
 morphogen.validation.mortar.read_raw_beam(path)
+morphogen.validation.polyurethane.BLOCK
+morphogen.validation.polyurethane.POLYURETHANE
+morphogen.validation.polyurethane.POLYURETHANE_FILES
+morphogen.validation.polyurethane.POLYURETHANE_URL
+morphogen.validation.polyurethane.TensileCurve(name, batch, rate, strain, stress)
+morphogen.validation.polyurethane.TensileCurve.break_strain
+morphogen.validation.polyurethane.TensileCurve.nominal
+morphogen.validation.polyurethane.TensileCurve.stretch
+morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
+morphogen.validation.polyurethane.polyurethane_curves()
+morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
 morphogen.variants.RELATIONSHIPS
 morphogen.variants.disorientation_angle(name, i, j)
 morphogen.variants.plane_groups(planes)

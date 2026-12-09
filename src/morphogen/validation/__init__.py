@@ -4,6 +4,12 @@ with them.
 * :mod:`morphogen.validation.mortar`: the three-point bending of six notched beams of
   mortar (:func:`mortar_beams`), shipped with their source, their licence and how they
   were processed, and the functions that fetch the raw files and process them again;
+* :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
+  a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
+  the same way;
+* :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
+  to, a group of tests held out at a time (:func:`cross_validate`), and the range of
+  stretch over which a fitted law stays a stable material (:func:`stable_range`);
 * :mod:`morphogen.validation.comparison`: the comparison of a simulated value with the
   measured one in the terms of the ASME V&V 20 standard: the comparison error ``E = S - D``,
   the standard uncertainty of the validation ``u_val`` (from the numerical, input and
@@ -21,6 +27,7 @@ from morphogen.validation.comparison import (
     input_uncertainty,
     numerical_uncertainty,
 )
+from morphogen.validation.holdout import cross_validate, stable_range
 from morphogen.validation.mortar import (
     MORTAR_BEAMS,
     Beam,
@@ -30,17 +37,31 @@ from morphogen.validation.mortar import (
     prepare_mortar_beams,
     read_raw_beam,
 )
+from morphogen.validation.polyurethane import (
+    POLYURETHANE,
+    TensileCurve,
+    fetch_polyurethane_curves,
+    polyurethane_curves,
+    prepare_polyurethane_curves,
+)
 
 __all__ = [
     "MORTAR_BEAMS",
+    "POLYURETHANE",
     "Beam",
+    "TensileCurve",
     "ValidationComparison",
     "compare",
+    "cross_validate",
     "fetch_mortar_beams",
+    "fetch_polyurethane_curves",
     "input_uncertainty",
     "loading_stiffness",
     "mortar_beams",
     "numerical_uncertainty",
+    "polyurethane_curves",
     "prepare_mortar_beams",
+    "prepare_polyurethane_curves",
     "read_raw_beam",
+    "stable_range",
 ]

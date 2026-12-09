@@ -1,5 +1,6 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
-docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md) stay correct: the
+docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
+docs/case_polyurethane.md) stay correct: the
 Python snippets of each run one after another in one session, at smaller sizes, and come
 to the conclusions that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
@@ -21,6 +22,7 @@ FATIGUE = DOCS / "case_fatigue.md"
 LATTICES = DOCS / "case_lattices.md"
 PACKINGS = DOCS / "case_packings.md"
 MORTAR = DOCS / "case_mortar.md"
+POLYURETHANE = DOCS / "case_polyurethane.md"
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
     IMPLANT: {
@@ -47,6 +49,7 @@ PAGES = {
         "STEPS = 125": "STEPS = 40",
         "GRIDS = (1.25, 5 / 6, 5 / 9)": "GRIDS = (5.0, 10 / 3, 20 / 9)",
     },
+    POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
 }
 
 
@@ -190,3 +193,25 @@ def test_mortar_case_snippets(tmp_path, monkeypatch):
     assert abs(ns["moves"]["steps"]) < 0.05 * ns["base"]  # the steps halved move the peak little
     for name in ("mortar_curves.png", "mortar_validation.png"):
         assert (tmp_path / name).is_file(), name
+
+
+def test_polyurethane_case_snippets(tmp_path, monkeypatch):
+    """The polyurethane adhesive: every law fits the curves it was fitted to as well as a
+    held-out coupon, within a point; held out by rate, the cubic law of Yeoh misses the fast
+    curves beyond the range of the slow ones by far more than within it; the laws that fit
+    best lose their stability within the strains of the tests, and that of the virtual
+    fields method near 30 %, as the paper says; the neo-Hookean solid stays stable."""
+    ns = _run(POLYURETHANE, tmp_path, monkeypatch)
+    scores = ns["scores"]
+    for name, law in ns["fitted"].items():
+        on_all = ns["error"](law, ns["curves"])
+        assert abs(scores[name]["one coupon held out"] - on_all) < 0.01, name
+    assert scores["Yeoh"]["beyond"] > 5.0 * scores["Yeoh"]["within"]
+    assert scores["Mooney-Rivlin"]["one coupon held out"] < 0.06
+    assert scores["neo-Hookean"]["one coupon held out"] > 0.1
+    stretch, nominal = ns["STRETCH"], ns["nominal"]
+    virtual = ns["stable_range"](stretch, nominal(ns["virtual"], stretch))
+    assert virtual == pytest.approx(1.298, abs=0.01)
+    assert ns["stable_range"](stretch, nominal(ns["fitted"]["Mooney-Rivlin"], stretch)) < 1.6
+    assert ns["stable_range"](stretch, nominal(ns["fitted"]["neo-Hookean"], stretch)) == 2.0
+    assert (tmp_path / "polyurethane_holdout.png").is_file()

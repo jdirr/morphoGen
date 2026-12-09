@@ -1,8 +1,9 @@
-"""The validation of morphoGen against experiments (docs/theory.md §220): the notched beams of
-mortar shipped with it and their processing, the comparison of a simulation with them in the
-terms of ASME V&V 20, and what the bending specimen measures as the tests do (the deflection
-of a yoke, the fracture energy of RILEM, the softening laws of the phase-field cohesive
-zone model)."""
+"""The validation of morphoGen against experiments (docs/theory.md §220 and §221): the notched
+beams of mortar shipped with it and their processing, the comparison of a simulation with
+them in the terms of ASME V&V 20, and what the bending specimen measures as the tests do
+(the deflection of a yoke, the fracture energy of RILEM, the softening laws of the
+phase-field cohesive zone model); the dumb-bells of a polyurethane adhesive shipped with it,
+models scored on the groups of tests held out, and the range of stability of a fitted law."""
 
 from __future__ import annotations
 
@@ -15,17 +16,25 @@ import pytest
 
 from morphogen.fracture.bending import BendingSpecimen, beam_stiffness, rilem_fracture_energy
 from morphogen.fracture.pfczm import SOFTENING, _omega
+from morphogen.homogenization import Hyperelasticity
 from morphogen.validation import (
     MORTAR_BEAMS,
+    POLYURETHANE,
     compare,
+    cross_validate,
     fetch_mortar_beams,
+    fetch_polyurethane_curves,
     input_uncertainty,
     loading_stiffness,
     mortar,
     mortar_beams,
     numerical_uncertainty,
+    polyurethane,
+    polyurethane_curves,
     prepare_mortar_beams,
+    prepare_polyurethane_curves,
     read_raw_beam,
+    stable_range,
 )
 
 # -- the beams ----------------------------------------------------------------------------
@@ -280,3 +289,149 @@ def test_a_notched_beam_by_the_three_softening_laws():
         BendingSpecimen(phases, h, {0: None, 1: {"young": 1.0, "strength": 1.0,
                                                  "toughness": 1.0, "softening": "bilinear"}},
                         length=1.0, span=span)  # fmt: skip
+
+
+# -- the polyurethane adhesive ------------------------------------------------------------
+
+
+def test_the_eighteen_dumb_bells_of_polyurethane():
+    """The curves shipped: six dumb-bells at each of the three rates, each up to its break
+    at its largest stress, the slowest broken at 28 % on average (as the paper says) and the
+    faster ones later; at a given strain the dumb-bells within a few per cent of each other
+    and the rates within 2 %; the nominal stress the Cauchy stress over the stretch."""
+    curves = polyurethane_curves()
+    assert [c.name for c in curves] == [f"e{b}-{k}" for b in (1, 2, 3) for k in range(1, 7)]
+    assert [c.batch for c in curves] == [1] * 6 + [2] * 6 + [3] * 6
+    assert [c.rate for c in curves] == [0.1] * 6 + [1.0] * 6 + [10.0] * 6
+    for c in curves:
+        assert c.strain[0] > 0.0 and np.all(np.diff(c.strain) > 0.0), c.name
+        assert c.stress[-1] == c.stress.max() and c.break_strain == c.strain[-1], c.name
+        assert np.allclose(c.nominal * c.stretch, c.stress) and np.all(c.stretch > 1.0)
+    breaks = {b: np.array([c.break_strain for c in curves if c.batch == b]) for b in (1, 2, 3)}
+    assert breaks[1].mean() == pytest.approx(0.28, abs=0.005)
+    assert 0.18 < breaks[1].min() and breaks[1].max() < 0.38
+    assert breaks[1].mean() < breaks[2].mean() < breaks[3].mean() < 0.55
+    at = np.array([np.interp(0.1, c.strain, c.stress) for c in curves])
+    assert at.std(ddof=1) / at.mean() < 0.05
+    means = np.array([at[k : k + 6].mean() for k in (0, 6, 12)])
+    assert means.max() / means.min() < 1.02
+    assert POLYURETHANE["rates"] == {1: 0.1, 2: 1.0, 3: 10.0}
+
+
+def _raw_arrays(peak: float) -> np.ndarray:
+    """A raw array of a dumb-bell: strains from below zero, a stress that rises to its break
+    at the strain ``peak`` and drops after it, as the machine records it."""
+    strain = np.linspace(-0.004, 0.6, 303)
+    stress = np.where(strain <= peak, 10.0 * strain / (1.0 + strain), 0.1)
+    return np.vstack([strain, stress])
+
+
+def test_the_processing_of_the_raw_curves(tmp_path):
+    """The curves made again from the files of Zenodo: each array's points of positive
+    strain up to its largest stress, averaged by blocks with its first and last points kept
+    as they are, the batches and the rates read from the files, the text written as
+    returned; blocks of one point keep them all."""
+    peaks = {}
+    for batch, file in enumerate(polyurethane.POLYURETHANE_FILES, start=1):
+        arrays = {f"e{k}": _raw_arrays(0.2 + 0.05 * k + 0.01 * batch) for k in range(1, 7)}
+        np.savez(tmp_path / file, **arrays)
+        peaks |= {f"e{batch}-{k}": a for k, a in enumerate(arrays.values(), start=1)}
+    text = prepare_polyurethane_curves(tmp_path, tmp_path / "out.csv")
+    assert (tmp_path / "out.csv").read_text(encoding="utf-8") == text
+    curves = polyurethane._parse(text)
+    assert [c.name for c in curves] == list(peaks)
+    assert [c.rate for c in curves] == [0.1] * 6 + [1.0] * 6 + [10.0] * 6
+    for c in curves:
+        strain, stress = peaks[c.name]
+        top = int(np.argmax(stress)) + 1
+        kept = int(np.sum(strain[:top] > 0.0))
+        assert len(c.strain) == 2 + -(-(kept - 2) // polyurethane.BLOCK), c.name
+        assert c.strain[0] == pytest.approx(strain[strain > 0.0][0], abs=1e-6)
+        assert c.strain[-1] == pytest.approx(strain[top - 1], abs=1e-6)
+        assert c.stress[-1] == pytest.approx(stress.max(), abs=1e-5)
+        assert np.all(np.diff(c.strain) > 0.0)
+        # the mean of a block of points of a smooth curve: on the curve, within its bend
+        assert np.allclose(c.stress, 10.0 * c.strain / (1.0 + c.strain), atol=2e-4)
+    every = polyurethane._parse(prepare_polyurethane_curves(tmp_path, block=1))
+    strain, stress = peaks["e2-3"]
+    top = int(np.argmax(stress)) + 1
+    assert len(every[8].strain) == int(np.sum(strain[:top] > 0.0))
+
+
+def test_the_raw_curves_fetched_and_checked(tmp_path, monkeypatch):
+    """The three files downloaded once, each checked against the MD5 sum that Zenodo
+    publishes: a file of the right sum kept without a download, one of a wrong sum refused
+    and removed."""
+    payload = {file: f"curves of {file}".encode() for file in polyurethane.POLYURETHANE_FILES}
+    sums = {file: hashlib.md5(data).hexdigest() for file, data in payload.items()}
+    monkeypatch.setattr(polyurethane, "POLYURETHANE_FILES", sums)
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        return io.BytesIO(payload[url.split("/")[-2]])
+
+    monkeypatch.setattr(polyurethane.urllib.request, "urlopen", urlopen)
+    paths = fetch_polyurethane_curves(tmp_path)
+    assert [p.name for p in paths] == ["e1.npz", "e2.npz", "e3.npz"] and len(asked) == 3
+    assert "zenodo.org/api/records/18617429/files/e1.npz/content" in asked[0]
+    fetch_polyurethane_curves(tmp_path)
+    assert len(asked) == 3  # all kept
+    sums["e2.npz"] = "0" * 32
+    with pytest.raises(OSError, match="MD5"):
+        fetch_polyurethane_curves(tmp_path)
+    assert not (tmp_path / "e2.npz").exists() and (tmp_path / "e1.npz").exists()
+
+
+# -- held-out groups and the stable range ---------------------------------------------------
+
+
+def test_models_scored_on_the_groups_they_did_not_see():
+    """Each group scored by the model fitted on the others: one item at a time by default,
+    or groups by key or by a function of the item, in the order of their first item; the
+    model never sees the items that score it."""
+    items = [1.0, 2.0, 4.0, 7.0]
+    seen = []
+
+    def fit(some):
+        seen.append(list(some))
+        return float(np.mean(some))
+
+    def score(model, some):
+        return abs(model - float(np.mean(some)))
+
+    # leaving one out of n, the score is n / (n - 1) times the gap to the mean of all
+    out = cross_validate(items, fit, score)
+    assert out == pytest.approx({k: 4.0 / 3.0 * abs(x - 3.5) for k, x in enumerate(items)})
+    assert seen == [[2.0, 4.0, 7.0], [1.0, 4.0, 7.0], [1.0, 2.0, 7.0], [1.0, 2.0, 4.0]]
+    out = cross_validate(items, fit, score, groups=["x", "y", "x", "z"])
+    assert list(out) == ["x", "y", "z"]
+    assert out == pytest.approx({"x": 2.0, "y": 2.0, "z": 14.0 / 3.0})
+    assert cross_validate(items, fit, score, groups=lambda x: x > 3.0) == {False: 4.0, True: 4.0}
+    with pytest.raises(ValueError, match="one group per item"):
+        cross_validate(items, fit, score, groups=["x", "y"])
+    with pytest.raises(ValueError, match="two groups"):
+        cross_validate(items, fit, score, groups=lambda x: 0)
+
+
+def test_the_stable_range_of_a_uniaxial_response():
+    """The stretch of the first maximum of a nominal stress: for the incompressible
+    Mooney-Rivlin solid with C10 < 0 < C01, the root of λ⁴ + 2λ = 3 C01 / |C10| (1.2982 for
+    the parameters of the virtual fields method), in closed form and by the law of
+    morphoGen; the last stretch of a response that keeps rising; the curves checked."""
+    c10, c01 = POLYURETHANE["virtual_fields"]["c10"], POLYURETHANE["virtual_fields"]["c01"]
+    root = np.roots([1.0, 0.0, 0.0, 2.0, -3.0 * c01 / abs(c10)])
+    root = float(root[(abs(root.imag) < 1e-12) & (root.real > 1.0)].real[0])
+    assert root == pytest.approx(1.29821, abs=1e-5)
+    lam = np.linspace(1.0, 2.0, 20001)
+    closed = 2.0 * c10 * (lam - lam**-2) + 2.0 * c01 * (1.0 - lam**-3)
+    assert stable_range(lam, closed) == pytest.approx(root, abs=1e-4)
+    law = Hyperelasticity("mooney_rivlin", POLYURETHANE["virtual_fields"]).law(bulk=1e4)
+    nominal = law.nominal_stress("uniaxial", lam, incompressible=True)
+    assert np.allclose(nominal, closed, rtol=1e-6, atol=1e-9)
+    assert stable_range(lam, nominal) == pytest.approx(root, abs=1e-4)
+    assert stable_range(lam, lam - 1.0 / lam**2) == 2.0  # the neo-Hookean solid
+    with pytest.raises(ValueError, match="same length"):
+        stable_range(lam, closed[:-1])
+    with pytest.raises(ValueError, match="increasing"):
+        stable_range(lam[::-1], closed)

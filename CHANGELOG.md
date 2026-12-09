@@ -32,6 +32,16 @@ What changed from one version of morphoGen to the next, newest first.
 * A case study, [six notched beams of mortar, computed and measured](docs/case_mortar.md):
   the model fed by three readings of the mortar's tests, the uncertainty of its grids, of
   its inputs and of the data, and what the comparison says.
+* Fitted laws judged on the tests they were not fitted to (`morphogen.validation`): the
+  score of each group of tests held out by the model fitted on the others
+  (`cross_validate`: a coupon, a strain rate, a range), and the stretch up to which a
+  fitted uniaxial response keeps rising (`stable_range`). The package holds the tension
+  curves of eighteen dumb-bells of a polyurethane adhesive at three strain rates (Nowak et
+  al. 2026, CC BY 4.0; `polyurethane_curves`), and downloads and checks the raw files
+  (`fetch_polyurethane_curves`, `prepare_polyurethane_curves`).
+* A case study, [a polyurethane adhesive, fitted and tested on coupons it has not
+  seen](docs/case_polyurethane.md): four hyperelastic laws scored on a coupon, a rate and a
+  range of strain held out, and the stretches where the best fits stop being materials.
 
 ### Changed
 

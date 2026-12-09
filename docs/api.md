@@ -47,7 +47,7 @@ the steps of a study:
 | Study | [`morphogen.rve`](api/morphogen.rve.rst) | the statistical size of the representative volume element |
 | | [`morphogen.results`](api/morphogen.results.rst) | the database of the results and the Ashby charts |
 | | [`morphogen.benchmarks`](api/morphogen.benchmarks.rst) | the benchmarks shared with other codes: their definitions, the inputs of other codes, morphoGen's solutions, the results files and their checks against the references |
-| | [`morphogen.validation`](api/morphogen.validation.rst) | simulations compared with experiments (ASME V&V 20: the comparison error and the validation uncertainty), and the experimental data: six notched mortar beams in three-point bending |
+| | [`morphogen.validation`](api/morphogen.validation.rst) | simulations compared with experiments (ASME V&V 20: the comparison error and the validation uncertainty), fitted laws scored on held-out tests and their range of stability, and the experimental data: six notched mortar beams in three-point bending, eighteen dumb-bells of a polyurethane adhesive in tension |
 | | [`morphogen.config`](api/morphogen.config.rst), [`morphogen.pipeline`](api/morphogen.pipeline.rst), [`morphogen.parallel`](api/morphogen.parallel.rst) | configuration files, their runs, in parallel and on clusters |
 | Applications | [`morphogen.printing`](api/morphogen.printing.rst) | additive manufacturing: the limits of its processes, the printability of parts and their fixes, their surfaces, beams, slices and toolpaths as STL and 3MF |
 | | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |

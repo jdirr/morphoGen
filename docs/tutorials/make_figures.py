@@ -35,10 +35,11 @@ PAGES = ("tutorial", "tutorial_rubber", "tutorial_geometry", "tutorial_rve", "tu
          "tutorial_hierarchy", "tutorial_domains", "tutorial_steel",
          "tutorial_resin", "tutorial_battery", "tutorial_acoustics", "tutorial_thermal",
          "introduction", "case_implant", "case_fatigue", "case_lattices",
-         "case_packings", "case_mortar")  # fmt: skip
+         "case_packings", "case_mortar", "case_polyurethane")  # fmt: skip
 #: The folders of docs/_static of the figures of the pages that are not tutorials
 FOLDERS = {"introduction": "intro", "case_implant": "cases", "case_fatigue": "cases",
-           "case_lattices": "cases", "case_packings": "cases", "case_mortar": "cases"}  # fmt: skip
+           "case_lattices": "cases", "case_packings": "cases", "case_mortar": "cases",
+           "case_polyurethane": "cases"}  # fmt: skip
 #: Largest number of colours of a figure
 COLOURS = 96
 
