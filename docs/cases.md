@@ -9,7 +9,9 @@ V&V 20, and fitted laws of a polymer with tests that they were not fitted to. Ea
 is a script in snippets that follow each other in one session, with the values that
 they print and the figures that they draw; the tests of morphoGen run them at smaller
 sizes, so that they stay correct. Their data come from the papers cited on each page;
-their text and figures are morphoGen's.
+their text and figures are morphoGen's. The [page of verification and
+validation](verification.md) says what such comparisons establish, and what the
+verification of the code and of the computations adds.
 
 ::::{container} gallery tutorials
 

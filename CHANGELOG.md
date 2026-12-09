@@ -109,6 +109,12 @@ What changed from one version of morphoGen to the next, newest first.
   finer image, or a model sampled at `factor³` points per voxel, on a grid `factor` times
   coarser, through its inner and outer media (the smallest and the largest conductivity of
   the phases in each voxel).
+* A page of [verification and validation](docs/verification.md): the verification of
+  the code (its tests, `morphogen verify`, the benchmarks shared with other codes), of
+  the solutions (Richardson's extrapolation and the grid convergence index, the size of
+  the volume element, guaranteed bounds) and the validation of the models against
+  experiments (the comparison of ASME V&V 20, tests held out, the trust of learned
+  laws), and what is left out.
 
 ### Changed
 

@@ -1,0 +1,170 @@
+# Verification and validation
+
+A computation earns trust by three answers, given separately. Does the code solve its
+equations right? That is **code verification**. How far is this computation from the
+exact solution of its equations? That is **solution verification**. Do these equations,
+fed with these inputs, describe the material and the test? That is **validation**. The
+words are those of the standards of the ASME, V&V 10 for solid mechanics and V&V 20 for
+the comparison of simulations with experiments, and of Roache (1998) and Oberkampf and
+Roy (2010). This page says where morphoGen answers each question, what its answers cover
+and what they leave out.
+
+| Term | The question | In morphoGen |
+|---|---|---|
+| Code verification | Are the equations solved right? | exact solutions and closed forms in the tests, benchmarks of published reference values, other codes |
+| Solution verification | How large is the numerical error of this result? | Richardson's extrapolation and the grid convergence index, the size of the volume element, guaranteed bounds |
+| Calibration | Which parameters make the model fit these tests? | the identification of behaviours, fitted laws |
+| Validation | Does the model, its inputs from elsewhere, predict these tests? | the comparison of V&V 20, tests held out |
+| Uncertainty | How far do uncertain inputs move the result? | sensitivities, the statistics of volume elements, conformal bands |
+
+A calibrated model reproduces the tests it was fitted to; that says little about the
+others. A verified code may solve the wrong equations; a validated model holds for the
+tests and the quantities it was compared on, and no further.
+
+## Code verification
+
+The [theory notes](theory.md) end their sections with what the tests check (the
+paragraphs **Checked**): solutions in closed form solved to the round-off or at their
+order of convergence, patch tests, conservation laws closed at every step, derivatives
+against finite differences, exports read back and run by the programs that read them.
+The tests run them at every change.
+
+Eight benchmarks of published reference values check the analysis of parts from CAD files
+on meshes like those of a user ([structures](structures.md#verification)): NAFEMS LE1
+and LE10 and Cook's membrane in elasticity, NAFEMS LE11 and T1 in thermal stresses,
+NAFEMS T3 and T4 in conduction, and the thermal stresses of a thick hollow sphere.
+
+```bash
+morphogen verify                 # each case against its reference and its tolerance
+morphogen verify --convergence   # each on three meshes: Richardson's extrapolation
+```
+
+The apparent properties of periodic cells are checked against other codes on
+[benchmarks shared with them](benchmarks.md), each case given by its exact geometry, its
+references extrapolated from series of meshes and set against the literature.
+
+## Solution verification
+
+**Meshes.** `grid_convergence` estimates the error of the finest of three meshes from
+their values (Roache 1994; Celik et al. 2008): the observed order of convergence, the
+extrapolated value and the grid convergence index, a band of relative error of about
+95 %. `convergence` refines a case of `morphogen verify` by the factors 1, 1.5 and 2.25
+([structures](structures.md#verification)). An observed order far from that of the
+elements says that the meshes are not yet in the asymptotic range (the hoop stress of the
+sphere, recovered at the nodes of a curved face), or that two errors mix (the steps and
+the elements of a transient refined together). Three meshes may give no order at all: the
+stress at A of LE11 converges slowly, with a noise of a few tenths of MPa from one mesh to
+the next, and its extrapolation fails; a finer computation apart then serves instead.
+
+```python
+from morphogen.structures.verification import grid_convergence
+
+# the peak force of the beams of mortar (N) on pixels of 1.25, 0.83 and 0.56 mm
+grids = grid_convergence([1.25, 5 / 6, 5 / 9], [1814.2, 1781.1, 1758.4])
+print(grids["order"], grids["extrapolated"], grids["gci"])  # 0.93, 1709 N, 3.5 %
+```
+
+**The volume element.** The [size of the representative volume](rve.md) comes from the
+variance of a property over realizations of several sizes (Kanit et al. 2003), with
+confidence intervals for a precision and a number of realizations, and the discrepancy
+between boundary conditions. The [dependence on the
+mesh](physics.md#8-dependence-on-the-mesh-and-how-to-control-it) is of two kinds: the
+error of discretizing smooth problems, which vanishes as the mesh is refined, and the
+localization of softening ones, which a length of the model controls.
+
+**Bounds.** An error estimated by extrapolation assumes that the meshes are in the
+asymptotic range; a bound assumes nothing of the kind. The apparent conductivity of a
+voxel image is the energy of the best trilinear temperature, an upper bound of the
+effective conductivity of the voxel medium; `guaranteed_conductivity` pairs it with a
+lower bound, the complementary energy of the best flux free of divergence, both
+integrated exactly, so that `lower ≤ K* ≤ upper` on any grid and after any number of
+iterations ([guaranteed bounds](physics.md#guaranteed-bounds)). Their gap bounds the
+error of either, and through the inner and outer media of the voxels they also bound the
+finer image, or the model, that the voxels stand for. They exist for conduction and the
+other transport properties of a scalar potential, not for elasticity.
+
+## Validation
+
+`morphogen.validation` compares a simulated quantity `S` with the measured `D` in the
+terms of V&V 20: the comparison error `E = S − D` and the validation uncertainty
+`u_val = √(u_num² + u_input² + u_D²)`, from the numerics (the grid convergence index
+read as two standard uncertainties, `numerical_uncertainty`), the inputs (their standard
+uncertainties propagated by sensitivities, `input_uncertainty`) and the data (their
+scatter over the square root of their number, and the uncertainty of the instrument).
+The interval `E ± k u_val` holds the error of the model; when it holds zero, the
+comparison does not tell the model's error apart from the uncertainties.
+
+```python
+from morphogen.validation import compare, input_uncertainty, numerical_uncertainty
+
+u_num = numerical_uncertainty(grids["gci"], 1758.4)  # the band of the finest grid: 31 N
+# the sensitivities of the peak (N per MPa of f_t, per N/mm of G_F), the inputs' uncertainties
+u_input = input_uncertainty({"f_t": 253.0, "G_F": 3.1e3}, {"f_t": 0.28, "G_F": 7.7e-3})
+result = compare(1758.4, [1827, 1765, 1539, 1559, 1428, 1512], numerical=u_num, inputs=u_input)
+print(result.error, result.uncertainty, result.interval(2.0))  # 153 N, 103 N, (-52, 359)
+print(result.consistent(2.0))  # True: the interval holds zero
+```
+
+The case studies that compare are written so that each step can be checked:
+
+* [Six notched beams of mortar](case_mortar.md): the peak force of three-point bending
+  tests against a phase-field cohesive model fed by three readings of the mortar's
+  characterization. The reading of one number moves the peak by two thirds, far more than
+  the grids; with the beams' own modulus, the peak lies within twice the validation
+  uncertainty, and the deflection at the peak, compared in the same way, does not.
+* [Mixed-mode cracks in mortar](case_mixed_mode.md): the two tests of the same benchmark,
+  a notched section driven by the edges that image correlation measured, image after
+  image, through tension, shear and rotation. The model over-predicts the peak shear of
+  the first propagation by a quarter in both tests: within twice the validation
+  uncertainty in the first, only because the modulus of the mortar is uncertain, and
+  beyond it in the second. Its cracks carry no shear once open, so the later steps, where
+  the cracks of the block are sheared, are out of its reach.
+* [A polyurethane adhesive](case_polyurethane.md): calibration is not validation. Four
+  hyperelastic laws fitted to tension curves are scored on the coupons, the strain rates
+  and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
+  the stretch where they stop rising (`stable_range`): within the range of the fit they
+  miss by a few per cent, beyond it by up to 80 %.
+
+## Learned models
+
+A learned law ([behaviours](behaviours.md#trusting-a-learned-law)) is calibrated by its
+data, and its validation paths flatter it: they chose the parameters kept. `morphogen
+learn` holds out `test` paths, which neither the training nor its early stopping see:
+their errors estimate those of new paths drawn alike. It holds out `calibration` paths,
+which give a conformal band of the stresses: a new path drawn like them lies within it,
+at all its points and in all its components, with a chosen probability. The model keeps
+the domain of its training strains, and its law counts the points that it evaluates
+outside, with a warning, an error or nothing. The break-even count says beyond how many
+new paths the model, its data and its training included, costs less than the behaviour
+it learned. The test errors and the band hold for paths drawn like the data, by the same
+generator: the points of a part follow paths of another kind, which the guard catches
+only when they leave the domain.
+
+## What is not done
+
+* The correlations between the uncertainties: V&V 20 weighs them, morphoGen takes the
+  inputs, the numerics and the data as independent. When a model takes its inputs from the
+  same tests as the data (the modulus of the beams from their slope), this is wrong.
+* The uncertainty of the model's form beyond the interval of its error: a validated model
+  holds for the quantity, the geometry and the range of the comparison.
+* Bayesian calibration, and the propagation of distributions of inputs beyond the first
+  order of their sensitivities.
+* A hierarchy of validation for parts: the analysis of parts is verified, not validated
+  against tests of parts.
+* Guaranteed bounds of elastic properties, and of the error of a part's analysis.
+
+## References
+
+* ASME (2009). *Standard for Verification and Validation in Computational Fluid Dynamics
+  and Heat Transfer*, V&V 20-2009. American Society of Mechanical Engineers, New York.
+* ASME (2019). *Standard for Verification and Validation in Computational Solid
+  Mechanics*, V&V 10-2019. American Society of Mechanical Engineers, New York.
+* Celik, I. B., Ghia, U., Roache, P. J., Freitas, C. J., Coleman, H., Raad, P. E. (2008).
+  Procedure for estimation and reporting of uncertainty due to discretization in CFD
+  applications. *J. Fluids Eng.* 130, 078001.
+* Oberkampf, W. L., Roy, C. J. (2010). *Verification and Validation in Scientific
+  Computing*. Cambridge University Press.
+* Roache, P. J. (1994). Perspective: a method for uniform reporting of grid refinement
+  studies. *J. Fluids Eng.* 116, 405–413.
+* Roache, P. J. (1998). *Verification and Validation in Computational Science and
+  Engineering*. Hermosa, Albuquerque.

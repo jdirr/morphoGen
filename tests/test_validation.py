@@ -5,13 +5,15 @@ processing, the comparison of a simulation with them in the terms of ASME V&V 20
 the bending specimen measures as the tests do (the deflection of a yoke, the fracture
 energy of RILEM, the softening laws of the phase-field cohesive zone model); the
 dumb-bells of a polyurethane adhesive shipped with it, models scored on the groups of
-tests held out, and the range of stability of a fitted law."""
+tests held out, and the range of stability of a fitted law; the snippets of the page of
+verification and validation (docs/verification.md)."""
 
 from __future__ import annotations
 
 import hashlib
 import io
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -637,3 +639,29 @@ def test_the_stable_range_of_a_uniaxial_response():
         stable_range(lam, closed[:-1])
     with pytest.raises(ValueError, match="increasing"):
         stable_range(lam[::-1], closed)
+
+
+# -- the page of verification and validation -------------------------------------------------
+
+
+def test_the_snippets_of_the_page_of_verification_and_validation():
+    """docs/verification.md: the three grids of the beams of mortar give the observed order,
+    the extrapolated peak and the band of the finest grid that the page states; the
+    comparison of V&V 20 its error, uncertainty and interval, which holds zero at k = 2 and
+    not at k = 1."""
+    page = Path(__file__).resolve().parents[1] / "docs" / "verification.md"
+    if not page.is_file():  # an installed package without its sources
+        pytest.skip("the documentation is not here")
+    text = page.read_text(encoding="utf-8")
+    namespace: dict = {"__name__": "verification"}
+    for block in re.findall(r"^```python\n(.*?)^```$", text, flags=re.M | re.S):
+        exec(compile(block, str(page), "exec"), namespace)
+    grids, result = namespace["grids"], namespace["result"]
+    assert grids["order"] == pytest.approx(0.93, abs=0.005) and not grids["oscillating"]
+    assert grids["extrapolated"] == pytest.approx(1709.0, abs=0.5)
+    assert grids["gci"] == pytest.approx(0.035, abs=5e-4)
+    assert result.error == pytest.approx(153.4)
+    assert result.uncertainty == pytest.approx(103.0, abs=0.5)
+    low, high = result.interval(2.0)
+    assert low == pytest.approx(-52.0, abs=0.5) and high == pytest.approx(359.0, abs=0.5)
+    assert result.consistent(2.0) and not result.consistent(1.0)

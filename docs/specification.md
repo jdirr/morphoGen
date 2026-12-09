@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.22 |
+| Version | 2.23 |
 | Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -431,6 +431,7 @@ themes of their modules, the stages of a study — which the help of the command
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
 * Cut sheets are checked against the single cut of Hanakata (2026): its stiffness, buckling threshold, post-buckling coefficient and path within 2 %; the shell against Euler's elastica to large rotations, against the paper's shell and against the paper's multi-cut actuators.
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
+* The [page of verification and validation](verification.md) says which questions the checks answer (the code solves its equations right, the error of a computation, the model against experiments), where morphoGen answers each, and what is left out.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
 
 ## 9. Distribution and support
@@ -528,6 +529,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.20 | 2026-12-09 | Sections of pixels broken under displacements prescribed on their edges; the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their measured edges and compared in the terms of V&V 20 (FR-H78) |
 | 2.21 | 2026-12-09 | The thermal stresses of parts verified on NAFEMS LE11 and T1; the stresses at the nodes averaged within some solids (FR-H76) |
 | 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
+| 2.23 | 2026-12-09 | A page of verification and validation: the code, the solutions and the models checked, in the terms of the ASME standards, and what is left out |
 
 ## 14. References
 
