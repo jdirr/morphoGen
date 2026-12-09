@@ -25624,6 +25624,176 @@ image, a phase without conductivity). The snippet of the guide
 (`tests/test_physics_guide.py`): the apparent conductivity of its voxels is their upper
 bound (10⁻⁴), above the lower one, and the bounds of its spheres lie within those of Wiener.
 
+## 226. Struts as built by powder bed fusion (`lattices.asbuilt`)
+
+The struts of a lattice built by powder bed fusion are not the cylinders of their design,
+and how they differ depends on their angle from the build plate. The layers make stairs
+on an inclined strut; under its downward surface the melt pool sinks into the loose
+powder (the dross); powder particles stick to its surface, the more on its downward side.
+A scan reads such a strut thicker than it bears: the particles add to its volume and to
+its width, little to its stiffness. Suard et al. (2015) define its *mechanically
+equivalent diameter*, that of the smooth cylinder of the same axial stiffness. The rough
+struts of §212 are rough about their core, with a zero mean, and bear nearly as their
+core does; this section draws the struts as built, angle by angle, measures them as a
+scan does and computes the diameter they bear with.
+
+**The surface.** A strut of radius `r` and axis `t` lies at `α` from the build plate,
+`sin α = |t · b|` (`b` the build direction). The outward normal `n(θ)` of its cylinder
+faces down by `u(θ) = −n(θ) · b = −(b₁ cos θ + b₂ sin θ)`, `b₁` and `b₂` the components of
+`b` along the two axes across the strut: from `−cos α` (up) to `cos α` (down). As built,
+the strut is the union of
+
+* its core: the points `x` whose image on the mid-plane of their layer,
+  `x' = x + (z_k − x · b) b` with `z_k = (⌊x · b / ℓ⌋ + ½) ℓ` (`ℓ` the layer), lies within
+  `ρ(x') ≤ r₀ + δ max(u, 0)^p + h(s, θ)` of the axis. `r₀ = r + offset` (the contours of
+  the process thicken or thin it); the dross `δ` is the thickening under a horizontal
+  strut, falling as the power `p` of how much the surface faces down; `h` is the
+  roughness of §212. Each layer holds the section of the strut at its mid-height: on a
+  surface at `α` from the plate the steps are the sawtooth of height `ℓ cos α` across the
+  surface, `Ra = ℓ cos α / 4` (Strano et al. 2013; `stair_step_roughness`); none on an
+  upright strut; on a strut lying on the plate the layers run along it, a prism of
+  stepped sections;
+* the powder particles stuck to it: spheres of the log-normal law of the powder, the
+  median `d₅₀` and the standard deviation `σ = ln(d₉₀/d₁₀) / (2 z₀.₉)` of their logarithm
+  (`z₀.₉ = 1.2816`), within `d₁₀/2` and `1.5 d₉₀`, sunk into the surface by the fraction
+  `e` of their diameter (the neck that holds them): their centres at `ρ + d(½ − e)` from
+  the axis. Their discs cover the fraction `c(u)` of the surface, linear in `u` through
+  its values `c(−1)`, `c(0)` and `c(1)` on upward, vertical and downward surfaces: in a
+  sector of angle `Δθ` around the strut, of radius `ρ` and of length `L`, their number is
+  a Poisson variable of mean `c(u) ρ Δθ L / (π E[d²] / 4)`, `E[d²] = d₅₀² e^{2σ²}`, their
+  places uniform in it.
+
+**The diameters of a strut.** One strut is drawn along `z`, the build direction `(cos α,
+0, sin α)` (the downward side toward `−x`), periodic along its axis over a length that
+crosses a whole number of layers, `L = round(L₀ sin α / ℓ) ℓ / sin α` (`L₀` three
+diameters), the voxels cut off from it by the resolution removed. Its voxels give what a
+scan gives: the *volume* diameter `2 √(V / πL)`; the *caliper* diameter, the width of its
+sections averaged over 36 directions and over the sections (their mean Feret diameter);
+the *envelope*, the mean of their largest widths; the *inscribed* diameter, that of the
+largest cylinder parallel to the axis within the strut over its whole length (the
+distance transform of the intersection of its sections); the offset of the centroids of
+the sections from the axis, downward, and the aspect of their ellipses of inertia. The
+widths and the distances, measured between centres of voxels, take half a voxel more:
+on smooth cylinders they are unbiased within a third of a voxel. The *mechanical*
+diameter is that of the smooth cylinder of the same axial stiffness: under a unit axial
+strain of its periodic box, the strut free across it (the void around it, §12), the mean
+stress `Σ₃₃` gives `EA = Σ₃₃ A_box` and `d = 2 √(A/π)`, exact for a prismatic strut
+whatever its section. It has two bounds. A stress carried by the section `A_c` common to
+all the sections alone is statically admissible: `A ≥ A_c` (complementary energy). With
+no Poisson's effect, plane sections, `u = f(z) e_z`, are kinematically admissible, and in
+the space of the trilinear elements of the solver: `A ≤ (⟨1/A(z)⟩)⁻¹`, the sections in
+series (potential energy), itself below the mean section, the volume diameter. The
+*bending* diameters are those of the smooth cylinders of the same bending stiffness in
+the vertical plane, that of the axis and the build direction, and in the horizontal one.
+Each column of voxels across the plane is a phase whose expansion along the strut is its
+coordinate: under a unit change of temperature, the eigenstrain `κ x e_z ⊗ e_z` of a
+curvature `κ = 1`, which the periodicity along the strut prevents. Under no axial force
+(`Σ₃₃ = 0`, the other strains of the box zero, the void around the strut), the stress
+holds the moment `EI κ`, `EI = |∫ σ₃₃ x dV| / L`, and `d = (64 EI / π E)^{1/4}`. On a
+prism it is Saint-Venant's pure bending, `σ₃₃ = −Eκ(x − x̄)`, exact in the elements of the
+solver with no Poisson's effect: `EI` is then the second moment of the centres of its
+voxels about their centroid, within `(h/d)²` of that of the voxels.
+
+**The structure as built.** The mechanical diameters of a few angles and nominal
+diameters (`effective_diameters`, their mean and spread over seeds) change each strut of
+a structure (`as_built`): its diameter takes the change `Δd = d_mech − d` of its angle
+and its diameter, linear in the angle at each tabulated diameter, then in the diameter
+(the nearest beyond the table). The change, not the ratio, is carried from one diameter
+to another: the particles, the dross and the steps make a skin of about the same
+thickness on every strut. The frames of beams (§209) then bear as the printed struts do.
+`as_built_image` draws a whole structure as built for the FFT solver: each strut in its
+own frame (`local_axes`), its components `b₁ = e₁ · b` and `b₂ = e₂ · b` of the build
+direction, its surface drawn from the seed and its index; the joints spheres of the
+largest core of their struts, stepped as the struts are; a periodic cell built along one
+of its axes, its layers made a whole number across the period.
+
+**A bcc cell as built.** A cell of 1 mm whose struts of 0.2 mm (at 35.26° from the plate,
+built along `z`) carry layers of 30 µm, the particles of a powder of 20, 32 and 45 µm
+(`d₁₀`, `d₅₀`, `d₉₀`) covering 5, 15 and 40 % of upward, vertical and downward surfaces, a
+dross of 0.05 mm falling as `u²` and a roughness of 4 µm (voxels of 1/150 mm, two seeds),
+a lighter surface than the defaults below: its struts bear axially as smooth struts of
+0.211 mm (their volume diameter 0.226, caliper 0.247, inscribed 0.189) and bend as struts
+of 0.217 mm in their vertical planes and 0.207 mm in their horizontal ones. The cell of
+the mechanical diameters, its modulus `0.00951 E_s` (the nominal cell `0.00755 E_s`), is
+softer than the cell as built, `0.01043 E_s` across the build direction and `0.01305 E_s`
+along it (+10 % and +37 %, the two seeds within 0.2 % and 1.5 %). The struts of a bcc cell
+bend: under a load along the build direction each bends in its vertical plane, and even
+the cell of the vertical bending diameters (`0.01048 E_s`) falls 20 % short; the rest is
+in the joints, where the dross and the particles gather. Each feature alone (voxels of
+0.01 mm): the dross makes the cell 16 % stiffer along the build direction and 8.5 % softer
+across, at the same density; the particles, which add nothing to the struts in tension or
+in bending (their diameters within 0.5 % of the nominal one), 8 % and 11 % stiffer through
+the joints; the steps, sharp here where the melt pool rounds them, lower the mechanical
+diameter by 4 %, yet the cell is 6 % and 15 % stiffer than the cell of that diameter. The
+mechanical diameters are those of the struts in tension and compression, of
+stretch-dominated cells; a cell whose struts bend is computed as built.
+
+**The defaults, and struts as measured.** The defaults are those of Ti-6Al-4V in layers
+of 30 µm from a powder of `d₁₀`, `d₅₀` and `d₉₀` 15, 30 and 55 µm (about those of Suard
+et al. 2021 and Lozanovski et al. 2019). Their dross, `δ = 0.18` mm with `p = 5`, fits
+the thickness along the build direction that Bagheri et al. (2017) measured on Ti-6Al-4V
+struts of 0.2 to 0.4 mm at seven angles (light microscopy, the mean of the three sizes):
+over that of the upright strut, 173, 158, 82, 31, 12 and 0 µm at 0, 15, 30, 45, 60 and
+75°; struts of 0.3 mm as built (three seeds, voxels of 0.01 mm, the widths of their
+sections along the build direction) give 182, 151, 88, 39, 2 and 4 µm, the dross with
+the steps and the particles; under horizontal struts Dallago et al. (2019) found 0.17 mm.
+A law `cosᵖ α` under the strut cannot keep the dross to 15° and lose it between 30° and
+45°, as the struts of Jing et al. (2021) do, of a process that leaves twice as much
+(0.3 mm, `p = 4`: within 60 µm, at 30°). The particles cover 30 % of vertical surfaces,
+half that on upward ones and twice that on downward ones: an upright strut has a profile
+roughness `Ra` of 13 µm (the mean distance of its outline from its mean every 10° around
+it, rays from its centroid through the voxels), that of upright Ti-6Al-4V struts
+(Murchio et al. 2024). No measurement counts the particles by the orientation of the
+surface, and the offset, from −18 % (Liu et al. 2017) to +6 % (Dallago et al. 2019) on
+upright struts, is that of the contours of a process: the defaults leave it at zero.
+
+Suard et al. (2021) scanned IN718 struts drawn at 1 mm, upright and at 35.3° in layers of
+40 µm (a powder of 15, 29.5 and 54 µm), and computed with the FFT solver the diameter they
+bear with, 0.92 and 0.93 mm, against 0.98 and 1.05 mm by volume; over their length (7
+and 6 mm) the section common to all their sections has the area of a disc of 0.69 and
+0.71 mm, the union of their sections that of a disc of 1.15 and 1.21 mm; `Ra` 18 and
+24 µm, `Rt` 195 and 241 µm. The model with their powder and layers, the particles
+covering 40 % of the surface and a roughness of `Sq` 10 µm (`H = 0.5`, wavelengths down to
+50 µm), has their `Ra` and nearly their union, 17.0 µm and 1.16 mm about a core of 1 mm
+(volume diameter 1.02 mm), but its common section is only 0.06 mm below its volume
+diameter, and its mechanical diameter only 0.02 mm (0.015 mm with 15 % of particles and
+`Sq` 20 µm, `Ra` 19 µm): the measured surfaces are notched deeper than a Gaussian
+roughness of their `Ra` (their `Rt` twice the model's), and the notches bear nothing.
+At 35.3°, the overmelt adds 0.07 mm to their volume diameter and 0.01 mm to the
+mechanical one; the dross of the model, of dense metal, adds to the mechanical diameter
+two thirds to nine tenths of what it adds to the volume one: 0.015, 0.039 and 0.065 mm
+against 0.023, 0.047 and 0.073 mm for `δ` of 0.18, 0.36 and 0.54 mm (`p = 5`). Their
+overmelt, powder fused into the melt pool, bears less than dense metal. On such struts
+the mechanical diameter of the model is high, by about 4 % upright and 10 % at 35° once
+its volume is theirs: where scans give the mechanical diameter of the struts of a
+process, the offset and the dross are best set to give it.
+
+**Checked** (`tests/test_lattice_asbuilt.py`, `test_gui_tools_lattices.py`): the law of
+the powder (its median and `d₉₀` over 20 000 draws, 3 % and 5 %), the coverage and the
+dross by how much the surface faces down, the angles of the struts of bcc and octet cells;
+a smooth strut has its diameter by every measure (2 %) at 0°, 35° and 90° and bears
+exactly as its section (1e-6); the steps leave an upright strut unchanged, make a lying
+one a prism of stepped sections that bears exactly as its section, and on an inclined
+strut, of a whole number of layers, are the sawtooth of `stair_step_roughness` on its
+upward and downward generatrices (4 %), and lower its axial stiffness; the dross and the
+particles face down (the offset and the aspect of a lying strut, its particles more
+numerous, as many as their coverage within 25 %), the same strut from the same seed; the
+particles add to the volume diameter (1.5 %), not to the mechanical one (1.5 %); the
+mechanical diameter between the common section and the sections in series, and Poisson's
+ratio of no account (1e-3); the bending diameters exact on a prism (1e-9, 1e-4 with
+Poisson's effect), those of a smooth strut its diameter (1e-3), the dross deepening an
+inclined strut in its vertical plane; the change of the diameters of a structure, linear
+in angle and diameter, its history, the struts too thin refused; a cell as built, its
+smooth limit the image of §212, denser than the smooth cell, the same from one run to the
+next, its level set; the defaults, the excess thickness of struts of 0.3 mm by angle that
+Bagheri et al. (2017) measured (15 µm, two seeds); a bcc cell with a dross of 0.05 mm
+falling as `u²`, at the same density, stiffer along the build direction than the cell of
+its mechanical diameters (8 %) and softer across it (5 %); the tool of the interface, its
+table and figure, its voxels refused when too coarse. Slow: struts of 0.3 mm, lying and
+upright, two seeds, voxels of 7.5 µm, `mechanical < volume < caliper < envelope`, the
+dross lowering a lying strut, flattening it and deepening it in its vertical plane, the
+upright one bearing as its nominal diameter (2 %).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -25855,6 +26025,9 @@ See [specification.md](specification.md#14-references). In addition:
   Cambridge University Press.
 * Bays, C. (1987). Candidates for the game of life in three dimensions. *Complex Syst.*
   1, 373–400.
+* Bagheri, Z. S., Melancon, D., Liu, L., Johnston, R. B., Pasini, D. (2017). Compensation
+  strategy to reduce geometry and mechanics mismatches in porous biomaterials built with
+  selective laser melting. *J. Mech. Behav. Biomed. Mater.* 70, 17–27.
 * Beenker, F. P. M. (1982). Algebraic theory of non-periodic tilings of the plane by two
   simple building blocks: a square and a rhombus. *TH-Report 82-WSK-04*, Eindhoven
   University of Technology.
@@ -25867,6 +26040,9 @@ See [specification.md](specification.md#14-references). In addition:
   3443–3459.
 * Coulais, C., Teomy, E., de Reus, K., Shokef, Y., van Hecke, M. (2016). Combinatorial
   design of textured mechanical metamaterials. *Nature* 535, 529–532.
+* Dallago, M., Raghavendra, S., Luchin, V., Zappini, G., Pasini, D., Benedetti, M.
+  (2019). Geometric assessment of lattice materials built via selective laser melting.
+  *Mater. Today Proc.* 7, 353–361.
 * de Bruijn, N. G. (1981). Algebraic theory of Penrose's non-periodic tilings of the
   plane, I and II. *Indag. Math.* 43, 39–52 and 53–66.
 * Deshpande, V. S., Ashby, M. F., Fleck, N. A. (2001). Foam topology: bending versus
@@ -25903,6 +26079,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Huang, X., Radman, A., Xie, Y. M. (2011). Topological design of microstructures of
   cellular materials for maximum bulk or shear modulus. *Comput. Mater. Sci.* 50,
   1861–1870.
+* Jing, C., Zhu, Y., Wang, J., Wang, F., Lu, J., Liu, C. (2021). Investigation on
+  morphology and mechanical properties of rod units in lattice structures fabricated by
+  selective laser melting. *Materials* 14, 3994.
 * Johnson, W. A., Mehl, R. F. (1939). Reaction kinetics in processes of nucleation and
   growth. *Trans. AIME* 135, 416–442.
 * Kolmogorov, A. N. (1937). On the statistical theory of the crystallization of metals.
@@ -25913,12 +26092,23 @@ See [specification.md](specification.md#14-references). In addition:
   *J. Physique* 47, 181–196.
 * Kramer, P., Neri, R. (1984). On periodic and non-periodic space fillings of E^m
   obtained by projection. *Acta Cryst. A* 40, 580–587.
+* Liu, L., Kamm, P., García-Moreno, F., Banhart, J., Pasini, D. (2017). Elastic and
+  failure response of imperfect three-dimensional metallic lattices: the role of
+  geometric defects induced by selective laser melting. *J. Mech. Phys. Solids* 107,
+  160–184.
+* Lozanovski, B., Leary, M., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.
+  (2019). Computational modelling of strut defects in SLM manufactured lattice
+  structures. *Mater. Des.* 171, 107671.
 * Maxwell, J. C. (1864). On the calculation of the equilibrium and stiffness of frames.
   *Phil. Mag.* 27, 294–299.
 * Naji, M. M., Abu Al-Rub, R. K. (2024). Effective elastic properties of novel aperiodic
   monotile-based lattice metamaterials. *Mater. Des.* 244, 113102.
 * Meakin, P. (1983). Diffusion-controlled cluster formation in 2–6-dimensional space.
   *Phys. Rev. A* 27, 1495–1507.
+* Murchio, S., Du Plessis, A., Luchin, V., Maniglio, D., Benedetti, M. (2024). Influence
+  of mean stress and building orientation on the fatigue properties of sub-unital
+  thin-strut miniaturized Ti6Al4V specimens additively manufactured via laser-powder bed
+  fusion. *Int. J. Fatigue* 180, 108102.
 * Pearson, J. E. (1993). Complex patterns in a simple system. *Science* 261, 189–192.
 * Pellegrino, S., Calladine, C. R. (1986). Matrix analysis of statically and
   kinematically indeterminate frameworks. *Int. J. Solids Struct.* 22, 409–428.
@@ -25936,6 +26126,13 @@ See [specification.md](specification.md#14-references). In addition:
   homogenization problem. *Int. J. Solids Struct.* 31, 2313–2329.
 * Socolar, J. E. S., Steinhardt, P. J. (1986). Quasicrystals. II. Unit-cell
   configurations. *Phys. Rev. B* 34, 617–647.
+* Suard, M., Martin, G., Lhuissier, P., Dendievel, R., Vignat, F., Blandin, J.-J.,
+  Villeneuve, F. (2015). Mechanical equivalent diameter of single struts for the
+  stiffness prediction of lattice structures produced by electron beam melting. *Addit.
+  Manuf.* 8, 124–131.
+* Suard, M., Barrière, L., Lhuissier, P., Perusin, S., Filloux, B., Dendievel, R. (2021).
+  Influence of manufacturing orientations on the morphology of alloy 718 single struts
+  manufactured by selective laser melting. *Mater. Des. Process. Commun.* 3, e140.
 * Svanberg, K. (1987). The method of moving asymptotes — a new method for structural
   optimization. *Int. J. Numer. Methods Eng.* 24, 359–373.
 * Tovar, A., Patel, N. M., Niebur, G. L., Sen, M., Renaud, J. E. (2006). Topology

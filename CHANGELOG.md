@@ -115,6 +115,20 @@ What changed from one version of morphoGen to the next, newest first.
   the volume element, guaranteed bounds) and the validation of the models against
   experiments (the comparison of ASME V&V 20, tests held out, the trust of learned
   laws), and what is left out.
+* [Struts as built by powder bed fusion](docs/lattices.md#10-struts-as-built-by-powder-bed-fusion)
+  (`morphogen.lattices.asbuilt`), by their angle from the build plate: the stair steps of
+  the layers, the dross under their downward surfaces, the powder particles stuck to them
+  (the more on their downward side) and a residual roughness. A strut is measured as a scan
+  measures it (its volume, caliper, envelope and inscribed diameters, the offset and aspect
+  of its sections). The FFT solver gives its mechanically equivalent diameter, that of the
+  smooth cylinder of the same axial stiffness, and its bending diameters in its vertical
+  and horizontal planes. `as_built` gives each strut of a structure the diameter it bears
+  with, for its frames of beams; `as_built_image` and `as_built_stiffness` draw and
+  homogenize a cell as built. The tab Lattices of the interface gains *Struts as built*.
+  The defaults, Ti-6Al-4V in layers of 30 µm, put the dross within 10 µm of the excess
+  thickness measured on such struts at seven angles. On scanned IN718 struts the model's
+  mechanical diameter comes out about 4 % high upright and 10 % at 35°, their notches and
+  overmelt bearing less than its surface does.
 
 ### Changed
 

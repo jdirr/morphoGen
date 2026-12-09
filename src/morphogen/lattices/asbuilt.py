@@ -1,0 +1,809 @@
+"""Struts as built by powder bed fusion: the surfaces that the process leaves on the struts
+of a lattice, by the angle of each strut from the build plate, and the diameter with which a
+strut as built bears its load.
+
+**The surface.** A strut of radius ``r`` and axis ``t`` lies at ``α`` from the build plate
+(``sin α = |t · b|``, ``b`` the build direction). As built, it is the union of:
+
+* its melted core: the cylinder of radius ``r₀ = r + offset`` (the contours of the process
+  may thicken or thin it), sliced in layers of thickness ``layer``: each layer holds the
+  section of the cylinder at its mid-height across its thickness (the stair steps);
+* the dross under it: the melt pool sinks into the loose powder under a downward surface,
+  the more the flatter that surface. Around the strut, the outward normal ``n(θ)`` of the
+  cylinder faces down by ``u(θ) = -n(θ) · b``, from ``-cos α`` to ``cos α``, and the core
+  thickens there by ``dross · max(u, 0)^p`` (``p``: ``dross_exponent``): nothing on a
+  vertical strut, the most under a horizontal one;
+* a residual roughness of the melted surface: the self-affine field of
+  :class:`~morphogen.lattices.roughness.Roughness` added to its radius;
+* the powder particles stuck to it: spheres of the log-normal law of the powder (its
+  ``d10``, ``d50`` and ``d90``), sunk into the surface by ``embedding`` times their
+  diameter (the neck that holds them), as many as cover the fraction ``coverage(u)`` of
+  the surface with their discs: ``(up, side, down)`` on upward horizontal, vertical and
+  downward horizontal surfaces, linear in ``u`` between them. Their number in each sector
+  of the surface is a Poisson variable, their places uniform in it.
+
+**The diameters.** :func:`strut_image` draws one strut, periodic along its axis (its
+length a whole number of layers along the build direction). Its voxels give, as a scan
+would (:func:`strut_measures`): the *volume* diameter ``2 √(V / π L)``; the *caliper*
+diameter, the mean width of its sections across all directions, as calipers read it; the
+*envelope*, the mean of the largest width of each section; the *inscribed* diameter, that
+of the largest cylinder parallel to the axis inside the strut along its whole length (the
+estimate of the stiffness of Suard et al. 2015); the offset of the centroid of the sections
+from the axis, downward; and the aspect ratio of their equivalent ellipses. The
+*mechanical* diameter (:func:`axial_diameter`) is that of the smooth cylinder of the same
+axial stiffness (Suard et al. 2015): ``2 √(A / π)``, ``E A = Σ₃₃ A_box`` the mean stress of
+the strut's box under a unit axial strain, the sides of the strut free (the FFT solver,
+the void around it). The *bending* diameters (:func:`bending_diameters`) are those of the
+smooth cylinders of the same bending stiffness in the vertical plane (that of the axis
+and the build direction) and in the horizontal one: the dross deepens the section in the
+vertical plane.
+
+**The structure as built.** :func:`as_built` changes the diameter of each strut of a
+structure by the difference between its mechanical and nominal diameters at its angle,
+computed on a few angles and diameters (:func:`effective_diameters`) and interpolated: the
+frames of beams, of circular sections, then stretch as the printed struts do. The
+difference, not the ratio, is carried from one diameter to another, a skin of the same
+thickness on every strut. In bending the struts as built differ from one plane to the
+other, and their dross and particles fill the joints: a cell whose struts bend is
+computed as built, :func:`as_built_image` drawing it for the FFT solver
+(:func:`as_built_stiffness`).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, replace
+
+import numpy as np
+
+from morphogen.lattices.analysis import local_axes, periodic_cell
+from morphogen.lattices.roughness import FIELDS, Roughness, _Canvas, _grid, joint_radii
+
+#: The quantile of the normal law at 0.9 (the d10 and d90 of a log-normal law).
+_Z90 = 1.2815515655446004
+#: The diameters of a strut (:func:`strut_measures`, :func:`axial_diameter`).
+DIAMETERS = ("volume", "caliper", "envelope", "inscribed", "mechanical")
+#: Its bending diameters, in the vertical and horizontal planes (:func:`bending_diameters`).
+BENDING = ("bending_vertical", "bending_horizontal")
+#: The measures of a strut beside its diameters.
+MEASURES = ("offset", "aspect")
+#: The build directions by their names.
+_AXES = {"x": 0, "y": 1, "z": 2}
+
+
+def build_vector(build) -> np.ndarray:
+    """The unit build direction: a name (``"+z"``, ``"-x"``...) or a vector."""
+    if isinstance(build, str):
+        key = build.strip().lower()
+        sign = -1.0 if key.startswith("-") else 1.0
+        axis = _AXES.get(key.lstrip("+-"))
+        if axis is None:
+            raise ValueError(f"build: +x, -x, +y, -y, +z or -z, or a vector, got {build!r}")
+        out = np.zeros(3)
+        out[axis] = sign
+        return out
+    v = np.asarray(build, dtype=float).ravel()
+    n = np.linalg.norm(v) if v.size == 3 else 0.0
+    if not n > 0:
+        raise ValueError("build: a direction name or a non-zero vector of three components")
+    return v / n
+
+
+def strut_angles(vectors, build="+z") -> np.ndarray:
+    """The angles of struts of ``vectors`` (or of a structure) from the build plate, in
+    degrees (0 lying on it, 90 upright)."""
+    if hasattr(vectors, "vectors"):
+        vectors = vectors.vectors()
+    d = np.asarray(vectors, dtype=float).reshape(-1, 3)
+    t = d / np.linalg.norm(d, axis=1)[:, None]
+    return np.degrees(np.arcsin(np.clip(np.abs(t @ build_vector(build)), 0.0, 1.0)))
+
+
+@dataclass(frozen=True)
+class AsBuilt:
+    """The surfaces that powder bed fusion leaves on struts (see the module), lengths in the
+    unit of the structures: ``layer``, the thickness of the layers (0: no stair steps);
+    ``powder``, the ``d10``, ``d50`` and ``d90`` of the powder; ``coverage``, the fractions
+    of the surface that the stuck particles cover on upward horizontal, vertical and
+    downward horizontal surfaces; ``embedding``, the depth to which they sink, a fraction
+    of their diameter; ``dross``, the thickening of the core under a horizontal strut, and
+    ``dross_exponent``, its fall with the slope of the surface; ``offset``, the change of
+    the radius of the melted core; ``roughness``, the residual roughness of the melted
+    surface (a :class:`~morphogen.lattices.roughness.Roughness`, its ``keep`` unused) or
+    None; ``build``, the build direction (``"+z"``...).
+
+    The defaults, in millimetres, are those of Ti-6Al-4V in layers of 30 µm from a powder
+    of 15 to 55 µm: the dross fits the excess thickness measured by angle on such struts
+    (Bagheri et al. 2017), the particles the roughness of upright ones (see the guide to
+    the lattices, section 10). The offset and the dross belong to each process."""
+
+    layer: float = 0.03
+    powder: tuple = (0.015, 0.03, 0.055)
+    coverage: tuple = (0.15, 0.3, 0.6)
+    embedding: float = 0.1
+    dross: float = 0.18
+    dross_exponent: float = 5.0
+    offset: float = 0.0
+    roughness: Roughness | None = None
+    build: object = "+z"
+
+    def __post_init__(self):
+        if not self.layer >= 0:
+            raise ValueError("as built: layer >= 0")
+        powder = tuple(float(v) for v in self.powder)
+        if len(powder) != 3 or not 0 < powder[0] <= powder[1] <= powder[2]:
+            raise ValueError("as built: powder (d10, d50, d90), positive and increasing")
+        object.__setattr__(self, "powder", powder)
+        coverage = tuple(float(v) for v in self.coverage)
+        if len(coverage) != 3 or not all(0 <= c < 0.9 for c in coverage):
+            raise ValueError("as built: coverage (up, side, down), each in [0, 0.9)")
+        object.__setattr__(self, "coverage", coverage)
+        if not 0 < self.embedding < 0.5:
+            raise ValueError("as built: embedding in (0, 0.5), a fraction of the diameter")
+        if not self.dross >= 0 or not self.dross_exponent > 0:
+            raise ValueError("as built: dross >= 0 and dross_exponent > 0")
+        if self.roughness is not None and not isinstance(self.roughness, Roughness):
+            raise ValueError("as built: roughness, a Roughness or None")
+        build_vector(self.build)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> AsBuilt:
+        """An :class:`AsBuilt` from a mapping of its fields (``roughness``: a mapping of
+        ``sq``, ``hurst`` and ``modes``)."""
+        data = dict(data)
+        unknown = sorted(set(data) - set(cls.__dataclass_fields__))
+        if unknown:
+            raise ValueError(f"as built: unknown keys {unknown}")
+        rough = data.get("roughness")
+        if isinstance(rough, dict):
+            rough = dict(rough)
+            if "modes" in rough:
+                rough["modes"] = tuple(rough["modes"])
+            data["roughness"] = Roughness(**rough)
+        for key in ("powder", "coverage"):
+            if key in data:
+                data[key] = tuple(data[key])
+        return cls(**data)
+
+    def to_dict(self) -> dict:
+        out = {k: getattr(self, k) for k in self.__dataclass_fields__}
+        out["powder"], out["coverage"] = list(self.powder), list(self.coverage)
+        r = self.roughness
+        out["roughness"] = None if r is None else {"sq": r.sq, "hurst": r.hurst,
+                                                    "modes": list(r.modes)}  # fmt: skip
+        if not isinstance(self.build, str):
+            out["build"] = build_vector(self.build).tolist()
+        return out
+
+    def replace(self, **changes) -> AsBuilt:
+        return replace(self, **changes)
+
+    @property
+    def direction(self) -> np.ndarray:
+        return build_vector(self.build)
+
+    def powder_law(self) -> tuple[float, float]:
+        """The median and the standard deviation of the logarithm of the diameters of the
+        powder (log-normal through ``d10`` and ``d90``)."""
+        d10, d50, d90 = self.powder
+        return d50, math.log(d90 / d10) / (2.0 * _Z90)
+
+    def particle_area(self) -> float:
+        """The mean area of the disc of a particle, ``π E[d²] / 4``."""
+        median, sigma = self.powder_law()
+        return 0.25 * math.pi * median**2 * math.exp(2.0 * sigma**2)
+
+    def coverage_at(self, u) -> np.ndarray:
+        """The fraction of the surface covered by stuck particles where it faces down by
+        ``u`` (-1 up, 0 vertical, 1 down)."""
+        return np.interp(np.asarray(u, dtype=float), (-1.0, 0.0, 1.0), self.coverage)
+
+    def dross_at(self, u) -> np.ndarray:
+        """The thickening of the core where its surface faces down by ``u``."""
+        u = np.clip(np.asarray(u, dtype=float), 0.0, 1.0)
+        return self.dross * u**self.dross_exponent
+
+    def particle_diameters(self, n: int, rng) -> np.ndarray:
+        """``n`` diameters of the log-normal law of the powder, within half its d10 and
+        one and a half times its d90."""
+        median, sigma = self.powder_law()
+        d = median * np.exp(sigma * rng.standard_normal(int(n)))
+        return np.clip(d, 0.5 * self.powder[0], 1.5 * self.powder[2])
+
+    def largest_particle(self) -> float:
+        return 1.5 * self.powder[2] if max(self.coverage) > 0 else 0.0
+
+    def voxel_size(self, radius: float) -> float:
+        """The default voxel of a strut of ``radius``: the least of a quarter of ``d10``
+        (with particles), a third of the layer and a twelfth of the radius."""
+        h = radius / 12.0
+        if max(self.coverage) > 0:
+            h = min(h, 0.25 * self.powder[0])
+        if self.layer > 0:
+            h = min(h, self.layer / 3.0)
+        return h
+
+
+def _strut_length(length: float, alpha: float, layer: float) -> float:
+    """A length near ``length`` across a whole number of layers along the build direction
+    (the steps periodic along the strut): ``length`` itself when the layers are none, or
+    so nearly parallel to the strut that it crosses none."""
+    s = math.sin(alpha)
+    if layer <= 0 or s * length < 0.5 * layer:
+        return float(length)
+    return round(s * length / layer) * layer / s
+
+
+def _particles(surface: AsBuilt, length, r0, b1, b2, height, rng):
+    """The particles stuck to a strut of core ``r0``: their abscissae ``s``, angles ``θ``
+    around the axis (from its first local axis, whose part of the build direction is
+    ``b1``, ``b2`` that of the second), the distances of their centres from the axis and
+    their radii. ``height(s, θ)``: the roughness of the surface, or None."""
+    if max(surface.coverage) <= 0:
+        return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros(0)
+    sectors = 720
+    width = 2.0 * np.pi / sectors
+    theta0 = -np.pi + (np.arange(sectors) + 0.5) * width
+    u = -(b1 * np.cos(theta0) + b2 * np.sin(theta0))
+    radius = r0 + surface.dross_at(u)
+    expected = surface.coverage_at(u) / surface.particle_area() * radius * width * length
+    counts = rng.poisson(expected)
+    n = int(counts.sum())
+    theta = np.repeat(theta0, counts) + width * (rng.uniform(size=n) - 0.5)
+    s = rng.uniform(0.0, length, n)
+    r = 0.5 * surface.particle_diameters(n, rng)
+    u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
+    base = r0 + surface.dross_at(u)
+    if height is not None and n:
+        base = base + height(s, theta)
+    return s, theta, base + r * (1.0 - 2.0 * surface.embedding), r
+
+
+def _height_function(surface: AsBuilt, length, r0, rng):
+    """The roughness of a strut (``h(s, θ)``, its coefficients and their sum of moduli),
+    or None."""
+    rough = surface.roughness
+    if rough is None or rough.sq <= 0:
+        return None, None, 0.0
+    coefficients = rough.coefficients(length, r0, rng)
+
+    def height(s, theta):
+        return rough.height(coefficients, np.asarray(s, float), np.asarray(theta, float), length)
+
+    return height, coefficients, float(np.abs(coefficients).sum())
+
+
+def strut_image(
+    diameter: float,
+    angle: float,
+    surface: AsBuilt,
+    *,
+    length: float | None = None,
+    voxel_size: float | None = None,
+    seed: int = 0,
+    field: str = "phase",
+):
+    """The voxel image of one strut of ``diameter``, at ``angle`` degrees from the build
+    plate, as built with ``surface`` (see the module): its axis along z through the
+    origin, periodic along it over about ``length`` (three diameters by default, made a
+    whole number of layers along the build direction), the build direction ``(cos α, 0,
+    sin α)`` (the strut faces down toward -x); voxels of ``voxel_size``
+    (:meth:`AsBuilt.voxel_size` by default; along the axis, the nearest that divides the
+    length); the box the solid with two voxels of void around it across the axis, the
+    voxels cut off from the strut by the resolution removed. ``field``: the ``phase``
+    (uint8, 1 the strut) or the ``level_set`` (negative inside). A
+    :class:`~morphogen.image.VoxelImage`."""
+    from morphogen.domain import Domain, Grid
+    from morphogen.image import VoxelImage
+
+    if field not in FIELDS:
+        raise ValueError(f"field: one of {', '.join(FIELDS)}")
+    r = 0.5 * float(diameter)
+    if not r > 0:
+        raise ValueError("strut: diameter > 0")
+    if not 0.0 <= float(angle) <= 90.0:
+        raise ValueError("strut: angle from the build plate, from 0 to 90 degrees")
+    r0 = r + float(surface.offset)
+    if not r0 > 0:
+        raise ValueError("strut: the offset leaves no core")
+    alpha = math.radians(float(angle))
+    ca, sa = math.cos(alpha), math.sin(alpha)
+    h = float(voxel_size) if voxel_size else surface.voxel_size(r)
+    total = _strut_length(float(length) if length else 3.0 * float(diameter), alpha,
+                          surface.layer)  # fmt: skip
+    nz = max(4, round(total / h))
+    hz = total / nz
+    rng = np.random.default_rng([int(seed), 1])
+    height, coefficients, reach_h = _height_function(surface, total, r0, rng)
+    # the farthest the surface goes from the axis: its roughness, the steps (half a layer
+    # along the build direction, its part across the axis), the particles
+    steps = 0.5 * float(surface.layer) * ca
+    reach = r0 + reach_h + steps + 2.0 * surface.largest_particle() + 2.0 * h
+    below = reach + float(surface.dross_at(ca))
+    nx, ny = math.ceil((reach + below) / h), math.ceil(2.0 * reach / h)
+    origin = np.array([-below, -0.5 * ny * h, 0.0])
+    spacing = np.array([h, h, hz])
+    canvas = _Canvas(origin, spacing, (nx, ny, nz), True, 4.0 * h)
+    x = origin[0] + (np.arange(nx) + 0.5) * h
+    y = origin[1] + (np.arange(ny) + 0.5) * h
+    gx, gy = np.meshgrid(x, y, indexing="ij")
+    theta = np.arctan2(gy, gx)
+    thick = r0 + surface.dross_at(-ca * np.cos(theta))
+    if coefficients is not None:
+        nn = (coefficients.shape[1] - 1) // 2
+        around = np.exp(1j * np.outer(theta.ravel(), np.arange(-nn, nn + 1)))
+        along = np.arange(coefficients.shape[0])
+    for k in range(nz):
+        z = (k + 0.5) * hz
+        if surface.layer > 0:
+            zb = z * sa + gx * ca
+            shift = (np.floor(zb / surface.layer) + 0.5) * surface.layer - zb
+            rho = np.hypot(gx + shift * ca, gy)
+        else:
+            rho = np.hypot(gx, gy)
+        level = rho - thick
+        if coefficients is not None:
+            row = np.exp(2j * np.pi * along * z / total) @ coefficients
+            level = level - np.real(around @ row).reshape(level.shape)
+        band = canvas.band
+        canvas.data[:, :, k] = np.minimum(canvas.data[:, :, k], np.clip(level, -band, band))
+    # the particles, on the frame of the strut (its first axis x, its second y)
+    s, th, dist, radii = _particles(surface, total, r0, ca, 0.0, height, rng)
+    centres = np.stack([dist * np.cos(th), dist * np.sin(th), s], axis=1)
+    canvas.spheres(centres, radii)
+    solid = _attached(canvas.data < 0)
+    keep = np.argwhere(solid.any(axis=2))
+    if not len(keep):
+        raise ValueError("strut: no solid at this resolution")
+    lo = np.maximum(keep.min(axis=0) - 2, 0)
+    hi = np.minimum(keep.max(axis=0) + 3, (nx, ny))
+    data = np.where(solid, canvas.data, np.abs(canvas.data))[lo[0] : hi[0], lo[1] : hi[1]]
+    solid = solid[lo[0] : hi[0], lo[1] : hi[1]]
+    origin = origin + np.array([lo[0] * h, lo[1] * h, 0.0])
+    dims = data.shape
+    domain = Domain(size=tuple(spacing * dims), origin=tuple(origin), periodic=True)
+    grid = Grid(domain, tuple(int(v) for v in dims))
+    metadata = {
+        "model": "strut_as_built",
+        "diameter": float(diameter),
+        "angle": float(angle),
+        "length": float(total),
+        "seed": int(seed),
+        "particles": len(radii),
+        "surface": surface.to_dict(),
+    }
+    if field == "level_set":
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=metadata)
+    return VoxelImage.from_grid(solid.astype(np.uint8), grid, metadata=metadata)
+
+
+def _attached(solid: np.ndarray) -> np.ndarray:
+    """The voxels of ``solid`` joined to its largest part (through faces, edges or corners,
+    as the nodes of the voxels join them; periodic along the third axis)."""
+    from scipy import ndimage
+
+    labels, n = ndimage.label(solid, structure=np.ones((3, 3, 3), dtype=bool))
+    if n <= 1:
+        return solid
+    # the parts joined across the periodic faces along the axis
+    parent = np.arange(n + 1)
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    first, last = labels[:, :, 0], labels[:, :, -1]
+    nx, ny = first.shape
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            a = last[max(0, -di) : nx - max(0, di), max(0, -dj) : ny - max(0, dj)]
+            b = first[max(0, di) : nx + min(0, di) or None, max(0, dj) : ny + min(0, dj) or None]
+            both = (a > 0) & (b > 0)
+            for p, q in np.unique(np.stack([a[both], b[both]], axis=1), axis=0):
+                rp, rq = find(int(p)), find(int(q))
+                if rp != rq:
+                    parent[rp] = rq
+    roots = np.array([find(i) for i in range(n + 1)])
+    merged = roots[labels]
+    sizes = np.bincount(merged.ravel(), minlength=n + 1)
+    sizes[0] = 0
+    return merged == int(np.argmax(sizes))
+
+
+def strut_measures(image) -> dict:
+    """The measures of a strut of :func:`strut_image` (lengths in its unit): its
+    ``volume``, ``caliper``, ``envelope`` and ``inscribed`` diameters, the ``offset`` of
+    the centroid of its sections from the axis toward the downward side, their ``aspect``
+    ratio (that of their equivalent ellipse) and its length."""
+    from scipy import ndimage
+
+    solid = np.asarray(image.data).astype(bool)
+    hx, hy, hz = (float(v) for v in image.spacing)
+    nx, ny, nz = solid.shape
+    length = hz * nz
+    x = image.origin[0] + (np.arange(nx) + 0.5) * hx
+    y = image.origin[1] + (np.arange(ny) + 0.5) * hy
+    gx, gy = np.meshgrid(x, y, indexing="ij")
+    phi = np.linspace(0.0, np.pi, 36, endpoint=False)
+    cp, sp = np.cos(phi), np.sin(phi)
+    # the widths between the extreme centres of the voxels, plus half a voxel: unbiased
+    # on the sections of smooth cylinders within a fifth of a voxel
+    pad = 0.25 * (hx + hy)
+    caliper, envelope, aspect, cx, cy = [], [], [], [], []
+    for k in range(nz):
+        m = solid[:, :, k]
+        if not m.any():
+            caliper.append(0.0)
+            envelope.append(0.0)
+            continue
+        px, py = gx[m], gy[m]
+        proj = np.outer(px, cp) + np.outer(py, sp)
+        widths = proj.max(axis=0) - proj.min(axis=0) + pad
+        caliper.append(float(widths.mean()))
+        envelope.append(float(widths.max()))
+        mx, my = px.mean(), py.mean()
+        cx.append(mx)
+        cy.append(my)
+        dx, dy = px - mx, py - my
+        cov = np.array([[dx @ dx, dx @ dy], [dx @ dy, dy @ dy]]) / len(px)
+        lam = np.linalg.eigvalsh(cov + np.diag([hx * hx, hy * hy]) / 12.0)
+        aspect.append(float(np.sqrt(lam[1] / lam[0])))
+    common = solid.all(axis=2)
+    if common.any():
+        # the distance from the centre of a voxel to the nearest centre outside, plus half
+        # a voxel: the radius of smooth cylinders within a fifth of a voxel
+        depth = ndimage.distance_transform_edt(np.pad(common, 1), sampling=(hx, hy))
+        inscribed = 2.0 * (float(depth.max()) + 0.25 * (hx + hy))
+    else:
+        inscribed = 0.0
+    volume = float(solid.sum()) * hx * hy * hz
+    return {
+        "volume": 2.0 * math.sqrt(volume / (math.pi * length)),
+        "caliper": float(np.mean(caliper)),
+        "envelope": float(np.mean(envelope)),
+        "inscribed": inscribed,
+        "offset": -float(np.mean(cx)) if cx else 0.0,
+        "aspect": float(np.mean(aspect)) if aspect else 1.0,
+        "length": length,
+    }
+
+
+def axial_diameter(image, material=None, *, tol: float = 1e-4) -> float:
+    """The mechanical diameter of a strut of :func:`strut_image`: that of the smooth
+    cylinder of the same axial stiffness, ``2 √(Σ₃₃ A_box / π E)`` under a unit axial
+    strain of its box, periodic along the strut, its sides free (``material``: as in
+    :func:`~morphogen.lattices.analysis.material_values`, by default Poisson's ratio
+    0.3)."""
+    from morphogen.homogenization import VOID, Material, homogenize
+    from morphogen.homogenization.core import Loading
+    from morphogen.lattices.analysis import material_values
+
+    young, poisson, _ = material_values(material)
+    loads = {"axial": Loading("strain", (0.0, 0.0, 1.0, 0.0, 0.0, 0.0))}
+    res = homogenize(image, {0: VOID, 1: Material(young=young, poisson=poisson)},
+                     properties=(), loadings=loads, tol=tol)  # fmt: skip
+    s33 = res["axial.periodic"].components()["S33"]
+    area = max(s33, 0.0) * float(image.size[0]) * float(image.size[1]) / young
+    return 2.0 * math.sqrt(area / math.pi)
+
+
+def _bending_stiffness(image, axis: int, young: float, poisson: float, tol: float) -> float:
+    """The bending stiffness ``EI`` of a strut of :func:`strut_image` about the axis
+    across it that is not ``axis`` (0: the curvature in the plane of x and the strut, 1:
+    in that of y): each column of voxels along ``axis`` expands along the strut by its
+    coordinate, the eigenstrain ``κ x`` of a curvature ``κ = 1`` that the periodicity
+    prevents; free of axial force, the moment of the stress is ``EI κ``."""
+    from morphogen.homogenization import VOID, Material, homogenize
+    from morphogen.homogenization.core import Loading
+
+    solid = np.asarray(image.data).astype(bool)
+    n = solid.shape[axis]
+    coord = float(image.origin[axis]) + (np.arange(n) + 0.5) * float(image.spacing[axis])
+    present = np.flatnonzero(solid.any(axis=tuple(a for a in range(3) if a != axis)))
+    if not len(present):
+        return 0.0
+    # a phase per column, at most 254 (the labels in a byte): neighbours share one beyond
+    width = -(-(int(present[-1] - present[0]) + 1) // 254)
+    index = (np.arange(n) - int(present[0])) // width
+    shape = [1, 1, 1]
+    shape[axis] = n
+    labels = np.where(solid, np.broadcast_to(index.reshape(shape), solid.shape) + 1, 0)
+    count = int(index[present[-1]]) + 1
+    start = int(present[0])
+    materials = {0: VOID}
+    for b in range(count):
+        centre = float(coord[start + b * width : start + (b + 1) * width].mean())
+        materials[b + 1] = Material(young=young, poisson=poisson, expansion=(0.0, 0.0, centre))
+    loads = {"bend": Loading("mixed", (0.0,) * 6, (True, True, False, True, True, True),
+                             temperature=1.0)}  # fmt: skip
+    res = homogenize(image.with_data(labels.astype(np.uint8)), materials, properties=(),
+                     loadings=loads, tol=tol, fields=True)  # fmt: skip
+    szz = np.nan_to_num(np.asarray(res["bend.periodic"].solution.fields["stress"])[..., 2])
+    x = np.broadcast_to(coord.reshape(shape), solid.shape)
+    moment = float(np.sum(np.where(solid, szz * x, 0.0))) * float(np.prod(image.spacing))
+    return abs(moment) / float(image.size[2])
+
+
+def bending_diameters(image, material=None, *, tol: float = 1e-4) -> tuple[float, float]:
+    """The bending diameters of a strut of :func:`strut_image`: those of the smooth
+    cylinders of its bending stiffness in the vertical plane (that of its axis and the
+    build direction, where the dross and the steps lie) and in the horizontal plane across
+    it, ``(64 EI / π E)^¼`` (``material``: as in :func:`axial_diameter`)."""
+    from morphogen.lattices.analysis import material_values
+
+    young, poisson, _ = material_values(material)
+    return tuple(
+        float((64.0 * _bending_stiffness(image, axis, young, poisson, tol) / (math.pi * young))
+              ** 0.25)
+        for axis in (0, 1)
+    )  # fmt: skip
+
+
+def effective_diameters(
+    diameter: float,
+    angles,
+    surface: AsBuilt,
+    *,
+    seeds=(0, 1),
+    length: float | None = None,
+    voxel_size: float | None = None,
+    material=None,
+    tol: float = 1e-4,
+    bending: bool = True,
+) -> list[dict]:
+    """The diameters of struts of ``diameter`` as built with ``surface`` at each of
+    ``angles`` (degrees from the build plate): for each angle, the means over ``seeds`` of
+    the measures of :func:`strut_measures`, of the ``mechanical`` diameter
+    (:func:`axial_diameter`) and, with ``bending``, of the bending diameters in the
+    vertical and horizontal planes (``bending_vertical``, ``bending_horizontal``:
+    :func:`bending_diameters`), their standard deviations (``<name>_sd``, with several
+    seeds), the ``change`` of the diameter (mechanical minus nominal) and the ``factor``
+    (mechanical over nominal)."""
+    rows = []
+    keys = DIAMETERS + (BENDING if bending else ())
+    for angle in np.atleast_1d(np.asarray(angles, dtype=float)):
+        found = []
+        for seed in seeds:
+            image = strut_image(diameter, float(angle), surface, length=length,
+                                voxel_size=voxel_size, seed=int(seed))  # fmt: skip
+            m = strut_measures(image)
+            m["mechanical"] = axial_diameter(image, material, tol=tol)
+            if bending:
+                m["bending_vertical"], m["bending_horizontal"] = bending_diameters(
+                    image, material, tol=tol
+                )
+            m["particles"] = image.metadata["particles"]
+            found.append(m)
+        row = {"angle": float(angle), "nominal": float(diameter)}
+        for key in (*keys, *MEASURES, "particles", "length"):
+            values = np.array([m[key] for m in found], dtype=float)
+            row[key] = float(values.mean())
+            if len(found) > 1 and key not in ("length",):
+                row[f"{key}_sd"] = float(values.std(ddof=1))
+        row["change"] = row["mechanical"] - row["nominal"]
+        row["factor"] = row["mechanical"] / row["nominal"]
+        row["seeds"] = len(found)
+        rows.append(row)
+    return rows
+
+
+def _levels(values, tol: float, most: int, low: float, high: float) -> np.ndarray:
+    """The distinct ``values`` within ``tol``, or ``most`` levels from ``low`` to ``high``
+    when they are more."""
+    v = np.sort(np.asarray(values, dtype=float))
+    distinct = [v[0]]
+    for x in v[1:]:
+        if x - distinct[-1] > tol:
+            distinct.append(x)
+    if len(distinct) <= most:
+        return np.array(distinct)
+    return np.linspace(low, high, most)
+
+
+def change_of_diameter(table, angles, diameters) -> np.ndarray:
+    """The change of the diameter (mechanical minus nominal) of struts at ``angles`` and of
+    ``diameters`` from the rows of :func:`effective_diameters` (``table``): linear in the
+    angle at each nominal diameter of the table, then in the diameter between them (the
+    nearest beyond them)."""
+    rows = list(table)
+    if not rows:
+        raise ValueError("as built: an empty table")
+    nominal = np.array(sorted({float(r["nominal"]) for r in rows}))
+    angles = np.asarray(angles, dtype=float)
+    diameters = np.asarray(diameters, dtype=float)
+    columns = []
+    for d in nominal:
+        mine = sorted((r for r in rows if float(r["nominal"]) == d), key=lambda r: r["angle"])
+        a = np.array([r["angle"] for r in mine])
+        c = np.array([r["change"] for r in mine])
+        columns.append(np.interp(angles, a, c))
+    columns = np.array(columns)
+    if len(nominal) == 1:
+        return columns[0]
+    out = np.empty_like(angles)
+    for i in range(len(angles)):
+        out[i] = np.interp(diameters[i], nominal, columns[:, i])
+    return out
+
+
+def as_built(
+    structure,
+    surface: AsBuilt,
+    *,
+    table=None,
+    angles=None,
+    diameters=None,
+    seeds=(0,),
+    length: float | None = None,
+    voxel_size: float | None = None,
+    material=None,
+    tol: float = 1e-4,
+):
+    """The structure whose struts bear as built with ``surface``: the diameter of each
+    strut changed by the difference between the mechanical and nominal diameters of its
+    angle from the build plate and of its diameter (:func:`change_of_diameter`), the
+    factors of the radii of the struts times the new radius over the old. The ``table``
+    of :func:`effective_diameters`, or its computation on ``angles`` (the distinct angles of
+    the struts within 1°, or 7 from 0 to 90 when they are more) and ``diameters`` (the
+    distinct nominal diameters within 1 %, or 3 from the least to the largest) with
+    ``seeds``, ``length``, ``voxel_size``, ``material`` and ``tol`` (without the bending
+    diameters, which circular sections cannot take). The history of the structure notes
+    the table."""
+    radii = structure.radii
+    present = radii > 0
+    ang = strut_angles(structure.vectors(), surface.build)
+    if table is None:
+        if angles is None:
+            angles = _levels(ang[present], 1.0, 7, 0.0, 90.0)
+        if diameters is None:
+            d = 2.0 * radii[present]
+            levels = _levels(np.log(d), 0.01, 3, float(np.log(d.min())), float(np.log(d.max())))
+            diameters = np.exp(levels)
+        table = []
+        for d in np.atleast_1d(diameters):
+            table += effective_diameters(float(d), angles, surface, seeds=seeds, length=length,
+                                         voxel_size=voxel_size, material=material, tol=tol,
+                                         bending=False)  # fmt: skip
+    change = change_of_diameter(table, ang, 2.0 * radii)
+    new = radii + 0.5 * change
+    if np.any(new[present] <= 0):
+        raise ValueError("as built: struts too thin for the process (no diameter left)")
+    factor = np.where(present, new / np.where(present, radii, 1.0), 1.0)
+    out = structure.copy()
+    out.scatter = structure.scatter * factor
+    keys = ("angle", "nominal", "mechanical", "volume", *BENDING, "change", "factor")
+    entry = {"surface": surface.to_dict(),
+             "table": [{k: float(r[k]) for k in keys if k in r} for r in table]}  # fmt: skip
+    return out._noted({"as_built": entry})
+
+
+def as_built_image(
+    structure,
+    surface: AsBuilt,
+    *,
+    shape: int = 96,
+    voxel_size: float | None = None,
+    periodic: bool = False,
+    seed: int = 0,
+    field: str = "phase",
+):
+    """The voxel image of the struts of ``structure`` as built with ``surface`` (see the
+    module): ``shape`` voxels along the longest edge of its box (or cubic voxels of
+    ``voxel_size``), its periodic cell (``periodic``; the layers then made a whole number
+    across the period along the build direction, which must be an axis) or its struts in
+    their box, the surfaces of the struts drawn from ``seed``; the joints spheres of the
+    largest core of their struts; ``field``: the ``phase`` (uint8, 1 the struts) or the
+    ``level_set`` (negative inside). A :class:`~morphogen.image.VoxelImage`."""
+    from morphogen.domain import Domain, Grid
+    from morphogen.image import VoxelImage
+
+    if field not in FIELDS:
+        raise ValueError(f"field: one of {', '.join(FIELDS)}")
+    b = surface.direction
+    if periodic:
+        cell = periodic_cell(structure)
+        nodes, struts, vectors = cell.nodes, cell.struts, cell.vectors
+        radii = structure.radii[cell.source]
+        lower, upper = structure.lower, structure.upper
+    else:
+        keep = structure.radii > 0
+        nodes, struts = structure.nodes, structure.struts[keep]
+        vectors = nodes[struts[:, 1]] - nodes[struts[:, 0]]
+        radii = structure.radii[keep]
+        lower, upper = structure.bounds()
+        grow = float(surface.dross) + 0.5 * float(surface.layer) + 2.0 * surface.largest_particle()
+        if surface.roughness is not None:
+            grow += 4.0 * surface.roughness.sq
+        lower, upper = lower - grow, upper + grow
+    origin, spacing, dims = _grid(lower, upper, voxel_size, shape)
+    layer = float(surface.layer)
+    if periodic and layer > 0:
+        axis = int(np.argmax(np.abs(b)))
+        if not np.isclose(abs(b[axis]), 1.0):
+            raise ValueError("as built: a periodic cell is built along one of its axes")
+        period = float(upper[axis] - lower[axis])
+        layer = period / max(1, round(period / layer))
+    core = radii + float(surface.offset)
+    if np.any(core <= 0):
+        raise ValueError("as built: the offset leaves no core")
+    canvas = _Canvas(origin, spacing, dims, periodic, 4.0 * float(spacing.max()))
+    band = canvas.band
+    axes, lengths = local_axes(vectors)
+
+    def stepped(points):
+        if layer <= 0:
+            return points
+        zb = points @ b
+        return points + np.outer((np.floor(zb / layer) + 0.5) * layer - zb, b)
+
+    for k, (pair, v) in enumerate(zip(struts, vectors, strict=True)):
+        a = nodes[pair[0]]
+        length = lengths[k]
+        t, e1, e2 = axes[k, 0], axes[k, 1], axes[k, 2]
+        b1, b2 = float(e1 @ b), float(e2 @ b)
+        rng = np.random.default_rng([int(seed), k, 1])
+        height, _, reach_h = _height_function(surface, length, core[k], rng)
+        reach = core[k] + float(surface.dross) + reach_h + band + 0.5 * layer
+        ends = np.stack([a, a + v])
+        idx, points = canvas.candidates(ends.min(axis=0) - reach, ends.max(axis=0) + reach)
+        d = points - a
+        s = d @ t
+        across = d - np.outer(s, t)
+        near = (s >= 0) & (s <= length) & (np.linalg.norm(across, axis=1) <= reach)
+        if near.any():
+            ds = stepped(points[near]) - a
+            rho = np.linalg.norm(ds - np.outer(ds @ t, t), axis=1)
+            theta = np.arctan2(across[near] @ e2, across[near] @ e1)
+            u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
+            level = rho - core[k] - surface.dross_at(u)
+            if height is not None:
+                level = level - height(s[near], theta)
+            canvas.scatter(idx[near], level)
+        ps, th, dist, pr = _particles(surface, length, core[k], b1, b2, height, rng)
+        if len(pr):
+            centres = (a + np.outer(ps, t) + np.outer(dist * np.cos(th), e1)
+                       + np.outer(dist * np.sin(th), e2))  # fmt: skip
+            canvas.spheres(centres, pr)
+    canvas.spheres(nodes, joint_radii(nodes, struts, core), shift=stepped)
+    data = canvas.data
+    domain = Domain(size=tuple(spacing * dims), origin=tuple(origin), periodic=bool(periodic))
+    grid = Grid(domain, tuple(int(v) for v in dims))
+    metadata = {"model": "struts_as_built", "seed": int(seed), "surface": surface.to_dict()}
+    if field == "level_set":
+        return VoxelImage.from_grid(data, grid, name="level_set", metadata=metadata)
+    return VoxelImage.from_grid((data < 0).astype(np.uint8), grid, metadata=metadata)
+
+
+def as_built_stiffness(
+    structure,
+    material,
+    surface: AsBuilt,
+    *,
+    units=None,
+    shape: int = 96,
+    voxel_size: float | None = None,
+    seeds=(0,),
+    tol: float = 1e-6,
+) -> list[dict]:
+    """The effective stiffness of the periodic cell of ``structure`` as built with
+    ``surface`` (FFT solver on the images of :func:`as_built_image`, the pores void): for
+    each of ``seeds``, the relative density of the image, the engineering constants and
+    the stiffness (6 x 6)."""
+    from morphogen.homogenization import VOID, Material, homogenize
+    from morphogen.lattices.analysis import material_values
+
+    young, poisson, _ = material_values(material, units)
+    solid = Material(young=young, poisson=poisson)
+    out = []
+    for seed in seeds:
+        image = as_built_image(structure, surface, shape=shape, voxel_size=voxel_size,
+                               periodic=True, seed=seed)  # fmt: skip
+        res = homogenize(image, {0: VOID, 1: solid}, properties=["stiffness"], tol=tol)
+        stiff = res["stiffness.periodic"]
+        row = {"seed": int(seed), "density": float(image.data.mean())}
+        row.update({k: float(stiff[k]) for k in ("E1", "E2", "E3", "G23", "G31", "G12")})
+        row["stiffness"] = np.asarray(stiff["tensor"], dtype=float).tolist()
+        out.append(row)
+    return out

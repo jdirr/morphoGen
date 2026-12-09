@@ -107,6 +107,63 @@ def _grid(lower, upper, voxel_size, shape):
     return np.asarray(lower, dtype=float), spacing, dims
 
 
+class _Canvas:
+    """A grid of voxels on which level values are drawn: each voxel keeps the least value
+    scattered on it (clipped to ``band`` around the surfaces), its indices wrapped when the
+    grid is periodic, dropped outside it otherwise."""
+
+    def __init__(self, origin, spacing, dims, periodic: bool, band: float):
+        self.origin = np.asarray(origin, dtype=float)
+        self.spacing = np.asarray(spacing, dtype=float)
+        self.dims = np.asarray(dims, dtype=int)
+        self.periodic = bool(periodic)
+        self.band = float(band)
+        self.data = np.full(tuple(self.dims), np.float32(band))
+
+    def candidates(self, lo, hi):
+        """The indices of the voxels whose centres may lie in the box ``[lo, hi]`` (unwrapped)
+        and their centres."""
+        i0 = np.floor((lo - self.origin) / self.spacing - 0.5).astype(int)
+        i1 = np.ceil((hi - self.origin) / self.spacing - 0.5).astype(int)
+        ranges = [np.arange(a, b + 1) for a, b in zip(i0, i1, strict=True)]
+        idx = np.stack(np.meshgrid(*ranges, indexing="ij"), axis=-1).reshape(-1, 3)
+        return idx, self.origin + (idx + 0.5) * self.spacing
+
+    def scatter(self, idx, values) -> None:
+        """Draws ``values`` on the voxels ``idx`` (their minimum with the values there)."""
+        if self.periodic:
+            idx = np.mod(idx, self.dims)
+        else:
+            ok = np.all((idx >= 0) & (idx < self.dims), axis=1)
+            idx, values = idx[ok], values[ok]
+        flat = np.ravel_multi_index(idx.T, tuple(self.dims))
+        view = self.data.reshape(-1)
+        np.minimum.at(view, flat, np.clip(values, -self.band, self.band).astype(np.float32))
+
+    def spheres(self, centres, radii, shift=None) -> None:
+        """Draws the distances to the spheres of ``centres`` and ``radii`` (``shift``: a
+        function of the points, those of the stair steps, or None)."""
+        for p, r in zip(np.asarray(centres, dtype=float), np.asarray(radii, dtype=float),
+                        strict=True):  # fmt: skip
+            if r <= 0:
+                continue
+            idx, points = self.candidates(p - r - self.band, p + r + self.band)
+            if shift is not None:
+                points = shift(points)
+            dist = np.linalg.norm(points - p, axis=1) - r
+            near = dist <= self.band
+            self.scatter(idx[near], dist[near])
+
+
+def joint_radii(nodes, struts, core) -> np.ndarray:
+    """The radius of the sphere of each node: the largest ``core`` of its struts (0 for
+    the nodes of no strut)."""
+    out = np.zeros(len(nodes))
+    for end in (0, 1):
+        np.maximum.at(out, np.asarray(struts)[:, end], np.asarray(core, dtype=float))
+    return out
+
+
 def rough_image(
     structure,
     roughness: Roughness,
@@ -142,26 +199,9 @@ def rough_image(
         lower, upper = lower - 3.0 * roughness.sq, upper + 3.0 * roughness.sq
     origin, spacing, dims = _grid(lower, upper, voxel_size, shape)
     core = roughness.core(radii)
-    band = 4.0 * float(spacing.max())
-    data = np.full(tuple(dims), np.float32(band))
+    canvas = _Canvas(origin, spacing, dims, periodic, 4.0 * float(spacing.max()))
+    band = canvas.band
     axes, lengths = local_axes(vectors)
-
-    def scatter(idx, values):
-        if periodic:
-            idx = np.mod(idx, dims)
-        else:
-            ok = np.all((idx >= 0) & (idx < dims), axis=1)
-            idx, values = idx[ok], values[ok]
-        flat = np.ravel_multi_index(idx.T, tuple(dims))
-        view = data.reshape(-1)
-        np.minimum.at(view, flat, np.clip(values, -band, band).astype(np.float32))
-
-    def candidates(lo, hi):
-        i0 = np.floor((lo - origin) / spacing - 0.5).astype(int)
-        i1 = np.ceil((hi - origin) / spacing - 0.5).astype(int)
-        ranges = [np.arange(a, b + 1) for a, b in zip(i0, i1, strict=True)]
-        idx = np.stack(np.meshgrid(*ranges, indexing="ij"), axis=-1).reshape(-1, 3)
-        return idx, origin + (idx + 0.5) * spacing
 
     for k, (pair, v) in enumerate(zip(struts, vectors, strict=True)):
         a = nodes[pair[0]]
@@ -170,7 +210,7 @@ def rough_image(
         coefficients = roughness.coefficients(length, radii[k], rng)
         reach = core[k] + float(np.abs(coefficients).sum()) + band
         ends = np.stack([a, a + v])
-        idx, points = candidates(ends.min(axis=0) - reach, ends.max(axis=0) + reach)
+        idx, points = canvas.candidates(ends.min(axis=0) - reach, ends.max(axis=0) + reach)
         d = points - a
         t, e1, e2 = axes[k, 0], axes[k, 1], axes[k, 2]
         s = d @ t
@@ -181,18 +221,10 @@ def rough_image(
             continue
         theta = np.arctan2(across[near] @ e2, across[near] @ e1)
         h = roughness.height(coefficients, s[near], theta, length)
-        scatter(idx[near], rho[near] - core[k] - h)
+        canvas.scatter(idx[near], rho[near] - core[k] - h)
     # the joints: spheres of the largest core of their struts
-    node_radius = np.zeros(len(nodes))
-    for end in (0, 1):
-        np.maximum.at(node_radius, struts[:, end], core)
-    for p, r in zip(nodes, node_radius, strict=True):
-        if r <= 0:
-            continue
-        idx, points = candidates(p - r - band, p + r + band)
-        dist = np.linalg.norm(points - p, axis=1) - r
-        near = dist <= band
-        scatter(idx[near], dist[near])
+    canvas.spheres(nodes, joint_radii(nodes, struts, core))
+    data = canvas.data
     domain = Domain(size=tuple(spacing * dims), origin=tuple(origin), periodic=bool(periodic))
     grid = Grid(domain, tuple(int(v) for v in dims))
     metadata = {
