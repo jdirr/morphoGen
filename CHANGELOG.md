@@ -9,6 +9,15 @@ What changed from one version of morphoGen to the next, newest first.
 * The DOI of version 1.3.0, 10.5281/zenodo.24988324, replaces that of 1.2.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
+### Fixed
+
+* Kirigami cut files in DXF (`read_cut_file`, `morphogen kirigami import`): a drawing in
+  decimetres (`$INSUNITS` 14) was read as if each unit were 1e-4 mm instead of 100 mm. The
+  arcs, circles, ellipses, bulges and splines of a drawing in any unit other than the
+  millimetre were flattened within the tolerance taken in the unit of the file. A drawing
+  in inches thus deviated by up to 0.25 mm, not 0.01 mm. A test now reads a drawing in each
+  unit of the table.
+
 ## 1.3.0 (2026-12-08)
 
 ### Added

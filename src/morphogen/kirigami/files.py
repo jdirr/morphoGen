@@ -13,12 +13,12 @@ patterns, and cut files read back as strings.
   thickness for 3D printing;
 * :func:`read_cut_file`: an SVG or DXF file as a string in the free form (lines,
   polylines, rectangles, circles, ellipses, arcs, Bezier curves and splines, the units and
-  transformations of SVG, segments that meet end to end joined): open curves are cuts,
-  closed curves holes or solids, as the file marks them (the class of an SVG element, the
-  layer of a DXF entity: ``hole``, ``solid``), otherwise holes, a closed curve wholly
-  inside a hole a solid; a curve stroked wider than a hairline is a slot of that kerf; the
-  sheet is the closed rectangle around the drawing or of the size given. It reports how
-  far the string lies from the file.
+  transformations of SVG, the unit of a DXF, segments that meet end to end joined): open
+  curves are cuts, closed curves holes or solids, as the file marks them (the class of an
+  SVG element, the layer of a DXF entity: ``hole``, ``solid``), otherwise holes, a closed
+  curve wholly inside a hole a solid; a curve stroked wider than a hairline is a slot of
+  that kerf; the sheet is the closed rectangle around the drawing or of the size given. It
+  reports how far the string lies from the file.
 """
 
 from __future__ import annotations
@@ -847,8 +847,11 @@ def _dxf_pairs(path: Path) -> list[tuple[int, str]]:
     return pairs
 
 
+# mm per unit of the drawing, for the codes of $INSUNITS: 0 none (read as mm), 1 inches,
+# 2 feet, 4 millimetres, 5 centimetres, 6 metres, 8 microinches, 9 mils, 10 yards,
+# 13 microns, 14 decimetres; another code is read as mm
 _DXF_UNITS = {0: 1.0, 1: 25.4, 2: 304.8, 4: 1.0, 5: 10.0, 6: 1000.0, 8: 25.4e-6, 9: 25.4e-3,
-              10: 914.4, 13: 1e-3, 14: 1e-4}  # fmt: skip
+              10: 914.4, 13: 1e-3, 14: 100.0}  # fmt: skip
 
 
 def _bulge_points(vertices: list, closed: bool, tol: float) -> np.ndarray:
@@ -883,6 +886,7 @@ def _read_dxf(path: Path, tol: float) -> tuple[list[_Curve], dict, float]:
     for k, (code, value) in enumerate(pairs):
         if code == 9 and value == "$INSUNITS" and k + 1 < len(pairs):
             unit = _DXF_UNITS.get(int(float(pairs[k + 1][1])), 1.0)
+    tol = tol / unit  # the curves are flattened in the units of the drawing
     # the entities of the ENTITIES section
     try:
         start = next(k for k in range(len(pairs) - 1) if pairs[k] == (2, "ENTITIES"))
