@@ -1,7 +1,8 @@
 """Learning from a configuration (``morphogen learn``): the data of a behaviour at a
 material point or of a microstructure along random paths, the training of a model, its
-errors on the validation paths and on named paths that the learned law runs at a
-material point against the reference, the files of the model and of the data.
+errors on the validation paths, on test paths held out of the training and on named paths
+that the learned law runs at a material point against the reference, the domain of its
+training strains, its conformal band, its cost, the files of the model and of the data.
 
 A configuration (a mapping, or its ``learning`` mapping)::
 
@@ -10,31 +11,40 @@ A configuration (a mapping, or its ``learning`` mapping)::
     kinematics: small
     data: {paths: 128, segments: 4, increments: 8, amplitude: 0.01, volumetric: 0.2,
            kind: walk, components: null, free: false, rate: null, seed: 0,
-           validation: 0.25}
+           validation: 0.25, test: 0.0, calibration: 0.0}
     model: {kind: recurrent, hidden: 32, rate: false, seed: 0}  # or kind: standard, internal: 8
     # (and strain: logarithmic or green-lagrange, the strain a model sees in finite strains)
     training: {epochs: 300, batch: 16, learning_rate: 0.01, final: 0.1, patience: null,
                clip: 1.0, rotate: false, seed: 0}
+    trust: {level: 0.9}
     paths: {cycle: "t=0,1,3 n=8,16 E11=0,0.01,-0.01"}
     output: model.npz
     save_data: data.npz
 
-``data`` are the options of :func:`~morphogen.learning.data.random_paths` and the fraction
-of validation paths, ``model`` those of :func:`~morphogen.learning.networks.make_model`
-(``hidden`` by default 32, or two layers of 32; ``internal``, the internal variables of a
-``standard`` model, by default 8; ``strain``, the strain that a model of any kind sees in
-finite strains: ``logarithmic``, the default, ``1/2 ln C`` and its conjugate stress, or
-``green-lagrange``, ``E`` and ``S``), ``training`` those of
-:func:`~morphogen.learning.training.train` (``rotate``: true for isotropic behaviours,
-``cubic`` for a cubic crystal in its axes). The learned law of a crystal runs in the axes
-of its material, turned by the orientation of each grain (``learned: {model: ...,
-oriented: true}``, the default); the elastic constants and the thermal expansion of a
-reference material go to its learned material.
+``data`` are the options of :func:`~morphogen.learning.data.random_paths` and the
+fractions of the paths held out of the training (:meth:`~morphogen.learning.data.Dataset.
+partition`): ``validation``, the paths of the early stopping; ``test``, paths that neither
+the training nor its early stopping see, whose errors do not flatter the model;
+``calibration``, the paths of its conformal band. ``model`` are the options of
+:func:`~morphogen.learning.networks.make_model` (``hidden`` by default 32, or two layers of
+32; ``internal``, the internal variables of a ``standard`` model, by default 8;
+``strain``, the strain that a model of any kind sees in finite strains: ``logarithmic``,
+the default, ``1/2 ln C`` and its conjugate stress, or ``green-lagrange``, ``E`` and
+``S``), ``training`` those of :func:`~morphogen.learning.training.train` (``rotate``: true
+for isotropic behaviours, ``cubic`` for a cubic crystal in its axes), ``trust`` the
+``level`` of the conformal band (:func:`~morphogen.learning.trust.conformal_band`). The
+learned law of a crystal runs in the axes of its material, turned by the orientation of
+each grain (``learned: {model: ..., oriented: true}``, the default); the elastic
+constants and the thermal expansion of a reference material go to its learned material.
+The model keeps the domain of its training strains (:class:`~morphogen.learning.trust.
+Domain`, turned by the rotations of the training), which guards its learned law, and its
+band.
 """
 
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -42,20 +52,28 @@ import numpy as np
 
 from morphogen.homogenization.paths import LoadingPath
 from morphogen.learning.behaviour import learned_material
-from morphogen.learning.data import generate, random_paths, responder
+from morphogen.learning.data import _partition_sizes, generate, random_paths, responder
 from morphogen.learning.networks import Model, make_model
-from morphogen.learning.training import errors, train
+from morphogen.learning.training import _predicted, errors, train
+from morphogen.learning.trust import (
+    TOLERANCE,
+    Domain,
+    break_even,
+    conformal_band,
+    stress_scales,
+)
 
 #: The keys of a configuration, and the defaults of its sections
 KEYS = ("material", "sample", "materials", "bc", "kinematics", "data", "model", "training",
-        "paths", "output", "save_data")  # fmt: skip
+        "trust", "paths", "output", "save_data")  # fmt: skip
 DATA = {"paths": 128, "segments": 4, "increments": 8, "amplitude": 0.01, "volumetric": 0.2,
         "kind": "walk", "components": None, "free": False, "rate": None, "seed": 0,
-        "validation": 0.25}  # fmt: skip
+        "validation": 0.25, "test": 0.0, "calibration": 0.0}  # fmt: skip
 MODEL = {"kind": "recurrent", "hidden": None, "rate": False, "internal": None, "strain": None,
          "seed": 0}  # fmt: skip
 TRAINING = {"epochs": 300, "batch": 16, "learning_rate": 0.01, "final": 0.1, "patience": None,
             "clip": 1.0, "rotate": False, "seed": 0}  # fmt: skip
+TRUST = {"level": 0.9}
 
 
 def _section(cfg: dict, name: str, defaults: dict) -> dict:
@@ -160,8 +178,16 @@ def learn(
 ) -> tuple[Model, dict]:
     """Learn the behaviour of a configuration (see the module): the trained model (or
     ``model``, trained further) and the summary of the data, of the training, of its
-    errors and of the files written (relative to ``base``). ``callback``: that of
-    :func:`~morphogen.learning.training.train`."""
+    errors (``validation``, and ``test`` with test paths: those of
+    :func:`~morphogen.learning.training.errors`), of the domain of its training strains
+    (``domain``: its box, its radius and the shares of the points of the held-out paths
+    outside it), of its conformal band with calibration paths (``band``:
+    :meth:`~morphogen.learning.trust.Band.to_dict`, and its ``coverage`` of the test
+    paths), of its cost (``cost``: the seconds of the solution of a path, of the
+    training and of the prediction of a path by the model, and the break-even count of
+    :func:`~morphogen.learning.trust.break_even`) and of the files written (relative to
+    ``base``). The domain, the band and the errors of the test paths go to the metadata
+    of the model. ``callback``: that of :func:`~morphogen.learning.training.train`."""
     cfg = config.get("learning", config) if isinstance(config, dict) else None
     if not isinstance(cfg, dict):
         raise ValueError("learning: a mapping")
@@ -173,14 +199,21 @@ def learn(
     data_opts = _section(cfg, "data", DATA)
     model_opts = _section(cfg, "model", MODEL)
     training = _section(cfg, "training", TRAINING)
+    level = float(_section(cfg, "trust", TRUST)["level"])
+    if not 0.0 < level < 1.0:
+        raise ValueError(f"learning.trust.level: between 0 and 1, got {level}")
     source = source_of(cfg, base, kinematics)
-    validation = float(data_opts.pop("validation"))
+    fractions = {k: float(data_opts.pop(k)) for k in ("validation", "test", "calibration")}
     count = int(data_opts.pop("paths"))
+    _partition_sizes(count, **fractions)  # checked before the data are made
     paths = random_paths(count, **data_opts)
     info = {"source": cfg.get("material") or {"sample": str(cfg["sample"])},
             "kinematics": kinematics, "paths": {"count": count, **data_opts}}  # fmt: skip
+    started = time.perf_counter()
     data = generate(source, paths, kinematics=kinematics, info=info)
-    train_set, valid = data.split(validation, seed=int(data_opts["seed"]))
+    solve = (time.perf_counter() - started) / data.n_paths
+    parts = data.partition(**fractions, seed=int(data_opts["seed"]))
+    train_set, valid = parts["training"], parts["validation"]
     if model is None:
         kind = model_opts.pop("kind")
         hidden = model_opts.pop("hidden")
@@ -200,8 +233,30 @@ def learn(
     fit = train(model, train_set, valid, callback=callback, **training)
     out = {"model": model.kind, "options": model.options, "paths": data.n_paths,
            "points": data.n_points, "training": fit.summary()}  # fmt: skip
-    out["validation"] = {k: v for k, v in errors(model, valid).items() if k != "paths"}
-    model.metadata["validation"] = out["validation"]
+    for name in ("validation", "test"):  # the test paths: never seen by the training
+        if name in parts:
+            out[name] = {k: v for k, v in errors(model, parts[name]).items() if k != "paths"}
+            model.metadata[name] = out[name]
+    # the domain of the strains of the training (turned by its rotations), and the share
+    # of the points of each held-out set outside it
+    domain = Domain.from_data(train_set, rotate=training["rotate"])
+    model.metadata["domain"] = domain.to_dict()
+    out["domain"] = {"low": domain.low.tolist(), "high": domain.high.tolist(),
+                     "radius": domain.radius, "symmetry": domain.symmetry,
+                     "outside": {k: float(np.mean(domain.excess(v.strain) > TOLERANCE))
+                                 for k, v in parts.items() if k != "training"}}  # fmt: skip
+    if "calibration" in parts:  # the scales of the training paths: fixed beforehand
+        band = conformal_band(model, parts["calibration"], level, stress_scales(train_set))
+        model.metadata["band"] = band.to_dict()
+        out["band"] = band.to_dict()
+        if "test" in parts:
+            out["band"]["coverage"] = band.covers(model, parts["test"])
+    started = time.perf_counter()
+    _predicted(model, data)
+    infer = (time.perf_counter() - started) / data.n_paths
+    out["cost"] = {"solve": solve, "train": fit.time_s, "infer": infer,
+                   "break_even": break_even(samples=data.n_paths, solve=solve,
+                                            train=fit.time_s, infer=infer)}  # fmt: skip
     if cfg.get("paths"):
         out["tests"] = path_errors(model, source, cfg["paths"], kinematics)
     for key, write in (("output", model.save), ("save_data", data.save)):

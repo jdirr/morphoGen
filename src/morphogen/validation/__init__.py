@@ -1,0 +1,83 @@
+"""Validation: experiments to set the models against, and the comparison of a simulation
+with them.
+
+* :mod:`morphogen.validation.mortar`: the three-point bending of six notched beams of
+  mortar (:func:`mortar_beams`), shipped with their source, their licence and how they
+  were processed, and the functions that fetch the raw files and process them again;
+* :mod:`morphogen.validation.mixed_mode`: the two mixed-mode crack propagation tests of the
+  same benchmark (:func:`mixed_mode_tests`): the motion of the edges of a section measured
+  by digital image correlation, the forces and the torque, image after image, shipped and
+  fetched in the same way;
+* :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
+  a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
+  the same way;
+* :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
+  to, a group of tests held out at a time (:func:`cross_validate`), and the range of
+  stretch over which a fitted law stays a stable material (:func:`stable_range`);
+* :mod:`morphogen.validation.comparison`: the comparison of a simulated value with the
+  measured one in the terms of the ASME V&V 20 standard: the comparison error ``E = S - D``,
+  the standard uncertainty of the validation ``u_val`` (from the numerical, input and
+  experimental uncertainties) and the interval ``E +- k u_val`` that holds the error of the
+  model.
+
+The verification of the code against reference solutions is elsewhere
+(:mod:`morphogen.structures.verification`, :mod:`morphogen.benchmarks`); the docs page
+*Verification and validation* sets them in one vocabulary.
+"""
+
+from morphogen.validation.comparison import (
+    ValidationComparison,
+    compare,
+    input_uncertainty,
+    numerical_uncertainty,
+)
+from morphogen.validation.holdout import cross_validate, stable_range
+from morphogen.validation.mixed_mode import (
+    MIXED_MODE_TESTS,
+    MixedModeTest,
+    fetch_mixed_mode_tests,
+    mixed_mode_tests,
+    prepare_mixed_mode_tests,
+)
+from morphogen.validation.mortar import (
+    MORTAR_BEAMS,
+    Beam,
+    fetch_mortar_beams,
+    loading_stiffness,
+    mortar_beams,
+    prepare_mortar_beams,
+    read_raw_beam,
+)
+from morphogen.validation.polyurethane import (
+    POLYURETHANE,
+    TensileCurve,
+    fetch_polyurethane_curves,
+    polyurethane_curves,
+    prepare_polyurethane_curves,
+)
+
+__all__ = [
+    "MIXED_MODE_TESTS",
+    "MORTAR_BEAMS",
+    "POLYURETHANE",
+    "Beam",
+    "MixedModeTest",
+    "TensileCurve",
+    "ValidationComparison",
+    "compare",
+    "cross_validate",
+    "fetch_mixed_mode_tests",
+    "fetch_mortar_beams",
+    "fetch_polyurethane_curves",
+    "input_uncertainty",
+    "loading_stiffness",
+    "mixed_mode_tests",
+    "mortar_beams",
+    "numerical_uncertainty",
+    "polyurethane_curves",
+    "prepare_mixed_mode_tests",
+    "prepare_mortar_beams",
+    "prepare_polyurethane_curves",
+    "read_raw_beam",
+    "stable_range",
+]

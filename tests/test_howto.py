@@ -144,6 +144,7 @@ PAGES_WITH_COMMANDS = [
     "tutorial_interface.md", "howto.md", "gallery.md", "measures.md",
     "properties.md", "physics.md", "behaviours.md", "fracture.md", "rve.md",
     "laser.md", "dynamics.md", "running.md", "interop.md", "configuration.md", "structures.md",
+    "verification.md",
     "../README.md",
 ]  # fmt: skip
 

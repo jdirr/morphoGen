@@ -275,6 +275,7 @@ printing
 
 Case studies <cases>
 Benchmarks <benchmarks>
+Verification and validation <verification>
 ```
 
 ```{toctree}

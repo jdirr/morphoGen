@@ -217,17 +217,21 @@ def train(
     return out
 
 
+def _predicted(model: Model, data: Dataset) -> np.ndarray:
+    """The stresses of ``model`` along the paths of ``data`` (paths x points x 6): a
+    recurrent model runs each path from its natural state, at its times."""
+    if model.recurrent:
+        return model.predict(data.strain, data.times)
+    return model.predict(data.strain)
+
+
 def errors(model: Model, data: Dataset) -> dict:
     """The gaps of the stresses of ``model`` to those of ``data``: relative to the root
     mean square of the stresses of each path (``paths``: one per path; their ``mean`` and
     ``max``) and of all (``relative``), and the root mean square of the gaps (``rmse``,
     in the units of the stresses). A recurrent model runs each path from its natural
     state."""
-    if model.recurrent:
-        predicted = model.predict(data.strain, data.times)
-    else:
-        predicted = model.predict(data.strain)
-    gap = np.sum((predicted - data.stress) ** 2, axis=-1)
+    gap = np.sum((_predicted(model, data) - data.stress) ** 2, axis=-1)
     norm = np.sum(data.stress**2, axis=-1)
     paths = np.sqrt(gap.sum(axis=1) / np.maximum(norm.sum(axis=1), 1e-300))
     return {"relative": float(np.sqrt(gap.sum() / max(norm.sum(), 1e-300))),

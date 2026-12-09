@@ -38,13 +38,13 @@ def test_rhino_files_of_a_lattice_and_of_spheres(tmp_path):
     layer of phase 1, its struts clipped to the box as lines with their radii on a
     sub-layer, the model in the document's user text; spheres as exact spheres; the
     millimetres of the file kept when read in centimetres."""
-    from morphogen.io.rhino import micro_3dm, read_3dm, read_3dm_axes
+    from morphogen.io.rhino import _document_text, micro_3dm, read_3dm, read_3dm_axes
 
     lattice = mg.models.StrutLattice(cell="octet", cell_size=5.0, volume_fraction=0.15)
     micro = lattice.generate(mg.Domain(size=10.0, periodic=False))
     path = micro_3dm(tmp_path / "lattice.3dm", micro, shape=48)
     model = rhino3dm.File3dm.Read(str(path))
-    assert json.loads(model.Strings["morphogen.model"])["type"] == "strut_lattice"
+    assert json.loads(_document_text(model, "morphogen.model"))["type"] == "strut_lattice"
     names = [model.Layers[k].Name for k in range(len(model.Layers))]
     assert names[0].startswith("phase 1") and "axes" in names
     axes = read_3dm_axes(path)

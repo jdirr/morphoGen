@@ -87,6 +87,7 @@ tests:
         - morphogen.printing
         - morphogen.rve
         - morphogen.structures
+        - morphogen.validation
         - morphogen.viz
       python_version:
         - ${{ python_min }}.*

@@ -23,8 +23,15 @@ of a behaviour.
   integrates its points by a model, at a material point, by finite elements and on voxels,
   in the axes of its material (turned by the orientation of each grain, as crystals), the
   stress-free thermal strain of its expansion taken out.
-* :func:`learn`: data, training, evaluation and file of a configuration (``morphogen
-  learn``).
+* Trust (:mod:`.trust`): the domain of the training strains of a model
+  (:class:`Domain`), which guards its learned law (a warning, an error or nothing where
+  its points fall outside), conformal bands of its stresses over whole paths
+  (:func:`conformal_band`: a new path drawn as the calibration paths were lies within the
+  band with a probability of at least its level) and its break-even count
+  (:func:`break_even`); the test paths held out of the training
+  (:meth:`Dataset.partition`).
+* :func:`learn`: data, training, evaluation (validation and test paths, domain, band,
+  cost) and file of a configuration (``morphogen learn``).
 * MFront sources (:mod:`.mfront`): a learned law as an MFront behaviour (its trained
   parameters as constants, morphoGen's C++ port of the model, ``learned.cpp``), for
   AMITEX_FFTP, Cast3M, Abaqus and Code_Aster (:func:`morphogen.io.mfront.mfront_source`,
@@ -52,10 +59,22 @@ from morphogen.learning.networks import (
 from morphogen.learning.run import learn, path_errors
 from morphogen.learning.standard import Standard
 from morphogen.learning.training import Training, errors, train
+from morphogen.learning.trust import (
+    Band,
+    Domain,
+    DomainWarning,
+    break_even,
+    conformal_band,
+    path_scores,
+    stress_scales,
+)
 
 __all__ = [
     "KINDS",
+    "Band",
     "Dataset",
+    "Domain",
+    "DomainWarning",
     "FeedForward",
     "LearnedBehaviour",
     "LearnedLaw",
@@ -66,6 +85,8 @@ __all__ = [
     "Scales",
     "Standard",
     "Training",
+    "break_even",
+    "conformal_band",
     "errors",
     "generate",
     "isotropic_constants",
@@ -75,7 +96,9 @@ __all__ = [
     "load_model",
     "make_model",
     "path_errors",
+    "path_scores",
     "random_paths",
     "responder",
+    "stress_scales",
     "train",
 ]

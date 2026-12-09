@@ -3,20 +3,28 @@
 morphoGen, or filled with that architecture.
 
 * :mod:`~morphogen.structures.material`: the effective stiffness of the periodic cell of a
-  model at its relative density (or a stiffness given), its axes turned in the part, and
-  the stresses of its solid under a macroscopic strain;
+  model at its relative density (or a stiffness given), its axes turned in the part, the
+  stresses of its solid under a macroscopic strain, and its effective conductivity, thermal
+  expansion and heat capacity;
 * :mod:`~morphogen.structures.conditions`: the boundary conditions and loads, on CAD faces
   or on geometric selections;
 * :mod:`~morphogen.structures.problem`: the linear elastic static analysis of the part
   (4-node or 10-node tetrahedra), its displacements, macroscopic strains and stresses,
   compliance, reactions, and the local stresses of the architecture at the most loaded
-  points;
+  points; the thermal strains of a temperature of the part;
+* :mod:`~morphogen.structures.thermal`: the conduction of heat in the part, steady or
+  transient (the θ-method), under temperatures, fluxes, exchanges with a fluid and sources;
+  its temperature strains the part;
 * :mod:`~morphogen.structures.exports`: the fields for ParaView (VTU, XDMF), and the
   inputs of Abaqus, CalculiX and Code_Aster with the homogenized anisotropic material; the
   analysis solved by CalculiX, its results for ParaView with the script that shows them,
   and its fields compared with those of morphoGen (:func:`solve_with_calculix`);
 * :mod:`~morphogen.structures.run`: the configuration files (``morphogen structure``) and
-  the part filled with the architecture.
+  the part filled with the architecture;
+* :mod:`~morphogen.structures.verification`: the analysis checked on benchmarks of
+  published reference values (NAFEMS LE1, LE10, LE11, T1, T3 and T4, Cook's membrane, the
+  thick sphere under a radial flow of heat; ``morphogen verify``) and the convergence of
+  its meshes (Richardson's extrapolation).
 
 Typical use::
 
@@ -51,6 +59,16 @@ from morphogen.structures.material import (
     von_mises,
 )
 from morphogen.structures.problem import StructuralProblem, StructuralResult, analyze
+from morphogen.structures.thermal import (
+    ThermalCondition,
+    ThermalProblem,
+    ThermalResult,
+    conduct,
+    convection,
+    heat_flux,
+    heat_source,
+    temperature,
+)
 
 __all__ = [
     "CalculixCheck",
@@ -60,15 +78,23 @@ __all__ = [
     "Selection",
     "StructuralProblem",
     "StructuralResult",
+    "ThermalCondition",
+    "ThermalProblem",
+    "ThermalResult",
     "analyze",
+    "conduct",
+    "convection",
     "displacement",
     "effective_material",
     "fixed",
     "force",
     "gravity",
+    "heat_flux",
+    "heat_source",
     "pressure",
     "rotation_matrix",
     "solve_with_calculix",
+    "temperature",
     "traction",
     "von_mises",
 ]

@@ -24,6 +24,28 @@ break the voxels by the phase-field method; the
 [tutorial on a rubber](tutorial_rubber.md) tears a cracked strip at the stretch of Rivlin
 and Thomas, and the [guide to the physics](physics.md#7-fracture) compares the routes.
 
+The sections in bending of `morphogen.fracture.bending` (`BendingSpecimen`: a pixel image
+in three- or four-point bending) break by the phase-field cohesive zone model of Wu
+(2017), whose peak force does not depend on the width of the field. Their `softening` is
+linear, exponential or that of Cornelissen et al. (1986) for concrete (Wu and Nguyen
+2018); a `gauge` reads their deflection as a yoke does, at a height of the section and
+relative to the supports, without the indentation under the nose; and
+`rilem_fracture_energy` gives the fracture energy of a notched beam from its curve, as
+RILEM (1985) defines it. The [case study of six mortar beams](case_mortar.md) compares
+them with beams that were broken.
+
+The same model breaks any section whose nodes are driven by prescribed displacements:
+`SectionSpecimen` of `morphogen.fracture.section` takes sets of nodes (an edge of the
+pixel image, or a mask of nodes) and, for each, a motion along the path, a function of the
+step and of the coordinates of the nodes, or an array of values (`affine_motion`: a
+translation, a stretch and a rotation along an edge, as an edge measured by digital image
+correlation reduces to). Each step gives the force and the moment that each set carries
+(the sums of the reactions of its nodes, the moment about a pivot), the damage, and its
+field at the steps asked; the pixels near the driven nodes do not break (`guard`), as the
+benchmarks with measured edges recommend. The
+[case study of the mixed-mode tests](case_mixed_mode.md) drives a notched section by the
+edges measured in two tests of mortar under tension, shear and rotation.
+
 ## Cohesive zones and cracks
 
 `morphogen.fracture` opens the interfaces of a tetrahedral mesh (between phases, or

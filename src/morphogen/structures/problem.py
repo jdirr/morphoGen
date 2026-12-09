@@ -15,19 +15,31 @@ are eliminated, and the free ones solved by sparse LU or by the conjugate gradie
 preconditioned by algebraic multigrid (two levels for 10-node elements;
 :mod:`morphogen.homogenization.solvers`); the conditions must hold the six rigid motions.
 
+**Thermal strains** (``temperature``): a change of temperature ``ΔT = T - T_ref`` from
+the temperature ``reference`` at which the part is free of stress (a uniform temperature,
+one per node, a function of the positions, or the temperature of a conduction of heat,
+:class:`~morphogen.structures.thermal.ThermalResult`) strains each solid by ``α ΔT``,
+``α`` its thermal expansion in the axes of the part. The stress is ``σ = C (ε - α ΔT)``,
+``ΔT`` interpolated from the nodes by the shape functions of the elements, and the thermal
+strains load the part by ``∫ Bᵀ C α ΔT dV`` (the same points of integration as the
+stiffness): a free part under a temperature linear in the positions expands without
+stress, which the 10-node elements reproduce exactly.
+
 **Results** (:class:`StructuralResult`): the displacements of the nodes; in each element
 the mean of the macroscopic strain (tensor components) and stress (Voigt order 11, 22, 33,
 23, 31, 12), their von Mises stress and strain energy density; the stresses at the nodes
 as CalculiX and Abaqus give them (those of the integration points extrapolated to the
 corners of each element, the middle of an edge the mean of its ends, averaged over the
-elements of each node: :meth:`StructuralResult.nodal_stresses`); the compliance ``fᵀ u``
-(the work of the loads) and the strain energy ``½ uᵀ K u``; the reaction ``K u - f``
-summed over the nodes of each condition that holds displacements, and the resultant of
-each load; and the local stresses in the architecture at the most loaded points: in the
-elements of the largest macroscopic von Mises stress, the cell of the architecture under
-the macroscopic strain of the element (:meth:`~morphogen.structures.material.
-EffectiveMaterial.local`), the largest stress of its solid, its 99th percentile and its
-mean, and their ratio to the macroscopic stress.
+elements of each node, or over those of some solids where the stress jumps between them:
+:meth:`StructuralResult.nodal_stresses`); the compliance ``fᵀ u`` (the work of the loads)
+and the strain energy (``½ uᵀ K u`` without thermal strains,
+``½ ∫ (ε - α ΔT) : C (ε - α ΔT) dV`` with them); the reaction ``K u - f`` summed over the
+nodes of each condition that holds displacements, and the resultant of each load; and the
+local stresses in the architecture at the most loaded points: in the elements of the
+largest macroscopic von Mises stress, the cell of the architecture under the macroscopic
+strain of the element (:meth:`~morphogen.structures.material.EffectiveMaterial.local`),
+the largest stress of its solid, its 99th percentile and its mean, and their ratio to the
+macroscopic stress.
 """
 
 from __future__ import annotations
@@ -38,7 +50,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import scipy.sparse as sp
+from numba import njit, prange
 
+from morphogen.homogenization.fe import _geometry, _point_gradients, _product, _strain_of
 from morphogen.structures.conditions import Condition
 from morphogen.structures.material import EffectiveMaterial, von_mises
 
@@ -155,6 +169,132 @@ def body_integrals(mesh) -> np.ndarray:
     return out
 
 
+def shape_values(order: int, bary) -> np.ndarray:
+    """The shape functions (q x n) of 4-node or 10-node tetrahedra (corners, then the
+    middles of the edges of :data:`~morphogen.mesh.tetra.TET_EDGES`) at barycentric
+    points (q x 4)."""
+    from morphogen.mesh.tetra import TET_EDGES
+
+    lam = np.asarray(bary, dtype=float)
+    if order == 1:
+        return np.ascontiguousarray(lam)
+    cols = [lam[:, k] * (2 * lam[:, k] - 1) for k in range(4)]
+    cols += [4 * lam[:, a] * lam[:, b] for a, b in TET_EDGES]
+    return np.ascontiguousarray(np.stack(cols, axis=1))
+
+
+def mass_matrix(mesh, values) -> sp.csr_matrix:
+    """The consistent matrix ``∫ v N_a N_b dV`` of the nodes of a mesh, ``v`` one value
+    per element (the heat capacity per unit volume, a density): the conical product rule
+    of degree 5, exact on straight elements, with the Jacobian of the curved ones."""
+    from morphogen.mesh.tetra import TET_EDGES, corner_gradients, jacobian_ratios, tet_volumes
+
+    el = mesh.elements
+    nn = el.shape[1]
+    v = np.broadcast_to(np.asarray(values, dtype=float), (len(el),))
+    volume = np.abs(tet_volumes(mesh.nodes, el))
+    lam = TET_POINTS
+    shapes = shape_values(mesh.order, lam)
+    data = np.empty((len(el), nn, nn))
+    chunk = 20000
+    for start in range(0, len(el), chunk):
+        part = slice(start, min(start + chunk, len(el)))
+        ratio = np.ones((len(el[part]), len(lam)))
+        if mesh.order == 2:
+            dev = mesh.nodes[el[part, 4:]] - 0.5 * (
+                mesh.nodes[el[part][:, TET_EDGES[:, 0]]] + mesh.nodes[el[part][:, TET_EDGES[:, 1]]]
+            )
+            bent = np.flatnonzero(np.abs(dev).max(axis=(1, 2)) > 0.0)
+            if len(bent):
+                grads = corner_gradients(mesh.nodes, el[part][bent])
+                ratio[bent] = jacobian_ratios(grads, dev[bent], lam)
+        w = (volume[part] * v[part])[:, None] * TET_WEIGHTS[None, :] * ratio
+        data[part] = np.einsum("eq,qa,qb->eab", w, shapes, shapes, optimize=True)
+    rows = np.repeat(el, nn, axis=1).ravel()
+    cols = np.tile(el, (1, nn)).ravel()
+    n = mesh.n_nodes
+    return sp.coo_matrix((data.ravel(), (rows, cols)), shape=(n, n)).tocsr()
+
+
+@njit(cache=True)
+def _temperature_loads(nodes, elements, order, mat, matrices, eigen, dtn, gp, gw, shapes):
+    """The nodal forces of the thermal strains, ``Σ_e ∫ Bᵀ D α ΔT dV``, ``ΔT`` interpolated
+    from its values at the nodes ``dtn`` by the shape functions at the points
+    (``shapes``: points x nodes of an element)."""
+    n_el, nn = elements.shape
+    out = np.zeros(3 * nodes.shape[0])
+    x = np.empty((4, 3))
+    gl = np.empty((4, 3))
+    dev = np.empty((6, 3))
+    grad = np.empty((nn, 3))
+    sig = np.empty(6)
+    for e in range(n_el):
+        a = eigen[mat[e]]
+        if a[0] == 0.0 and a[1] == 0.0 and a[2] == 0.0 and a[3] == 0.0 and a[4] == 0.0:
+            if a[5] == 0.0:
+                continue
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        _product(matrices[mat[e]], a, sig)
+        for g in range(gp.shape[0]):
+            change = 0.0
+            for b in range(nn):
+                change += shapes[g, b] * dtn[elements[e, b]]
+            w = gw[g] * vol * _point_gradients(order, curved, gl, dev, gp[g], grad) * change
+            for b in range(nn):
+                k = elements[e, b]
+                gx, gy, gz = grad[b, 0], grad[b, 1], grad[b, 2]
+                out[3 * k] += w * (gx * sig[0] + gz * sig[4] + gy * sig[5])
+                out[3 * k + 1] += w * (gy * sig[1] + gz * sig[3] + gx * sig[5])
+                out[3 * k + 2] += w * (gz * sig[2] + gy * sig[3] + gx * sig[4])
+    return out
+
+
+@njit(parallel=True, cache=True)
+def _thermoelastic_fields(nodes, elements, order, mat, matrices, eigen, dtn, u, gp, gw, shapes):
+    """Element means of the strain (tensor components), the stress ``D (ε - α ΔT)`` and
+    the density ``σ : (ε - α ΔT)``, and the volume of each element by the same points."""
+    n_el, nn = elements.shape
+    strain = np.empty((n_el, 6))
+    stress = np.empty((n_el, 6))
+    energy = np.empty(n_el)
+    measure = np.empty(n_el)
+    for e in prange(n_el):
+        x = np.empty((4, 3))
+        gl = np.empty((4, 3))
+        dev = np.empty((6, 3))
+        grad = np.empty((nn, 3))
+        eps = np.empty(6)
+        mech = np.empty(6)
+        sig = np.empty(6)
+        for r in range(6):
+            strain[e, r] = 0.0
+            stress[e, r] = 0.0
+        energy[e] = 0.0
+        vol, curved = _geometry(nodes, elements, e, x, gl, dev)
+        dm = matrices[mat[e]]
+        total = 0.0
+        for g in range(gp.shape[0]):
+            w = gw[g] * _point_gradients(order, curved, gl, dev, gp[g], grad)
+            _strain_of(grad, elements, e, u, eps)
+            change = 0.0
+            for b in range(nn):
+                change += shapes[g, b] * dtn[elements[e, b]]
+            for r in range(6):
+                mech[r] = eps[r] - change * eigen[mat[e], r]
+            _product(dm, mech, sig)
+            total += w
+            for r in range(6):
+                strain[e, r] += w * (eps[r] if r < 3 else 0.5 * eps[r])
+                stress[e, r] += w * sig[r]
+                energy[e] += w * sig[r] * mech[r]
+        for r in range(6):
+            strain[e, r] /= total
+            stress[e, r] /= total
+        energy[e] /= total
+        measure[e] = total * vol
+    return strain, stress, energy, measure
+
+
 def rigid_modes(points: np.ndarray) -> np.ndarray:
     """The six rigid motions of points (n x 3) as columns (3 n x 6): the translations,
     then the rotations about the centre of the points, scaled by their extent."""
@@ -214,39 +354,61 @@ class StructuralResult:
             out[:, 3:] *= 2.0
         return out
 
-    def nodal_stresses(self) -> np.ndarray:
+    def nodal_stresses(self, solids=None) -> np.ndarray:
         """The stresses at the nodes (nodes x 6, Voigt order) as CalculiX and Abaqus give
         them: in each element, the stresses of its integration points extrapolated to its
         corners (the constant of a 4-node element, the linear function through the four
         points of a 10-node one), the middle of an edge given the mean of its ends, and at
         each node the mean over the elements that hold it. Where the stress is smooth they
         converge to it, and at a free surface (a hole, a notch) they give the peak stress
-        that the element means miss."""
-        cached = self.__dict__.get("_nodal_stresses")
-        if cached is not None:
-            return cached
+        that the element means miss.
+
+        ``solids``: the solids whose elements are averaged (their indices in the solids of
+        the part, ``body.solids``, or their names; all of them by default), as Abaqus and
+        CalculiX average within a section. Where two solids of different materials meet,
+        a stress that jumps across their interface is averaged on each side apart, rather
+        than into a mean of the two that neither side has; the nodes that no element of
+        these solids holds are NaN."""
+        chosen = _solid_indices(self.problem.cad, solids)
+        cache = self.__dict__.setdefault("_nodal_stresses", {})
+        if chosen in cache:
+            return cache[chosen]
         from morphogen.homogenization.fe import GAUSS, _point_stresses
         from morphogen.mesh.tetra import TET_EDGES
 
         mesh = self.problem.mesh
+        elements = mesh.elements
+        phase = np.ascontiguousarray(mesh.phase, dtype=np.int64)
+        if chosen is not None:  # the elements of the solids chosen
+            keep = np.isin(phase, chosen)
+            elements, phase = np.ascontiguousarray(elements[keep]), phase[keep]
         gp, _ = GAUSS[mesh.order]
         matrices = np.array([m.part_stiffness for m in self.problem.materials])
-        phase = np.ascontiguousarray(mesh.phase, dtype=np.int64)
         u = np.ascontiguousarray(self.displacement.reshape(-1))
-        points = _point_stresses(mesh.nodes, mesh.elements, mesh.order, phase, matrices, u, gp)
+        points = _point_stresses(mesh.nodes, elements, mesh.order, phase, matrices, u, gp)
+        dt = self.problem.temperature_change()
+        if dt is not None:  # less the stresses of the thermal strains at the points
+            at_points = dt[elements] @ shape_values(mesh.order, gp).T  # (elements, points)
+            thermal = np.einsum("mij,mj->mi", matrices, self.problem._expansions())
+            points = points - at_points[:, :, None] * thermal[phase][:, None, :]
         if mesh.order == 1:
             values = np.repeat(points, 4, axis=1)
         else:
             corners = np.einsum("cg,egr->ecr", np.linalg.inv(gp), points)
             mids = 0.5 * (corners[:, TET_EDGES[:, 0]] + corners[:, TET_EDGES[:, 1]])
             values = np.concatenate([corners, mids], axis=1)
-        nodes = mesh.elements.ravel()
+        nodes = elements.ravel()
         count = np.bincount(nodes, minlength=mesh.n_nodes).astype(float)
         flat = values.reshape(-1, 6)
         out = np.stack([np.bincount(nodes, weights=flat[:, r], minlength=mesh.n_nodes)
                         for r in range(6)], axis=1)  # fmt: skip
-        out /= np.maximum(count, 1.0)[:, None]
-        self.__dict__["_nodal_stresses"] = out
+        if chosen is None:
+            out /= np.maximum(count, 1.0)[:, None]
+        else:
+            held = count > 0
+            out[held] /= count[held, None]
+            out[~held] = np.nan
+        cache[chosen] = out
         return out
 
     def nodal_von_mises(self) -> np.ndarray:
@@ -292,6 +454,83 @@ class StructuralResult:
         return write_fields(path, self)
 
 
+def solid_materials(cad, materials) -> list[EffectiveMaterial]:
+    """The material of each solid of a part (:class:`~morphogen.io.cad.CadMesh`): one for
+    all (an :class:`~morphogen.structures.material.EffectiveMaterial` or a
+    :class:`~morphogen.homogenization.Material`), a list in the order of the solids, or a
+    mapping of their names or indices."""
+    from morphogen.homogenization.materials import Material
+
+    solids = cad.body.solids
+    n = len(solids)
+
+    def as_effective(m):
+        if isinstance(m, EffectiveMaterial):
+            return m
+        if isinstance(m, Material):
+            return EffectiveMaterial.from_material(m)
+        raise TypeError("a material: an EffectiveMaterial or a Material")
+
+    if isinstance(materials, (EffectiveMaterial, Material)):
+        return [as_effective(materials)] * n
+    if isinstance(materials, dict):
+        out = []
+        for k, solid in enumerate(solids):
+            m = materials.get(solid.name, materials.get(k, materials.get(str(k))))
+            if m is None:
+                raise ValueError(f"no material for the solid {solid.name!r} (index {k})")
+            out.append(as_effective(m))
+        return out
+    materials = list(materials)
+    if len(materials) != n:
+        raise ValueError(f"materials: one per solid ({n}), got {len(materials)}")
+    return [as_effective(m) for m in materials]
+
+
+def _solid_indices(cad, solids) -> tuple[int, ...] | None:
+    """The indices of the solids of a part (in ``cad.body.solids``) given by their indices
+    or names (a name, all the solids of that name); None for all of them."""
+    if solids is None:
+        return None
+    names = [s.name for s in cad.body.solids]
+    items = [solids] if isinstance(solids, (str, int, np.integer)) else list(solids)
+    out = set()
+    for item in items:
+        if isinstance(item, str):
+            found = [k for k, name in enumerate(names) if name == item]
+            if not found:
+                raise ValueError(f"solids: no solid named {item!r} (the solids: {names})")
+            out.update(found)
+        elif isinstance(item, (int, np.integer)) and 0 <= int(item) < len(names):
+            out.add(int(item))
+        else:
+            raise ValueError(f"solids: the indices (0 to {len(names) - 1}) or names of "
+                             f"solids of the part, got {item!r}")  # fmt: skip
+    if not out:
+        raise ValueError("solids: one solid at least")
+    return tuple(sorted(out))
+
+
+def nodal_field(cad, value, name: str = "temperature") -> np.ndarray:
+    """A scalar field at the nodes of a part: a number (uniform), one value per node, a
+    function of the positions of the nodes (n x 3 -> n), or the last temperature of a
+    :class:`~morphogen.structures.thermal.ThermalResult`."""
+    nodes = cad.mesh.nodes
+    if hasattr(value, "final") and hasattr(value, "times"):
+        if value.problem.mesh.n_nodes != len(nodes):
+            raise ValueError(f"{name}: the conduction of another mesh")
+        out = np.asarray(value.final, dtype=float)
+    elif callable(value):
+        out = np.asarray(value(nodes.copy()), dtype=float).reshape(-1)
+    else:
+        out = np.asarray(value, dtype=float)
+        if out.ndim == 0:
+            out = np.full(len(nodes), float(out))
+    if out.shape != (len(nodes),) or not np.all(np.isfinite(out)):
+        raise ValueError(f"{name}: a finite value at each of the {len(nodes)} nodes")
+    return out
+
+
 class StructuralProblem:
     """The linear elastic static analysis of a part (see the module): ``mesh`` its
     :class:`~morphogen.io.cad.CadMesh`; ``materials`` the behaviour of its solids: one
@@ -300,13 +539,27 @@ class StructuralProblem:
     mapping of their names or indices; ``conditions`` its boundary conditions and loads
     (:class:`~morphogen.structures.conditions.Condition` or their mappings);
     ``integration``: ``"full"``, or ``"bbar"`` for nearly incompressible materials
-    (10-node elements: the volume change of each element as its mean)."""
+    (10-node elements: the volume change of each element as its mean); ``temperature``
+    the temperature of the part (a number, one per node, a function of the positions or
+    a :class:`~morphogen.structures.thermal.ThermalResult`), strained from the
+    ``reference`` temperature at which it is free of stress by the thermal expansion of
+    its materials (see the module)."""
 
-    def __init__(self, mesh, materials, conditions=(), *, integration: str = "full"):
+    def __init__(self, mesh, materials, conditions=(), *, integration: str = "full",
+                 temperature=None, reference: float = 0.0):  # fmt: skip
         self.cad = mesh
         self.mesh = mesh.mesh
         self.integration = integration
         self.materials = self._materials(materials)
+        self.reference = float(reference)
+        self.temperature = None
+        if temperature is not None:
+            if integration != "full":
+                raise ValueError("temperature: with the full integration")
+            if all(m.expansion is None for m in self.materials):
+                raise ValueError("temperature: no material of the part has a thermal "
+                                 "expansion (EffectiveMaterial.expansion)")  # fmt: skip
+            self.temperature = nodal_field(mesh, temperature)
         self.conditions = []
         for k, spec in enumerate(conditions):  # unnamed ones named by their kind and rank
             c = Condition.from_config(spec, k)
@@ -319,36 +572,36 @@ class StructuralProblem:
         self._k = None
 
     def _materials(self, materials) -> list[EffectiveMaterial]:
-        from morphogen.homogenization.materials import Material
-
-        solids = self.cad.body.solids
-        n = len(solids)
-
-        def as_effective(m):
-            if isinstance(m, EffectiveMaterial):
-                return m
-            if isinstance(m, Material):
-                return EffectiveMaterial.from_material(m)
-            raise TypeError("a material: an EffectiveMaterial or a Material")
-
-        if isinstance(materials, (EffectiveMaterial, Material)):
-            return [as_effective(materials)] * n
-        if isinstance(materials, dict):
-            out = []
-            for k, solid in enumerate(solids):
-                m = materials.get(solid.name, materials.get(k, materials.get(str(k))))
-                if m is None:
-                    raise ValueError(f"no material for the solid {solid.name!r} (index {k})")
-                out.append(as_effective(m))
-            return out
-        materials = list(materials)
-        if len(materials) != n:
-            raise ValueError(f"materials: one per solid ({n}), got {len(materials)}")
-        return [as_effective(m) for m in materials]
+        return solid_materials(self.cad, materials)
 
     @property
     def n_dofs(self) -> int:
         return 3 * self.mesh.n_nodes
+
+    def temperature_change(self) -> np.ndarray | None:
+        """The change of temperature from the reference at the nodes (None without a
+        temperature)."""
+        return None if self.temperature is None else self.temperature - self.reference
+
+    def _expansions(self) -> np.ndarray:
+        """The thermal strain of a unit change of temperature of each material (Voigt,
+        engineering shears, in the axes of the part)."""
+        return np.array([m.thermal_strain for m in self.materials])
+
+    def thermal_loads(self) -> np.ndarray:
+        """The nodal loads of the thermal strains, ``∫ Bᵀ C α ΔT dV`` (zero without a
+        temperature)."""
+        dt = self.temperature_change()
+        if dt is None:
+            return np.zeros(self.n_dofs)
+        from morphogen.homogenization.fe import GAUSS
+
+        gp, gw = GAUSS[self.mesh.order]
+        matrices = np.array([m.part_stiffness for m in self.materials])
+        return _temperature_loads(self.mesh.nodes, self.mesh.elements, self.mesh.order,
+                                  np.ascontiguousarray(self.mesh.phase, dtype=np.int64),
+                                  matrices, self._expansions(), dt, gp, gw,
+                                  shape_values(self.mesh.order, gp))  # fmt: skip
 
     def stiffness(self) -> sp.csr_matrix:
         """The stiffness matrix of the displacements of the nodes."""
@@ -483,7 +736,8 @@ class StructuralProblem:
         values, held_by = self.prescribed()
         held = ~np.isnan(values)
         self._check_rigid(np.flatnonzero(held))
-        f, resultants = self.load_vector()
+        loads, resultants = self.load_vector()
+        f = loads + self.thermal_loads()
         k = self.stiffness()
         u = np.zeros(self.n_dofs)
         u[held] = values[held]
@@ -504,10 +758,28 @@ class StructuralProblem:
                 reactions[c.label] = part.reshape(-1, 3).sum(axis=0)
         matrices = np.array([m.part_stiffness for m in self.materials])
         gp, gw = GAUSS[self.mesh.order]
-        eigen = np.zeros((len(matrices), 6))
-        strain, stress, work = _elastic_fields(self.mesh.nodes, self.mesh.elements,
-                                               self.mesh.order, self.mesh.phase, matrices,
-                                               eigen, 0.0, u, gp, gw)  # fmt: skip
+        dt = self.temperature_change()
+        if dt is None:
+            eigen = np.zeros((len(matrices), 6))
+            strain, stress, work = _elastic_fields(self.mesh.nodes, self.mesh.elements,
+                                                   self.mesh.order, self.mesh.phase, matrices,
+                                                   eigen, 0.0, u, gp, gw)  # fmt: skip
+            strain_energy = 0.5 * float(u @ (k @ u))
+        else:
+            strain, stress, work, measure = _thermoelastic_fields(
+                self.mesh.nodes,
+                self.mesh.elements,
+                self.mesh.order,
+                np.ascontiguousarray(self.mesh.phase, dtype=np.int64),
+                matrices,
+                self._expansions(),
+                dt,
+                u,
+                gp,
+                gw,
+                shape_values(self.mesh.order, gp),
+            )
+            strain_energy = 0.5 * float(work @ measure)
         vm = von_mises(stress)
         solved = time.perf_counter()
         result = StructuralResult(
@@ -517,8 +789,8 @@ class StructuralProblem:
             stress=stress,
             von_mises=vm,
             energy=0.5 * work,
-            compliance=float(f @ u),
-            strain_energy=0.5 * float(u @ (k @ u)),
+            compliance=float(loads @ u),
+            strain_energy=strain_energy,
             reactions=reactions,
             loads=resultants,
             info={
@@ -527,10 +799,22 @@ class StructuralProblem:
                 "total_s": round(solved - t0, 4),
             },
         )
+        if dt is not None:
+            result.info["temperature"] = {"reference": self.reference,
+                                          "min": float(self.temperature.min()),
+                                          "max": float(self.temperature.max())}  # fmt: skip
         if local:
             result.local = self.local_stresses(result, points=points, candidates=candidates,
                                                strength=strength)  # fmt: skip
         return result
+
+    def element_changes(self) -> np.ndarray | None:
+        """The mean change of temperature in each element (None without a temperature)."""
+        dt = self.temperature_change()
+        if dt is None:
+            return None
+        integrals = body_integrals(self.mesh)
+        return (integrals * dt[self.mesh.elements]).sum(axis=1) / integrals.sum(axis=1)
 
     def local_stresses(
         self,
@@ -549,6 +833,7 @@ class StructuralProblem:
         centres = mesh.nodes[mesh.elements[:, :4]].mean(axis=1)
         diagonal = float(np.linalg.norm(mesh.nodes.max(axis=0) - mesh.nodes.min(axis=0)))
         strains = result.strains(engineering=True)
+        changes = self.element_changes()
         out = []
         for p, material in enumerate(self.materials):
             if material.cell is None:
@@ -557,7 +842,7 @@ class StructuralProblem:
             if not len(own):
                 continue
             top = own[np.argsort(result.von_mises[own])[::-1][: int(candidates)]]
-            peaks = material.local(strains[top])
+            peaks = material.local(strains[top], None if changes is None else changes[top])
             limit = strength
             solid = material.solid
             if limit is None and solid is not None and getattr(solid, "plasticity", None):
@@ -593,9 +878,11 @@ class StructuralProblem:
 
 def analyze(mesh, materials, conditions, **options) -> StructuralResult:
     """:class:`StructuralProblem` of a mesh, its materials and conditions, solved
-    (``options``: those of :meth:`StructuralProblem.solve`, and ``integration``)."""
-    integration = options.pop("integration", "full")
-    return StructuralProblem(mesh, materials, conditions, integration=integration).solve(**options)
+    (``options``: those of :meth:`StructuralProblem.solve`, and ``integration``,
+    ``temperature`` and ``reference``)."""
+    setup = {k: options.pop(k) for k in ("integration", "temperature", "reference")
+             if k in options}  # fmt: skip
+    return StructuralProblem(mesh, materials, conditions, **setup).solve(**options)
 
 
 __all__ = [
@@ -605,5 +892,9 @@ __all__ = [
     "analyze",
     "body_integrals",
     "face_integrals",
+    "mass_matrix",
+    "nodal_field",
     "rigid_modes",
+    "shape_values",
+    "solid_materials",
 ]

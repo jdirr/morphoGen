@@ -559,6 +559,11 @@ phases, interfaces averaged within the cells; the band gap of the diamond lattic
   ratio, distance to isotropy), macroscopic values of porous media
   (Σ = φ⟨σ⟩_solid), relative, normalized and specific properties.
 * Voigt, Reuss and Hashin–Shtrikman bounds, also for polycrystals of cubic crystals.
+* Guaranteed bounds of the effective conductivity tensor (and of every transport property)
+  of a voxel image, or of the finer image or model behind it through its inner and outer
+  media (`morphogen.homogenization.guaranteed`): the energies of trilinear temperatures
+  above and of fluxes of Raviart and Thomas free of divergence below, integrated exactly,
+  so that they hold on any grid and after any number of iterations.
 
 ## Properties in every direction
 

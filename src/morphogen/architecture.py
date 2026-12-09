@@ -79,8 +79,8 @@ LAYERS: tuple[Layer, ...] = (
     Layer("studies", "Studies",
           "configuration files, runs of realizations (processes, job arrays, MPI), "
           "statistics of volume elements, databases of results, the benchmarks open to "
-          "other codes, the map of the program",
-          ("config", "pipeline", "parallel", "rve", "results", "benchmarks",
+          "other codes, simulations compared with experiments, the map of the program",
+          ("config", "pipeline", "parallel", "rve", "results", "benchmarks", "validation",
            "architecture")),
     Layer("applications", "Applications",
           "complete studies of one application: parts from CAD files, lattice structures "
@@ -105,7 +105,8 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear"),
         "bounds, mean fields and post-processing": (
-            "bounds", "polycrystal", "unidirectional", "postprocess", "directional"),
+            "bounds", "polycrystal", "unidirectional", "postprocess", "directional",
+            "guaranteed"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
             "magnetics", "magnetoelastic", "micromagnetics"),
@@ -168,8 +169,10 @@ STAGES: tuple[Stage, ...] = (
           "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "
-          "the benchmarks that compare codes",
-          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad", "benchmark"),
+          "the benchmarks that compare codes, the analysis of parts checked on published "
+          "references",
+          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad", "benchmark",
+           "verify"),
           "share"),
     Stage("studies", "Run studies and gather their results",
           "split runs and job arrays, their status and merge, RVE scaling laws, databases "

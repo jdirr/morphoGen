@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.14 |
-| Date | 2026-12-08 |
+| Version | 2.23 |
+| Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -300,6 +300,13 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H70 | Behaviours assembled from elementary bricks (elasticities, criteria, flows, isotropic and kinematic hardenings, Kelvin units, dashpots) in Python, in configurations or as rheological formulas, integrated by compiled kernels at material points and in the solvers; their parameters identified on tests (least squares by a trust region, the simplex of Nelder and Mead or differential evolution; standard errors, correlations) and their bricks searched by an information criterion; the Prony series of the linear viscoelastic ones | S | Done |
 | FR-H71 | The periodic element of a mesh of any shape of one cell of a lattice (a box, the cells of an oblique lattice, whole grains): the macroscopic gradient or its dual among its degrees of freedom, any mix of prescribed strains and stresses (exactly condensed, or the bordered system), in space and in plane strain, plane stress and generalized plane strain, for elasticity, transport and the strong couplings (piezoelectric, piezomagnetic, magnetoelectroelastic, magnetoelectric, thermoelectric); loading paths with the behaviours of the nonlinear solver | S | Done |
 | FR-H72 | Periodic meshes of any shape: the nodes of a mesh linked to their translates by the periods of any lattice (multi-point constraints, classes of translates, in any basis); the meshes of the whole cells of power diagrams of lattices of the plane and of space | S | Done |
+| FR-H73 | The analysis of parts verified on benchmarks of published reference values (NAFEMS LE1 and LE10, Cook's membrane), the convergence of its meshes estimated by Richardson's extrapolation and the grid convergence index; lines of nodes held by the conditions of a part | S | Done |
+| FR-H74 | Simulations compared with experiments in the terms of ASME V&V 20 (the comparison error, the validation uncertainty of the numerics, the inputs and the data, and their interval), on the published curves of six notched mortar beams in three-point bending, packaged with their provenance and their checks; the sections in bending soften by the linear, exponential or Cornelissen law, read their deflection by a yoke, and give the fracture energy of RILEM | S | Done |
+| FR-H75 | Fitted laws judged on the tests they were not fitted to: a group of tests held out at a time (a coupon, a condition such as a strain rate, a range of loading), and the range of stretch over which a fitted uniaxial response keeps rising (Considère); the published tension curves of eighteen dumb-bells of a polyurethane adhesive at three strain rates, packaged with their provenance and their checks | S | Done |
+| FR-H76 | The conduction of heat in parts with the homogenized behaviour of an architecture (the effective conductivity, heat capacity and expansion of its cell, turned in the part): steady or transient by the θ-method, held temperatures, fluxes, powers, exchanges with a fluid and sources varying in time, the heat of each condition and its balance; the thermal strains of the part from a reference temperature and the local stresses of the cell under a change of temperature; the stresses at the nodes averaged within some solids, where a stress jumps between materials; the temperatures and expansions in the inputs of Abaqus and CalculiX; verified on NAFEMS T3 and T4, on the thermal stresses of NAFEMS LE11 and T1 (plane stress computed in plane strain) and on a thick hollow sphere | S | Done |
+| FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
+| FR-H78 | Sections of pixels broken by the phase-field cohesive zone model under displacements prescribed on sets of their nodes (edges or masks), step after step, with the force and the moment that each set carries; compared in the terms of ASME V&V 20 with the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their edges measured by digital image correlation, whose edges, forces and torques are packaged with their provenance, their processing and their checks | S | Done |
+| FR-H79 | Guaranteed bounds of the effective conductivity tensor (and of every transport property) of a periodic voxel medium of scalar or tensor conductivities: the energies of trilinear temperatures above, the complementary energies of fluxes of Raviart and Thomas free of divergence (the curls of edge fields of Nédélec) below, both integrated exactly, so that they hold on any grid and after any number of iterations; the inner and outer media of a finer image, or of a model sampled at several points per voxel, bound it on a coarser grid | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -417,11 +424,14 @@ themes of their modules, the stages of a study — which the help of the command
 * Published RVE sizes are reproduced (Dirrenberger et al. 2014; Yang et al. 2019).
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
+* The analysis of parts is checked on benchmarks of NAFEMS (LE1, LE10) and on Cook's membrane, its thermal stresses on NAFEMS LE11 and T1 (plane stress computed in plane strain, the stresses at the nodes averaged within a solid), its conduction of heat and thermal stresses on NAFEMS T3 and T4 and on the thick hollow sphere of Timoshenko and Goodier, each within its tolerance, the error of its meshes estimated by Richardson's extrapolation.
+* Simulations are compared with experiments in the terms of ASME V&V 20, the comparison error against the validation uncertainty of the numerics, the inputs and the data: the sections in bending against six notched mortar beams (Carpiuc 2015; Poncelet 2018), and the sections driven by their measured edges against the two mixed-mode crack propagation tests of the same benchmark. Fitted laws are scored on the tests they were not fitted to, a coupon, a strain rate or a range of strain held out, and read only where they keep rising: four hyperelastic laws against eighteen dumb-bells of a polyurethane adhesive (Nowak et al. 2026).
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
 * Cut sheets are checked against the single cut of Hanakata (2026): its stiffness, buckling threshold, post-buckling coefficient and path within 2 %; the shell against Euler's elastica to large rotations, against the paper's shell and against the paper's multi-cut actuators.
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
+* The [page of verification and validation](verification.md) says which questions the checks answer (the code solves its equations right, the error of a computation, the model against experiments), where morphoGen answers each, and what is left out.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
 
 ## 9. Distribution and support
@@ -511,6 +521,15 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.12 | 2026-12-08 | The geometrically exact Kirchhoff-Love shell of cut sheets (FR-K6) |
 | 2.13 | 2026-12-08 | The buckling of finite lattice structures, and the level of their hierarchy that buckles first, in their bulk or near their boundaries (FR-T9) |
 | 2.14 | 2026-12-08 | The multi-cut actuators of the paper computed with the shell (FR-K7) |
+| 2.15 | 2026-12-09 | The analysis of parts verified on NAFEMS LE1 and LE10 and on Cook's membrane, with Richardson's extrapolation of its meshes (FR-H73) |
+| 2.16 | 2026-12-09 | Simulations compared with experiments in the terms of ASME V&V 20, on six notched mortar beams; the softening laws, the yoke and the fracture energy of RILEM of the sections in bending (FR-H74) |
+| 2.17 | 2026-12-09 | Fitted laws scored on held-out coupons, strain rates and ranges of strain, and their range of stability; eighteen dumb-bells of a polyurethane adhesive (FR-H75) |
+| 2.18 | 2026-12-09 | The conduction of heat in parts and their thermal stresses, with the conductivity, heat capacity and expansion of the cell; NAFEMS T3 and T4 and a thick hollow sphere (FR-H76) |
+| 2.19 | 2026-12-09 | Learned laws that say how far to trust them: test paths held out of the training, the domain of their training strains guarding their points, conformal bands of their stresses over whole paths and their break-even count (FR-H77) |
+| 2.20 | 2026-12-09 | Sections of pixels broken under displacements prescribed on their edges; the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their measured edges and compared in the terms of V&V 20 (FR-H78) |
+| 2.21 | 2026-12-09 | The thermal stresses of parts verified on NAFEMS LE11 and T1; the stresses at the nodes averaged within some solids (FR-H76) |
+| 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
+| 2.23 | 2026-12-09 | A page of verification and validation: the code, the solutions and the models checked, in the terms of the ASME standards, and what is left out |
 
 ## 14. References
 

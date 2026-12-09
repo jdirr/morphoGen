@@ -1,7 +1,8 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
-docs/case_lattices.md, docs/case_packings.md) stay correct: the Python snippets of each
-run one after another in one session, at smaller sizes, and come to the conclusions that
-their pages draw; the figures that the pages show are there
+docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
+docs/case_mixed_mode.md, docs/case_polyurethane.md) stay correct: the Python snippets of
+each run one after another in one session, at smaller sizes, and come to the conclusions
+that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
 
 from __future__ import annotations
@@ -20,6 +21,9 @@ IMPLANT = DOCS / "case_implant.md"
 FATIGUE = DOCS / "case_fatigue.md"
 LATTICES = DOCS / "case_lattices.md"
 PACKINGS = DOCS / "case_packings.md"
+MORTAR = DOCS / "case_mortar.md"
+MIXED_MODE = DOCS / "case_mixed_mode.md"
+POLYURETHANE = DOCS / "case_polyurethane.md"
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
     IMPLANT: {
@@ -40,6 +44,18 @@ PAGES = {
         "FRACTIONS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6)": "FRACTIONS = (0.3, 0.5)",
         "SEEDS = (0, 1, 2)": "SEEDS = (0, 1)",
     },
+    MORTAR: {
+        "PIXEL = 1.0  # mm": "PIXEL = 2.5  # mm",
+        "LENGTH_SCALE = 2.5  # mm": "LENGTH_SCALE = 6.0  # mm",
+        "STEPS = 125": "STEPS = 40",
+        "GRIDS = (1.25, 5 / 6, 5 / 9)": "GRIDS = (5.0, 10 / 3, 20 / 9)",
+    },
+    MIXED_MODE: {
+        "RUNS = {1: np.arange(2, 668, 2), 2: np.arange(1, 228)}": "RUNS = "
+        "{1: np.r_[np.arange(30, 667, 30), 666], 2: np.r_[np.arange(10, 227, 10), 227]}",
+        "STRIDE = 5  # images per step, about": "STRIDE = 150  # images per step, about",
+    },
+    POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
 }
 
 
@@ -158,3 +174,72 @@ def test_packings_case_snippets(tmp_path, monkeypatch):
         assert 0.5 * reference < values.mean() < 2.0 * reference, phi
     for name in ("packings_section.png", "packings_drag.png"):
         assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_mortar_case_snippets(tmp_path, monkeypatch):
+    """The six beams of mortar: the prism of EN 196-1 bends to a nominal stress well above
+    the tensile strength that it is computed with; the beam computed with the prisms'
+    strength read as flexural falls far below the measured peaks, and above them with it
+    read as tensile; the comparison of V&V 20 has all its parts, the numerical one from the
+    grids, the steps and the tolerance."""
+    ns = _run(MORTAR, tmp_path, monkeypatch)
+    assert 1.5 < ns["STRENGTH"] / ns["tensile"] < 3.5
+    assert ns["E_BEAMS"] > 1.4 * ns["E_PRISMS"]
+    peak = {name: curve[1].max() for name, curve in ns["curves"].items()}
+    measured = ns["peaks"].mean()
+    assert peak["the prisms as measured"] < 0.8 * measured
+    assert peak["the modulus of the beams"] > 0.9 * measured
+    assert peak["the same, linear softening"] > peak["the modulus of the beams"]
+    out = ns["comparison"].to_dict()
+    assert out["u_D"] == pytest.approx(ns["peaks"].std(ddof=1) / np.sqrt(6))
+    assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
+    assert set(ns["numerics"]) == {"grids", "steps", "tolerance"}
+    assert out["u_num"] == pytest.approx(np.sqrt(sum(v**2 for v in ns["numerics"].values())))
+    assert abs(ns["moves"]["steps"]) < 0.05 * ns["base"]  # the steps halved move the peak little
+    for name in ("mortar_curves.png", "mortar_validation.png"):
+        assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_mixed_mode_case_snippets(tmp_path, monkeypatch):
+    """The mixed-mode tests of mortar driven by their measured edges, at a few steps: the
+    elastic pre-tests read a modulus near that of the benchmark, the two tests run through,
+    the comparison of V&V 20 of each has all its parts, the numerical one from the grids, the
+    steps and the tolerance, the data one the uncertainty of the load cell."""
+    ns = _run(MIXED_MODE, tmp_path, monkeypatch)
+    assert 15.0 < ns["together"] < 35.0 and len(ns["moduli"]) == 4
+    for images, forces, result, steps in ns["curves"].values():
+        assert forces.shape == (len(images) + 1, 3) and np.all(np.isfinite(forces))
+        assert set(result.snapshots) == set(steps) and result.damage[-1] > 0.0
+    assert ns["measured"][1] == pytest.approx(4.0838) and ns["measured"][2] == pytest.approx(4.1827)
+    for _grids, _convergence, numerics, effects, comparison in ns["results"].values():
+        out = comparison.to_dict()
+        assert set(numerics) == {"grids", "steps", "tolerance"}
+        assert set(effects) == {"f_t", "G_F", "E", "faces"}
+        assert out["u_D"] == pytest.approx(0.08)
+        assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
+    for name in ("loading", "forces", "cracks", "validation"):
+        assert (tmp_path / f"mixed_mode_{name}.png").is_file(), name
+
+
+def test_polyurethane_case_snippets(tmp_path, monkeypatch):
+    """The polyurethane adhesive: every law fits the curves it was fitted to as well as a
+    held-out coupon, within a point; held out by rate, the cubic law of Yeoh misses the fast
+    curves beyond the range of the slow ones by far more than within it; the laws that fit
+    best lose their stability within the strains of the tests, and that of the virtual
+    fields method near 30 %, as the paper says; the neo-Hookean solid stays stable."""
+    ns = _run(POLYURETHANE, tmp_path, monkeypatch)
+    scores = ns["scores"]
+    for name, law in ns["fitted"].items():
+        on_all = ns["error"](law, ns["curves"])
+        assert abs(scores[name]["one coupon held out"] - on_all) < 0.01, name
+    assert scores["Yeoh"]["beyond"] > 5.0 * scores["Yeoh"]["within"]
+    assert scores["Mooney-Rivlin"]["one coupon held out"] < 0.06
+    assert scores["neo-Hookean"]["one coupon held out"] > 0.1
+    stretch, nominal = ns["STRETCH"], ns["nominal"]
+    virtual = ns["stable_range"](stretch, nominal(ns["virtual"], stretch))
+    assert virtual == pytest.approx(1.298, abs=0.01)
+    assert ns["stable_range"](stretch, nominal(ns["fitted"]["Mooney-Rivlin"], stretch)) < 1.6
+    assert ns["stable_range"](stretch, nominal(ns["fitted"]["neo-Hookean"], stretch)) == 2.0
+    assert (tmp_path / "polyurethane_holdout.png").is_file()

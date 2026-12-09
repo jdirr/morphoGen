@@ -166,6 +166,35 @@ def _mesh(r, surface: SurfaceMesh):
     return mesh
 
 
+def _add_layer(model, layer) -> int:
+    """Add ``layer`` to the layers of ``model``: its index, which ``Layers.Add`` returns up
+    to rhino3dm 8 and not from 9 (None), the layer then the last of the table."""
+    index = model.Layers.Add(layer)
+    return len(model.Layers) - 1 if index is None else int(index)
+
+
+def _set_string(model, key: str, value: str) -> None:
+    """Set the document's user text ``key``: ``Strings.SetString`` from rhino3dm 9, the
+    item of the table up to rhino3dm 8."""
+    if hasattr(model.Strings, "SetString"):
+        model.Strings.SetString(key, value)
+    else:
+        model.Strings[key] = value
+
+
+def _document_text(model, key: str) -> str | None:
+    """The document's user text ``key`` of a 3DM model (``rhino3dm.File3dm``, as
+    ``File3dm.Read`` gives it), whichever the version of rhino3dm; None where it has none."""
+    strings = model.Strings
+    if hasattr(strings, "GetValue"):
+        value = strings.GetValue(key)
+        return None if value is None or value == "" else value
+    try:
+        return strings[key]
+    except (KeyError, IndexError):
+        return None
+
+
 def _attributes(r, layer: int, name: str, **user):
     att = r.ObjectAttributes()
     att.LayerIndex = int(layer)
@@ -202,7 +231,7 @@ def write_3dm(path, bodies=(), *, axes=(), unit: str = "millimeter", colors=None
         layer.Name = name
         layer.Color = _color(color)
         layer.SetUserString("morphogen.body", name)
-        index = model.Layers.Add(layer)
+        index = _add_layer(model, layer)
         model.Objects.AddMesh(_mesh(r, surface), _attributes(r, index, name, **{
             "morphogen.body": name}))  # fmt: skip
         phase = _phase_of(name)
@@ -221,7 +250,7 @@ def write_3dm(path, bodies=(), *, axes=(), unit: str = "millimeter", colors=None
                 layer.Name = f"axes, phase {axis.phase}"
                 layer.Color = _color(COLORS[(len(axis_layers) + len(items)) % len(COLORS)])
             layer.SetUserString("morphogen.phase", str(axis.phase))
-            axis_layers[axis.phase] = model.Layers.Add(layer)
+            axis_layers[axis.phase] = _add_layer(model, layer)
         att = _attributes(r, axis_layers[axis.phase], axis.name, **{
             "morphogen.radius": repr(axis.radius), "morphogen.phase": axis.phase,
             "morphogen.kind": axis.kind})  # fmt: skip
@@ -236,7 +265,8 @@ def write_3dm(path, bodies=(), *, axes=(), unit: str = "millimeter", colors=None
                 polyline.Add(x, y, z)
             model.Objects.AddPolyline(polyline, att)
     for key, value in (metadata or {}).items():
-        model.Strings[f"morphogen.{key}"] = value if isinstance(value, str) else json.dumps(value)
+        text = value if isinstance(value, str) else json.dumps(value)
+        _set_string(model, f"morphogen.{key}", text)
     path = Path(path)
     if not model.Write(str(path), int(version)):
         raise OSError(f"{path}: the 3DM file could not be written")

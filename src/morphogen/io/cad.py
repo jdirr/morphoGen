@@ -1309,8 +1309,8 @@ def _finish_step(path: Path, unit: str, name: str) -> None:
 
     text = path.read_text(encoding="latin-1")
     if unit in UNITS_STEP:
-        new = f"SI_UNIT({UNITS_STEP[unit]},.METRE.)"
-        text = re.sub(r"SI_UNIT\(\s*[^,]*,\s*\.METRE\.\s*\)", new, text, count=1)
+        new = f"SI_UNIT({UNITS_STEP[unit]},.METRE.)"  # the unit of each product of the file
+        text = re.sub(r"SI_UNIT\(\s*[^,]*,\s*\.METRE\.\s*\)", new, text)
     label = name.replace("'", "")
     text = re.sub(r"PRODUCT\('[^']*',\s*'[^']*'", f"PRODUCT('{label}','{label}'", text)
     path.write_text(text, encoding="latin-1")

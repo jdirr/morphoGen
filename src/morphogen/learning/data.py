@@ -204,12 +204,34 @@ class Dataset:
 
     def split(self, validation: float = 0.2, *, seed: int = 0) -> tuple[Dataset, Dataset]:
         """The paths shuffled (``seed``) into a training set and a validation set of the
-        fraction ``validation`` of them (at least one path each)."""
+        fraction ``validation`` of them (at least one path each): :meth:`partition` without
+        test nor calibration paths."""
         if not 0.0 < validation < 1.0 or self.n_paths < 2:
             raise ValueError("split: a fraction between 0 and 1 of at least two paths")
-        order = np.random.default_rng(seed).permutation(self.n_paths)
-        k = min(max(round(validation * self.n_paths), 1), self.n_paths - 1)
-        return self.subset(np.sort(order[k:])), self.subset(np.sort(order[:k]))
+        parts = self.partition(validation, seed=seed)
+        return parts["training"], parts["validation"]
+
+    def partition(
+        self, validation: float = 0.2, test: float = 0.0, calibration: float = 0.0, *,
+        seed: int = 0,
+    ) -> dict[str, Dataset]:  # fmt: skip
+        """The paths shuffled (``seed``) into a training set and sets held out of it, of the
+        fractions ``validation`` (the early stopping of the training), ``test`` (the errors
+        of the model, never seen by its training) and ``calibration`` (its conformal band,
+        :func:`~morphogen.learning.trust.conformal_band`) of the paths: a mapping of the
+        sets ``training``, ``validation`` and, where their fraction is positive, ``test``
+        and ``calibration``, of one path at least each. The validation paths are the first
+        of the shuffle, as many as :meth:`split` takes, the test and calibration paths the
+        next ones: without them, the sets of :meth:`split`. Fractions that leave no
+        training path are refused."""
+        n = self.n_paths
+        sizes = _partition_sizes(n, validation, test, calibration)
+        order = np.random.default_rng(seed).permutation(n)
+        out, start = {}, 0
+        for name, k in sizes.items():
+            out[name] = self.subset(np.sort(order[start : start + k]))
+            start += k
+        return {"training": self.subset(np.sort(order[start:])), **out}
 
     def save(self, path) -> Path:
         """The data in an ``.npz`` file (their ``info`` as JSON)."""
@@ -224,6 +246,26 @@ class Dataset:
         with np.load(path, allow_pickle=False) as f:
             return cls(f["times"], f["strain"], f["stress"], str(f["measure"]),
                        json.loads(str(f["info"])))  # fmt: skip
+
+
+def _partition_sizes(n: int, validation: float, test: float, calibration: float) -> dict:
+    """The numbers of the validation, test and calibration paths of :meth:`Dataset.
+    partition` among ``n`` paths (the test and calibration sets where their fraction is
+    positive), checked: at least one path each, and one left for the training."""
+    if not 0.0 < validation < 1.0 or n < 2:
+        raise ValueError("partition: a validation fraction between 0 and 1 of at least two "
+                         "paths")  # fmt: skip
+    if not (0.0 <= test < 1.0 and 0.0 <= calibration < 1.0):
+        raise ValueError("partition: test and calibration fractions from 0 to 1")
+    sizes = {"validation": min(max(round(validation * n), 1), n - 1)}
+    for name, fraction in (("test", test), ("calibration", calibration)):
+        if fraction > 0.0:
+            sizes[name] = max(round(fraction * n), 1)
+    if validation + test + calibration >= 1.0 or sum(sizes.values()) > n - 1:
+        held = ", ".join(f"{k} {v}" for k, v in sizes.items())
+        raise ValueError(f"partition: the fractions of {n} paths ({held}) leave no training "
+                         "path")  # fmt: skip
+    return sizes
 
 
 def _planned(result: PathResult, path: LoadingPath) -> np.ndarray:

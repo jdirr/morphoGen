@@ -84,6 +84,7 @@ _LAZY = (
     "structures",
     "symmetry",
     "theory",
+    "validation",
     "variants",
     "viz",
 )

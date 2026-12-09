@@ -29,7 +29,10 @@ scalar potential: heat and electrical conduction, dielectrics, magnetostatics an
 diffusion (:data:`~morphogen.homogenization.materials.TRANSPORT`). The strong couplings
 between these physics (piezoelectricity, piezomagnetism, magneto-electro-elasticity,
 thermoelectricity) are solved field by field together on voxel images
-(:mod:`morphogen.homogenization.coupled`).
+(:mod:`morphogen.homogenization.coupled`). The effective conductivity of a voxel medium,
+or of a finer one through its inner and outer media, has guaranteed bounds
+(:mod:`morphogen.homogenization.guaranteed`): the energies of trilinear temperatures and of
+fluxes free of divergence, each integrated exactly.
 
 Materials may yield (von Mises elasto-(visco)plasticity, :class:`Plasticity`), slip
 on the systems of their lattice (crystal plasticity of Méric and Cailletaud,
@@ -133,6 +136,12 @@ from morphogen.homogenization.fft import FFTElasticProblem, FFTThermalProblem
 from morphogen.homogenization.fft_nonlinear import NonlinearFFTProblem
 from morphogen.homogenization.flow import permeability_tensor, stokes_flow
 from morphogen.homogenization.frames import Frame, SpaceFrame
+from morphogen.homogenization.guaranteed import (
+    ConductivityBounds,
+    conductivity_bounds,
+    guaranteed_conductivity,
+    inner_outer,
+)
 from morphogen.homogenization.laws import (
     Damage,
     Hyperelasticity,
@@ -188,6 +197,7 @@ __all__ = [
     "Beremin",
     "Bifurcation",
     "BlochAttenuation",
+    "ConductivityBounds",
     "CoupledProblem",
     "Coupling",
     "Crossland",
@@ -242,6 +252,7 @@ __all__ = [
     "boundary_condition",
     "bounds",
     "brillouin_path",
+    "conductivity_bounds",
     "conductivity_tensor",
     "coupled_problem",
     "coupled_tensors",
@@ -249,8 +260,10 @@ __all__ = [
     "equivalent_fluid",
     "fatigue",
     "fit_hyperelasticity",
+    "guaranteed_conductivity",
     "homogenize",
     "homogenized_buckling",
+    "inner_outer",
     "isotropic_projection",
     "isotropy_errors",
     "laminate_bloch",

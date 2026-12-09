@@ -21,9 +21,11 @@ phase-field method, whose cracks start, branch and merge without being tracked
 phase-field cohesive zone model, their solid disordered in strength and toughness, with the
 exact derivatives of their loading paths (:mod:`morphogen.fracture.pfczm`,
 :mod:`morphogen.fracture.disorder`), and their fracture in every direction
-(:mod:`morphogen.fracture.directions`); and sections of pixels broken in three- or four-point
+(:mod:`morphogen.fracture.directions`); sections of pixels broken in three- or four-point
 bending by the phase-field cohesive zone model, with the closed forms of notched beams
-(:mod:`morphogen.fracture.bending`)."""
+(:mod:`morphogen.fracture.bending`); and sections of pixels broken by the same model under
+the displacements prescribed on sets of their nodes, step after step, which give the forces
+and moments that each set carries (:mod:`morphogen.fracture.section`)."""
 
 from morphogen.fracture.bending import (
     BendingFracture,
@@ -35,6 +37,7 @@ from morphogen.fracture.bending import (
     lefm_force,
     net_section_force,
     notch_exponent,
+    rilem_fracture_energy,
 )
 from morphogen.fracture.bulk import PointBulk
 from morphogen.fracture.cohesive import (
@@ -104,6 +107,7 @@ from morphogen.fracture.mixed import (
 )
 from morphogen.fracture.periodic import CohesiveCell, interface_law, open_cell
 from morphogen.fracture.pfczm import (
+    SOFTENING,
     CellFracture,
     CohesiveSolid,
     FractureCell,
@@ -117,6 +121,7 @@ from morphogen.fracture.phasefield import (
     phase_field_fracture,
 )
 from morphogen.fracture.phasefield_finite import FinitePhaseFieldProblem
+from morphogen.fracture.section import SectionFracture, SectionSpecimen, affine_motion
 from morphogen.fracture.surface import FrontGrowth, SurfaceCrack, propagate_front
 from morphogen.fracture.toughness import (
     Advance,
@@ -130,6 +135,7 @@ from morphogen.fracture.toughness import (
 
 __all__ = [
     "ROSE",
+    "SOFTENING",
     "XFEM",
     "Advance",
     "BendingFracture",
@@ -158,10 +164,13 @@ __all__ = [
     "PhaseFieldResult",
     "PointBulk",
     "Propagation",
+    "SectionFracture",
     "SectionSolid",
+    "SectionSpecimen",
     "SurfaceCrack",
     "Toughness",
     "advance_candidates",
+    "affine_motion",
     "beam_stiffness",
     "bending_fracture",
     "choose_advance",
@@ -205,6 +214,7 @@ __all__ = [
     "quarter_points",
     "refine_front",
     "release_rate",
+    "rilem_fracture_energy",
     "sent_factor",
     "snap_front",
     "solve_crack",

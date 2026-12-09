@@ -4,6 +4,118 @@ What changed from one version of morphoGen to the next, newest first.
 
 ## Unreleased
 
+### Added
+
+* [The analysis of parts verified](docs/structures.md#verification) on benchmarks of
+  published reference values (`morphogen.structures.verification`, `morphogen verify`):
+  NAFEMS LE1, the elliptic membrane (σyy at D 92.60 MPa against 92.7 MPa), NAFEMS LE10,
+  the thick plate under pressure (−5.378 MPa against −5.38 MPa), and Cook's membrane
+  (23.960 against 23.96). Each part is built by gmsh's OpenCascade kernel and meshed with
+  10-node tetrahedra. `convergence` solves a case on three meshes and estimates its
+  error by Richardson's extrapolation: the observed order, the extrapolated value and the
+  grid convergence index (`grid_convergence`).
+* The selections of the conditions of a part hold lines of nodes (`line`): the nodes of
+  the faces selected on a plane or in a box, such as an edge of the part, the line where a
+  face meets a plane, or a knife edge.
+* [Simulations compared with experiments](docs/case_mortar.md) in the terms of ASME
+  V&V 20 (`morphogen.validation`): the comparison error, the validation uncertainty of
+  the numerics, the inputs and the data, and the interval of the model's error
+  (`compare`, `input_uncertainty`, `numerical_uncertainty`). The package holds the
+  force–deflection curves of six notched mortar beams in three-point bending (Carpiuc
+  2015, published by Poncelet 2018 under CC BY 4.0; `mortar_beams`), and downloads and
+  checks the raw files (`fetch_mortar_beams`, `prepare_mortar_beams`).
+* The sections in bending (`fracture.bending`) soften by the linear, exponential or
+  Cornelissen law of Wu's phase-field cohesive zone model (`softening`), read their
+  deflection by a yoke, relative to the supports and without the indentation under the
+  nose (`gauge`), and give the fracture energy of a notched beam as RILEM (1985) defines
+  it (`rilem_fracture_energy`).
+* A case study, [six notched beams of mortar, computed and measured](docs/case_mortar.md):
+  the model fed by three readings of the mortar's tests, the uncertainty of its grids, of
+  its inputs and of the data, and what the comparison says.
+* Fitted laws judged on the tests they were not fitted to (`morphogen.validation`): the
+  score of each group of tests held out by the model fitted on the others
+  (`cross_validate`: a coupon, a strain rate, a range), and the stretch up to which a
+  fitted uniaxial response keeps rising (`stable_range`). The package holds the tension
+  curves of eighteen dumb-bells of a polyurethane adhesive at three strain rates (Nowak et
+  al. 2026, CC BY 4.0; `polyurethane_curves`), and downloads and checks the raw files
+  (`fetch_polyurethane_curves`, `prepare_polyurethane_curves`).
+* A case study, [a polyurethane adhesive, fitted and tested on coupons it has not
+  seen](docs/case_polyurethane.md): four hyperelastic laws scored on a coupon, a rate and a
+  range of strain held out, and the stretches where the best fits stop being materials.
+* [Heat in parts](docs/structures.md#heat-and-thermal-stresses)
+  (`morphogen.structures.thermal`): the conduction of heat with the homogenized behaviour
+  of an architecture, whose cell gives its effective conductivity, heat capacity and
+  expansion (`effective_material(..., thermal=True)`), steady or transient by the
+  θ-method (`conduct`), under held temperatures, fluxes, powers, exchanges with a fluid
+  and sources (`temperature`, `heat_flux`, `convection`, `heat_source`), their values
+  varying in time; the heat entering through each condition and its balance, the fields of
+  each time kept for ParaView. The temperature strains the part from a reference
+  temperature (`analyze(..., temperature=..., reference=...)`), the local stresses of the
+  cell taking it into account, and goes to the inputs of Abaqus and CalculiX; a section
+  `thermal` in the configurations of parts.
+* NAFEMS T3 (36.640 °C against 36.60 °C) and T4 (18.258 °C against 18.25 °C), the thermal
+  stresses of NAFEMS LE11, a solid of revolution heated by a temperature that varies in it
+  (σzz at A −104.38 MPa against −105 MPa), and of T1, a membrane whose hot spot expands
+  (σyy at D 50.33 MPa against 50 MPa), and those of a thick hollow sphere (−203.96 MPa
+  against −204.08 MPa) among the benchmarks of the analysis of parts
+  (`morphogen verify le11 t1 t3 t4 sphere`; `le11_step`, `t1_step`). T1 is plane stress,
+  computed in plane strain with the constants of `plane_strain_constants`, whose plane
+  strain has the in-plane stresses of the plane stress of E, ν and α.
+* The stresses at the nodes averaged over the elements of some solids alone
+  (`StructuralResult.nodal_stresses(solids=...)`, their indices or names), as CalculiX and
+  Abaqus average within a section: where a stress jumps between two materials, each side
+  keeps its own.
+* [Learned laws that say how far to trust them](docs/behaviours.md#trusting-a-learned-law)
+  (`morphogen.learning.trust`). `Dataset.partition` holds test and calibration paths out
+  of the training beside its validation paths, and `morphogen learn` reports the errors
+  of the test paths, which neither the training nor its early stopping saw (`data: {test,
+  calibration}`, none by default: the configurations of before train the same models). A
+  learned model keeps the domain of its training strains (`Domain`: their box and their
+  Mahalanobis ellipsoid, turned by the rotations of the training), and its law counts
+  the points that it evaluates outside it, with a warning, an error or nothing
+  (`learned: {model: ..., guard: warn | raise | off}`). `conformal_band` gives the band of
+  the stresses within which a new path, drawn like the calibration paths, lies at all its
+  points with a chosen probability (split conformal prediction; `trust: {level: 0.9}`),
+  and `break_even` the number of new paths beyond which the model, its data and its
+  training included, costs less than the behaviour it learned.
+* Sections of pixels broken by the phase-field cohesive zone model of the sections in
+  bending under displacements prescribed on sets of their nodes
+  (`morphogen.fracture.section`, `SectionSpecimen`): edges of the image or masks of
+  nodes, each driven along the path by a function of the step and of the coordinates or
+  by an array of values (`affine_motion`: a translation, a stretch and a rotation along
+  an edge), with the force and the moment that each set carries at each step, the damage
+  and its field at the steps asked (`SectionFracture`). The sections in bending and the
+  driven sections share their solver.
+* The two mixed-mode crack propagation tests of the CARPIUC benchmark (Poncelet 2018,
+  published under CC BY 4.0) in `morphogen.validation` (`mixed_mode_tests`,
+  `MIXED_MODE_TESTS`): for every correlated image of each test, the motion of the upper
+  and lower edges of the section seen on both faces, reduced to an affine field along
+  each edge, the shear and tensile forces and the torque; `fetch_mixed_mode_tests`
+  downloads and checks the raw files and `prepare_mixed_mode_tests` processes them again.
+* A case study, [mixed-mode cracks in mortar, driven by their measured
+  edges](docs/case_mixed_mode.md): the notched section driven through the whole of both
+  tests, its forces and its cracks against the measured ones, and the comparison of
+  V&V 20 of the peak shear of the first propagation of each test: over-predicted by 25 and
+  26 %, within twice the validation uncertainty in the first test and not in the second.
+* [Guaranteed bounds of the effective conductivity](docs/physics.md#guaranteed-bounds)
+  (`morphogen.homogenization.guaranteed`). `conductivity_bounds` bounds the effective tensor
+  of a periodic voxel medium (scalar or tensor conductivities, any transport property) from
+  above by the energies of trilinear temperatures, and from below by the complementary
+  energies of fluxes of Raviart and Thomas free of divergence, the curls of edge fields of
+  Nédélec. Both are integrated exactly, so that `lower <= K* <= upper` in the order of
+  Loewner on any grid and after any number of iterations (the bounds of Wiener after none).
+  The upper bound is the apparent conductivity of the FFT solver of voxel images; `refine`
+  tightens both on the same medium. `inner_outer` and `guaranteed_conductivity` bound a
+  finer image, or a model sampled at `factor³` points per voxel, on a grid `factor` times
+  coarser, through its inner and outer media (the smallest and the largest conductivity of
+  the phases in each voxel).
+* A page of [verification and validation](docs/verification.md): the verification of
+  the code (its tests, `morphogen verify`, the benchmarks shared with other codes), of
+  the solutions (Richardson's extrapolation and the grid convergence index, the size of
+  the volume element, guaranteed bounds) and the validation of the models against
+  experiments (the comparison of ASME V&V 20, tests held out, the trust of learned
+  laws), and what is left out.
+
 ### Changed
 
 * The DOI of version 1.3.0, 10.5281/zenodo.24988324, replaces that of 1.2.0 in
@@ -11,6 +123,12 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* Rhino files (`write_3dm`, `micro_3dm`) are written again with rhino3dm 9, whose table
+  of layers no longer gives the index of the layer it adds and whose table of the
+  document's strings is no longer read and set by key; rhino3dm 8 is still served.
+* A displacement prescribed on some components only (`displacement(where, {"z": ...})`)
+  and left unnamed no longer fails in `analyze`: the copy that names it took the values of
+  its components for a vector of three.
 * Kirigami cut files in DXF (`read_cut_file`, `morphogen kirigami import`): a drawing in
   decimetres (`$INSUNITS` 14) was read as if each unit were 1e-4 mm instead of 100 mm. The
   arcs, circles, ellipses, bulges and splines of a drawing in any unit other than the

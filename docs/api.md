@@ -41,17 +41,18 @@ the steps of a study:
 | | [`morphogen.continua`](api/morphogen.continua.rst) | generalized continua: Cosserat, microstretch, microstrain, micromorphic and second gradient media, their crystal plasticity and their homogenization |
 | | [`morphogen.micromorphic`](api/morphogen.micromorphic.rst) | micromorphic continua: the microfoam model, micromorphic damage |
 | | [`morphogen.coupling`](api/morphogen.coupling.rst) | transient diffusion, oxidation, ageing, hygromorphs, and the thermo-chemo-elastic fields in time |
-| | [`morphogen.learning`](api/morphogen.learning.rst) | behaviours learned from data |
+| | [`morphogen.learning`](api/morphogen.learning.rst) | behaviours learned from data, and how far to trust them |
 | | [`morphogen.symmetry`](api/morphogen.symmetry.rst) | symmetry groups of periodic cells, for the patterns after buckling |
 | | [`morphogen.gpu`](api/morphogen.gpu.rst) | the choice of the device of the FFT solvers |
 | Study | [`morphogen.rve`](api/morphogen.rve.rst) | the statistical size of the representative volume element |
 | | [`morphogen.results`](api/morphogen.results.rst) | the database of the results and the Ashby charts |
 | | [`morphogen.benchmarks`](api/morphogen.benchmarks.rst) | the benchmarks shared with other codes: their definitions, the inputs of other codes, morphoGen's solutions, the results files and their checks against the references |
+| | [`morphogen.validation`](api/morphogen.validation.rst) | simulations compared with experiments (ASME V&V 20: the comparison error and the validation uncertainty), fitted laws scored on held-out tests and their range of stability, and the experimental data: six notched mortar beams in three-point bending, two mixed-mode crack propagation tests (the measured edges, forces and torques), eighteen dumb-bells of a polyurethane adhesive in tension |
 | | [`morphogen.config`](api/morphogen.config.rst), [`morphogen.pipeline`](api/morphogen.pipeline.rst), [`morphogen.parallel`](api/morphogen.parallel.rst) | configuration files, their runs, in parallel and on clusters |
 | Applications | [`morphogen.printing`](api/morphogen.printing.rst) | additive manufacturing: the limits of its processes, the printability of parts and their fixes, their surfaces, beams, slices and toolpaths as STL and 3MF |
 | | [`morphogen.laser`](api/morphogen.laser.rst) | metal sheets architectured by localized laser treatment |
 | | [`morphogen.kirigami`](api/morphogen.kirigami.rst) | kirigami written in one line: the notation, checks, meshes, plates, shells and cut files |
-| | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it |
+| | [`morphogen.structures`](api/morphogen.structures.rst) | parts from CAD files computed with the homogenized behaviour of an architecture, or filled with it; the conduction of heat in them and their thermal stresses |
 | | [`morphogen.lattices`](api/morphogen.lattices.rst) | lattice structures of struts built cell by cell, their frames of beams with stiffened joints, decomposed into their cells and reduced, their radii optimized, rough struts, their buckling level by level (lattices of lattice beams, fractal frames) |
 | | [`morphogen.dynamics`](api/morphogen.dynamics.rst) | explicit dynamics with OpenRadioss |
 | Foundations | [`morphogen.domain`](api/morphogen.domain.rst), [`morphogen.image`](api/morphogen.image.rst), [`morphogen.primitives`](api/morphogen.primitives.rst) | boxes and grids, voxel images, spheres and segments |

@@ -24570,6 +24570,1060 @@ frame of generation 1 twice as compressed as its lateral edges, and buckling fir
 nested bcc column, its level-0 struts governing its first mode and the structure its
 second.
 
+## 219. Benchmarks of the analysis of parts: NAFEMS LE1 and LE10, Cook's membrane (`structures.verification`)
+
+§200 and §201 check the analysis of parts against exact solutions and beam theories. Three
+benchmarks of the literature add a stress concentration on a curved edge, a thick plate in
+bending and a tapered panel in shear, their reference values computed by others on fine
+meshes. Each part is built by the OpenCascade kernel of gmsh, written as a STEP file
+(metres for the NAFEMS parts, millimetres for Cook's), meshed by `mesh_cad` with 10-node
+tetrahedra whose middle nodes lie on the curved faces, and solved by `analyze`; the
+stresses are those at the nodes, as CalculiX gives them (§208).
+
+**LE1, the elliptic membrane** (NAFEMS 1990). The quarter `x, y ≥ 0` of the ring between
+the ellipses `(x/2)² + y² = 1` and `(x/3.25)² + (y/2.75)² = 1` (metres), 0.1 thick, of
+steel (`E` = 210 GPa, `ν` = 0.3), a normal traction of 10 MPa pulling its outer edge, its
+straight edges held across them (planes of symmetry): `σyy` at D (2, 0) is 92.7 MPa in
+plane stress. The whole ring is doubly connected, its tractions are given on all its
+boundary, and their resultant vanishes on each of its contours (the inner one free, the
+outer one under a uniform normal traction): its stresses then depend on no elastic
+constant (Michell 1899). Plane strain is plane stress with the constants `E/(1 − ν²)` and
+`ν/(1 − ν)`, so that the stresses of the two coincide here. The plate is computed with `uz
+= 0` on both faces, an exact plane strain on any mesh, and `σyy` is the mean of the
+stresses at the nodes of the edge `x = 2, y = 0`, which differ by less than 0.2 % across
+the thickness. The plate free across its thickness, its half held on its mid-plane, checks
+the argument: 92.70 MPa at its mid-plane, 92.26 MPa at its faces, 92.62 MPa through its
+thickness, against 92.60 MPa in plane strain with the same elements. The mesh refines
+along the curved edges (200 elements per turn: 1.6 cm at D, where the radius of curvature
+of the inner ellipse is 0.5 m).
+
+**LE10, the thick plate under pressure** (NAFEMS 1990). The same quarter of ring, 0.6 m
+thick (`−0.3 ≤ z ≤ 0.3`), a pressure of 1 MPa on its upper face, its faces `x = 0` and `y
+= 0` held across them, its outer face held in x and y, and in z along its middle line
+only, where the plane `z = 0` meets it: `σyy` at D (2, 0, 0.3) is −5.38 MPa. The `line` of
+a selection holds that line: the nodes of the faces selected that lie on a plane (and in a
+box). The part is made of two solids split along `z = 0`, which share their face and are
+meshed together, so that its outer face has an edge there, with its nodes: 97 on the
+default mesh, their middle nodes on the ellipse of the CAD geometry. Held in z on the whole
+outer face instead, the plate is stiffer and gives −5.22 MPa at D (−2.9 %): the line is
+part of the benchmark.
+
+**Cook's membrane** (Cook 1974). The tapered panel of corners (0, 0), (48, 44), (48, 60)
+and (0, 44), clamped on its left edge, a total vertical force 1 spread uniformly over its
+right edge, `E` = 1, `ν` = 1/3, in plane stress: the vertical displacement of the middle
+of the loaded edge, (48, 52), is 23.96. The panel, 1 thick, is computed as its half: held
+along z on its mid-plane (a plane of symmetry) and in its plane on its left face, its
+faces free. This generalized plane stress tends to plane stress as the panel thins, its
+thickness here a sixteenth of the loaded edge. The loaded edge is split at its middle, so
+that a line of nodes crosses the thickness there, and the value is their mean vertical
+displacement. The upper corner (48, 60) rises more: 25.09 on the default mesh, 25.15 at
+twice its fineness; the two points are easily confused, and 23.96 is the middle's.
+
+**Solution verification** (Roache 1994; Celik et al. 2008). On three meshes of
+representative sizes `h₁ < h₂ < h₃` (the cube root of the volume per element), the values
+`φ₁, φ₂, φ₃` give the observed order of convergence `p`, the fixed point of
+
+$$p = \frac{\left|\ln\left|\varepsilon_{32}/\varepsilon_{21}\right| + \ln\dfrac{r_{21}^p -
+s}{r_{32}^p - s}\right|}{\ln r_{21}},$$
+
+with `r₂₁ = h₂/h₁`, `r₃₂ = h₃/h₂`, `ε₂₁ = φ₂ − φ₁`, `ε₃₂ = φ₃ − φ₂` and `s` the sign of
+`ε₃₂/ε₂₁` (negative when the values oscillate); the extrapolated value `(r₂₁ᵖ φ₁ −
+φ₂)/(r₂₁ᵖ − 1)`, and the grid convergence index of the finest mesh
+
+$$\mathrm{GCI} = F_s\,\frac{\left|\varepsilon_{21}/\varphi_1\right|}{r_{21}^p - 1},\qquad
+F_s = 1.25,$$
+
+the band of relative error that holds the exact value. `convergence` refines a mesh by the
+factors 1, 1.5 and 2.25: its largest element divided by them, its elements per turn of a
+curved face multiplied.
+
+**Observed** (`morphogen verify --convergence`; 4 vCPUs):
+
+| Case | Default mesh | Value | Error | Meshes ×1.5, ×2.25 | Order | Extrapolated | GCI |
+|---|---|---|---|---|---|---|---|
+| LE1 | 18 000 nodes, 2.5 s | 92.600 MPa | −0.11 % | 92.634, 92.648 | 3.0 | 92.656 MPa (−0.05 %) | 0.01 % |
+| LE10 | 31 000 nodes, 4.6 s | −5.3776 MPa | −0.04 % | −5.361, −5.355 (×2) | — | — | — |
+| Cook | 6 500 nodes, 0.8 s | 23.960 | 0.00 % | 23.963, 23.966 | 1.2 | 23.973 (+0.05 %) | 0.04 % |
+
+LE1 converges from below at the order 3, to 0.05 % of a reference given to three digits.
+Cook's membrane converges at the order 1.2 only: the upper corner of its clamped edge,
+where the free upper edge meets it at 108°, is singular, which limits the order; the
+extrapolated value lies 0.05 % above the reference. The stress of LE10 at D, a corner of
+the part where the pressure meets a free face, is recovered at a node shared by few
+elements: it moves by a few tenths of a percent from one mesh to the next (−5.348 MPa at
+51 000 nodes, −5.361 MPa at 82 000, −5.355 MPa at 177 000) and settles 0.4 % below the
+magnitude of the reference, within its tolerance of 1 % on every mesh. 4-node tetrahedra,
+too stiff in bending, give 23.71 for Cook's membrane at the default size (−1.0 %).
+
+**Checked** (`tests/test_structures_verification.py`): the three cases within their
+tolerances (1 %, 1 % and 0.5 %) on their default meshes, the stress of LE1 the same across
+the thickness within 0.5 % and `σxx` at its free edge nil within 0.2 % of `σyy`; LE1 and
+Cook's membrane converging monotonically from below, their extrapolated values within
+0.1 % of the references and their indices below 0.2 % (slow); LE10 within 1 % on two finer
+meshes, their values within 0.5 % of each other (slow); Richardson's extrapolation of the
+values `φ₀ + c hᵖ` on meshes of different ratios exact (its order, value and index), in
+any order, from above and from below, oscillating values flagged, equal ones giving no
+order; the nodes of an edge of a box selected by a plane and by a flat box alike, a line
+selecting no face, a line of no node or an empty one refused, no line for a load, the
+middle line of LE10 on its ellipse from one axis to the other; `morphogen verify` and its
+exit status (1 for 4-node tetrahedra on Cook's membrane).
+
+## 220. Six notched beams of mortar: softening laws, yoke, RILEM's energy and the comparison of V&V 20 (`fracture.bending`, `validation`)
+
+**The softening laws** (Wu 2017; Wu and Nguyen 2018). The phase-field cohesive zone model
+of the sections in bending (§197) degrades the elastic energy by
+
+$$\omega(d) = \frac{(1-d)^p}{(1-d)^p + a_1 d\,(1 + a_2 d + a_2 a_3 d^2)},\qquad
+a_1 = \frac{4 E G_c}{\pi \ell f_t^2},$$
+
+whose parameters `(p, a₂, a₃)` set the law of softening of the crack to which the band
+converges as `ℓ → 0` (`softening`, `SOFTENING`):
+
+* linear, `(2, −1/2, 0)`: `σ = f_t (1 − w/w_c)`, `w_c = 2 G_c/f_t`;
+* exponential, `(5/2, 2^{5/3} − 3, 0)`: `σ = f_t exp(−f_t w/G_c)`;
+* Cornelissen et al. (1986), `(2, 1.3868, 0.6567)`, the law of concrete: `σ/f_t = (1 +
+  (c₁ w/w_c)³) exp(−c₂ w/w_c) − (w/w_c)(1 + c₁³) exp(−c₂)`, `c₁ = 3`, `c₂ = 6.93`, `w_c =
+  5.1361 G_c/f_t`.
+
+All three start at the strength: `ω'(0) = −a₁` whatever `(p, a₂, a₃)`, since the
+polynomial `1 + a₂ d + a₂ a₃ d²` is 1 at `d = 0`, so that the damage starts where the
+stress reaches `f_t`. Their first slopes differ: `−f_t²/G_c` times 0.5, 1 and 1.354. A
+notched beam peaks while its process zone is short, on that first part of the law, so its
+peak falls from the linear law to the exponential and to Cornelissen's at the same `f_t`
+and `G_c`. `ω`, its first two derivatives in `d` and its derivatives in `a₁` are exact (the
+staggered solution takes Newton steps on the damage, and the derivatives of the path of
+the periodic cells in the strength and the toughness, §152, go through `a₁`). Each phase of
+a section has its law, and the laws of the phases of one section may differ; the cells of
+§152 keep the linear law.
+
+**The yoke.** A yoke reads the deflection of a beam at mid-span relative to the points of
+the beam above its supports, at mid-depth or at another height (RILEM 1985): the
+indentation under the nose and on the supports, which the displacement of the nose holds,
+is not part of it. `gauge = y` takes the nodes of the row nearest to the height `y`: at the
+middle (or the nearest solid nodes on either side of a notch) and above each support. The
+deflection is the mean vertical displacement of the middle less the mean of those above
+the supports, positive downwards, and `gauge_stiffness` the slope of its first step. The
+displacement of a node under a point load grows like the logarithm of the mesh size in
+plane elasticity, so that the stiffness read at the nose drifts as the pixels shrink, and
+the yoke's converges.
+
+**The fracture energy of RILEM** (1985). `G_F = (W₀ + m g δ₀)/A_lig`: `W₀` the work of the
+force up to the last deflection `δ₀` of the curve, `m` the mass of the beam between the
+supports (its mass times the span over its length), whose weight works through `δ₀` with
+the force, and `A_lig` the area of the ligament (`rilem_fracture_energy`).
+
+**The beams** (Carpiuc 2015; Poncelet 2018). Six beams of one mortar, 70 × 70 × 284 mm,
+notched by a saw cut 5 mm wide and 35 mm deep, broken in three-point bending over 210 mm,
+tests 1 to 3 after 168 hours out of the water and 4 to 6 after 12 hours. The files of
+their tests (time, crosshead, force, sensor) are on Zenodo, record 3233491 under the CC BY
+4.0 licence, named `ep3` to `ep20`; their fracture energies (the thesis's Table D.1) and
+their peaks (tests 1 and 2 the strongest, as the thesis says) give the test of each file.
+`fetch_mortar_beams` downloads them and checks their MD5 sums; `prepare_mortar_beams`
+writes the curves that the package holds (`mortar_beams`). The deflection is the
+sensor's from its first reading, cut at its first jump of more than 0.05 mm (the sensor
+falling off the beam); blocks of 2 samples are averaged up to the peak and down to 30 %
+of it, then blocks of 10, the first sample, the peak and the last kept as recorded. The
+work, the peak and the slope of each curve are those of its raw file within 0.3 %. The
+slope of a curve is the least squares line of its first loading, from its last point
+below 20 % of the peak to its first above 60 % (`loading_stiffness`): beams 4 and 6 were
+unloaded and reloaded before their peak.
+
+**The comparison of V&V 20** (ASME 2009). The comparison error `E = S − D` of a
+simulated quantity `S` and the measured `D` sums the error of the model and those of the
+numerics, the inputs and the data, of standard uncertainties `u_num`, `u_input` and
+`u_D`. Independent, these give the validation uncertainty and the interval of the error
+of the model
+
+$$u_\mathrm{val} = \sqrt{u_\mathrm{num}^2 + u_\mathrm{input}^2 + u_D^2},\qquad
+\delta_\mathrm{model} \in [E - k\,u_\mathrm{val},\ E + k\,u_\mathrm{val}].$$
+
+The comparison is consistent at the coverage `k` when `|E| ≤ k u_val`: the model's error is
+then not told apart from the uncertainties. `compare(S, D, ...)` takes `D` as a value with
+its `u_D`, or as a series of measurements: `D` their mean, `u_D = √(s²/n + u_inst²)` from
+their standard deviation `s` and the uncertainty of the instrument. `input_uncertainty`
+propagates the inputs' standard uncertainties `u_i` to first order, `u_input = √(Σ (∂S/∂X_i
+· u_i)²)`, the sensitivities by finite differences. `numerical_uncertainty` reads the grid
+convergence index of §219 as a band of two standard uncertainties, `u_num = GCI |S|/2`.
+Roache's index, with its safety factor of 1.25, is meant as a band of about 95 %; reading
+it as `k = 2` is a choice of morphoGen, not a rule of the standard.
+
+**The case study** (`docs/case_mortar.md`). The beams are computed on pixels in plane
+stress, notched by the pixels whose centres fall in the saw cut, with a phase field 2.5 mm
+wide, Cornelissen's softening, `ν = 0.2`, the beams' mean RILEM energy (114.6 N/m) and
+the yoke at mid-depth. Three readings of the mortar's characterization give the peak, at
+pixels of 1 mm:
+
+| Reading | E (GPa) | f_t (MPa) | Peak (N) | Against the beams | Deflection at the peak (mm) | Elastic slope (kN/mm) |
+|---|---|---|---|---|---|---|
+| the prisms as measured: `f_t` identified on the prism of EN 196-1 | 20.03 | 1.80 | 967 | −40 % | 0.051 | 45.0 |
+| 4.1 MPa as the tensile strength | 20.03 | 4.1 | 1613 | +1 % | 0.062 | 45.0 |
+| the modulus of the beams' elastic slope | 32.4 | 4.1 | 1789 | +11 % | 0.046 | 72.7 |
+| the same, linear softening | 32.4 | 4.1 | 2048 | +28 % | 0.058 | 72.7 |
+
+The beams peak at 1605 ± 156 N at 0.029 ± 0.005 mm, with a slope of 72.7 ± 6.0 kN/mm
+from 20 to 60 % of their peak. The prism of EN 196-1 (40 × 40 × 160 mm, span 100 mm)
+bends to its measured 4.1 MPa when `f_t` = 1.80 MPa: its characteristic length `E
+G_F/f_t²` = 0.71 m is eighteen of its depths, and its nominal strength is 2.3 times its
+tensile strength. Read as a tensile strength, 4.1 MPa gives the measured peak with the
+prisms' modulus, but at twice the measured deflection, the beam 38 % too soft: two errors
+that cancel. With the beams' modulus the model peaks 11 % high, still late: it bends more
+than the beams before its peak. The third reading is compared, on three grids of pixels
+of 1.25, 0.83 and 0.56 mm (the phase field 2.5 mm wide): 1814, 1781 and 1758 N, of
+order 0.93 and extrapolated to 1709 N, give a GCI of 3.5 % (31 N as a standard
+uncertainty); the steps halved and the tolerance divided by ten add 0.8 and 7.8 N, so
+`u_num` = 32 N. The inputs raised by their standard uncertainties, one at a time (`f_t` by
+0.28 MPa, `G_F` by 7.7 N/m, `E` by 3.4 %), give `u_input` = 75 N (71, 24 and 10 N), and
+the data give `u_D` = 156/√6 = 64 N, so `u_val` = 104 N. The comparison error, `E` =
+1758 − 1605 = +153 N (+9.6 %), lies within `2 u_val`: the interval [−54, 361] N holds
+zero, consistent at `k = 2` and not at `k = 1`. The deflection at the peak, 0.046 mm in
+the model against 0.029 ± 0.005 mm, would not be consistent.
+
+**Checked** (`tests/test_validation.py`): the six curves shipped, in the order of the tests,
+their peaks between 1.4 and 1.85 kN, the two beams of a week the strongest, their slopes
+between 60 and 90 kN/mm, their RILEM energies 1.5 to 5 % below the thesis's and in the
+same order; raw files of a known curve read and processed (the curve cut where the sensor
+falls, its peak, work, slope and energy kept, the points thinned), a file of another beam
+and a file of no test refused; the raw files downloaded once and checked against their
+MD5 sums, a file of a wrong sum refused and removed; the slope of the first loading
+whatever cycles follow it, and its bounds; `E`, `u_val`, the interval and the consistency
+of V&V 20 on numbers worked by hand, a series of measurements giving its mean and
+`√(s²/n + u_inst²)`, the propagation of the inputs and the reading of the GCI; RILEM's
+energy with and without the weight; the yoke of a slender beam within 1 % of Timoshenko's
+on two meshes while the nose drifts, and across a notch the nodes either side of it; the
+three degradations (1 sound, 0 broken, the slope `−a₁` at the origin, decreasing) and
+their derivatives in `d` and `a₁` against finite differences; a notched beam broken by
+each law: one elastic slope, the peak falling from the linear law to the exponential and
+to Cornelissen's, the energy of the crack `G_c` times the ligament within the bias of the
+pixels and below the work along the yoke. The case study (`tests/test_cases.py`, slow, on
+pixels of 2.5 mm): the ratio of the prism's flexural strength to its tensile strength
+between 1.5 and 3.5, the modulus of the beams above 1.4 times the prisms', the first
+reading below 0.8 times the measured peak and the third above 0.9 times, linear softening
+above Cornelissen's, and the parts of the comparison.
+
+## 221. A polyurethane adhesive in tension: coupons, rates and ranges held out (`validation.holdout`, `validation.polyurethane`)
+
+**The data** (Nowak et al. 2026). PS, a two-component polyurethane adhesive, cured 21 days
+at 20 °C and 65 % relative humidity; eighteen dumb-bells of ISO 527 type 1A pulled to
+break on a Zwick/Roell 1455 machine, six at each of the strain rates 0.1, 1 and 10 per
+minute, which gave the same curves. The files of Zenodo (record 18617429, CC BY 4.0)
+hold, for each rate, six arrays of the engineering strain `ε` and the stress; the stress
+is read as the Cauchy stress `σ`, as the paper's eq. (25) reads it: with this reading the
+parameters of its virtual fields method fall within the curves up to 30 % of strain, as
+the paper says, and their nominal stresses would miss them by a quarter. The packaged
+curves (`polyurethane_curves`) keep the points of positive strain up to the largest
+stress of each array, averaged over blocks of 4 (the first and the last points kept):
+the errors of the fits of §221 change by less than a tenth of a point, their parameters
+by less than 2.5 %. The nominal stress of the incompressible dumb-bell is `P = σ/λ`, `λ =
+1 + ε`.
+
+**Held-out groups** (`cross_validate`). For items in groups `G₁, ..., G_m` (each item its
+own group by default: leave one out), a fit `f` and a score `s`, the score of the group
+`k` is `s(f(∪_{j≠k} G_j), G_k)`: the model never sees the group that scores it. The groups
+say what the score measures: replicates of the conditions fitted measure the scatter of
+the specimens; a group per batch, per rate or per range of loading measures a shift of
+the conditions.
+
+**The stable range** (`stable_range`). A homogeneous bar of a hyperelastic solid in
+tension is stable while its nominal stress rises with its stretch, `dP/dλ > 0`; beyond
+the first maximum of `P` its force falls as it stretches and it necks (Considère).
+`stable_range` gives the stretch of that maximum on a sampled response, or its last
+stretch. For the incompressible Mooney–Rivlin solid,
+
+$$P = 2 C_{10} (\lambda - \lambda^{-2}) + 2 C_{01} (1 - \lambda^{-3}),\qquad
+\frac{dP}{d\lambda} = 2 C_{10} (1 + 2\lambda^{-3}) + 6 C_{01} \lambda^{-4},$$
+
+so that with `C₁₀ < 0 < C₀₁` the force peaks at the root of `λ⁴ + 2λ = 3 C₀₁/|C₁₀|`:
+λ = 1.2982 for the parameters of the virtual fields method (`C₁₀ = −5.023`, `C₀₁ =
+9.103` MPa), a strain of 30 %.
+
+**The case study** (`docs/case_polyurethane.md`). Four laws fitted to the nominal stresses
+of the incompressible solid in uniaxial tension (`fit_hyperelasticity`), their error on a
+curve the root mean square of their gap over the curve's largest stress, averaged over
+the curves:
+
+| Law | All the curves | A coupon held out | A rate held out | Slow to fast, within reach | Beyond | Stable up to: fitted to all, to the slowest |
+|---|---|---|---|---|---|---|
+| neo-Hookean | 15.9 % | 16.1 % | 16.7 % | 10.9 % | 42.9 % | 2.0, 2.0 |
+| Mooney–Rivlin | 3.4 % | 3.6 % | 4.9 % | 2.6 % | 16.2 % | 1.430, 1.349 |
+| Yeoh | 4.0 % | 4.5 % | 5.4 % | 2.9 % | 79.5 % | 1.368, 2.0 |
+| Ogden, two terms | 3.5 % | 3.8 % | 7.1 % | 2.6 % | 16.8 % | 1.425, 1.345 |
+
+The slowest dumb-bells reach a stretch of 1.372, the fastest 1.613 (the stable ranges read
+up to 2). A held-out coupon moves the errors by half a point at most, the scatter of
+replicates; a held-out rate by 0.8 to 3.6 points; the range beyond the fitted stretches
+by up to twenty times (Yeoh's law, whose cubic term turns up outside its range). The laws
+fitted to all the curves, but the neo-Hookean solid, stop rising within the stretches of
+their own tests, while the nominal stress of every dumb-bell still rises at its break;
+that of the virtual fields method (7.7 % on all the curves, 3.2 % on the slowest) stops at
+1.298, as the paper warns.
+
+**Checked** (`tests/test_validation.py`): the eighteen curves shipped, six at each rate,
+each up to its break at its largest stress, the slowest broken at 28 % on average and the
+faster later, the dumb-bells within 5 % of each other at a given strain and the rates
+within 2 %; raw files of known curves processed (the points of positive strain up to the
+largest stress, the blocks averaged, the first and last points kept, the text written as
+returned, blocks of one point keeping them all); the files downloaded once and checked
+against their MD5 sums, a wrong sum refused and its file removed; the scores of the groups
+held out of a mean (leaving one of `n` out: `n/(n − 1)` times the gap to the mean of all),
+groups by key or by function, in the order of their first item, the model never fitted to
+the items that score it, a single group or groups not one per item refused; the stable range of the Mooney–Rivlin
+solid at the root of `λ⁴ + 2λ = 3C₀₁/|C₁₀|` in closed form and by the law of morphoGen,
+the last stretch of a response that keeps rising, curves of different lengths or
+decreasing stretches refused. The case study (`tests/test_cases.py`): the errors on a
+held-out coupon within a point of those on all the curves, Yeoh's law beyond the slow
+range five times worse than within it, the stability of the law of the virtual fields
+method ending at 1.30 and that of the fitted Mooney–Rivlin law before 1.6, the
+neo-Hookean solid stable.
+
+## 222. The conduction of heat in parts and their thermal stresses (`structures.thermal`, `structures.material`, `structures.problem`)
+
+§201 computes a part with the effective stiffness of its cell. The same cell gives the
+properties of the heat: its conductivity, its expansion and its heat capacity, so that the
+part conducts heat with the homogenized behaviour too, and its temperature strains it.
+
+**The thermal properties of a cell.** The effective conductivity `K*` is that of the
+periodic problem of transport on the cell (§59): the mean flux under a unit mean
+gradient, for each of three directions. The expansion `A*` is the macroscopic strain of
+the cell heated by one degree under no macroscopic stress (§26): the problem of the
+eigenstrain `α ΔT` of each phase, solved once, gives `A*` and the stresses `σ_T(x)` that
+the heating causes in the cell; `A*` obeys Levin's relation (Levin 1967). A cell of one
+solid and void expands as its solid, `A* = α`, without stress: the uniform strain `α ΔT`
+is compatible and loads no wall. The heat capacity per unit volume is exact, the heat
+stored being additive: `(ρc)* = Σ_p φ_p ρ_p c_p` over the phases of fractions `φ_p`. In
+the part, the axes of the cell turned by `g` (from the axes of the part to those of the
+cell), the tensors of the second order turn as `K = gᵀ K* g` and `A = gᵀ A* g`. Under a
+macroscopic strain `E` and a change of temperature `ΔT`, the cell is the superposition of
+its heated state, of strain `A ΔT`, and of the mechanical strain `E − A ΔT` that remains:
+
+$$\sigma(x) = \sum_J \left(E - A\,\Delta T\right)_J \sigma_J(x) + \Delta T\,\sigma_T(x),$$
+
+with `σ_J` the stresses of its six unit strains; the local stresses of the most loaded
+points (§201) take the change of temperature of their element.
+
+**Conduction.** The temperature `T` of the part obeys `ρc Ṫ = ∇·(K ∇T) + s`, with
+`T = T_D` held on some faces, lines or points, a flux `q` entering through others, and on
+others an exchange with a fluid at `T∞`, of coefficient `h`: the heat `h (T∞ − T)`
+entering per unit area. With the shape functions `N` of the tetrahedra (4 or 10 nodes),
+
+$$\mathbf{C}\,\dot{\mathbf{T}} + (\mathbf{K} + \mathbf{H})\,\mathbf{T} = \mathbf{f}(t),
+\quad \mathbf{K} = \int \nabla N^\mathsf{T} K\,\nabla N\,dV,\ \mathbf{H} = \int h\,N^\mathsf{T}
+N\,dA,\ \mathbf{C} = \int \rho c\,N^\mathsf{T} N\,dV,$$
+
+`f = ∫ q N dA + ∫ h T∞ N dA + ∫ s N dV`; a total power `P` spread over faces of area `S`
+enters as the flux `P/S`. The capacity matrix is consistent, integrated by the rule of 27
+points of degree 5 (exact for the products of quadratic functions on straight elements),
+with the Jacobian of curved elements at each point. The steady state solves `(K + H) T =
+f`, the held temperatures eliminated; the transient, from an initial temperature, the
+θ-method (Crank and Nicolson 1947 for `θ = 1/2`, of the second order; `θ = 1`, the
+implicit Euler, of the first order and damping),
+
+$$\left(\frac{\mathbf{C}}{\Delta t} + \theta(\mathbf{K} + \mathbf{H})\right)\mathbf{T}^{1} =
+\left(\frac{\mathbf{C}}{\Delta t} - (1 - \theta)(\mathbf{K} + \mathbf{H})\right)\mathbf{T}^{0} +
+\theta\,\mathbf{f}^{1} + (1 - \theta)\,\mathbf{f}^{0},$$
+
+`θ` between 1/2 and 1 (unconditionally stable); its matrix factorized once, again at each
+step when a coefficient of exchange varies in time. The values of the conditions are
+numbers, functions of the time or tables interpolated linearly, held beyond their ends.
+The consistent capacity and the quadratic elements do not keep the discrete maximum
+principle: ahead of a front the temperature dips slightly below its initial value (by
+10⁻³ °C at C after 1 s in T3 below), and Crank–Nicolson, which does not damp the
+highest modes, keeps such ripples longer than the implicit Euler.
+
+**The balance of the heat.** The constant temperatures conduct no heat, `1ᵀK = 0`: the sum
+of the rows of the equation of a step is its balance. The heat entering over the step
+through each condition is its `θ`-weighted integral (of the flux, the power, the source,
+or the exchange `∫ h (T∞ − T) dA`), and through the held temperatures the sum of the
+residuals of their rows; their sum is the heat stored, `1ᵀC (T¹ − T⁰)/Δt`, and
+vanishes in a steady state. The two sides agree to the round-off at every step, which
+checks the assembly of the loads and of the exchanges, not the discretization.
+
+**Thermal strains.** The temperature of a conduction (or a number, a value per node, a
+function of the positions) strains the part from the reference temperature `T_ref` at
+which it is free of stress: `σ = C (ε − A ΔT)`, `ΔT = T − T_ref` interpolated by the shape
+functions at the points of integration. The stationary point of `½ ∫ (ε − A ΔT) : C : (ε −
+A ΔT) dV − W` gives the loads `∫ Bᵀ C A ΔT dV` beside the mechanical ones, the stresses,
+reactions and strain energy being those of the strain that remains; the compliance is the
+work of the mechanical loads. The stresses at the nodes are those of the elements, less
+`C A ΔT` at their points, extrapolated and averaged. A temperature linear in the positions
+gives a compatible thermal strain (`ε = A ΔT` with `ΔT` linear: `∇∇ΔT = 0`), which
+quadratic displacements represent exactly: a free part stays free of stress on any mesh
+of 10-node tetrahedra. The deck of Abaqus and CalculiX (§208) writes `*EXPANSION,
+ZERO=T_ref` (`TYPE=ANISO` and `α₁₁, α₂₂, α₃₃, α₁₂, α₁₃, α₂₃` in the axes of the part
+when it is not isotropic), the initial temperature `T_ref` of all the nodes and the
+temperature of each node in the step: the thermal strain `α (T − T_ref)` of morphoGen.
+Code_Aster's file holds no temperature, and a part under one is refused there.
+
+**T3, transient conduction in a bar** (NAFEMS 1990). A bar 0.1 m long (`k` = 35 W/(m K),
+`ρ` = 7200 kg/m³, `c` = 440.5 J/(kg K)) at 0 °C, its end `x = 0` held at 0 °C and its end
+`x = 0.1` at `100 sin(πt/40)` °C, its sides insulated: the temperature at C (0.08 m) at
+32 s is 36.60 °C. The bar is computed in three dimensions, 1 cm square, by Crank–Nicolson
+in 128 steps on elements of 5 mm, the steps refined with the elements. A fine computation
+along the bar (800 linear elements, 12 800 steps of Crank–Nicolson) gives 36.6032 °C.
+
+**T4, a plate held and cooled** (NAFEMS 1990). The plate 0.6 m × 1.0 m (`k` = 52 W/(m K))
+at 100 °C on its edge `y = 0`, insulated on `x = 0`, exchanging heat with air at 0 °C
+(`h` = 750 W/(m² K)) on `x = 0.6` and `y = 1.0`: the temperature at E (0.6, 0.2) is
+18.25 °C. The plate is a slab 5 cm thick, its faces insulated, so that its temperature
+is that of the plane; the value is the mean of three points across it at E. The corner
+(0.6, 0), where the held edge meets a cooled one, is singular.
+
+**The thick hollow sphere under a radial flow of heat** (Timoshenko and Goodier 1970,
+§152). Its radii `a` = 1 m and `b` = 2 m, its inner face held at 100 °C and its outer one
+at 0 °C (`k` = 50 W/(m K)): the steady temperature `T = 100 (2/r − 1)` and the heat
+`4π k a b (T_a − T_b)/(b − a)`. With `E` = 200 GPa, `ν` = 0.3, `α` = 10⁻⁵ /K and the
+sphere free of stress at 0 °C, the hoop stress is
+
+$$\sigma_t = \frac{\alpha E}{1 - \nu}\left(\frac{2r^3 + a^3}{(b^3 - a^3)\,r^3}\int_a^b T r^2\,dr
++ \frac{1}{r^3}\int_a^r T r^2\,dr - T\right),$$
+
+−204.08 MPa at `r = a` (`(2/0.7)(200/7 − 100)`) and 81.63 MPa at `r = b`. The octant is
+computed, its three planes of symmetry held across; the conduction gives its temperature,
+which strains it; the hoop stress is the mean, over the nodes of the inner face, of half
+the trace of their stresses less the radial one (`σ_t = (tr σ − σ_r)/2`).
+
+**LE11, a solid of revolution under a temperature** (NAFEMS 1990). The solid of revolution
+about the z axis whose profile in the half-plane `(r, z)` runs from A (1, 0) along its base
+to B (1.4, 0), along the sphere of radius 1.4 about the origin to D (1.2124, 0.7), along a
+taper to G (1, 1.39), up the cylinder `r = 1` to I (1, 1.79), along its top to H (0.7071,
+1.79), down the cylinder `r = 1/√2` to E (0.7071, 0.7071) and along the sphere of radius 1
+back to A (metres), of steel (`E` = 210 GPa, `ν` = 0.3, `α` = 2.3·10⁻⁴ /°C), heated from
+0 °C to `T = r + z` and held along z on its base and its top: `σzz` at A is −105 MPa. Its
+quarter is computed, its planes of symmetry held across, its STEP file the profile turned
+about the axis by OpenCascade; `σzz` is the mean over the nodes of the circle
+`r = 1, z = 0`, which bears the same stress all along. A lies on the free inner sphere,
+whose normal is radial there, so that `σrr = 0` at A checks the stresses recovered at the
+nodes. The value of NAFEMS is itself computed. An axisymmetric computation of 6-node
+triangles graded towards A (a program apart, which gives the plane-strain stresses of a
+hollow cylinder under `T = r` to 10⁻⁵) converges to −105.67 MPa: −105.638, −105.664 and
+−105.668 MPa as the triangles at A shrink from 10⁻³ to 2·10⁻⁴ and 5·10⁻⁵ m, 0.64 % beyond
+the reference.
+
+**T1, a membrane with a hot spot** (NAFEMS 1990). A square plate 20 mm wide (`E` =
+100 GPa, `ν` = 0.3) in plane stress, its hot spot the disk of radius `a` = 1 mm at its
+centre, whose free thermal strain is `αT = 10⁻³`, the rest of the plate none: `σyy` at D
+(1, 0) just outside the hot spot is 50 MPa. In a disk of radius `R`, free at its rim, the
+hot spot bears the uniform `σrr = σθθ = −(EαT/2)(1 − a²/R²)` and, outside,
+
+$$\sigma_{rr} = \frac{E\alpha T}{2}\,a^2\left(\frac{1}{R^2} - \frac{1}{r^2}\right),\quad
+\sigma_{\theta\theta} = \frac{E\alpha T}{2}\,a^2\left(\frac{1}{R^2} + \frac{1}{r^2}\right),
+\quad u_r(R) = \alpha T\,\frac{a^2}{R};$$
+
+`σθθ(a⁺) = (EαT/2)(1 + a²/R²)`, 50 MPa in an infinite plate. Whatever the plate, `σrr` is
+continuous across the edge of the hot spot and `σθθ` jumps by `EαT`, its tangential strain
+being continuous. A solid computes plane stress as plane strain: plane strain is plane
+stress with the constants `E/(1 − ν²)`, `ν/(1 − ν)` and `(1 + ν) α`, so that
+
+$$\nu^* = \frac{\nu}{1 + \nu},\qquad E^* = E\,(1 - \nu^{*2}),\qquad
+\alpha^* = \frac{\alpha}{1 + \nu^*}$$
+
+(`plane_strain_constants`) give in plane strain the displacements and the stresses in the
+plane of the plane stress of `E`, `ν` and `α`, and across it
+`σzz = ν*(σxx + σyy) − E*α*ΔT`. The quarter of the plate, 1 mm thick, is held along z on
+both its faces (an exact plane strain) and across its edges on the axes. The hot spot and
+the rest of the plate are two solids that share their face, the hot spot alone expanding
+under a uniform change of temperature of 1, so that the thermal strain jumps across its
+edge (a temperature at the nodes, interpolated in the elements, would spread the jump over
+one element). The stresses at the nodes of D, averaged over all their elements, mix the
+two sides of the jump of `σyy`; averaged over the elements of the plate alone, as Abaqus
+and CalculiX average within a section (`StructuralResult.nodal_stresses(solids=...)`),
+they give the stress outside, and over those of the hot spot the stress inside.
+
+**Observed** (`morphogen verify le11 t1 t3 t4 sphere --convergence`; 4 vCPUs):
+
+| Case | Default mesh | Value | Error | Meshes ×1.5, ×2.25 | Order | Extrapolated | GCI |
+|---|---|---|---|---|---|---|---|
+| LE11 | 39 000 nodes, 7.5 s | −104.38 MPa | +0.59 % | −104.74, −105.13 | — | — (−105.67 MPa axisymmetric) | — |
+| T1 | 13 000 nodes, 1.6 s | 50.329 MPa | +0.66 % | 50.395, 50.431 | 1.8 | 50.475 MPa (+0.95 %) | 0.11 % |
+| T3 | 1 500 nodes, 128 steps, 0.6 s | 36.640 °C | +0.11 % | 36.608, 36.603 | 5.9 | 36.6026 °C (+0.007 %) | 0.002 % |
+| T4 | 4 600 nodes, 0.3 s | 18.258 °C | +0.04 % | 18.2544, 18.2543 | — | — | — |
+| Sphere | 9 500 nodes, 1.4 s | −203.96 MPa | −0.06 % | −204.01, −204.06 | 0.55 | −204.24 MPa | 0.11 % |
+
+LE11 and T1 were timed with other jobs sharing the machine. LE11 converges slowly. Its
+values fall by 0.36 and then 0.38 MPa from one mesh to the next (39 000, 112 000 and
+347 000 nodes), so that the three meshes give no order of convergence (the observed
+order is near 0 and the extrapolation meaningless); they lie 1.29, 0.93 and 0.54 MPa
+short of the axisymmetric −105.67 MPa, an order near 1, with a noise of a few tenths of
+MPa from one mesh to another (on the default mesh, `σzz` spreads over 1.3 % along the
+circle of A). Its tolerance is 2 %: the default mesh lies 0.59 % short of the reference
+and the converged value 0.64 % beyond it, and published results of 20-node bricks reach
+−103.3 MPa (+1.6 %) on a fine mesh. T1 converges from below at the order 1.8 to
+50.475 MPa, 0.95 % above the hoop stress of the infinite plate, between those of the
+disks inscribed in the plate and around it (radii 10 and 14.1 mm: 50.50 and 50.25 MPa);
+its tolerance, 1.5 %, keeps a margin above the value of the finite plate. Averaged over
+all the elements of its nodes, the stress at D would be 0.93 MPa.
+T3 converges fast, its steps and elements refined together, to within 0.002 % of the fine
+computation along the bar: the observed order mixes the two. The two finer meshes of T4
+agree within 2·10⁻⁵ °C, 0.02 % above the value of the benchmark, given to four digits:
+the order of three values whose last two are equal means nothing. The hoop stress of the
+sphere approaches its closed form from above, its error falling by 1.7 then 2.6 from one
+mesh to the next (the orders 1.3 and 2.4): not yet in the asymptotic range, where the
+extrapolation from the values alone (order 0.55) overshoots by 0.08 %; the error of the
+finest mesh (0.013 %) lies within its index. The heat through the sphere is within
+0.003 % of its closed form, the hoop stress of its outer face within 0.13 %.
+
+**Checked** (`tests/test_structures_thermal.py`, `tests/test_structures_verification.py`):
+a gyroid sheet of one solid expanding as its solid, its stresses of heating below 10⁻⁴
+of `Eα`, its local stresses under a free expansion nil, its conductivity isotropic
+between `0.3 φ k` and the bound of Voigt `φ k`, its heat capacity `φ ρc` of the library;
+a capacity given, by phase or for the solid; expansions and conductivities given by a
+number, three principal values or a tensor, turned with the cell (their engineering
+shears), refused when not symmetric or not positive; those of a material of morphoGen. A
+bar held at two temperatures linear to 10⁻⁹, its gradient, flux and flows exact; in series
+with an exchange with a fluid, its flow `ΔT/(L/k + 1/h)` and the temperature of its cooled
+end exact; a flux, a total power, a source and an exchange whose flows balance to 10⁻⁹. A
+transient with a held temperature ramped by a table, an exchange with a fluid warming in
+time and a source, for `θ` = 1/2 and 1: the times kept, the balance of every step to
+10⁻⁹ of the heat stored, the temperatures between the times kept interpolated; a long
+transient reaching the steady state to 10⁻⁶; the capacity matrix symmetric, its sum the
+heat capacity of the part. A block free under a temperature linear in the positions free
+of stress and reaction to 10⁻⁸ of `EαΔT`; under a quadratic one strained; held along x at
+both ends and heated by 50 degrees, `σxx = −EαΔT` to 10⁻⁷, the reactions and the strain
+energy exact; the temperature of a conduction carried to the analysis. The files for
+ParaView of a transient (one per time kept and their collection), the expansions, initial
+and nodal temperatures of the deck of Abaqus and CalculiX (anisotropic ones too), Code_Aster
+refusing a temperature. A configuration that conducts heat in a transient and strains the
+part, its flows summing to the heat stored; one that only conducts; the reference
+temperature asked when a steady temperature strains the part. T3, T4 and the sphere within
+their tolerances (1 %), their balances to the round-off, the temperature at C rising from
+rest, the heat of T4 entering through the held edge and leaving through the cooled ones,
+the heat through the sphere within 10⁻⁴ and the hoop stress of its outer face within
+0.5 % of their closed forms. LE11 and T1 within their tolerances (2 % and 1.5 %): the
+radial stress at A nil within 0.2 % of the reference, `σzz` the same along the circle of A
+within 2 %; across the edge of the hot spot of T1, `σyy` jumping by `EαT` within 0.5 % and
+`σxx` continuous within 0.5 %, the stress inside `−EαT/2` within 1.5 %, the mean over all
+the elements between the two sides, `σyy` the same across the thickness within 2 % and at
+D′ (0, 1) within 0.5 %. The volume of LE11 that of its profile turned about the axis to
+10⁻⁹, its faces two spheres, a cone, two cylinders and four planes; the two solids of T1
+of the volumes of the hot spot and of the rest. Two blocks of different moduli pulled
+along the face they share: the stresses at the nodes averaged within each one its own to
+10⁻⁹, NaN elsewhere, the default mixing them on the face, a choice by name, each choice
+computed once, unknown solids refused. A block in plane strain with `E*`, `ν*` and `α*`,
+stretched and heated: the stresses and displacements of the plane stress of `E`, `ν` and
+`α` to 10⁻⁹; a disk of radius 2 with a hot spot of radius 1, computed so: its stresses at
+the edge of the hot spot and at the rim within 0.5 %, and the radial displacement of the
+rim within 0.1 %, of the closed form.
+
+## 223. Trusting a learned law: held-out paths, its domain, conformal bands and its break-even count (`learning.trust`)
+
+A learned law (§57) gives a stress for every strain, whether its data held such strains
+or not, and the error of its validation paths is not that of new paths: these paths chose
+the parameters kept. `learning.trust` adds four checks: the errors of paths held out of
+the whole training, the domain of the training strains with a guard on the points of the
+law, a conformal band of its stresses over whole paths, and the number of new paths from
+which the law costs less than the behaviour it learned.
+
+**Held-out paths.** `Dataset.partition(validation, test, calibration, seed)` draws one
+permutation of the `n` paths (`numpy.random.default_rng(seed)`) and takes, from its
+start and in this order, the validation, test and calibration paths: `max(round(f n), 1)`
+paths for each positive fraction `f`, the validation paths at most `n - 1`. The training
+keeps the rest, at least one path (and the fractions sum to less than 1). The validation
+paths come first, as many as `split(validation, seed)` took, so that `split` is
+`partition` without test nor calibration paths and the configurations without them
+train the same models as before, to the bit. The validation error is the least
+validation loss over the epochs (early stopping, §57): the minimum of a noisy curve,
+biased low, and more so when it also chooses among models. The test paths, which neither
+the gradients nor the stopping see, give an unbiased estimate of the error of the law on
+new paths drawn by the same generator (`summary["test"]`, and `model.metadata["test"]`).
+
+**The domain of the training strains.** Of the strains `e_i` of all the points of the
+training paths (Voigt's components, engineering shears; in finite strains the
+Green-Lagrange strain, which the seam passes to every model, §57), `Domain.from_data`
+keeps the box `[l_c, h_c]` of each component and the ellipsoid of their mean `m` and
+covariance `Σ`. The excess of a strain over the domain is
+
+$$\chi(e) = \max\left(\max_c \frac{\max(l_c - e_c,\ e_c - h_c,\ 0)}{w_c},\ \frac{d(e)}{R} - 1\right), \qquad d(e) = \sqrt{(e - m)^{\mathsf T}\, \Sigma_\phi^{-1}\, (e - m)},$$
+
+with `R = max_i d(e_i)`, the distance of the farthest training strain, the widths `w_c =
+max(h_c - l_c, φ max_k (h_k - l_k))` and the covariance `Σ_φ = Σ + φ² λ_max M`, where `φ
+= 10⁻³` (`FLOOR`), `M = diag(1, 1, 1, 2, 2, 2)` and `λ_max` is the largest variance of
+`Σ` in Mandel's components (the largest eigenvalue of `M^{-1/2} Σ M^{-1/2}`): a variance
+`c` in each of Mandel's components, of shears `√2 ε_ij`, is a variance `2c` of the
+engineering shears `2 ε_ij`, so that `φ² λ_max M` is isotropic. The excess is zero
+inside the box and the ellipsoid, 1 at twice the distance of the farthest training
+strain (or a width beyond the box), and NaN for a strain that is not finite
+(`Domain.excess`; `contains(e, margin)` is `χ ≤ margin`). The box catches a component
+beyond its range; the ellipsoid catches the strains inside the box but across the
+correlations of the data. Isochoric paths (`volumetric: 0`) fill a box that holds a
+swelling of the size of their deviators, while their covariance has no variance along
+the volumetric strain: with `Σ_φ` this direction is thin (a standard deviation of `φ
+√λ_max`) rather than missing, and a swelling of 0.2 % in each direction has an excess
+above 10. A component that the data never drive has a box of width `φ` times the largest
+and the variance `φ² λ_max`: its round-off passes, any strain of it does not. The domain
+goes to the metadata of the model (`model.metadata["domain"]`, JSON), and the share of
+the points of each held-out set outside it to the summary of `learn`.
+
+**Turned domains.** With `rotate` the training turns its paths (§57), and the domain is
+that of the turned strains. With `rotate: cubic`, the 24 rotations of the cube turn the
+`m` training strains (`24 m` points). With `rotate: true`, every rotation, in closed form.
+A turned strain `R ε Rᵀ` has its normal components between its least and largest
+principal strains, `ε_III ≤ ε_jj ≤ ε_I`, and its engineering shears within `±(ε_I -
+ε_III)`, the largest shear of the strain, so that the box of all the turned strains is
+`[min ε_III, max ε_I]` for the normal components and `±max(ε_I - ε_III)` for the shears,
+over the training strains. Over uniform rotations, the turned strain `v I + R D Rᵀ` (`v =
+tr ε/3`, `D` the deviator) has the mean `v̄ I` and the isotropic covariance
+
+$$\operatorname{cov}(\varepsilon_{ij}, \varepsilon_{kl}) = \operatorname{var}(v)\,\delta_{ij}\delta_{kl} + \frac{s}{10}\left(\delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk} - \frac{2}{3}\,\delta_{ij}\delta_{kl}\right), \qquad s = \overline{D : D},$$
+
+since the mean of `R D Rᵀ ⊗ R D Rᵀ` is the isotropic tensor of trace `D : D` that
+vanishes when `i = j` is contracted (a deviator). In Voigt's components the normal
+variances are `var(v) + 2s/15`, the covariances of two normal components `var(v) -
+s/15` and the variances of the engineering shears `2s/5`. The regularization being
+isotropic too, the distance of a strain to the mean depends on its volumetric strain
+and on the norm of its deviator only, and the radius is that of the training strains
+themselves. Both domains hold every turned training strain, to round-off, and more:
+they bound the turned strains, they do not describe them.
+
+**The guard.** The points of a learned law check the strain that its model sees, the
+thermal strain taken out and in the axes of the material (§57), at every integration:
+`Domain.outside` counts, in one compiled loop over the points, those of an excess above
+`τ = 10⁻³` (`TOLERANCE`), and returns the largest excess. The points keep the count
+(`LearnedPoints.outside`) and the largest excess (`LearnedPoints.excess`). With `guard:
+warn`, the default, they warn once (`DomainWarning`: the number of points outside, of
+the points integrated and the largest excess); with `raise` they raise a `ValueError`
+at the first evaluation outside; with `off` they keep silent; a model without a domain
+(trained outside `learn`) is not guarded. The count is that of the evaluations, not of
+the converged states: the iterations of Newton's method and the divided steps count, and
+the first iteration of a step starts at the strain of the step before. A step that heats
+a free point by `ΔT` thus shows its model the mechanical strain `-α ΔT` at its first
+iteration: a free thermal expansion of 5 % in one step trips the guard (an excess of
+23), in steps of 0.05 % it does not. The guard costs 1.2 µs a call at one point, against
+43 µs for a step of a recurrent network of 32 states (3 %), and 6.7 ms for 10⁵ points,
+against 1.5 s (0.5 %).
+
+**Conformal bands.** The score of a path is its largest gap relative to the scales `λ_c`
+of the stress components,
+
+$$s = \max_{t,\ c} \frac{|\hat\sigma_c(t) - \sigma_c(t)|}{\lambda_c},$$
+
+over its points `t` and the components `c` (`path_scores`), infinite where the model
+gives a stress that is not finite; `λ_c` is the root mean square of the component over
+the training paths (`stress_scales`: a component unloaded, below `φ` times the largest,
+takes the largest). Of the scores of the `n` calibration paths, sorted `s_(1) ≤ … ≤
+s_(n)`, the band at the level `1 - α` is
+
+$$q = s_{(k)}, \qquad k = \lceil (n + 1)(1 - \alpha) \rceil, \qquad |\hat\sigma_c(t) - \sigma_c(t)| \le q\,\lambda_c \ \text{ at every point } t \text{ and in every component } c,$$
+
+and `q = ∞` when `k > n`, that is for `n < (1 - α)/α` (fewer than 9 paths at 0.9, 19 at
+0.95, 99 at 0.99), which a warning says. If the calibration paths and a new path are
+exchangeable (drawn alike by the same random generator, none of them among the
+training and validation paths, which give the model and the scales), the rank of the
+new score among the `n + 1` is uniform, and
+
+$$1 - \alpha \ \le\ P\big(s_{n+1} \le q\big)\ =\ \frac{k}{n + 1}\ <\ 1 - \alpha + \frac{1}{n + 1}$$
+
+for scores without ties (ties raise the probability): split conformal prediction (Vovk,
+Gammerman & Shafer 2005; Lei, G'Sell, Rinaldo, Tibshirani & Wasserman 2018). The score
+is the largest gap of a whole path, so that the band holds at all its points and in all
+its components at once: the points of a path are not exchangeable (each follows from the
+ones before), the paths are. The guarantee is marginal, over the draws of the
+calibration paths and of the new path. For given calibration paths, the coverage of the
+band is `F(q)`, `F` the law of the scores; for a continuous `F` it is distributed as
+`Beta(k, n + 1 - k)`, of mean `k/(n + 1)` and of standard deviation 0.090 for 9
+calibration paths at 0.9, 0.065 for 19 and 0.049 for 32. The band says nothing of a
+given path, nor of paths of another kind: other amplitudes, components, rates or
+histories, the paths of the points of a structure. With the scales of the calibration
+paths themselves (`conformal_band` without `scales`), each score depends on all the
+calibration paths and the guarantee is approximate; `learn` takes the scales of the
+training paths, fixed beforehand. The coverage of the test paths (`Band.covers`,
+`summary["band"]["coverage"]`) checks the band on paths that it did not see.
+
+**The break-even count.** For `N` new paths the model costs `n_s t_s + t_train + N
+t_inf`, its data `n_s` paths solved in `t_s` each, its training `t_train` and its
+prediction of a path `t_inf`, against `N t_s` for the behaviour it learned. It pays off
+beyond
+
+$$N^* = \frac{n_s\, t_s + t_{\mathrm{train}}}{t_s - t_{\mathrm{inf}}} \qquad (N^* = \infty \ \text{ for } t_{\mathrm{inf}} \ge t_s)$$
+
+(`break_even`). `learn` measures `t_s` as the time of its data over their number of
+paths, `t_train` as that of the training and `t_inf` as that of the prediction of all the
+paths of the data at once over their number (`summary["cost"]`). For `t_s ≫ t_inf`, `N*
+≈ n_s + t_train/t_s`: the model pays off once it has answered as many new paths as it
+learned from, and the paths that could have been solved during its training. The von
+Mises material point of the page on behaviours (160 paths, `t_s = 3.7 ms`, `t_train =
+2.5 s`, `t_inf = 57 µs`) pays off beyond `N* ≈ 840` paths, about five times its data,
+since its training takes as long as some 660 solutions. `t_inf` is the time of the model
+along given strain paths, not that of a learned law in a solver, which calls its model
+at each iteration of Newton's method.
+
+**Checked** (`tests/test_learning_trust.py`): the partition is disjoint and whole, each
+path with its strains and stresses, reproducible by its seed, one path at least in each
+set, its validation paths unmoved by test and calibration paths and, without them, the
+sets of `split` for four fractions and seeds; fractions that leave no training path are
+refused. The domain of 400 strains, two of their components correlated, holds them (the
+farthest on the ellipsoid, an excess below 10⁻¹²) and the points halfway to their mean,
+gives a strain beyond the box its excess over the width (10⁻¹²) and a strain inside the
+box but across the correlation an excess above 5; read back from JSON it gives the same
+excesses, NaN for the strains that are not finite, and `outside` gives the number and
+the largest of the excesses above a margin; with 33 and 23 never driven, a strain of 33
+of 10⁻⁴ has an excess above 1 and the round-off (10⁻¹⁶) none to speak of (below 10⁻⁹);
+isochoric walks give a swelling of 0.2 % inside their box an excess above 10. The cubic
+domain holds the strains turned by the 24 rotations of the cube (10⁻¹²) and the
+isotropic one randomly turned strains (10⁻⁹), which the domain of the strains themselves
+does not (an excess above 1); 50 turnings of a strain have the same distance to the
+isotropic mean (10⁻⁹). The quantiles of four scores at the levels 0.5, 0.6, 0.75 and 0.8
+are the `⌈(n + 1) level⌉`-th scores, the largest gaps of the paths, of either sign; four
+paths give an infinite band at 0.9, with the warning; bands, infinite ones too, are read
+back from JSON; a recurrent model scores each path from its natural state. Over 1000
+draws of 9 and of 19 calibration paths, against 100 new paths each (gaps of a scale
+drawn from a lognormal law path by path), the bands at 0.9 hold over 0.8995 and 0.9028
+of the new paths on average (0.8986 and 0.9021 with the scales of the calibration
+paths), `k/(n + 1) = 0.9` within 0.015. `learn` with 30 paths (9 for the training, 6
+for the validation, 6 for the test and 9 for the calibration) gives the errors of the
+test paths of its partition, the 8th of the 9 scores as the quantile at 0.8 in the
+scales of the training paths, the domain, the band and the test errors in the file of
+the model, and the break-even count of its times; without test nor calibration paths it
+trains the parameters of before, to the bit; its command prints the test errors, the
+band and the cost. A perceptron learned on walks of 1 % warns once along a tension to
+10 % at a material point, raises with `raise`, and keeps silent with `off`, inside its
+domain, along a free thermal expansion of 5 % in 100 steps and without a domain; its
+points count 4 points outside after two integrations of 3 points of which 2 lie
+outside, with a single warning and the largest excess; heated by 500 K at 10⁻⁴ K⁻¹, a
+strain of 5 % in each normal direction is inside (its mechanical strain zero) and a zero
+strain outside (a mechanical strain of -5 %). The break-even count is `500/3` for 100
+paths of 2 s, a training of 50 s and 0.5 s a prediction, and infinite when a prediction
+costs as much as a solution.
+
+## 224. The mixed-mode tests of the CARPIUC benchmark: a section driven by its measured edges (`fracture.section`, `validation.mixed_mode`)
+
+**The driven section.** A section of square pixels of side `h`, each of a phase that is
+elastic, breaks or is void, as in the sections in bending (§197, §220), whose nodes stand
+at `origin + (i h, j h)` in the frame of a test. Sets of its nodes are driven: an edge of
+the image (`"top"`, `"bottom"`: the highest or lowest solid node of each column of nodes;
+`"left"`, `"right"`: the outermost of each row) or a mask of nodes, no node in two sets.
+At the step `k` both displacements of the nodes `a` of a set take the values
+`u_a = m(k, x_a, y_a)` of its motion, a function of the step and of the coordinates or an
+array of values per step. Partitioned into free (`f`) and prescribed (`p`) degrees of
+freedom, the equilibrium at the damage `d` is
+
+$$K_{ff}(d)\,u_f = -K_{fp}(d)\,u_p,\qquad r_p = K_{pf}(d)\,u_f + K_{pp}(d)\,u_p,$$
+
+`r_p` the reactions, the forces that the drives exert on the section. A set carries the
+force `F = Σ_a r_a` and the moment about its pivot `p`, `M = Σ_a (x_a − p_x) r_{a,y} −
+(y_a − p_y) r_{a,x}` (counterclockwise, per unit thickness; the centroid of the set by
+default). Each step is solved by alternate minimization, as a step of a section in
+bending: the displacement at fixed damage by a sparse direct solver, the damage at fixed
+history by projected Newton steps, bound below by the damage of the step before and driven
+by the history of the Rankine measure `⟨σ̄₁⟩²/2E` of the undamaged stress, until the damage
+moves by less than `staggered_tol`. The whole stress is degraded, in compression as in
+tension: a crack does not close. The pixels whose centres lie within `guard` of a driven
+node do not break (four lengths `ℓ` by default): the layers that benchmarks with measured
+edges recommend, since the noise of the edges would localize damage there. The sections in
+bending and the driven sections share this solver (a private base of
+`fracture.bending`): only their boundary conditions differ.
+
+**The patch and the tractions.** Bilinear pixels hold affine fields: a section whose
+boundary nodes follow `u = A x` has `u = A x` at every node, the strain `sym(A)` at every
+Gauss point and the uniform stress `σ = C ε`. The reaction of a boundary node is then
+`f_a = ∫_Ω ∇N_a · σ dA = ∮ N_a σ n ds`. Summed over the nodes of an edge of width `W` with
+its two corners, `Σ N_a` is 1 along the edge and the contributions of the two sides cancel,
+so that `F = W σ·n` exactly; over a side of height `H` without its corners, `Σ N_a`
+integrates to `H − h`. A plate driven by the uniaxial field of plane stress, `u_x = −ν ε x`,
+`u_y = ε y`, on its upper and lower edges is uniform, its sides free: its upper edge carries
+`E ε W` and no moment.
+
+**The edges measured** (Poncelet 2018; Carpiuc 2015). Two blocks of mortar 200 × 200 ×
+50 mm, of the batch of the six beams of §220, glued between the plates of a hexapod, the
+lower plate fixed and the upper one moved in the plane of the faces by tension, shear and
+rotation. Test 1 has one notch 25 mm long and 5 mm wide at mid-height of one side; test 2
+two notches 40 mm long, one in each side. The correlation of every 10th image (test 1) or
+20th (test 2), taken every 5 s, gives the displacements (mm) of 49 to 66 nodes along the
+upper and lower edges of a section 200 × 150 mm on each face, for 668 and 228 images from
+the unloaded reference; a load cell (a passive hexapod) gives the shear force `F_Y` and the
+tensile force `F_Z` of each image, and the torques about the centre of the upper face, at
+about 1 Hz (within 80 N and 20 N m). `prepare_mixed_mode_tests` reduces each edge of each
+face and image to the affine field of least squares `u_y = a + b y`, `u_z = c + t y` (`y`
+along the edge from its middle) and keeps the root mean square residual over the nodes:
+1.7 to 2.1 µm in median in test 1, at most 5.3 µm, below the noise of the correlation (1.3
+and 2.4 µm along z and y); below 0.01 µm in test 2, whose files are already affine. A
+rigid motion alone would leave out stretches of up to 129 µm/m, 12 µm at the ends of an
+edge. The time of the image `n` is `5(n − 1)` s (the reference at 0), the torque `M_X`
+interpolated at it; the forces end two (test 1) and three (test 2) images before the
+last. `mixed_mode_tests` reads the 142 kB of the package; `fetch_mixed_mode_tests`
+downloads the twelve raw files and checks their MD5 sums. The section is driven by the
+mean of the two faces (`MixedModeTest.motion`), the motion of the mid-plane if the block
+deforms linearly through its thickness; the faces differ by up to 12 µm and 89 µrad in
+the relative motion of their edges.
+
+**The case study** (`docs/case_mixed_mode.md`). The section, on pixels of 2.5 mm, in plane
+stress, with the benchmark's mortar (`E` = 20.03 GPa, `f_t` = 4.1 MPa, `G_F` = 114.6 N/m,
+`ν` = 0.2, Cornelissen's softening, `ℓ` = 5 mm) and a guard of 20 mm. The elastic pre-tests
+fit the modulus by least squares, the computed forces per unit modulus against the measured
+ones: 23.6 and 18.1 GPa from the shear and tensile forces of test 1, 19.0 and 31.4 GPa from
+those of test 2, 22.9 GPa together; the benchmark's 20.03 GPa is kept, and the distance to
+the joint fit, 2.8 GPa, is the standard uncertainty of `E` (the standard deviation of the
+mean of the four fits is 3.0 GPa). The whole tests (333 steps of two images, 227 of one)
+take 94 and 56 s; the page, with its three grids, about fifteen minutes (952 s on a shared
+machine).
+
+**Observed** (the peak of the shear force over the first propagation, to the correlated
+images 300 and 91, at 4.2 and 2.5 h; `S` on the finest grid; in kN):
+
+| Test | Grids 2.5, 1.25, 0.83 mm | `S` | `D` | `E = S − D` | `u_num` | `u_input` | `u_D` | `u_val` | `E ± 2 u_val` |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5.130, 5.117, 5.112 | 5.112 | 4.084 | +1.028 (+25 %) | 0.010 | 0.687 | 0.080 | 0.692 | [−0.36, 2.41] |
+| 2 | 5.326, 5.288, 5.278 | 5.278 | 4.183 | +1.096 (+26 %) | 0.017 | 0.490 | 0.080 | 0.497 | [0.10, 2.09] |
+
+Both errors are a quarter of the measured peak. The interval of test 1 holds zero only
+through the uncertainty of `E` (0.64 of its 0.69 kN; without it `u_val` = 0.26 kN); that
+of test 2 does not: the model over-predicts its peak by at least 0.10 kN, and still by
+0.06 kN with the scatter of single specimens for `f_t` and `G_F` (0.4 MPa and 18.8 N/m:
+`u_input` = 0.51 kN). The numerics do not limit the comparison: the peaks converge
+monotonically with the pixels (GCI 0.23 and 0.30 %), and halving the steps or dividing the
+tolerance by ten moves them by 0.014 kN at most. The peak is mostly elastic: `E` raised by
+14 % raises it by 12.5 and 8.6 %, `f_t` and `G_F` raised by their uncertainties by 1.4 %
+at most, the damage of the model being 0.3 and 0.5 at most at the end of the first
+propagations; the pre-tests point to a stiffer mortar, so that the block softens before
+its peak more than the model. Over the whole tests the forces follow the measured ones
+through the pre-tests and the first propagations (root mean square differences of 1.75
+and 1.93 kN on the shear force, 3.1 and 3.0 kN on the tensile force, ragged by the noise
+of the edges); where the cracks of the block are sheared, closed (the reversed steps of
+test 1) or opening (the last step of test 2), the model, its stress degraded whole,
+carries a third to a half of the measured shear force, and it misses the torque of test 1
+(2.4 kN m root mean square, against 0.27 kN m in test 2). The cracks, read by eye on the
+maps of the record (it gives no coordinates), start from the tips of the notches and turn
+the same ways as the measured ones: in test 1 the crack runs to the middle, turns up after
+the second reversal and branches down at the end, 10 to 20 mm behind the measured one, its
+last branch parallel to the block's and 25 mm higher; in test 2 the two cracks run
+up-left and down-right from the notches, shorter and flatter (to about (+30, +10) and
+(−20, −12.5) mm, against (+17, +23) and (−13, −19) mm), their damage 0.54 at most, and the
+last step, which links those of the block along an arch, leaves them as they were.
+
+**Checked** (`tests/test_fracture_section.py`): an elastic patch whose boundary follows an
+affine field, in plane stress and strain: the displacement of every node and the strain of
+every Gauss point exact to 1e-12, the reactions of the upper edge `W σ·n`, of the lower
+`−W σ·n`, of a side without its corners `−(H − h) σ·n`, all four in balance; a plate driven
+by the uniaxial field through `affine_motion`: its upper edge carrying `E ε W` at three
+strains, no shear, no moment about the centroid, the lower edge the opposite, and under an
+arbitrary affine motion of one edge the forces and the moments of the two edges about one
+point in balance; a plate with two notches pulled apart, its characteristic length twelve
+times its ligament: the peak at the strength times the ligament within the bias of the
+pixels (0.98 to 1.08), softened past it, its damage across the ligament between the notches,
+and the peak moved by less than 3 % when the regularization length doubles; sets that share
+nodes, unknown faces, masks of the wrong shape, pivots of no set, missing motions, snapshots
+off the path and affine tables of the wrong shape refused. On the shared solver, the
+sections in bending pass their tests unchanged (`tests/test_food_tissues.py`,
+`tests/test_validation.py`). The data (`tests/test_validation.py`): the mixed-mode tests
+shipped, every image (668 and 228), times growing by 50 and 100 s from 150 s, the edges of
+both faces from rest, the residuals of test 1 in the noise of the correlation and nil in
+test 2, the forces recorded but for the last images, the peaks of the first propagations
+(4.084 and 4.183 kN), the provenance, the licence and the size of the file; the sections on
+pixels (the notches on whole pixels, refused otherwise) and the motions of the edges image
+after image; raw files of two small tests written and processed: the affine fields found
+again within the rounding of the file, the residual of a noise without affine part, the
+times, the forces with empty fields past their last, the torque interpolated, the text read
+back as written, and files of no test refused; the twelve raw files downloaded once and
+checked against their MD5 sums, a file of a wrong sum refused and removed. The case study
+(`tests/test_cases.py`, slow, at a few steps): the joint modulus of the pre-tests between 15
+and 35 GPa, both tests run through with their damage and snapshots, the measured peaks, and
+the comparison of V&V 20 of each test with all its parts, `u_D` the 80 N of the load cell.
+
+## 225. Guaranteed bounds of the effective conductivity: primal and dual fields on voxels, inner and outer media (`homogenization.guaranteed`)
+
+The apparent conductivity of a voxel image (§12) is the energy of a trilinear temperature:
+an upper bound of the effective conductivity of the voxel medium once the solver has
+converged, which says nothing of its distance to it, nor of the finer medium the voxels
+stand for. The bounds of Wiener, and of Hashin & Shtrikman (1962) for an isotropic medium,
+know only the fractions of the phases. `homogenization.guaranteed` brackets the effective
+tensor of the given geometry from both sides, by two variational principles each evaluated
+exactly on a conforming discretization of the voxels, so that the bounds hold on any grid
+and after any number of iterations; the inner and outer media carry them over to a finer
+image, or to the geometry of a model.
+
+**The two principles.** In a periodic cell `Y` of conductivity `K(x)`, symmetric positive
+definite, of resistivity `R = K⁻¹` (Hill 1963),
+
+$$G\cdot K^*G = \min_{\varphi\ \text{periodic}} \big\langle (G + \nabla\varphi)\cdot
+K\,(G + \nabla\varphi)\big\rangle,\qquad Q\cdot K^{*-1}Q = \min_{q\ \text{periodic},\
+\operatorname{div} q = 0,\ \langle q\rangle = Q} \langle q\cdot R\,q\rangle.$$
+
+Fields `φ_i` computed for the gradients `G = e_i` give the matrix `U_ij = ⟨(e_i + ∇φ_i) ·
+K (e_j + ∇φ_j)⟩`; as `Σ G_i φ_i` is admissible for any `G`, `G · K* G ≤ G · U G`: `K* ≤ U`
+in the order of Loewner (`U − K*` positive semidefinite). Fluxes `q_i` of means `e_i`, free
+of divergence, give `V_ij = ⟨q_i · R q_j⟩` and `K*⁻¹ ≤ V` the same way, so that `V⁻¹ ≤ K*`.
+The bounds are guaranteed when the fields are exactly admissible and their energies exactly
+integrated: neither a residual of divergence nor an error of quadrature may remain, and
+the distance of the fields to the minima only loosens them.
+
+**The primal field** is trilinear (Q1) on the voxels, one value per node of the periodic
+grid: the discretization of the FFT solver of §12 (Schneider, Merkert & Kabel 2017). With a
+conductivity constant in each voxel, the energy density is at most quadratic along each
+axis, and the 2 × 2 × 2 Gauss points integrate it exactly; converged, `U` is the apparent
+conductivity of that solver.
+
+**The dual field** is `q = Q + curl_h A`, `A` in the lowest-order edge space of Nédélec
+(1980): one value along each edge of the voxels, the staggered grid of Yee. Its curl has one
+value on each face, the circulation of `A` around the face over its area,
+
+$$(\operatorname{curl}_h A)_x\big(i, j + \tfrac12, k + \tfrac12\big) = \frac{A_z(i, j + 1,
+k + \tfrac12) - A_z(i, j, k + \tfrac12)}{h_y} - \frac{A_y(i, j + \tfrac12, k + 1) - A_y(i, j
++ \tfrac12, k)}{h_z},$$
+
+and cyclically. In each voxel the flux is the field of Raviart & Thomas (1977) of lowest
+order, on hexahedra that of Nédélec (1980): `q_x` linear in `x` between its values `m_x`
+and `p_x` on the two faces normal to `x`, constant in `y` and `z`, and cyclically. Its
+divergence in a voxel, `Σ_a (p_a − m_a)/h_a`, is the discrete divergence of a discrete
+curl, zero identically (each edge of a voxel enters two of its faces, with opposite
+signs); its normal component is the one value of each face, continuous across it. The flux
+is thus free of divergence in the whole periodic cell, in the sense of distributions, and
+its mean is `Q` (the face values of the curl of a periodic edge field add up to zero along
+each line of the grid), whatever `A`. Its complementary energy in a voxel of resistivity
+`R` is exact, as `q_a` depends on `x_a` alone:
+
+$$\int_\text{voxel} q\cdot R\,q = h_xh_yh_z\Big[\sum_a R_{aa}\,\frac{m_a^2 + m_a p_a +
+p_a^2}{3} + \sum_{a \ne b} R_{ab}\,\bar q_a\,\bar q_b\Big],\qquad \bar q_a = \frac{m_a +
+p_a}{2}.$$
+
+Guaranteed bounds of both kinds were computed with Fourier–Galerkin discretizations by
+Vondřejc, Zeman & Marek (2015), and with exact integration by Vondřejc (2016); here both
+fields are the conforming finite elements of the voxels themselves, the primal one that of
+the solver of §12.
+
+**Solution.** Each principle is a quadratic minimization over the fluctuations, solved by
+conjugate gradients from zero for the three unit loads side by side (one product by the
+operator per iteration serves the three), without a matrix: compiled kernels of the
+periodic operators, each node or face gathering from its voxels (no atomic operations),
+the voxels grouped by their conductivity (one 3 × 3 tensor per group). The preconditioner
+is the inverse of the operator of a homogeneous medium, diagonal in Fourier space: of the
+mean conductivity `⟨K⟩` for the primal field (the periodic Q1 Laplacian, as in §12), of the
+mean resistivity `⟨R⟩` for the dual one, `curl_hᵀ M_0 curl_h` with `M_0` the mass of the
+fluxes, a Hermitian 3 × 3 block per frequency. That operator vanishes on the kernel of the
+curl, the discrete gradients and the three uniform edge fields (`N + 2` dimensions for `N`
+nodes: the discrete de Rham complex of the torus), which the term `γ d dᴴ` fills (`d` the
+symbol of the forward differences, `γ = h_xh_yh_z tr⟨R⟩/3`) without changing the action of
+its inverse on the residuals, all orthogonal to that kernel; the zero frequency is left
+out. A load stops when an iteration lowers its energy by less than `tol` times it (`10⁻⁸`
+by default), or after `maxiter` iterations (`20 max(n) + 1000`). The iterations follow the
+contrast of the phases, not the number of voxels. The kernels run on threads, or on the
+calling thread alone while other processes keep the cores busy (`amg.Pace` for the
+products of the iterations, `amg.crowded` for the others, as in §11), with the same result
+to the bit; they hold no array expression, which in a kernel with parallel loops would be
+a parallel region of its own.
+
+**The best combination, integrated exactly.** The three computed fluctuations and the
+three unit fields have a 6 × 6 Gram matrix of energies, integrated exactly; the combination
+of the fluctuations of least energy for the load `e_i` has the coefficients of the column
+`i` of `C = −W_ff⁺ W_fe`, linear in the load, so that the combined fields are the best of
+the span for every `G` (or `Q`) at once. Their energies, integrated exactly again, are `U`
+and `V`. As the zero fluctuation lies in the span, `⟨R⟩⁻¹ ≤ V⁻¹` and `U ≤ ⟨K⟩`: after zero
+iterations the bounds are those of Wiener, after a few they are looser than at
+convergence, never wrong, up to the round-off of the sums.
+
+**Exact cases, and refinement.** A homogeneous medium needs no iteration, and both bounds
+are its tensor. In a laminate whose layers are voxels, the exact temperature is linear in
+each layer and continuous (trilinear on the voxels), the exact flux constant in each layer
+with a continuous normal component (a field of Raviart and Thomas): both bounds are the
+exact tensor, the harmonic mean across the layers and the arithmetic one along them, or the
+closed form of anisotropic layers. Splitting each voxel into `r³` voxels of the same
+conductivity (`refine=r`) leaves the medium unchanged and nests the spaces (a trilinear
+field of the coarse voxels is trilinear on the fine ones, a flux of Raviart and Thomas
+likewise): the upper bound decreases, the lower one increases.
+
+**Inner and outer media.** When the true medium is finer than the voxels, a phase image
+coarsened `s` times or a model, each voxel takes the smallest (the inner medium) and the
+largest (the outer medium) conductivity of the phases present in it (`inner_outer`); with
+anisotropic phases, a voxel of one phase and orientation keeps its tensor, and a voxel of
+several takes `λ_min I` and `λ_max I`, the extreme principal values over them. Pointwise
+`K_in ≤ K ≤ K_out`, and the energies are monotone in the conductivity, so that
+
+$$V^{-1}(K_\text{in}) \le K^*_\text{in} \le K^* \le K^*_\text{out} \le U(K_\text{out}).$$
+
+The spaces of the coarse voxels nest in those of the fine ones: the bounds of the inner and
+outer media on the coarse grid bracket those of the fine voxels themselves, and every
+coarsening loosens them without crossing. A model is sampled at `s³` points per voxel, the
+centres of the voxels of a grid `s` times finer (`guaranteed_conductivity(micro, materials,
+shape=n, factor=s)`): the bounds are guaranteed for that fine image, and for the continuous
+geometry when every phase that meets a voxel is seen by at least one of its sub-samples. A
+feature that slips between them (a layer thinner than their spacing, a particle smaller,
+the tip of an inclusion within a voxel) is not counted, and can then break them. When the
+voxels can be classified exactly (inside a phase, outside, or cut: for a sphere, by the
+nearest and farthest points of each voxel from its centre), the two media given to
+`conductivity_bounds` bound the continuous geometry itself.
+
+**Voids.** A voxel that does not conduct admits no flux, its resistivity infinite. The dual
+field is not constrained to vanish in it: the lower bound is then zero, `V` infinite. The
+upper bound holds, zero when the voids cut the cell.
+
+**Observed** (4 vCPUs shared with other work, a load average of 13 to 14; `tol` `10⁻⁸`; the
+best of three runs; the apparent conductivity of the FFT solver of §12 on the same image for
+comparison). Two phases of conductivities 1 and `c`, 40 % of the voxels drawn independently
+(white noise, the hardest case for voxel bounds: each voxel a feature):
+
+| voxels | `c` | iterations primal / dual | lower (tr/3) | upper (tr/3) | gap | bounds | FFT solver |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 32³ | 10 | 12 / 15 | 2.5089 | 3.7520 | 0.3315 | 0.50 s | 3.1 s |
+| 32³ | 100 | 20–22 / 44 | 7.7246 | 27.544 | 0.7155 | 1.0 s | 4.8 s |
+| 64³ | 10 | 12 / 15 | 2.5057 | 3.7472 | 0.3316 | 3.8 s | 7.6 s |
+| 64³ | 100 | 22–23 / 44 | 7.7377 | 27.479 | 0.7173 | 10.1 s | 15.6 s |
+
+(gap: the largest eigenvalue of `upper − lower` over that of `upper`; Wiener: 1.56 to 4.60
+and 1.65 to 40.6). The upper bound is the tensor of the FFT solver within `5·10⁻⁹` (`c` =
+10) and `4·10⁻⁷` (100), and the iterations do not grow with the grid. On these crowded cores
+the kernels of the bounds ran on the calling thread (`amg.crowded`), those of the FFT solver
+on threads, as it always does: the times compare the two in these conditions only. The
+fields of the lower bound take about 850 bytes per voxel, those of the upper one 250 (212
+and 62 MB on 64³ voxels). On such a medium one voxel per feature is coarse: refining its
+voxels (8³, `c` = 10) closes the gap from 0.355 to 0.192, 0.107 and 0.060 at `refine` 2, 4
+and 8, about as `h^0.86`. Unconverged (32³, `c` = 100), the bounds (tr/3) after 0, 1, 2, 5,
+10 and 20 iterations are [1.65, 40.56] (those of Wiener), [2.65, 30.86], [3.91, 28.67],
+[6.23, 27.59], [7.52, 27.54] and [7.72, 27.54], as at convergence. Against references:
+
+| medium | voxels | lower | upper | reference |
+|---|---|---:|---:|---:|
+| checkerboard, `c` = 10 | 2 × 2 | 1.818 | 5.500 | √10 = 3.1623 |
+| | 8 × 8 | 2.728 | 3.666 | |
+| | 32 × 32 | 3.009 | 3.323 | |
+| | 128 × 128 | 3.110 | 3.216 | |
+| | 256 × 256 | 3.131 | 3.193 | |
+| cubic array of spheres, 27 %, `c` = 10, exact media | 16³ | 1.448 | 2.272 | 1.7645 |
+| | 32³ | 1.612 | 1.990 | |
+| | 64³ | 1.687 | 1.877 | |
+| the same, `c` = 0.1 | 16³ | 0.582 | 0.795 | 0.6896 |
+| | 32³ | 0.635 | 0.738 | |
+| | 64³ | 0.661 | 0.713 | |
+
+(the checkerboard of Keller 1964 and Dykhne 1971, its columns along `z`, one layer of
+voxels: the bounds of Wiener on 2 × 2 voxels, then a gap closing as `h^0.78`. The
+temperature is singular at the corners of the squares, as `r^α` with
+`cos(απ/2) = (c − 1)/(c + 1)`, `α = 0.39` (the angular modes of the four quadrants), and the
+energies converge as `h^{2α}`. The series of Sangani & Acrivos 1983 for the spheres.) The
+sample of the guide to the physics (Boolean spheres of radius 1 in a cube of 6, 20 %,
+conductivities 0.2 and 30): its 16³ voxels are bounded by [0.328, 0.422] along `x` (gap
+0.28; 0.13 on 32³ voxels, 0.06 on 48³ and 0.08 on 64³, each grid voxelizing the spheres
+anew, its own medium); its spheres, sampled at 64³ points and bounded on 32³ voxels, by
+[0.291, 0.456], and at 128³ points on 64³ voxels by [0.301, 0.352]: the voxels the
+interfaces cut, conductive in the outer medium, join the spheres at a contrast of 150.
+
+**Checked** (`tests/test_guaranteed.py`): the discrete curl and its transpose are adjoint
+(10⁻¹²), the curls free of divergence and of zero mean (10⁻¹³); the complementary energy of
+a flux of Raviart and Thomas in a voxel is that of the 2 × 2 × 2 Gauss points (10⁻¹²); on
+threads and on the calling thread alone, the kernels and the bounds are the same to the bit;
+the operator of the dual field has a kernel of dimension `N + 2`, and its minimum by
+conjugate gradients is that of a direct least-squares solution (10⁻⁹); homogeneous media,
+scalar and tensor, are exact to 10⁻¹⁰ without iterations; laminates of voxels normal to each
+axis are exact, of isotropic layers (the harmonic and arithmetic means, 10⁻⁹) and of
+anisotropic layers off the axes of the voxels (the closed form, 10⁻⁸); random media of
+contrast 10 and 100 lie between the bounds of Wiener, `lower ≤ upper`, with the tensor of
+the FFT solver between them and equal to the upper bound (10⁻⁶), also with an anisotropic
+crystal; refining the voxels by 2 lowers the upper bound, raises the lower one and shrinks
+the gap by a quarter at least, as the medium of repeated voxels does; the checkerboard of
+Keller and Dykhne at 2, 4 and 8 voxels per square: `√(k1 k2)` between the bounds in the
+plane, the gap shrinking, the arithmetic mean along the columns exact (10⁻¹²); bounds after
+1 and 3 iterations bracket the converged ones and those of Wiener bracket them, after zero
+they are those of Wiener, and a side computed alone is the same (10⁻⁶); the inner and outer
+media of a sphere and of a random image coarsened by 2 and 4 are the minima and maxima of
+the blocks, and their bounds bracket those of the fine image; with anisotropic phases a
+voxel of one phase keeps its tensor and a voxel of two the extreme principal value; a cubic
+array of spheres classified exactly on the voxels: the series of Sangani & Acrivos between
+the bounds for spheres 10 and 0.1 times as conducting as the matrix, on 8³ and 16³ voxels,
+the bounds of 16³ within those of 8³ and more than twice as close; a model sampled at 2³
+points per voxel gives the bounds of its fine image, electrical conduction its own Wiener
+bounds, and a layer of void an upper bound of zero across, a lower bound of zero and a gap
+of 1, its energies written as JSON; wrong inputs are refused (an image of phases, negative
+or non-symmetric conductivities, a side, a refinement, a factor that does not divide the
+image, a phase without conductivity). The snippet of the guide
+(`tests/test_physics_guide.py`): the apparent conductivity of its voxels is their upper
+bound (10⁻⁴), above the lower one, and the bounds of its spheres lie within those of Wiener.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -26564,3 +27618,54 @@ See [specification.md](specification.md#14-references). In addition:
   228–272.
 * Thompson, J. M. T., Hunt, G. W. (1973). *A General Theory of Elastic Stability*. Wiley,
   London.
+
+* Celik, I. B., Ghia, U., Roache, P. J., Freitas, C. J., Coleman, H., Raad, P. E. (2008).
+  Procedure for estimation and reporting of uncertainty due to discretization in CFD
+  applications. *J. Fluids Eng.* 130, 078001.
+* Cook, R. D. (1974). Improved two-dimensional finite element. *J. Struct. Div. ASCE* 100,
+  1851–1863.
+* Michell, J. H. (1899). On the direct determination of stress in an elastic solid, with
+  application to the theory of plates. *Proc. London Math. Soc.* 31, 100–124.
+* NAFEMS (1990). *The Standard NAFEMS Benchmarks*, Rev. 3 (TNSB). NAFEMS, Glasgow.
+* ASME (2009). *Standard for Verification and Validation in Computational Fluid Dynamics
+  and Heat Transfer*, V&V 20-2009. American Society of Mechanical Engineers, New York.
+* Carpiuc, A. (2015). *Innovative tests for characterizing mixed-mode fracture of
+  concrete: from pre-defined to interactive and hybrid tests*. PhD thesis, Université
+  Paris-Saclay (ENS Cachan). HAL tel-01272985.
+* Cornelissen, H. A. W., Hordijk, D. A., Reinhardt, H. W. (1986). Experimental
+  determination of crack softening characteristics of normalweight and lightweight
+  concrete. *Heron* 31(2), 45–56.
+* Hillerborg, A., Modéer, M., Petersson, P.-E. (1976). Analysis of crack formation and
+  crack growth in concrete by means of fracture mechanics and finite elements. *Cem.
+  Concr. Res.* 6, 773–781.
+* Poncelet, M. (2018). Data for mixed mode fracture test 1 (CARPIUC Benchmark). Zenodo,
+  doi:10.5281/zenodo.3233491 (CC BY 4.0).
+* RILEM TC 50-FMC (1985). Determination of the fracture energy of mortar and concrete by
+  means of three-point bend tests on notched beams. *Mater. Struct.* 18, 285–290.
+* Roache, P. J. (1998). *Verification and Validation in Computational Science and
+  Engineering*. Hermosa, Albuquerque.
+* Nowak, M., Szeptyński, P., Musiał, S., Śliwa-Wieczorek, K., Maj, M. (2026).
+  Finite-strain identification of hyperelastic polyurethane adhesive using the virtual
+  fields method. *Comput. Struct.* 330, 108356.
+* Nowak, M., Szeptyński, P., Musiał, S., Maj, M. (2026). Dataset for hyperelastic material
+  parameter identification of a polymer using the virtual fields method and uniaxial
+  tensile tests. Zenodo, doi:10.5281/zenodo.18617429 (CC BY 4.0).
+* Timoshenko, S. P., Goodier, J. N. (1970). *Theory of Elasticity*, 3rd ed. McGraw-Hill,
+  New York.
+* Crank, J., Nicolson, P. (1947). A practical method for numerical evaluation of solutions
+  of partial differential equations of the heat-conduction type. *Math. Proc. Camb.
+  Philos. Soc.* 43, 50–67.
+* Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., Wasserman, L. (2018).
+  Distribution-free predictive inference for regression. *J. Am. Stat. Assoc.* 113,
+  1094–1111.
+* Vovk, V., Gammerman, A., Shafer, G. (2005). *Algorithmic Learning in a Random World*.
+  Springer.
+* Nédélec, J.-C. (1980). Mixed finite elements in R³. *Numer. Math.* 35, 315–341.
+* Raviart, P.-A., Thomas, J.-M. (1977). A mixed finite element method for 2nd order
+  elliptic problems. In *Mathematical Aspects of Finite Element Methods*, Lecture Notes in
+  Mathematics 606, Springer, 292–315.
+* Vondřejc, J. (2016). Improved guaranteed computable bounds on homogenized properties of
+  periodic media by the Fourier–Galerkin method with exact integration. *Int. J. Numer.
+  Methods Eng.* 107, 1106–1135.
+* Vondřejc, J., Zeman, J., Marek, I. (2015). Guaranteed upper–lower bounds on homogenized
+  properties by FFT-based Galerkin method. *Comput. Methods Appl. Mech. Eng.* 297, 258–291.

@@ -66,6 +66,16 @@ log = logging.getLogger("morphogen")
 
 PLANES = ("strain", "stress")
 OBJECTIVES = ("work", "peak", "modulus")
+#: The softening laws of the model (Wu 2017, 2018): the exponent ``p`` and the coefficients
+#: ``a_2``, ``a_3`` of the degradation ``omega(d) = (1 - d)^p / ((1 - d)^p + a_1 d (1 + a_2 d
+#: + a_2 a_3 d^2))`` whose damage band opens as a cohesive crack of the law: linear, exponential
+#: (``f_t exp(-f_t w / G_c)``) and that of concrete of Cornelissen, Hordijk and Reinhardt
+#: (1986). Each has the strength ``f_t`` and the toughness ``G_c`` (the area under its curve).
+SOFTENING = {
+    "linear": (2.0, -0.5, 0.0),
+    "exponential": (2.5, 2.0 ** (5.0 / 3.0) - 3.0, 0.0),
+    "cornelissen": (2.0, 1.3868, 0.6567),
+}
 
 _GAUSS = 1.0 / math.sqrt(3.0)
 _POINTS = ((-_GAUSS, -_GAUSS), (_GAUSS, -_GAUSS), (_GAUSS, _GAUSS), (-_GAUSS, _GAUSS))
@@ -99,21 +109,32 @@ def _bilinear(h: float):
     return n, g, b, 0.25 * h * h
 
 
-def _omega(d: np.ndarray, a1: np.ndarray):
-    """The degradation ``omega`` of the linear softening law and its derivatives:
-    ``omega``, ``d omega / dd``, ``d2 omega / dd2``, ``d omega / da1``, ``d2 omega / dd da1``."""
+def _omega(d: np.ndarray, a1: np.ndarray, p=2.0, a2=-0.5, a3=0.0):
+    """The degradation ``omega`` of a softening law (:data:`SOFTENING`: ``p``, ``a2``, ``a3``,
+    scalars or arrays that broadcast with ``d``; the linear law by default) and its
+    derivatives: ``omega``, ``d omega / dd``, ``d2 omega / dd2``, ``d omega / da1``, ``d2
+    omega / dd da1``."""
     d = np.clip(d, 0.0, 1.0)
     one = 1.0 - d
-    a = one * one
-    b = d - 0.5 * d * d
-    s = a + a1 * b
+    if np.isscalar(p) and p == 2.0:
+        a, da, dda = one * one, -2.0 * one, 2.0
+    else:
+        a = one**p
+        da = -p * one ** (p - 1.0)
+        dda = p * (p - 1.0) * one ** (p - 2.0)
+    q = d * (1.0 + a2 * d + a2 * a3 * d * d)
+    dq = 1.0 + 2.0 * a2 * d + 3.0 * a2 * a3 * d * d
+    ddq = 2.0 * a2 + 6.0 * a2 * a3 * d
+    s = a + a1 * q
+    ds = da + a1 * dq
     s2 = s * s
     s3 = s2 * s
+    num = da * q - a * dq
     om = a / s
-    om_d = -a1 * one / s2
-    om_dd = a1 / s2 + 2.0 * a1 * a * (a1 - 2.0) / s3
-    om_a = -a * b / s2
-    om_da = -one / s2 + 2.0 * a1 * one * b / s3
+    om_d = a1 * num / s2
+    om_dd = a1 * ((dda * q - a * ddq) * s - 2.0 * num * ds) / s3
+    om_a = -a * q / s2
+    om_da = num * (s - 2.0 * a1 * q) / s3
     return om, om_d, om_dd, om_a, om_da
 
 

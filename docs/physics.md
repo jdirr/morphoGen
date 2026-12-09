@@ -133,6 +133,29 @@ tortuosity = 1e-12 * (1 - image.data.mean()) / out["diffusivity.periodic"].value
 The Wiener and Hashin–Shtrikman bounds of each property come with the results
 (`morphogen.homogenization.bounds`).
 
+#### Guaranteed bounds
+
+The apparent conductivity of the voxels (`k` above) is the energy of the best trilinear
+temperature: an upper bound of the effective conductivity of the voxel medium, as tight as
+the grid and the convergence of the solver allow. `guaranteed_conductivity` pairs it with a
+lower bound, the complementary energy of the best flux free of divergence (the curl of an
+edge field of Nédélec, a flux of Raviart and Thomas in each voxel); both are integrated
+exactly, so that `lower <= K* <= upper` in the order of Loewner on any grid and after any
+number of iterations (`morphogen.homogenization.guaranteed`). With `factor=s` the bounds
+are computed on voxels `s` times coarser, which take the smallest (the inner medium) and
+the largest (the outer medium) conductivity of the phases present in them (`inner_outer`):
+they then bound the finer medium, and for a model sampled at `s³` points per voxel its true
+geometry, up to the features that slip between the points. `conductivity_bounds` takes an
+array of conductivities, scalars or tensors.
+
+```python
+from morphogen.homogenization import guaranteed_conductivity
+
+voxels = guaranteed_conductivity(image, phases)  # 0.33 <= K*_xx <= 0.42 = k: the voxels
+geometry = guaranteed_conductivity(micro, phases, shape=32, factor=2)  # 64³ points: 0.29, 0.46
+print(voxels.lower, voxels.upper, voxels.gap, geometry.gap)  # gap: (upper - lower) / upper
+```
+
 ### Weak couplings: a field that strains the phases
 
 A uniform field that strains each phase differently is an eigenstrain problem of the

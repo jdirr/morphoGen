@@ -586,11 +586,16 @@ part `{box: ..., holes: [...]}` written as STEP; its `unit` and `file_unit`, the
 of the faces of a mesh; the `mesh`: `size`, `order`, `min_size`, `curvature`,
 `optimize`; the `material` of every solid, or `materials` by solid: an `architecture`
 (`model`, `volume_fraction`, `solid` or `materials`, `units`, `cell_size`, `voxels`,
-`method`, `mesh_size`, `seed`, `tolerance`), a `stiffness` or a material, with its
-`density` and the `rotation` of its axes; the `conditions`, each a `type` (`fixed`,
-`displacement`, `pressure`, `traction`, `force`, `gravity`) with its `value`, its
-`components`, its `name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`,
-`normal` and `angle`, or `point`; the `solver` (`method`, `tolerance`); `local` (`points`,
+`method`, `mesh_size`, `seed`, `tolerance`, `thermal`, `capacity`), a `stiffness` or a
+material, with its `density`, its `expansion`, `conductivity` and `capacity` and the
+`rotation` of its axes; the `conditions`, each a `type` (`fixed`, `displacement`,
+`pressure`, `traction`, `force`, `gravity`) with its `value`, its `components`, its
+`name` and its selection: `faces`, `names`, `plane`, `box`, `sphere`, `normal` and
+`angle`, `line`, or `point`; `thermal`, the heat conducted in the part before its
+analysis (`conditions`, each a `type`: `temperature`, `flux`, `heat`, `convection` with
+its `ambient`, `source`, their values numbers or tables `[[t, value], ...]`; `transient`:
+`duration`, `steps`, `theta`, `initial`, `save`; the `reference` temperature free of
+stress; `stresses`); the `solver` (`method`, `tolerance`); `local` (`points`,
 `candidates`, `strength`, or `false`); `fill` (`model`, `shell`, `resolution`,
 `formats`); `integration`) and `outputs` (`directory`, `name`, `fields`: `vtu`, `xdmf`;
 `solvers`: `abaqus`, `calculix`, `code_aster`; `run`: `calculix`, the analysis solved by
@@ -615,6 +620,32 @@ scale}`), an optional `optimization` (`parameterization`: `global`, `family`, `c
 stiffness of the periodic cell) and `outputs` (`directory`, `vtu`, `structure`,
 `beams_3mf`, `figures`). The template `lattice_beam` is a beam of hybrid cells in
 three-point bending, its radii optimized cell by cell.
+
+Behaviours learned from data have theirs too (`morphogen learn`,
+[behaviours.md](behaviours.md#reduced-and-learned-models)): a `learning` section, or the
+file itself, with the `material` of a material point, or a voxel image (`sample`, the
+`materials` of its phases and the condition `bc`, periodic by default); the `kinematics`;
+the `data`, the options of the random paths (`paths`, `segments`, `increments`,
+`amplitude`, `volumetric`, `kind`, `components`, `free`, `rate`, `seed`) and the
+fractions of the paths held out of the training: `validation` (0.25: the paths of its
+early stopping), `test` (0: paths that neither the training nor its early stopping see,
+for unbiased errors) and `calibration` (0: the paths of the conformal band); the `model`
+(`kind`, `hidden`, `rate`, `internal`, `strain`, `seed`); the `training` (`epochs`,
+`batch`, `learning_rate`, `final`, `patience`, `clip`, `rotate`, `seed`); `trust`, the
+`level` of the conformal band (0.9: at least 9 calibration paths for a finite band); named
+`paths` that the learned law runs at a material point against the reference; `output`
+(the model, `.npz`) and `save_data` (the data). The fractions, of a sum below 1, round to
+whole paths (one at least for each fraction above zero) and leave at least one path to
+the training:
+
+```yaml
+learning:
+  material: {young: 200000, poisson: 0.3, plasticity: {yield: 200, hardening: 10000}}
+  data: {paths: 160, validation: 0.15, test: 0.15, calibration: 0.2}
+  training: {epochs: 200, rotate: true}
+  trust: {level: 0.9}
+  output: steel.npz
+```
 
 ## Command line
 
@@ -647,6 +678,7 @@ three-point bending, its radii optimized cell by cell.
 | `morphogen openfoam run DIR [--json] [-o CSV]` | the case run by OpenFOAM (`Allrun`, with its solvers on the path, or after the file that `MORPHOGEN_OPENFOAM` names, its `etc/bashrc`), then its results as `read` gives them; a program that fails stops with the end of its log |
 | `morphogen cad install fusion\|rhino [--target DIR] [--python PYTHON]` | the add-in of Autodesk Fusion (its folder `MorphoGen`, in Fusion's folder of add-ins by default) or the script of Rhino 8 (`morphogen_rhino.py`, in `Documents/morphoGen/rhino`), with the bridge and the Python of morphoGen they run (`settings.json`): a body of the program filled with a TPMS, a strut lattice or a spinodoid inside a shell ([Rhino, Grasshopper and Autodesk Fusion](interop.md#rhino-grasshopper-and-autodesk-fusion)) |
 | `morphogen structure CONFIG [-o DIR] [--json]` | the static analysis of a part read from its CAD file with the homogenized behaviour of an architecture: its displacements, stresses, reactions and compliance, the local stresses of the architecture at the most loaded points, the fields for ParaView, the inputs of Abaqus, CalculiX and Code_Aster, the analysis solved by CalculiX (`outputs.run: [calculix]`), the part filled ([structures.md](structures.md)) |
+| `morphogen verify [CASES] [--refine F] [--size H] [--order N] [--convergence] [--refinements F F F] [-o DIR] [--json]` | the analysis of parts checked on benchmarks of published reference values, NAFEMS LE1 and LE10 and Cook's membrane, the thermal stresses of NAFEMS LE11 and T1, and the conduction of heat and its stresses, NAFEMS T3 and T4 and a thick hollow sphere: each value against its reference (exit status 1 outside its tolerance), or its convergence on three meshes with Richardson's extrapolation ([structures.md](structures.md#verification)) |
 | `morphogen calculix FILE [-o DIR] [--name N] [--threads N] [--field F] [--view V] [--scale S] [--levels N] [--frames N] [--render] [--json]` | an input deck of CalculiX run by `ccx` (or a results file `.frd` read): the files of ParaView (`.vtu`, `.pvd`), the script of ParaView that draws the deformed part coloured by a field and animates it, the largest displacement and von Mises stress of each output and the sums of the reactions; `--render` draws the picture with ParaView, `--view=-z` from above ([CalculiX and ParaView](interop.md#calculix-and-paraview)) |
 | `morphogen cad info\|mesh\|fill FILE [--unit U] [--file-unit U] ...` | a part of a CAD file (STEP, IGES, BREP, STL, OBJ, PLY, 3MF, 3DM, CATIA V5 and SolidWorks files): its solids, faces, volume, area and box (`info [--json]`), its tetrahedral mesh (`mesh --size H --order 1\|2 -o MESH`), the part filled with an architecture inside a shell (`fill --architecture A --cell-size C --volume-fraction F --shell T --resolution N -o OUT`) |
 | `morphogen cad convert FILE [-o STEP] [--program catia\|solidworks]` | the STEP file of a CATIA V5 or SolidWorks part, exported by the program itself (Windows, pywin32) |
@@ -666,7 +698,7 @@ three-point bending, its radii optimized cell by cell.
 | `morphogen laser CONFIG [-o DIR] [--seed S] [--evaluations N] [--no-optimization] [--json]` | laser-architectured sheet: the treatment of its pattern, its tensile test, the reference patterns and the optimization of the laser path |
 | `morphogen lattice CONFIG [-o DIR] [--iterations N] [--no-optimization] [--json]` | lattice structure of struts (a section `lattice`): its frame of beams with stiffened joints, solved whole or cell by cell, the optimization of its radii and the stiffness of its periodic cell ([lattice structures](lattices.md)) |
 | `morphogen alloy ALLOY [--config DIR] [--homogenize] [--shape N] [--seed S] [--json FILE]` | the scales of an alloy described by a tool of alloy design (`.json`, `.yaml`: its phases, fractions, radii and elastic constants; `morphogen.interop.alloys`): the configuration of each scale for `morphogen run`, and their effective elasticity by FFT beside the modulus predicted |
-| `morphogen learn CONFIG [-o MODEL] [--data FILE] [--model feedforward\|potential\|recurrent\|standard] [--epochs N] [--paths N] [--seed S] [--json]` | a behaviour learned from data: random paths of a material point (`material`) or of a voxel image (`sample`, `materials`), a network trained and saved (`.npz`), its errors on the validation paths and on named `paths` that the learned law runs at a material point |
+| `morphogen learn CONFIG [-o MODEL] [--data FILE] [--model feedforward\|potential\|recurrent\|standard] [--epochs N] [--paths N] [--seed S] [--json]` | a behaviour learned from data: random paths of a material point (`material`) or of a voxel image (`sample`, `materials`), a network trained and saved (`.npz`), its errors on the validation paths, on the test paths held out of the training and on named `paths` that the learned law runs at a material point, the conformal band of its stresses from the calibration paths, and the number of new paths beyond which it costs less than the behaviour it learned |
 | `morphogen fit-rule IMAGE [--neighbourhood N] [--steps S] [--lattice L] [--tiling T] [--population P] [--generations G] [-o CONFIG] [--json]` | automaton rule whose structures match an image, on the grid or the cells of a tiling `T`; writes the configuration that generates them |
 | `morphogen view FILE [--shape N] [--labels] [--tile T] [--surface] [--history] [--kinetics] [--animate GIF --frames F] [-o PNG]` | figures of a geometry, configuration or image; animation of the formation of a structure |
 | `morphogen export INPUT OUTPUT [--kind K] [--field F] [--displacement U] [--magnification M] [--wave ramp\|sine] [--section AXIS FRACTION] [--frames N] [--fps F] [--mode once\|loop\|bounce] [--repeat R] [--cmap C] [--clim LO HI] [--size W [H]] [--shape N] [--format frames]` | an image, a mesh with its arrays (`.vtu`), a geometry or a table to another format (by the suffix), a figure or a video |

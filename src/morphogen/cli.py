@@ -2516,6 +2516,32 @@ def cmd_learn(args) -> int:
         f"epochs ({t['time_s']:.1f} s), the best {t['best_epoch']}; validation paths: relative "
         f"error {v['relative']:.4f} (mean {v['mean']:.4f}, max {v['max']:.4f})"
     )
+    if "test" in out:  # held out of the training and of its early stopping
+        e = out["test"]
+        print(
+            f"test paths: relative error {e['relative']:.4f} (mean {e['mean']:.4f}, max "
+            f"{e['max']:.4f})"
+        )
+    if "band" in out:
+        b = out["band"]
+        widths = ", ".join(f"{w:.4g}" for w in b["halfwidths"])
+        covered = (
+            f"; it holds over {b['coverage']:.3f} of the test paths" if "coverage" in b else ""
+        )
+        print(
+            f"conformal band at the level {b['level']} ({b['n']} calibration paths): ± "
+            f"[{widths}]{covered}"
+        )
+    c = out["cost"]
+    pays = (
+        f"pays off beyond {c['break_even']:.1f} new paths"
+        if np.isfinite(c["break_even"])
+        else "never pays off"
+    )
+    print(
+        f"cost: {c['solve']:.3g} s per path solved, {c['train']:.3g} s of training, "
+        f"{c['infer']:.3g} s per path predicted: the model {pays}"
+    )
     for name, row in out.get("tests", {}).items():
         failed = f" (failed: {row['failed']})" if "failed" in row else ""
         print(
@@ -3396,6 +3422,42 @@ def cmd_structure(args) -> int:
         print(f"filled part: fraction {f['fraction']:.4f} of the volume, files "
               f"{', '.join(f['files'].values())}")  # fmt: skip
     return 0
+
+
+def cmd_verify(args) -> int:
+    """The analysis of parts checked on benchmarks of published reference values (NAFEMS LE1
+    and LE10, Cook's membrane; the thermal stresses of NAFEMS LE11 and T1; the conduction
+    of NAFEMS T3 and T4 and the thermal stresses of a hollow sphere): the value of each
+    case against its reference, or its convergence as its mesh is refined (Richardson's
+    extrapolation). The exit status is 1 when a value lies outside the tolerance of its
+    case."""
+    from morphogen.structures.verification import CASES, convergence, format_table, verify
+
+    cases = list(args.cases) or list(CASES)
+    unknown = [c for c in cases if c not in CASES]
+    if unknown:
+        raise ValueError(f"cases: among {', '.join(CASES)}, got {', '.join(unknown)}")
+    options = {"order": args.order, "directory": args.output, "size": args.size}
+    if args.convergence:
+        studies = [convergence(c, tuple(args.refinements), **options) for c in cases]
+        if args.json:
+            out = [{**s, "runs": [r.to_dict() for r in s["runs"]]} for s in studies]
+            print(json.dumps(to_jsonable(out), indent=2))
+            return 0
+        for s in studies:
+            print(format_table(s["runs"]))
+            r = s["richardson"]
+            print(f"{s['case']}: observed order {r['order']:.3g}, extrapolated "
+                  f"{r['extrapolated']:.6g} ({100 * r['error']:+.3f} % from the reference), "
+                  f"grid convergence index {100 * r['gci']:.3g} %"
+                  + (" (oscillating)" if r["oscillating"] else "") + "\n")  # fmt: skip
+        return 0
+    results = [verify(c, refine=args.refine, **options) for c in cases]
+    if args.json:
+        print(json.dumps(to_jsonable([r.to_dict() for r in results]), indent=2))
+    else:
+        print(format_table(results))
+    return 0 if all(r.passed for r in results) else 1
 
 
 def cmd_benchmark(args) -> int:
@@ -5659,6 +5721,33 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--threads", type=int, help="number of threads")
     p.add_argument("--json", action="store_true", help="print the summary as JSON")
     p.set_defaults(func=cmd_structure)
+
+    p = sub.add_parser(
+        "verify",
+        help="the analysis of parts checked on benchmarks of published reference values "
+        "(NAFEMS LE1 and LE10, Cook's membrane; NAFEMS LE11 and T1 in thermal stresses, T3 "
+        "and T4 in conduction, the thermal stresses of a hollow sphere): each value against "
+        "its reference, or its convergence as the mesh is refined",
+    )
+    p.add_argument(
+        "cases",
+        nargs="*",
+        help="cases among le1, le10, cook, le11, t1, t3, t4 and sphere (default: all)",
+    )
+    p.add_argument("--refine", type=float, default=1.0,
+                   help="the meshes refined by this factor (sizes divided by it)")  # fmt: skip
+    p.add_argument("--size", type=float, help="the largest element (default: that of the case)")
+    p.add_argument("--order", type=int, choices=(1, 2), default=2,
+                   help="4-node (1) or 10-node (2) tetrahedra (default 2)")  # fmt: skip
+    p.add_argument("--convergence", action="store_true",
+                   help="each case on three meshes, and Richardson's extrapolation")  # fmt: skip
+    p.add_argument("--refinements", type=float, nargs=3, default=(1.0, 1.5, 2.25),
+                   metavar="F", help="the factors of the three meshes (default 1 1.5 "
+                                     "2.25)")  # fmt: skip
+    p.add_argument("-o", "--output", help="folder of the STEP files of the parts")
+    p.add_argument("--threads", type=int, help="number of threads")
+    p.add_argument("--json", action="store_true", help="JSON output")
+    p.set_defaults(func=cmd_verify)
 
     p = sub.add_parser(
         "calculix",

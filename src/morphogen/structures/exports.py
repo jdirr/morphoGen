@@ -7,7 +7,8 @@ displacement of the nodes (point data) and, in each element, the macroscopic str
 von Mises stress, the strain energy density and the solid (cell data), and the stresses at
 the nodes as CalculiX and Abaqus give them, with their von Mises stress (point data
 ``nodal_stress`` and ``nodal_von_mises``: :meth:`~morphogen.structures.problem.
-StructuralResult.nodal_stresses`); XDMF writes the components of the strain and stress as
+StructuralResult.nodal_stresses`), and the temperature of the nodes when it strains the
+part (point data ``temperature``); XDMF writes the components of the strain and stress as
 scalars of their own (``stress_11``...).
 
 **Abaqus and CalculiX** (:func:`write_abaqus`, :func:`write_calculix`): an input file of
@@ -23,8 +24,13 @@ forces and gravity, their round-off zeros left out; the element-based surfaces
 ``<NAME>_SURF`` of the faces of the loads are defined to replace them by distributed
 loads), and the outputs (displacements, reactions, stresses and strains; the sums of the
 reactions of each held set, ``*NODE PRINT, TOTALS=ONLY``, in the ``.dat`` file of
-CalculiX). Abaqus and CalculiX read a number in 20 characters at most: the numbers are
-written with 13 significant digits (``%.13g``), which fit in them.
+CalculiX). A temperature of the part is written as the thermal expansion of each material
+(``*EXPANSION``, ``ZERO`` the reference temperature; ``TYPE=ANISO`` and the components
+α11, α22, α33, α12, α13, α23 of an anisotropic one in the axes of the part), the reference
+temperature of all the nodes (``*INITIAL CONDITIONS, TYPE=TEMPERATURE``) and the
+temperature of each node in the step (``*TEMPERATURE``). Abaqus and CalculiX read a number
+in 20 characters at most: the numbers are written with 13 significant digits (``%.13g``),
+which fit in them.
 
 **Runs of CalculiX** (:func:`solve_with_calculix`): the input file written, run by
 ``ccx`` (:func:`morphogen.io.calculix.run_calculix`), its results turned into the files of
@@ -44,7 +50,8 @@ constants of an orthotropic one in the axes of the cell, which ``AFFE_CARA_ELEM`
 stresses and their von Mises values at the nodes, the reactions summed over each held
 group in a table, the fields in MED) and the export file of ``run_aster``. The elasticity
 of Code_Aster's 3D elements is orthotropic at most: a cell whose stiffness couples normal
-and shear components in its axes is refused (Abaqus and CalculiX take it).
+and shear components in its axes is refused (Abaqus and CalculiX take it), and so is a
+temperature of the part (Abaqus and CalculiX take it).
 """
 
 from __future__ import annotations
@@ -89,6 +96,8 @@ def _arrays(result) -> tuple[dict, dict]:
         "nodal_stress": np.asarray(result.nodal_stresses(), dtype=np.float64),
         "nodal_von_mises": np.asarray(result.nodal_von_mises(), dtype=np.float64),
     }
+    if getattr(result.problem, "temperature", None) is not None:
+        point["temperature"] = np.asarray(result.problem.temperature, dtype=np.float64)
     cell = {
         "strain": np.asarray(result.strain, dtype=np.float64),
         "stress": np.asarray(result.stress, dtype=np.float64),
@@ -225,6 +234,7 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
     mesh = problem.mesh
     path = Path(path)
     etype = "C3D4" if mesh.order == 1 else "C3D10"
+    temperature = getattr(problem, "temperature", None)
     solids = problem.cad.body.solids
     with open(path, "w", encoding="ascii", errors="replace", newline="\n") as out:
         out.write("*HEADING\n")
@@ -273,8 +283,18 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
                     out.write(", ".join(constants[start : start + 8]) + "\n")
             if material.density is not None:
                 out.write(f"*DENSITY\n{float(material.density):.12g}\n")
+            if temperature is not None:
+                out.write(_expansion(material, problem.reference))
             out.write(f"*SOLID SECTION, ELSET=SOLID_{k + 1}, MATERIAL=MATERIAL_{k + 1}\n")
+        if temperature is not None:
+            out.write("*INITIAL CONDITIONS, TYPE=TEMPERATURE\n"
+                      f"ALL_NODES, {problem.reference:.13g}\n")  # fmt: skip
         out.write("*STEP\n*STATIC\n")
+        if temperature is not None:
+            out.write("** the temperature of the part, from the reference at which it is free "
+                      "of stress\n*TEMPERATURE\n")  # fmt: skip
+            np.savetxt(out, np.column_stack([np.arange(1, mesh.n_nodes + 1), temperature]),
+                       fmt=["%d", "%.13g"], delimiter=", ")  # fmt: skip
         held = _held(problem)
         if held:
             out.write("*BOUNDARY\n")
@@ -302,6 +322,18 @@ def write_abaqus(path, source, *, flavour: str = "abaqus") -> Path:
             out.write(f"*NODE PRINT, NSET={_name(label)}_{'XYZ'[c]}, TOTALS=ONLY\nRF\n")
         out.write("*END STEP\n")
     return path
+
+
+def _expansion(material, reference: float) -> str:
+    """The ``*EXPANSION`` of a material in the axes of the part (none: zero)."""
+    a = material.part_expansion
+    if a is None:
+        a = np.zeros((3, 3))
+    if np.allclose(a, a[0, 0] * np.eye(3), rtol=0.0, atol=1e-12 * max(np.abs(a).max(), 1e-300)):
+        return f"*EXPANSION, ZERO={reference:.13g}\n{a[0, 0]:.13g}\n"
+    values = (a[0, 0], a[1, 1], a[2, 2], a[0, 1], a[0, 2], a[1, 2])
+    return (f"*EXPANSION, TYPE=ANISO, ZERO={reference:.13g}\n"
+            + ", ".join(f"{v:.13g}" for v in values) + "\n")  # fmt: skip
 
 
 def _isotropic(stiffness) -> tuple[float, float] | None:
@@ -496,6 +528,9 @@ def write_code_aster(directory, source, *, name: str = "structure", memory: floa
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
         raise ValueError(f"name: letters, digits, '_', '-' or '.', got {name!r}")
     problem = _problem(source)
+    if getattr(problem, "temperature", None) is not None:
+        raise ValueError("code_aster: the temperature of a part is not written (Abaqus and "
+                         "CalculiX write it)")  # fmt: skip
     mesh = problem.mesh
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
