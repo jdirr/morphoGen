@@ -446,8 +446,10 @@ the layers `CUTS`, `HOLES`, `SOLIDS` in DXF, beside `SHEET`); a cut that opens a
 starts `overcut` (1 mm) outside the sheet. `read_cut_file(path)` reads an SVG or DXF file
 back as a string in the free form: lines, polylines (with their bulges), rectangles,
 circles, ellipses, arcs, Bézier curves and splines, the units and transformations of SVG,
-segments that meet end to end joined; open curves are cuts, closed curves holes or solids
-as the file marks them (otherwise holes, and a closed curve wholly inside a hole a solid);
+the unit of a DXF (`$INSUNITS`, mm if none), curves flattened within the tolerance in mm
+whatever the unit of the file, segments that meet end to end joined; open curves are cuts,
+closed curves holes or solids as the file marks them (otherwise holes, and a closed curve
+wholly inside a hole a solid);
 a curve stroked wider than a hairline is a slot of that kerf; the sheet is the rectangle
 around the drawing, or of the size given. It reports the largest distance between the
 string and the file (`deviation`: the rounding to 1 µm), the pieces read and the entities

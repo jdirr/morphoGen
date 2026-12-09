@@ -202,6 +202,43 @@ def test_foreign_dxf(tmp_path):
     assert np.linalg.norm(arc.points - [55.0, 20.0], axis=1) == pytest.approx(5.0, abs=1e-3)
 
 
+# the codes of $INSUNITS that a cut file may carry, and the mm of their unit
+DXF_UNITS = {"none": (0, 1.0), "inches": (1, 25.4), "feet": (2, 304.8),
+             "millimetres": (4, 1.0), "centimetres": (5, 10.0), "metres": (6, 1000.0),
+             "microinches": (8, 25.4e-6), "mils": (9, 0.0254), "yards": (10, 914.4),
+             "microns": (13, 1e-3), "decimetres": (14, 100.0)}  # fmt: skip
+
+
+@pytest.mark.parametrize("unit", DXF_UNITS)
+def test_dxf_units(tmp_path, unit):
+    """A DXF drawn in any unit ($INSUNITS) is read in mm: its sheet of 100 x 40 mm, a cut of
+    20 mm, and a hole of radius 5 mm whose circle is flattened within the tolerance in mm."""
+    code, mm = DXF_UNITS[unit]
+
+    def entity(*pairs):  # the pairs of an entity, its lengths given in mm
+        return [str(v / mm if isinstance(v, float) else v) for pair in pairs for v in pair]
+
+    body = ["0", "SECTION", "2", "HEADER", "9", "$INSUNITS", "70", str(code), "0", "ENDSEC"]
+    body += ["0", "SECTION", "2", "ENTITIES"]
+    corners = [(0.0, 0.0), (100.0, 0.0), (100.0, 40.0), (0.0, 40.0)]  # the sheet
+    body += entity((0, "LWPOLYLINE"), (8, "0"), (90, 4), (70, 1),
+                   *[pair for x, y in corners for pair in ((10, x), (20, y))])  # fmt: skip
+    body += entity((0, "LINE"), (8, "0"), (10, 30.0), (20, 10.0), (11, 30.0), (21, 30.0))
+    body += entity((0, "CIRCLE"), (8, "0"), (10, 70.0), (20, 20.0), (40, 5.0))
+    body += ["0", "ENDSEC", "0", "EOF"]
+    path = tmp_path / f"{unit}.dxf"
+    path.write_text("\n".join(body))
+    found = read_cut_file(path, tolerance=0.01)
+    assert found.counts == {"cuts": 1, "slots": 0, "holes": 1, "solids": 0}
+    assert (found.length, found.width) == pytest.approx((100.0, 40.0), rel=1e-9)
+    pattern = found.design.pattern(100.0, 40.0)
+    (cut,), (hole,) = pattern.cuts, pattern.holes
+    assert cut.length == pytest.approx(20.0, rel=1e-6)
+    assert np.linalg.norm(hole.points - [70.0, 20.0], axis=1) == pytest.approx(5.0, abs=2e-3)
+    n = len(np.unique(np.round(hole.points, 3), axis=0))  # its vertices
+    assert 5.0 * (1.0 - np.cos(np.pi / n)) <= 0.01  # its chords within 0.01 mm of the circle
+
+
 def test_solid_sheet_to_print(tmp_path):
     """A slit drawn as a slot of 0.2 mm with square caps: the volume of the solid is that
     of the material times the thickness."""
