@@ -115,7 +115,9 @@ class AsBuilt:
     The defaults, in millimetres, are those of Ti-6Al-4V in layers of 30 µm from a powder
     of 15 to 55 µm: the dross fits the excess thickness measured by angle on such struts
     (Bagheri et al. 2017), the particles the roughness of upright ones (see the guide to
-    the lattices, section 10). The offset and the dross belong to each process."""
+    the lattices, section 10). The offset and the dross belong to each process: lattices
+    as built with the defaults come out denser and stiffer than those tested, and the
+    offset that gives a lattice its measured density brings its modulus nearer."""
 
     layer: float = 0.03
     powder: tuple = (0.015, 0.03, 0.055)

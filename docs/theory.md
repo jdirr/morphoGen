@@ -25768,6 +25768,41 @@ the mechanical diameter of the model is high, by about 4 % upright and 10 % at 3
 its volume is theirs: where scans give the mechanical diameter of the struts of a
 process, the offset and the dross are best set to give it.
 
+**Struts of other processes.** Sombatmai et al. (2021) scanned Ti-6Al-4V struts drawn at
+0.3, 0.5, 1 and 2 mm, upright and at 45°, printed in layers of 20 µm. With the offset
+that gives each upright strut its volume diameter (+0.010, −0.0185, −0.060 and −0.076 mm;
+two seeds), the defaults make the struts at 45° thicker by volume than the upright ones
+by 0.011 to 0.014 mm, where 0.014 to 0.022 mm were measured, and put their mechanical
+diameters at 0.949, 0.967, 0.982 and 0.992 times their volume diameters. The finite
+elements on their scans (`E = 100` GPa, the end faces held) give 0.936, 0.942, 0.975 and
+0.989, through the differences of force they report, read as differences over the force
+of the scan (the paper does not define them); upright they give 1.004 to 1.027, above the
+bound of a uniform strain on free sides (`E A ≤ E V / L`), through the held end faces or
+the reading of the differences: the comparison holds to about 3 %. Murchio et al. (2021)
+printed struts of 0.6 mm in layers of 60 µm (a powder of 15 to 45 µm) at 0, 15, 45 and
+90° from the plate: 0.452, 0.572, 0.553 and 0.476 mm by volume (scans, over a gauge of 3
+mm), their downward outlines two to four times rougher than their upward ones (`Ra` about
+40 against 17 µm at 45°, 70 against 25 µm at 15°). With their layers and powder and the
+offset that gives the upright strut its volume (−0.07 mm: 0.473 mm), the defaults leave
+the struts at 15° and 45° thin, 0.535 and 0.486 mm: the dross of that process falls with
+the angle as `u`, not `u⁵`, and `δ = 0.15` mm with `p = 1` gives 0.579 and 0.549 mm (two
+seeds). The strut at 45° then bears as 0.523 mm; in tension, its strain read by image
+correlation, it bore as 0.50 to 0.52 mm (80 ± 11 GPa on its smallest section, the solid
+of 110 or 100 GPa). Their lying strut came out thinner than the upright one, which no
+dross gives, and the downward outline of the model is no rougher than its upward one
+(`Ra` 10 against 14 µm at 45°): its dross is smooth, the dross of the process beaded. The
+IN625 struts of Lozanovski et al. (2020), drawn at 0.3 mm, measure about 0.235, 0.269 and
+0.33 mm by area (upright, at 45° and at 35.26°; the ellipses fitted to their scans) and
+bear, in their Monte Carlo finite elements, as 0.245, 0.261 and 0.31 mm; with an offset
+of −0.04 mm and `δ = 0.6` mm (`p = 5`, a powder of 15, 30 and 45 µm; one seed), the model
+gives 0.234, 0.281 and 0.340 mm by volume and 0.220, 0.262 and 0.321 mm mechanically. The
+dross and the offset belong to the process: 0.18 mm under the struts of Bagheri et al.
+(2017), 0.6 mm in IN625, and a dross falling as the first power in layers of 60 µm.
+Campoli et al. (2013) weighed four rhombic dodecahedron lattices of Ti-6Al-4V (cells of
+1.72 to 2.02 mm, struts drawn at 0.134 to 0.258 mm) at 0.16 to 0.33 of the solid, 1.5 to
+1.8 times their density with the defaults (0.10 to 0.19): the struts of that process take
+an offset of +0.026 to +0.056 mm.
+
 **Checked** (`tests/test_lattice_asbuilt.py`, `test_gui_tools_lattices.py`): the law of
 the powder (its median and `d₉₀` over 20 000 draws, 3 % and 5 %), the coverage and the
 dross by how much the surface faces down, the angles of the struts of bcc and octet cells;
@@ -26038,6 +26073,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Bruns, T. E., Tortorelli, D. A. (2001). Topology optimization of non-linear elastic
   structures and compliant mechanisms. *Comput. Methods Appl. Mech. Eng.* 190,
   3443–3459.
+* Campoli, G., Borleffs, M. S., Amin Yavari, S., Wauthle, R., Weinans, H., Zadpoor, A. A.
+  (2013). Mechanical properties of open-cell metallic biomaterials manufactured using
+  additive manufacturing. *Mater. Des.* 49, 957–965.
 * Coulais, C., Teomy, E., de Reus, K., Shokef, Y., van Hecke, M. (2016). Combinatorial
   design of textured mechanical metamaterials. *Nature* 535, 529–532.
 * Dallago, M., Raghavendra, S., Luchin, V., Zappini, G., Pasini, D., Benedetti, M.
@@ -26092,6 +26130,9 @@ See [specification.md](specification.md#14-references). In addition:
   *J. Physique* 47, 181–196.
 * Kramer, P., Neri, R. (1984). On periodic and non-periodic space fillings of E^m
   obtained by projection. *Acta Cryst. A* 40, 580–587.
+* Leary, M., et al. (2018). Inconel 625 lattice structures manufactured by selective
+  laser melting (SLM): mechanical properties, deformation and failure modes. *Mater.
+  Des.* 157, 179–199.
 * Liu, L., Kamm, P., García-Moreno, F., Banhart, J., Pasini, D. (2017). Elastic and
   failure response of imperfect three-dimensional metallic lattices: the role of
   geometric defects induced by selective laser melting. *J. Mech. Phys. Solids* 107,
@@ -26099,12 +26140,23 @@ See [specification.md](specification.md#14-references). In addition:
 * Lozanovski, B., Leary, M., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.
   (2019). Computational modelling of strut defects in SLM manufactured lattice
   structures. *Mater. Des.* 171, 107671.
+* Lozanovski, B., Downing, D., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.,
+  Leary, M. (2020). A Monte Carlo simulation-based approach to realistic modelling of
+  additively manufactured lattice structures. *Addit. Manuf.* 32, 101092.
 * Maxwell, J. C. (1864). On the calculation of the equilibrium and stiffness of frames.
   *Phil. Mag.* 27, 294–299.
 * Naji, M. M., Abu Al-Rub, R. K. (2024). Effective elastic properties of novel aperiodic
   monotile-based lattice metamaterials. *Mater. Des.* 244, 113102.
 * Meakin, P. (1983). Diffusion-controlled cluster formation in 2–6-dimensional space.
   *Phys. Rev. A* 27, 1495–1507.
+* Melancon, D., Bagheri, Z. S., Johnston, R. B., Liu, L., Tanzer, M., Pasini, D. (2017).
+  Mechanical characterization of structurally porous biomaterials built via additive
+  manufacturing: experiments, predictive models, and design maps for load-bearing bone
+  replacement implants. *Acta Biomater.* 63, 350–368.
+* Murchio, S., Dallago, M., Zanini, F., Carmignato, S., Zappini, G., Berto, F., Maniglio,
+  D., Benedetti, M. (2021). Additively manufactured Ti–6Al–4V thin struts via laser powder
+  bed fusion: effect of building orientation on geometrical accuracy and mechanical
+  properties. *J. Mech. Behav. Biomed. Mater.* 119, 104495.
 * Murchio, S., Du Plessis, A., Luchin, V., Maniglio, D., Benedetti, M. (2024). Influence
   of mean stress and building orientation on the fatigue properties of sub-unital
   thin-strut miniaturized Ti6Al4V specimens additively manufactured via laser-powder bed
@@ -26126,6 +26178,10 @@ See [specification.md](specification.md#14-references). In addition:
   homogenization problem. *Int. J. Solids Struct.* 31, 2313–2329.
 * Socolar, J. E. S., Steinhardt, P. J. (1986). Quasicrystals. II. Unit-cell
   configurations. *Phys. Rev. B* 34, 617–647.
+* Sombatmai, A., Uthaisangsuk, V., Wongwises, S., Promoppatum, P. (2021). Multiscale
+  investigation of the influence of geometrical imperfections, porosity, and size-dependent
+  features on mechanical behavior of additively manufactured Ti-6Al-4V lattice struts.
+  *Mater. Des.* 209, 109985.
 * Suard, M., Martin, G., Lhuissier, P., Dendievel, R., Vignat, F., Blandin, J.-J.,
   Villeneuve, F. (2015). Mechanical equivalent diameter of single struts for the
   stiffness prediction of lattice structures produced by electron beam melting. *Addit.

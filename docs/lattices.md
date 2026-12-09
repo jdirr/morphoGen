@@ -500,6 +500,9 @@ lattices.
 * Cadart, T., Hirschler, T., Roth, S., Demoly, F., Lebaal, N. (2026). pyLatticeDSO: a
   design, simulation, and optimization framework for truss lattice structures. *Comput.
   Phys. Commun.*, 110559.
+* Campoli, G., Borleffs, M. S., Amin Yavari, S., Wauthle, R., Weinans, H., Zadpoor, A. A.
+  (2013). Mechanical properties of open-cell metallic biomaterials manufactured using
+  additive manufacturing. *Mater. Des.* 49, 957–965.
 * Dallago, M., Raghavendra, S., Luchin, V., Zappini, G., Pasini, D., Benedetti, M.
   (2019). Geometric assessment of lattice materials built via selective laser melting.
   *Mater. Today Proc.* 7, 353–361.
@@ -511,6 +514,9 @@ lattices.
 * Jing, C., Zhu, Y., Wang, J., Wang, F., Lu, J., Liu, C. (2021). Investigation on
   morphology and mechanical properties of rod units in lattice structures fabricated by
   selective laser melting. *Materials* 14, 3994.
+* Leary, M., et al. (2018). Inconel 625 lattice structures manufactured by selective
+  laser melting (SLM): mechanical properties, deformation and failure modes. *Mater.
+  Des.* 157, 179–199.
 * Liu, L., Kamm, P., García-Moreno, F., Banhart, J., Pasini, D. (2017). Elastic and
   failure response of imperfect three-dimensional metallic lattices: the role of
   geometric defects induced by selective laser melting. *J. Mech. Phys. Solids* 107,
@@ -518,10 +524,25 @@ lattices.
 * Lozanovski, B., Leary, M., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.
   (2019). Computational modelling of strut defects in SLM manufactured lattice
   structures. *Mater. Des.* 171, 107671.
+* Lozanovski, B., Downing, D., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.,
+  Leary, M. (2020). A Monte Carlo simulation-based approach to realistic modelling of
+  additively manufactured lattice structures. *Addit. Manuf.* 32, 101092.
+* Melancon, D., Bagheri, Z. S., Johnston, R. B., Liu, L., Tanzer, M., Pasini, D. (2017).
+  Mechanical characterization of structurally porous biomaterials built via additive
+  manufacturing: experiments, predictive models, and design maps for load-bearing bone
+  replacement implants. *Acta Biomater.* 63, 350–368.
+* Murchio, S., Dallago, M., Zanini, F., Carmignato, S., Zappini, G., Berto, F., Maniglio,
+  D., Benedetti, M. (2021). Additively manufactured Ti–6Al–4V thin struts via laser powder
+  bed fusion: effect of building orientation on geometrical accuracy and mechanical
+  properties. *J. Mech. Behav. Biomed. Mater.* 119, 104495.
 * Murchio, S., Du Plessis, A., Luchin, V., Maniglio, D., Benedetti, M. (2024). Influence
   of mean stress and building orientation on the fatigue properties of sub-unital
   thin-strut miniaturized Ti6Al4V specimens additively manufactured via laser-powder bed
   fusion. *Int. J. Fatigue* 180, 108102.
+* Sombatmai, A., Uthaisangsuk, V., Wongwises, S., Promoppatum, P. (2021). Multiscale
+  investigation of the influence of geometrical imperfections, porosity, and size-dependent
+  features on mechanical behavior of additively manufactured Ti-6Al-4V lattice struts.
+  *Mater. Des.* 209, 109985.
 * Strano, G., Hao, L., Everson, R. M., Evans, K. E. (2013). Surface roughness analysis,
   modelling and prediction in selective laser melting. *J. Mater. Process. Technol.* 213,
   589–597.
