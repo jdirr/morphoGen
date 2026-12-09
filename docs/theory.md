@@ -24658,8 +24658,8 @@ too stiff in bending, give 23.71 for Cook's membrane at the default size (−1.0
 **Checked** (`tests/test_structures_verification.py`): the three cases within their
 tolerances (1 %, 1 % and 0.5 %) on their default meshes, the stress of LE1 the same across
 the thickness within 0.5 % and `σxx` at its free edge nil within 0.2 % of `σyy`; LE1 and
-Cook's membrane converging monotonically from below, their extrapolated values within 0.1
-% of the references and their indices below 0.2 % (slow); LE10 within 1 % on two finer
+Cook's membrane converging monotonically from below, their extrapolated values within
+0.1 % of the references and their indices below 0.2 % (slow); LE10 within 1 % on two finer
 meshes, their values within 0.5 % of each other (slow); Richardson's extrapolation of the
 values `φ₀ + c hᵖ` on meshes of different ratios exact (its order, value and index), in
 any order, from above and from below, oscillating values flagged, equal ones giving no

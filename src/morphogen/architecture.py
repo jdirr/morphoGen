@@ -168,8 +168,10 @@ STAGES: tuple[Stage, ...] = (
           "simulate"),
     Stage("share", "Export and compare",
           "convert images, meshes and geometries, run other programs on them, CAD files, "
-          "the benchmarks that compare codes",
-          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad", "benchmark"),
+          "the benchmarks that compare codes, the analysis of parts checked on published "
+          "references",
+          ("export", "amitex", "calculix", "code-aster", "openfoam", "cad", "benchmark",
+           "verify"),
           "share"),
     Stage("studies", "Run studies and gather their results",
           "split runs and job arrays, their status and merge, RVE scaling laws, databases "
