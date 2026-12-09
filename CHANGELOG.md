@@ -123,6 +123,9 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Fixed
 
+* Rhino files (`write_3dm`, `micro_3dm`) are written again with rhino3dm 9, whose table
+  of layers no longer gives the index of the layer it adds and whose table of the
+  document's strings is no longer read and set by key; rhino3dm 8 is still served.
 * A displacement prescribed on some components only (`displacement(where, {"z": ...})`)
   and left unnamed no longer fails in `analyze`: the copy that names it took the values of
   its components for a vector of three.
