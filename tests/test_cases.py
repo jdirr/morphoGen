@@ -1,8 +1,8 @@
 """The case studies of the documentation (docs/case_implant.md, docs/case_fatigue.md,
 docs/case_lattices.md, docs/case_packings.md, docs/case_mortar.md,
-docs/case_polyurethane.md) stay correct: the
-Python snippets of each run one after another in one session, at smaller sizes, and come
-to the conclusions that their pages draw; the figures that the pages show are there
+docs/case_mixed_mode.md, docs/case_polyurethane.md) stay correct: the Python snippets of
+each run one after another in one session, at smaller sizes, and come to the conclusions
+that their pages draw; the figures that the pages show are there
 (docs/tutorials/make_figures.py), and the index of the case studies lists every one."""
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ FATIGUE = DOCS / "case_fatigue.md"
 LATTICES = DOCS / "case_lattices.md"
 PACKINGS = DOCS / "case_packings.md"
 MORTAR = DOCS / "case_mortar.md"
+MIXED_MODE = DOCS / "case_mixed_mode.md"
 POLYURETHANE = DOCS / "case_polyurethane.md"
 #: The sizes of the snippets made smaller for the tests; each text appears once in its page
 PAGES = {
@@ -48,6 +49,11 @@ PAGES = {
         "LENGTH_SCALE = 2.5  # mm": "LENGTH_SCALE = 6.0  # mm",
         "STEPS = 125": "STEPS = 40",
         "GRIDS = (1.25, 5 / 6, 5 / 9)": "GRIDS = (5.0, 10 / 3, 20 / 9)",
+    },
+    MIXED_MODE: {
+        "RUNS = {1: np.arange(2, 668, 2), 2: np.arange(1, 228)}": "RUNS = "
+        "{1: np.r_[np.arange(30, 667, 30), 666], 2: np.r_[np.arange(10, 227, 10), 227]}",
+        "STRIDE = 5  # images per step, about": "STRIDE = 150  # images per step, about",
     },
     POLYURETHANE: {"STRETCH = np.linspace(1.0, 2.0, 1001)": "STRETCH = np.linspace(1.0, 2.0, 201)"},
 }
@@ -193,6 +199,28 @@ def test_mortar_case_snippets(tmp_path, monkeypatch):
     assert abs(ns["moves"]["steps"]) < 0.05 * ns["base"]  # the steps halved move the peak little
     for name in ("mortar_curves.png", "mortar_validation.png"):
         assert (tmp_path / name).is_file(), name
+
+
+@pytest.mark.slow
+def test_mixed_mode_case_snippets(tmp_path, monkeypatch):
+    """The mixed-mode tests of mortar driven by their measured edges, at a few steps: the
+    elastic pre-tests read a modulus near that of the benchmark, the two tests run through,
+    the comparison of V&V 20 of each has all its parts, the numerical one from the grids, the
+    steps and the tolerance, the data one the uncertainty of the load cell."""
+    ns = _run(MIXED_MODE, tmp_path, monkeypatch)
+    assert 15.0 < ns["together"] < 35.0 and len(ns["moduli"]) == 4
+    for images, forces, result, steps in ns["curves"].values():
+        assert forces.shape == (len(images) + 1, 3) and np.all(np.isfinite(forces))
+        assert set(result.snapshots) == set(steps) and result.damage[-1] > 0.0
+    assert ns["measured"][1] == pytest.approx(4.0838) and ns["measured"][2] == pytest.approx(4.1827)
+    for _grids, _convergence, numerics, effects, comparison in ns["results"].values():
+        out = comparison.to_dict()
+        assert set(numerics) == {"grids", "steps", "tolerance"}
+        assert set(effects) == {"f_t", "G_F", "E", "faces"}
+        assert out["u_D"] == pytest.approx(0.08)
+        assert out["u_val"] >= max(out["u_num"], out["u_input"], out["u_D"]) > 0.0
+    for name in ("loading", "forces", "cracks", "validation"):
+        assert (tmp_path / f"mixed_mode_{name}.png").is_file(), name
 
 
 def test_polyurethane_case_snippets(tmp_path, monkeypatch):

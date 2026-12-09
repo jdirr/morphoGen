@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.19 |
+| Version | 2.20 |
 | Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -305,6 +305,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H75 | Fitted laws judged on the tests they were not fitted to: a group of tests held out at a time (a coupon, a condition such as a strain rate, a range of loading), and the range of stretch over which a fitted uniaxial response keeps rising (Considère); the published tension curves of eighteen dumb-bells of a polyurethane adhesive at three strain rates, packaged with their provenance and their checks | S | Done |
 | FR-H76 | The conduction of heat in parts with the homogenized behaviour of an architecture (the effective conductivity, heat capacity and expansion of its cell, turned in the part): steady or transient by the θ-method, held temperatures, fluxes, powers, exchanges with a fluid and sources varying in time, the heat of each condition and its balance; the thermal strains of the part from a reference temperature and the local stresses of the cell under a change of temperature; the temperatures and expansions in the inputs of Abaqus and CalculiX; verified on NAFEMS T3 and T4 and on a thick hollow sphere | S | Done |
 | FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
+| FR-H78 | Sections of pixels broken by the phase-field cohesive zone model under displacements prescribed on sets of their nodes (edges or masks), step after step, with the force and the moment that each set carries; compared in the terms of ASME V&V 20 with the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their edges measured by digital image correlation, whose edges, forces and torques are packaged with their provenance, their processing and their checks | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -423,7 +424,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Solvers and behaviours are checked against exact solutions, closed forms, an independent finite element code, bounds and finite differences.
 * Exports are checked by round trips, and by the target programs where they are installed.
 * The analysis of parts is checked on benchmarks of NAFEMS (LE1, LE10) and on Cook's membrane, its conduction of heat and thermal stresses on NAFEMS T3 and T4 and on the thick hollow sphere of Timoshenko and Goodier, each within its tolerance, the error of its meshes estimated by Richardson's extrapolation.
-* Simulations are compared with experiments in the terms of ASME V&V 20, the comparison error against the validation uncertainty of the numerics, the inputs and the data: the sections in bending against six notched mortar beams (Carpiuc 2015; Poncelet 2018). Fitted laws are scored on the tests they were not fitted to, a coupon, a strain rate or a range of strain held out, and read only where they keep rising: four hyperelastic laws against eighteen dumb-bells of a polyurethane adhesive (Nowak et al. 2026).
+* Simulations are compared with experiments in the terms of ASME V&V 20, the comparison error against the validation uncertainty of the numerics, the inputs and the data: the sections in bending against six notched mortar beams (Carpiuc 2015; Poncelet 2018), and the sections driven by their measured edges against the two mixed-mode crack propagation tests of the same benchmark. Fitted laws are scored on the tests they were not fitted to, a coupon, a strain rate or a range of strain held out, and read only where they keep rising: four hyperelastic laws against eighteen dumb-bells of a polyurethane adhesive (Nowak et al. 2026).
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
@@ -523,6 +524,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.17 | 2026-12-09 | Fitted laws scored on held-out coupons, strain rates and ranges of strain, and their range of stability; eighteen dumb-bells of a polyurethane adhesive (FR-H75) |
 | 2.18 | 2026-12-09 | The conduction of heat in parts and their thermal stresses, with the conductivity, heat capacity and expansion of the cell; NAFEMS T3 and T4 and a thick hollow sphere (FR-H76) |
 | 2.19 | 2026-12-09 | Learned laws that say how far to trust them: test paths held out of the training, the domain of their training strains guarding their points, conformal bands of their stresses over whole paths and their break-even count (FR-H77) |
+| 2.20 | 2026-12-09 | Sections of pixels broken under displacements prescribed on their edges; the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their measured edges and compared in the terms of V&V 20 (FR-H78) |
 
 ## 14. References
 

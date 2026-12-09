@@ -69,6 +69,25 @@ What changed from one version of morphoGen to the next, newest first.
   points with a chosen probability (split conformal prediction; `trust: {level: 0.9}`),
   and `break_even` the number of new paths beyond which the model, its data and its
   training included, costs less than the behaviour it learned.
+* Sections of pixels broken by the phase-field cohesive zone model of the sections in
+  bending under displacements prescribed on sets of their nodes
+  (`morphogen.fracture.section`, `SectionSpecimen`): edges of the image or masks of
+  nodes, each driven along the path by a function of the step and of the coordinates or
+  by an array of values (`affine_motion`: a translation, a stretch and a rotation along
+  an edge), with the force and the moment that each set carries at each step, the damage
+  and its field at the steps asked (`SectionFracture`). The sections in bending and the
+  driven sections share their solver.
+* The two mixed-mode crack propagation tests of the CARPIUC benchmark (Poncelet 2018,
+  published under CC BY 4.0) in `morphogen.validation` (`mixed_mode_tests`,
+  `MIXED_MODE_TESTS`): for every correlated image of each test, the motion of the upper
+  and lower edges of the section seen on both faces, reduced to an affine field along
+  each edge, the shear and tensile forces and the torque; `fetch_mixed_mode_tests`
+  downloads and checks the raw files and `prepare_mixed_mode_tests` processes them again.
+* A case study, [mixed-mode cracks in mortar, driven by their measured
+  edges](docs/case_mixed_mode.md): the notched section driven through the whole of both
+  tests, its forces and its cracks against the measured ones, and the comparison of
+  V&V 20 of the peak shear of the first propagation of each test: over-predicted by 25 and
+  26 %, within twice the validation uncertainty in the first test and not in the second.
 
 ### Changed
 

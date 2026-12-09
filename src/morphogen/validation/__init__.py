@@ -4,6 +4,10 @@ with them.
 * :mod:`morphogen.validation.mortar`: the three-point bending of six notched beams of
   mortar (:func:`mortar_beams`), shipped with their source, their licence and how they
   were processed, and the functions that fetch the raw files and process them again;
+* :mod:`morphogen.validation.mixed_mode`: the two mixed-mode crack propagation tests of the
+  same benchmark (:func:`mixed_mode_tests`): the motion of the edges of a section measured
+  by digital image correlation, the forces and the torque, image after image, shipped and
+  fetched in the same way;
 * :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
   a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
   the same way;
@@ -28,6 +32,13 @@ from morphogen.validation.comparison import (
     numerical_uncertainty,
 )
 from morphogen.validation.holdout import cross_validate, stable_range
+from morphogen.validation.mixed_mode import (
+    MIXED_MODE_TESTS,
+    MixedModeTest,
+    fetch_mixed_mode_tests,
+    mixed_mode_tests,
+    prepare_mixed_mode_tests,
+)
 from morphogen.validation.mortar import (
     MORTAR_BEAMS,
     Beam,
@@ -46,20 +57,25 @@ from morphogen.validation.polyurethane import (
 )
 
 __all__ = [
+    "MIXED_MODE_TESTS",
     "MORTAR_BEAMS",
     "POLYURETHANE",
     "Beam",
+    "MixedModeTest",
     "TensileCurve",
     "ValidationComparison",
     "compare",
     "cross_validate",
+    "fetch_mixed_mode_tests",
     "fetch_mortar_beams",
     "fetch_polyurethane_curves",
     "input_uncertainty",
     "loading_stiffness",
+    "mixed_mode_tests",
     "mortar_beams",
     "numerical_uncertainty",
     "polyurethane_curves",
+    "prepare_mixed_mode_tests",
     "prepare_mortar_beams",
     "prepare_polyurethane_curves",
     "read_raw_beam",

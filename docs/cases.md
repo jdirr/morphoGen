@@ -1,14 +1,15 @@
 # Case studies
 
-Six studies from start to end, each set against published work: two from industry,
+Seven studies from start to end, each set against published work: two from industry,
 where a lattice of titanium is sized and its fatigue is read from tests on specimens;
 two from research, where the classical laws of lattices and of packed beds are found
-again; and two validations, where a model of fracture is compared with beams that were
-broken, in the terms of ASME V&V 20, and fitted laws of a polymer with tests that they
-were not fitted to. Each page is a script in snippets that follow each
-other in one session, with the values that they print and the figures that they draw;
-the tests of morphoGen run them at smaller sizes, so that they stay correct. Their data
-come from the papers cited on each page; their text and figures are morphoGen's.
+again; and three validations, where a model of fracture is compared with beams that
+were broken and with blocks cracked under tension, shear and rotation, in the terms of ASME
+V&V 20, and fitted laws of a polymer with tests that they were not fitted to. Each page
+is a script in snippets that follow each other in one session, with the values that
+they print and the figures that they draw; the tests of morphoGen run them at smaller
+sizes, so that they stay correct. Their data come from the papers cited on each page;
+their text and figures are morphoGen's.
 
 ::::{container} gallery tutorials
 
@@ -83,6 +84,20 @@ uncertainty of its grids, of its inputs and of the data, and what the comparison
 :::
 
 :::{container} gallery-card
+```{image} _static/cases/mixed_mode_forces.png
+:alt: the shear and tensile forces of two mixed-mode tests of mortar, measured and computed
+```
+
+**[Mixed-mode cracks in mortar, driven by their measured edges](case_mixed_mode.md)** —
+the two tests of the CARPIUC benchmark: a notched section whose edges follow those
+measured by image correlation, image after image, through tension, shear and rotation;
+its forces and cracks against the measured ones, and the comparison of V&V 20 of the
+peak shear of the first propagation of each test.
+
+*Research. About fifteen minutes.*
+:::
+
+:::{container} gallery-card
 ```{image} _static/cases/polyurethane_holdout.png
 :alt: the curves of eighteen dumb-bells of a polyurethane adhesive and the errors of four laws held out in four ways
 ```
@@ -108,5 +123,6 @@ case_fatigue
 case_lattices
 case_packings
 case_mortar
+case_mixed_mode
 case_polyurethane
 ```

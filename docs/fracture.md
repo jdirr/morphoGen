@@ -34,6 +34,18 @@ relative to the supports, without the indentation under the nose; and
 RILEM (1985) defines it. The [case study of six mortar beams](case_mortar.md) compares
 them with beams that were broken.
 
+The same model breaks any section whose nodes are driven by prescribed displacements:
+`SectionSpecimen` of `morphogen.fracture.section` takes sets of nodes (an edge of the
+pixel image, or a mask of nodes) and, for each, a motion along the path, a function of the
+step and of the coordinates of the nodes, or an array of values (`affine_motion`: a
+translation, a stretch and a rotation along an edge, as an edge measured by digital image
+correlation reduces to). Each step gives the force and the moment that each set carries
+(the sums of the reactions of its nodes, the moment about a pivot), the damage, and its
+field at the steps asked; the pixels near the driven nodes do not break (`guard`), as the
+benchmarks with measured edges recommend. The
+[case study of the mixed-mode tests](case_mixed_mode.md) drives a notched section by the
+edges measured in two tests of mortar under tension, shear and rotation.
+
 ## Cohesive zones and cracks
 
 `morphogen.fracture` opens the interfaces of a tetrahedral mesh (between phases, or

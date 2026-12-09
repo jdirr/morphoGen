@@ -247,46 +247,23 @@ class BendingFracture:
         return out
 
 
-# -- the specimen ---------------------------------------------------------------------------
+# -- the pixels and the kernels -----------------------------------------------------------------
 
 
-class BendingSpecimen:
-    """A section of pixels in bending (see the module): ``phases`` (``(nx, ny)``, ``x`` along the
-    span, ``y`` up), the ``pixel`` size, the ``materials`` of the phases (phase ->
-    :class:`SectionSolid`, a mapping of its fields, or None for a void), the regularization
-    ``length`` ``l``, the ``span`` ``S`` between the supports, the ``inner_span`` between the
-    two noses of a four-point test (None: three-point bending), the ``center`` of the span
-    (the middle of the image by default), ``plane`` strain or stress, the partial volumes
-    ``fractions`` of the pixels (optional), the half width ``pad`` of the supports and noses
-    (one pixel by default), the radius ``guard`` about the supports in which nothing breaks (four
-    lengths and two pads by default) and that about the noses, ``nose_guard`` (the pad and one
-    pixel and a half: the pixels under it). ``gauge``: the height of a yoke that measures the
-    deflection (the neutral axis of a beam: half its depth; None: none), the vertical
-    displacement of the middle of the span at that height relative to the mean of those of the
-    points above the supports (the solid nodes of the row nearest that height, either side of a
-    notch that crosses it). ``damage_tol``: the projected gradient of the damage that ends its
-    Newton iterations."""
+class _PixelSection:
+    """The pixels of a section, the materials of its elements and the kernels of the
+    phase-field cohesive zone model: the stiffness at a damage, the history of the Rankine
+    measure, the damage that minimizes the energy and the energy of the cracks. The sections
+    in bending (:class:`BendingSpecimen`) and those driven by their edges
+    (:class:`morphogen.fracture.section.SectionSpecimen`) share them: each sets its grid
+    (:meth:`_grid`), reads its materials (:meth:`_materials`), chooses the pixels that may
+    break and builds its elements (:meth:`_elements`)."""
 
-    def __init__(
-        self,
-        phases,
-        pixel: float,
-        materials: dict,
-        *,
-        length: float,
-        span: float,
-        inner_span: float | None = None,
-        center: float | None = None,
-        plane: str = "strain",
-        fractions=None,
-        pad: float | None = None,
-        guard: float | None = None,
-        nose_guard: float | None = None,
-        gauge: float | None = None,
-        residual: float = 1e-9,
-        damage_tol: float = 1e-9,
-        damage_iterations: int = 60,
-    ):
+    _name = "section"
+
+    def _grid(self, phases, pixel: float, *, length: float, plane: str, residual: float,
+              damage_tol: float, damage_iterations: int) -> np.ndarray:  # fmt: skip
+        """The image of the phases checked, and the size, plane and tolerances kept."""
         ph = np.asarray(phases)
         if ph.ndim != 2 or min(ph.shape) < 2:
             raise ValueError("phases: an image (nx, ny) of the section, 2 x 2 pixels at least")
@@ -297,7 +274,6 @@ class BendingSpecimen:
         if not (math.isfinite(length) and length > 0):
             raise ValueError("length: a positive regularization length")
         self.shape = (int(ph.shape[0]), int(ph.shape[1]))
-        nx, ny = self.shape
         self.h = float(pixel)
         self.plane = plane
         self.length = float(length)
@@ -305,16 +281,14 @@ class BendingSpecimen:
         self.damage_tol = float(damage_tol)
         self.damage_iterations = int(damage_iterations)
         if self.length < 1.5 * self.h:
-            log.warning("bending: the length %.3g is less than two pixels (%.3g): the cracks are "
-                        "not resolved", self.length, self.h)  # fmt: skip
-        self.center = 0.5 * nx * self.h if center is None else float(center)
-        self.span = float(span)
-        self.inner_span = None if inner_span is None else float(inner_span)
-        if not 0 < self.span < nx * self.h:
-            raise ValueError("span: positive, within the length of the section")
-        if self.inner_span is not None and not 0 < self.inner_span < self.span:
-            raise ValueError("inner_span: positive, below the span")
-        self.pad = 0.0 if pad is None else float(pad)
+            log.warning("%s: the length %.3g is less than two pixels (%.3g): the cracks are "
+                        "not resolved", self._name, self.length, self.h)  # fmt: skip
+        return ph
+
+    def _materials(self, ph: np.ndarray, materials: dict, fractions):
+        """The solid pixels, the largest component of those that share sides (``solid``,
+        ``elements``), and the modulus, Poisson's ratio, strength, toughness and softening law
+        of each, scaled by its partial volume."""
         mats = {int(k): SectionSolid.from_config(v) for k, v in materials.items()}
         missing = sorted(set(np.unique(ph).tolist()) - set(mats))
         if missing:
@@ -328,10 +302,10 @@ class BendingSpecimen:
             if m is not None:
                 solid |= ph == k
         solid &= frac > 1e-3
-        # the solid connected to the supports: the largest component of pixels sharing sides
+        # the solid held by the loads: the largest component of pixels sharing sides
         labels, n = ndimage.label(solid)
         if n == 0:
-            raise ValueError("bending: no solid in the section")
+            raise ValueError(f"{self._name}: no solid in the section")
         sizes = np.bincount(labels.ravel())[1:]
         solid = labels == (1 + int(np.argmax(sizes)))
         self.solid = solid
@@ -356,30 +330,14 @@ class BendingSpecimen:
                 strength[sel] = m.strength * f_e[sel]
                 toughness[sel] = m.toughness * f_e[sel]
                 law[sel] = SOFTENING[m.softening]
-        # the nodes of the supports and noses, and the guard about them
-        y_low, y_high = self._faces(solid)
-        x_supports = (self.center - 0.5 * self.span, self.center + 0.5 * self.span)
-        if self.inner_span is None:
-            x_noses = (self.center,)
-        else:
-            x_noses = (self.center - 0.5 * self.inner_span, self.center + 0.5 * self.inner_span)
-        self.points = {"supports": [], "noses": []}
-        for x in x_supports:
-            self.points["supports"].append((x, self.h * y_low[self._column(x)]))
-        for x in x_noses:
-            self.points["noses"].append((x, self.h * y_high[self._column(x)]))
-        reach = (4.0 * self.length + 2.0 * self.pad) if guard is None else float(guard)
-        nose = (self.pad + 2.0 * self.h) if nose_guard is None else float(nose_guard)
-        xc = (ii + 0.5) * self.h
-        yc = (jj + 0.5) * self.h
-        near = np.zeros(ne, dtype=bool)
-        for (x, y), r in [(q, reach) for q in self.points["supports"]] + [
-            (q, nose) for q in self.points["noses"]
-        ]:
-            near |= np.hypot(xc - x, yc - y) < r
-        breakable = toughness > 0
-        breakable &= ~near
-        self.guard = (reach, nose)
+        return young, poisson, strength, toughness, law
+
+    def _elements(self, young, poisson, strength, toughness, law, breakable) -> None:
+        """The elements: the material of each, those that break (``breakable``), the nodes of
+        the solid renumbered, the kernels of the bilinear element and the nodes of the
+        damage."""
+        nx, ny = self.shape
+        ii, jj = self.elements[:, 0], self.elements[:, 1]
         self.breakable = breakable
         self.young, self.poisson = young, poisson
         self.strength, self.toughness = np.where(breakable, strength, 0.0), np.where(
@@ -408,7 +366,7 @@ class BendingSpecimen:
         self.N, self.G, self.B, self.w = _bilinear(self.h)
         self.nus = np.unique(poisson)
         self.nu_index = np.searchsorted(self.nus, poisson)
-        self.D = np.stack([_elasticity(nu, plane) for nu in self.nus])
+        self.D = np.stack([_elasticity(nu, self.plane) for nu in self.nus])
         self.Kq = np.einsum("qki,nkl,qlj->nqij", self.B, self.D, self.B) * self.w
         self.L = np.einsum("qia,qib->ab", self.G, self.G) * self.w
         self.NN = np.einsum("qa,qb->qab", self.N, self.N)
@@ -424,14 +382,6 @@ class BendingSpecimen:
         if self.n_d:
             indptr = self._d_pattern[0]
             self._d_rows = np.repeat(np.arange(self.n_d), np.diff(indptr))
-        self._boundary_conditions()
-        self._blocks()
-        self.gauge = None
-        if gauge is not None:
-            if not 0.0 <= float(gauge) <= ny * self.h:
-                raise ValueError("gauge: a height within the section")
-            self.gauge = (float(gauge), self._row_nodes(self.center, float(gauge)),
-                          [self._row_nodes(x, float(gauge)) for x in x_supports])  # fmt: skip
 
     # -- geometry -------------------------------------------------------------------------------
 
@@ -451,6 +401,267 @@ class BendingSpecimen:
             if rows.size:
                 low[i], high[i] = rows[0], rows[-1] + 1
         return low, high
+
+    def _block(self, rows: np.ndarray, cols: np.ndarray | None = None):
+        """The positions in the data of the stiffness of the entries of its block ``rows`` x
+        ``cols`` (all the columns if None), with the indices, pointers and shape of the block
+        in CSR form."""
+        indptr, indices, _, _ = self._k_pattern
+        size = 2 * self.n_nodes
+        template = sp.csr_matrix(
+            (np.arange(1, len(indices) + 1, dtype=float), indices, indptr), shape=(size, size)
+        )
+        block = template[rows] if cols is None else template[rows][:, cols]
+        return block.data.astype(np.int64) - 1, block.indices, block.indptr, block.shape
+
+    # -- the displacement ----------------------------------------------------------------------
+
+    def _degradation(self, d_nodes_val: np.ndarray) -> np.ndarray:
+        """``(omega + k)`` at the Gauss points of every element (1 where nothing breaks)."""
+        g = np.ones((len(self.elements), 4))
+        if self.n_d:
+            dq = d_nodes_val[self.d_conn] @ self.N.T
+            g[self.breakable] = (
+                _omega(dq, self.a1[self.breakable][:, None], *self._law)[0] + self.residual
+            )
+        return g
+
+    def _stiffness(self, d: np.ndarray) -> np.ndarray:
+        """The data of the stiffness at the damage ``d`` (of the damage nodes), in the CSR
+        pattern of the elements."""
+        g = self._degradation(d)
+        ge = g * self.young[:, None]
+        blocks = np.einsum("eq,eqij->eij", ge, self.Kq[self.nu_index])
+        _, indices, inverse, diag = self._k_pattern
+        data = np.bincount(inverse, weights=blocks.ravel(), minlength=len(indices))
+        data[diag] += 1e-12 * float(np.mean(data[diag]))  # pixels joined at a corner only
+        return data
+
+    def _history(self, eps: np.ndarray) -> np.ndarray:
+        """The Rankine measure ``<sigma_1>^2 / (2E)`` of the undamaged stress at the Gauss
+        points of the elements that break."""
+        out = np.zeros((int(self.breakable.sum()), 4))
+        sel = np.flatnonzero(self.breakable)
+        for k in range(len(self.nus)):
+            group = self.nu_index[sel] == k
+            if not group.any():
+                continue
+            s1, _ = _principal(eps[sel[group]], self.D[k])
+            e = self.young[sel[group]][:, None]
+            out[group] = 0.5 * e * np.maximum(s1, 0.0) ** 2
+        return out
+
+    # -- the damage ----------------------------------------------------------------------------
+
+    def _damage_terms(self, d, hist, hessian: bool = True):
+        ell = self.length
+        sel = self.breakable
+        gc, a1 = self.toughness[sel], self.a1[sel]
+        de = d[self.d_conn]
+        dq = de @ self.N.T
+        _, om_d, om_dd, _, _ = _omega(dq, a1[:, None], *self._law)
+        c = 2.0 / (math.pi * ell)
+        loc = self.w * (om_d * hist + c * gc[:, None] * (1.0 - dq))
+        ge = loc @ self.N + (2.0 * ell / math.pi) * gc[:, None] * (de @ self.L)
+        grad = np.bincount(self.d_conn.ravel(), weights=ge.ravel(), minlength=self.n_d)
+        if not hessian:
+            return grad, None
+        hloc = self.w * (om_dd * hist - c * gc[:, None])
+        blocks = np.einsum("eq,qab->eab", hloc, self.NN)
+        blocks += (2.0 * ell / math.pi) * gc[:, None, None] * self.L
+        indptr, indices, inverse, _ = self._d_pattern
+        data = np.bincount(inverse, weights=blocks.ravel(), minlength=len(indices))
+        return grad, sp.csr_matrix((data, indices, indptr), shape=(self.n_d, self.n_d))
+
+    def _damage_energy(self, d, hist) -> float:
+        ell = self.length
+        sel = self.breakable
+        gc, a1 = self.toughness[sel], self.a1[sel]
+        de = d[self.d_conn]
+        dq = de @ self.N.T
+        om = _omega(dq, a1[:, None], *self._law)[0]
+        local = self.w * (om * hist + gc[:, None] / math.pi * (2.0 * dq - dq * dq) / ell)
+        grad = (gc * ell / math.pi) * np.einsum("ea,ab,eb->e", de, self.L, de)
+        return float(local.sum() + grad.sum())
+
+    def _crack_energy(self, d) -> float:
+        if not self.n_d:
+            return 0.0
+        ell = self.length
+        gc = self.toughness[self.breakable]
+        de = d[self.d_conn]
+        dq = de @ self.N.T
+        local = self.w * gc[:, None] / math.pi * (2.0 * dq - dq * dq) / ell
+        grad = (gc * ell / math.pi) * np.einsum("ea,ab,eb->e", de, self.L, de)
+        return float(local.sum() + grad.sum())
+
+    def _minimize_damage(self, hist, lower):
+        """The damage that minimizes the energy at the history ``hist`` under ``lower <= d <=
+        1`` (projected Newton with a backtracking line search)."""
+        d = lower.copy()
+        g, _ = self._damage_terms(d, hist, hessian=False)
+        if not np.any((g < 0.0) & (d < 1.0)):
+            return d
+        scale = 2.0 / (math.pi * self.length) * float(np.max(self.toughness)) * self.w
+        tol = self.damage_tol * scale
+        for _ in range(self.damage_iterations):
+            g, hess = self._damage_terms(d, hist)
+            at_lo = d <= lower + 1e-14
+            at_hi = d >= 1.0 - 1e-14
+            free = ~((at_lo & (g >= 0.0)) | (at_hi & (g <= 0.0)))
+            if not free.any() or np.abs(g[free]).max() <= tol:
+                break
+            idx = np.flatnonzero(free)
+            # the Hessian of the free nodes (its entries between free nodes, renumbered)
+            keep = free[self._d_rows] & free[hess.indices]
+            local = np.cumsum(free) - 1
+            sub = sp.csc_matrix((hess.data[keep], (local[hess.indices[keep]],
+                                                   local[self._d_rows[keep]])),
+                                shape=(idx.size, idx.size))  # fmt: skip
+            try:
+                step = _splu(sub).solve(-g[idx])
+                slope = float(g[idx] @ step)
+            except RuntimeError:
+                slope = math.inf
+            if not (math.isfinite(slope) and slope < 0.0):
+                step = -g[idx] / np.maximum(np.abs(hess.diagonal()[idx]), 1e-30)
+            phi0 = self._damage_energy(d, hist)
+            alpha = 1.0
+            for _ in range(50):
+                trial = d.copy()
+                trial[idx] = np.clip(d[idx] + alpha * step, lower[idx], 1.0)
+                change = trial[idx] - d[idx]
+                drop = self._damage_energy(trial, hist) - phi0
+                if drop <= 1e-4 * float(g[idx] @ change) + 1e-13 * abs(phi0):
+                    break
+                alpha *= 0.5
+            d = trial
+        return d
+
+    def _alternate(self, d, hist, solve, step: int, staggered_tol: float, max_staggered: int):
+        """One step of the path by alternate minimization from the damage ``d`` and the
+        history ``hist`` of the step before: the displacement at fixed damage (``solve(d)``,
+        whose last item is the strain of the Gauss points), the damage at fixed history, until
+        the damage moves less than ``staggered_tol`` (at most ``max_staggered`` times); then
+        the displacement of the last damage and the history updated. The damage, the history,
+        the last solution and the number of alternations."""
+        committed = d
+        for it in range(1, int(max_staggered) + 1):  # noqa: B007
+            state = solve(d)
+            if not self.n_d:
+                break
+            trial_hist = np.maximum(hist, self._history(state[-1]))
+            new = self._minimize_damage(trial_hist, committed)
+            change = float(np.abs(new - d).max()) if new.size else 0.0
+            d = new
+            if change < staggered_tol:
+                break
+        else:
+            log.warning("%s: the alternate minimization of the step %d stopped at a "
+                        "change of the damage of %.2e", self._name, step, change)  # fmt: skip
+        state = solve(d)
+        if self.n_d:
+            hist = np.maximum(hist, self._history(state[-1]))
+        return d, hist, state, it
+
+    def _field(self, d: np.ndarray) -> np.ndarray:
+        nx, ny = self.shape
+        out = np.full((nx + 1) * (ny + 1), np.nan)
+        out[self.node_ids] = 0.0
+        if self.n_d:
+            out[self.node_ids[self.d_nodes]] = d
+        return out.reshape(nx + 1, ny + 1)
+
+
+# -- the specimen ---------------------------------------------------------------------------
+
+
+class BendingSpecimen(_PixelSection):
+    """A section of pixels in bending (see the module): ``phases`` (``(nx, ny)``, ``x`` along the
+    span, ``y`` up), the ``pixel`` size, the ``materials`` of the phases (phase ->
+    :class:`SectionSolid`, a mapping of its fields, or None for a void), the regularization
+    ``length`` ``l``, the ``span`` ``S`` between the supports, the ``inner_span`` between the
+    two noses of a four-point test (None: three-point bending), the ``center`` of the span
+    (the middle of the image by default), ``plane`` strain or stress, the partial volumes
+    ``fractions`` of the pixels (optional), the half width ``pad`` of the supports and noses
+    (one pixel by default), the radius ``guard`` about the supports in which nothing breaks (four
+    lengths and two pads by default) and that about the noses, ``nose_guard`` (the pad and one
+    pixel and a half: the pixels under it). ``gauge``: the height of a yoke that measures the
+    deflection (the neutral axis of a beam: half its depth; None: none), the vertical
+    displacement of the middle of the span at that height relative to the mean of those of the
+    points above the supports (the solid nodes of the row nearest that height, either side of a
+    notch that crosses it). ``damage_tol``: the projected gradient of the damage that ends its
+    Newton iterations."""
+
+    _name = "bending"
+
+    def __init__(
+        self,
+        phases,
+        pixel: float,
+        materials: dict,
+        *,
+        length: float,
+        span: float,
+        inner_span: float | None = None,
+        center: float | None = None,
+        plane: str = "strain",
+        fractions=None,
+        pad: float | None = None,
+        guard: float | None = None,
+        nose_guard: float | None = None,
+        gauge: float | None = None,
+        residual: float = 1e-9,
+        damage_tol: float = 1e-9,
+        damage_iterations: int = 60,
+    ):
+        ph = self._grid(phases, pixel, length=length, plane=plane, residual=residual,
+                        damage_tol=damage_tol, damage_iterations=damage_iterations)  # fmt: skip
+        nx, ny = self.shape
+        self.center = 0.5 * nx * self.h if center is None else float(center)
+        self.span = float(span)
+        self.inner_span = None if inner_span is None else float(inner_span)
+        if not 0 < self.span < nx * self.h:
+            raise ValueError("span: positive, within the length of the section")
+        if self.inner_span is not None and not 0 < self.inner_span < self.span:
+            raise ValueError("inner_span: positive, below the span")
+        self.pad = 0.0 if pad is None else float(pad)
+        young, poisson, strength, toughness, law = self._materials(ph, materials, fractions)
+        # the nodes of the supports and noses, and the guard about them
+        y_low, y_high = self._faces(self.solid)
+        x_supports = (self.center - 0.5 * self.span, self.center + 0.5 * self.span)
+        if self.inner_span is None:
+            x_noses = (self.center,)
+        else:
+            x_noses = (self.center - 0.5 * self.inner_span, self.center + 0.5 * self.inner_span)
+        self.points = {"supports": [], "noses": []}
+        for x in x_supports:
+            self.points["supports"].append((x, self.h * y_low[self._column(x)]))
+        for x in x_noses:
+            self.points["noses"].append((x, self.h * y_high[self._column(x)]))
+        reach = (4.0 * self.length + 2.0 * self.pad) if guard is None else float(guard)
+        nose = (self.pad + 2.0 * self.h) if nose_guard is None else float(nose_guard)
+        xc = (self.elements[:, 0] + 0.5) * self.h
+        yc = (self.elements[:, 1] + 0.5) * self.h
+        near = np.zeros(len(self.elements), dtype=bool)
+        for (x, y), r in [(q, reach) for q in self.points["supports"]] + [
+            (q, nose) for q in self.points["noses"]
+        ]:
+            near |= np.hypot(xc - x, yc - y) < r
+        breakable = toughness > 0
+        breakable &= ~near
+        self.guard = (reach, nose)
+        self._elements(young, poisson, strength, toughness, law, breakable)
+        self._boundary_conditions()
+        self._blocks()
+        self.gauge = None
+        if gauge is not None:
+            if not 0.0 <= float(gauge) <= ny * self.h:
+                raise ValueError("gauge: a height within the section")
+            self.gauge = (float(gauge), self._row_nodes(self.center, float(gauge)),
+                          [self._row_nodes(x, float(gauge)) for x in x_supports])  # fmt: skip
+
+    # -- geometry -------------------------------------------------------------------------------
 
     def _pad_nodes(self, x: float, upper: bool) -> np.ndarray:
         """The nodes of a pad: the lowest (or highest) solid node of each column within
@@ -512,39 +723,16 @@ class BendingSpecimen:
         """The positions in the data of the stiffness of the entries of its blocks: free-free
         (a symmetric matrix: its CSR arrays are those of its CSC form), free-prescribed and the
         rows of the loaded degrees of freedom."""
-        indptr, indices, _, _ = self._k_pattern
-        size = 2 * self.n_nodes
-        template = sp.csr_matrix(
-            (np.arange(1, len(indices) + 1, dtype=float), indices, indptr), shape=(size, size)
-        )
-        ff = template[self.free][:, self.free]
-        fp = template[self.free][:, self.prescribed]
-        lo = template[self.loaded]
-        self._ff = (ff.data.astype(np.int64) - 1, ff.indices, ff.indptr, ff.shape)
-        self._fp = (fp.data.astype(np.int64) - 1, fp.indices, fp.indptr, fp.shape)
-        self._lo = (lo.data.astype(np.int64) - 1, lo.indices, lo.indptr, lo.shape)
+        self._ff = self._block(self.free, self.free)
+        self._fp = self._block(self.free, self.prescribed)
+        self._lo = self._block(self.loaded)
 
     # -- the displacement ----------------------------------------------------------------------
-
-    def _degradation(self, d_nodes_val: np.ndarray) -> np.ndarray:
-        """``(omega + k)`` at the Gauss points of every element (1 where nothing breaks)."""
-        g = np.ones((len(self.elements), 4))
-        if self.n_d:
-            dq = d_nodes_val[self.d_conn] @ self.N.T
-            g[self.breakable] = (
-                _omega(dq, self.a1[self.breakable][:, None], *self._law)[0] + self.residual
-            )
-        return g
 
     def _solve(self, d: np.ndarray, deflection: float):
         """The displacement under the deflection at the damage ``d`` (of the damage nodes), the
         force of the noses and the strains of the Gauss points per element."""
-        g = self._degradation(d)
-        ge = g * self.young[:, None]
-        blocks = np.einsum("eq,eqij->eij", ge, self.Kq[self.nu_index])
-        _, indices, inverse, diag = self._k_pattern
-        data = np.bincount(inverse, weights=blocks.ravel(), minlength=len(indices))
-        data[diag] += 1e-12 * float(np.mean(data[diag]))  # pixels joined at a corner only
+        data = self._stiffness(d)
         u = np.zeros(2 * self.n_nodes)
         u[self.loaded] = -float(deflection)
         idx, ind, ptr, shape = self._fp
@@ -559,118 +747,12 @@ class BendingSpecimen:
         eps = np.einsum("qij,ej->eqi", self.B, u[self.edof])
         return u, force, eps
 
-    def _history(self, eps: np.ndarray) -> np.ndarray:
-        """The Rankine measure ``<sigma_1>^2 / (2E)`` of the undamaged stress at the Gauss
-        points of the elements that break."""
-        out = np.zeros((int(self.breakable.sum()), 4))
-        sel = np.flatnonzero(self.breakable)
-        for k in range(len(self.nus)):
-            group = self.nu_index[sel] == k
-            if not group.any():
-                continue
-            s1, _ = _principal(eps[sel[group]], self.D[k])
-            e = self.young[sel[group]][:, None]
-            out[group] = 0.5 * e * np.maximum(s1, 0.0) ** 2
-        return out
-
-    # -- the damage ----------------------------------------------------------------------------
-
-    def _damage_terms(self, d, hist, hessian: bool = True):
-        ell = self.length
-        sel = self.breakable
-        gc, a1 = self.toughness[sel], self.a1[sel]
-        de = d[self.d_conn]
-        dq = de @ self.N.T
-        _, om_d, om_dd, _, _ = _omega(dq, a1[:, None], *self._law)
-        c = 2.0 / (math.pi * ell)
-        loc = self.w * (om_d * hist + c * gc[:, None] * (1.0 - dq))
-        ge = loc @ self.N + (2.0 * ell / math.pi) * gc[:, None] * (de @ self.L)
-        grad = np.bincount(self.d_conn.ravel(), weights=ge.ravel(), minlength=self.n_d)
-        if not hessian:
-            return grad, None
-        hloc = self.w * (om_dd * hist - c * gc[:, None])
-        blocks = np.einsum("eq,qab->eab", hloc, self.NN)
-        blocks += (2.0 * ell / math.pi) * gc[:, None, None] * self.L
-        indptr, indices, inverse, _ = self._d_pattern
-        data = np.bincount(inverse, weights=blocks.ravel(), minlength=len(indices))
-        return grad, sp.csr_matrix((data, indices, indptr), shape=(self.n_d, self.n_d))
-
-    def _damage_energy(self, d, hist) -> float:
-        ell = self.length
-        sel = self.breakable
-        gc, a1 = self.toughness[sel], self.a1[sel]
-        de = d[self.d_conn]
-        dq = de @ self.N.T
-        om = _omega(dq, a1[:, None], *self._law)[0]
-        local = self.w * (om * hist + gc[:, None] / math.pi * (2.0 * dq - dq * dq) / ell)
-        grad = (gc * ell / math.pi) * np.einsum("ea,ab,eb->e", de, self.L, de)
-        return float(local.sum() + grad.sum())
-
     def crack_energy(self, d) -> float:
         """The energy of the cracks of the damage ``d``, ``int G_c / pi ((2 d - d^2) / l + l |grad
         d|^2) dA`` (per unit thickness)."""
-        if not self.n_d:
-            return 0.0
-        ell = self.length
-        gc = self.toughness[self.breakable]
-        de = d[self.d_conn]
-        dq = de @ self.N.T
-        local = self.w * gc[:, None] / math.pi * (2.0 * dq - dq * dq) / ell
-        grad = (gc * ell / math.pi) * np.einsum("ea,ab,eb->e", de, self.L, de)
-        return float(local.sum() + grad.sum())
-
-    def _minimize_damage(self, hist, lower):
-        """The damage that minimizes the energy at the history ``hist`` under ``lower <= d <=
-        1`` (projected Newton with a backtracking line search)."""
-        d = lower.copy()
-        g, _ = self._damage_terms(d, hist, hessian=False)
-        if not np.any((g < 0.0) & (d < 1.0)):
-            return d
-        scale = 2.0 / (math.pi * self.length) * float(np.max(self.toughness)) * self.w
-        tol = self.damage_tol * scale
-        for _ in range(self.damage_iterations):
-            g, hess = self._damage_terms(d, hist)
-            at_lo = d <= lower + 1e-14
-            at_hi = d >= 1.0 - 1e-14
-            free = ~((at_lo & (g >= 0.0)) | (at_hi & (g <= 0.0)))
-            if not free.any() or np.abs(g[free]).max() <= tol:
-                break
-            idx = np.flatnonzero(free)
-            # the Hessian of the free nodes (its entries between free nodes, renumbered)
-            keep = free[self._d_rows] & free[hess.indices]
-            local = np.cumsum(free) - 1
-            sub = sp.csc_matrix((hess.data[keep], (local[hess.indices[keep]],
-                                                   local[self._d_rows[keep]])),
-                                shape=(idx.size, idx.size))  # fmt: skip
-            try:
-                step = _splu(sub).solve(-g[idx])
-                slope = float(g[idx] @ step)
-            except RuntimeError:
-                slope = math.inf
-            if not (math.isfinite(slope) and slope < 0.0):
-                step = -g[idx] / np.maximum(np.abs(hess.diagonal()[idx]), 1e-30)
-            phi0 = self._damage_energy(d, hist)
-            alpha = 1.0
-            for _ in range(50):
-                trial = d.copy()
-                trial[idx] = np.clip(d[idx] + alpha * step, lower[idx], 1.0)
-                change = trial[idx] - d[idx]
-                drop = self._damage_energy(trial, hist) - phi0
-                if drop <= 1e-4 * float(g[idx] @ change) + 1e-13 * abs(phi0):
-                    break
-                alpha *= 0.5
-            d = trial
-        return d
+        return self._crack_energy(d)
 
     # -- the path ------------------------------------------------------------------------------
-
-    def _field(self, d: np.ndarray) -> np.ndarray:
-        nx, ny = self.shape
-        out = np.full((nx + 1) * (ny + 1), np.nan)
-        out[self.node_ids] = 0.0
-        if self.n_d:
-            out[self.node_ids[self.d_nodes]] = d
-        return out.reshape(nx + 1, ny + 1)
 
     def run(
         self,
@@ -694,26 +776,11 @@ class BendingSpecimen:
         defl, force, damage, energy, its = [0.0], [0.0], [0.0], [0.0], []
         gauge = [0.0]
         peak, peak_field = 0.0, self._field(d)
-        areas = self.w * 4.0
         for n in range(1, int(steps) + 1):
             delta = float(deflection) * n / steps
-            committed = d
-            for it in range(1, int(max_staggered) + 1):  # noqa: B007
-                _, f, eps = self._solve(d, delta)
-                if not self.n_d:
-                    break
-                trial_hist = np.maximum(hist, self._history(eps))
-                new = self._minimize_damage(trial_hist, committed)
-                change = float(np.abs(new - d).max()) if new.size else 0.0
-                d = new
-                if change < staggered_tol:
-                    break
-            else:
-                log.warning("bending: the alternate minimization of the step %d stopped at a "
-                            "change of the damage of %.2e", n, change)  # fmt: skip
-            u, f, eps = self._solve(d, delta)
-            if self.n_d:
-                hist = np.maximum(hist, self._history(eps))
+            d, hist, (u, f, _), it = self._alternate(
+                d, hist, lambda dn, delta=delta: self._solve(dn, delta), n, staggered_tol,
+                max_staggered)  # fmt: skip
             if self.gauge is not None:
                 gauge.append(self._gauge(u))
             defl.append(delta)
@@ -726,7 +793,6 @@ class BendingSpecimen:
                 peak, peak_field = f, self._field(d)
             if stop is not None and peak > 0 and f < float(stop) * peak and n > 1:
                 break
-        del areas
         return BendingFracture(
             deflection=np.array(defl),
             force=np.array(force),

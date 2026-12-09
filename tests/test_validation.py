@@ -1,15 +1,18 @@
-"""The validation of morphoGen against experiments (docs/theory.md §220 and §221): the notched
-beams of mortar shipped with it and their processing, the comparison of a simulation with
-them in the terms of ASME V&V 20, and what the bending specimen measures as the tests do
-(the deflection of a yoke, the fracture energy of RILEM, the softening laws of the
-phase-field cohesive zone model); the dumb-bells of a polyurethane adhesive shipped with it,
-models scored on the groups of tests held out, and the range of stability of a fitted law."""
+"""The validation of morphoGen against experiments (docs/theory.md §220, §221 and §224): the
+notched beams of mortar shipped with it and their processing, the mixed-mode tests of the
+same benchmark (the measured edges, forces and torques, image after image) and their
+processing, the comparison of a simulation with them in the terms of ASME V&V 20, and what
+the bending specimen measures as the tests do (the deflection of a yoke, the fracture
+energy of RILEM, the softening laws of the phase-field cohesive zone model); the
+dumb-bells of a polyurethane adhesive shipped with it, models scored on the groups of
+tests held out, and the range of stability of a fitted law."""
 
 from __future__ import annotations
 
 import hashlib
 import io
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -18,19 +21,24 @@ from morphogen.fracture.bending import BendingSpecimen, beam_stiffness, rilem_fr
 from morphogen.fracture.pfczm import SOFTENING, _omega
 from morphogen.homogenization import Hyperelasticity
 from morphogen.validation import (
+    MIXED_MODE_TESTS,
     MORTAR_BEAMS,
     POLYURETHANE,
     compare,
     cross_validate,
+    fetch_mixed_mode_tests,
     fetch_mortar_beams,
     fetch_polyurethane_curves,
     input_uncertainty,
     loading_stiffness,
+    mixed_mode,
+    mixed_mode_tests,
     mortar,
     mortar_beams,
     numerical_uncertainty,
     polyurethane,
     polyurethane_curves,
+    prepare_mixed_mode_tests,
     prepare_mortar_beams,
     prepare_polyurethane_curves,
     read_raw_beam,
@@ -158,6 +166,200 @@ def test_the_raw_files_fetched_and_checked(tmp_path, monkeypatch):
     sums[first] = (sums[first][0], "0" * 32)
     with pytest.raises(OSError, match="MD5"):
         fetch_mortar_beams(tmp_path)
+    assert not (tmp_path / sums[first][0]).exists()
+
+
+# -- the mixed-mode tests ----------------------------------------------------------------------
+
+
+def test_the_two_mixed_mode_tests():
+    """The tests shipped: every correlated image of each (668 and 228) from the unloaded
+    reference, times growing by 50 and 100 s, the edges of the two faces, the residuals of
+    their affine fits those of the correlation's noise in test 1 and nil in test 2 (its files
+    already affine), the forces recorded up to the last images, within the capacity of the
+    machine, the peaks of the shear of the first propagations (4.08 and 4.18 kN), the
+    provenance and the licence."""
+    tests = mixed_mode_tests()
+    assert sorted(tests) == [1, 2]
+    for number, images, period in ((1, 668, 50.0), (2, 228, 100.0)):
+        test = tests[number]
+        assert len(test.time) == len(test.image) == images and test.steps == images - 1
+        assert test.image[0] == 0 and test.time[0] == 0.0 and test.time[1] == 150.0
+        assert np.all(np.diff(test.time) > 0.0)
+        assert np.allclose(np.diff(test.time[1:]), period)
+        assert np.allclose(test.time[1:], 5.0 * (test.image[1:] - 1))
+        for key, edge in test.edges.items():
+            assert key[0] in (1, 2) and key[1] in ("top", "bottom")
+            assert edge.shape == (images, 4) and np.all(edge[0] == 0.0)
+            assert np.abs(edge[:, :2]).max() < 0.5 and np.abs(edge[:, 2:]).max() < 2e-3
+        assert np.allclose(test.edge("top"), 0.5 * (test.edges[1, "top"] + test.edges[2, "top"]))
+        residuals = np.concatenate(list(test.residuals.values()))
+        if number == 1:
+            assert 1e-3 < np.median(residuals) < 2.7e-3 and residuals.max() < 6e-3
+        else:
+            assert residuals.max() < 1e-5
+        recorded = np.isfinite(test.force[:, 0])
+        assert recorded.sum() == images - 1 - number and not recorded[-1]
+        assert np.all(test.force[0] == 0.0) and np.all(np.isfinite(test.torque))
+        assert np.nanmax(np.abs(test.force)) < 20.0 and np.abs(test.torque).max() < 5.0
+    peaks = {n: np.max(tests[n].force[: end + 1, 0]) for n, end in ((1, 300), (2, 91))}
+    assert peaks[1] == pytest.approx(4.0838) and peaks[2] == pytest.approx(4.1827)
+    assert np.nanmin(tests[1].force[:, 1]) < -13.0  # test 1 under compression
+    assert "10.5281/zenodo.3233491" in MIXED_MODE_TESTS["sources"][0]
+    assert "CC BY 4.0" in MIXED_MODE_TESTS["sources"][0]
+    assert MIXED_MODE_TESTS["mortar"] == MORTAR_BEAMS["mortar"]
+    assert all(1 <= page <= 8 for page in MIXED_MODE_TESTS["pages"].values())
+    text = (Path(mixed_mode.__file__).parent / "data" / "mixed_mode_tests.csv").read_text()
+    assert len(text.encode()) < 200_000 and "CC BY 4.0" in text and "3233491" in text
+
+
+def test_the_sections_and_the_motions_of_the_mixed_mode_tests():
+    """The section of each test on pixels (its notches on whole pixels, refused otherwise) and
+    the motion of its edges as the section specimen prescribes it, image after image."""
+    tests = mixed_mode_tests()
+    one, two = tests[1].phases(2.5), tests[2].phases(1.25)
+    assert one.shape == (80, 60) and two.shape == (160, 120)
+    assert (one == 0).sum() == 10 * 2 and (two == 0).sum() == 2 * 32 * 4
+    assert np.all(one[-10:, 29:31] == 0) and np.all(one[:-10] == 1)
+    assert np.all(two[:32, 58:62] == 0) and np.all(two[-32:, 58:62] == 0)
+    with pytest.raises(ValueError, match="does not divide"):
+        tests[1].phases(2.0)
+    test = tests[2]
+    motion = test.motion("top", images=[10, 50])
+    x = np.array([-100.0, 0.0, 100.0])
+    a, c, b, t = test.edge("top")[50]
+    assert np.allclose(motion(2, x, 75.0 + 0 * x), np.column_stack([a + b * x, c + t * x]))
+    bottom = test.edges[2, "bottom"][10]
+    assert np.allclose(test.motion("bottom", 2)(10, x, x)[:, 1], bottom[1] + bottom[3] * x)
+    with pytest.raises(ValueError, match="edge"):
+        test.edge("left")
+    with pytest.raises(ValueError, match="face"):
+        test.edge("top", 3)
+    with pytest.raises(ValueError, match="images"):
+        test.motion("top", images=[0, 500])
+
+
+def _edge_file(images: list[int], y: np.ndarray, table: np.ndarray, noise: float, named: bool):
+    """A raw file of the boundary conditions of an edge: the unloaded reference, then the
+    affine fields of ``table`` (images, 4) at the nodes ``y``, plus a noise that has no affine
+    part."""
+    rng = np.random.default_rng(len(images))
+    head = "Etat initial photo_31_HAUT" if named else "Etat initial "
+    lines = [head, "Coord_Y    UY_H     UZ_H"] + [f"{v:.6f} 0.000000 0.000000" for v in y]
+    basis = np.column_stack([np.ones_like(y), y])
+    for k, image in enumerate(images, start=1):
+        a, c, b, t = table[k]
+        e = noise * rng.standard_normal((len(y), 2))
+        e -= basis @ np.linalg.lstsq(basis, e, rcond=None)[0]
+        lines += [f"photo_{image} nr{k} HAUT", "Coord_Y    UY_H     UZ_H"]
+        lines += [f"{v:.6f} {a + b * v + e[i, 0]:.9f} {c + t * v + e[i, 1]:.9f}"
+                  for i, v in enumerate(y)]  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
+def _raw_tests(folder, steps: int = 6) -> dict:
+    """Raw files of two small tests in ``folder``: the tables of their edges and their
+    forces."""
+    from scipy.io import savemat
+
+    y = np.linspace(-92.0, 92.0, 41)
+    truth = {}
+    for number, stride in ((1, 10), (2, 20)):
+        images = [31 + stride * k for k in range(steps)]
+        for face in (1, 2):
+            for edge in ("top", "bottom"):
+                table = np.zeros((steps + 1, 4))
+                scale = 1.0 if edge == "top" else -0.5
+                rates = [2e-3, 1e-3 * face, 1e-6, -3e-6 * number]
+                table[1:] = scale * np.outer(np.arange(1, steps + 1), rates)
+                text = _edge_file(images, y, table, 1e-3 if number == 1 else 0.0, face == 1)
+                name = mixed_mode.RAW_FILES[f"test{number}_face{face}_{edge}"][0]
+                (folder / name).write_bytes(text.encode("latin-1"))
+                truth[number, face, edge] = table
+        forces = np.column_stack(
+            [np.linspace(0.0, 2.5, steps - 1), np.linspace(0.0, -4.0, steps - 1)]
+        )
+        if number == 1:
+            rows = ["Shear_force             Tensile_force"]
+            rows += [f"{f:.6f}\t{g:.6f}".replace(".", ",") for f, g in forces] + ["", ""]
+            (folder / "Test1_Forces.txt").write_text("\n".join(rows), encoding="latin-1")
+        else:
+            savemat(folder / "Test2_Forces.mat", {"cons": forces})
+        truth[number, "forces"] = forces
+        time = np.arange(0.0, 5.0 * images[-1] + 10.0, 1.0)
+        torques = np.column_stack([time, 1e-4 * time, 0 * time, 0 * time])
+        np.savetxt(folder / f"Test{number}_Torques.txt", torques, fmt="%.7e")
+    return truth
+
+
+def test_the_processing_of_the_raw_files_of_the_mixed_mode_tests(tmp_path):
+    """Raw files of two small tests, read and processed: the affine motion of each edge found
+    again within the rounding of the file (0.01 µm), the residual of the noise added to the
+    nodes, the times of the images, the forces with empty fields past their last, the torque
+    interpolated; the text read back as written; files that are not those of the tests
+    refused."""
+    truth = _raw_tests(tmp_path)
+    raw = mixed_mode.read_raw_edge(tmp_path / "Test1_Face_2_BC_top.txt")
+    assert raw["image"][0] == 0 and list(raw["image"][1:3]) == [31, 41]
+    assert raw["u"].shape == (7, 41, 2) and np.all(raw["u"][0] == 0.0)
+    text = prepare_mixed_mode_tests(tmp_path, tmp_path / "out.csv")
+    assert (tmp_path / "out.csv").read_text(encoding="utf-8") == text
+    tests = mixed_mode._parse(text)
+    for number in (1, 2):
+        test = tests[number]
+        assert test.steps == 6 and test.time[0] == 0.0 and test.time[1] == 150.0
+        assert np.allclose(np.diff(test.time[1:]), 50.0 * number)
+        for face in (1, 2):
+            for edge in ("top", "bottom"):
+                table = truth[number, face, edge]
+                assert np.allclose(test.edges[face, edge][:, :2], table[:, :2], atol=6e-6)
+                assert np.allclose(test.edges[face, edge][:, 2:], table[:, 2:], atol=6e-9)
+                residual = test.residuals[face, edge][1:]
+                if number == 1:
+                    assert np.all((residual > 0.5e-3) & (residual < 2.5e-3))
+                else:
+                    assert np.all(residual < 1e-5)
+        assert np.allclose(test.force[:5], truth[number, "forces"], atol=1e-4)
+        assert np.all(np.isnan(test.force[5:]))
+        assert np.allclose(test.torque, 1e-4 * test.time, atol=1e-4)
+    with pytest.raises(ValueError, match="not a file of boundary"):
+        (tmp_path / "bad.txt").write_text("photo_31 nr1\n1 2 3\n", encoding="latin-1")
+        mixed_mode.read_raw_edge(tmp_path / "bad.txt")
+    with pytest.raises(ValueError, match="same nodes"):
+        (tmp_path / "bad.txt").write_text(
+            "Etat initial\n0 0 0\n1 0 0\nphoto_31 nr1\n0 1 1\n", encoding="latin-1"
+        )
+        mixed_mode.read_raw_edge(tmp_path / "bad.txt")
+    with pytest.raises(ValueError, match="two forces"):
+        (tmp_path / "bad.txt").write_text("a b\n1,0 2,0 3,0\n", encoding="latin-1")
+        mixed_mode.read_raw_forces(tmp_path / "bad.txt")
+    with pytest.raises(ValueError, match="columns"):
+        mixed_mode._parse("test,image\n1,0\n")
+
+
+def test_the_raw_files_of_the_mixed_mode_tests_fetched_and_checked(tmp_path, monkeypatch):
+    """The twelve raw files downloaded once from Zenodo, each checked against its MD5 sum: a
+    file of the right sum kept without a download, one of a wrong sum refused."""
+    payload = {file: f"{name}\n".encode() for name, (file, _) in mixed_mode.RAW_FILES.items()}
+    sums = {name: (file, hashlib.md5(payload[file]).hexdigest())
+            for name, (file, _) in mixed_mode.RAW_FILES.items()}  # fmt: skip
+    monkeypatch.setattr(mixed_mode, "RAW_FILES", sums)
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        return io.BytesIO(payload[url.split("/")[-2]])
+
+    monkeypatch.setattr(mixed_mode.urllib.request, "urlopen", urlopen)
+    paths = fetch_mixed_mode_tests(tmp_path)
+    assert len(paths) == 12 and len(asked) == 12 and all(p.is_file() for p in paths)
+    assert all("zenodo.org/api/records/3233491/files/" in url for url in asked)
+    fetch_mixed_mode_tests(tmp_path)
+    assert len(asked) == 12
+    first = sorted(sums)[0]
+    sums[first] = (sums[first][0], "0" * 32)
+    with pytest.raises(OSError, match="MD5"):
+        fetch_mixed_mode_tests(tmp_path)
     assert not (tmp_path / sums[first][0]).exists()
 
 

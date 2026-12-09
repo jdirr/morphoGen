@@ -1619,10 +1619,13 @@ morphogen.fracture: PhaseFieldProblem
 morphogen.fracture: PhaseFieldResult
 morphogen.fracture: PointBulk
 morphogen.fracture: Propagation
+morphogen.fracture: SectionFracture
 morphogen.fracture: SectionSolid
+morphogen.fracture: SectionSpecimen
 morphogen.fracture: SurfaceCrack
 morphogen.fracture: Toughness
 morphogen.fracture: advance_candidates
+morphogen.fracture: affine_motion
 morphogen.fracture: beam_stiffness
 morphogen.fracture: bending_fracture
 morphogen.fracture: choose_advance
@@ -1880,6 +1883,18 @@ morphogen.fracture.phasefield.phase_field_fracture(image, materials, fracture, p
 morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem(image, materials, fracture, *, initial=None, tol=1e-07, staggered_tol=0.001, max_staggered=200, **nonlinear)
 morphogen.fracture.phasefield_finite.FinitePhaseFieldProblem.run(self, path, *, name='path', fields=False, monitor=None)
 morphogen.fracture.phasefield_finite.green_lagrange(grads)
+morphogen.fracture.section.FACES
+morphogen.fracture.section.SectionFracture(forces, moments, damage, crack_energy, iterations, damage_field, snapshots, pixel, origin, pivots, info=<factory>)
+morphogen.fracture.section.SectionFracture.coordinates(self)
+morphogen.fracture.section.SectionFracture.crack_profile(self, threshold=0.5, step=None)
+morphogen.fracture.section.SectionFracture.cracked(self, threshold=0.5, step=None)
+morphogen.fracture.section.SectionFracture.steps
+morphogen.fracture.section.SectionFracture.summary(self)
+morphogen.fracture.section.SectionSpecimen(phases, pixel, materials, *, length, drives, origin=(0.0, 0.0), plane='stress', fractions=None, guard=None, unbreakable=None, pivots=None, residual=1e-09, damage_tol=1e-09, damage_iterations=60)
+morphogen.fracture.section.SectionSpecimen.crack_energy(self, d)
+morphogen.fracture.section.SectionSpecimen.nodes(self, name)
+morphogen.fracture.section.SectionSpecimen.run(self, motions, steps, *, staggered_tol=0.001, max_staggered=300, snapshots=())
+morphogen.fracture.section.affine_motion(parameters)
 morphogen.fracture.surface.FAR
 morphogen.fracture.surface.FrontGrowth(cracks, s, rates, factors, angles, advances, cycles, solutions=<factory>)
 morphogen.fracture.surface.FrontGrowth.rows(self)
@@ -8729,20 +8744,25 @@ morphogen.theory.oriented_covariance(q, rate, covariogram, h, orientation, direc
 morphogen.theory.radial_integral(f, upper)
 morphogen.theory.sphere_covariogram(h, r)
 morphogen.theory.spherocylinder_covariogram(along, across, radius, length)
+morphogen.validation: MIXED_MODE_TESTS
 morphogen.validation: MORTAR_BEAMS
 morphogen.validation: POLYURETHANE
 morphogen.validation: Beam
+morphogen.validation: MixedModeTest
 morphogen.validation: TensileCurve
 morphogen.validation: ValidationComparison
 morphogen.validation: compare
 morphogen.validation: cross_validate
+morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
 morphogen.validation: fetch_polyurethane_curves
 morphogen.validation: input_uncertainty
 morphogen.validation: loading_stiffness
+morphogen.validation: mixed_mode_tests
 morphogen.validation: mortar_beams
 morphogen.validation: numerical_uncertainty
 morphogen.validation: polyurethane_curves
+morphogen.validation: prepare_mixed_mode_tests
 morphogen.validation: prepare_mortar_beams
 morphogen.validation: prepare_polyurethane_curves
 morphogen.validation: read_raw_beam
@@ -8759,6 +8779,23 @@ morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
 morphogen.validation.holdout.cross_validate(items, fit, score, *, groups=None)
 morphogen.validation.holdout.stable_range(stretch, stress)
+morphogen.validation.mixed_mode.EDGES
+morphogen.validation.mixed_mode.FACES
+morphogen.validation.mixed_mode.MIXED_MODE_TESTS
+morphogen.validation.mixed_mode.MixedModeTest(number, image, time, edges, residuals, force, torque)
+morphogen.validation.mixed_mode.MixedModeTest.edge(self, edge, face='mean')
+morphogen.validation.mixed_mode.MixedModeTest.motion(self, edge, face='mean', images=None)
+morphogen.validation.mixed_mode.MixedModeTest.notches
+morphogen.validation.mixed_mode.MixedModeTest.phases(self, pixel)
+morphogen.validation.mixed_mode.MixedModeTest.steps
+morphogen.validation.mixed_mode.RAW_FILES
+morphogen.validation.mixed_mode.affine_edge(y, u)
+morphogen.validation.mixed_mode.fetch_mixed_mode_tests(directory, *, timeout=60.0)
+morphogen.validation.mixed_mode.mixed_mode_tests()
+morphogen.validation.mixed_mode.prepare_mixed_mode_tests(directory, output=None)
+morphogen.validation.mixed_mode.read_raw_edge(path)
+morphogen.validation.mixed_mode.read_raw_forces(path)
+morphogen.validation.mixed_mode.read_raw_torques(path)
 morphogen.validation.mortar.Beam(name, test, hours, mass, deflection, force)
 morphogen.validation.mortar.Beam.fracture_energy(self, gravity=9.81)
 morphogen.validation.mortar.Beam.peak
