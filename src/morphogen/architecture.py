@@ -105,7 +105,8 @@ THEMES: dict[str, dict[str, tuple[str, ...]]] = {
             "mfront", "zmat", "identification", "ntfa", "tensors"),
         "loading paths": ("paths", "nonlinear", "fft_nonlinear"),
         "bounds, mean fields and post-processing": (
-            "bounds", "polycrystal", "unidirectional", "postprocess", "directional"),
+            "bounds", "polycrystal", "unidirectional", "postprocess", "directional",
+            "guaranteed"),
         "transport, flow and coupled physics": (
             "coupled", "poroelastic", "flow", "mesh_flow", "plane_flow", "packed_beds",
             "magnetics", "magnetoelastic", "micromagnetics"),

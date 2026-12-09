@@ -1945,6 +1945,7 @@ morphogen.homogenization: BandStructure
 morphogen.homogenization: Beremin
 morphogen.homogenization: Bifurcation
 morphogen.homogenization: BlochAttenuation
+morphogen.homogenization: ConductivityBounds
 morphogen.homogenization: CoupledProblem
 morphogen.homogenization: Coupling
 morphogen.homogenization: Crossland
@@ -1999,6 +2000,7 @@ morphogen.homogenization: bloch_attenuation
 morphogen.homogenization: boundary_condition
 morphogen.homogenization: bounds
 morphogen.homogenization: brillouin_path
+morphogen.homogenization: conductivity_bounds
 morphogen.homogenization: conductivity_tensor
 morphogen.homogenization: coupled_problem
 morphogen.homogenization: coupled_tensors
@@ -2006,8 +2008,10 @@ morphogen.homogenization: electromagnetic_band_structure
 morphogen.homogenization: equivalent_fluid
 morphogen.homogenization: fatigue
 morphogen.homogenization: fit_hyperelasticity
+morphogen.homogenization: guaranteed_conductivity
 morphogen.homogenization: homogenize
 morphogen.homogenization: homogenized_buckling
+morphogen.homogenization: inner_outer
 morphogen.homogenization: isotropic_projection
 morphogen.homogenization: isotropy_errors
 morphogen.homogenization: laminate_bloch
@@ -2579,6 +2583,16 @@ morphogen.homogenization.gpu.dot(a, b)
 morphogen.homogenization.gpu.gmres(apply, precondition, rhs, tol, maxiter, restart=50, deflate=20, recycle=None, stagnation=0)
 morphogen.homogenization.gpu.minres(apply, precondition, rhs, tol, maxiter)
 morphogen.homogenization.gpu.solve_linear(problem, rhs, tol, maxiter)
+morphogen.homogenization.guaranteed.ConductivityBounds(lower, upper, dual_energy, voigt, reuss, iterations, converged, shape, spacing, factor=1, refine=1, seconds=0.0)
+morphogen.homogenization.guaranteed.ConductivityBounds.contains(self, tensor, rtol=0.0)
+morphogen.homogenization.guaranteed.ConductivityBounds.energies
+morphogen.homogenization.guaranteed.ConductivityBounds.estimate
+morphogen.homogenization.guaranteed.ConductivityBounds.gap
+morphogen.homogenization.guaranteed.ConductivityBounds.to_dict(self)
+morphogen.homogenization.guaranteed.SIDES
+morphogen.homogenization.guaranteed.conductivity_bounds(conductivity, spacing=None, *, refine=1, tol=1e-08, maxiter=None, side='both')
+morphogen.homogenization.guaranteed.guaranteed_conductivity(sample, materials, *, factor=1, physics='thermal', shape=None, voxel_size=None, grains=None, orientations=None, refine=1, tol=1e-08, maxiter=None)
+morphogen.homogenization.guaranteed.inner_outer(phases, conductivities, factor, *, physics='thermal')
 morphogen.homogenization.harmonic.HarmonicResponse(kind, frequencies, tensors, iterations)
 morphogen.homogenization.harmonic.HarmonicResponse.absorption
 morphogen.homogenization.harmonic.HarmonicResponse.bulk

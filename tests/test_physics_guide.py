@@ -41,6 +41,12 @@ def test_guide_snippets(tmp_path, monkeypatch):
     assert 1 / ((1 - f) / 0.2 + f / 30.0) < ns["k"] < (1 - f) * 0.2 + f * 30.0
     assert np.allclose(ns["eps"], ns["eps"].T) and 3.0 < ns["eps"][0, 0] < 10.0
     assert 1.0 < ns["tortuosity"] < 2.0  # impermeable spheres: about 1 + f / 2
+    # guaranteed bounds: the upper one is the apparent conductivity of the voxels (the same
+    # trilinear temperatures); those of the spheres themselves, between those of Wiener
+    voxels, geometry = ns["voxels"], ns["geometry"]
+    assert voxels.lower[0, 0] < ns["k"] and voxels.upper[0, 0] == pytest.approx(ns["k"], rel=1e-4)
+    assert geometry.reuss[0, 0] < geometry.lower[0, 0] < geometry.upper[0, 0] < geometry.voigt[0, 0]
+    assert geometry.shape == (32, 32, 32) and geometry.converged and voxels.converged
     # weak couplings: the glass restrains the resin; a porous rock
     assert 5e-6 < ns["alpha"][0, 0] < 60e-6 and 0.0 < ns["beta"] < 0.4
     porous = ns["porous"]

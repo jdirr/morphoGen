@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.21 |
+| Version | 2.22 |
 | Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -306,6 +306,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H76 | The conduction of heat in parts with the homogenized behaviour of an architecture (the effective conductivity, heat capacity and expansion of its cell, turned in the part): steady or transient by the θ-method, held temperatures, fluxes, powers, exchanges with a fluid and sources varying in time, the heat of each condition and its balance; the thermal strains of the part from a reference temperature and the local stresses of the cell under a change of temperature; the stresses at the nodes averaged within some solids, where a stress jumps between materials; the temperatures and expansions in the inputs of Abaqus and CalculiX; verified on NAFEMS T3 and T4, on the thermal stresses of NAFEMS LE11 and T1 (plane stress computed in plane strain) and on a thick hollow sphere | S | Done |
 | FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
 | FR-H78 | Sections of pixels broken by the phase-field cohesive zone model under displacements prescribed on sets of their nodes (edges or masks), step after step, with the force and the moment that each set carries; compared in the terms of ASME V&V 20 with the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their edges measured by digital image correlation, whose edges, forces and torques are packaged with their provenance, their processing and their checks | S | Done |
+| FR-H79 | Guaranteed bounds of the effective conductivity tensor (and of every transport property) of a periodic voxel medium of scalar or tensor conductivities: the energies of trilinear temperatures above, the complementary energies of fluxes of Raviart and Thomas free of divergence (the curls of edge fields of Nédélec) below, both integrated exactly, so that they hold on any grid and after any number of iterations; the inner and outer media of a finer image, or of a model sampled at several points per voxel, bound it on a coarser grid | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -526,6 +527,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.19 | 2026-12-09 | Learned laws that say how far to trust them: test paths held out of the training, the domain of their training strains guarding their points, conformal bands of their stresses over whole paths and their break-even count (FR-H77) |
 | 2.20 | 2026-12-09 | Sections of pixels broken under displacements prescribed on their edges; the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their measured edges and compared in the terms of V&V 20 (FR-H78) |
 | 2.21 | 2026-12-09 | The thermal stresses of parts verified on NAFEMS LE11 and T1; the stresses at the nodes averaged within some solids (FR-H76) |
+| 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
 
 ## 14. References
 

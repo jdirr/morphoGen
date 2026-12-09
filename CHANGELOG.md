@@ -97,6 +97,18 @@ What changed from one version of morphoGen to the next, newest first.
   tests, its forces and its cracks against the measured ones, and the comparison of
   V&V 20 of the peak shear of the first propagation of each test: over-predicted by 25 and
   26 %, within twice the validation uncertainty in the first test and not in the second.
+* [Guaranteed bounds of the effective conductivity](docs/physics.md#guaranteed-bounds)
+  (`morphogen.homogenization.guaranteed`). `conductivity_bounds` bounds the effective tensor
+  of a periodic voxel medium (scalar or tensor conductivities, any transport property) from
+  above by the energies of trilinear temperatures, and from below by the complementary
+  energies of fluxes of Raviart and Thomas free of divergence, the curls of edge fields of
+  Nédélec. Both are integrated exactly, so that `lower <= K* <= upper` in the order of
+  Loewner on any grid and after any number of iterations (the bounds of Wiener after none).
+  The upper bound is the apparent conductivity of the FFT solver of voxel images; `refine`
+  tightens both on the same medium. `inner_outer` and `guaranteed_conductivity` bound a
+  finer image, or a model sampled at `factor³` points per voxel, on a grid `factor` times
+  coarser, through its inner and outer media (the smallest and the largest conductivity of
+  the phases in each voxel).
 
 ### Changed
 
