@@ -8474,12 +8474,14 @@ morphogen.structures.conditions.Condition.from_config(cls, spec, index=0)
 morphogen.structures.conditions.Condition.label
 morphogen.structures.conditions.Condition.to_dict(self)
 morphogen.structures.conditions.KINDS
+morphogen.structures.conditions.LINE_KEYS
 morphogen.structures.conditions.PLANE_TOLERANCE
 morphogen.structures.conditions.SELECTION_KEYS
-morphogen.structures.conditions.Selection(faces=None, names=None, plane=None, box=None, sphere=None, normal=None, angle=5.0, point=None)
+morphogen.structures.conditions.Selection(faces=None, names=None, plane=None, box=None, sphere=None, normal=None, angle=5.0, point=None, line=None)
 morphogen.structures.conditions.Selection.describe(self)
 morphogen.structures.conditions.Selection.from_config(cls, spec)
 morphogen.structures.conditions.Selection.nodes(self, cad)
+morphogen.structures.conditions.Selection.selects_nodes
 morphogen.structures.conditions.Selection.to_dict(self)
 morphogen.structures.conditions.Selection.triangles(self, cad)
 morphogen.structures.conditions.displacement(where, value, name='')
@@ -8556,6 +8558,19 @@ morphogen.structures.run.fill_part(body, infill, *, shell=0.0, resolution=128, f
 morphogen.structures.run.load_structure_config(source, *, base_dir=None)
 morphogen.structures.run.run_structure(cfg, *, log=None)
 morphogen.structures.run.structure_material(spec)
+morphogen.structures.verification.CASES
+morphogen.structures.verification.SAFETY_FACTOR
+morphogen.structures.verification.Verification(case, title, quantity, value, reference, unit, tolerance, mesh=<factory>, seconds=0.0, details=<factory>)
+morphogen.structures.verification.Verification.error
+morphogen.structures.verification.Verification.passed
+morphogen.structures.verification.Verification.to_dict(self)
+morphogen.structures.verification.convergence(case, refinements=(1.0, 1.5, 2.25), **options)
+morphogen.structures.verification.cook_step(path, thickness=0.5)
+morphogen.structures.verification.format_table(results)
+morphogen.structures.verification.grid_convergence(sizes, values, *, safety=1.25)
+morphogen.structures.verification.ring_step(path, levels)
+morphogen.structures.verification.verify(case, *, size=None, curvature=None, refine=1.0, order=2, directory=None, solver='auto')
+morphogen.structures.verification.verify_all(cases=None, **options)
 morphogen.symmetry.AxialClass(subgroups, vector, description)
 morphogen.symmetry.Group(rotations, translations, lattice, centre, table, inverse, _irreps=None)
 morphogen.symmetry.Group.action(self, points, tol=1e-06)
