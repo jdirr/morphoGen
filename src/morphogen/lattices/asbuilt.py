@@ -946,9 +946,11 @@ def offset_for_density(
     """The offset of the cores (:attr:`AsBuilt.offset`) that gives the periodic cell of
     ``structure``, as built with ``surface``, its measured relative ``density``: the mean
     over ``seeds`` of the solid fraction of the images of :func:`as_built_image` (``shape``
-    or ``voxel_size``), within ``tol`` (or the offset where it jumps across it, a step of
-    the voxels), found by the false position (Illinois) between the offset that leaves
-    the thinnest strut a tenth of its radius and one that passes the density."""
+    or ``voxel_size``), within ``tol`` (or the offset where it jumps across it: a step of
+    the voxels, or of the particles and beads, drawn anew as the cores change, the large
+    beads under horizontal struts a few per cent of the density of a small cell), found by
+    the false position (Illinois) between the offset that leaves the thinnest strut a
+    tenth of its radius and one that passes the density."""
     target = float(density)
     if not 0.0 < target < 1.0:
         raise ValueError("offset for density: a relative density in (0, 1)")
