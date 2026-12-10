@@ -25767,7 +25767,8 @@ from its mean every 10° around it, rays from its centroid through the voxels), 
 upright Ti-6Al-4V struts (Murchio et al. 2024). No measurement counts the particles by
 the orientation of the surface. The offset, from −18 % (Liu et al. 2017) to +6 % (Dallago
 et al. 2019) on upright struts, is that of the contours of a process: the default, −0.02
-mm, about gives the octet lattices of the same group their measured densities (below).
+mm, is about the mean of those that give the octet lattices of the same group their
+measured densities (−0.013 to −0.036 mm, below).
 
 Suard et al. (2021) scanned IN718 struts drawn at 1 mm, upright and at 35.3° in layers of
 40 µm (a powder of 15, 29.5 and 54 µm), and computed with the FFT solver the diameter
@@ -25794,45 +25795,46 @@ the struts of a process, the offset and the dross are best set to give it.
 **Struts of other processes.** Sombatmai et al. (2021) scanned Ti-6Al-4V struts drawn at
 0.3, 0.5, 1 and 2 mm, upright and at 45°, printed in layers of 20 µm. With the offset
 that gives each upright strut its volume diameter (+0.010, −0.0185, −0.060 and −0.076 mm;
-two seeds), the defaults with a dense dross of 0.18 mm make the struts at 45° thicker by
-volume than the upright ones by 0.011 to 0.014 mm, where 0.014 to 0.022 mm were measured,
-and put their mechanical diameters at 0.949, 0.967, 0.982 and 0.992 times their volume
-diameters. The finite elements on their scans (`E = 100` GPa, the end faces held) give
-0.936, 0.942, 0.975 and 0.989, through the differences of force they report, read as
-differences over the force of the scan (the paper does not define them); upright they
-give 1.004 to 1.027, above the bound of a uniform strain on free sides (`E A ≤ E V / L`),
-through the held end faces or the reading of the differences: the comparison holds to
-about 3 %. Murchio et al. (2021) printed struts of 0.6 mm in layers of 60 µm (a powder of
-15 to 45 µm) at 0, 15, 45 and 90° from the plate: 0.452, 0.572, 0.553 and 0.476 mm by
-volume (scans, over a gauge of 3 mm), their downward outlines two to four times rougher
-than their upward ones (`Ra` about 40 against 17 µm at 45°, 70 against 25 µm at 15°).
-With their layers and powder and the offset that gives the upright strut its volume
-(−0.07 mm: 0.473 mm), a dross falling as `u⁵` leaves the struts at 15° and 45° thin
-(0.535 and 0.486 mm, a dense one of 0.18 mm): the dross of that process falls with the
-angle as `u`, and a dense dross of `δ = 0.15` mm with `p = 1` gives 0.579 and 0.549 mm
-(two seeds). The strut at 45° then bears as 0.523 mm; in tension, its strain read by
-image correlation, it bore as 0.50 to 0.52 mm (80 ± 11 GPa on its smallest section, the
-solid of 110 or 100 GPa). Their lying strut came out thinner than the upright one, which
-no dross gives. A dense dross leaves the downward outline no rougher than the upward one
-(`Ra` 10 against 14 µm at 45°); a dross of 0.2 mm (`p = 1`), three quarters beads, makes
-it twice as rough, 26 against 13 µm at 45° and 35 against 16 µm at 15°, on struts of
-0.529 and 0.561 mm, and the strut at 45° bears as 0.480 mm, the beads a third of their
-volume, below the image correlation; all in beads, the downward outlines are as rough as
-measured at 45° (40 µm) and nearly at 15° (58 against 70 µm), the struts thinner (0.516
-and 0.528 mm). The overmelt of this strut bears more than that of Suard et al. (2021):
-the beads of the defaults lie between the two. The IN625 struts of Lozanovski et al.
-(2020), drawn at 0.3 mm, measure about 0.235, 0.269 and 0.33 mm by area (upright, at 45°
-and at 35.26°; the ellipses fitted to their scans) and bear, in their Monte Carlo finite
-elements, as 0.245, 0.261 and 0.31 mm; with an offset of −0.04 mm and a dense dross of
-`δ = 0.6` mm (`p = 5`, a powder of 15, 30 and 45 µm; one seed), the model gives 0.234,
-0.281 and 0.340 mm by volume and 0.220, 0.262 and 0.321 mm mechanically. The dross and
-the offset belong to the process: under the struts of Bagheri et al. (2017) 0.18 mm dense
-or 0.3 mm three quarters beads, 0.6 mm dense in IN625, and a dross falling as the first
-power in layers of 60 µm. Campoli et al. (2013) weighed four rhombic dodecahedron
-lattices of Ti-6Al-4V (cells of 1.72 to 2.02 mm, struts drawn at 0.134 to 0.258 mm) at
-0.16 to 0.33 of the solid, 2.1 to 2.5 times their density with the defaults (0.067 to
-0.15): the struts of that process take an offset of +0.025 to +0.054 mm
-(`offset_for_density`; with a dense dross of 0.18 mm, +0.026 to +0.056 mm).
+two seeds), the defaults make the struts at 45° thicker by volume than the upright ones
+by 0.011 to 0.012 mm, where 0.014 to 0.022 mm were measured, and put their mechanical
+diameters at 0.936, 0.956, 0.977 and 0.989 times their volume diameters (0.949, 0.967,
+0.982 and 0.992 with a dense dross of 0.18 mm). The finite elements on their scans
+(`E = 100` GPa, the end faces held) give 0.936, 0.942, 0.975 and 0.989, through the
+differences of force they report, read as differences over the force of the scan (the
+paper does not define them); upright they give 1.004 to 1.027, above the bound of a
+uniform strain on free sides (`E A ≤ E V / L`), through the held end faces or the reading
+of the differences: the model lies within 1.5 % of them, a comparison that holds to about
+3 %. Murchio et al. (2021) printed struts of 0.6 mm in layers of 60 µm (a powder of 15 to
+45 µm) at 0, 15, 45 and 90° from the plate: 0.452, 0.572, 0.553 and 0.476 mm by volume
+(scans, over a gauge of 3 mm), their downward outlines two to four times rougher than
+their upward ones (`Ra` about 40 against 17 µm at 45°, 70 against 25 µm at 15°). With
+their layers and powder and the offset that gives the upright strut its volume (−0.07 mm:
+0.473 mm), a dross falling as `u⁵` leaves the struts at 15° and 45° thin (0.535 and 0.486
+mm, a dense one of 0.18 mm): the dross of that process falls with the angle as `u`, and a
+dense dross of `δ = 0.15` mm with `p = 1` gives 0.579 and 0.549 mm (two seeds). The strut
+at 45° then bears as 0.523 mm; in tension, its strain read by image correlation, it bore
+as 0.50 to 0.52 mm (80 ± 11 GPa on its smallest section, the solid of 110 or 100 GPa).
+Their lying strut came out thinner than the upright one, which no dross gives. A dense
+dross leaves the downward outline no rougher than the upward one (`Ra` 10 against 14 µm
+at 45°); a dross of 0.2 mm (`p = 1`), three quarters beads, makes it twice as rough, 26
+against 13 µm at 45° and 35 against 16 µm at 15°, on struts of 0.529 and 0.561 mm, and
+the strut at 45° bears as 0.480 mm, the beads a third of their volume, below the image
+correlation; all in beads, the downward outlines are as rough as measured at 45° (40 µm)
+and nearly at 15° (58 against 70 µm), the struts thinner (0.516 and 0.528 mm). The
+overmelt of this strut bears more than that of Suard et al. (2021): the beads of the
+defaults lie between the two. The IN625 struts of Lozanovski et al. (2020), drawn at 0.3
+mm, measure about 0.235, 0.269 and 0.33 mm by area (upright, at 45° and at 35.26°; the
+ellipses fitted to their scans) and bear, in their Monte Carlo finite elements, as 0.245,
+0.261 and 0.31 mm; with an offset of −0.04 mm and a dense dross of `δ = 0.6` mm (`p = 5`,
+a powder of 15, 30 and 45 µm; one seed), the model gives 0.234, 0.281 and 0.340 mm by
+volume and 0.220, 0.262 and 0.321 mm mechanically. The dross and the offset belong to the
+process: under the struts of Bagheri et al. (2017) 0.18 mm dense or 0.3 mm three quarters
+beads, 0.6 mm dense in IN625, and a dross falling as the first power in layers of 60 µm.
+Campoli et al. (2013) weighed four rhombic dodecahedron lattices of Ti-6Al-4V (cells of
+1.72 to 2.02 mm, struts drawn at 0.134 to 0.258 mm) at 0.16 to 0.33 of the solid, 2.1 to
+2.5 times their density with the defaults (0.067 to 0.15): the struts of that process
+take an offset of +0.025 to +0.054 mm (`offset_for_density`; with a dense dross of 0.18
+mm, +0.026 to +0.056 mm).
 
 **Cells as built.** Melancon et al. (2017), the group of Bagheri et al. (2017), printed
 seven octet lattices of Ti-6Al-4V in layers of 30 µm, cells of 0.83 to 1.41 mm and struts
@@ -25840,24 +25842,27 @@ drawn at 0.2 to 0.34 mm, built and loaded along `z`; they measured their density
 and their modulus in compression (the solid of 114 GPa, `ν = 0.342`). The cells of the
 model as designed (voxels of 0.01 mm, the moduli along `z`) have the densities of the
 designs and the moduli of their finite elements within 6 % (O1 18 % below); the lattices
-tested are 13 to 57 % softer, though as dense or denser (O2, O5 and O6 by 18 to 28 %). A
-dense dross of 0.18 mm and no offset make the cells 13 to 38 % denser than measured and
-1.7 to 3.5 times stiffer. Given the measured density of each, through the offset of its
-cores (that dross otherwise; one seed), the model gives 1.07 to 1.5 times the moduli
-measured (2.3 for O6, measured at 3 ± 2 GPa): O1, O3 and O4 within 13 %, as close as the
-imperfect finite elements of the paper, the struts of 0.2 mm of O2, O5 and O6 the
-furthest. A dense dross of 0.04 mm at the same density, its material in the cores, gives
-1.2 to 2.8 times (moduli along `z` in GPa, offsets in mm):
+tested are 13 to 57 % softer, though as dense or denser (O2, O5 and O6 by 18 to 28 %).
+The defaults (one seed) give the cells densities within −10 and +23 % of those measured,
+five within 6 %, and 1.16 to 1.85 times their moduli (a dense dross of 0.18 mm and no
+offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). Given the measured density of each,
+through the offset of its cores (`offset_for_density`: −0.013 to −0.036 mm, −0.022 on
+average), the model gives 0.97 to 1.66 times the moduli measured (2.2 for O6, measured at
+3 ± 2 GPa): O1, O3 and O4 within 17 %, nearly as close as the imperfect finite elements
+of the paper (11 %), the struts of 0.2 mm of O2, O5 and O6 the furthest. The beads change
+these moduli little: a dense dross of 0.18 mm at the same density gives 1.07 to 1.51
+times (2.3 for O6), the beads from 9 % less (O4) to 10 % more (O5); a dense dross of 0.04
+mm, its material in the cores, 1.2 to 2.8 times (moduli along `z` in GPa, offsets in mm):
 
-| Octet | `a`, `t` (mm) | measured: density, modulus | as designed | dross 0.18, no offset (density) | offset, dross 0.18 | as built | offset, dross 0.04 | as built | imperfect FE |
+| Octet | `a`, `t` (mm) | measured: density, modulus | as designed | defaults (density) | offset | as built | offset, dense dross 0.18 | as built | imperfect FE |
 |---|---|---|---|---|---|---|---|---|---|
-| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 28.8 (0.64) | −0.023 | 16.8 | −0.007 | 19.4 | 16.7 |
-| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 21.0 (0.58) | −0.012 | 15.1 | +0.007 | 18.1 | 12 |
-| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 27.4 (0.62) | −0.024 | 18.1 | −0.008 | 19.9 | 17.6 |
-| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 19.3 (0.54) | −0.033 | 9.6 | −0.017 | 10.9 | 10 |
-| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 40.1 (0.71) | −0.019 | 21.2 | 0.000 | 26.0 | 16 |
-| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 10.6 (0.42) | −0.017 | 6.9 | +0.001 | 8.3 | 4.1 |
-| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 20.1 (0.55) | −0.027 | 10.5 | −0.009 | 12.6 | 9 |
+| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 17.9 (0.54) | −0.020 | 17.5 | −0.023 | 16.8 | 16.7 |
+| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 13.2 (0.49) | −0.013 | 15.1 | −0.012 | 15.1 | 12 |
+| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 18.6 (0.52) | −0.021 | 18.7 | −0.024 | 18.1 | 17.6 |
+| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 14.4 (0.48) | −0.036 | 8.7 | −0.033 | 9.6 | 10 |
+| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 24.0 (0.62) | −0.024 | 23.3 | −0.019 | 21.2 | 16 |
+| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 5.5 (0.31) | −0.015 | 6.7 | −0.017 | 6.9 | 4.1 |
+| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 11.6 (0.43) | −0.024 | 10.7 | −0.027 | 10.5 | 9 |
 
 The rest lies in what the model leaves out: the thickness of the struts varies along
 them, and their axes deviate from the design. Melancon et al. (2017), drawing these from
@@ -25886,10 +25891,10 @@ shows.
 
 On single struts a dense dross bears more than the overmelt of these processes, and beads
 less than that of Murchio et al. (2021), more than that of Suard et al. (2021). At their
-measured density the cells come out stiffer than tested. Where the density of the
-lattices of a process is known, the offset is best set to give it (`offset_for_density`),
-and their moduli read as high; a roughness of long waves carries the waviness and the
-varying thickness of the struts, where they are measured.
+measured density the cells come out stiffer than tested, with beads or without. Where the
+density of the lattices of a process is known, the offset is best set to give it
+(`offset_for_density`), and their moduli read as high; a roughness of long waves carries
+the waviness and the varying thickness of the struts, where they are measured.
 
 **Checked** (`tests/test_lattice_asbuilt.py`, `test_gui_tools_lattices.py`): the law of
 the powder (its median and `d₉₀` over 20 000 draws, 3 % and 5 %), the coverage and the

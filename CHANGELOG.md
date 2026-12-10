@@ -136,9 +136,10 @@ What changed from one version of morphoGen to the next, newest first.
   Checked against five more studies: struts of three other processes, whose dross and
   offset differ and whose downward surfaces, two to four times rougher than their upward
   ones, the beads roughen; IN625 bcc and bccz lattices, as built 30 to 50 % stiffer than
-  their moduli of unloading; seven octet lattices of Ti-6Al-4V, 1.07 to 1.5 times (one
-  2.3) as stiff as tested given their measured density with a dense dross, the waviness
-  of the struts left out.
+  their moduli of unloading; seven octet lattices of Ti-6Al-4V, with the defaults from
+  10 % lighter to 23 % denser than measured and 1.2 to 1.9 times as stiff as tested, and
+  0.97 to 1.7 times (one 2.2) given their measured density, with beads or a dense dross
+  alike, the waviness of the struts left out.
 
 ### Changed
 

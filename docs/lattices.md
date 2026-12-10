@@ -427,13 +427,13 @@ stiffness in the vertical plane of the strut (that of its axis and the build dir
 and in its horizontal plane. Each is the mean over the seeds, with its spread: the beads,
 few and large under a lying strut, make its volume diameter vary by 5 % from one seed to
 the next (struts of 0.4 mm, three diameters long, the default `length`), its mechanical
-diameter by 1 %. `as_built` changes the diameter of each strut of a structure by the
-difference between the mechanical and nominal diameters at its angle and its diameter, so
-that its frames of beams (sections 1 to 4, 9) stretch as the printed struts do.
-`as_built_image` draws a whole structure as built, and `as_built_stiffness` homogenizes
-its periodic cell, seed by seed. `offset_for_density` finds the offset of the cores that
-gives a periodic cell its measured relative density, the mean over the seeds of its
-images.
+diameter by 1 %; by 2 % and 0.4 % on struts of 3 mm. `as_built` changes the diameter of
+each strut of a structure by the difference between the mechanical and nominal diameters
+at its angle and its diameter, so that its frames of beams (sections 1 to 4, 9) stretch
+as the printed struts do. `as_built_image` draws a whole structure as built, and
+`as_built_stiffness` homogenizes its periodic cell, seed by seed. `offset_for_density`
+finds the offset of the cores that gives a periodic cell its measured relative density,
+the mean over the seeds of its images.
 
 The mechanical diameter is that of a strut in tension or compression: it fits the
 stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts
@@ -466,10 +466,11 @@ particles cover 30 % of vertical surfaces, half that on upward ones and twice th
 downward ones: an upright strut then has a profile roughness `Ra` of 12 µm, that measured
 on upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles
 by the orientation of the surface. Upright struts come out from 18 % thinner (Liu et al.
-2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm about gives
-the octet lattices of the group of the defaults their measured densities. The offset, the
-dross and the particles belong to a process: set them from scans of its struts, and the
-offset from the density of its lattices.
+2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm is about
+the mean of those that give the octet lattices of the group of the defaults their
+measured densities (−0.013 to −0.036 mm). The offset, the dross and the particles belong
+to a process: set them from scans of its struts, and the offset from the density of its
+lattices.
 
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
 (2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
@@ -487,28 +488,32 @@ with a dense dross): where scans of the struts of a process give their mechanica
 diameter, take the offset and the dross that give it, rather than their volume.
 
 Struts and lattices of other processes check the model further ([theory notes](theory.md)
-§226). Struts of 0.3 to 2 mm built in layers of 20 µm (Sombatmai et al. 2021) are within
-0.01 mm of a dense dross of 0.18 mm at 45°, and their mechanical diameters, computed on
-their scans, within about 3 %. Struts of 0.6 mm built in layers of 60 µm (Murchio et al.
-2021) need a dross falling as the first power of how much the surface faces down
+§226). Struts of 0.3 to 2 mm built in layers of 20 µm (Sombatmai et al. 2021) come out,
+with the defaults, 0.011 to 0.012 mm thicker at 45° than upright, where 0.014 to 0.022 mm
+were measured, and their mechanical diameters within 1.5 % of those computed on their
+scans. Struts of 0.6 mm built in layers of 60 µm (Murchio et al. 2021) need a dross
+falling as the first power of how much the surface faces down
 (`dross=0.15, dross_exponent=1, beads=0`), IN625 struts of 0.3 mm (Lozanovski et al.
 2020) a dense dross of 0.6 mm and an offset of −0.04 mm, and the rhombic dodecahedra that
-Campoli et al. (2013) weighed an offset of +0.025 to +0.054 mm: the surface belongs to the
-process. Measured downward surfaces are two to four times rougher than upward ones
+Campoli et al. (2013) weighed an offset of +0.025 to +0.054 mm: the surface belongs to
+the process. Measured downward surfaces are two to four times rougher than upward ones
 (Murchio et al. 2021): a dense dross leaves them as smooth as the upward ones, beads make
 them twice as rough (three quarters beads) or as rough as measured (all beads). The strut
 of Murchio et al. at 45° bore, by image correlation, nearly as a dense dross gives, the
 IN718 struts of Suard et al. less than beads: the defaults lie between the two. Seven
 octet lattices printed by the group of the defaults (Melancon et al. 2017) come out, with
-a dense dross of 0.18 mm and no offset, 13 to 38 % denser than measured and 1.7 to 3.5
-times stiffer. With the offset that gives each its measured density (−0.012 to −0.033
-mm), they are 1.07 to 1.5 times as stiff as tested (2.3 times for the sparsest, measured
-at 3 ± 2 GPa), the thicker struts within 13 %; a light dross at the same density, its
-material in the cores, gives 1.2 to 2.8 times. Bcc and bccz lattices of IN625 (Leary et
-al. 2018), as built with their dense dross, are 30 to 50 % stiffer than their moduli of
-unloading. The waviness and the varying thickness of the struts are left out, unless
-given as a roughness of long waves: set the offset from the density of the lattices of a
-process (`offset_for_density`), and expect the moduli of its cells high.
+the defaults, from 10 % lighter to 23 % denser than measured (five within 6 %) and 1.2 to
+1.9 times stiffer (a dense dross of 0.18 mm and no offset: 13 to 38 % denser, 1.7 to 3.5
+times stiffer). With the offset that gives each its measured density (−0.013 to −0.036
+mm), they are 0.97 to 1.7 times as stiff as tested (2.2 times for the sparsest, measured
+at 3 ± 2 GPa), the thicker struts within 17 %; the beads change these moduli little (a
+dense dross of 0.18 mm at the same density: 1.07 to 1.5 times, 2.3 for the sparsest), and
+a light dense dross, its material in the cores, gives 1.2 to 2.8 times. Bcc and bccz
+lattices of IN625 (Leary et al. 2018), as built with their dense dross, are 30 to 50 %
+stiffer than their moduli of unloading. The waviness and the varying thickness of the
+struts are left out, unless given as a roughness of long waves: set the offset from the
+density of the lattices of a process (`offset_for_density`), and expect the moduli of its
+cells high.
 
 ## 11. What is checked
 
