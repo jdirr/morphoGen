@@ -25648,12 +25648,13 @@ the strut is the union of
   within `ρ(x') ≤ r₀ + (1 − β) t(u) + h(s, θ)` of the axis. `r₀ = r + offset` (the
   contours of the process thicken or thin it); the dross is `t(u) = δ max(u, 0)^p` deep,
   `δ` under a horizontal strut, falling as the power `p` of how much the surface faces
-  down, and its part `1 − β` is dense (`β`: `beads`); `h` is the roughness of §212. Each
-  layer holds the section of the strut at its mid-height: on a surface at `α` from the
-  plate the steps are the sawtooth of height `ℓ cos α` across the surface,
-  `Ra = ℓ cos α / 4` (Strano et al. 2013; `stair_step_roughness`); none on an upright
-  strut; on a strut lying on the plate the layers run along it, a prism of stepped
-  sections;
+  down, and its part `1 − β` is dense (`β`: `beads`); `h` is the roughness of §212, drawn
+  from a random stream of its own (the particles and the beads of a seed the same with it
+  or without it). Each layer holds the section of the strut at its mid-height: on a
+  surface at `α` from the plate the steps are the sawtooth of height `ℓ cos α` across the
+  surface, `Ra = ℓ cos α / 4` (Strano et al. 2013; `stair_step_roughness`); none on an
+  upright strut; on a strut lying on the plate the layers run along it, a prism of
+  stepped sections;
 * the powder particles stuck to it: spheres of the log-normal law of the powder, the
   median `d₅₀` and the standard deviation `σ = ln(d₉₀/d₁₀) / (2 z₀.₉)` of their logarithm
   (`z₀.₉ = 1.2816`), within `d₁₀/2` and `1.5 d₉₀`, sunk into the surface by the fraction

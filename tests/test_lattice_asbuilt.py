@@ -245,6 +245,16 @@ def test_the_circles_of_the_sections():
     assert 0.005 < c["deviation"].mean() < 0.03
 
 
+def test_the_roughness_is_drawn_apart():
+    """A seed has the same particles and beads with a roughness or without it."""
+    plain = strut_image(0.3, 30.0, AsBuilt(), voxel_size=0.01, seed=3)
+    waves = AsBuilt(roughness=Roughness(0.016, modes=(3, 0)))
+    rough = strut_image(0.3, 30.0, waves, voxel_size=0.01, seed=3)
+    assert rough.metadata["particles"] == plain.metadata["particles"]
+    assert rough.metadata["beads"] == plain.metadata["beads"]
+    assert not np.array_equal(rough.data, plain.data)
+
+
 def test_the_offset_for_a_density():
     """The offset of the cores found from the density alone: smooth struts of 0.1 take
     0.02 to have the density of struts of 0.12."""

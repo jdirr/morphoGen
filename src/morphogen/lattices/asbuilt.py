@@ -21,7 +21,8 @@ strut as built bears its load.
   ``d10``). The beads hold to the core, hardly to one another: they add volume and
   roughness under the downward surfaces, little stiffness;
 * a residual roughness of the melted surface: the self-affine field of
-  :class:`~morphogen.lattices.roughness.Roughness` added to its radius;
+  :class:`~morphogen.lattices.roughness.Roughness` added to its radius, drawn apart (the
+  particles and the beads of a seed the same with it or without it);
 * the powder particles stuck to it: spheres of the log-normal law of the powder (its
   ``d10``, ``d50`` and ``d90``), sunk into the surface by ``embedding`` times their
   diameter (the neck that holds them), as many as cover the fraction ``coverage(u)`` of
@@ -377,7 +378,9 @@ def strut_image(
     nz = max(4, round(total / h))
     hz = total / nz
     rng = np.random.default_rng([int(seed), 1])
-    height, coefficients, reach_h = _height_function(surface, total, r0, rng)
+    # the roughness from a stream of its own: the particles and beads the same without it
+    field_rng = np.random.default_rng([int(seed), 2])
+    height, coefficients, reach_h = _height_function(surface, total, r0, field_rng)
     # the farthest the surface goes from the axis: its roughness, the steps (half a layer
     # along the build direction, its part across the axis), the particles
     steps = 0.5 * float(surface.layer) * ca
@@ -862,7 +865,8 @@ def as_built_image(
         t, e1, e2 = axes[k, 0], axes[k, 1], axes[k, 2]
         b1, b2 = float(e1 @ b), float(e2 @ b)
         rng = np.random.default_rng([int(seed), k, 1])
-        height, _, reach_h = _height_function(surface, length, core[k], rng)
+        field_rng = np.random.default_rng([int(seed), k, 2])
+        height, _, reach_h = _height_function(surface, length, core[k], field_rng)
         reach = core[k] + float(surface.dross) + reach_h + band + 0.5 * layer
         ends = np.stack([a, a + v])
         idx, points = canvas.candidates(ends.min(axis=0) - reach, ends.max(axis=0) + reach)
