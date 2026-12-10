@@ -506,33 +506,34 @@ of those computed on their scans. Struts of 0.6 mm built in layers of 60 µm (Mu
 al. 2021) need a dross falling as the first power of how much the surface faces down
 (`dross=0.15, dross_exponent=1, beads=0`), IN625 struts of 0.3 mm (Lozanovski et al.
 2020) a dense dross of 0.6 mm and an offset of −0.04 mm, and the rhombic dodecahedra that
-Campoli et al. (2013) weighed an offset of +0.025 to +0.054 mm: the surface belongs to
-the process. Measured downward surfaces are two to four times rougher than upward ones
-(Murchio et al. 2021): a dense dross leaves them as smooth as the upward ones, beads make
-them two to three times as rough (three quarters beads) or about as rough as measured
-(all beads; two seeds, voxels of 0.01 mm). The strut of Murchio et al. at 45° bore, by
-image correlation, nearly as a dense dross gives, the IN718 struts of Suard et al. less
-than beads: the defaults lie between the two. Seven octet lattices printed by the group
-of the defaults (Melancon et al. 2017) come out, with the defaults, from 10 % lighter to
-23 % denser than measured (five within 6 %) and 1.2 to 1.9 times stiffer (a dense dross
-of 0.18 mm and no offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). With the offset
-that gives each its measured density (−0.013 to −0.036 mm), they are 0.97 to 1.7 times as
-stiff as tested (2.2 times for the sparsest, measured at 3 ± 2 GPa), the thicker struts
-within 17 %; the beads change these moduli little (a dense dross of 0.18 mm at the same
-density: 1.07 to 1.5 times, 2.3 for the sparsest), and a light dense dross, its material
-in the cores, gives 1.2 to 2.8 times. Bcc and bccz lattices of IN625 (Leary et al. 2018),
-as built with their dense dross, are 30 to 50 % stiffer than their moduli of unloading.
-The struts of the model vary along them about four times less than the scans of the
-octets show (the circles fitted to their sections, `section_circles`; 16 seeds, voxels of
-5 µm); long waves in their thickness, `Roughness(0.016, modes=(3, 0))`, give them the
-measured spread and take 11 to 18 % off the modulus of a cell at the same density, part
-of the gap: at their measured densities the octets with these waves come out 0.90 to 1.6
-times as stiff as tested (2.2 times for the sparsest), the draws of the beads changing
-one seed by up to a tenth. The sparsest comes down to the imperfect finite elements of
-the paper only with its diagonal struts as thin as the circles fitted to their scans,
-lighter than measured. Set the offset from the density of the lattices of a process
-(`offset_for_density`, over several seeds), give their struts the spread of their scans
-as long waves, and expect the moduli of its cells high.
+Campoli et al. (2013) weighed an offset of +0.025 to +0.055 mm (seed 0, voxels of 0.01
+mm): the surface belongs to the process. Measured downward surfaces are two to four times
+rougher than upward ones (Murchio et al. 2021): a dense dross leaves them as smooth as
+the upward ones, beads make them two to three times as rough (three quarters beads) or
+about as rough as measured (all beads; two seeds, voxels of 0.01 mm). The strut of
+Murchio et al. at 45° bore, by image correlation, nearly as a dense dross gives, the
+IN718 struts of Suard et al. less than beads: the defaults lie between the two. Seven
+octet lattices printed by the group of the defaults (Melancon et al. 2017) come out, with
+the defaults, from 10 % lighter to 23 % denser than measured (five within 6 %) and 1.2 to
+1.9 times stiffer (a dense dross of 0.18 mm and no offset: 13 to 38 % denser, 1.7 to 3.5
+times stiffer). With the offset that gives each its measured density (−0.013 to −0.036
+mm), they are 0.97 to 1.7 times as stiff as tested (2.2 times for the sparsest, measured
+at 3 ± 2 GPa), the thicker struts within 17 %; the beads change these moduli little (a
+dense dross of 0.18 mm at the same density: 1.07 to 1.5 times, 2.3 for the sparsest), and
+a light dense dross, its material in the cores, gives 1.2 to 2.8 times. Bcc and bccz
+lattices of IN625 (Leary et al. 2018), as built with their dense dross, are 30 to 50 %
+stiffer than their moduli of unloading. The struts of the model vary along them about
+four times less than the scans of the octets show (the circles fitted to their sections,
+`section_circles`; 16 seeds, voxels of 5 µm); long waves in their thickness,
+`Roughness(0.016, modes=(3, 0))`, give them the measured spread and take 11 to 18 % off
+the modulus of a cell at the same density, part of the gap: at their measured densities
+the octets with these waves come out 0.90 to 1.6 times as stiff as tested (2.2 times for
+the sparsest), the draws of the beads changing one seed by up to a tenth. The sparsest
+comes down to the imperfect finite elements of the paper only with its diagonal struts as
+thin as the circles fitted to their scans, lighter than measured. Set the offset from the
+density of the lattices of a process (`offset_for_density`, over several seeds), give
+their struts the spread of their scans as long waves, and expect the moduli of its cells
+high.
 
 ## 11. What is checked
 

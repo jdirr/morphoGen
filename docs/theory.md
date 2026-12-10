@@ -25883,10 +25883,10 @@ seed, voxels of 0.01 mm), the model gives 0.234, 0.278 and 0.336 mm by volume an
 the struts of Bagheri et al. (2017) 0.18 mm dense or 0.3 mm three quarters beads, 0.6 mm
 dense in IN625, and a dross falling as the first power in layers of 60 µm. Campoli et al.
 (2013) weighed four rhombic dodecahedron lattices of Ti-6Al-4V (cells of 1.72 to 2.02 mm,
-struts drawn at 0.134 to 0.258 mm) at 0.16 to 0.33 of the solid, 2.1 to 2.5 times their
-density with the defaults (0.067 to 0.15): the struts of that process take an offset of
-+0.025 to +0.054 mm (`offset_for_density`; with a dense dross of 0.18 mm, +0.026 to
-+0.056 mm).
+struts drawn at 0.134 to 0.258 mm) at 0.16 to 0.33 of the solid, 2.1 to 2.4 times their
+density with the defaults (0.068 to 0.155; seed 0, voxels of 0.01 mm): the struts of that
+process take an offset of +0.025 to +0.055 mm (`offset_for_density`; with a dense dross
+of 0.18 mm, +0.026 to +0.056 mm).
 
 **Cells as built.** Melancon et al. (2017), the group of Bagheri et al. (2017), printed
 seven octet lattices of Ti-6Al-4V in layers of 30 µm, cells of 0.83 to 1.41 mm and struts
