@@ -25859,29 +25859,53 @@ average), the model gives 0.97 to 1.66 times the moduli measured (2.2 for O6, me
 of the paper (11 %), the struts of 0.2 mm of O2, O5 and O6 the furthest. The beads change
 these moduli little: a dense dross of 0.18 mm at the same density gives 1.07 to 1.51
 times (2.3 for O6), the beads from 9 % less (O4) to 10 % more (O5); a dense dross of 0.04
-mm, its material in the cores, 1.2 to 2.8 times (moduli along `z` in GPa, offsets in mm):
+mm, its material in the cores, 1.2 to 2.8 times (moduli along `z` in GPa, offsets in mm;
+the long waves below):
 
-| Octet | `a`, `t` (mm) | measured: density, modulus | as designed | defaults (density) | offset | as built | offset, dense dross 0.18 | as built | imperfect FE |
-|---|---|---|---|---|---|---|---|---|---|
-| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 17.9 (0.54) | −0.020 | 17.5 | −0.023 | 16.8 | 16.7 |
-| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 13.2 (0.49) | −0.013 | 15.1 | −0.012 | 15.1 | 12 |
-| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 18.6 (0.52) | −0.021 | 18.7 | −0.024 | 18.1 | 17.6 |
-| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 14.4 (0.48) | −0.036 | 8.7 | −0.033 | 9.6 | 10 |
-| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 24.0 (0.62) | −0.024 | 23.3 | −0.019 | 21.2 | 16 |
-| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 5.5 (0.31) | −0.015 | 6.7 | −0.017 | 6.9 | 4.1 |
-| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 11.6 (0.43) | −0.024 | 10.7 | −0.027 | 10.5 | 9 |
+| Octet | `a`, `t` (mm) | measured: density, modulus | as designed | defaults (density) | offset | as built | long waves | offset, dense dross 0.18 | as built | imperfect FE |
+|---|---|---|---|---|---|---|---|---|---|---|
+| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 17.9 (0.54) | −0.020 | 17.5 | 16.6 | −0.023 | 16.8 | 16.7 |
+| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 13.2 (0.49) | −0.013 | 15.1 | 13.3 | −0.012 | 15.1 | 12 |
+| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 18.6 (0.52) | −0.021 | 18.7 | 17.2 | −0.024 | 18.1 | 17.6 |
+| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 14.4 (0.48) | −0.036 | 8.7 | 8.1 | −0.033 | 9.6 | 10 |
+| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 24.0 (0.62) | −0.024 | 23.3 | 22.9 | −0.019 | 21.2 | 16 |
+| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 5.5 (0.31) | −0.015 | 6.7 | 6.7 | −0.017 | 6.9 | 4.1 |
+| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 11.6 (0.43) | −0.024 | 10.7 | 10.4 | −0.027 | 10.5 | 9 |
 
-The rest lies in what the model leaves out: the thickness of the struts varies along
-them, and their axes deviate from the design. Melancon et al. (2017), drawing these from
-the distributions of their scans, brought the error of their finite elements on the
-octets from 57 to 12 %. On O6 they measured, by a circle fitted to each section, diagonal
-struts of 0.170 ± 0.031 mm and horizontal ones of 0.229 ± 0.050 mm, their axes 13 and 19
-µm off the design on average: thicknesses consistent with a dense dross of 0.18 mm about
-cores of 0.17 mm. Given as a roughness of long waves (`Sq` 18 µm, modes up to 3 along the
-strut and 1 around it; the dense dross, an offset of −0.0195 mm, the density 0.33), their
-variation and the deviation of the axes take the modulus of O6 from 6.9 to 5.8 GPa (a
-quarter of the drop from its density, 4 % lower), against 3 ± 2 measured and 4.1 by the
-imperfect finite elements.
+The struts of these lattices also vary along them, and their axes deviate from the
+design: drawing their thicknesses and deviations from the distributions of their scans,
+Melancon et al. (2017) brought the error of their finite elements on the octets from 57
+to 12 %. On O6 they fitted a circle to each section of the struts: the diagonal struts
+measure 0.170 ± 0.031 mm and the horizontal ones 0.229 ± 0.050 mm, the centres of the
+circles 13 ± 7 and 19 ± 9 µm off the axes of the design (their table, from sections of
+the struts, gives the diagonals of O6 0.21 ± 0.05 mm and those of every octet a spread of
+40 to 50 µm). Read in the same way (`section_circles`; the struts of the cells at their
+measured densities, voxels of 5 µm, four seeds), the diagonal struts of the model deviate
+as much, by 11 to 14 µm, the dross moving their centres 10 to 13 µm downward, but their
+thickness varies three to four times less, by 7 to 10 µm; the horizontal ones deviate by
+37 to 84 µm, the beads under them (those of O6 measure 0.245 ± 0.034 mm, its diagonals
+0.198 mm). Long waves in the thickness alone, `Roughness(0.016, modes=(3, 0))` (up to
+three along the strut, of a root mean square of 16 µm, which makes the thickness of a
+smooth strut vary by twice as much), give the diagonals of O6 and O1 the measured spread,
+31 and 30 µm (twelve seeds), their centres still about 15 µm off the axes.
+
+At the same density these waves make a cell softer, by 11 to 18 %: smooth struts on the
+cores of the cells as built (O1, O2 and O6, of densities 0.37, 0.32 and 0.21, two draws
+each) lose 12, 17 and 17 % of their modulus to them. As built, at the measured densities
+(the offset of each found anew, one seed; the column *long waves*), the cells come out
+0.90 to 1.64 times as stiff as tested (2.2 for O6), 2 to 12 % below the cells without
+waves (O6, 3 % denser, as stiff). The draws of the particles and the beads weigh nearly
+as much: from one seed to the next, the offset that gives O5 and O6 their measured
+densities changes by up to 0.009 mm, and their moduli at that density by up to 7 and 11 %
+from the means of three seeds (23.2 and 6.3 GPa, no waves).
+
+O5 and O6 stay the furthest. With its diagonal struts as thin as the circles fitted to
+their scans, O6 comes down to the imperfect finite elements: the offset of −0.030 mm
+gives the circles of its diagonals a mean of 0.170 mm (the waves on; its horizontal
+struts 0.285 mm by the same fits) and the cell 3.8 and 4.1 GPa (two seeds), against 4.1
+GPa by those elements and 3 ± 2 measured, but only 0.29 and 0.27 of the solid against
+0.34 measured: the lattice tested would hold the rest of its mass where it bears little,
+in its joints or outside the circles fitted to its struts.
 
 The bcc and bccz lattices of IN625 of Leary et al. (2018), cells of 2 mm and struts drawn
 at 0.3 mm, loaded along the build direction, have moduli of 350 and 845 MPa on loading,
@@ -25898,10 +25922,14 @@ shows.
 
 On single struts a dense dross bears more than the overmelt of these processes, and beads
 less than that of Murchio et al. (2021), more than that of Suard et al. (2021). At their
-measured density the cells come out stiffer than tested, with beads or without. Where the
-density of the lattices of a process is known, the offset is best set to give it
-(`offset_for_density`), and their moduli read as high; a roughness of long waves carries
-the waviness and the varying thickness of the struts, where they are measured.
+measured density the cells come out stiffer than tested, with beads or without; the
+spread of the thickness of their struts, measured on their scans and given as long waves,
+takes 11 to 18 % off at the same density, part of the gap, and the draws of the beads
+make one seed uncertain by up to a tenth. Where the density of the lattices of a process
+is known, the offset is best set to give it (`offset_for_density`, over several seeds),
+and their moduli read as high; a roughness of long waves carries the varying thickness of
+the struts, set by the circles fitted to their sections (`section_circles`) where scans
+give them.
 
 **Checked** (`tests/test_lattice_asbuilt.py`, `test_gui_tools_lattices.py`): the law of
 the powder (its median and `d₉₀` over 20 000 draws, 3 % and 5 %), the coverage and the

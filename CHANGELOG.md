@@ -140,7 +140,10 @@ What changed from one version of morphoGen to the next, newest first.
   their moduli of unloading; seven octet lattices of Ti-6Al-4V, with the defaults from
   10 % lighter to 23 % denser than measured and 1.2 to 1.9 times as stiff as tested, and
   0.97 to 1.7 times (one 2.2) given their measured density, with beads or a dense dross
-  alike, the waviness of the struts left out.
+  alike. Their struts vary along them three to four times less than the circles fitted to
+  the sections of their scans; long waves that give them the measured spread take 11 to
+  18 % off the modulus of a cell at the same density, part of the gap (0.90 to 1.6 times,
+  one 2.2), and the draws of the beads change one seed by up to a tenth.
 
 ### Changed
 
