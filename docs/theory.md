@@ -25679,13 +25679,15 @@ the strut is the union of
 **The diameters of a strut.** One strut is drawn along `z`, the build direction
 `(cos α, 0, sin α)` (the downward side toward `−x`), periodic along its axis over a
 length that crosses a whole number of layers, `L = round(L₀ sin α / ℓ) ℓ / sin α` (`L₀`
-three diameters), the voxels cut off from it by the resolution removed. Its voxels give
-what a scan gives: the *volume* diameter `2 √(V / πL)`; the *caliper* diameter, the width
-of its sections averaged over 36 directions and over the sections (their mean Feret
-diameter); the *envelope*, the mean of their largest widths; the *inscribed* diameter,
-that of the largest cylinder parallel to the axis within the strut over its whole length
-(the distance transform of the intersection of its sections); the offset of the centroids
-of the sections from the axis, downward, and the aspect of their ellipses of inertia. The
+three diameters), the voxels cut off from it by the resolution removed; its voxels lie on
+a lattice fixed about the axis (the axis on their corners), so that a change of the core
+moves its surface across the voxels, not the voxels. They give what a scan gives: the
+*volume* diameter `2 √(V / πL)`; the *caliper* diameter, the width of its sections
+averaged over 36 directions and over the sections (their mean Feret diameter); the
+*envelope*, the mean of their largest widths; the *inscribed* diameter, that of the
+largest cylinder parallel to the axis within the strut over its whole length (the
+distance transform of the intersection of its sections); the offset of the centroids of
+the sections from the axis, downward, and the aspect of their ellipses of inertia. The
 widths and the distances, measured between centres of voxels, take half a voxel more: on
 smooth cylinders they are unbiased within a third of a voxel. As scans of struts are also
 read (Melancon et al. 2017), a circle is fitted to each section, the nearest in the least
@@ -26269,6 +26271,8 @@ See [specification.md](specification.md#14-references). In addition:
 * Leary, M., et al. (2018). Inconel 625 lattice structures manufactured by selective
   laser melting (SLM): mechanical properties, deformation and failure modes. *Mater.
   Des.* 157, 179–199.
+* Lewis, P. A. W., Shedler, G. S. (1979). Simulation of nonhomogeneous Poisson processes
+  by thinning. *Naval Res. Logist. Q.* 26, 403–413.
 * Liu, L., Kamm, P., García-Moreno, F., Banhart, J., Pasini, D. (2017). Elastic and
   failure response of imperfect three-dimensional metallic lattices: the role of
   geometric defects induced by selective laser melting. *J. Mech. Phys. Solids* 107,
