@@ -462,38 +462,41 @@ Lozanovski et al. 2019). Their dross, 0.3 mm under a horizontal strut and fallin
 fifth power of how much the surface faces down, is three quarters beads: powder fused
 into lumps under the downward surface, which add volume and roughness there and little
 stiffness, the rest a dense thickening of the core. It makes struts of 0.3 mm thicker
-along the build direction than the upright one by 167, 144, 86, 35, 9 and 5 µm at 0, 15,
-30, 45, 60 and 75° (struts of 3 mm, eight seeds; the beads make them vary by 30 µm from
-one seed to the next at 0° and 15°), where Bagheri et al. (2017) measured 173, 158, 82,
-31, 12 and 0 µm on Ti-6Al-4V struts of 0.2 to 0.4 mm; Dallago et al. (2019) found 0.17 mm
-under horizontal struts. A dense dross of 0.18 mm gives about the same widths, but bears
+along the build direction than the upright one by 160, 144, 89, 31, 5 and 2 µm at 0, 15,
+30, 45, 60 and 75° (struts of 3 mm, 64 seeds, voxels of 0.01 mm; the beads make them vary
+by 40 µm from one seed to the next at 0° and by 30 µm at 15°), where Bagheri et al.
+(2017) measured 173, 158, 82, 31, 12 and 0 µm on Ti-6Al-4V struts of 0.2 to 0.4 mm;
+Dallago et al. (2019) found 0.17 mm under horizontal struts. A dense dross of 0.18 mm
+gives about the same widths (struts 0.9 mm long, three seeds, the same voxels), but bears
 nearly as much as it weighs. Another process may leave twice as much: the struts of Jing
-et al. (2021) take a dense dross of 0.3 mm (as the fourth power, within 60 µm), theirs
-keeping its depth to 15° and falling between 30° and 45°, more sharply than the law. The
-particles cover 30 % of vertical surfaces, half that on upward ones and twice that on
-downward ones: an upright strut then has a profile roughness `Ra` of 12 µm, that measured
-on upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles
-by the orientation of the surface. Upright struts come out from 18 % thinner (Liu et al.
+et al. (2021) take a dense dross of 0.3 mm (as the fourth power, within 66 µm; struts of
+1 mm, two seeds, the same voxels), theirs keeping its depth to 15° and falling between
+30° and 45°, more sharply than the law. The particles cover 30 % of vertical surfaces,
+half that on upward ones and twice that on downward ones: an upright strut then has a
+profile roughness `Ra` of 12 µm (three seeds, voxels of 0.01 mm), that measured on
+upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles by
+the orientation of the surface. Upright struts come out from 18 % thinner (Liu et al.
 2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm is about
 the mean of those that give the octet lattices of the group of the defaults their
-measured densities (−0.013 to −0.036 mm). The offset, the dross and the particles belong
-to a process: set them from scans of its struts, and the offset from the density of its
-lattices.
+measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The offset, the
+dross and the particles belong to a process: set them from scans of its struts, and the
+offset from the density of its lattices.
 
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
 (2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
 by volume and bear as 0.92 and 0.93 mm (the FFT solver on their scans). With their powder
 and layers, and particles and a roughness that give their `Ra` of 18 µm, the model puts
 the mechanical diameter of the upright strut 0.02 mm below its volume diameter, not 0.06
-mm: the measured surface is notched deeper (`Rt` 195 µm, against 100 to 120 µm in the
-model; the section common to the whole strut 0.29 mm below the volume diameter, against
-0.06 to 0.09 mm), and the notches bear nothing. At 35.3° their overmelt adds 0.07 mm to
-the volume diameter and 0.01 mm to the mechanical one, a seventh. A dense dross set to
-add the same 0.07 mm by volume (0.54 mm, as the fifth power) adds 0.065 mm to the
-mechanical diameter; three quarters in beads (0.8 mm), about 0.025 mm, a third. On such
-struts the model's mechanical diameter is high, by about 4 % upright and 6 % at 35° (10 %
-with a dense dross): where scans of the struts of a process give their mechanical
-diameter, take the offset and the dross that give it, rather than their volume.
+mm (two seeds, voxels of 0.01 mm): the measured surface is notched deeper (`Rt` 195 µm,
+against 94 to 130 µm in the model; the section common to the whole strut 0.29 mm below
+the volume diameter, against 0.06 to 0.08 mm), and the notches bear nothing. At 35.3°
+their overmelt adds 0.07 mm to the volume diameter and 0.01 mm to the mechanical one, a
+seventh. A dense dross set to add the same 0.07 mm by volume (0.54 mm, as the fifth
+power) adds 0.066 mm to the mechanical diameter; three quarters in beads (0.8 mm), about
+0.028 mm, three eighths. On such struts the model's mechanical diameter is high, by about
+4 % upright and 5 % at 35° (10 % with a dense dross): where scans of the struts of a
+process give their mechanical diameter, take the offset and the dross that give it,
+rather than their volume.
 
 Struts and lattices of other processes check the model further ([theory notes](theory.md)
 §226). Struts of 0.3 to 2 mm built in layers of 20 µm (Sombatmai et al. 2021) come out,

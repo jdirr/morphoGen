@@ -347,7 +347,7 @@ def test_the_default_dross_is_that_measured_by_angle():
     0, 30 and 45 degrees (the dross, the steps and the particles; struts of 3 mm, sixteen
     seeds), within 15 µm at 30° and 45°. The beads, sparse where they are large, make
     the width of a lying strut vary by about 40 µm from one seed to the next, and the
-    model, over 64 seeds, is 16 µm short of it: there within 30 µm."""
+    model, over 64 seeds, is 13 µm short of it: there within 30 µm."""
 
     def thickness(angle):
         out = []

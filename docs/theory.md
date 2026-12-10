@@ -25676,38 +25676,40 @@ the strut is the union of
   roughness under the downward surface and little stiffness. With `β = 0` the dross is
   dense metal, a thickening of the core.
 
-**One seed from one core to the next.** The particles and the beads of a seed are drawn so
-that a change of the core changes them least, by thinning (Lewis and Shedler 1979). Their
-candidates come in layers, as many in each as a Poisson variable of mean one per sector,
-each layer from a random stream of its own (the seed, the strut and the layer); each
-candidate has its place in its sector and along the strut and a mark `w`, uniform from `m`
-to `m + 1` in the `m`-th layer. A sector of mean `λ` keeps the candidates of `w < λ`, as
-many as a Poisson variable of mean `λ`, their places uniform, and gives each the quantile
-`1 − w/λ` of the law of its diameter (`ξ = Φ⁻¹(1 − w/λ)` above): uniform and independent
-from one candidate kept to the next, so that their diameters have their law. The means
-grow with `ρ`: a thicker core keeps the particles and the beads of a thinner one at their
-places, their centres moved outward with its surface, and raises their quantiles, each
-growing a little (half a percent of its diameter, mostly, for a core thicker by 1/80); it
-adds others, `Σ λ / ρ` of them per unit of offset on average, at the lowest quantile, the
-smallest of their laws (a bead of half the median diameter at its depth: 0.0625 mm in
-radius at most, under a horizontal strut). Drawn anew for each core, they would all
-change; kept, but added each at a size of its own, the large beads would add their volume
-at once: where the density of O4 with long waves (below, voxels of 0.01 mm, seed 0) rose
-by 0.011 at a bead of 0.19 mm in radius under a horizontal strut, it now changes by 36
-voxels. The solid fraction of a cell then rises with the offset at every step, by the
-voxels its surface crosses, by the particles and the beads that grow and the smallest that
-are added. On O6 (seed 0) it rises at each of 50 steps of 0.2 µm from −0.025 to −0.015 mm,
-by 0.0006 to 0.0027 (the median 0.0008; the largest where the voxels cross the surface of
-the cores in groups, as on the cores alone), and at each of 12 steps of 2.5 µm from −0.040
-to −0.010 mm, by 0.009 to 0.014; drawn anew at each offset, it fell at 13 of the 50 steps
-and 2 of the 12, and moved by −0.035 to +0.020 at a step of 0.2 µm. At each of 60 steps of
-0.1 µm it rises by 0.0004 to 0.0005 on O4 with long waves, from −0.036 to −0.030 mm (the
-waves along its struts part the groups of voxels), and by 0.0003 to 0.0019 on O5, from
-−0.0215 to −0.0155 mm, its largest steps those of its cores alone. The voxels cross the
-surface of the cores in groups, the more where the layers are a whole number of voxels
-(O1, O3 and O4 at voxels of 0.01 mm): within a nanometre of offset, about their offsets
-below, the density of O1, O4 and O3 rises by steps of up to 0.005, 0.004 and 0.002 (1 % of
-it at most), that of the others by 0.0011 at most.
+**One seed from one core to the next.** The particles and the beads of a seed are drawn
+so that a change of the core changes them least, by thinning (Lewis and Shedler 1979).
+Their candidates come in layers, as many in each as a Poisson variable of mean one per
+sector, each layer from a random stream of its own (the seed, the strut and the layer);
+each candidate has its place in its sector and along the strut and a mark `w`, uniform
+from `m` to `m + 1` in the `m`-th layer. A sector of mean `λ` keeps the candidates of
+`w < λ`, as many as a Poisson variable of mean `λ`, their places uniform, and gives each
+the quantile `1 − w/λ` of the law of its diameter (`ξ = Φ⁻¹(1 − w/λ)` above): uniform and
+independent from one candidate kept to the next, so that their diameters have their law.
+The means grow with `ρ`: a thicker core keeps the particles and the beads of a thinner
+one at their places, their centres moved outward with its surface, and raises their
+quantiles, each growing a little (half a percent of its diameter, mostly, for a core
+thicker by 1/80); it adds others, `Σ λ / ρ` of them per unit of offset on average, at the
+lowest quantile, the smallest of their laws (a bead of half the median diameter at its
+depth: 0.0625 mm in radius at most, under a horizontal strut). Drawn anew for each core,
+they would all change; kept, but added each at a size of its own, the large beads would
+add their volume at once: where the density of O4 with long waves (below, voxels of 0.01
+mm, seed 0) rose by 0.011 at a bead of 0.19 mm in radius under a horizontal strut, it now
+changes by 36 voxels. The solid fraction of a cell then rises with the offset at every
+step, by the voxels its surface crosses, by the particles and the beads that grow and the
+smallest that are added (seed 0 and voxels of 0.01 mm in what follows). On O6 it rises at
+each of 50 steps of 0.2 µm from −0.025 to −0.015 mm, by 0.0006 to 0.0027 (the median
+0.0008; the largest where the voxels cross the surface of the cores in groups, as on the
+cores alone), and at each of 12 steps of 2.5 µm from −0.040 to −0.010 mm, by 0.009 to
+0.014; drawn anew at each offset, it fell at 13 of the 50 steps and 2 of the 12, and
+moved by −0.035 to +0.020 at a step of 0.2 µm. At each of 60 steps of 0.1 µm it rises by
+0.0004 to 0.0005 on O4 with long waves, from −0.036 to −0.030 mm (the waves along its
+struts part the groups of voxels), and by 0.0003 to 0.0019 on O5, from −0.0215 to −0.0155
+mm, its largest steps those of its cores alone. The voxels cross the surface of the cores
+in groups, the more where the layers are a whole number of voxels (O1, O3 and O4 at
+voxels of 0.01 mm): within a nanometre of offset, about their offsets below, the density
+of O1, O4 and O3 rises by steps of up to 0.005, 0.004 and 0.002 (1 % of it at most), that
+of the others by 0.0011 at most; at voxels of 0.0099 mm, which divide no layer, those of
+O1 and O4 by 0.0010 and 0.0008.
 
 **The diameters of a strut.** One strut is drawn along `z`, the build direction
 `(cos α, 0, sin α)` (the downward side toward `−x`), periodic along its axis over a
@@ -25761,10 +25763,12 @@ direction, its surface drawn from the seed and its index; the joints spheres of 
 largest core of their struts, stepped as the struts are; a periodic cell built along one
 of its axes, its layers made a whole number across the period. `offset_for_density` finds
 the offset of the cores that gives a periodic cell its measured relative density: the
-solid fraction of its images (the mean over seeds) rises with the offset, by steps of the
-voxels and with the draws of the particles and the beads, and the false position
-(Illinois) brackets it between cores of a tenth of the thinnest strut and an offset that
-passes the density, to within `tol` (or the step that jumps across it).
+solid fraction of its images (the mean over seeds) rises with the offset (above), and the
+false position (Illinois) brackets it between cores of a tenth of the thinnest strut and
+an offset that passes the density, to within `tol`, or to the nearer side of a step that
+jumps across it. On the seven octets below (seeds 0, 1 and 2, voxels of 0.01 mm,
+`tol = 0.001`), 20 of the 21 searches end within `tol`, after 5 to 11 images; that of O4
+for seed 1 ends 0.0017 above, after 27, on a step of 0.004 of its cores.
 
 **A bcc cell as built.** A cell of 1 mm whose struts of 0.2 mm (at 35.26° from the plate,
 built along `z`) carry layers of 30 µm, the particles of a powder of 20, 32 and 45 µm
@@ -25795,22 +25799,25 @@ quarters of it beads (`β = 0.75`), fits the thickness along the build direction
 Bagheri et al. (2017) measured on Ti-6Al-4V struts of 0.2 to 0.4 mm at seven angles
 (light microscopy, the mean of the three sizes): over that of the upright strut, 173,
 158, 82, 31, 12 and 0 µm at 0, 15, 30, 45, 60 and 75°; struts of 0.3 mm as built (3 mm
-long, eight seeds, voxels of 0.01 mm, the widths of their sections along the build
-direction) give 167, 144, 86, 35, 9 and 5 µm, the dross with the steps and the particles,
-within 7 µm (rms). The beads, sparse where they are large, make the widths vary from one
-seed to the next, by 30 µm at 0° and 15° (a dense dross of 0.18 mm gives 182, 151, 88,
-39, 2 and 4 µm on struts of 0.9 mm). Under horizontal struts Dallago et al. (2019) found
-0.17 mm. A law `cosᵖ α` under the strut cannot keep the dross to 15° and lose it between
-30° and 45°, as the struts of Jing et al. (2021) do, of a process that leaves twice as
-much (a dense dross of 0.3 mm, `p = 4`: within 60 µm, at 30°). The particles cover 30 %
-of vertical surfaces, half that on upward ones and twice that on downward ones: an
-upright strut has a profile roughness `Ra` of 12 µm (the mean distance of its outline
-from its mean every 10° around it, rays from its centroid through the voxels), that of
-upright Ti-6Al-4V struts (Murchio et al. 2024). No measurement counts the particles by
-the orientation of the surface. The offset, from −18 % (Liu et al. 2017) to +6 % (Dallago
-et al. 2019) on upright struts, is that of the contours of a process: the default, −0.02
-mm, is about the mean of those that give the octet lattices of the same group their
-measured densities (−0.013 to −0.036 mm, below).
+long, 64 seeds, voxels of 0.01 mm, the widths of their sections along the build
+direction) give 160, 144, 89, 31, 5 and 2 µm, the dross with the steps and the particles,
+within 9 µm (rms). The beads, sparse where they are large, make the widths vary from one
+seed to the next, by 40 µm at 0° and 30 µm at 15° (their standard deviations; a dense
+dross of 0.18 mm gives 177, 149, 86, 32, 8 and 2 µm on struts 0.9 mm long, three seeds,
+the same voxels). Under horizontal struts Dallago et al. (2019) found 0.17 mm. A law
+`cosᵖ α` under the strut cannot keep the dross to 15° and lose it between 30° and 45°, as
+the struts of Jing et al. (2021) do, of a process that leaves twice as much (a dense
+dross of 0.3 mm, `p = 4`, on struts of 1 mm whose particles cover 5, 15 and 40 %, no
+offset, two seeds, voxels of 0.01 mm: within 66 µm, at 30°). The particles cover 30 % of
+vertical surfaces, half that on upward ones and twice that on downward ones: an upright
+strut has a profile roughness `Ra` of 12 µm (the mean distance of its outline from its
+mean every 10° around it, rays from its centroid through the voxels; struts of 0.3 mm,
+three seeds, voxels of 0.01 mm), that of upright Ti-6Al-4V struts (Murchio et al. 2024).
+No measurement counts the particles by the orientation of the surface. The offset, from
+−18 % (Liu et al. 2017) to +6 % (Dallago et al. 2019) on upright struts, is that of the
+contours of a process: the default, −0.02 mm, is about the mean of those that give the
+octet lattices of the same group their measured densities (−0.007 to −0.032 mm over three
+seeds, −0.019 on average, below).
 
 Suard et al. (2021) scanned IN718 struts drawn at 1 mm, upright and at 35.3° in layers of
 40 µm (a powder of 15, 29.5 and 54 µm), and computed with the FFT solver the diameter
@@ -25820,19 +25827,20 @@ they bear with, 0.92 and 0.93 mm, against 0.98 and 1.05 mm by volume; over their
 µm, `Rt` 195 and 241 µm. The model with their powder and layers, the particles covering
 40 % of the surface and a roughness of `Sq` 10 µm (`H = 0.5`, wavelengths down to 50 µm),
 has their `Ra` and nearly their union, 17.0 µm and 1.16 mm about a core of 1 mm (volume
-diameter 1.02 mm), but its common section is only 0.06 mm below its volume diameter, and
-its mechanical diameter only 0.02 mm (0.015 mm with 15 % of particles and `Sq` 20 µm,
-`Ra` 19 µm): the measured surfaces are notched deeper than a Gaussian roughness of their
-`Ra` (their `Rt` twice the model's), and the notches bear nothing. At 35.3°, the overmelt
-adds 0.07 mm to their volume diameter and 0.01 mm to the mechanical one, a seventh. A
-dense dross adds to the mechanical diameter two thirds to nine tenths of what it adds to
-the volume one: 0.015, 0.039 and 0.065 mm against 0.023, 0.047 and 0.073 mm for `δ` of
-0.18, 0.36 and 0.54 mm (`p = 5`). Three quarters in beads, it adds a third: 0.022 and
-0.028 mm against 0.057 and 0.077 mm for `δ` of 0.7 and 0.9 mm (two seeds). Their
-overmelt, powder fused into the melt pool, bears less still. On such struts the
-mechanical diameter of the model is high, by about 4 % upright and 6 % at 35° once its
-volume is theirs (10 % with a dense dross): where scans give the mechanical diameter of
-the struts of a process, the offset and the dross are best set to give it.
+diameter 1.02 mm; two seeds, voxels of 0.01 mm), but its common section is only 0.06 mm
+below its volume diameter, and its mechanical diameter only 0.02 mm (0.017 mm with 15 %
+of particles and `Sq` 20 µm, `Ra` 19 µm): the measured surfaces are notched deeper than a
+Gaussian roughness of their `Ra` (their `Rt` twice the model's), and the notches bear
+nothing. At 35.3°, the overmelt adds 0.07 mm to their volume diameter and 0.01 mm to the
+mechanical one, a seventh. A dense dross adds to the mechanical diameter seven tenths to
+nine tenths of what it adds to the volume one: 0.016, 0.040 and 0.066 mm against 0.022,
+0.046 and 0.072 mm for `δ` of 0.18, 0.36 and 0.54 mm (`p = 5`; two seeds). Three quarters
+in beads, it adds three eighths: 0.023 and 0.033 mm against 0.063 and 0.088 mm for `δ` of
+0.7 and 0.9 mm (two seeds, struts 2 mm long). Their overmelt, powder fused into the melt
+pool, bears less still. On such struts the mechanical diameter of the model is high, by
+about 4 % upright and 5 % at 35° once its volume is theirs (10 % with a dense dross):
+where scans give the mechanical diameter of the struts of a process, the offset and the
+dross are best set to give it.
 
 **Struts of other processes.** Sombatmai et al. (2021) scanned Ti-6Al-4V struts drawn at
 0.3, 0.5, 1 and 2 mm, upright and at 45°, printed in layers of 20 µm. With the offset
@@ -25987,18 +25995,23 @@ next, its level set; the beads of the dross, none on an upright strut, under a l
 lighter than a dense dross, the largest beads alone reaching below it, bearing a quarter
 of their volume at most, its downward outline rough and its upward one smooth, half beads
 between the two; the offset that gives a bcc cell the density of a thicker one (2e-3 mm),
-the densities out of reach refused; the circles fitted to the sections, a smooth strut
-its diameter on its axis (1 %), long waves along it its thickness varying by twice their
-root mean square (5 %), its centres on the axis, the dross moving them toward the
-downward side; the defaults, the excess thickness of struts of 0.3 mm by angle that
-Bagheri et al. (2017) measured (15 µm, struts of 3 mm, four seeds); a bcc cell with a
-dross of 0.05 mm falling as `u²`, at the same density, stiffer along the build direction
-than the cell of its mechanical diameters (8 %) and softer across it (5 %); the tool of
-the interface, its table and figure, its voxels refused when too coarse. Slow: struts of
-0.3 mm, lying and upright, two seeds, voxels of 7.5 µm,
-`mechanical < volume < caliper < envelope`, the dross lowering a lying strut, flattening
-it and deepening it in its vertical plane, the upright one bearing as its nominal
-diameter (2 %).
+the densities out of reach refused; the particles and the beads of a seed kept as its
+core grows, at their places, each larger by less than 1 µm (1 % at the median), those
+added the smallest of their laws, their numbers Poisson variables of their means (400
+seeds), their places uniform and their sizes of their laws; the density of an octet cell
+rising with the offset of its cores, a micrometre adding a skin of 0.5 to 3 % and taking
+off less than 0.5 %, and the offset for a density giving it (1e-3); the circles fitted to
+the sections, a smooth strut its diameter on its axis (1 %), long waves along it its
+thickness varying by twice their root mean square (5 %), its centres on the axis, the
+dross moving them toward the downward side; the defaults, the excess thickness of struts
+of 0.3 mm by angle that Bagheri et al. (2017) measured (struts of 3 mm, sixteen seeds,
+voxels of 0.01 mm: 30 µm at 0°, 15 µm at 30° and 45°); a bcc cell with a dross of 0.05 mm
+falling as `u²`, at the same density, stiffer along the build direction than the cell of
+its mechanical diameters (8 %) and softer across it (5 %); the tool of the interface, its
+table and figure, its voxels refused when too coarse. Slow: struts of 0.3 mm, lying and
+upright, two seeds, voxels of 7.5 µm, `mechanical < volume < caliper < envelope`, the
+dross lowering a lying strut, flattening it and deepening it in its vertical plane, the
+upright one bearing as its nominal diameter (2 %).
 
 ## References
 
