@@ -30,6 +30,12 @@ strut as built bears its load.
   downward horizontal surfaces, linear in ``u`` between them. Their number in each sector
   of the surface is a Poisson variable, their places uniform in it.
 
+The particles and the beads are drawn across the core by thinning (:func:`_coupled_points`):
+a thicker core keeps those of a thinner one, at their places and of their sizes, moved
+outward with its surface, and adds others, as many as their means grow. A strut, and the
+density of a cell, then change with the offset continuously but where a particle or a bead
+is added; drawn anew at each offset, they would jump by the size of the beads.
+
 **The diameters.** :func:`strut_image` draws one strut, periodic along its axis (its
 length a whole number of layers along the build direction). Its voxels give, as a scan
 would (:func:`strut_measures`): the *volume* diameter ``2 √(V / π L)``; the *caliper*
@@ -83,6 +89,11 @@ _AXES = {"x": 0, "y": 1, "z": 2}
 #: The cover of the beads of the dross: the sum of the areas of their discs over that of
 #: the surface they sit on.
 BEAD_COVER = 1.0
+#: The sectors around a strut in which its particles and beads are counted, the mean
+#: number in each that of its middle.
+_SECTORS = 720
+#: The streams of the particles and of the beads of a strut (:func:`_coupled_points`).
+_PARTICLES, _BEADS = 1, 2
 
 
 def build_vector(build) -> np.ndarray:
@@ -232,9 +243,7 @@ class AsBuilt:
     def particle_diameters(self, n: int, rng) -> np.ndarray:
         """``n`` diameters of the log-normal law of the powder, within half its d10 and
         one and a half times its d90."""
-        median, sigma = self.powder_law()
-        d = median * np.exp(sigma * rng.standard_normal(int(n)))
-        return np.clip(d, 0.5 * self.powder[0], 1.5 * self.powder[2])
+        return _powder_diameters(self, rng.standard_normal(int(n)))
 
     def largest_particle(self) -> float:
         return 1.5 * self.powder[2] if max(self.coverage) > 0 else 0.0
@@ -260,33 +269,72 @@ def _strut_length(length: float, alpha: float, layer: float) -> float:
     return round(s * length / layer) * layer / s
 
 
-def _particles(surface: AsBuilt, length, r0, b1, b2, height, rng):
+def _powder_diameters(surface: AsBuilt, deviates) -> np.ndarray:
+    """The diameters of the powder of ``surface`` for standard normal ``deviates``: its
+    log-normal law, within half its d10 and one and a half times its d90."""
+    median, sigma = surface.powder_law()
+    d = median * np.exp(sigma * np.asarray(deviates, dtype=float))
+    return np.clip(d, 0.5 * surface.powder[0], 1.5 * surface.powder[2])
+
+
+def _coupled_points(stream, kind: int, expected):
+    """The points of a Poisson process around a strut, ``expected[j]`` of them on average
+    in its sector ``j``, coupled across their means by thinning. Candidates are drawn in
+    layers, as many in each as a Poisson variable of a unit mean per sector, each layer
+    from a random stream of its own (``stream``, the entropy of the strut, with ``kind``
+    and the index of the layer); each candidate has its place around the strut and along
+    it, a standard normal deviate (its size) and a mark ``w`` uniform within its layer
+    (``[m, m + 1)`` in the m-th), and a sector keeps the candidates whose mark is below
+    its mean. The candidates kept in a sector are as many as a Poisson variable of that
+    mean, their places uniform in it and their deviates independent; a larger mean keeps
+    them all and adds others. Returns, for the points kept, their sectors, their places
+    within them and along the strut (fractions in [0, 1)) and their deviates."""
+    expected = np.asarray(expected, dtype=float)
+    sectors = len(expected)
+    found = []
+    for layer in range(math.ceil(float(np.max(expected, initial=0.0)))):
+        seed = np.random.SeedSequence([int(v) for v in stream], spawn_key=(int(kind), layer))
+        rng = np.random.default_rng(seed)
+        n = int(rng.poisson(sectors))
+        around = sectors * rng.uniform(size=n)
+        mark = layer + rng.uniform(size=n)
+        along = rng.uniform(size=n)
+        deviate = rng.standard_normal(n)
+        sector = np.minimum(around.astype(np.int64), sectors - 1)
+        keep = mark < expected[sector]
+        found.append((sector[keep], (around - sector)[keep], along[keep], deviate[keep]))
+    if not found:
+        return np.zeros(0, dtype=np.int64), np.zeros(0), np.zeros(0), np.zeros(0)
+    return tuple(np.concatenate(parts) for parts in zip(*found, strict=True))
+
+
+def _particles(surface: AsBuilt, length, r0, b1, b2, height, stream):
     """The particles stuck to a strut of core ``r0``: their abscissae ``s``, angles ``θ``
     around the axis (from its first local axis, whose part of the build direction is
     ``b1``, ``b2`` that of the second), the distances of their centres from the axis and
-    their radii. ``height(s, θ)``: the roughness of the surface, or None."""
+    their radii. ``height(s, θ)``: the roughness of the surface, or None. ``stream``: the
+    entropy of the strut; its particles are drawn by thinning (:func:`_coupled_points`),
+    a larger core keeping those of a smaller one."""
     if max(surface.coverage) <= 0:
         return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros(0)
-    sectors = 720
-    width = 2.0 * np.pi / sectors
-    theta0 = -np.pi + (np.arange(sectors) + 0.5) * width
+    width = 2.0 * np.pi / _SECTORS
+    theta0 = -np.pi + (np.arange(_SECTORS) + 0.5) * width
     u = -(b1 * np.cos(theta0) + b2 * np.sin(theta0))
     dense = 1.0 - float(surface.beads)
     radius = r0 + dense * surface.dross_at(u)
     expected = surface.coverage_at(u) / surface.particle_area() * radius * width * length
-    counts = rng.poisson(expected)
-    n = int(counts.sum())
-    theta = np.repeat(theta0, counts) + width * (rng.uniform(size=n) - 0.5)
-    s = rng.uniform(0.0, length, n)
-    r = 0.5 * surface.particle_diameters(n, rng)
+    sector, place, along, deviate = _coupled_points(stream, _PARTICLES, expected)
+    theta = -np.pi + (sector + place) * width
+    s = along * length
+    r = 0.5 * _powder_diameters(surface, deviate)
     u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
     base = r0 + dense * surface.dross_at(u)
-    if height is not None and n:
+    if height is not None and len(s):
         base = base + height(s, theta)
     return s, theta, base + r * (1.0 - 2.0 * surface.embedding), r
 
 
-def _beads(surface: AsBuilt, length, r0, b1, b2, height, rng):
+def _beads(surface: AsBuilt, length, r0, b1, b2, height, stream):
     """The beads of the dross of a strut of core ``r0`` (the arguments as for
     :func:`_particles`): their abscissae, angles, the distances of their centres from the
     axis and their radii. Where the dross is ``t`` deep, its part ``beads`` is beads of
@@ -294,31 +342,30 @@ def _beads(surface: AsBuilt, length, r0, b1, b2, height, rng):
     diameter into the dense dross under them (the tops of the median ones at the depth of
     the dross), their diameters spread as those of the powder within its ``d10`` and
     ``d90`` over its ``d50``, as many as cover that surface :data:`BEAD_COVER` times over
-    with their discs; none where the median is below the ``d10`` of the powder."""
+    with their discs; none where the median is below the ``d10`` of the powder. Drawn by
+    thinning (:func:`_coupled_points`), a larger core keeping those of a smaller one."""
     beta = float(surface.beads)
     if beta <= 0 or surface.dross <= 0:
         return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros(0)
     sink = float(surface.embedding)
     spread = surface.powder_law()[1]
-    sectors = 720
-    width = 2.0 * np.pi / sectors
-    theta0 = -np.pi + (np.arange(sectors) + 0.5) * width
+    width = 2.0 * np.pi / _SECTORS
+    theta0 = -np.pi + (np.arange(_SECTORS) + 0.5) * width
     depth = surface.dross_at(-(b1 * np.cos(theta0) + b2 * np.sin(theta0)))
     diameter = beta * depth / (1.0 - sink)
     big = diameter >= surface.powder[0]
     area = 0.25 * np.pi * np.where(big, diameter, 1.0) ** 2 * math.exp(2.0 * spread**2)
     base = r0 + (1.0 - beta) * depth
     expected = np.where(big, BEAD_COVER * base * width * length / area, 0.0)
-    counts = rng.poisson(expected)
-    n = int(counts.sum())
-    theta = np.repeat(theta0, counts) + width * (rng.uniform(size=n) - 0.5)
-    s = rng.uniform(0.0, length, n)
+    sector, place, along, deviate = _coupled_points(stream, _BEADS, expected)
+    theta = -np.pi + (sector + place) * width
+    s = along * length
     depth = surface.dross_at(-(b1 * np.cos(theta) + b2 * np.sin(theta)))
     d10, d50, d90 = surface.powder
-    factor = np.clip(np.exp(spread * rng.standard_normal(n)), d10 / d50, d90 / d50)
+    factor = np.clip(np.exp(spread * deviate), d10 / d50, d90 / d50)
     r = 0.5 * beta * depth / (1.0 - sink) * factor
     base = r0 + (1.0 - beta) * depth
-    if height is not None and n:
+    if height is not None and len(s):
         base = base + height(s, theta)
     return s, theta, base + r * (1.0 - 2.0 * sink), r
 
@@ -377,8 +424,9 @@ def strut_image(
                           surface.layer)  # fmt: skip
     nz = max(4, round(total / h))
     hz = total / nz
-    rng = np.random.default_rng([int(seed), 1])
-    # the roughness from a stream of its own: the particles and beads the same without it
+    # the particles and beads from the stream [seed, 1], the roughness from a stream of its
+    # own, [seed, 2]: the particles and beads the same without it
+    stream = (int(seed), 1)
     field_rng = np.random.default_rng([int(seed), 2])
     height, coefficients, reach_h = _height_function(surface, total, r0, field_rng)
     # the farthest the surface goes from the axis: its roughness, the steps (half a layer
@@ -386,8 +434,12 @@ def strut_image(
     steps = 0.5 * float(surface.layer) * ca
     reach = r0 + reach_h + steps + 2.0 * surface.largest_particle() + 2.0 * h
     below = reach + float(surface.deepest_at(ca))
-    nx, ny = math.ceil((reach + below) / h), math.ceil(2.0 * reach / h)
-    origin = np.array([-below, -0.5 * ny * h, 0.0])
+    # the voxels on a lattice fixed about the axis (their centres at half a voxel from it,
+    # and whole voxels on), whatever the core: a change of the offset moves the surface
+    # across the voxels, not the voxels
+    left, right = math.ceil(below / h), math.ceil(reach / h)
+    nx, ny = left + right, 2 * right
+    origin = np.array([-left * h, -right * h, 0.0])
     spacing = np.array([h, h, hz])
     canvas = _Canvas(origin, spacing, (nx, ny, nz), True, 4.0 * h)
     x = origin[0] + (np.arange(nx) + 0.5) * h
@@ -414,10 +466,10 @@ def strut_image(
         band = canvas.band
         canvas.data[:, :, k] = np.minimum(canvas.data[:, :, k], np.clip(level, -band, band))
     # the particles, on the frame of the strut (its first axis x, its second y)
-    s, th, dist, radii = _particles(surface, total, r0, ca, 0.0, height, rng)
+    s, th, dist, radii = _particles(surface, total, r0, ca, 0.0, height, stream)
     centres = np.stack([dist * np.cos(th), dist * np.sin(th), s], axis=1)
     canvas.spheres(centres, radii)
-    s, th, dist, beads = _beads(surface, total, r0, ca, 0.0, height, rng)
+    s, th, dist, beads = _beads(surface, total, r0, ca, 0.0, height, stream)
     canvas.spheres(np.stack([dist * np.cos(th), dist * np.sin(th), s], axis=1), beads)
     solid = _attached(canvas.data < 0)
     keep = np.argwhere(solid.any(axis=2))
@@ -864,7 +916,7 @@ def as_built_image(
         length = lengths[k]
         t, e1, e2 = axes[k, 0], axes[k, 1], axes[k, 2]
         b1, b2 = float(e1 @ b), float(e2 @ b)
-        rng = np.random.default_rng([int(seed), k, 1])
+        stream = (int(seed), k, 1)  # its particles and beads (its roughness apart)
         field_rng = np.random.default_rng([int(seed), k, 2])
         height, _, reach_h = _height_function(surface, length, core[k], field_rng)
         reach = core[k] + float(surface.dross) + reach_h + band + 0.5 * layer
@@ -884,7 +936,7 @@ def as_built_image(
                 level = level - height(s[near], theta)
             canvas.scatter(idx[near], level)
         for place in (_particles, _beads):
-            ps, th, dist, pr = place(surface, length, core[k], b1, b2, height, rng)
+            ps, th, dist, pr = place(surface, length, core[k], b1, b2, height, stream)
             if len(pr):
                 centres = (a + np.outer(ps, t) + np.outer(dist * np.cos(th), e1)
                            + np.outer(dist * np.sin(th), e2))  # fmt: skip
@@ -946,11 +998,12 @@ def offset_for_density(
     """The offset of the cores (:attr:`AsBuilt.offset`) that gives the periodic cell of
     ``structure``, as built with ``surface``, its measured relative ``density``: the mean
     over ``seeds`` of the solid fraction of the images of :func:`as_built_image` (``shape``
-    or ``voxel_size``), within ``tol`` (or the offset where it jumps across it: a step of
-    the voxels, or of the particles and beads, drawn anew as the cores change, the large
-    beads under horizontal struts a few per cent of the density of a small cell), found by
-    the false position (Illinois) between the offset that leaves the thinnest strut a
-    tenth of its radius and one that passes the density."""
+    or ``voxel_size``), within ``tol``, found by the false position (Illinois) between the
+    offset that leaves the thinnest strut a tenth of its radius and one that passes the
+    density. A seed keeps its particles and beads from one offset to the next
+    (:func:`_coupled_points`): the solid fraction rises with the offset nearly
+    continuously, by the steps of the voxels and by a particle or a bead where one is
+    added; where such a step jumps across the density, the offset on its nearer side."""
     target = float(density)
     if not 0.0 < target < 1.0:
         raise ValueError("offset for density: a relative density in (0, 1)")
