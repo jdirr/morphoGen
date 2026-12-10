@@ -263,9 +263,10 @@ def test_the_roughness_is_drawn_apart():
 
 def test_the_particles_and_beads_stay_as_the_cores_grow():
     """Drawn by thinning, the particles and beads of a seed stay as the core grows: a
-    thicker core keeps those of a thinner one, at their places and of their sizes, moved
-    outward with its surface, and adds as many as their means grow. Their numbers are
-    still Poisson variables of the same means."""
+    thicker core keeps those of a thinner one at their places, moved outward with its
+    surface and a little larger, and adds as many as their means grow, the smallest of
+    their laws. Their numbers are still Poisson variables of the same means, their sizes
+    independent and of their laws."""
     surface = AsBuilt()
     down = math.cos(math.radians(10.0))  # a strut at 10° from the plate
     for place in (_particles, _beads):
@@ -275,10 +276,15 @@ def test_the_particles_and_beads_stay_as_the_cores_grow():
         index = {key: i for i, key in enumerate(zip(s1, th1, strict=True))}
         assert set(index) >= set(zip(s0, th0, strict=True))
         kept = np.array([index[key] for key in zip(s0, th0, strict=True)])
-        assert np.array_equal(r1[kept], r0)
-        assert dist1[kept] - dist0 == pytest.approx(np.full(len(s0), 0.001), abs=1e-12)
+        grown = r1[kept] - r0  # by less than the core, by half a percent mostly
+        assert grown.min() >= 0.0 and grown.max() < 0.001
+        assert np.median(grown / r0) < 0.01
+        assert np.all(dist1[kept] - dist0 >= 0.001 - 1e-12)
         # a core 1/80 thicker adds about 1/80 more of them
         assert len(s0) <= len(s1) <= 1.05 * len(s0) + 3
+        added = np.setdiff1d(np.arange(len(s1)), kept)
+        if place is _particles:  # those added the smallest of the powder, below its d10
+            assert len(added) and np.all(2.0 * r1[added] < surface.powder[0])
     # their numbers Poisson variables: their mean and variance that of the means
     expected = np.full(720, 20.0 / 720)
     counts = [len(_coupled_points((seed, 1), 1, expected)[0]) for seed in range(400)]
@@ -289,7 +295,11 @@ def test_the_particles_and_beads_stay_as_the_cores_grow():
     assert len(sector) == pytest.approx(8 * 720, rel=0.03)
     assert np.bincount(sector, minlength=720).std() == pytest.approx(math.sqrt(8.0), rel=0.15)
     assert place.mean() == pytest.approx(0.5, abs=0.01) and along.max() < 1.0
+    assert deviate.mean() == pytest.approx(0.0, abs=0.03)
     assert deviate.std() == pytest.approx(1.0, abs=0.03)
+    assert np.mean(deviate < -1.0) == pytest.approx(0.1587, abs=0.01)
+    # unrelated to the places: the deviates of the sectors' halves alike
+    assert deviate[place < 0.5].mean() == pytest.approx(deviate[place >= 0.5].mean(), abs=0.06)
 
 
 def test_a_cell_rises_with_its_cores():

@@ -31,10 +31,13 @@ strut as built bears its load.
   of the surface is a Poisson variable, their places uniform in it.
 
 The particles and the beads are drawn across the core by thinning (:func:`_coupled_points`):
-a thicker core keeps those of a thinner one, at their places and of their sizes, moved
-outward with its surface, and adds others, as many as their means grow. A strut, and the
-density of a cell, then change with the offset continuously but where a particle or a bead
-is added; drawn anew at each offset, they would jump by the size of the beads.
+a thicker core keeps those of a thinner one at their places, moved outward with its
+surface, and adds others, as many as their means grow. Each takes the quantile ``1 - w / λ``
+of the law of its size, ``w`` the mean at which it is added and ``λ`` that of the core: the
+smallest of the law when added, it grows with the core, and at each core the sizes are
+independent and of their law. A strut, and the density of a cell, then change with the
+offset continuously but where a particle or a bead is added, the smallest of its law;
+drawn anew at each offset, they would jump by the size of the beads.
 
 **The diameters.** :func:`strut_image` draws one strut, periodic along its axis (its
 length a whole number of layers along the build direction). Its voxels give, as a scan
@@ -283,12 +286,16 @@ def _coupled_points(stream, kind: int, expected):
     layers, as many in each as a Poisson variable of a unit mean per sector, each layer
     from a random stream of its own (``stream``, the entropy of the strut, with ``kind``
     and the index of the layer); each candidate has its place around the strut and along
-    it, a standard normal deviate (its size) and a mark ``w`` uniform within its layer
-    (``[m, m + 1)`` in the m-th), and a sector keeps the candidates whose mark is below
-    its mean. The candidates kept in a sector are as many as a Poisson variable of that
-    mean, their places uniform in it and their deviates independent; a larger mean keeps
-    them all and adds others. Returns, for the points kept, their sectors, their places
-    within them and along the strut (fractions in [0, 1)) and their deviates."""
+    it and a mark ``w`` uniform within its layer (``[m, m + 1)`` in the m-th), and a
+    sector of mean ``λ`` keeps the candidates whose mark is below it, each with the
+    standard normal deviate of the quantile ``1 - w / λ`` (its size). The candidates kept
+    in a sector are as many as a Poisson variable of that mean, their places uniform in
+    it and their quantiles uniform and independent; a larger mean keeps them all, raises
+    their quantiles and adds others at the lowest. Returns, for the points kept, their
+    sectors, their places within them and along the strut (fractions in [0, 1)) and their
+    deviates."""
+    from scipy.special import ndtri
+
     expected = np.asarray(expected, dtype=float)
     sectors = len(expected)
     found = []
@@ -299,10 +306,11 @@ def _coupled_points(stream, kind: int, expected):
         around = sectors * rng.uniform(size=n)
         mark = layer + rng.uniform(size=n)
         along = rng.uniform(size=n)
-        deviate = rng.standard_normal(n)
         sector = np.minimum(around.astype(np.int64), sectors - 1)
-        keep = mark < expected[sector]
-        found.append((sector[keep], (around - sector)[keep], along[keep], deviate[keep]))
+        mean = expected[sector]
+        keep = mark < mean
+        deviate = ndtri(1.0 - mark[keep] / mean[keep])
+        found.append((sector[keep], (around - sector)[keep], along[keep], deviate))
     if not found:
         return np.zeros(0, dtype=np.int64), np.zeros(0), np.zeros(0), np.zeros(0)
     return tuple(np.concatenate(parts) for parts in zip(*found, strict=True))
@@ -314,7 +322,7 @@ def _particles(surface: AsBuilt, length, r0, b1, b2, height, stream):
     ``b1``, ``b2`` that of the second), the distances of their centres from the axis and
     their radii. ``height(s, θ)``: the roughness of the surface, or None. ``stream``: the
     entropy of the strut; its particles are drawn by thinning (:func:`_coupled_points`),
-    a larger core keeping those of a smaller one."""
+    a larger core keeping those of a smaller one, grown."""
     if max(surface.coverage) <= 0:
         return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros(0)
     width = 2.0 * np.pi / _SECTORS
@@ -343,7 +351,8 @@ def _beads(surface: AsBuilt, length, r0, b1, b2, height, stream):
     the dross), their diameters spread as those of the powder within its ``d10`` and
     ``d90`` over its ``d50``, as many as cover that surface :data:`BEAD_COVER` times over
     with their discs; none where the median is below the ``d10`` of the powder. Drawn by
-    thinning (:func:`_coupled_points`), a larger core keeping those of a smaller one."""
+    thinning (:func:`_coupled_points`), a larger core keeping those of a smaller one,
+    grown."""
     beta = float(surface.beads)
     if beta <= 0 or surface.dross <= 0:
         return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros(0)
@@ -1002,8 +1011,9 @@ def offset_for_density(
     offset that leaves the thinnest strut a tenth of its radius and one that passes the
     density. A seed keeps its particles and beads from one offset to the next
     (:func:`_coupled_points`): the solid fraction rises with the offset nearly
-    continuously, by the steps of the voxels and by a particle or a bead where one is
-    added; where such a step jumps across the density, the offset on its nearer side."""
+    continuously, by the steps of the voxels and by the smallest particle or bead of its
+    law where one is added; where such a step jumps across the density, the offset on its
+    nearer side."""
     target = float(density)
     if not 0.0 < target < 1.0:
         raise ValueError("offset for density: a relative density in (0, 1)")
