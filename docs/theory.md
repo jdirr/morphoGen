@@ -25924,15 +25924,16 @@ to 12 %. On O6 they fitted a circle to each section of the struts: the diagonal 
 measure 0.170 ± 0.031 mm and the horizontal ones 0.229 ± 0.050 mm, the centres of the
 circles 13 ± 7 and 19 ± 9 µm off the axes of the design (their table, from sections of
 the struts, gives the diagonals of O6 0.21 ± 0.05 mm and those of every octet a spread of
-40 to 50 µm). Read in the same way (`section_circles`; the struts of the cells at their
-measured densities, voxels of 5 µm, four seeds), the diagonal struts of the model deviate
-as much, by 11 to 14 µm, the dross moving their centres 10 to 13 µm downward, but their
-thickness varies three to four times less, by 7 to 10 µm; the horizontal ones deviate by
-37 to 84 µm, the beads under them (those of O6 measure 0.245 ± 0.034 mm, its diagonals
-0.198 mm). Long waves in the thickness alone, `Roughness(0.016, modes=(3, 0))` (up to
-three along the strut, of a root mean square of 16 µm, which makes the thickness of a
-smooth strut vary by twice as much), give the diagonals of O6 and O1 the measured spread,
-31 and 30 µm (twelve seeds), their centres still about 15 µm off the axes.
+40 to 50 µm). Read in the same way (`section_circles`; the struts of the cells at the
+offsets of their measured densities, drawn from 16 seeds in voxels of 5 µm), the diagonal
+struts of the model deviate as much, by 12 to 14 µm, the dross moving their centres 11 to
+12 µm downward, but their thickness varies about four times less, by 7 to 9 µm; the
+horizontal ones deviate by 100 to 110 µm, the beads under them (those of O6 measure 0.295
+± 0.088 mm, its diagonals 0.201 mm). Long waves in the thickness alone,
+`Roughness(0.016, modes=(3, 0))` (up to three along the strut, of a root mean square of
+16 µm, which makes the thickness of a smooth strut vary by twice as much), give the
+diagonals of O6 and O1 the measured spread, 30 and 31 µm (twelve seeds, voxels of 5 µm),
+their centres still about 14 µm off the axes.
 
 At the same density these waves make a cell softer, by 11 to 18 %: smooth struts on the
 cores of the cells as built (O1, O2 and O6, of densities 0.37, 0.32 and 0.21, two draws

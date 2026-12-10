@@ -441,8 +441,9 @@ def test_struts_as_built_bear_less_than_they_measure():
     lying, upright = rows
     for row in rows:
         assert row["mechanical"] < row["volume"] < row["caliper"] < row["envelope"]
-        # the beads make the mechanical diameter of a lying strut vary by about 0.005 from
-        # one seed to the next (eight seeds), its volume diameter by 0.03
+        # the beads make the mechanical diameter of a lying strut vary by about 0.01 from
+        # one seed to the next (32 seeds; 0.016 between these two), its volume diameter by
+        # 0.04
         assert row["seeds"] == 2 and row["mechanical_sd"] < 0.02
         assert row["factor"] == pytest.approx(row["mechanical"] / 0.3)
     # the dross under a lying strut: thicker, lower, flatter
