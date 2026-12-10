@@ -25895,27 +25895,27 @@ and their modulus in compression (the solid of 114 GPa, `ν = 0.342`). The cells
 model as designed (voxels of 0.01 mm, the moduli along `z`) have the densities of the
 designs and the moduli of their finite elements within 6 % (O1 18 % below); the lattices
 tested are 13 to 57 % softer, though as dense or denser (O2, O5 and O6 by 18 to 28 %).
-The defaults (one seed) give the cells densities within −10 and +23 % of those measured,
-five within 6 %, and 1.16 to 1.85 times their moduli (a dense dross of 0.18 mm and no
-offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). Given the measured density of each,
-through the offset of its cores (`offset_for_density`: −0.007 to −0.030 mm, −0.018 on
-average; seed 0, voxels of 0.01 mm), the model gives 1.09 to 1.70 times the moduli
-measured (2.4 for O6, measured at 3 ± 2 GPa): O1, O3 and O4 9 to 20 % above them, the
-imperfect finite elements of the paper 10 to 11 %, the struts of 0.2 mm of O2, O5 and O6
-the furthest. The beads change these moduli little: a dense dross of 0.18 mm at the same
-density gives 1.07 to 1.51 times (2.3 for O6), the beads from 9 % less (O4) to 10 % more
-(O5); a dense dross of 0.04 mm, its material in the cores, 1.2 to 2.8 times (moduli along
-`z` in GPa, offsets in mm; the long waves below):
+The defaults (seed 0, voxels of 0.01 mm) give the cells densities within −16 and +11 % of
+those measured, three within 3 %, and 1.04 to 1.95 times their moduli (a dense dross of
+0.18 mm and no offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). Given the measured
+density of each, through the offset of its cores (`offset_for_density`: −0.007 to −0.030
+mm, −0.018 on average; seed 0, voxels of 0.01 mm), the model gives 1.09 to 1.70 times the
+moduli measured (2.4 for O6, measured at 3 ± 2 GPa): O1, O3 and O4 9 to 20 % above them,
+the imperfect finite elements of the paper 10 to 11 %, the struts of 0.2 mm of O2, O5 and
+O6 the furthest. The beads change these moduli little: a dense dross of 0.18 mm at the
+same density gives 1.07 to 1.51 times (2.3 for O6), the beads from 9 % less (O4) to 10 %
+more (O5); a dense dross of 0.04 mm, its material in the cores, 1.2 to 2.8 times (moduli
+along `z` in GPa, offsets in mm; the long waves below):
 
 | Octet | `a`, `t` (mm) | measured: density, modulus | as designed | defaults (density) | offset | as built | long waves | offset, dense dross 0.18 | as built | imperfect FE |
 |---|---|---|---|---|---|---|---|---|---|---|
-| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 17.9 (0.54) | −0.020 | 17.5 | 16.6 | −0.023 | 16.8 | 16.7 |
-| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 13.2 (0.49) | −0.013 | 15.1 | 13.3 | −0.012 | 15.1 | 12 |
-| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 18.6 (0.52) | −0.021 | 18.7 | 17.2 | −0.024 | 18.1 | 17.6 |
-| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 14.4 (0.48) | −0.036 | 8.7 | 8.1 | −0.033 | 9.6 | 10 |
-| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 24.0 (0.62) | −0.024 | 23.3 | 22.9 | −0.019 | 21.2 | 16 |
-| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 5.5 (0.31) | −0.015 | 6.7 | 6.7 | −0.017 | 6.9 | 4.1 |
-| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 11.6 (0.43) | −0.024 | 10.7 | 10.4 | −0.027 | 10.5 | 9 |
+| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 18.1 (0.52) | −0.020 | 18.0 | 17.0 | −0.023 | 16.8 | 16.7 |
+| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 11.4 (0.43) | −0.007 | 16.9 | 15.8 | −0.012 | 15.1 | 12 |
+| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 18.9 (0.52) | −0.021 | 18.5 | 17.8 | −0.024 | 18.1 | 17.6 |
+| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 12.4 (0.43) | −0.030 | 9.8 | 9.1 | −0.033 | 9.6 | 10 |
+| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 19.1 (0.54) | −0.013 | 23.8 | 21.9 | −0.019 | 21.2 | 16 |
+| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 5.9 (0.31) | −0.013 | 7.1 | 6.4 | −0.017 | 6.9 | 4.1 |
+| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 11.9 (0.43) | −0.022 | 11.1 | 10.2 | −0.027 | 10.5 | 9 |
 
 The struts of these lattices also vary along them, and their axes deviate from the
 design: drawing their thicknesses and deviations from the distributions of their scans,
