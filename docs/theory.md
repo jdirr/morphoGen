@@ -25904,8 +25904,8 @@ moduli measured (2.4 for O6, measured at 3 ± 2 GPa): O1, O3 and O4 9 to 20 % ab
 the imperfect finite elements of the paper 10 to 11 %, the struts of 0.2 mm of O2, O5 and
 O6 the furthest. The beads change these moduli little: a dense dross of 0.18 mm at the
 same density gives 1.07 to 1.52 times (2.3 for O6), the beads 1 % (O3) to 12 % (O5) more;
-a dense dross of 0.04 mm, its material in the cores, 1.2 to 2.8 times (moduli along `z`
-in GPa, offsets in mm; the long waves below):
+a dense dross of 0.04 mm, its material in the cores, 1.2 to 2.7 times (seed 0, voxels of
+0.01 mm; moduli along `z` in GPa, offsets in mm; the long waves below):
 
 | Octet | `a`, `t` (mm) | measured: density, modulus | as designed | defaults (density) | offset | as built | long waves | offset, dense dross 0.18 | as built | imperfect FE |
 |---|---|---|---|---|---|---|---|---|---|---|
