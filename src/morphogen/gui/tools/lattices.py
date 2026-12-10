@@ -483,15 +483,16 @@ def rough_struts_tool(p: dict, ctx) -> dict:
     "lattices",
     "Struts as built",
     "Struts as powder bed fusion builds them, at several angles from the build plate: the "
-    "melted core sliced in layers (the stair steps), the dross under its downward side, a "
-    "residual roughness and the powder particles stuck to it, the more the more the "
-    "surface faces down. Each strut is drawn periodic along its axis and measured as a "
-    "scan would: its volume, caliper, envelope and inscribed diameters, the offset of its "
-    "sections downward and their aspect ratio; and its mechanical diameter, that of the "
-    "smooth cylinder of the same axial stiffness (the FFT solver), with its bending "
-    "diameters in the vertical plane (that of the strut and the build direction) and in "
-    "the horizontal one. The change of the diameter, mechanical minus nominal, is what "
-    "the frames of a structure as built take. Lengths in millimetres.",
+    "melted core sliced in layers (the stair steps), the dross under its downward side "
+    "(dense, or beads of fused powder), a residual roughness and the powder particles "
+    "stuck to it, the more the more the surface faces down. Each strut is drawn periodic "
+    "along its axis and measured as a scan would: its volume, caliper, envelope and "
+    "inscribed diameters, the offset of its sections downward and their aspect ratio; and "
+    "its mechanical diameter, that of the smooth cylinder of the same axial stiffness (the "
+    "FFT solver), with its bending diameters in the vertical plane (that of the strut and "
+    "the build direction) and in the horizontal one. The change of the diameter, "
+    "mechanical minus nominal, is what the frames of a structure as built take. Lengths "
+    "in millimetres.",
     [
         Field("diameter", "float", 0.4, label="nominal diameter", unit="mm"),
         Field(
@@ -524,9 +525,17 @@ def rough_struts_tool(p: dict, ctx) -> dict:
             label="depth of the particles",
             doc="the depth to which they sink into the surface, a fraction of their diameter",
         ),
-        Field("dross", "float", 0.18, label="dross under a lying strut", unit="mm"),
+        Field("dross", "float", 0.3, label="dross under a lying strut", unit="mm"),
         Field("dross_exponent", "float", 5.0, label="fall of the dross with the slope"),
-        Field("offset", "float", 0.0, label="change of the radius of the core", unit="mm"),
+        Field(
+            "beads",
+            "float",
+            0.75,
+            label="part of the dross in beads",
+            doc="0: dense, a thickening of the core; 1: all beads, which add volume and "
+            "roughness under the downward surfaces, little stiffness",
+        ),
+        Field("offset", "float", -0.02, label="change of the radius of the core", unit="mm"),
         Field("sq", "float", 0.004, label="residual roughness Sq", unit="mm", doc="0: none"),
         Field("hurst", "float", 0.8, label="Hurst exponent", doc="in (0, 1)"),
         Field("seeds", "int", 2, label="realizations"),
@@ -568,6 +577,7 @@ def struts_as_built_tool(p: dict, ctx) -> dict:
         embedding=float(p["embedding"]),
         dross=float(p["dross"]),
         dross_exponent=float(p["dross_exponent"]),
+        beads=float(p["beads"]),
         offset=float(p["offset"]),
         roughness=Roughness(sq, float(p["hurst"])) if sq > 0 else None,
     )
@@ -581,7 +591,7 @@ def struts_as_built_tool(p: dict, ctx) -> dict:
                                     material=material)  # fmt: skip
     keys = ("angle", "nominal", "volume", "caliper", "envelope", "inscribed", "mechanical",
             "bending_vertical", "bending_horizontal", "change", "factor", "offset",
-            "aspect", "particles")  # fmt: skip
+            "aspect", "particles", "beads")  # fmt: skip
     ctx.table([{k: r[k] for k in keys} for r in rows], "diameters",
               "the diameters of the struts by their angle from the build plate (mm)")  # fmt: skip
     ctx.progress(0.92, "the sections")

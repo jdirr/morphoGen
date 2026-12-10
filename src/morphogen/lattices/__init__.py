@@ -20,9 +20,10 @@ stiffened joints, decomposed into their cells, reduced and optimized.
 * :mod:`~morphogen.lattices.roughness`: rough struts (self-affine surfaces), voxelized for
   the homogenization of their cells;
 * :mod:`~morphogen.lattices.asbuilt`: struts as built by powder bed fusion (stair steps,
-  dross, stuck powder particles, by the angle of each strut from the build plate), their
-  diameters as a scan measures them and their mechanical diameter, and the structure
-  whose struts bear as built;
+  dross, dense or beaded, stuck powder particles, by the angle of each strut from the
+  build plate), their diameters as a scan measures them and their mechanical diameter,
+  the structure whose struts bear as built and the offset that gives a cell its measured
+  density;
 * :mod:`~morphogen.lattices.validation`: the beam models of a cell against its solid,
   voxelized and homogenized;
 * :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
@@ -61,6 +62,7 @@ from morphogen.lattices.asbuilt import (
     axial_diameter,
     bending_diameters,
     effective_diameters,
+    offset_for_density,
     strut_angles,
     strut_image,
     strut_measures,
@@ -152,6 +154,7 @@ __all__ = [
     "linear_buckling",
     "moment",
     "nested_lattice",
+    "offset_for_density",
     "optimize_radii",
     "parameterization",
     "periodic_cell",

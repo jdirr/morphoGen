@@ -18,6 +18,7 @@ from morphogen.lattices import (
     bending_diameters,
     effective_diameters,
     lattice_structure,
+    offset_for_density,
     rough_image,
     strut_angles,
     strut_image,
@@ -26,8 +27,9 @@ from morphogen.lattices import (
 from morphogen.lattices.asbuilt import build_vector, change_of_diameter
 from morphogen.printing.literature import stair_step_roughness
 
-#: A smooth strut, its dross (when one is given) falling as the square
-SMOOTH = AsBuilt(layer=0.0, coverage=(0.0,) * 3, dross=0.0, dross_exponent=2.0, roughness=None)
+#: A smooth strut, its dross (when one is given) dense and falling as the square
+SMOOTH = AsBuilt(layer=0.0, coverage=(0.0,) * 3, dross=0.0, dross_exponent=2.0, beads=0.0,
+                 offset=0.0, roughness=None)  # fmt: skip
 
 
 def test_the_surface_of_struts_as_built():
@@ -167,7 +169,8 @@ def test_the_bending_diameters():
 
 
 def test_dross_and_particles_face_down():
-    surface = AsBuilt(layer=0.0, coverage=(0.05, 0.15, 0.4), dross=0.05, roughness=None)
+    surface = AsBuilt(layer=0.0, coverage=(0.05, 0.15, 0.4), dross=0.05, beads=0.0, offset=0.0,
+                      roughness=None)  # fmt: skip
     lying = strut_image(0.4, 0.0, surface, voxel_size=0.01, seed=1)
     upright = strut_image(0.4, 90.0, surface, voxel_size=0.01, seed=1)
     down, up = strut_measures(lying), strut_measures(upright)
@@ -182,16 +185,72 @@ def test_dross_and_particles_face_down():
     assert np.array_equal(again.data, lying.data)
 
 
+def _outlines(image):
+    """The profile roughness ``Ra`` of the downward and upward outlines of a strut: the
+    lowest and highest of its voxels along the build direction, slice by slice."""
+    solid = np.asarray(image.data).astype(bool).any(axis=1)  # seen across the y axis
+    x = image.origin[0] + (np.arange(solid.shape[0]) + 0.5) * image.spacing[0]
+    low = x[np.argmax(solid, axis=0)]
+    high = x[solid.shape[0] - 1 - np.argmax(solid[::-1], axis=0)]
+    return [float(np.mean(np.abs(e - e.mean()))) for e in (low, high)]
+
+
+def test_the_beads_of_the_dross():
+    """The part ``beads`` of the dross is beads under the downward surface, their tops at
+    its depth: they add volume and roughness there and hardly any stiffness, where the
+    dense dross bears with all its section."""
+    with pytest.raises(ValueError, match="beads"):
+        AsBuilt(beads=1.5)
+    dense = SMOOTH.replace(layer=0.03, dross=0.1)
+    beaded = dense.replace(beads=1.0)
+    assert AsBuilt.from_dict(beaded.to_dict()) == beaded
+    assert strut_image(0.4, 90.0, beaded, voxel_size=0.01, seed=1).metadata["beads"] == 0
+    lying = strut_image(0.4, 0.0, beaded, voxel_size=0.01, seed=1)
+    solid = strut_image(0.4, 0.0, dense, voxel_size=0.01, seed=1)
+    assert lying.metadata["beads"] > 100 and solid.metadata["beads"] == 0
+    m, n = strut_measures(lying), strut_measures(solid)
+    # the median beads reach the depth of the dross, the largest beyond it
+    voxels = np.asarray(lying.data).astype(bool).any(axis=(1, 2))
+    x = lying.origin[0] + (np.arange(voxels.size) + 0.5) * lying.spacing[0]
+    assert 0.2 + 0.1 < -x[voxels].min() < 0.2 + float(beaded.deepest_at(1.0)) + 0.01
+    assert 0.41 < m["volume"] < n["volume"] - 0.01
+    assert axial_diameter(solid) == pytest.approx(n["volume"], rel=1e-6)
+    assert axial_diameter(lying) - 0.4 < 0.25 * (m["volume"] - 0.4)
+    # the downward outline rough, the upward one smooth (the layers along the strut)
+    down, up = _outlines(lying)
+    assert down > 0.01 and up < 1e-9 and _outlines(solid)[0] < 1e-9
+    # half the dross dense, the beads on it half as large
+    half = strut_image(0.4, 0.0, dense.replace(beads=0.5), voxel_size=0.01, seed=1)
+    assert m["volume"] < strut_measures(half)["volume"] < n["volume"]
+
+
+def test_the_offset_for_a_density():
+    """The offset of the cores found from the density alone: smooth struts of 0.1 take
+    0.02 to have the density of struts of 0.12."""
+    bcc = lattice_structure((1, 1, 1), 1.0, "bcc", 0.1)
+    thicker = lattice_structure((1, 1, 1), 1.0, "bcc", 0.12)
+    target = rough_image(thicker, Roughness(0.0), shape=48, periodic=True).data.mean()
+    offset = offset_for_density(bcc, SMOOTH, target, shape=48)
+    assert offset == pytest.approx(0.02, abs=0.002)
+    image = as_built_image(bcc, SMOOTH.replace(offset=offset), shape=48, periodic=True)
+    assert image.data.mean() == pytest.approx(target, abs=1e-3)
+    with pytest.raises(ValueError, match="relative density"):
+        offset_for_density(bcc, SMOOTH, 1.2, shape=48)
+    with pytest.raises(ValueError, match="thinnest cores"):
+        offset_for_density(bcc, SMOOTH.replace(dross=0.3), 0.01, shape=48)
+
+
 def test_the_default_dross_is_that_measured_by_angle():
     """The defaults: the thickness of struts of 0.3 mm along the build direction, over that
     of the upright strut, is the excess that Bagheri et al. (2017) measured on Ti-6Al-4V
     struts of 0.2 to 0.4 mm (the mean of the three, its Fig. 2C): 173, 82 and 31 µm at
-    0, 30 and 45 degrees (the dross, the steps and the particles; two seeds)."""
+    0, 30 and 45 degrees (the dross, the steps and the particles; struts of 3 mm, four
+    seeds: the beads, sparse where they are large, make short struts vary)."""
 
     def thickness(angle):
         out = []
-        for seed in (0, 1):
-            image = strut_image(0.3, angle, AsBuilt(), voxel_size=0.01, seed=seed)
+        for seed in range(4):
+            image = strut_image(0.3, angle, AsBuilt(), length=3.0, voxel_size=0.01, seed=seed)
             solid = np.asarray(image.data).astype(bool).any(axis=1)  # across the build plane
             first = np.argmax(solid, axis=0)
             last = solid.shape[0] - 1 - np.argmax(solid[::-1], axis=0)
@@ -204,7 +263,7 @@ def test_the_default_dross_is_that_measured_by_angle():
 
 
 def test_stuck_particles_add_volume_not_stiffness():
-    surface = AsBuilt(layer=0.0, coverage=(0.2, 0.2, 0.2), dross=0.0, roughness=None)
+    surface = AsBuilt(layer=0.0, coverage=(0.2, 0.2, 0.2), dross=0.0, offset=0.0, roughness=None)
     image = strut_image(0.4, 90.0, surface, voxel_size=0.01)
     m = strut_measures(image)
     mechanical = axial_diameter(image)
@@ -243,7 +302,7 @@ def test_a_cell_as_built():
     bcc = lattice_structure((1, 1, 1), 1.0, "bcc", 0.1)
     plain = rough_image(bcc, Roughness(0.0), shape=48, periodic=True)
     assert np.array_equal(as_built_image(bcc, SMOOTH, shape=48, periodic=True).data, plain.data)
-    surface = AsBuilt(roughness=Roughness(0.004))
+    surface = AsBuilt(offset=0.0, roughness=Roughness(0.004))  # the surface on the cores
     image = as_built_image(bcc, surface, shape=64, periodic=True, seed=2)
     plain = rough_image(bcc, Roughness(0.0), shape=64, periodic=True)
     assert image.data.mean() > 1.05 * plain.data.mean()
@@ -275,7 +334,7 @@ def test_a_bcc_cell_as_built_bends_unlike_its_mechanical_diameters():
 
 @pytest.mark.slow
 def test_struts_as_built_bear_less_than_they_measure():
-    surface = AsBuilt(roughness=Roughness(0.004))
+    surface = AsBuilt(offset=0.0, roughness=Roughness(0.004))
     rows = effective_diameters(0.3, [0.0, 90.0], surface, seeds=(0, 1), voxel_size=0.0075)
     lying, upright = rows
     for row in rows:

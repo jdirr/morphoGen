@@ -379,23 +379,31 @@ are not modelled.
 
 A strut printed by powder bed fusion carries what the process leaves on it, and that
 depends on its angle from the build plate: the stair steps of the layers, the dross where
-the melt pool sinks into the loose powder under its downward surface, the powder
-particles stuck to it (the more on its downward side) and a residual roughness. A scan
-reads such a strut thicker than it bears: the particles add to its volume and its width,
-little to its stiffness. Its *mechanical* diameter is that of the smooth cylinder of the
-same axial stiffness (Suard et al. 2015), here computed by the FFT solver on the voxels of
-the strut as built.
+the melt pool sinks into the loose powder under its downward surface, dense or fused into
+beads, the powder particles stuck to it (the more on its downward side) and a residual
+roughness. A scan reads such a strut thicker than it bears: the particles add to its
+volume and its width, little to its stiffness. Its *mechanical* diameter is that of the
+smooth cylinder of the same axial stiffness (Suard et al. 2015), here computed by the FFT
+solver on the voxels of the strut as built.
 
 ```python
-from morphogen.lattices import AsBuilt, Roughness, as_built, effective_diameters, lattice_structure
+from morphogen.lattices import (
+    AsBuilt,
+    Roughness,
+    as_built,
+    effective_diameters,
+    lattice_structure,
+    offset_for_density,
+)
 
 surface = AsBuilt(  # the defaults (in mm, as the structures) but the roughness
     layer=0.03,  # the stair steps (0: none)
     powder=(0.015, 0.03, 0.055),  # d10, d50, d90 of the powder
     coverage=(0.15, 0.3, 0.6),  # stuck particles on upward, vertical, downward surfaces
-    dross=0.18,  # the thickening under a horizontal strut,
-    dross_exponent=5.0,  # falling as this power of how much the surface faces down
-    offset=0.0,  # the change of the radius of the melted core
+    dross=0.3,  # its depth under a horizontal strut,
+    dross_exponent=5.0,  # falling as this power of how much the surface faces down,
+    beads=0.75,  # its part in beads of fused powder (0: dense, a thickening of the core)
+    offset=-0.02,  # the change of the radius of the melted core
     roughness=Roughness(0.004, 0.8, (12, 8)),  # the melted surface (None by default)
     build="+z",
 )
@@ -405,6 +413,9 @@ for row in rows:
 
 cells = lattice_structure((4, 4, 4), 2.0, "octet", 0.2)
 printed = as_built(cells, surface, table=rows)  # each strut as it bears
+
+cell = lattice_structure((1, 1, 1), 1.08, "octet", 0.1275)
+offset = offset_for_density(cell, surface, 0.52, voxel_size=0.01)  # its measured density
 ```
 
 `effective_diameters` draws a strut at each angle, periodic along its axis, and gives the
@@ -413,12 +424,16 @@ width, the *envelope* or largest width, the *inscribed* cylinder along the axis)
 offset of its sections toward the downward side and their aspect, the *mechanical*
 diameter and the *bending* diameters, those of the smooth cylinders of the same bending
 stiffness in the vertical plane of the strut (that of its axis and the build direction)
-and in its horizontal plane. Each is the mean over the seeds, with its spread.
-`as_built` changes the diameter of each strut of a structure by the difference between
-the mechanical and nominal diameters at its angle and its diameter, so that its frames
-of beams (sections 1 to 4, 9) stretch as the printed struts do. `as_built_image` draws a
-whole structure as built, and `as_built_stiffness` homogenizes its periodic cell, seed by
-seed.
+and in its horizontal plane. Each is the mean over the seeds, with its spread: the beads,
+few and large under a lying strut, make its volume diameter vary by 5 % from one seed to
+the next (struts of 0.4 mm, three diameters long, the default `length`), its mechanical
+diameter by 1 %. `as_built` changes the diameter of each strut of a structure by the
+difference between the mechanical and nominal diameters at its angle and its diameter, so
+that its frames of beams (sections 1 to 4, 9) stretch as the printed struts do.
+`as_built_image` draws a whole structure as built, and `as_built_stiffness` homogenizes
+its periodic cell, seed by seed. `offset_for_density` finds the offset of the cores that
+gives a periodic cell its measured relative density, the mean over the seeds of its
+images.
 
 The mechanical diameter is that of a strut in tension or compression: it fits the
 stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts
@@ -426,89 +441,99 @@ as built differ from one plane to the other, the dross deepening them in their v
 plane, and the dross and the particles gather at the joints. A bcc cell of 1 mm whose
 struts of 0.2 mm bend is, as built with a lighter surface than the defaults (a powder of
 20 to 45 µm whose particles cover 5, 15 and 40 % of upward, vertical and downward
-surfaces, a dross of 0.05 mm falling as the square, the layers and roughness above;
-voxels of 1/150 mm), 10 % stiffer across the build direction than the cell of its
-mechanical diameters (0.211 mm) and 37 % stiffer along it; the cell of their vertical
-bending diameters (0.217 mm) still falls 20 % short along it, the rest being in the
-joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
+surfaces, a dense dross of 0.05 mm falling as the square, no offset, the layers and
+roughness above; voxels of 1/150 mm), 10 % stiffer across the build direction than the
+cell of its mechanical diameters (0.211 mm) and 37 % stiffer along it; the cell of their
+vertical bending diameters (0.217 mm) still falls 20 % short along it, the rest being in
+the joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
 notes](theory.md) §226).
 
-The defaults are those of Ti-6Al-4V printed in layers of 30 µm from a powder of 15 to
-55 µm (its `d10`, `d50` and `d90` about those of the struts of Suard et al. 2021 and
-Lozanovski et al. 2019). Their dross, 0.18 mm under a horizontal strut and falling as the
-fifth power of how much the surface faces down, makes struts of 0.3 mm thicker along the
-build direction than the upright one by 182, 151, 88, 39, 2 and 4 µm at 0, 15, 30, 45, 60
-and 75° (three seeds), where Bagheri et al. (2017) measured 173, 158, 82, 31, 12 and 0 µm
-on Ti-6Al-4V struts of 0.2 to 0.4 mm; Dallago et al. (2019) found 0.17 mm under
-horizontal struts. Another process may leave twice as much: the struts of Jing et al.
-(2021) take a dross of 0.3 mm (as the fourth power, within 60 µm), theirs keeping its
-depth to 15° and falling between 30° and 45°, more sharply than the law. The particles
-cover 30 % of vertical surfaces, half that on upward ones and twice that on downward
-ones: an upright strut then has a profile roughness `Ra` of 13 µm, that measured on
-upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles by
-the orientation of the surface. The offset is nothing: upright struts come out from 18 %
-thinner (Liu et al. 2017) to 6 % thicker (Dallago et al. 2019) than drawn. The offset,
-the dross and the particles belong to a process: set them from scans of its struts.
+The defaults are those of Ti-6Al-4V printed in layers of 30 µm from a powder of 15 to 55
+µm (its `d10`, `d50` and `d90` about those of the struts of Suard et al. 2021 and
+Lozanovski et al. 2019). Their dross, 0.3 mm under a horizontal strut and falling as the
+fifth power of how much the surface faces down, is three quarters beads: powder fused
+into lumps under the downward surface, which add volume and roughness there and little
+stiffness, the rest a dense thickening of the core. It makes struts of 0.3 mm thicker
+along the build direction than the upright one by 167, 144, 86, 35, 9 and 5 µm at 0, 15,
+30, 45, 60 and 75° (struts of 3 mm, eight seeds; the beads make them vary by 30 µm from
+one seed to the next at 0° and 15°), where Bagheri et al. (2017) measured 173, 158, 82,
+31, 12 and 0 µm on Ti-6Al-4V struts of 0.2 to 0.4 mm; Dallago et al. (2019) found 0.17 mm
+under horizontal struts. A dense dross of 0.18 mm gives about the same widths, but bears
+nearly as much as it weighs. Another process may leave twice as much: the struts of Jing
+et al. (2021) take a dense dross of 0.3 mm (as the fourth power, within 60 µm), theirs
+keeping its depth to 15° and falling between 30° and 45°, more sharply than the law. The
+particles cover 30 % of vertical surfaces, half that on upward ones and twice that on
+downward ones: an upright strut then has a profile roughness `Ra` of 12 µm, that measured
+on upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles
+by the orientation of the surface. Upright struts come out from 18 % thinner (Liu et al.
+2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm about gives
+the octet lattices of the group of the defaults their measured densities. The offset, the
+dross and the particles belong to a process: set them from scans of its struts, and the
+offset from the density of its lattices.
 
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
-(2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and
-1.05 mm by volume and bear as 0.92 and 0.93 mm (the FFT solver on their scans). With
-their powder and layers, and particles and a roughness that give their `Ra` of 18 µm,
-the model puts the mechanical diameter of the upright strut 0.02 mm below its volume
-diameter, not 0.06 mm: the measured surface is notched deeper (`Rt` 195 µm, against 100
-to 120 µm in the model; the section common to the whole strut 0.29 mm below the volume
-diameter, against 0.06 to 0.09 mm), and the notches bear nothing. At 35.3° their
-overmelt adds 0.07 mm to the volume diameter and 0.01 mm to the mechanical one; the
-model's dross, of dense metal, set to add the same 0.07 mm by volume (0.54 mm, as the
-fifth power) adds 0.065 mm to its mechanical diameter. On such struts the model's
-mechanical diameter is high, by about 4 % upright and 10 % at 35°: where scans of the
-struts of a process give their mechanical diameter, take the offset and the dross that
-give it, rather than their volume.
+(2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
+by volume and bear as 0.92 and 0.93 mm (the FFT solver on their scans). With their powder
+and layers, and particles and a roughness that give their `Ra` of 18 µm, the model puts
+the mechanical diameter of the upright strut 0.02 mm below its volume diameter, not 0.06
+mm: the measured surface is notched deeper (`Rt` 195 µm, against 100 to 120 µm in the
+model; the section common to the whole strut 0.29 mm below the volume diameter, against
+0.06 to 0.09 mm), and the notches bear nothing. At 35.3° their overmelt adds 0.07 mm to
+the volume diameter and 0.01 mm to the mechanical one, a seventh. A dense dross set to
+add the same 0.07 mm by volume (0.54 mm, as the fifth power) adds 0.065 mm to the
+mechanical diameter; three quarters in beads (0.8 mm), about 0.025 mm, a third. On such
+struts the model's mechanical diameter is high, by about 4 % upright and 6 % at 35° (10 %
+with a dense dross): where scans of the struts of a process give their mechanical
+diameter, take the offset and the dross that give it, rather than their volume.
 
 Struts and lattices of other processes check the model further ([theory notes](theory.md)
 §226). Struts of 0.3 to 2 mm built in layers of 20 µm (Sombatmai et al. 2021) are within
-0.01 mm of the defaults at 45°, and their mechanical diameters, computed on their scans,
-within about 3 %. Struts of 0.6 mm built in layers of 60 µm (Murchio et al. 2021) need a
-dross falling as the first power of how much the surface faces down
-(`dross=0.15, dross_exponent=1`), IN625 struts of 0.3 mm (Lozanovski et al. 2020) a dross
-of 0.6 mm and an offset of −0.04 mm, and the rhombic dodecahedra that Campoli et al.
-(2013) weighed an offset of +0.03 to +0.06 mm: the surface belongs to the process.
-Measured downward surfaces are two to four times rougher than upward ones (Murchio et al.
-2021); the model's are not, its dross being smooth. Seven octet lattices printed by the
-group of the defaults (Melancon et al. 2017) come out, at the defaults, 13 to 38 % denser
-than measured and 1.7 to 3.5 times stiffer. With the offset that gives each its measured
-density (−0.012 to −0.033 mm), they are 1.07 to 1.5 times as stiff as tested (2.3 times
-for the sparsest, measured at 3 ± 2 GPa), the thicker struts within 13 %; a light dross
-at the same density, its material in the cores, gives 1.2 to 2.8 times. Bcc and bccz
-lattices of IN625 (Leary et al. 2018) as built are 30 to 50 % stiffer than their moduli
-of unloading. The model's surface, dense metal, bears more than that of the processes,
-and the waviness and the varying thickness of the struts are left out, unless given as a
-roughness of long waves: set the offset from the density of the lattices of a process,
-and expect the moduli of its cells high.
+0.01 mm of a dense dross of 0.18 mm at 45°, and their mechanical diameters, computed on
+their scans, within about 3 %. Struts of 0.6 mm built in layers of 60 µm (Murchio et al.
+2021) need a dross falling as the first power of how much the surface faces down
+(`dross=0.15, dross_exponent=1, beads=0`), IN625 struts of 0.3 mm (Lozanovski et al.
+2020) a dense dross of 0.6 mm and an offset of −0.04 mm, and the rhombic dodecahedra that
+Campoli et al. (2013) weighed an offset of +0.025 to +0.054 mm: the surface belongs to the
+process. Measured downward surfaces are two to four times rougher than upward ones
+(Murchio et al. 2021): a dense dross leaves them as smooth as the upward ones, beads make
+them twice as rough (three quarters beads) or as rough as measured (all beads). The strut
+of Murchio et al. at 45° bore, by image correlation, nearly as a dense dross gives, the
+IN718 struts of Suard et al. less than beads: the defaults lie between the two. Seven
+octet lattices printed by the group of the defaults (Melancon et al. 2017) come out, with
+a dense dross of 0.18 mm and no offset, 13 to 38 % denser than measured and 1.7 to 3.5
+times stiffer. With the offset that gives each its measured density (−0.012 to −0.033
+mm), they are 1.07 to 1.5 times as stiff as tested (2.3 times for the sparsest, measured
+at 3 ± 2 GPa), the thicker struts within 13 %; a light dross at the same density, its
+material in the cores, gives 1.2 to 2.8 times. Bcc and bccz lattices of IN625 (Leary et
+al. 2018), as built with their dense dross, are 30 to 50 % stiffer than their moduli of
+unloading. The waviness and the varying thickness of the struts are left out, unless
+given as a roughness of long waves: set the offset from the density of the lattices of a
+process (`offset_for_density`), and expect the moduli of its cells high.
 
 ## 11. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
 `test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
-`test_lattice_buckling.py` and `test_gui_tools_lattices.py`: the merged nodes and shared struts of the cells; the
-beams against Euler-Bernoulli and Timoshenko's cantilevers and morphoGen's periodic
-frames; the sensitivities against finite differences (where the lengths of the joints
-tie, their shared derivative along a change of the tied radii together); the cell by
-cell solution against the whole frame to 1e-9, its gradients against those of the
-frame; the surrogates exact at their snapshots, annihilating the rigid motions of the
-cells, their derivatives against finite differences; the optimizations decreasing
-their objectives within their density, MMA and SLSQP agreeing; rough images whose
-smooth limit is the voxelization of the struts, the density they keep, their stiffness
-below that of the smooth cell; struts as built whose smooth limit has its diameter by
-every measure, their steps the roughness of the layers, their mechanical diameter
-between its bounds and below the diameters a scan reads, their bending diameters exact
-on prisms, their default dross the excess thickness measured by angle; the cubic cell, whose modulus along an edge is `E π r²`
-without joints; Euler's columns (pinned, cantilever, clamped) and Engesser's load of a
-column soft in shear; the level that buckles first, global or local, and the places of
-the modes (an end, the inside, the rims of the end faces, the core) where thinner struts
-or the plates put them; the fractal frames tube by tube against the hierarchical
-lattices.
+`test_lattice_buckling.py` and `test_gui_tools_lattices.py`: the merged nodes and shared
+struts of the cells; the beams against Euler-Bernoulli and Timoshenko's cantilevers and
+morphoGen's periodic frames; the sensitivities against finite differences (where the
+lengths of the joints tie, their shared derivative along a change of the tied radii
+together); the cell by cell solution against the whole frame to 1e-9, its gradients
+against those of the frame; the surrogates exact at their snapshots, annihilating the
+rigid motions of the cells, their derivatives against finite differences; the
+optimizations decreasing their objectives within their density, MMA and SLSQP agreeing;
+rough images whose smooth limit is the voxelization of the struts, the density they keep,
+their stiffness below that of the smooth cell; struts as built whose smooth limit has its
+diameter by every measure, their steps the roughness of the layers, their mechanical
+diameter between its bounds and below the diameters a scan reads, their bending diameters
+exact on prisms, their default dross the excess thickness measured by angle, its beads
+under the downward surfaces rough and bearing little; the offset that gives a cell its
+density; the cubic cell, whose modulus along an edge is `E π r²` without joints; Euler's
+columns (pinned, cantilever, clamped) and Engesser's load of a column soft in shear; the
+level that buckles first, global or local, and the places of the modes (an end, the
+inside, the rims of the end faces, the core) where thinner struts or the plates put them;
+the fractal frames tube by tube against the hierarchical lattices.
 
 ## References
 

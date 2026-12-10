@@ -117,24 +117,28 @@ What changed from one version of morphoGen to the next, newest first.
   laws), and what is left out.
 * [Struts as built by powder bed fusion](docs/lattices.md#10-struts-as-built-by-powder-bed-fusion)
   (`morphogen.lattices.asbuilt`), by their angle from the build plate: the stair steps of
-  the layers, the dross under their downward surfaces, the powder particles stuck to them
-  (the more on their downward side) and a residual roughness. A strut is measured as a scan
+  the layers, the dross under their downward surfaces, dense or in beads of fused powder,
+  the powder particles stuck to them (the more on their downward side) and a residual
+  roughness. A strut is measured as a scan
   measures it (its volume, caliper, envelope and inscribed diameters, the offset and aspect
   of its sections). The FFT solver gives its mechanically equivalent diameter, that of the
   smooth cylinder of the same axial stiffness, and its bending diameters in its vertical
   and horizontal planes. `as_built` gives each strut of a structure the diameter it bears
   with, for its frames of beams; `as_built_image` and `as_built_stiffness` draw and
-  homogenize a cell as built. The tab Lattices of the interface gains *Struts as built*.
-  The defaults, Ti-6Al-4V in layers of 30 µm, put the dross within 10 µm of the excess
-  thickness measured on such struts at seven angles. On scanned IN718 struts the model's
-  mechanical diameter comes out about 4 % high upright and 10 % at 35°, their notches and
-  overmelt bearing less than its surface does.
+  homogenize a cell as built, and `offset_for_density` finds the offset of the cores that
+  gives a cell its measured density. The tab Lattices of the interface gains *Struts as
+  built*. The defaults, Ti-6Al-4V in layers of 30 µm, put the dross, three quarters beads,
+  within 7 µm (rms) of the excess thickness measured on such struts at seven angles, and
+  the cores 0.02 mm thinner than drawn. On scanned IN718 struts the overmelt bears a
+  seventh of what it adds by volume, the beads a third and a dense dross two thirds to
+  nine tenths; the model's mechanical diameter comes out about 4 % high upright and 6 %
+  at 35°, their notches bearing less than its surface does.
   Checked against five more studies: struts of three other processes, whose dross and
-  offset differ and whose downward surfaces are rougher than the model's; IN625 bcc and
-  bccz lattices, as built 30 to 50 % stiffer than their moduli of unloading; seven octet
-  lattices of Ti-6Al-4V, 1.7 to 3.5 times stiffer than tested at the defaults and 1.07 to
-  1.5 times (one 2.3) given their measured density, the model's dense dross bearing more
-  than the overmelt, the waviness of the struts left out.
+  offset differ and whose downward surfaces, two to four times rougher than their upward
+  ones, the beads roughen; IN625 bcc and bccz lattices, as built 30 to 50 % stiffer than
+  their moduli of unloading; seven octet lattices of Ti-6Al-4V, 1.07 to 1.5 times (one
+  2.3) as stiff as tested given their measured density with a dense dross, the waviness
+  of the struts left out.
 
 ### Changed
 

@@ -10,9 +10,16 @@ strut as built bears its load.
   section of the cylinder at its mid-height across its thickness (the stair steps);
 * the dross under it: the melt pool sinks into the loose powder under a downward surface,
   the more the flatter that surface. Around the strut, the outward normal ``n(θ)`` of the
-  cylinder faces down by ``u(θ) = -n(θ) · b``, from ``-cos α`` to ``cos α``, and the core
-  thickens there by ``dross · max(u, 0)^p`` (``p``: ``dross_exponent``): nothing on a
-  vertical strut, the most under a horizontal one;
+  cylinder faces down by ``u(θ) = -n(θ) · b``, from ``-cos α`` to ``cos α``, and the dross
+  is ``t = dross · max(u, 0)^p`` deep there (``p``: ``dross_exponent``): nothing on a
+  vertical strut, the most under a horizontal one. Its part ``1 - beads`` is dense, a
+  thickening of the core; the rest is beads of powder fused into lumps, spheres sunk by
+  ``embedding`` times their diameter into the dense dross, their median diameter
+  ``beads · t / (1 - embedding)`` (their tops at the depth ``t``) and their diameters
+  spread as those of the powder (within its ``d10`` and ``d90`` over its ``d50``), as
+  many as cover that surface once over with their discs (none whose median is below the
+  ``d10``). The beads hold to the core, hardly to one another: they add volume and
+  roughness under the downward surfaces, little stiffness;
 * a residual roughness of the melted surface: the self-affine field of
   :class:`~morphogen.lattices.roughness.Roughness` added to its radius;
 * the powder particles stuck to it: spheres of the log-normal law of the powder (its
@@ -46,7 +53,8 @@ difference, not the ratio, is carried from one diameter to another, a skin of th
 thickness on every strut. In bending the struts as built differ from one plane to the
 other, and their dross and particles fill the joints: a cell whose struts bend is
 computed as built, :func:`as_built_image` drawing it for the FFT solver
-(:func:`as_built_stiffness`).
+(:func:`as_built_stiffness`). :func:`offset_for_density` finds the offset of the cores
+that gives a periodic cell its measured relative density.
 """
 
 from __future__ import annotations
@@ -69,6 +77,9 @@ BENDING = ("bending_vertical", "bending_horizontal")
 MEASURES = ("offset", "aspect")
 #: The build directions by their names.
 _AXES = {"x": 0, "y": 1, "z": 2}
+#: The cover of the beads of the dross: the sum of the areas of their discs over that of
+#: the surface they sit on.
+BEAD_COVER = 1.0
 
 
 def build_vector(build) -> np.ndarray:
@@ -106,26 +117,28 @@ class AsBuilt:
     ``powder``, the ``d10``, ``d50`` and ``d90`` of the powder; ``coverage``, the fractions
     of the surface that the stuck particles cover on upward horizontal, vertical and
     downward horizontal surfaces; ``embedding``, the depth to which they sink, a fraction
-    of their diameter; ``dross``, the thickening of the core under a horizontal strut, and
-    ``dross_exponent``, its fall with the slope of the surface; ``offset``, the change of
-    the radius of the melted core; ``roughness``, the residual roughness of the melted
-    surface (a :class:`~morphogen.lattices.roughness.Roughness`, its ``keep`` unused) or
-    None; ``build``, the build direction (``"+z"``...).
+    of their diameter; ``dross``, its depth under a horizontal strut, and
+    ``dross_exponent``, its fall with the slope of the surface; ``beads``, the part of the
+    dross in beads (0: dense, a thickening of the core; 1: all beads); ``offset``, the
+    change of the radius of the melted core; ``roughness``, the residual roughness of the
+    melted surface (a :class:`~morphogen.lattices.roughness.Roughness`, its ``keep``
+    unused) or None; ``build``, the build direction (``"+z"``...).
 
     The defaults, in millimetres, are those of Ti-6Al-4V in layers of 30 µm from a powder
-    of 15 to 55 µm: the dross fits the excess thickness measured by angle on such struts
-    (Bagheri et al. 2017), the particles the roughness of upright ones (see the guide to
-    the lattices, section 10). The offset and the dross belong to each process: lattices
-    as built with the defaults come out denser and stiffer than those tested, and the
-    offset that gives a lattice its measured density brings its modulus nearer."""
+    of 15 to 55 µm: the dross, three quarters beads, fits the excess thickness measured by
+    angle on such struts (Bagheri et al. 2017), the particles the roughness of upright
+    ones, and the offset of −0.02 about the densities of octet lattices of the same group
+    (see the guide to the lattices, section 10). The offset and the dross belong to each
+    process: :func:`offset_for_density` gives a lattice its measured density."""
 
     layer: float = 0.03
     powder: tuple = (0.015, 0.03, 0.055)
     coverage: tuple = (0.15, 0.3, 0.6)
     embedding: float = 0.1
-    dross: float = 0.18
+    dross: float = 0.3
     dross_exponent: float = 5.0
-    offset: float = 0.0
+    beads: float = 0.75
+    offset: float = -0.02
     roughness: Roughness | None = None
     build: object = "+z"
 
@@ -144,6 +157,8 @@ class AsBuilt:
             raise ValueError("as built: embedding in (0, 0.5), a fraction of the diameter")
         if not self.dross >= 0 or not self.dross_exponent > 0:
             raise ValueError("as built: dross >= 0 and dross_exponent > 0")
+        if not 0 <= self.beads <= 1:
+            raise ValueError("as built: beads in [0, 1], the part of the dross in beads")
         if self.roughness is not None and not isinstance(self.roughness, Roughness):
             raise ValueError("as built: roughness, a Roughness or None")
         build_vector(self.build)
@@ -205,6 +220,12 @@ class AsBuilt:
         u = np.clip(np.asarray(u, dtype=float), 0.0, 1.0)
         return self.dross * u**self.dross_exponent
 
+    def deepest_at(self, u) -> np.ndarray:
+        """The farthest the dross reaches where the surface faces down by ``u``: its
+        depth, its largest beads beyond it."""
+        _, d50, d90 = self.powder
+        return self.dross_at(u) * (1.0 + self.beads * (d90 / d50 - 1.0))
+
     def particle_diameters(self, n: int, rng) -> np.ndarray:
         """``n`` diameters of the log-normal law of the powder, within half its d10 and
         one and a half times its d90."""
@@ -247,7 +268,8 @@ def _particles(surface: AsBuilt, length, r0, b1, b2, height, rng):
     width = 2.0 * np.pi / sectors
     theta0 = -np.pi + (np.arange(sectors) + 0.5) * width
     u = -(b1 * np.cos(theta0) + b2 * np.sin(theta0))
-    radius = r0 + surface.dross_at(u)
+    dense = 1.0 - float(surface.beads)
+    radius = r0 + dense * surface.dross_at(u)
     expected = surface.coverage_at(u) / surface.particle_area() * radius * width * length
     counts = rng.poisson(expected)
     n = int(counts.sum())
@@ -255,10 +277,47 @@ def _particles(surface: AsBuilt, length, r0, b1, b2, height, rng):
     s = rng.uniform(0.0, length, n)
     r = 0.5 * surface.particle_diameters(n, rng)
     u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
-    base = r0 + surface.dross_at(u)
+    base = r0 + dense * surface.dross_at(u)
     if height is not None and n:
         base = base + height(s, theta)
     return s, theta, base + r * (1.0 - 2.0 * surface.embedding), r
+
+
+def _beads(surface: AsBuilt, length, r0, b1, b2, height, rng):
+    """The beads of the dross of a strut of core ``r0`` (the arguments as for
+    :func:`_particles`): their abscissae, angles, the distances of their centres from the
+    axis and their radii. Where the dross is ``t`` deep, its part ``beads`` is beads of
+    median diameter ``beads t / (1 - embedding)`` sunk by ``embedding`` times their
+    diameter into the dense dross under them (the tops of the median ones at the depth of
+    the dross), their diameters spread as those of the powder within its ``d10`` and
+    ``d90`` over its ``d50``, as many as cover that surface :data:`BEAD_COVER` times over
+    with their discs; none where the median is below the ``d10`` of the powder."""
+    beta = float(surface.beads)
+    if beta <= 0 or surface.dross <= 0:
+        return np.zeros(0), np.zeros(0), np.zeros(0), np.zeros(0)
+    sink = float(surface.embedding)
+    spread = surface.powder_law()[1]
+    sectors = 720
+    width = 2.0 * np.pi / sectors
+    theta0 = -np.pi + (np.arange(sectors) + 0.5) * width
+    depth = surface.dross_at(-(b1 * np.cos(theta0) + b2 * np.sin(theta0)))
+    diameter = beta * depth / (1.0 - sink)
+    big = diameter >= surface.powder[0]
+    area = 0.25 * np.pi * np.where(big, diameter, 1.0) ** 2 * math.exp(2.0 * spread**2)
+    base = r0 + (1.0 - beta) * depth
+    expected = np.where(big, BEAD_COVER * base * width * length / area, 0.0)
+    counts = rng.poisson(expected)
+    n = int(counts.sum())
+    theta = np.repeat(theta0, counts) + width * (rng.uniform(size=n) - 0.5)
+    s = rng.uniform(0.0, length, n)
+    depth = surface.dross_at(-(b1 * np.cos(theta) + b2 * np.sin(theta)))
+    d10, d50, d90 = surface.powder
+    factor = np.clip(np.exp(spread * rng.standard_normal(n)), d10 / d50, d90 / d50)
+    r = 0.5 * beta * depth / (1.0 - sink) * factor
+    base = r0 + (1.0 - beta) * depth
+    if height is not None and n:
+        base = base + height(s, theta)
+    return s, theta, base + r * (1.0 - 2.0 * sink), r
 
 
 def _height_function(surface: AsBuilt, length, r0, rng):
@@ -321,7 +380,7 @@ def strut_image(
     # along the build direction, its part across the axis), the particles
     steps = 0.5 * float(surface.layer) * ca
     reach = r0 + reach_h + steps + 2.0 * surface.largest_particle() + 2.0 * h
-    below = reach + float(surface.dross_at(ca))
+    below = reach + float(surface.deepest_at(ca))
     nx, ny = math.ceil((reach + below) / h), math.ceil(2.0 * reach / h)
     origin = np.array([-below, -0.5 * ny * h, 0.0])
     spacing = np.array([h, h, hz])
@@ -330,7 +389,7 @@ def strut_image(
     y = origin[1] + (np.arange(ny) + 0.5) * h
     gx, gy = np.meshgrid(x, y, indexing="ij")
     theta = np.arctan2(gy, gx)
-    thick = r0 + surface.dross_at(-ca * np.cos(theta))
+    thick = r0 + (1.0 - float(surface.beads)) * surface.dross_at(-ca * np.cos(theta))
     if coefficients is not None:
         nn = (coefficients.shape[1] - 1) // 2
         around = np.exp(1j * np.outer(theta.ravel(), np.arange(-nn, nn + 1)))
@@ -353,6 +412,8 @@ def strut_image(
     s, th, dist, radii = _particles(surface, total, r0, ca, 0.0, height, rng)
     centres = np.stack([dist * np.cos(th), dist * np.sin(th), s], axis=1)
     canvas.spheres(centres, radii)
+    s, th, dist, beads = _beads(surface, total, r0, ca, 0.0, height, rng)
+    canvas.spheres(np.stack([dist * np.cos(th), dist * np.sin(th), s], axis=1), beads)
     solid = _attached(canvas.data < 0)
     keep = np.argwhere(solid.any(axis=2))
     if not len(keep):
@@ -372,6 +433,7 @@ def strut_image(
         "length": float(total),
         "seed": int(seed),
         "particles": len(radii),
+        "beads": len(beads),
         "surface": surface.to_dict(),
     }
     if field == "level_set":
@@ -561,8 +623,8 @@ def effective_diameters(
     (:func:`axial_diameter`) and, with ``bending``, of the bending diameters in the
     vertical and horizontal planes (``bending_vertical``, ``bending_horizontal``:
     :func:`bending_diameters`), their standard deviations (``<name>_sd``, with several
-    seeds), the ``change`` of the diameter (mechanical minus nominal) and the ``factor``
-    (mechanical over nominal)."""
+    seeds), the numbers of ``particles`` and ``beads``, the ``change`` of the diameter
+    (mechanical minus nominal) and the ``factor`` (mechanical over nominal)."""
     rows = []
     keys = DIAMETERS + (BENDING if bending else ())
     for angle in np.atleast_1d(np.asarray(angles, dtype=float)):
@@ -577,9 +639,10 @@ def effective_diameters(
                     image, material, tol=tol
                 )
             m["particles"] = image.metadata["particles"]
+            m["beads"] = image.metadata["beads"]
             found.append(m)
         row = {"angle": float(angle), "nominal": float(diameter)}
-        for key in (*keys, *MEASURES, "particles", "length"):
+        for key in (*keys, *MEASURES, "particles", "beads", "length"):
             values = np.array([m[key] for m in found], dtype=float)
             row[key] = float(values.mean())
             if len(found) > 1 and key not in ("length",):
@@ -715,7 +778,8 @@ def as_built_image(
         vectors = nodes[struts[:, 1]] - nodes[struts[:, 0]]
         radii = structure.radii[keep]
         lower, upper = structure.bounds()
-        grow = float(surface.dross) + 0.5 * float(surface.layer) + 2.0 * surface.largest_particle()
+        grow = float(surface.deepest_at(1.0)) + 0.5 * float(surface.layer)
+        grow += 2.0 * surface.largest_particle()
         if surface.roughness is not None:
             grow += 4.0 * surface.roughness.sq
         lower, upper = lower - grow, upper + grow
@@ -733,6 +797,7 @@ def as_built_image(
     canvas = _Canvas(origin, spacing, dims, periodic, 4.0 * float(spacing.max()))
     band = canvas.band
     axes, lengths = local_axes(vectors)
+    dense = 1.0 - float(surface.beads)
 
     def stepped(points):
         if layer <= 0:
@@ -759,15 +824,16 @@ def as_built_image(
             rho = np.linalg.norm(ds - np.outer(ds @ t, t), axis=1)
             theta = np.arctan2(across[near] @ e2, across[near] @ e1)
             u = -(b1 * np.cos(theta) + b2 * np.sin(theta))
-            level = rho - core[k] - surface.dross_at(u)
+            level = rho - core[k] - dense * surface.dross_at(u)
             if height is not None:
                 level = level - height(s[near], theta)
             canvas.scatter(idx[near], level)
-        ps, th, dist, pr = _particles(surface, length, core[k], b1, b2, height, rng)
-        if len(pr):
-            centres = (a + np.outer(ps, t) + np.outer(dist * np.cos(th), e1)
-                       + np.outer(dist * np.sin(th), e2))  # fmt: skip
-            canvas.spheres(centres, pr)
+        for place in (_particles, _beads):
+            ps, th, dist, pr = place(surface, length, core[k], b1, b2, height, rng)
+            if len(pr):
+                centres = (a + np.outer(ps, t) + np.outer(dist * np.cos(th), e1)
+                           + np.outer(dist * np.sin(th), e2))  # fmt: skip
+                canvas.spheres(centres, pr)
     canvas.spheres(nodes, joint_radii(nodes, struts, core), shift=stepped)
     data = canvas.data
     domain = Domain(size=tuple(spacing * dims), origin=tuple(origin), periodic=bool(periodic))
@@ -809,3 +875,69 @@ def as_built_stiffness(
         row["stiffness"] = np.asarray(stiff["tensor"], dtype=float).tolist()
         out.append(row)
     return out
+
+
+def offset_for_density(
+    structure,
+    surface: AsBuilt,
+    density: float,
+    *,
+    shape: int = 96,
+    voxel_size: float | None = None,
+    seeds=(0,),
+    tol: float = 1e-3,
+    steps: int = 30,
+) -> float:
+    """The offset of the cores (:attr:`AsBuilt.offset`) that gives the periodic cell of
+    ``structure``, as built with ``surface``, its measured relative ``density``: the mean
+    over ``seeds`` of the solid fraction of the images of :func:`as_built_image` (``shape``
+    or ``voxel_size``), within ``tol`` (or the offset where it jumps across it, a step of
+    the voxels), found by the false position (Illinois) between the offset that leaves
+    the thinnest strut a tenth of its radius and one that passes the density."""
+    target = float(density)
+    if not 0.0 < target < 1.0:
+        raise ValueError("offset for density: a relative density in (0, 1)")
+    radii = structure.radii[structure.radii > 0]
+    if not len(radii):
+        raise ValueError("offset for density: a structure with struts")
+
+    def excess(offset: float) -> float:
+        built = surface.replace(offset=float(offset))
+        images = (as_built_image(structure, built, shape=shape, voxel_size=voxel_size,
+                                 periodic=True, seed=int(seed)) for seed in seeds)  # fmt: skip
+        return float(np.mean([image.data.mean() for image in images])) - target
+
+    lo, hi = -0.9 * float(radii.min()), max(float(surface.offset), 0.0) + float(radii.max())
+    f_lo = excess(lo)
+    if f_lo > 0:
+        raise ValueError("offset for density: denser than that with the thinnest cores")
+    f_hi = excess(hi)
+    for _ in range(steps):
+        if f_hi >= 0:
+            break
+        lo, f_lo = hi, f_hi
+        hi += float(radii.max())
+        f_hi = excess(hi)
+    else:
+        raise ValueError("offset for density: the density is not reached")
+    side = 0
+    for _ in range(steps):
+        if f_hi - f_lo <= 0:
+            break
+        x = hi - f_hi * (hi - lo) / (f_hi - f_lo)
+        f = excess(x)
+        if abs(f) <= tol:
+            return float(x)
+        if f > 0:
+            hi, f_hi = x, f
+            if side == 1:
+                f_lo *= 0.5
+            side = 1
+        else:
+            lo, f_lo = x, f
+            if side == -1:
+                f_hi *= 0.5
+            side = -1
+        if hi - lo <= 1e-9 * max(1.0, abs(hi)):
+            break
+    return float(hi if abs(f_hi) <= abs(f_lo) else lo)
