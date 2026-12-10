@@ -25676,6 +25676,39 @@ the strut is the union of
   roughness under the downward surface and little stiffness. With `β = 0` the dross is
   dense metal, a thickening of the core.
 
+**One seed from one core to the next.** The particles and the beads of a seed are drawn so
+that a change of the core changes them least, by thinning (Lewis and Shedler 1979). Their
+candidates come in layers, as many in each as a Poisson variable of mean one per sector,
+each layer from a random stream of its own (the seed, the strut and the layer); each
+candidate has its place in its sector and along the strut and a mark `w`, uniform from `m`
+to `m + 1` in the `m`-th layer. A sector of mean `λ` keeps the candidates of `w < λ`, as
+many as a Poisson variable of mean `λ`, their places uniform, and gives each the quantile
+`1 − w/λ` of the law of its diameter (`ξ = Φ⁻¹(1 − w/λ)` above): uniform and independent
+from one candidate kept to the next, so that their diameters have their law. The means
+grow with `ρ`: a thicker core keeps the particles and the beads of a thinner one at their
+places, their centres moved outward with its surface, and raises their quantiles, each
+growing a little (half a percent of its diameter, mostly, for a core thicker by 1/80); it
+adds others, `Σ λ / ρ` of them per unit of offset on average, at the lowest quantile, the
+smallest of their laws (a bead of half the median diameter at its depth: 0.0625 mm in
+radius at most, under a horizontal strut). Drawn anew for each core, they would all
+change; kept, but added each at a size of its own, the large beads would add their volume
+at once: where the density of O4 with long waves (below, voxels of 0.01 mm, seed 0) rose
+by 0.011 at a bead of 0.19 mm in radius under a horizontal strut, it now changes by 36
+voxels. The solid fraction of a cell then rises with the offset at every step, by the
+voxels its surface crosses, by the particles and the beads that grow and the smallest that
+are added. On O6 (seed 0) it rises at each of 50 steps of 0.2 µm from −0.025 to −0.015 mm,
+by 0.0006 to 0.0027 (the median 0.0008; the largest where the voxels cross the surface of
+the cores in groups, as on the cores alone), and at each of 12 steps of 2.5 µm from −0.040
+to −0.010 mm, by 0.009 to 0.014; drawn anew at each offset, it fell at 13 of the 50 steps
+and 2 of the 12, and moved by −0.035 to +0.020 at a step of 0.2 µm. At each of 60 steps of
+0.1 µm it rises by 0.0004 to 0.0005 on O4 with long waves, from −0.036 to −0.030 mm (the
+waves along its struts part the groups of voxels), and by 0.0003 to 0.0019 on O5, from
+−0.0215 to −0.0155 mm, its largest steps those of its cores alone. The voxels cross the
+surface of the cores in groups, the more where the layers are a whole number of voxels
+(O1, O3 and O4 at voxels of 0.01 mm): within a nanometre of offset, about their offsets
+below, the density of O1, O4 and O3 rises by steps of up to 0.005, 0.004 and 0.002 (1 % of
+it at most), that of the others by 0.0011 at most.
+
 **The diameters of a strut.** One strut is drawn along `z`, the build direction
 `(cos α, 0, sin α)` (the downward side toward `−x`), periodic along its axis over a
 length that crosses a whole number of layers, `L = round(L₀ sin α / ℓ) ℓ / sin α` (`L₀`
