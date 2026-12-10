@@ -36,7 +36,9 @@ diameter, the mean width of its sections across all directions, as calipers read
 *envelope*, the mean of the largest width of each section; the *inscribed* diameter, that
 of the largest cylinder parallel to the axis inside the strut along its whole length (the
 estimate of the stiffness of Suard et al. 2015); the offset of the centroid of the sections
-from the axis, downward; and the aspect ratio of their equivalent ellipses. The
+from the axis, downward; and the aspect ratio of their equivalent ellipses. The circles
+fitted to its sections (:func:`section_circles`) give the thickness along it and the
+deviation of its centres from the axis, as scans of struts are measured. The
 *mechanical* diameter (:func:`axial_diameter`) is that of the smooth cylinder of the same
 axial stiffness (Suard et al. 2015): ``2 √(A / π)``, ``E A = Σ₃₃ A_box`` the mean stress of
 the strut's box under a unit axial strain, the sides of the strut free (the FFT solver,
@@ -532,6 +534,55 @@ def strut_measures(image) -> dict:
         "aspect": float(np.mean(aspect)) if aspect else 1.0,
         "length": length,
     }
+
+
+def section_circles(image) -> dict:
+    """The circles fitted to the sections of a strut of :func:`strut_image`, as scans of
+    struts are measured (Melancon et al. 2017): in each section across the axis, the circle
+    nearest, in the least squares of the distances, to the outline of its solid (the
+    midpoints of the faces between its solid and void voxels). Arrays along the strut
+    (lengths in its unit): their diameters, the ``thickness``; their ``centre``, two
+    coordinates each in the axes of the image across the strut (its downward side toward
+    -x); and the ``deviation`` of their centres from the axis."""
+    solid = np.asarray(image.data).astype(bool)
+    hx, hy, _ = (float(v) for v in image.spacing)
+    ox, oy = float(image.origin[0]), float(image.origin[1])
+    thickness, centres = [], []
+    for k in range(solid.shape[2]):
+        m = solid[:, :, k]
+        i1, j1 = np.nonzero(m[:-1, :] != m[1:, :])
+        i2, j2 = np.nonzero(m[:, :-1] != m[:, 1:])
+        if len(i1) + len(i2) < 3:
+            continue
+        x = ox + np.concatenate([i1 + 1.0, i2 + 0.5]) * hx
+        y = oy + np.concatenate([j1 + 0.5, j2 + 1.0]) * hy
+        cx, cy, radius = _circle(x, y)
+        thickness.append(2.0 * radius)
+        centres.append((cx, cy))
+    centre = np.array(centres, dtype=float).reshape(-1, 2)
+    return {
+        "thickness": np.array(thickness, dtype=float),
+        "centre": centre,
+        "deviation": np.hypot(centre[:, 0], centre[:, 1]),
+    }
+
+
+def _circle(x, y, steps: int = 50) -> tuple[float, float, float]:
+    """The centre and radius of the circle nearest to the points ``(x, y)`` in the least
+    squares of their distances to it: Gauss-Newton from the algebraic fit (Kasa)."""
+    a = np.column_stack([x, y, np.ones_like(x)])
+    d, e, f = np.linalg.lstsq(a, -(x * x + y * y), rcond=None)[0]
+    cx, cy = -0.5 * float(d), -0.5 * float(e)
+    radius = math.sqrt(max(cx * cx + cy * cy - float(f), 0.0))
+    for _ in range(steps):
+        dx, dy = x - cx, y - cy
+        rho = np.maximum(np.hypot(dx, dy), 1e-300)
+        jac = np.column_stack([-dx / rho, -dy / rho, -np.ones_like(rho)])
+        step = np.linalg.lstsq(jac, radius - rho, rcond=None)[0]
+        cx, cy, radius = cx + float(step[0]), cy + float(step[1]), radius + float(step[2])
+        if np.abs(step).max() <= 1e-12 * max(radius, 1e-300):
+            break
+    return cx, cy, radius
 
 
 def axial_diameter(image, material=None, *, tol: float = 1e-4) -> float:

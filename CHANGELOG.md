@@ -119,20 +119,21 @@ What changed from one version of morphoGen to the next, newest first.
   (`morphogen.lattices.asbuilt`), by their angle from the build plate: the stair steps of
   the layers, the dross under their downward surfaces, dense or in beads of fused powder,
   the powder particles stuck to them (the more on their downward side) and a residual
-  roughness. A strut is measured as a scan
-  measures it (its volume, caliper, envelope and inscribed diameters, the offset and aspect
-  of its sections). The FFT solver gives its mechanically equivalent diameter, that of the
-  smooth cylinder of the same axial stiffness, and its bending diameters in its vertical
-  and horizontal planes. `as_built` gives each strut of a structure the diameter it bears
-  with, for its frames of beams; `as_built_image` and `as_built_stiffness` draw and
-  homogenize a cell as built, and `offset_for_density` finds the offset of the cores that
-  gives a cell its measured density. The tab Lattices of the interface gains *Struts as
-  built*. The defaults, Ti-6Al-4V in layers of 30 µm, put the dross, three quarters beads,
-  within 7 µm (rms) of the excess thickness measured on such struts at seven angles, and
-  the cores 0.02 mm thinner than drawn. On scanned IN718 struts the overmelt bears a
-  seventh of what it adds by volume, the beads a third and a dense dross two thirds to
-  nine tenths; the model's mechanical diameter comes out about 4 % high upright and 6 %
-  at 35°, their notches bearing less than its surface does.
+  roughness. A strut is measured as a scan measures it (its volume, caliper, envelope and
+  inscribed diameters, the offset and aspect of its sections). The FFT solver gives its
+  mechanically equivalent diameter, that of the smooth cylinder of the same axial
+  stiffness, and its bending diameters in its vertical and horizontal planes. `as_built`
+  gives each strut of a structure the diameter it bears with, for its frames of beams;
+  `as_built_image` and `as_built_stiffness` draw and homogenize a cell as built,
+  `offset_for_density` finds the offset of the cores that gives a cell its measured
+  density, and `section_circles` fits circles to the sections of a strut, as scans are
+  read. The tab Lattices of the interface gains *Struts as built*. The defaults,
+  Ti-6Al-4V in layers of 30 µm, put the dross, three quarters beads, within 7 µm (rms) of
+  the excess thickness measured on such struts at seven angles, and the cores 0.02 mm
+  thinner than drawn. On scanned IN718 struts the overmelt bears a seventh of what it
+  adds by volume, the beads a third and a dense dross two thirds to nine tenths; the
+  model's mechanical diameter comes out about 4 % high upright and 6 % at 35°, their
+  notches bearing less than its surface does.
   Checked against five more studies: struts of three other processes, whose dross and
   offset differ and whose downward surfaces, two to four times rougher than their upward
   ones, the beads roughen; IN625 bcc and bccz lattices, as built 30 to 50 % stiffer than

@@ -25675,36 +25675,42 @@ the strut is the union of
   roughness under the downward surface and little stiffness. With `β = 0` the dross is
   dense metal, a thickening of the core.
 
-**The diameters of a strut.** One strut is drawn along `z`, the build direction `(cos α,
-0, sin α)` (the downward side toward `−x`), periodic along its axis over a length that
-crosses a whole number of layers, `L = round(L₀ sin α / ℓ) ℓ / sin α` (`L₀` three
-diameters), the voxels cut off from it by the resolution removed. Its voxels give what a
-scan gives: the *volume* diameter `2 √(V / πL)`; the *caliper* diameter, the width of its
-sections averaged over 36 directions and over the sections (their mean Feret diameter);
-the *envelope*, the mean of their largest widths; the *inscribed* diameter, that of the
-largest cylinder parallel to the axis within the strut over its whole length (the
-distance transform of the intersection of its sections); the offset of the centroids of
-the sections from the axis, downward, and the aspect of their ellipses of inertia. The
-widths and the distances, measured between centres of voxels, take half a voxel more:
-on smooth cylinders they are unbiased within a third of a voxel. The *mechanical*
-diameter is that of the smooth cylinder of the same axial stiffness: under a unit axial
-strain of its periodic box, the strut free across it (the void around it, §12), the mean
-stress `Σ₃₃` gives `EA = Σ₃₃ A_box` and `d = 2 √(A/π)`, exact for a prismatic strut
-whatever its section. It has two bounds. A stress carried by the section `A_c` common to
-all the sections alone is statically admissible: `A ≥ A_c` (complementary energy). With
-no Poisson's effect, plane sections, `u = f(z) e_z`, are kinematically admissible, and in
-the space of the trilinear elements of the solver: `A ≤ (⟨1/A(z)⟩)⁻¹`, the sections in
-series (potential energy), itself below the mean section, the volume diameter. The
-*bending* diameters are those of the smooth cylinders of the same bending stiffness in
-the vertical plane, that of the axis and the build direction, and in the horizontal one.
-Each column of voxels across the plane is a phase whose expansion along the strut is its
-coordinate: under a unit change of temperature, the eigenstrain `κ x e_z ⊗ e_z` of a
-curvature `κ = 1`, which the periodicity along the strut prevents. Under no axial force
-(`Σ₃₃ = 0`, the other strains of the box zero, the void around the strut), the stress
-holds the moment `EI κ`, `EI = |∫ σ₃₃ x dV| / L`, and `d = (64 EI / π E)^{1/4}`. On a
-prism it is Saint-Venant's pure bending, `σ₃₃ = −Eκ(x − x̄)`, exact in the elements of the
-solver with no Poisson's effect: `EI` is then the second moment of the centres of its
-voxels about their centroid, within `(h/d)²` of that of the voxels.
+**The diameters of a strut.** One strut is drawn along `z`, the build direction
+`(cos α, 0, sin α)` (the downward side toward `−x`), periodic along its axis over a
+length that crosses a whole number of layers, `L = round(L₀ sin α / ℓ) ℓ / sin α` (`L₀`
+three diameters), the voxels cut off from it by the resolution removed. Its voxels give
+what a scan gives: the *volume* diameter `2 √(V / πL)`; the *caliper* diameter, the width
+of its sections averaged over 36 directions and over the sections (their mean Feret
+diameter); the *envelope*, the mean of their largest widths; the *inscribed* diameter,
+that of the largest cylinder parallel to the axis within the strut over its whole length
+(the distance transform of the intersection of its sections); the offset of the centroids
+of the sections from the axis, downward, and the aspect of their ellipses of inertia. The
+widths and the distances, measured between centres of voxels, take half a voxel more: on
+smooth cylinders they are unbiased within a third of a voxel. As scans of struts are also
+read (Melancon et al. 2017), a circle is fitted to each section, the nearest in the least
+squares of their distances to the midpoints of the faces between its solid and void
+voxels (Gauss-Newton from the algebraic fit): their diameters are the thickness of the
+strut along it, the distances of their centres from the axis the deviation of its centres
+(`section_circles`; on a smooth cylinder its diameter within 0.3 %, its centres on the
+axis). The *mechanical* diameter is that of the smooth cylinder of the same axial
+stiffness: under a unit axial strain of its periodic box, the strut free across it (the
+void around it, §12), the mean stress `Σ₃₃` gives `EA = Σ₃₃ A_box` and `d = 2 √(A/π)`,
+exact for a prismatic strut whatever its section. It has two bounds. A stress carried by
+the section `A_c` common to all the sections alone is statically admissible: `A ≥ A_c`
+(complementary energy). With no Poisson's effect, plane sections, `u = f(z) e_z`, are
+kinematically admissible, and in the space of the trilinear elements of the solver:
+`A ≤ (⟨1/A(z)⟩)⁻¹`, the sections in series (potential energy), itself below the mean
+section, the volume diameter. The *bending* diameters are those of the smooth cylinders
+of the same bending stiffness in the vertical plane, that of the axis and the build
+direction, and in the horizontal one. Each column of voxels across the plane is a phase
+whose expansion along the strut is its coordinate: under a unit change of temperature,
+the eigenstrain `κ x e_z ⊗ e_z` of a curvature `κ = 1`, which the periodicity along the
+strut prevents. Under no axial force (`Σ₃₃ = 0`, the other strains of the box zero, the
+void around the strut), the stress holds the moment `EI κ`, `EI = |∫ σ₃₃ x dV| / L`, and
+`d = (64 EI / π E)^{1/4}`. On a prism it is Saint-Venant's pure bending,
+`σ₃₃ = −Eκ(x − x̄)`, exact in the elements of the solver with no Poisson's effect: `EI`
+is then the second moment of the centres of its voxels about their centroid, within
+`(h/d)²` of that of the voxels.
 
 **The structure as built.** The mechanical diameters of a few angles and nominal
 diameters (`effective_diameters`, their mean and spread over seeds) change each strut of
@@ -25917,12 +25923,15 @@ next, its level set; the beads of the dross, none on an upright strut, under a l
 lighter than a dense dross, the largest beads alone reaching below it, bearing a quarter
 of their volume at most, its downward outline rough and its upward one smooth, half beads
 between the two; the offset that gives a bcc cell the density of a thicker one (2e-3 mm),
-the densities out of reach refused; the defaults, the excess thickness of struts of 0.3
-mm by angle that Bagheri et al. (2017) measured (15 µm, struts of 3 mm, four seeds); a
-bcc cell with a dross of 0.05 mm falling as `u²`, at the same density, stiffer along the
-build direction than the cell of its mechanical diameters (8 %) and softer across it
-(5 %); the tool of the interface, its table and figure, its voxels refused when too
-coarse. Slow: struts of 0.3 mm, lying and upright, two seeds, voxels of 7.5 µm,
+the densities out of reach refused; the circles fitted to the sections, a smooth strut
+its diameter on its axis (1 %), long waves along it its thickness varying by twice their
+root mean square (5 %), its centres on the axis, the dross moving them toward the
+downward side; the defaults, the excess thickness of struts of 0.3 mm by angle that
+Bagheri et al. (2017) measured (15 µm, struts of 3 mm, four seeds); a bcc cell with a
+dross of 0.05 mm falling as `u²`, at the same density, stiffer along the build direction
+than the cell of its mechanical diameters (8 %) and softer across it (5 %); the tool of
+the interface, its table and figure, its voxels refused when too coarse. Slow: struts of
+0.3 mm, lying and upright, two seeds, voxels of 7.5 µm,
 `mechanical < volume < caliper < envelope`, the dross lowering a lying strut, flattening
 it and deepening it in its vertical plane, the upright one bearing as its nominal
 diameter (2 %).

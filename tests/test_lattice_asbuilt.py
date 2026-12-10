@@ -20,6 +20,7 @@ from morphogen.lattices import (
     lattice_structure,
     offset_for_density,
     rough_image,
+    section_circles,
     strut_angles,
     strut_image,
     strut_measures,
@@ -222,6 +223,26 @@ def test_the_beads_of_the_dross():
     # half the dross dense, the beads on it half as large
     half = strut_image(0.4, 0.0, dense.replace(beads=0.5), voxel_size=0.01, seed=1)
     assert m["volume"] < strut_measures(half)["volume"] < n["volume"]
+
+
+def test_the_circles_of_the_sections():
+    """Circles fitted to the sections, as scans are measured: a smooth strut has its
+    diameter on its axis; long waves along it vary its thickness by twice their root mean
+    square and leave the centres on the axis; the dross moves them toward the downward
+    side."""
+    c = section_circles(strut_image(0.2, 45.0, SMOOTH, length=0.6, voxel_size=0.01))
+    assert c["thickness"].mean() == pytest.approx(0.2, rel=0.01)
+    assert c["thickness"].std() < 1e-4
+    assert c["deviation"].max() < 1e-4
+    assert c["centre"].shape == (len(c["thickness"]), 2)
+    waves = SMOOTH.replace(roughness=Roughness(0.015, modes=(3, 0)))
+    c = section_circles(strut_image(0.2, 45.0, waves, length=0.6, voxel_size=0.01))
+    assert c["thickness"].mean() == pytest.approx(0.2, rel=0.01)
+    assert c["thickness"].std() == pytest.approx(0.03, rel=0.05)
+    assert c["deviation"].max() < 2e-3
+    c = section_circles(strut_image(0.2, 45.0, AsBuilt(), length=0.6, voxel_size=0.01))
+    assert c["centre"][:, 0].mean() < -0.005
+    assert 0.005 < c["deviation"].mean() < 0.03
 
 
 def test_the_offset_for_a_density():

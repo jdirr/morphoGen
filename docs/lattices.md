@@ -394,6 +394,8 @@ from morphogen.lattices import (
     effective_diameters,
     lattice_structure,
     offset_for_density,
+    section_circles,
+    strut_image,
 )
 
 surface = AsBuilt(  # the defaults (in mm, as the structures) but the roughness
@@ -416,6 +418,10 @@ printed = as_built(cells, surface, table=rows)  # each strut as it bears
 
 cell = lattice_structure((1, 1, 1), 1.08, "octet", 0.1275)
 offset = offset_for_density(cell, surface, 0.52, voxel_size=0.01)  # its measured density
+
+circles = section_circles(strut_image(0.2, 45, surface, length=0.86))  # as on scans
+print(circles["thickness"].std(), circles["deviation"].mean())  # along the strut
+wavy = surface.replace(roughness=Roughness(0.016, modes=(3, 0)))  # long waves along it
 ```
 
 `effective_diameters` draws a strut at each angle, periodic along its axis, and gives the
@@ -433,7 +439,9 @@ at its angle and its diameter, so that its frames of beams (sections 1 to 4, 9) 
 as the printed struts do. `as_built_image` draws a whole structure as built, and
 `as_built_stiffness` homogenizes its periodic cell, seed by seed. `offset_for_density`
 finds the offset of the cores that gives a periodic cell its measured relative density,
-the mean over the seeds of its images.
+the mean over the seeds of its images. `section_circles` fits a circle to each section of
+a strut, as scans are read (Melancon et al. 2017): the thickness of the strut along it
+and the deviation of its centres from the axis.
 
 The mechanical diameter is that of a strut in tension or compression: it fits the
 stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts
@@ -534,11 +542,12 @@ diameter by every measure, their steps the roughness of the layers, their mechan
 diameter between its bounds and below the diameters a scan reads, their bending diameters
 exact on prisms, their default dross the excess thickness measured by angle, its beads
 under the downward surfaces rough and bearing little; the offset that gives a cell its
-density; the cubic cell, whose modulus along an edge is `E π r²` without joints; Euler's
-columns (pinned, cantilever, clamped) and Engesser's load of a column soft in shear; the
-level that buckles first, global or local, and the places of the modes (an end, the
-inside, the rims of the end faces, the core) where thinner struts or the plates put them;
-the fractal frames tube by tube against the hierarchical lattices.
+density; the circles fitted to the sections of a strut, as on scans; the cubic cell,
+whose modulus along an edge is `E π r²` without joints; Euler's columns (pinned,
+cantilever, clamped) and Engesser's load of a column soft in shear; the level that
+buckles first, global or local, and the places of the modes (an end, the inside, the rims
+of the end faces, the core) where thinner struts or the plates put them; the fractal
+frames tube by tube against the hierarchical lattices.
 
 ## References
 
