@@ -465,6 +465,27 @@ mechanical diameter is high, by about 4 % upright and 10 % at 35°: where scans 
 struts of a process give their mechanical diameter, take the offset and the dross that
 give it, rather than their volume.
 
+Struts and lattices of other processes check the model further ([theory notes](theory.md)
+§226). Struts of 0.3 to 2 mm built in layers of 20 µm (Sombatmai et al. 2021) are within
+0.01 mm of the defaults at 45°, and their mechanical diameters, computed on their scans,
+within about 3 %. Struts of 0.6 mm built in layers of 60 µm (Murchio et al. 2021) need a
+dross falling as the first power of how much the surface faces down
+(`dross=0.15, dross_exponent=1`), IN625 struts of 0.3 mm (Lozanovski et al. 2020) a dross
+of 0.6 mm and an offset of −0.04 mm, and the rhombic dodecahedra that Campoli et al.
+(2013) weighed an offset of +0.03 to +0.06 mm: the surface belongs to the process.
+Measured downward surfaces are two to four times rougher than upward ones (Murchio et al.
+2021); the model's are not, its dross being smooth. Seven octet lattices printed by the
+group of the defaults (Melancon et al. 2017) come out, at the defaults, 13 to 38 % denser
+than measured and 1.7 to 3.5 times stiffer. With the offset that gives each its measured
+density (−0.012 to −0.033 mm), they are 1.07 to 1.5 times as stiff as tested (2.3 times
+for the sparsest, measured at 3 ± 2 GPa), the thicker struts within 13 %; a light dross
+at the same density, its material in the cores, gives 1.2 to 2.8 times. Bcc and bccz
+lattices of IN625 (Leary et al. 2018) as built are 30 to 50 % stiffer than their moduli
+of unloading. The model's surface, dense metal, bears more than that of the processes,
+and the waviness and the varying thickness of the struts are left out, unless given as a
+roughness of long waves: set the offset from the density of the lattices of a process,
+and expect the moduli of its cells high.
+
 ## 11. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,

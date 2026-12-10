@@ -124,6 +124,13 @@ The case studies that compare are written so that each step can be checked:
   and the ranges of strain they were not fitted to (`cross_validate`), and read only up to
   the stretch where they stop rising (`stable_range`): within the range of the fit they
   miss by a few per cent, beyond it by up to 80 %.
+* [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
+  a surface calibrated on single struts, checked on lattices it was not fitted to. At its
+  defaults, seven octet lattices of Ti-6Al-4V come out 13 to 38 % denser than measured and
+  1.7 to 3.5 times stiffer. Given their measured density, through the offset of the
+  cores, they come out 1.07 to 1.5 times as stiff as tested (one 2.3 times), the rest
+  lying in the waviness and the varying thickness of their struts, which the model
+  leaves out ([theory notes](theory.md) §226).
 
 ## Learned models
 

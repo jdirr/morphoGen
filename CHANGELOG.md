@@ -129,6 +129,12 @@ What changed from one version of morphoGen to the next, newest first.
   thickness measured on such struts at seven angles. On scanned IN718 struts the model's
   mechanical diameter comes out about 4 % high upright and 10 % at 35°, their notches and
   overmelt bearing less than its surface does.
+  Checked against five more studies: struts of three other processes, whose dross and
+  offset differ and whose downward surfaces are rougher than the model's; IN625 bcc and
+  bccz lattices, as built 30 to 50 % stiffer than their moduli of unloading; seven octet
+  lattices of Ti-6Al-4V, 1.7 to 3.5 times stiffer than tested at the defaults and 1.07 to
+  1.5 times (one 2.3) given their measured density, the model's dense dross bearing more
+  than the overmelt, the waviness of the struts left out.
 
 ### Changed
 

@@ -25803,6 +25803,61 @@ Campoli et al. (2013) weighed four rhombic dodecahedron lattices of Ti-6Al-4V (c
 1.8 times their density with the defaults (0.10 to 0.19): the struts of that process take
 an offset of +0.026 to +0.056 mm.
 
+**Cells as built.** Melancon et al. (2017), the group of Bagheri et al. (2017), printed
+seven octet lattices of Ti-6Al-4V in layers of 30 µm, cells of 0.83 to 1.41 mm and struts
+drawn at 0.2 to 0.34 mm, built and loaded along `z`; they measured their density (scans)
+and their modulus in compression (the solid of 114 GPa, `ν = 0.342`). The cells of the
+model as designed (voxels of 0.01 mm, the moduli along `z`) have the densities of the
+designs and the moduli of their finite elements within 6 % (O1 18 % below); the lattices
+tested are 13 to 57 % softer, though as dense or denser (O2, O5 and O6 by 18 to 28 %).
+The defaults make the cells 13 to 38 % denser than measured and 1.7 to 3.5 times stiffer.
+Given the measured density of each, through the offset of its cores (the defaults
+otherwise; one seed), the model gives 1.07 to 1.5 times the moduli measured (2.3 for O6,
+measured at 3 ± 2 GPa): O1, O3 and O4 within 13 %, as close as the imperfect finite
+elements of the paper, the struts of 0.2 mm of O2, O5 and O6 the furthest. A dross of
+0.04 mm at the same density, its material in the cores, gives 1.2 to 2.8 times (moduli
+along `z` in GPa, offsets in mm):
+
+| Octet | `a`, `t` (mm) | measured: density, modulus | as designed | defaults (density) | offset | as built | offset, dross 0.04 | as built | imperfect FE |
+|---|---|---|---|---|---|---|---|---|---|
+| O1 | 1.08, 0.255 | 0.52, 15 ± 2 | 19.6 | 28.8 (0.64) | −0.023 | 16.8 | −0.007 | 19.4 | 16.7 |
+| O2 | 0.98, 0.200 | 0.51, 11 ± 2 | 12.6 | 21.0 (0.58) | −0.012 | 15.1 | +0.007 | 18.1 | 12 |
+| O3 | 1.41, 0.340 | 0.52, 16 ± 1 | 20.3 | 27.4 (0.62) | −0.024 | 18.1 | −0.008 | 19.9 | 17.6 |
+| O4 | 1.32, 0.278 | 0.39, 9 ± 1 | 13.9 | 19.3 (0.54) | −0.033 | 9.6 | −0.017 | 10.9 | 10 |
+| O5 | 0.83, 0.200 | 0.59, 14 ± 5 | 20.3 | 40.1 (0.71) | −0.019 | 21.2 | 0.000 | 26.0 | 16 |
+| O6 | 1.21, 0.200 | 0.34, 3 ± 2 | 6.9 | 10.6 (0.42) | −0.017 | 6.9 | +0.001 | 8.3 | 4.1 |
+| O7 | 1.13, 0.235 | 0.42, 8.1 ± 0.9 | 13.3 | 20.1 (0.55) | −0.027 | 10.5 | −0.009 | 12.6 | 9 |
+
+The rest lies in what the model leaves out: the thickness of the struts varies along
+them, and their axes deviate from the design. Melancon et al. (2017), drawing these from
+the distributions of their scans, brought the error of their finite elements on the
+octets from 57 to 12 %. On O6 they measured, by a circle fitted to each section, diagonal
+struts of 0.170 ± 0.031 mm and horizontal ones of 0.229 ± 0.050 mm, their axes 13 and 19
+µm off the design on average: thicknesses consistent with the default dross about cores
+of 0.17 mm. Given as a roughness of long waves (`Sq` 18 µm, modes up to 3 along the strut
+and 1 around it; an offset of −0.0195 mm, the density 0.33), their variation and the
+deviation of the axes take the modulus of O6 from 6.9 to 5.8 GPa (a quarter of the drop
+from its density, 4 % lower), against 3 ± 2 measured and 4.1 by the imperfect finite
+elements.
+
+The bcc and bccz lattices of IN625 of Leary et al. (2018), cells of 2 mm and struts drawn
+at 0.3 mm, loaded along the build direction, have moduli of 350 and 845 MPa on loading,
+590 to above 620 and 1900 to 2060 MPa on unloading (Lozanovski et al. 2020, read on their
+charts); frames of beams of the diameters of their Monte Carlo finite elements give 110
+and 970 MPa, and 240 and 1260 MPa with joints 40 % thicker. With the surface of their
+struts above (voxels of 0.015 mm, one seed), the model gives 881 and 2721 MPa (290 and
+3231 MPa as designed), 40 to 50 % and 30 to 45 % above the moduli of unloading; the cells
+of the mechanical diameters, their joints the solid spheres of the struts, give 406 and
+2097 MPa. In the bcc lattice, whose struts bend, the solid joints make the cell about
+three times stiffer than the frame of beams, and the dross and the particles that gather
+there, of dense metal in the model, add more than the lattice shows.
+
+The surface of the model, dense metal fused to its core, bears more than the dross and
+the particles of these processes: at their measured density the cells come out stiffer
+than tested. Where the density of the lattices of a process is known, the offset is best
+set to give it, and their moduli read as high; a roughness of long waves carries the
+waviness and the varying thickness of the struts, where they are measured.
+
 **Checked** (`tests/test_lattice_asbuilt.py`, `test_gui_tools_lattices.py`): the law of
 the powder (its median and `d₉₀` over 20 000 draws, 3 % and 5 %), the coverage and the
 dross by how much the surface faces down, the angles of the struts of bcc and octet cells;
