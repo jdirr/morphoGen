@@ -431,17 +431,17 @@ offset of its sections toward the downward side and their aspect, the *mechanica
 diameter and the *bending* diameters, those of the smooth cylinders of the same bending
 stiffness in the vertical plane of the strut (that of its axis and the build direction)
 and in its horizontal plane. Each is the mean over the seeds, with its spread: the beads,
-few and large under a lying strut, make its volume diameter vary by 5 % from one seed to
-the next (struts of 0.4 mm, three diameters long, the default `length`), its mechanical
-diameter by 1 %; by 2 % and 0.4 % on struts of 3 mm. `as_built` changes the diameter of
-each strut of a structure by the difference between the mechanical and nominal diameters
-at its angle and its diameter, so that its frames of beams (sections 1 to 4, 9) stretch
-as the printed struts do. `as_built_image` draws a whole structure as built, and
-`as_built_stiffness` homogenizes its periodic cell, seed by seed. `offset_for_density`
-finds the offset of the cores that gives a periodic cell its measured relative density,
-the mean over the seeds of its images. `section_circles` fits a circle to each section of
-a strut, as scans are read (Melancon et al. 2017): the thickness of the strut along it
-and the deviation of its centres from the axis.
+few and large under a lying strut, make its volume diameter vary by 8 % from one seed to
+the next (struts of 0.4 mm, three diameters long, the default `length`; 16 seeds, voxels
+of 0.01 mm), its mechanical diameter by 1.7 %; by 4.5 % and 0.6 % on struts of 3 mm.
+`as_built` changes the diameter of each strut of a structure by the difference between
+the mechanical and nominal diameters at its angle and its diameter, so that its frames of
+beams (sections 1 to 4, 9) stretch as the printed struts do. `as_built_image` draws a
+whole structure as built, and `as_built_stiffness` homogenizes its periodic cell, seed by
+seed. `offset_for_density` finds the offset of the cores that gives a periodic cell its
+measured relative density, the mean over the seeds of its images. `section_circles` fits
+a circle to each section of a strut, as scans are read (Melancon et al. 2017): the
+thickness of the strut along it and the deviation of its centres from the axis.
 
 The mechanical diameter is that of a strut in tension or compression: it fits the
 stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts
