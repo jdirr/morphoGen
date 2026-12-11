@@ -25775,22 +25775,22 @@ built along `z`) carry layers of 30 µm, the particles of a powder of 20, 32 and
 (`d₁₀`, `d₅₀`, `d₉₀`) covering 5, 15 and 40 % of upward, vertical and downward surfaces,
 a dense dross of 0.05 mm falling as `u²`, no offset and a roughness of 4 µm (voxels of
 1/150 mm, two seeds), a lighter surface than the defaults below: its struts bear axially
-as smooth struts of 0.211 mm (their volume diameter 0.226, caliper 0.247, inscribed
-0.189) and bend as struts of 0.217 mm in their vertical planes and 0.207 mm in their
+as smooth struts of 0.211 mm (their volume diameter 0.226, caliper 0.248, inscribed
+0.186) and bend as struts of 0.218 mm in their vertical planes and 0.206 mm in their
 horizontal ones. The cell of the mechanical diameters, its modulus `0.00951 E_s` (the
-nominal cell `0.00755 E_s`), is softer than the cell as built, `0.01043 E_s` across the
-build direction and `0.01305 E_s` along it (+10 % and +37 %, the two seeds within 0.2 %
-and 1.5 %). The struts of a bcc cell bend: under a load along the build direction each
-bends in its vertical plane, and even the cell of the vertical bending diameters
-(`0.01048 E_s`) falls 20 % short; the rest is in the joints, where the dross and the
-particles gather. Each feature alone (the cells in voxels of 0.01 mm, their struts in
-voxels of 5 µm, seed 0): the dross makes the cell 16 % stiffer along the build direction
-and 8.5 % softer across, at the same density; the particles, which add nothing to the
-struts in tension or in bending (their diameters within 0.6 % of the nominal one), 7 %
-and 6 % stiffer through the joints; the steps, sharp here where the melt pool rounds
-them, lower the mechanical diameter by 4 %, yet the cell is 6 % and 15 % stiffer than the
-cell of that diameter. The mechanical diameters are those of the struts in tension and
-compression, of stretch-dominated cells; a cell whose struts bend is computed as built.
+nominal cell `0.00755 E_s`), is softer than the cell as built, `0.01042 E_s` across the
+build direction and `0.01266 E_s` along it (+10 % and +33 %, the two seeds within 1 % and
+3 %). The struts of a bcc cell bend: under a load along the build direction each bends in
+its vertical plane, and even the cell of the vertical bending diameters (`0.01088 E_s`)
+falls 14 % short; the rest is in the joints, where the dross and the particles gather.
+Each feature alone (the cells in voxels of 0.01 mm, their struts in voxels of 5 µm, seed
+0): the dross makes the cell 16 % stiffer along the build direction and 8.5 % softer
+across, at the same density; the particles, which add nothing to the struts in tension or
+in bending (their diameters within 0.6 % of the nominal one), 7 % and 6 % stiffer through
+the joints; the steps, sharp here where the melt pool rounds them, lower the mechanical
+diameter by 4 %, yet the cell is 6 % and 15 % stiffer than the cell of that diameter. The
+mechanical diameters are those of the struts in tension and compression, of
+stretch-dominated cells; a cell whose struts bend is computed as built.
 
 **The defaults, and struts as measured.** The defaults are those of Ti-6Al-4V in layers
 of 30 µm from a powder of `d₁₀`, `d₅₀` and `d₉₀` 15, 30 and 55 µm (about those of Suard

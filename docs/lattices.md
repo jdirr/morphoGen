@@ -450,10 +450,10 @@ plane, and the dross and the particles gather at the joints. A bcc cell of 1 mm 
 struts of 0.2 mm bend is, as built with a lighter surface than the defaults (a powder of
 20 to 45 µm whose particles cover 5, 15 and 40 % of upward, vertical and downward
 surfaces, a dense dross of 0.05 mm falling as the square, no offset, the layers and
-roughness above; voxels of 1/150 mm), 10 % stiffer across the build direction than the
-cell of its mechanical diameters (0.211 mm) and 37 % stiffer along it; the cell of their
-vertical bending diameters (0.217 mm) still falls 20 % short along it, the rest being in
-the joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
+roughness above; voxels of 1/150 mm, two seeds), 10 % stiffer across the build direction
+than the cell of its mechanical diameters (0.211 mm) and 33 % stiffer along it; the cell
+of their vertical bending diameters (0.218 mm) still falls 14 % short along it, the rest
+being in the joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
 notes](theory.md) §226).
 
 The defaults are those of Ti-6Al-4V printed in layers of 30 µm from a powder of 15 to 55
