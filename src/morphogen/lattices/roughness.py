@@ -155,7 +155,7 @@ class _Canvas:
             self.scatter(idx[near], dist[near])
 
 
-def joint_radii(nodes, struts, core) -> np.ndarray:
+def _joint_radii(nodes, struts, core) -> np.ndarray:
     """The radius of the sphere of each node: the largest ``core`` of its struts (0 for
     the nodes of no strut)."""
     out = np.zeros(len(nodes))
@@ -223,7 +223,7 @@ def rough_image(
         h = roughness.height(coefficients, s[near], theta, length)
         canvas.scatter(idx[near], rho[near] - core[k] - h)
     # the joints: spheres of the largest core of their struts
-    canvas.spheres(nodes, joint_radii(nodes, struts, core))
+    canvas.spheres(nodes, _joint_radii(nodes, struts, core))
     data = canvas.data
     domain = Domain(size=tuple(spacing * dims), origin=tuple(origin), periodic=bool(periodic))
     grid = Grid(domain, tuple(int(v) for v in dims))

@@ -4535,6 +4535,7 @@ morphogen.laser.structures.graded(a, b, element, *, focus=(), fine=None, growth=
 morphogen.laser.structures.l_mesh(size=40.0, arm=16.0, *, element=1.0, fine=0.25, growth=1.2)
 morphogen.laser.structures.load_test(membrane, fixed, moved, direction, *, length, section, max_disp, step=0.004, max_step=0.02, drop=0.05, tol=1e-05, max_iterations=20, max_steps=400, failure_margin=None, record_history=False, monitors=None, keep_fields=True, erosion=False, max_breaks=2000, until=None)
 morphogen.laser.structures.pin_springs(domain, stiffness)
+morphogen.lattices: AsBuilt
 morphogen.lattices: BeamModel
 morphogen.lattices: BeamResult
 morphogen.lattices: BucklingResult
@@ -4557,12 +4558,18 @@ morphogen.lattices: SchurSurrogate
 morphogen.lattices: StrutFrame
 morphogen.lattices: UnitCell
 morphogen.lattices: analyze
+morphogen.lattices: as_built
+morphogen.lattices: as_built_image
+morphogen.lattices: as_built_stiffness
+morphogen.lattices: axial_diameter
 morphogen.lattices: beam_versus_solid
+morphogen.lattices: bending_diameters
 morphogen.lattices: column_conditions
 morphogen.lattices: coordinates
 morphogen.lattices: cylindrical
 morphogen.lattices: decompose
 morphogen.lattices: displacement
+morphogen.lattices: effective_diameters
 morphogen.lattices: effective_stiffness
 morphogen.lattices: fixed
 morphogen.lattices: force
@@ -4573,14 +4580,19 @@ morphogen.lattices: lattice_structure
 morphogen.lattices: linear_buckling
 morphogen.lattices: moment
 morphogen.lattices: nested_lattice
+morphogen.lattices: offset_for_density
 morphogen.lattices: optimize_radii
 morphogen.lattices: parameterization
 morphogen.lattices: periodic_cell
 morphogen.lattices: pinned
 morphogen.lattices: rough_image
 morphogen.lattices: rough_stiffness
+morphogen.lattices: section_circles
 morphogen.lattices: solid_stiffness
+morphogen.lattices: strut_angles
 morphogen.lattices: strut_frame
+morphogen.lattices: strut_image
+morphogen.lattices: strut_measures
 morphogen.lattices: surface
 morphogen.lattices: train_surrogate
 morphogen.lattices: with_plates
@@ -4639,6 +4651,36 @@ morphogen.lattices.analysis.relative_motion(lengths)
 morphogen.lattices.analysis.section_compliances(radii, young, poisson, kappa=None)
 morphogen.lattices.analysis.shear_coefficients(shear, poisson)
 morphogen.lattices.analysis.strut_materials(indices, materials=(), material=None, units=None)
+morphogen.lattices.asbuilt.AsBuilt(layer=0.03, powder=(0.015, 0.03, 0.055), coverage=(0.15, 0.3, 0.6), embedding=0.1, dross=0.3, dross_exponent=5.0, beads=0.75, offset=-0.02, roughness=None, build='+z')
+morphogen.lattices.asbuilt.AsBuilt.coverage_at(self, u)
+morphogen.lattices.asbuilt.AsBuilt.deepest_at(self, u)
+morphogen.lattices.asbuilt.AsBuilt.direction
+morphogen.lattices.asbuilt.AsBuilt.dross_at(self, u)
+morphogen.lattices.asbuilt.AsBuilt.from_dict(cls, data)
+morphogen.lattices.asbuilt.AsBuilt.largest_particle(self)
+morphogen.lattices.asbuilt.AsBuilt.particle_area(self)
+morphogen.lattices.asbuilt.AsBuilt.particle_diameters(self, n, rng)
+morphogen.lattices.asbuilt.AsBuilt.powder_law(self)
+morphogen.lattices.asbuilt.AsBuilt.replace(self, **changes)
+morphogen.lattices.asbuilt.AsBuilt.to_dict(self)
+morphogen.lattices.asbuilt.AsBuilt.voxel_size(self, radius)
+morphogen.lattices.asbuilt.BEAD_COVER
+morphogen.lattices.asbuilt.BENDING
+morphogen.lattices.asbuilt.DIAMETERS
+morphogen.lattices.asbuilt.MEASURES
+morphogen.lattices.asbuilt.as_built(structure, surface, *, table=None, angles=None, diameters=None, seeds=(0,), length=None, voxel_size=None, material=None, tol=0.0001)
+morphogen.lattices.asbuilt.as_built_image(structure, surface, *, shape=96, voxel_size=None, periodic=False, seed=0, field='phase')
+morphogen.lattices.asbuilt.as_built_stiffness(structure, material, surface, *, units=None, shape=96, voxel_size=None, seeds=(0,), tol=1e-06)
+morphogen.lattices.asbuilt.axial_diameter(image, material=None, *, tol=0.0001)
+morphogen.lattices.asbuilt.bending_diameters(image, material=None, *, tol=0.0001)
+morphogen.lattices.asbuilt.build_vector(build)
+morphogen.lattices.asbuilt.change_of_diameter(table, angles, diameters)
+morphogen.lattices.asbuilt.effective_diameters(diameter, angles, surface, *, seeds=(0, 1), length=None, voxel_size=None, material=None, tol=0.0001, bending=True)
+morphogen.lattices.asbuilt.offset_for_density(structure, surface, density, *, shape=96, voxel_size=None, seeds=(0,), tol=0.001, steps=30)
+morphogen.lattices.asbuilt.section_circles(image)
+morphogen.lattices.asbuilt.strut_angles(vectors, build='+z')
+morphogen.lattices.asbuilt.strut_image(diameter, angle, surface, *, length=None, voxel_size=None, seed=0, field='phase')
+morphogen.lattices.asbuilt.strut_measures(image)
 morphogen.lattices.buckling.BOUNDARY
 morphogen.lattices.buckling.BeamMesh(nodes, elements, strut, radius, bore, young, poisson, density, chain_nodes, chain_start, joints=None)
 morphogen.lattices.buckling.BeamMesh.chain(self, strut)

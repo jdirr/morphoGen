@@ -77,7 +77,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from morphogen.lattices.analysis import local_axes, periodic_cell
-from morphogen.lattices.roughness import FIELDS, Roughness, _Canvas, _grid, joint_radii
+from morphogen.lattices.roughness import FIELDS, Roughness, _Canvas, _grid, _joint_radii
 
 #: The quantile of the normal law at 0.9 (the d10 and d90 of a log-normal law).
 _Z90 = 1.2815515655446004
@@ -968,7 +968,7 @@ def as_built_image(
                 centres = (a + np.outer(ps, t) + np.outer(dist * np.cos(th), e1)
                            + np.outer(dist * np.sin(th), e2))  # fmt: skip
                 canvas.spheres(centres, pr)
-    canvas.spheres(nodes, joint_radii(nodes, struts, core), shift=stepped)
+    canvas.spheres(nodes, _joint_radii(nodes, struts, core), shift=stepped)
     data = canvas.data
     domain = Domain(size=tuple(spacing * dims), origin=tuple(origin), periodic=bool(periodic))
     grid = Grid(domain, tuple(int(v) for v in dims))
