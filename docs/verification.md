@@ -126,18 +126,17 @@ The case studies that compare are written so that each step can be checked:
   miss by a few per cent, beyond it by up to 80 %.
 * [Struts as built by powder bed fusion](lattices.md#10-struts-as-built-by-powder-bed-fusion):
   a surface calibrated on single struts, checked on lattices it was not fitted to. With
-  the defaults, seven octet lattices of Ti-6Al-4V come out from 16 % lighter to 11 %
-  denser than measured and 1.04 to 1.95 times stiffer (a dense dross of 0.18 mm and no
-  offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). Given their measured density,
-  through the offset of the cores (`offset_for_density`), they come out 1.09 to 1.70
-  times as stiff as tested (the sparsest 2.4 times), 1.07 to 1.52 times (2.3) with a
-  dense dross of 0.18 mm. Long waves that give their struts the spread of thickness
-  measured on the scans take 11 to 17 % off at the same density, part of the gap (1.01 to
-  1.56 times, the sparsest 2.1), the draws of the particles and the beads leaving the
-  modulus of one seed within 4 % of the mean of three; the sparsest comes down to the
-  imperfect finite elements of the paper only with its diagonal struts about as thin as
-  the circles fitted to their scans, lighter than measured
-  ([theory notes](theory.md) §226).
+  the defaults (seed 0, voxels of 0.01 mm), seven octet lattices of Ti-6Al-4V come out
+  from 16 % lighter to 11 % denser than measured and 1.04 to 1.95 times stiffer (a dense
+  dross of 0.18 mm and no offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). Given
+  their measured density, through the offset of the cores (`offset_for_density`), they
+  come out 1.09 to 1.70 times as stiff as tested (the sparsest 2.4 times), 1.07 to 1.52
+  times (2.3) with a dense dross of 0.18 mm, and from one seed to the next their moduli
+  stay within 4 % of the mean of three. Long waves that give their struts the spread of
+  thickness measured on the scans take 11 to 17 % off at the same density, part of the
+  gap (1.01 to 1.56 times, the sparsest 2.1); the sparsest comes down to the imperfect
+  finite elements of the paper only with its diagonal struts about as thin as the circles
+  fitted to their scans, lighter than measured ([theory notes](theory.md) §226).
 
 ## Learned models
 

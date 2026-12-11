@@ -129,23 +129,28 @@ What changed from one version of morphoGen to the next, newest first.
   density, and `section_circles` fits circles to the sections of a strut, as scans are
   read, each to the piece of the section that holds the axis (a bead or a particle apart
   from the strut there left out). The tab Lattices of the interface gains
-  *Struts as built*. The defaults, Ti-6Al-4V in layers of 30 µm, put the dross, three
-  quarters beads, within 9 µm (rms) of the excess thickness measured on such struts at
-  seven angles, and the cores 0.02 mm thinner than drawn. On scanned IN718 struts the
+  *Struts as built*. The particles and the beads of a seed are drawn by thinning, their
+  sizes the quantiles of their marks: a thicker core keeps those of a thinner one in
+  place, each a little larger, and adds the smallest, so that the density of a cell rises
+  smoothly with the offset of its cores and `offset_for_density` reaches its target. The
+  defaults, Ti-6Al-4V in layers of 30 µm, put the dross, three quarters beads, within
+  9 µm (rms; 64 seeds, voxels of 0.01 mm) of the excess thickness measured on such struts
+  at seven angles, and the cores 0.02 mm thinner than drawn. On scanned IN718 struts the
   overmelt bears a seventh of what it adds by volume, the beads three eighths and a dense
-  dross seven tenths to nine tenths; the model's mechanical diameter comes out about 4 %
-  high upright and 5 % at 35°, their notches bearing less than its surface does. Checked
-  against five more studies: struts of three other processes, whose dross and offset
-  differ and whose downward surfaces, two to four times rougher than their upward ones,
-  the beads roughen; IN625 bcc and bccz lattices, as built 30 to 50 % stiffer than their
-  moduli of unloading; seven octet lattices of Ti-6Al-4V, with the defaults from 16 %
-  lighter to 11 % denser than measured and 1.04 to 1.95 times as stiff as tested, and
-  1.09 to 1.70 times (the sparsest 2.4) given their measured density, 1.07 to 1.52 times
-  (2.3) with a dense dross of 0.18 mm. Their struts vary along them about four times less
-  than the circles fitted to the sections of their scans; long waves that give them the
-  measured spread take 11 to 17 % off the modulus of a cell at the same density, part of
-  the gap (1.01 to 1.56 times, the sparsest 2.1), and the draws of the particles and the
-  beads leave the modulus of one seed within 4 % of the mean of three.
+  dross seven tenths to nine tenths (two seeds, voxels of 0.01 mm); the model's
+  mechanical diameter comes out about 4 % high upright and 5 % at 35°, their notches
+  bearing less than its surface does. Checked against five more studies: struts of three
+  other processes, whose dross and offset differ and whose downward surfaces, two to four
+  times rougher than their upward ones, the beads roughen; IN625 bcc and bccz lattices,
+  as built 30 to 50 % stiffer than their moduli of unloading; seven octet lattices of
+  Ti-6Al-4V (seed 0, voxels of 0.01 mm), with the defaults from 16 % lighter to 11 %
+  denser than measured and 1.04 to 1.95 times as stiff as tested, and 1.09 to 1.70 times
+  (the sparsest 2.4) given their measured density, 1.07 to 1.52 times (2.3) with a dense
+  dross of 0.18 mm. Their struts vary along them about four times less than the circles
+  fitted to the sections of their scans (16 seeds, voxels of 5 µm); long waves that give
+  them the measured spread take 11 to 17 % off the modulus of a cell at the same density,
+  part of the gap (1.01 to 1.56 times, the sparsest 2.1), and from one seed to the next
+  the modulus at the measured density stays within 4 % of the mean of three.
 
 ### Changed
 

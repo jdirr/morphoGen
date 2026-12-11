@@ -453,10 +453,10 @@ plane, and the dross and the particles gather at the joints. A bcc cell of 1 mm 
 struts of 0.2 mm bend is, as built with a lighter surface than the defaults (a powder of
 20 to 45 µm whose particles cover 5, 15 and 40 % of upward, vertical and downward
 surfaces, a dense dross of 0.05 mm falling as the square, no offset, the layers and
-roughness above; voxels of 1/150 mm), 10 % stiffer across the build direction than the
-cell of its mechanical diameters (0.211 mm) and 37 % stiffer along it; the cell of their
-vertical bending diameters (0.217 mm) still falls 20 % short along it, the rest being in
-the joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
+roughness above; voxels of 1/150 mm, two seeds), 10 % stiffer across the build direction
+than the cell of its mechanical diameters (0.211 mm) and 33 % stiffer along it; the cell
+of their vertical bending diameters (0.218 mm) still falls 14 % short along it, the rest
+being in the joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
 notes](theory.md) §226).
 
 The defaults are those of Ti-6Al-4V printed in layers of 30 µm from a powder of 15 to 55
@@ -476,14 +476,14 @@ et al. (2021) take a dense dross of 0.3 mm (as the fourth power, within 66 µm; 
 1 mm, two seeds, the same voxels), theirs keeping its depth to 15° and falling between
 30° and 45°, more sharply than the law. The particles cover 30 % of vertical surfaces,
 half that on upward ones and twice that on downward ones: an upright strut then has a
-profile roughness `Ra` of 12 µm (three seeds, voxels of 0.01 mm), that measured on
-upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles by
-the orientation of the surface. Upright struts come out from 18 % thinner (Liu et al.
-2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm is about
-the mean of those that give the octet lattices of the group of the defaults their
-measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The offset, the
-dross and the particles belong to a process: set them from scans of its struts, and the
-offset from the density of its lattices.
+profile roughness `Ra` of 12 µm (three seeds, voxels of 0.01 mm), about the 13 µm
+measured on upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the
+particles by the orientation of the surface. Upright struts come out from 18 % thinner
+(Liu et al. 2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm
+is about the mean of those that give the octet lattices of the group of the defaults
+their measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The
+offset, the dross and the particles belong to a process: set them from scans of its
+struts, and the offset from the density of its lattices.
 
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
 (2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm

@@ -25785,22 +25785,22 @@ built along `z`) carry layers of 30 µm, the particles of a powder of 20, 32 and
 (`d₁₀`, `d₅₀`, `d₉₀`) covering 5, 15 and 40 % of upward, vertical and downward surfaces,
 a dense dross of 0.05 mm falling as `u²`, no offset and a roughness of 4 µm (voxels of
 1/150 mm, two seeds), a lighter surface than the defaults below: its struts bear axially
-as smooth struts of 0.211 mm (their volume diameter 0.226, caliper 0.247, inscribed
-0.189) and bend as struts of 0.217 mm in their vertical planes and 0.207 mm in their
+as smooth struts of 0.211 mm (their volume diameter 0.226, caliper 0.248, inscribed
+0.186) and bend as struts of 0.218 mm in their vertical planes and 0.206 mm in their
 horizontal ones. The cell of the mechanical diameters, its modulus `0.00951 E_s` (the
-nominal cell `0.00755 E_s`), is softer than the cell as built, `0.01043 E_s` across the
-build direction and `0.01305 E_s` along it (+10 % and +37 %, the two seeds within 0.2 %
-and 1.5 %). The struts of a bcc cell bend: under a load along the build direction each
-bends in its vertical plane, and even the cell of the vertical bending diameters
-(`0.01048 E_s`) falls 20 % short; the rest is in the joints, where the dross and the
-particles gather. Each feature alone (the cells in voxels of 0.01 mm, their struts in
-voxels of 5 µm, seed 0): the dross makes the cell 16 % stiffer along the build direction
-and 8.5 % softer across, at the same density; the particles, which add nothing to the
-struts in tension or in bending (their diameters within 0.6 % of the nominal one), 7 %
-and 6 % stiffer through the joints; the steps, sharp here where the melt pool rounds
-them, lower the mechanical diameter by 4 %, yet the cell is 6 % and 15 % stiffer than the
-cell of that diameter. The mechanical diameters are those of the struts in tension and
-compression, of stretch-dominated cells; a cell whose struts bend is computed as built.
+nominal cell `0.00755 E_s`), is softer than the cell as built, `0.01042 E_s` across the
+build direction and `0.01266 E_s` along it (+10 % and +33 %, the two seeds within 1 % and
+3 %). The struts of a bcc cell bend: under a load along the build direction each bends in
+its vertical plane, and even the cell of the vertical bending diameters (`0.01088 E_s`)
+falls 14 % short; the rest is in the joints, where the dross and the particles gather.
+Each feature alone (the cells in voxels of 0.01 mm, their struts in voxels of 5 µm, seed
+0): the dross makes the cell 16 % stiffer along the build direction and 8.5 % softer
+across, at the same density; the particles, which add nothing to the struts in tension or
+in bending (their diameters within 0.6 % of the nominal one), 7 % and 6 % stiffer through
+the joints; the steps, sharp here where the melt pool rounds them, lower the mechanical
+diameter by 4 %, yet the cell is 6 % and 15 % stiffer than the cell of that diameter. The
+mechanical diameters are those of the struts in tension and compression, of
+stretch-dominated cells; a cell whose struts bend is computed as built.
 
 **The defaults, and struts as measured.** The defaults are those of Ti-6Al-4V in layers
 of 30 µm from a powder of `d₁₀`, `d₅₀` and `d₉₀` 15, 30 and 55 µm (about those of Suard
@@ -25822,12 +25822,13 @@ offset, two seeds, voxels of 0.01 mm: within 66 µm, at 30°). The particles cov
 vertical surfaces, half that on upward ones and twice that on downward ones: an upright
 strut has a profile roughness `Ra` of 12 µm (the mean distance of its outline from its
 mean every 10° around it, rays from its centroid through the voxels; struts of 0.3 mm,
-three seeds, voxels of 0.01 mm), that of upright Ti-6Al-4V struts (Murchio et al. 2024).
-No measurement counts the particles by the orientation of the surface. The offset, from
-−18 % (Liu et al. 2017) to +6 % (Dallago et al. 2019) on upright struts, is that of the
-contours of a process: the default, −0.02 mm, is about the mean of those that give the
-octet lattices of the same group their measured densities (−0.007 to −0.032 mm over three
-seeds, −0.019 on average, below).
+three seeds, voxels of 0.01 mm: 11 to 14 µm), about the 13 µm that Murchio et al. (2024)
+measured along upright Ti-6Al-4V struts of 0.67 mm (optical profiles, a cut-off of 2.5
+mm). No measurement counts the particles by the orientation of the surface. The offset,
+from −18 % (Liu et al. 2017) to +6 % (Dallago et al. 2019) on upright struts, is that of
+the contours of a process: the default, −0.02 mm, is about the mean of those that give
+the octet lattices of the same group their measured densities (−0.007 to −0.032 mm over
+three seeds, −0.019 on average, below).
 
 Suard et al. (2021) scanned IN718 struts drawn at 1 mm, upright and at 35.3° in layers of
 40 µm (a powder of 15, 29.5 and 54 µm), and computed with the FFT solver the diameter
@@ -25966,22 +25967,23 @@ stopped up to 3 % from their target (`tol = 0.002`), and the offsets of O5 and O
 by up to 0.009 mm and their moduli by up to 7 and 11 %.
 
 O5 and O6 stay the furthest. With its diagonal struts about as thin as the circles fitted
-to their scans, O6 comes down to the imperfect finite elements: the offset of −0.030 mm
-gives the circles of its diagonals a mean of 0.166 mm (the waves on, twelve seeds, voxels
-of 5 µm; its horizontal struts 0.255 mm by the same fits) and the cell 3.8 and 4.1 GPa
-(two seeds), against 4.1 GPa by those elements and 3 ± 2 measured, but only 0.29 and 0.27
-of the solid against 0.34 measured: the lattice tested would hold the rest of its mass
-where it bears little, in its joints or outside the circles fitted to its struts.
+to their scans, O6 comes down to the imperfect finite elements: the offset of −0.029 mm
+gives the circles of its diagonals a mean of 0.168 mm (the waves on, six seeds, voxels of
+5 µm; its horizontal struts 0.251 mm by the same fits) and the cell 3.9 and 4.2 GPa
+(seeds 0 and 1, voxels of 0.01 mm), against 4.1 GPa by those elements and 3 ± 2 measured,
+but only 0.27 and 0.29 of the solid against 0.34 measured: the lattice tested would hold
+the rest of its mass where it bears little, in its joints or outside the circles fitted
+to its struts.
 
 The bcc and bccz lattices of IN625 of Leary et al. (2018), cells of 2 mm and struts drawn
 at 0.3 mm, loaded along the build direction, have moduli of 350 and 845 MPa on loading,
 590 to above 620 and 1900 to 2060 MPa on unloading (Lozanovski et al. 2020, read on their
 charts); frames of beams of the diameters of their Monte Carlo finite elements give 110
 and 970 MPa, and 240 and 1260 MPa with joints 40 % thicker. With the surface of their
-struts above, its dross dense (voxels of 0.015 mm, one seed), the model gives 881 and
-2721 MPa (290 and 3231 MPa as designed), 40 to 50 % and 30 to 45 % above the moduli of
+struts above, its dross dense (voxels of 0.015 mm, seed 0), the model gives 887 and 2747
+MPa (290 and 3231 MPa as designed), 40 to 50 % and 30 to 45 % above the moduli of
 unloading; the cells of the mechanical diameters, their joints the solid spheres of the
-struts, give 406 and 2097 MPa. In the bcc lattice, whose struts bend, the solid joints
+struts, give 373 and 1978 MPa. In the bcc lattice, whose struts bend, the solid joints
 make the cell about three times stiffer than the frame of beams, and the dross and the
 particles that gather there, of dense metal in the model, add more than the lattice
 shows.
