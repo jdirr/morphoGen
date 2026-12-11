@@ -441,7 +441,10 @@ whole structure as built, and `as_built_stiffness` homogenizes its periodic cell
 seed. `offset_for_density` finds the offset of the cores that gives a periodic cell its
 measured relative density, the mean over the seeds of its images. `section_circles` fits
 a circle to each section of a strut, as scans are read (Melancon et al. 2017): the
-thickness of the strut along it and the deviation of its centres from the axis.
+thickness of the strut along it and the deviation of its centres from the axis. Each
+circle is fitted to the piece of the section that holds the axis: a bead or a particle
+that holds to the strut in other sections may lie apart from it in this one, and is left
+out (with it the circle would be drawn toward it, or flatten toward a line).
 
 The mechanical diameter is that of a strut in tension or compression: it fits the
 stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts

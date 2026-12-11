@@ -25726,11 +25726,21 @@ the sections from the axis, downward, and the aspect of their ellipses of inerti
 widths and the distances, measured between centres of voxels, take half a voxel more: on
 smooth cylinders they are unbiased within a third of a voxel. As scans of struts are also
 read (Melancon et al. 2017), a circle is fitted to each section, the nearest in the least
-squares of their distances to the midpoints of the faces between its solid and void
-voxels (Gauss-Newton from the algebraic fit): their diameters are the thickness of the
-strut along it, the distances of their centres from the axis the deviation of its centres
-(`section_circles`; on a smooth cylinder its diameter within 0.3 %, its centres on the
-axis). The *mechanical* diameter is that of the smooth cylinder of the same axial
+squares of their distances to the midpoints of the faces between the solid and void
+voxels of the strut (Gauss-Newton from the algebraic fit): their diameters are the
+thickness of the strut along it, the distances of their centres from the axis the
+deviation of its centres (`section_circles`; on a smooth cylinder its diameter within
+0.3 %, its centres on the axis). The strut, in a section, is the piece of its solid (its
+voxels joined through their sides or corners) that holds the axis, or the nearest to it.
+The strut holds together, not each of its sections: a particle or a bead of diameter `d`,
+sunk by `e d` into the surface, touches the strut in the sections within `d √(e(1 − e))`
+of its centre along the axis (0.3 `d` for `e = 0.1`, on a round section) and lies apart
+from it in the others that cut it, two fifths of them. Those pieces apart are left out,
+as on a scan: with them, the circle is drawn toward them, or flattens toward the line
+through the pieces, its radius without bound. Not the largest piece either: under a lying
+strut, the beads may cut a piece apart from it larger than the strut's own (in 108 of the
+18 016 sections of the horizontal struts of the octets below; 16 seeds, voxels of 5 µm).
+The *mechanical* diameter is that of the smooth cylinder of the same axial
 stiffness: under a unit axial strain of its periodic box, the strut free across it (the
 void around it, §12), the mean stress `Σ₃₃` gives `EA = Σ₃₃ A_box` and `d = 2 √(A/π)`,
 exact for a prismatic strut whatever its section. It has two bounds. A stress carried by
@@ -25924,16 +25934,23 @@ to 12 %. On O6 they fitted a circle to each section of the struts: the diagonal 
 measure 0.170 ± 0.031 mm and the horizontal ones 0.229 ± 0.050 mm, the centres of the
 circles 13 ± 7 and 19 ± 9 µm off the axes of the design (their table, from sections of
 the struts, gives the diagonals of O6 0.21 ± 0.05 mm and those of every octet a spread of
-40 to 50 µm). Read in the same way (`section_circles`; the struts of the cells at the
-offsets of their measured densities, drawn from 16 seeds in voxels of 5 µm), the diagonal
-struts of the model deviate as much, by 12 to 14 µm, the dross moving their centres 11 to
-12 µm downward, but their thickness varies about four times less, by 7 to 9 µm; the
-horizontal ones deviate by 100 to 110 µm, the beads under them (those of O6 measure 0.295
-± 0.088 mm, its diagonals 0.201 mm). Long waves in the thickness alone,
-`Roughness(0.016, modes=(3, 0))` (up to three along the strut, of a root mean square of
-16 µm, which makes the thickness of a smooth strut vary by twice as much), give the
-diagonals of O6 and O1 the measured spread, 30 and 31 µm (twelve seeds, voxels of 5 µm),
-their centres still about 14 µm off the axes.
+40 to 50 µm). Read in the same way (`section_circles`, each circle fitted to the piece of
+its section at the axis; the struts of the cells at the offsets of their measured
+densities, drawn from 16 seeds in voxels of 5 µm), the diagonal struts of the model
+deviate as much, by 13 to 14 µm, the dross moving their centres 11 to 12 µm downward, but
+their thickness varies about four times less, by 7 to 9 µm; the horizontal ones deviate
+by 95 to 108 µm, the beads under them (those of O6 measure 0.287 ± 0.084 mm, its
+diagonals 0.200 mm). Fitted to every piece of their sections, the circles would come out
+wider: by 1.4 µm on the diagonal struts and 3.4 µm on the horizontal ones (the medians
+over the struts), by 38 and 41 µm on two horizontal struts of O6 and O5 whose sections
+would have circles of 1.1 to 1.9 mm (three of them), and the horizontal struts of O6
+would measure 0.295 ± 0.088 mm. One section of a horizontal strut of O5 (seed 8) keeps a
+circle of 1.19 mm: a bead, apart from the strut in the section before, holds to it there
+through a smaller one, and the circle of the piece flattens toward the line through them.
+Long waves in the thickness alone, `Roughness(0.016, modes=(3, 0))` (up to three along
+the strut, of a root mean square of 16 µm, which makes the thickness of a smooth strut
+vary by twice as much), give the diagonals of O6 and O1 the measured spread, 31 µm
+(twelve seeds, voxels of 5 µm), their centres still 14 to 15 µm off the axes.
 
 At the same density these waves make a cell softer, by 11 to 17 %: smooth struts on the
 cores of the cells as built (O1, O2 and O6, of densities 0.38, 0.35 and 0.22, two draws
@@ -25948,13 +25965,13 @@ seeds (23.9 and 6.85 GPa), 2 % on average; drawn anew at each offset, the search
 stopped up to 3 % from their target (`tol = 0.002`), and the offsets of O5 and O6 changed
 by up to 0.009 mm and their moduli by up to 7 and 11 %.
 
-O5 and O6 stay the furthest. With its diagonal struts as thin as the circles fitted to
-their scans, O6 comes down to the imperfect finite elements: the offset of −0.030 mm
-gives the circles of its diagonals a mean of 0.170 mm (the waves on; its horizontal
-struts 0.285 mm by the same fits) and the cell 3.8 and 4.1 GPa (two seeds), against 4.1
-GPa by those elements and 3 ± 2 measured, but only 0.29 and 0.27 of the solid against
-0.34 measured: the lattice tested would hold the rest of its mass where it bears little,
-in its joints or outside the circles fitted to its struts.
+O5 and O6 stay the furthest. With its diagonal struts about as thin as the circles fitted
+to their scans, O6 comes down to the imperfect finite elements: the offset of −0.030 mm
+gives the circles of its diagonals a mean of 0.166 mm (the waves on, twelve seeds, voxels
+of 5 µm; its horizontal struts 0.255 mm by the same fits) and the cell 3.8 and 4.1 GPa
+(two seeds), against 4.1 GPa by those elements and 3 ± 2 measured, but only 0.29 and 0.27
+of the solid against 0.34 measured: the lattice tested would hold the rest of its mass
+where it bears little, in its joints or outside the circles fitted to its struts.
 
 The bcc and bccz lattices of IN625 of Leary et al. (2018), cells of 2 mm and struts drawn
 at 0.3 mm, loaded along the build direction, have moduli of 350 and 845 MPa on loading,
@@ -26010,8 +26027,11 @@ rising with the offset of its cores, a micrometre adding a skin of 0.5 to 3 % an
 off less than 0.5 %, and the offset for a density giving it (1e-3); the circles fitted to
 the sections, a smooth strut its diameter on its axis (1 %), long waves along it its
 thickness varying by twice their root mean square (5 %), its centres on the axis, the
-dross moving them toward the downward side; the defaults, the excess thickness of struts
-of 0.3 mm by angle that Bagheri et al. (2017) measured (struts of 3 mm, sixteen seeds,
+dross moving them toward the downward side, a bead and a particle apart from a strut in
+its sections (a bead larger than the strut there) left out of its circles, those of the
+strut alone, where the outline of all the pieces draws a circle 0.2 mm off the axis or
+flattens it to 1.6 mm; the defaults, the excess thickness of struts of 0.3 mm by angle
+that Bagheri et al. (2017) measured (struts of 3 mm, sixteen seeds,
 voxels of 0.01 mm: 30 µm at 0°, 15 µm at 30° and 45°); a bcc cell with a dross of 0.05 mm
 falling as `u²`, at the same density, stiffer along the build direction than the cell of
 its mechanical diameters (8 %) and softer across it (5 %); the tool of the interface, its

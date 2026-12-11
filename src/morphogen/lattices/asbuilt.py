@@ -47,15 +47,15 @@ diameter, the mean width of its sections across all directions, as calipers read
 of the largest cylinder parallel to the axis inside the strut along its whole length (the
 estimate of the stiffness of Suard et al. 2015); the offset of the centroid of the sections
 from the axis, downward; and the aspect ratio of their equivalent ellipses. The circles
-fitted to its sections (:func:`section_circles`) give the thickness along it and the
-deviation of its centres from the axis, as scans of struts are measured. The
-*mechanical* diameter (:func:`axial_diameter`) is that of the smooth cylinder of the same
-axial stiffness (Suard et al. 2015): ``2 √(A / π)``, ``E A = Σ₃₃ A_box`` the mean stress of
-the strut's box under a unit axial strain, the sides of the strut free (the FFT solver,
-the void around it). The *bending* diameters (:func:`bending_diameters`) are those of the
-smooth cylinders of the same bending stiffness in the vertical plane (that of the axis
-and the build direction) and in the horizontal one: the dross deepens the section in the
-vertical plane.
+fitted to its sections (:func:`section_circles`), each to the piece of the section at the
+axis, give the thickness along it and the deviation of its centres from the axis, as scans
+of struts are measured. The *mechanical* diameter (:func:`axial_diameter`) is that of the
+smooth cylinder of the same axial stiffness (Suard et al. 2015): ``2 √(A / π)``,
+``E A = Σ₃₃ A_box`` the mean stress of the strut's box under a unit axial strain, the sides
+of the strut free (the FFT solver, the void around it). The *bending* diameters
+(:func:`bending_diameters`) are those of the smooth cylinders of the same bending
+stiffness in the vertical plane (that of the axis and the build direction) and in the
+horizontal one: the dross deepens the section in the vertical plane.
 
 **The structure as built.** :func:`as_built` changes the diameter of each strut of a
 structure by the difference between its mechanical and nominal diameters at its angle,
@@ -603,17 +603,35 @@ def strut_measures(image) -> dict:
 def section_circles(image) -> dict:
     """The circles fitted to the sections of a strut of :func:`strut_image`, as scans of
     struts are measured (Melancon et al. 2017): in each section across the axis, the circle
-    nearest, in the least squares of the distances, to the outline of its solid (the
-    midpoints of the faces between its solid and void voxels). Arrays along the strut
-    (lengths in its unit): their diameters, the ``thickness``; their ``centre``, two
-    coordinates each in the axes of the image across the strut (its downward side toward
-    -x); and the ``deviation`` of their centres from the axis."""
+    nearest, in the least squares of the distances, to the outline of the strut (the
+    midpoints of the faces between its solid and void voxels). The strut is the piece of
+    the solid of the section (its voxels joined through their sides or corners) that holds
+    the axis, or the nearest to it: a bead or a particle that holds to the strut in other
+    sections may lie apart from it in this one, and is left out, as on a scan (with it,
+    the circle would be drawn toward it, or flatten toward the line through the pieces,
+    its radius without bound). Not the largest piece: under a lying strut, the beads may
+    cut a piece apart from it larger than its own section. Arrays along the strut (lengths
+    in its unit): their diameters, the ``thickness``; their ``centre``, two coordinates
+    each in the axes of the image across the strut (its downward side toward -x); and the
+    ``deviation`` of their centres from the axis."""
+    from scipy import ndimage
+
     solid = np.asarray(image.data).astype(bool)
     hx, hy, _ = (float(v) for v in image.spacing)
     ox, oy = float(image.origin[0]), float(image.origin[1])
+    # the squared distances of the centres of the voxels of a section from the axis
+    x = ox + (np.arange(solid.shape[0]) + 0.5) * hx
+    y = oy + (np.arange(solid.shape[1]) + 0.5) * hy
+    near = np.add.outer(x * x, y * y)
+    joined = np.ones((3, 3), dtype=bool)
     thickness, centres = [], []
     for k in range(solid.shape[2]):
         m = solid[:, :, k]
+        labels, n = ndimage.label(m, structure=joined)
+        if n > 1:
+            # the piece whose nearest voxel is nearest to the axis
+            closest = ndimage.minimum(near, labels, np.arange(1, n + 1))
+            m = labels == 1 + int(np.argmin(closest))
         i1, j1 = np.nonzero(m[:-1, :] != m[1:, :])
         i2, j2 = np.nonzero(m[:, :-1] != m[:, 1:])
         if len(i1) + len(i2) < 3:

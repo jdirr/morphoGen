@@ -8,6 +8,7 @@ import math
 import numpy as np
 import pytest
 
+from morphogen.image import VoxelImage
 from morphogen.lattices import (
     AsBuilt,
     Roughness,
@@ -27,6 +28,7 @@ from morphogen.lattices import (
 )
 from morphogen.lattices.asbuilt import (
     _beads,
+    _circle,
     _coupled_points,
     _particles,
     build_vector,
@@ -249,6 +251,47 @@ def test_the_circles_of_the_sections():
     c = section_circles(strut_image(0.2, 45.0, AsBuilt(), length=0.6, voxel_size=0.01))
     assert c["centre"][:, 0].mean() < -0.005
     assert 0.005 < c["deviation"].mean() < 0.03
+
+
+def _outline(image, k):
+    """The midpoints of the faces between the solid and void voxels of the section ``k``
+    of ``image``, every piece of it."""
+    m = np.asarray(image.data[:, :, k]).astype(bool)
+    i1, j1 = np.nonzero(m[:-1] != m[1:])
+    i2, j2 = np.nonzero(m[:, :-1] != m[:, 1:])
+    h = image.spacing[0]
+    x = image.origin[0] + np.concatenate([i1 + 1.0, i2 + 0.5]) * h
+    y = image.origin[1] + np.concatenate([j1 + 0.5, j2 + 1.0]) * h
+    return x, y
+
+
+def test_the_circle_of_a_section_is_that_of_the_strut():
+    """A bead or a particle apart from the strut in a section (holding to it in other
+    sections) is left out of the circle of that section, even a bead larger than the strut
+    there: the circles stay those of the strut, where the outline of all the pieces draws
+    the circle toward them, or flattens it toward the line through them."""
+    h = 0.01
+    x = -0.45 + (np.arange(65) + 0.5) * h  # the axis on corners of the voxels
+    y = -0.25 + (np.arange(50) + 0.5) * h
+    gx, gy = np.meshgrid(x, y, indexing="ij")
+
+    def disc(cx, cy, r):
+        return (gx - cx) ** 2 + (gy - cy) ** 2 <= r * r
+
+    data = np.repeat(disc(0.0, 0.0, 0.1)[:, :, None], 6, axis=2)  # a strut of 0.2 mm
+    strut = VoxelImage(data.astype(np.uint8), spacing=(h, h, h), origin=(-0.45, -0.25, 0.0))
+    data[:, :, 2] |= disc(-0.3, 0.0, 0.13)  # a bead apart, larger than the strut there
+    data[:, :, 4] |= disc(-0.2, 0.0, 0.03) | disc(-0.35, -0.03, 0.08)  # a particle, a bead
+    beaded = strut.with_data(data.astype(np.uint8))
+    c, alone = section_circles(beaded), section_circles(strut)
+    for key in ("thickness", "centre", "deviation"):
+        np.testing.assert_array_equal(c[key], alone[key])
+    assert c["thickness"] == pytest.approx(0.2, rel=0.01)
+    assert c["deviation"].max() < 1e-3
+    # all the pieces: a circle about the strut and the bead, or one wider than the image
+    cx, cy, _ = _circle(*_outline(beaded, 2))
+    assert math.hypot(cx, cy) > 0.1
+    assert _circle(*_outline(beaded, 4))[2] > 0.5
 
 
 def test_the_roughness_is_drawn_apart():

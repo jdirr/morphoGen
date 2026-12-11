@@ -127,13 +127,14 @@ What changed from one version of morphoGen to the next, newest first.
   `as_built_image` and `as_built_stiffness` draw and homogenize a cell as built,
   `offset_for_density` finds the offset of the cores that gives a cell its measured
   density, and `section_circles` fits circles to the sections of a strut, as scans are
-  read. The tab Lattices of the interface gains *Struts as built*. The defaults,
-  Ti-6Al-4V in layers of 30 µm, put the dross, three quarters beads, within 7 µm (rms) of
-  the excess thickness measured on such struts at seven angles, and the cores 0.02 mm
-  thinner than drawn. On scanned IN718 struts the overmelt bears a seventh of what it
-  adds by volume, the beads a third and a dense dross two thirds to nine tenths; the
-  model's mechanical diameter comes out about 4 % high upright and 6 % at 35°, their
-  notches bearing less than its surface does.
+  read, each to the piece of the section that holds the axis (a bead or a particle apart
+  from the strut there left out). The tab Lattices of the interface gains
+  *Struts as built*. The defaults, Ti-6Al-4V in layers of 30 µm, put the dross, three
+  quarters beads, within 7 µm (rms) of the excess thickness measured on such struts at
+  seven angles, and the cores 0.02 mm thinner than drawn. On scanned IN718 struts the
+  overmelt bears a seventh of what it adds by volume, the beads a third and a dense dross
+  two thirds to nine tenths; the model's mechanical diameter comes out about 4 % high
+  upright and 6 % at 35°, their notches bearing less than its surface does.
   Checked against five more studies: struts of three other processes, whose dross and
   offset differ and whose downward surfaces, two to four times rougher than their upward
   ones, the beads roughen; IN625 bcc and bccz lattices, as built 30 to 50 % stiffer than
