@@ -25812,12 +25812,13 @@ offset, two seeds, voxels of 0.01 mm: within 66 µm, at 30°). The particles cov
 vertical surfaces, half that on upward ones and twice that on downward ones: an upright
 strut has a profile roughness `Ra` of 12 µm (the mean distance of its outline from its
 mean every 10° around it, rays from its centroid through the voxels; struts of 0.3 mm,
-three seeds, voxels of 0.01 mm), that of upright Ti-6Al-4V struts (Murchio et al. 2024).
-No measurement counts the particles by the orientation of the surface. The offset, from
-−18 % (Liu et al. 2017) to +6 % (Dallago et al. 2019) on upright struts, is that of the
-contours of a process: the default, −0.02 mm, is about the mean of those that give the
-octet lattices of the same group their measured densities (−0.007 to −0.032 mm over three
-seeds, −0.019 on average, below).
+three seeds, voxels of 0.01 mm: 11 to 14 µm), about the 13 µm that Murchio et al. (2024)
+measured along upright Ti-6Al-4V struts of 0.67 mm (optical profiles, a cut-off of 2.5
+mm). No measurement counts the particles by the orientation of the surface. The offset,
+from −18 % (Liu et al. 2017) to +6 % (Dallago et al. 2019) on upright struts, is that of
+the contours of a process: the default, −0.02 mm, is about the mean of those that give
+the octet lattices of the same group their measured densities (−0.007 to −0.032 mm over
+three seeds, −0.019 on average, below).
 
 Suard et al. (2021) scanned IN718 struts drawn at 1 mm, upright and at 35.3° in layers of
 40 µm (a powder of 15, 29.5 and 54 µm), and computed with the FFT solver the diameter

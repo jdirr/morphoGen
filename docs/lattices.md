@@ -473,14 +473,14 @@ et al. (2021) take a dense dross of 0.3 mm (as the fourth power, within 66 µm; 
 1 mm, two seeds, the same voxels), theirs keeping its depth to 15° and falling between
 30° and 45°, more sharply than the law. The particles cover 30 % of vertical surfaces,
 half that on upward ones and twice that on downward ones: an upright strut then has a
-profile roughness `Ra` of 12 µm (three seeds, voxels of 0.01 mm), that measured on
-upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the particles by
-the orientation of the surface. Upright struts come out from 18 % thinner (Liu et al.
-2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm is about
-the mean of those that give the octet lattices of the group of the defaults their
-measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The offset, the
-dross and the particles belong to a process: set them from scans of its struts, and the
-offset from the density of its lattices.
+profile roughness `Ra` of 12 µm (three seeds, voxels of 0.01 mm), about the 13 µm
+measured on upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the
+particles by the orientation of the surface. Upright struts come out from 18 % thinner
+(Liu et al. 2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm
+is about the mean of those that give the octet lattices of the group of the defaults
+their measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The
+offset, the dross and the particles belong to a process: set them from scans of its
+struts, and the offset from the density of its lattices.
 
 Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
 (2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
