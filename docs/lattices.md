@@ -533,11 +533,11 @@ measured spread and take 11 to 17 % off the modulus of a cell at the same densit
 draws on three cells), part of the gap: at their measured densities the octets with these
 waves come out 1.01 to 1.6 times as stiff as tested (2.1 times for the sparsest), and
 from one seed to the next their moduli stay within 4 % of the mean of three. The sparsest
-comes down to the imperfect finite elements of the paper only with its diagonal struts as
-thin as the circles fitted to their scans, lighter than measured. Set the offset from the
-density of the lattices of a process (`offset_for_density`, over several seeds), give
-their struts the spread of their scans as long waves, and expect the moduli of its cells
-high.
+comes down to the imperfect finite elements of the paper only with its diagonal struts
+about as thin as the circles fitted to their scans, lighter than measured. Set the offset
+from the density of the lattices of a process (`offset_for_density`, over several seeds),
+give their struts the spread of their scans as long waves, and expect the moduli of its
+cells high.
 
 ## 11. What is checked
 
