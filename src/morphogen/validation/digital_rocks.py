@@ -252,7 +252,7 @@ def mirrored(image, axis: int):
 
 
 def subsamples(image, divisions: int = 2) -> list:
-    """The blocks of the image cut by ``divisions`` planes along each axis (``divisions``³
+    """The blocks of the image, each axis cut into ``divisions`` parts (``divisions ** 3``
     blocks, the last ones taking the remainder), each a periodic
     :class:`~morphogen.image.VoxelImage` of the same voxels: the variability of the
     properties over the blocks measures the heterogeneity of the rock (Part II, sec. 3)."""

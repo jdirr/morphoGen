@@ -43,6 +43,7 @@ point and its standard error, by the block jackknife (Künsch 1989: the anchors 
 probes in ``m`` blocks of the image, one left out in turn, every statistic, fits
 included, computed again). It fails when it departs from the property by more than a
 tolerance plus an allowance:
+
 * **Tolerance:** the quantile of Student's law of ``m - 1`` degrees of freedom that the
   worst of its ``n`` points would exceed by noise alone with the probability
   ``false_alarm / n`` (Bonferroni's bound). A Boolean image fails each check by its noise
