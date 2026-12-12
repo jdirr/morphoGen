@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.31 |
+| Version | 2.32 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -156,6 +156,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M12 | Properties of a tensor in every direction: elastic moduli, Poisson's ratio, wave speeds, second- and third-order tensors, their extremes | S | Done |
 | FR-M13 | The limits of the printing processes against the peer-reviewed literature: its results with their kinds, materials and sources, a verdict per limit, the results cited by the checks that fail; the roughness of the steps of the layers and the walls of directed energy deposition | S | Done |
 | FR-M14 | The model of an image tested and imaged: the Poisson mosaic among the candidates, the models measured through the imaging and the segmentation of the image (their fraction calibrated with their length), the global envelope test of a model against an image (the covariance, the capacities of balls and segments and the Euler density, each by its extreme rank length, combined in two steps), and the spheres of a micrograph from the sizes of their sections (Saltykov's unfolding, Delesse's principle) | S | Done |
+| FR-M15 | The checks of the hypothesis of a Boolean model on the capacities of an image (Jeulin 2021, §6.8), without simulations: the Steiner polynomials of convex grains (segments, digital balls and cubes through the Minkowski functionals of their hulls), one set of coefficients for every convex set and Miles' formulas for isotropic grains, the infinite divisibility (`log Q(l)` convex, the inequalities of the second and third order) and no negative correlation; each check with its worst point, its error by the block jackknife and a tolerance of Student's law with Bonferroni's bound, its terms on common anchors; the widest class of models rejected | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |
@@ -570,6 +571,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.29 | 2026-12-12 | Panels and shells of variable stiffness and thickness by Ritz's method: the state before buckling, buckling, vibrations and large deflections of panels of graded architectures and steered plies; layered shells in three dimensions of variable kinematics, curved, through finite rotations by the arc-length method; the cases of Oliveri and Weaver (FR-S1 to FR-S6) |
 | 2.30 | 2026-12-12 | Checked against the literature: the neck of the Archimedean kirigami by the closed form of its paper's Supporting Information, its Poisson's ratios against the paper's; the Euler density in the envelope test, the functions combined in two steps; Diggle's heather read without R; a volume reconstructed from a section; the digital rock benchmark against its full papers (FR-K8, FR-M14, FR-H80, FR-H82) |
 | 2.31 | 2026-12-12 | The World-Wide Failure Exercise: its laminae, laminates and cases, the envelopes of failure of its laminates and the strengths of its ranking cases against its tests (FR-C5) |
+| 2.32 | 2026-12-12 | Jeulin's checks of the Boolean hypothesis on the capacities of an image, without simulations: Steiner polynomials, Miles' formulas, infinite divisibility, no negative correlation, with the errors of the block jackknife; Boolean realizations, the heather, the sphere pack and the Fontainebleau sandstone checked (FR-M15) |
 
 ## 14. References
 

@@ -87,6 +87,9 @@ image (`morphology.identification`, §106): from a volume, or from one section
   which two-point functions leave free.
 - **Micrographs:** the spheres of a micrograph come from the sizes of their sections
   (`spheres_from_sections`).
+- **Jeulin's checks:** whether a phase can be a Boolean model at all, from its capacities
+  alone (`morphology.boolean_checks`, §238): Steiner polynomials, Miles' formulas, infinite
+  divisibility, no negative correlation.
 
 The image itself is also a microstructure of morphoGen, the model `image`:
 its phases described by implicit functions at any point (the iso-surfaces of its

@@ -26,6 +26,29 @@ What changed from one version of morphoGen to the next, newest first.
     of its codes. `examples/images_to_models.py` identifies them and computes the
     formation factor of the pack.
   - **Tutorial:** a new tutorial follows the whole chain.
+* **Jeulin's checks of the Boolean hypothesis** (`morphogen.morphology.boolean_checks`,
+  `examples/boolean_checks.py`): the properties that the capacities of a Boolean model must
+  have (Jeulin 2021, §6.8), checked on an image in seconds, without simulations. They can
+  only reject:
+  - **The checks:**
+    - for convex grains: the Steiner polynomials of segments, digital balls and cubes (the
+      Minkowski functionals of their hulls);
+    - for isotropic grains: one set of coefficients for every convex set, and Miles'
+      formulas for the Euler density of the volume and of its sections;
+    - for any grains: the convexity of `log Q(l)`, the inequalities of infinite
+      divisibility of the second and third order, and no negative correlation.
+  - **Errors:** each check reports its worst point and its error by the block jackknife,
+    and fails beyond a tolerance from Student's law (Bonferroni's bound: a Boolean image
+    fails a check by noise at most once in a thousand). In an image that is not periodic,
+    the terms of a check share their anchors.
+  - **Results:**
+    - 40 Boolean realizations pass. Hard spheres, the sphere pack of the digital rock
+      benchmark and the tutorial's scan fail on their negative correlations.
+    - The heather passes on Diggle's digitization and fails convex grains on the finer
+      ones, as the envelope test found.
+    - The pores of the Fontainebleau sandstone fail the convexity of `log Q(l)` along the
+      three axes. This rejects every Boolean model and Poisson variety of them, the
+      Poisson fibres that the envelope test let pass included.
 * [Public datasets to check morphoGen against](docs/benchmarks.md#public-datasets-to-check-morphogen-against):
   - **Mechanical MNIST** (Lejeune 2020; `morphogen.validation.mechanical_mnist`,
     `examples/mechanical_mnist.py`) is fetched at run time. Its blocks of handwritten digits,

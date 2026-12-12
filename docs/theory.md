@@ -15,7 +15,7 @@ them by these numbers (§75); by theme:
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
@@ -26791,9 +26791,10 @@ functions leave free (Arns et al. 2001): two models with one covariance can conn
 pores otherwise, as the sphere pack below shows.
 
 Jeulin (2021, §6.8–6.9) tests a Boolean model otherwise: by properties that its capacities
-must have whatever its grains (`−log Q(λK)` a polynomial in `λ` of the degree of the space,
-`Q(l)` and `log Q(l)` convex), checks that can only reject, without a p-value. The test here
-compares an image with realizations of a fitted model, any model.
+must have (`−log Q(λK)` a polynomial in `λ` of the degree of the space for convex grains,
+`log Q(l)` convex and the inequalities of infinite divisibility for any grains), checks
+that can only reject, without a p-value. They are in `morphology.boolean_checks` (§238). The
+test here compares an image with realizations of a fitted model, any model.
 
 With 39 realizations:
 - **A Boolean image** (spheres of radius 2.5 at 0.3, 96³ voxels, seed 12):
@@ -27397,6 +27398,195 @@ Tsai-Wu over the tests that the figures of the paper show, read from them within
   cooled, cracking sooner.
 - **The scores:** the ranking cases of the paper, the laminae by the maximum stress at their
   strengths exactly, and the ±55° tubes failing at the netting ratio after their matrix.
+
+## 238. Checks of the Boolean hypothesis on the capacities of an image (`morphology.boolean_checks`)
+
+The envelope test of §232 tests a fitted model against an image by its realizations.
+Jeulin (2021, §6.8) tests the hypothesis of a Boolean model otherwise: by properties that
+its Choquet capacity must have, whatever the grains. They can only reject. The book allows
+no probability of rejection ("We will not use here tests based on a probability of
+rejection", p. 178). `boolean_checks` runs them on an image in seconds, without
+simulations.
+
+A Boolean model of intensity `θ` and primary grain `A'` leaves a compact set `K` outside its
+grains with the probability
+
+$$Q(K) = P(K \subset A^c) = \exp\left(-\theta\,\mathbb{E}\,\mu(A' \oplus \check K)\right),$$
+
+`q = Q(\{x\})` (Jeulin 2021, Eq. 6.3). The checks fall in four classes, each a necessary
+condition within a class of models:
+- **Convex grains** (§6.8.1). For convex `A'` and `K`, `-log Q(λK)` is a polynomial in `λ`
+  of the degree of `K` (Steiner): 1 for segments, 2 for discs and squares, 3 for balls and
+  cubes. Its coefficients are mixed volumes of `A'` and `K`, non-negative, and its value at
+  0 is `-log q`. The checks:
+  - the term of the next degree vanishes;
+  - the coefficients are non-negative;
+  - the polynomial fitted with a free constant gives `-log q` at size 0.
+- **Isotropic convex grains.** The coefficients are `θ` times the mean Minkowski
+  functionals of the grain, the same for every convex `K` (Eq. 11.152 in the plane):
+
+  $$-\log Q(K) = \theta\bar V + \theta\bar S\,\frac{M(K)}{4\pi} + \theta\bar M\,\frac{S(K)}{4\pi} + \theta V(K),\qquad
+  -\log Q(K) = \theta\bar A + \theta\bar L\,\frac{L(K)}{2\pi} + \theta A(K).$$
+
+  A segment of length `l` has `M = πl`, so `θS̄ l/4` (Eq. 6.13); in the plane `L = 2l`, so
+  `θL̄ l/π`. The checks:
+  - segments, balls and cubes give one `θS̄` (`θL̄`);
+  - balls and cubes give one set of coefficients. This is the finite form of the asymptotic
+    test of §6.8.2 (Eq. 6.22), which needs sizes far beyond the grains. There `Q` cannot be
+    measured: Boolean spheres at 0.3 give `Q ≈ 10⁻¹⁰` at three radii.
+  - the Euler density equals Miles' formula (Eq. 6.16 in the plane, 6.18 in space):
+
+    $$\chi_V = q\left(\theta - \frac{\theta\bar M\,\theta\bar S}{4\pi} + \frac{\pi}{6}\left(\frac{\theta\bar S}{4}\right)^3\right).$$
+
+  - in space, the Euler density of the sections equals Miles' formula for them (Eq. 6.17):
+
+    $$N_A = q\left(\frac{\theta\bar M}{2\pi} - \frac{\pi}{4}\left(\frac{\theta\bar S}{4}\right)^2\right).$$
+
+    This needs no `θ`, the coefficient that the capacities give worst ("sensitive to
+    noise", p. 172).
+- **Any Boolean model** (infinite divisibility, §6.8.3, Matheron). The checks:
+  - `log Q(l)` convex (Eq. 6.25);
+  - on points, the inequalities of the second and third order:
+
+    $$q\,Q(h+h') \ge Q(h)\,Q(h'),\qquad q\,Q(h_1,h_2) \ge Q(h_1)\,Q(h_2),\qquad q^3\,Q(h_1,h_2) \le Q(h_1)\,Q(h_2)\,Q(h_2-h_1)$$
+
+    (6.26–6.28), `Q(h₁, h₂)` that of the triplet `{0, h₁, h₂}`;
+  - no negative correlation (p. 169): `Q(h) ≥ q²` and `Q(h₁, h₂) ≥ q³`.
+
+  These hold for every infinitely divisible random set, the Poisson varieties included
+  (Poisson fibres, §2).
+- **Any stationary set:** `Q(l)` convex (Eq. 6.25), a check of the estimates.
+
+The verdict is the widest class that a failed check rejects: not a stationary set, not a
+Boolean model, not a Boolean model of convex grains, not one of isotropic convex grains.
+
+**The probes.** The capacities are measured on the image:
+- segments of 1, 2, 3... voxels along each axis;
+- digital balls (discs in a section): the voxels within a radius, through the distance map;
+- cubes (squares) of `n` voxels a side;
+- pairs of points along the axes, and triplets `{0, a e_i, b e_j}` in each plane of the axes.
+
+The sizes run while `Q(K)/q` stays above 0.05, within a third of the box for segments and a
+quarter for balls and cubes. The lags run to twice the range of the correlations, the first
+lag where `|ρ(h)| < 0.05`, within half a block (below).
+
+A digital ball is not the ball of the Steiner formula. At a radius of 5 voxels its hull
+has 14 % less volume than the ball. The fits therefore use the Minkowski functionals of
+the convex hull of the digital set: volume, surface and integral of mean curvature, the
+last summed over the edges of the hull, `M = Σ l_e (π − α_e)/2` with `α_e` the dihedral
+angle. On Boolean spheres of 5 voxels a radius, the capacities of digital balls match the
+hull's Steiner formula within 4 %, against 5 to 33 % for the nominal radius.
+
+Segments are exact on the lattice. For a convex grain, each translate by one step along a
+segment adds the same measure: the overlap of the translates `k` and `j < k` lies in the
+translate `k − 1`, by convexity. `-log Q` of digital segments is then linear in their
+number of points.
+
+In an image that is not periodic, every term of a check is estimated on the same anchors,
+those of its largest configuration of points (a family of sizes on those of its largest
+member). Estimated each on its own anchors, the terms do not cancel as they should, and a
+Boolean volume failed the third order at 5.1 errors; on common anchors, its margin is 1.9.
+
+**Errors and tolerance.** No p-value is computed. But an image gives estimates, and the
+equalities hold only up to their noise. Each check reports its worst point, the margin by
+which the property holds there in standard errors, and its tolerance:
+- **The errors** are those of the block jackknife (Künsch 1989). The anchors of the
+  probes are split into 4 × 4 blocks in a section, 3 × 3 × 3 in a volume, one block left
+  out in turn. Every statistic, fits included, is computed again.
+- **Their calibration:** on 16 Boolean volumes, the spread of a third-order statistic over
+  the realizations is 0.8 to 1.1 times its mean jackknife error, whatever the blocks
+  (2³, 3³ or 4³).
+- **The tolerance of a check of `n` points** is the quantile of Student's law of `m − 1`
+  degrees of freedom (`m` the blocks) that its worst point would exceed by noise alone
+  with the probability `10⁻³/n` (Bonferroni; two-sided for an equality). A Boolean image
+  fails each check by noise at most once in a thousand: 3.7 errors for one point of a
+  volume, 4.1 in a section, 5.1 for the 75 triplets of a volume.
+- **Why not a plain number of errors:** beyond the range of the correlations most
+  inequalities are equalities, and their points scatter both ways. Over 30 Boolean volumes,
+  the 2250 third-order points follow Student's law (3.1 per mille below −3, against 2.9),
+  and the worst of the 75 points of an image fell below −3 in six of them (−4.0 once). At a
+  fixed 3 errors, one Boolean image in five would fail on its triplets alone.
+- **The allowance of the lattice** is added to the tolerance:
+  - 5 % of the scale of a check on digital balls and cubes (`rtol`), for the dents between
+    the translates of a grain over their points;
+  - 25 % of `qθ` for the Euler densities (`euler_rtol`), whose estimates on voxels are
+    biased (Jeulin 2021, p. 172; §21).
+
+  Segments, pairs and triplets have none.
+
+**Boolean models pass.** 40 Boolean images: spheres of 5 voxels a radius at 0.3 on 96³
+voxels, periodic; spheres of 5.3 voxels on 64³, not periodic; discs of 5 pixels at 0.4 on
+300², periodic or not. None fails a check. Their parameters come back within their errors:
+- `θS̄` within 0.4 to 6 % on 64³ voxels, its error 4 to 7 %;
+- `θM̄` within some 12 %;
+- `θ`, the cubic coefficient, from 0.4 to 1.9 times the truth over four volumes. It is the
+  coefficient that the book calls sensitive to noise, and Miles' formula in space inherits
+  it through its error.
+
+**Other models fail what their structures break** (64³ voxels):
+
+| Image | Verdict | Checks failed (margin, in errors) |
+|---|---|---|
+| Hard spheres, radius 5.3 voxels, at 0.25 | not a Boolean model | the third order (6.27), −9.2; balls not a cubic, −4.3; Miles' formula, −7.7 |
+| Gaussian excursion, at 0.35 | not a Boolean model of convex grains | balls not a cubic, −5.3; Miles' formula, −32.6 |
+| Voronoi mosaic, 150 cells, at 0.4 | not a Boolean model of isotropic convex grains | Miles' formula alone, −17.4 |
+
+A binary mosaic keeps the inequalities of infinite divisibility on these images. The
+Boolean model is the limit of unions of independent mosaics (Proposition 6.1). But the
+mosaic's Euler density is not that of Boolean grains.
+
+**Images** (`examples/boolean_checks.py`):
+
+| Image | Checks | Envelope test (§232) |
+|---|---|---|
+| The tutorial's scan of hard spheres (segmented) | not a Boolean model: third order −9.9, `Q(h₁, h₂) ≥ q³` −6.0, Miles' formula −24.5 | Boolean spheres rejected (p = 0.05) |
+| Boolean spheres through the same imaging | Miles' formula alone fails, −4.2 | — |
+| Diggle's heather, Diggle's 10 cm | not rejected | Boolean discs not rejected (p = 0.50) |
+| The heather, 256 × 512 and 778 × 1570 | not a Boolean model of convex grains: `-log Q(l)` along x extrapolates below `-log q`, −4.8 and −5.1; `log Q(l)` stays convex | Boolean discs rejected on 256 × 512 (p = 0.025) |
+| The sphere pack, grains | not a Boolean model: negative correlations, `Q(h) ≥ q²` −13.6 at 4.2 (1.2 radii), third order −16.6, `Q(h₁, h₂) ≥ q³` −18.5 | Boolean spheres rejected (p = 0.025) |
+| The sphere pack, pores | not a Boolean model: eleven of the sixteen checks fail | — |
+| The Fontainebleau sandstone, pores (central 160³) | not a Boolean model: `log Q(l)` concave at small lengths along the three axes (−4.4, −3.8 and −6.3 errors at a step of 8 voxels); also `-log Q` at 0, −5.0, one set of coefficients for balls and cubes, −4.7, and Miles' formula, −27.8 | Poisson fibres not rejected (p = 0.075) |
+| The Fontainebleau sandstone, grains | Miles' formula alone fails, −5.4 | — |
+
+What the table shows:
+- **Hard spheres and the sphere pack** fail where their grains repel: a negative
+  correlation is something no Boolean model has. The envelope test rejects their Boolean
+  models on their Euler densities; the checks say why.
+- **The heather:** both agree on the digitizations. The finer ones resolve chords of the
+  gaps that are not exponential at small lengths, `log Q(l)` convex but not linear. A
+  Boolean model of non-convex grains is not rejected; one of discs is.
+- **The pores of the Fontainebleau sandstone:** `Q(l)` is the lineal path of the quartz.
+  It is log-concave at small lengths: fewer short chords of quartz than any infinitely
+  divisible set has. Every Boolean model and every Poisson variety of the pores is
+  rejected, the Poisson fibres included, which the envelope test (two-point functions and
+  capacities, compared with realizations) let pass.
+- **Its grains** are not rejected as a Boolean model of grains that need not be isotropic
+  or convex: few probes fit in the pores (`q = 0.147`), no cube at all.
+- **Through an imaging**, the Euler density is that of the segmented image, not of the
+  structure. The blur and the threshold bridge and erode the grains, and Boolean spheres
+  fail Miles' formula alone (−4.2). With a segmented scan, read the verdict of the class
+  "isotropic convex grains" with care.
+
+Run times: 2 to 5 s on 96³ voxels, 20 to 35 s on 160³, 9 s on the 778 × 1570 heather.
+
+**Checked** (`tests/test_boolean_checks.py`):
+- **The hulls:** the digital ball of radius 1, a regular octahedron of edge √2 (`M = 12√2
+  (π − arccos(−1/3))/2`, `S = 4√3`, `V = 4/3`); a cube, a square, segments and a flat
+  square in space; the boxes in closed form.
+- **The Euler terms:** anchored at their first voxel, they sum to the library's Euler
+  characteristic, in a volume and in a section, periodic or not.
+- **The block jackknife:** the estimates without each block; the error of a mean of equal
+  blocks is that of the means of its blocks; the anchors of a probe that leaves a box that
+  is not periodic.
+- **Boolean models pass:** discs in a section, periodic or not; spheres in a periodic
+  volume, and in one that is not, which failed the third order when its terms had their
+  own anchors. They give back `θL̄`, `θ` and `θS̄` within three of their errors.
+- **The other models fail:** hard spheres the third order (not a Boolean model); the
+  Gaussian excursion the cubic of balls (not of convex grains); the Voronoi mosaic Miles'
+  formula alone (not of isotropic convex grains).
+- **The report:** its checks and classes; the tolerances, larger for more points, or fixed
+  (`z`); the table and the dictionary; refusals (a phase absent or everywhere, fewer than
+  two blocks); a small image leaves checks undecided.
 
 ## References
 
@@ -29596,3 +29786,5 @@ See [specification.md](specification.md#14-references). In addition:
 * Hinton, M. J., Kaddour, A. S., Soden, P. D. (2002). A comparison of the predictive
   capabilities of current failure theories for composite laminates, judged against
   experimental evidence. *Compos. Sci. Technol.* 62, 1725–1797.
+* Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary
+  observations. *Ann. Stat.* 17, 1217–1241.

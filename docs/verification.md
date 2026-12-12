@@ -56,7 +56,9 @@ Three public datasets of other groups are fetched at run time and computed again
 
 Models and methods were also checked against the literature: the papers of the kirigami of
 the Archimedean tilings, the closed forms of stochastic geometry (Chiu et al. 2013), the
-Euler characteristic as a test of connectivity (Arns et al. 2001), stochastic
+Euler characteristic as a test of connectivity (Arns et al. 2001), the tests of the
+Boolean model by its capacities (Jeulin 2021, §6.8: 40 Boolean realizations pass them,
+hard spheres and packs fail), stochastic
 reconstruction (Yeong & Torquato 1998), Fontainebleau sandstones and the World-Wide Failure
 Exercise, whose 55 ranking cases score the failure criteria of the laminates against tests
 of tubes ([benchmarks](benchmarks.md#checks-against-the-literature)).

@@ -146,6 +146,26 @@ the model. Two cautions:
 - The imaging matters. Measured on their exact voxels, the realizations of the right model
   differ from a segmented scan, and the test rejects it.
 
+**Without simulations: Jeulin's checks.** Whether the phase can be a Boolean model at all is
+checked on the image alone, in seconds, by the properties that the capacities of a Boolean
+model must have (Jeulin 2021, §6.8; `morphology.boolean_checks`, theory notes §238):
+
+```python
+from morphogen.morphology.boolean_checks import boolean_checks
+
+checks = boolean_checks(phases)
+print(checks.table())
+print(checks.verdict)  # not a Boolean model
+```
+
+What they find:
+- **The scan:** it fails where hard spheres differ from any Boolean model, its negative
+  correlations of the third order (−9.9 errors). Each check gives its worst point, its error
+  by the block jackknife and its tolerance.
+- **Boolean spheres** pass them all on their exact voxels.
+- **Through the same imaging**, Boolean spheres fail Miles' formula for the Euler density:
+  the segmentation changes how the grains connect.
+
 ## 4. A micrograph: spheres from their sections
 
 A micrograph cuts the particles in circles smaller than they are, the more so as the plane
@@ -229,6 +249,16 @@ paper's 0.147):
   fibres (channels; p = 0.075, not rejected, their Euler density at the edge of the band).
 - **Connectivity:** its pores span the cube, and so do those of the model. A model fitted to
   two-point functions need not keep that (Manwart et al. 2000).
+
+**Jeulin's checks** (`examples/boolean_checks.py`):
+- **The heather:** it passes on Diggle's digitization. The finer digitizations fail the
+  Steiner polynomial of convex grains: a Boolean model of discs is rejected, as the
+  envelope test found.
+- **The sphere pack:** its grains fail on their negative correlations (−13.6 errors at 1.2
+  radii): packed grains repel, which no Boolean model does.
+- **The Fontainebleau sandstone:** its pores fail the convexity of `log Q(l)` along the
+  three axes. No Boolean model and no Poisson variety fits them, not even the Poisson fibres
+  that the envelope test let pass.
 
 Other public images to start from:
 - Diggle's heather (Diggle 1981), the classic planar mosaic of the Boolean models of discs,

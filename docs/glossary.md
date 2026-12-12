@@ -425,6 +425,25 @@ global envelope test
   al. 2017; `morphology.identification.envelope_test`; [the tutorial from images to
   models](tutorial_images.md), §3; [theory notes](theory.md), §232).
 
+Jeulin's checks of the Boolean hypothesis
+  Properties that the Choquet capacity of a Boolean model must have, checked on an image
+  without simulations: the Steiner polynomials of convex grains, Miles' formulas for
+  isotropic grains, the infinite divisibility, no negative correlation. They can only
+  reject the hypothesis, and give no p-value; each reports its worst point and its error
+  by the block jackknife (Jeulin 2021, §6.8; `morphology.boolean_checks`; [theory
+  notes](theory.md), §238).
+
+infinite divisibility
+  A random set is infinitely divisible for the union when it is, for every `m`, the union
+  of `m` independent random sets of one law: then `1 − T(K) = exp(−Ψ(K))` with `Ψ` a Choquet
+  capacity (Matheron). Boolean models and Poisson varieties are; their `log Q(l)` is convex
+  and their capacities on points satisfy inequalities of every order (Jeulin 2021, §6.7–6.8).
+
+block jackknife
+  The error of a statistic of an image from the statistic computed again with each block of
+  the image left out in turn (Künsch 1989); in `morphology.boolean_checks`, the anchors of
+  the probes are split into blocks.
+
 composite laminate
   Plies stacked through the thickness of a plate, each at its angle: unidirectional
   composites, fabrics, mats, 3D weaves, metal and ceramic plates, foams. The classical

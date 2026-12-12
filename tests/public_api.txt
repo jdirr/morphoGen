@@ -8269,6 +8269,18 @@ morphogen.morphology.balls.section_discs(micro, axis=2, position=None)
 morphogen.morphology.balls.section_functionals(micro, axis=2, position=None)
 morphogen.morphology.balls.union_of_balls(centres, radii, box=None, *, periodic=False, margin=None)
 morphogen.morphology.balls.union_of_discs(centres, radii, box=None, *, periodic=False, margin=None)
+morphogen.morphology.boolean_checks.BooleanChecks(checks, volume_fraction, planar, false_alarm, blocks, parameters=<factory>)
+morphogen.morphology.boolean_checks.BooleanChecks.as_dict(self)
+morphogen.morphology.boolean_checks.BooleanChecks.check(self, name)
+morphogen.morphology.boolean_checks.BooleanChecks.failed
+morphogen.morphology.boolean_checks.BooleanChecks.rejected
+morphogen.morphology.boolean_checks.BooleanChecks.table(self)
+morphogen.morphology.boolean_checks.BooleanChecks.verdict
+morphogen.morphology.boolean_checks.Check(name, reference, hypothesis, relation, value, error, allowance, margin, tolerance, passed, where='', points=0)
+morphogen.morphology.boolean_checks.Check.as_dict(self)
+morphogen.morphology.boolean_checks.HYPOTHESES
+morphogen.morphology.boolean_checks.VERDICTS
+morphogen.morphology.boolean_checks.boolean_checks(image, phase=1, *, false_alarm=0.001, z=None, rtol=0.05, euler_rtol=0.25, blocks=None, floor=0.05, max_size=None)
 morphogen.morphology.identification.CANDIDATES
 morphogen.morphology.identification.Candidate(name, model, predicted, score, note='')
 morphogen.morphology.identification.Candidate.total
