@@ -154,6 +154,9 @@
 ``kirigami``                 Sheets cut by a pattern written in the line notation of
                              kirigami (KiriSMILES): slits, cuts, cracks, holes and solids,
                              free or on a lattice
+``archimedean_kirigami``     Kirigami of the eleven Archimedean tilings: slits along the
+                             edges from each vertex, turned so that the two of an edge are
+                             parallel; blocks joined by ligaments, chiral and auxetic
 ``chocolate``                Chocolate: sugar crystals, cocoa and milk solids in cocoa butter,
                              the volume fractions of a recipe (dark, milk, white), the bubbles
                              of aerated chocolates
@@ -179,6 +182,7 @@ along principal axes preserving volumes (:mod:`morphogen.models.affine`).
 
 from morphogen.models.affine import AffineStructure, Anisotropy
 from morphogen.models.aperiodic import AperiodicTiling
+from morphogen.models.archimedean_kirigami import ArchimedeanKirigami
 from morphogen.models.automata import (
     ActivatorInhibitorModel,
     CellularAutomatonModel,
@@ -305,6 +309,7 @@ __all__ = [
     "AggregationModel",
     "Anisotropy",
     "AperiodicTiling",
+    "ArchimedeanKirigami",
     "AuxeticLattice",
     "BoneRemodelling",
     "BooleanCylinders",

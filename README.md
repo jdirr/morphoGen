@@ -26,7 +26,7 @@ material. It is a Python package, with a command line and a graphical interface.
 
 | Step | What morphoGen does |
 |---|---|
-| **Generate** | 93 models of random and architected media, periodic or not, combined, nested or graded |
+| **Generate** | 94 models of random and architected media, periodic or not, combined, nested or graded |
 | **Describe** | An exact description of each realization, from which images, surfaces and meshes are cut at any resolution |
 | **Measure** | Fractions, covariance, chords, specific surface, percolation and more, compared with the theory of the model |
 | **Compute** | Elastic, thermal, electrical, magnetic, flow and acoustic properties, by finite elements or FFT, on CPU or GPU |

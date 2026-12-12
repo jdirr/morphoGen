@@ -34,7 +34,11 @@ The chain of a study:
   VTK, XDMF), the cut files of a laser cutter (SVG, DXF), written and read back as a
   string, and the sheet as a solid to print (STL);
 * :mod:`morphogen.kirigami.geometry`: the plane geometry behind the checks (distances
-  between segments, the pixels of the material).
+  between segments, the pixels of the material);
+* :mod:`morphogen.kirigami.archimedean`: the sheets of the eleven Archimedean tilings
+  (Avanzini & Mizzi 2026), cut by slits turned about their vertices
+  (:class:`ArchimedeanSheet`, :func:`archimedean_tiling`): their geometry in closed form,
+  the conditions of the paper, finite sheets as patterns, their moduli by finite elements.
 
 The model ``kirigami`` (:class:`morphogen.models.Kirigami`) makes the cut sheet a
 microstructure of morphoGen, a prism of its material; the command ``morphogen kirigami``
@@ -60,6 +64,8 @@ from morphogen.kirigami.notation import (
 
 #: The names of the package from its other modules, imported on first use
 _LAZY = {
+    "ArchimedeanSheet": "archimedean",
+    "archimedean_tiling": "archimedean",
     "check": "checks",
     "CheckReport": "checks",
     "Issue": "checks",
@@ -98,6 +104,7 @@ def __dir__() -> list[str]:
 
 __all__ = [
     "PET",
+    "ArchimedeanSheet",
     "CheckReport",
     "Cut",
     "Design",
@@ -112,6 +119,7 @@ __all__ = [
     "SheetMesh",
     "Shell",
     "Solid",
+    "archimedean_tiling",
     "canonical",
     "check",
     "expand",

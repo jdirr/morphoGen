@@ -1701,6 +1701,30 @@ morphogen run kirigami.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-archimedean-kirigami
+
+```{image} _static/gallery/archimedean_kirigami.png
+:alt: archimedean_kirigami
+:loading: lazy
+```
+
+**`archimedean_kirigami`** — The kirigami of the kagome tiling (Avanzini & Mizzi 2026): slits along the edges turned about each vertex, a ligament between the two slits of each edge; triangles and hexagons turn as it is pulled, a Poisson's ratio of -0.36.
+
+```bash
+morphogen template archimedean_kirigami -o archimedean_kirigami.yaml
+morphogen run archimedean_kirigami.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/archimedean_kirigami.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Cracked, interlocked and granular media

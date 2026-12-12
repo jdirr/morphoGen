@@ -17,7 +17,8 @@ material.
 The notation, the engine and the corpus follow the paper; the code is morphoGen's own,
 written from the paper; its shell is discretized as the paper's (an interior penalty on
 quadratic elements), its plate differently (Morley's element for the deflection, §6). The
-formulas are in the [theory notes](theory.md) (§213 to §217), the
+formulas are in the [theory notes](theory.md) (§213 to §217; §228 for the sheets of the
+Archimedean tilings of §9), the
 classes and functions in the [API reference](api.md), the model among the
 [auxetic structures](models.md#auxetic-structures).
 
@@ -462,7 +463,62 @@ coordinates near the rounding boundaries of the key).
 of its thickness (its faces and walls; the cuts of zero width as slots of `kerf`) for 3D
 printing.
 
-## 9. The command line
+## 9. Sheets of the Archimedean tilings
+
+Avanzini & Mizzi (2026) cut sheets along the eleven Archimedean tilings, the tilings of
+the plane by regular polygons whose vertices are all surrounded alike. At each vertex a
+slit runs along each edge, and all the slits are turned by the same angle `α` about their
+vertex: the two slits of an edge become parallel, with a ligament of width `d` between
+them. `morphogen.kirigami.archimedean` builds these sheets from four lengths:
+- the edge `l` of the tiling;
+- the width `b` of the cuts;
+- the ligament `d`, which sets the angle, `sin α = (d + b)/l`;
+- the neck `p`, the material between the free end of a slit and the nearest cut not
+  parallel to it, which sets the length of the slit.
+
+```python
+from morphogen.kirigami import check, write_svg
+from morphogen.kirigami.archimedean import ArchimedeanSheet, effective_properties, feasibility
+
+# the kagome sheet of the paper's Table 1: l = 22.5 mm, b = d = 1 mm, p = 0.15 l
+sheet = ArchimedeanSheet("3.6.3.6", edge=22.5, cut_width=1.0, ligament=1.0, neck=3.375)
+sheet.slit_lengths  # {3: (16.20,), 6: (18.51,)}: into the triangles, into the hexagons
+sheet.ligament_types()  # {(3, 6): 12.3}: the slenderness of the ligaments
+sheet.porosity  # 0.1195, exact
+sheet.issues()  # []: the conditions of the paper are met
+pattern = sheet.pattern(5, 3)  # 5 x 3 cells between pads of 12 mm: 249 x 233.83 mm
+check(pattern).valid  # True
+write_svg(pattern, "kagome.svg")
+effective_properties(sheet, young=4.415, poisson=0.49)["nu_xy"]  # -0.355 (needs mmg2d)
+domain = feasibility("3.3.3.3.3.3", ligaments=[0.1, 1.0, 3.0], necks=[0.1, 1.0, 4.0])
+```
+
+A tiling is named by its vertex configuration (`3.4.6.4`), in any order, with powers
+(`3^4.6`) or by its name (`kagome`, `snub square`). The sheet gives:
+- the angle and the lengths of the slits;
+- the overlap and slenderness of the ligaments;
+- the narrowest wall between two cuts;
+- the exact porosity;
+- the conditions of the paper (`issues`, `feasible`): necks that can be kept, ligaments
+  that form, a slenderness between 4 and 100, no cuts that overlap.
+
+`feasibility` maps these conditions over `d` and `p`, as the paper's domains do.
+
+`pattern(columns, rows, pad, pull)` lays out the cells of Table 1 between two solid pads.
+With `pull="y"` the cell is turned a quarter, for the sheets pulled along its second side.
+Every hole is a simple polygon clipped to the band of the cells and to the free edges, so
+the sheet has the checks, cut files and meshes of the patterns above. The two snub tilings
+leave a few small pieces loose at the free edges, which the checks report.
+
+`effective_properties` computes the moduli and Poisson's ratios of the periodic cell in
+plane stress by finite elements. For the eleven prototypes of the paper they range from
+0 (the squares) to −0.94 (the honeycomb), close to the paper's values (theory notes §228).
+
+The model `archimedean_kirigami` is the periodic cell as a microstructure, a prism of the
+material along its axis: `morphogen template archimedean_kirigami` writes its
+configuration.
+
+## 10. The command line
 
 ```bash
 morphogen kirigami check "V80@0,0" -L 182 -W 100             # valid, or its faults (--strict: exit 1)
@@ -485,7 +541,7 @@ in-plane rotation and the lift of a segment of the sheet to the path of the shel
 `morphogen template kirigami` writes the configuration of the model (the rotating
 squares), which `morphogen run` realizes like any other.
 
-## 10. What is checked
+## 11. What is checked
 
 * The notation (`tests/test_kirigami_notation.py`): strings written differently with the
   same key (orders, operations, the free and the lattice forms, extra points, mirrors),
@@ -520,6 +576,14 @@ squares), which `morphogen run` realizes like any other.
 * The model and the command (`tests/test_kirigami_model.py`): the exact share of the
   material against sub-sampled voxels, the implicit function, every axis, the round trip,
   convex parts, the errors, the actions of `morphogen kirigami`.
+* The sheets of the Archimedean tilings (`tests/test_archimedean_kirigami.py`):
+  - the eleven tilings and the cells of Table 1;
+  - the ligaments `d` wide and the necks `p` wide, measured directly;
+  - the lengths of the slits in closed form;
+  - the porosity against Monte Carlo;
+  - the conditions of the paper;
+  - the eleven sheets of Table 1 at their sizes, with their cut files and checks;
+  - the Poisson's ratios of the prototypes by finite elements.
 
 ## References
 
@@ -528,6 +592,8 @@ squares), which `morphogen run` realizes like any other.
   of materials by fractal cut. *PNAS* 111, 17390–17395.
 * Dias, M. A., McCarron, M. P., Rayneau-Kirkhope, D., Hanakata, P. Z., Campbell, D. K.,
   Park, H. S., Holmes, D. P. (2017). Kirigami actuators. *Soft Matter* 13, 9087–9092.
+* Avanzini, S., Mizzi, L. (2026). Kirigami auxetic metamaterial sheets based on
+  Archimedean tilings. *Adv. Sci.*, doi:10.1002/advs.77579.
 * Brenner, S. C., Sung, L.-Y. (2005). C0 interior penalty methods for fourth order
   elliptic boundary value problems on polygonal domains. *J. Sci. Comput.* 22, 83–118.
 * Engel, G., Garikipati, K., Hughes, T. J. R., Larson, M. G., Mazzei, L., Taylor, R. L.
@@ -535,6 +601,7 @@ squares), which `morphogen run` realizes like any other.
   problems in structural and continuum mechanics with applications to thin beams and
   plates, and strain gradient elasticity. *Comput. Methods Appl. Mech. Eng.* 191,
   3669–3750.
+* Grünbaum, B., Shephard, G. C. (1987). *Tilings and Patterns*. W. H. Freeman, New York.
 * Hanakata, P. Z. (2026). KiriSMILES: a line notation and open platform for kirigami
   design, simulation, and AI agents. arXiv:2612.00034.
 * Koiter, W. T. (1945). *Over de stabiliteit van het elastisch evenwicht*. Thesis, Delft.

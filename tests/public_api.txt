@@ -3949,6 +3949,7 @@ morphogen.io.xdmf.read_xdmf(path, name=None)
 morphogen.io.xdmf.voxelize_to_file(micro, path, shape=None, *, voxel_size=None, labels=False, slab=None, max_voxels=16777216)
 morphogen.io.xdmf.write_xdmf(path, images)
 morphogen.kirigami: PET
+morphogen.kirigami: ArchimedeanSheet
 morphogen.kirigami: CheckReport
 morphogen.kirigami: Cut
 morphogen.kirigami: Design
@@ -3963,6 +3964,7 @@ morphogen.kirigami: Plate
 morphogen.kirigami: SheetMesh
 morphogen.kirigami: Shell
 morphogen.kirigami: Solid
+morphogen.kirigami: archimedean_tiling
 morphogen.kirigami: canonical
 morphogen.kirigami: check
 morphogen.kirigami: expand
@@ -3977,6 +3979,36 @@ morphogen.kirigami: write_dxf
 morphogen.kirigami: write_mesh
 morphogen.kirigami: write_stl
 morphogen.kirigami: write_svg
+morphogen.kirigami.archimedean.ARC_TOLERANCE
+morphogen.kirigami.archimedean.ArchimedeanSheet(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1)
+morphogen.kirigami.archimedean.ArchimedeanSheet.alpha
+morphogen.kirigami.archimedean.ArchimedeanSheet.base
+morphogen.kirigami.archimedean.ArchimedeanSheet.capsules(self)
+morphogen.kirigami.archimedean.ArchimedeanSheet.feasible
+morphogen.kirigami.archimedean.ArchimedeanSheet.issues(self, slenderness=(4.0, 100.0))
+morphogen.kirigami.archimedean.ArchimedeanSheet.ligament_types(self)
+morphogen.kirigami.archimedean.ArchimedeanSheet.pattern(self, columns=3, rows=3, *, pad=12.0, pull='x', tolerance=0.01)
+morphogen.kirigami.archimedean.ArchimedeanSheet.period
+morphogen.kirigami.archimedean.ArchimedeanSheet.slenderness
+morphogen.kirigami.archimedean.ArchimedeanSheet.slit_lengths
+morphogen.kirigami.archimedean.ArchimedeanSheet.slits(self)
+morphogen.kirigami.archimedean.ArchimedeanSheet.star_polygons(self, tolerance=0.01)
+morphogen.kirigami.archimedean.ArchimedeanSheet.summary(self)
+morphogen.kirigami.archimedean.ArchimedeanSheet.vertices
+morphogen.kirigami.archimedean.ArchimedeanTiling(name, period, vertices, tails, heads, vectors, reverse, left, face_sizes)
+morphogen.kirigami.archimedean.ArchimedeanTiling.angles(self)
+morphogen.kirigami.archimedean.ArchimedeanTiling.configuration(self, vertex=0)
+morphogen.kirigami.archimedean.ArchimedeanTiling.interior_angles(self)
+morphogen.kirigami.archimedean.ArchimedeanTiling.n_edges
+morphogen.kirigami.archimedean.ArchimedeanTiling.n_vertices
+morphogen.kirigami.archimedean.ArchimedeanTiling.outgoing(self, vertex)
+morphogen.kirigami.archimedean.NAMES
+morphogen.kirigami.archimedean.SLENDERNESS
+morphogen.kirigami.archimedean.TILINGS
+morphogen.kirigami.archimedean.effective_properties(sheet, young=1.0, poisson=0.3, *, size=None, order=2, hausdorff=None)
+morphogen.kirigami.archimedean.feasibility(tiling, edge=15.0, cut_width=1.0, ligaments=None, necks=None, *, handedness=1, slenderness=(4.0, 100.0))
+morphogen.kirigami.archimedean.plane_stress_material(young, poisson)
+morphogen.kirigami.archimedean.tiling_name(name)
 morphogen.kirigami.checks.CheckReport(valid, issues, canonical, key, length, width, min_width, pixel, counts=<factory>)
 morphogen.kirigami.checks.CheckReport.as_dict(self)
 morphogen.kirigami.checks.CheckReport.kinds(self)
@@ -5472,6 +5504,7 @@ morphogen.models: AffineStructure
 morphogen.models: AggregationModel
 morphogen.models: Anisotropy
 morphogen.models: AperiodicTiling
+morphogen.models: ArchimedeanKirigami
 morphogen.models: AuxeticLattice
 morphogen.models: BoneRemodelling
 morphogen.models: BooleanCylinders
@@ -5697,6 +5730,10 @@ morphogen.models.aperiodic.spectre_patch(radius, edge, rng)
 morphogen.models.aperiodic.spectre_supertile(levels, cluster='Delta')
 morphogen.models.aperiodic.spectre_transforms(levels)
 morphogen.models.aperiodic.stacked_framework(plane, layers, height, z0, periodic)
+morphogen.models.archimedean_kirigami.ArchimedeanKirigami(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1, axis=2)
+morphogen.models.archimedean_kirigami.ArchimedeanKirigami.generate(self, domain, seed=None)
+morphogen.models.archimedean_kirigami.ArchimedeanKirigami.sheet
+morphogen.models.archimedean_kirigami.ArchimedeanKirigami.theory(self, domain=None)
 morphogen.models.automata.ActivatorInhibitorModel(cell_size=1.0, dimension=3, smoothing=0.0, activation_radius=2.0, inhibition_radius=5.0, inhibition_weight=None, volume_fraction=None, initial_fraction=0.5, steps=15, lattice='square', approximant=None)
 morphogen.models.automata.ActivatorInhibitorModel.generate(self, domain, seed=None)
 morphogen.models.automata.ActivatorInhibitorModel.theory(self, domain=None)

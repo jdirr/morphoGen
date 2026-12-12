@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.25 |
-| Date | 2026-12-11 |
+| Version | 2.26 |
+| Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -130,6 +130,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G70 | Multi-material sandwiches for armour: plates, square or hexagonal tiles with their joints, layers of any model and fibrous media (nonwoven felts, mats, 2D and 3D weaves) stacked along an axis, the share of each phase and its implicit function; the closed forms of impacts on layered armour (areal density, impedances, yarns struck across, residual velocity) | S | Done |
 | FR-G71 | Kirigami sheets: a sheet cut by a pattern written in one line, its cuts of zero width drawn as slots of the width of the tool, the exact share of its material and its implicit function | S | Done |
 | FR-G72 | Poisson mosaics in any dimension: the cells of Poisson hyperplanes of any law of normals, or normal to the axes and periodic, each of a random phase, with walls; their closed forms (covariance, chords, surfaces, Euler characteristics, faces of the cells, cells of a box), the exact count and labels of the cells of a realization and the signed distances to its interfaces | S | Done |
+| FR-G73 | Kirigami of the eleven Archimedean tilings: the periodic cell of a tiling cut by slits turned about its vertices, set by the edge, the width of the cuts, the ligament and the neck; its geometry and exact porosity in closed form, and its implicit function | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -379,6 +380,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-K5 | Cut files for laser cutters (SVG, DXF) written and read back as strings, solids to print (STL), a corpus of published designs, `morphogen kirigami` | S | Done |
 | FR-K6 | The geometrically exact Kirchhoff-Love shell of a cut sheet, for rotations of tens of degrees: quadratic elements, the kinks across their edges penalized (C0 interior penalty), the clamped ends held by Nitsche's terms, exact forces and stiffness, the path past the threshold, probes of the tilt, rotation and lift of parts of the sheet | M | Done |
 | FR-K7 | The multi-cut actuators of the paper run with the shell (lift, pitch of concave and convex cells, roll, yaw, a chain of pitch cells, a supercell of pitch and roll cells), compared with the paper; paths seeded by any buckling mode or by several, stopped at given stretches, and carried past the folds where the sheet snaps | S | Done |
+| FR-K8 | The cut sheets of the Archimedean tilings (Avanzini & Mizzi 2026): the tilings in the periodic cells of the paper, the lengths of the slits from their necks, the slenderness of the ligaments and the conditions of the paper over the domain of designs, finite sheets between clamping pads as patterns with their checks and cut files, and the moduli and Poisson's ratios of the cell in plane stress by finite elements | S | Done |
 
 ## 5. Non-functional requirements
 
@@ -532,6 +534,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
 | 2.23 | 2026-12-09 | A page of verification and validation: the code, the solutions and the models checked, in the terms of the ASME standards, and what is left out |
 | 2.25 | 2026-12-11 | Poisson mosaics in any dimension: hyperplanes of any law or normal to the axes, their cells, phases and walls, in closed form and in realizations (FR-G72) |
+| 2.26 | 2026-12-12 | Kirigami of the eleven Archimedean tilings: the cut sheets of Avanzini & Mizzi (2026), their geometry in closed form, the conditions of the paper, finite sheets and cut files, and their moduli by finite elements (FR-G73, FR-K8) |
 
 ## 14. References
 

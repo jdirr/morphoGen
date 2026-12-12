@@ -417,6 +417,13 @@ kirigami sheet
   stretched: its ligaments bend, twist and buckle out of its plane, or its units rotate in
   it (`morphogen.kirigami`; [kirigami sheets](kirigami.md)).
 
+Archimedean tiling
+  A tiling of the plane by regular polygons, every vertex surrounded by the same polygons
+  in the same order, its vertex configuration (`3.4.6.4`: a triangle, a square, a hexagon
+  and a square); there are eleven. Each, cut along its edges with slits turned about every
+  vertex, makes an auxetic {term}`kirigami sheet` (`archimedean_kirigami`;
+  [kirigami sheets](kirigami.md), §9; [theory notes](theory.md), §228).
+
 line notation of kirigami
   A cut pattern written as one string (Hanakata 2026): slits, cracks, polylines, holes and
   solids, their {term}`kerf` and their symmetries in the free form, a motif repeated on a

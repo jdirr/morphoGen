@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 93 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 94 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -124,6 +124,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
+| `archimedean_kirigami` | Kirigami of the eleven Archimedean tilings (Avanzini & Mizzi 2026): at each vertex, slits along its edges turned by the same angle, the two slits of each edge parallel with a ligament between them; the cell of the paper's Table 1 set by the edge, the width of the cuts, the ligament and the neck at the free end of each slit; the exact porosity, the lengths of the slits, the slenderness of the ligaments and the conditions of the paper; the cell as a prism of the material, the finite sheet with its cut files, and its moduli by finite elements ([kirigami.md](kirigami.md) §9, [theory notes](theory.md) §228) |
 
 ### Automata and growth
 
@@ -2257,6 +2258,17 @@ finite density (FFT, finite elements on conforming meshes).
   a slot that starts on a free edge run `overcut` beyond it, the solids added back; in a
   domain that is not periodic, its convex pieces of at most eight vertices give the
   implicit function and `theory()` the exact share of the material.
+* `archimedean_kirigami`: the cell of a `tiling` (`3.3.3.3.3.3`, `4.4.4.4`, `6.6.6`,
+  `3.3.3.3.6`, `3.3.3.4.4`, `3.3.4.3.4`, `3.4.6.4`, `3.6.3.6`, `3.12.12`, `4.6.12`,
+  `4.8.8`, in any order, with powers or by name) of `edge` `l`, its slits `cut_width` wide
+  turned by `asin((ligament + cut_width)/edge)` about their vertex, counterclockwise for
+  `handedness` 1, each as long as keeps the `neck` from the nearest cut that is not
+  parallel to it; the prism of the cell along `axis`, its slots as capsules: exact
+  implicit functions. `theory()` gives the periods, the angle, the exact porosity, the
+  lengths of the slits, the slenderness of the ligaments, the narrowest wall and whether the
+  design meets the conditions of the paper. The sheet itself
+  (`model.sheet`, `morphogen.kirigami.archimedean`) gives the finite sheets, their cut
+  files and the moduli of the cell ([kirigami.md](kirigami.md), §9).
 
 ```python
 import morphogen as mg

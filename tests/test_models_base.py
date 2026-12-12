@@ -532,6 +532,10 @@ CONFIGS = {
         },
         False,
     ),
+    "archimedean_kirigami": (
+        {"tiling": "3.6.3.6", "edge": 2.0, "cut_width": 0.15, "ligament": 0.15, "neck": 0.3},
+        False,
+    ),
     "chocolate": (
         {
             "recipe": "milk",

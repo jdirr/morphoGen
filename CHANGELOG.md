@@ -6,6 +6,18 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Kirigami of the eleven Archimedean tilings](docs/kirigami.md#9-sheets-of-the-archimedean-tilings)
+  (`archimedean_kirigami`, `morphogen.kirigami.archimedean`), after Avanzini & Mizzi
+  (2026). At each vertex of a tiling, slits run along its edges, all turned by the same
+  angle, so that the two slits of each edge are parallel with a ligament between them.
+  The sheet is set by the edge, the width of the cuts, the ligament and the neck at the
+  free end of each slit. The tilings come in the periodic cells of the paper. The lengths
+  of the slits, the slenderness of the ligaments, the narrowest wall and the porosity are
+  exact, and the conditions of the paper are mapped over its domain of designs. Finite
+  sheets between clamping pads are kirigami patterns, with their checks and cut files (the
+  eleven prototypes of the paper at their sizes). The moduli and Poisson's ratios of the
+  cell come from finite elements in plane stress: from 0 for the squares to -0.94 for the
+  honeycomb, near the paper's values ([theory notes](docs/theory.md) §228).
 * [Poisson mosaics](docs/models.md#tessellations-and-polycrystals) in any dimension
   (`poisson_mosaic`, `morphogen.models.poisson_mosaic`): the cells of Poisson planes, each
   of a phase drawn independently (Matheron 1975), with walls of a phase along the planes.

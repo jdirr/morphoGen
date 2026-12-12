@@ -403,6 +403,10 @@ FAMILIES = [
              "in every direction of the cubic cell (FFT)."),
             ("kirigami", "Rotating squares cut in a rubber sheet, written as one line of the "
              "notation of kirigami: P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4."),
+            ("archimedean_kirigami", "The kirigami of the kagome tiling (Avanzini & Mizzi "
+             "2026): slits along the edges turned about each vertex, a ligament between "
+             "the two slits of each edge; triangles and hexagons turn as it is pulled, a "
+             "Poisson's ratio of -0.36."),
         ],
     ),
     (
