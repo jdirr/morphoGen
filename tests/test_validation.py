@@ -736,6 +736,52 @@ def test_digital_rocks_references():
             assert half == pytest.approx(ref["spread"], abs=shown / ref["M"] + 1e-3), (sample, name)
 
 
+def test_rock_properties_of_known_images():
+    """The formation factor and the dry moduli of images whose answers are known: a layer
+    of pores conducts along its plane as its fraction and not across it (F = 1/φ along x
+    and y, infinite along z, the isotropic F that of the mean of the conductivities),
+    mirrored or not; a rock without pores has the moduli of quartz. The image mirrored
+    along an axis and its blocks; Arns et al.'s values interpolated within their bins."""
+    from morphogen.image import VoxelImage
+    from morphogen.validation import digital_rocks as dr
+
+    data = np.ones((6, 6, 8), dtype=np.uint8)
+    data[:, :, 2:4] = 0  # a layer of pores, 2 voxels of 8
+    image = VoxelImage(data, spacing=(1.0, 1.0, 1.0), periodic=False)
+    for boundary in ("periodic", "mirrored"):
+        out = dr.formation_factor(image, boundary=boundary)
+        assert out["porosity"] == pytest.approx(0.25)
+        assert out["conductivity"] == pytest.approx([0.25, 0.25, 0.0], abs=1e-6)
+        assert out["formation_factors"][:2] == pytest.approx([4.0, 4.0], rel=1e-5)
+        assert out["formation_factors"][2] == math.inf
+        assert out["formation_factor"] == pytest.approx(6.0, rel=1e-5)
+    layer = dr.formation_factor(image, boundary="layer")["conductivity"]  # within 1/n
+    assert 0.25 * (1 - 1 / 6) < layer[0] < 0.25 and layer[2] == 0.0
+    brine = VoxelImage(np.zeros((5, 5, 5), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
+    assert dr.formation_factor(brine, boundary="layer")["conductivity"] == pytest.approx([1.0] * 3)
+    with pytest.raises(ValueError, match="boundary"):
+        dr.formation_factor(image, boundary="open")
+    solid = VoxelImage(np.ones((4, 4, 4), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
+    moduli = dr.dry_moduli(solid)
+    assert moduli["porosity"] == 0.0
+    assert moduli["bulk_modulus"] == pytest.approx(37.0, rel=1e-6)
+    assert moduli["shear_modulus"] == pytest.approx(44.0, rel=1e-6)
+    twice = dr.mirrored(image, 2)
+    assert twice.shape == (6, 6, 16) and twice.periodic
+    assert np.array_equal(np.asarray(twice.data)[:, :, 8:], data[:, :, ::-1])
+    blocks = dr.subsamples(image, 2)
+    assert len(blocks) == 8 and all(b.shape == (3, 3, 4) and b.periodic for b in blocks)
+    assert sum(np.asarray(b.data).sum() for b in blocks) == data.sum()
+    with pytest.raises(ValueError, match="divisions"):
+        dr.subsamples(image, 7)
+    at = dr.arns(0.150)
+    assert at["formation_factor"] == pytest.approx(1.0 / 0.0311)
+    assert (at["bulk_modulus"], at["shear_modulus"]) == (23.56, 25.42)
+    assert dr.arns(0.1467)["bulk_modulus"] == pytest.approx(23.88, abs=0.01)
+    with pytest.raises(ValueError, match="porosity"):
+        dr.arns(0.25)
+
+
 # -- Mechanical MNIST (Lejeune 2020) ------------------------------------------------------------
 
 

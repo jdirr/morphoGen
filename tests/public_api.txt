@@ -9248,6 +9248,8 @@ morphogen.validation.comparison.ValidationComparison.uncertainty
 morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, inputs=0.0, data=None, instrument=0.0)
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
+morphogen.validation.digital_rocks.ARNS
+morphogen.validation.digital_rocks.BOUNDARIES
 morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
 morphogen.validation.digital_rocks.FONTAINEBLEAU_VOXEL
 morphogen.validation.digital_rocks.LABORATORY
@@ -9255,13 +9257,19 @@ morphogen.validation.digital_rocks.QUARTZ
 morphogen.validation.digital_rocks.RAW_FILES
 morphogen.validation.digital_rocks.RAW_URL
 morphogen.validation.digital_rocks.REFERENCES
+morphogen.validation.digital_rocks.SPECIMEN
 morphogen.validation.digital_rocks.SPHERE_RADIUS
+morphogen.validation.digital_rocks.arns(porosity)
+morphogen.validation.digital_rocks.dry_moduli(image, *, pores=0, mineral=(37.0, 44.0), tol=1e-06, maxiter=None, device='cpu')
 morphogen.validation.digital_rocks.fetch_digital_rocks(directory, *, timeout=120.0)
 morphogen.validation.digital_rocks.fontainebleau(path, *, voxel=None)
+morphogen.validation.digital_rocks.formation_factor(image, *, pores=0, boundary='mirrored', axes=(0, 1, 2), tol=1e-06, maxiter=None, device='cpu')
+morphogen.validation.digital_rocks.mirrored(image, axis)
 morphogen.validation.digital_rocks.read_box(path)
 morphogen.validation.digital_rocks.read_centres(path)
 morphogen.validation.digital_rocks.sphere_pack(centres_path, box_path, *, radius=3.5)
 morphogen.validation.digital_rocks.spread(values)
+morphogen.validation.digital_rocks.subsamples(image, divisions=2)
 morphogen.validation.heather.ARCHIVE
 morphogen.validation.heather.MD5
 morphogen.validation.heather.MEMBER

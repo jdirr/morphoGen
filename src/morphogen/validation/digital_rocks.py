@@ -21,10 +21,18 @@ paper (``github.com/fkrzikalla/drp-benchmarks``):
 
 :data:`REFERENCES` holds the properties of the paper's summary table (Part II, Table 2):
 for each sample and property, the value of each code, their mid-range and half-range (the
-paper's measure of their spread); :data:`LABORATORY` what Part I quotes beside them. The
-grains are quartz, ``K = 37`` and ``G = 44`` GPa, the pores empty (or filled with a fluid
-of unit conductivity for the formation factor, the conductivity of the fluid over that of
-the saturated rock).
+paper's measure of their spread); :data:`LABORATORY` what Part I quotes beside them;
+:data:`SPECIMEN` the measurements of the specimen of the tomogram (Coker, Torquato &
+Dunsmuir 1996); :data:`ARNS` the values of Arns et al. (2001, 2002) extrapolated to the
+continuum (:func:`arns`). The grains are quartz, ``K = 37`` and ``G = 44`` GPa, the pores
+empty (or filled with a fluid of unit conductivity for the formation factor, the
+conductivity of the fluid over that of the saturated rock).
+
+:func:`formation_factor` and :func:`dry_moduli` compute them on a rock image by the FFT
+solver of trilinear voxels with periodic conditions: the whole Fontainebleau sandstone or
+its blocks (:func:`subsamples`), its faces joined across the box, the image mirrored along
+the voltage (:func:`mirrored`) or a layer of brine added at its far face, as the codes of
+the paper did (``examples/digital_rocks.py``).
 """
 
 from __future__ import annotations
@@ -59,6 +67,13 @@ LABORATORY = {
     "fontainebleau": {"porosity": 0.152, "permeability": 1100.0, "formation_factor": 32.0},
     "sphere_pack": {"bulk_modulus": 1.15, "shear_modulus": 1.25, "coordination": 6.225},
 }
+#: The specimen of the Exxon tomogram of a Fontainebleau sandstone (7.5 µm, 300 slices of a
+#: core of 3 mm, a useful disc of about 420 voxels), as measured: its porosity (Yeong &
+#: Torquato 1998, II), the conductivity of the rock saturated with brine over that of the
+#: brine, 1/F, and its permeability (µm²), from Schwartz et al. (1994) as Coker, Torquato &
+#: Dunsmuir (1996) quote them. The image of the benchmark, 288 x 288 x 300 voxels of the
+#: same size, segmented by ExxonMobil, is probably a square cut from that tomogram
+SPECIMEN = {"porosity": 0.1484, "conductivity": 0.0265, "permeability": 1.3}
 
 #: The results of the paper (Part II, Table 2: the codes, their mid-range ``M`` and
 #: half-range over the mid-range ``spread``); moduli in GPa, permeability in mD. The
@@ -172,3 +187,185 @@ def spread(values) -> tuple[float, float]:
     v = np.asarray(list(values), dtype=float)
     mid = 0.5 * (v.max() + v.min())
     return float(mid), float(0.5 * (v.max() - v.min()) / mid)
+
+
+#: The Fontainebleau sandstones of Arns et al., imaged at 5.7 µm and extrapolated to the
+#: continuum (zero voxel), in their bins of porosity around the benchmark's: the
+#: conductivity of the rock saturated with brine over that of the brine, 1/F, the quartz
+#: insulating (Arns, Knackstedt, Pinczewski & Lindquist 2001, Fig. 2), and the bulk and
+#: shear moduli of the dry rock (GPa; Arns, Knackstedt, Pinczewski & Garboczi 2002, Fig. 5),
+#: read from the plots (within 0.0003 and 0.1 GPa)
+ARNS = {
+    "conductivity": {"porosity": (0.1265, 0.150, 0.173), "value": (0.0197, 0.0311, 0.0465)},
+    "bulk_modulus": {"porosity": (0.127, 0.150, 0.173), "value": (25.8, 23.56, 21.55)},
+    "shear_modulus": {"porosity": (0.127, 0.150, 0.173), "value": (28.24, 25.42, 22.97)},
+}
+
+
+def arns(porosity: float) -> dict[str, float]:
+    """The continuum properties of Arns et al. (:data:`ARNS`) at a porosity, interpolated
+    linearly between their bins (0.1265 to 0.173): the formation factor (the inverse of
+    the conductivity interpolated) and the bulk and shear moduli of the dry rock (GPa)."""
+    phi = float(porosity)
+    out = {}
+    for name, table in ARNS.items():
+        lo, hi = table["porosity"][0], table["porosity"][-1]
+        if not lo <= phi <= hi:
+            raise ValueError(f"porosity: between {lo} and {hi}, got {phi}")
+        out[name] = float(np.interp(phi, table["porosity"], table["value"]))
+    return {"formation_factor": 1.0 / out["conductivity"],
+            "bulk_modulus": out["bulk_modulus"], "shear_modulus": out["shear_modulus"]}  # fmt: skip
+
+
+def mirrored(image, axis: int):
+    """The image followed by its mirror image along ``axis`` (twice as long), periodic: its
+    opposite faces along the axis meet themselves, as the finite elements of the benchmark
+    (FEM-C, FEM-F) mirror the rocks along the voltage they apply (Andrä et al. 2013, Part
+    II, sec. 2.3.2)."""
+    from morphogen.image import VoxelImage
+
+    data = np.asarray(image.data)
+    both = np.concatenate([data, np.flip(data, axis=axis)], axis=axis)
+    return VoxelImage(np.ascontiguousarray(both), spacing=tuple(image.spacing), periodic=True,
+                      name=getattr(image, "name", None))  # fmt: skip
+
+
+def subsamples(image, divisions: int = 2) -> list:
+    """The blocks of the image cut by ``divisions`` planes along each axis (``divisions``³
+    blocks, the last ones taking the remainder), each a periodic
+    :class:`~morphogen.image.VoxelImage` of the same voxels: the variability of the
+    properties over the blocks measures the heterogeneity of the rock (Part II, sec. 3)."""
+    from morphogen.image import VoxelImage
+
+    n = int(divisions)
+    if n < 1:
+        raise ValueError(f"divisions: at least 1, got {divisions!r}")
+    data = np.asarray(image.data)
+    cuts = [np.linspace(0, s, n + 1).round().astype(int) for s in data.shape]
+    if any(np.any(np.diff(c) < 1) for c in cuts):
+        raise ValueError(f"divisions: {n} blocks along an axis of {min(data.shape)} voxels")
+    out = []
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                block = data[cuts[0][i]:cuts[0][i + 1], cuts[1][j]:cuts[1][j + 1],
+                             cuts[2][k]:cuts[2][k + 1]]  # fmt: skip
+                out.append(VoxelImage(np.ascontiguousarray(block), spacing=tuple(image.spacing),
+                                      periodic=True))  # fmt: skip
+    return out
+
+
+#: The treatments of the faces of a rock image along the voltage (:func:`formation_factor`)
+BOUNDARIES = ("periodic", "mirrored", "layer")
+
+
+def formation_factor(
+    image,
+    *,
+    pores: int = 0,
+    boundary: str = "mirrored",
+    axes=(0, 1, 2),
+    tol: float = 1e-6,
+    maxiter: int | None = None,
+    device: str = "cpu",
+):
+    """The formation factor ``F = σ_fluid / σ_eff`` of a rock image: its pores (phase
+    ``pores``) of unit conductivity, its grains insulating (void), solved by the FFT solver
+    of trilinear voxels with periodic conditions (:mod:`morphogen.homogenization.fft`; the
+    conjugate gradients converge in about 150 iterations on the whole Fontainebleau
+    sandstone, insulating grains included).
+
+    Along each axis of ``axes``, the faces of the image normal to the voltage are treated as
+    the codes of the benchmark treated them (Andrä et al. 2013, Part II, sec. 4):
+
+    * ``"periodic"``: as they are, joined across the box (its explicit jumps and finite
+      differences): a pore that meets a face continues into whatever the opposite face
+      holds;
+    * ``"mirrored"``: the image followed by its mirror image along the voltage
+      (:func:`mirrored`; its finite elements FEM-F);
+    * ``"layer"``: a layer of brine one voxel thick added at the far face, which connects
+      the pores of the two faces (its finite elements FEM-C); the layer is then counted as
+      one voxel of brine in series over the whole section, ``σ = n / ((n + 1) / σ' - 1)``
+      (``σ'`` over the ``n + 1`` voxels), exact for a uniform medium and within ``1/n`` for
+      a rock.
+
+    The conductivities are averaged arithmetically over the axes, the paper's "isotropic"
+    value, and ``F`` is the inverse of their mean (Part II, sec. 3). A conductivity below
+    ``1e-12``, the round-off of a sample whose pores do not span it, is zero (``F``
+    infinite).
+
+    Returns a dict: ``porosity``, per axis the ``conductivity``, ``formation_factors`` and
+    ``iterations``, and ``formation_factor`` (isotropic)."""
+    from morphogen.homogenization import VOID, Material, make_problem
+    from morphogen.homogenization.apparent import apparent_conductivity
+    from morphogen.image import VoxelImage
+
+    if boundary not in BOUNDARIES:
+        raise ValueError(f"boundary: one of {', '.join(BOUNDARIES)}, got {boundary!r}")
+    data = np.asarray(image.data)
+    pore = data == pores
+    spacing = tuple(image.spacing)
+    sample = VoxelImage(pore.astype(np.uint8), spacing=spacing, periodic=True)
+    materials = {0: VOID, 1: Material(conductivity=1.0)}
+    sigma, iterations = [], []
+    whole = None
+    for axis in (int(a) for a in axes):
+        if boundary == "periodic":
+            if whole is None:
+                whole = make_problem(sample, materials, "thermal", tol=tol, maxiter=maxiter,
+                                     device=device)  # fmt: skip
+            problem = whole
+        elif boundary == "mirrored":
+            problem = make_problem(mirrored(sample, axis), materials, "thermal", tol=tol,
+                                   maxiter=maxiter, device=device)  # fmt: skip
+        else:
+            shape = list(pore.shape)
+            shape[axis] = 1
+            layered = np.concatenate([pore, np.ones(shape, dtype=bool)], axis=axis)
+            problem = make_problem(VoxelImage(layered.astype(np.uint8), spacing=spacing,
+                                              periodic=True),
+                                   materials, "thermal", tol=tol, maxiter=maxiter,
+                                   device=device)  # fmt: skip
+        result = apparent_conductivity(problem, axis)
+        value = float(result.value)
+        if boundary == "layer" and value > 0.0:
+            n = pore.shape[axis]
+            value = n / ((n + 1) / value - 1.0)
+        sigma.append(value)
+        iterations.append(int(result.solution.info.iterations))
+    sigma = np.asarray(sigma)
+    sigma[sigma < 1e-12] = 0.0  # the round-off of a sample that does not conduct
+    factors = np.where(sigma > 0.0, 1.0 / np.where(sigma > 0.0, sigma, 1.0), np.inf)
+    mean = float(sigma.mean())
+    return {"porosity": float(pore.mean()), "boundary": boundary,
+            "conductivity": sigma.tolist(), "formation_factors": factors.tolist(),
+            "iterations": iterations,
+            "formation_factor": 1.0 / mean if mean > 0.0 else float("inf")}  # fmt: skip
+
+
+def dry_moduli(image, *, pores: int = 0, mineral=QUARTZ, tol: float = 1e-6,
+               maxiter: int | None = None, device: str = "cpu"):  # fmt: skip
+    """The elastic moduli of the dry rock of an image: its pores (phase ``pores``) void,
+    its grains of ``mineral`` (bulk and shear moduli, GPa: quartz by default), by the FFT
+    solver of trilinear voxels with periodic conditions, the image taken as it is (as the
+    finite elements and the Lippmann-Schwinger solver of the benchmark). Returns a dict:
+    ``porosity``, the apparent ``stiffness`` (6 x 6, Voigt, GPa), its isotropic projection
+    ``bulk_modulus`` and ``shear_modulus`` (the paper's "equivalent isotropic" moduli) and
+    the ``iterations`` of the six loadings."""
+    from morphogen.homogenization import VOID, Material, make_problem
+    from morphogen.homogenization.apparent import isotropic_projection, stiffness_tensor
+    from morphogen.image import VoxelImage
+
+    k, g = (float(v) for v in mineral)
+    young = 9.0 * k * g / (3.0 * k + g)
+    poisson = (3.0 * k - 2.0 * g) / (2.0 * (3.0 * k + g))
+    data = np.asarray(image.data)
+    solid = data != pores
+    sample = VoxelImage(solid.astype(np.uint8), spacing=tuple(image.spacing), periodic=True)
+    problem = make_problem(sample, {0: VOID, 1: Material(young=young, poisson=poisson)},
+                           "elastic", tol=tol, maxiter=maxiter, device=device)  # fmt: skip
+    stiffness, solutions = stiffness_tensor(problem)
+    bulk, shear = isotropic_projection(stiffness)
+    return {"porosity": float(1.0 - solid.mean()), "stiffness": stiffness.tolist(),
+            "bulk_modulus": float(bulk), "shear_modulus": float(shear),
+            "iterations": [int(s.info.iterations) for s in solutions]}  # fmt: skip
