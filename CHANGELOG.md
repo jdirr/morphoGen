@@ -6,6 +6,34 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Panels and shells](docs/shells.md) of variable stiffness and thickness by Ritz's method
+  (`morphogen.shells`), after Oliveri and Weaver (2027). The stiffness of a plate varies
+  over a panel (`morphogen.shells.fields`): the homogenized plates of a graded
+  architecture interpolated in its parameter (`GradedPlate`), plies of variable angle and
+  thickness by the classical theory of laminates (`LaminatePlate`, `Layer`), steered along
+  the paths of Gürdal and Olmedo (`linear_angle`) and thickened by continuous tow shearing
+  (`sheared_thickness`), any function of the points (`FunctionPlate`).
+* Rectangular panels of such plates (`morphogen.shells.panel.Panel`): each edge with its
+  own conditions out of its plane and in it (free, held, kept straight, displaced), loads
+  proportional to a factor (`Loads`: a shortening, resultants on the edges, temperature,
+  content, pressure, point forces); their static response, their buckling from the state
+  before it, whose membrane forces vary over the panel, their vibrations, and their paths
+  of large deflection (von Kármán) from an imperfection.
+* The arc-length method (`morphogen.shells.continuation.arc_length`): the normal plane of
+  Riks with the cylindrical length of Crisfield, through limit points and snap-backs.
+* Layered shells in three dimensions of variable kinematics (`morphogen.shells.solid.
+  Shell`): the orders of each component of the displacement along each direction (the
+  first order, the third, three dimensions; `orders`), one expansion through the stack or
+  one per layer, the strains of Green and Lagrange, layers of any anisotropy (`Orthotropic`,
+  `Anisotropic`, a morphoGen material, a homogenized stiffness) turned by angles varying
+  over the surface, a variable thickness and the offset of the reference surface, supports
+  by penalty on faces, lines and points with prescribed displacements, dead loads; their
+  statics, buckling, vibrations and paths in finite rotations, assembled by sum
+  factorization. Their reference surfaces (`morphogen.shells.surfaces`): planes,
+  cylinders, rings, rational B-spline and Bézier patches, any mapping.
+* The cases of Oliveri and Weaver (`morphogen.shells.cases`, `examples/shells_paper.py`):
+  the tow-sheared panels of their Table 3, the slit ring, the hinged roof, the fan blade.
+
 * [The analysis of parts verified](docs/structures.md#verification) on benchmarks of
   published reference values (`morphogen.structures.verification`, `morphogen verify`):
   NAFEMS LE1, the elliptic membrane (σyy at D 92.60 MPa against 92.7 MPa), NAFEMS LE10,

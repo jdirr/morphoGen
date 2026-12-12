@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.24 |
-| Date | 2026-12-09 |
+| Version | 2.29 |
+| Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -42,7 +42,8 @@ In scope:
 * generating, describing and measuring microstructures, and RVE statistics;
 * the properties and responses of cells and volume elements, from linear physics to fracture, contact and fatigue, and their design;
 * a Python API, a command line, configuration files, a graphical interface, parallel runs, GPUs, and exchanges with other programs;
-* two application modules: laser-architectured sheets (§4.7) and explicit dynamics with OpenRadioss.
+* two application modules: laser-architectured sheets (§4.7) and explicit dynamics with OpenRadioss;
+* panels and shells of variable stiffness and thickness, linear and in finite rotations (§4.11).
 
 Out of scope:
 
@@ -380,6 +381,17 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-K6 | The geometrically exact Kirchhoff-Love shell of a cut sheet, for rotations of tens of degrees: quadratic elements, the kinks across their edges penalized (C0 interior penalty), the clamped ends held by Nitsche's terms, exact forces and stiffness, the path past the threshold, probes of the tilt, rotation and lift of parts of the sheet | M | Done |
 | FR-K7 | The multi-cut actuators of the paper run with the shell (lift, pitch of concave and convex cells, roll, yaw, a chain of pitch cells, a supercell of pitch and roll cells), compared with the paper; paths seeded by any buckling mode or by several, stopped at given stretches, and carried past the folds where the sheet snaps | S | Done |
 
+### 4.11 Panels and shells
+
+| ID | Requirement | Prio. | Status |
+|---|---|---|---|
+| FR-S1 | The stiffness of a plate varying over a panel: the homogenized plates of a graded architecture interpolated in its parameter, plies of variable angle and thickness by the classical theory of laminates (paths steered after Gürdal and Olmedo, tows thickened by continuous tow shearing, a laminate flat on one face), any function of the points | S | Done |
+| FR-S2 | Rectangular panels of such plates by Ritz's method: the conditions of each edge out of its plane and in it (free, held normally, tangentially or both, kept straight, displaced), loads proportional to a factor (shortening, resultants on the edges, temperature, content, pressure, point forces), their static response, fields and resultants | S | Done |
+| FR-S3 | Their buckling from the state before it (its membrane forces at every point), and their vibrations, loaded or not | S | Done |
+| FR-S4 | Their paths of large deflection (von Kármán) from an imperfection, by the arc-length method (Riks's normal plane, Crisfield's cylindrical length) through limit points and snap-backs | S | Done |
+| FR-S5 | Layered shells in three dimensions by Ritz's method of variable kinematics (the orders of each component along each direction; one expansion through the stack or one per layer): the strains of Green and Lagrange, layers of any anisotropy turned by angles varying over the surface, a variable thickness and the offset of the reference surface, supports by penalty on faces, lines and points with prescribed displacements, dead loads; statics, buckling, vibrations and paths in finite rotations, assembled by sum factorization | S | Done |
+| FR-S6 | Curved reference surfaces (plane, cylinder, ring, rational B-spline and Bézier patches, any mapping) and the cases of Oliveri and Weaver (2027): tow-sheared panels, the slit ring, the hinged roof, the fan blade; checked against Pagano's exact solution, the elastica, Euler's column, Scordelis and Lo's roof and Marguerre's post-buckling | S | Done |
+
 ## 5. Non-functional requirements
 
 * **NFR-1 Portability.** Windows, macOS (Apple Silicon) and Linux; Python 3.12 to 3.14; binary wheels only, no compiler.
@@ -532,6 +544,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
 | 2.23 | 2026-12-09 | A page of verification and validation: the code, the solutions and the models checked, in the terms of the ASME standards, and what is left out |
 | 2.24 | 2026-12-09 | Struts as built by powder bed fusion, their dross dense or beaded, and the diameters they bear with, by their angle from the build plate; the circles fitted to their sections, as on scans; the offset for a measured density (FR-T10) |
+| 2.29 | 2026-12-12 | Panels and shells of variable stiffness and thickness by Ritz's method: the state before buckling, buckling, vibrations and large deflections of panels of graded architectures and steered plies; layered shells in three dimensions of variable kinematics, curved, through finite rotations by the arc-length method; the cases of Oliveri and Weaver (FR-S1 to FR-S6) |
 
 ## 14. References
 

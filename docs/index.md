@@ -159,6 +159,15 @@ laser and back.
 ::::
 
 ::::{container} card
+**[Panels and shells](shells.md)**
+
+Panels whose stiffness and thickness vary over them — graded architectures, steered and
+sheared plies — buckling from the forces their stiffness distributes, and past it; layered
+shells in three dimensions, curved, of variable kinematics, through finite rotations and
+snap-backs.
+::::
+
+::::{container} card
 **[Crush and impact](dynamics.md)**
 
 Explicit dynamics with OpenRadioss: the crushing, tension, shear and impact of a
@@ -287,6 +296,7 @@ Laser-architectured sheets <laser>
 Parts from CAD files <structures>
 Lattice structures <lattices>
 Kirigami sheets <kirigami>
+Panels and shells <shells>
 dynamics
 ```
 
