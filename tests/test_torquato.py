@@ -172,7 +172,9 @@ def test_reconstruction():
 
 def test_reconstruction_from_an_image(tmp_path):
     """The targets of an image file at its own voxels, interpolated at the lags of a
-    coarser lattice of a larger domain."""
+    coarser lattice of a larger domain; those of a section given to the third axis too
+    (the mean of its two: a volume from a section, Yeong & Torquato 1998, part II), not those of
+    an uncorrelated medium."""
     model = mg.models.BooleanSpheres(radius=0.1, volume_fraction=0.25)
     image = model.generate(CUBE, seed=5).voxelize((48, 48, 48))
     mg.io.save_image(image, tmp_path / "sample.vti")
@@ -187,6 +189,15 @@ def test_reconstruction_from_an_image(tmp_path):
     micro = rec.generate(big, seed=0)
     assert micro.phases.shape == (24, 24, 24)
     assert micro.phases.mean() == pytest.approx(p, abs=1 / 24**3)
+    section = mg.VoxelImage(image.data[:, :, 20:21].copy(), spacing=image.spacing)
+    mg.io.save_image(section, tmp_path / "section.vti")
+    rec = mg.models.Reconstruction(image=str(tmp_path / "section.vti"), cell_size=1 / 16,
+                                   sweeps=20)  # fmt: skip
+    s2, line, p = rec.targets(big)
+    cov = an.covariance(mg.io.load_image(tmp_path / "section.vti"), 1)
+    sx, sy = (np.interp(h, cov.lags[a], cov.values[a]) for a in "xy")
+    np.testing.assert_allclose(s2[2], 0.5 * (sx + sy))
+    assert s2[2, 1] > p * p + 0.25 * (p - p * p) and line[2, 1] > 0.0
 
 
 def test_pairs_of_the_packings_are_neighbours():

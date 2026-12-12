@@ -219,14 +219,45 @@ def test_poisson_mosaic_candidate():
     assert result.best.total < 0.5 * result.candidates[1].total, result.table()
 
 
+def test_lognormal_spheres_from_their_capacities():
+    """Boolean spheres of a lognormal law of radii fitted to the exact capacity of the balls
+    of their volume (a cubic in the radius of the ball) and of their sections (discs: a
+    quadratic, the third moment of the radii from the fraction): the law given back. (In a
+    section, one radius had been assumed: the law was always refused.)"""
+    from morphogen.morphology.identification import Descriptors
+
+    mean, sd, p = 1.0, 0.5, 0.3
+    s2 = math.log1p((sd / mean) ** 2)
+    m = [math.exp(k * (math.log(mean) - s2 / 2) + k * k * s2 / 2) for k in (1, 2, 3)]
+    q = 1.0 - p
+    theta = -math.log(q) / (4.0 / 3.0 * math.pi * m[2])
+    r = np.linspace(0.0, 1.5, 12)
+    volume = 1.0 - q * np.exp(-4.0 / 3.0 * math.pi * theta * (3 * m[1] * r + 3 * m[0] * r**2
+                                                              + r**3))  # fmt: skip
+    section = 1.0 - q * np.exp(-(math.pi**2 * theta * m[1] * r
+                                 + 2.0 * math.pi * theta * m[0] * r**2))  # fmt: skip
+    common = dict(periodic=True, spacing=(0.05, 0.05, 0.05), volume_fraction=p,
+                  specific_surface=1.0, euler_density=0.0, lags=np.zeros(2),
+                  covariance=np.zeros(2), radii=r, lengths=np.zeros(2),
+                  segment=np.zeros(2))  # fmt: skip
+    for planar, ball in ((False, volume), (True, section)):
+        shape = (800, 800, 1) if planar else (800, 800, 800)
+        law = fit("boolean_spheres_lognormal",
+                  Descriptors(planar=planar, shape=shape, ball=ball, **common)).radius  # fmt: skip
+        assert law.mean_value == pytest.approx(mean, rel=1e-6), planar
+        assert law.std_value == pytest.approx(sd, rel=1e-6), planar
+
+
 @pytest.mark.slow
 def test_envelope_test_accepts_the_model_and_rejects_others():
-    """The global envelope test (extreme rank length, 39 realizations): an image of Boolean
-    spheres against the model that made it and against the Boolean model fitted to it (not
-    rejected; the image inside the band of the fitted model's realizations), against hard
-    spheres and a Gaussian excursion fitted to it (rejected at 5 %, their segments and
-    capacities outside); its pointwise ranks and the order of extremeness on a small
-    case."""
+    """The global envelope test (extreme rank length, its four functions combined in two
+    steps, 39 realizations): an image of Boolean spheres against the model that made it
+    and against the Boolean model fitted to it (not rejected; the image inside the band,
+    which holds it when the model holds), against hard spheres and a Gaussian excursion
+    fitted to it (rejected at 5 %, their segments and Euler densities outside); its
+    pointwise ranks and the order of extremeness on a small case. (Any image is rejected
+    by the test of its own model one time in twenty: that of seed 11 is, its capacities
+    of balls and segments the most extreme of the forty, p = 0.05.)"""
     from morphogen.morphology.identification import (
         _extremeness,
         _pointwise_ranks,
@@ -238,16 +269,20 @@ def test_envelope_test_accepts_the_model_and_rejects_others():
     assert ranks.tolist() == [[1, 1], [2, 1], [2, 2], [1, 2]]
     assert _extremeness(ranks).tolist() == [0, 1, 3, 1]  # (1 and 3 tie: sorted [1, 2])
     truth = mg.models.BooleanSpheres(radius=2.5, volume_fraction=0.3)
-    image = truth.generate(mg.Domain.cube(48.0), seed=11).voxelize(96)
+    image = truth.generate(mg.Domain.cube(48.0), seed=12).voxelize(96)
     desc = describe(image)
-    assert not envelope_test(image, truth, simulations=39, seed=200).rejected
+    own = envelope_test(image, truth, simulations=39, seed=200)
+    assert not own.rejected and max(own.outside.values()) == 0.0
     accepted = envelope_test(image, fit("boolean_spheres", desc), simulations=39, seed=200)
     assert not accepted.rejected and accepted.p_value > 0.2
     assert max(accepted.outside.values()) == 0.0
+    assert set(accepted.p_values) == {"covariance", "ball", "segment", "euler"}
     for name in ("hardcore_spheres", "gaussian_excursion"):
         rejected = envelope_test(image, fit(name, desc), simulations=39, seed=200)
         assert rejected.rejected, name
-        assert rejected.outside["segment"] > 0.5
+        assert rejected.outside["euler"] == 1.0 and rejected.p_values["euler"] <= 0.05
+    one = envelope_test(image, truth, simulations=39, seed=200, functions=("covariance",))
+    assert one.p_value == one.p_values["covariance"]  # one function: its own test
     assert accepted.as_dict()["simulations"] == 39
     with pytest.raises(ValueError, match="simulations"):
         envelope_test(image, truth, simulations=3)

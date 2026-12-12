@@ -13,18 +13,23 @@ strip of material between the two slits of an edge is a ligament of width
     ``d = l sin(alpha) - b``,  that is  ``sin(alpha) = (d + b) / l``,
 
 and the polygons of the tiling become blocks, each joined to the ligaments of its edges
-through necks: the material between the free end of a slit and the nearest slit that is
-not parallel to it, ``p`` wide (the interconnection width of the paper). ``l``, ``b``,
-``d`` and ``p`` set the whole sheet: the neck fixes the length of each slit, the same for
-the slits that enter the same kind of polygon (:attr:`ArchimedeanSheet.slit_lengths`);
-in the perpendicular case, a slit entering a polygon of interior angle ``theta`` is
+through necks: the material between the free end of a slit and the opposing slit, the one
+that leaves the far vertex of its edge into the same polygon, ``p`` wide (the
+interconnection width of the paper). ``l``, ``b``, ``d`` and ``p`` set the whole sheet: the
+neck fixes the length of each slit, the same for the slits that enter the same kind of
+polygon (:attr:`ArchimedeanSheet.slit_lengths`). The paper (its Supporting Information,
+Eq. S16) measures the neck from the free end to the centre line of the opposing slit,
+``p + b``, so that a slit entering a polygon of interior angle ``beta`` is
 
-    ``L = (l sin(theta - alpha) - p - b) / sin(theta)``,
+    ``s = sqrt(l^2 - (d + b)^2) - (d + b) / tan(beta) - (p + b) / sin(beta)``
+    ``  = (l sin(beta - alpha) - p - b) / sin(beta)``
 
-the distance from its free end to the next slit of the polygon (its centre line) being
-``p + b``. Where the foot of that distance falls behind the vertex of the next slit (the
-dodecagons), the exact distance to the slot is used. The blocks turn as the sheet is
-pulled, winding the ligaments: chiral mechanisms whose Poisson's ratio is negative.
+(``neck_rule="paper"``, the default). In the octagons and dodecagons the foot of that
+distance falls behind the vertex of the opposing slit, where the slot ends: the true gap
+is wider than ``p``. ``neck_rule="clearance"`` makes the true gap ``p`` instead (the free
+end ``p + b / 2`` from the nearest slot of the far vertex), which lengthens those slits by
+up to 2 % at the prototypes of the paper. The blocks turn as the sheet is pulled, winding
+the ligaments: chiral mechanisms whose Poisson's ratio is negative.
 
 * :func:`archimedean_tiling`: a tiling of unit edge in its rectangular periodic cell (the
   cells of the paper's Table 1): its vertices, its directed edges with the polygon on
@@ -33,7 +38,8 @@ pulled, winding the ligaments: chiral mechanisms whose Poisson's ratio is negati
   vertices, directions, lengths and polygons), the ligaments (their overlap and
   slenderness, length over width), the exact porosity, the narrowest wall between two
   cuts, the conditions of the paper (:meth:`~ArchimedeanSheet.issues`: ligaments that
-  form, a slenderness between 4 and 100, no cuts that overlap), the slots as capsules of
+  form and end before the vertices of their edge, a slenderness between 4 and 100, no
+  cuts that overlap; its Eq. S27), the slots as capsules of
   a periodic cell, and a finite sheet of cells between two clamping pads as a
   :class:`~morphogen.kirigami.notation.Pattern` (its cut files, checks, meshes and
   simulations: :mod:`morphogen.kirigami`);
@@ -90,6 +96,8 @@ NAMES = {
 SLENDERNESS = (4.0, 100.0)
 #: The chord tolerance of the round ends of the slots in the polygons of a sheet (mm)
 ARC_TOLERANCE = 0.01
+#: How the neck sets the length of a slit: the closed form of the paper, or the true gap
+NECK_RULES = ("paper", "clearance")
 
 _S3 = math.sqrt(3.0)
 
@@ -376,11 +384,13 @@ class ArchimedeanSheet:
     configuration or a name), ``edge`` ``l`` the edge of the tiling, ``cut_width`` ``b``
     the width of the cuts, ``ligament`` ``d`` the distance between the two parallel cuts
     of an edge (the width of the ligaments), ``neck`` ``p`` the interconnection width,
-    from the free end of a cut to the nearest cut not parallel to it, and ``handedness``
-    the turn of the cuts about their vertex, counterclockwise (1) or clockwise (-1) seen
-    from above the sheet (the mirror image of the sheet, but for the snub hexagonal
-    tiling, itself chiral, whose two senses give two sheets). Lengths in any unit (mm in
-    the paper: ``l = 15``, ``b = 1``, ``d`` from 0.1 to 6.5, ``p`` from 0.1 to 4)."""
+    from the free end of a cut to the opposing cut, ``handedness`` the turn of the cuts
+    about their vertex, counterclockwise (1) or clockwise (-1) seen from above the sheet
+    (the mirror image of the sheet, but for the snub hexagonal tiling, itself chiral,
+    whose two senses give two sheets), and ``neck_rule`` how the neck sets the length of
+    the slits (see the module: ``"paper"``, the closed form of the paper, or
+    ``"clearance"``, the true gap). Lengths in any unit (mm in the paper: ``l = 15``,
+    ``b = 1``, ``d`` from 0.1 to 6.5, ``p`` from 0.1 to 4)."""
 
     tiling: str = "3.6.3.6"
     edge: float = 15.0
@@ -388,6 +398,7 @@ class ArchimedeanSheet:
     ligament: float = 1.0
     neck: float = 2.25
     handedness: int = 1
+    neck_rule: str = "paper"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "tiling", tiling_name(self.tiling))
@@ -398,6 +409,8 @@ class ArchimedeanSheet:
             object.__setattr__(self, key, value)
         if self.handedness not in (1, -1):
             raise ValueError("handedness: 1 (counterclockwise) or -1 (clockwise)")
+        if self.neck_rule not in NECK_RULES:
+            raise ValueError(f"neck_rule: one of {list(NECK_RULES)}")
         if self.ligament + self.cut_width >= self.edge:
             raise ValueError(
                 f"ligament + cut_width ({self.ligament + self.cut_width:g}) must stay below "
@@ -440,10 +453,17 @@ class ArchimedeanSheet:
 
     @cached_property
     def lengths(self) -> np.ndarray:
-        """The length of each slit, from its vertex to the centre of its round end: its
-        free end ``p`` from the slots of the far vertex of its edge, but the slot parallel
-        to it (``nan``: never that close; 0: closer from the start)."""
+        """The length of each slit, from its vertex to the centre of its round end. By the
+        paper's rule, its free end ``p + b`` from the centre line of the opposing slit
+        (Eq. S16; 0 where ``p`` reaches the bound of Eq. S20, ``l sin(beta - alpha) - b``);
+        by the clearance, ``p`` from the slots of the far vertex of its edge, but the slot
+        parallel to it (``nan``: never that close; 0: closer from the start)."""
         t, l = self.base, self.edge
+        if self.neck_rule == "paper":
+            n = self.entered.astype(float)
+            beta = np.pi * (n - 2.0) / n
+            s = (l * np.sin(beta - self.alpha) - self.neck - self.cut_width) / np.sin(beta)
+            return np.maximum(s, 0.0)
         half = 0.5 * self.cut_width
         reach = self.neck + half
         out = np.empty(len(t.tails))
@@ -599,14 +619,19 @@ class ArchimedeanSheet:
     # -- the conditions of the paper ---------------------------------------------------------
 
     def issues(self, slenderness=SLENDERNESS) -> list[str]:
-        """What keeps the sheet from the designs of the paper (empty: feasible): slits
-        that cannot reach the neck ``p`` or overlap other cuts (the sheet falls apart),
-        parallel slits that do not overlap (no ligaments form), ligaments too stout or
-        too slender (their length over their width outside ``slenderness``, 4 to 100)."""
+        """What keeps the sheet from the designs of the paper (empty: feasible; its
+        Eq. S27): slits that cannot reach the neck ``p`` or overlap other cuts (the sheet
+        falls apart), slits that run past the far vertex of their edge (its ``u <= 0``: the
+        ligament would run over the vertex), parallel slits that do not overlap (no
+        ligaments form), ligaments too stout or too slender (their length over their width
+        outside ``slenderness``, 4 to 100)."""
         out = []
         if not np.all(np.isfinite(self.lengths)) or np.any(self.lengths <= 0.0):
             out.append("a neck of p cannot be left at the free end of some slits")
             return out
+        if np.any(self.lengths >= self.edge * math.cos(self.alpha)):
+            out.append("some slits run past the far vertex of their edge: their ligament "
+                       "would run over it")  # fmt: skip
         if self.min_wall <= 0.0:
             out.append(f"the cuts overlap (narrowest wall {self.min_wall:.4g}): the sheet "
                        "falls apart")  # fmt: skip
@@ -690,6 +715,8 @@ class ArchimedeanSheet:
                     holes.extend(Hole(q) for q in _clip_box(star + shift, lo, hi, 0.0, width))
         text = (f"{self.tiling} kirigami: l={self.edge:g} b={self.cut_width:g} "
                 f"d={self.ligament:g} p={self.neck:g}")  # fmt: skip
+        if self.neck_rule != "paper":
+            text += f" ({self.neck_rule})"
         return Pattern(length, width, holes=tuple(holes), band=(lo, hi), text=text)
 
 
@@ -761,12 +788,13 @@ def _clip_box(poly: np.ndarray, x0: float, x1: float, y0: float, y1: float) -> l
 
 
 def feasibility(tiling: str, edge: float = 15.0, cut_width: float = 1.0, ligaments=None,
-                necks=None, *, handedness: int = 1, slenderness=SLENDERNESS) -> dict:  # fmt: skip
+                necks=None, *, handedness: int = 1, slenderness=SLENDERNESS,
+                neck_rule: str = "paper") -> dict:  # fmt: skip
     """The conditions of the paper over a grid of ligament widths ``d`` (rows) and necks
-    ``p`` (columns), as in its feasibility domains (Fig. 2L; by default ``d`` and ``p``
-    from 0.1 to the edge over 2 and 4 in 40 steps): ``feasible`` (bool), the smallest and
-    largest slenderness of the ligaments (``nan`` where the slits cannot be drawn) and
-    ``issues`` (the first issue of each point, or "")."""
+    ``p`` (columns), as in its feasibility domains (Fig. 2L and Fig. S2; by default ``d``
+    and ``p`` from 0.1 to the edge over 2 and 4 in 40 steps): ``feasible`` (bool), the
+    smallest and largest slenderness of the ligaments (``nan`` where the slits cannot be
+    drawn) and ``issues`` (the first issue of each point, or "")."""
     d = np.linspace(0.1, 0.5 * edge, 40) if ligaments is None else np.asarray(ligaments, float)
     p = np.linspace(0.1, 4.0, 40) if necks is None else np.asarray(necks, dtype=float)
     shape = (len(d), len(p))
@@ -778,7 +806,8 @@ def feasibility(tiling: str, edge: float = 15.0, cut_width: float = 1.0, ligamen
             if di + cut_width >= edge:
                 first[i, j] = "d + b reaches the edge"
                 continue
-            k = ArchimedeanSheet(tiling, edge, cut_width, float(di), float(pj), handedness)
+            k = ArchimedeanSheet(tiling, edge, cut_width, float(di), float(pj), handedness,
+                                 neck_rule)  # fmt: skip
             found = k.issues(slenderness)
             ok[i, j] = not found
             first[i, j] = found[0] if found else ""
@@ -818,8 +847,8 @@ def effective_properties(sheet: ArchimedeanSheet, young: float = 1.0, poisson: f
     if sheet.min_wall <= 0.0:
         raise ValueError("effective properties: the cuts overlap")
     model = Model(tiling=sheet.tiling, edge=sheet.edge, cut_width=sheet.cut_width,
-                  ligament=sheet.ligament, neck=sheet.neck,
-                  handedness=sheet.handedness)  # fmt: skip
+                  ligament=sheet.ligament, neck=sheet.neck, handedness=sheet.handedness,
+                  neck_rule=sheet.neck_rule)  # fmt: skip
     narrow = min(sheet.cut_width, sheet.ligament, sheet.neck)
     if size is None:
         size = min(narrow / 3.0, sheet.edge / 20.0)

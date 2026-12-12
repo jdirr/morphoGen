@@ -1,5 +1,5 @@
 """Poisson mosaics: the cells of a Poisson hyperplane tessellation of space, each of a
-phase drawn independently (Matheron 1975; Jeulin 2021, ch. 9), in any dimension.
+phase drawn independently (Matheron 1975; Jeulin 2021, §8.5), in any dimension.
 
 **Poisson hyperplanes.** A stationary Poisson process of hyperplanes ``{x: u . x = t}`` of
 ``R^n`` has an intensity ``γ``, the mean ``(n - 1)``-volume of its hyperplanes per unit

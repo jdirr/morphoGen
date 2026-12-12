@@ -83,7 +83,8 @@ image (`morphology.identification`, §106): from a volume, or from one section
 - **The imaging:** the models are measured through the imaging and the segmentation of the
   image (`identify(..., imaging=...)`), so that the bias of a segmented scan is not fitted.
 - **The test:** the best model is tested against the image by a global envelope test
-  (`envelope_test`), not only ranked.
+  (`envelope_test`), not only ranked. Its Euler density tests how the phase is connected,
+  which two-point functions leave free.
 - **Micrographs:** the spheres of a micrograph come from the sizes of their sections
   (`spheres_from_sections`).
 

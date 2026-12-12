@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.28 |
+| Version | 2.30 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -154,7 +154,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M11 | Small-angle scattering of images: intensity, invariant, Porod's law and detector patterns | S | Done |
 | FR-M12 | Properties of a tensor in every direction: elastic moduli, Poisson's ratio, wave speeds, second- and third-order tensors, their extremes | S | Done |
 | FR-M13 | The limits of the printing processes against the peer-reviewed literature: its results with their kinds, materials and sources, a verdict per limit, the results cited by the checks that fail; the roughness of the steps of the layers and the walls of directed energy deposition | S | Done |
-| FR-M14 | The model of an image tested and imaged: the Poisson mosaic among the candidates, the models measured through the imaging and the segmentation of the image (their fraction calibrated with their length), the global envelope test of extreme rank length of a model against an image, and the spheres of a micrograph from the sizes of their sections (Saltykov's unfolding, Delesse's principle) | S | Done |
+| FR-M14 | The model of an image tested and imaged: the Poisson mosaic among the candidates, the models measured through the imaging and the segmentation of the image (their fraction calibrated with their length), the global envelope test of a model against an image (the covariance, the capacities of balls and segments and the Euler density, each by its extreme rank length, combined in two steps), and the spheres of a micrograph from the sizes of their sections (Saltykov's unfolding, Delesse's principle) | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |
@@ -311,8 +311,9 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
 | FR-H78 | Sections of pixels broken by the phase-field cohesive zone model under displacements prescribed on sets of their nodes (edges or masks), step after step, with the force and the moment that each set carries; compared in the terms of ASME V&V 20 with the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their edges measured by digital image correlation, whose edges, forces and torques are packaged with their provenance, their processing and their checks | S | Done |
 | FR-H79 | Guaranteed bounds of the effective conductivity tensor (and of every transport property) of a periodic voxel medium of scalar or tensor conductivities: the energies of trilinear temperatures above, the complementary energies of fluxes of Raviart and Thomas free of divergence (the curls of edge fields of Nédélec) below, both integrated exactly, so that they hold on any grid and after any number of iterations; the inner and outer media of a finer image, or of a model sampled at several points per voxel, bound it on a coarser grid | S | Done |
-| FR-H80 | The digital rock physics benchmark of Andrä et al. (2013), its public data fetched at run time and checked: the Fontainebleau sandstone and the sphere pack, their porosities and the properties computed by its codes; the identification of their models and the formation factor of the pack against the codes | S | Done |
+| FR-H80 | The digital rock physics benchmark of Andrä et al. (2013), its public data fetched at run time and checked: the Fontainebleau sandstone and the sphere pack, their porosities, the properties computed by its codes and those measured in the laboratory; the identification of their models and the formation factor of the pack against the codes | S | Done |
 | FR-H81 | Mechanical MNIST (Lejeune 2020), its public data fetched at run time and checked: the reaction forces of blocks of the moduli of handwritten digits pulled in the linear range, against the sections of pixels, and a page of the public datasets to check morphoGen against | S | Done |
+| FR-H82 | Diggle's heather (Diggle 1981), the data of spatstat.data fetched at run time from CRAN, checked and read without R (R's serialization of vectors, lists and attributes): its three digitizations as planar images, the identification of their models and their envelope tests against Diggle's Boolean model of discs | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -385,7 +386,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-K5 | Cut files for laser cutters (SVG, DXF) written and read back as strings, solids to print (STL), a corpus of published designs, `morphogen kirigami` | S | Done |
 | FR-K6 | The geometrically exact Kirchhoff-Love shell of a cut sheet, for rotations of tens of degrees: quadratic elements, the kinks across their edges penalized (C0 interior penalty), the clamped ends held by Nitsche's terms, exact forces and stiffness, the path past the threshold, probes of the tilt, rotation and lift of parts of the sheet | M | Done |
 | FR-K7 | The multi-cut actuators of the paper run with the shell (lift, pitch of concave and convex cells, roll, yaw, a chain of pitch cells, a supercell of pitch and roll cells), compared with the paper; paths seeded by any buckling mode or by several, stopped at given stretches, and carried past the folds where the sheet snaps | S | Done |
-| FR-K8 | The cut sheets of the Archimedean tilings (Avanzini & Mizzi 2026): the tilings in the periodic cells of the paper, the lengths of the slits from their necks, the slenderness of the ligaments and the conditions of the paper over the domain of designs, finite sheets between clamping pads as patterns with their checks and cut files, and the moduli and Poisson's ratios of the cell in plane stress by finite elements | S | Done |
+| FR-K8 | The cut sheets of the Archimedean tilings (Avanzini & Mizzi 2026): the tilings in the periodic cells of the paper, the lengths of the slits from their necks (by the closed form of its Supporting Information, or as the true gap), the slenderness of the ligaments and the conditions of the paper over the domain of designs, finite sheets between clamping pads as patterns with their checks and cut files, and the moduli and Poisson's ratios of the cell in plane stress by finite elements | S | Done |
 
 ### 4.10 Composite laminates and pressure vessels
 
@@ -553,6 +554,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.26 | 2026-12-12 | Kirigami of the eleven Archimedean tilings: the cut sheets of Avanzini & Mizzi (2026), their geometry in closed form, the conditions of the paper, finite sheets and cut files, and their moduli by finite elements (FR-G73, FR-K8) |
 | 2.27 | 2026-12-12 | Composite laminates: plies of every kind, the classical lamination theory, their failure ply by ply, the choice of their plies and stacking by a genetic algorithm, and filament-wound pressure vessels with geodesic isotensoid domes (FR-G74, FR-C1 to FR-C4) |
 | 2.28 | 2026-12-12 | From images to models: the Poisson mosaic among the candidates, the models measured through the imaging, the global envelope test, spheres from their sections; the digital rock benchmark of Andrä et al. (2013) and Mechanical MNIST (FR-M14, FR-H80, FR-H81) |
+| 2.30 | 2026-12-12 | Checked against the literature: the neck of the Archimedean kirigami by the closed form of its paper's Supporting Information, its Poisson's ratios against the paper's; the Euler density in the envelope test, the functions combined in two steps; Diggle's heather read without R; a volume reconstructed from a section; the digital rock benchmark against its full papers (FR-K8, FR-M14, FR-H80, FR-H82) |
 
 ## 14. References
 

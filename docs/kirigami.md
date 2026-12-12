@@ -473,8 +473,14 @@ them. `morphogen.kirigami.archimedean` builds these sheets from four lengths:
 - the edge `l` of the tiling;
 - the width `b` of the cuts;
 - the ligament `d`, which sets the angle, `sin α = (d + b)/l`;
-- the neck `p`, the material between the free end of a slit and the nearest cut not
-  parallel to it, which sets the length of the slit.
+- the neck `p`, the material between the free end of a slit and the opposing cut (the one
+  that leaves the far vertex of its edge into the same polygon), which sets the length of
+  the slit.
+
+The paper measures the neck from the free end to the centre line of the opposing cut,
+`p + b` (its Supporting Information, Eq. S16), the default rule. In the octagons and
+dodecagons the true gap is then a little wider than `p`; `neck_rule="clearance"` makes the
+true gap `p` instead, which lengthens those slits by up to 2 %.
 
 ```python
 from morphogen.kirigami import check, write_svg
@@ -499,8 +505,9 @@ A tiling is named by its vertex configuration (`3.4.6.4`), in any order, with po
 - the overlap and slenderness of the ligaments;
 - the narrowest wall between two cuts;
 - the exact porosity;
-- the conditions of the paper (`issues`, `feasible`): necks that can be kept, ligaments
-  that form, a slenderness between 4 and 100, no cuts that overlap.
+- the conditions of the paper (`issues`, `feasible`; Eq. S27): necks that can be kept,
+  slits that end before the far vertex of their edge, ligaments that form, a slenderness
+  between 4 and 100, no cuts that overlap.
 
 `feasibility` maps these conditions over `d` and `p`, as the paper's domains do.
 
@@ -512,7 +519,9 @@ leave a few small pieces loose at the free edges, which the checks report.
 
 `effective_properties` computes the moduli and Poisson's ratios of the periodic cell in
 plane stress by finite elements. For the eleven prototypes of the paper they range from
-0 (the squares) to −0.94 (the honeycomb), close to the paper's values (theory notes §228).
+0 (the squares) to −0.94 (the honeycomb). Each is within 0.013 of the ratio that the
+paper simulated (its Fig. 4); six more designs of `3.4.6.4` are within 0.02 of its
+Fig. S10 (theory notes §228).
 
 The model `archimedean_kirigami` is the periodic cell as a microstructure, a prism of the
 material along its axis: `morphogen template archimedean_kirigami` writes its
@@ -579,11 +588,12 @@ squares), which `morphogen run` realizes like any other.
 * The sheets of the Archimedean tilings (`tests/test_archimedean_kirigami.py`):
   - the eleven tilings and the cells of Table 1;
   - the ligaments `d` wide and the necks `p` wide, measured directly;
-  - the lengths of the slits in closed form;
+  - the lengths of the slits in closed form (Eq. S16) and by the clearance;
   - the porosity against Monte Carlo;
   - the conditions of the paper;
   - the eleven sheets of Table 1 at their sizes, with their cut files and checks;
-  - the Poisson's ratios of the prototypes by finite elements.
+  - the Poisson's ratios of the eleven prototypes by finite elements, against those the
+    paper simulated (Fig. 4), and of six designs of `3.4.6.4` (Fig. S10).
 
 ## References
 

@@ -59,7 +59,8 @@ fibre length per unit volume.
 * **Number of lines hitting a convex body** $B$: Poisson with mean $L_V\,\mathbb{E}_\omega[|\Pi_\omega B|] = L_V\,S(B)/4$,
   where $\Pi_\omega$ is the projection onto the plane orthogonal to $\omega$. For the
   cube of edge $L$, $\bar N = L_V \cdot 6L^2/4$, which is eq. (9) of Dirrenberger et al.
-  (2014) with $\theta = L_V/\pi$ in Jeulin's notation.
+  (2014) with $\theta = L_V/\pi$, the intensity of the lines of Jeulin (2021, Eq. 6.44; the
+  book's other chapters scale it otherwise).
 * **Volume fraction:** $p = 1 - \exp(-L_V\,\pi R^2) = 1 - \exp(-\theta\pi^2R^2)$.
 * **Specific surface:** $S_V = 2\pi R\, L_V\, q$.
 * **Covariance.** The lines hitting $\{x, x+h\}\oplus B_R$ are those whose projection meets
@@ -1576,9 +1577,14 @@ their $2\times2$ and $2\times2\times2$ blocks (Ohser & Mücklich 2000), on the t
 periodic images. It is the number of components minus tunnels plus cavities: 1 for a
 ball, 0 for a ring, 2 for a hollow ball, $-1$ for a ring with a bar. With the volume
 fraction and the specific surface it gives three Minkowski densities. Objects closer
-than a voxel touch on the image: for random objects the estimate is biased by about
-half the number of pairs closer than a voxel, so that the Euler number of dense Boolean
-models needs fine images.
+than a voxel touch on the image, and the thin lens of two objects that barely overlap
+breaks into pieces. For Boolean models the bias does not vanish as the voxels shrink: the
+pairs within a voxel of tangency become fewer, their lenses longer and of more pieces.
+For Boolean spheres at a porosity of 0.5, `χ_V R³` is −0.061, −0.065 and −0.067 at 4, 8
+and 12 voxels a radius (three realizations each, a scatter of 0.001 to 0.007), against
+−0.0525 by Miles' formula (§39). Arns et al. (2001) compare their images with formulas
+of the lattice for the same reason. A model is therefore compared with an image through
+its realizations, measured on the same voxels (§232), not through the closed form.
 
 **Geometric tortuosity.** Shortest paths inside a phase (26-connected voxels, Euclidean
 steps, Dijkstra's algorithm) from one face of the box to the opposite face, divided by
@@ -1650,7 +1656,8 @@ other, each hiding what it covers; at the limit every point belongs to the last 
 covering it. The perfect simulation of Kendall & Thönnes (1999) runs the time
 backwards: a point belongs to the first grain drawn that covers it. The first grain
 covering $x$ or $x + h$ covers both with probability
-$r(h) = K(h) / (2K(0) - K(h))$, where $K(h) = E[|A' \cap (A' + h)|]$ is the mean geometric
+$r(h) = K(h) / (2K(0) - K(h))$ (the $C(h)$ of Jeulin 2021, Eq. 11.9, whose $r$ is
+$K(h)/K(0)$), where $K(h) = E[|A' \cap (A' + h)|]$ is the mean geometric
 covariogram of the grain $A'$ ($K(0) = E[V]$; for a sphere of radius $R$,
 $V(1 - \frac{3h}{4R} + \frac{h^3}{16R^3})$ for $h < 2R$). Grains of phase $i$ with
 probability $p_i$ give the covariance $C_i(h) = p_i^2 + p_i(1-p_i)\,r(h)$ and the integral
@@ -1680,7 +1687,8 @@ within 0.02; aligned prolate spheroids along each axis within 0.0025; a coverage
 0.8: a background of $0.4450 \pm 0.0046$ over twelve realizations for $e^{-0.8} = 0.4493$,
 its centred covariance within 0.01.
 
-**Transparent dead leaves** (`transparent_dead_leaves`; Jeulin 1997). Each leaf (a
+**Transparent dead leaves** (`transparent_dead_leaves`; Galerne & Gousseau 2012, as Jeulin
+2021, §11.8, credits them). Each leaf (a
 sphere) carries a value $v$ (uniform on $[0, 1]$, or Bernoulli), and a leaf falling on a
 point turns the value $Z$ there into $\alpha v + (1 - \alpha) Z$: it lets $1 - \alpha$ of what
 it covers show through ($\alpha = 1$: the dead leaves). At the limit $Z(x) = \sum_n \alpha(1 -
@@ -2025,7 +2033,10 @@ formula); the mean edge of the planar Poisson–Delaunay triangulation is $32/(9
 \lambda^{-1/2} = 1.1318\,\lambda^{-1/2}$ (Miles 1970), $32/(3\pi)\lambda^{1/2}$ of fibres per
 unit area. Measured over eight periodic realizations: 15.532 ± 0.007 in space (1000
 points), mean fibre length $1.2859 \pm 0.0007\,\lambda^{-1/3}$ (coefficient of variation
-0.332; 1.2844 over 20 000 points; we know no closed form), in the plane 6 and $1.1332 \pm
+0.332; 1.2844 over 20 000 points; we know no closed form: Chiu et al. (2013, Eqs.
+9.117–9.119) call $1.237\,\lambda^{-1/3}$ the mean of the typical edge, but the density they
+integrate is that of the edges of the typical tetrahedron, which counts each edge once per
+tetrahedron around it), in the plane 6 and $1.1332 \pm
 0.0009\,\lambda^{-1/2}$ (CV 0.49); hard-core points at 0.6 of the jamming distance give
 15.39 and more even fibres (CV 0.277; 0.349 in the plane). Ban et al. report a
 coordination of 21.12 for their Delaunay networks and fibre lengths close to exponential;
@@ -4102,7 +4113,12 @@ when the energy falls below the tolerance, or after a sweep without an accepted 
 The targets: a Debye random medium, $S_2(r) = p^2 + p(1-p)e^{-r/a}$ (Debye, Anderson &
 Brumberger 1957; specific surface $-4S_2'(0) = 4p(1-p)/a$, integral range $8\pi a^3$); a
 realization of another model on the same lattice; or an image file, its descriptors
-measured at its voxels and interpolated at the lags of the lattice. Measured on $32^3$
+measured at its voxels and interpolated at the lags of the lattice. A section (an image one
+voxel thick) gives the mean of its two axes to the third, the medium taken as isotropic: a
+volume from a section, as Yeong & Torquato (1998, part II) reconstructed a Fontainebleau sandstone
+from one slice of its tomography (beyond its half size, a target is that of an
+uncorrelated medium, `p^2` and 0, which a section would otherwise give the third axis at
+every lag). Measured on $32^3$
 cells: a Debye medium ($p = 0.3$, $a$ two cells) reaches its $S_2$ to $10^{-4}$ (the energy
 from $7\cdot10^{-2}$ to $5\cdot10^{-9}$, 4 s); a Boolean model of spheres reconstructed from its
 $S_2$ alone has its $S_2$ to $10^{-4}$ but a lineal-path function off by 0.016, both to
@@ -4190,15 +4206,18 @@ like `χ` in 3D (pixels − pairs of 4-neighbours + 2 × 2 blocks; exact on aver
 isotropic structures, the mean of three planes otherwise). `minkowski_curves` gives the
 four densities of the excursion sets `{Z > u}` of a grey-level image. Closed forms:
 Miles' formulae for Boolean models of convex grains, `S_V = q θ S̄`, `M_V = q (θ M̄ −
-(π^2/32) θ^2 S̄^2)`, `χ_V = q (θ − θ^2 M̄ S̄/4π + π θ^3 S̄^3/384)`; Adler's Gaussian
+(π^2/32) θ^2 S̄^2)`, `χ_V = q (θ − θ^2 M̄ S̄/4π + π θ^3 S̄^3/384)` (as in Chiu et al. 2013,
+Eqs. 3.45–3.48, `M̄` the integral of the mean curvature `(1/R₁ + 1/R₂)/2`); Adler's Gaussian
 kinematic formulae for the excursions of a Gaussian field of unit variance and second
 spectral moment `λ = −ρ''(0)` (`1/l^2` for `exp(−h^2/2l^2)`): `S_V = (2/π) √λ e^{−u²/2}`,
 `M_V = λ u e^{−u²/2}/√(2π)` and `χ_V = λ^{3/2} (u^2 − 1) e^{−u²/2}/4π^2`. Measured
 (96³ voxels, `l` = 4 voxels, `u` = −1, 0, 1): `S_V` within 1 %, `M_V` and `χ_V` within
-6 % of their scales. For Boolean spheres of 5 to 10 voxels, `S_V` within 4 % and `M_V`
-5 to 10 % low: spheres closer than a voxel touch on the image; their `χ_V`, a
-difference of nearly equal terms, varies by a factor of two between realizations and is
-not a check of the estimator. One ball of 20 voxels: `M` within 1 % of `4πR`.
+6 % of their scales; Arns et al. (2001, Fig. 10) measured these densities on the voxels of
+excursions of a shell spectrum within 1 to 4 % of the formulae, the zeros of `χ_V` at the
+fractions 0.159 and 0.841 (`u = ±1`). For Boolean spheres of 5 to 10 voxels, `S_V` within
+4 % and `M_V` 5 to 10 % low: spheres closer than a voxel touch on the image; their `χ_V`
+is biased at any resolution (§21: 16 to 28 % at a porosity of 0.5) and is not a check of
+the estimator. One ball of 20 voxels: `M` within 1 % of `4πR`.
 
 **Topology.** `betti_numbers` gives `b0` (6-connected components), `b2` (cavities: the
 26-connected components of the complement that do not reach the faces) and, by
@@ -26221,6 +26240,13 @@ of the positive orthant its norm (10⁻¹²); planar normals: prisms along their
 infinite cells refused for a number of cells; the round trips of the model and its
 realizations, and the errors of its parameters.
 
+The closed forms of the plane and of space agree with Chiu et al. (2013): the hyperplanes
+hitting a segment (their Eqs. 9.64 and 9.76), the intensities of the faces and the faces of
+the typical cell (9.67, 9.79–9.86, Tables 9.1 and 9.3), the zero cell (9.69), and the
+covariance, specific surface, integral range and mean chord of the coloured mosaic
+(6.51–6.55, 6.69). The book gives neither the cell intensity of higher dimensions nor the
+Euler characteristic of a phase, which are checked here by simulation only.
+
 ## 228. Kirigami of the Archimedean tilings: cuts turned about the vertices, ligaments and necks (`kirigami.archimedean`, `models.archimedean_kirigami`)
 
 Avanzini & Mizzi (2026) cut thin sheets along the eleven Archimedean tilings, the tilings
@@ -26263,20 +26289,28 @@ between consecutive slots stay below 180°, and the sides of two consecutive slo
 apart meet at `(b/2)/sin(θᵢ/2)` from the vertex along their bisector.
 
 **The necks fix the slits.** The free end of the slit of `A` must keep a neck of width `p`
-(the interconnection width of the paper) from the slots of `B` that are not parallel to
-it: its length `L` is the smallest at which its end, the centre of its cap, comes within
-`p + b/2` of one of those slots, the first entry of its line into the slot grown by
-`p + b/2` (a half strip, a rectangle at the square end and two discs at its corners). A
-slit entering a polygon of interior angle `θ = π(n − 2)/n` approaches the next slit of the
-polygon, whose centre line from `B` makes the angle `π − θ + α` with `AB`: the distance of
-the end `L(cos α, sin α)` to it is `l sin(θ − α) − L sin θ`, and
+(the interconnection width of the paper) from the opposing slit, the one that leaves `B`
+into the same polygon. The paper measures it from the free end, the centre of the cap, to
+the centre line of the opposing slit, `p + b` (its Supporting Information, Eqs. S2–S16). A
+slit entering a polygon of interior angle `β = π(n − 2)/n` approaches the opposing slit,
+whose centre line from `B` makes the angle `π − β + α` with `AB`: the distance of the end
+`L(cos α, sin α)` to that line is `l sin(β − α) − L sin β`, and
 
-$$L = \frac{l\sin(\theta - \alpha) - p - b}{\sin\theta}$$
+$$L = \frac{l\sin(\beta - \alpha) - p - b}{\sin\beta}
+= \sqrt{l^2 - (d + b)^2} - \frac{d + b}{\tan\beta} - \frac{p + b}{\sin\beta}$$
 
-while the foot of that distance falls on the slot. In the dodecagons of `3.12.12` and
-`4.6.12` it falls behind the vertex of the next slit and the nearest point is the square
-corner of its slot: the slits are longer than the formula. The slits entering the same
-kind of polygon are of one length (`slit_lengths`), but where their far vertices differ.
+(`neck_rule="paper"`, the default; Eq. S16). No slit is left once
+`p ≥ min_β (l sin(β − α)) − b` (Eqs. S20–S21). In the octagons of `4.8.8` and the
+dodecagons of `3.12.12` and `4.6.12`, the foot of that distance falls behind `B`, where the
+opposing slot ends square: the true gap to the slots of `B` is wider than `p`.
+`neck_rule="clearance"` makes the true gap `p` instead: the slit is the shortest at which
+its end comes within `p + b/2` of one of the slots of `B` that are not parallel to it, the
+first entry of its line into the slot grown by `p + b/2` (a half strip, a rectangle at the
+square end and two discs at its corners). It agrees with the paper's rule wherever the
+foot falls on the slot and lengthens the slits into the dodecagons of the prototype of
+`3.12.12` by 2.1 % (9.90 against 9.70 mm), those into the octagons of `4.8.8` by 0.04 %.
+The slits entering the same kind of polygon are of one length (`slit_lengths`), but where
+their far vertices differ under the clearance.
 
 **Ligaments, slenderness and the conditions of the paper.** The two parallel slits of an
 edge, of lengths `L_A` and `L_B`, overlap over
@@ -26284,10 +26318,14 @@ edge, of lengths `L_A` and `L_B`, overlap over
 $$\lambda = \min(L_A,\ l\cos\alpha) - \max(0,\ l\cos\alpha - L_B),$$
 
 the length of the ligament between them, and `λ/d` is its slenderness. A design of the
-paper (`issues`, `feasible`) keeps its necks, has ligaments that form (`λ > 0`) of a
-slenderness between 4 and 100, and no two cuts that overlap: the narrowest wall between the
-slots of two different vertices, periodic images included (the distance between the centre
-segments less `b`), is positive. It equals `min(d, p)` when the slits meet nothing else.
+paper (`issues`, `feasible`; its Eq. S27) keeps its necks, has slits that end before the
+far vertex of their edge, `L < l cos α` (the paper's `u > 0`, Eq. S24: with
+`u = (d + b)/tan β + (p + b)/sin β`, which can fail only in polygons of more than four
+sides, `λ = L_A + L_B − l cos α` is the paper's ligament length of Eq. S25), ligaments that
+form (`λ > 0`) of a slenderness between 4 and 100, and no two cuts that overlap: the
+narrowest wall between the slots of two different vertices, periodic images included (the
+distance between the centre segments less `b`), is positive. It equals `min(d, p)` when the
+slits meet nothing else.
 `feasibility` maps these conditions over a grid of `d` and `p`, as the paper's feasibility
 domains do. For the triangles at `l = 15`, `b = 1`, the ligaments are too slender at small
 `d` and `p`, too stout at large `d`, and do not form when both are large.
@@ -26334,39 +26372,62 @@ sheets.
 
 The prototypes of Table 1 (`d = b = 1` mm, `p = 0.15 l`, the edge of each tiling, the EVA
 foam of the paper `E = 4.415` MPa, `ν = 0.49`, cuts turned clockwise) have ligaments 5 to 13
-times as long as they are wide. Their ratios lie a little above the limits that the paper
-gives for slender ligaments (its Fig. 5) and approach them as the ligaments thin:
+times as long as they are wide. Their ratios are those that the paper simulated for them
+within 0.013 (its Fig. 4, red curves read at small strain within about 0.01: geometrically
+nonlinear periodic simulations, almost flat up to 10 % of strain). They lie a little above
+the limits that the paper gives for slender ligaments (its Fig. 5) and approach them as the
+ligaments thin:
 
-| Tiling | `l` (mm) | Slenderness | `ν_xy` | `E_x/E` | Paper, slender limit |
-|---|---|---|---|---|---|
-| 3.3.3.3.3.3 | 17 | 6.4 | −0.292 | 1.2·10⁻³ | −0.3308 |
-| 4.4.4.4 | 17 | 9.8 | 0.001 | 6.2·10⁻⁴ | 0 |
-| 6.6.6 | 15 | 9.7 | −0.940 | 2.2·10⁻³ | −0.9982 |
-| 3.3.3.3.6 (clockwise / counterclockwise) | 17 | 6.4–8.7 | −0.372 / −0.358 | 1.3·10⁻³ | −0.3766 |
-| 3.3.3.4.4 | 22 | 9.7–13.3 | −0.148 (`ν_yx` −0.148) | 3.8·10⁻⁴ | −0.1544 (`ν_yx` −0.1335) |
-| 3.3.4.3.4 | 23 | 10.3–12.2 | −0.228 | 3.4·10⁻⁴ | −0.2298 |
-| 3.4.6.4 | 16.5 | 7.7–10.0 | −0.485 | 1.2·10⁻³ | −0.5136 |
-| 3.6.3.6 | 22.5 | 12.3 | −0.355 | 5.1·10⁻⁴ | −0.3663 |
-| 3.12.12 | 12 | 5.5–8.0 | −0.836 | 8.3·10⁻³ | −0.9966 |
-| 4.6.12 | 9.5 | 5.2–6.3 | −0.817 | 8.3·10⁻³ | −0.9971 |
-| 4.8.8 | 13 | 7.7–8.5 | −0.920 | 3.8·10⁻³ | −0.9986 |
+| Tiling | `l` (mm) | Slenderness | `ν_xy` | `E_x/E` | Paper, simulated | Paper, slender limit |
+|---|---|---|---|---|---|---|
+| 3.3.3.3.3.3 | 17 | 6.4 | −0.292 | 1.2·10⁻³ | −0.29 | −0.3308 |
+| 4.4.4.4 | 17 | 9.8 | 0.001 | 6.2·10⁻⁴ | 0.00 | 0 |
+| 6.6.6 | 15 | 9.7 | −0.940 | 2.2·10⁻³ | −0.95 | −0.9982 |
+| 3.3.3.3.6 (clockwise / counterclockwise) | 17 | 6.4–8.7 | −0.372 / −0.358 | 1.3·10⁻³ | −0.36 | −0.3766 |
+| 3.3.3.4.4 | 22 | 9.7–13.3 | −0.148 (`ν_yx` −0.148) | 3.8·10⁻⁴ | −0.15 | −0.1544 (`ν_yx` −0.1335) |
+| 3.3.4.3.4 | 23 | 10.3–12.2 | −0.228 | 3.4·10⁻⁴ | −0.23 | −0.2298 |
+| 3.4.6.4 | 16.5 | 7.7–10.0 | −0.485 | 1.2·10⁻³ | −0.49 | −0.5136 |
+| 3.6.3.6 | 22.5 | 12.3 | −0.355 | 5.1·10⁻⁴ | −0.36 | −0.3663 |
+| 3.12.12 | 12 | 5.3–7.6 | −0.827 | 9.2·10⁻³ | −0.83 | −0.9966 |
+| 4.6.12 | 9.5 | 5.2–6.3 | −0.816 | 8.3·10⁻³ | −0.82 | −0.9971 |
+| 4.8.8 | 13 | 7.7–8.5 | −0.920 | 3.8·10⁻³ | −0.93 | −0.9986 |
 
-The paper's periodic simulations of its honeycomb and `3.12.12` prototypes give −0.95 and
-−0.80; its tests gave −0.55 and −0.57, with edge effects and some deformation out of the
-plane.
+By the clearance, the slits of `3.12.12` are longer and its ratio is −0.836, against the
+paper's −0.83. The text of the paper quotes −0.95 and −0.80 for its honeycomb and `3.12.12`
+prototypes (the latter at the end of the strain, where its curve has risen from −0.83); its
+tests gave −0.55 and −0.57, with edge effects and some deformation out of the plane.
+
+Six more designs of `3.4.6.4` (`l = 16.5`, `b = 1`; Supporting Information, Fig. S10) span
+its domain from both edges. Their ratios, against the paper's simulations read from the
+figure:
+
+| `d`, `p` (mm) | Slenderness | `ν_xy` | Paper, simulated | Paper, tests |
+|---|---|---|---|---|
+| 0.5, 5.2 | 4.4–7.9 | −0.630 | −0.61 (−0.59 at 10 %) | −0.23 |
+| 1, 1 | 10.9–13.2 | −0.462 | −0.47 | |
+| 1, 2 | 8.8–11.1 | −0.477 | −0.48 | |
+| 1, 4.2 | 4.0–6.3 | −0.526 | −0.53 (−0.55 at 10 %) | −0.30 |
+| 2, 1 | 5.1–6.8 | −0.480 | −0.49 | |
+| 2, 2 | 4.0–5.8 | −0.439 | −0.45 | |
+
+The paper's tests of the four middle designs average −0.33. Its two designs at the edge of
+the domain, the stoutest ligaments, deformed out of the plane.
 
 Thinner ligaments at `l = 15`, `p = 2.25`:
 - triangles: −0.319 at `d = 0.5` (slenderness 11), −0.3285 at `d = 0.25` (24), towards
   −0.3308;
 - honeycomb: −0.984 at `d = 0.5` (18), −0.9962 at `d = 0.25` (36), towards −0.9982;
-- `4.8.8`: −0.984 at slenderness 18;
-- `3.12.12`: −0.970 at slenderness 16.
+- `4.8.8`: −0.983 at slenderness 17 (−0.984 by the clearance, at 18);
+- `3.12.12`: −0.957 at slenderness 13 to 14 (−0.970 by the clearance, its longer slits
+  more slender, 15 to 19).
 
 The kagome sheet passes the paper's −0.3663 at slenderness 15 (−0.374), so its limit
 depends on the neck too. The two ratios of `3.3.3.4.4` agree within 3·10⁻⁴ for the
-prototype. The supporting information of the paper, which details its construction,
-could not be consulted: the definitions above follow its figures and text, and the exact
-convention for `p` there is unchecked.
+prototype. The construction follows the paper's Supporting Information: the angle (its
+Eq. S1), the length of the slits from the neck (S16), the bound of the neck (S20–S21), the
+ligaments and the conditions (S24–S27), and the cells of its Table S1 (those of Table 1).
+Its simulations are periodic, like these, under uniform tractions on the edges of the cell
+and meshes of `min(M/200, d/2, b/2, p/2)` (`M` the largest side of the cell).
 
 The ratios are converged in the mesh: for the honeycomb at `d = p = 1`, element sizes from
 2/3 to 1/4 give −0.95784, −0.95779, −0.95785 and −0.95786, and `E_x/E` changes by 0.25 %.
@@ -26700,32 +26761,55 @@ of 0.8 voxel, a noise of 12 grey levels, then smoothed and thresholded by Otsu's
 **The global envelope test.** A ranking does not say whether the best model is right.
 `envelope_test` follows Myllymäki et al. (2017).
 
-The functions of the image (its covariance and its capacities of balls and segments,
-concatenated, their values at 0 left out) and those of `s` realizations of the model
-(imaged as the image was) make `s + 1` vectors `T_i`. Their two-sided pointwise ranks are
+Four functions of the image are compared with those of `s` realizations of the model
+(imaged as the image was): its covariance and its capacities of balls and segments, their
+values at 0 left out, and the density of its Euler characteristic, one number. For each
+function, the `s + 1` vectors `T_i` have the two-sided pointwise ranks
 
-$$R_{ik} = \min\left(1 + \#\{j: T_{jk} < T_{ik}\},\ 1 + \#\{j: T_{jk} > T_{ik}\}\right).$$
+$$R_{ik} = \min\left(1 + \#\{j: T_{jk} < T_{ik}\},\ 1 + \#\{j: T_{jk} > T_{ik}\}\right),$$
 
-Each vector is ordered by its extreme rank length: the ranks sorted increasingly, compared
-lexicographically, the smallest the most extreme. The p-value is the share of the vectors at
-least as extreme as the image's. The band returned is that of the realizations left once the
-`α(s + 1)` most extreme are set aside, and the share of the image's points outside it shows
-where it departs from the model; the p-value decides.
+and each vector is ordered by its extreme rank length: the ranks sorted increasingly,
+compared lexicographically, the smallest the most extreme. The share of the vectors at least
+as extreme as `T_i` is its p-value `p_i^f` for the function `f`.
+
+The functions are combined in a second step (Mrkvička et al. 2017; the default of the GET
+package for several functions). Each image `i` has its vector of p-values `(p_i^f)_f`, ranked
+one-sided, the smallest the most extreme, `R'_{if} = 1 + #{j: p_j^f < p_i^f}`, and ordered
+again by its extreme rank length. The p-value of the test is the share of the images at
+least as extreme as the image measured. The band returned is that of the images left once
+the `α(s + 1)` most extreme are set aside, the image among them when the model holds, so
+that an image of a model not rejected lies inside it everywhere. Where a rejected image
+leaves it (`outside`), it departs from the model.
+
+Concatenated into one vector, the Euler density would be one point among forty, and an
+extreme rank there is common among forty vectors. It would weaken the test: on the scan below,
+the Gaussian excursion's p-value rose from 0.025 to 0.05. Combined in two steps, it has the
+weight of a whole function. It measures the connectivity of the phase, which the two-point
+functions leave free (Arns et al. 2001): two models with one covariance can connect their
+pores otherwise, as the sphere pack below shows.
+
+Jeulin (2021, §6.8–6.9) tests a Boolean model otherwise: by properties that its capacities
+must have whatever its grains (`−log Q(λK)` a polynomial in `λ` of the degree of the space,
+`Q(l)` and `log Q(l)` convex), checks that can only reject, without a p-value. The test here
+compares an image with realizations of a fitted model, any model.
 
 With 39 realizations:
-- **A Boolean image** (spheres of radius 2.5 at 0.3, 96³ voxels):
-  - the fitted Boolean model gets p = 0.70, nothing outside;
-  - the generating model is not rejected (p = 0.075; this realization's fraction is in the
-    tail of its law);
-  - the hard spheres and the Gaussian excursion are rejected (0.025), their capacities of
-    segments 91 % and 100 % outside;
-  - the Poisson mosaic is not (0.125): at that size its two-point functions are not told
-    apart from the Boolean model's.
-- **The scan of hard spheres above, through its imaging:** hard spheres 0.725, Boolean
-  spheres 0.10, Poisson mosaic 0.125, the Gaussian excursion rejected (0.025).
-- **Without the imaging:** the right model is rejected (p = 0.025, 92 % of its covariance
-  outside). The segmentation's bias of the fraction, counted twice, separates it from its
-  realizations.
+- **A Boolean image** (spheres of radius 2.5 at 0.3, 96³ voxels, seed 12):
+  - the fitted Boolean model gets p = 0.375 and the generating model 0.15, nothing outside;
+  - the hard spheres and the Gaussian excursion are rejected (0.025), their Euler densities
+    outside the band (p = 0.05 each for that function alone).
+- **Another realization (seed 11):** its own model is rejected (p = 0.05). Its capacities of
+  balls and segments are the most extreme of the forty images, which happens to a fixed image
+  one time in twenty; the Boolean model fitted to it gets 0.40.
+- **The scan of hard spheres above, through its imaging:** hard spheres 0.725, the image
+  inside the band everywhere; Boolean spheres rejected (0.05), their Euler density outside
+  with a quarter of their covariance; the Gaussian excursion rejected (0.025). With the
+  three functions of the first version alone, the Boolean spheres passed (0.10).
+- **A scan of 48³ voxels** (some fifty spheres): nothing rejected (hard spheres 0.23,
+  Boolean spheres and Voronoi mosaics 0.10); the test needs enough of the structure.
+- **Without the imaging:** the right model is rejected (p = 0.025): its Euler density, a
+  quarter of its covariance and a third of its capacities of segments lie outside. The
+  segmentation's bias of the fraction, counted twice, separates it from its realizations.
 
 **Spheres from their sections.** A micrograph cuts spheres in circles. The sizes of the
 sections unfold into the number of spheres per unit volume in classes of radii (Saltykov's
@@ -26746,30 +26830,65 @@ run time from the supplement of the paper and checked against their MD5 sums:
   paper's 0.147.
 - **The sphere pack:** 621 grains of radius 3.5 (10⁻⁴ m) packed by granular dynamics in a
   periodic box of 55.19 × 55.40 × 55.54, overlapping at their contacts. Its exact union,
-  voxelized at 158³, has a porosity of 0.3433, the paper's 0.343.
+  voxelized at 158³, has a porosity of 0.3433, the paper's 0.343. (Part I calls 350 µm
+  their diameter, but its 100 voxels of 7 µm a diameter, its box and its porosity make it
+  their radius.)
 
-`REFERENCES` holds the paper's table: for each property (moduli, permeability, formation
-factor) the value of each code, their mid-range and half-range.
+`REFERENCES` holds Table 2 of Part II: for each property (moduli, permeability, formation
+factor) the value of each code, their mid-range and half-range. `LABORATORY` holds what
+Part I quotes beside the images. The Fontainebleau sandstone was measured in the
+laboratory: a porosity of 0.152, about 1100 mD and a formation factor of 32. The pack's
+moduli from its granular dynamics, with Hertz–Mindlin contacts at 10 MPa, are 1.15 and
+1.25 GPa; its image, whose grains overlap at their contacts, gave the codes 3.5 to 5.1 GPa.
 
 The pack, a known structure, measures the identification. Its grains fill 0.657 of the box,
 above a random close packing, so hard spheres cannot be fitted. Poisson fibres and Boolean
-spheres come first (scores 0.132 and 0.138), and the envelope test rejects neither (0.25 and
-0.175) but rejects the Gaussian excursion (0.025). The formation factor of its image, by
-the periodic FFT solver at 10 voxels a radius (the grains of conductivity 10⁻⁶), is 4.58.
-The codes of the paper found 4.3 to 4.8 (mid-range 4.55) on images five times finer.
+spheres come first (scores 0.132 and 0.138), then the Gaussian excursion. The envelope test
+rejects all three (p = 0.05, 0.025 and 0.025). The covariances of the first two pass (0.43
+and 0.15 for that function alone), their Euler densities do not (0.05). The grains of the
+pack have an Euler density of −0.0165 per cubic unit (of 10⁻⁴ m), their pores −0.0178. The
+realizations of the fitted models give −0.011 to −0.013 for the grains, and for the pores
+−0.0136 (Boolean spheres), −0.0128 (Gaussian excursion) and −0.0093 (Poisson fibres), with
+a scatter of 3 to 7 %. With the three functions of the first version alone, the test had
+rejected neither of the first two (0.25 and 0.175).
 
-The realizations of the first two models, which reproduce the two-point functions of the
-pack, give 8.78 (Poisson fibres) and 5.96 (Boolean spheres). Their pores conduct less: two-point
-functions do not fix the connectivity of a pore space (Manwart et al. 2000 found the same
-for reconstructions of the Fontainebleau sandstone).
+The formation factor of its image, by the periodic FFT solver at 10 voxels a radius (the
+grains of conductivity 10⁻⁶), is 4.58. The codes of the paper found 4.3 to 4.8 (mid-range
+4.55) on images five times finer. The realizations of the first two models give 8.78
+(Poisson fibres) and 5.96 (Boolean spheres): their pores conduct less, in the order of their
+Euler densities, the most negative the most connected. Two-point functions do not fix the
+connectivity of a pore space (Manwart et al. 2000 found the same for reconstructions of the
+Fontainebleau sandstone); the Euler density measures part of it (Arns et al. 2001).
 
 Other results of the example:
 - **A section of the pack**, at 50 pixels a radius: 0.00346 grains per unit volume
   (0.00366) and a mean radius of 2.97 (3.5).
 - **The pores of the Fontainebleau sandstone**, on a cube of 160 voxels: modelled best as
   the union of Poisson fibres (score 0.135, the Poisson mosaic next at 0.142), not rejected
-  (p = 0.10). The pores of the rock span the cube, 99 % of them in the spanning cluster, and
-  so do those of the model.
+  (p = 0.075; their Euler density at the edge, 0.05 alone). The pores of the rock span the
+  cube, 99 % of them in the spanning cluster, and so do those of the model.
+
+**Diggle's heather** (Diggle 1981; `validation.heather`, `examples/heather.py`). The mosaic of
+the heather in a plot of 10 × 20 m near Jädraås is a planar binary image. Its three
+digitizations come with the R package spatstat.data (GPL ≥ 2): fetched from CRAN at run
+time, they are read without R, by a reader of R's serialization (vectors, lists, pairlists,
+attributes and references, the subset that spatstat's windows need). They are Diggle's own,
+100 × 200 cells of 10 cm (`coarse`), one of 256 × 512 (`medium`) and one of 778 × 1570
+(`fine`). Diggle split his into two squares and fitted Boolean models of discs to their
+covariances: 2.21 and 2.11 discs per m² of mean radius 31 cm (a Weibull law of the radii
+shifted by about 2.5 cm). He noted fewer separate patches in the data than in his model.
+Ripley (1988) argued from openings and closings that Boolean discs do not fit. The candidates
+of the identification are models of space measured on their sections: a section of Boolean
+spheres of radius `R` and intensity `θ` is a Boolean model of discs, `2Rθ` per unit area, of
+mean radius `πR/4`.
+- **Diggle's digitization:** heather 0.5006, `L_A` 1.87 m⁻¹, `χ_A` 0.26 m⁻². The Voronoi
+  mosaic, the Gaussian excursion and the Boolean discs come first (scores 0.082, 0.084 and
+  0.100), and none is rejected (p = 0.10, 0.20 and 0.50). The Boolean discs number 2.03 per
+  m², of mean radius 31.8 cm (standard deviation 9.0 cm), as in Diggle's fits.
+- **The digitization of 256 × 512:** the Gaussian excursion comes first (0.059), the Boolean
+  discs fourth (0.13). The test rejects the discs (p = 0.025; their capacities of discs and
+  segments 0.025 and 0.05 alone) and none of the first three (0.10 to 0.125). Its pixels of
+  3.9 cm resolve the edges of the patches that Diggle's cells of 10 cm round off.
 
 **Mechanical MNIST** (Lejeune 2020). Blocks of 28 × 28 pixels whose moduli follow the grey
 levels of handwritten digits, `E = 1 + 99 b/255`, `ν = 0.3`, in plane strain, are pulled by
@@ -26796,11 +26915,17 @@ The energy `F d / 2` against the published one is within 0.27 %. The data (CC BY
   comparison of means, penalizes).
 - **The envelope test:**
   - the pointwise ranks and the order of extremeness on a small case;
-  - the Boolean image against its fitted and generating models (not rejected), and against
-    hard spheres and a Gaussian excursion (rejected; slow);
+  - the Boolean image against its fitted and generating models (not rejected, inside the
+    band), and against hard spheres and a Gaussian excursion (rejected, their Euler
+    densities outside; slow);
+  - one function alone: the test of its extreme rank length;
   - fewer than 9 realizations refused.
 - **Spheres from their sections:** the hard spheres from one section, their number per unit
   volume (5 %), fraction (0.02) and radius (15 %).
+- **The heather read without R** (`tests/test_validation.py`): an R data file written in the
+  test as R writes one (XDR, references to symbols), its windows and logical masks read, the
+  axes of the image those of spatstat, the archive fetched and checked as below (a second
+  URL tried).
 - **The fetchers of both benchmarks,** on archives made in the test (no network):
   - their MD5 sums checked, a wrong one refused and the file removed;
   - the files kept when already there;
@@ -26958,12 +27083,16 @@ See [specification.md](specification.md#14-references). In addition:
 * Fan, Z., Wu, Y., Zhao, X., Lu, Y. (2004). Simulation of polycrystalline structure
   with Voronoi diagram in Laguerre geometry based on random closed packing of spheres.
   *Comput. Mater. Sci.* 29, 301–308.
+* Galerne, B., Gousseau, Y. (2012). The transparent dead leaves model. *Adv. Appl.
+  Probab.* 44, 1–20.
 * Hashin, Z., Shtrikman, S. (1962). A variational approach to the theory of the elastic
   behaviour of polycrystals. *J. Mech. Phys. Solids* 10, 343–352.
 * Hildebrand, T., Rüegsegger, P. (1997). A new method for the model-independent
   assessment of thickness in three-dimensional images. *J. Microscopy* 185, 67–75.
 * Jeulin, D. (1997). Dead leaves models: from space tessellation to random functions.
   In *Advances in Theory and Applications of Random Sets*, World Scientific, 137–156.
+* Jeulin, D. (2021). *Morphological Models of Random Structures*. Springer,
+  Interdisciplinary Applied Mathematics 53.
 * Kendall, W. S., Thönnes, E. (1999). Perfect simulation in stochastic geometry.
   *Pattern Recognit.* 32, 1569–1586.
 * Batten, R. D., Stillinger, F. H., Torquato, S. (2008). Classical disordered ground
@@ -27000,6 +27129,8 @@ See [specification.md](specification.md#14-references). In addition:
   spheres well defined? *Phys. Rev. Lett.* 84, 2064–2067.
 * Yeong, C. L. Y., Torquato, S. (1998). Reconstructing random media. *Phys. Rev. E*
   57, 495–506.
+* Yeong, C. L. Y., Torquato, S. (1998). Reconstructing random media. II.
+  Three-dimensional media from two-dimensional cuts. *Phys. Rev. E* 58, 224–233.
 * Ohser, J., Mücklich, F. (2000). *Statistical Analysis of Microstructures in Materials
   Science*. Wiley.
 * Shewchuk, J. R. (1997). Adaptive precision floating-point arithmetic and fast robust
@@ -27398,6 +27529,8 @@ See [specification.md](specification.md#14-references). In addition:
   macroscopic elastic and thermal properties. *Int. J. Solids Struct.* 51, 3807–3822.
 * Ban, E., Barocas, V. H., Shephard, M. S., Picu, R. C. (2016). Softening in random
   networks of non-identical beams. *J. Mech. Phys. Solids* 87, 38–50.
+* Chiu, S. N., Stoyan, D., Kendall, W. S., Mecke, J. (2013). *Stochastic Geometry and its
+  Applications*, 3rd ed. Wiley, Chichester.
 * Miles, R. E. (1970). On the homogeneous planar Poisson point process. *Math. Biosci.* 6,
   85–127.
 * Peyrega, C., Jeulin, D., Delisée, C., Malvestio, J. (2009). 3D morphological modelling
@@ -28961,9 +29094,17 @@ See [specification.md](specification.md#14-references). In addition:
   Saxena, N., Ricker, S., Wiegmann, A., Zhan, X. (2013). Digital rock physics benchmarks —
   part I: imaging and segmentation; part II: computing effective properties. *Comput.
   Geosci.* 50, 25–32 and 33–43.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Mecke, K. R. (2001). Euler-Poincaré
+  characteristics of classes of disordered media. *Phys. Rev. E* 63, 031112.
+* Diggle, P. J. (1981). Binary mosaics and the spatial pattern of heather. *Biometrics* 37,
+  531–539.
 * Lejeune, E. (2020). Mechanical MNIST: a benchmark dataset for mechanical metamodels.
   *Extreme Mech. Lett.* 36, 100659.
 * Manwart, C., Torquato, S., Hilfer, R. (2000). Stochastic reconstruction of sandstones.
   *Phys. Rev. E* 62, 893–899.
+* Mrkvička, T., Myllymäki, M., Hahn, U. (2017). Multiple Monte Carlo testing, with
+  applications in spatial point processes. *Stat. Comput.* 27, 1239–1255.
 * Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., Hahn, U. (2017). Global envelope
   tests for spatial processes. *J. R. Stat. Soc. B* 79, 381–404.
+* Ripley, B. D. (1988). *Statistical Inference for Spatial Processes*. Cambridge University
+  Press.

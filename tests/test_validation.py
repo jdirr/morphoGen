@@ -802,3 +802,133 @@ def test_mechanical_mnist_reaction_closed_forms():
     digit = np.zeros((28, 28))
     digit[6:22, 12:16] = 255.0  # a stiff bar along the pull, in series with the ends
     assert f < uniaxial_reaction(digit, 0.01, refine=1) < 2 * f
+
+
+def _r_data(objects: dict) -> bytes:
+    """An R data file (``save()``, format 3, XDR) of named objects: logical matrices,
+    reals, strings and named lists, as R writes them (a few references to symbols)."""
+    import struct
+
+    out = [b"RDX3\nX\n", struct.pack(">3i", 3, 263425, 197888), struct.pack(">i", 5), b"UTF-8"]
+    symbols: list[str] = []
+
+    def i(v):
+        out.append(struct.pack(">i", v))
+
+    def char(text):
+        i(0x00040009)
+        data = text.encode()
+        i(len(data))
+        out.append(data)
+
+    def symbol(name):
+        if name in symbols:  # a reference to the symbol already written
+            i(((symbols.index(name) + 1) << 8) | 0xFF)
+            return
+        symbols.append(name)
+        i(1)
+        char(name)
+
+    def attributes(pairs):
+        for tag, value in pairs.items():
+            i(0x00000402)  # a pairlist node with a tag
+            symbol(tag)
+            item(value)
+        i(254)
+
+    def item(value, attrs=None):
+        attr_flag = (1 << 9) if attrs else 0
+        if isinstance(value, dict):
+            i(19 | attr_flag | (1 << 9))
+            i(len(value))
+            for v in value.values():
+                item(v)
+            attributes({**(attrs or {}), "names": list(value)})
+            return
+        if isinstance(value, str):
+            value = [value]
+        if isinstance(value, list) and all(isinstance(v, str) for v in value):
+            i(16 | attr_flag)
+            i(len(value))
+            for v in value:
+                char(v)
+        elif isinstance(value, np.ndarray) and value.dtype == bool:
+            dim = None
+            if value.ndim == 2:
+                dim, value = value.shape, value.T.ravel()  # by columns
+                attrs = {**(attrs or {}), "dim": np.array(dim, dtype=np.int32)}
+                attr_flag = 1 << 9
+            i(10 | attr_flag)
+            i(len(value))
+            out.append(value.astype(">i4").tobytes())
+        elif isinstance(value, np.ndarray) and value.dtype.kind == "i":
+            i(13 | attr_flag)
+            i(len(value))
+            out.append(value.astype(">i4").tobytes())
+        else:
+            value = np.atleast_1d(np.asarray(value, dtype=float))
+            i(14 | attr_flag)
+            i(len(value))
+            out.append(value.astype(">f8").tobytes())
+        if attrs:
+            attributes(attrs)
+
+    for name, value in objects.items():
+        i(0x00000402)
+        symbol(name)
+        item(value)
+    i(254)
+    return b"".join(out)
+
+
+def test_heather_read_without_r(tmp_path, monkeypatch):
+    """Diggle's heather from the archive of spatstat.data: R's data file read without R (a
+    named list of windows, their logical masks stored by columns), each version an image
+    of the plane one pixel thick, x along the columns of the mask; the archive fetched
+    from CRAN and checked against its MD5 sum (kept when already there, a wrong sum
+    refused, the second URL tried)."""
+    import bz2
+    import tarfile
+
+    from morphogen.validation import heather as hv
+
+    mask = np.array([[True, False, False], [True, True, False]])  # rows along y
+    window = {"type": "mask", "xrange": [0.0, 1.5], "yrange": [0.0, 1.0], "units": ["metre"],
+              "xstep": 0.5, "ystep": 0.5, "m": mask}  # fmt: skip
+    raw = _r_data({"heather": {"coarse": window, "medium": window, "fine": window}})
+    objects = hv.read_rdata(bz2.compress(raw))
+    assert np.array_equal(objects["heather"]["coarse"]["m"], mask)
+    assert objects["heather"]["fine"]["type"] == ["mask"]
+    member = tmp_path / "heather.rda"
+    member.write_bytes(bz2.compress(raw))
+    archive = tmp_path / "src" / hv.ARCHIVE
+    archive.parent.mkdir()
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(member, arcname=hv.MEMBER)
+    payload = archive.read_bytes()
+    monkeypatch.setattr(hv, "MD5", hashlib.md5(payload).hexdigest())
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        if url == hv.URLS[0]:
+            raise OSError("moved to the archive")
+        return io.BytesIO(payload)
+
+    monkeypatch.setattr(hv.urllib.request, "urlopen", urlopen)
+    path = hv.fetch_heather(tmp_path / "data")
+    assert asked == list(hv.URLS) and path.read_bytes() == payload
+    hv.fetch_heather(tmp_path / "data")
+    assert len(asked) == 2  # kept
+    image = hv.heather(path, "medium")
+    assert image.shape == (3, 2, 1) and image.spacing[:2] == (0.5, 0.5)
+    assert image.data[:, :, 0].tolist() == [[1, 1], [0, 1], [0, 0]]  # (x, y)
+    with pytest.raises(ValueError, match="resolution"):
+        hv.heather(path, "huge")
+    monkeypatch.setattr(hv, "MD5", "0" * 32)
+    path.unlink()
+    with pytest.raises(OSError, match="MD5"):
+        hv.fetch_heather(tmp_path / "data")
+    assert not path.exists()
+    with pytest.raises(ValueError, match="R data"):
+        hv.read_rdata(b"not R")

@@ -14,16 +14,17 @@ paper (``github.com/fkrzikalla/drp-benchmarks``):
 * ``fontainebleau``: a Fontainebleau sandstone segmented by ExxonMobil, 288 x 288 x 300
   voxels of 7.5 µm, 0 the pores and 1 the quartz, a porosity of 0.147
   (:func:`fontainebleau`);
-* ``sphere_pack``: the centres of 621 grains of radius 3.5 (lengths in 10^-4 m: 350 µm)
-  packed by granular dynamics in a periodic box of 55.19 x 55.40 x 55.54, which overlap at
-  their contacts (6.2 per grain): a porosity of 0.343 (:func:`sphere_pack`, the exact
-  structure, voxelized at any resolution).
+* ``sphere_pack``: the centres of 621 grains of radius 3.5 (lengths in 10^-4 m: 350 µm,
+  the paper's 100 voxels of 7 µm a diameter) packed by granular dynamics in a periodic box
+  of 55.19 x 55.40 x 55.54, which overlap at their contacts (6.225 per grain): a porosity
+  of 0.343 (:func:`sphere_pack`, the exact structure, voxelized at any resolution).
 
-:data:`REFERENCES` holds the properties of the paper's summary table: for each sample and
-property, the value of each code, their mid-range and half-range (the paper's measure of
-their spread). The grains are quartz, ``K = 37`` and ``G = 44`` GPa, the pores empty (or
-filled with a fluid of unit conductivity for the formation factor, the conductivity of the
-fluid over that of the saturated rock).
+:data:`REFERENCES` holds the properties of the paper's summary table (Part II, Table 2):
+for each sample and property, the value of each code, their mid-range and half-range (the
+paper's measure of their spread); :data:`LABORATORY` what Part I quotes beside them. The
+grains are quartz, ``K = 37`` and ``G = 44`` GPa, the pores empty (or filled with a fluid
+of unit conductivity for the formation factor, the conductivity of the fluid over that of
+the saturated rock).
 """
 
 from __future__ import annotations
@@ -50,16 +51,27 @@ FONTAINEBLEAU_VOXEL = 7.5e-6
 SPHERE_RADIUS = 3.5
 #: The moduli of quartz (GPa): bulk, shear
 QUARTZ = (37.0, 44.0)
+#: What Part I quotes beside the images: the Fontainebleau sandstone measured in the
+#: laboratory (porosity, permeability in mD, formation factor after Fredrich et al. 1993),
+#: and the moduli of the sphere pack from its granular dynamics (GPa, Hertz-Mindlin
+#: contacts at 10 MPa: not those of its image, whose grains overlap at their contacts)
+LABORATORY = {
+    "fontainebleau": {"porosity": 0.152, "permeability": 1100.0, "formation_factor": 32.0},
+    "sphere_pack": {"bulk_modulus": 1.15, "shear_modulus": 1.25, "coordination": 6.225},
+}
 
-#: The results of the paper (its summary table: the codes, their mid-range ``M`` and
-#: half-range over the mid-range ``spread``); moduli in GPa, permeability in mD
+#: The results of the paper (Part II, Table 2: the codes, their mid-range ``M`` and
+#: half-range over the mid-range ``spread``); moduli in GPa, permeability in mD. The
+#: methods: Lippmann-Schwinger (L-S), finite elements (FEM-C, FEM-F), the propagation of
+#: pulses by finite differences (FDM-dyn), explicit jumps (EJ), lattice Boltzmann (LBM)
+#: and finite differences (FDM)
 REFERENCES = {
     "fontainebleau": {
         "porosity": 0.147,
-        "bulk_modulus": {"codes": {"L-S": 22.6, "FEM-C": 24.1, "FEM-F": 24.3, "FDM": 23.6},
-                         "M": 23.4, "spread": 0.036},
-        "shear_modulus": {"codes": {"L-S": 29.1, "FEM-C": 26.6, "FEM-F": 26.6, "FDM": 23.5},
-                          "M": 26.3, "spread": 0.107},
+        "bulk_modulus": {"codes": {"L-S": 22.6, "FEM-C": 24.1, "FEM-F": 24.3,
+                                   "FDM-dyn": 23.6}, "M": 23.4, "spread": 0.036},
+        "shear_modulus": {"codes": {"L-S": 29.1, "FEM-C": 26.6, "FEM-F": 26.6,
+                                    "FDM-dyn": 23.5}, "M": 26.3, "spread": 0.107},
         "permeability": {"codes": {"EJ Stokes": 1914.0, "LBM": 1503.0}, "M": 1708.0,
                          "spread": 0.120},
         "formation_factor": {"codes": {"EJ diffusion": 41.6, "FEM-C": 29.4, "FEM-F": 29.6},

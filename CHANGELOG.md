@@ -14,7 +14,11 @@ What changed from one version of morphoGen to the next, newest first.
     bias of the segmentation is not fitted. A scan of hard spheres gives back the radius and
     fraction of the truth.
   - **Testing:** `envelope_test` tests a model against an image by the global envelope
-    test of extreme rank length (Myllymäki et al. 2017).
+    test of extreme rank length (Myllymäki et al. 2017). It compares the covariance, the
+    capacities of balls and segments and the density of the Euler characteristic, each by
+    itself, then combines them in two steps (Mrkvička et al. 2017). The Euler density
+    measures how the phase is connected, which the two-point functions leave free (Arns et
+    al. 2001).
   - **Micrographs:** `spheres_from_sections` builds the model of spheres from a micrograph,
     by Saltykov's unfolding and Delesse's principle.
   - **Benchmark:** the digital rock physics benchmark of Andrä et al. (2013) is fetched at
@@ -29,6 +33,16 @@ What changed from one version of morphoGen to the next, newest first.
     0.09 % on average over 100 samples.
   - **The digital rock benchmark:** its sphere pack's formation factor, 4.58, falls within
     the range of the codes of the paper (4.3 to 4.8).
+  - **Diggle's heather** (Diggle 1981; `morphogen.validation.heather`,
+    `examples/heather.py`) is fetched from CRAN at run time (spatstat.data, GPL ≥ 2) and read
+    without R. On Diggle's own digitization, the identification finds Boolean discs of 2.03
+    per m² and a mean radius of 32 cm, against Diggle's 2.1 to 2.2 per m² and 31 cm.
+* [Checks against the literature](docs/benchmarks.md#checks-against-the-literature): the
+  models and methods set against the papers and books that define them. The closed forms
+  of Poisson mosaics, Boolean models, Voronoi tessellations, fibres and stereology agree
+  with Chiu et al. (2013). The Gaussian kinematic formulae match the lattice measures of
+  Arns et al. (2001) within 1 to 4 %. The voxels bias the Euler density of Boolean models
+  at any resolution, which the theory notes now say.
   - **A survey** of other datasets lists their licences and what each would check.
 * [Composite laminates and pressure vessels](docs/laminates.md) (`morphogen.laminates`,
   the model `composite_laminate`):
@@ -53,13 +67,16 @@ What changed from one version of morphoGen to the next, newest first.
   (2026). At each vertex of a tiling, slits run along its edges, all turned by the same
   angle, so that the two slits of each edge are parallel with a ligament between them.
   The sheet is set by the edge, the width of the cuts, the ligament and the neck at the
-  free end of each slit. The tilings come in the periodic cells of the paper. The lengths
-  of the slits, the slenderness of the ligaments, the narrowest wall and the porosity are
-  exact, and the conditions of the paper are mapped over its domain of designs. Finite
-  sheets between clamping pads are kirigami patterns, with their checks and cut files (the
-  eleven prototypes of the paper at their sizes). The moduli and Poisson's ratios of the
-  cell come from finite elements in plane stress: from 0 for the squares to -0.94 for the
-  honeycomb, near the paper's values ([theory notes](docs/theory.md) §228).
+  free end of each slit, measured as in the paper's Supporting Information (or, with
+  `neck_rule="clearance"`, as the true gap). The tilings come in the periodic cells of the
+  paper. The lengths of the slits, the slenderness of the ligaments, the narrowest wall and
+  the porosity are exact, and the conditions of the paper are mapped over its domain of
+  designs. Finite sheets between clamping pads are kirigami patterns, with their checks and
+  cut files (the eleven prototypes of the paper at their sizes). The moduli and Poisson's
+  ratios of the cell come from finite elements in plane stress: from 0 for the squares to
+  -0.94 for the honeycomb. They are within 0.013 of the ratios that the paper simulated for
+  its eleven prototypes, and within 0.02 for six more designs of its Supporting Information
+  ([theory notes](docs/theory.md) §228).
 * [Poisson mosaics](docs/models.md#tessellations-and-polycrystals) in any dimension
   (`poisson_mosaic`, `morphogen.models.poisson_mosaic`): the cells of Poisson planes, each
   of a phase drawn independently (Matheron 1975), with walls of a phase along the planes.
@@ -231,6 +248,15 @@ What changed from one version of morphoGen to the next, newest first.
 * A displacement prescribed on some components only (`displacement(where, {"z": ...})`)
   and left unnamed no longer fails in `analyze`: the copy that names it took the values of
   its components for a vector of three.
+* The lognormal Boolean spheres of the identification (`boolean_spheres_lognormal`) fitted
+  to a section: one radius was assumed, so the variance of the radii came out zero and the
+  law was always refused. The third moment of the radii now comes from the fraction, and
+  the capacity of discs or balls is fitted with each point weighted by its precision.
+* The stochastic reconstruction of a volume from a section (`reconstruction`, method
+  `annealing`, `image` one voxel thick): the third axis took the targets of an uncorrelated
+  medium (`p^2` and 0) instead of those of the section. It now takes the mean of the two
+  axes of the section, the medium taken as isotropic, as Yeong & Torquato (1998, part II)
+  reconstructed a sandstone from one slice.
 * Kirigami cut files in DXF (`read_cut_file`, `morphogen kirigami import`): a drawing in
   decimetres (`$INSUNITS` 14) was read as if each unit were 1e-4 mm instead of 100 mm. The
   arcs, circles, ellipses, bulges and splines of a drawing in any unit other than the

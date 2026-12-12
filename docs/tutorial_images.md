@@ -91,9 +91,11 @@ would be fitted to the biased fraction and to a radius 7 % too large.
 
 A ranking orders the candidates; it does not say whether the first is right. The global
 envelope test answers that. 39 realizations of the model are imaged as the scan was and
-measured. Their functions and the image's (covariance, capacities of balls and segments) are
-ranked point by point. The image is rejected when it is among the most extreme by its
-extreme rank length (Myllymäki et al. 2017):
+measured. Their functions and the image's are ranked point by point: the covariance, the
+capacities of balls and segments, and the density of the Euler characteristic, which
+measures how the phase is connected (two models can share their two-point functions and
+connect their phases differently, Arns et al. 2001). The image is rejected when it is among
+the most extreme by its extreme rank length (Myllymäki et al. 2017):
 
 ```python
 tests = {}
@@ -126,16 +128,21 @@ fig.savefig("images_envelope.png", dpi=120)
 ![The covariance of the image within the band of the realizations of the hard
 spheres](_static/tutorial/images_envelope.png)
 
-The results, for the first three candidates:
+Each function gives a p-value of its own (`p_values`); the test combines them in a second
+step (Mrkvička et al. 2017), so that the Euler density, one number, weighs as much as a
+whole curve. The results, for the first three candidates:
 - **Hard spheres:** not rejected (p = 0.73), the image inside the band at every point.
-- **Boolean spheres:** not rejected either (p = 0.10), though a quarter of their covariance
-  lies outside.
+- **Boolean spheres:** rejected (p = 0.05). Their Euler density lies outside the band, with
+  a quarter of their covariance and of their capacities of balls: their spheres overlap,
+  and connect differently.
 - **Gaussian excursion:** rejected (p = 0.025).
 
-The band is that of the realizations left once the most extreme are set aside; where the
-image leaves it (`outside`), it departs from the model. Two cautions:
+The band is that of the images left once the most extreme are set aside, the image among
+them when the model holds; where a rejected image leaves it (`outside`), it departs from
+the model. Two cautions:
 - The test needs images large enough to tell the models apart. On a scan of 48³ voxels and
-  some seventy spheres, none of the candidates is rejected.
+  some fifty spheres, none of the candidates is rejected (hard spheres 0.23, Boolean
+  spheres and Voronoi mosaics 0.10).
 - The imaging matters. Measured on their exact voxels, the realizations of the right model
   differ from a segmented scan, and the test rejects it.
 
@@ -205,22 +212,28 @@ not shipped).
 overlap a little at their contacts, which puts their fraction, 0.657, above that of a random
 close packing:
 - **Identification:** the hard spheres cannot be fitted. Poisson fibres and Boolean spheres
-  come first, and neither is rejected (p = 0.25 and 0.175).
+  come first, and the test rejects both (p = 0.05 and 0.025): their covariances pass, their
+  Euler densities do not. The pack's grains connect more than theirs (−0.0165 per cubic
+  unit, against −0.011 to −0.013).
 - **Formation factor:** 4.58 for the image of the pack, by the FFT solver at 10 voxels a
   radius. The codes of the benchmark found 4.3 to 4.8 on images five times finer.
 - **The models' formation factor:** their realizations give 8.78 and 5.96. They reproduce
-  the two-point functions of the pack, not the connectivity of its pores.
+  the two-point functions of the pack, not the connectivity of its pores, which the Euler
+  density showed.
 - **A section of the pack:** 0.00346 grains per unit volume (0.00366), a mean radius of 2.97
   (3.5).
 
 **The Fontainebleau sandstone** (288 × 288 × 300 voxels of 7.5 µm, porosity 0.1467, the
 paper's 0.147):
 - **Identification:** its pores, on a cube of 160 voxels, are modelled best as Poisson
-  fibres (channels; p = 0.10, not rejected).
+  fibres (channels; p = 0.075, not rejected, their Euler density at the edge of the band).
 - **Connectivity:** its pores span the cube, and so do those of the model. A model fitted to
   two-point functions need not keep that (Manwart et al. 2000).
 
 Other public images to start from:
+- Diggle's heather (Diggle 1981), the classic planar mosaic of the Boolean models of discs,
+  fetched from the R package spatstat.data and read without R
+  (`morphogen.validation.heather`, `examples/heather.py`);
 - the Digital Rocks Portal (tomographies of rocks and of porous materials, a licence per
   project);
 - the micrographs of ultrahigh-carbon steels of DeCost et al. (2017), whose spheroidized
@@ -237,11 +250,17 @@ model as a configuration.
   Saxena, N., Ricker, S., Wiegmann, A., Zhan, X. (2013). Digital rock physics benchmarks —
   part I: imaging and segmentation; part II: computing effective properties. *Comput.
   Geosci.* 50, 25–32 and 33–43.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Mecke, K. R. (2001). Euler-Poincaré
+  characteristics of classes of disordered media. *Phys. Rev. E* 63, 031112.
 * DeCost, B. L., Hecht, M. D., Francis, T., Webler, B. A., Picard, Y. N., Holm, E. A.
   (2017). UHCSDB: UltraHigh Carbon Steel micrograph DataBase. *Integr. Mater. Manuf.
   Innov.* 6, 197–205.
+* Diggle, P. J. (1981). Binary mosaics and the spatial pattern of heather. *Biometrics* 37,
+  531–539.
 * Manwart, C., Torquato, S., Hilfer, R. (2000). Stochastic reconstruction of sandstones.
   *Phys. Rev. E* 62, 893–899.
+* Mrkvička, T., Myllymäki, M., Hahn, U. (2017). Multiple Monte Carlo testing, with
+  applications in spatial point processes. *Stat. Comput.* 27, 1239–1255.
 * Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., Hahn, U. (2017). Global envelope
   tests for spatial processes. *J. R. Stat. Soc. B* 79, 381–404.
 * Saltykov, S. A. (1967). The determination of the size distribution of particles in an

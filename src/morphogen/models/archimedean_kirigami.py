@@ -5,7 +5,8 @@ At each vertex of a tiling of edge ``l``, one slit runs along each edge from the
 to a free end, all turned by ``alpha`` about their vertex, so that the two slits of an
 edge are parallel: ``sin(alpha) = (d + b) / l``, ``b`` the width of the cuts, ``d`` the
 width of the ligament between them; the length of each slit leaves a neck ``p`` between
-its free end and the nearest cut that is not parallel to it. The polygons of the tiling
+its free end and the opposing cut (by the closed form of the paper, or as the true gap:
+``neck_rule``). The polygons of the tiling
 become blocks that turn as the sheet is pulled, winding the ligaments of their edges:
 chiral mechanisms, auxetic (Poisson's ratios from 0 to almost -1, by tiling).
 
@@ -29,7 +30,7 @@ from typing import ClassVar
 import numpy as np
 
 from morphogen.domain import Domain
-from morphogen.kirigami.archimedean import TILINGS, ArchimedeanSheet, tiling_name
+from morphogen.kirigami.archimedean import NECK_RULES, TILINGS, ArchimedeanSheet, tiling_name
 from morphogen.models import shapes as S
 from morphogen.models.auxetics import Cell, _Cellular
 from morphogen.models.base import Model, param, register
@@ -59,9 +60,13 @@ class ArchimedeanKirigami(_Cellular, Model):
     ligament: float = param(1.0, doc="The distance d between the two parallel cuts of an edge "
                             "(the width of the ligaments)", unit="length")  # fmt: skip
     neck: float = param(2.25, doc="The interconnection width p: from the free end of a cut to "
-                        "the nearest cut not parallel to it", unit="length")  # fmt: skip
+                        "the opposing cut", unit="length")  # fmt: skip
     handedness: int = param(1, doc="The turn of the cuts about their vertex: 1 counterclockwise, "
                             "-1 clockwise", kind="int")  # fmt: skip
+    neck_rule: str = param("paper", doc="How the neck sets the length of the slits: 'paper' "
+                           "(the closed form of the paper, p + b from the centre line of the "
+                           "opposing cut) or 'clearance' (the true gap)",
+                           kind="str")  # fmt: skip
     axis: int = param(2, doc="Axis of the prisms: 0, 1 or 2", kind="int")
 
     def _validate(self) -> None:
@@ -71,6 +76,8 @@ class ArchimedeanKirigami(_Cellular, Model):
             tiling_name(self.tiling)
         except ValueError as exc:
             raise ValueError(f"tiling: one of {list(TILINGS)} ({exc})") from None
+        if self.neck_rule not in NECK_RULES:
+            raise ValueError(f"neck_rule: one of {list(NECK_RULES)}")
         sheet = self.sheet
         if not np.all(np.isfinite(sheet.lengths)) or np.any(sheet.lengths <= 0.0):
             raise ValueError("neck: no slit can leave a neck that wide at its free end; "
@@ -84,7 +91,7 @@ class ArchimedeanKirigami(_Cellular, Model):
         """The geometry of the cut sheet (:class:`~morphogen.kirigami.archimedean.
         ArchimedeanSheet`)."""
         return ArchimedeanSheet(self.tiling, self.edge, self.cut_width, self.ligament, self.neck,
-                                int(self.handedness))  # fmt: skip
+                                int(self.handedness), self.neck_rule)  # fmt: skip
 
     def _cell(self) -> Cell:
         sheet = self.sheet

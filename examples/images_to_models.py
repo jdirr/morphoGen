@@ -18,7 +18,7 @@ are fetched at run time (1.1 MB, checked against their MD5 sums;
    two-point functions need not keep.
 
 Usage: python examples/images_to_models.py [output directory]
-       (a few minutes; the results as JSON and the figure images_to_models.png)
+       (some fifteen to twenty-five minutes on four cores; the results as JSON)
 """
 
 import json
@@ -64,7 +64,8 @@ for candidate in found.candidates[:3]:
         continue
     test = ident.envelope_test(image, candidate.model, 1, simulations=39, seed=100)
     tests[candidate.name] = test.as_dict()
-    print(f"  {candidate.name}: p = {test.p_value:.3f}")
+    each = ", ".join(f"{k} {v:.3f}" for k, v in test.p_values.items())
+    print(f"  {candidate.name}: p = {test.p_value:.3f} (each function: {each})")
 f_image = formation_factor(image)
 f_models = {}
 for candidate in found.candidates[:2]:  # their realizations as the image (periodic if they can)

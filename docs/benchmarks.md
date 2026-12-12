@@ -319,13 +319,14 @@ is examined and published here, with the references revised if they are at fault
 
 ## Public datasets to check morphoGen against
 
-Other groups publish datasets of microstructures and of their responses. Two are wired into
-morphoGen (`morphogen.validation`). Their data are fetched at run time and checked against
+Other groups publish datasets of microstructures and of their responses. Three are wired
+into morphoGen (`morphogen.validation`). Their data are fetched at run time and checked against
 their MD5 sums, never shipped: their licences do not allow it, or the data are large.
 
 | Dataset | What morphoGen computes | Agreement |
 |---|---|---|
-| Digital rock physics benchmark (Andrä et al. 2013; public, no licence): a Fontainebleau sandstone (288 × 288 × 300 voxels of 7.5 µm) and a pack of 621 spheres; the moduli, permeabilities and formation factors of eight codes (`validation.digital_rocks`, `examples/images_to_models.py`) | the porosities; the identification of their models and the envelope test; the formation factor of the pack by FFT | porosities 0.1467 and 0.3433 (the paper's 0.147 and 0.343); the formation factor of the pack 4.58 against the codes' 4.3 to 4.8 (mid-range 4.55), on images five times coarser ([tutorial](tutorial_images.md), §6) |
+| Digital rock physics benchmark (Andrä et al. 2013; public, no licence): a Fontainebleau sandstone (288 × 288 × 300 voxels of 7.5 µm) and a pack of 621 spheres; the moduli, permeabilities and formation factors of eight codes (`validation.digital_rocks`, `examples/images_to_models.py`) | the porosities; the identification of their models and the envelope test; the formation factor of the pack by FFT | porosities 0.1467 and 0.3433 (the paper's 0.147 and 0.343); the models of the pack rejected by their Euler densities; the formation factor of the pack 4.58 against the codes' 4.3 to 4.8 (mid-range 4.55), on images five times coarser ([tutorial](tutorial_images.md), §6) |
+| Diggle's heather (Diggle 1981; spatstat.data, GPL ≥ 2): the mosaic of a plant in a plot of 10 × 20 m, in three digitizations (`validation.heather`, read without R; `examples/heather.py`) | the identification of its model and the envelope tests | on Diggle's digitization (cells of 10 cm), Boolean discs of 2.03 per m² and mean radius 32 cm, as Diggle's fit (2.1 to 2.2 per m², 31 cm), not rejected (p = 0.50); on the finer one of 256 × 512, rejected (0.025) by their capacities, the Gaussian excursion and the Voronoi mosaic not |
 | Mechanical MNIST (Lejeune 2020; CC BY-SA 4.0): blocks of 28 × 28 pixels of moduli `1 + 99 b/255` (handwritten digits) pulled by finite elements of order 2 (`validation.mechanical_mnist`, `examples/mechanical_mnist.py`) | the reaction force at a displacement of 0.01 (linear) with the sections of pixels, each pixel divided into 4 × 4 elements | 100 test samples: a mean error of +0.07 %, mean absolute 0.09 %, largest 0.40 % (1.6 % with one element a pixel, 0.5 % with 2 × 2) |
 
 Datasets surveyed for later. The agreements in the last column are estimates from the
@@ -344,6 +345,30 @@ Datasets left aside:
 - EUCLID's hyperelastic and plastic data (CC BY-NC-ND 4.0) allow no derivative.
 - Combinatorial metamaterials and the measured tissues and specimens lie outside the physics
   of morphoGen, or check no code.
+
+## Checks against the literature
+
+The papers and books below were read to check morphoGen's models and methods against the
+literature (December 2026). What each checks, and what came of it:
+
+| Reference | What it checks | Result |
+|---|---|---|
+| Avanzini & Mizzi (2026) and its Supporting Information | the kirigami of the Archimedean tilings: the cuts (Eqs. S1–S27), the Poisson's ratios simulated for eleven prototypes (Fig. 4) and for six more designs (Fig. S10) | the construction of the paper adopted for the neck (`neck_rule`); the eleven within 0.013, the six within 0.02 ([theory notes](theory.md) §228) |
+| Andrä et al. (2013), parts I and II | the digital rock benchmark: Table 2, the laboratory values, the sphere pack | the values of `validation.digital_rocks` as in Table 2 (the label of the propagation of pulses corrected, `FDM-dyn`); the laboratory values added (`LABORATORY`) |
+| Arns et al. (2001), Euler–Poincaré characteristics | the Euler characteristic as a measure of connectivity, which the two-point functions leave free; Gaussian excursions on voxels | the Euler density joins the envelope test (combined in two steps): the models of the sphere pack, which passed on their two-point functions, are rejected; the Gaussian kinematic formulae of morphoGen match the paper's lattice measures within 1 to 4 % |
+| Mrkvička, Myllymäki & Hahn (2017) | the combination of several test functions | the two-step combination of the envelope test (the default of the GET package) |
+| Diggle (1981) | a Boolean model of discs fitted to the mosaic of the heather | `validation.heather` (the data of spatstat.data, read without R) and `examples/heather.py`: the Boolean discs of the identification, 2.03 per m² of mean radius 32 cm on Diggle's digitization, against his 2.1 to 2.2 per m² and 31 cm; not rejected there, rejected on a finer digitization (Ripley 1988 argued against them too) |
+| Yeong & Torquato (1998), parts I and II | stochastic reconstruction, a volume from a section | the reconstruction from a section corrected: its third axis took the targets of an uncorrelated medium |
+| Chiu et al. (2013) | the closed forms of Poisson hyperplanes and mosaics, Boolean models, Voronoi tessellations, fibres, stereology | all agree; the book's mean length of the typical Poisson–Delaunay edge in space is that of the edges of the typical tetrahedron |
+| Jeulin (2021) | the mosaic model and the Poisson mosaic, Boolean models and their identification, Poisson fibres, Gaussian excursions, dead leaves | the closed forms agree once the conventions are mapped; the lognormal law of radii fitted to a section corrected (its variance came out zero: one radius was assumed); the transparent dead leaves credited to Galerne & Gousseau (2012), as the book does. The book tests a Boolean model by properties its capacities must have (§6.8), without p-values; morphoGen tests by simulation and does not implement them |
+| Arns et al. (2001, 2002, 2004, 2005), Adler et al. (1990), Thovert et al. (2001) | the formation factor, permeability and moduli of Fontainebleau sandstones against their porosity; Gaussian and grain models of them | reference values for the solvers, below |
+| Soden, Hinton & Kaddour (1998), *Compos. Sci. Technol.* 58, 1225–1254 | the lay-ups and loads of the World-Wide Failure Exercise | the six laminates and fourteen cases; the properties of their plies are in the companion paper (pp. 1011–1022), not read |
+| Redenbach (2009), Gaiselmann et al. (2012) | Laguerre tessellations of sphere packings (foams); layered curved fibres (gas diffusion layers) | not reproduced: they need force-biased packings as germs and planar curved fibres switching between straight and curved, which morphoGen lacks |
+
+The voxels bias the Euler density of Boolean models at any resolution: the thin lenses of
+spheres that barely overlap break into pieces ([theory notes](theory.md) §21). The
+identification compares an image with realizations measured on the same voxels, not with
+the closed form, for that reason.
 
 ## From Python
 

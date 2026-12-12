@@ -14,6 +14,9 @@ with them.
 * :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
   et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
   sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);
+* :mod:`morphogen.validation.heather`: Diggle's heather (Diggle 1981), the mosaic of a plant
+  in a plot of 10 x 20 m, fetched at run time from CRAN (:func:`fetch_heather`) and read
+  without R: the classic test of the Boolean models of discs;
 * :mod:`morphogen.validation.mechanical_mnist`: Mechanical MNIST (Lejeune 2020), fetched at
   run time (:func:`fetch_mechanical_mnist`): heterogeneous blocks of handwritten digits
   pulled by finite elements, their reaction forces against the sections of pixels of
@@ -39,6 +42,7 @@ from morphogen.validation.comparison import (
     numerical_uncertainty,
 )
 from morphogen.validation.digital_rocks import fetch_digital_rocks
+from morphogen.validation.heather import fetch_heather
 from morphogen.validation.holdout import cross_validate, stable_range
 from morphogen.validation.mechanical_mnist import fetch_mechanical_mnist, uniaxial_reaction
 from morphogen.validation.mixed_mode import (
@@ -76,6 +80,7 @@ __all__ = [
     "compare",
     "cross_validate",
     "fetch_digital_rocks",
+    "fetch_heather",
     "fetch_mechanical_mnist",
     "fetch_mixed_mode_tests",
     "fetch_mortar_beams",

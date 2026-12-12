@@ -418,11 +418,12 @@ kirigami sheet
   it (`morphogen.kirigami`; [kirigami sheets](kirigami.md)).
 
 global envelope test
-  The test of a model against an image by its functions (covariance, capacities): those of
-  the image and of realizations of the model ranked point by point, each function ordered
-  by its extreme rank length; the image rejected when it is among the most extreme
-  (Myllymäki et al. 2017; `morphology.identification.envelope_test`; [the tutorial from
-  images to models](tutorial_images.md), §3; [theory notes](theory.md), §232).
+  The test of a model against an image by its functions (covariance, capacities, Euler
+  density): those of the image and of realizations of the model ranked point by point,
+  each function ordered by its extreme rank length, the functions combined in two steps;
+  the image rejected when it is among the most extreme (Myllymäki et al. 2017; Mrkvička et
+  al. 2017; `morphology.identification.envelope_test`; [the tutorial from images to
+  models](tutorial_images.md), §3; [theory notes](theory.md), §232).
 
 composite laminate
   Plies stacked through the thickness of a plate, each at its angle: unidirectional

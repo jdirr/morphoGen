@@ -3980,7 +3980,7 @@ morphogen.kirigami: write_mesh
 morphogen.kirigami: write_stl
 morphogen.kirigami: write_svg
 morphogen.kirigami.archimedean.ARC_TOLERANCE
-morphogen.kirigami.archimedean.ArchimedeanSheet(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1)
+morphogen.kirigami.archimedean.ArchimedeanSheet(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1, neck_rule='paper')
 morphogen.kirigami.archimedean.ArchimedeanSheet.alpha
 morphogen.kirigami.archimedean.ArchimedeanSheet.base
 morphogen.kirigami.archimedean.ArchimedeanSheet.capsules(self)
@@ -4003,10 +4003,11 @@ morphogen.kirigami.archimedean.ArchimedeanTiling.n_edges
 morphogen.kirigami.archimedean.ArchimedeanTiling.n_vertices
 morphogen.kirigami.archimedean.ArchimedeanTiling.outgoing(self, vertex)
 morphogen.kirigami.archimedean.NAMES
+morphogen.kirigami.archimedean.NECK_RULES
 morphogen.kirigami.archimedean.SLENDERNESS
 morphogen.kirigami.archimedean.TILINGS
 morphogen.kirigami.archimedean.effective_properties(sheet, young=1.0, poisson=0.3, *, size=None, order=2, hausdorff=None)
-morphogen.kirigami.archimedean.feasibility(tiling, edge=15.0, cut_width=1.0, ligaments=None, necks=None, *, handedness=1, slenderness=(4.0, 100.0))
+morphogen.kirigami.archimedean.feasibility(tiling, edge=15.0, cut_width=1.0, ligaments=None, necks=None, *, handedness=1, slenderness=(4.0, 100.0), neck_rule='paper')
 morphogen.kirigami.archimedean.plane_stress_material(young, poisson)
 morphogen.kirigami.archimedean.tiling_name(name)
 morphogen.kirigami.checks.CheckReport(valid, issues, canonical, key, length, width, min_width, pixel, counts=<factory>)
@@ -5875,7 +5876,7 @@ morphogen.models.aperiodic.spectre_patch(radius, edge, rng)
 morphogen.models.aperiodic.spectre_supertile(levels, cluster='Delta')
 morphogen.models.aperiodic.spectre_transforms(levels)
 morphogen.models.aperiodic.stacked_framework(plane, layers, height, z0, periodic)
-morphogen.models.archimedean_kirigami.ArchimedeanKirigami(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1, axis=2)
+morphogen.models.archimedean_kirigami.ArchimedeanKirigami(tiling='3.6.3.6', edge=15.0, cut_width=1.0, ligament=1.0, neck=2.25, handedness=1, neck_rule='paper', axis=2)
 morphogen.models.archimedean_kirigami.ArchimedeanKirigami.generate(self, domain, seed=None)
 morphogen.models.archimedean_kirigami.ArchimedeanKirigami.sheet
 morphogen.models.archimedean_kirigami.ArchimedeanKirigami.theory(self, domain=None)
@@ -8263,7 +8264,7 @@ morphogen.morphology.identification.Candidate.total
 morphogen.morphology.identification.Descriptors(planar, periodic, shape, spacing, volume_fraction, specific_surface, euler_density, lags, covariance, radii, ball, lengths, segment)
 morphogen.morphology.identification.Descriptors.as_dict(self)
 morphogen.morphology.identification.Descriptors.mean_chord
-morphogen.morphology.identification.EnvelopeTest(p_value, p_interval, observed, lower, upper, parts, simulations, alpha, outside=<factory>)
+morphogen.morphology.identification.EnvelopeTest(p_value, p_interval, observed, lower, upper, parts, simulations, alpha, outside=<factory>, p_values=<factory>)
 morphogen.morphology.identification.EnvelopeTest.as_dict(self)
 morphogen.morphology.identification.EnvelopeTest.rejected
 morphogen.morphology.identification.FUNCTIONS
@@ -8274,7 +8275,7 @@ morphogen.morphology.identification.Identification.table(self)
 morphogen.morphology.identification.WEIGHTS
 morphogen.morphology.identification.boundary_length_density(image, phase=1, *, periodic=None)
 morphogen.morphology.identification.describe(image, phase=1, *, lags=None, sizes=12)
-morphogen.morphology.identification.envelope_test(image, model, phase=1, *, simulations=39, alpha=0.05, seed=0, functions=('covariance', 'ball', 'segment'), phase_of_model=1, imaging=None)
+morphogen.morphology.identification.envelope_test(image, model, phase=1, *, simulations=39, alpha=0.05, seed=0, functions=('covariance', 'ball', 'segment', 'euler'), phase_of_model=1, imaging=None)
 morphogen.morphology.identification.euler_density_2d(image, phase=1, *, periodic=None)
 morphogen.morphology.identification.fit(name, desc)
 morphogen.morphology.identification.identify(image, phase=1, *, candidates=('boolean_spheres', 'boolean_spheres_lognormal', 'hardcore_spheres', 'gaussian_excursion', 'poisson_fibers', 'voronoi', 'poisson_mosaic'), realizations=2, calibration=2, seed=0, imaging=None)
@@ -9018,6 +9019,7 @@ morphogen.validation: ValidationComparison
 morphogen.validation: compare
 morphogen.validation: cross_validate
 morphogen.validation: fetch_digital_rocks
+morphogen.validation: fetch_heather
 morphogen.validation: fetch_mechanical_mnist
 morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
@@ -9046,6 +9048,7 @@ morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
 morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
 morphogen.validation.digital_rocks.FONTAINEBLEAU_VOXEL
+morphogen.validation.digital_rocks.LABORATORY
 morphogen.validation.digital_rocks.QUARTZ
 morphogen.validation.digital_rocks.RAW_FILES
 morphogen.validation.digital_rocks.RAW_URL
@@ -9057,6 +9060,14 @@ morphogen.validation.digital_rocks.read_box(path)
 morphogen.validation.digital_rocks.read_centres(path)
 morphogen.validation.digital_rocks.sphere_pack(centres_path, box_path, *, radius=3.5)
 morphogen.validation.digital_rocks.spread(values)
+morphogen.validation.heather.ARCHIVE
+morphogen.validation.heather.MD5
+morphogen.validation.heather.MEMBER
+morphogen.validation.heather.RESOLUTIONS
+morphogen.validation.heather.URLS
+morphogen.validation.heather.fetch_heather(directory, *, timeout=120.0)
+morphogen.validation.heather.heather(path, resolution='coarse')
+morphogen.validation.heather.read_rdata(raw)
 morphogen.validation.holdout.cross_validate(items, fit, score, *, groups=None)
 morphogen.validation.holdout.stable_range(stretch, stress)
 morphogen.validation.mechanical_mnist.DISPLACEMENTS

@@ -13,6 +13,7 @@ import pytest
 import morphogen as mg
 from morphogen.kirigami.archimedean import (
     NAMES,
+    NECK_RULES,
     TILINGS,
     ArchimedeanSheet,
     archimedean_tiling,
@@ -43,10 +44,37 @@ TABLE_1 = {
 }
 
 
-def prototype(tiling, handedness=-1):
+# The Poisson's ratios that the paper simulated for the prototypes (Fig. 4: its red curves
+# at small strain, almost flat up to 10 %), read from the figure within about 0.01
+FIGURE_4 = {
+    "3.3.3.3.3.3": -0.29,
+    "4.4.4.4": 0.0,
+    "6.6.6": -0.95,
+    "3.3.3.3.6": -0.36,
+    "3.3.3.4.4": -0.15,
+    "3.3.4.3.4": -0.23,
+    "3.4.6.4": -0.49,
+    "3.6.3.6": -0.36,
+    "3.12.12": -0.83,
+    "4.6.12": -0.82,
+    "4.8.8": -0.93,
+}
+# Six designs of the rhombitrihexagonal tiling (l = 16.5, b = 1) of the Supporting
+# Information (Fig. S10): (d, p) and the Poisson's ratio simulated, read from the figure
+FIGURE_S10 = {
+    (0.5, 5.2): -0.61,
+    (1.0, 1.0): -0.47,
+    (1.0, 2.0): -0.48,
+    (1.0, 4.2): -0.53,
+    (2.0, 1.0): -0.49,
+    (2.0, 2.0): -0.45,
+}
+
+
+def prototype(tiling, handedness=-1, neck_rule="paper"):
     """The sheet of Table 1."""
     l = TABLE_1[tiling][0]
-    return ArchimedeanSheet(tiling, l, 1.0, 1.0, 0.15 * l, handedness)
+    return ArchimedeanSheet(tiling, l, 1.0, 1.0, 0.15 * l, handedness, neck_rule)
 
 
 @pytest.mark.parametrize("name", TILINGS)
@@ -96,13 +124,17 @@ def _slot_distance(q, start, u, length, half):
 
 @pytest.mark.parametrize("name", TILINGS)
 @pytest.mark.parametrize("handedness", [1, -1])
-def test_the_ligaments_and_the_necks(name, handedness):
-    """The two slits of each edge parallel, ``d`` of material between them; the free end of
-    each slit ``p`` from the nearest slot of the far vertex of its edge (the slots as
-    rectangles and half discs, measured directly), no wall between two cuts narrower than
-    ``d``; the slits that enter the same polygon of the same length (but where their far
-    vertices differ, in the tilings of several kinds of vertex neighbourhoods)."""
-    k = prototype(name, handedness)
+@pytest.mark.parametrize("rule", NECK_RULES)
+def test_the_ligaments_and_the_necks(name, handedness, rule):
+    """The two slits of each edge parallel, ``d`` of material between them. By the
+    paper's rule, the free end of each slit ``p + b`` from the centre line of the
+    opposing slit (the one that leaves the far vertex into the same polygon), and its gap
+    to the slots of the far vertex (rectangles and half discs, measured directly) ``p``,
+    but wider in the octagons and dodecagons; by the clearance, that gap ``p`` everywhere.
+    No wall between two cuts narrower than ``d`` and ``p``; the slits that enter the same
+    polygon of the same length (but where their far vertices differ, in the tilings of
+    several kinds of vertex neighbourhoods)."""
+    k = prototype(name, handedness, rule)
     t, b = k.base, k.cut_width
     assert math.sin(k.alpha) == pytest.approx((k.ligament + b) / k.edge)
     start, _ = k.slits()
@@ -114,43 +146,67 @@ def test_the_ligaments_and_the_necks(name, handedness):
         gap = abs((vertex - start[e]) @ np.array([-u[1], u[0]])) - b
         assert gap == pytest.approx(k.ligament)
         tip = start[e] + k.lengths[e] * u
+        others = [f for f in t.outgoing(int(t.heads[e])) if f != r]
         necks = [_slot_distance(tip, vertex, k.directions[f], k.lengths[f], 0.5 * b) - 0.5 * b
-                 for f in t.outgoing(int(t.heads[e])) if f != r]  # fmt: skip
-        assert min(necks) == pytest.approx(k.neck)
+                 for f in others]  # fmt: skip
+        if rule == "clearance":
+            assert min(necks) == pytest.approx(k.neck)
+            continue
+        # the opposing slit: along the next side of the polygon at the far vertex, the
+        # reverse edge turned by the interior angle (clockwise for the polygon on the left)
+        beta = -handedness * math.pi * (k.entered[e] - 2.0) / k.entered[e]
+        v = t.vectors[r]
+        side = np.array([math.cos(beta) * v[0] - math.sin(beta) * v[1],
+                         math.sin(beta) * v[0] + math.cos(beta) * v[1]])  # fmt: skip
+        f = max(others, key=lambda f: float(t.vectors[f] @ side))
+        assert t.vectors[f] @ side == pytest.approx(1.0)
+        w = k.directions[f]
+        assert abs((tip - vertex) @ np.array([-w[1], w[0]])) == pytest.approx(k.neck + b)
+        if k.entered[e] < 8:
+            assert min(necks) == pytest.approx(k.neck)
+        else:
+            assert min(necks) > k.neck - 1e-9
     assert k.min_wall == pytest.approx(min(k.ligament, k.neck))
     assert k.feasible and not k.issues()
     for n, lengths in k.slit_lengths.items():
         assert len(lengths) <= 3 and all(0.6 * k.edge < x < 0.85 * k.edge for x in lengths), n
 
 
-@pytest.mark.parametrize("name", ["3.3.3.3.3.3", "4.4.4.4", "6.6.6", "3.6.3.6"])
+@pytest.mark.parametrize("name", TILINGS)
 def test_the_lengths_in_closed_form(name):
-    """A slit entering a polygon of interior angle ``theta``, ``p + b`` from the centre
-    line of the next slit of the polygon: ``L = (l sin(theta - alpha) - p - b) /
-    sin(theta)``."""
+    """By the paper's rule, a slit entering a polygon of interior angle ``beta`` (its
+    Eq. S16): ``s = sqrt(l^2 - (d + b)^2) - (d + b) / tan(beta) - (p + b) / sin(beta)``;
+    none at the bound of Eq. S20, ``p = l sin(beta - alpha) - b``."""
     for d, p in ((1.0, 2.25), (0.5, 1.0), (3.0, 0.5)):
         k = ArchimedeanSheet(name, 15.0, 1.0, d, p)
-        theta = math.pi * (k.entered - 2.0) / k.entered
-        closed = (k.edge * np.sin(theta - k.alpha) - p - k.cut_width) / np.sin(theta)
+        beta = math.pi * (k.entered - 2.0) / k.entered
+        closed = (math.sqrt(15.0**2 - (d + 1.0) ** 2) - (d + 1.0) / np.tan(beta)
+                  - (p + 1.0) / np.sin(beta))  # fmt: skip
         assert k.lengths == pytest.approx(closed)
+    k = ArchimedeanSheet(name, 15.0, 1.0, 1.0, 1.0)
+    beta = math.pi * (k.entered - 2.0) / k.entered
+    bound = float(np.min(15.0 * np.sin(beta - k.alpha))) - 1.0
+    assert np.min(ArchimedeanSheet(name, 15.0, 1.0, 1.0, bound - 0.01).lengths) > 0.0
+    k = ArchimedeanSheet(name, 15.0, 1.0, 1.0, bound + 0.01)
+    assert np.min(k.lengths) == 0.0 and "neck" in k.issues()[0]
 
 
-def test_lengths_beyond_the_closed_form():
+def test_lengths_by_the_clearance():
     """The slits into the hexagons of the kagome sheet longer than those into its
-    triangles; the slits into the dodecagons of the truncated hexagonal tiling longer than
-    the closed form: the foot of the distance from their free end to the centre line of
-    the next slit falls behind its vertex, and the nearest point is the square corner of
-    its slot."""
-    k = ArchimedeanSheet("kagome", 15.0, 1.0, 1.0, 2.25)
-    assert k.slit_lengths[6][0] / k.edge == pytest.approx(0.818, abs=1e-3)
-    assert k.slit_lengths[3][0] / k.edge == pytest.approx(0.664, abs=1e-3)
-    k = prototype("3.12.12")
-    theta = math.radians(150.0)
-    closed = (k.edge * math.sin(theta - k.alpha) - k.neck - k.cut_width) / math.sin(theta)
-    assert k.slit_lengths[12][0] > closed + 0.1
-    theta = math.radians(60.0)
-    closed = (k.edge * math.sin(theta - k.alpha) - k.neck - k.cut_width) / math.sin(theta)
-    assert k.slit_lengths[3][0] == pytest.approx(closed)
+    triangles, by either rule; by the clearance, the slits into the dodecagons of the
+    truncated hexagonal tiling longer than by the paper's rule: the foot of the distance
+    from their free end to the centre line of the opposing slit falls behind its vertex,
+    and the nearest point is the square corner of its slot (2 % at the prototype)."""
+    for rule in NECK_RULES:
+        k = ArchimedeanSheet("kagome", 15.0, 1.0, 1.0, 2.25, neck_rule=rule)
+        assert k.slit_lengths[6][0] / k.edge == pytest.approx(0.818, abs=1e-3)
+        assert k.slit_lengths[3][0] / k.edge == pytest.approx(0.664, abs=1e-3)
+    paper, clear = prototype("3.12.12"), prototype("3.12.12", neck_rule="clearance")
+    assert clear.slit_lengths[12][0] / paper.slit_lengths[12][0] == pytest.approx(1.021, abs=1e-3)
+    assert clear.slit_lengths[3][0] == pytest.approx(paper.slit_lengths[3][0])
+    assert clear.min_wall == pytest.approx(paper.min_wall)
+    with pytest.raises(ValueError, match="neck_rule"):
+        ArchimedeanSheet("4.8.8", neck_rule="exact")
 
 
 @pytest.mark.parametrize("name", ["3.3.3.3.6", "3.4.6.4", "3.12.12", "4.6.12", "4.8.8"])
@@ -183,6 +239,9 @@ def test_conditions_of_the_paper():
     assert np.isnan(f["slenderness_min"][3, 2])
     k = ArchimedeanSheet("3.3.3.3.3.3", 15.0, 1.0, 1.0, 14.0)
     assert not k.feasible and "neck" in k.issues()[0]
+    k = ArchimedeanSheet("6.6.6", 15.0, 1.0, 6.5, 0.5)  # (d + b) |cos(beta)| >= p + b
+    assert np.all(k.lengths > k.edge * math.cos(k.alpha))
+    assert "run past the far vertex" in k.issues()[0]
     k = ArchimedeanSheet("3.3.3.3.3.3", 15.0, 1.0, 1.0, 1.0)
     assert k.slenderness == pytest.approx(k.overlaps / 1.0)
     assert k.issues(slenderness=(20.0, 30.0))[0].startswith("ligaments too stout")
@@ -306,7 +365,7 @@ def test_finite_elements_square_and_hexagonal():
     k = prototype("6.6.6")
     r = _fe(k, size=0.5)
     c = r["C"]
-    assert r["nu_xy"] == pytest.approx(-0.94, abs=0.01)
+    assert r["nu_xy"] == pytest.approx(FIGURE_4["6.6.6"], abs=0.015)
     assert r["nu_yx"] == pytest.approx(r["nu_xy"], abs=1e-3)
     assert c[2, 2] == pytest.approx(0.5 * (c[0, 0] - c[0, 1]), rel=0.01)
     assert abs(c[0, 2]) < 1e-2 * c[0, 0] and abs(c[1, 2]) < 1e-2 * c[0, 0]
@@ -314,28 +373,30 @@ def test_finite_elements_square_and_hexagonal():
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize(
-    ("name", "nu"),
-    [
-        ("3.3.3.3.3.3", -0.29),
-        ("3.3.3.3.6", -0.37),
-        ("3.3.3.4.4", -0.15),
-        ("3.3.4.3.4", -0.23),
-        ("3.4.6.4", -0.49),
-        ("3.6.3.6", -0.36),
-        ("3.12.12", -0.84),
-        ("4.6.12", -0.82),
-        ("4.8.8", -0.92),
-    ],
-)
-def test_finite_elements_of_the_prototypes(name, nu):
-    """The other prototypes of Table 1: Poisson's ratios between 0 and -1, a little above
-    the limits of the paper at high slenderness (Fig. 5: -0.33, -0.38, -0.15 and -0.13,
-    -0.23, -0.51, -0.37, -0.997, -0.997, -0.999), their ligaments 5 to 13 times as long
-    as they are wide; isotropic in the plane but for the elongated triangular tiling."""
+@pytest.mark.parametrize("name", [n for n in TILINGS if n not in ("4.4.4.4", "6.6.6")])
+def test_finite_elements_of_the_prototypes(name):
+    """The other prototypes of Table 1: their Poisson's ratios within 0.015 of those that
+    the paper simulated (Fig. 4, read from the figure), a little above its limits at high
+    slenderness (Fig. 5: -0.33, -0.38, -0.15 and -0.13, -0.23, -0.51, -0.37, -0.997,
+    -0.997, -0.999), their ligaments 5 to 13 times as long as they are wide; isotropic in
+    the plane but for the elongated triangular tiling."""
+    nu = FIGURE_4[name]
     r = _fe(prototype(name))
-    assert r["nu_xy"] == pytest.approx(nu, abs=0.01)
+    assert r["nu_xy"] == pytest.approx(nu, abs=0.015)
     if name != "3.3.3.4.4":
         c = r["C"]
         assert r["nu_yx"] == pytest.approx(r["nu_xy"], abs=2e-3)
         assert c[0, 0] == pytest.approx(c[1, 1], rel=5e-3)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("d", "p"), list(FIGURE_S10))
+def test_finite_elements_of_six_designs(d, p):
+    """Six designs of the rhombitrihexagonal tiling, from both edges of its feasibility
+    domain (the paper's Supporting Information, Fig. S10, l = 16.5): feasible, their
+    Poisson's ratios within 0.025 of those the paper simulated (-0.63 against -0.61 for
+    the most auxetic, d = 0.5 and p = 5.2, its slenderness 4.4)."""
+    k = ArchimedeanSheet("3.4.6.4", 16.5, 1.0, d, p, -1)
+    assert k.feasible
+    r = _fe(k)
+    assert r["nu_xy"] == pytest.approx(FIGURE_S10[(d, p)], abs=0.025)

@@ -33,13 +33,20 @@ measures it was not fitted to — the shape of the covariance, the capacities �
 proposed with its parameters, ready to generate realizations of any size.
 
 A ranking does not say whether the best model is good enough. :func:`envelope_test` tests a
-model against the image: the functions of the image (its covariance and its capacities of
-balls and segments, concatenated) and those of ``s`` realizations of the model are ranked
-point by point, two-sided, each function ordered by its extreme rank length (Myllymäki et
-al. 2017: its smallest pointwise ranks, compared lexicographically); the p-value is the share
-of the functions at least as extreme as that of the image, and the global envelope of level
-``1 - alpha`` that of the realizations left once the ``alpha (s + 1)`` most extreme are set
-aside. The image lies outside it somewhere exactly when the model is rejected.
+model against the image: each function of the image (its covariance, its capacities of
+balls and segments, its Euler density) and those of ``s`` realizations of the model are
+ranked point by point, two-sided, and ordered by their extreme rank length (Myllymäki et
+al. 2017: the smallest pointwise ranks, compared lexicographically), which gives each of the
+``s + 1`` images a p-value for that function. The functions are combined in a second step
+(Mrkvička et al. 2017, as the GET package does by default): the images are ranked by these
+p-values, the smallest the most extreme, and ordered again by their extreme rank length; the
+p-value of the test is the share of the images at least as extreme as the image measured.
+The global envelope of level ``1 - alpha`` is that of the images left once the ``alpha (s +
+1)`` most extreme are set aside, the image measured among them when the model holds. The
+Euler density tests the connectivity of the phase, which the two-point functions do not fix
+(Arns et al. 2001): a model that reproduces the covariance and the capacities of a pack of
+grains can still connect its pores otherwise, and the combination gives that one number the
+weight of a whole function.
 
 A micrograph is a section: :func:`spheres_from_sections` recovers the number distribution of
 the radii of spherical particles from the sizes of their sections (Saltykov's unfolding,
@@ -258,23 +265,31 @@ def fit(name: str, desc: Descriptors):
     if name == "boolean_spheres":
         return BooleanSpheres(radius=3.0 * q * -math.log(q) / s, volume_fraction=p)
     if name == "boolean_spheres_lognormal":
-        # -log Q(B_r) + log q = a1 r + a2 r^2 + a3 r^3 over the capacity of balls
+        # -log Q(B_r) + log q = a1 r + a2 r^2 + a3 r^3 over the capacity of balls, each
+        # point weighted by its precision (that of -log Q, binomial: Q / (1 - Q)), the
+        # points of Q below 0.1 left out, where the noise of Q swamps -log Q
         r, t = desc.radii, desc.ball
-        ok = (t < 1.0 - 1e-9) & (r > 0.0)
-        if ok.sum() < 3:
+        ok = (t < 0.9) & (r > 0.0)
+        if ok.sum() < (2 if desc.planar else 3):
             return None
-        y = -np.log(1.0 - t[ok]) + math.log(q)
-        x = np.column_stack([r[ok], r[ok] ** 2, r[ok] ** 3])
-        a1, a2, a3 = np.linalg.lstsq(x, y, rcond=None)[0]
+        big_q = 1.0 - t[ok]
+        y = -np.log(big_q) + math.log(q)
+        w = np.sqrt(big_q / (1.0 - big_q))
+        x = np.column_stack([r[ok], r[ok] ** 2, r[ok] ** 3]) * w[:, None]
         if desc.planar:  # discs in a section: θ (π² r E[R²] + 2 π r² E[R]), no cubic
-            x2 = x[:, :2]
-            b1, b2 = np.linalg.lstsq(x2, y, rcond=None)[0]
+            b1, b2 = np.linalg.lstsq(x[:, :2], y * w, rcond=None)[0]
             if b1 <= 0.0 or b2 <= 0.0:
                 return None
-            m1 = 2.0 * b1 / (math.pi * b2)  # E[R^2] / E[R] for one radius: R
-            theta = b2 / (2.0 * math.pi * m1)
-            m2 = b1 / (math.pi**2 * theta)
+            # θ E[R], θ E[R²] from the capacity, θ E[R³] from the fraction (-log q = θ 4π
+            # E[R³] / 3); a lognormal law: E[R³] E[R] / E[R²]² = 1 + cv²
+            k1, k2 = b2 / (2.0 * math.pi), b1 / math.pi**2
+            k3 = -3.0 * math.log(q) / (4.0 * math.pi)
+            spread = k1 * k3 / (k2 * k2)
+            m1 = k2 / k1 / spread
+            theta = k1 / m1
+            m2 = m1 * m1 * spread
         else:
+            a1, a2, a3 = np.linalg.lstsq(x, y * w, rcond=None)[0]
             if a3 <= 0.0 or a2 <= 0.0 or a1 <= 0.0:
                 return None
             theta = 3.0 * a3 / (4.0 * math.pi)
@@ -476,7 +491,8 @@ class Identification:
 
     def table(self) -> str:
         """The ranking as a plain text table."""
-        head = f"{'model':28s} {'score':>8s} {'cov':>7s} {'ball':>7s} {'seg':>7s} {'S_V':>7s}"
+        head = (f"{'model':28s} {'score':>8s} {'cov':>7s} {'ball':>7s} {'seg':>7s} {'S_V':>7s} "
+                f"{'chi_V':>7s}")  # fmt: skip
         lines = [head]
         for c in self.candidates:
             s = c.score
@@ -485,7 +501,7 @@ class Identification:
                 continue
             lines.append(
                 f"{c.name:28s} {s['total']:8.4f} {s['covariance']:7.4f} {s['ball']:7.4f} "
-                f"{s['segment']:7.4f} {s['surface']:7.4f}"
+                f"{s['segment']:7.4f} {s['surface']:7.4f} {s.get('euler', math.nan):7.4f}"
             )
         return "\n".join(lines)
 
@@ -553,17 +569,18 @@ def identify(
 # The test of a model against an image, and spheres from their sections
 
 #: The functions of an image that the envelope test compares
-FUNCTIONS = ("covariance", "ball", "segment")
+FUNCTIONS = ("covariance", "ball", "segment", "euler")
 
 
 @dataclass
 class EnvelopeTest:
     """The global envelope test of a model against an image (see the module): its
-    ``p_value`` (extreme rank length), which decides, and the interval of the p-values of
-    the extreme rank alone (``p_interval``, its ties); the functions of the image
-    (``observed``, the parts in ``parts``: name -> slice), the band of the ``simulations``
-    realizations left once the ``alpha (s + 1)`` most extreme are set aside (``lower``,
-    ``upper``) and the share of the points of each part of the image outside that band
+    ``p_value``, which decides, and the interval of the p-values of the extreme rank alone
+    (``p_interval``, its ties); the p-value of each function by itself (``p_values``); the
+    functions of the image (``observed``, the parts in ``parts``: name -> slice), the band
+    of the functions, the image's among them, left once the ``alpha (s + 1)`` most extreme
+    are set aside (``lower``, ``upper``; the image inside it when the model is not
+    rejected) and the share of the points of each part of the image outside that band
     (``outside``): where the image departs from the model."""
 
     p_value: float
@@ -575,6 +592,7 @@ class EnvelopeTest:
     simulations: int
     alpha: float
     outside: dict = field(default_factory=dict)
+    p_values: dict = field(default_factory=dict)
 
     @property
     def rejected(self) -> bool:
@@ -583,19 +601,21 @@ class EnvelopeTest:
 
     def as_dict(self) -> dict:
         return {"p_value": self.p_value, "p_interval": list(self.p_interval),
-                "simulations": self.simulations, "alpha": self.alpha,
-                "rejected": self.rejected, "outside": self.outside}  # fmt: skip
+                "p_values": self.p_values, "simulations": self.simulations,
+                "alpha": self.alpha, "rejected": self.rejected,
+                "outside": self.outside}  # fmt: skip
 
 
 def _vector(desc: Descriptors, functions) -> tuple[np.ndarray, dict]:
     """The functions of the descriptors concatenated (their values at 0 left out, all
-    equal to the fraction), and the slice of each."""
+    equal to the fraction; the Euler density one value), and the slice of each."""
     parts, chunks, start = {}, [], 0
-    values = {"covariance": desc.covariance, "ball": desc.ball, "segment": desc.segment}
+    values = {"covariance": desc.covariance[1:], "ball": desc.ball[1:],
+              "segment": desc.segment[1:], "euler": [desc.euler_density]}  # fmt: skip
     for name in functions:
         if name not in values:
             raise ValueError(f"functions: among {', '.join(values)}, got {name!r}")
-        v = np.asarray(values[name], dtype=float)[1:]
+        v = np.asarray(values[name], dtype=float)
         chunks.append(v)
         parts[name] = slice(start, start + len(v))
         start += len(v)
@@ -630,10 +650,11 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
     """The global envelope test of ``model`` against a phase of an image (see the module):
     ``simulations`` realizations of the model in the box of the image, on voxels of its
     size (a section of each for a section), measured as the image is; the functions
-    compared (``functions``: ``covariance``, ``ball``, ``segment``); the p-value of the
-    image among them by the extreme rank length, and the envelope of level ``1 -
-    alpha``. ``imaging``: as for :func:`identify`, the realizations imaged and segmented
-    as the image was."""
+    compared (``functions``: ``covariance``, ``ball``, ``segment``, ``euler``, the density
+    of the Euler characteristic), each by its extreme rank length, then combined; the
+    p-value of the image among them, and the envelope of level ``1 - alpha``.
+    ``imaging``: as for :func:`identify`, the realizations imaged and segmented as the
+    image was."""
     s = int(simulations)
     if s < 9:
         raise ValueError("simulations: at least 9")
@@ -644,19 +665,37 @@ def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha:
         img = _imaged(_simulated(model, desc, seed + k, phase_of_model), imaging)
         rows.append(_vector(_mean_descriptors([img], desc), functions)[0])
     t = np.vstack(rows)
-    ranks = _pointwise_ranks(t)
-    position = _extremeness(ranks)
-    p_value = float(np.sum(position <= position[0]) / (s + 1))
+    position, ranks, p_each = _combined(t, parts)
+    n = s + 1
+    p_value = float(np.count_nonzero(position <= position[0]) / n)
     low_rank = ranks.min(axis=1)
-    p_interval = (float(np.sum(low_rank < low_rank[0]) / (s + 1)),
-                  float(np.sum(low_rank <= low_rank[0]) / (s + 1)))  # fmt: skip
-    drop = math.floor(alpha * (s + 1))
-    sims = np.argsort(position[1:], kind="stable")[drop:] + 1
-    lower, upper = t[sims].min(axis=0), t[sims].max(axis=0)
+    p_interval = (float(np.count_nonzero(low_rank < low_rank[0]) / n),
+                  float(np.count_nonzero(low_rank <= low_rank[0]) / n))  # fmt: skip
+    drop = math.floor(alpha * n)
+    order = np.lexsort((np.arange(n) == 0, position))  # the image last among its ties
+    kept = order[drop:]  # the image among them exactly when it holds
+    lower, upper = t[kept].min(axis=0), t[kept].max(axis=0)
     outside = {name: float(np.mean((observed[sl] < lower[sl]) | (observed[sl] > upper[sl])))
                for name, sl in parts.items()}  # fmt: skip
     return EnvelopeTest(p_value, p_interval, observed, lower, upper, parts, s, float(alpha),
-                        outside)  # fmt: skip
+                        outside, {name: float(p[0]) for name, p in p_each.items()})  # fmt: skip
+
+
+def _combined(t: np.ndarray, parts: dict):
+    """The combined test of several functions in two steps (Mrkvička et al. 2017): each
+    function ranks the rows by its extreme rank length, which gives each row a p-value
+    for it; the rows are then ranked by these p-values, the smallest the most extreme,
+    and ordered by the extreme rank length of those ranks. The position of each row in
+    that order (0: the most extreme), the ranks of the second step and the p-values of
+    the first by function. One function: the test of its extreme rank length."""
+    n = len(t)
+    p_each = {}
+    for name, sl in parts.items():
+        pos = _extremeness(_pointwise_ranks(t[:, sl]))
+        p_each[name] = np.count_nonzero(pos[None, :] <= pos[:, None], axis=1) / n
+    p = np.column_stack(list(p_each.values()))
+    ranks = 1 + (p[None, :, :] < p[:, None, :]).sum(axis=1)  # one-sided: small p extreme
+    return _extremeness(ranks), ranks, p_each
 
 
 def spheres_from_sections(image, phase: int = 1, *, bins: int = 20, classes: int | None = None,
