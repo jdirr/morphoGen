@@ -46,6 +46,10 @@ CONFIGS = {
         },
         False,
     ),
+    "layered_fibers": (
+        {"radius": 0.5, "length": 20.0, "intensity": 0.05, "course_scale": 0.2},
+        True,
+    ),
     "voronoi": ({"n_cells": 30, "phase_fractions": [0.5, 0.5], "crystal_orientations": True}, True),
     "poisson_mosaic": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
     "laguerre": (

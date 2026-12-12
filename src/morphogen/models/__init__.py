@@ -17,6 +17,8 @@
                              (entangled cross-linked fibres, Chatti et al.)
 ``long_fibers``              Long fibres along an axis (unidirectional composites): parallel
                              or misaligned, their sections packed at random or in arrays
+``layered_fibers``           Layers of fibres one diameter thick, straight or curved by the
+                             autoregressive courses of Gaiselmann et al. (gas-diffusion layers)
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
 ``laguerre``                 Laguerre (power) tessellation with random weights
 ``poisson_mosaic``           Poisson mosaic: the cells of Poisson planes (polyhedra, prisms of
@@ -247,6 +249,7 @@ from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
+from morphogen.models.layered_fibers import LayeredFibers
 from morphogen.models.levelset_foam import (
     DistanceFieldFoam,
     LevelSetFoam,
@@ -383,6 +386,7 @@ __all__ = [
     "Laguerre",
     "Laminate",
     "LatticeField",
+    "LayeredFibers",
     "LevelSetFoam",
     "LongFibers",
     "MeshParticles",

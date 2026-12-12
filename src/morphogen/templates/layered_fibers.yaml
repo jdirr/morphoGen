@@ -1,0 +1,25 @@
+# A non-woven gas-diffusion layer of carbon fibres (Gaiselmann et al. 2012): a stack of
+# independent layers one fibre diameter thick, each a Boolean model of horizontal fibres
+# whose courses are curved by three autoregressive processes (straight, left- and
+# right-curved parts) fitted to the fibres seen on top of the material. Lengths in µm:
+# fibres of radius 4.75 and length 50 mm, 8.067e-7 germs per µm² of a layer (a fibre
+# fraction of 0.257 by the closed form). The window is plus sampled: a fibre is followed
+# from its germ until it can no longer reach the box (about half a second per layer).
+model:
+  type: layered_fibers
+  radius: 4.75
+  length: 50000.0
+  intensity: 8.067e-7
+  course: curved               # or straight
+domain:
+  size: [400.0, 400.0, 190.0]  # 20 layers
+  periodic: false
+seed: 1
+voxels:
+  voxel_size: 1.5
+outputs:
+  directory: out/layered_fibers
+  name: gas_diffusion_layer
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, connectivity]

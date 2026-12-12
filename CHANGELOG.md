@@ -49,6 +49,29 @@ What changed from one version of morphoGen to the next, newest first.
     - The pores of the Fontainebleau sandstone fail the convexity of `log Q(l)` along the
       three axes. This rejects every Boolean model and Poisson variety of them, the
       Poisson fibres that the envelope test let pass included.
+* Layered fibres (`layered_fibers`, `morphogen.models.layered_fibers`): the model of
+  non-woven gas-diffusion layers of Gaiselmann et al. (2012), independent layers one fibre
+  diameter thick, each a Boolean model of horizontal fibres.
+  - **Courses:** straight, or curved by the three autoregressive processes of the paper
+    (straight, left- and right-curved parts), started in their stationary laws; the
+    published fit is the default, its segments scaled with the radius.
+  - **Sampling:** plus sampling of fibres of centimetres (a course is left once it cannot
+    reach the box any more), or courses wrapped around a periodic box.
+  - **Closed forms:** the fibre fraction averaged across the layers, the fraction of their
+    middle planes, the specific surface and the length densities; the intensity of a
+    fraction.
+  - **Checked** against the paper (`examples/gas_diffusion_layer.py`): its intensity is a
+    fibre fraction of 0.257 (the paper's approximation: 0.25; stated: 0.235); the
+    curvature of the parts as in its figures; the kinds of the parts that its printed
+    parameters give differ from its fig. 15.
+* The law of the geometric tortuosity along the skeleton of a phase
+  (`morphogen.analysis.skeleton_tortuosity`, Thiedmann et al. 2009): the shortest paths
+  along the skeleton (scikit-image's thinning, the phase mirrored across the faces) from
+  random points of a face to the opposite face, simplified into polygonal tracks, with
+  the radius of the largest ball rolled along each and the Voronoi area of its point.
+  On the multilayer model of that paper it finds, as the paper does, the binder filling
+  whole cells the most tortuous, its values 22 to 32 % above the paper's (another
+  thinning).
 * [Public datasets to check morphoGen against](docs/benchmarks.md#public-datasets-to-check-morphogen-against):
   - **Mechanical MNIST** (Lejeune 2020; `morphogen.validation.mechanical_mnist`,
     `examples/mechanical_mnist.py`) is fetched at run time. Its blocks of handwritten digits,

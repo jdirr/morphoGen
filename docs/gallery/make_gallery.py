@@ -237,6 +237,8 @@ FAMILIES = [
              "(Altendorf & Jeulin 2011)."),
             ("contact_fibers", "The same bending fibres drawn into contact by contact forces "
              "(Keilmann, Redenbach & Willot 2026)."),
+            ("layered_fibers", "A gas-diffusion layer of carbon fibres (Gaiselmann et al. "
+             "2012): layers one fibre thick of curved fibres of 50 mm, plus sampled."),
             ("long_fibers", "A unidirectional composite: long fibres of slightly scattered "
              "radii at 0.6, their sections a random packing, misaligned by 3 degrees."),
             ("fibre_bed_plane", "The permeability of a bed of parallel fibres by the finite "

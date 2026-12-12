@@ -24,6 +24,7 @@ from morphogen.analysis.measures import MEASURES, measure
 from morphogen.analysis.morphology import (
     Granulometry,
     Minkowski,
+    SkeletonTortuosity,
     chord_lengths,
     euler_characteristic,
     geodesic_distance,
@@ -32,6 +33,7 @@ from morphogen.analysis.morphology import (
     local_thickness,
     mean_chord_length,
     minkowski,
+    skeleton_tortuosity,
 )
 from morphogen.analysis.motifs import (
     MOTIFS,
@@ -119,6 +121,7 @@ __all__ = [
     "RigidityThreshold",
     "Scattering",
     "Sections",
+    "SkeletonTortuosity",
     "Unfolding",
     "betti_numbers",
     "boundary_density",
@@ -178,6 +181,7 @@ __all__ = [
     "section_scales",
     "section_sizes",
     "shape_consistency",
+    "skeleton_tortuosity",
     "specific_surface",
     "structure_factor",
     "two_point_cluster",

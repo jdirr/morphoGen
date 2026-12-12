@@ -40,6 +40,8 @@ SEVERAL = [
     ),
     ("voronoi", {"n_cells": 30, "phase_fractions": [0.5, 0.5], "anisotropy": 2.0}, True),
     ("poisson_mosaic", {"n_cells": 40, "phase_fractions": [0.3, 0.3, 0.4]}, False),
+    ("layered_fibers", {"radius": 0.5, "length": 12.0, "intensity": 0.06,
+                        "course": "straight"}, False),
     ("poisson_mosaic", {"surface_density": 1.5, "axes": [1, 1, 1], "boundary_thickness": 0.3},
      True),
     ("poisson_mosaic", {"surface_density": 1.2, "normals": {"type": "planar", "normal": [0, 0, 1]},

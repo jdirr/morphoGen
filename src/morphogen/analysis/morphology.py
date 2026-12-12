@@ -15,7 +15,10 @@
   three of the Minkowski functionals.
 * *Geometric tortuosity*: shortest paths inside the phase (26-connected voxels, Euclidean
   steps) from one face of the box to the opposite face, divided by the distance between
-  the faces.
+  the faces; or, as a law (Thiedmann et al. 2009), the shortest paths along the skeleton
+  of the phase from random points of a face to the opposite face, one length per point,
+  with the radius of the largest ball rolled along each path and the area of the
+  Voronoi cell of its point on the face (:func:`skeleton_tortuosity`).
 """
 
 from __future__ import annotations
@@ -263,3 +266,257 @@ def geometric_tortuosity(image, phase: int = 1, axis: int = 0) -> float:
     h = _spacing(image)[axis]
     length = dist.shape[axis] * h
     return float(np.mean(reached + 0.5 * h) / length)
+
+
+# -- the law of the geometric tortuosity along the skeleton (Thiedmann et al. 2009) --------
+
+
+@dataclass(frozen=True)
+class SkeletonTortuosity:
+    """The geometric tortuosity of a phase as a law (Thiedmann et al. 2009, Gaiselmann et
+    al. 2012): for each starting point of a face, the length of the shortest path from it
+    along the skeleton of the phase to the opposite face, over the distance between the
+    faces (``lengths``, inf: no path). Each path also carries the radius of the largest ball
+    rolled along it (``capacities``: the smallest distance to the other phase along it) and
+    its point the area of its Voronoi cell on the face (``areas``), the two weights of
+    Thiedmann et al. (2009)."""
+
+    lengths: np.ndarray
+    capacities: np.ndarray
+    areas: np.ndarray
+    starts: np.ndarray
+    thickness: float
+
+    def _weights(self, weights: str | None) -> np.ndarray:
+        ok = np.isfinite(self.lengths)
+        if weights is None:
+            return ok.astype(float)
+        if weights == "capacity":
+            return np.where(ok, self.capacities, 0.0)
+        if weights == "area":
+            return np.where(ok, self.areas, 0.0)
+        raise ValueError('weights: None, "capacity" or "area"')
+
+    @property
+    def reached(self) -> float:
+        """Fraction of the starting points with a path to the opposite face."""
+        return float(np.mean(np.isfinite(self.lengths))) if len(self.lengths) else 0.0
+
+    def mean(self, weights: str | None = None) -> float:
+        """Mean of the relative lengths of the paths (weighted by their ``capacity`` or
+        by the ``area`` of their points)."""
+        w = self._weights(weights)
+        if w.sum() <= 0.0:
+            return float("inf")
+        return float(np.sum(w * np.where(w > 0, self.lengths, 0.0)) / w.sum())
+
+    def std(self, weights: str | None = None) -> float:
+        """Standard deviation of the relative lengths of the paths (weighted)."""
+        w = self._weights(weights)
+        if w.sum() <= 0.0:
+            return float("nan")
+        values = np.where(w > 0, self.lengths, 0.0)
+        mean = np.sum(w * values) / w.sum()
+        return float(np.sqrt(np.sum(w * (values - mean) ** 2) / w.sum()))
+
+    def histogram(self, bins=20, range=None, weights: str | None = None):
+        """Density of the relative lengths: ``(edges, density)``."""
+        w = self._weights(weights)
+        ok = w > 0
+        return np.histogram(self.lengths[ok], bins=bins, range=range, weights=w[ok],
+                            density=True)[::-1]  # fmt: skip
+
+    def as_dict(self) -> dict:
+        return {
+            "mean": self.mean(),
+            "std": self.std(),
+            "capacity_mean": self.mean("capacity"),
+            "capacity_std": self.std("capacity"),
+            "area_mean": self.mean("area"),
+            "area_std": self.std("area"),
+            "reached": self.reached,
+            "paths": len(self.lengths),
+            "thickness": self.thickness,
+        }
+
+
+def _neighbour_pairs(mask: np.ndarray, spacing, wrap) -> tuple:
+    """The pairs of voxels of ``mask`` that are neighbours (26-connected, through the faces
+    along the axes ``wrap``), their indices among those of ``mask`` (in the order of
+    ``np.nonzero``) and the distances between their centres."""
+    index = np.full(mask.shape, -1, dtype=np.int64)
+    index[mask] = np.arange(int(mask.sum()))
+    rows, cols, weights = [], [], []
+    for offset in np.ndindex(3, 3, 3):
+        d = np.array(offset) - 1
+        if tuple(d) <= (0, 0, 0):
+            continue  # each pair of neighbours once
+        other = np.roll(index, shift=tuple(-d), axis=(0, 1, 2))  # other[i] = index[i + d]
+        for k in range(3):
+            if d[k] != 0 and not wrap[k]:  # no neighbour across a face that does not wrap
+                cut = [slice(None)] * 3
+                cut[k] = slice(-1, None) if d[k] > 0 else slice(0, 1)
+                other[tuple(cut)] = -1
+        ok = (index >= 0) & (other >= 0)
+        rows.append(index[ok])
+        cols.append(other[ok])
+        weights.append(np.full(int(ok.sum()), float(np.linalg.norm(d * spacing))))
+    return np.concatenate(rows), np.concatenate(cols), np.concatenate(weights)
+
+
+def _simplified_length(points: np.ndarray, tol: float) -> float:
+    """Length of the polyline ``points`` simplified by Douglas and Peucker within ``tol``
+    (the polygonal tracks of Thiedmann et al. 2009 instead of the steps of the voxels)."""
+    if len(points) < 3 or tol <= 0.0:
+        return float(np.sum(np.linalg.norm(np.diff(points, axis=0), axis=1)))
+    keep = np.zeros(len(points), dtype=bool)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        a, b = points[i], points[j]
+        ab = b - a
+        norm = float(np.linalg.norm(ab))
+        rel = points[i + 1 : j] - a
+        if norm == 0.0:
+            dist = np.linalg.norm(rel, axis=1)
+        else:
+            dist = np.linalg.norm(np.cross(rel, ab / norm), axis=1)
+        k = int(np.argmax(dist))
+        if dist[k] > tol:
+            m = i + 1 + k
+            keep[m] = True
+            stack.append((i, m))
+            stack.append((m, j))
+    kept = points[keep]
+    return float(np.sum(np.linalg.norm(np.diff(kept, axis=0), axis=1)))
+
+
+def skeleton_tortuosity(image, phase: int = 0, axis: int = 2, *, starts: int = 500,
+                        seed=0, start_face: str = "upper", margin: float = 0.0,
+                        simplify: float = 1.0, periodic=None) -> SkeletonTortuosity:  # fmt: skip
+    """The law of the geometric tortuosity of ``phase`` (by default the pores, phase 0)
+    across the axis ``axis``, along its skeleton (Thiedmann, Hartnig, Manke, Schmidt &
+    Lehnert 2009).
+
+    The skeleton of the phase (the thinning of Lee, Kashyap & Chu 1994, from scikit-image)
+    is continued across the faces: the phase is mirrored across the two faces normal to
+    the axis, so that its skeleton crosses them where the phase opens on them, and across
+    the side faces too (wrapped if the image is periodic). Its voxels, joined to their 26
+    neighbours, are the graph; the shortest paths from its voxels of the bottom slice
+    (Dijkstra) give each voxel its distance to the opposite face. ``starts`` points are
+    drawn uniformly on the phase of the starting face (the ``upper`` or ``lower`` end of
+    the axis), ``margin`` away from its edges (minus sampling), each joined to the nearest
+    voxel of the skeleton that reaches the opposite face; its path is then simplified into
+    a polygonal track by Douglas and Peucker within ``simplify`` voxels (0: the steps of
+    the voxels). The length of the segment from the point to the skeleton, of the track
+    and of the half voxel to the face, over the distance between the faces, is its
+    relative length; the capacity of a path is the smallest distance from the centres of
+    its voxels to the other phase, less half a voxel. Needs scikit-image (``pip install
+    'morphogen[surface]'``), whose thinning deletes the components of the phase without
+    tunnels whose sections are an even number of voxels wide: the phase of a porous
+    medium, open on the faces, keeps its skeleton (each path through a face closes a loop
+    with its mirror image)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    from scipy.spatial import cKDTree
+
+    try:
+        from skimage.morphology import skeletonize
+    except ImportError:  # depends on the environment
+        raise ImportError(
+            "skeleton_tortuosity needs the optional 'scikit-image' package (the 'surface' "
+            "extra): pip install 'morphogen[surface]'"
+        ) from None
+
+    if start_face not in ("upper", "lower"):
+        raise ValueError('start_face: "upper" or "lower"')
+    if axis not in (0, 1, 2):
+        raise ValueError("axis: 0, 1 or 2")
+    mask = np.asarray(indicator(image, phase)).astype(bool)
+    if mask.ndim != 3:
+        raise ValueError("skeleton_tortuosity: a 3D image")
+    h_all = _spacing(image)
+    periodic = _periodic(image, periodic)
+    order = [k for k in range(3) if k != axis] + [axis]
+    mask = np.transpose(mask, order)  # the axis of the paths last
+    h = h_all[order]
+    if start_face == "lower":
+        mask = mask[:, :, ::-1]
+    mask = np.ascontiguousarray(mask)
+    nx, ny, nz = mask.shape
+    thickness = nz * float(h[2])
+    if not mask[:, :, 0].any() or not mask[:, :, -1].any():
+        raise ValueError("skeleton_tortuosity: the phase does not meet both faces")
+    edt = ndimage.distance_transform_edt(mask, sampling=h)
+    pad = int(np.clip(np.ceil(edt.max() / h.min()) + 2, 2, max(nx, ny, nz)))
+    side = "wrap" if periodic else "symmetric"
+    big = np.pad(mask, ((pad, pad), (pad, pad), (0, 0)), mode=side)
+    big = np.pad(big, ((0, 0), (0, 0), (pad, pad)), mode="symmetric")
+    skeleton = skeletonize(big)[pad : pad + nx, pad : pad + ny, pad : pad + nz] & mask
+    nodes = np.argwhere(skeleton)
+    if len(nodes) == 0:
+        raise ValueError("skeleton_tortuosity: empty skeleton")
+    rows, cols, weights = _neighbour_pairs(skeleton, h, (periodic, periodic, False))
+    n = len(nodes)
+    graph = coo_matrix((weights, (rows, cols)), shape=(n, n)).tocsr()
+    bottom = np.flatnonzero(nodes[:, 2] == 0)
+    if bottom.size == 0:
+        raise ValueError("skeleton_tortuosity: the skeleton does not reach the far face")
+    dist, pred, _ = dijkstra(graph, directed=False, indices=bottom, min_only=True,
+                             return_predecessors=True)  # fmt: skip
+    centres = (nodes + 0.5) * h
+    reach = np.isfinite(dist)
+    rng = np.random.default_rng(seed)
+    side_len = np.array([nx * h[0], ny * h[1]])
+    lo = np.full(2, float(margin))
+    hi = side_len - float(margin)
+    if np.any(hi <= lo):
+        raise ValueError("skeleton_tortuosity: the margin leaves no room on the face")
+    face = mask[:, :, -1]
+    chosen, tries = [], 0
+    while sum(len(c) for c in chosen) < int(starts) and tries < 1000:
+        trial = lo + rng.random((int(starts), 2)) * (hi - lo)
+        ij = np.minimum((trial / h[:2]).astype(np.int64), np.array([nx - 1, ny - 1]))
+        chosen.append(trial[face[ij[:, 0], ij[:, 1]]])  # points on the phase only
+        tries += 1
+    found = np.concatenate(chosen)
+    if len(found) < int(starts):
+        raise ValueError("skeleton_tortuosity: the phase barely meets the starting face")
+    points = np.empty((int(starts), 3))
+    points[:, :2] = found[: int(starts)]
+    points[:, 2] = thickness
+    lengths = np.full(len(points), np.inf)
+    capacities = np.zeros(len(points))
+    if reach.any():
+        candidates = np.flatnonzero(reach)
+        tree = cKDTree(centres[candidates])
+        gap, near = tree.query(points)
+        node_edt = edt[nodes[:, 0], nodes[:, 1], nodes[:, 2]] - 0.5 * float(h.min())
+        tol = float(simplify) * float(h.min())
+        for i, (g, k) in enumerate(zip(gap, near, strict=True)):
+            v = int(candidates[k])
+            path = [v]
+            while pred[path[-1]] >= 0:
+                path.append(int(pred[path[-1]]))
+            track = _simplified_length(centres[path], tol)
+            lengths[i] = (float(g) + track + 0.5 * float(h[2])) / thickness
+            capacities[i] = float(node_edt[path].min())
+    # Voronoi cells of the points on the face (pixels of the face to their nearest point)
+    px = (np.arange(nx) + 0.5) * h[0]
+    py = (np.arange(ny) + 0.5) * h[1]
+    gx, gy = np.meshgrid(px, py, indexing="ij")
+    inside = (gx >= lo[0]) & (gx <= hi[0]) & (gy >= lo[1]) & (gy <= hi[1])
+    _, owner = cKDTree(points[:, :2]).query(np.column_stack([gx[inside], gy[inside]]))
+    areas = np.bincount(owner, minlength=len(points)) * float(h[0] * h[1])
+    # the points back in the frame of the image
+    out = points.copy()
+    if start_face == "lower":
+        out[:, 2] = 0.0
+    frame = np.empty_like(out)
+    frame[:, order] = out
+    origin = np.asarray(getattr(image, "origin", (0.0, 0.0, 0.0)), dtype=float)
+    return SkeletonTortuosity(lengths, capacities, areas.astype(float), frame + origin,
+                              thickness)  # fmt: skip

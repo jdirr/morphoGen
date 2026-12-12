@@ -503,6 +503,30 @@ morphogen run contact_fibers.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-layered-fibers
+
+```{image} _static/gallery/layered_fibers.png
+:alt: layered_fibers
+:loading: lazy
+```
+
+**`layered_fibers`** — A gas-diffusion layer of carbon fibres (Gaiselmann et al. 2012): layers one fibre thick of curved fibres of 50 mm, plus sampled.
+
+```bash
+morphogen template layered_fibers -o layered_fibers.yaml
+morphogen run layered_fibers.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/layered_fibers.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-long-fibers
 
 ```{image} _static/gallery/long_fibers.png

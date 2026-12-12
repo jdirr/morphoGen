@@ -444,6 +444,17 @@ block jackknife
   the image left out in turn (Künsch 1989); in `morphology.boolean_checks`, the anchors of
   the probes are split into blocks.
 
+geometric tortuosity along the skeleton
+  The law of the lengths of the shortest paths along the skeleton of a phase from random
+  points of a face to the opposite face, over the distance between the faces (Thiedmann
+  et al. 2009): `skeleton_tortuosity`, with the radius of the largest ball rolled along
+  each path and the Voronoi area of its point ([theory notes](theory.md), §241).
+
+gas-diffusion layer
+  The porous sheet of carbon fibres between the flow field and the catalyst of a fuel cell
+  (PEM): `layered_fibers` models the non-woven ones as stacks of layers of curved fibres
+  (Gaiselmann et al. 2012; [theory notes](theory.md), §241).
+
 composite laminate
   Plies stacked through the thickness of a plate, each at its angle: unidirectional
   composites, fabrics, mats, 3D weaves, metal and ceramic plates, foams. The classical

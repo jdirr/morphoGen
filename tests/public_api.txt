@@ -45,6 +45,7 @@ morphogen.analysis: PowerLawTail
 morphogen.analysis: RigidityThreshold
 morphogen.analysis: Scattering
 morphogen.analysis: Sections
+morphogen.analysis: SkeletonTortuosity
 morphogen.analysis: Unfolding
 morphogen.analysis: betti_numbers
 morphogen.analysis: boundary_density
@@ -104,6 +105,7 @@ morphogen.analysis: section_euler_density
 morphogen.analysis: section_scales
 morphogen.analysis: section_sizes
 morphogen.analysis: shape_consistency
+morphogen.analysis: skeleton_tortuosity
 morphogen.analysis: specific_surface
 morphogen.analysis: structure_factor
 morphogen.analysis: two_point_cluster
@@ -147,6 +149,12 @@ morphogen.analysis.morphology.Granulometry(radii, fractions, thickness)
 morphogen.analysis.morphology.Granulometry.mean_radius
 morphogen.analysis.morphology.Granulometry.size_distribution
 morphogen.analysis.morphology.Minkowski(volume_fraction, specific_surface, euler_density, mean_curvature=nan)
+morphogen.analysis.morphology.SkeletonTortuosity(lengths, capacities, areas, starts, thickness)
+morphogen.analysis.morphology.SkeletonTortuosity.as_dict(self)
+morphogen.analysis.morphology.SkeletonTortuosity.histogram(self, bins=20, range=None, weights=None)
+morphogen.analysis.morphology.SkeletonTortuosity.mean(self, weights=None)
+morphogen.analysis.morphology.SkeletonTortuosity.reached
+morphogen.analysis.morphology.SkeletonTortuosity.std(self, weights=None)
 morphogen.analysis.morphology.chord_lengths(image, phase=1, axis=0, *, periodic=None)
 morphogen.analysis.morphology.euler_characteristic(image, phase=1, *, periodic=None)
 morphogen.analysis.morphology.geodesic_distance(image, phase=1, axis=0)
@@ -155,6 +163,7 @@ morphogen.analysis.morphology.granulometry(image, phase=1, radii=None, *, period
 morphogen.analysis.morphology.local_thickness(image, phase=1, *, periodic=None)
 morphogen.analysis.morphology.mean_chord_length(image, phase=1, *, periodic=None)
 morphogen.analysis.morphology.minkowski(image, phase=1, *, periodic=None)
+morphogen.analysis.morphology.skeleton_tortuosity(image, phase=0, axis=2, *, starts=500, seed=0, start_face='upper', margin=0.0, simplify=1.0, periodic=None)
 morphogen.analysis.motifs.MOTIFS
 morphogen.analysis.motifs.SHAPE_DESCRIPTORS
 morphogen.analysis.motifs.cellular_descriptors(binary, *, width=1.0)
@@ -5730,6 +5739,7 @@ morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
 morphogen.models: Laminate
 morphogen.models: LatticeField
+morphogen.models: LayeredFibers
 morphogen.models: LevelSetFoam
 morphogen.models: LongFibers
 morphogen.models: MeshParticles
@@ -6855,6 +6865,38 @@ morphogen.models.lattice_field.LatticeField.shape
 morphogen.models.lattice_field.LatticeField.summary(self)
 morphogen.models.lattice_field.LatticeField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.lattice_field.lattice_shape(domain, cell_size, dimension=3)
+morphogen.models.layered_fibers.COURSES
+morphogen.models.layered_fibers.COURSE_PARAMETERS
+morphogen.models.layered_fibers.CourseParameters(name, mu, a1, a2, sigma, q=2, radius=1.0, source='')
+morphogen.models.layered_fibers.CourseParameters.kernel_arrays(self)
+morphogen.models.layered_fibers.CourseParameters.matrices(self)
+morphogen.models.layered_fibers.CourseParameters.means(self)
+morphogen.models.layered_fibers.CourseParameters.spectral_radii(self)
+morphogen.models.layered_fibers.CourseParameters.stationary_covariances(self)
+morphogen.models.layered_fibers.Courses(vertices, fibres, kinds, sizes, firsts, part_fibres)
+morphogen.models.layered_fibers.Courses.kind_fractions(self)
+morphogen.models.layered_fibers.Courses.part_polylines(self, kind=None)
+morphogen.models.layered_fibers.Courses.polyline(self, f)
+morphogen.models.layered_fibers.Courses.segment_lengths(self)
+morphogen.models.layered_fibers.LayeredFibers(radius=4.75, length=50000.0, intensity=None, volume_fraction=None, course='curved', course_parameters='gaiselmann2012', course_scale=None, alignment=0.0, axis=2)
+morphogen.models.layered_fibers.LayeredFibers.courses(self, rng, starts, directions, lo, hi, reach, keep_all)
+morphogen.models.layered_fibers.LayeredFibers.directions(self, rng, n)
+morphogen.models.layered_fibers.LayeredFibers.expected_count(self, domain)
+morphogen.models.layered_fibers.LayeredFibers.generate(self, domain, seed=None)
+morphogen.models.layered_fibers.LayeredFibers.lam
+morphogen.models.layered_fibers.LayeredFibers.layers(self, domain)
+morphogen.models.layered_fibers.LayeredFibers.parameters_of_courses
+morphogen.models.layered_fibers.LayeredFibers.scale
+morphogen.models.layered_fibers.LayeredFibers.theory(self, domain=None)
+morphogen.models.layered_fibers.course_parameters(name)
+morphogen.models.layered_fibers.curvature(polyline)
+morphogen.models.layered_fibers.fibre_courses(n, length, *, parameters='gaiselmann2012', scale=1.0, seed=None)
+morphogen.models.layered_fibers.gaiselmann_intensity(fraction, radius, length)
+morphogen.models.layered_fibers.intensity_from_fraction(fraction, radius, length)
+morphogen.models.layered_fibers.midplane_fraction(intensity, radius, length)
+morphogen.models.layered_fibers.section_area(rho, length)
+morphogen.models.layered_fibers.slab_fraction(intensity, radius, length)
+morphogen.models.layered_fibers.specific_surface(intensity, radius, length)
 morphogen.models.levelset_foam.DistanceFieldFoam(domain, centres, axes, box_lower, box_lengths, thickness, *, curvature=0.0, c1=0.0, c2=0.0, cells='open', wall_thickness=0.0, periodic_box=True, struts=None, **kwargs)
 morphogen.models.levelset_foam.DistanceFieldFoam.contains(self, points)
 morphogen.models.levelset_foam.DistanceFieldFoam.distances(self, points)
