@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.37 |
+| Version | 2.38 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -44,7 +44,7 @@ In scope:
 * a Python API, a command line, configuration files, a graphical interface, parallel runs, GPUs, and exchanges with other programs;
 * two application modules: laser-architectured sheets (§4.7) and explicit dynamics with OpenRadioss;
 * panels and shells of variable stiffness and thickness, linear and in finite rotations (§4.11).
-* synthetic grey images of the structures for digital volume correlation, with their ground truth, and a correlation of subsets to check them (§4.12); not a code of digital volume correlation.
+* synthetic grey images of the structures for digital volume correlation, with their ground truth, and the correlation of volumes to measure displacement fields on them and on scans (§4.12).
 
 Out of scope:
 
@@ -426,6 +426,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-X2 | Deformed images rendered from the exact geometry mapped back through a displacement field (exact inverse of affine maps, Newton's iterations otherwise): translations, rotations, stretches, the sinusoidal field of the paper, fields on grids, and the periodic elastic field of the microstructure under a macroscopic strain by the FFT solver; series of a reference and deformed images, each with its own noise, their ground truth in voxels, the cases of the paper (translations, rotations, stretches, sinusoid), written as its datasets (TIFF stacks, MATLAB and NumPy files, ground truth, metadata) | S | Done |
 | FR-X3 | The texture of grey images after the paper's Supplementary Material: the radial autocorrelation by the theorem of Wiener and Khinchin on zero-padded regions, its spread over the directions, the lengths at 1/e, 0.10 and 0.01, the representative volume of the texture by the stability of windows of four regions, the subset of the paper's fit; checked on filtered white noise and on the paper's synthetic beads | S | Done |
 | FR-X4 | Displacements measured by subsets (the inverse compositional Gauss-Newton method, affine shape functions, a start by cross-correlation), their bias, noise floor and root-mean-square error (the paper's Eqs. 1-2 and S10), and the noise floor of the subsets in closed form for a white noise in one image or both, checked against the measurements; rendered translations, stretches and elastic fields measured back | S | Done |
+| FR-X5 | Digital volume correlation of two images: subsets on a grid matched by the inverse compositional Gauss-Newton method from the affine map of the whole images, a field already measured or given parameters, an integer search by cross-correlation, the subsets without texture, not converged, of low zero-normalized correlation or failing the normalized median test rejected; the compatible field that best fits the subsets in the metric of their Hessians (the fixed point of the augmented Lagrangian of ALDVC with quadratic models of their costs); small and Green-Lagrange strains; series against the reference or image after image, the increments composed; on threads | S | Done |
+| FR-X6 | The volumes of the DVC Challenge 2.0 fetched at run time from the NIST Public Data Repository and checked against their SHA-256 sums, read from their archives in morphoGen's axes, the values of the paper's tables and the noise floors of its authors; the lengths of the autocorrelation, the representative volumes of the texture and the noise floors computed again on its synthetic wood, beads and fibres, the noise floor of clipped noise in closed form (its variance and the shift of its mean), the model of wood cells against the wood, the field of the beads measured | S | Done |
 
 ## 5. Non-functional requirements
 
@@ -594,6 +596,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.35 | 2026-12-12 | The formation factor and the dry moduli of the Fontainebleau sandstone of the digital rock benchmark, whole and by octants, its faces treated as each code of the paper treated them; the spread of the codes explained by their boundaries and discretizations (FR-H80) |
 | 2.36 | 2026-12-12 | The tests of the World-Wide Failure Exercise as Soden, Hinton & Kaddour (2002) tabulate them: the 294 tests of its envelopes, scored like its ranking cases, and the ranking strengths checked against them (FR-C5) |
 | 2.37 | 2026-12-12 | Synthetic images for digital volume correlation after the DVC Challenge 2.0 of Tong et al. (2026): any structure imaged through the optics and the noise of an instrument, deformed by known fields from its exact geometry, its elastic field among them, written as the paper's datasets with their ground truth; the texture of grey images and the representative volume of the paper; subsets measured by inverse compositional Gauss-Newton and their noise floor in closed form (FR-X1 to FR-X4) |
+| 2.38 | 2026-12-12 | Digital volume correlation in morphoGen: local subsets on a grid, their compatible field in the metric of their Hessians, strains and series; the volumes of the DVC Challenge 2.0 fetched from the NIST repository, the paper's texture and noise floors computed again on its synthetic wood, beads and fibres, the noise floor of clipped noise in closed form (FR-X5, FR-X6) |
 
 ## 14. References
 

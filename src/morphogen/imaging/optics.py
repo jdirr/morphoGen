@@ -155,17 +155,24 @@ class Acquisition:
         return {"bits": self.bits, "noise": float(self.noise), "photons": self.photons}
 
 
-def add_noise(image, noise: float, *, bits: int | None = None, seed=None) -> VoxelImage:
+def add_noise(
+    image, noise: float, *, bits: int | None = None, rescale: bool = False, seed=None
+) -> VoxelImage:
     """An image recorded again with a white Gaussian noise of standard deviation ``noise``
     times the full scale (Tong et al. 2026, Eq. 3): the image converted to ``bits`` (its
     own depth by default; 8 bits for an image of floats, taken as fractions of the full
-    scale), the noise added, clipped and rounded."""
+    scale), the noise added, clipped and rounded. ``rescale``: the levels stretched from
+    their minimum to their maximum over the full scale first (a 16-bit image that uses a
+    small part of its range, converted to 8 bits)."""
     img = image if isinstance(image, VoxelImage) else VoxelImage(np.asarray(image))
     data = np.asarray(img.data)
     if bits is None:
         bits = 16 if data.dtype == np.uint16 else 8
     acq = Acquisition(bits=bits, noise=noise)
-    if data.dtype.kind == "f":
+    if rescale:
+        lo, hi = float(data.min()), float(data.max())
+        fraction = (data.astype(np.float64) - lo) / (hi - lo if hi > lo else 1.0)
+    elif data.dtype.kind == "f":
         fraction = data.astype(np.float64)
     else:
         own = np.iinfo(data.dtype).max if data.dtype.kind in "ui" else 1

@@ -28,7 +28,7 @@ import numpy as np
 import morphogen as mg
 from morphogen.homogenization import Material
 from morphogen.imaging import deformations as dfm
-from morphogen.imaging import dvc, optics, registration
+from morphogen.imaging import optics, registration, series
 from morphogen.imaging.autocorrelation import autocorrelation, subset_size, texture_rve
 from morphogen.imaging.render import Beads, Imaging, bead_centres, render
 
@@ -74,20 +74,20 @@ def texture_and_noise(size: int) -> None:
 def translations(size: int, out: str) -> None:
     structure, imaging = beads(size)
     grid = mg.Domain.cube(float(size)).grid(size)
-    cases = dvc.challenge_deformations("translation", grid)
+    cases = series.challenge_deformations("translation", grid)
     t0 = time.perf_counter()
-    series = dvc.synthetic_series(structure, cases, imaging=imaging, grid=grid, seed=2)
+    run = series.synthetic_series(structure, cases, imaging=imaging, grid=grid, seed=2)
     formats = ("tiff",) if importlib.util.find_spec("tifffile") else ("npy",)
-    folder = series.write(out, formats=formats, truth_step=8)
+    folder = run.write(out, formats=formats, truth_step=8)
     print(
         f"translations: {len(cases)} volumes of {size}^3 written to {folder} "
         f"({', '.join(formats)}) in {time.perf_counter() - t0:.0f} s"
     )
-    pts = registration.grid_points(series.grid.shape, 31, 16)
+    pts = registration.grid_points(run.grid.shape, 31, 16)
     print(f"  {'shift':>6} {'bias x':>8} {'noise x':>8} {'u_rms':>8}")
     for i, case in enumerate(cases):
-        found = registration.register(series.reference, series.deformed[i], pts, subset=31)
-        err = registration.displacement_errors(found.displacement, series.truth(i, pts))
+        found = registration.register(run.reference, run.deformed[i], pts, subset=31)
+        err = registration.displacement_errors(found.displacement, run.truth(i, pts))
         print(
             f"  {case.translation[0]:6.1f} {err.bias[0]:8.4f} {err.noise_floor[0]:8.4f} "
             f"{err.rms:8.4f}"
@@ -100,10 +100,10 @@ def elastic(size: int) -> None:
     mats = {0: Material(young=1.0, poisson=0.45), 1: Material(young=20.0, poisson=0.3)}
     field = dfm.elastic_field(micro.voxelize(24), mats, np.diag([0.02, -0.005, -0.005]))
     imaging = Imaging(levels={0: 0.25, 1: 0.75}, psf=optics.PointSpread(0.4))
-    series = dvc.synthetic_series(micro, [field], imaging=imaging, shape=size, seed=1)
-    pts = registration.grid_points(series.grid.shape, 15, 6)
-    found = registration.register(series.reference, series.deformed[0], pts, subset=15, search=2)
-    truth = series.truth(0, pts)
+    run = series.synthetic_series(micro, [field], imaging=imaging, shape=size, seed=1)
+    pts = registration.grid_points(run.grid.shape, 15, 6)
+    found = registration.register(run.reference, run.deformed[0], pts, subset=15, search=2)
+    truth = run.truth(0, pts)
     err = registration.displacement_errors(found.displacement, truth)
     print(
         f"elastic field of a packing stretched by 2 %: |u| up to {np.abs(truth).max():.2f} "

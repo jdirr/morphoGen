@@ -17,7 +17,7 @@ import morphogen as mg
 from morphogen.homogenization import Material
 from morphogen.imaging import autocorrelation as ac
 from morphogen.imaging import deformations as dfm
-from morphogen.imaging import dvc, optics, registration
+from morphogen.imaging import optics, registration, series
 from morphogen.imaging.render import Beads, Imaging, acquire, bead_centres, render
 
 
@@ -334,17 +334,17 @@ def test_noise_floor_of_the_subsets_in_closed_form(bead_image, noisy_images):
 
 def test_cases_of_the_paper():
     grid = mg.Domain.cube(64.0).grid(64)
-    shifts = dvc.challenge_deformations("translation", grid, axis=1)
+    shifts = series.challenge_deformations("translation", grid, axis=1)
     assert len(shifts) == 11 and shifts[-1].translation == pytest.approx((0, 1, 0))
-    turns = dvc.challenge_deformations("rotation", grid, axis=2)
+    turns = series.challenge_deformations("rotation", grid, axis=2)
     assert len(turns) == 6
     assert np.degrees(np.arccos(turns[-1].matrix[0, 0])) == pytest.approx(25.0)
-    stretches = dvc.challenge_deformations("stretch", grid)
+    stretches = series.challenge_deformations("stretch", grid)
     assert [s.matrix[0, 0] for s in stretches] == pytest.approx(np.arange(1, 1.31, 0.05))
-    wave = dvc.challenge_deformations("sinusoidal", grid)[1]
+    wave = series.challenge_deformations("sinusoidal", grid)[1]
     assert wave.wavelength == (200.0, 10.0) and wave.amplitude == (0.5, 0.5)
     with pytest.raises(ValueError, match="case"):
-        dvc.challenge_deformations("shear", grid)
+        series.challenge_deformations("shear", grid)
 
 
 def test_a_series_and_its_files(spheres, tmp_path):
@@ -354,39 +354,39 @@ def test_a_series_and_its_files(spheres, tmp_path):
         acquisition=optics.Acquisition(bits=16, noise=0.01),
     )
     turn = dfm.rotation(5.0, (0, 0, 1), spheres.domain.center)
-    series = dvc.synthetic_series(
+    run = series.synthetic_series(
         spheres, [dfm.translation((0, 0, 0)), turn], imaging=imaging, shape=24, seed=3
     )
-    assert series.reference.data.dtype == np.uint16 and len(series.deformed) == 2
+    assert run.reference.data.dtype == np.uint16 and len(run.deformed) == 2
     pts = np.array([[3, 4, 5], [20, 10, 12]])
-    x = series.positions(pts)
-    np.testing.assert_allclose(series.truth(1, pts), (turn.deform(x) - x) / 1.0)
-    np.testing.assert_allclose(series.truth(0, pts), 0.0)
-    folder = series.write(tmp_path / "set", formats=("mat", "npy"), truth_step=6)
+    x = run.positions(pts)
+    np.testing.assert_allclose(run.truth(1, pts), (turn.deform(x) - x) / 1.0)
+    np.testing.assert_allclose(run.truth(0, pts), 0.0)
+    folder = run.write(tmp_path / "set", formats=("mat", "npy"), truth_step=6)
     meta = json.loads((folder / "metadata.json").read_text())
     assert meta["images"] == ["reference", "deformed_01", "deformed_02"]
     assert meta["structure"] == "realization" and meta["noise_seed"] == 3
     truth = np.load(folder / "ground_truth.npz")
     assert truth["displacement_02"].shape == (64, 3)
     np.testing.assert_array_equal(
-        np.load(folder / "npy_files" / "deformed_02.npy"), series.deformed[1].data
+        np.load(folder / "npy_files" / "deformed_02.npy"), run.deformed[1].data
     )
     from scipy import io as sio
 
     vol = sio.loadmat(folder / "mat_files" / "reference.mat")["vol"]
-    np.testing.assert_array_equal(vol, series.reference.data)
+    np.testing.assert_array_equal(vol, run.reference.data)
     # two draws of the noise: the static pair differs, its clean intensities do not
-    assert np.any(series.reference.data != series.deformed[0].data)
+    assert np.any(run.reference.data != run.deformed[0].data)
     image = acquire(spheres, imaging=imaging, shape=24, seed=1)
     assert image.metadata["imaging"]["acquisition"]["bits"] == 16
 
 
 def test_tiff_files_of_a_series(spheres, tmp_path):
     tifffile = pytest.importorskip("tifffile")
-    series = dvc.synthetic_series(spheres, [dfm.translation((0.5, 0, 0))], shape=16, seed=1)
-    folder = series.write(tmp_path / "tiffs")
+    run = series.synthetic_series(spheres, [dfm.translation((0.5, 0, 0))], shape=16, seed=1)
+    folder = run.write(tmp_path / "tiffs")
     stack = tifffile.imread(folder / "tiff_files" / "deformed_01.tif")
-    np.testing.assert_array_equal(stack, series.deformed[0].data.transpose(2, 1, 0))
+    np.testing.assert_array_equal(stack, run.deformed[0].data.transpose(2, 1, 0))
 
 
 def test_the_elastic_field_of_a_microstructure_measured_through_its_images(spheres):
@@ -397,10 +397,10 @@ def test_the_elastic_field_of_a_microstructure_measured_through_its_images(spher
     mats = {0: Material(young=1.0, poisson=0.45), 1: Material(young=20.0, poisson=0.3)}
     field = dfm.elastic_field(spheres.voxelize(24), mats, np.diag([0.02, -0.005, -0.005]))
     imaging = Imaging(levels={0: 0.25, 1: 0.75}, psf=optics.PointSpread(0.4), supersampling=3)
-    series = dvc.synthetic_series(spheres, [field], imaging=imaging, shape=48, seed=1)
-    pts = registration.grid_points(series.grid.shape, 15, 6)
-    out = registration.register(series.reference, series.deformed[0], pts, subset=15, search=2)
-    truth = series.truth(0, pts)
+    run = series.synthetic_series(spheres, [field], imaging=imaging, shape=48, seed=1)
+    pts = registration.grid_points(run.grid.shape, 15, 6)
+    out = registration.register(run.reference, run.deformed[0], pts, subset=15, search=2)
+    truth = run.truth(0, pts)
     assert np.abs(truth).max() > 0.4
     err = registration.displacement_errors(out.displacement, truth)
     assert out.converged.all() and err.rms < 0.05 and np.all(np.abs(err.bias) < 5e-3)
@@ -424,7 +424,67 @@ def test_the_page_runs(tmp_path, monkeypatch):
     with contextlib.redirect_stdout(out):
         for block in re.findall(r"^```python\n(.*?)^```$", text, flags=re.M | re.S):
             exec(compile(block, str(page), "exec"), ns)
-    assert out.getvalue().split("\n")[:3] == ["2.3 3.7", "41", "[[0.4 0.  0. ]]"]
+    assert out.getvalue().split("\n")[:4] == [
+        "2.3 3.7",
+        "41",
+        "[[0.4 0.  0. ]]",
+        "[ 0.02  0.   -0.01]",
+    ]
     assert (tmp_path / "beads_translation" / "ground_truth.npz").is_file()
     assert len(ns["points"]) == 8
     np.testing.assert_allclose(ns["measured"], ns["closed"], rtol=0.5)
+
+
+def test_clipped_noise_moments():
+    rng = np.random.default_rng(5)
+    for level in (0.0, 4.0, 120.0, 253.0, 255.0):
+        draw = np.clip(np.rint(level + rng.normal(0, 12.75, 400_000)), 0, 255)
+        assert registration.clipped_variance(level, 12.75, 0, 255) == pytest.approx(
+            draw.var(), rel=0.01
+        )
+        assert registration.clipped_mean(level, 12.75, 0, 255) == pytest.approx(
+            draw.mean(), abs=0.05
+        )
+    # far from the bounds: the noise and the rounding
+    assert registration.clipped_variance(128.0, 10.0, 0, 255) == pytest.approx(100 + 1 / 12)
+
+
+def test_noise_floor_of_the_papers_procedure_clipped():
+    """Beads on a black background, the reference in 8 bits and its copy with 5 % of noise,
+    clipped at 0 (the paper's procedure): the measured floor against the closed form of
+    the clipped noise, which the plain one overestimates."""
+    domain = mg.Domain.cube(56.0)
+    beads = Beads(bead_centres(domain, density=0.01, min_distance=3.0, seed=2), domain,
+                  brightness=0.6)  # fmt: skip
+    ref = optics.Acquisition(bits=8).record(
+        render(beads, imaging=Imaging(psf=optics.PointSpread(1.2)), shape=56).data
+    )
+    pts = registration.grid_points(ref.shape, 15, 8)
+    measured = []
+    for s in range(4):
+        second = optics.add_noise(ref, 0.05, seed=s).data
+        out = registration.register(ref, second, pts, subset=15)
+        measured.append(registration.displacement_errors(out.displacement).noise_floor)
+    clipped = registration.noise_floor(ref, 12.75, pts, subset=15, noisy_images=1, clip=(0, 255))
+    plain = registration.noise_floor(ref, 12.75, pts, subset=15, noisy_images=1)
+    rms = np.sqrt(np.mean(np.square(measured)))
+    assert rms == pytest.approx(np.sqrt(np.mean(clipped**2)), rel=0.12)
+    assert np.all(clipped < plain)
+
+
+def test_textureless_subsets_are_left_out():
+    image = np.zeros((40, 40, 40))
+    image[22:, :, :] = np.random.default_rng(0).random((18, 40, 40)) * 200
+    pts = np.array([[10, 20, 20], [30, 20, 20]])
+    out = registration.register(image, image, pts, subset=11)
+    assert not out.converged[0] and out.converged[1]
+    floor = registration.noise_floor(image, 5.0, pts, subset=11)
+    assert np.all(np.isfinite(floor))
+
+
+def test_noise_added_after_stretching_the_range():
+    data = np.full((20, 20, 20), 100, np.uint16)
+    data[10:] = 900
+    out = optics.add_noise(data, 0.0, bits=8, rescale=True).data
+    assert out.dtype == np.uint8 and set(np.unique(out)) == {0, 255}
+    assert set(np.unique(optics.add_noise(data, 0.0, bits=8).data)) == {0, 4}

@@ -7,9 +7,10 @@ needs volumes whose displacement is known exactly. `morphogen.imaging` makes the
 structure of morphoGen: it renders the grey levels of the structure through the optics and
 the detector of an instrument, in its reference configuration and deformed by a known
 field, and writes them with their ground truth as the datasets of the DVC Challenge 2.0
-(Tong et al. 2026) are written. It also measures their texture as the paper does, and
-checks them by a correlation of subsets whose noise floor it predicts in closed form.
-The theory is in the theory notes, §242 to §244.
+(Tong et al. 2026) are written. It measures their texture as the paper does, measures
+displacement fields by correlating volumes — its own or scans — and predicts their noise
+floor in closed form; and it reads the paper's own volumes, on which these are checked.
+The theory is in the theory notes, §242 to §246.
 
 * The **rendering** (`render`, `acquire`) averages the grey levels of the phases over each
   voxel, blurs them by a Gaussian point spread function and records them in 8 or 16 bits
@@ -65,13 +66,13 @@ renders the reference and each deformed image, each with its own draw of the noi
 writes them:
 
 ```python
-from morphogen.imaging import dvc
+from morphogen.imaging import series
 
 grid = mg.Domain.cube(48.0).grid(48)
-cases = dvc.challenge_deformations("translation", grid)  # 11 shifts along x
-series = dvc.synthetic_series(beads, cases, imaging=imaging, grid=grid, seed=2)
-print(series.truth(4, [[24, 24, 24]]))  # [[0.4 0.  0. ]]
-series.write("beads_translation", formats=("npy",))
+cases = series.challenge_deformations("translation", grid)  # 11 shifts along x
+run = series.synthetic_series(beads, cases, imaging=imaging, grid=grid, seed=2)
+print(run.truth(4, [[24, 24, 24]]))  # [[0.4 0.  0. ]]
+run.write("beads_translation", formats=("npy",))
 ```
 
 `write` puts the volumes in `tiff_files/` (stacks of z pages, as ImageJ and Fiji read
@@ -94,9 +95,42 @@ micro = mg.models.HardcoreSpheres(radius=2.0, volume_fraction=0.3).generate(
 )
 materials = {0: Material(young=1.0, poisson=0.45), 1: Material(young=20.0, poisson=0.3)}
 field = deformations.elastic_field(micro.voxelize(16), materials, np.diag([0.02, -0.005, -0.005]))
-imaging = Imaging(levels={0: 0.25, 1: 0.75}, psf=optics.PointSpread(0.4))
-pair = dvc.synthetic_series(micro, [field], imaging=imaging, shape=32, seed=1)
+phases = Imaging(levels={0: 0.25, 1: 0.75}, psf=optics.PointSpread(0.4))
+pair = series.synthetic_series(micro, [field], imaging=phases, shape=32, seed=1)
 ```
+
+## Measuring a displacement field
+
+`correlation.correlate` measures the field between two volumes on a grid of subsets,
+started from the affine map of the whole images; subsets without texture, that do not
+converge, correlate poorly or differ from their neighbours (the normalized median test)
+are rejected. The beads stretched by 2 % along x and shortened by 1 % along z:
+
+```python
+import numpy as np
+from morphogen.imaging import correlation, deformations
+
+stretch = deformations.stretch((1.02, 1.0, 0.99), domain.center)
+moved = acquire(beads, imaging=imaging, shape=48, deformation=stretch, seed=4)
+field = correlation.correlate(reference, moved, subset=15, step=8)
+print(np.round(np.diag(field.strain().mean(axis=0)), 3) + 0.0)  # [ 0.02  0.   -0.01]
+```
+
+`compatible_field=True` replaces the subsets by the displacement field whose values and
+gradients at the nodes best fit theirs, each subset weighed by its Hessian (the inverse of
+the covariance of its parameters): the fixed point of the augmented Lagrangian of ALDVC
+(Yang et al. 2020) once the cost of each subset is its quadratic model. On beads with 5 %
+of noise under a wave, it lowers the error of the gradients by a third and leaves that of
+the displacements within 10 %. `correlate_series` measures a series against its reference
+(each image started from the field of the one before) or image after image, composing the
+increments; `Field.strain` gives small or Green-Lagrange strains, `Field.to_image` a
+component as a voxel image of the grid.
+
+A subset measures the field averaged over it: an affine subset of `s` voxels follows a wave
+of wavelength well above `s` and averages away shorter ones. The paper's sinusoid (its
+Eq. 12) has a wavelength `λ` falling along `s`, so that its local wavelength,
+`λ² / (λ - s λ')`, is shorter than `λ`: subsets of 15 voxels already blur it where `λ` is
+still 32 voxels.
 
 ## Checking the images: subsets and the noise floor
 
@@ -127,9 +161,38 @@ their noise and the measured floor is lower too. Beads twice as bright on a blac
 background, subsets of 31 voxels and `k = 5 %` give 0.0025 voxel measured and 0.0024 in
 closed form (112 voxels a side); the paper reports 0.002 for its beads (Table 9).
 
+The paper's noise is clipped at 0 and 255 (its second image is the 8-bit reference plus
+noise): clipped, the noise of a dark or bright voxel is smaller, and its mean is pushed away
+from the bound. `noise_floor(..., clip=(0, 255))` takes both: the variance of the clipped
+noise of each voxel, and the shift of each subset that the change of its mean makes where
+the levels are not only the two bounds (a change of contrast that is not affine).
+
 `examples/dvc_synthetic.py` runs the three parts at larger sizes: the texture and the
 noise floor of the beads against the paper, the translation case written and measured
 back (the bias of the cubic interpolation, ± 0.0007 voxel, zero at whole and half
 voxels), and the elastic field of the packing measured through its images (an error of
 0.03 voxel for displacements up to 0.76 voxel: affine subsets of 15 voxels in a field that
 varies within them).
+
+## The paper's own volumes
+
+`validation.dvc_challenge` fetches the volumes of the DVC Challenge 2.0 from the NIST Public
+Data Repository (doi:10.18434/mds2-4129) when they are needed, checks them against their
+SHA-256 sums and reads their TIFF stacks into voxel images; `TABLE` holds what the paper's
+tables give for each of its 37 datasets, and `noise_results` the noise floors its authors
+computed. The archives weigh 9 MB to 44 GB: `fetch` refuses those above 2 GB unless told
+otherwise.
+
+```{code-block} python
+from morphogen.validation import dvc_challenge
+
+paths = dvc_challenge.fetch(["Chen_Birch_S2"], "nist_dvc")  # 9 MB, downloaded once
+birch = dvc_challenge.volumes(paths["Chen_Birch_S2"])["Birch_2"]
+lengths = autocorrelation(birch.data[157:227, 157:227, 157:227]).lengths()
+```
+
+Its components are those of its MATLAB code, which reads the pages of a TIFF stack as rows
+(y) then columns (x): its x is morphoGen's y (`paper_axes`). `examples/dvc_challenge.py`
+computes again, on the paper's synthetic wood and beads, the lengths of the autocorrelation,
+the noise floor of its procedure (measured and in closed form) and the field of its beads,
+and sets the model `wood_cells` beside its wood; the theory notes (§246) list the results.

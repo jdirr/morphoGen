@@ -26,11 +26,24 @@ What changed from one version of morphoGen to the next, newest first.
   - **Texture:** the radial autocorrelation of grey levels, its lengths at 1/e, 0.10 and
     0.01, and the representative volume of the texture by the criterion of the paper's
     Supplementary Material; the subset of its fit.
-  - **Checks:** displacements measured by subsets (inverse compositional Gauss-Newton,
-    affine shape functions), their bias and noise floor, and the noise floor in closed form,
-    which the measurements match within 12 %. The paper's synthetic beads are found again:
-    autocorrelation lengths 2.4 and 3.8 voxels (paper 2.4 and 3.9), and a noise floor of
-    0.0025 voxel at k = 5 % (paper 0.002).
+  - **Digital volume correlation** (`imaging.correlation`): displacement fields measured on
+    a grid of subsets by the inverse compositional Gauss-Newton method, started from the
+    affine map of the whole images or a previous field. Subsets without texture, not
+    converged, of low correlation or failing the normalized median test are rejected. An
+    optional compatible field fits the subsets in the metric of their Hessians (the fixed
+    point of ALDVC with quadratic costs), which lowers the error of the gradients. Strains,
+    series against the reference or image after image, subsets matched on threads.
+  - **Noise floor:** the bias and noise floor of a measurement, and the noise floor in
+    closed form, which the measurements match within 12 %. With the paper's noise clipped
+    at 0 and 255, the closed form takes the clipped variance and the shift of its mean.
+  - **The paper's data** (`validation.dvc_challenge`, `examples/dvc_challenge.py`): its 37
+    volumes fetched from the NIST repository at run time, checked against their SHA-256
+    sums and read from their archives, with its tables and its authors' noise floors. On
+    its synthetic wood and beads, the autocorrelation lengths are found again within 0.5
+    voxel (2.2 and 3.4 voxels for its beads, 9.6 and 15.1 for its birch), and so are the
+    noise floors, once the paper's x and y are read as morphoGen's y and x. The model
+    `wood_cells`, built from the cell size and the lumen fraction alone, gives the lengths
+    of its spruce and birch within 10 %.
 
 * [From tomographies and micrographs to stochastic models](docs/tutorial_images.md)
   (`morphogen.morphology.identification`, `morphogen.validation.digital_rocks`):
