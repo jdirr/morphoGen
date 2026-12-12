@@ -1,6 +1,7 @@
 """Hard-core (non-overlapping) spheres: random sequential addition, dense packings grown
-by the Lubachevsky–Stillinger algorithm, and penetrable spheres with impenetrable cores
-(the cherry-pit model of Torquato)."""
+by the Lubachevsky–Stillinger algorithm or pushed apart by the force-biased algorithm of
+Mościński and Bargieł, and penetrable spheres with impenetrable cores (the cherry-pit
+model of Torquato)."""
 
 from __future__ import annotations
 
@@ -14,6 +15,13 @@ from morphogen import theory
 from morphogen._utils import check_fraction, check_positive, exactly_one
 from morphogen.distributions import Constant, Distribution
 from morphogen.domain import Domain
+from morphogen.kernels.force_biased_spheres import (
+    CONTACT,
+    STEPS,
+    contact_counts,
+    force_biased_run,
+    least_ratio,
+)
 from morphogen.kernels.packing import grow_packing
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
@@ -23,7 +31,7 @@ from morphogen.primitives import Spheres
 from morphogen.seeding import SeedLike, make_rng
 
 #: Methods of the hard-core spheres.
-METHODS = ("rsa", "lubachevsky_stillinger")
+METHODS = ("rsa", "lubachevsky_stillinger", "force_biased")
 
 
 def largest_first(radii, box, gap: float, rng, max_attempts: int) -> np.ndarray:
@@ -75,12 +83,185 @@ def grown_packing(radii, box, rng, *, growth_rate: float = 0.01, max_events=None
     return pos
 
 
+#: The force-biased algorithm of the dense packings (Bezrukov, Bargieł & Stoyan 2002): the
+#: nominal fraction of the outer spheres at the start, the scale ``ρ`` of the forces and
+#: the contraction rate ``τ`` (equal spheres jam at 0.633 after some 900 steps; their
+#: Fig. 3: 0.636, with ``ρ τ = 1920``)
+FORCE_BIASED_NOMINAL = 1.0
+FORCE_BIASED_SCALING = 0.6
+FORCE_BIASED_CONTRACTION = 3200.0
+
+
+@dataclass(frozen=True)
+class ForceBiasedPacking:
+    """A packing of the force-biased algorithm (:func:`force_biased_packing`): the
+    ``positions`` of the centres (in ``[0, box)``) and the ``radii`` of the packed
+    spheres, the given radii times ``factor`` (the largest factor that leaves no overlap),
+    their ``fraction`` of the box, the ``nominal`` fraction of the outer spheres at the
+    start, the number of ``steps``, and whether the spheres ``reached`` the target."""
+
+    positions: np.ndarray
+    radii: np.ndarray
+    factor: float
+    fraction: float
+    nominal: float
+    steps: int
+    reached: bool
+
+
+def _cells(lengths: np.ndarray, size: float, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Linked cells of edge at least ``size`` in a box of sides ``lengths`` (at most 64
+    per sphere): their numbers along the axes and their edges."""
+    size = float(size)
+    cell_n = np.maximum(1, np.floor(lengths / size)).astype(np.int64)
+    while int(np.prod(cell_n)) > 64 * max(n, 1):
+        size *= 1.25
+        cell_n = np.maximum(1, np.floor(lengths / size)).astype(np.int64)
+    return cell_n, lengths / cell_n
+
+
+def force_biased_packing(
+    radii,
+    box,
+    rng,
+    *,
+    nominal: float | None = None,
+    scaling: float = FORCE_BIASED_SCALING,
+    contraction: float = FORCE_BIASED_CONTRACTION,
+    target: float | None = None,
+    max_steps: int | None = None,
+    positions=None,
+) -> ForceBiasedPacking:
+    """A packing of spheres in proportion to ``radii`` in the periodic box ``box`` by the
+    force-biased algorithm (Mościński & Bargieł; Bezrukov, Bargieł & Stoyan 2002;
+    :mod:`morphogen.kernels.force_biased_spheres`): from uniform positions (or
+    ``positions``), where the outer spheres fill the fraction ``nominal`` (default: the
+    fraction of ``radii``), the spheres whose outer spheres overlap are pushed apart by
+    forces of scale ``scaling`` (``ρ``) while the outer spheres shrink at the rate
+    ``contraction`` (``τ``), until they no longer overlap. The packed radii keep the
+    proportions of ``radii`` at the largest scale that leaves no overlap. With a
+    ``target`` fraction (at most ``nominal``) the run stops as soon as the spheres fill it
+    (``reached``), otherwise where they jam: denser the slower the contraction, about
+    0.63 for equal spheres from ``nominal = 1`` with ``ρ τ = 1920``, 0.65 with
+    ``ρ τ = 61200``. ``max_steps`` (default ``40 τ + 10^4``) bounds the steps
+    (``RuntimeError`` beyond)."""
+    r = np.ascontiguousarray(radii, dtype=float).ravel()
+    box = np.asarray(box, dtype=float).reshape(3)
+    if np.any(box <= 0.0):
+        raise ValueError("force_biased: the sides of the box must be positive")
+    check_positive(scaling, "scaling")
+    check_positive(contraction, "contraction")
+    n = len(r)
+    if n == 0:
+        return ForceBiasedPacking(np.zeros((0, 3)), r, 1.0, 0.0, nominal or 0.0, 0, True)
+    if np.any(r <= 0.0):
+        raise ValueError("force_biased: the radii must be positive")
+    given = 4.0 / 3.0 * math.pi * float(np.sum(r**3)) / float(np.prod(box))
+    nominal = given if nominal is None else float(nominal)
+    if not 0.0 < nominal <= 2.0:
+        raise ValueError(f"force_biased: a nominal fraction in (0, 2], got {nominal}")
+    if target is not None and not 0.0 < target <= nominal:
+        raise ValueError(f"force_biased: a target fraction in (0, nominal], got {target}")
+    scale = (nominal / given) ** (1.0 / 3.0)  # outer radii at the start over the given
+    outer = 2.0 * r * scale
+    unit = float(outer.min())  # lengths in units of the smallest outer diameter
+    delta = np.ascontiguousarray(outer / unit)
+    lengths = box / unit
+    if np.any(lengths <= 2.0 * float(delta.max())):
+        raise ValueError(
+            "force_biased: the box spans two of the largest outer diameters at least "
+            "(fewer, smaller spheres or a larger box)"
+        )
+    cell_n, cell_h = _cells(lengths, float(np.median(delta)), n)
+    if positions is None:
+        pos = rng.random((n, 3)) * lengths
+    else:
+        pos = np.mod(np.asarray(positions, dtype=float).reshape(n, 3) / unit, lengths)
+    pos = np.ascontiguousarray(pos)
+    stop = 0.0 if target is None else (float(target) / nominal) ** (1.0 / 3.0)
+    limit = int(40.0 * contraction + 10_000) if max_steps is None else int(max_steps)
+    steps, outer_factor, inner, status = force_biased_run(
+        pos, delta, lengths, cell_n, cell_h, float(scaling), float(contraction), nominal,
+        stop, limit,
+    )  # fmt: skip
+    if status == STEPS:
+        raise RuntimeError(
+            f"force_biased: no packing after {steps} steps (the spheres fill "
+            f"{nominal * inner**3:.4f}); raise max_steps or lower the contraction"
+        )
+    if status == CONTACT:  # the inner factor: the least ratio over the near pairs
+        reach, inner = 1.25 * outer_factor, math.inf
+        while not math.isfinite(inner):
+            inner = least_ratio(pos, delta, lengths, cell_n, cell_h, reach)
+            reach *= 2.0
+    factor = scale * inner
+    reached = target is None or inner >= stop
+    return ForceBiasedPacking(
+        positions=pos * unit,
+        radii=r * factor,
+        factor=float(factor),
+        fraction=float(nominal * inner**3),
+        nominal=nominal,
+        steps=int(steps),
+        reached=bool(reached),
+    )
+
+
+def contact_numbers(positions, radii, box, tolerance: float) -> np.ndarray:
+    """The coordination numbers of the spheres of a periodic packing: the number of
+    neighbours of each sphere whose surface lies within ``tolerance`` of its own (gaps
+    below it, overlaps included; Bezrukov, Bargieł & Stoyan 2002 count the gaps below 1 %
+    of the mean diameter as contacts)."""
+    pos = np.asarray(positions, dtype=float).reshape(-1, 3)
+    r = np.ascontiguousarray(radii, dtype=float).ravel()
+    box = np.asarray(box, dtype=float).reshape(3)
+    tol = check_positive(tolerance, "tolerance", allow_zero=True)
+    if len(r) == 0:
+        return np.zeros(0, dtype=np.int64)
+    if np.any(box <= 2.0 * (2.0 * float(r.max()) + tol)):
+        raise ValueError("contact_numbers: the box spans two of the largest diameters at least")
+    cell_n, cell_h = _cells(box, max(float(np.median(2.0 * r)), tol), len(r))
+    return contact_counts(np.ascontiguousarray(np.mod(pos, box)), r, box, cell_n, cell_h, tol)
+
+
+def pushed_packing(radii, box, rng, contraction: float, max_steps=None) -> np.ndarray:
+    """Positions (in ``[0, box)``) of non-overlapping spheres of the given radii in a
+    periodic box, by the force-biased algorithm (:func:`force_biased_packing`) from a
+    nominal fraction of 1, stopped when the spheres reach their radii. Raises
+    ``RuntimeError`` when they jam before."""
+    radii = np.ascontiguousarray(radii, dtype=float)
+    box = np.asarray(box, dtype=float)
+    if len(radii) == 0:
+        return np.zeros((0, 3))
+    if np.any(box <= 4.0 * radii.max() * (1.0 + 1e-9)):
+        raise ValueError("force_biased: the box spans two diameters at least")
+    target = 4.0 / 3.0 * math.pi * float(np.sum(radii**3)) / float(np.prod(box))
+    if target >= FORCE_BIASED_NOMINAL:
+        raise ValueError(f"force_biased: the spheres fill {target:.4f} of the box")
+    # outer spheres of a nominal fraction of 1 fit the box when the inner ones span four
+    # of their diameters (their scale (1 / fraction)^(1/3) times larger at the start)
+    scale = (FORCE_BIASED_NOMINAL / target) ** (1.0 / 3.0)
+    nominal = FORCE_BIASED_NOMINAL
+    if np.any(box <= 4.0 * radii.max() * scale):
+        nominal = target * (0.25 * float(box.min()) / float(radii.max())) ** 3 * (1.0 - 1e-9)
+    packed = force_biased_packing(radii, box, rng, nominal=nominal, contraction=contraction,
+                                  target=target, max_steps=max_steps)  # fmt: skip
+    if not packed.reached:
+        raise RuntimeError(
+            f"force_biased: the packing jammed at a fraction of {packed.fraction:.4f} before "
+            f"{target:.4f} ({packed.steps} steps); lower the volume fraction (equal spheres "
+            "jam near 0.63) or raise the contraction"
+        )
+    return packed.positions
+
+
 @register
 @anisotropic
 @dataclass(frozen=True)
 class HardcoreSpheres(Model):
-    """Non-overlapping spheres, by random sequential addition (RSA) or grown into dense
-    packings by the Lubachevsky–Stillinger algorithm.
+    """Non-overlapping spheres, by random sequential addition (RSA), grown into dense
+    packings by the Lubachevsky–Stillinger algorithm, or pushed apart by the force-biased
+    algorithm of Mościński and Bargieł.
 
     RSA adds the spheres one at a time at uniformly random positions, the largest first,
     a trial being rejected when the sphere would come closer than ``min_gap`` to an
@@ -88,7 +269,12 @@ class HardcoreSpheres(Model):
     Lubachevsky–Stillinger algorithm grows the spheres of a hard-sphere fluid (an
     event-driven molecular dynamics) until they reach their radii (plus half the gap):
     fast growths jam equal spheres near 0.64 (the maximally random jammed state), slow
-    ones let them order.
+    ones let them order. The force-biased algorithm (Bezrukov, Bargieł & Stoyan 2002;
+    :func:`force_biased_packing`) starts from uniform positions where outer spheres fill
+    the whole box (a nominal fraction of 1), pushes apart those that overlap while the
+    outer spheres shrink at the rate ``contraction``, and stops when the inner spheres,
+    which never overlap, reach the radii: equal spheres jam near 0.63 for the default
+    rate, denser for slower contractions (0.65 for a rate 32 times slower).
 
     Generation always takes place in a periodic box; for non-periodic domains the box
     is enlarged by two grain diameters and cropped, which avoids wall effects.
@@ -109,20 +295,27 @@ class HardcoreSpheres(Model):
     min_gap: float = param(0.0, doc="Minimal distance between sphere surfaces", unit="length")
     max_attempts: int | None = param(
         None,
-        doc="Maximal number of trials (RSA, default 10000 per sphere) or of events "
-        "(Lubachevsky-Stillinger, default 20000 per sphere)",
+        doc="Maximal number of trials (RSA, default 10000 per sphere), of events "
+        "(Lubachevsky-Stillinger, default 20000 per sphere) or of steps (force-biased, "
+        "default 40 times the contraction plus 10000)",
         kind="int",
     )
     method: str = param(
         "rsa",
-        doc="rsa (random sequential addition, up to about 0.38) or lubachevsky_stillinger "
-        "(growing spheres: dense packings, up to about 0.64 for equal spheres)",
+        doc="rsa (random sequential addition, up to about 0.38), lubachevsky_stillinger "
+        "(growing spheres: dense packings, up to about 0.64 for equal spheres) or "
+        "force_biased (spheres pushed apart: dense packings, up to about 0.63 to 0.65)",
         kind="str",
     )
     growth_rate: float = param(
         0.01,
         doc="Lubachevsky-Stillinger: growth of the radii per unit time over the thermal "
         "speed (fast: jammed, random packings; slow: ordered ones)",
+    )
+    contraction: float = param(
+        FORCE_BIASED_CONTRACTION,
+        doc="Force-biased: contraction rate tau of the outer spheres (larger: slower, "
+        "denser packings)",
     )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
@@ -138,6 +331,7 @@ class HardcoreSpheres(Model):
         if self.method not in METHODS:
             raise ValueError(f"method: {' or '.join(METHODS)}, got {self.method!r}")
         check_positive(self.growth_rate, "growth_rate")
+        check_positive(self.contraction, "contraction")
 
     def _draw_radii(self, rng, box_volume: float) -> np.ndarray:
         if self.number is not None:
@@ -173,6 +367,10 @@ class HardcoreSpheres(Model):
                 rng,
                 growth_rate=self.growth_rate,
                 max_events=self.max_attempts,
+            )
+        elif self.method == "force_biased":
+            local = pushed_packing(
+                radii + 0.5 * self.min_gap, box.lengths, rng, self.contraction, self.max_attempts
             )
         else:
             max_attempts = self.max_attempts or 10_000 * max(len(radii), 1)
@@ -236,13 +434,19 @@ class PenetrableSpheres(Model):
     )
     number: int | None = param(None, doc="Number of spheres in the generation box", kind="int")
     method: str = param(
-        "rsa", doc="Placement of the cores: rsa or lubachevsky_stillinger", kind="str"
+        "rsa",
+        doc="Placement of the cores: rsa, lubachevsky_stillinger or force_biased",
+        kind="str",
     )
     growth_rate: float = param(0.01, doc="Lubachevsky-Stillinger: growth rate of the cores")
     max_attempts: int | None = param(
         None,
-        doc="Maximal number of trials (RSA) or of events (Lubachevsky-Stillinger)",
+        doc="Maximal number of trials (RSA), of events (Lubachevsky-Stillinger) or of steps "
+        "(force-biased)",
         kind="int",
+    )
+    contraction: float = param(
+        FORCE_BIASED_CONTRACTION, doc="Force-biased: contraction rate tau of the outer cores"
     )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
@@ -256,6 +460,7 @@ class PenetrableSpheres(Model):
         if self.method not in METHODS:
             raise ValueError(f"method: {' or '.join(METHODS)}, got {self.method!r}")
         check_positive(self.growth_rate, "growth_rate")
+        check_positive(self.contraction, "contraction")
         if self.max_attempts is not None and self.max_attempts < 1:
             raise ValueError("max_attempts: must be positive")
 
@@ -279,6 +484,8 @@ class PenetrableSpheres(Model):
         cores = self.impenetrability * radii
         if n == 0 or self.impenetrability == 0.0:
             local = rng.random((n, 3)) * box.lengths
+        elif self.method == "force_biased":
+            local = pushed_packing(cores, box.lengths, rng, self.contraction, self.max_attempts)
         elif self.method == "lubachevsky_stillinger":
             local = grown_packing(cores, box.lengths, rng, growth_rate=self.growth_rate,
                                   max_events=self.max_attempts)  # fmt: skip

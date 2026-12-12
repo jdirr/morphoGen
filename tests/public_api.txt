@@ -1418,6 +1418,15 @@ morphogen.distributions.Distribution.scaled(self, factor)
 morphogen.distributions.Distribution.std(self)
 morphogen.distributions.Distribution.to_config(self)
 morphogen.distributions.Distribution.upper(self)
+morphogen.distributions.Gamma(mean_value, std_value)
+morphogen.distributions.Gamma.cdf(self, x)
+morphogen.distributions.Gamma.moment(self, k)
+morphogen.distributions.Gamma.quadrature(self, n=128)
+morphogen.distributions.Gamma.sample(self, rng, n)
+morphogen.distributions.Gamma.scale
+morphogen.distributions.Gamma.shape
+morphogen.distributions.Gamma.to_config(self)
+morphogen.distributions.Gamma.upper(self)
 morphogen.distributions.LSW(mean_value)
 morphogen.distributions.LSW.cdf(self, x)
 morphogen.distributions.LSW.moment(self, k)
@@ -1441,6 +1450,14 @@ morphogen.distributions.PowerLaw.quadrature(self, n=128)
 morphogen.distributions.PowerLaw.sample(self, rng, n)
 morphogen.distributions.PowerLaw.to_config(self)
 morphogen.distributions.PowerLaw.upper(self)
+morphogen.distributions.RadiusOfVolume(volume)
+morphogen.distributions.RadiusOfVolume.cdf(self, x)
+morphogen.distributions.RadiusOfVolume.is_constant
+morphogen.distributions.RadiusOfVolume.moment(self, k)
+morphogen.distributions.RadiusOfVolume.quadrature(self, n=128)
+morphogen.distributions.RadiusOfVolume.sample(self, rng, n)
+morphogen.distributions.RadiusOfVolume.to_config(self)
+morphogen.distributions.RadiusOfVolume.upper(self)
 morphogen.distributions.TAIL_QUANTILE
 morphogen.distributions.TruncatedNormal(loc, scale, low=0.0, high=inf)
 morphogen.distributions.TruncatedNormal.cdf(self, x)
@@ -6603,12 +6620,16 @@ morphogen.models.growth.NucleationGrowthModel.generate(self, domain, seed=None)
 morphogen.models.growth.NucleationGrowthModel.grain_density(self, domain=None)
 morphogen.models.growth.NucleationGrowthModel.theory(self, domain=None)
 morphogen.models.growth.NucleationGrowthModel.transformed_fraction(self, t, domain=None)
-morphogen.models.hardcore.HardcoreSpheres(radius=Constant(value=1.0), volume_fraction=None, number=None, min_gap=0.0, max_attempts=None, method='rsa', growth_rate=0.01, *, anisotropy=None)
+morphogen.models.hardcore.FORCE_BIASED_CONTRACTION
+morphogen.models.hardcore.FORCE_BIASED_NOMINAL
+morphogen.models.hardcore.FORCE_BIASED_SCALING
+morphogen.models.hardcore.ForceBiasedPacking(positions, radii, factor, fraction, nominal, steps, reached)
+morphogen.models.hardcore.HardcoreSpheres(radius=Constant(value=1.0), volume_fraction=None, number=None, min_gap=0.0, max_attempts=None, method='rsa', growth_rate=0.01, contraction=3200.0, *, anisotropy=None)
 morphogen.models.hardcore.HardcoreSpheres.expected_count(self, domain)
 morphogen.models.hardcore.HardcoreSpheres.generate(self, domain, seed=None)
 morphogen.models.hardcore.HardcoreSpheres.theory(self, domain=None)
 morphogen.models.hardcore.METHODS
-morphogen.models.hardcore.PenetrableSpheres(radius=Constant(value=1.0), impenetrability=0.5, reduced_density=None, number=None, method='rsa', growth_rate=0.01, max_attempts=None, *, anisotropy=None)
+morphogen.models.hardcore.PenetrableSpheres(radius=Constant(value=1.0), impenetrability=0.5, reduced_density=None, number=None, method='rsa', growth_rate=0.01, max_attempts=None, contraction=3200.0, *, anisotropy=None)
 morphogen.models.hardcore.PenetrableSpheres.expected_count(self, domain)
 morphogen.models.hardcore.PenetrableSpheres.generate(self, domain, seed=None)
 morphogen.models.hardcore.PenetrableSpheres.theory(self, domain=None)
@@ -6616,8 +6637,11 @@ morphogen.models.hardcore.SphereChains(radius=1.0, volume_fraction=None, chains=
 morphogen.models.hardcore.SphereChains.expected_count(self, domain)
 morphogen.models.hardcore.SphereChains.generate(self, domain, seed=None)
 morphogen.models.hardcore.SphereChains.theory(self, domain=None)
+morphogen.models.hardcore.contact_numbers(positions, radii, box, tolerance)
+morphogen.models.hardcore.force_biased_packing(radii, box, rng, *, nominal=None, scaling=0.6, contraction=3200.0, target=None, max_steps=None, positions=None)
 morphogen.models.hardcore.grown_packing(radii, box, rng, *, growth_rate=0.01, max_events=None)
 morphogen.models.hardcore.largest_first(radii, box, gap, rng, max_attempts)
+morphogen.models.hardcore.pushed_packing(radii, box, rng, contraction, max_steps=None)
 morphogen.models.harmonic.Harmonic(particle_diameter=Constant(value=1.0), shell_thickness=None, shell_fraction=None, fine_grain_size=0.05, coarse_grain_size=0.3, packing_fraction=0.35, crystal_orientations=True, texture=None)
 morphogen.models.harmonic.Harmonic.expected_count(self, domain)
 morphogen.models.harmonic.Harmonic.generate(self, domain, seed=None)
@@ -7877,7 +7901,7 @@ morphogen.models.swelling.laplace_divergence(young, slenderness, poisson=0.3)
 morphogen.models.swelling.laplace_wall_strain(pressure, young, slenderness, poisson=0.3)
 morphogen.models.swelling.levin_expansion(compliance, materials, fractions)
 morphogen.models.swelling.stiffness_anisotropy(length_ratio, angle)
-morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, *, texture=None, anisotropy=None)
+morphogen.models.tessellation.Laguerre(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, radius=Constant(value=1.0), germs='poisson', packing_fraction=0.3, packing_method='rsa', contraction=3200.0, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Laguerre.generate(self, domain, seed=None)
 morphogen.models.tessellation.Laguerre.theory(self, domain=None)
 morphogen.models.tessellation.Tessellation(domain, germs, weights=None, cell_phases=None, orientations=None, boundary_thickness=0.0, boundary_phase=0, **kwargs)
@@ -7885,6 +7909,7 @@ morphogen.models.tessellation.Tessellation.boundary_distance(self, points, reach
 morphogen.models.tessellation.Tessellation.cell_complex(self, whole=False)
 morphogen.models.tessellation.Tessellation.cell_grains(self)
 morphogen.models.tessellation.Tessellation.cell_of(self, points)
+morphogen.models.tessellation.Tessellation.cell_statistics(self)
 morphogen.models.tessellation.Tessellation.cell_table(self)
 morphogen.models.tessellation.Tessellation.contains(self, points)
 morphogen.models.tessellation.Tessellation.grain_of(self, points)
@@ -9299,6 +9324,22 @@ morphogen.validation.polyurethane.TensileCurve.stretch
 morphogen.validation.polyurethane.fetch_polyurethane_curves(directory, *, timeout=60.0)
 morphogen.validation.polyurethane.polyurethane_curves()
 morphogen.validation.polyurethane.prepare_polyurethane_curves(directory, output=None, *, block=4)
+morphogen.validation.redenbach.CELLS
+morphogen.validation.redenbach.FACES
+morphogen.validation.redenbach.FACE_EDGES
+morphogen.validation.redenbach.FITS
+morphogen.validation.redenbach.FOAMS
+morphogen.validation.redenbach.FRACTIONS
+morphogen.validation.redenbach.LAWS
+morphogen.validation.redenbach.MOMENTS
+morphogen.validation.redenbach.POLYNOMIALS
+morphogen.validation.redenbach.cell_moments(statistics)
+morphogen.validation.redenbach.compare(statistics, law, fraction, c)
+morphogen.validation.redenbach.face_relation(mean_faces)
+morphogen.validation.redenbach.fit_foam(moments, law, *, means_only=False, steps=2001)
+morphogen.validation.redenbach.model_moments(law, fraction, c)
+morphogen.validation.redenbach.polynomial(law, characteristic, fraction, c)
+morphogen.validation.redenbach.scale_free(law, fraction, c)
 morphogen.variants.RELATIONSHIPS
 morphogen.variants.disorientation_angle(name, i, j)
 morphogen.variants.plane_groups(planes)

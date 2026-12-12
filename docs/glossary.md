@@ -455,6 +455,25 @@ gas-diffusion layer
   (PEM): `layered_fibers` models the non-woven ones as stacks of layers of curved fibres
   (Gaiselmann et al. 2012; [theory notes](theory.md), §241).
 
+force-biased algorithm
+  A collective rearrangement that packs spheres densely (Mościński et al. 1989; Bezrukov,
+  Bargieł & Stoyan 2002): spheres placed at random overlap; each step pushes apart those
+  whose outer spheres overlap and shrinks the outer spheres, until the inner spheres (the
+  largest that do not overlap) meet them (`method: force_biased` of `hardcore_spheres`,
+  `packing_method: force_biased` of `laguerre`; [theory notes](theory.md), §239).
+
+mean width
+  The mean over the directions of the width of a convex body, its mean breadth `b̄`: for a
+  polyhedron `Σ_e l_e (π − α_e) / 4π` over its edges, `α_e` their dihedral angles;
+  Redenbach's "diameter" of the cells of foams. In a normal tessellation the cells have
+  the mean width `L_V / 4N_V` ([theory notes](theory.md), §240).
+
+normal tessellation
+  A tessellation of space whose vertices each lie in four cells, its edges in three and its
+  faces in two, as the Laguerre and Voronoi tessellations of points in general position:
+  its mean number of faces per cell is `2(γ₀ + γ₃)/γ₃`, of edges per face `6 − 12/F̄_C`
+  ([theory notes](theory.md), §240).
+
 composite laminate
   Plies stacked through the thickness of a plate, each at its angle: unidirectional
   composites, fabrics, mats, 3D weaves, metal and ceramic plates, foams. The classical

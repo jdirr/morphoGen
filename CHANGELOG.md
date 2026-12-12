@@ -72,6 +72,30 @@ What changed from one version of morphoGen to the next, newest first.
   On the multilayer model of that paper it finds, as the paper does, the binder filling
   whole cells the most tortuous, its values 22 to 32 % above the paper's (another
   thinning).
+* Dense packings of spheres by the force-biased algorithm of Mościński and Bargieł, for any
+  law of the diameters (Bezrukov, Bargieł & Stoyan 2002; `method: force_biased` of
+  `hardcore_spheres` and `penetrable_spheres`, `force_biased_packing`, `contact_numbers`):
+  the overlapping spheres are pushed apart while their outer spheres shrink. From a nominal
+  fraction of 1, equal spheres jam at 0.625 to 0.649 as the contraction slows, and lognormal
+  diameters of geometric standard deviation 1.4 at 0.651 to 0.677. This is Fig. 3 of the
+  paper within 0.006 (theory notes §239). Laguerre tessellations take the centres of such
+  packings as germs (`packing_method: force_biased`, or `lubachevsky_stillinger`; up to
+  0.74).
+* The exact statistics of the cells of tessellations (`Tessellation.cell_statistics`):
+  - per cell: the volume, area, faces, edges, vertices, edge length and mean width;
+  - the edges of each face, and the intensities of the vertices, edges and faces;
+  - checked on the truncated octahedra of the bcc lattice, the rhombic dodecahedra of the
+    fcc lattice and the Poisson-Voronoi cells (15.5 faces, 5.23 edges per face, mean width
+    1.460) (§240).
+* The Laguerre models of foams of Redenbach (2009) (`morphogen.validation.redenbach`,
+  `examples/laguerre_foams.py`):
+  - the laws of the volumes of the spheres (`gamma`, `radius_of_volume`);
+  - his tables, the polynomials of the statistics of the cells, and his fits of an
+    aluminium and a polymer foam, all eight reproduced;
+  - the cells of 10 000 force-biased spheres match his Tables 1 and 2 at 60 %:
+    14.20 ± 1.43 faces for a coefficient of variation of 0.2 (14.145 ± 1.429), and
+    13.40 ± 5.90 for 2.0 (13.371 ± 6.001);
+  - at 30 % and a coefficient of 0.2 they have 0.18 to 0.20 face more than his.
 * [Public datasets to check morphoGen against](docs/benchmarks.md#public-datasets-to-check-morphogen-against):
   - **Mechanical MNIST** (Lejeune 2020; `morphogen.validation.mechanical_mnist`,
     `examples/mechanical_mnist.py`) is fetched at run time. Its blocks of handwritten digits,
@@ -328,6 +352,8 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `laguerre` takes `packing_fraction` up to 0.74 for its dense packing methods.
+  `hardcore_spheres`, `penetrable_spheres` and `laguerre` have a new parameter, `contraction`.
 * The DOI of version 1.3.0, 10.5281/zenodo.24988324, replaces that of 1.2.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 

@@ -60,7 +60,11 @@ Euler characteristic as a test of connectivity (Arns et al. 2001), the tests of 
 Boolean model by its capacities (Jeulin 2021, §6.8: 40 Boolean realizations pass them,
 hard spheres and packs fail), stochastic
 reconstruction (Yeong & Torquato 1998), the layered fibres of Gaiselmann et al. (2012) and
-the law of the geometric tortuosity of Thiedmann et al. (2009), Fontainebleau sandstones
+the law of the geometric tortuosity of Thiedmann et al. (2009), the force-biased packings of
+Bezrukov et al. (2002) and the Laguerre models of foams of Redenbach (2009) (the exact
+statistics of the cells checked on the cube, the truncated octahedra of the bcc lattice, the
+rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), Fontainebleau
+sandstones
 and the World-Wide Failure
 Exercise, whose 55 ranking cases score the failure criteria of the laminates against tests
 of tubes ([benchmarks](benchmarks.md#checks-against-the-literature)).

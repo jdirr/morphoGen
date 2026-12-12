@@ -10,6 +10,9 @@ mapping with a ``type`` key::
     radius: {type: discrete, values: [1.0, 2.0], weights: [0.7, 0.3]}
     radius: {type: lsw, mean: 0.02}   # coarsened precipitates (Lifshitz-Slyozov-Wagner)
     radius: {type: power_law, exponent: 3.0, low: 0.1, high: 10.0}  # fractures of rocks
+    radius: {type: gamma, mean: 1.0, std: 0.5}
+    radius: {type: radius_of_volume, volume: {type: gamma, mean: 1.0, std: 2.0}}
+                                      # spheres of gamma volumes (Redenbach 2009)
 
 Unbounded distributions are truncated at their ``1 - 1e-9`` quantile so that every
 model can bound the extent of its grains (needed to generate unbiased samples).
@@ -221,6 +224,115 @@ class LogNormal(Distribution):
 
     def to_config(self):
         return {"type": "lognormal", "mean": self.mean_value, "std": self.std_value}
+
+
+@dataclass(frozen=True)
+class Gamma(Distribution):
+    """Gamma distribution given by the mean and standard deviation of X itself: shape
+    ``k = (mean / std)^2`` and scale ``θ = std^2 / mean``, ``E[X^a] = θ^a Γ(k + a) / Γ(k)``
+    for any real ``a > -k`` (the volumes of the cells of foams of Redenbach 2009)."""
+
+    mean_value: float
+    std_value: float
+    kind = "gamma"
+
+    def __post_init__(self) -> None:
+        m = check_positive(self.mean_value, "gamma.mean")
+        s = check_positive(self.std_value, "gamma.std")
+        object.__setattr__(self, "mean_value", m)
+        object.__setattr__(self, "std_value", s)
+
+    @property
+    def shape(self) -> float:
+        return (self.mean_value / self.std_value) ** 2
+
+    @property
+    def scale(self) -> float:
+        return self.std_value**2 / self.mean_value
+
+    @property
+    def _frozen(self):
+        return stats.gamma(a=self.shape, scale=self.scale)
+
+    def sample(self, rng, n):
+        x = rng.gamma(self.shape, self.scale, int(n))
+        return np.minimum(x, self.upper())
+
+    def moment(self, k):
+        k = float(k)
+        return math.exp(k * math.log(self.scale) + math.lgamma(self.shape + k)
+                        - math.lgamma(self.shape))  # fmt: skip
+
+    def upper(self):
+        return float(self._frozen.ppf(TAIL_QUANTILE))
+
+    def quadrature(self, n=128):
+        u = (np.arange(n) + 0.5) / n
+        return self._frozen.ppf(u), np.full(n, 1.0 / n)
+
+    def cdf(self, x):
+        return np.asarray(self._frozen.cdf(np.asarray(x, dtype=float)), dtype=float)
+
+    def _scaled(self, factor):
+        return Gamma(factor * self.mean_value, factor * self.std_value)
+
+    def to_config(self):
+        return {"type": "gamma", "mean": self.mean_value, "std": self.std_value}
+
+
+def _real_moment(law: Distribution, a: float) -> float:
+    """``E[X^a]`` for a real ``a``: in closed form for the laws whose moments take real
+    orders, from the quadrature of the law otherwise."""
+    if isinstance(law, (Constant, Uniform, LogNormal, Gamma, Discrete, PowerLaw)):
+        return float(law.moment(a))
+    return law.expect(lambda x: x**a, 512)
+
+
+@dataclass(frozen=True)
+class RadiusOfVolume(Distribution):
+    """The radius ``r = (3 V / 4π)^(1/3)`` of a sphere whose volume ``V`` follows the law
+    ``volume`` (Redenbach 2009: spheres of lognormal or gamma volumes of a given
+    coefficient of variation): ``E[r^k] = (3 / 4π)^(k/3) E[V^(k/3)]``."""
+
+    volume: Distribution
+    kind = "radius_of_volume"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.volume, Distribution):
+            object.__setattr__(
+                self, "volume", distribution_from_config(self.volume, "radius_of_volume.volume")
+            )
+
+    @staticmethod
+    def _radius(v):
+        return np.cbrt(3.0 * np.asarray(v, dtype=float) / (4.0 * math.pi))
+
+    def sample(self, rng, n):
+        return self._radius(self.volume.sample(rng, n))
+
+    def moment(self, k):
+        return (3.0 / (4.0 * math.pi)) ** (k / 3.0) * _real_moment(self.volume, k / 3.0)
+
+    def upper(self):
+        return float(self._radius(self.volume.upper()))
+
+    def quadrature(self, n=128):
+        v, w = self.volume.quadrature(n)
+        return self._radius(v), w
+
+    def cdf(self, x):
+        r = np.asarray(x, dtype=float)
+        return self.volume.cdf(4.0 / 3.0 * math.pi * np.maximum(r, 0.0) ** 3)
+
+    @property
+    def is_constant(self):
+        return self.volume.is_constant
+
+    def _scaled(self, factor):
+        return RadiusOfVolume(self.volume.scaled(factor**3))
+
+    def to_config(self):
+        return {"type": "radius_of_volume", "volume": self.volume.to_config()}
 
 
 @dataclass(frozen=True)
@@ -486,8 +598,9 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
         return Constant(float(value))
     if not isinstance(value, dict) or "type" not in value:
         raise ValueError(
-            f"{name}: expected a number or a mapping with a 'type' key "
-            f"(constant, uniform, lognormal, normal, discrete, lsw, power_law), got {value!r}"
+            f"{name}: expected a number or a mapping with a 'type' key (constant, uniform, "
+            f"lognormal, gamma, normal, discrete, lsw, power_law, radius_of_volume), got "
+            f"{value!r}"
         )
     cfg = dict(value)
     kind = str(cfg.pop("type")).lower()
@@ -495,10 +608,12 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
         "constant": {"value"},
         "uniform": {"low", "high"},
         "lognormal": {"mean", "std"},
+        "gamma": {"mean", "std"},
         "normal": {"mean", "std", "low", "high"},
         "discrete": {"values", "weights"},
         "lsw": {"mean"},
         "power_law": {"exponent", "low", "high"},
+        "radius_of_volume": {"volume"},
     }
     if kind not in allowed:
         raise ValueError(
@@ -517,6 +632,10 @@ def distribution_from_config(value, name: str = "distribution") -> Distribution:
             return Uniform(cfg["low"], cfg["high"])
         if kind == "lognormal":
             return LogNormal(cfg["mean"], cfg["std"])
+        if kind == "gamma":
+            return Gamma(cfg["mean"], cfg["std"])
+        if kind == "radius_of_volume":
+            return RadiusOfVolume(distribution_from_config(cfg["volume"], f"{name}.volume"))
         if kind == "normal":
             return TruncatedNormal(
                 cfg["mean"], cfg["std"], cfg.get("low", 0.0), cfg.get("high", math.inf)

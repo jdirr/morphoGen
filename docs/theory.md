@@ -11,7 +11,7 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
@@ -27588,6 +27588,238 @@ Run times: 2 to 5 s on 96³ voxels, 20 to 35 s on 160³, 9 s on the 778 × 1570 
   (`z`); the table and the dictionary; refusals (a phase absent or everywhere, fewer than
   two blocks); a small image leaves checks undecided.
 
+## 239. Dense packings of spheres by the force-biased algorithm (`models.hardcore`, `kernels.force_biased_spheres`)
+
+Random sequential addition jams near 0.38 for equal spheres. The Lubachevsky–Stillinger
+algorithm grows the spheres of a hard-sphere fluid to their radii (§38). The force-biased
+algorithm of Mościński and Bargieł (Mościński et al. 1989; Bargieł & Mościński 1991) is a
+collective rearrangement instead. Spheres placed at random in the box overlap, and the
+algorithm pushes them apart while it shrinks them, until no two overlap.
+
+Bezrukov, Bargieł & Stoyan (2002) give the algorithm for any law of the diameters and
+measure its packings. It reaches densities from loose to ultradense, and its packings are
+the germs of the Laguerre models of foams of Redenbach (2009, §240).
+
+**Inner and outer spheres.** The spheres have relative diameters `δ_i`. Lengths are in units
+of the smallest outer diameter at the start, so the smallest `δ_i` is 1. The centres are
+uniform in a periodic box. Each sphere carries two diameters:
+- the inner diameter `δ_i d_in`, the largest that leaves no overlap;
+- the outer diameter `δ_i d_out`, which starts at `d_out = 1`, where the outer spheres fill
+  the nominal fraction `V_V,nom` (Eq. 1 of the paper).
+
+$$d_{\text{in}} = \min_{i\neq j}\frac{|x_i-x_j|}{\sigma_{ij}},\quad
+\sigma_{ij}=\tfrac12(\delta_i+\delta_j),\qquad
+V_{V,\text{nom}} = \frac{\pi}{6V}\sum_i \delta_i^3,\quad
+V_{V,\text{act}} = V_{V,\text{nom}}\,d_{\text{in}}^3$$
+
+`V_V,act` is the fraction of the inner spheres.
+
+**A step.** Each step first pushes apart the spheres whose outer spheres overlap (Eqs. 2–4).
+With `D_i = δ_i d_out`, each overlapping pair has the potential and the force
+
+$$p_{ij} = D_iD_j\left(\frac{|x_i-x_j|^2}{\tfrac14(D_i+D_j)^2}-1\right),\qquad
+F_{ij} = \rho\,p_{ij}\,\frac{x_j-x_i}{|x_j-x_i|}.$$
+
+For equal spheres the potential reduces to `p_ij = |x_i − x_j|² − D²`, the original one.
+Each sphere moves by `Σ_j F_ij / (2δ_i)`, all spheres together. A small sphere moves by
+about `2ρ` times the overlap, and a large one by little.
+
+The step then shrinks the outer spheres (Eq. 5):
+
+$$d_{\text{out}} \leftarrow d_{\text{out}} - \Big(\frac12\Big)^{k}\frac{1}{2\tau},\qquad
+k = \big\lfloor -\log_{10}(V_{V,\text{nom}} - V_{V,\text{act}})\big\rfloor.$$
+
+The contraction slows by halves as the inner spheres come within a tenth of the nominal
+fraction, then a hundredth, and so on. The packing ends when `d_in ≥ d_out`. The inner
+spheres are then the packing: their diameters keep the proportions of the `δ_i`, they fill
+`V_V,act`, and the closest pair touches.
+
+**The implementation.** Each pair is found once, from its larger sphere, in linked cells of
+about the median outer diameter. The larger sphere searches the cells within its own outer
+diameter, the farthest a smaller sphere can overlap it, so wide laws of the diameters cost
+little. The run is a numba loop: 1000 equal spheres take about a millisecond a step.
+
+`force_biased_packing(radii, box, rng, nominal=..., scaling=ρ, contraction=τ, target=...)`
+returns:
+- the centres;
+- the packed radii: the given radii times the largest factor without overlap;
+- the fraction and the number of steps.
+
+`contact_numbers` counts the neighbours of each sphere whose gap is below a tolerance. The
+paper counts gaps below 1 % of the mean diameter as contacts.
+
+**The nominal fraction and the density.** The paper does not give `V_V,nom`. A nominal
+fraction of 1 reproduces its Fig. 3: the outer spheres start by filling the box, and they
+shrink linearly (`k = 0`) until they meet the inner spheres. The density then depends on the
+product `ρτ`. In the paper, curves 2 (`τ` = 6400, `ρ` = 0.3) and 3 (3200, 0.6) coincide;
+here, with 1000 equal spheres, they give 0.6328 and 0.6329. With 2000 spheres and lognormal
+diameters of geometric standard deviation `σ_g`:
+
+| σ_g | curve (τ, ρ) | morphoGen | Fig. 3 | steps |
+|---|---|---|---|---|
+| 1.0 | 1 (102 000, 0.6) | 0.649 | 0.649 | 27 400 |
+| 1.0 | 2 (6400, 0.3) | 0.632 | 0.636 | 1800 |
+| 1.0 | 3 (3200, 0.6) | 0.630 | 0.636 | 910 |
+| 1.0 | 4 (3200, 0.3) | 0.625 | 0.631 | 930 |
+| 1.4 | 1 | 0.677 | 0.674 | 24 900 |
+| 1.4 | 2 | 0.660 | 0.660 | 1650 |
+| 1.4 | 3 | 0.657 | 0.660 | 840 |
+| 1.4 | 4 | 0.651 | 0.651 | 850 |
+
+Beyond `σ_g = 1.4` the packings are denser than the figure: +0.007 at 1.6, +0.015 at 1.8, and
++0.03 at 2.0 (0.699 for both curves 3 and 4, against 0.674 and 0.662). The paper does not
+say how many spheres it packed, nor whether its laws were truncated. With 6000 spheres of
+`σ_g = 2`, the largest sphere holds 4 % of the volume of all the spheres. The experimental
+points of the figure lie above both, at 0.70 to 0.72.
+
+The paper's lognormal case of Figs. 7–9 (`s` = 1.667, `τ` = 4.1·10⁵, `ρ` = 0.6, a porosity
+of 0.30) gives 0.707 after 89 500 steps.
+
+For equal spheres, counting 1 % gaps as contacts:
+
+| τ | fraction | contacts per sphere | steps | paper |
+|---|---|---|---|---|
+| 3200 | 0.633 | 5.4 | 900 | |
+| 102 000 | 0.650 | 6.6 | 27 000 | 0.651 and 6.70 after 2·10⁴ iterations |
+| 2.5·10⁵ | 0.692 | 7.6 | 58 000 | 0.674 and 7.45 after 1.5·10⁵ iterations |
+
+The densest packings order, as the paper's do; ours densify in fewer steps.
+
+**Packing to a fraction.** A model asks for spheres of given radii filling a given fraction.
+`pushed_packing` runs the algorithm from a nominal fraction of 1 and stops as soon as the
+inner spheres reach the radii (its `target`). The spheres are then separated by gaps, none
+in contact. If the outer spheres meet the inner ones first, the packing has jammed below the
+target, and the run raises an error. Equal spheres jam near 0.63 at the default `τ = 3200`
+(`ρ = 0.6`), and near 0.65 for a contraction 32 times slower.
+
+`pushed_packing` serves three models:
+- `hardcore_spheres` takes `method: force_biased`;
+- `penetrable_spheres` takes it too, for their cores;
+- `laguerre` takes `packing_method: force_biased` for its packed germs, which may then fill
+  up to 0.74 (0.6 with random sequential addition).
+
+Stopping at the target is what gives the light packings of Redenbach's foams their regular
+cells (§240). If the algorithm instead starts from a nominal fraction equal to the target,
+it only removes the overlaps of random positions. Its packings at 30 % then stay close to
+random sequential addition: 15.2 faces per Laguerre cell, against Redenbach's 13.95.
+
+**Laws of the volumes.** `{type: gamma, mean, std}` is the gamma law of shape
+`k = (mean/std)²` and scale `θ = std²/mean`. Its moments of any real order are
+`E[X^a] = θ^a Γ(k + a)/Γ(k)`.
+
+`{type: radius_of_volume, volume: {...}}` is the radius `r = (3V/4π)^{1/3}` of a sphere of
+random volume `V`, with `E[r^k] = (3/4π)^{k/3} E[V^{k/3}]`. These are Redenbach's laws of
+the spheres: lognormal or gamma volumes, of coefficient of variation `c`.
+
+## 240. The cells of tessellations, exactly, and the Laguerre models of foams (`models.tessellation`, `validation.redenbach`)
+
+**The statistics of the cells.** `Tessellation.cell_statistics()` measures each cell from the
+exact cell complex (§19). It measures the whole cells of a periodic box, or, in another box,
+the cells that its faces do not cut. For each cell it gives:
+- the volume (by the divergence theorem over its faces) and the surface area;
+- the faces `F_C`, and the edges of each face `E_F`;
+- the vertices, the edges and the total length of the edges;
+- the mean width `b̄`.
+
+The corners of a face are the vertices where its loop turns. Every vertex of a convex
+polyhedron is a corner of each face that holds it, so each edge joins two corners shared by
+exactly two faces. The outward normals of these two faces make the angle `π − α_e`, `α_e`
+being the dihedral angle of the edge. The integral of the mean curvature then gives
+
+$$\bar b = \frac{1}{4\pi}\sum_{e} l_e\,(\pi-\alpha_e).$$
+
+The vertices follow from Euler's relation `V = 2 + E − F`.
+
+In a periodic box the tessellation is normal: each vertex lies in four cells, each edge in
+three, each face in two. The cells then give the intensities of the vertices `γ₀`, of the
+edge length `L_V` and of the face area `S_V`, and the relations Redenbach uses:
+
+$$\bar F_C = \frac{2(\gamma_0+\gamma_3)}{\gamma_3},\qquad
+\bar E_F = 6 - \frac{12}{\bar F_C},\qquad \bar b = \frac{L_V}{4N_V},\qquad
+\bar s = \frac{2S_V}{N_V}.$$
+
+The angles `π − α` of an edge sum to `π` over its three cells, which is the relation for the
+mean width; it holds to rounding.
+
+The exact checks:
+- the cube of one germ: mean width 3/2;
+- the truncated octahedra of the bcc lattice: 14 faces, 24 vertices, and a mean width of
+  three times their edge (24 edges of `π − α = arccos(1/√3)` and 12 of `arccos(1/3)`, which
+  sum to `12π`);
+- the rhombic dodecahedra of the fcc lattice: a mean width of twice their edge.
+
+2000 Poisson–Voronoi cells at unit intensity, against Kumar et al. (1992) and Meijering
+(1953):
+
+| | faces | edges per face | vertices | area | mean width | CV of volumes |
+|---|---|---|---|---|---|---|
+| morphoGen | 15.52 ± 3.40 | 5.227 ± 1.571 | 27.04 | 5.828 | 1.460 | 0.420 |
+| exact or Monte Carlo | 15.535 ± 3.335 | 5.228 ± 1.576 | 27.07 | 5.821 | 1.458 | 0.423 |
+
+**Redenbach's models of foams.** Redenbach (2009) models the cells of open foams by the
+Laguerre tessellations of sphere packings:
+- 10 000 spheres in the periodic unit cube, packed by the force-biased algorithm;
+- their volumes lognormal or gamma, of coefficient of variation `c` from 0.2 to 2;
+- filling `V_V` = 30 to 60 %;
+- the weights being the squared radii.
+
+He tabulates the numbers of faces and of edges per face (Tables 1–2). He gives cubic
+polynomials in `c` for the means and deviations of the volume, the surface area, the mean
+width (his "diameter") and the number of faces (Tables 6–7). He fits these polynomials to
+the cells of two foams reconstructed from tomographies.
+
+`validation.redenbach` holds the tables and the polynomials. `scale_free` gives the values
+for cells of unit mean volume. `fit_foam` reproduces the fit of his Sec. 5: the data are
+scaled to his mean volume, and the relative distance `d_e` over the eight moments (or the
+four means) is minimized over `c` in [0, 2] for each fraction. From the data of Tables 3–4
+it gives back all eight published fits:
+- aluminium foam at 60 %: `c` = 0.172 (lognormal) and 0.169 (gamma);
+- polymer foam at 60 %: 0.342 and 0.338;
+- on the means only, both foams at 30 %: 0.138, 0.191 (printed 0.192), 0.273 and 0.292.
+
+`cell_moments(statistics)` gives the eight moments of the cells of any tessellation, real or
+simulated, for `fit_foam`. Redenbach's foam images are not public: only their moments can
+be checked.
+
+The models of morphoGen are `laguerre` tessellations with:
+- `germs: packing`, `packing_method: force_biased`, `packing_fraction: V_V`;
+- the radii of the volumes, `radius: {type: radius_of_volume, volume: {type: lognormal,
+  mean: 1, std: c}}`.
+
+`compare(cell_statistics, law, V_V, c)` puts their cells beside the polynomials. Each case
+has 10 000 cells and one realization; Redenbach used five realizations. Table 1 and 2 values
+are in parentheses.
+
+| law | V_V | c | faces | edges per face | CV of volumes | s / v̄^⅔ | d / v̄^⅓ |
+|---|---|---|---|---|---|---|---|
+| lognormal | 30 % | 0.2 | 14.13 ± 1.37 (13.95 ± 1.36) | 5.15 ± 0.93 (5.14 ± 0.81) | 0.136 (0.140) | 5.371 (5.349) | 1.359 (1.354) |
+| lognormal | 30 % | 2.0 | 13.75 ± 5.41 (13.59 ± 5.75) | 5.13 ± 1.15 (5.12 ± 1.13) | 1.080 (1.067) | 5.170 (5.169) | 1.323 (1.323) |
+| lognormal | 60 % | 0.2 | 14.20 ± 1.43 (14.15 ± 1.43) | 5.16 ± 0.98 (5.15 ± 0.94) | 0.164 (0.160) | 5.372 (5.372) | 1.359 (1.360) |
+| lognormal | 60 % | 2.0 | 13.40 ± 5.90 (13.37 ± 6.00) | 5.10 ± 1.11 (5.10 ± 1.10) | 1.498 (1.417) | 4.898 (4.913) | 1.263 (1.266) |
+| gamma | 30 % | 0.2 | 14.15 ± 1.40 (13.95 ± 1.37) | 5.15 ± 0.95 (5.14 ± 0.81) | 0.136 (0.140) | 5.373 (5.350) | 1.359 (1.353) |
+| gamma | 30 % | 2.0 | 13.69 ± 6.46 (13.78 ± 6.54) | 5.12 ± 1.34 (5.13 ± 1.36) | 1.123 (1.107) | 5.094 (5.121) | 1.308 (1.314) |
+| gamma | 60 % | 0.2 | 14.17 ± 1.44 (14.16 ± 1.44) | 5.15 ± 0.96 (5.15 ± 0.95) | 0.164 (0.164) | 5.371 (5.371) | 1.359 (1.359) |
+| gamma | 60 % | 2.0 | 12.81 ± 7.30 (12.91 ± 7.43) | 5.06 ± 1.27 (5.08 ± 1.28) | 1.526 (1.514) | 4.631 (4.666) | 1.200 (1.212) |
+
+How the cells compare:
+- **Faces.** At 60 %, and at 30 % with `c` = 2, the cells are his within 0.03 to 0.16 face
+  and 0.015 edge per face. At 30 % with `c` = 0.2 they have 0.18 to 0.20 face more, and a
+  wider spread of the edges per face (0.93–0.95 against 0.81): his light packings are a
+  little more regular.
+- **Sizes.** The surfaces and the mean widths are within 1 % of the polynomials, and the
+  coefficient of variation of the volumes within 3 %. The exception is lognormal 60 %,
+  `c` = 2, at +6 %.
+
+The paper gives neither its contraction rate nor its nominal fraction, and changing them
+does not close the gap at 30 %. With 2000 cells, `τ` from 3200 to 10⁵ gives 14.09 to 14.15
+faces at 30 % and 14.16 to 14.20 at 60 %. A nominal fraction of 1.5 or 2 gives 14.09 and
+14.08.
+
+What does matter is stopping at the fraction. Started from a nominal fraction of 0.6, the
+cells at 30 % have 14.65 faces; started at the fraction itself, 15.2. This fits his remark
+that the force-biased algorithm gives regular patterns even at low density, where random
+sequential addition does not.
+
 ## 241. Layered fibres: gas-diffusion layers of curved fibres, and the geometric tortuosity along the skeleton (`models.layered_fibers`, `kernels.layered_fibres`, `analysis.morphology`)
 
 The gas-diffusion layers of fuel cells are thin sheets of carbon fibres lying almost
@@ -29973,3 +30205,14 @@ See [specification.md](specification.md#14-references). In addition:
 * Thiedmann, R., Hartnig, C., Manke, I., Schmidt, V., Lehnert, W. (2009). Local structural
   characteristics of pore space in GDLs of PEM fuel cells based on geometric 3D graphs.
   *J. Electrochem. Soc.* 156, B1339–B1347.
+* Bargieł, M., Mościński, J. (1991). C-language program for the irregular close packing of
+  hard spheres. *Comput. Phys. Commun.* 64, 183–192.
+* Bezrukov, A., Bargieł, M., Stoyan, D. (2002). Statistical analysis of simulated random
+  packings of spheres. *Part. Part. Syst. Charact.* 19, 111–118.
+* Kumar, S., Kurtz, S. K., Banavar, J. R., Sharma, M. G. (1992). Properties of a
+  three-dimensional Poisson-Voronoi tesselation: a Monte Carlo study. *J. Stat. Phys.* 67,
+  523–551.
+* Mościński, J., Bargieł, M., Rycerz, Z. A., Jacobs, P. W. M. (1989). The force-biased
+  algorithm for the irregular close packing of equal hard spheres. *Mol. Simul.* 3, 201–212.
+* Redenbach, C. (2009). Microstructure models for cellular materials. *Comput. Mater. Sci.*
+  44, 1397–1407.

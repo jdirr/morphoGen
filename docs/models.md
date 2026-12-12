@@ -31,7 +31,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `boolean_spheres` | Boolean model of spheres, constant or random radii (porous and granular media) |
 | `penetrable_spheres` | Penetrable spheres with impenetrable cores: Torquato's cherry-pit model, between the Boolean model and hard spheres |
-| `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm (up to about 0.64) |
+| `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm or pushed apart by the force-biased algorithm of Mościński and Bargieł (`method: force_biased`; up to about 0.64) |
 | `sphere_chains` | Chains of equal spheres along an axis, their axes placed at random in the plane across them: the particles that a field aligned before the matrix set (magnetorheological elastomers cured in a field); one chain in a periodic box is a lattice of chains, cubic in a cube |
 
 ### Fibres and layers
@@ -59,7 +59,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 
 | Model | Description |
 |---|---|
-| `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings, or stealthy hyperuniform germs: disordered but regular cells): polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
+| `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings — `packing_method: rsa`, `lubachevsky_stillinger` or `force_biased`, Redenbach's models of foams — or stealthy hyperuniform germs: disordered but regular cells), the exact statistics of their cells: polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
 | `poisson_mosaic` | Poisson mosaics (Matheron 1975): the cells of Poisson planes, Poisson polyhedra, each of a phase drawn independently, with walls of a phase along the planes; normals of any law (isotropic; in a plane: prisms of Poisson polygons), or planes normal to the axes (Poisson cuboids, columns, layers), periodic in a periodic box; the exact covariance (exponential, with or without walls), chords, specific surfaces, Euler characteristics, cells of 6 faces, 12 edges and 8 vertices, the number of cells of a box and its exact count, and the signed distances to the interfaces; the same functions in any dimension (`morphogen.models.poisson_mosaic`; [theory notes](theory.md) §227) |
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
@@ -209,7 +209,9 @@ covariances); periodic boxes take principal axes along their axes, the Gaussian 
 ## Monodisperse or polydisperse
 
 Every size of the objects of a model is a number (one size) or a distribution (a size per
-fibre, strut, sphere, cell or layer: uniform, lognormal, truncated normal, discrete), the
+fibre, strut, sphere, cell or layer: uniform, lognormal, gamma, truncated normal, discrete,
+or the radius of a sphere of a law of volumes, `{type: radius_of_volume, volume: {...}}`,
+as in Redenbach's foams), the
 closed forms of the models taking the moments of the laws; where a volume fraction sets
 the size, a law keeps its shape and its scale is solved on each realization.
 

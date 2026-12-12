@@ -5,7 +5,8 @@
 ``boolean_cylinders``        Boolean model of finite fibres (cylinders / spherocylinders)
 ``poisson_fibers``           Infinite fibres on isotropic Poisson lines (non-periodic)
 ``hardcore_spheres``         Non-overlapping spheres: random sequential addition, or dense
-                             packings grown by the Lubachevsky-Stillinger algorithm
+                             packings grown by the Lubachevsky-Stillinger algorithm or
+                             pushed apart by the force-biased algorithm
 ``penetrable_spheres``       Spheres with impenetrable cores (Torquato's cherry-pit model)
 ``sphere_chains``            Chains of spheres along an axis (particles aligned by a field:
                              magnetorheological elastomers cured in a field)
@@ -20,7 +21,8 @@
 ``layered_fibers``           Layers of fibres one diameter thick, straight or curved by the
                              autoregressive courses of Gaiselmann et al. (gas-diffusion layers)
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
-``laguerre``                 Laguerre (power) tessellation with random weights
+``laguerre``                 Laguerre (power) tessellation with random weights, of Poisson
+                             germs or of the centres of packed spheres (foams)
 ``poisson_mosaic``           Poisson mosaic: the cells of Poisson planes (polyhedra, prisms of
                              polygons, cuboids, columns, layers), each of a random phase
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the

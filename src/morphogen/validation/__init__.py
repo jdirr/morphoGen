@@ -17,6 +17,10 @@ with them.
 * :mod:`morphogen.validation.heather`: Diggle's heather (Diggle 1981), the mosaic of a plant
   in a plot of 10 x 20 m, fetched at run time from CRAN (:func:`fetch_heather`) and read
   without R: the classic test of the Boolean models of discs;
+* :mod:`morphogen.validation.redenbach`: the Laguerre models of the cells of foams of
+  Redenbach (2009): his tables, the polynomials of the statistics of the cells, his fits of
+  an aluminium and a polymer foam (:func:`~morphogen.validation.redenbach.fit_foam`), and the
+  comparison of the cells of a tessellation with them;
 * :mod:`morphogen.validation.mechanical_mnist`: Mechanical MNIST (Lejeune 2020), fetched at
   run time (:func:`fetch_mechanical_mnist`): heterogeneous blocks of handwritten digits
   pulled by finite elements, their reaction forces against the sections of pixels of
