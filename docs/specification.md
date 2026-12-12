@@ -42,7 +42,8 @@ In scope:
 * generating, describing and measuring microstructures, and RVE statistics;
 * the properties and responses of cells and volume elements, from linear physics to fracture, contact and fatigue, and their design;
 * a Python API, a command line, configuration files, a graphical interface, parallel runs, GPUs, and exchanges with other programs;
-* two application modules: laser-architectured sheets (§4.7) and explicit dynamics with OpenRadioss.
+* two application modules: laser-architectured sheets (§4.7) and explicit dynamics with OpenRadioss;
+* panels and shells of variable stiffness and thickness, linear and in finite rotations (§4.11).
 
 Out of scope:
 
@@ -397,6 +398,17 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-C3 | The choice of plies and of their stacking by a genetic algorithm: options of plies, angles and positions, load cases with safety factors, objectives (mass, thickness, cost, buckling, strength), constraints (strengths, buckling, stiffness) handled by the rules of Deb, rules of design (symmetry, balance, contiguity, shares of the angles, outer angles, numbers of plies); every stack of a small design enumerated | S | Done |
 | FR-C4 | Filament-wound pressure vessels: the netting of the cylinder, geodesic isotensoid domes (meridian, angles, thicknesses, height, volume, area), the design of a vessel (plies, volume, mass of the composite) and the burst of its wall by the failure of its plies; the case of a tank of hydrogen at 700 bar | S | Done |
 
+### 4.11 Panels and shells
+
+| ID | Requirement | Prio. | Status |
+|---|---|---|---|
+| FR-S1 | The stiffness of a plate varying over a panel: the homogenized plates of a graded architecture interpolated in its parameter, plies of variable angle and thickness by the classical theory of laminates (paths steered after Gürdal and Olmedo, tows thickened by continuous tow shearing, a laminate flat on one face), any function of the points | S | Done |
+| FR-S2 | Rectangular panels of such plates by Ritz's method: the conditions of each edge out of its plane and in it (free, held normally, tangentially or both, kept straight, displaced), loads proportional to a factor (shortening, resultants on the edges, temperature, content, pressure, point forces), their static response, fields and resultants | S | Done |
+| FR-S3 | Their buckling from the state before it (its membrane forces at every point), and their vibrations, loaded or not | S | Done |
+| FR-S4 | Their paths of large deflection (von Kármán) from an imperfection, by the arc-length method (Riks's normal plane, Crisfield's cylindrical length) through limit points and snap-backs | S | Done |
+| FR-S5 | Layered shells in three dimensions by Ritz's method of variable kinematics (the orders of each component along each direction; one expansion through the stack or one per layer): the strains of Green and Lagrange, layers of any anisotropy turned by angles varying over the surface, a variable thickness and the offset of the reference surface, supports by penalty on faces, lines and points with prescribed displacements, dead loads; statics, buckling, vibrations and paths in finite rotations, assembled by sum factorization | S | Done |
+| FR-S6 | Curved reference surfaces (plane, cylinder, ring, rational B-spline and Bézier patches, any mapping) and the cases of Oliveri and Weaver (2027): tow-sheared panels, the slit ring, the hinged roof, the fan blade; checked against Pagano's exact solution, the elastica, Euler's column, Scordelis and Lo's roof and Marguerre's post-buckling | S | Done |
+
 ## 5. Non-functional requirements
 
 * **NFR-1 Portability.** Windows, macOS (Apple Silicon) and Linux; Python 3.12 to 3.14; binary wheels only, no compiler.
@@ -554,6 +566,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.26 | 2026-12-12 | Kirigami of the eleven Archimedean tilings: the cut sheets of Avanzini & Mizzi (2026), their geometry in closed form, the conditions of the paper, finite sheets and cut files, and their moduli by finite elements (FR-G73, FR-K8) |
 | 2.27 | 2026-12-12 | Composite laminates: plies of every kind, the classical lamination theory, their failure ply by ply, the choice of their plies and stacking by a genetic algorithm, and filament-wound pressure vessels with geodesic isotensoid domes (FR-G74, FR-C1 to FR-C4) |
 | 2.28 | 2026-12-12 | From images to models: the Poisson mosaic among the candidates, the models measured through the imaging, the global envelope test, spheres from their sections; the digital rock benchmark of Andrä et al. (2013) and Mechanical MNIST (FR-M14, FR-H80, FR-H81) |
+| 2.29 | 2026-12-12 | Panels and shells of variable stiffness and thickness by Ritz's method: the state before buckling, buckling, vibrations and large deflections of panels of graded architectures and steered plies; layered shells in three dimensions of variable kinematics, curved, through finite rotations by the arc-length method; the cases of Oliveri and Weaver (FR-S1 to FR-S6) |
 | 2.30 | 2026-12-12 | Checked against the literature: the neck of the Archimedean kirigami by the closed form of its paper's Supporting Information, its Poisson's ratios against the paper's; the Euler density in the envelope test, the functions combined in two steps; Diggle's heather read without R; a volume reconstructed from a section; the digital rock benchmark against its full papers (FR-K8, FR-M14, FR-H80, FR-H82) |
 
 ## 14. References

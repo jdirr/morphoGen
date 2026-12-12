@@ -11,11 +11,11 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
@@ -28,6 +28,8 @@ them by these numbers (§75); by theme:
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
+| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels |
+| Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
 ## 1. Boolean models
 
@@ -26730,7 +26732,7 @@ netting back.
   volume, the parts of its mass, and glass over twice as heavy and bursting at netting too;
 - the figures of the page.
 
-## 232. From images to models: the imaging, the global envelope test, spheres from their sections, and two public benchmarks (`morphology.identification`, `validation.digital_rocks`, `validation.mechanical_mnist`)
+## 232. From images to models: the imaging, the global envelope test, spheres from their sections, and public benchmarks (`morphology.identification`, `validation.digital_rocks`, `validation.mechanical_mnist`, `validation.heather`)
 
 The identification of §106 fits candidate models to an image and ranks them. Four additions
 link it to the images of experiments.
@@ -26941,6 +26943,340 @@ The energy `F d / 2` against the published one is within 0.27 %. The data (CC BY
   within 8 %, fraction 0.015), not rejected; the spheres of the micrograph unfolded; the
   conductivity of the scan from its model (3 %).
 
+## 233. Panels whose stiffness varies over them: the state before buckling, buckling and vibrations (`shells.fields`, `shells.panel`)
+
+The panels of §132 carry the homogenized plate of one cell everywhere and a uniform
+prestress. A graded architecture (its cell changing from point to point, periodic around
+each: the separation of scales) or a laminate of steered plies (its fibres along curved
+paths, its tows thickened where they are sheared) has a stiffness that varies over the
+panel, and so do the forces it carries under a uniform load: the stiffer regions take
+more of it. Its buckling depends on that distribution, which a static analysis gives
+first (Gürdal & Olmedo 1993; Groh & Weaver 2014).
+
+**The field of the plate.** At the points `(x, y)` of the panel `[0, a] × [0, b]`, the
+stiffness `C(x, y) = [[A, B], [Bᵀ, D]]`, the transverse shear `F(x, y)`, the moments of the
+mass and the resultants of the plate held flat under a unit change of temperature or of
+content (§122). A graded architecture interpolates the plates `C(p_k)` of its cell
+computed at a few values `p_k` of one of its parameters (a density, a thickness of struts
+or of a sheet) where its field `p(x, y)` takes its value, each entry by the monotone cubic
+of Fritsch and Carlson (PCHIP) or linearly, within the range of the `p_k`. A laminate sums
+its plies at each point, from the bottom up, `z_k` the heights of their interfaces about
+the reference plane (the middle, the bottom or the top of the stack):
+
+$$A = \sum_k \bar Q_k\,(z_{k+1} - z_k), \quad B = \sum_k \bar Q_k\,\frac{z_{k+1}^2 - z_k^2}{2},
+\quad D = \sum_k \bar Q_k\,\frac{z_{k+1}^3 - z_k^3}{3}, \quad F = \kappa \sum_k \bar G_k\,(z_{k+1} - z_k),$$
+
+`Q̄ = T Q Tᵀ` the reduced stiffness of plane stress of a ply (its 6 x 6 stiffness with
+`σ₃₃ = σ₂₃ = σ₃₁ = 0` condensed out) turned by its angle `θ(x, y)` (`T` the rotation of the
+stresses `11, 22, 12`), `Ḡ = R G Rᵀ` its transverse shear turned as a vector, `κ = 5/6`;
+the resultants held flat `N^T = −Σ Q̄ α t`, `M^T = −Σ Q̄ α (z²)/2` of its expansions turned
+as strains. The path of Gürdal and Olmedo steers a ply along a line, `θ = φ + T₀ + (T₁ −
+T₀)|d|/(L/2)`, `d` the distance from the line, `T₀` on it and `T₁` at `L/2`: the plies `φ ±
+⟨T₀|T₁⟩` are a pair of them. A tow sheared by continuous tow shearing keeps its volume of
+fibres, its width falling as `cos θ` and its thickness rising, `t = t₀ / cos(θ − φ)` (Kim,
+Potter & Weaver 2012); cured on a flat tool the laminate is flat on one face, and about
+that face `B ≠ 0` wherever it thickens: the membrane and the bending couple. The slope of
+the path and of the thickness jumps on the line: the quadratures split their intervals
+there.
+
+**The space of Ritz.** As in §132, each field — `u₁`, `u₂`, `w`, and with the transverse
+shear `θ₁`, `θ₂` — is a sum of `P_i(2x/a − 1) P_j(2y/b − 1)` times the powers of `x`, `a −
+x`, `y`, `b − y` that hold its essential conditions; the conditions out of the plane are
+those of §132 (`S`, `C`, `F`). In the plane each edge has its own: free (`F`), its normal
+displacement held (`N`), its tangential one (`T`), both (`H`), kept straight (`S`: the
+normal displacement uniform along the edge, free to move as a whole: the shape `1 − ξ` or
+`ξ` of the normal coordinate, uniform along the edge, an unknown more, the force on the
+edge zero on average), displaced (`D`: the normal displacement prescribed, a *lift*
+`u₁ = λ Δ (½ − x/a)` added to the space when both edges are displaced, `λ Δ` at the one
+displaced), or displaced and held along (`L`). An edge kept straight or displaced needs the
+edges across it free to slide along it; the rigid motions in the plane that the edges
+allow (found as the motions the space represents exactly) are left out of the unknowns,
+orthogonally, so that the loads in the plane must balance.
+
+**The state before buckling.** The energy of the generalized strains `E = (e, κ, γ)`,
+`e = (u₁,₁, u₂,₂, u₁,₂ + u₂,₁)`, `κ = (θ₁,₁, θ₂,₂, θ₁,₂ + θ₂,₁)` (Kirchhoff and Love: `θ =
+−∇w`), `γ = ∇w + θ`, with the resultants `N = C E + λ N₀`,
+
+$$\Pi = \int_\Omega \left(\tfrac12 E\cdot C E + E\cdot\lambda N_0\right) \mathrm d\Omega -
+\lambda\,f\cdot c,$$
+
+integrated by Gauss and Legendre (`n + 6` points per interval, the intervals split at the
+breaks of the field), gives `K c = λ (f − g)`: `N₀` the resultants held flat of the
+changes of temperature and content, `g` the forces of the lifts, `f` those of the
+resultants applied along the edges where the plate moves freely, of a pressure (a number
+or a function of the points) and of point forces. The state at `λ = 1` has its resultants
+`N(x, y)` at every point, not uniform when the stiffness varies across the load, nor when
+the edges hold the plate (the transverse compression `N₂₂ = ν N₁₁` of a plate that cannot
+widen).
+
+**Buckling and vibrations.** The geometric stiffness of those resultants,
+
+$$K_G = \int_\Omega \nabla w\cdot N(x, y)\,\nabla w\;\mathrm d\Omega,$$
+
+and the factors of `(K + λ K_G) φ = 0` (`−K_G φ = μ K φ`, `λ = 1/μ` of the positive `μ`) are
+the buckling loads of the panel, the loads times them; its natural frequencies solve
+`(K + K_G) φ = ω² M φ`, loaded or not, `M` that of the moments of the mass (§132).
+
+**Checked** (`tests/test_shells_panel.py`). The plate of one cell everywhere gives the
+panels of §132 to round-off (the buckling of a plate of Kirchhoff and Love and of
+Reissner and Mindlin under uniform resultants on its free edges, simply supported,
+clamped, mixed; the deflection under pressure, 0.00406235 and 0.00126532 `q a⁴/D`;
+the frequencies; the critical heating of a panel held, `π²h²/(6(1 + ν) α a²)`). Shortened
+between its displaced edges, the plate carries the uniform `N₁₁ = −E h Δ/a` (its other
+edges free or kept straight) or, held across, the biaxial `N₂₂ = ν N₁₁` with `N₁₁ = −E h
+Δ/(a(1 − ν²))`, and buckles at the closed forms of the uniaxial and biaxial compression,
+`min (m b/a + a/(m b))²` and `min π²D(m²/a² + n²/b²)²(1 − ν²)/(E h (m²/a² + ν n²/b²))`,
+within `10⁻⁸`; under half its critical shortening the square of its first frequency is
+halved. A plate whose modulus varies across the load, `E(y) = 1 + 0.6 sin(πy/b)` (`ν = 0`),
+carries `N₁₁ = −E(y) h Δ/a` at every point within `10⁻⁸`, and buckles at the shortening of
+the separated problem `w = sin(mπx/a) f(y)` solved by a sine series of 40 terms (an
+independent solution) within `10⁻⁶`. A cross-ply `[0/90]s` has the `A` and `D` of its plies
+(`10⁻¹²`), no coupling; about its bottom face `B = A h/2`; an isotropic layer heated and
+held, `N = −E α h/(1 − ν)`. The panels A and B of tow-sheared plies of Oliveri and Weaver
+(§236) buckle where the differential quadrature of Groh and Weaver does.
+
+## 234. Panels in large deflections, and the arc-length method (`shells.panel`, `shells.continuation`)
+
+**The strains of von Kármán.** Past its buckling, the deflection of a panel stretches its
+middle plane: the membrane strains
+
+$$e_{11} = u_{1,1} + \tfrac12 w_{,1}^2 + w_{0,1} w_{,1}, \quad e_{22} = u_{2,2} +
+\tfrac12 w_{,2}^2 + w_{0,2} w_{,2}, \quad \gamma_{12} = u_{1,2} + u_{2,1} + w_{,1} w_{,2} +
+w_{0,1} w_{,2} + w_{,1} w_{0,2},$$
+
+`w₀` an initial deflection free of stress (an imperfection: an amplitude of the first
+buckling mode, a function, or coefficients), the rest as in §233. Their variation is
+linear in the slopes of the deflection, so the residual `r(c, λ) = ∫ Bᵀ(c) N − λ f` (the
+lifts and the resultants held flat in `N`) and the tangent `K_T = ∫ Bᵀ C B + ∫ ∇w·N∇w` are
+assembled at the points of the quadrature from the derivatives of the fields (the
+*atoms*: 12 with the shear, 9 without), each pair of them a product of two matrices of
+the functions of one field, weighted by its entry of `Bᵀ C B` at each point.
+
+**The arc-length method.** Load control stops at the first limit point, displacement
+control where a displacement turns back. With the factor `λ` an unknown too, each step
+of length `Δs` goes along the tangent, `K_T t = q` (`q = −∂r/∂λ`), `Δx = Δλ t`,
+`Δλ = ±Δs/√(t·t + ψ²)`, its sign that of the product of `t` with the previous step (so
+that the path goes on through limit points, Crisfield 1981), then corrects on the
+hyperplane normal to that predictor (Riks 1979):
+
+$$K_T\,a = -r, \quad K_T\,b = q, \quad \delta\lambda = -\frac{\Delta x_p\cdot a}{\Delta x_p
+\cdot b + \psi^2 \Delta\lambda_p}, \quad \delta x = a + \delta\lambda\, b,$$
+
+`ψ = 0` measuring the steps by the displacements alone (the cylindrical arc length). A
+step converges when `|r| ≤ 10⁻⁶ |q| max(|λ|, λ₀)` — or when its last correction is below
+`10⁻⁷` of the step: the springs of the supports of §235 leave the residual a floor of
+round-off far above that tolerance while the corrections still converge — and fails when
+its corrections grow; a failed step, or one that doubles back on the path (its increment
+against the previous one), is cut in half, up to eight times. The next length follows the
+iterations of the last, `Δs √(6/n)`, between a quarter and twice. A path stops at the
+factor asked (the step that passes it solved again there by Newton's method at that
+factor), at a condition on its states, or after a number of steps.
+
+**Checked** (`tests/test_shells_panel.py`). A square plate simply supported, shortened,
+its four edges kept straight (Marguerre 1937): the one-term solution `w = f sin(πx/a)
+sin(πy/a)` with the stress function `E f²/32 (cos 2πx/a + cos 2πy/a)` satisfies the
+straightness of all four edges, and is exact at the bifurcation; past it, `σ = σ_cr + E f²
+π²/(8a²)` and the shortening `Δ/a = σ/E + f²π²/(8a²)` give `P/P_cr = (1 + Δ/Δ_cr)/2`, half the
+stiffness. The path from an imperfection of 0.001 h follows `P = E h Δ` before buckling
+within `10⁻³`, and after it, at 1.2 and 1.5 times the critical shortening, Marguerre's force
+within 0.3 % and his deflection at the centre within 1.5 %. A tow-steered panel flat on its
+bottom face, clamped and held, under pressure: its deflection rises monotonically and
+less than linearly (the membrane stiffening).
+
+## 235. Layered shells in three dimensions, of variable kinematics (`shells.solid`, `shells.surfaces`, `shells.materials`)
+
+Oliveri and Weaver (2027) analyse shells of variable stiffness and thickness, curved and
+not orthogonal, through finite rotations, by one element of Ritz whose displacement has
+an order of its own for each component and each direction: the first order of shear
+deformation, a third order, or three dimensions, in one formulation, with the strains of
+Green and Lagrange and supports by penalty.
+
+**The volume.** A reference surface `r(ξ₁, ξ₂)`, `ξ ∈ [−1, 1]²` (§236), its unit normal
+`n̂ = r,₁ × r,₂ / |r,₁ × r,₂|`, and the thickness `t(ξ₁, ξ₂) = Σ t_l` of the stack of its
+layers (each of its material, its angle and its thickness, numbers, functions of the
+points of the surface or of its parameters) make the volume
+
+$$R(\xi) = r(\xi_1, \xi_2) + \tfrac12\,t(\xi_1, \xi_2)\,(\xi_3 + \bar\xi_3)\,\hat n(\xi_1,
+\xi_2),$$
+
+`ξ̄₃` the offset of the reference surface: 0 at the middle of the stack, 1 at its bottom
+face, −1 at its top. The layer `l` fills `ξ₃ ∈ [−1 + 2 Σ_{m<l} t_m/t, −1 + 2 Σ_{m≤l} t_m/t]`.
+The covariant basis `G_α = r,α + ½(ξ₃ + ξ̄₃)(t,α n̂ + t n̂,α)`, `G₃ = ½ t n̂`, with `n̂,α = (I −
+n̂n̂ᵀ)(r,₁α × r,₂ + r,₁ × r,₂α)/|r,₁ × r,₂|`, makes the Jacobian `J = [G₁ G₂ G₃]`, its
+determinant the measure of the volume and its inverse `∂ξ/∂X` (its rows the contravariant
+`Gʲ`); the thickness is differentiated by central differences (one-sided at the edges).
+
+**The displacement** is `d = Σ_τ e_τ u_τ`, its components along the orthonormal frame of
+the reference surface, `e₁ = r,₁/|r,₁|`, `e₃ = n̂`, `e₂ = e₃ × e₁` (or along the axes), each
+
+$$u_\tau = \sum_{i \le I_\tau} \sum_{j \le J_\tau} \sum_{k} P_i(\xi_1)\,P_j(\xi_2)\,c_k(\xi_3)\,
+C_{\tau ijk},$$
+
+the orders `(I_τ, J_τ, K_τ)` the rows of the matrix `R` of the paper; through the thickness,
+`c_k = P_k(ξ₃)`, `k ≤ K_τ`, over the whole stack (the expansion of the paper), or for layers
+in fixed proportions, piecewise: the hats of the `L + 1` interfaces, linear in each layer,
+and the bubbles `P_k(ζ) − P_{k−2}(ζ)` (`2 ≤ k ≤ K`) of each, `ζ ∈ [−1, 1]` its own coordinate,
+continuous across the interfaces with their slopes free (the zigzag of a thick laminate).
+The paper expands the covariant components `d·G_τ`; the components on the frame of the
+surface span the same space as the orders grow, and their gradient
+
+$$H = \frac{\partial d}{\partial X} = \sum_\tau \Big[u_\tau\,(e_{\tau,1}\otimes G^1 +
+e_{\tau,2} \otimes G^2) + \sum_j u_{\tau,j}\, e_\tau \otimes G^j\Big]$$
+
+needs only the second derivatives of the surface (the paper's, its third) and stays
+continuous where the thickness has a kink. `H` is linear in the twelve *atoms* `u_τ`,
+`u_τ,j` at each point: `h = L a` (`L`, 9 × 12).
+
+**The strains and the material.** `E = ½(H + Hᵀ + HᵀH)`, in Voigt's order `(11, 22, 33,
+23, 31, 12)` with engineering shears: `E = (M₀ + ½ M₁(h)) h`, `δE = (M₀ + M₁(h)) δh`, `M₁`
+linear in `h`. Each layer is linear elastic in its axes, `S = C E`: `m₃` normal to the
+surface `ξ₃ = const` through the point (`G₁ × G₂`), `m₁` turned by the angle of the layer
+about `m₃` from the projection of the reference direction, `C = M C' Mᵀ` (Bond). With the
+normal displacement uniform through the thickness (`K₃ = 0`) its strain is zero and the
+full law would lock: the layer is then in plane stress in its axes (`σ₃₃ = 0` condensed
+out), and with the first order (`K₁ = K₂ = 1`) its transverse shear moduli are corrected
+by 5/6, as the paper does.
+
+**The energies, by sum factorization.** The internal forces `f = ∫ Bᵀ S` (`B = (M₀ +
+M₁)L`) and the tangent
+
+$$K_T = \int L^\mathsf T \left[(M_0 + M_1)^\mathsf T C\,(M_0 + M_1) + S \otimes I_3\right] L
+\;\mathrm dV$$
+
+are, at each point, matrices `P(q)` of the atoms; the quadrature is a tensor grid of `n₁ ×
+n₂` points of the surface (the intervals split at its breaks and at those of the fields)
+and, at each, `n₃` points per layer. A block of `K` between the components `τ` and `σ` is
+then
+
+$$K^{\tau\sigma}_{(ijk)(lmn)} = \sum_{\alpha\beta}\sum_{q_1 q_2 q_3} P^{\tau\sigma}_{\alpha
+\beta}(q)\, A^\alpha_i A^\beta_l(q_1)\, B^\alpha_j B^\beta_m(q_2)\, C^\alpha_k C^\beta_n(q),$$
+
+contracted one direction after the other — through the thickness, then along `ξ₂`, the
+pairs of atoms grouped by their derivative along `ξ₁` before the last contraction, a
+product of matrices — so that its cost is that of the square of the unknowns times `n₁`,
+not times all the points (the paper's integrals are those of Gauss too). The forces and
+the fields at the points are contracted the same way.
+
+**Supports and loads.** A support holds components of the displacement (Cartesian, or
+on the frame of the surface) on the face of an edge, on a line of it at a given `ξ₃` (a
+hinge on the middle surface) or at a point, by springs of the stiffness `ω` per unit area
+(`S E / ℓ`), per unit length (`S E`) or at a point (`S E ℓ`), `S = 10⁵` and `E` the largest
+Young's modulus of the layers, `ℓ` the geometric mean of the mean thickness and of the size
+of the surface (Yuan & Dickinson 1992; the paper finds `S ≥ 10⁴` enough and `10⁸` too
+stiff): `R = ∫ ω Φᵀ Π Φ`, `Π` the projector on the components held, its symmetric
+positive semi-definite matrix keeping the symmetry of the stiffness; a prescribed
+displacement `d̃` (per unit load factor) adds `λ ∫ ω Φᵀ Π d̃`. Along a path their forces are
+computed from the gaps at their points, `∫ ω Φᵀ Π (d − λ d̃)`: the product `R c` of the
+stiff matrix by the coefficients would lose the precision that the gaps keep. Loads are
+dead: tractions on the faces (a pressure along the normal of the undeformed surface),
+forces per unit length on lines, at points and per unit volume.
+
+**The analyses.** Linear statics, `(K + R) c = F`; linear buckling, the factors of `(K +
+R + λ K_G) φ = 0`, `K_G = ∫ Lᵀ(S₀ ⊗ I)L` of the stresses `S₀` of the linear state under the
+loads; vibrations, `(K + R) φ = ω² M φ`, `M = ∫ ρ Σ_τ u_τ²` (the frame is orthonormal); the
+path in finite rotations by the arc-length method of §234, `r = f(c) + R c − λ F`.
+
+**Checked** (`tests/test_shells_solid.py`). On a plane and on a cylinder, two layers
+turned by 30 and −20 degrees and different orders for each component, the internal forces
+are the derivative of the energy of Green and Lagrange and the tangent that of the forces
+(central differences, `10⁻⁷`). A block pulled by a uniform traction has its strain and the
+contraction of Poisson exact to the penalty (`10⁻⁵`). Pagano's exact solution (1970) of a
+simply supported cross-ply `[0/90/0]` under a sinusoidal pressure, `a/h = 4`, computed by
+its state space (`s′ = A s` in each layer, a matrix exponential, its bottom free and its
+top loaded), gives 0.801 and −0.755 for `σ̄x` at the faces, 0.256 for `τ̄xz`, 2.006 for
+the deflection, his values; the kinematics of the layers (cubic in each) give them within
+0.5 % (the deflection within `2·10⁻⁵`), one expansion of the seventh order through the
+stack within 6 % (the zigzag of the displacement escapes it, as Carrera's equivalent
+single layers). A cantilever strip buckles at `π² EI/(4L²)` and `9 π² EI/(4L²)` and
+vibrates at `1.8751² √(EI/(ρ A L⁴))` within `2·10⁻³`. Under a dead force at its end,
+`P L²/EI` up to 3 (its tip turned by 56 degrees), its path follows the elastica (shooting
+of `θ″ + k cos θ = 0`) within `10⁻³`; with the normal displacement uniform through the
+thickness the normals cannot turn rigidly and the strip is stiffer (the observation of
+the paper).
+
+## 236. Curved shells and the cases of Oliveri and Weaver (`shells.surfaces`, `shells.cases`)
+
+**The surfaces** give their points and first and second derivatives at the parameters:
+a plane; a circular cylindrical panel, `(L ξ₁/2, R sin φ, R cos φ)`, `φ = α ξ₂/2`; a flat
+ring or its sector, `(ρ cos φ, ρ sin φ, 0)` with `ρ` and `φ` linear in the parameters (a
+whole turn makes a ring cut along a radius); a rational B-spline patch (`A = Σ w P N`,
+`W = Σ w N`, `r = A/W`, its derivatives by the quotient rule, Piegl & Tiller 1997 §4.5),
+its inner knots breaks of the quadrature, a rational Bézier patch the one without inner
+knots (a circular arc exact through the weight `cos(α/2)` of its middle point); and any
+function of the parameters, its derivatives by central differences.
+
+**Scordelis and Lo's roof.** The cylinder of radius 25, length 50 and opening 80
+degrees, 0.25 thick (`E = 4.32·10⁸`, `ν = 0`), held at its curved ends by rigid
+diaphragms (`u_y = u_z = 0` on their faces, a point held along the axis) and loaded by its
+weight (90 per unit area of its middle surface, a load per unit volume): the deflection
+at the middle of its free edge is 0.3013 with the first order and 12 polynomials, 0.3024
+in MacNeal and Harder (1985); the same roof as a rational Bézier patch of 2 × 3 points
+gives it within 1 %.
+
+**The panels of tow-sheared plies** (the paper's Table 3; Groh & Weaver 2014). Squares
+of 1 m of the carbon-epoxy of its Table 2, `[0 ± ⟨45|0⟩]s` (A) and `[90 ± ⟨0|45⟩]s` (B),
+`L/t = 100` and 50 nominally, each ply `t₀/cos θ` thick where sheared, flat on their bottom
+face, clamped, shortened. Two choices the paper leaves to Groh and Weaver: each loaded
+edge is displaced by the shortening given (with the other reading the critical values
+double), and the unloaded edges are held across, free along (free across, the critical
+values double again: the large Poisson ratio of the ±45 plies compresses a plate held
+across). The plate of the first order about its flat face then buckles at 0.238, 0.912,
+0.746 and 2.872 mm (16 polynomials), the paper's differential quadrature at 0.239, 0.893,
+0.735 and 2.804, its Ritz element of the first order at 0.239, 0.910, 0.717 and 2.703 and
+its 3D elements at 0.238, 0.914, 0.726 and 2.784; the shells in three dimensions of the
+first, third and three-dimensional orders (14 polynomials) at 0.241–0.242, 0.921–0.926,
+0.742–0.744 and 2.839–2.848, their higher orders slightly above the first. Past
+buckling, panel B (`L/t = 50`) shortened by 11.13 mm (four times its buckling) deflects at
+its centre by 1.58 times its nominal thickness (the plate of von Kármán) and 1.79 (the
+shell of the first order with the strains of Green and Lagrange, 10 polynomials), where
+the paper finds 2.37 (its first order) and 2.40 (3D elements, its Table 4): the conditions
+of the unloaded edges, which hardly change the buckling of these clamped panels, govern
+the membrane stretching past it.
+
+**The slit ring** (Sze, Liu & Lo 2004): radii 6 and 10 m, 0.03 m thick, `E = 210` GPa,
+`ν = 0`, clamped at one side of its cut and pulled out of its plane by a line force of 0.1
+kN/m times `λ` on the other, its displacement of the first order through the thickness in
+all three components and of the orders 5 and 20 along its radius and around it: the arc
+length reaches `λ = 60` in 33 steps, the outer corner of the pulled side lifted by 15.66
+m and the inner one by 12.14 m, where the curves of the paper's figure 4 end near 15.8 and
+13 m.
+
+**The hinged roof** (Sze, Liu & Lo 2004): the cylindrical panel of radius 2540 mm, its
+straight edges of 508 mm hinged on their middle lines, its curved ones free, opening 0.2
+rad, 6.35 mm thick, a cross-ply `[90/0/90]` of the material of Table 1, pushed down at the
+centre of its middle surface. With the third order and 10 polynomials along each
+parameter, its steps no longer than 1.5 and growing by at most half from one to the next,
+the arc length follows its limit point (0.470 kN under 15.7 mm), its snap-back (the
+centre rising back to 13.7 mm as the load falls to zero), its least load (−0.246 kN) and
+its stiffening, 3.5 kN under 40.1 mm in 43 steps, where the paper's figure 5 ends near
+3.4 kN and 43 mm. Longer steps jump from the snap-back onto the branch of the loading,
+close to it in the space of the coefficients, and follow it backwards: the steps that
+double back on the path are cut, not those that land on another branch.
+
+**The fan blade.** Its reference surface is the rational Bézier patch of 5 × 3 points of
+the paper's Table 5, 1.5 m long, its chord growing from 0.3 to nearly 1 m; eight plies
+`[0/⟨45|0⟩/⟨90|0⟩/⟨−45|0⟩]s`, each `1.25((1 − ξ₂²)(6 − 2(ξ₁ + 1)) + 0.3)` mm thick (63 mm at
+the middle of its root, 23 mm at its tip, 3 mm at its edges), the steered angles linear in
+the parameter along the span (the paper builds their paths from the intersection of the
+surface with a plane); clamped at its root and pressed by 0.1 MPa times `λ` along the
+normal of its undeformed face. The paper names the material of its Table 1, with which
+the linear deflection of its tip would be twenty times its value; with the carbon-epoxy
+of Table 2, the deflections over 23 mm of the edges of its tip at `λ = 1` are −20.0 and
+−11.6 (first order), −21.6 and −12.2 (third order), −23.9 and −13.8 (three dimensions,
+cubic through the thickness, 10 polynomials along each parameter), where the paper finds
+−13.39 and −9.24, −13.72 and −9.58, −14.34 and −10.05, and −14.45 and −10.08 with 3D
+elements: the same ordering of the kinematics — the first order stiffest, the coupling of
+bending and torsion calling for the three dimensions — on a blade about 1.6 times as
+flexible, which the construction of the fibre paths and the material alone may not
+explain.
+
+**Checked** (`tests/test_shells_solid.py`, `examples/shells_paper.py`): the derivatives
+of the surfaces against central differences of their points; Scordelis and Lo's roof
+with the analytic cylinder and the Bézier patch within 1 % of 0.3024; panel A (`L/t =
+100`) within 1 % of the differential quadrature and panel B within 2.5 %, the shell in
+three dimensions within 3 % of the plate; the cases built and solved, the ring lifting
+its outer corner most and the blade its edge A.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -26955,26 +27291,51 @@ See [specification.md](specification.md#14-references). In addition:
   porous models. *J. Sound Vib.* 303, 195–208.
 * Besson, J., Cailletaud, G., Chaboche, J.-L., Forest, S. (2010). *Non-linear Mechanics of
   Materials*. Springer.
+* Carrera, E. (2003). Theories and finite elements for multilayered plates and shells: a
+  unified compact formulation with numerical assessment and benchmarking. *Arch. Comput.
+  Methods Eng.* 10, 215–296.
 * Chu, C. C., Needleman, A. (1980). Void nucleation effects in biaxially stretched sheets.
   *J. Eng. Mater. Technol.* 102, 249–256.
+* Crisfield, M. A. (1981). A fast incremental/iterative solution procedure that handles
+  "snap-through". *Comput. Struct.* 13, 55–62.
 * Dagan, Z., Weinbaum, S., Pfeffer, R. (1982). An infinite-series solution for the creeping
   motion through an orifice of finite length. *J. Fluid Mech.* 115, 505–523.
 * Faleskog, J., Gao, X., Shih, C. F. (1998). Cell model for nonlinear fracture analysis –
   I. Micromechanics calibration. *Int. J. Fract.* 89, 355–373.
+* Fritsch, F. N., Carlson, R. E. (1980). Monotone piecewise cubic interpolation. *SIAM J.
+  Numer. Anal.* 17, 238–246.
+* Groh, R. M. J., Weaver, P. M. (2014). Buckling analysis of variable angle tow, variable
+  thickness panels with transverse shear effects. *Compos. Struct.* 107, 482–493.
+* Gürdal, Z., Olmedo, R. (1993). In-plane response of laminates with spatially varying
+  fiber orientations: variable stiffness concept. *AIAA J.* 31, 751–758.
 * Gurson, A. L. (1977). Continuum theory of ductile rupture by void nucleation and growth:
   Part I. *J. Eng. Mater. Technol.* 99, 2–15.
+* Kim, B. C., Potter, K., Weaver, P. M. (2012). Continuous tow shearing for manufacturing
+  variable angle tow composites. *Compos. Part A* 43, 1347–1356.
 * Maa, D.-Y. (1998). Potential of microperforated panel absorber. *J. Acoust. Soc. Am.*
   104, 2861–2866.
+* MacNeal, R. H., Harder, R. L. (1985). A proposed standard set of problems to test finite
+  element accuracy. *Finite Elem. Anal. Des.* 1, 3–20.
+* Marguerre, K. (1937). Die mittragende Breite der gedrückten Platte. *Luftfahrtforschung*
+  14, 121–128.
 * Norris, A. N., Sheng, I. C. (1989). Acoustic radiation from a circular pipe with an
   infinite flange. *J. Sound Vib.* 135, 85–93.
+* Oliveri, V., Weaver, P. M. (2027). A 3D variable-kinematics Ritz framework for nonlinear
+  anisotropic shells. *Int. J. Mech. Sci.* 334, 112324.
 * Patel, N. M. (2007). *Crashworthiness design using topology optimization*. PhD
   thesis, University of Notre Dame.
 * Pijaudier-Cabot, G., Bažant, Z. P. (1987). Nonlocal damage theory. *J. Eng. Mech.*
   113, 1512–1533.
+* Riks, E. (1979). An incremental approach to the solution of snapping and buckling
+  problems. *Int. J. Solids Struct.* 15, 529–551.
 * Rousselier, G. (1987). Ductile fracture models and their potential in local approach of
   fracture. *Nucl. Eng. Des.* 105, 97–111.
 * Sampson, R. A. (1891). On Stokes's current function. *Phil. Trans. R. Soc. Lond. A* 182,
   449–518.
+* Scordelis, A. C., Lo, K. S. (1964). Computer analysis of cylindrical shells. *J. Am.
+  Concr. Inst.* 61, 539–561.
+* Sze, K. Y., Liu, X. H., Lo, S. H. (2004). Popular benchmark problems for geometric
+  nonlinear analysis of shells. *Finite Elem. Anal. Des.* 40, 1551–1569.
 * Tvergaard, V. (1981). Influence of voids on shear band instabilities under plane strain
   conditions. *Int. J. Fract.* 17, 389–407.
 * Tvergaard, V., Needleman, A. (1984). Analysis of the cup-cone fracture in a round
@@ -27059,6 +27420,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Banabic, D., Sester, M. (2012). Influence of material models on the accuracy of the
   sheet forming simulation. *Mater. Manuf. Process.* 27, 304–308.
   doi:10.1080/10426914.2011.578005
+* Yuan, J., Dickinson, S. M. (1992). The flexural vibration of rectangular plate systems
+  approached by using artificial springs in the Rayleigh-Ritz method. *J. Sound Vib.* 159,
+  39–55.
 * Zhang, Y., Zhang, Q., Sun, Y. (2018). Implementation issues of Yld2000-2d model under
   larger biaxial yield stress. *Mech. Ind.* 19, 501. doi:10.1051/meca/2018031
 * Hill, R. (1963). Elastic properties of reinforced solids: some theoretical

@@ -80,6 +80,7 @@ _LAZY = (
     "primitives",
     "results",
     "seeding",
+    "shells",
     "settings",
     "stopping",
     "structures",
