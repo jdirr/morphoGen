@@ -58,7 +58,8 @@ The kinds:
 | `foam` | a solid of the library and a relative density (`foam`) | the scaling laws of Gibson & Ashby, open or closed cells; crushing (Deshpande & Fleck) |
 
 The catalog (`catalog()`) gathers these plies:
-- the WWFE glass ply, from NASA/TM-2005-213530;
+- the four laminae of the World-Wide Failure Exercise (AS4/3501-6, T300/BSL914C,
+  E-glass/LY556, E-glass/MY750), from the table of its paper (§6);
 - T700S/epoxy, from Toray's data sheet;
 - their fabrics, a glass mat and a carbon 3D weave;
 - Al 7075-T6, Ti-6Al-4V and S355 steel plates;
