@@ -86,6 +86,7 @@ tests:
         - morphogen.optimization
         - morphogen.printing
         - morphogen.rve
+        - morphogen.shells
         - morphogen.structures
         - morphogen.validation
         - morphogen.viz

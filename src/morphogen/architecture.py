@@ -85,8 +85,8 @@ LAYERS: tuple[Layer, ...] = (
     Layer("applications", "Applications",
           "complete studies of one application: parts from CAD files, lattice structures "
           "of struts, additive manufacturing, laser-treated sheets, kirigami sheets, "
-          "explicit dynamics",
-          ("structures", "lattices", "printing", "laser", "kirigami", "dynamics")),
+          "panels and shells of variable stiffness, explicit dynamics",
+          ("structures", "lattices", "printing", "laser", "kirigami", "shells", "dynamics")),
     Layer("interfaces", "Front ends",
           "the command line and the interface in the browser, which call the functions "
           "that a script calls",
