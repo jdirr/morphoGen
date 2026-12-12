@@ -4174,6 +4174,108 @@ morphogen.kirigami.shell.Shell.probe(self, x, a, b)
 morphogen.kirigami.shell.Shell.residual(self, x, tangent=True)
 morphogen.kirigami.shell.Shell.run(self, delta, steps=20, *, imperfection=0.001, sign=1, tol=1e-08, max_iter=25, keep=True, probes=None, at=None, mode=0)
 morphogen.kirigami.shell.Shell.strain(self, x)
+morphogen.laminates: CATALOG_NAMES
+morphogen.laminates: CRITERIA
+morphogen.laminates: KINDS
+morphogen.laminates: Failure
+morphogen.laminates: Laminate
+morphogen.laminates: Layer
+morphogen.laminates: Ply
+morphogen.laminates: Progressive
+morphogen.laminates: Response
+morphogen.laminates: catalog
+morphogen.laminates: failure_index
+morphogen.laminates: strength_ratio
+morphogen.laminates.clt.Failure(load_factor, layer, position, mode, ratios, unchecked=())
+morphogen.laminates.clt.Laminate(layers, *, symmetric=False, name='')
+morphogen.laminates.clt.Laminate.A
+morphogen.laminates.clt.Laminate.B
+morphogen.laminates.clt.Laminate.D
+morphogen.laminates.clt.Laminate.balanced
+morphogen.laminates.clt.Laminate.bending(self)
+morphogen.laminates.clt.Laminate.buckling(self, size, edges='SSSS', N=None, **kwargs)
+morphogen.laminates.clt.Laminate.code(self)
+morphogen.laminates.clt.Laminate.cost
+morphogen.laminates.clt.Laminate.deflection(self, size, edges='SSSS', pressure=1.0, **kwargs)
+morphogen.laminates.clt.Laminate.first_ply_failure(self, N=(0.0, 0.0, 0.0), M=(0.0, 0.0, 0.0), temperature=0.0, criterion=None, *, skip=(), held=False, **kwargs)
+morphogen.laminates.clt.Laminate.frequencies(self, size, edges='SSSS', **kwargs)
+morphogen.laminates.clt.Laminate.last_ply_failure(self, N=(0.0, 0.0, 0.0), M=(0.0, 0.0, 0.0), temperature=0.0, criterion=None, *, factor=1e-06, collapse=1000.0, held=False, **kwargs)
+morphogen.laminates.clt.Laminate.mass
+morphogen.laminates.clt.Laminate.membrane(self)
+morphogen.laminates.clt.Laminate.response(self, N=(0.0, 0.0, 0.0), M=(0.0, 0.0, 0.0), temperature=0.0, *, held=False)
+morphogen.laminates.clt.Laminate.stiffness(self)
+morphogen.laminates.clt.Laminate.symmetric
+morphogen.laminates.clt.Laminate.to_config(self)
+morphogen.laminates.clt.Layer(ply, angle=0.0)
+morphogen.laminates.clt.POSITIONS
+morphogen.laminates.clt.Progressive(first, events=<factory>, load_factor=0.0)
+morphogen.laminates.clt.Response(strains, curvatures, z, stress, ply_stress, thermal, ply_strain)
+morphogen.laminates.failure.CRITERIA
+morphogen.laminates.failure.ORTHOTROPIC
+morphogen.laminates.failure.discount(ply, mode)
+morphogen.laminates.failure.failure_index(ply, stress, criterion=None, *, f12=None, transverse_shear=None)
+morphogen.laminates.failure.strength_ratio(ply, stress, residual=None, criterion=None, **kwargs)
+morphogen.laminates.failure.strength_ratios(ply, stresses, residuals=None, criterion=None, **kwargs)
+morphogen.laminates.optimize.Evaluation(genes, laminate, objective, violation, details=<factory>)
+morphogen.laminates.optimize.Evaluation.feasible
+morphogen.laminates.optimize.LaminateDesign(options, slots, loads=(), *, objective='mass', panel=None, buckling_factor=None, stiffness=None, rules=None, buckling='whitney')
+morphogen.laminates.optimize.LaminateDesign.decode(self, genes)
+morphogen.laminates.optimize.LaminateDesign.evaluate(self, genes)
+morphogen.laminates.optimize.LaminateDesign.evaluations
+morphogen.laminates.optimize.LaminateDesign.plies(self, genes)
+morphogen.laminates.optimize.LaminateDesign.random(self, rng, empty=0.2)
+morphogen.laminates.optimize.LoadCase(N=(0.0, 0.0, 0.0), M=(0.0, 0.0, 0.0), temperature=0.0, factor=1.0, failure='first', held=False, name='')
+morphogen.laminates.optimize.OBJECTIVES
+morphogen.laminates.optimize.OptimizationResult(best, history, evaluations, generations)
+morphogen.laminates.optimize.OptimizationResult.laminate
+morphogen.laminates.optimize.Option(ply, angles=(0.0, 45.0, -45.0, 90.0), position='any')
+morphogen.laminates.optimize.Rules(symmetric=True, balanced=False, max_contiguous=4, min_share=None, outer_angles=None, min_plies=1, max_plies=None)
+morphogen.laminates.optimize.enumerate_designs(design)
+morphogen.laminates.optimize.optimize_laminate(design, *, population=60, generations=200, crossover=0.9, mutation=None, swap=0.3, elite=2, stall=50, seed=0, initial=())
+morphogen.laminates.optimize.whitney_buckling(laminate, a, b, N, modes=8)
+morphogen.laminates.plies.CATALOG_NAMES
+morphogen.laminates.plies.DEFAULT_CRITERION
+morphogen.laminates.plies.ISOTROPIC
+morphogen.laminates.plies.KINDS
+morphogen.laminates.plies.Ply(name, kind, thickness, E1, E2, G12, nu12, G13, G23, density, alpha1=0.0, alpha2=0.0, Xt=None, Xc=None, Yt=None, Yc=None, S=None, criterion='', source='', cost=None, extra=<factory>)
+morphogen.laminates.plies.Ply.Q(self)
+morphogen.laminates.plies.Ply.Qbar(self, angle)
+morphogen.laminates.plies.Ply.Qs(self, angle=0.0)
+morphogen.laminates.plies.Ply.alpha_bar(self, angle)
+morphogen.laminates.plies.Ply.areal_mass
+morphogen.laminates.plies.Ply.degraded(self, mode, factor=1e-06)
+morphogen.laminates.plies.Ply.fabric(cls, ud, *, warp=0.5, crimp=1.0, thickness=None, name=None, cost=None)
+morphogen.laminates.plies.Ply.foam(cls, solid, relative_density, thickness, *, open_cells=True, edge_fraction=0.5, solid_strength=None, name=None, cost=None, library=None)
+morphogen.laminates.plies.Ply.from_config(cls, config)
+morphogen.laminates.plies.Ply.from_constituents(cls, fibre, matrix, fibre_fraction, thickness, *, name=None, strengths=None, criterion='', cost=None, library=None)
+morphogen.laminates.plies.Ply.from_library(cls, material, thickness, *, kind=None, name=None, cost=None, library=None)
+morphogen.laminates.plies.Ply.invariants(self)
+morphogen.laminates.plies.Ply.isotropic(cls, name, *, young, poisson, thickness, density, kind='metal', tensile=None, compressive=None, shear=None, alpha=0.0, criterion='', source='', cost=None)
+morphogen.laminates.plies.Ply.isotropic_in_plane
+morphogen.laminates.plies.Ply.nonwoven(cls, ud, *, thickness=None, name=None, cost=None)
+morphogen.laminates.plies.Ply.nu21
+morphogen.laminates.plies.Ply.orthotropic(cls, name, *, E1, E2, G12, nu12, thickness, density, G13=None, G23=None, alpha1=0.0, alpha2=0.0, Xt=None, Xc=None, Yt=None, Yc=None, S=None, kind='ud', criterion='', source='', cost=None)
+morphogen.laminates.plies.Ply.strengths(self)
+morphogen.laminates.plies.Ply.to_config(self)
+morphogen.laminates.plies.Ply.with_thickness(self, thickness)
+morphogen.laminates.plies.Ply.woven_3d(cls, tow, matrix, *, fractions=(0.3, 0.3, 0.05), thickness, name=None, cost=None, library=None)
+morphogen.laminates.plies.catalog(name=None)
+morphogen.laminates.vessels.Dome(radius, polar_radius, r, z, alpha, psi, thickness, height)
+morphogen.laminates.vessels.Dome.area(self)
+morphogen.laminates.vessels.Dome.helical_volume(self, thickness)
+morphogen.laminates.vessels.Dome.volume(self)
+morphogen.laminates.vessels.IsotensoidVessel(radius, length, polar_radius, burst_pressure, ply, hoop_ply=None, criterion=None)
+morphogen.laminates.vessels.IsotensoidVessel.burst(self, laminate=None)
+morphogen.laminates.vessels.IsotensoidVessel.composite_mass(self, laminate=None)
+morphogen.laminates.vessels.IsotensoidVessel.helical_angle
+morphogen.laminates.vessels.IsotensoidVessel.helical_plies
+morphogen.laminates.vessels.IsotensoidVessel.hoop_plies
+morphogen.laminates.vessels.IsotensoidVessel.laminate(self, helical=None, hoop=None, order='alternate')
+morphogen.laminates.vessels.IsotensoidVessel.loads(self, pressure=None)
+morphogen.laminates.vessels.IsotensoidVessel.volume(self)
+morphogen.laminates.vessels.NETTING_ANGLE
+morphogen.laminates.vessels.geodesic_isotensoid(radius, polar_radius, points=201)
+morphogen.laminates.vessels.netting_cylinder(pressure, radius, angle, strength, hoop_strength=None)
 morphogen.laser: LOADINGS
 morphogen.laser: MEASURES
 morphogen.laser: METHODS
@@ -5570,6 +5672,7 @@ morphogen.models: CoffeeBed
 morphogen.models: CoffeeBedStructure
 morphogen.models: Combination
 morphogen.models: Combined
+morphogen.models: CompositeLaminate
 morphogen.models: CoxSpheres
 morphogen.models: CrackNetwork
 morphogen.models: Cracks
@@ -6065,6 +6168,14 @@ morphogen.models.combination.Combined.phase_level_sets_at(self, points, reach=in
 morphogen.models.combination.Combined.summary(self)
 morphogen.models.combination.Combined.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.combination.OPERATIONS
+morphogen.models.composite_laminate.CompositeLaminate(plies=(), symmetric=False, axis=2, offset=0.0, outside=0, length_unit=0.001)
+morphogen.models.composite_laminate.CompositeLaminate.active_phases(self)
+morphogen.models.composite_laminate.CompositeLaminate.expected_count(self, domain)
+morphogen.models.composite_laminate.CompositeLaminate.generate(self, domain, seed=None)
+morphogen.models.composite_laminate.CompositeLaminate.laminate
+morphogen.models.composite_laminate.CompositeLaminate.stack(self)
+morphogen.models.composite_laminate.CompositeLaminate.theory(self, domain=None)
+morphogen.models.composite_laminate.CompositeLaminate.thickness
 morphogen.models.cracks.CRACK_PLACEMENTS
 morphogen.models.cracks.CRACK_SHAPES
 morphogen.models.cracks.CrackNetwork(domain, bodies, matrix_phase=0, matrix_orientation=None, crystals=None, **kwargs)

@@ -536,6 +536,17 @@ CONFIGS = {
         {"tiling": "3.6.3.6", "edge": 2.0, "cut_width": 0.15, "ligament": 0.15, "neck": 0.3},
         False,
     ),
+    "composite_laminate": (
+        {
+            "plies": [
+                {"ply": "t700s_epoxy", "angle": 0, "count": 4},
+                {"ply": "t700s_epoxy", "angle": 45},
+                {"ply": {"catalog": "epoxy_foam", "thickness": 0.002}},
+            ],
+            "symmetric": True,
+        },
+        False,
+    ),
     "chocolate": (
         {
             "recipe": "milk",

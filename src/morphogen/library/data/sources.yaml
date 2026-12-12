@@ -159,6 +159,10 @@ sources:
   toray_t300: >-
     Toray Composite Materials America, TORAYCA T300 standard modulus carbon fiber,
     technical data sheet.
+  toray_t700s: >-
+    Toray Composite Materials America, TORAYCA T700S standard modulus carbon fiber,
+    technical data sheet No. CFA-005 (the fibre, and its composites normalized to 60 %
+    of fibres by volume).
   typical: >-
     Typical values of the class of material, compiled from handbooks and from the data of
     manufacturers (e.g. M. F. Ashby, Materials Selection in Mechanical Design, 4th ed.,

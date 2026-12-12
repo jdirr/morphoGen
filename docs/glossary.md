@@ -417,6 +417,25 @@ kirigami sheet
   stretched: its ligaments bend, twist and buckle out of its plane, or its units rotate in
   it (`morphogen.kirigami`; [kirigami sheets](kirigami.md)).
 
+composite laminate
+  Plies stacked through the thickness of a plate, each at its angle: unidirectional
+  composites, fabrics, mats, 3D weaves, metal and ceramic plates, foams. The classical
+  lamination theory gives its stiffness ``[[A, B], [B, D]]`` from those of its plies; its
+  plies fail one by one (`morphogen.laminates`, `composite_laminate`;
+  [composite laminates](laminates.md); [theory notes](theory.md), §229).
+
+netting analysis
+  The design of a filament-wound structure whose fibres alone carry the loads, the matrix
+  left out: the helical and hoop layers of a cylinder under pressure, the angle of 54.74°
+  of a cylinder wound helically alone ([composite laminates](laminates.md), §4;
+  [theory notes](theory.md), §231).
+
+isotensoid dome
+  The end of a filament-wound pressure vessel whose fibres all carry the same stress: with
+  geodesic winding, its meridian solves the equilibrium of the netting shell, its fibres
+  at Clairaut's angle ``r sin(alpha) = r0`` from the polar opening ([composite
+  laminates](laminates.md), §4; [theory notes](theory.md), §231).
+
 Archimedean tiling
   A tiling of the plane by regular polygons, every vertex surrounded by the same polygons
   in the same order, its vertex configuration (`3.4.6.4`: a triangle, a square, a hexagon

@@ -266,6 +266,9 @@ FAMILIES = [
             ("armour_sandwich", "A hybrid armour of six layers: square tiles of alumina "
              "bonded to an aluminium plate on an octet-truss core, backed by plies of woven "
              "aramid and a nonwoven felt (the sandwich model)."),
+            ("composite_laminate", "A sandwich panel of composite laminates: quasi-isotropic "
+             "faces of T700S/epoxy on an epoxy foam core, its theory the classical "
+             "lamination theory (2.5 kg/m^2)."),
         ],
     ),
     (

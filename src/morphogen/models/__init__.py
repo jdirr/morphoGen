@@ -140,6 +140,9 @@
 ``sandwich``                 Multi-material sandwiches for armour: plates, square or hexagonal
                              ceramic tiles, architected cores and fibrous media (felts, mats,
                              2D and 3D weaves) stacked along an axis
+``composite_laminate``       Multilayer composite laminates: unidirectional, fabric, mat
+                             and 3D-woven plies, metal and ceramic plates, foams, at
+                             their angles; the classical lamination theory
 ``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
                              cylinders, Platonic solids, jacks and tetrapods, random, dense or
                              poured; contacts, coordination, fabric, order
@@ -210,6 +213,7 @@ from morphogen.models.coconut import CoconutEndocarp, CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
+from morphogen.models.composite_laminate import CompositeLaminate
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
@@ -333,6 +337,7 @@ __all__ = [
     "CoffeeBedStructure",
     "Combination",
     "Combined",
+    "CompositeLaminate",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",

@@ -27,7 +27,7 @@ by theme). A test keeps this table in step with that map.
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program |
-| Applications | `structures`, `lattices`, `printing`, `laser`, `kirigami`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, explicit dynamics |
+| Applications | `structures`, `lattices`, `printing`, `laser`, `kirigami`, `laminates`, `dynamics` | complete studies of one application: parts from CAD files, lattice structures of struts, additive manufacturing, laser-treated sheets, kirigami sheets, composite laminates and pressure vessels, explicit dynamics |
 | Front ends | `cli`, `gui` | the command line and the interface in the browser, which call the functions that a script calls |
 
 A study goes through stages, and the command line lists its commands by stage
@@ -223,6 +223,7 @@ src/morphogen/
     tools/            the tools of the tabs: run(params, ctx), registered by @tool
   laser/              sheets architectured by localized laser treatment (laser.md)
   kirigami/           cut sheets written in one line: notation, checks, meshes, plates, shells (kirigami.md)
+  laminates/          plies, laminates, their failure and stacking, pressure vessels (laminates.md)
   dynamics/           explicit dynamics with OpenRadioss: inputs, runs, results
 ```
 

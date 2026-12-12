@@ -26403,6 +26403,272 @@ The meshes carry the exact solid fraction (10⁻⁴).
   - the other nine prototypes (slow): within 0.01 of the values above, isotropic or
     tetragonal but `3.3.3.4.4`.
 
+## 229. Composite laminates: plies, the classical lamination theory, transverse shear and the failure of plies (`laminates.plies`, `laminates.clt`, `laminates.failure`, `models.composite_laminate`)
+
+A laminate stacks plies through the thickness of a plate. Each ply is orthotropic in its
+axes (1 along its fibres or its warp, 2 across them in its plane, 3 through its thickness)
+and lies at an angle `θ` to the axes of the laminate. `morphogen.laminates` builds the plies
+of every kind a laminate may hold, its stiffness and transverse shear, its stresses, and the
+failure of its plies; the model `composite_laminate` makes it a microstructure.
+
+**Plies.** A ply in plane stress has the reduced stiffness
+
+$$Q = \frac{1}{1 - \nu_{12}\nu_{21}}\begin{pmatrix} E_1 & \nu_{12}E_2 & 0\\
+\nu_{12}E_2 & E_2 & 0 \\ 0 & 0 & (1 - \nu_{12}\nu_{21})G_{12}\end{pmatrix},\qquad
+\bar Q(\theta) = T_\sigma(\theta)^{-1}\,Q\,T_\varepsilon(\theta),$$
+
+`T_σ` and `T_ε` turning stresses and engineering strains into the axes of the ply. Its
+transverse shear `diag(G13, G23)` turns as a vector, its expansions `(α1, α2)` as a strain.
+Its mean over the angles is `U1`, `U4`, `U5` (Tsai & Pagano 1968). The kinds:
+- **Unidirectional:** from constants, or from a fibre and a matrix of the library by the
+  composite cylinders (Hashin & Rosen; Christensen & Lo for `G23`), its strengths given.
+- **Fabric:** its warp and weft the plies of a 0/90 sublaminate in their shares (the mosaic
+  of Ishikawa & Chou 1982), its moduli along the fibres times the crimp, its strengths those
+  of the symmetric cross-ply at its last failure.
+- **Mat:** isotropic in its plane, `E = U1 − U4²/U1`, `ν = U4/U1`, `G = U5`, its strengths
+  those of the quasi-isotropic laminate of its ply (Halpin & Kardos 1978).
+- **3D weave:** its tows along the warp, the weft and the thickness averaged at uniform
+  strain with the matrix pockets (Cox & Flanagan 1997), reduced to plane stress.
+- **Metal, ceramic, polymer:** isotropic plates of the library.
+- **Foam:** the scaling laws of Gibson & Ashby (1997), `E = E_s φ²` and a plateau stress
+  `0.3 σ_s φ^{3/2}` for open cells; for closed cells, with the share `f` of the solid in the
+  edges, `E = E_s((fφ)² + (1 − f)φ)` and `σ_s(0.3 (fφ)^{3/2} + 0.4 (1 − f)φ)`.
+
+The catalog holds:
+- E-glass/MY750 of the World-Wide Failure Exercise (Soden et al. 1998), whose values come
+  from Pinho et al. (2005, NASA/TM-2005-213530, Table 4). Its fibre fraction, 0.60, is that
+  of its axial modulus by the rule of mixtures with the WWFE's fibre and epoxy.
+- T700S/epoxy at 60 % of fibres, from Toray's data sheet (CFA-005): `E1`, `Xt`, `Xc`, `Yt`
+  and `S`. `E2`, `G12`, `ν12` and `G23` come from the composite cylinders with the 3501-6
+  epoxy, and `Yc` is the compressive strength of that epoxy (an estimate).
+
+**The laminate.** Plies `k` between the heights `z_k` and `z_{k+1}` give
+
+$$(A, B, D) = \sum_k \bar Q_k\left(z_{k+1} - z_k,\ \tfrac12(z_{k+1}^2 - z_k^2),\
+\tfrac13(z_{k+1}^3 - z_k^3)\right),\qquad
+\begin{pmatrix}N\\ M\end{pmatrix} = \begin{pmatrix}A & B\\ B & D\end{pmatrix}
+\begin{pmatrix}\varepsilon^0\\ \kappa\end{pmatrix} - \Delta T\begin{pmatrix}N^T\\ M^T
+\end{pmatrix},$$
+
+with `(N^T, M^T) = Σ Q̄_k ᾱ_k (z_{k+1} − z_k, (z_{k+1}² − z_k²)/2)`; the stress of a ply is
+`Q̄(ε⁰ + zκ − ᾱΔT)`. Held curvatures (`κ = 0`, `ε⁰ = A⁻¹(N + ΔT N^T)`) make the membrane of
+a closed shell such as the wall of a cylinder under pressure. The stiffness has the form of
+the homogenized plates (§125), so the panels of §132 take a laminate as they take a
+homogenized plate.
+
+**Transverse shear.** The shear stiffness `F` (`Q = F γ`) is that of the equilibrium of
+cylindrical bending (Whitney 1973). A unit shear force along `x_i` makes the moment vary,
+`∂M_i/∂x_i = 1`, and the generalized strains with it, `∂(ε⁰, κ)/∂x_i = C e_{3+i}`
+(`C = [[A, B], [B, D]]⁻¹`). The in-plane stresses then vary as `Q̄(∂ε⁰/∂x_i + z ∂κ/∂x_i)`,
+and the equilibrium of each slice gives the transverse shear stresses
+`τ(z) = −∫_{−h/2}^{z} ∂σ/∂x_i dz'`. They vanish on both faces because `∂N/∂x_i = 0`, and
+their resultant is the unit force. Their complementary energy
+`f_ij = ∫ τ^{(i)} · Q_s⁻¹ τ^{(j)} dz` is integrated exactly by Gauss's rule (`τ` is
+quadratic in each ply), and `F = f⁻¹`. A homogeneous plate gets `5/6 G h` exactly. Thin
+stiff faces on a soft core get the shear stiffness of sandwich theory, `G_c d²/c` (Allen
+1969). A cross-ply `[0/90]s` gets less than `5/6 G h` along the axis of its inner plies,
+where the shear stresses peak.
+
+**Failure criteria.** At the bottom, the middle and the top of each ply, its stresses
+`(σ1, σ2, τ12)` meet the criterion of its kind:
+- **Max stress and Tsai–Hill** (Azzi & Tsai 1965), the strengths taken by the signs of
+  `σ1` and `σ2`.
+- **Tsai–Wu** (1971): `F1σ1 + F2σ2 + F11σ1² + F22σ2² + F66τ12² + 2F12σ1σ2 = 1`, with
+  `F12 = −√(F11F22)/2` (Tsai & Hahn 1980).
+- **Hashin (1980)**, as tabulated by Dávila & Camanho (2003): fibre tension
+  `(σ1/Xt)² + (τ12/S)²`, fibre compression `−σ1/Xc`, matrix tension `(σ2/Yt)² + (τ12/S)²`,
+  matrix compression `(σ2/2St)² + ((Yc/2St)² − 1)σ2/Yc + (τ12/S)²`, with `St = Yc/2` by
+  default.
+- **Von Mises** for metals and polymers.
+- **The largest principal stress** for mats.
+- **Mohr–Coulomb** for ceramics, in tension alone without a compressive strength.
+- **Deshpande & Fleck (2000)** for the crushing of foams: `σ̂² = (σ_e² + α²σ_m²)/(1 +
+  (α/3)²)` with `α = 3/√2`.
+
+The strength ratio `R` puts the mechanical stress, added to the residual thermal stress, on
+the criterion:
+- `1/FI` for the criteria of degree one without residual stress;
+- the positive root of `aR² + bR + c = 0` for Tsai–Wu;
+- bisection otherwise.
+
+All the points of the plies of one kind are computed at once.
+
+**First and last ply failure.** The first failure is the smallest strength ratio of the
+plies. After it, the failed ply is discounted:
+- the matrix of a unidirectional ply: `E2`, `G12`, `G23` and `ν12` times `10⁻⁶`;
+- its fibres, or any isotropic ply: all its moduli.
+
+The laminate is loaded again, until the plies left no longer carry the loads (their
+compliance along the loads a thousand times that of the sound laminate). The ultimate load
+factor is the largest of the sequence. Plies of the same kind at the same angle fail
+together in a membrane with held curvatures, so they are merged first.
+
+The cross-ply `[0/90]s` of E-glass/MY750 pulled along x illustrates the sequence:
+- its 90° plies crack at 77.5 MPa (Tsai–Wu; 77.8 MPa by max stress, the strain of `Yt`
+  exactly);
+- it breaks at `Xt/2 = 640` MPa, when its 0° plies carry the load alone.
+
+From the same sequences, the catalog's fabrics get `Xt` = 576 MPa (glass) and 1040 MPa
+(carbon), crimp 0.9.
+
+**Checked** (`tests/test_laminates.py`):
+- `Q` and its turns, and the invariants as the means of `Q̄` over 720 angles;
+- `A`, `D` and `F = 5/6 G h` of a homogeneous plate exactly;
+- `A = h[[U1, U4, 0], [U4, U1, 0], [0, 0, U5]]` of `[0/45/−45/90]s` (10⁻¹²), `B11 = (Q22 −
+  Q11)h²/8` of `[0/90]`, the coupling `B16` of `[30/−30]`;
+- the shear stiffness of a sandwich against `G_c d²/c` (0.2 %), and of a cross-ply below
+  `G h`, apart along x and y;
+- free thermal strains, and residual stresses self-balanced;
+- every criterion at the uniaxial strengths, Hashin's matrix compression, von Mises in shear
+  at `Y/√3`, Mohr–Coulomb in compression without a strength, the plateau of foams;
+- the strength ratios of five criteria at twenty random stresses with residual stresses,
+  vectorized against one by one (10⁻⁸), each putting its stress on the criterion (10⁻⁶);
+- the first and last failures of the cross-ply above;
+- the fabric's modulus and strength against the cross-ply, the mat isotropic in its plane,
+  the 3D weave, Gibson & Ashby's laws, plies of the library and their mappings;
+- the panels: Whitney's closed form against `4π²D/b²`, and the Ritz panel against the
+  closed form for a thin cross-ply (1 %);
+- the model's slabs against its voxels, its theory and its round trip; the tests of every
+  model.
+
+## 230. The choice of plies and of their stacking by a genetic algorithm (`laminates.optimize`)
+
+A design of a laminate gives:
+- the plies that may be used, their angles (a pair `±θ` counting as two plies) and where
+  they may lie (the outer plies only, the core only, or anywhere);
+- the number of slots of the stack (half of it for a symmetric laminate);
+- the load cases, each with its safety factor and the first or last failure of the plies;
+- an objective: mass, thickness, cost, buckling load, strength, or a function of the
+  laminate;
+- the constraints: the strength of every load case, the buckling of a panel, minimum
+  stiffnesses;
+- the rules of design: symmetric and balanced stacks, at most so many plies of one angle in
+  a row, a share of each angle, the angles of the outer plies, the numbers of plies.
+
+**Encoding.** A stack is a string of genes, each an allele (a ply at one of its angles) or
+empty. The empty genes drop out and the plies close up towards the outer face, so the
+thickness varies with the number of empty genes (Le Riche & Haftka 1993).
+
+**Selection without penalties.** Parents are picked by tournaments of two under the rules of
+Deb (2000):
+- a stack that meets every constraint beats one that does not;
+- two that meet them compare by their objective;
+- two that do not compare by how much they miss (the sum of their relative violations).
+
+The algorithm needs no weights. It crosses the parents at one point, mutates each gene with
+probability `1/slots` (a quarter of the mutations empty a gene), swaps two genes (the order
+of the plies), keeps the best two, and stops after so many generations without progress.
+Every stack is evaluated once (a cache). `enumerate_designs` evaluates every stack of a
+small design, the empty genes at its end only, each laminate once.
+
+**Buckling.** For a simply supported panel `a × b` under `Nx`, `Ny`, the load factor
+leaves out `D16` and `D26` (Whitney 1987):
+
+$$\lambda = \min_{m,n}\ \frac{\pi^2\left(D_{11}\alpha^4 + 2(D_{12} + 2D_{66})\alpha^2\beta^2
++ D_{22}\beta^4\right)}{-(N_x\alpha^2 + N_y\beta^2)},\qquad \alpha = \frac ma,\
+\beta = \frac nb.$$
+
+`buckling="ritz"` uses the panels of §132 instead, with any edges, `D16`, `D26`, the
+coupling and the transverse shear.
+
+**Results.** Take a balanced symmetric stack of 24 T700S/epoxy plies, six slots of 0°, 90°
+or ±45°, under `Nx = −175`, `Ny = −21.9` kN/m, on a panel of 0.508 × 0.127 m. The algorithm
+finds the stack that best resists buckling, all ±45°, buckling at 3.14 times the load. The
+enumeration of every stack finds the same, in 1092 evaluations; the algorithm needs 398.
+The algorithm also finds the netting design of the wall of a tank (§231): all carbon, 6
+helical pairs and 21 hoop layers of four plies, 31.4 kg/m², from carbon and glass, helical
+and hoop.
+
+**Checked** (`tests/test_laminates.py`): the buckling stack against the enumeration in fewer
+evaluations, no more than four plies of one angle in a row; the lightest stack of four slots
+of glass and carbon at 0° and 90° holding a tension at its first failure, against the
+enumeration.
+
+## 231. Filament-wound pressure vessels: netting, geodesic isotensoid domes and the burst of the wall (`laminates.vessels`)
+
+A filament-wound vessel is a cylinder between two domes, wound on a liner with helical
+layers that cross the domes and hoop layers on the cylinder.
+
+**Netting.** The fibres alone carry the loads. A cylinder of radius `R` under the pressure
+`p` carries `N_x = pR/2` along its axis and `N_y = pR` around it. Helical layers at `±α`,
+`h_h` thick, and hoop layers `h_c` thick, their fibres at the stress `σ`, carry
+`N_x = σh_h cos²α` and `N_y = σ(h_h sin²α + h_c)`:
+
+$$h_h = \frac{pR}{2\sigma\cos^2\alpha},\qquad h_c = \frac{pR\,(2 - \tan^2\alpha)}{2\sigma},$$
+
+the hoop layers vanishing at `tan²α = 2`, 54.74°.
+
+**Geodesic isotensoid domes.** A fibre wound without slipping follows a geodesic of the
+dome. Clairaut's relation `r sin α = r0` sets its angle to the meridian, `r0` the radius of
+the polar opening where the fibres turn round. On the cylinder `sin α = r0/R`. The fibres
+crossing a parallel are conserved, `2πr h cos α = const`, so the helical layer is
+`h = h_h √(R² − r0²)/√(r² − r0²)` thick, thicker towards the opening.
+
+The netting shell carries `N_φ = σh cos²α` along its meridians and `N_θ = σh sin²α` around
+them, and an isotensoid dome keeps `σ` the same everywhere. At the opening the fibres turn
+round and the shell has no meridional resultant, so the pressure on the boss is carried by
+the boss. The equilibrium of the dome beyond a parallel, `2πr N_φ sin ψ = πp(r² − r0²)`
+(`ψ` the angle of the normal to the axis), then gives, with `ρ = r/R` and `ρ0 = r0/R`,
+
+$$\sin\psi = \frac{\rho\sqrt{\rho^2 - \rho_0^2}}{\sqrt{1 - \rho_0^2}},\qquad
+\frac{dz}{dr} = -\tan\psi$$
+
+(Vasiliev 2009). The meridian is flat at the opening and vertical at the cylinder. With
+`1/R1 = cos ψ dψ/dr` and `R2 = r/sin ψ`, Laplace's equation `N_φ/R1 + N_θ/R2 = p` holds
+exactly, and `R2/R1 = (2r² − r0²)/(r² − r0²)`: the dome is convex all along. Were the
+pressure on the boss carried by the shell, its equilibrium would give
+`R2/R1 = 2 − tan²α`: an inflexion where `tan α = √2`, and a meridian turning vertical again
+before the opening.
+
+The height, volume and area of the dome, and the volume of its helical layer, are
+integrals over `ρ`. Their singularities at the cylinder and at the opening are removed by
+`ρ = 1 − u²` and `ρ = ρ0 + v²`. Without an opening the height is
+`R ∫₀¹ ρ²/√(1 − ρ⁴) dρ = R B(3/4, 1/2)/4 = 0.599 R`.
+
+**The vessel.** `IsotensoidVessel` designs a vessel from the radius and length of its
+cylinder, its polar openings, its burst pressure and its plies. It gives:
+- the helical angle, geodesic on the cylinder;
+- the netting thicknesses and their numbers of plies (pairs `±α`, rounded up);
+- the dome, the volume, and the mass of the composite (the hoop layers stop at the
+  cylinder);
+- the wall of the cylinder as a laminate, whose first and last failures under `(pR/2, pR)`
+  (curvatures held, §229) give the pressure at which its matrix cracks and its burst.
+
+**A hydrogen tank** (`examples/isotensoid_tank.py`, [laminates.md](laminates.md) §4): 700
+bar, a burst ratio of 2.25 (157.5 MPa), `R = 0.2` m, a cylinder 0.9 m long, `r0 = 0.04` m,
+wound with T700S/epoxy.
+
+| | |
+|---|---|
+| helical angle | 11.54° |
+| netting thicknesses | helical 6.70 mm (46 plies of 0.15 mm), hoop 12.59 mm (84 plies) |
+| domes | 116 mm high, 10.8 L each |
+| volume | 134.7 L |
+| composite | 35.0 kg on the cylinder, 7.0 kg on the domes |
+| hydrogen at 70 MPa and 15 °C (40.172 kg/m³, NIST) | 5.41 kg, 11.4 % of the mass of hydrogen and composite |
+| matrix cracking (first ply failure) | 66.8 MPa, just below the working pressure |
+| burst (last ply failure) | 157.6 MPa, 1.001 of the design |
+| wound with E-glass/MY750 | 101 kg of composite, burst 1.001 of the design |
+
+The cracking at the working pressure is why tanks of this type need a tight liner. At the
+burst every matrix has failed and the wall is a net of three families of fibres. That net
+is statically determinate under `(N_x, N_y, N_xy)`, so the failure of the plies gives
+netting back.
+
+**Checked** (`tests/test_laminates.py`):
+- the netting thicknesses carrying `pR/2` and `pR`, and no hoop layer at 54.74°;
+- the height without an opening against `B(3/4, 1/2)/4` (10⁻⁹);
+- along a meridian of 4001 points with `r0/R = 1/4`:
+  - Clairaut's relation, `ψ` from 0 to 90°;
+  - Laplace's equation of the netting resultants (2·10⁻³);
+  - `R2/R1` against `(2r² − r0²)/(r² − r0²)` (2·10⁻³), the curvatures by finite
+    differences;
+  - the volume and the area of the dome against the integrals of its meridian (10⁻³);
+- the tank: its geodesic angle, an even number of helical plies covering netting, its burst
+  by the failure of its plies within 2 % above netting, its matrix cracking first, its
+  volume, the parts of its mass, and glass over twice as heavy and bursting at netting too;
+- the figures of the page.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -28508,3 +28774,38 @@ See [specification.md](specification.md#14-references). In addition:
 * Avanzini, S., Mizzi, L. (2026). Kirigami auxetic metamaterial sheets based on
   Archimedean tilings. *Adv. Sci.*, doi:10.1002/advs.77579.
 * Grünbaum, B., Shephard, G. C. (1987). *Tilings and Patterns*. W. H. Freeman, New York.
+* Azzi, V. D., Tsai, S. W. (1965). Anisotropic strength of composites. *Exp. Mech.* 5,
+  283–288.
+* Cox, B. N., Flanagan, G. (1997). Handbook of analytical methods for textile composites.
+  NASA CR-4750.
+* Dávila, C. G., Camanho, P. P. (2003). Failure criteria for FRP laminates in plane stress.
+  NASA/TM-2003-212663.
+* Deb, K. (2000). An efficient constraint handling method for genetic algorithms. *Comput.
+  Methods Appl. Mech. Eng.* 186, 311–338.
+* Deshpande, V. S., Fleck, N. A. (2000). Isotropic constitutive models for metallic foams.
+  *J. Mech. Phys. Solids* 48, 1253–1283.
+* Halpin, J. C., Kardos, J. L. (1978). Strength of discontinuous reinforced composites: I.
+  Fiber reinforced composites. *Polym. Eng. Sci.* 18, 496–504.
+* Ishikawa, T., Chou, T.-W. (1982). Stiffness and strength behaviour of woven fabric
+  composites. *J. Mater. Sci.* 17, 3211–3220.
+* Le Riche, R., Haftka, R. T. (1993). Optimization of laminate stacking sequence for
+  buckling load maximization by genetic algorithm. *AIAA J.* 31, 951–956.
+* Pinho, S. T., Dávila, C. G., Camanho, P. P., Iannucci, L., Robinson, P. (2005). Failure
+  models and criteria for FRP under in-plane or three-dimensional stress states including
+  shear non-linearity. NASA/TM-2005-213530.
+* Tsai, S. W., Hahn, H. T. (1980). *Introduction to Composite Materials*. Technomic.
+* Tsai, S. W., Pagano, N. J. (1968). Invariant properties of composite materials. In
+  *Composite Materials Workshop*, Technomic, 233–253.
+* Tsai, S. W., Wu, E. M. (1971). A general theory of strength for anisotropic materials.
+  *J. Compos. Mater.* 5, 58–80.
+* Vasiliev, V. V. (2009). *Composite Pressure Vessels: Analysis, Design, and
+  Manufacturing*. Bull Ridge Publishing, Blacksburg.
+* Whitney, J. M. (1973). Shear correction factors for orthotropic laminates under static
+  load. *J. Appl. Mech.* 40, 302–304.
+* Whitney, J. M. (1987). *Structural Analysis of Laminated Anisotropic Plates*. Technomic,
+  Lancaster.
+* Hashin, Z. (1980). Failure criteria for unidirectional fiber composites. *J. Appl.
+  Mech.* 47, 329–334.
+* Soden, P. D., Hinton, M. J., Kaddour, A. S. (1998). Lamina properties, lay-up
+  configurations and loading conditions for a range of fibre-reinforced composite
+  laminates. *Compos. Sci. Technol.* 58, 1011–1022.

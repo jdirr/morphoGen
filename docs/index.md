@@ -39,7 +39,7 @@ package, a command line and a graphical interface in the web browser; free softw
 ::::{container} card
 **[Generate](models.md)**
 
-94 models of random and architected media: Boolean models, packings, fibres,
+95 models of random and architected media: Boolean models, packings, fibres,
 tessellations, Gaussian fields, dead leaves, automata and growths, spinodal decomposition,
 strut and plate lattices, aperiodic tilings, foams, triply periodic surfaces, woven
 textiles, strands and wire ropes, wires of accumulative drawing and bundling (straight or
@@ -156,6 +156,14 @@ A cut sheet from one line of the notation of kirigami: checked, keyed, meshed wi
 free to open, pulled as a plate until it buckles out of its plane, as a shell whose parts
 turn by tens of degrees, or as a membrane whose rotating units open; cut files for the
 laser and back.
+::::
+
+::::{container} card
+**[Composite laminates and pressure vessels](laminates.md)**
+
+Plies of composites, fabrics, mats, 3D weaves, metals, ceramics and foams stacked by the
+classical lamination theory, their failure ply by ply, their stacking chosen by a genetic
+algorithm, and filament-wound tanks with geodesic isotensoid domes.
 ::::
 
 ::::{container} card
@@ -287,6 +295,7 @@ Laser-architectured sheets <laser>
 Parts from CAD files <structures>
 Lattice structures <lattices>
 Kirigami sheets <kirigami>
+Composite laminates <laminates>
 dynamics
 ```
 

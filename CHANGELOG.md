@@ -6,6 +6,24 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Composite laminates and pressure vessels](docs/laminates.md) (`morphogen.laminates`,
+  the model `composite_laminate`):
+  - **Plies:** unidirectional composites (from constants, a catalog, or a fibre and a
+    matrix of the library by micromechanics), fabrics, mats random in their plane, 3D
+    weaves, metal and ceramic plates, and foams by the laws of Gibson and Ashby. The
+    catalog holds E-glass/MY750 of the World-Wide Failure Exercise and T700S/epoxy of its
+    data sheet, with their sources.
+  - **Laminates:** their stiffness and transverse shear by the classical lamination theory;
+    their stresses, free or with held curvatures; eight failure criteria; their failure ply
+    by ply; their panels (buckling, vibrations, deflection).
+  - **Stacking:** a genetic algorithm chooses the plies and their stacking under loads,
+    strengths, buckling and rules of design. It finds the optimum of the enumeration of
+    every stack.
+  - **Pressure vessels:** filament-wound vessels with geodesic isotensoid domes. A hydrogen
+    tank of 700 bar bursts by the failure of its plies where netting says, after its matrix
+    cracks just below the working pressure (`examples/isotensoid_tank.py`).
+
+  The library gains the T700S carbon fibre ([theory notes](docs/theory.md) §229 to §231).
 * [Kirigami of the eleven Archimedean tilings](docs/kirigami.md#9-sheets-of-the-archimedean-tilings)
   (`archimedean_kirigami`, `morphogen.kirigami.archimedean`), after Avanzini & Mizzi
   (2026). At each vertex of a tiling, slits run along its edges, all turned by the same

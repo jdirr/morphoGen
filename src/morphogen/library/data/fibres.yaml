@@ -59,6 +59,32 @@ materials:
       the elastic constants and the expansions (transverse, axial) of Soden et al.;
       the density, the tensile strength and the elongation of its producer.
 
+  carbon_t700s:
+    title: carbon fibre T700S
+    category: fibre
+    description: >-
+      PAN-based carbon fibre of standard modulus and high strength, never twisted,
+      for filament winding (pressure vessels) and prepregs; transversely isotropic
+      about its axis (the axis 3)
+    aliases: [t700s, torayca_t700s]
+    temperature: 20 °C
+    transversely_isotropic:
+      axial_young: 230 GPa
+      transverse_young: 15 GPa
+      axial_poisson: 0.2
+      axial_shear: 15 GPa
+      transverse_shear: 7 GPa
+    density: 1800 kg/m^3
+    expansion: 12 -0.38 ppm/K
+    tensile_strength: 4900 MPa
+    elongation: 2.1 %
+    sources: [toray_t700s, soden_1998]
+    note: >-
+      the axial modulus, the tensile strength, the elongation, the density and the
+      axial expansion of its producer (filaments 7 µm across); the transverse
+      constants and the transverse expansion, which the data sheet does not give,
+      those of T300 (Soden et al.).
+
   carbon_as4:
     title: carbon fibre AS4
     category: fibre

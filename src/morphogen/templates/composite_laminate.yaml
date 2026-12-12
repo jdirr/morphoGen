@@ -1,0 +1,27 @@
+# A sandwich panel of composite laminates: faces of T700S/epoxy (the data sheet of the
+# fibre, 60 % of fibres by volume), quasi-isotropic [0/45/-45/90], on a core of epoxy foam
+# 5 mm thick (Gibson and Ashby's laws at a relative density of 0.1), symmetric. The plies
+# are slabs of their phases (1: T700S/epoxy, 2: the foam), each with its angle; the theory
+# is that of the laminate (morphogen.laminates): its thickness, its mass per unit area
+# (2.5 kg/m^2), its membrane moduli, A, B and D.
+model:
+  type: composite_laminate
+  plies:
+    - {ply: t700s_epoxy, angle: 0}
+    - {ply: t700s_epoxy, angle: 45}
+    - {ply: t700s_epoxy, angle: -45}
+    - {ply: t700s_epoxy, angle: 90}
+    - {ply: {catalog: epoxy_foam, thickness: 0.0025}}
+  symmetric: true
+  length_unit: 0.001           # the box in millimetres, the plies in metres
+domain:
+  size: [10.0, 10.0, 6.2]
+  periodic: false
+  unit: mm
+voxels:
+  voxel_size: 0.05
+outputs:
+  directory: out/composite_laminate
+  name: composite_laminate
+  image: [vti]
+analysis: [volume_fraction]

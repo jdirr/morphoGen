@@ -734,6 +734,30 @@ morphogen run armour_sandwich.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-composite-laminate
+
+```{image} _static/gallery/composite_laminate.png
+:alt: composite_laminate
+:loading: lazy
+```
+
+**`composite_laminate`** — A sandwich panel of composite laminates: quasi-isotropic faces of T700S/epoxy on an epoxy foam core, its theory the classical lamination theory (2.5 kg/m^2).
+
+```bash
+morphogen template composite_laminate -o composite_laminate.yaml
+morphogen run composite_laminate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/composite_laminate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Strands, ropes and wires

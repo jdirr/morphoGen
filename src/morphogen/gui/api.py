@@ -188,7 +188,8 @@ MODEL_FAMILIES = {
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
         "random_walk_fibers", "long_fibers", "cross_linked_fibers", "delaunay_network",
-        "random_laminate", "woven_textile", "sandwich", "strand", "wire_rope", "coextrusion",
+        "random_laminate", "woven_textile", "sandwich", "composite_laminate", "strand",
+        "wire_rope", "coextrusion",
     ),
     "Tessellations and foams": (
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "nested_grains", "ebsd",
