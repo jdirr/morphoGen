@@ -317,6 +317,34 @@ is examined and published here, with the references revised if they are at fault
 | spheres | `spheres/morphogen_fft.yaml` | morphoGen | morphoGen, FFT solver | 19 | 0 | 0 |
 % results: end
 
+## Public datasets to check morphoGen against
+
+Other groups publish datasets of microstructures and of their responses. Two are wired into
+morphoGen (`morphogen.validation`). Their data are fetched at run time and checked against
+their MD5 sums, never shipped: their licences do not allow it, or the data are large.
+
+| Dataset | What morphoGen computes | Agreement |
+|---|---|---|
+| Digital rock physics benchmark (Andrä et al. 2013; public, no licence): a Fontainebleau sandstone (288 × 288 × 300 voxels of 7.5 µm) and a pack of 621 spheres; the moduli, permeabilities and formation factors of eight codes (`validation.digital_rocks`, `examples/images_to_models.py`) | the porosities; the identification of their models and the envelope test; the formation factor of the pack by FFT | porosities 0.1467 and 0.3433 (the paper's 0.147 and 0.343); the formation factor of the pack 4.58 against the codes' 4.3 to 4.8 (mid-range 4.55), on images five times coarser ([tutorial](tutorial_images.md), §6) |
+| Mechanical MNIST (Lejeune 2020; CC BY-SA 4.0): blocks of 28 × 28 pixels of moduli `1 + 99 b/255` (handwritten digits) pulled by finite elements of order 2 (`validation.mechanical_mnist`, `examples/mechanical_mnist.py`) | the reaction force at a displacement of 0.01 (linear) with the sections of pixels, each pixel divided into 4 × 4 elements | 100 test samples: a mean error of +0.07 %, mean absolute 0.09 %, largest 0.40 % (1.6 % with one element a pixel, 0.5 % with 2 × 2) |
+
+Datasets surveyed for later. The agreements in the last column are estimates from the
+definitions of the problems, not results:
+
+| Dataset | Licence | What it would check | Comparison |
+|---|---|---|---|
+| Strut lattices of Grega et al. (Cambridge, doi:10.17863/CAM.106854): some 9000 nets of the RCSR and EPINET, their compliances at relative densities 0.001, 0.003 and 0.01 from Timoshenko beams | CC BY 4.0 | `lattices` (frames of beams) | the 21 compliances per density, below 0.5 % for cells dominated by stretching |
+| Porous media of Prifling et al. (2021, Zenodo 4047774): 90 000 periodic 192³ structures of nine stochastic models, their M-factors (finite volumes), permeabilities (lattice Boltzmann) and 236 descriptors | CC BY 4.0 | the measures (porosity, specific surface, chords, two-point functions), conductivity, flow, guaranteed bounds | the descriptors exactly up to conventions; M within the guaranteed bounds |
+| Mechanical MNIST, crack paths (OpenBU 2144/42757) | CC BY-SA 4.0 | the sections of pixels broken by the phase-field cohesive zone model | peak forces, the paths of the cracks |
+| PFM-Fracture (Harvard Dataverse; Comput. Methods Appl. Mech. Eng. 2025) | CC0 | the phase field of brittle fracture | force–displacement curves, damage maps |
+| Truss stiffness of Bastek et al. (2022, ETH Zürich) | MIT | `lattices` | the stiffness of three million trusses, their geometry rebuilt by the authors' code |
+| The other loadings of Mechanical MNIST (equibiaxial, shear, confined compression) at finite strains | CC BY-SA 4.0 | a heterogeneous solver of finite strains of the plane | reaction forces and energies |
+
+Datasets left aside:
+- EUCLID's hyperelastic and plastic data (CC BY-NC-ND 4.0) allow no derivative.
+- Combinatorial metamaterials and the measured tissues and specimens lie outside the physics
+  of morphoGen, or check no code.
+
 ## From Python
 
 ```python

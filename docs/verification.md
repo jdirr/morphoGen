@@ -43,6 +43,15 @@ The apparent properties of periodic cells are checked against other codes on
 [benchmarks shared with them](benchmarks.md), each case given by its exact geometry, its
 references extrapolated from series of meshes and set against the literature.
 
+Two public datasets of other groups are fetched at run time and computed again
+([benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)):
+- **Mechanical MNIST** (Lejeune 2020): the reaction forces of blocks made of handwritten
+  digits, against those of quadratic elements, within 0.09 % on average over 100 samples
+  (`examples/mechanical_mnist.py`).
+- **The digital rock physics benchmark** (Andrä et al. 2013): its porosities found again, its
+  sphere pack identified, and its formation factor set against the codes of the paper
+  (`examples/images_to_models.py`, the [tutorial from images to models](tutorial_images.md)).
+
 ## Solution verification
 
 **Meshes.** `grid_convergence` estimates the error of the finest of three meshes from

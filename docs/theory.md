@@ -26669,6 +26669,153 @@ netting back.
   volume, the parts of its mass, and glass over twice as heavy and bursting at netting too;
 - the figures of the page.
 
+## 232. From images to models: the imaging, the global envelope test, spheres from their sections, and two public benchmarks (`morphology.identification`, `validation.digital_rocks`, `validation.mechanical_mnist`)
+
+The identification of §106 fits candidate models to an image and ranks them. Four additions
+link it to the images of experiments.
+
+**The Poisson mosaic among the candidates.** The cells of isotropic Poisson planes of area
+`S_V^h` per unit volume, each of the phase with the probability `p` (§227): their interfaces
+are the facets between cells of the two phases, `S_V = 2pq S_V^h`. The fit is
+`S_V^h = S_V/(2pq)`, which scales as the inverse of a length. Its realizations are not
+periodic, isotropic planes not wrapping around a periodic box.
+
+**Models measured through the imaging.** A segmented scan is not the structure: the blur of
+the partial volumes and of the beam, the noise and the thresholds round the particles off
+and bias the fraction and the specific surface. A model fitted to them would be fitted to
+the bias. `identify(..., imaging=f)` passes each realization through the same chain `f`
+before measuring it, and calibrates the fraction of the model with its length:
+
+$$p_{\text{model}} \leftarrow p_{\text{model}} + p_{\text{image}} - p_{\text{simulated}},\qquad
+\ell \leftarrow \ell\,\frac{S_V(\text{simulated})}{S_V(\text{image})}.$$
+
+Take a scan of hard spheres of radius 1.2 at 0.2 (96³ voxels of 0.25), blurred by a Gaussian
+of 0.8 voxel, a noise of 12 grey levels, then smoothed and thresholded by Otsu's method:
+- 98.5 % of its voxels are right, but its fraction is 0.214;
+- fitted directly, the hard spheres come first with a radius of 1.29 and a fraction of
+  0.214;
+- through the imaging, they come first with a radius of 1.2018 and a fraction of 0.2010,
+  their score 0.008 against 0.060 for the Boolean spheres.
+
+**The global envelope test.** A ranking does not say whether the best model is right.
+`envelope_test` follows Myllymäki et al. (2017).
+
+The functions of the image (its covariance and its capacities of balls and segments,
+concatenated, their values at 0 left out) and those of `s` realizations of the model
+(imaged as the image was) make `s + 1` vectors `T_i`. Their two-sided pointwise ranks are
+
+$$R_{ik} = \min\left(1 + \#\{j: T_{jk} < T_{ik}\},\ 1 + \#\{j: T_{jk} > T_{ik}\}\right).$$
+
+Each vector is ordered by its extreme rank length: the ranks sorted increasingly, compared
+lexicographically, the smallest the most extreme. The p-value is the share of the vectors at
+least as extreme as the image's. The band returned is that of the realizations left once the
+`α(s + 1)` most extreme are set aside, and the share of the image's points outside it shows
+where it departs from the model; the p-value decides.
+
+With 39 realizations:
+- **A Boolean image** (spheres of radius 2.5 at 0.3, 96³ voxels):
+  - the fitted Boolean model gets p = 0.70, nothing outside;
+  - the generating model is not rejected (p = 0.075; this realization's fraction is in the
+    tail of its law);
+  - the hard spheres and the Gaussian excursion are rejected (0.025), their capacities of
+    segments 91 % and 100 % outside;
+  - the Poisson mosaic is not (0.125): at that size its two-point functions are not told
+    apart from the Boolean model's.
+- **The scan of hard spheres above, through its imaging:** hard spheres 0.725, Boolean
+  spheres 0.10, Poisson mosaic 0.125, the Gaussian excursion rejected (0.025).
+- **Without the imaging:** the right model is rejected (p = 0.025, 92 % of its covariance
+  outside). The segmentation's bias of the fraction, counted twice, separates it from its
+  realizations.
+
+**Spheres from their sections.** A micrograph cuts spheres in circles. The sizes of the
+sections unfold into the number of spheres per unit volume in classes of radii (Saltykov's
+recursion with the matrix of Scheil, Schwartz and Saltykov, §39; one direction, all its
+classes), and the fraction of the spheres is that of the section (Delesse). From these,
+`spheres_from_sections` builds hard spheres (or Boolean spheres above the random close
+packing) of the unfolded law:
+- **Hard spheres of radius 3 at 0.25**, one section of 600² pixels of 0.2: their number per
+  unit volume within 3 % (0.00222, 0.00221 and 0.00214 at three heights, against 0.00221),
+  their fraction within 0.013, their mean radius 2.6 to 2.8 (the unfolding spreads one
+  radius over the classes below it).
+- **A micrograph of 1000² pixels of the scan's spheres**, imaged as the scan: 0.0284 spheres
+  per unit volume (0.0276), a mean radius of 1.11 (1.2).
+
+**The digital rock physics benchmark** (Andrä et al. 2013). Its public data are fetched at
+run time from the supplement of the paper and checked against their MD5 sums:
+- **The Fontainebleau sandstone:** 288 × 288 × 300 voxels of 7.5 µm, porosity 0.1467, the
+  paper's 0.147.
+- **The sphere pack:** 621 grains of radius 3.5 (10⁻⁴ m) packed by granular dynamics in a
+  periodic box of 55.19 × 55.40 × 55.54, overlapping at their contacts. Its exact union,
+  voxelized at 158³, has a porosity of 0.3433, the paper's 0.343.
+
+`REFERENCES` holds the paper's table: for each property (moduli, permeability, formation
+factor) the value of each code, their mid-range and half-range.
+
+The pack, a known structure, measures the identification. Its grains fill 0.657 of the box,
+above a random close packing, so hard spheres cannot be fitted. Poisson fibres and Boolean
+spheres come first (scores 0.132 and 0.138), and the envelope test rejects neither (0.25 and
+0.175) but rejects the Gaussian excursion (0.025). The formation factor of its image, by
+the periodic FFT solver at 10 voxels a radius (the grains of conductivity 10⁻⁶), is 4.58.
+The codes of the paper found 4.3 to 4.8 (mid-range 4.55) on images five times finer.
+
+The realizations of the first two models, which reproduce the two-point functions of the
+pack, give 8.78 (Poisson fibres) and 5.96 (Boolean spheres). Their pores conduct less: two-point
+functions do not fix the connectivity of a pore space (Manwart et al. 2000 found the same
+for reconstructions of the Fontainebleau sandstone).
+
+Other results of the example:
+- **A section of the pack**, at 50 pixels a radius: 0.00346 grains per unit volume
+  (0.00366) and a mean radius of 2.97 (3.5).
+- **The pores of the Fontainebleau sandstone**, on a cube of 160 voxels: modelled best as
+  the union of Poisson fibres (score 0.135, the Poisson mosaic next at 0.142), not rejected
+  (p = 0.10). The pores of the rock span the cube, 99 % of them in the spanning cluster, and
+  so do those of the model.
+
+**Mechanical MNIST** (Lejeune 2020). Blocks of 28 × 28 pixels whose moduli follow the grey
+levels of handwritten digits, `E = 1 + 99 b/255`, `ν = 0.3`, in plane strain, are pulled by
+their top, their bottom fixed. The published reaction forces come from quadratic triangles
+and a compressible neo-Hookean law. At a displacement of 0.01, a strain of 3.6·10⁻⁴, the
+response is linear. The sections of pixels of morphoGen (§224; the phases of the grey levels
+elastic, the top and the bottom driven) give the reaction forces of the first 100 test
+samples:
+
+| Elements a pixel | Mean error |
+|---|---|
+| 1 | 1.6 % |
+| 2 × 2 | 0.5 % |
+| 4 × 4 | 0.07 % (mean absolute 0.09 %, largest 0.40 %) |
+
+The energy `F d / 2` against the published one is within 0.27 %. The data (CC BY-SA 4.0,
+21 MB) are fetched at run time.
+
+**Checked** (`tests/test_model_identification.py`, `tests/test_validation.py`,
+`tests/test_tutorial.py`):
+- **The Poisson mosaic:** its fit giving back the fraction and the specific surface, rescaled
+  as a length, found first from an image of one of its realizations (its cells small against
+  the box: large cells make the fractions of its realizations scatter, which the ranking, a
+  comparison of means, penalizes).
+- **The envelope test:**
+  - the pointwise ranks and the order of extremeness on a small case;
+  - the Boolean image against its fitted and generating models (not rejected), and against
+    hard spheres and a Gaussian excursion (rejected; slow);
+  - fewer than 9 realizations refused.
+- **Spheres from their sections:** the hard spheres from one section, their number per unit
+  volume (5 %), fraction (0.02) and radius (15 %).
+- **The fetchers of both benchmarks,** on archives made in the test (no network):
+  - their MD5 sums checked, a wrong one refused and the file removed;
+  - the files kept when already there;
+  - the Fontainebleau image read in the order of its axes, the box and the centres of the
+    pack, the fraction of a pack of three spheres;
+  - the bitmaps and the reactions read from inside the archives, the moduli on the grid of
+    the section.
+- **The table of the paper:** its mid-ranges and half-ranges recomputed from the values of
+  its codes, to the precision of the table.
+- **The reaction of a uniform block:** with ν = 0, `E d W/L` exactly; with ν = 0.3, between
+  the free and the confined plane strains.
+- **The tutorial from images to models:** the hard spheres first through the imaging (radius
+  within 8 %, fraction 0.015), not rejected; the spheres of the micrograph unfolded; the
+  conductivity of the scan from its model (3 %).
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -28809,3 +28956,14 @@ See [specification.md](specification.md#14-references). In addition:
 * Soden, P. D., Hinton, M. J., Kaddour, A. S. (1998). Lamina properties, lay-up
   configurations and loading conditions for a range of fibre-reinforced composite
   laminates. *Compos. Sci. Technol.* 58, 1011–1022.
+* Andrä, H., Combaret, N., Dvorkin, J., Glatt, E., Han, J., Kabel, M., Keehm, Y.,
+  Krzikalla, F., Lee, M., Madonna, C., Marsh, M., Mukerji, T., Saenger, E. H., Sain, R.,
+  Saxena, N., Ricker, S., Wiegmann, A., Zhan, X. (2013). Digital rock physics benchmarks —
+  part I: imaging and segmentation; part II: computing effective properties. *Comput.
+  Geosci.* 50, 25–32 and 33–43.
+* Lejeune, E. (2020). Mechanical MNIST: a benchmark dataset for mechanical metamodels.
+  *Extreme Mech. Lett.* 36, 100659.
+* Manwart, C., Torquato, S., Hilfer, R. (2000). Stochastic reconstruction of sandstones.
+  *Phys. Rev. E* 62, 893–899.
+* Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., Hahn, U. (2017). Global envelope
+  tests for spatial processes. *J. R. Stat. Soc. B* 79, 381–404.

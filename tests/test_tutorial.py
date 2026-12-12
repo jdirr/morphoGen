@@ -5,7 +5,7 @@ docs/tutorial_morphology.md, docs/tutorial_plane.md, docs/tutorial_fibres.md,
 docs/tutorial_honeycombs.md, docs/tutorial_plates.md, docs/tutorial_mre.md,
 docs/tutorial_hierarchy.md, docs/tutorial_domains.md, docs/tutorial_steel.md,
 docs/tutorial_resin.md, docs/tutorial_battery.md, docs/tutorial_acoustics.md,
-docs/tutorial_thermal.md) stay correct:
+docs/tutorial_thermal.md, docs/tutorial_images.md) stay correct:
 the Python snippets of each run one after another in one session, at smaller sizes; the
 configuration of the
 first runs with ``morphogen run``; each of their ``morphogen`` commands is one that the
@@ -46,6 +46,7 @@ RESIN = DOCS / "tutorial_resin.md"
 BATTERY = DOCS / "tutorial_battery.md"
 ACOUSTICS = DOCS / "tutorial_acoustics.md"
 THERMAL = DOCS / "tutorial_thermal.md"
+IMAGES = DOCS / "tutorial_images.md"
 if not DOCS.is_dir():  # an installed package without its sources
     pytest.skip("the documentation is not here", allow_module_level=True)
 
@@ -205,7 +206,14 @@ SMALLER_THERMAL = {
     "for fraction in (0.05, 0.1, 0.15, 0.2, 0.25):": "for fraction in (0.05, 0.25):",
     "for per_diameter in (8, 12, 16):": "for per_diameter in (6, 10):",
 }
+#: Those of the images: a smaller scan and micrograph, fewer realizations
+SMALLER_IMAGES = {
+    "VOXELS = 96  # along the edge of the scan": "VOXELS = 64",
+    "MICROGRAPH = 1000  # pixels along each side": "MICROGRAPH = 700",
+    "for candidate in found.candidates[:3]:": "for candidate in found.candidates[:2]:",
+}
 PAGES = {
+    IMAGES: SMALLER_IMAGES,
     BATTERY: SMALLER_BATTERY,
     ACOUSTICS: SMALLER_ACOUSTICS,
     THERMAL: SMALLER_THERMAL,
@@ -1012,3 +1020,19 @@ def test_thermal_tutorial_snippets(tmp_path, monkeypatch):
     drops = {name: ns["FLUX"] * ns["LINE"] / k for name, k in ns["joints"].items()}
     assert drops["boron nitride, standing"] < drops["alumina, 25 %"] < drops["silicone alone"]
     assert (tmp_path / "thermal_joints.png").is_file()
+
+
+@pytest.mark.slow
+def test_images_tutorial_snippets(tmp_path, monkeypatch):
+    """From images to models: the scan segmented, the hard spheres found first through the
+    imaging with the radius and fraction of the truth, not rejected by the envelope test;
+    the spheres of the micrograph unfolded; the conductivity of the scan from its model."""
+    ns = _run(IMAGES, tmp_path, monkeypatch)
+    found = ns["found"]
+    assert found.best.name == "hardcore_spheres", found.table()
+    assert ns["best"].radius.mean() == pytest.approx(1.2, rel=0.08)
+    assert ns["best"].volume_fraction == pytest.approx(0.2, abs=0.015)
+    assert not ns["tests"]["hardcore_spheres"].rejected
+    assert ns["unfolding"].density.sum() == pytest.approx(0.2 / (4 / 3 * np.pi * 1.2**3), rel=0.15)
+    assert np.mean(ns["k_model"]) == pytest.approx(ns["k_scan"], rel=0.03)
+    assert (tmp_path / "images_envelope.png").is_file()

@@ -6,6 +6,30 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [From tomographies and micrographs to stochastic models](docs/tutorial_images.md)
+  (`morphogen.morphology.identification`, `morphogen.validation.digital_rocks`):
+  - **Candidates:** the Poisson mosaic joins them.
+  - **Imaging:** `identify(..., imaging=...)` measures the models through the blur, noise
+    and thresholds of the image, their fraction calibrated with their length, so that the
+    bias of the segmentation is not fitted. A scan of hard spheres gives back the radius and
+    fraction of the truth.
+  - **Testing:** `envelope_test` tests a model against an image by the global envelope
+    test of extreme rank length (Myllymäki et al. 2017).
+  - **Micrographs:** `spheres_from_sections` builds the model of spheres from a micrograph,
+    by Saltykov's unfolding and Delesse's principle.
+  - **Benchmark:** the digital rock physics benchmark of Andrä et al. (2013) is fetched at
+    run time and checked: its Fontainebleau sandstone and sphere pack, and the properties
+    of its codes. `examples/images_to_models.py` identifies them and computes the
+    formation factor of the pack.
+  - **Tutorial:** a new tutorial follows the whole chain.
+* [Public datasets to check morphoGen against](docs/benchmarks.md#public-datasets-to-check-morphogen-against):
+  - **Mechanical MNIST** (Lejeune 2020; `morphogen.validation.mechanical_mnist`,
+    `examples/mechanical_mnist.py`) is fetched at run time. Its blocks of handwritten digits,
+    pulled in the linear range with the sections of pixels, give its reaction forces within
+    0.09 % on average over 100 samples.
+  - **The digital rock benchmark:** its sphere pack's formation factor, 4.58, falls within
+    the range of the codes of the paper (4.3 to 4.8).
+  - **A survey** of other datasets lists their licences and what each would check.
 * [Composite laminates and pressure vessels](docs/laminates.md) (`morphogen.laminates`,
   the model `composite_laminate`):
   - **Plies:** unidirectional composites (from constants, a catalog, or a fibre and a

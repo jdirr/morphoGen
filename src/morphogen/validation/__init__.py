@@ -11,6 +11,13 @@ with them.
 * :mod:`morphogen.validation.polyurethane`: the uniaxial tension of eighteen dumb-bells of
   a polyurethane adhesive at three strain rates (:func:`polyurethane_curves`), shipped in
   the same way;
+* :mod:`morphogen.validation.digital_rocks`: the digital rock physics benchmark of Andrä
+  et al. (2013), fetched at run time (:func:`fetch_digital_rocks`): the Fontainebleau
+  sandstone, the sphere pack and the properties that its codes computed (``REFERENCES``);
+* :mod:`morphogen.validation.mechanical_mnist`: Mechanical MNIST (Lejeune 2020), fetched at
+  run time (:func:`fetch_mechanical_mnist`): heterogeneous blocks of handwritten digits
+  pulled by finite elements, their reaction forces against the sections of pixels of
+  morphoGen (:func:`uniaxial_reaction`);
 * :mod:`morphogen.validation.holdout`: models judged on the data that they were not fitted
   to, a group of tests held out at a time (:func:`cross_validate`), and the range of
   stretch over which a fitted law stays a stable material (:func:`stable_range`);
@@ -31,7 +38,9 @@ from morphogen.validation.comparison import (
     input_uncertainty,
     numerical_uncertainty,
 )
+from morphogen.validation.digital_rocks import fetch_digital_rocks
 from morphogen.validation.holdout import cross_validate, stable_range
+from morphogen.validation.mechanical_mnist import fetch_mechanical_mnist, uniaxial_reaction
 from morphogen.validation.mixed_mode import (
     MIXED_MODE_TESTS,
     MixedModeTest,
@@ -66,6 +75,8 @@ __all__ = [
     "ValidationComparison",
     "compare",
     "cross_validate",
+    "fetch_digital_rocks",
+    "fetch_mechanical_mnist",
     "fetch_mixed_mode_tests",
     "fetch_mortar_beams",
     "fetch_polyurethane_curves",
@@ -80,4 +91,5 @@ __all__ = [
     "prepare_polyurethane_curves",
     "read_raw_beam",
     "stable_range",
+    "uniaxial_reaction",
 ]

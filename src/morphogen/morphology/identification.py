@@ -18,7 +18,10 @@ fraction and the specific surface (a method of moments, Serra 1982 ch. XIII; Jeu
   Φ^{-1}(1 - p)``: ``S_V = (2 / π) e^{-u^2 / 2} / l``;
 * Poisson fibres of radius ``R`` on isotropic lines: ``S_V = 2 q (-log q) / R``;
 * a mosaic of Poisson–Voronoi cells, each of the phase with the probability ``p``: its faces
-  between cells of the two phases, ``S_V = 2 p q c θ^{1/3}`` (``c`` of Meijering 1953).
+  between cells of the two phases, ``S_V = 2 p q c θ^{1/3}`` (``c`` of Meijering 1953);
+* a Poisson mosaic, the cells of isotropic Poisson planes of area ``S_V^h`` per unit
+  volume, each of the phase with the probability ``p`` (Matheron 1975): the facets between
+  cells of the two phases, ``S_V = 2 p q S_V^h``.
 
 The fitted models are then simulated in the box of the image and measured as the image
 is, on voxels of its size (a section of a realization for a section): the bias of the
@@ -28,6 +31,21 @@ sums the differences of the covariances (over ``p q``), of the capacities and of
 specific surface and Euler density. The model of the smallest score reproduces best the
 measures it was not fitted to — the shape of the covariance, the capacities — and is
 proposed with its parameters, ready to generate realizations of any size.
+
+A ranking does not say whether the best model is good enough. :func:`envelope_test` tests a
+model against the image: the functions of the image (its covariance and its capacities of
+balls and segments, concatenated) and those of ``s`` realizations of the model are ranked
+point by point, two-sided, each function ordered by its extreme rank length (Myllymäki et
+al. 2017: its smallest pointwise ranks, compared lexicographically); the p-value is the share
+of the functions at least as extreme as that of the image, and the global envelope of level
+``1 - alpha`` that of the realizations left once the ``alpha (s + 1)`` most extreme are set
+aside. The image lies outside it somewhere exactly when the model is rejected.
+
+A micrograph is a section: :func:`spheres_from_sections` recovers the number distribution of
+the radii of spherical particles from the sizes of their sections (Saltykov's unfolding,
+:mod:`morphogen.analysis.stereology`), and their volume fraction from the area fraction of
+the sections (Delesse), the model of spheres that :func:`envelope_test` checks on the
+sections of its realizations.
 """
 
 from __future__ import annotations
@@ -53,6 +71,7 @@ CANDIDATES = (
     "gaussian_excursion",
     "poisson_fibers",
     "voronoi",
+    "poisson_mosaic",
 )
 #: The weights of the parts of the score
 WEIGHTS = {"covariance": 1.0, "ball": 1.0, "segment": 1.0, "surface": 1.0, "euler": 0.5}
@@ -284,7 +303,29 @@ def fit(name: str, desc: Descriptors):
         if n < 2:
             return None
         return Voronoi(n_cells=n, phase_fractions=(q, p))
+    if name == "poisson_mosaic":
+        from morphogen.models.poisson_mosaic import PoissonMosaic
+
+        return PoissonMosaic(surface_density=s / (2.0 * p * q), phase_fractions=(q, p))
     raise ValueError(f"candidate: one of {', '.join(CANDIDATES)}")
+
+
+def _fraction_of(model) -> float:
+    if model.name in ("voronoi", "poisson_mosaic"):
+        return float(model.phase_fractions[1])
+    return float(model.volume_fraction)
+
+
+def _with_fraction(model, fraction: float):
+    """The model with the fraction of its phase 1 set (within its range)."""
+    import dataclasses
+
+    p = float(np.clip(fraction, 1e-3, 1.0 - 1e-3))
+    if model.name in ("voronoi", "poisson_mosaic"):
+        return dataclasses.replace(model, phase_fractions=(1.0 - p, p))
+    if model.name == "hardcore_spheres":
+        p = min(p, theory.MRJ_FRACTION - 1e-3)
+    return dataclasses.replace(model, volume_fraction=p)
 
 
 def _rescaled(model, factor: float):
@@ -296,6 +337,8 @@ def _rescaled(model, factor: float):
     name = model.name
     if name == "voronoi":
         return dataclasses.replace(model, n_cells=max(2, round(model.n_cells / factor**3)))
+    if name == "poisson_mosaic":
+        return dataclasses.replace(model, surface_density=model.surface_density / factor)
     key = {"gaussian_excursion": "correlation_length"}.get(name, "radius")
     value = getattr(model, key)
     if isinstance(value, Distribution):
@@ -314,6 +357,8 @@ def _simulated(model, desc: Descriptors, seed: int, phase_of_model: int = 1):
     their size (a section of it at mid-thickness for a section)."""
     lengths, _ = _box(desc)
     periodic = desc.periodic and model.supports_periodic
+    if model.name == "poisson_mosaic" and getattr(model, "axes", None) is None:
+        periodic = False  # (isotropic planes do not wrap around a periodic box)
     domain = Domain(size=tuple(lengths), periodic=periodic)
     micro = model.generate(domain, seed=seed)
     shape = desc.shape if not desc.planar else (desc.shape[0], desc.shape[1], 1)
@@ -323,6 +368,16 @@ def _simulated(model, desc: Descriptors, seed: int, phase_of_model: int = 1):
     elif not periodic:
         img = VoxelImage(img.data, spacing=img.spacing, periodic=False)
     return img
+
+
+def _imaged(image, imaging):
+    """The image of phases of a realization through the ``imaging`` of :func:`identify`."""
+    if imaging is None:
+        return image
+    out = imaging(image)
+    return out if isinstance(out, VoxelImage) else VoxelImage(np.asarray(out),
+                                                              spacing=image.spacing,
+                                                              periodic=image.periodic)  # fmt: skip
 
 
 def _mean_descriptors(images, desc: Descriptors) -> Descriptors:
@@ -453,13 +508,18 @@ def identify(
     realizations: int = 2,
     calibration: int = 2,
     seed: int = 0,
+    imaging=None,
 ) -> Identification:
     """The candidate models of a phase of an image of phases (a volume, a stack, or a section
     one voxel thick along z), fitted, calibrated and ranked (see the module): each is fitted
     to the fraction and the specific surface, its length scaled ``calibration`` times so that
     the specific surface of its simulated images is that of the image, and scored on the
     means of the measures of ``realizations`` images of its realizations (the same seeds for
-    every model)."""
+    every model). ``imaging``: a function of the image of phases of a realization (its phase
+    1 that of the image) giving the image of phases that the imaging and the segmentation of
+    the image would give of it (blur, noise, thresholds), so that the models are measured as
+    the image was made (their fraction calibrated too, the imaging biasing it); by default
+    their exact voxels."""
     desc = describe(image, phase)
     out = Identification(desc)
     for name in candidates:
@@ -468,13 +528,18 @@ def identify(
             out.candidates.append(Candidate(name, None, None, {}, "cannot be fitted"))
             continue
         try:
-            for _ in range(int(calibration)):
-                images = [_simulated(model, desc, seed + k) for k in range(int(realizations))]
+            for _ in range(int(calibration) + (2 if imaging is not None else 0)):
+                images = [_imaged(_simulated(model, desc, seed + k), imaging)
+                          for k in range(int(realizations))]  # fmt: skip
                 sim = _mean_descriptors(images, desc)
                 if sim.specific_surface <= 0.0:
                     break
+                if imaging is not None:  # the bias of the imaging on the fraction too
+                    shift = desc.volume_fraction - sim.volume_fraction
+                    model = _with_fraction(model, _fraction_of(model) + shift)
                 model = _rescaled(model, sim.specific_surface / desc.specific_surface)
-            images = [_simulated(model, desc, seed + k) for k in range(int(realizations))]
+            images = [_imaged(_simulated(model, desc, seed + k), imaging)
+                      for k in range(int(realizations))]  # fmt: skip
             sim = _mean_descriptors(images, desc)
         except (ValueError, RuntimeError) as exc:
             out.candidates.append(Candidate(name, model, None, {}, f"not simulated: {exc}"))
@@ -482,3 +547,144 @@ def identify(
         out.candidates.append(Candidate(name, model, sim, score(desc, sim)))
     out.candidates.sort(key=lambda c: c.total)
     return out
+
+
+# ----------------------------------------------------------------------------------
+# The test of a model against an image, and spheres from their sections
+
+#: The functions of an image that the envelope test compares
+FUNCTIONS = ("covariance", "ball", "segment")
+
+
+@dataclass
+class EnvelopeTest:
+    """The global envelope test of a model against an image (see the module): its
+    ``p_value`` (extreme rank length), which decides, and the interval of the p-values of
+    the extreme rank alone (``p_interval``, its ties); the functions of the image
+    (``observed``, the parts in ``parts``: name -> slice), the band of the ``simulations``
+    realizations left once the ``alpha (s + 1)`` most extreme are set aside (``lower``,
+    ``upper``) and the share of the points of each part of the image outside that band
+    (``outside``): where the image departs from the model."""
+
+    p_value: float
+    p_interval: tuple[float, float]
+    observed: np.ndarray
+    lower: np.ndarray
+    upper: np.ndarray
+    parts: dict
+    simulations: int
+    alpha: float
+    outside: dict = field(default_factory=dict)
+
+    @property
+    def rejected(self) -> bool:
+        """Whether the model is rejected at the level ``alpha``."""
+        return self.p_value <= self.alpha
+
+    def as_dict(self) -> dict:
+        return {"p_value": self.p_value, "p_interval": list(self.p_interval),
+                "simulations": self.simulations, "alpha": self.alpha,
+                "rejected": self.rejected, "outside": self.outside}  # fmt: skip
+
+
+def _vector(desc: Descriptors, functions) -> tuple[np.ndarray, dict]:
+    """The functions of the descriptors concatenated (their values at 0 left out, all
+    equal to the fraction), and the slice of each."""
+    parts, chunks, start = {}, [], 0
+    values = {"covariance": desc.covariance, "ball": desc.ball, "segment": desc.segment}
+    for name in functions:
+        if name not in values:
+            raise ValueError(f"functions: among {', '.join(values)}, got {name!r}")
+        v = np.asarray(values[name], dtype=float)[1:]
+        chunks.append(v)
+        parts[name] = slice(start, start + len(v))
+        start += len(v)
+    return np.concatenate(chunks), parts
+
+
+def _pointwise_ranks(t: np.ndarray) -> np.ndarray:
+    """The two-sided pointwise ranks of the rows of ``t`` at each column: ``min(1 +
+    #{smaller}, 1 + #{larger})``."""
+    smaller = (t[None, :, :] < t[:, None, :]).sum(axis=1)
+    larger = (t[None, :, :] > t[:, None, :]).sum(axis=1)
+    return np.minimum(1 + smaller, 1 + larger)
+
+
+def _extremeness(ranks: np.ndarray) -> np.ndarray:
+    """The position of each row in the order of the extreme rank length (0: the most
+    extreme), ties sharing the position of the first of them."""
+    keys = np.sort(ranks, axis=1)
+    order = np.lexsort(keys.T[::-1])
+    out = np.empty(len(keys), dtype=int)
+    for pos, i in enumerate(order):
+        if pos and np.array_equal(keys[i], keys[order[pos - 1]]):
+            out[i] = out[order[pos - 1]]
+        else:
+            out[i] = pos
+    return out
+
+
+def envelope_test(image, model, phase: int = 1, *, simulations: int = 39, alpha: float = 0.05,
+                  seed: int = 0, functions=FUNCTIONS, phase_of_model: int = 1,
+                  imaging=None) -> EnvelopeTest:  # fmt: skip
+    """The global envelope test of ``model`` against a phase of an image (see the module):
+    ``simulations`` realizations of the model in the box of the image, on voxels of its
+    size (a section of each for a section), measured as the image is; the functions
+    compared (``functions``: ``covariance``, ``ball``, ``segment``); the p-value of the
+    image among them by the extreme rank length, and the envelope of level ``1 -
+    alpha``. ``imaging``: as for :func:`identify`, the realizations imaged and segmented
+    as the image was."""
+    s = int(simulations)
+    if s < 9:
+        raise ValueError("simulations: at least 9")
+    desc = describe(image, phase)
+    observed, parts = _vector(desc, functions)
+    rows = [observed]
+    for k in range(s):
+        img = _imaged(_simulated(model, desc, seed + k, phase_of_model), imaging)
+        rows.append(_vector(_mean_descriptors([img], desc), functions)[0])
+    t = np.vstack(rows)
+    ranks = _pointwise_ranks(t)
+    position = _extremeness(ranks)
+    p_value = float(np.sum(position <= position[0]) / (s + 1))
+    low_rank = ranks.min(axis=1)
+    p_interval = (float(np.sum(low_rank < low_rank[0]) / (s + 1)),
+                  float(np.sum(low_rank <= low_rank[0]) / (s + 1)))  # fmt: skip
+    drop = math.floor(alpha * (s + 1))
+    sims = np.argsort(position[1:], kind="stable")[drop:] + 1
+    lower, upper = t[sims].min(axis=0), t[sims].max(axis=0)
+    outside = {name: float(np.mean((observed[sl] < lower[sl]) | (observed[sl] > upper[sl])))
+               for name, sl in parts.items()}  # fmt: skip
+    return EnvelopeTest(p_value, p_interval, observed, lower, upper, parts, s, float(alpha),
+                        outside)  # fmt: skip
+
+
+def spheres_from_sections(image, phase: int = 1, *, bins: int = 20, classes: int | None = None,
+                          hardcore: bool = True, separate: bool = True,
+                          min_radius: float = 0.0):  # fmt: skip
+    """A model of spheres from the sections of their phase (see the module): the sections
+    normal to z of a section (an image one voxel thick along z), or normal to the three
+    axes of a volume (:func:`~morphogen.analysis.stereology.section_sizes`, touching
+    sections split when ``separate``), unfolded into the number distribution of the radii
+    of the spheres in ``bins`` classes (``classes``: the largest kept; all of them for a
+    single direction by default), and the fraction of the phase. The model and the
+    unfolding: :class:`~morphogen.models.HardcoreSpheres` (``hardcore``, below the fraction
+    of the random close packing) or :class:`~morphogen.models.BooleanSpheres`."""
+    from morphogen.analysis.stereology import section_sizes, unfold_sections
+    from morphogen.models.boolean import BooleanSpheres
+    from morphogen.models.hardcore import HardcoreSpheres
+
+    img = image if isinstance(image, VoxelImage) else VoxelImage(np.asarray(image))
+    planar = img.shape[2] == 1
+    axes = (2,) if planar else (0, 1, 2)
+    sections = [section_sizes(img, phase, axis=a, separate=separate, min_radius=min_radius)
+                for a in axes]  # fmt: skip
+    if classes is None and len(axes) == 1:
+        classes = int(bins)
+    unfolding = unfold_sections(sections, bins=int(bins), classes=classes)
+    law = unfolding.distribution()
+    p = float(indicator(img, phase).mean())
+    if hardcore and p < theory.MRJ_FRACTION:
+        method = "rsa" if p < 0.35 else "lubachevsky_stillinger"
+        return HardcoreSpheres(radius=law, volume_fraction=p, method=method), unfolding
+    return BooleanSpheres(radius=law, volume_fraction=p), unfolding

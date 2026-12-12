@@ -8263,6 +8263,10 @@ morphogen.morphology.identification.Candidate.total
 morphogen.morphology.identification.Descriptors(planar, periodic, shape, spacing, volume_fraction, specific_surface, euler_density, lags, covariance, radii, ball, lengths, segment)
 morphogen.morphology.identification.Descriptors.as_dict(self)
 morphogen.morphology.identification.Descriptors.mean_chord
+morphogen.morphology.identification.EnvelopeTest(p_value, p_interval, observed, lower, upper, parts, simulations, alpha, outside=<factory>)
+morphogen.morphology.identification.EnvelopeTest.as_dict(self)
+morphogen.morphology.identification.EnvelopeTest.rejected
+morphogen.morphology.identification.FUNCTIONS
 morphogen.morphology.identification.Identification(descriptors, candidates=<factory>)
 morphogen.morphology.identification.Identification.as_dict(self)
 morphogen.morphology.identification.Identification.best
@@ -8270,10 +8274,12 @@ morphogen.morphology.identification.Identification.table(self)
 morphogen.morphology.identification.WEIGHTS
 morphogen.morphology.identification.boundary_length_density(image, phase=1, *, periodic=None)
 morphogen.morphology.identification.describe(image, phase=1, *, lags=None, sizes=12)
+morphogen.morphology.identification.envelope_test(image, model, phase=1, *, simulations=39, alpha=0.05, seed=0, functions=('covariance', 'ball', 'segment'), phase_of_model=1, imaging=None)
 morphogen.morphology.identification.euler_density_2d(image, phase=1, *, periodic=None)
 morphogen.morphology.identification.fit(name, desc)
-morphogen.morphology.identification.identify(image, phase=1, *, candidates=('boolean_spheres', 'boolean_spheres_lognormal', 'hardcore_spheres', 'gaussian_excursion', 'poisson_fibers', 'voronoi'), realizations=2, calibration=2, seed=0)
+morphogen.morphology.identification.identify(image, phase=1, *, candidates=('boolean_spheres', 'boolean_spheres_lognormal', 'hardcore_spheres', 'gaussian_excursion', 'poisson_fibers', 'voronoi', 'poisson_mosaic'), realizations=2, calibration=2, seed=0, imaging=None)
 morphogen.morphology.identification.score(measured, predicted)
+morphogen.morphology.identification.spheres_from_sections(image, phase=1, *, bins=20, classes=None, hardcore=True, separate=True, min_radius=0.0)
 morphogen.morphology.measures.Chords(lengths, weights)
 morphogen.morphology.measures.Chords.distribution(self, sizes)
 morphogen.morphology.measures.Chords.mean
@@ -9011,6 +9017,8 @@ morphogen.validation: TensileCurve
 morphogen.validation: ValidationComparison
 morphogen.validation: compare
 morphogen.validation: cross_validate
+morphogen.validation: fetch_digital_rocks
+morphogen.validation: fetch_mechanical_mnist
 morphogen.validation: fetch_mixed_mode_tests
 morphogen.validation: fetch_mortar_beams
 morphogen.validation: fetch_polyurethane_curves
@@ -9025,6 +9033,7 @@ morphogen.validation: prepare_mortar_beams
 morphogen.validation: prepare_polyurethane_curves
 morphogen.validation: read_raw_beam
 morphogen.validation: stable_range
+morphogen.validation: uniaxial_reaction
 morphogen.validation.comparison.ValidationComparison(simulated, measured, numerical=0.0, inputs=0.0, data=0.0)
 morphogen.validation.comparison.ValidationComparison.consistent(self, coverage=2.0)
 morphogen.validation.comparison.ValidationComparison.error
@@ -9035,8 +9044,30 @@ morphogen.validation.comparison.ValidationComparison.uncertainty
 morphogen.validation.comparison.compare(simulated, measured, *, numerical=0.0, inputs=0.0, data=None, instrument=0.0)
 morphogen.validation.comparison.input_uncertainty(sensitivities, uncertainties)
 morphogen.validation.comparison.numerical_uncertainty(gci, value, *, coverage=2.0)
+morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
+morphogen.validation.digital_rocks.FONTAINEBLEAU_VOXEL
+morphogen.validation.digital_rocks.QUARTZ
+morphogen.validation.digital_rocks.RAW_FILES
+morphogen.validation.digital_rocks.RAW_URL
+morphogen.validation.digital_rocks.REFERENCES
+morphogen.validation.digital_rocks.SPHERE_RADIUS
+morphogen.validation.digital_rocks.fetch_digital_rocks(directory, *, timeout=120.0)
+morphogen.validation.digital_rocks.fontainebleau(path, *, voxel=None)
+morphogen.validation.digital_rocks.read_box(path)
+morphogen.validation.digital_rocks.read_centres(path)
+morphogen.validation.digital_rocks.sphere_pack(centres_path, box_path, *, radius=3.5)
+morphogen.validation.digital_rocks.spread(values)
 morphogen.validation.holdout.cross_validate(items, fit, score, *, groups=None)
 morphogen.validation.holdout.stable_range(stretch, stress)
+morphogen.validation.mechanical_mnist.DISPLACEMENTS
+morphogen.validation.mechanical_mnist.RAW_FILES
+morphogen.validation.mechanical_mnist.RAW_URL
+morphogen.validation.mechanical_mnist.SIDE
+morphogen.validation.mechanical_mnist.fetch_mechanical_mnist(directory, *, timeout=300.0)
+morphogen.validation.mechanical_mnist.moduli(bitmap)
+morphogen.validation.mechanical_mnist.read_bitmaps(archive, *, split='test', rows=None)
+morphogen.validation.mechanical_mnist.read_reactions(archive, *, split='test', axis='y', rows=None)
+morphogen.validation.mechanical_mnist.uniaxial_reaction(bitmap, displacement=0.01, *, refine=4, poisson=0.3)
 morphogen.validation.mixed_mode.EDGES
 morphogen.validation.mixed_mode.FACES
 morphogen.validation.mixed_mode.MIXED_MODE_TESTS

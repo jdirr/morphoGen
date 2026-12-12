@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.27 |
+| Version | 2.28 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -154,6 +154,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-M11 | Small-angle scattering of images: intensity, invariant, Porod's law and detector patterns | S | Done |
 | FR-M12 | Properties of a tensor in every direction: elastic moduli, Poisson's ratio, wave speeds, second- and third-order tensors, their extremes | S | Done |
 | FR-M13 | The limits of the printing processes against the peer-reviewed literature: its results with their kinds, materials and sources, a verdict per limit, the results cited by the checks that fail; the roughness of the steps of the layers and the walls of directed energy deposition | S | Done |
+| FR-M14 | The model of an image tested and imaged: the Poisson mosaic among the candidates, the models measured through the imaging and the segmentation of the image (their fraction calibrated with their length), the global envelope test of extreme rank length of a model against an image, and the spheres of a micrograph from the sizes of their sections (Saltykov's unfolding, Delesse's principle) | S | Done |
 | FR-V1 | Point variance (two-phase and multiphase), ensemble statistics per size, relative error | M | Done |
 | FR-V2 | Fit of D²(V) = K V^-γ, with γ free or imposed, on a chosen range of sizes | M | Done |
 | FR-V3 | RVE volume for a precision and a number of realizations, and the number of realizations for a volume | M | Done |
@@ -310,6 +311,8 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
 | FR-H78 | Sections of pixels broken by the phase-field cohesive zone model under displacements prescribed on sets of their nodes (edges or masks), step after step, with the force and the moment that each set carries; compared in the terms of ASME V&V 20 with the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their edges measured by digital image correlation, whose edges, forces and torques are packaged with their provenance, their processing and their checks | S | Done |
 | FR-H79 | Guaranteed bounds of the effective conductivity tensor (and of every transport property) of a periodic voxel medium of scalar or tensor conductivities: the energies of trilinear temperatures above, the complementary energies of fluxes of Raviart and Thomas free of divergence (the curls of edge fields of Nédélec) below, both integrated exactly, so that they hold on any grid and after any number of iterations; the inner and outer media of a finer image, or of a model sampled at several points per voxel, bound it on a coarser grid | S | Done |
+| FR-H80 | The digital rock physics benchmark of Andrä et al. (2013), its public data fetched at run time and checked: the Fontainebleau sandstone and the sphere pack, their porosities and the properties computed by its codes; the identification of their models and the formation factor of the pack against the codes | S | Done |
+| FR-H81 | Mechanical MNIST (Lejeune 2020), its public data fetched at run time and checked: the reaction forces of blocks of the moduli of handwritten digits pulled in the linear range, against the sections of pixels, and a page of the public datasets to check morphoGen against | S | Done |
 
 ### 4.6 Automata, design and optimization
 
@@ -440,6 +443,7 @@ themes of their modules, the stages of a study — which the help of the command
 * Exports are checked by round trips, and by the target programs where they are installed.
 * The analysis of parts is checked on benchmarks of NAFEMS (LE1, LE10) and on Cook's membrane, its thermal stresses on NAFEMS LE11 and T1 (plane stress computed in plane strain, the stresses at the nodes averaged within a solid), its conduction of heat and thermal stresses on NAFEMS T3 and T4 and on the thick hollow sphere of Timoshenko and Goodier, each within its tolerance, the error of its meshes estimated by Richardson's extrapolation.
 * Simulations are compared with experiments in the terms of ASME V&V 20, the comparison error against the validation uncertainty of the numerics, the inputs and the data: the sections in bending against six notched mortar beams (Carpiuc 2015; Poncelet 2018), and the sections driven by their measured edges against the two mixed-mode crack propagation tests of the same benchmark. Fitted laws are scored on the tests they were not fitted to, a coupon, a strain rate or a range of strain held out, and read only where they keep rising: four hyperelastic laws against eighteen dumb-bells of a polyurethane adhesive (Nowak et al. 2026).
+* Images are turned into models and the models tested against them (the global envelope test), on synthetic scans and micrographs of known truth and on the digital rock benchmark of Andrä et al. (2013): its porosities found again, its sphere pack identified, its formation factor against the codes.
 * Published studies are computed again, with their data, in the case studies: a porous titanium implant, the fatigue of lattices, the scaling laws of lattices, the permeability of packings.
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
@@ -548,6 +552,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.25 | 2026-12-11 | Poisson mosaics in any dimension: hyperplanes of any law or normal to the axes, their cells, phases and walls, in closed form and in realizations (FR-G72) |
 | 2.26 | 2026-12-12 | Kirigami of the eleven Archimedean tilings: the cut sheets of Avanzini & Mizzi (2026), their geometry in closed form, the conditions of the paper, finite sheets and cut files, and their moduli by finite elements (FR-G73, FR-K8) |
 | 2.27 | 2026-12-12 | Composite laminates: plies of every kind, the classical lamination theory, their failure ply by ply, the choice of their plies and stacking by a genetic algorithm, and filament-wound pressure vessels with geodesic isotensoid domes (FR-G74, FR-C1 to FR-C4) |
+| 2.28 | 2026-12-12 | From images to models: the Poisson mosaic among the candidates, the models measured through the imaging, the global envelope test, spheres from their sections; the digital rock benchmark of Andrä et al. (2013) and Mechanical MNIST (FR-M14, FR-H80, FR-H81) |
 
 ## 14. References
 

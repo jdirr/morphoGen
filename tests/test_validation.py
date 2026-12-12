@@ -665,3 +665,140 @@ def test_the_snippets_of_the_page_of_verification_and_validation():
     low, high = result.interval(2.0)
     assert low == pytest.approx(-52.0, abs=0.5) and high == pytest.approx(359.0, abs=0.5)
     assert result.consistent(2.0) and not result.consistent(1.0)
+
+
+# -- the digital rock physics benchmark (Andrä et al. 2013) ------------------------------------
+
+
+def test_digital_rocks_fetched_and_read(tmp_path, monkeypatch):
+    """The files of the benchmark fetched from its supplement, each checked against its MD5
+    sum (a wrong sum refused, the file removed), kept when already there; the Fontainebleau
+    image read in the order of its axes (x fastest), the box and the centres of the sphere
+    pack, and the pack itself: the union of its grains in its periodic box, its fraction
+    that of its spheres where they do not overlap."""
+    import gzip
+
+    from morphogen.validation import digital_rocks as dr
+
+    shape = (4, 3, 2)
+    monkeypatch.setattr(dr, "FONTAINEBLEAU_SHAPE", shape)
+    volume = np.arange(24, dtype=np.uint8).reshape(2, 3, 4) % 2  # (z, y, x) as stored
+    centres = np.array([[2.0, 2.0, 2.0], [7.0, 7.0, 7.0], [2.0, 7.0, 7.0]])
+    payload = {
+        "segmented-exxon.raw.gz": gzip.compress(volume.tobytes()),
+        "final_loc_cn1.dat": "\n".join(f"{x} {y} {z} 4" for x, y, z in centres).encode(),
+        "Box_DIM.dat": b"Reference State: Lx:10.0 Ly:10.0 Lz:10.0\nRelaxed State: Lx:9 Ly:9 Lz:9\n",
+    }
+    sums = {name: (file, hashlib.md5(payload[file.split("/")[-1]]).hexdigest())
+            for name, (file, _) in dr.RAW_FILES.items()}  # fmt: skip
+    monkeypatch.setattr(dr, "RAW_FILES", sums)
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        return io.BytesIO(payload[url.split("/")[-1]])
+
+    monkeypatch.setattr(dr.urllib.request, "urlopen", urlopen)
+    paths = dr.fetch_digital_rocks(tmp_path)
+    assert len(asked) == 3 and "fkrzikalla/drp-benchmarks/master/images/" in asked[0]
+    dr.fetch_digital_rocks(tmp_path)
+    assert len(asked) == 3  # kept
+    image = dr.fontainebleau(paths["fontainebleau"])
+    assert image.shape == shape and image.spacing == (7.5e-6,) * 3 and not image.periodic
+    assert np.array_equal(image.data, volume.transpose(2, 1, 0))
+    assert dr.read_box(paths["sphere_box"]) == (10.0, 10.0, 10.0)
+    read, coordination = dr.read_centres(paths["sphere_centres"])
+    assert np.allclose(read, centres) and coordination.tolist() == [4, 4, 4]
+    pack = dr.sphere_pack(paths["sphere_centres"], paths["sphere_box"], radius=1.5)
+    assert pack.domain.periodic and tuple(pack.domain.lengths) == (10.0, 10.0, 10.0)
+    fraction = pack.voxelize(shape=80).data.mean()
+    assert fraction == pytest.approx(3 * 4 / 3 * math.pi * 1.5**3 / 1000.0, rel=0.02)
+    sums["sphere_box"] = (sums["sphere_box"][0], "0" * 32)
+    (tmp_path / "Box_DIM.dat").unlink()
+    with pytest.raises(OSError, match="MD5"):
+        dr.fetch_digital_rocks(tmp_path)
+    assert not (tmp_path / "Box_DIM.dat").exists()
+
+
+def test_digital_rocks_references():
+    """The table of the paper: each mid-range and half-range those of the values of its
+    codes, to the precision with which the table shows them (0.1, 1 mD)."""
+    from morphogen.validation.digital_rocks import REFERENCES, spread
+
+    for sample, props in REFERENCES.items():
+        assert 0.1 < props["porosity"] < 0.4
+        for name, ref in props.items():
+            if name == "porosity":
+                continue
+            mid, half = spread(ref["codes"].values())
+            shown = 1.0 if name == "permeability" else 0.1  # the precision of the values
+            assert mid == pytest.approx(ref["M"], abs=shown), (sample, name)
+            assert half == pytest.approx(ref["spread"], abs=shown / ref["M"] + 1e-3), (sample, name)
+
+
+# -- Mechanical MNIST (Lejeune 2020) ------------------------------------------------------------
+
+
+def test_mechanical_mnist_fetched_and_read(tmp_path, monkeypatch):
+    """The two archives of the benchmark fetched from OpenBU, checked against their MD5 sums
+    and kept; the bitmaps and the reaction forces read from them without extracting them,
+    the moduli on the grid of the section (y up)."""
+    import zipfile
+
+    from morphogen.validation import mechanical_mnist as mm
+
+    bitmaps = np.arange(2 * 784).reshape(2, 784) % 256
+    reactions = np.tile(np.arange(13) * 0.1, (2, 1))
+    blobs = {}
+    archives = (
+        ("MNIST_input_files.zip", "MNIST_input_files/mnist_img_test.txt", bitmaps),
+        ("FEA_rxnforce_results.zip", "FEA_rxnforce_results/summary_rxny_test_all.txt", reactions),
+    )
+    for name, member, table in archives:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as z:
+            z.writestr(member, "\n".join(" ".join(f"{v:g}" for v in row) for row in table))
+            z.writestr("__MACOSX/" + member, "junk")
+        blobs[name] = buffer.getvalue()
+    sums = {key: (file, uuid, hashlib.md5(blobs[file]).hexdigest())
+            for key, (file, uuid, _) in mm.RAW_FILES.items()}  # fmt: skip
+    monkeypatch.setattr(mm, "RAW_FILES", sums)
+    by_uuid = {uuid: blobs[file] for file, uuid, _ in sums.values()}
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        return io.BytesIO(by_uuid[url.split("/")[-2]])
+
+    monkeypatch.setattr(mm.urllib.request, "urlopen", urlopen)
+    paths = mm.fetch_mechanical_mnist(tmp_path)
+    assert len(asked) == 2 and asked[0].startswith(
+        "https://open.bu.edu/server/api/core/bitstreams/"
+    )
+    mm.fetch_mechanical_mnist(tmp_path)
+    assert len(asked) == 2  # kept
+    read = mm.read_bitmaps(paths["images"])
+    assert read.shape == (2, 28, 28) and np.array_equal(read.reshape(2, -1), bitmaps)
+    assert np.allclose(mm.read_reactions(paths["reactions"], rows=1), reactions[:1])
+    e = mm.moduli(read[0])
+    assert e[0, 27] == pytest.approx(1 + 99 * read[0, 0, 0] / 255)  # the top left pixel
+    with pytest.raises(ValueError, match="no member"):
+        mm.read_reactions(paths["reactions"], axis="x")
+
+
+def test_mechanical_mnist_reaction_closed_forms():
+    """The block of a uniform bitmap pulled by its top, Poisson's ratio 0: the reaction ``E d
+    W / L`` exactly, linear in the modulus (1 and 100); Poisson's ratio 0.3: between the plane
+    strain of a free strip, ``E / (1 - nu^2)``, and that of a confined one, ``(1 - nu) E / ((1
+    + nu)(1 - 2 nu))``; the pixels divided, the same."""
+    from morphogen.validation.mechanical_mnist import uniaxial_reaction
+
+    black, white = np.zeros((28, 28)), np.full((28, 28), 255.0)
+    assert uniaxial_reaction(black, 0.01, refine=1, poisson=0.0) == pytest.approx(0.01, rel=1e-8)
+    assert uniaxial_reaction(white, 0.01, refine=1, poisson=0.0) == pytest.approx(1.0, rel=1e-8)
+    f = uniaxial_reaction(black, 0.01, refine=2)
+    nu = 0.3
+    assert 0.01 / (1 - nu**2) < f < 0.01 * (1 - nu) / ((1 + nu) * (1 - 2 * nu))
+    digit = np.zeros((28, 28))
+    digit[6:22, 12:16] = 255.0  # a stiff bar along the pull, in series with the ends
+    assert f < uniaxial_reaction(digit, 0.01, refine=1) < 2 * f

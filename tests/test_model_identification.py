@@ -194,3 +194,80 @@ def test_command_identify(tmp_path, monkeypatch, capsys):
     assert config["model"]["type"] == "boolean_spheres"
     assert config["domain"]["size"] == [8.0, 8.0, 8.0] and config["domain"]["periodic"]
     assert cli.main(["run", "model.yaml", "-o", "out", "-q"]) == 0
+
+
+def test_poisson_mosaic_candidate():
+    """The Poisson mosaic fitted to the fraction and the specific surface: its planes of
+    ``S_V / (2 p q)`` per unit volume, its theory giving back both; rescaled as a length;
+    found first among the candidates from an image of one of its realizations, before
+    the others (its cells small against the box: large cells make the fractions of its
+    realizations scatter, which the ranking, a comparison of means, penalizes)."""
+    from morphogen.morphology.identification import _rescaled
+
+    truth = mg.models.PoissonMosaic(surface_density=1.5, phase_fractions=(0.6, 0.4))
+    image = truth.generate(mg.Domain((16.0, 16.0, 16.0), periodic=False), seed=5).voxelize(64)
+    desc = describe(image)
+    fitted = fit("poisson_mosaic", desc)
+    p = desc.volume_fraction
+    assert fitted.surface_density == pytest.approx(desc.specific_surface / (2 * p * (1 - p)))
+    th = fitted.theory()
+    assert th["volume_fraction_1"] == pytest.approx(p)
+    assert th["specific_surface"] == pytest.approx(desc.specific_surface, rel=1e-6)
+    assert _rescaled(fitted, 2.0).surface_density == pytest.approx(fitted.surface_density / 2)
+    result = identify(image)
+    assert result.best.name == "poisson_mosaic", result.table()
+    assert result.best.total < 0.5 * result.candidates[1].total, result.table()
+
+
+@pytest.mark.slow
+def test_envelope_test_accepts_the_model_and_rejects_others():
+    """The global envelope test (extreme rank length, 39 realizations): an image of Boolean
+    spheres against the model that made it and against the Boolean model fitted to it (not
+    rejected; the image inside the band of the fitted model's realizations), against hard
+    spheres and a Gaussian excursion fitted to it (rejected at 5 %, their segments and
+    capacities outside); its pointwise ranks and the order of extremeness on a small
+    case."""
+    from morphogen.morphology.identification import (
+        _extremeness,
+        _pointwise_ranks,
+        envelope_test,
+    )
+
+    t = np.array([[0.0, 5.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0]])
+    ranks = _pointwise_ranks(t)
+    assert ranks.tolist() == [[1, 1], [2, 1], [2, 2], [1, 2]]
+    assert _extremeness(ranks).tolist() == [0, 1, 3, 1]  # (1 and 3 tie: sorted [1, 2])
+    truth = mg.models.BooleanSpheres(radius=2.5, volume_fraction=0.3)
+    image = truth.generate(mg.Domain.cube(48.0), seed=11).voxelize(96)
+    desc = describe(image)
+    assert not envelope_test(image, truth, simulations=39, seed=200).rejected
+    accepted = envelope_test(image, fit("boolean_spheres", desc), simulations=39, seed=200)
+    assert not accepted.rejected and accepted.p_value > 0.2
+    assert max(accepted.outside.values()) == 0.0
+    for name in ("hardcore_spheres", "gaussian_excursion"):
+        rejected = envelope_test(image, fit(name, desc), simulations=39, seed=200)
+        assert rejected.rejected, name
+        assert rejected.outside["segment"] > 0.5
+    assert accepted.as_dict()["simulations"] == 39
+    with pytest.raises(ValueError, match="simulations"):
+        envelope_test(image, truth, simulations=3)
+
+
+def test_spheres_from_their_sections():
+    """A section of hard spheres of radius 3 at a fraction of 0.25: the number of spheres
+    per unit volume from Saltykov's unfolding of their sections (5 %), their fraction from
+    that of the section (Delesse, 0.02), their radius (15 %); a model of hard spheres."""
+    from morphogen.morphology.identification import spheres_from_sections
+
+    micro = mg.models.HardcoreSpheres(radius=3.0, volume_fraction=0.25).generate(
+        mg.Domain.cube(120.0), seed=3)  # fmt: skip
+    grid = mg.Grid(mg.Domain((120.0, 120.0, 0.2), origin=(0.0, 0.0, 60.0), periodic=False),
+                   (600, 600, 1))  # fmt: skip
+    section = micro.voxelize(grid=grid)
+    model, unfolding = spheres_from_sections(section, bins=15, separate=False)
+    assert model.name == "hardcore_spheres"
+    assert model.volume_fraction == pytest.approx(0.25, abs=0.02)
+    assert unfolding.density.sum() == pytest.approx(0.25 / (4 / 3 * math.pi * 27), rel=0.05)
+    law = unfolding.distribution()
+    radii, weights = np.array(law.values), np.array(law.weights)
+    assert radii @ weights / weights.sum() == pytest.approx(3.0, rel=0.15)

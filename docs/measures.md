@@ -78,7 +78,16 @@ Voronoi cells — each fitted to the fraction and the specific surface of the im
 closed forms, simulated on voxels of the size of the image, calibrated, and ranked by
 how well it reproduces the shape of the covariance and the contact distributions of the
 image (`morphology.identification`, §106): from a volume, or from one section
-(stereology). The image itself is also a microstructure of morphoGen, the model `image`:
+(stereology). Three more links to the images of experiments (§232; the
+[tutorial from images to models](tutorial_images.md)):
+- **The imaging:** the models are measured through the imaging and the segmentation of the
+  image (`identify(..., imaging=...)`), so that the bias of a segmented scan is not fitted.
+- **The test:** the best model is tested against the image by a global envelope test
+  (`envelope_test`), not only ranked.
+- **Micrographs:** the spheres of a micrograph come from the sizes of their sections
+  (`spheres_from_sections`).
+
+The image itself is also a microstructure of morphoGen, the model `image`:
 its phases described by implicit functions at any point (the iso-surfaces of its
 interpolated grey levels), in windows at the origin or drawn at random for the size of its
 representative volume, ready for the probes, the meshes and the solvers (§107).
