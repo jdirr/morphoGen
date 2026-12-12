@@ -26871,6 +26871,79 @@ Other results of the example:
   (p = 0.075; their Euler density at the edge, 0.05 alone). The pores of the rock span the
   cube, 99 % of them in the spanning cluster, and so do those of the model.
 
+**The formation factor and the moduli of the Fontainebleau sandstone** (`formation_factor`,
+`dry_moduli`, `mirrored`, `subsamples`, `arns`; `examples/digital_rocks.py`). The FFT
+solver of trilinear voxels, with periodic conditions, computes them on the whole image of
+288 × 288 × 300 voxels:
+- **The formation factor:** the pores conduct (unit conductivity) and the grains are void.
+  The conjugate gradients converge in 126 to 151 iterations per direction (to 10⁻⁶), the
+  grains insulating as they are. The conductivities of the three axes are averaged, as in
+  the paper.
+- **The moduli of the dry rock:** the pores are void and the grains are quartz (37 and
+  44 GPa). Six loadings (to 10⁻⁴: on a cube of 96 voxels the moduli are those of 10⁻⁶ to
+  four digits) give the stiffness, and its isotropic projection the moduli.
+
+The image does not match itself across the box. Part II says how its codes treated the
+faces normal to the voltage: FEM-C put a layer of conducting fluid at the far face,
+FEM-F mirrored the sample along the voltage, and the finite differences did nothing.
+The authors "speculate that the different choices of boundary conditions in part
+explain" the spread of the codes. `formation_factor` treats the faces in the three ways
+(`boundary`):
+
+| Faces normal to the voltage | F along x, y, z | F | The code of the paper treated so |
+|---|---|---|---|
+| joined across the box (`periodic`) | 32.9, 33.7, 30.9 | 32.5 | explicit jumps, 41.6 |
+| mirrored (`mirrored`) | 27.9, 30.1, 27.5 | 28.5 | FEM-F, 29.6 |
+| joined by a layer of brine (`layer`) | 29.0, 30.9, 28.5 | 29.4 | FEM-C, 29.4 |
+
+The discretization matters as much. Trilinear voxels let the current through the edges
+and the corners that two voxels of pore share; fluxes across the faces alone, as in an
+explicit-jump or a finite-volume scheme on the voxels, do not. The guaranteed bounds of the
+voxel medium (§225; its grains at 10⁻⁴ of the brine, since the bound by fluxes vanishes
+with insulators) measure the gap. On the eight octants, the formation factor of the fluxes
+of Raviart and Thomas is 1.20 ± 0.02 times that of the trilinear temperatures (1.17 to
+1.24). For the whole image joined across the box, that gives about 39 (38 to 40), where the
+explicit jumps found 41.6. The boundaries and the discretization thus account for most of
+the spread of the codes, 29.4 to 41.6, and the true formation factor of the voxel medium
+lies between the two bounds. (The fluxes of the whole image need more than 13 GB.)
+
+The measurements: 32 in the laboratory (Fredrich et al. 1993, as Part I quotes it, at a
+porosity of 0.152), and 37.7 on the specimen of the tomogram (`1/F = 0.0265`, Schwartz et
+al. 1994 as Coker, Torquato & Dunsmuir 1996 quote it). Arns, Knackstedt, Pinczewski &
+Lindquist (2001) extrapolate the conductivity of Fontainebleau sandstones imaged at 5.7 µm
+to the continuum: 33.9 at
+0.147 (`arns`), the images of 5.7 µm conducting 11 % less than the continuum at these
+porosities, those of 7.5 µm presumably more so.
+
+The moduli of the dry rock, 24.15 and 26.41 GPa, are those of the two finite element codes
+of the paper (24.1 and 24.3; 26.6 and 26.6), whose discretization is that of the FFT
+solver: trilinear voxels. Its Lippmann–Schwinger solver found 22.6 and 29.1, and the
+propagation of pulses 23.6 and 23.5. Arns et al. (2002) extrapolate to the continuum 23.9
+and 25.8 GPa at 0.147 (`arns`), the moduli of finite voxels lying above those of the
+continuum, by 2.4 % at 5.7 µm for the bulk modulus of the saturated rock at 0.15.
+
+**The octants** (144 × 144 × 150 voxels; `subsamples`) measure the heterogeneity of the
+rock:
+
+| Octant | Porosity | F, periodic | F, mirrored | K (GPa) | G (GPa) |
+|---|---|---|---|---|---|
+| 0 | 0.153 | 33.4 | 26.3 | 23.44 | 25.56 |
+| 1 | 0.139 | 42.7 | 32.4 | 25.07 | 27.59 |
+| 2 | 0.164 | 28.4 | 21.8 | 22.68 | 24.55 |
+| 3 | 0.151 | 34.8 | 26.8 | 23.83 | 26.10 |
+| 4 | 0.144 | 37.2 | 30.5 | 24.52 | 26.88 |
+| 5 | 0.141 | 39.2 | 30.3 | 24.82 | 27.27 |
+| 6 | 0.137 | 42.2 | 32.6 | 25.04 | 27.53 |
+| 7 | 0.144 | 35.5 | 27.9 | 24.57 | 26.93 |
+| mean ± sd | 0.147 ± 0.009 | 36.7 ± 4.7 | 28.6 ± 3.6 | 24.25 ± 0.85 | 26.55 ± 1.07 |
+
+Their porosities, 0.137 to 0.164, set their formation factors and moduli (correlations
+of −0.97 to −0.99). Mirrored, the octants give the formation factor of the whole image on
+average (28.6 against 28.5), and joined across the box 13 % more (36.7 against 32.5): a
+block that does not match itself across its faces blocks its paths there, the more so the
+smaller it is, and mirroring removes that. Their moduli average those of the whole image
+(24.25 and 26.55 GPa against 24.15 and 26.41).
+
 **Diggle's heather** (Diggle 1981; `validation.heather`, `examples/heather.py`). The mosaic of
 the heather in a plot of 10 × 20 m near Jädraås is a planar binary image. Its three
 digitizations come with the R package spatstat.data (GPL ≥ 2): fetched from CRAN at run
@@ -30216,3 +30289,16 @@ See [specification.md](specification.md#14-references). In addition:
   algorithm for the irregular close packing of equal hard spheres. *Mol. Simul.* 3, 201–212.
 * Redenbach, C. (2009). Microstructure models for cellular materials. *Comput. Mater. Sci.*
   44, 1397–1407.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Lindquist, W. B. (2001). Accurate
+  estimation of transport properties from microtomographic images. *Geophys. Res. Lett.*
+  28, 3361–3364.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Garboczi, E. J. (2002). Computation of
+  linear elastic properties from microtomographic images: methodology and agreement between
+  theory and experiment. *Geophysics* 67, 1396–1405.
+* Coker, D. A., Torquato, S., Dunsmuir, J. H. (1996). Morphology and physical properties of
+  Fontainebleau sandstone via a tomographic analysis. *J. Geophys. Res.* 101, 17497–17506.
+* Fredrich, J. T., Greaves, K. H., Martin, J. W. (1993). Pore geometry and transport
+  properties of Fontainebleau sandstone. *Int. J. Rock Mech. Min. Sci. Geomech. Abstr.* 30,
+  691–697.
+* Schwartz, L. M., Auzerais, F., Dunsmuir, J., Martys, N., Bentz, D. P., Torquato, S. (1994).
+  Transport and diffusion in three-dimensional composite media. *Physica A* 207, 28–36.

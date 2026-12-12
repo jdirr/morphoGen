@@ -103,6 +103,16 @@ What changed from one version of morphoGen to the next, newest first.
     0.09 % on average over 100 samples.
   - **The digital rock benchmark:** its sphere pack's formation factor, 4.58, falls within
     the range of the codes of the paper (4.3 to 4.8).
+  - **The Fontainebleau sandstone of the benchmark** (`formation_factor`, `dry_moduli`,
+    `examples/digital_rocks.py`): its formation factor, with the faces treated as the
+    paper's finite elements treated them, is 29.4 (a layer of brine: FEM-C found 29.4) and
+    28.5 (mirrored: FEM-F 29.6), and 32.5 joined across the box. Its dry moduli, 24.15 and
+    26.41 GPa, are those of the finite elements (24.1 to 24.3 and 26.6). The guaranteed
+    bounds give fluxes across the faces alone 1.20 times the formation factor of trilinear
+    voxels, about 39 where the explicit jumps found 41.6: the boundaries and the
+    discretization explain the spread of the codes. Its eight octants measure the
+    heterogeneity of the rock (porosities 0.137 to 0.164, mirrored formation factors 21.8
+    to 32.6).
   - **Diggle's heather** (Diggle 1981; `morphogen.validation.heather`,
     `examples/heather.py`) is fetched from CRAN at run time (spatstat.data, GPL ≥ 2) and read
     without R. On Diggle's own digitization, the identification finds Boolean discs of 2.03

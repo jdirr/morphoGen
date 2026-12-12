@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.34 |
+| Version | 2.35 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -317,7 +317,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-H77 | Learned laws that can be trusted: errors on test paths held out of the training, the domain of their training strains guarding their use, conformal bands of their stresses over whole paths, and the number of evaluations from which they pay off | S | Done |
 | FR-H78 | Sections of pixels broken by the phase-field cohesive zone model under displacements prescribed on sets of their nodes (edges or masks), step after step, with the force and the moment that each set carries; compared in the terms of ASME V&V 20 with the two mixed-mode crack propagation tests of the CARPIUC benchmark, driven by their edges measured by digital image correlation, whose edges, forces and torques are packaged with their provenance, their processing and their checks | S | Done |
 | FR-H79 | Guaranteed bounds of the effective conductivity tensor (and of every transport property) of a periodic voxel medium of scalar or tensor conductivities: the energies of trilinear temperatures above, the complementary energies of fluxes of Raviart and Thomas free of divergence (the curls of edge fields of Nédélec) below, both integrated exactly, so that they hold on any grid and after any number of iterations; the inner and outer media of a finer image, or of a model sampled at several points per voxel, bound it on a coarser grid | S | Done |
-| FR-H80 | The digital rock physics benchmark of Andrä et al. (2013), its public data fetched at run time and checked: the Fontainebleau sandstone and the sphere pack, their porosities, the properties computed by its codes and those measured in the laboratory; the identification of their models and the formation factor of the pack against the codes | S | Done |
+| FR-H80 | The digital rock physics benchmark of Andrä et al. (2013), its public data fetched at run time and checked: the Fontainebleau sandstone and the sphere pack, their porosities, the properties computed by its codes and those measured in the laboratory; the identification of their models and the formation factor of the pack against the codes; the formation factor and the dry moduli of the Fontainebleau sandstone, whole and by octants, its faces treated as each code treated them (joined across the box, mirrored, a layer of brine), against the codes, the laboratory, the specimen of the tomogram and Arns et al., and the bounds of the voxel medium that separate the discretizations | S | Done |
 | FR-H81 | Mechanical MNIST (Lejeune 2020), its public data fetched at run time and checked: the reaction forces of blocks of the moduli of handwritten digits pulled in the linear range, against the sections of pixels, and a page of the public datasets to check morphoGen against | S | Done |
 | FR-H82 | Diggle's heather (Diggle 1981), the data of spatstat.data fetched at run time from CRAN, checked and read without R (R's serialization of vectors, lists and attributes): its three digitizations as planar images, the identification of their models and their envelope tests against Diggle's Boolean model of discs | S | Done |
 | FR-H83 | Packings and foams against the literature: the densities and contacts of the force-biased packings of Bezrukov et al. (2002, Fig. 3), the cells of Laguerre tessellations of packings against Redenbach (2009, Tables 1–2 and 6–7), and his fits of two open foams | S | Done |
@@ -580,6 +580,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.32 | 2026-12-12 | Jeulin's checks of the Boolean hypothesis on the capacities of an image, without simulations: Steiner polynomials, Miles' formulas, infinite divisibility, no negative correlation, with the errors of the block jackknife; Boolean realizations, the heather, the sphere pack and the Fontainebleau sandstone checked (FR-M15) |
 | 2.33 | 2026-12-12 | Dense packings of spheres by the force-biased algorithm, the germs of Laguerre tessellations packed densely, the exact statistics of the cells of tessellations, and the Laguerre models of foams of Redenbach (2009) against his tables (FR-G75, FR-M16, FR-H83) |
 | 2.34 | 2026-12-12 | Layered fibres: the model of non-woven gas-diffusion layers of Gaiselmann et al. (2012) of straight or curved fibres in layers one diameter thick, its closed forms and its checks against the paper; the law of the geometric tortuosity along the skeleton of a phase (Thiedmann et al. 2009) (FR-G76, FR-M17, FR-H84) |
+| 2.35 | 2026-12-12 | The formation factor and the dry moduli of the Fontainebleau sandstone of the digital rock benchmark, whole and by octants, its faces treated as each code of the paper treated them; the spread of the codes explained by their boundaries and discretizations (FR-H80) |
 
 ## 14. References
 

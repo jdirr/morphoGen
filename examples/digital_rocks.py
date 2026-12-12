@@ -15,7 +15,8 @@ by the FFT solver of trilinear voxels with periodic conditions:
    (:func:`~morphogen.homogenization.guaranteed.conductivity_bounds`): trilinear
    temperatures, the discretization of the FFT solver and of finite elements, which let the
    current through the edges and the corners that pores share, and fluxes of Raviart and
-   Thomas, through the faces only.
+   Thomas, through the faces only. On the octants alone: the fluxes of the whole image need
+   more than 13 GB.
 3. **The moduli of the dry rock**, its grains of quartz: the isotropic projection of the
    stiffness of six loadings (:func:`~morphogen.validation.digital_rocks.dry_moduli`).
 4. **The same on its eight octants** (144 x 144 x 150 voxels): the scatter of the
@@ -74,8 +75,9 @@ parts += [(f"octant {i}", block) for i, block in enumerate(dr.subsamples(rock, 2
 for name, image in parts:
     for boundary in dr.BOUNDARIES:
         run(f"{name}, {boundary}", dr.formation_factor(image, boundary=boundary))
-    run(f"{name}, bounds", bounds(image))
-    run(f"{name}, moduli", dr.dry_moduli(image))
+    if name != "whole":  # the fluxes of the whole image need more than 13 GB
+        run(f"{name}, bounds", bounds(image))
+    run(f"{name}, moduli", dr.dry_moduli(image, tol=1e-4))  # the moduli to four digits
 
 ref = dr.REFERENCES["fontainebleau"]
 continuum = dr.arns(porosity)

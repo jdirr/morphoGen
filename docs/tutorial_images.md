@@ -249,6 +249,10 @@ paper's 0.147):
   fibres (channels; p = 0.075, not rejected, their Euler density at the edge of the band).
 - **Connectivity:** its pores span the cube, and so do those of the model. A model fitted to
   two-point functions need not keep that (Manwart et al. 2000).
+- **Properties** (`examples/digital_rocks.py`): its formation factor is 29.4 to 32.5 as its
+  faces are treated (the paper's finite elements: 29.4 and 29.6), and its dry moduli 24.15
+  and 26.41 GPa (24.1 to 24.3 and 26.6). Fluxes across the faces alone give 1.20 times the
+  formation factor, near the 41.6 of the paper's explicit jumps (theory notes, §232).
 
 **Jeulin's checks** (`examples/boolean_checks.py`):
 - **The heather:** it passes on Diggle's digitization. The finer digitizations fail the
