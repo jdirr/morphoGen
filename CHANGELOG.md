@@ -39,11 +39,12 @@ What changed from one version of morphoGen to the next, newest first.
   - **The paper's data** (`validation.dvc_challenge`, `examples/dvc_challenge.py`): its 37
     volumes fetched from the NIST repository at run time, checked against their SHA-256
     sums and read from their archives, with its tables and its authors' noise floors. On
-    its synthetic wood and beads, the autocorrelation lengths are found again within 0.5
-    voxel (2.2 and 3.4 voxels for its beads, 9.6 and 15.1 for its birch), and so are the
-    noise floors, once the paper's x and y are read as morphoGen's y and x. The model
-    `wood_cells`, built from the cell size and the lumen fraction alone, gives the lengths
-    of its spruce and birch within 10 %.
+    its synthetic wood and beads, the autocorrelation lengths are found again within 0.8
+    voxel at 1/e and 2.3 at 0.10. The noise floors measured match their closed form, and the
+    paper's are 1 to 2.4 times larger, except its balsa (3 to 6, unexplained). The paper's
+    x and y are morphoGen's y and x. The model `wood_cells`, built from the cell size and the
+    lumen fraction alone, gives the lengths of its spruce and birch within 8 %. The field of
+    its beads is measured; the bundle holds no ground truth to check it against.
 
 * [From tomographies and micrographs to stochastic models](docs/tutorial_images.md)
   (`morphogen.morphology.identification`, `morphogen.validation.digital_rocks`):

@@ -197,7 +197,7 @@ class Registration:
     hessian: np.ndarray | None = None
 
     @property
-    def parameters(self) -> np.ndarray:
+    def shape_parameters(self) -> np.ndarray:
         """The twelve parameters of each subset (n x 12): ``u`` then ``G`` by rows."""
         return np.concatenate([self.displacement, self.gradient.reshape(-1, 9)], axis=1)
 

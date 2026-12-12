@@ -11,12 +11,12 @@ zero-normalized cross-correlation reaches ``min_zncc`` (0.7) and it passes the n
 test of its neighbours (Westerweel & Scarano 2005): ``|u_i - med_j u_j| / (med_j |u_j - med u|
 + 0.1) <= median_test`` for each component, the median over the 26 neighbours on the grid.
 
-**Global** (``compatible=True``, :func:`compatible`). The displacement ``û`` at the nodes of
-the grid whose values and gradients at the nodes (central differences, one-sided on the
-faces) are closest to the twelve parameters ``p_i = (u_i, G_i)`` of the kept subsets in the
-metric of their Hessians ``H_i``,
+**Global** (``compatible_field=True``, :func:`compatible`). The displacement ``û`` at the
+nodes of the grid whose values and gradients at the nodes (central differences, one-sided
+on the faces) are closest to the twelve parameters ``p_i = (u_i, G_i)`` of the kept subsets
+in the metric of their Hessians ``H_i``, the minimum of::
 
-    min_û Σ_i (A_i û - p_i)^T H_i (A_i û - p_i) + α Σ_nodes |Δû|^2,
+    Σ_i (A_i û - p_i)^T H_i (A_i û - p_i) + α ‖Δ û‖^2
 
 ``A_i`` the values and differences of ``û`` at the node ``i``, ``Δ`` the second differences
 along each axis at the nodes inside the grid, zero for affine fields (``α`` =
@@ -81,7 +81,7 @@ class Field:
     local: Field | None = field(default=None, repr=False)
 
     @property
-    def parameters(self) -> np.ndarray:
+    def shape_parameters(self) -> np.ndarray:
         return np.concatenate([self.displacement, self.gradient.reshape(-1, 9)], axis=1)
 
     def grid(self, values=None) -> np.ndarray:
@@ -216,7 +216,7 @@ def affine_guess(reference, deformed, *, block: int | None = None, search: int =
     sub = min(sub, 2 * ((int(n.min()) - 1 - 2 * reg.REACH) // 2) - 1)
     centre = n // 2
     out = reg.register(fc, gc, [centre], subset=max(5, sub), search=int(search))
-    p = out.parameters[0]
+    p = out.shape_parameters[0]
     c_fine = (centre + 0.5) * b - 0.5
     p_fine = p.copy()
     p_fine[:3] = p[:3] * b
@@ -359,7 +359,7 @@ def compatible(local: Field, *, smoothing: float = 0.0) -> Field:
     weight = sparse.bsr_array((w, np.arange(n), np.arange(n + 1)), shape=(12 * n, 12 * n)).tocsr()
     a = _difference_matrix(dims, local.step)
     lhs = a.T @ weight @ a
-    rhs = a.T @ (weight @ local.parameters.ravel())
+    rhs = a.T @ (weight @ local.shape_parameters.ravel())
     second = _second_differences(dims)
     alpha = max(float(smoothing), 1e-8)
     lhs = lhs + alpha * (second.T @ second)
@@ -421,7 +421,7 @@ def correlate(
     result = compatible(local, smoothing=smoothing)
     for _ in range(int(iterations) - 1):
         options["search"] = 0
-        local = _local(f, g, points, dims, start=result.parameters, **options)
+        local = _local(f, g, points, dims, start=result.shape_parameters, **options)
         result = compatible(local, smoothing=smoothing)
     return result
 

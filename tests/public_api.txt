@@ -3425,7 +3425,7 @@ morphogen.imaging.correlation.Field(points, shape, step, subset, displacement, g
 morphogen.imaging.correlation.Field.at(self, positions, *, gradients=False)
 morphogen.imaging.correlation.Field.errors(self, truth, *, valid_only=True)
 morphogen.imaging.correlation.Field.grid(self, values=None)
-morphogen.imaging.correlation.Field.parameters
+morphogen.imaging.correlation.Field.shape_parameters
 morphogen.imaging.correlation.Field.strain(self, kind='small')
 morphogen.imaging.correlation.Field.to_image(self, values=None, *, spacing=None)
 morphogen.imaging.correlation.MEDIAN_NOISE
@@ -3483,7 +3483,7 @@ morphogen.imaging.registration.DisplacementErrors(bias, noise_floor, rms, count)
 morphogen.imaging.registration.DisplacementErrors.to_dict(self)
 morphogen.imaging.registration.REACH
 morphogen.imaging.registration.Registration(points, displacement, gradient, iterations, converged, zncc, subset, hessian=None)
-morphogen.imaging.registration.Registration.parameters
+morphogen.imaging.registration.Registration.shape_parameters
 morphogen.imaging.registration.clipped_mean(level, noise_sd, low, high)
 morphogen.imaging.registration.clipped_variance(level, noise_sd, low, high)
 morphogen.imaging.registration.displacement_errors(measured, truth=0.0)

@@ -23,7 +23,7 @@ thresholds (Table S1, edges in voxels; None where the paper found none). The noi
 printed ``< 0.001`` are kept as 0.001 and listed in :data:`BELOW`. The components are the
 paper's: its MATLAB reads the TIFF pages as arrays of rows (y) then columns (x), so that its
 ``x`` and ``y`` are morphoGen's ``y`` and ``x`` (:func:`paper_axes`), as the noise floors of
-its anisotropic wood show when computed again.
+its birch S2 and spruce show when computed again (theory notes §246).
 
 Tong, Z., Zhang, Y., Andò, E., et al. (2026). Digital volume correlation challenge 2.0: a
 comprehensive dataset for digital volume correlation benchmarking. NIST Public Data

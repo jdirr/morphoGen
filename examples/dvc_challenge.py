@@ -73,11 +73,12 @@ def wood(folder: str, samples: int) -> None:
         t0 = time.perf_counter()
         lengths = autocorrelation(central(image.data, row["rve"][0])).lengths()
         measured, closed = noise_floor(image, row["subset"], row["step"], samples)
-        fmt = lambda v: " ".join(f"{x:.4f}" for x in dc.paper_axes(v))  # noqa: E731
+        ours = lambda v: " ".join(f"{x:.4f}" for x in dc.paper_axes(v))  # noqa: E731
+        paper = " ".join(f"{x:.4f}" for x in row["noise_floor"])  # already in its axes
         print(
             f"  {name:14} {lengths['feature']:5.1f} ({row['feature']:4.1f}) "
-            f"{lengths['mesoscale']:5.1f} ({row['mesoscale']:4.1f}) | {fmt(measured)}, "
-            f"{fmt(closed)}, {fmt(row['noise_floor'])} ({time.perf_counter() - t0:.0f} s)"
+            f"{lengths['mesoscale']:5.1f} ({row['mesoscale']:4.1f}) | {ours(measured)}, "
+            f"{ours(closed)}, {paper} ({time.perf_counter() - t0:.0f} s)"
         )
         if name in CELLS:
             arrangement, period, lumen = CELLS[name]
@@ -132,8 +133,8 @@ def beads(folder: str, samples: int, quick: bool) -> None:
                 [0.1, 0.05, l0, l1],
                 bounds=([0, 0, 20, 2], [2, 2, 600, 300]),
             )
-            for l0 in (100, 200)
-            for l1 in (10, 40)
+            for l0 in (100, 150, 200, 250)
+            for l1 in (5, 10, 20, 40)
         ),
         key=lambda r: r.cost,
     )
