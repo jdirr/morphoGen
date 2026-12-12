@@ -1,9 +1,9 @@
 """Synthetic images of the structures of morphoGen for digital volume correlation (DVC):
 grey-level volumes rendered from the exact geometry, in their reference configuration and
 deformed by known displacement fields, with the optics and the noise of a microscope or a
-tomograph, their texture, the displacement fields measured between volumes and their
-noise floor in closed form; after the DVC
-Challenge 2.0 of Tong et al. (2026), whose datasets they extend to any model.
+tomograph; their texture; the displacement fields measured between volumes, and their
+noise floor in closed form. After the DVC Challenge 2.0 of Tong et al. (2026), whose
+datasets they extend to any model.
 
 * :mod:`morphogen.imaging.optics`: Gaussian point spread functions (given, or those of
   widefield and confocal microscopes from their wavelengths and numerical aperture), the
