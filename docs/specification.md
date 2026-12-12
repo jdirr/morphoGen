@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.30 |
+| Version | 2.31 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -397,6 +397,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-C2 | The classical lamination theory: `A`, `B`, `D`, thermal resultants, the transverse shear of the equilibrium of cylindrical bending, the strains and stresses of the plies, free or held curvatures; the criteria of failure (max stress, Tsai-Hill, Tsai-Wu, Hashin, von Mises, principal stress, Mohr-Coulomb, Deshpande-Fleck), the first and the last ply failure, the plies discounted; the panels of the homogenized plates (buckling, vibrations, deflection) | M | Done |
 | FR-C3 | The choice of plies and of their stacking by a genetic algorithm: options of plies, angles and positions, load cases with safety factors, objectives (mass, thickness, cost, buckling, strength), constraints (strengths, buckling, stiffness) handled by the rules of Deb, rules of design (symmetry, balance, contiguity, shares of the angles, outer angles, numbers of plies); every stack of a small design enumerated | S | Done |
 | FR-C4 | Filament-wound pressure vessels: the netting of the cylinder, geodesic isotensoid domes (meridian, angles, thicknesses, height, volume, area), the design of a vessel (plies, volume, mass of the composite) and the burst of its wall by the failure of its plies; the case of a tank of hydrogen at 700 bar | S | Done |
+| FR-C5 | The World-Wide Failure Exercise: its four laminae in the catalog of plies, its six laminates and fourteen cases, the stress-free temperatures of its laminae; the envelopes of the first and the last ply failure in its planes of stresses by any criterion, with or without the residual stresses of the cure; the strengths of its ranking cases predicted and scored as the exercise scored its theories | S | Done |
 
 ### 4.11 Panels and shells
 
@@ -568,6 +569,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.28 | 2026-12-12 | From images to models: the Poisson mosaic among the candidates, the models measured through the imaging, the global envelope test, spheres from their sections; the digital rock benchmark of Andrä et al. (2013) and Mechanical MNIST (FR-M14, FR-H80, FR-H81) |
 | 2.29 | 2026-12-12 | Panels and shells of variable stiffness and thickness by Ritz's method: the state before buckling, buckling, vibrations and large deflections of panels of graded architectures and steered plies; layered shells in three dimensions of variable kinematics, curved, through finite rotations by the arc-length method; the cases of Oliveri and Weaver (FR-S1 to FR-S6) |
 | 2.30 | 2026-12-12 | Checked against the literature: the neck of the Archimedean kirigami by the closed form of its paper's Supporting Information, its Poisson's ratios against the paper's; the Euler density in the envelope test, the functions combined in two steps; Diggle's heather read without R; a volume reconstructed from a section; the digital rock benchmark against its full papers (FR-K8, FR-M14, FR-H80, FR-H82) |
+| 2.31 | 2026-12-12 | The World-Wide Failure Exercise: its laminae, laminates and cases, the envelopes of failure of its laminates and the strengths of its ranking cases against its tests (FR-C5) |
 
 ## 14. References
 

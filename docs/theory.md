@@ -28,7 +28,7 @@ them by these numbers (§75); by theme:
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
-| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels |
+| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
 ## 1. Boolean models
@@ -27277,6 +27277,111 @@ with the analytic cylinder and the Bézier patch within 1 % of 0.3024; panel A (
 three dimensions within 3 % of the plate; the cases built and solved, the ring lifting
 its outer corner most and the blade its edge A.
 
+## 237. The World-Wide Failure Exercise: its laminae, laminates and cases, and the envelopes of failure (`laminates.wwfe`)
+
+The World-Wide Failure Exercise (WWFE-I) set nineteen theories of the failure of
+fibre-reinforced laminates against one another. Its organizers gave every participant the same
+data: four unidirectional laminae, six laminates and fourteen cases of loading (Soden,
+Hinton & Kaddour 1998). Then they set the predictions against the tests of tubes under
+combined loads (Hinton, Kaddour & Soden 2002). `laminates.wwfe` holds the data of the
+exercise and traces the envelopes of morphoGen's criteria (§229) for its cases.
+
+**The laminae** (Soden et al. 1998, Table 1) are in the catalog of plies (§229):
+
+| Ply of the catalog | Lamina | `V_f` | `E1`, `E2`, `G12` (GPa) | `ν12` | `Xt`, `Xc`, `Yt`, `Yc`, `S` (MPa) | `α1`, `α2` (10⁻⁶/°C) | Stress-free (°C) |
+|---|---|---|---|---|---|---|---|
+| `as4_3501_6` | AS4/3501-6 (prepreg) | 0.60 | 126, 11, 6.6 | 0.28 | 1950, 1480, 48, 200, 79 | −1, 26 | 177 |
+| `t300_914c` | T300/BSL914C | 0.60 | 138, 11, 5.5 | 0.28 | 1500, 900, 27, 200, 80 | −1, 26 | 120 |
+| `e_glass_ly556` | E-glass/LY556 | 0.62 | 53.48, 17.7, 5.83 | 0.278 | 1140, 570, 35, 114, 72 | 8.6, 26.4 | 120 |
+| `e_glass_my750` | E-glass/MY750 | 0.60 | 45.6, 16.2, 5.83 | 0.278 | 1280, 800, 40, 145, 73 | 8.6, 26.4 | 120 |
+
+The shear moduli, and `E1` of AS4/3501-6, are the initial moduli of curves that the paper
+gives for the nonlinear laminae. The linear theory of the library holds them constant. The
+paper gives no densities, so the catalog takes those of the fibres and the epoxies of the
+library at the fibre fractions of the table. The plies are as thick as those of the
+laminates of the exercise.
+
+**The laminates** (§3 of the paper; `LAMINATES`), each balanced and symmetric:
+
+| Name | Lamina | Stacking | Thickness |
+|---|---|---|---|
+| `ud_e_glass_ly556`, `ud_t300_914c`, `ud_e_glass_my750` | each | `0` | 1 mm |
+| `90_30` | E-glass/LY556 | `(90/±30)s`, the ±30° plies 82.8 % of it | 2 mm |
+| `quasi_isotropic` | AS4/3501-6 | `(90/±45/0)s`, eight plies of 0.1375 mm | 1.1 mm |
+| `55` | E-glass/MY750 | `(±55)s` | 1 mm |
+| `cross_ply` | E-glass/MY750 | `(0/90)s` | 1.04 mm |
+| `45` | E-glass/MY750 | `(±45)s` | 1 mm |
+
+**The cases** (Table 11 of the paper; `CASES`): envelopes in the planes `σy–σx`
+(cases 3, 4, 6 and 9), `σx–τxy` (2, 5) and `σy–τxy` (1), and loadings at a fixed ratio
+`σy : σx` (7 and 10 at 0 : 1, 8 and 11 at 2 : 1, 12 at 0 : 1, 13 at 1 : 1, 14 at 1 : −1),
+whose stress–strain curves the participants predicted. The stresses are those of the
+laminate: its resultants over its thickness.
+
+**The envelope.** Along a direction `θ` of a plane of stresses, `(σ_a, σ_b) = (sin θ,
+cos θ)`, the laminate is loaded by the resultants `N = h σ`, `h` its thickness. The load
+factor `λ` of its first ply failure, or of its last (the plies discounted as they fail,
+§229), puts the envelope at `λ (sin θ, cos θ)`. A direction that never fails gives an
+infinite radius. The residual stresses of the cure come in through `temperature`.
+`cooling` gives the change from the stress-free temperature of the lamina to 20 °C (a
+room temperature, which the paper does not state): −157 °C for AS4/3501-6, −100 °C for the
+others. A lamina alone is free to shrink, so it holds no residual stress; in the cross-ply,
+cooling stretches the 90° plies across their fibres, so they crack sooner.
+
+**Against the experiments.** The paper prints the measured strengths of the cases by which
+it ranked the theories (its Tables C1 to C3): 46 final failures, and 9 initial ones (the
+first cracks, or the weepage of the unlined tubes). They are `TESTS`. `scores` predicts each
+along its own stresses, the final failure by the last ply to fail and the initial one by the
+first, and divides the prediction by the measurement, as the exercise did. The shares of
+the cases predicted within 10 % and within 50 %:
+
+| Criterion | Final, ±10 % | Final, ±50 % | Initial, ±50 % | Initial, ±50 %, cured |
+|---|---|---|---|---|
+| maximum stress | 0.39 | 0.83 | 0.67 | 0.11 |
+| Tsai-Hill | 0.41 | 0.89 | 0.56 | 0.11 |
+| Tsai-Wu | 0.46 | 0.83 | 0.56 | 0.11 |
+| Hashin | 0.33 | 0.83 | 0.56 | 0.11 |
+
+(No initial failure is predicted within 10 % by any of them.) By Tsai-Wu, case by case:
+- **The laminae** (cases 1 to 3): their uniaxial strengths are the data, so every
+  criterion passes through them. Tsai-Wu predicts their combined loads within 4 %, except
+  the rise of the shear strength of T300/BSL914C under longitudinal tension (0.71 and
+  0.83), which the paper doubts too.
+- **The laminates under in-plane loads** (cases 4 to 8): they scatter on both sides of the
+  measurements, from 0.52 to 1.89. The biaxial compression of the quasi-isotropic tube
+  goes up to 4.03; the paper says the buckling of the tubes lowered their compressions.
+  The tension of the quasi-isotropic laminate, uniaxial and biaxial, comes within 11 %
+  (cases 6 to 8).
+- **The ±55° tubes** (cases 9 to 11): as soon as their matrix cracks, a linear theory
+  discounts both plies together. They then carry a load only along the netting ratio
+  σy : σx = 2 : 1, where the fibres alone can (case 11, 1.16; the needle of the envelope
+  in the figure). The tubes themselves reach 600 to 940 MPa of hoop stress at other ratios
+  (case 10, 0.31; case 9 at 3.3 : 1, 0.18), their matrix softening without letting go and
+  their fibres turning towards the load. That is what the nonlinear theories of the
+  exercise model, and a linear one cannot.
+- **The initial failures** come at about half the measured stresses (0.24 to 0.68), the
+  ±45° laminate excepted (1.47). With the residual stresses of the cure they come lower
+  still. The tests detected cracks by changes of slope and by weepage, later than the
+  first crack of a theory.
+
+`examples/wwfe.py` prints these scores and draws the envelopes of cases 3, 4, 6 and 9 by
+Tsai-Wu over the tests that the figures of the paper show, read from them within 5 to
+7 MPa ([the page on laminates](laminates.md#6-the-world-wide-failure-exercise)).
+
+**Checked** (`tests/test_laminates.py`):
+- **The data:** the four laminae of the catalog against Table 1.
+- **The laminates:** their thicknesses (1, 2, 1.1, 1, 1.04 and 1 mm); each balanced and
+  symmetric; the quasi-isotropic one isotropic in its plane (`A11 = A22`,
+  `A66 = (A11 − A12)/2`); the angles of `(90/±30)s`.
+- **The cases:** all fourteen.
+- **The envelopes:** a lamina's envelopes, by the maximum stress, meet the axes of each
+  plane at its strengths (1280, 40, −800 and −145 MPa in `σy–σx`; 1500, 80, −900 and
+  −80 in `σx–τxy`; 35, 72, −114 and −72 in `σy–τxy`).
+- **The cooling:** −157 and −100 °C; a lamina's envelope unchanged by it; the cross-ply,
+  cooled, cracking sooner.
+- **The scores:** the ranking cases of the paper, the laminae by the maximum stress at their
+  strengths exactly, and the ±55° tubes failing at the netting ratio after their matrix.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -29472,3 +29577,6 @@ See [specification.md](specification.md#14-references). In addition:
   tests for spatial processes. *J. R. Stat. Soc. B* 79, 381–404.
 * Ripley, B. D. (1988). *Statistical Inference for Spatial Processes*. Cambridge University
   Press.
+* Hinton, M. J., Kaddour, A. S., Soden, P. D. (2002). A comparison of the predictive
+  capabilities of current failure theories for composite laminates, judged against
+  experimental evidence. *Compos. Sci. Technol.* 62, 1725–1797.

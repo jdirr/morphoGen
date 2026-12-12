@@ -438,6 +438,13 @@ netting analysis
   of a cylinder wound helically alone ([composite laminates](laminates.md), §4;
   [theory notes](theory.md), §231).
 
+World-Wide Failure Exercise
+  The comparison of nineteen theories of the failure of composite laminates on the same
+  four laminae, six laminates and fourteen cases (Soden, Hinton & Kaddour 1998), then
+  against tests of tubes under biaxial loads (Hinton, Kaddour & Soden 2002)
+  (`morphogen.laminates.wwfe`; [composite laminates](laminates.md), §6; [theory
+  notes](theory.md), §237).
+
 isotensoid dome
   The end of a filament-wound pressure vessel whose fibres all carry the same stress: with
   geodesic winding, its meridian solves the equilibrium of the netting shell, its fibres

@@ -57,8 +57,9 @@ Three public datasets of other groups are fetched at run time and computed again
 Models and methods were also checked against the literature: the papers of the kirigami of
 the Archimedean tilings, the closed forms of stochastic geometry (Chiu et al. 2013), the
 Euler characteristic as a test of connectivity (Arns et al. 2001), stochastic
-reconstruction (Yeong & Torquato 1998) and Fontainebleau sandstones
-([benchmarks](benchmarks.md#checks-against-the-literature)).
+reconstruction (Yeong & Torquato 1998), Fontainebleau sandstones and the World-Wide Failure
+Exercise, whose 55 ranking cases score the failure criteria of the laminates against tests
+of tubes ([benchmarks](benchmarks.md#checks-against-the-literature)).
 
 ## Solution verification
 

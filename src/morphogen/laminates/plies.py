@@ -531,17 +531,34 @@ def _turned(c: np.ndarray, axis: str) -> np.ndarray:
 def _catalog() -> dict[str, Ply]:
     mm = 1e-3
     out = {}
-    # E-glass/MY750 epoxy of the World-Wide Failure Exercise (Soden et al. 1998), as
-    # reproduced by Pinho et al. (2005, NASA/TM-2005-213530, Table 4): its fibre fraction,
-    # 0.60, that of its axial modulus by the rule of mixtures with the WWFE's E-glass and
-    # epoxy of the library, and its density thereby
+    # E-glass/MY750 epoxy of the World-Wide Failure Exercise (Soden et al. 1998, Table 1;
+    # as reproduced by Pinho et al. 2005, NASA/TM-2005-213530, Table 4): its fibre
+    # fraction, 0.60, also that of its axial modulus by the rule of mixtures with the
+    # WWFE's E-glass and epoxy of the library, and its density thereby
     vf = (45.6e9 - 3.35e9) / (74e9 - 3.35e9)
     out["e_glass_my750"] = Ply.orthotropic(
         "E-glass/MY750", E1=45.6e9, E2=16.2e9, G12=5.83e9, nu12=0.278, thickness=0.125 * mm,
         density=vf * 2550.0 + (1 - vf) * 1200.0, Xt=1280e6, Xc=800e6, Yt=40e6, Yc=145e6,
         S=73e6, alpha1=8.6e-6, alpha2=26.4e-6,
-        source="WWFE (Soden et al. 1998) in NASA/TM-2005-213530, Table 4; the expansions "
-        "of Soden et al.")  # fmt: skip
+        source="WWFE: Soden, Hinton & Kaddour (1998), Table 1 (fibres 0.60; the density "
+        "from those of the fibre and the epoxy of the library)")  # fmt: skip
+    # the three other laminae of the World-Wide Failure Exercise (Soden et al. 1998, Table
+    # 1: their constants, strengths and expansions, initial moduli; their densities from
+    # those of the fibres and the epoxies of the library at their fibre fractions), the
+    # thicknesses of their plies those of the laminates of the exercise
+    wwfe = "WWFE: Soden, Hinton & Kaddour (1998), Table 1 (the density from the library)"
+    out["as4_3501_6"] = Ply.orthotropic(
+        "AS4/3501-6", E1=126e9, E2=11e9, G12=6.6e9, nu12=0.28, thickness=0.1375 * mm,
+        density=0.60 * 1790.0 + 0.40 * 1270.0, Xt=1950e6, Xc=1480e6, Yt=48e6, Yc=200e6,
+        S=79e6, alpha1=-1e-6, alpha2=26e-6, source=wwfe)  # fmt: skip
+    out["t300_914c"] = Ply.orthotropic(
+        "T300/BSL914C", E1=138e9, E2=11e9, G12=5.5e9, nu12=0.28, thickness=0.125 * mm,
+        density=0.60 * 1760.0 + 0.40 * 1200.0, Xt=1500e6, Xc=900e6, Yt=27e6, Yc=200e6,
+        S=80e6, alpha1=-1e-6, alpha2=26e-6, source=wwfe)  # fmt: skip
+    out["e_glass_ly556"] = Ply.orthotropic(
+        "E-glass/LY556", E1=53.48e9, E2=17.7e9, G12=5.83e9, nu12=0.278, thickness=0.125 * mm,
+        density=0.62 * 2550.0 + 0.38 * 1200.0, Xt=1140e6, Xc=570e6, Yt=35e6, Yc=114e6,
+        S=72e6, alpha1=8.6e-6, alpha2=26.4e-6, source=wwfe)  # fmt: skip
     # T700S in the semi-toughened epoxy of its data sheet, normalized to 60 % of fibres;
     # the transverse constants and expansions by micromechanics with the epoxy 3501-6
     t700 = Ply.from_constituents("carbon_t700s", "epoxy_3501_6", 0.6, 0.15 * mm)
@@ -601,7 +618,8 @@ def catalog(name: str | None = None):
 
 #: The names of the plies of the catalog
 CATALOG_NAMES = (
-    "e_glass_my750", "t700s_epoxy", "e_glass_fabric", "carbon_fabric", "e_glass_mat",
+    "e_glass_my750", "as4_3501_6", "t300_914c", "e_glass_ly556", "t700s_epoxy",
+    "e_glass_fabric", "carbon_fabric", "e_glass_mat",
     "carbon_3d_weave", "aluminium_7075", "titanium_ti6al4v", "steel_s355", "alumina",
     "silicon_carbide", "epoxy_foam", "epoxy_foam_closed",
 )  # fmt: skip

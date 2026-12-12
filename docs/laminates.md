@@ -206,7 +206,45 @@ angle in the metadata of the realization. Its theory is that of the laminate: th
 per unit area, moduli, `A`, `B` and `D`, and the share of each phase. `morphogen template
 composite_laminate` writes this configuration.
 
-## 6. What is checked
+## 6. The World-Wide Failure Exercise
+
+The World-Wide Failure Exercise set the theories of failure of laminates against one
+another (Soden, Hinton & Kaddour 1998), then against tests of tubes under biaxial loads
+(Hinton, Kaddour & Soden 2002). Its four laminae are in the catalog (`as4_3501_6`,
+`t300_914c`, `e_glass_ly556`, `e_glass_my750`), and `morphogen.laminates.wwfe` holds its
+six laminates, its fourteen cases and the strengths measured in them:
+
+```python
+from morphogen.laminates import wwfe
+
+qi = wwfe.laminate("quasi_isotropic")  # (90/±45/0)s of AS4/3501-6, case 6
+first = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu")  # rows (σy, σx), Pa
+last = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu", stage="last")
+cooled = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu",
+                       temperature=wwfe.cooling(6))  # cured at 177 °C, tested at 20 °C
+first[0, 1] / 1e6, last[0, 1] / 1e6  # σx alone: the first ply cracks at 227 MPa, the last at 658
+scores = wwfe.scores("tsai_wu")  # the ranking cases of the exercise
+```
+
+`envelope` gives the stresses of the laminate at its first or its last ply failure, along
+directions spread over a plane of stresses (`"sy-sx"`, `"sx-txy"` or `"sy-txy"`), by any
+criterion of the library, with or without the residual stresses of the cure. `scores`
+divides the strength that a criterion predicts by the measured one, in each of the 55
+cases of strength by which the exercise ranked its theories:
+- **The laminae** are predicted within a few per cent: their strengths are the data.
+- **The laminates** under in-plane loads scatter on both sides of the tests.
+- **The ±55° tubes** fail far above a linear theory. Their matrix softens without
+  letting go, and their fibres turn towards the load; the theory discounts both plies at
+  the first crack, so it keeps strength only along the netting ratio σy : σx = 2 : 1.
+
+Tsai-Wu predicts 46 % of the final failures within 10 % and 83 % within 50 % (theory
+notes, §237).
+
+![The envelopes of the first and the last ply failure by Tsai-Wu against the tests of the
+exercise: a lamina of E-glass/MY750, (90/±30)s, the quasi-isotropic laminate and the ±55°
+tubes](_static/wwfe_envelopes.png)
+
+## 7. What is checked
 
 `tests/test_laminates.py` checks:
 - **Plies:** the stiffness of a ply and its turns, and the invariants of Tsai & Pagano as the
@@ -232,6 +270,10 @@ composite_laminate` writes this configuration.
     area against the integrals of its meridian;
   - the tank: its burst at the netting pressure, its matrix cracking first, glass heavier.
 - **The model:** its theory and voxels, and its round trip.
+- **The World-Wide Failure Exercise:** its laminae against the table of the paper, its
+  laminates (thicknesses, balance, symmetry, the quasi-isotropic one isotropic), its cases,
+  the envelopes of a lamina at its strengths, the residual stresses of the cure, and the
+  scores of its ranking cases.
 
 ## References
 
@@ -257,6 +299,9 @@ composite_laminate` writes this configuration.
 * Pinho, S. T., Dávila, C. G., Camanho, P. P., Iannucci, L., Robinson, P. (2005). Failure
   models and criteria for FRP under in-plane or three-dimensional stress states including
   shear non-linearity. NASA/TM-2005-213530.
+* Hinton, M. J., Kaddour, A. S., Soden, P. D. (2002). A comparison of the predictive
+  capabilities of current failure theories for composite laminates, judged against
+  experimental evidence. *Compos. Sci. Technol.* 62, 1725–1797.
 * Soden, P. D., Hinton, M. J., Kaddour, A. S. (1998). Lamina properties, lay-up
   configurations and loading conditions for a range of fibre-reinforced composite
   laminates. *Compos. Sci. Technol.* 58, 1011–1022.

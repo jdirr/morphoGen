@@ -383,6 +383,74 @@ def test_the_model():
         CompositeLaminate(plies=[{"ply": "unobtainium"}])
 
 
+def test_the_world_wide_failure_exercise():
+    """The laminae of the exercise in the catalog (Soden et al. 1998, Table 1), its six
+    laminates (their thicknesses: 1, 2, 1.1, 1, 1.04 and 1 mm; balanced and symmetric; the
+    quasi-isotropic one isotropic in its plane) and its fourteen cases; the envelopes of a
+    lamina by the maximum stress, its strengths along the axes of each plane; the errors."""
+    from morphogen.laminates import wwfe
+
+    table = {"e_glass_my750": (45.6, 16.2, 5.83, 1280, 800, 40, 145, 73),
+             "e_glass_ly556": (53.48, 17.7, 5.83, 1140, 570, 35, 114, 72),
+             "as4_3501_6": (126, 11, 6.6, 1950, 1480, 48, 200, 79),
+             "t300_914c": (138, 11, 5.5, 1500, 900, 27, 200, 80)}  # fmt: skip
+    for name, values in table.items():
+        ply = catalog(name)
+        got = (ply.E1 / 1e9, ply.E2 / 1e9, ply.G12 / 1e9, ply.Xt / 1e6, ply.Xc / 1e6,
+               ply.Yt / 1e6, ply.Yc / 1e6, ply.S / 1e6)  # fmt: skip
+        assert got == pytest.approx(values), name
+    thick = {"ud_e_glass_ly556": 1.0, "90_30": 2.0, "quasi_isotropic": 1.1, "55": 1.0,
+             "cross_ply": 1.04, "45": 1.0}  # fmt: skip
+    for name in wwfe.LAMINATES:
+        lam = wwfe.laminate(name)
+        assert lam.symmetric and lam.balanced, name
+        if name in thick:
+            h = sum(layer.ply.thickness for layer in lam.layers)
+            assert h * 1e3 == pytest.approx(thick[name]), name
+    a = wwfe.laminate("quasi_isotropic").A
+    assert a[0, 0] == pytest.approx(a[1, 1]) and a[2, 2] == pytest.approx((a[0, 0] - a[0, 1]) / 2)
+    angles = [layer.angle for layer in wwfe.laminate("90_30").layers]
+    assert angles == [90.0, 30.0, -30.0, -30.0, 30.0, 90.0]
+    assert sorted(wwfe.CASES) == list(range(1, 15)) and wwfe.laminate(9).name == "55"
+    env = wwfe.envelope("ud_e_glass_my750", "sy-sx", 4, criterion="max_stress") / 1e6
+    assert env == pytest.approx(np.array([[0, 1280], [40, 0], [0, -800], [-145, 0]]), abs=1e-6)
+    env = wwfe.envelope("ud_t300_914c", "sx-txy", 4, criterion="max_stress") / 1e6
+    assert env == pytest.approx(np.array([[0, 80], [1500, 0], [0, -80], [-900, 0]]), abs=1e-6)
+    env = wwfe.envelope("ud_e_glass_ly556", "sy-txy", 4, criterion="max_stress") / 1e6
+    assert env == pytest.approx(np.array([[0, 72], [35, 0], [0, -72], [-114, 0]]), abs=1e-6)
+    assert (wwfe.cooling(6), wwfe.cooling("55")) == (-157.0, -100.0)
+    plain = wwfe.envelope("ud_e_glass_my750", "sy-sx", 4, criterion="max_stress")
+    cooled = wwfe.envelope("ud_e_glass_my750", "sy-sx", 4, criterion="max_stress",
+                           temperature=wwfe.cooling(3))  # fmt: skip
+    assert np.allclose(cooled, plain)  # a lamina alone: free to shrink, no stresses
+    cross = wwfe.laminate("cross_ply")  # its 90° plies cooled in tension across their fibres
+    hot = wwfe.failure_stress(cross, (1.0, 0.0, 0.0), criterion="max_stress")
+    cold = wwfe.failure_stress(cross, (1.0, 0.0, 0.0), criterion="max_stress",
+                               temperature=wwfe.cooling(12))  # fmt: skip
+    assert 0.5 * hot < cold < hot
+    scores = wwfe.scores("max_stress")  # the 55 ranking cases of Hinton et al. (2002)
+    assert len(scores) == 55 and sum(s["stage"] == "initial" for s in scores) == 9
+    uniaxial = [s for s in scores if s["case"] == 3 and np.count_nonzero(s["measured"]) == 1]
+    assert len(uniaxial) == 4 and all(s["ratio"] == pytest.approx(1.0) for s in uniaxial)
+    tubes = wwfe.laminate("55")  # the netting ratio: the fibres alone carry it
+    netting = (1.0, 2.0, 0.0)
+    assert wwfe.failure_stress(tubes, netting, stage="last") > 2.0 * wwfe.failure_stress(
+        tubes, netting
+    )
+    hoop = (0.0, 1.0, 0.0)
+    assert wwfe.failure_stress(tubes, hoop, stage="last") == pytest.approx(
+        wwfe.failure_stress(tubes, hoop)
+    )
+    with pytest.raises(ValueError, match="laminate"):
+        wwfe.laminate("unobtainium")
+    with pytest.raises(ValueError, match="laminate"):
+        wwfe.cooling("unobtainium")
+    with pytest.raises(ValueError, match="plane"):
+        wwfe.envelope("45", "sx-sz")
+    with pytest.raises(ValueError, match="stage"):
+        wwfe.failure_stress(wwfe.laminate("45"), (1.0, 0.0, 0.0), stage="middle")
+
+
 def test_the_page_runs(tmp_path, monkeypatch):
     """The Python snippets of the page (docs/laminates.md) run as they are written, and the
     figures that it quotes are those of the vessel."""

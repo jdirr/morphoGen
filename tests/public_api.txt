@@ -4277,6 +4277,17 @@ morphogen.laminates.vessels.IsotensoidVessel.volume(self)
 morphogen.laminates.vessels.NETTING_ANGLE
 morphogen.laminates.vessels.geodesic_isotensoid(radius, polar_radius, points=201)
 morphogen.laminates.vessels.netting_cylinder(pressure, radius, angle, strength, hoop_strength=None)
+morphogen.laminates.wwfe.CASES
+morphogen.laminates.wwfe.LAMINATES
+morphogen.laminates.wwfe.PLANES
+morphogen.laminates.wwfe.ROOM
+morphogen.laminates.wwfe.STRESS_FREE
+morphogen.laminates.wwfe.TESTS
+morphogen.laminates.wwfe.cooling(name)
+morphogen.laminates.wwfe.envelope(lam, plane='sy-sx', directions=72, *, stage='first', criterion=None, temperature=0.0, **kwargs)
+morphogen.laminates.wwfe.failure_stress(lam, stress, *, stage='first', criterion=None, temperature=0.0, **kwargs)
+morphogen.laminates.wwfe.laminate(name)
+morphogen.laminates.wwfe.scores(criterion=None, *, cooled=False, **kwargs)
 morphogen.laser: LOADINGS
 morphogen.laser: MEASURES
 morphogen.laser: METHODS
