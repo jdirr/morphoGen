@@ -19,6 +19,8 @@
                              or misaligned, their sections packed at random or in arrays
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
 ``laguerre``                 Laguerre (power) tessellation with random weights
+``poisson_mosaic``           Poisson mosaic: the cells of Poisson planes (polyhedra, prisms of
+                             polygons, cuboids, columns, layers), each of a random phase
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
                              Laguerre cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
@@ -260,6 +262,7 @@ from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
+from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
 from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
 from morphogen.models.reconstruction import Reconstruction
@@ -394,6 +397,8 @@ __all__ = [
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",
+    "PoissonMosaic",
+    "PoissonMosaicStructure",
     "Precipitates",
     "PrimitiveUnion",
     "PrismaticCells",

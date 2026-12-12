@@ -6,6 +6,18 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [Poisson mosaics](docs/models.md#tessellations-and-polycrystals) in any dimension
+  (`poisson_mosaic`, `morphogen.models.poisson_mosaic`): the cells of Poisson planes, each
+  of a phase drawn independently (Matheron 1975), with walls of a phase along the planes.
+  The normals follow any law (isotropic Poisson polyhedra; in a plane, prisms of Poisson
+  polygons), or the planes are normal to the axes (Poisson cuboids, columns, layers) and
+  periodic in a periodic box. The theory gives the exponential covariance with or without
+  walls, the chords, specific surfaces and Euler characteristics of the phases, the faces
+  of the cells (6, 12 and 8 on average in space) and the mean number of cells of a box. A
+  realization counts and labels its cells exactly, the same on every grid, and gives the
+  signed distances to its interfaces, found through the faces of the planes near each
+  point. `Hyperplanes`, `mosaic_image` and the closed forms work in any dimension
+  ([theory notes](docs/theory.md) §227).
 * [The analysis of parts verified](docs/structures.md#verification) on benchmarks of
   published reference values (`morphogen.structures.verification`, `morphogen verify`):
   NAFEMS LE1, the elliptic membrane (σyy at D 92.60 MPa against 92.7 MPa), NAFEMS LE10,

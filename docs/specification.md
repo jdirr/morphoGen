@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.23 |
-| Date | 2026-12-09 |
+| Version | 2.25 |
+| Date | 2026-12-11 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
 
@@ -129,6 +129,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G69 | Aperiodic tilings: struts along the edges of the Penrose, Ammann–Beenker and icosahedral tilings (stationary windows or periodic approximants) and of the pinwheel, hat and spectre tilings | S | Done |
 | FR-G70 | Multi-material sandwiches for armour: plates, square or hexagonal tiles with their joints, layers of any model and fibrous media (nonwoven felts, mats, 2D and 3D weaves) stacked along an axis, the share of each phase and its implicit function; the closed forms of impacts on layered armour (areal density, impedances, yarns struck across, residual velocity) | S | Done |
 | FR-G71 | Kirigami sheets: a sheet cut by a pattern written in one line, its cuts of zero width drawn as slots of the width of the tool, the exact share of its material and its implicit function | S | Done |
+| FR-G72 | Poisson mosaics in any dimension: the cells of Poisson hyperplanes of any law of normals, or normal to the axes and periodic, each of a random phase, with walls; their closed forms (covariance, chords, surfaces, Euler characteristics, faces of the cells, cells of a box), the exact count and labels of the cells of a realization and the signed distances to its interfaces | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -530,6 +531,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.21 | 2026-12-09 | The thermal stresses of parts verified on NAFEMS LE11 and T1; the stresses at the nodes averaged within some solids (FR-H76) |
 | 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
 | 2.23 | 2026-12-09 | A page of verification and validation: the code, the solutions and the models checked, in the terms of the ASME standards, and what is left out |
+| 2.25 | 2026-12-11 | Poisson mosaics in any dimension: hyperplanes of any law or normal to the axes, their cells, phases and walls, in closed form and in realizations (FR-G72) |
 
 ## 14. References
 

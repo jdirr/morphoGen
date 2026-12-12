@@ -1,0 +1,27 @@
+# Poisson mosaic (Matheron 1975): the cells of isotropic Poisson planes, the Poisson
+# polyhedra, each of a phase drawn independently. Its covariance is exponential, exactly
+# that of a Debye random medium: p^2 + p (1 - p) exp(-S_V |h| / 2); the theory also gives
+# the cells (8 vertices, 12 edges and 6 faces on average), the specific surface
+# 2 p (1 - p) S_V, the mean chords and the Euler characteristic of each phase.
+# Infinite planes do not wrap around a periodic box: with `axes: [1, 1, 1]`, planes
+# normal to the axes (Poisson cuboids) do.
+model:
+  type: poisson_mosaic
+  surface_density: 0.5         # area of the planes per unit volume (or n_cells, intensity)
+  phase_fractions: [0.6, 0.4]
+  boundary_thickness: 0.0      # walls along the planes (a third phase)
+domain:
+  size: 40.0
+  periodic: false
+  unit: um
+seed: 1975
+realizations: 2
+voxels:
+  shape: 96
+outputs:
+  directory: out/poisson_mosaic
+  name: mosaic
+  geometry: [json]
+  image: [vti]
+  labels: [vti]                # the cells (ids in the order of their keys)
+analysis: [volume_fraction, specific_surface, chords, euler, cells]

@@ -303,6 +303,9 @@ FAMILIES = [
              "orientations."),
             ("laguerre", "A Laguerre (power) tessellation as a two-phase mosaic (Kanit et al. "
              "2003)."),
+            ("poisson_mosaic", "A Poisson mosaic (Matheron 1975): the cells of isotropic "
+             "Poisson planes, each of a phase drawn independently; its covariance is "
+             "exactly exponential."),
             ("seeded_laguerre", "Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): "
              "the Laguerre cells of the spheres that fill each seed gathered "
              "into its grain, elongated along x as the seeds."),

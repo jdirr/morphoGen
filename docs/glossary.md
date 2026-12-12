@@ -7,6 +7,12 @@ with where to read more. The [theory notes](theory.md) give the formulas, the
 ```{glossary}
 :sorted:
 
+Poisson mosaic
+  The cells of Poisson hyperplanes (planes in space, lines in the plane), each of a phase
+  drawn independently (Matheron 1975): an exponential covariance, cells of 8 vertices, 12
+  edges and 6 faces on average in space, and all its characteristics in closed form in any
+  dimension (`poisson_mosaic`; [theory notes](theory.md), §227).
+
 apparent property
   The property that a finite volume shows under given {term}`boundary conditions`: what
   `homogenize` computes. It depends on the volume, on the realization and on the

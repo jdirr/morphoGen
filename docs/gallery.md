@@ -904,6 +904,30 @@ morphogen run laguerre.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-poisson-mosaic
+
+```{image} _static/gallery/poisson_mosaic.png
+:alt: poisson_mosaic
+:loading: lazy
+```
+
+**`poisson_mosaic`** — A Poisson mosaic (Matheron 1975): the cells of isotropic Poisson planes, each of a phase drawn independently; its covariance is exactly exponential.
+
+```bash
+morphogen template poisson_mosaic -o poisson_mosaic.yaml
+morphogen run poisson_mosaic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/poisson_mosaic.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-seeded-laguerre
 
 ```{image} _static/gallery/seeded_laguerre.png

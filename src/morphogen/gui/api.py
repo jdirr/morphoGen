@@ -191,8 +191,8 @@ MODEL_FAMILIES = {
         "random_laminate", "woven_textile", "sandwich", "strand", "wire_rope", "coextrusion",
     ),
     "Tessellations and foams": (
-        "voronoi", "laguerre", "seeded_laguerre", "nested_grains", "ebsd", "open_foam",
-        "level_set_foam", "honeycomb",
+        "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "nested_grains", "ebsd",
+        "open_foam", "level_set_foam", "honeycomb",
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",

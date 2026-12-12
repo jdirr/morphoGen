@@ -5564,6 +5564,8 @@ morphogen.models: PerforatedAuxetic
 morphogen.models: PlateLattice
 morphogen.models: PlateLatticeStructure
 morphogen.models: PoissonFibers
+morphogen.models: PoissonMosaic
+morphogen.models: PoissonMosaicStructure
 morphogen.models: Precipitates
 morphogen.models: PrimitiveUnion
 morphogen.models: PrismaticCells
@@ -6974,6 +6976,55 @@ morphogen.models.plate_lattice.parse_cell(cell)
 morphogen.models.plate_lattice.plane_stress_stiffness(normal, young=1.0, poisson=0.3)
 morphogen.models.plate_lattice.slab_pieces(normals, offsets, spacings, h0, hb, lower, upper, *, plates=True)
 morphogen.models.plate_lattice.void_measures(pieces)
+morphogen.models.poisson_mosaic.Hyperplanes(normals, offsets, keys, periods=None)
+morphogen.models.poisson_mosaic.Hyperplanes.box_cells(self, lower, upper)
+morphogen.models.poisson_mosaic.Hyperplanes.cell_keys(self, points)
+morphogen.models.poisson_mosaic.Hyperplanes.count_cells(self, lower, upper)
+morphogen.models.poisson_mosaic.Hyperplanes.cumulated(fractions)
+morphogen.models.poisson_mosaic.Hyperplanes.distance(self, points)
+morphogen.models.poisson_mosaic.Hyperplanes.functions(self, points, fractions, band)
+morphogen.models.poisson_mosaic.Hyperplanes.phases(self, points, fractions)
+morphogen.models.poisson_mosaic.Hyperplanes.poisson(cls, rng, lower, upper, surface_density, *, normals=None, weights=None, axes=None, periodic=False, margin=0.0)
+morphogen.models.poisson_mosaic.PoissonMosaic(n_cells=None, intensity=None, surface_density=None, normals=Isotropic(), axes=None, phase_fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.active_phases(self)
+morphogen.models.poisson_mosaic.PoissonMosaic.bounded_cells(self)
+morphogen.models.poisson_mosaic.PoissonMosaic.cell_factor(self)
+morphogen.models.poisson_mosaic.PoissonMosaic.choquet_capacity(self, element, size, direction=None, *, phase=1, domain=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.chord_intensity(self, direction, domain=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.covariance(self, h, direction=None, *, phase=1, domain=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.expected_count(self, domain)
+morphogen.models.poisson_mosaic.PoissonMosaic.gamma(self, domain=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.generate(self, domain, seed=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.has_level_set
+morphogen.models.poisson_mosaic.PoissonMosaic.law(self)
+morphogen.models.poisson_mosaic.PoissonMosaic.theory(self, domain=None)
+morphogen.models.poisson_mosaic.PoissonMosaic.wall_phase
+morphogen.models.poisson_mosaic.PoissonMosaicStructure(domain, normals, offsets, keys, periods=None, fractions=(0.5, 0.5), boundary_thickness=0.0, boundary_phase=0, **kwargs)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.cell_count(self)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.cell_keys(self, points)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.cells(self)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.contains(self, points)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.implicit_phases(self)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.level_set_at(self, points, reach=inf)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.n_planes
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.phase_level_sets_at(self, points, reach=inf)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.phase_names
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.phases_at(self, points)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.summary(self)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.poisson_mosaic.PoissonMosaicStructure.walls
+morphogen.models.poisson_mosaic.ball_volume(n)
+morphogen.models.poisson_mosaic.euler_density(n, cell_intensity, fraction)
+morphogen.models.poisson_mosaic.expected_cells(lengths, surface_density, normals=None, weights=None, axes=None)
+morphogen.models.poisson_mosaic.isotropic_cell_intensity(n, surface_density)
+morphogen.models.poisson_mosaic.mean_abs_cosine(n)
+morphogen.models.poisson_mosaic.mean_spanned_volume(k, n)
+morphogen.models.poisson_mosaic.mosaic_covariance(h, chord_intensity, fraction)
+morphogen.models.poisson_mosaic.mosaic_image(shape, lengths=1.0, *, surface_density, fractions=(0.5, 0.5), normals=None, weights=None, axes=None, periodic=False, seed=None)
+morphogen.models.poisson_mosaic.three_point(lam_xy, lam_xz, lam_yz, fraction)
 morphogen.models.precipitates.LATTICES
 morphogen.models.precipitates.PLACEMENTS
 morphogen.models.precipitates.Precipitates(shape='sphere', diameter=Constant(value=0.1), aspect_ratio=None, axes=None, exponent=None, volume_fraction=None, number_density=None, number=None, orientation='random', axis_law=None, crystal=None, spread=0.0, placement='random', gap=0.0, lattice='cubic', disorder=0.1, cluster_radius=None, cluster_size=10.0, axis=2, spacing=None, band_width=None, max_attempts=None)
