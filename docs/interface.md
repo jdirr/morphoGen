@@ -252,9 +252,11 @@ The workspace is saved to a folder and opened again in another session (**Saveâ€
   its cells, by a surrogate if asked), its radii optimized for its compliance under a
   relative density, the stiffness of its periodic cell, its struts for ParaView;
   *Rough struts*, the stiffness of the periodic cell of a family whose struts are rough
-  (self-affine surfaces), seed by seed, against the smooth one; *Beams against solid*,
-  the stiffness of a cell as beams against that of its solid (voxels, FFT), radius by
-  radius ([lattice structures](lattices.md));
+  (self-affine surfaces), seed by seed, against the smooth one; *Struts as built*, the
+  struts of powder bed fusion by their angle from the build plate (stair steps, dross,
+  stuck powder particles), their diameters as a scan measures them and the diameter
+  they bear with; *Beams against solid*, the stiffness of a cell as beams against that
+  of its solid (voxels, FFT), radius by radius ([lattice structures](lattices.md));
 * **Nonlocal damage**: the microfoam model of metallic foams (Dillard, Forest & Ienny),
   micromorphic ductile damage with the stress triaxiality (Rice & Tracey, Johnson &
   Cook, Lemaitre) and micromorphic damage of quasi-brittle solids, on notched plates,

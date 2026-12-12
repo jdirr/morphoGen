@@ -14,6 +14,10 @@ stiffened, their radii optimized, and their cells with rough struts or as solids
 * Rough struts (:func:`rough_struts_tool`): the stiffness of the periodic cell of a family
   whose struts have self-affine rough surfaces (:mod:`morphogen.lattices.roughness`),
   seed by seed, against its smooth struts.
+* Struts as built (:func:`struts_as_built_tool`): struts as powder bed fusion builds them
+  at several angles from the build plate (stair steps, dross, stuck particles,
+  :mod:`morphogen.lattices.asbuilt`), their diameters as a scan measures them and the
+  diameter with which they bear.
 * Beams against solid (:func:`beams_against_solid_tool`): the stiffness of the cell of a
   family as beams (each kind of joints) against that of its solid, voxelized and
   homogenized by the FFT solver (:mod:`morphogen.lattices.validation`).
@@ -33,7 +37,8 @@ tab(
     "Lattice structures of struts built cell by cell: hybrid cells, graded radii, frames of "
     "Timoshenko beams whose joints are stiffened, solved whole or cell by cell (a surrogate "
     "of the Schur complements of the cells); their radii optimized for their stiffness "
-    "under a relative density, and their cells with rough struts or against their solids.",
+    "under a relative density, their cells with rough struts or against their solids, and "
+    "their struts as powder bed fusion builds them.",
     order=54,
 )
 
@@ -473,6 +478,170 @@ def rough_struts_tool(p: dict, ctx) -> dict:
     return {"values": values, "title": f"Rough struts of {', '.join(map(str, families))}"}
 
 
+@tool(
+    "struts_as_built",
+    "lattices",
+    "Struts as built",
+    "Struts as powder bed fusion builds them, at several angles from the build plate: the "
+    "melted core sliced in layers (the stair steps), the dross under its downward side "
+    "(dense, or beads of fused powder), a residual roughness and the powder particles "
+    "stuck to it, the more the more the surface faces down. Each strut is drawn periodic "
+    "along its axis and measured as a scan would: its volume, caliper, envelope and "
+    "inscribed diameters, the offset of its sections downward and their aspect ratio; and "
+    "its mechanical diameter, that of the smooth cylinder of the same axial stiffness (the "
+    "FFT solver), with its bending diameters in the vertical plane (that of the strut and "
+    "the build direction) and in the horizontal one. The change of the diameter, "
+    "mechanical minus nominal, is what the frames of a structure as built take. Lengths "
+    "in millimetres.",
+    [
+        Field("diameter", "float", 0.4, label="nominal diameter", unit="mm"),
+        Field(
+            "angles",
+            "floats",
+            [0.0, 35.26, 45.0, 90.0],
+            label="angles from the build plate",
+            doc="degrees: 0 lying on the plate, 90 upright (35.26 the struts of a bcc cell)",
+        ),
+        Field("layer", "float", 0.03, label="layer thickness", unit="mm", doc="0: no steps"),
+        Field(
+            "powder",
+            "floats",
+            [0.015, 0.03, 0.055],
+            label="powder d10, d50, d90",
+            unit="mm",
+        ),
+        Field(
+            "coverage",
+            "floats",
+            [0.15, 0.3, 0.6],
+            label="particles: cover up, on the side, down",
+            doc="the fractions of the surface that stuck particles cover on upward "
+            "horizontal, vertical and downward horizontal surfaces",
+        ),
+        Field(
+            "embedding",
+            "float",
+            0.1,
+            label="depth of the particles",
+            doc="the depth to which they sink into the surface, a fraction of their diameter",
+        ),
+        Field("dross", "float", 0.3, label="dross under a lying strut", unit="mm"),
+        Field("dross_exponent", "float", 5.0, label="fall of the dross with the slope"),
+        Field(
+            "beads",
+            "float",
+            0.75,
+            label="part of the dross in beads",
+            doc="0: dense, a thickening of the core; 1: all beads, which add volume and "
+            "roughness under the downward surfaces, little stiffness",
+        ),
+        Field("offset", "float", -0.02, label="change of the radius of the core", unit="mm"),
+        Field("sq", "float", 0.004, label="residual roughness Sq", unit="mm", doc="0: none"),
+        Field("hurst", "float", 0.8, label="Hurst exponent", doc="in (0, 1)"),
+        Field("seeds", "int", 2, label="realizations"),
+        Field(
+            "voxel",
+            "float",
+            0.01,
+            label="voxel",
+            unit="mm",
+            doc="a quarter of the d10 of the powder resolves the particles; twice that "
+            "gives the mechanical diameter within half a percent",
+        ),
+        Field("length", "float", 3.0, label="length of the struts, in diameters"),
+        Field("poisson", "float", 0.342, label="Poisson's ratio of the struts"),
+    ],
+    order=2,
+    menu="Cells",
+    groups=(("Strut", "diameter"), ("Process", "layer"), ("Resolution", "seeds")),
+)
+def struts_as_built_tool(p: dict, ctx) -> dict:
+    from morphogen.lattices.asbuilt import AsBuilt, effective_diameters, strut_image
+    from morphogen.lattices.roughness import Roughness
+
+    diameter, voxel = float(p["diameter"]), float(p["voxel"])
+    angles = [float(a) for a in p["angles"]]
+    if not angles or len(angles) > 12:
+        raise ValueError("angles: from 1 to 12 angles")
+    if not 1 <= int(p["seeds"]) <= 10:
+        raise ValueError("realizations: from 1 to 10")
+    if not 0 < voxel <= diameter / 8:
+        raise ValueError("voxel: positive, at most an eighth of the diameter")
+    if not 1.0 <= float(p["length"]) <= 10.0:
+        raise ValueError("length of the struts: from 1 to 10 diameters")
+    sq = float(p["sq"])
+    surface = AsBuilt(
+        layer=float(p["layer"]),
+        powder=tuple(float(v) for v in p["powder"]),
+        coverage=tuple(float(v) for v in p["coverage"]),
+        embedding=float(p["embedding"]),
+        dross=float(p["dross"]),
+        dross_exponent=float(p["dross_exponent"]),
+        beads=float(p["beads"]),
+        offset=float(p["offset"]),
+        roughness=Roughness(sq, float(p["hurst"])) if sq > 0 else None,
+    )
+    material = {"young": 1.0, "poisson": float(p["poisson"])}
+    seeds = tuple(range(int(p["seeds"])))
+    rows = []
+    for k, angle in enumerate(angles):
+        ctx.progress(0.05 + 0.85 * k / len(angles), f"the strut at {angle:g}°")
+        rows += effective_diameters(diameter, [angle], surface, seeds=seeds,
+                                    length=float(p["length"]) * diameter, voxel_size=voxel,
+                                    material=material)  # fmt: skip
+    keys = ("angle", "nominal", "volume", "caliper", "envelope", "inscribed", "mechanical",
+            "bending_vertical", "bending_horizontal", "change", "factor", "offset",
+            "aspect", "particles", "beads")  # fmt: skip
+    ctx.table([{k: r[k] for k in keys} for r in rows], "diameters",
+              "the diameters of the struts by their angle from the build plate (mm)")  # fmt: skip
+    ctx.progress(0.92, "the sections")
+    images = [strut_image(diameter, a, surface, length=float(p["length"]) * diameter,
+                          voxel_size=voxel) for a in angles]  # fmt: skip
+    caption = "a section of each strut (its downward side left); its diameters by its angle"
+    ctx.figure(_as_built_figure(images, rows), "as_built", caption)
+    values = {}
+    for r in rows:
+        values[f"mechanical diameter at {r['angle']:g}°"] = r["mechanical"]
+        values[f"mechanical / caliper at {r['angle']:g}°"] = r["mechanical"] / r["caliper"]
+        values[f"bending, vertical / horizontal at {r['angle']:g}°"] = (
+            r["bending_vertical"] / r["bending_horizontal"]
+        )
+    return {"values": values, "title": f"Struts of {diameter:g} mm as built"}
+
+
+def _as_built_figure(images, rows):
+    from matplotlib.figure import Figure
+
+    n = len(images)
+    fig = Figure(figsize=(2.2 * n + 4.2, 3.6), layout="constrained")
+    axes = fig.subplots(1, n + 1, width_ratios=(*([1.0] * n), 2.0))
+    t = np.linspace(0.0, 2.0 * np.pi, 181)
+    r = 0.5 * rows[0]["nominal"]
+    for ax, image, row in zip(axes[:n], images, rows, strict=True):
+        data = np.asarray(image.data)
+        x0, y0 = image.origin[0], image.origin[1]
+        x1 = x0 + data.shape[0] * image.spacing[0]
+        y1 = y0 + data.shape[1] * image.spacing[1]
+        ax.imshow(data[:, :, data.shape[2] // 2].T, origin="lower", cmap="gray_r",
+                  extent=(x0, x1, y0, y1))  # fmt: skip
+        ax.plot(r * np.cos(t), r * np.sin(t), color="C3", lw=0.8)
+        ax.set_title(f"{row['angle']:g}°", fontsize=9)
+        ax.set_xticks([])
+        ax.set_yticks([])
+    right = axes[n]
+    angles = [row["angle"] for row in rows]
+    for key, style in (("caliper", "o-"), ("volume", "s-"), ("mechanical", "D-"),
+                       ("bending_vertical", "v:"), ("bending_horizontal", ">:"),
+                       ("inscribed", "^-")):  # fmt: skip
+        right.plot(angles, [row[key] for row in rows], style, ms=4, label=key)
+    right.axhline(rows[0]["nominal"], color="0.4", lw=0.8, ls="--", label="nominal")
+    right.set_xlabel("angle from the build plate (°)")
+    right.set_ylabel("diameter (mm)")
+    right.legend(fontsize=7)
+    right.grid(True, lw=0.4, alpha=0.5)
+    return fig
+
+
 def _constants(row: dict) -> dict:
     return {k: row[k] for k in ("density", "E1", "E2", "E3", "G23", "G31", "G12")}
 
@@ -527,7 +696,7 @@ def _rough_figure(image, rows):
         Field("young", "float", 113800.0, label="Young's modulus of the struts", unit="MPa"),
         Field("poisson", "float", 0.342, label="Poisson's ratio of the struts"),
     ],
-    order=2,
+    order=3,
     menu="Cells",
 )
 def beams_against_solid_tool(p: dict, ctx) -> dict:
