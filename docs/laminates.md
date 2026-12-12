@@ -220,8 +220,8 @@ from morphogen.laminates import wwfe
 qi = wwfe.laminate("quasi_isotropic")  # (90/±45/0)s of AS4/3501-6, case 6
 first = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu")  # rows (σy, σx), Pa
 last = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu", stage="last")
-cooled = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu",
-                       temperature=wwfe.cooling(6))  # cured at 177 °C, tested at 20 °C
+# cured at 177 °C, tested at 20 °C: the residual stresses of the cure
+cooled = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu", temperature=wwfe.cooling(6))
 first[0, 1] / 1e6, last[0, 1] / 1e6  # σx alone: the first ply cracks at 227 MPa, the last at 658
 scores = wwfe.scores("tsai_wu")  # the ranking cases of the exercise
 ```
