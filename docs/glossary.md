@@ -490,8 +490,8 @@ netting analysis
 World-Wide Failure Exercise
   The comparison of nineteen theories of the failure of composite laminates on the same
   four laminae, six laminates and fourteen cases (Soden, Hinton & Kaddour 1998), then
-  against tests of tubes under biaxial loads (Hinton, Kaddour & Soden 2002)
-  (`morphogen.laminates.wwfe`; [composite laminates](laminates.md), §6; [theory
+  against tests of tubes under biaxial loads (Hinton, Kaddour & Soden 2002; the tests
+  tabulated by Soden, Hinton & Kaddour 2002) (`morphogen.laminates.wwfe`; [composite laminates](laminates.md), §6; [theory
   notes](theory.md), §237).
 
 isotensoid dome

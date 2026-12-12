@@ -66,8 +66,8 @@ statistics of the cells checked on the cube, the truncated octahedra of the bcc 
 rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), Fontainebleau
 sandstones
 and the World-Wide Failure
-Exercise, whose 55 ranking cases score the failure criteria of the laminates against tests
-of tubes ([benchmarks](benchmarks.md#checks-against-the-literature)).
+Exercise, whose 55 ranking cases and 294 tabulated tests score the failure criteria of the
+laminates against tests of tubes ([benchmarks](benchmarks.md#checks-against-the-literature)).
 
 ## Solution verification
 

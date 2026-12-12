@@ -144,8 +144,8 @@ What changed from one version of morphoGen to the next, newest first.
 
   The library gains the T700S carbon fibre ([theory notes](docs/theory.md) §229 to §231).
 * [The World-Wide Failure Exercise](docs/laminates.md#6-the-world-wide-failure-exercise)
-  (`morphogen.laminates.wwfe`, `examples/wwfe.py`), after Soden, Hinton & Kaddour (1998)
-  and Hinton, Kaddour & Soden (2002):
+  (`morphogen.laminates.wwfe`, `examples/wwfe.py`), after Soden, Hinton & Kaddour (1998,
+  2002) and Hinton, Kaddour & Soden (2002):
   - **Its data:** its four laminae join the catalog of plies (AS4/3501-6, T300/BSL914C,
     E-glass/LY556 and E-glass/MY750, from the table of the paper). Its six laminates and
     fourteen cases come with the stress-free temperatures of its laminae.
@@ -157,9 +157,13 @@ What changed from one version of morphoGen to the next, newest first.
     failures within 10 % and 38 within 50 %, where the theories of the exercise place 14 to
     24 and 29 to 42. The laminae come within a few per cent and
     the ±55° tubes fail far above a linear theory (their matrix softens without letting
-    go). The initial failures come at about half the measured stresses. The envelopes of
-    four cases are drawn over the tests of the paper's figures ([theory notes](docs/theory.md)
-    §237).
+    go). The initial failures come at about half the measured stresses.
+  - **Its tests:** the 294 tests of its envelopes that Soden, Hinton & Kaddour (2002)
+    tabulate, each with its table and row, scored the same way. Tsai-Wu places 28 % of the
+    265 final failures within 10 % and 85 % within 50 %. The tests repeated at the same
+    ratio of stresses scatter about as much as the narrower band, and nine of the 46 final
+    ranking cases are the strengths given for the laminae. The envelopes of four cases are
+    drawn over these tests ([theory notes](docs/theory.md) §237).
 * [Kirigami of the eleven Archimedean tilings](docs/kirigami.md#9-sheets-of-the-archimedean-tilings)
   (`archimedean_kirigami`, `morphogen.kirigami.archimedean`), after Avanzini & Mizzi
   (2026). At each vertex of a tiling, slits run along its edges, all turned by the same

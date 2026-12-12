@@ -213,7 +213,8 @@ The World-Wide Failure Exercise set the theories of failure of laminates against
 another (Soden, Hinton & Kaddour 1998), then against tests of tubes under biaxial loads
 (Hinton, Kaddour & Soden 2002). Its four laminae are in the catalog (`as4_3501_6`,
 `t300_914c`, `e_glass_ly556`, `e_glass_my750`), and `morphogen.laminates.wwfe` holds its
-six laminates, its fourteen cases and the strengths measured in them:
+six laminates, its fourteen cases, the strengths by which it ranked its theories, and every
+test of its envelopes (Soden, Hinton & Kaddour 2002):
 
 ```python
 from morphogen.laminates import wwfe
@@ -225,6 +226,7 @@ last = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu", stage="last")
 cooled = wwfe.envelope(qi, "sy-sx", 72, criterion="tsai_wu", temperature=wwfe.cooling(6))
 first[0, 1] / 1e6, last[0, 1] / 1e6  # σx alone: the first ply cracks at 227 MPa, the last at 658
 scores = wwfe.scores("tsai_wu")  # the ranking cases of the exercise
+every = wwfe.scores("tsai_wu", tests=wwfe.EXPERIMENTS)  # the 294 tests of its envelopes
 ```
 
 `envelope` gives the stresses of the laminate at its first or its last ply failure, along
@@ -240,10 +242,18 @@ cases of strength by which the exercise ranked its theories:
 
 Tsai-Wu predicts 21 of the 46 final failures within 10 % and 38 within 50 %. The
 theories of the exercise place 14 to 24 and 29 to 42; the best of them follow the matrix of
-the ±55° tubes as it softens (theory notes, §237).
+the ±55° tubes as it softens. Nine of those 46 are strengths of the laminae, which every
+criterion meets.
+
+`EXPERIMENTS` holds the tests themselves: 265 final failures, the leakage of 22 unlined
+tubes and 7 changes of slope, each with its table and row in the paper. Tsai-Wu places
+28 % of the final failures within 10 % and 85 % within 50 %. The tests repeated at the same
+ratio of stresses scatter about as much as the narrower band: 78 % of them lie within 10 %
+of the mean of their repeats (theory notes, §237).
 
 ![The envelopes of the first and the last ply failure by Tsai-Wu against the tests of the
-exercise: a lamina of E-glass/MY750, (90/±30)s, the quasi-isotropic laminate and the ±55°
+exercise, final failures filled, initial failures and leakages hollow: a lamina of
+E-glass/MY750, (90/±30)s, the quasi-isotropic laminate and the ±55°
 tubes](_static/wwfe_envelopes.png)
 
 ## 7. What is checked
@@ -274,8 +284,9 @@ tubes](_static/wwfe_envelopes.png)
 - **The model:** its theory and voxels, and its round trip.
 - **The World-Wide Failure Exercise:** its laminae against the table of the paper, its
   laminates (thicknesses, balance, symmetry, the quasi-isotropic one isotropic), its cases,
-  the envelopes of a lamina at its strengths, the residual stresses of the cure, and the
-  scores of its ranking cases.
+  the envelopes of a lamina at its strengths, the residual stresses of the cure, the
+  scores of its ranking cases, and its 294 tests: their number, their planes, the rows
+  that the paper mislabels, the ranking strengths against them.
 
 ## References
 
@@ -307,6 +318,9 @@ tubes](_static/wwfe_envelopes.png)
 * Soden, P. D., Hinton, M. J., Kaddour, A. S. (1998). Lamina properties, lay-up
   configurations and loading conditions for a range of fibre-reinforced composite
   laminates. *Compos. Sci. Technol.* 58, 1011–1022.
+* Soden, P. D., Hinton, M. J., Kaddour, A. S. (2002). Biaxial test results for strength
+  and deformation of a range of E-glass and carbon fibre reinforced composite laminates:
+  failure exercise benchmark data. *Compos. Sci. Technol.* 62, 1489–1514.
 * Tsai, S. W., Pagano, N. J. (1968). Invariant properties of composite materials. In
   *Composite Materials Workshop*, Technomic, 233–253.
 * Tsai, S. W., Wu, E. M. (1971). A general theory of strength for anisotropic materials.

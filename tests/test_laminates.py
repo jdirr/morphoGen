@@ -451,6 +451,53 @@ def test_the_world_wide_failure_exercise():
         wwfe.failure_stress(wwfe.laminate("45"), (1.0, 0.0, 0.0), stage="middle")
 
 
+def test_the_tests_of_the_world_wide_failure_exercise():
+    """Every test of the envelopes that Soden, Hinton & Kaddour (2002) tabulate: their
+    number by case and stage, each in the plane of its case, the rows that the paper
+    mislabels read as its text and figures have them, and the ranking strengths of Hinton
+    et al. (2002) against them; the leakage of a tube predicted by its first ply failure."""
+    from collections import Counter
+
+    from morphogen.laminates import wwfe
+
+    tests = wwfe.EXPERIMENTS
+    assert Counter((case, stage) for case, stage, *_ in tests) == {
+        (1, "final"): 16, (2, "final"): 34, (3, "final"): 21, (4, "final"): 47,
+        (5, "final"): 44, (6, "final"): 43, (6, "initial"): 7, (9, "final"): 60,
+        (9, "leakage"): 22}  # fmt: skip
+    rows = {source: stress for _, _, stress, source in tests}
+    assert len(rows) == len(tests) == 294
+    for case, _, stress, source in tests:
+        off = set(range(3)) - set(wwfe.PLANES[wwfe.CASES[case][1]])
+        assert all(stress[k] == 0.0 for k in off) and any(stress), source
+    assert rows["2:1.10"] == (983.4, 0.0, 122.3)  # printed negative: a tension (Fig. 2)
+    assert rows["3:12"] == (1249.0, -4.0, 0.0)  # its hoop stress: along the fibres
+    assert rows["9:2.1"] == (428.7, 857.4, 0.0)  # its symbols swapped: axial, then hoop
+    assert rows["6c:1"] == (-347.0, -680.0, 0.0)
+
+    def nearest(case, stress):
+        return min(np.linalg.norm(np.subtract(s, stress)) for c, _, s, _ in tests if c == case)
+
+    ranking = [(case, s) for case, _, s in wwfe.TESTS if case in (3, 4) and s != (0.0, 282.0, 0.0)]
+    assert len(ranking) == 12 and all(nearest(case, s) < 1.1 for case, s in ranking)
+    given = [(1, (0.0, 35.0, 0.0)), (1, (0.0, -114.0, 0.0)), (1, (0.0, 0.0, 72.0)),
+             (2, (-900.0, 0.0, 0.0))]  # the strengths given to the participants  # fmt: skip
+    assert all(nearest(case, s) >= 5.0 for case, s in given)
+    assert np.mean([rows[f"9:1.{k}"][0] for k in range(1, 5)]) == pytest.approx(-349.0, abs=0.1)
+    assert (rows["9:2.1"][1], rows["9:2.2"][1]) == (857.4, 847.1)  # case 8 broke there
+    lamina = [t for t in tests if t[3] in ("3:1", "3:2", "3:3", "3:21")]
+    scores = wwfe.scores("max_stress", tests=lamina)
+    assert [s["ratio"] for s in scores] == pytest.approx([1.0] * 4)
+    leak = next(t for t in tests if t[3] == "6a:12")
+    (score,) = wwfe.scores("tsai_wu", tests=[leak])
+    size = np.linalg.norm(leak[2])
+    first = wwfe.failure_stress(wwfe.laminate(9), np.asarray(leak[2]) / size * 1e6,
+                                criterion="tsai_wu")  # fmt: skip
+    assert score["stage"] == "leakage" and score["ratio"] == pytest.approx(first / size)
+    with pytest.raises(ValueError, match="stage"):
+        wwfe.scores(tests=[(3, "middle", (1.0, 0.0, 0.0))])
+
+
 def test_the_page_runs(tmp_path, monkeypatch):
     """The Python snippets of the page (docs/laminates.md) run as they are written, and the
     figures that it quotes are those of the vessel."""

@@ -12,8 +12,8 @@ plies and stacking sequences by a genetic algorithm, and filament-wound pressure
 * :mod:`morphogen.laminates.vessels`: the netting analysis of filament-wound cylinders,
   geodesic isotensoid domes and the design of composite pressure vessels.
 * :mod:`morphogen.laminates.wwfe`: the World-Wide Failure Exercise, its laminae, laminates
-  and cases, the envelopes of failure of its laminates and the scores of its ranking cases
-  against its tests.
+  and cases, the envelopes of failure of its laminates, and the scores of its ranking cases
+  and of every test of its envelopes.
 
 The model ``composite_laminate`` (:class:`morphogen.models.CompositeLaminate`) makes a
 laminate a microstructure of morphoGen.

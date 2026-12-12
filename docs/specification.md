@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.35 |
+| Version | 2.36 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -404,7 +404,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-C2 | The classical lamination theory: `A`, `B`, `D`, thermal resultants, the transverse shear of the equilibrium of cylindrical bending, the strains and stresses of the plies, free or held curvatures; the criteria of failure (max stress, Tsai-Hill, Tsai-Wu, Hashin, von Mises, principal stress, Mohr-Coulomb, Deshpande-Fleck), the first and the last ply failure, the plies discounted; the panels of the homogenized plates (buckling, vibrations, deflection) | M | Done |
 | FR-C3 | The choice of plies and of their stacking by a genetic algorithm: options of plies, angles and positions, load cases with safety factors, objectives (mass, thickness, cost, buckling, strength), constraints (strengths, buckling, stiffness) handled by the rules of Deb, rules of design (symmetry, balance, contiguity, shares of the angles, outer angles, numbers of plies); every stack of a small design enumerated | S | Done |
 | FR-C4 | Filament-wound pressure vessels: the netting of the cylinder, geodesic isotensoid domes (meridian, angles, thicknesses, height, volume, area), the design of a vessel (plies, volume, mass of the composite) and the burst of its wall by the failure of its plies; the case of a tank of hydrogen at 700 bar | S | Done |
-| FR-C5 | The World-Wide Failure Exercise: its four laminae in the catalog of plies, its six laminates and fourteen cases, the stress-free temperatures of its laminae; the envelopes of the first and the last ply failure in its planes of stresses by any criterion, with or without the residual stresses of the cure; the strengths of its ranking cases predicted and scored as the exercise scored its theories | S | Done |
+| FR-C5 | The World-Wide Failure Exercise: its four laminae in the catalog of plies, its six laminates and fourteen cases, the stress-free temperatures of its laminae; the envelopes of the first and the last ply failure in its planes of stresses by any criterion, with or without the residual stresses of the cure; the strengths of its ranking cases predicted and scored as the exercise scored its theories; every test of its envelopes that Soden, Hinton & Kaddour (2002) tabulate (294), with its table and row, scored the same way | S | Done |
 
 ### 4.11 Panels and shells
 
@@ -581,6 +581,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.33 | 2026-12-12 | Dense packings of spheres by the force-biased algorithm, the germs of Laguerre tessellations packed densely, the exact statistics of the cells of tessellations, and the Laguerre models of foams of Redenbach (2009) against his tables (FR-G75, FR-M16, FR-H83) |
 | 2.34 | 2026-12-12 | Layered fibres: the model of non-woven gas-diffusion layers of Gaiselmann et al. (2012) of straight or curved fibres in layers one diameter thick, its closed forms and its checks against the paper; the law of the geometric tortuosity along the skeleton of a phase (Thiedmann et al. 2009) (FR-G76, FR-M17, FR-H84) |
 | 2.35 | 2026-12-12 | The formation factor and the dry moduli of the Fontainebleau sandstone of the digital rock benchmark, whole and by octants, its faces treated as each code of the paper treated them; the spread of the codes explained by their boundaries and discretizations (FR-H80) |
+| 2.36 | 2026-12-12 | The tests of the World-Wide Failure Exercise as Soden, Hinton & Kaddour (2002) tabulate them: the 294 tests of its envelopes, scored like its ranking cases, and the ranking strengths checked against them (FR-C5) |
 
 ## 14. References
 

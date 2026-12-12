@@ -27465,9 +27465,62 @@ By Tsai-Wu, case by case:
   still. The tests detected cracks by changes of slope and by weepage, later than the
   first crack of a theory.
 
+**The tests themselves.** Soden, Hinton & Kaddour (2002) tabulate the tests behind the
+envelopes of cases 1 to 6 and 9: 294 of them, `EXPERIMENTS`, each with its table and row.
+Each gives the stresses of a tube at one of three events:
+- its final failure (265 tests);
+- the leakage of an unlined ±55° tube, by weeping or jetting of oil (22);
+- the changes of slope of the quasi-isotropic tubes (7), which only the paper's Fig. 10
+  marks, read from it within 10 MPa.
+
+They are as printed, except where the paper contradicts itself:
+- rows 1.10 to 1.14 of Table 2, printed negative, are tensions, as its text and its Fig. 2
+  have them;
+- the mislabelled columns of Table 2 and of the second set of Table 9 are read by their
+  words;
+- Table 3 is in the axes of its tubes, whose hoop stress is the `σx` of the lamina.
+
+Row 17 of Table 6a stays as printed (605 and 0 MPa), though both papers plot it at
+`σx` ≈ 60 MPa. The thick tubes of Table 6c give the stresses at their inner surface, and
+the biaxial compressions of cases 4 and 6 buckled, the paper says.
+
+Most ranking strengths are single tests of these tables, within 1 MPa; some are the means of
+a few (cases 4, 5 and 9). Others are not tests:
+- **The strengths given to the participants:** 35 and −114 MPa across the fibres and
+  72 MPa of shear in case 1 (its tests: 40, −132 to −142 and 61 MPa), −900 MPa along the
+  fibres in case 2 (−736 to −939 MPa). Nine of the 46 final failures of the ranking are
+  such strengths of the laminae, which every criterion meets exactly.
+- **Case 6:** its −349 MPa of hoop stress is the mean of the axial compressions of its
+  96 mm tubes; its two hoop compressions failed at −404 and −329 MPa.
+- **Case 8:** its final 808 MPa is the last reading of the gauges; its two tubes broke at
+  857 and 847 MPa (the paper's Table 9).
+
+`scores(criterion, tests=EXPERIMENTS)` predicts each test as it predicts the ranking cases,
+the leakages by the first ply failure. The shares within 10 % and 50 %:
+
+| Criterion | Final, ±10 % | Final, ±50 % | Initial or leakage, ±50 % | The same, cured |
+|---|---|---|---|---|
+| maximum stress | 0.28 | 0.85 | 0.59 | 0.21 |
+| Tsai-Hill | 0.23 | 0.85 | 0.59 | 0.10 |
+| Tsai-Wu | 0.28 | 0.85 | 0.66 | 0.10 |
+| Hashin | 0.23 | 0.78 | 0.59 | 0.10 |
+
+Within 50 %, the tests confirm the ranking: Tsai-Wu places 85 % of them there, against 83 %
+of the ranking cases. Within 10 %, it places 28 % of them, against 46 %. The nine strengths
+of the laminae make most of the difference: without them, Tsai-Wu places 12 of the 37 other
+ranking cases (32 %) within 10 %. The tests scatter as much as that band. Of the 183 final
+failures repeated at the same ratio of stresses (57 ratios, within 2°), 78 % lie within
+10 % of the mean of their repeats. A grade A, within 10 %, says as much about the tests as
+about the theory.
+
+Tsai-Wu, the median ratio by case:
+- the laminae: 0.90, 0.95 and 0.99 (cases 1 to 3);
+- `(90/±30)s`: 0.97 under in-plane loads (case 4), 0.63 under shear (case 5);
+- the quasi-isotropic tubes: 1.01 at final failure, 0.60 at the changes of slope (case 6);
+- the ±55° tubes: 0.62 at final failure, 0.50 at leakage (case 9).
+
 `examples/wwfe.py` prints these scores and draws the envelopes of cases 3, 4, 6 and 9 by
-Tsai-Wu over the tests that the figures of the paper show, read from them within 5 to
-7 MPa ([the page on laminates](laminates.md#6-the-world-wide-failure-exercise)).
+Tsai-Wu over these tests ([the page on laminates](laminates.md#6-the-world-wide-failure-exercise)).
 
 **Checked** (`tests/test_laminates.py`):
 - **The data:** the four laminae of the catalog against Table 1.
@@ -27482,6 +27535,10 @@ Tsai-Wu over the tests that the figures of the paper show, read from them within
   cooled, cracking sooner.
 - **The scores:** the ranking cases of the paper, the laminae by the maximum stress at their
   strengths exactly, and the ±55° tubes failing at the netting ratio after their matrix.
+- **The tests:** the 294 tests of Soden et al. (2002) by case and stage, each in the plane
+  of its case; the rows that the paper mislabels; the ranking strengths of cases 3 and 4
+  single tests within 1 MPa, those given to the participants 5 MPa or more from every test;
+  a leakage predicted by the first ply failure.
 
 ## 238. Checks of the Boolean hypothesis on the capacities of an image (`morphology.boolean_checks`)
 
@@ -30272,6 +30329,9 @@ See [specification.md](specification.md#14-references). In addition:
 * Hinton, M. J., Kaddour, A. S., Soden, P. D. (2002). A comparison of the predictive
   capabilities of current failure theories for composite laminates, judged against
   experimental evidence. *Compos. Sci. Technol.* 62, 1725–1797.
+* Soden, P. D., Hinton, M. J., Kaddour, A. S. (2002). Biaxial test results for strength
+  and deformation of a range of E-glass and carbon fibre reinforced composite laminates:
+  failure exercise benchmark data. *Compos. Sci. Technol.* 62, 1489–1514.
 * Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary
   observations. *Ann. Stat.* 17, 1217–1241.
 * Douglas, D. H., Peucker, T. K. (1973). Algorithms for the reduction of the number of
