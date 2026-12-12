@@ -7,6 +7,12 @@ with where to read more. The [theory notes](theory.md) give the formulas, the
 ```{glossary}
 :sorted:
 
+Poisson mosaic
+  The cells of Poisson hyperplanes (planes in space, lines in the plane), each of a phase
+  drawn independently (Matheron 1975): an exponential covariance, cells of 8 vertices, 12
+  edges and 6 faces on average in space, and all its characteristics in closed form in any
+  dimension (`poisson_mosaic`; [theory notes](theory.md), §227).
+
 apparent property
   The property that a finite volume shows under given {term}`boundary conditions`: what
   `homogenize` computes. It depends on the volume, on the realization and on the
@@ -410,6 +416,96 @@ kirigami sheet
   A thin sheet cut by a pattern of slits, holes and solids, clamped at its ends and
   stretched: its ligaments bend, twist and buckle out of its plane, or its units rotate in
   it (`morphogen.kirigami`; [kirigami sheets](kirigami.md)).
+
+global envelope test
+  The test of a model against an image by its functions (covariance, capacities, Euler
+  density): those of the image and of realizations of the model ranked point by point,
+  each function ordered by its extreme rank length, the functions combined in two steps;
+  the image rejected when it is among the most extreme (Myllymäki et al. 2017; Mrkvička et
+  al. 2017; `morphology.identification.envelope_test`; [the tutorial from images to
+  models](tutorial_images.md), §3; [theory notes](theory.md), §232).
+
+Jeulin's checks of the Boolean hypothesis
+  Properties that the Choquet capacity of a Boolean model must have, checked on an image
+  without simulations: the Steiner polynomials of convex grains, Miles' formulas for
+  isotropic grains, the infinite divisibility, no negative correlation. They can only
+  reject the hypothesis, and give no p-value; each reports its worst point and its error
+  by the block jackknife (Jeulin 2021, §6.8; `morphology.boolean_checks`; [theory
+  notes](theory.md), §238).
+
+infinite divisibility
+  A random set is infinitely divisible for the union when it is, for every `m`, the union
+  of `m` independent random sets of one law: then `1 − T(K) = exp(−Ψ(K))` with `Ψ` a Choquet
+  capacity (Matheron). Boolean models and Poisson varieties are; their `log Q(l)` is convex
+  and their capacities on points satisfy inequalities of every order (Jeulin 2021, §6.7–6.8).
+
+block jackknife
+  The error of a statistic of an image from the statistic computed again with each block of
+  the image left out in turn (Künsch 1989); in `morphology.boolean_checks`, the anchors of
+  the probes are split into blocks.
+
+geometric tortuosity along the skeleton
+  The law of the lengths of the shortest paths along the skeleton of a phase from random
+  points of a face to the opposite face, over the distance between the faces (Thiedmann
+  et al. 2009): `skeleton_tortuosity`, with the radius of the largest ball rolled along
+  each path and the Voronoi area of its point ([theory notes](theory.md), §241).
+
+gas-diffusion layer
+  The porous sheet of carbon fibres between the flow field and the catalyst of a fuel cell
+  (PEM): `layered_fibers` models the non-woven ones as stacks of layers of curved fibres
+  (Gaiselmann et al. 2012; [theory notes](theory.md), §241).
+
+force-biased algorithm
+  A collective rearrangement that packs spheres densely (Mościński et al. 1989; Bezrukov,
+  Bargieł & Stoyan 2002): spheres placed at random overlap; each step pushes apart those
+  whose outer spheres overlap and shrinks the outer spheres, until the inner spheres (the
+  largest that do not overlap) meet them (`method: force_biased` of `hardcore_spheres`,
+  `packing_method: force_biased` of `laguerre`; [theory notes](theory.md), §239).
+
+mean width
+  The mean over the directions of the width of a convex body, its mean breadth `b̄`: for a
+  polyhedron `Σ_e l_e (π − α_e) / 4π` over its edges, `α_e` their dihedral angles;
+  Redenbach's "diameter" of the cells of foams. In a normal tessellation the cells have
+  the mean width `L_V / 4N_V` ([theory notes](theory.md), §240).
+
+normal tessellation
+  A tessellation of space whose vertices each lie in four cells, its edges in three and its
+  faces in two, as the Laguerre and Voronoi tessellations of points in general position:
+  its mean number of faces per cell is `2(γ₀ + γ₃)/γ₃`, of edges per face `6 − 12/F̄_C`
+  ([theory notes](theory.md), §240).
+
+composite laminate
+  Plies stacked through the thickness of a plate, each at its angle: unidirectional
+  composites, fabrics, mats, 3D weaves, metal and ceramic plates, foams. The classical
+  lamination theory gives its stiffness ``[[A, B], [B, D]]`` from those of its plies; its
+  plies fail one by one (`morphogen.laminates`, `composite_laminate`;
+  [composite laminates](laminates.md); [theory notes](theory.md), §229).
+
+netting analysis
+  The design of a filament-wound structure whose fibres alone carry the loads, the matrix
+  left out: the helical and hoop layers of a cylinder under pressure, the angle of 54.74°
+  of a cylinder wound helically alone ([composite laminates](laminates.md), §4;
+  [theory notes](theory.md), §231).
+
+World-Wide Failure Exercise
+  The comparison of nineteen theories of the failure of composite laminates on the same
+  four laminae, six laminates and fourteen cases (Soden, Hinton & Kaddour 1998), then
+  against tests of tubes under biaxial loads (Hinton, Kaddour & Soden 2002; the tests
+  tabulated by Soden, Hinton & Kaddour 2002) (`morphogen.laminates.wwfe`; [composite laminates](laminates.md), §6; [theory
+  notes](theory.md), §237).
+
+isotensoid dome
+  The end of a filament-wound pressure vessel whose fibres all carry the same stress: with
+  geodesic winding, its meridian solves the equilibrium of the netting shell, its fibres
+  at Clairaut's angle ``r sin(alpha) = r0`` from the polar opening ([composite
+  laminates](laminates.md), §4; [theory notes](theory.md), §231).
+
+Archimedean tiling
+  A tiling of the plane by regular polygons, every vertex surrounded by the same polygons
+  in the same order, its vertex configuration (`3.4.6.4`: a triangle, a square, a hexagon
+  and a square); there are eleven. Each, cut along its edges with slits turned about every
+  vertex, makes an auxetic {term}`kirigami sheet` (`archimedean_kirigami`;
+  [kirigami sheets](kirigami.md), §9; [theory notes](theory.md), §228).
 
 line notation of kirigami
   A cut pattern written as one string (Hanakata 2026): slits, cracks, polylines, holes and

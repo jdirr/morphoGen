@@ -43,6 +43,32 @@ The apparent properties of periodic cells are checked against other codes on
 [benchmarks shared with them](benchmarks.md), each case given by its exact geometry, its
 references extrapolated from series of meshes and set against the literature.
 
+Three public datasets of other groups are fetched at run time and computed again
+([benchmarks](benchmarks.md#public-datasets-to-check-morphogen-against)):
+- **Mechanical MNIST** (Lejeune 2020): the reaction forces of blocks made of handwritten
+  digits, against those of quadratic elements, within 0.09 % on average over 100 samples
+  (`examples/mechanical_mnist.py`).
+- **The digital rock physics benchmark** (Andrä et al. 2013): its porosities found again, its
+  sphere pack identified, and its formation factor set against the codes of the paper
+  (`examples/images_to_models.py`, the [tutorial from images to models](tutorial_images.md)).
+- **Diggle's heather** (Diggle 1981): the Boolean model of discs of its mosaic found again,
+  against Diggle's fit (`examples/heather.py`).
+
+Models and methods were also checked against the literature: the papers of the kirigami of
+the Archimedean tilings, the closed forms of stochastic geometry (Chiu et al. 2013), the
+Euler characteristic as a test of connectivity (Arns et al. 2001), the tests of the
+Boolean model by its capacities (Jeulin 2021, §6.8: 40 Boolean realizations pass them,
+hard spheres and packs fail), stochastic
+reconstruction (Yeong & Torquato 1998), the layered fibres of Gaiselmann et al. (2012) and
+the law of the geometric tortuosity of Thiedmann et al. (2009), the force-biased packings of
+Bezrukov et al. (2002) and the Laguerre models of foams of Redenbach (2009) (the exact
+statistics of the cells checked on the cube, the truncated octahedra of the bcc lattice, the
+rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), Fontainebleau
+sandstones
+and the World-Wide Failure
+Exercise, whose 55 ranking cases and 294 tabulated tests score the failure criteria of the
+laminates against tests of tubes ([benchmarks](benchmarks.md#checks-against-the-literature)).
+
 ## Solution verification
 
 **Meshes.** `grid_convergence` estimates the error of the finest of three meshes from

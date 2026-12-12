@@ -665,3 +665,324 @@ def test_the_snippets_of_the_page_of_verification_and_validation():
     low, high = result.interval(2.0)
     assert low == pytest.approx(-52.0, abs=0.5) and high == pytest.approx(359.0, abs=0.5)
     assert result.consistent(2.0) and not result.consistent(1.0)
+
+
+# -- the digital rock physics benchmark (Andrä et al. 2013) ------------------------------------
+
+
+def test_digital_rocks_fetched_and_read(tmp_path, monkeypatch):
+    """The files of the benchmark fetched from its supplement, each checked against its MD5
+    sum (a wrong sum refused, the file removed), kept when already there; the Fontainebleau
+    image read in the order of its axes (x fastest), the box and the centres of the sphere
+    pack, and the pack itself: the union of its grains in its periodic box, its fraction
+    that of its spheres where they do not overlap."""
+    import gzip
+
+    from morphogen.validation import digital_rocks as dr
+
+    shape = (4, 3, 2)
+    monkeypatch.setattr(dr, "FONTAINEBLEAU_SHAPE", shape)
+    volume = np.arange(24, dtype=np.uint8).reshape(2, 3, 4) % 2  # (z, y, x) as stored
+    centres = np.array([[2.0, 2.0, 2.0], [7.0, 7.0, 7.0], [2.0, 7.0, 7.0]])
+    payload = {
+        "segmented-exxon.raw.gz": gzip.compress(volume.tobytes()),
+        "final_loc_cn1.dat": "\n".join(f"{x} {y} {z} 4" for x, y, z in centres).encode(),
+        "Box_DIM.dat": b"Reference State: Lx:10.0 Ly:10.0 Lz:10.0\nRelaxed State: Lx:9 Ly:9 Lz:9\n",
+    }
+    sums = {name: (file, hashlib.md5(payload[file.split("/")[-1]]).hexdigest())
+            for name, (file, _) in dr.RAW_FILES.items()}  # fmt: skip
+    monkeypatch.setattr(dr, "RAW_FILES", sums)
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        return io.BytesIO(payload[url.split("/")[-1]])
+
+    monkeypatch.setattr(dr.urllib.request, "urlopen", urlopen)
+    paths = dr.fetch_digital_rocks(tmp_path)
+    assert len(asked) == 3 and "fkrzikalla/drp-benchmarks/master/images/" in asked[0]
+    dr.fetch_digital_rocks(tmp_path)
+    assert len(asked) == 3  # kept
+    image = dr.fontainebleau(paths["fontainebleau"])
+    assert image.shape == shape and image.spacing == (7.5e-6,) * 3 and not image.periodic
+    assert np.array_equal(image.data, volume.transpose(2, 1, 0))
+    assert dr.read_box(paths["sphere_box"]) == (10.0, 10.0, 10.0)
+    read, coordination = dr.read_centres(paths["sphere_centres"])
+    assert np.allclose(read, centres) and coordination.tolist() == [4, 4, 4]
+    pack = dr.sphere_pack(paths["sphere_centres"], paths["sphere_box"], radius=1.5)
+    assert pack.domain.periodic and tuple(pack.domain.lengths) == (10.0, 10.0, 10.0)
+    fraction = pack.voxelize(shape=80).data.mean()
+    assert fraction == pytest.approx(3 * 4 / 3 * math.pi * 1.5**3 / 1000.0, rel=0.02)
+    sums["sphere_box"] = (sums["sphere_box"][0], "0" * 32)
+    (tmp_path / "Box_DIM.dat").unlink()
+    with pytest.raises(OSError, match="MD5"):
+        dr.fetch_digital_rocks(tmp_path)
+    assert not (tmp_path / "Box_DIM.dat").exists()
+
+
+def test_digital_rocks_references():
+    """The table of the paper: each mid-range and half-range those of the values of its
+    codes, to the precision with which the table shows them (0.1, 1 mD)."""
+    from morphogen.validation.digital_rocks import REFERENCES, spread
+
+    for sample, props in REFERENCES.items():
+        assert 0.1 < props["porosity"] < 0.4
+        for name, ref in props.items():
+            if name == "porosity":
+                continue
+            mid, half = spread(ref["codes"].values())
+            shown = 1.0 if name == "permeability" else 0.1  # the precision of the values
+            assert mid == pytest.approx(ref["M"], abs=shown), (sample, name)
+            assert half == pytest.approx(ref["spread"], abs=shown / ref["M"] + 1e-3), (sample, name)
+    from morphogen.validation.digital_rocks import LINDQUIST
+
+    assert all(len(v) == 4 for v in LINDQUIST.values())  # the four blocks
+    # as the paper states: the coordination rises from 3.37 to 3.75 with the porosity, the
+    # channels shorten from 198 to 131 µm; its "15 %" block images at 18 %
+    assert np.all(np.diff(LINDQUIST["coordination"]) > 0)
+    assert np.all(np.diff(LINDQUIST["channel_length"]) < 0)
+    assert LINDQUIST["image_porosity"][2] == pytest.approx(0.18)
+
+
+def test_rock_properties_of_known_images():
+    """The formation factor and the dry moduli of images whose answers are known: a layer
+    of pores conducts along its plane as its fraction and not across it (F = 1/φ along x
+    and y, infinite along z, the isotropic F that of the mean of the conductivities),
+    mirrored or not; a rock without pores has the moduli of quartz. The image mirrored
+    along an axis and its blocks; Arns et al.'s values interpolated within their bins."""
+    from morphogen.image import VoxelImage
+    from morphogen.validation import digital_rocks as dr
+
+    data = np.ones((6, 6, 8), dtype=np.uint8)
+    data[:, :, 2:4] = 0  # a layer of pores, 2 voxels of 8
+    image = VoxelImage(data, spacing=(1.0, 1.0, 1.0), periodic=False)
+    for boundary in ("periodic", "mirrored"):
+        out = dr.formation_factor(image, boundary=boundary)
+        assert out["porosity"] == pytest.approx(0.25)
+        assert out["conductivity"] == pytest.approx([0.25, 0.25, 0.0], abs=1e-6)
+        assert out["formation_factors"][:2] == pytest.approx([4.0, 4.0], rel=1e-5)
+        assert out["formation_factors"][2] == math.inf
+        assert out["formation_factor"] == pytest.approx(6.0, rel=1e-5)
+    layer = dr.formation_factor(image, boundary="layer")["conductivity"]  # within 1/n
+    assert 0.25 * (1 - 1 / 6) < layer[0] < 0.25 and layer[2] == 0.0
+    brine = VoxelImage(np.zeros((5, 5, 5), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
+    assert dr.formation_factor(brine, boundary="layer")["conductivity"] == pytest.approx([1.0] * 3)
+    with pytest.raises(ValueError, match="boundary"):
+        dr.formation_factor(image, boundary="open")
+    solid = VoxelImage(np.ones((4, 4, 4), dtype=np.uint8), spacing=(1.0, 1.0, 1.0))
+    moduli = dr.dry_moduli(solid)
+    assert moduli["porosity"] == 0.0
+    assert moduli["bulk_modulus"] == pytest.approx(37.0, rel=1e-6)
+    assert moduli["shear_modulus"] == pytest.approx(44.0, rel=1e-6)
+    twice = dr.mirrored(image, 2)
+    assert twice.shape == (6, 6, 16) and twice.periodic
+    assert np.array_equal(np.asarray(twice.data)[:, :, 8:], data[:, :, ::-1])
+    blocks = dr.subsamples(image, 2)
+    assert len(blocks) == 8 and all(b.shape == (3, 3, 4) and b.periodic for b in blocks)
+    assert sum(np.asarray(b.data).sum() for b in blocks) == data.sum()
+    with pytest.raises(ValueError, match="divisions"):
+        dr.subsamples(image, 7)
+    at = dr.arns(0.150)
+    assert at["formation_factor"] == pytest.approx(1.0 / 0.0311)
+    assert (at["bulk_modulus"], at["shear_modulus"]) == (23.56, 25.42)
+    assert dr.arns(0.1467)["bulk_modulus"] == pytest.approx(23.88, abs=0.01)
+    with pytest.raises(ValueError, match="porosity"):
+        dr.arns(0.25)
+
+
+# -- Mechanical MNIST (Lejeune 2020) ------------------------------------------------------------
+
+
+def test_mechanical_mnist_fetched_and_read(tmp_path, monkeypatch):
+    """The two archives of the benchmark fetched from OpenBU, checked against their MD5 sums
+    and kept; the bitmaps and the reaction forces read from them without extracting them,
+    the moduli on the grid of the section (y up)."""
+    import zipfile
+
+    from morphogen.validation import mechanical_mnist as mm
+
+    bitmaps = np.arange(2 * 784).reshape(2, 784) % 256
+    reactions = np.tile(np.arange(13) * 0.1, (2, 1))
+    blobs = {}
+    archives = (
+        ("MNIST_input_files.zip", "MNIST_input_files/mnist_img_test.txt", bitmaps),
+        ("FEA_rxnforce_results.zip", "FEA_rxnforce_results/summary_rxny_test_all.txt", reactions),
+    )
+    for name, member, table in archives:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as z:
+            z.writestr(member, "\n".join(" ".join(f"{v:g}" for v in row) for row in table))
+            z.writestr("__MACOSX/" + member, "junk")
+        blobs[name] = buffer.getvalue()
+    sums = {key: (file, uuid, hashlib.md5(blobs[file]).hexdigest())
+            for key, (file, uuid, _) in mm.RAW_FILES.items()}  # fmt: skip
+    monkeypatch.setattr(mm, "RAW_FILES", sums)
+    by_uuid = {uuid: blobs[file] for file, uuid, _ in sums.values()}
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        return io.BytesIO(by_uuid[url.split("/")[-2]])
+
+    monkeypatch.setattr(mm.urllib.request, "urlopen", urlopen)
+    paths = mm.fetch_mechanical_mnist(tmp_path)
+    assert len(asked) == 2 and asked[0].startswith(
+        "https://open.bu.edu/server/api/core/bitstreams/"
+    )
+    mm.fetch_mechanical_mnist(tmp_path)
+    assert len(asked) == 2  # kept
+    read = mm.read_bitmaps(paths["images"])
+    assert read.shape == (2, 28, 28) and np.array_equal(read.reshape(2, -1), bitmaps)
+    assert np.allclose(mm.read_reactions(paths["reactions"], rows=1), reactions[:1])
+    e = mm.moduli(read[0])
+    assert e[0, 27] == pytest.approx(1 + 99 * read[0, 0, 0] / 255)  # the top left pixel
+    with pytest.raises(ValueError, match="no member"):
+        mm.read_reactions(paths["reactions"], axis="x")
+
+
+def test_mechanical_mnist_reaction_closed_forms():
+    """The block of a uniform bitmap pulled by its top, Poisson's ratio 0: the reaction ``E d
+    W / L`` exactly, linear in the modulus (1 and 100); Poisson's ratio 0.3: between the plane
+    strain of a free strip, ``E / (1 - nu^2)``, and that of a confined one, ``(1 - nu) E / ((1
+    + nu)(1 - 2 nu))``; the pixels divided, the same."""
+    from morphogen.validation.mechanical_mnist import uniaxial_reaction
+
+    black, white = np.zeros((28, 28)), np.full((28, 28), 255.0)
+    assert uniaxial_reaction(black, 0.01, refine=1, poisson=0.0) == pytest.approx(0.01, rel=1e-8)
+    assert uniaxial_reaction(white, 0.01, refine=1, poisson=0.0) == pytest.approx(1.0, rel=1e-8)
+    f = uniaxial_reaction(black, 0.01, refine=2)
+    nu = 0.3
+    assert 0.01 / (1 - nu**2) < f < 0.01 * (1 - nu) / ((1 + nu) * (1 - 2 * nu))
+    digit = np.zeros((28, 28))
+    digit[6:22, 12:16] = 255.0  # a stiff bar along the pull, in series with the ends
+    assert f < uniaxial_reaction(digit, 0.01, refine=1) < 2 * f
+
+
+def _r_data(objects: dict) -> bytes:
+    """An R data file (``save()``, format 3, XDR) of named objects: logical matrices,
+    reals, strings and named lists, as R writes them (a few references to symbols)."""
+    import struct
+
+    out = [b"RDX3\nX\n", struct.pack(">3i", 3, 263425, 197888), struct.pack(">i", 5), b"UTF-8"]
+    symbols: list[str] = []
+
+    def i(v):
+        out.append(struct.pack(">i", v))
+
+    def char(text):
+        i(0x00040009)
+        data = text.encode()
+        i(len(data))
+        out.append(data)
+
+    def symbol(name):
+        if name in symbols:  # a reference to the symbol already written
+            i(((symbols.index(name) + 1) << 8) | 0xFF)
+            return
+        symbols.append(name)
+        i(1)
+        char(name)
+
+    def attributes(pairs):
+        for tag, value in pairs.items():
+            i(0x00000402)  # a pairlist node with a tag
+            symbol(tag)
+            item(value)
+        i(254)
+
+    def item(value, attrs=None):
+        attr_flag = (1 << 9) if attrs else 0
+        if isinstance(value, dict):
+            i(19 | attr_flag | (1 << 9))
+            i(len(value))
+            for v in value.values():
+                item(v)
+            attributes({**(attrs or {}), "names": list(value)})
+            return
+        if isinstance(value, str):
+            value = [value]
+        if isinstance(value, list) and all(isinstance(v, str) for v in value):
+            i(16 | attr_flag)
+            i(len(value))
+            for v in value:
+                char(v)
+        elif isinstance(value, np.ndarray) and value.dtype == bool:
+            dim = None
+            if value.ndim == 2:
+                dim, value = value.shape, value.T.ravel()  # by columns
+                attrs = {**(attrs or {}), "dim": np.array(dim, dtype=np.int32)}
+                attr_flag = 1 << 9
+            i(10 | attr_flag)
+            i(len(value))
+            out.append(value.astype(">i4").tobytes())
+        elif isinstance(value, np.ndarray) and value.dtype.kind == "i":
+            i(13 | attr_flag)
+            i(len(value))
+            out.append(value.astype(">i4").tobytes())
+        else:
+            value = np.atleast_1d(np.asarray(value, dtype=float))
+            i(14 | attr_flag)
+            i(len(value))
+            out.append(value.astype(">f8").tobytes())
+        if attrs:
+            attributes(attrs)
+
+    for name, value in objects.items():
+        i(0x00000402)
+        symbol(name)
+        item(value)
+    i(254)
+    return b"".join(out)
+
+
+def test_heather_read_without_r(tmp_path, monkeypatch):
+    """Diggle's heather from the archive of spatstat.data: R's data file read without R (a
+    named list of windows, their logical masks stored by columns), each version an image
+    of the plane one pixel thick, x along the columns of the mask; the archive fetched
+    from CRAN and checked against its MD5 sum (kept when already there, a wrong sum
+    refused, the second URL tried)."""
+    import bz2
+    import tarfile
+
+    from morphogen.validation import heather as hv
+
+    mask = np.array([[True, False, False], [True, True, False]])  # rows along y
+    window = {"type": "mask", "xrange": [0.0, 1.5], "yrange": [0.0, 1.0], "units": ["metre"],
+              "xstep": 0.5, "ystep": 0.5, "m": mask}  # fmt: skip
+    raw = _r_data({"heather": {"coarse": window, "medium": window, "fine": window}})
+    objects = hv.read_rdata(bz2.compress(raw))
+    assert np.array_equal(objects["heather"]["coarse"]["m"], mask)
+    assert objects["heather"]["fine"]["type"] == ["mask"]
+    member = tmp_path / "heather.rda"
+    member.write_bytes(bz2.compress(raw))
+    archive = tmp_path / "src" / hv.ARCHIVE
+    archive.parent.mkdir()
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(member, arcname=hv.MEMBER)
+    payload = archive.read_bytes()
+    monkeypatch.setattr(hv, "MD5", hashlib.md5(payload).hexdigest())
+    asked = []
+
+    def urlopen(url, timeout):
+        asked.append(url)
+        if url == hv.URLS[0]:
+            raise OSError("moved to the archive")
+        return io.BytesIO(payload)
+
+    monkeypatch.setattr(hv.urllib.request, "urlopen", urlopen)
+    path = hv.fetch_heather(tmp_path / "data")
+    assert asked == list(hv.URLS) and path.read_bytes() == payload
+    hv.fetch_heather(tmp_path / "data")
+    assert len(asked) == 2  # kept
+    image = hv.heather(path, "medium")
+    assert image.shape == (3, 2, 1) and image.spacing[:2] == (0.5, 0.5)
+    assert image.data[:, :, 0].tolist() == [[1, 1], [0, 1], [0, 0]]  # (x, y)
+    with pytest.raises(ValueError, match="resolution"):
+        hv.heather(path, "huge")
+    monkeypatch.setattr(hv, "MD5", "0" * 32)
+    path.unlink()
+    with pytest.raises(OSError, match="MD5"):
+        hv.fetch_heather(tmp_path / "data")
+    assert not path.exists()
+    with pytest.raises(ValueError, match="R data"):
+        hv.read_rdata(b"not R")

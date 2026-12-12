@@ -34,6 +34,7 @@ PAGES = ("tutorial", "tutorial_rubber", "tutorial_geometry", "tutorial_rve", "tu
          "tutorial_honeycombs", "tutorial_plates", "tutorial_mre",
          "tutorial_hierarchy", "tutorial_domains", "tutorial_steel",
          "tutorial_resin", "tutorial_battery", "tutorial_acoustics", "tutorial_thermal",
+         "tutorial_images",
          "introduction", "case_implant", "case_fatigue", "case_lattices",
          "case_packings", "case_mortar", "case_mixed_mode", "case_polyurethane")  # fmt: skip
 #: The folders of docs/_static of the figures of the pages that are not tutorials

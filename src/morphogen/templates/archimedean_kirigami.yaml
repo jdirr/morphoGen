@@ -1,0 +1,25 @@
+# Kirigami of the kagome tiling (Avanzini & Mizzi 2026, Table 1): an EVA foam sheet 2 mm
+# thick, cut at each vertex of the trihexagonal tiling 3.6.3.6 by slits along its edges,
+# all turned by asin((d + b) / l) = 5.1 degrees about their vertex, so that the two slits
+# of each edge are parallel with a ligament 1 mm wide between them. Each slit stops a neck
+# of 3.375 mm (0.15 l) short of the nearest cut that is not parallel to it. The triangles
+# and hexagons become blocks that turn as the sheet is pulled: a Poisson's ratio of -0.355
+# by finite elements (morphogen.kirigami.archimedean). Two periodic cells of 45 x 77.94 mm.
+model:
+  type: archimedean_kirigami
+  tiling: 3.6.3.6              # or kagome: the eleven tilings, in any order, with powers
+  edge: 22.5                   # l, the edge of the tiling
+  cut_width: 1.0               # b, the kerf of the laser
+  ligament: 1.0                # d, between the two parallel slits of an edge
+  neck: 3.375                  # p, from the free end of a slit to the nearest other cut
+domain:
+  size: [90.0, 77.94228634059948, 2.0]
+  periodic: true
+  unit: mm
+voxels:
+  voxel_size: 0.25
+outputs:
+  directory: out/archimedean_kirigami
+  name: archimedean_kirigami
+  image: [vti]
+analysis: [volume_fraction]

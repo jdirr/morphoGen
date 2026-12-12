@@ -546,17 +546,29 @@ def compare_with_theory(
     sizes = np.linspace(0.0, 0.5 * scale, 6) if sizes is None else np.asarray(sizes, dtype=float)
     if callable(getattr(model, "covariance", None)):
         c = covariance(micro, lags, pairs=points, seed=seed)
-        curves["covariance"] = (c, np.asarray(model.covariance(lags), dtype=float))
+        closed = model.covariance(lags, **_in_domain(model.covariance, micro))
+        curves["covariance"] = (c, np.asarray(closed, dtype=float))
     if callable(getattr(model, "choquet_capacity", None)):
         for element in ("ball", "segment"):
             if element == "ball" and not _exact_distance(micro):
                 continue
             t = capacity(micro, element, sizes, points=points, seed=seed)
-            curves[f"capacity_{element}"] = (
-                t,
-                np.asarray(model.choquet_capacity(element, sizes), dtype=float),
-            )
+            where = _in_domain(model.choquet_capacity, micro)
+            closed = model.choquet_capacity(element, sizes, **where)
+            curves[f"capacity_{element}"] = (t, np.asarray(closed, dtype=float))
     return Comparison(rows, curves, exact)
+
+
+def _in_domain(method, micro) -> dict:
+    """The domain of the realization, for the closed forms that take one (the intensity of
+    a model given by its number of objects depends on it)."""
+    import inspect
+
+    try:
+        takes = "domain" in inspect.signature(method).parameters
+    except (TypeError, ValueError):
+        takes = False
+    return {"domain": micro.domain} if takes else {}
 
 
 # ----------------------------------------------------------------------------------

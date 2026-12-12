@@ -6,6 +6,191 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* [From tomographies and micrographs to stochastic models](docs/tutorial_images.md)
+  (`morphogen.morphology.identification`, `morphogen.validation.digital_rocks`):
+  - **Candidates:** the Poisson mosaic joins them.
+  - **Imaging:** `identify(..., imaging=...)` measures the models through the blur, noise
+    and thresholds of the image, their fraction calibrated with their length, so that the
+    bias of the segmentation is not fitted. A scan of hard spheres gives back the radius and
+    fraction of the truth.
+  - **Testing:** `envelope_test` tests a model against an image by the global envelope
+    test of extreme rank length (Myllymäki et al. 2017). It compares the covariance, the
+    capacities of balls and segments and the density of the Euler characteristic, each by
+    itself, then combines them in two steps (Mrkvička et al. 2017). The Euler density
+    measures how the phase is connected, which the two-point functions leave free (Arns et
+    al. 2001).
+  - **Micrographs:** `spheres_from_sections` builds the model of spheres from a micrograph,
+    by Saltykov's unfolding and Delesse's principle.
+  - **Benchmark:** the digital rock physics benchmark of Andrä et al. (2013) is fetched at
+    run time and checked: its Fontainebleau sandstone and sphere pack, and the properties
+    of its codes. `examples/images_to_models.py` identifies them and computes the
+    formation factor of the pack.
+  - **Tutorial:** a new tutorial follows the whole chain.
+* **Jeulin's checks of the Boolean hypothesis** (`morphogen.morphology.boolean_checks`,
+  `examples/boolean_checks.py`): the properties that the capacities of a Boolean model must
+  have (Jeulin 2021, §6.8), checked on an image in seconds, without simulations. They can
+  only reject:
+  - **The checks:**
+    - for convex grains: the Steiner polynomials of segments, digital balls and cubes (the
+      Minkowski functionals of their hulls);
+    - for isotropic grains: one set of coefficients for every convex set, and Miles'
+      formulas for the Euler density of the volume and of its sections;
+    - for any grains: the convexity of `log Q(l)`, the inequalities of infinite
+      divisibility of the second and third order, and no negative correlation.
+  - **Errors:** each check reports its worst point and its error by the block jackknife,
+    and fails beyond a tolerance from Student's law (Bonferroni's bound: a Boolean image
+    fails a check by noise at most once in a thousand). In an image that is not periodic,
+    the terms of a check share their anchors.
+  - **Results:**
+    - 40 Boolean realizations pass. Hard spheres, the sphere pack of the digital rock
+      benchmark and the tutorial's scan fail on their negative correlations.
+    - The heather passes on Diggle's digitization and fails convex grains on the finer
+      ones, as the envelope test found.
+    - The pores of the Fontainebleau sandstone fail the convexity of `log Q(l)` along the
+      three axes. This rejects every Boolean model and Poisson variety of them, the
+      Poisson fibres that the envelope test let pass included.
+* Layered fibres (`layered_fibers`, `morphogen.models.layered_fibers`): the model of
+  non-woven gas-diffusion layers of Gaiselmann et al. (2012), independent layers one fibre
+  diameter thick, each a Boolean model of horizontal fibres.
+  - **Courses:** straight, or curved by the three autoregressive processes of the paper
+    (straight, left- and right-curved parts), started in their stationary laws; the
+    published fit is the default, its segments scaled with the radius.
+  - **Sampling:** plus sampling of fibres of centimetres (a course is left once it cannot
+    reach the box any more), or courses wrapped around a periodic box.
+  - **Closed forms:** the fibre fraction averaged across the layers, the fraction of their
+    middle planes, the specific surface and the length densities; the intensity of a
+    fraction.
+  - **Checked** against the paper (`examples/gas_diffusion_layer.py`): its intensity is a
+    fibre fraction of 0.257 (the paper's approximation: 0.25; stated: 0.235); the
+    curvature of the parts as in its figures; the kinds of the parts that its printed
+    parameters give differ from its fig. 15.
+* The law of the geometric tortuosity along the skeleton of a phase
+  (`morphogen.analysis.skeleton_tortuosity`, Thiedmann et al. 2009): the shortest paths
+  along the skeleton (scikit-image's thinning, the phase mirrored across the faces) from
+  random points of a face to the opposite face, simplified into polygonal tracks, with
+  the radius of the largest ball rolled along each and the Voronoi area of its point.
+  On the multilayer model of that paper it finds, as the paper does, the binder filling
+  whole cells the most tortuous, its values 22 to 32 % above the paper's (another
+  thinning).
+* Dense packings of spheres by the force-biased algorithm of Mościński and Bargieł, for any
+  law of the diameters (Bezrukov, Bargieł & Stoyan 2002; `method: force_biased` of
+  `hardcore_spheres` and `penetrable_spheres`, `force_biased_packing`, `contact_numbers`):
+  the overlapping spheres are pushed apart while their outer spheres shrink. From a nominal
+  fraction of 1, equal spheres jam at 0.625 to 0.649 as the contraction slows, and lognormal
+  diameters of geometric standard deviation 1.4 at 0.651 to 0.677. This is Fig. 3 of the
+  paper within 0.006 (theory notes §239). Laguerre tessellations take the centres of such
+  packings as germs (`packing_method: force_biased`, or `lubachevsky_stillinger`; up to
+  0.74).
+* The exact statistics of the cells of tessellations (`Tessellation.cell_statistics`):
+  - per cell: the volume, area, faces, edges, vertices, edge length and mean width;
+  - the edges of each face, and the intensities of the vertices, edges and faces;
+  - checked on the truncated octahedra of the bcc lattice, the rhombic dodecahedra of the
+    fcc lattice and the Poisson-Voronoi cells (15.5 faces, 5.23 edges per face, mean width
+    1.460) (§240).
+* The Laguerre models of foams of Redenbach (2009) (`morphogen.validation.redenbach`,
+  `examples/laguerre_foams.py`):
+  - the laws of the volumes of the spheres (`gamma`, `radius_of_volume`);
+  - his tables, the polynomials of the statistics of the cells, and his fits of an
+    aluminium and a polymer foam, all eight reproduced;
+  - the cells of 10 000 force-biased spheres match his Tables 1 and 2 at 60 %:
+    14.20 ± 1.43 faces for a coefficient of variation of 0.2 (14.145 ± 1.429), and
+    13.40 ± 5.90 for 2.0 (13.371 ± 6.001);
+  - at 30 % and a coefficient of 0.2 they have 0.18 to 0.20 face more than his.
+* [Public datasets to check morphoGen against](docs/benchmarks.md#public-datasets-to-check-morphogen-against):
+  - **Mechanical MNIST** (Lejeune 2020; `morphogen.validation.mechanical_mnist`,
+    `examples/mechanical_mnist.py`) is fetched at run time. Its blocks of handwritten digits,
+    pulled in the linear range with the sections of pixels, give its reaction forces within
+    0.09 % on average over 100 samples.
+  - **The digital rock benchmark:** its sphere pack's formation factor, 4.58, falls within
+    the range of the codes of the paper (4.3 to 4.8).
+  - **The Fontainebleau sandstone of the benchmark** (`formation_factor`, `dry_moduli`,
+    `examples/digital_rocks.py`): its formation factor, with the faces treated as the
+    paper's finite elements treated them, is 29.4 (a layer of brine: FEM-C found 29.4) and
+    28.5 (mirrored: FEM-F 29.6), and 32.5 joined across the box. Its dry moduli, 24.15 and
+    26.41 GPa, are those of the finite elements (24.1 to 24.3 and 26.6). The guaranteed
+    bounds give fluxes across the faces alone 1.20 times the formation factor of trilinear
+    voxels, about 39 where the explicit jumps found 41.6: the boundaries and the
+    discretization explain the spread of the codes. Its eight octants measure the
+    heterogeneity of the rock (porosities 0.137 to 0.164, mirrored formation factors 21.8
+    to 32.6). The pore networks of Lindquist et al. (2000), on other images of
+    Fontainebleau sandstones, are kept as references (`LINDQUIST`).
+  - **Diggle's heather** (Diggle 1981; `morphogen.validation.heather`,
+    `examples/heather.py`) is fetched from CRAN at run time (spatstat.data, GPL ≥ 2) and read
+    without R. On Diggle's own digitization, the identification finds Boolean discs of 2.03
+    per m² and a mean radius of 32 cm, against Diggle's 2.1 to 2.2 per m² and 31 cm.
+* [Checks against the literature](docs/benchmarks.md#checks-against-the-literature): the
+  models and methods set against the papers and books that define them. The closed forms
+  of Poisson mosaics, Boolean models, Voronoi tessellations, fibres and stereology agree
+  with Chiu et al. (2013). The Gaussian kinematic formulae match the lattice measures of
+  Arns et al. (2001) within 1 to 4 %. The voxels bias the Euler density of Boolean models
+  at any resolution, which the theory notes now say.
+  - **A survey** of other datasets lists their licences and what each would check.
+* [Composite laminates and pressure vessels](docs/laminates.md) (`morphogen.laminates`,
+  the model `composite_laminate`):
+  - **Plies:** unidirectional composites (from constants, a catalog, or a fibre and a
+    matrix of the library by micromechanics), fabrics, mats random in their plane, 3D
+    weaves, metal and ceramic plates, and foams by the laws of Gibson and Ashby. The
+    catalog holds E-glass/MY750 of the World-Wide Failure Exercise and T700S/epoxy of its
+    data sheet, with their sources.
+  - **Laminates:** their stiffness and transverse shear by the classical lamination theory;
+    their stresses, free or with held curvatures; eight failure criteria; their failure ply
+    by ply; their panels (buckling, vibrations, deflection).
+  - **Stacking:** a genetic algorithm chooses the plies and their stacking under loads,
+    strengths, buckling and rules of design. It finds the optimum of the enumeration of
+    every stack.
+  - **Pressure vessels:** filament-wound vessels with geodesic isotensoid domes. A hydrogen
+    tank of 700 bar bursts by the failure of its plies where netting says, after its matrix
+    cracks just below the working pressure (`examples/isotensoid_tank.py`).
+
+  The library gains the T700S carbon fibre ([theory notes](docs/theory.md) §229 to §231).
+* [The World-Wide Failure Exercise](docs/laminates.md#6-the-world-wide-failure-exercise)
+  (`morphogen.laminates.wwfe`, `examples/wwfe.py`), after Soden, Hinton & Kaddour (1998,
+  2002) and Hinton, Kaddour & Soden (2002):
+  - **Its data:** its four laminae join the catalog of plies (AS4/3501-6, T300/BSL914C,
+    E-glass/LY556 and E-glass/MY750, from the table of the paper). Its six laminates and
+    fourteen cases come with the stress-free temperatures of its laminae.
+  - **Envelopes:** the stresses of a laminate at its first or its last ply failure, along
+    the directions of a plane of stresses, by any criterion, with or without the residual
+    stresses of the cure.
+  - **Against the tests:** the strengths of the 55 cases by which the exercise ranked its
+    theories, predicted and scored as it scored them. Tsai-Wu predicts 21 of the 46 final
+    failures within 10 % and 38 within 50 %, where the theories of the exercise place 14 to
+    24 and 29 to 42. The laminae come within a few per cent and
+    the ±55° tubes fail far above a linear theory (their matrix softens without letting
+    go). The initial failures come at about half the measured stresses.
+  - **Its tests:** the 294 tests of its envelopes that Soden, Hinton & Kaddour (2002)
+    tabulate, each with its table and row, scored the same way. Tsai-Wu places 28 % of the
+    265 final failures within 10 % and 85 % within 50 %. The tests repeated at the same
+    ratio of stresses scatter about as much as the narrower band, and nine of the 46 final
+    ranking cases are the strengths given for the laminae. The envelopes of four cases are
+    drawn over these tests ([theory notes](docs/theory.md) §237).
+* [Kirigami of the eleven Archimedean tilings](docs/kirigami.md#9-sheets-of-the-archimedean-tilings)
+  (`archimedean_kirigami`, `morphogen.kirigami.archimedean`), after Avanzini & Mizzi
+  (2026). At each vertex of a tiling, slits run along its edges, all turned by the same
+  angle, so that the two slits of each edge are parallel with a ligament between them.
+  The sheet is set by the edge, the width of the cuts, the ligament and the neck at the
+  free end of each slit, measured as in the paper's Supporting Information (or, with
+  `neck_rule="clearance"`, as the true gap). The tilings come in the periodic cells of the
+  paper. The lengths of the slits, the slenderness of the ligaments, the narrowest wall and
+  the porosity are exact, and the conditions of the paper are mapped over its domain of
+  designs. Finite sheets between clamping pads are kirigami patterns, with their checks and
+  cut files (the eleven prototypes of the paper at their sizes). The moduli and Poisson's
+  ratios of the cell come from finite elements in plane stress: from 0 for the squares to
+  -0.94 for the honeycomb. They are within 0.013 of the ratios that the paper simulated for
+  its eleven prototypes, and within 0.02 for six more designs of its Supporting Information
+  ([theory notes](docs/theory.md) §228).
+* [Poisson mosaics](docs/models.md#tessellations-and-polycrystals) in any dimension
+  (`poisson_mosaic`, `morphogen.models.poisson_mosaic`): the cells of Poisson planes, each
+  of a phase drawn independently (Matheron 1975), with walls of a phase along the planes.
+  The normals follow any law (isotropic Poisson polyhedra; in a plane, prisms of Poisson
+  polygons), or the planes are normal to the axes (Poisson cuboids, columns, layers) and
+  periodic in a periodic box. The theory gives the exponential covariance with or without
+  walls, the chords, specific surfaces and Euler characteristics of the phases, the faces
+  of the cells (6, 12 and 8 on average in space) and the mean number of cells of a box. A
+  realization counts and labels its cells exactly, the same on every grid, and gives the
+  signed distances to its interfaces, found through the faces of the planes near each
+  point. `Hyperplanes`, `mosaic_image` and the closed forms work in any dimension
+  ([theory notes](docs/theory.md) §227).
 * [Panels and shells](docs/shells.md) of variable stiffness and thickness by Ritz's method
   (`morphogen.shells`), after Oliveri and Weaver (2027). The stiffness of a plate varies
   over a panel (`morphogen.shells.fields`): the homogenized plates of a graded
@@ -182,6 +367,8 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Changed
 
+* `laguerre` takes `packing_fraction` up to 0.74 for its dense packing methods.
+  `hardcore_spheres`, `penetrable_spheres` and `laguerre` have a new parameter, `contraction`.
 * The DOI of version 1.3.0, 10.5281/zenodo.24988324, replaces that of 1.2.0 in
   `CITATION.cff` and on the page on citing; the guide of releases lists it with the others.
 
@@ -193,6 +380,15 @@ What changed from one version of morphoGen to the next, newest first.
 * A displacement prescribed on some components only (`displacement(where, {"z": ...})`)
   and left unnamed no longer fails in `analyze`: the copy that names it took the values of
   its components for a vector of three.
+* The lognormal Boolean spheres of the identification (`boolean_spheres_lognormal`) fitted
+  to a section: one radius was assumed, so the variance of the radii came out zero and the
+  law was always refused. The third moment of the radii now comes from the fraction, and
+  the capacity of discs or balls is fitted with each point weighted by its precision.
+* The stochastic reconstruction of a volume from a section (`reconstruction`, method
+  `annealing`, `image` one voxel thick): the third axis took the targets of an uncorrelated
+  medium (`p^2` and 0) instead of those of the section. It now takes the mean of the two
+  axes of the section, the medium taken as isotropic, as Yeong & Torquato (1998, part II)
+  reconstructed a sandstone from one slice.
 * Kirigami cut files in DXF (`read_cut_file`, `morphogen kirigami import`): a drawing in
   decimetres (`$INSUNITS` 14) was read as if each unit were 1e-4 mm instead of 100 mm. The
   arcs, circles, ellipses, bulges and splines of a drawing in any unit other than the

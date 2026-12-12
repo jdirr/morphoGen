@@ -29,6 +29,12 @@ from morphogen.kernels.collective import stealthy_points
 from morphogen.kernels.rsa import random_sequential_addition
 from morphogen.models.affine import ANISOTROPY, Anisotropy, anisotropic
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
+from morphogen.models.hardcore import (
+    FORCE_BIASED_CONTRACTION,
+    METHODS,
+    grown_packing,
+    pushed_packing,
+)
 from morphogen.orientations import (
     OrientationDistribution,
     fibre_orientations,
@@ -38,6 +44,86 @@ from morphogen.seeding import SeedLike, make_rng
 
 #: Points processed per k-d tree query (bounds the memory of large grids).
 _CHUNK = 1 << 21
+
+
+def _piece_statistics(cx) -> dict:
+    """The geometry of the convex pieces of a cell complex
+    (:class:`~morphogen.mesh.polyhedra.CellComplex`): their volume, surface area, numbers
+    of faces, edges and vertices, total edge length and mean width, and the corners of
+    each of their faces. The corners of a face are the vertices where its loop turns
+    (every vertex of a convex polyhedron is a corner of each face that holds it); each
+    edge joins two corners shared by two faces, whose outward normals make the angle
+    ``π - α_e`` (``α_e`` the dihedral angle), and the mean width is
+    ``Σ_e l_e (π - α_e) / 4π`` (the integral of the mean curvature over 2π). The
+    vertices follow from Euler's relation ``V = 2 + E - F``."""
+    from scipy.spatial import ConvexHull
+
+    vectors, _ = cx.facet_vectors()
+    areas = np.linalg.norm(vectors, axis=1)
+    normals = vectors / np.where(areas > 0.0, areas, 1.0)[:, None]
+    verts = cx.vertices
+    corners = []
+    for loop in cx.facets:
+        loop = np.asarray(loop, dtype=np.int64)
+        q = verts[loop]
+        a = q - np.roll(q, 1, axis=0)
+        b = np.roll(q, -1, axis=0) - q
+        turn = np.linalg.norm(np.cross(a, b), axis=1)
+        keep = turn > 1e-9 * np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+        corners.append(loop[keep])
+    n = cx.n_pieces
+    out = {
+        "volume": cx.piece_volumes(),
+        "area": np.zeros(n),
+        "faces": np.zeros(n, dtype=np.int64),
+        "edges": np.zeros(n, dtype=np.int64),
+        "vertices": np.zeros(n, dtype=np.int64),
+        "edge_length": np.zeros(n),
+        "mean_width": np.zeros(n),
+    }
+    face_corners = []
+    for p, facets in enumerate(cx.piece_facets):
+        sides: dict = {}
+        count = corner_sum = 0
+        area = perimeter = 0.0
+        own = []
+        for f in np.asarray(facets, dtype=np.int64):
+            c = corners[int(f)]
+            if len(c) < 3:
+                continue
+            count += 1
+            corner_sum += len(c)
+            own.append(len(c))
+            area += areas[f]
+            q = verts[c]
+            perimeter += float(np.linalg.norm(np.roll(q, -1, axis=0) - q, axis=1).sum())
+            normal = normals[f] if cx.facet_pieces[f, 0] == p else -normals[f]
+            for u, v in zip(c.tolist(), np.roll(c, -1).tolist(), strict=True):
+                sides.setdefault((u, v) if u < v else (v, u), []).append(normal)
+        curvature = 0.0
+        if all(len(pair) == 2 for pair in sides.values()):
+            for (u, v), (n1, n2) in sides.items():
+                angle = math.acos(min(1.0, max(-1.0, float(n1 @ n2))))
+                curvature += float(np.linalg.norm(verts[u] - verts[v])) * angle
+        else:  # the faces do not close on their corners: the hull of the vertices
+            pts = verts[np.unique(np.concatenate([corners[int(f)] for f in facets]))]
+            hull = ConvexHull(pts)
+            nrm = hull.equations[:, :3]
+            for t, tri in enumerate(hull.simplices):
+                for k in range(3):
+                    a, b = tri[(k + 1) % 3], tri[(k + 2) % 3]
+                    cos = float(nrm[t] @ nrm[hull.neighbors[t, k]])
+                    angle = math.acos(min(1.0, max(-1.0, cos)))
+                    curvature += 0.5 * float(np.linalg.norm(pts[a] - pts[b])) * angle
+        out["area"][p] = area
+        out["faces"][p] = count
+        out["edges"][p] = corner_sum // 2
+        out["vertices"][p] = 2 + corner_sum // 2 - count
+        out["edge_length"][p] = 0.5 * perimeter
+        out["mean_width"][p] = curvature / (4.0 * math.pi)
+        face_corners.append(np.asarray(own, dtype=np.int64))
+    out["face_corners"] = face_corners
+    return out
 
 
 @register_kind
@@ -480,6 +566,53 @@ class Tessellation(Microstructure):
             )
         return self._complex
 
+    def cell_statistics(self) -> dict:
+        """The geometry of the cells, exactly (from :meth:`cell_complex`; the
+        characteristics of Redenbach 2009): for each cell its ``volume``, surface
+        ``area``, numbers of ``faces`` (F_C), ``edges`` and ``vertices``, the total length
+        of its edges (``edge_length``) and its ``mean_width`` (``Σ_e l_e (π - α_e) / 4π``
+        over its edges, ``α_e`` the dihedral angles: Redenbach's diameter ``d``), and
+        ``inside``: the cells measured, all the cells of a periodic box (whole), the cells
+        that the faces of another box do not cut (NaN or 0 for the others and for empty
+        Laguerre cells). ``face_edges``: the number of edges of each face of the cells
+        measured (E_F; each face counted once per cell, twice in all). In a periodic box,
+        the intensities of the (normal) tessellation: the cells per unit volume
+        (``cell_intensity``, γ3 = N_V), the vertices (``vertex_intensity``, γ0: each in four
+        cells), the length of the edges (``edge_density``, L_V: each edge in three cells)
+        and the area of the faces (``surface_density``, S_V: each face in two cells), for
+        the relations of normal tessellations ``mean faces = 2 (γ0 + γ3) / γ3``,
+        ``mean width = L_V / (4 N_V)`` and ``mean area = 2 S_V / N_V``."""
+        periodic = bool(self.domain.periodic)
+        cx = self.cell_complex(whole=periodic)
+        pieces = _piece_statistics(cx)
+        n = self.n_cells
+        cell = np.asarray(cx.piece_cell, dtype=np.int64)
+        inside = np.zeros(n, dtype=bool)
+        inside[cell] = True
+        if not periodic:  # the cells cut by the faces of the box
+            box = np.asarray(cx.facet_box)
+            cut = np.unique(cx.facet_pieces[box > 0, 0])
+            inside[cell[cut]] = False
+        keep = inside[cell]
+        out: dict = {"inside": inside}
+        for key in ("volume", "area", "edge_length", "mean_width"):
+            values = np.full(n, np.nan)
+            values[cell[keep]] = pieces[key][keep]
+            out[key] = values
+        for key in ("faces", "edges", "vertices"):
+            values = np.zeros(n, dtype=np.int64)
+            values[cell[keep]] = pieces[key][keep]
+            out[key] = values
+        corners = [c for c, k in zip(pieces["face_corners"], keep, strict=True) if k]
+        out["face_edges"] = np.concatenate(corners) if corners else np.zeros(0, dtype=np.int64)
+        if periodic:
+            volume = float(self.domain.volume)
+            out["cell_intensity"] = float(np.count_nonzero(inside)) / volume
+            out["vertex_intensity"] = float(out["vertices"].sum()) / (4.0 * volume)
+            out["edge_density"] = float(np.nansum(out["edge_length"])) / (3.0 * volume)
+            out["surface_density"] = float(np.nansum(out["area"])) / (2.0 * volume)
+        return out
+
     # -- description -------------------------------------------------------------------
 
     def cell_table(self) -> dict[str, np.ndarray]:
@@ -765,9 +898,17 @@ class Laguerre(_TessellationModel):
     """Laguerre (power) tessellation of germ spheres, the weights being their ``r^2``.
 
     The germs are Poisson points with independent radii, or the centres of a packing of
-    non-overlapping spheres (random sequential addition, the largest first) whose radii
-    follow the distribution up to a common factor filling ``packing_fraction`` of the
-    box: the cells then follow the sizes of the spheres closely (e.g. Fan et al. 2004).
+    non-overlapping spheres whose radii follow the distribution up to a common factor,
+    filling ``packing_fraction`` of the box: the cells then follow the sizes of the
+    spheres closely (e.g. Fan et al. 2004). The spheres are packed by random sequential
+    addition, the largest first (``packing_method: rsa``), grown to the fraction by the
+    Lubachevsky–Stillinger algorithm, or pushed apart by the force-biased algorithm
+    (Bezrukov, Bargieł & Stoyan 2002; :func:`~morphogen.models.hardcore.pushed_packing`)
+    from outer spheres filling the box, which shrink at the rate ``contraction``, until
+    the spheres reach the fraction: the models of the cells of foams of Redenbach (2009),
+    whose cells are far more regular than those of random sequential addition, more so
+    for narrow laws of the sizes (``radius: {type: radius_of_volume, volume: ...}`` gives
+    his lognormal or gamma laws of the volumes of the spheres).
     """
 
     name = "laguerre"
@@ -784,8 +925,20 @@ class Laguerre(_TessellationModel):
     packing_fraction: float = param(
         0.3,
         doc="Packed germs: volume fraction of the spheres (random sequential addition jams "
-        "near 0.38 for equal spheres)",
+        "near 0.38 for equal spheres, the others near 0.63)",
         kind="fraction",
+    )
+    packing_method: str = param(
+        "rsa",
+        doc="Packed germs: rsa (random sequential addition, the largest first), "
+        "lubachevsky_stillinger (spheres grown to the fraction) or force_biased (spheres "
+        "pushed apart until they reach the fraction: the foams of Redenbach 2009)",
+        kind="str",
+    )
+    contraction: float = param(
+        FORCE_BIASED_CONTRACTION,
+        doc="Force-biased germs: contraction rate tau of the outer spheres (larger: "
+        "slower, denser packings possible)",
     )
     anisotropy: Anisotropy | None = param(None, doc=ANISOTROPY, kind="anisotropy", kw_only=True)
 
@@ -793,8 +946,12 @@ class Laguerre(_TessellationModel):
         super()._validate()
         if self.germs not in ("poisson", "packing"):
             raise ValueError(f"germs: poisson or packing, got {self.germs!r}")
-        if not 0.0 < self.packing_fraction < 0.6:
-            raise ValueError("packing_fraction: between 0 and 0.6")
+        if self.packing_method not in METHODS:
+            raise ValueError(f"packing_method: {', '.join(METHODS)}, got {self.packing_method!r}")
+        top = 0.6 if self.packing_method == "rsa" else 0.74
+        if not 0.0 < self.packing_fraction < top:
+            raise ValueError(f"packing_fraction: between 0 and {top}")
+        check_positive(self.contraction, "contraction")
 
     def _scale(self, theta: float) -> float:
         """Factor of the radii of packed germs (expected value, given the intensity)."""
@@ -812,7 +969,12 @@ class Laguerre(_TessellationModel):
             ) ** (1.0 / 3.0)
         if n and 2.0 * radii[0] >= 0.5 * float(np.min(window.lengths)):
             raise ValueError("laguerre: the packed spheres are too large for the box")
-        local = random_sequential_addition(radii, window.lengths, 0.0, rng, 10_000 * max(n, 1))
+        if self.packing_method == "lubachevsky_stillinger":
+            local = grown_packing(radii, window.lengths, rng)
+        elif self.packing_method == "force_biased":
+            local = pushed_packing(radii, window.lengths, rng, self.contraction)
+        else:
+            local = random_sequential_addition(radii, window.lengths, 0.0, rng, 10_000 * max(n, 1))
         return window.lower + local, radii**2
 
     def _weights(self, rng, n):

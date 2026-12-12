@@ -1,6 +1,6 @@
 # Tutorials
 
-Twenty-two studies to follow from start to end. All but one are written in Python
+Twenty-three studies to follow from start to end. All but one are written in Python
 snippets that follow each other in one session and run in seconds to a few minutes each,
 at sizes chosen for that; the tests of morphoGen run them at each change, so that they
 stay correct. One is a tour of the graphical interface, which runs the same functions
@@ -132,6 +132,20 @@ functionals exactly against Miles' formulae, the stereology of sections, and the
 a tomography found among the candidates.
 
 *About fifteen seconds.*
+:::
+
+:::{container} gallery-card
+```{image} _static/tutorial/images_envelope.png
+:alt: the covariance of a scan within the band of the realizations of its model
+```
+
+**[From tomographies and micrographs to stochastic models](tutorial_images.md)** — a scan
+segmented and measured, the candidate models fitted and ranked through the same imaging,
+the best one tested against the image (a global envelope test), the sizes of spheres from
+a micrograph (Saltykov's unfolding), the conductivity of the scan from its model; real
+images of rocks from the digital rock benchmark.
+
+*About three minutes.*
 :::
 
 :::{container} gallery-card
@@ -350,6 +364,7 @@ tutorial_contact
 tutorial_fracture
 tutorial_texture
 tutorial_morphology
+tutorial_images
 tutorial_plane
 tutorial_fibres
 tutorial_honeycombs

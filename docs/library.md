@@ -30,7 +30,7 @@ library and replace some of its values, and a user may add files of materials of
 | rock | 5 | `basalt`, `granite`, `limestone`, `marble`, `sandstone` |
 | polymer | 10 | `abs`, `epoxy`, `epoxy_3501_6`, `pla`, `pmma`, `polycarbonate`, `polyethylene_hd`, `polypropylene`, `polystyrene`, `ptfe` |
 | elastomer | 2 | `natural_rubber`, `pdms_sylgard_184` |
-| fibre | 6 | `carbon_as4`, `carbon_t300`, `e_glass`, `s2_glass`, `silkworm_silk`, `spider_dragline_silk` |
+| fibre | 7 | `carbon_as4`, `carbon_t300`, `carbon_t700s`, `e_glass`, `s2_glass`, `silkworm_silk`, `spider_dragline_silk` |
 | biological | 5 | `cortical_bone`, `dentin`, `enamel`, `nacre`, `trabecular_bone_tissue` |
 | wood | 2 | `douglas_fir`, `sitka_spruce` |
 | fluid | 2 | `air`, `water` |

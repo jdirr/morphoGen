@@ -18,6 +18,10 @@ random closed sets without the bias of a discretization:
 * :mod:`morphogen.morphology.identification`: models fitted to images and volumes, from
   their measures and the closed forms of the models (or their simulations), ranked by how
   well they reproduce what was not fitted;
+* :mod:`morphogen.morphology.boolean_checks`: the checks of the hypothesis of a Boolean
+  model on the capacities of an image (Jeulin 2021, §6.8), without simulations: the
+  Steiner polynomials of convex grains, Miles' formulas, the infinite divisibility and no
+  negative correlation, each with its error by the block jackknife;
 * :mod:`morphogen.morphology.segmentation`: grey-level images and stacks turned into phases
   and particles (thresholds, the separation of touching particles), and the statistics of
   the particles that models of their own take;

@@ -1,5 +1,5 @@
-"""Transparent dead leaves (Jeulin 1997): a random function of falling transparent leaves,
-and its excursion above a threshold.
+"""Transparent dead leaves (Galerne & Gousseau 2012): a random function of falling
+transparent leaves, and its excursion above a threshold.
 
 Each leaf (a sphere) carries a value ``v`` (a grey level, uniform on [0, 1] or Bernoulli);
 when it falls on a point, the value there becomes ``α v + (1 - α) Z``: the leaf lets the

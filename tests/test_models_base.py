@@ -46,7 +46,12 @@ CONFIGS = {
         },
         False,
     ),
+    "layered_fibers": (
+        {"radius": 0.5, "length": 20.0, "intensity": 0.05, "course_scale": 0.2},
+        True,
+    ),
     "voronoi": ({"n_cells": 30, "phase_fractions": [0.5, 0.5], "crystal_orientations": True}, True),
+    "poisson_mosaic": ({"surface_density": 1.2, "phase_fractions": [0.5, 0.5]}, False),
     "laguerre": (
         {"intensity": 0.05, "radius": {"type": "uniform", "low": 0.5, "high": 1.0}},
         False,
@@ -528,6 +533,21 @@ CONFIGS = {
         {
             "string": "V5@1,0;C(2,-3;3,0;2,3)k0.3;X(-3,-3;-1,-3;-1,-1;-3,-1);+E(0.6,0.4,30)@-2,-2",
             "cut_width": 0.4,
+        },
+        False,
+    ),
+    "archimedean_kirigami": (
+        {"tiling": "3.6.3.6", "edge": 2.0, "cut_width": 0.15, "ligament": 0.15, "neck": 0.3},
+        False,
+    ),
+    "composite_laminate": (
+        {
+            "plies": [
+                {"ply": "t700s_epoxy", "angle": 0, "count": 4},
+                {"ply": "t700s_epoxy", "angle": 45},
+                {"ply": {"catalog": "epoxy_foam", "thickness": 0.002}},
+            ],
+            "symmetric": True,
         },
         False,
     ),

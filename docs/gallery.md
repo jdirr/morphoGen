@@ -503,6 +503,30 @@ morphogen run contact_fibers.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-layered-fibers
+
+```{image} _static/gallery/layered_fibers.png
+:alt: layered_fibers
+:loading: lazy
+```
+
+**`layered_fibers`** — A gas-diffusion layer of carbon fibres (Gaiselmann et al. 2012): layers one fibre thick of curved fibres of 50 mm, plus sampled.
+
+```bash
+morphogen template layered_fibers -o layered_fibers.yaml
+morphogen run layered_fibers.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/layered_fibers.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-long-fibers
 
 ```{image} _static/gallery/long_fibers.png
@@ -734,6 +758,30 @@ morphogen run armour_sandwich.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-composite-laminate
+
+```{image} _static/gallery/composite_laminate.png
+:alt: composite_laminate
+:loading: lazy
+```
+
+**`composite_laminate`** — A sandwich panel of composite laminates: quasi-isotropic faces of T700S/epoxy on an epoxy foam core, its theory the classical lamination theory (2.5 kg/m^2).
+
+```bash
+morphogen template composite_laminate -o composite_laminate.yaml
+morphogen run composite_laminate.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/composite_laminate.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Strands, ropes and wires
@@ -897,6 +945,30 @@ morphogen run laguerre.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/laguerre.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-poisson-mosaic
+
+```{image} _static/gallery/poisson_mosaic.png
+:alt: poisson_mosaic
+:loading: lazy
+```
+
+**`poisson_mosaic`** — A Poisson mosaic (Matheron 1975): the cells of isotropic Poisson planes, each of a phase drawn independently; its covariance is exactly exponential.
+
+```bash
+morphogen template poisson_mosaic -o poisson_mosaic.yaml
+morphogen run poisson_mosaic.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/poisson_mosaic.yaml
 :language: yaml
 ```
 
@@ -1671,6 +1743,30 @@ morphogen run kirigami.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/kirigami.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-archimedean-kirigami
+
+```{image} _static/gallery/archimedean_kirigami.png
+:alt: archimedean_kirigami
+:loading: lazy
+```
+
+**`archimedean_kirigami`** — The kirigami of the kagome tiling (Avanzini & Mizzi 2026): slits along the edges turned about each vertex, a ligament between the two slits of each edge; triangles and hexagons turn as it is pulled, a Poisson's ratio of -0.36.
+
+```bash
+morphogen template archimedean_kirigami -o archimedean_kirigami.yaml
+morphogen run archimedean_kirigami.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/archimedean_kirigami.yaml
 :language: yaml
 ```
 

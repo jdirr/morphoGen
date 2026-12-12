@@ -11,11 +11,11 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
@@ -28,6 +28,7 @@ them by these numbers (§75); by theme:
 | Alloys, granular and cracked media | [§176](#176-convex-particles-and-their-clumps-implicit-functions-gjk-placement-and-packing-modelsparticles-kernelsconvex) Convex particles and their clumps, [§177](#177-precipitates-modelsprecipitates-distributionslsw) Precipitates, [§178](#178-the-γγ-structure-of-nickel-based-superalloys-modelssuperalloy) The γ/γ' structure of nickel-based superalloys, [§179](#179-harmonic-structures-networks-of-fine-grains-around-cores-of-coarse-grains-modelsharmonic) Harmonic structures, [§180](#180-orientation-relationships-and-polycrystals-transformed-into-finer-units-variants-modelstransformed) Orientation relationships and transformed polycrystals, [§181](#181-microstructures-of-steels-modelssteel) Steels, [§182](#182-microstructures-of-titanium-alloys-modelstitanium) Titanium alloys, [§183](#183-widmanstätten-structures-modelswidmanstatten) Widmanstätten structures, [§184](#184-polycrystals-with-defects-pores-precipitates-films-and-cracks-on-their-sites-modelsdefects) Polycrystals with defects, [§185](#185-microstructures-of-solidification-dendrites-and-cells-modelsdendrites) Dendrites and cells of solidification, [§186](#186-pre-cracked-media-networks-of-cracks-modelscracks-distributionspowerlaw) Pre-cracked media, [§187](#187-topologically-interlocked-structures-modelsinterlocking) Topologically interlocked structures, [§188](#188-discrete-assemblies-packings-of-grains-their-contacts-and-fabric-modelsgranular) Discrete assemblies |
 | Food microstructures | [§195](#195-the-espresso-puck-a-tamped-bed-of-ground-coffee-and-the-flow-through-it-modelscoffee-homogenizationpacked_beds) The espresso puck, [§196](#196-the-starchy-endosperm-of-wheat-starch-granules-in-cells-modelswheat) The starchy endosperm of wheat, [§197](#197-chocolate-the-chocolate-bar-and-its-snap-along-a-groove-modelschocolate-fracturebending) Chocolate, the chocolate bar and its snap along a groove, [§198](#198-the-parenchyma-of-fruits-cells-air-spaces-and-stone-cells-modelsfruit) The parenchyma of fruits, [§199](#199-the-coconut-endocarp-stone-cells-pits-and-vascular-bundles-modelscoconut) The coconut endocarp |
 | Parts from CAD files | [§200](#200-cad-files-as-the-envelope-of-a-part-units-faces-and-meshes-iocad) CAD files as the envelope of a part, [§201](#201-structures-with-the-homogenized-behaviour-of-an-architecture-structures) Structures with the homogenized behaviour of an architecture |
+| Composite laminates and pressure vessels | [§229](#229-composite-laminates-plies-the-classical-lamination-theory-transverse-shear-and-the-failure-of-plies-laminatesplies-laminatesclt-laminatesfailure-modelscomposite_laminate) Composite laminates, [§230](#230-the-choice-of-plies-and-of-their-stacking-by-a-genetic-algorithm-laminatesoptimize) The choice of plies and of their stacking, [§231](#231-filament-wound-pressure-vessels-netting-geodesic-isotensoid-domes-and-the-burst-of-the-wall-laminatesvessels) Filament-wound pressure vessels, [§237](#237-the-world-wide-failure-exercise-its-laminae-laminates-and-cases-and-the-envelopes-of-failure-laminateswwfe) The World-Wide Failure Exercise |
 | Panels and shells | [§233](#233-panels-whose-stiffness-varies-over-them-the-state-before-buckling-buckling-and-vibrations-shellsfields-shellspanel) Panels whose stiffness varies over them: the state before buckling, buckling and vibrations, [§234](#234-panels-in-large-deflections-and-the-arc-length-method-shellspanel-shellscontinuation) Panels in large deflections, and the arc-length method, [§235](#235-layered-shells-in-three-dimensions-of-variable-kinematics-shellssolid-shellssurfaces-shellsmaterials) Layered shells in three dimensions, of variable kinematics, [§236](#236-curved-shells-and-the-cases-of-oliveri-and-weaver-shellssurfaces-shellscases) Curved shells and the cases of Oliveri and Weaver |
 
 ## 1. Boolean models
@@ -60,7 +61,8 @@ fibre length per unit volume.
 * **Number of lines hitting a convex body** $B$: Poisson with mean $L_V\,\mathbb{E}_\omega[|\Pi_\omega B|] = L_V\,S(B)/4$,
   where $\Pi_\omega$ is the projection onto the plane orthogonal to $\omega$. For the
   cube of edge $L$, $\bar N = L_V \cdot 6L^2/4$, which is eq. (9) of Dirrenberger et al.
-  (2014) with $\theta = L_V/\pi$ in Jeulin's notation.
+  (2014) with $\theta = L_V/\pi$, the intensity of the lines of Jeulin (2021, Eq. 6.44; the
+  book's other chapters scale it otherwise).
 * **Volume fraction:** $p = 1 - \exp(-L_V\,\pi R^2) = 1 - \exp(-\theta\pi^2R^2)$.
 * **Specific surface:** $S_V = 2\pi R\, L_V\, q$.
 * **Covariance.** The lines hitting $\{x, x+h\}\oplus B_R$ are those whose projection meets
@@ -1577,9 +1579,14 @@ their $2\times2$ and $2\times2\times2$ blocks (Ohser & Mücklich 2000), on the t
 periodic images. It is the number of components minus tunnels plus cavities: 1 for a
 ball, 0 for a ring, 2 for a hollow ball, $-1$ for a ring with a bar. With the volume
 fraction and the specific surface it gives three Minkowski densities. Objects closer
-than a voxel touch on the image: for random objects the estimate is biased by about
-half the number of pairs closer than a voxel, so that the Euler number of dense Boolean
-models needs fine images.
+than a voxel touch on the image, and the thin lens of two objects that barely overlap
+breaks into pieces. For Boolean models the bias does not vanish as the voxels shrink: the
+pairs within a voxel of tangency become fewer, their lenses longer and of more pieces.
+For Boolean spheres at a porosity of 0.5, `χ_V R³` is −0.061, −0.065 and −0.067 at 4, 8
+and 12 voxels a radius (three realizations each, a scatter of 0.001 to 0.007), against
+−0.0525 by Miles' formula (§39). Arns et al. (2001) compare their images with formulas
+of the lattice for the same reason. A model is therefore compared with an image through
+its realizations, measured on the same voxels (§232), not through the closed form.
 
 **Geometric tortuosity.** Shortest paths inside a phase (26-connected voxels, Euclidean
 steps, Dijkstra's algorithm) from one face of the box to the opposite face, divided by
@@ -1651,7 +1658,8 @@ other, each hiding what it covers; at the limit every point belongs to the last 
 covering it. The perfect simulation of Kendall & Thönnes (1999) runs the time
 backwards: a point belongs to the first grain drawn that covers it. The first grain
 covering $x$ or $x + h$ covers both with probability
-$r(h) = K(h) / (2K(0) - K(h))$, where $K(h) = E[|A' \cap (A' + h)|]$ is the mean geometric
+$r(h) = K(h) / (2K(0) - K(h))$ (the $C(h)$ of Jeulin 2021, Eq. 11.9, whose $r$ is
+$K(h)/K(0)$), where $K(h) = E[|A' \cap (A' + h)|]$ is the mean geometric
 covariogram of the grain $A'$ ($K(0) = E[V]$; for a sphere of radius $R$,
 $V(1 - \frac{3h}{4R} + \frac{h^3}{16R^3})$ for $h < 2R$). Grains of phase $i$ with
 probability $p_i$ give the covariance $C_i(h) = p_i^2 + p_i(1-p_i)\,r(h)$ and the integral
@@ -1681,7 +1689,8 @@ within 0.02; aligned prolate spheroids along each axis within 0.0025; a coverage
 0.8: a background of $0.4450 \pm 0.0046$ over twelve realizations for $e^{-0.8} = 0.4493$,
 its centred covariance within 0.01.
 
-**Transparent dead leaves** (`transparent_dead_leaves`; Jeulin 1997). Each leaf (a
+**Transparent dead leaves** (`transparent_dead_leaves`; Galerne & Gousseau 2012, as Jeulin
+2021, §11.8, credits them). Each leaf (a
 sphere) carries a value $v$ (uniform on $[0, 1]$, or Bernoulli), and a leaf falling on a
 point turns the value $Z$ there into $\alpha v + (1 - \alpha) Z$: it lets $1 - \alpha$ of what
 it covers show through ($\alpha = 1$: the dead leaves). At the limit $Z(x) = \sum_n \alpha(1 -
@@ -2026,7 +2035,10 @@ formula); the mean edge of the planar Poisson–Delaunay triangulation is $32/(9
 \lambda^{-1/2} = 1.1318\,\lambda^{-1/2}$ (Miles 1970), $32/(3\pi)\lambda^{1/2}$ of fibres per
 unit area. Measured over eight periodic realizations: 15.532 ± 0.007 in space (1000
 points), mean fibre length $1.2859 \pm 0.0007\,\lambda^{-1/3}$ (coefficient of variation
-0.332; 1.2844 over 20 000 points; we know no closed form), in the plane 6 and $1.1332 \pm
+0.332; 1.2844 over 20 000 points; we know no closed form: Chiu et al. (2013, Eqs.
+9.117–9.119) call $1.237\,\lambda^{-1/3}$ the mean of the typical edge, but the density they
+integrate is that of the edges of the typical tetrahedron, which counts each edge once per
+tetrahedron around it), in the plane 6 and $1.1332 \pm
 0.0009\,\lambda^{-1/2}$ (CV 0.49); hard-core points at 0.6 of the jamming distance give
 15.39 and more even fibres (CV 0.277; 0.349 in the plane). Ban et al. report a
 coordination of 21.12 for their Delaunay networks and fibre lengths close to exponential;
@@ -4103,7 +4115,12 @@ when the energy falls below the tolerance, or after a sweep without an accepted 
 The targets: a Debye random medium, $S_2(r) = p^2 + p(1-p)e^{-r/a}$ (Debye, Anderson &
 Brumberger 1957; specific surface $-4S_2'(0) = 4p(1-p)/a$, integral range $8\pi a^3$); a
 realization of another model on the same lattice; or an image file, its descriptors
-measured at its voxels and interpolated at the lags of the lattice. Measured on $32^3$
+measured at its voxels and interpolated at the lags of the lattice. A section (an image one
+voxel thick) gives the mean of its two axes to the third, the medium taken as isotropic: a
+volume from a section, as Yeong & Torquato (1998, part II) reconstructed a Fontainebleau sandstone
+from one slice of its tomography (beyond its half size, a target is that of an
+uncorrelated medium, `p^2` and 0, which a section would otherwise give the third axis at
+every lag). Measured on $32^3$
 cells: a Debye medium ($p = 0.3$, $a$ two cells) reaches its $S_2$ to $10^{-4}$ (the energy
 from $7\cdot10^{-2}$ to $5\cdot10^{-9}$, 4 s); a Boolean model of spheres reconstructed from its
 $S_2$ alone has its $S_2$ to $10^{-4}$ but a lineal-path function off by 0.016, both to
@@ -4191,15 +4208,18 @@ like `χ` in 3D (pixels − pairs of 4-neighbours + 2 × 2 blocks; exact on aver
 isotropic structures, the mean of three planes otherwise). `minkowski_curves` gives the
 four densities of the excursion sets `{Z > u}` of a grey-level image. Closed forms:
 Miles' formulae for Boolean models of convex grains, `S_V = q θ S̄`, `M_V = q (θ M̄ −
-(π^2/32) θ^2 S̄^2)`, `χ_V = q (θ − θ^2 M̄ S̄/4π + π θ^3 S̄^3/384)`; Adler's Gaussian
+(π^2/32) θ^2 S̄^2)`, `χ_V = q (θ − θ^2 M̄ S̄/4π + π θ^3 S̄^3/384)` (as in Chiu et al. 2013,
+Eqs. 3.45–3.48, `M̄` the integral of the mean curvature `(1/R₁ + 1/R₂)/2`); Adler's Gaussian
 kinematic formulae for the excursions of a Gaussian field of unit variance and second
 spectral moment `λ = −ρ''(0)` (`1/l^2` for `exp(−h^2/2l^2)`): `S_V = (2/π) √λ e^{−u²/2}`,
 `M_V = λ u e^{−u²/2}/√(2π)` and `χ_V = λ^{3/2} (u^2 − 1) e^{−u²/2}/4π^2`. Measured
 (96³ voxels, `l` = 4 voxels, `u` = −1, 0, 1): `S_V` within 1 %, `M_V` and `χ_V` within
-6 % of their scales. For Boolean spheres of 5 to 10 voxels, `S_V` within 4 % and `M_V`
-5 to 10 % low: spheres closer than a voxel touch on the image; their `χ_V`, a
-difference of nearly equal terms, varies by a factor of two between realizations and is
-not a check of the estimator. One ball of 20 voxels: `M` within 1 % of `4πR`.
+6 % of their scales; Arns et al. (2001, Fig. 10) measured these densities on the voxels of
+excursions of a shell spectrum within 1 to 4 % of the formulae, the zeros of `χ_V` at the
+fractions 0.159 and 0.841 (`u = ±1`). For Boolean spheres of 5 to 10 voxels, `S_V` within
+4 % and `M_V` 5 to 10 % low: spheres closer than a voxel touch on the image; their `χ_V`
+is biased at any resolution (§21: 16 to 28 % at a porosity of 0.5) and is not a check of
+the estimator. One ball of 20 voxels: `M` within 1 % of `4πR`.
 
 **Topology.** `betti_numbers` gives `b0` (6-connected components), `b2` (cavities: the
 26-connected components of the complement that do not reach the faces) and, by
@@ -26043,6 +26063,971 @@ upright, two seeds, voxels of 7.5 µm, `mechanical < volume < caliper < envelope
 dross lowering a lying strut, flattening it and deepening it in its vertical plane, the
 upright one bearing as its nominal diameter (2 %).
 
+## 227. Poisson mosaics in any dimension: hyperplanes, their cells and their phases (`models.poisson_mosaic`, `kernels.hyperplanes`)
+
+The cells of a Poisson process of hyperplanes, each of a phase drawn independently, make
+Matheron's (1975) mosaic: the simplest random partition of space after the Voronoi
+tessellation, whose covariance is exactly exponential (a Debye medium) and whose
+characteristics are known in closed form in any dimension. `poisson_mosaic` generates it in
+the boxes of space, `Hyperplanes` and the functions of `models.poisson_mosaic` in any
+dimension.
+
+**The hyperplanes.** A hyperplane `{x: u · x = t}` of `ℝⁿ` has a unit normal `u` and an
+offset `t`; a stationary Poisson process of them is a Poisson process of the pairs `(u, t)`
+of intensity `γ dt φ(du)` on the half sphere times `ℝ`, `φ` the law of the normals and `γ`
+the intensity: the `(n − 1)`-volume of the hyperplanes per unit volume (`S_V` in space,
+`L_A` in the plane), since `∫ |H(u, t) ∩ K| dt = |K|`. The hyperplanes of normal `u` that hit
+a segment `[x, x + h]` are those whose offset lies between `u · x` and `u · (x + h)`: their
+number is Poisson, of mean `λ(h) |h|` with
+
+$$\lambda(v) = \gamma\,\mathbb E_\varphi|u\cdot v|,\qquad
+c_n = \mathbb E|u\cdot v| = \frac{2\kappa_{n-1}}{n\kappa_n} =
+\frac{\Gamma(n/2)}{\sqrt\pi\,\Gamma((n+1)/2)}$$
+
+for isotropic normals (`κ_n` the volume of the unit ball; `c₂ = 2/π`, `c₃ = 1/2`): the
+relation `P_L = c_n S_V` of stereology. The hyperplanes hitting a convex body `K` number
+`γ` times its mean width in the direction of the normals.
+
+**Cells, faces and vertices.** In general position, `n` hyperplanes meet at a vertex; the
+vertices have the intensity
+
+$$N_V = \frac{\gamma^n}{n!}\,\mathbb E\,|\det(u_1,\dots,u_n)|,\qquad
+\mathbb E\,|[u_1,\dots,u_k]| = \prod_{i=1}^{k-1}
+\frac{\Gamma(n/2)\,\Gamma((n-i+1)/2)}{\Gamma((n+1)/2)\,\Gamma((n-i)/2)},$$
+
+the second the mean volume spanned by `k` isotropic unit vectors (the product of the mean
+distances of a unit vector to subspaces of dimensions `1` to `k − 1`; `π/4` for two vectors
+of space, `π/8` for three), so that `N_V = κ_n (λ/2)ⁿ` with `λ = c_n γ` for isotropic
+normals (Miles 1964, 1972): `γ²/π` in the plane, `π γ³/48` in space. Every hyperplane
+tessellation in general position has as many cells as vertices per unit volume, `C(n, k)
+N_V` faces of dimension `k`, and its typical cell has `2^{n−k} C(n, k)` faces of dimension
+`k` on average (Schneider & Weil 2008, Thm. 10.3.1): 4 sides in the plane; 8 vertices, 12
+edges and 6 faces in space, as a cube, whatever the law of the normals. The typical cell
+has the mean volume `1/N_V` and the mean surface `2γ/N_V`; the edges have the length
+density `L_V = γ²/2 · E|u₁ × u₂|`, `πγ²/8` isotropic. The cell holding a given point
+(the zero cell, volume-weighted) has the mean volume
+
+$$\mathbb E V_0 = \int_{\mathbb R^n} e^{-\lambda(h)|h|}\,dh =
+(n-1)!\int_{S^{n-1}}\lambda(v)^{-n}\,dv = \frac{n!\,\kappa_n}{\lambda^n}\ \text{isotropic},$$
+
+`8π/λ³` in space, `2π/λ²` in the plane: the integral range of the mosaic.
+
+**Cells meeting a box.** A cell meets a box `B` once for itself, and each intersection of
+`k` hyperplanes that meets `B` adds one (a hyperplane adds as many cells as its own
+arrangement in the box has): the number of cells in `B` is `Σ_k` the number of such
+`(n − k)`-flats. For fixed normals, the flat `{u_i · x = t_i}` meets `B` when `(t_i)` lies
+in the image of `B` by `x ↦ (u_i · x)`, a zonotope of volume `Σ_{|A| = k} Π_{a∈A} L_a
+|det(u_i · e_a)|`, so that
+
+$$\mathbb E\,N(B) = \sum_{k=0}^n \frac{\gamma^k}{k!}\sum_{|A|=k}\prod_{a\in A}L_a\;
+\mathbb E\,|\det(u_i\cdot e_a)_{i\le k,\,a\in A}|,$$
+
+the mean minor being `E|[u₁..u_k]| κ_k κ_{n−k} / (C(n, k) κ_n)` for isotropic normals
+(the cosine between a random `k`-subspace and a fixed one, by the formula of Kubota): in
+space `1 + γ(a + b + c)/2 + πγ²(ab + bc + ca)/16 + πγ³abc/48`; for the planes normal to
+the axes, `Π_a (1 + γ w_a L_a)`. A realization counts its cells exactly in two ways, which
+the tests compare: the flats that meet the open box (a hyperplane by its support, `n`
+hyperplanes by their point, `n − 1` by clipping their line, the others by linear
+programming); and the lowest vertices of the cells, the part of a cell in the box being a
+convex polytope whose lowest point along a generic direction `w` is a vertex where `n` of
+the hyperplanes and of the faces of the box meet: the vertex is the lowest point of the
+cell on the sides of its hyperplanes whose normals hold `w` in their cone (`w = Σ μ_a a_a`,
+`μ_a > 0`), and of none when a face of the box would need a negative coefficient. The keys
+of these cells, sorted, number the cells of the box: the label of a cell is the rank of its
+key, the same on every grid.
+
+**The mosaic.** Each cell is of phase `k` with the probability `p_k`, independently. Two
+points lie in the same cell when no hyperplane separates them:
+
+$$C_k(h) = p_k^2 + p_k(1 - p_k)\,e^{-\lambda(h)|h|},$$
+
+an exponential covariance whose integral range is `E V_0`. A facet separates cells of the
+phases `k` and `l` with the probability `2 p_k p_l`: the boundary of phase `k` has the
+specific surface `2 p_k (1 − p_k) γ`. Along a line, the hyperplanes make a Poisson process
+of intensity `λ` and its intervals are each of phase `k` with the probability `p_k`: the
+chords of phase `k` are exponential of mean `1/(λ(1 − p_k))`, and a segment of length `l`
+lies in it with the probability `p_k e^{−λ(1 − p_k) l}` (its lineal path function), so that
+the Choquet capacity of segments is `1 − (1 − p_k) e^{−λ p_k l}`. Three points `x, y, z` are
+separated by the hyperplanes of three kinds, those that separate one of them from the two
+others, Poisson of means `μ_x = (λ_xy + λ_xz − λ_yz)/2` and the like (`λ_xy` the mean
+number hitting `[x, y]`): the points lie in 1, 2 or 3 cells as no kind, one or several are
+present, and `P(x, y, z ∈ phase k) = E[p_k^N]`.
+
+**Euler characteristics.** A face of dimension `j` borders `2^{n−j}` cells (general
+position) and belongs to the union of the closed cells of phase `k` unless they are all of
+other phases; adding `(−1)^j` times the faces of each dimension,
+
+$$\chi_V = -N_V\sum_{j=0}^n(-1)^j\binom n j\,q^{2^{n-j}},\qquad q = 1 - p_k,$$
+
+`N_V p q` runs per unit length on a line, `−N_A (q⁴ − 2q² + q)` in the plane. Two cells of
+the phase that meet only along an edge or at a vertex are joined in this union of closed
+cells; in its interior they are joined only through their faces, as the 6-connected voxels
+of `euler_characteristic`. The complement of the interior is the union of the closed
+cells of the other phases, of the same formula with `q = p_k`, and in odd dimension the
+complement of a set has its Euler characteristic (Alexander duality): the interior has
+`χ_V` with `q = p_k` in space (`euler_density_open_k` of the theory, the closed union
+`euler_density_k`). The voxels of an isotropic mosaic join the cells that meet along an edge
+in either way, by the angles of the planes, at any resolution: the Euler characteristics of
+its images are not those of either union. Those of the cuboids of planes normal to the axes
+of the voxels are.
+
+**Walls.** Walls of thickness `t` along the hyperplanes are a Boolean model of slabs: a
+point is in no wall with the probability `e^{−γt}`, and the walls have the specific surface
+`2γ e^{−γt}`. Two points `x` and `x + h` are in no wall and not separated when no
+hyperplane meets the union of the intervals of offsets of their slabs nor the interval
+between them, which those slabs leave of the length `max(|u · h| − t, 0)`:
+
+$$C_k(h) = e^{-\gamma t - \gamma\,\mathbb E\min(t,\,|u\cdot h|)}\Big(p_k^2 + p_k(1-p_k)\,
+e^{-\gamma\,\mathbb E\max(|u\cdot h| - t,\,0)}\Big),$$
+
+with `|u · v|` uniform on `[0, 1]` for isotropic normals in space (Archimedes), so that the
+means are `|h|/2` and 0 for `|h| ≤ t`, `t − t²/(2|h|)` and `(|h| − t)²/(2|h|)` beyond; the
+walls `1 − 2e^{−γt} + e^{−γt − γ E min(t, |u·h|)}`.
+
+**Realizations.** The hyperplanes that hit a ball about the box (dilated by `2/γ`) are
+drawn: their number Poisson of mean `2γρ`, `ρ` its radius, the offsets uniform in
+`[−ρ, ρ]` about its centre, the normals from their law; each has a random 64-bit key. The
+key of a cell is the exclusive or of the keys of the hyperplanes on whose positive side it
+lies (`kernels.hyperplanes`): crossing a hyperplane flips its bit, every point of a cell has
+the same key, and two cells of `c` share theirs with the probability `O(c²/2⁶⁴)`. The phase
+of a cell is drawn from its key alone, by the mixer of Steele, Lea & Flood (2014) and the
+cumulated probabilities, so that any point, alone or among the voxels of any grid, gets the
+phase of its cell. Infinite hyperplanes do not wrap around a periodic box, but those normal
+to its axes do (`axes`: Poisson cuboids, columns or layers): each family is periodic, its
+keys of zero exclusive or, so that the key of a cell is the same on both sides of each face
+of the box, and its cells are the products of the intervals of the families. Voxels are
+evaluated by blocks of 8³, the hyperplanes that miss a block counted once for all its
+voxels.
+
+**Implicit functions.** The function of phase `k` is the signed distance to its boundary:
+minus the distance to the nearest cell of another phase in a cell of phase `k`, the distance
+to the nearest cell of phase `k` elsewhere. The point `y` of a cell nearest to `x` is in the
+relative interior of one of its faces, the intersection of `c` hyperplanes (a facet, an
+edge, a vertex), and `y` is the foot of `x` on it, at the distance `√(d · G⁻¹ d)`, `d` the
+signed distances to the `c` hyperplanes and `G` the Gram matrix of their normals. The
+distance from `x` to the cells of a phase is the least of these distances over the faces of
+the hyperplanes within the band and the `2^c` cells about each foot, whose keys are that of
+`x` with the bits of the hyperplanes crossed on the way to the foot flipped, then any of the
+`c` bits of the face. Within the band the function is exact, of slope 1, and its zero set
+the interfaces; with walls, the cells of a phase lose the slabs (`max(φ_k, −φ_w)`) and the
+walls are `|d| − t/2`, `d` the distance to the nearest hyperplane.
+
+**Checked** (`tests/test_poisson_mosaic.py`, and the tests of every model,
+`tests/test_models_base.py`, `tests/test_implicit.py`, `tests/test_sections.py`): `κ_n`,
+`c_n`, `E|[u₁..u_k]|` (`π/4`, `π/8`) and `N_V = κ_n(λ/2)ⁿ` in two to five dimensions, the
+mean minors against a Monte Carlo mean of 200 000 draws in four dimensions (1 %); the mean
+numbers of cells of realizations in boxes of one to four dimensions within four standard
+errors of the closed form, which matches `1 + γ(a+b+c)/2 + …` in space and the product of
+the axes; the two exact counts of the cells of a box equal in one to four dimensions, every
+point of the box in a listed cell; seven cells of three lines in a square, by their keys;
+the Euler density of a line (runs) and of the plane, the covariance at 0 and infinity, the
+three-point probability of three aligned points and of a point; on images of one, two and
+three dimensions, the fraction (0.03), the covariance along an axis (0.03) and the entries
+into the phase between neighbouring points, `p q (1 − e^{−λh})` (6 %), whose `λ` gives the
+mean chord (8 %); the closed and open Euler characteristics of the phases of Poisson cuboids
+on the torus of their cells, against the formula with `q = 1 − p` and `q = p` (four
+standard errors); the theory of the model (`N_V`, `λ`, `E V_0`, `L_V`, `S_V`, the mean
+chord), the mean number of cells of its realizations (5 %), their fraction (0.04) and the
+interfaces between neighbouring voxels (5 %); the walls of Poisson cuboids: their fraction
+`1 − e^{−γt}`, the covariances of the cells and of the walls along an axis within four
+standard errors over 12 realizations, the chord intensity `γ/3` along an axis; the periodic
+families of zero exclusive or, the same key and phase on both faces of the box and its
+translates, columns of as many cells as the products of the planes; the functions of the
+phases of the sign of the phase at 4000 points, at least the distance to the nearest plane,
+exactly minus and plus the distance to the facet across the nearest plane when a cell of
+another phase is there (10⁻⁹), of slope 1 between points 0.05 apart, and on a grid equal to
+those at the points of its voxels (10⁻⁵); through a vertex: the coordinate hyperplanes of
+the plane and of space whose negative orthant alone has its phase, its function at a point
+of the positive orthant its norm (10⁻¹²); planar normals: prisms along their normal,
+infinite cells refused for a number of cells; the round trips of the model and its
+realizations, and the errors of its parameters.
+
+The closed forms of the plane and of space agree with Chiu et al. (2013): the hyperplanes
+hitting a segment (their Eqs. 9.64 and 9.76), the intensities of the faces and the faces of
+the typical cell (9.67, 9.79–9.86, Tables 9.1 and 9.3), the zero cell (9.69), and the
+covariance, specific surface, integral range and mean chord of the coloured mosaic
+(6.51–6.55, 6.69). The book gives neither the cell intensity of higher dimensions nor the
+Euler characteristic of a phase, which are checked here by simulation only.
+
+## 228. Kirigami of the Archimedean tilings: cuts turned about the vertices, ligaments and necks (`kirigami.archimedean`, `models.archimedean_kirigami`)
+
+Avanzini & Mizzi (2026) cut thin sheets along the eleven Archimedean tilings, the tilings
+of the plane by regular polygons whose vertices are all surrounded alike (Grünbaum &
+Shephard 1987): at each vertex one slit along each of its edges, all the slits turned by
+the same angle about their vertex. The polygons become blocks joined by thin ligaments,
+which turn as the sheet is pulled: chiral rotating units (Grima & Evans 2000) whose
+Poisson's ratio ranges, by tiling, from 0 (the squares) to almost −1 (the hexagons, the
+truncated tilings). `kirigami.archimedean` builds the tilings and their cut sheets in
+closed form, maps their domain of designs, writes them as cut files and computes their
+moduli; the model `archimedean_kirigami` makes their periodic cell a microstructure.
+
+**The tilings.** A tiling is named by its vertex configuration, the polygons around a
+vertex in order: `3.3.3.3.3.3` (triangles), `4.4.4.4`, `6.6.6`, `3.3.3.3.6` (snub
+hexagonal), `3.3.3.4.4` (elongated triangular), `3.3.4.3.4` (snub square), `3.4.6.4`,
+`3.6.3.6` (kagome), `3.12.12`, `4.6.12` and `4.8.8`; `tiling_name` reads a configuration
+in any rotation or direction, with powers (`3^4.6`), or a name. Each is built at unit
+edge in the rectangular periodic cell of the paper's Table 1 (`1 × √3`, `1 × 1`,
+`√3 × 3`, `√7 × √21`, `1 × (2 + √3)`, `√(2 + √3)` square, `(1 + √3) × (1 + √3)√3`,
+`2 × 2√3`, `(2 + √3) × (2 + √3)√3`, `(3 + √3)√3 × (3 + √3)`, `(2 + √2)` square): the
+points of a lattice and its motif (the hexagons of `3.3.3.3.6` turned by
+`atan(√3/5) = 19.1°` from their lattice, the squares of `3.3.4.3.4` by ±15°) wrapped into
+the cell, the directed edges joining the vertices at unit distance among the images of the
+cells around it, and the face on the left of each directed edge `a → b` followed by the
+edge leaving `b` just clockwise of `b → a`. The polygons around each vertex are checked
+against the name.
+
+**The cuts.** At a vertex `A` of an edge `AB` of length `l`, the slit runs from `A` along
+`AB` turned by `α` (counterclockwise for `handedness` 1, clockwise for −1, the mirror
+image; the paper's figures turn them clockwise); the slit of `B` along `BA`, turned the same
+way, is parallel to it, `l sin α` away. The slits are slots `b` wide (the cut), square at
+their vertex and round at their free end (the paper's Fig. 2); the material between the
+two slots of an edge is a ligament of width
+
+$$d = l\sin\alpha - b,\qquad \sin\alpha = \frac{d + b}{l}.$$
+
+At a vertex, the slots meet in a star: the slots are capsules of radius `b/2` about their
+centre lines, the round ends at the vertex covered by the other slots as the angles
+between consecutive slots stay below 180°, and the sides of two consecutive slots `θᵢ`
+apart meet at `(b/2)/sin(θᵢ/2)` from the vertex along their bisector.
+
+**The necks fix the slits.** The free end of the slit of `A` must keep a neck of width `p`
+(the interconnection width of the paper) from the opposing slit, the one that leaves `B`
+into the same polygon. The paper measures it from the free end, the centre of the cap, to
+the centre line of the opposing slit, `p + b` (its Supporting Information, Eqs. S2–S16). A
+slit entering a polygon of interior angle `β = π(n − 2)/n` approaches the opposing slit,
+whose centre line from `B` makes the angle `π − β + α` with `AB`: the distance of the end
+`L(cos α, sin α)` to that line is `l sin(β − α) − L sin β`, and
+
+$$L = \frac{l\sin(\beta - \alpha) - p - b}{\sin\beta}
+= \sqrt{l^2 - (d + b)^2} - \frac{d + b}{\tan\beta} - \frac{p + b}{\sin\beta}$$
+
+(`neck_rule="paper"`, the default; Eq. S16). No slit is left once
+`p ≥ min_β (l sin(β − α)) − b` (Eqs. S20–S21). In the octagons of `4.8.8` and the
+dodecagons of `3.12.12` and `4.6.12`, the foot of that distance falls behind `B`, where the
+opposing slot ends square: the true gap to the slots of `B` is wider than `p`.
+`neck_rule="clearance"` makes the true gap `p` instead: the slit is the shortest at which
+its end comes within `p + b/2` of one of the slots of `B` that are not parallel to it, the
+first entry of its line into the slot grown by `p + b/2` (a half strip, a rectangle at the
+square end and two discs at its corners). It agrees with the paper's rule wherever the
+foot falls on the slot and lengthens the slits into the dodecagons of the prototype of
+`3.12.12` by 2.1 % (9.90 against 9.70 mm), those into the octagons of `4.8.8` by 0.04 %.
+The slits entering the same kind of polygon are of one length (`slit_lengths`), but where
+their far vertices differ under the clearance.
+
+**Ligaments, slenderness and the conditions of the paper.** The two parallel slits of an
+edge, of lengths `L_A` and `L_B`, overlap over
+
+$$\lambda = \min(L_A,\ l\cos\alpha) - \max(0,\ l\cos\alpha - L_B),$$
+
+the length of the ligament between them, and `λ/d` is its slenderness. A design of the
+paper (`issues`, `feasible`; its Eq. S27) keeps its necks, has slits that end before the
+far vertex of their edge, `L < l cos α` (the paper's `u > 0`, Eq. S24: with
+`u = (d + b)/tan β + (p + b)/sin β`, which can fail only in polygons of more than four
+sides, `λ = L_A + L_B − l cos α` is the paper's ligament length of Eq. S25), ligaments that
+form (`λ > 0`) of a slenderness between 4 and 100, and no two cuts that overlap: the
+narrowest wall between the slots of two different vertices, periodic images included (the
+distance between the centre segments less `b`), is positive. It equals `min(d, p)` when the
+slits meet nothing else.
+`feasibility` maps these conditions over a grid of `d` and `p`, as the paper's feasibility
+domains do. For the triangles at `l = 15`, `b = 1`, the ligaments are too slender at small
+`d` and `p`, too stout at large `d`, and do not form when both are large.
+
+**The exact porosity.** When the cuts do not overlap, the stars of the vertices are apart.
+The star of a vertex of `k` slits is the polygon through the corners of the ends of its
+slots and its `k` notches, plus `k` half discs:
+
+$$\phi = \frac{1}{WH}\sum_{v}\Big[A\big(t_i \mp \tfrac b2 n_i,\ \text{notch}_i\big)_{i=1..k}
++ \frac{k\pi b^2}{8}\Big],$$
+
+`t_i` the end of slit `i` and `n_i` its normal. The model `archimedean_kirigami` repeats the
+cell less its slots as a prism along `axis`, with exact implicit functions, voxels, sections
+and meshes. Its theory is the geometry above: the periods, `α`, the porosity, the lengths of
+the slits, the slenderness, the narrowest wall and the feasibility.
+
+**A finite sheet.** `ArchimedeanSheet.pattern(columns, rows, pad=12, pull)` lays the cells
+between two solid pads at the clamped ends, as the prototypes of the paper (Table 1: 3 × 5
+to 14 × 14 cells and 12 mm pads; `pull="y"` turns the cell a quarter turn, for the sheets
+pulled along its second side). Each star is clipped to the band of the cells and to the free
+edges. Where a concave star crosses a side, its parts are kept apart: the stretches of its
+outline on one side are joined along the line between the two ends of each interval of the
+line inside the star. Every hole is therefore a simple polygon, and the sheet is a pattern
+of `morphogen.kirigami` with its checks, cut files (SVG, DXF) and meshes. The two snub
+tilings cut a few small pieces loose at the free edges, which the checks report.
+
+**Moduli.** `effective_properties` meshes the solid of the cell by `mmg2d` (six-node
+triangles, `size` a third of the narrowest of `b`, `d` and `p`) and solves the periodic
+problem of plane elasticity under the three unit strains. The plane stress of `(E, ν)` is
+the plane strain of `E' = E(1 + 2ν)/(1 + ν)²` and `ν' = ν/(1 + ν)`, which have the same
+modulus `E'/(1 − ν'²) = E` and Poisson's ratio `ν'/(1 − ν') = ν` in the plane. The
+Poisson's ratios `ν_xy = −S₁₂/S₁₁` and `ν_yx = −S₁₂/S₂₂` leave the other stresses free.
+
+The cuts all turn one way, so a sheet keeps the rotations of its tiling and loses its
+mirrors:
+- the seven tilings with a turn of a third keep it, and their elasticity in the plane is
+  isotropic;
+- `4.4.4.4`, `3.3.4.3.4` and `4.8.8` keep their quarter turn (`p4`): `C₁₁ = C₂₂` and
+  `C₁₆ = −C₂₆ ≠ 0`, so `ν_xy = ν_yx`;
+- `3.3.3.4.4` keeps only its half turn (`p2`), the only sheet whose two ratios may differ.
+
+The snub hexagonal tiling is chiral itself, so its two senses of turn give two different
+sheets.
+
+The prototypes of Table 1 (`d = b = 1` mm, `p = 0.15 l`, the edge of each tiling, the EVA
+foam of the paper `E = 4.415` MPa, `ν = 0.49`, cuts turned clockwise) have ligaments 5 to 13
+times as long as they are wide. Their ratios are those that the paper simulated for them
+within 0.013 (its Fig. 4, red curves read at small strain within about 0.01: geometrically
+nonlinear periodic simulations, almost flat up to 10 % of strain). They lie a little above
+the limits that the paper gives for slender ligaments (its Fig. 5) and approach them as the
+ligaments thin:
+
+| Tiling | `l` (mm) | Slenderness | `ν_xy` | `E_x/E` | Paper, simulated | Paper, slender limit |
+|---|---|---|---|---|---|---|
+| 3.3.3.3.3.3 | 17 | 6.4 | −0.292 | 1.2·10⁻³ | −0.29 | −0.3308 |
+| 4.4.4.4 | 17 | 9.8 | 0.001 | 6.2·10⁻⁴ | 0.00 | 0 |
+| 6.6.6 | 15 | 9.7 | −0.940 | 2.2·10⁻³ | −0.95 | −0.9982 |
+| 3.3.3.3.6 (clockwise / counterclockwise) | 17 | 6.4–8.7 | −0.372 / −0.358 | 1.3·10⁻³ | −0.36 | −0.3766 |
+| 3.3.3.4.4 | 22 | 9.7–13.3 | −0.148 (`ν_yx` −0.148) | 3.8·10⁻⁴ | −0.15 | −0.1544 (`ν_yx` −0.1335) |
+| 3.3.4.3.4 | 23 | 10.3–12.2 | −0.228 | 3.4·10⁻⁴ | −0.23 | −0.2298 |
+| 3.4.6.4 | 16.5 | 7.7–10.0 | −0.485 | 1.2·10⁻³ | −0.49 | −0.5136 |
+| 3.6.3.6 | 22.5 | 12.3 | −0.355 | 5.1·10⁻⁴ | −0.36 | −0.3663 |
+| 3.12.12 | 12 | 5.3–7.6 | −0.827 | 9.2·10⁻³ | −0.83 | −0.9966 |
+| 4.6.12 | 9.5 | 5.2–6.3 | −0.816 | 8.3·10⁻³ | −0.82 | −0.9971 |
+| 4.8.8 | 13 | 7.7–8.5 | −0.920 | 3.8·10⁻³ | −0.93 | −0.9986 |
+
+By the clearance, the slits of `3.12.12` are longer and its ratio is −0.836, against the
+paper's −0.83. The text of the paper quotes −0.95 and −0.80 for its honeycomb and `3.12.12`
+prototypes (the latter at the end of the strain, where its curve has risen from −0.83); its
+tests gave −0.55 and −0.57, with edge effects and some deformation out of the plane.
+
+Six more designs of `3.4.6.4` (`l = 16.5`, `b = 1`; Supporting Information, Fig. S10) span
+its domain from both edges. Their ratios, against the paper's simulations read from the
+figure:
+
+| `d`, `p` (mm) | Slenderness | `ν_xy` | Paper, simulated | Paper, tests |
+|---|---|---|---|---|
+| 0.5, 5.2 | 4.4–7.9 | −0.630 | −0.61 (−0.59 at 10 %) | −0.23 |
+| 1, 1 | 10.9–13.2 | −0.462 | −0.47 | |
+| 1, 2 | 8.8–11.1 | −0.477 | −0.48 | |
+| 1, 4.2 | 4.0–6.3 | −0.526 | −0.53 (−0.55 at 10 %) | −0.30 |
+| 2, 1 | 5.1–6.8 | −0.480 | −0.49 | |
+| 2, 2 | 4.0–5.8 | −0.439 | −0.45 | |
+
+The paper's tests of the four middle designs average −0.33. Its two designs at the edge of
+the domain, the stoutest ligaments, deformed out of the plane.
+
+Thinner ligaments at `l = 15`, `p = 2.25`:
+- triangles: −0.319 at `d = 0.5` (slenderness 11), −0.3285 at `d = 0.25` (24), towards
+  −0.3308;
+- honeycomb: −0.984 at `d = 0.5` (18), −0.9962 at `d = 0.25` (36), towards −0.9982;
+- `4.8.8`: −0.983 at slenderness 17 (−0.984 by the clearance, at 18);
+- `3.12.12`: −0.957 at slenderness 13 to 14 (−0.970 by the clearance, its longer slits
+  more slender, 15 to 19).
+
+The kagome sheet passes the paper's −0.3663 at slenderness 15 (−0.374), so its limit
+depends on the neck too. The two ratios of `3.3.3.4.4` agree within 3·10⁻⁴ for the
+prototype. The construction follows the paper's Supporting Information: the angle (its
+Eq. S1), the length of the slits from the neck (S16), the bound of the neck (S20–S21), the
+ligaments and the conditions (S24–S27), and the cells of its Table S1 (those of Table 1).
+Its simulations are periodic, like these, under uniform tractions on the edges of the cell
+and meshes of `min(M/200, d/2, b/2, p/2)` (`M` the largest side of the cell).
+
+The ratios are converged in the mesh: for the honeycomb at `d = p = 1`, element sizes from
+2/3 to 1/4 give −0.95784, −0.95779, −0.95785 and −0.95786, and `E_x/E` changes by 0.25 %.
+The meshes carry the exact solid fraction (10⁻⁴).
+
+**Checked** (`tests/test_archimedean_kirigami.py`, and the tests of every model):
+- the tilings: the polygons around every vertex those of its name; `V − E + F = 0` on the
+  torus of the cell; the areas of the regular faces summing to the cell; the reverse of
+  every edge; the cells of Table 1 at its edges (0.006 mm);
+- names in every order, with powers and by name, and the configurations that are not
+  Archimedean refused;
+- for both turns of every tiling at the geometry of Table 1:
+  - the parallel slits `d` of material apart, measured from the far vertex;
+  - the neck from the end of every slit to the nearest slot of the far vertex, measured
+    directly to the rectangles and half discs, equal to `p` (10⁻⁶);
+  - the narrowest wall `min(d, p)`, and the design feasible;
+- the closed form of the lengths for the triangles, squares, hexagons and the kagome
+  sheet at three `(d, p)` (10⁻⁶), and the dodecagons beyond it;
+- the exact porosity against the solid fraction of the cell on 200 000 random points
+  (four standard errors), the same for both turns;
+- the feasibility domain of the triangles, each condition at its place, the slits that
+  cannot keep their neck and the errors;
+- the eleven sheets of Table 1 at its sizes (0.02 mm) along the pull of the paper, their
+  holes simple, counterclockwise, inside the band and the free edges, of the area of the
+  porosity (0.2 %);
+- the cut files and checks of a finite sheet, the pieces cut loose by the snub tilings;
+- the model's theory, its voxels (0.01), its round trip and errors;
+- the plane stress through plane strain;
+- by finite elements, where `mmg2d` is present:
+  - the square tiling: `ν` 0, `C₁₁ = C₂₂`, `C₁₆ = −C₂₆`, and the mesh of the exact solid
+    fraction;
+  - the honeycomb: `ν = −0.94 ± 0.01`, isotropic (`C₆₆ = (C₁₁ − C₁₂)/2`, 1 %, no
+    coupling);
+  - the other nine prototypes (slow): within 0.01 of the values above, isotropic or
+    tetragonal but `3.3.3.4.4`.
+
+## 229. Composite laminates: plies, the classical lamination theory, transverse shear and the failure of plies (`laminates.plies`, `laminates.clt`, `laminates.failure`, `models.composite_laminate`)
+
+A laminate stacks plies through the thickness of a plate. Each ply is orthotropic in its
+axes (1 along its fibres or its warp, 2 across them in its plane, 3 through its thickness)
+and lies at an angle `θ` to the axes of the laminate. `morphogen.laminates` builds the plies
+of every kind a laminate may hold, its stiffness and transverse shear, its stresses, and the
+failure of its plies; the model `composite_laminate` makes it a microstructure.
+
+**Plies.** A ply in plane stress has the reduced stiffness
+
+$$Q = \frac{1}{1 - \nu_{12}\nu_{21}}\begin{pmatrix} E_1 & \nu_{12}E_2 & 0\\
+\nu_{12}E_2 & E_2 & 0 \\ 0 & 0 & (1 - \nu_{12}\nu_{21})G_{12}\end{pmatrix},\qquad
+\bar Q(\theta) = T_\sigma(\theta)^{-1}\,Q\,T_\varepsilon(\theta),$$
+
+`T_σ` and `T_ε` turning stresses and engineering strains into the axes of the ply. Its
+transverse shear `diag(G13, G23)` turns as a vector, its expansions `(α1, α2)` as a strain.
+Its mean over the angles is `U1`, `U4`, `U5` (Tsai & Pagano 1968). The kinds:
+- **Unidirectional:** from constants, or from a fibre and a matrix of the library by the
+  composite cylinders (Hashin & Rosen; Christensen & Lo for `G23`), its strengths given.
+- **Fabric:** its warp and weft the plies of a 0/90 sublaminate in their shares (the mosaic
+  of Ishikawa & Chou 1982), its moduli along the fibres times the crimp, its strengths those
+  of the symmetric cross-ply at its last failure.
+- **Mat:** isotropic in its plane, `E = U1 − U4²/U1`, `ν = U4/U1`, `G = U5`, its strengths
+  those of the quasi-isotropic laminate of its ply (Halpin & Kardos 1978).
+- **3D weave:** its tows along the warp, the weft and the thickness averaged at uniform
+  strain with the matrix pockets (Cox & Flanagan 1997), reduced to plane stress.
+- **Metal, ceramic, polymer:** isotropic plates of the library.
+- **Foam:** the scaling laws of Gibson & Ashby (1997), `E = E_s φ²` and a plateau stress
+  `0.3 σ_s φ^{3/2}` for open cells; for closed cells, with the share `f` of the solid in the
+  edges, `E = E_s((fφ)² + (1 − f)φ)` and `σ_s(0.3 (fφ)^{3/2} + 0.4 (1 − f)φ)`.
+
+The catalog holds:
+- E-glass/MY750 of the World-Wide Failure Exercise (Soden et al. 1998), whose values come
+  from Pinho et al. (2005, NASA/TM-2005-213530, Table 4). Its fibre fraction, 0.60, is that
+  of its axial modulus by the rule of mixtures with the WWFE's fibre and epoxy.
+- T700S/epoxy at 60 % of fibres, from Toray's data sheet (CFA-005): `E1`, `Xt`, `Xc`, `Yt`
+  and `S`. `E2`, `G12`, `ν12` and `G23` come from the composite cylinders with the 3501-6
+  epoxy, and `Yc` is the compressive strength of that epoxy (an estimate).
+
+**The laminate.** Plies `k` between the heights `z_k` and `z_{k+1}` give
+
+$$(A, B, D) = \sum_k \bar Q_k\left(z_{k+1} - z_k,\ \tfrac12(z_{k+1}^2 - z_k^2),\
+\tfrac13(z_{k+1}^3 - z_k^3)\right),\qquad
+\begin{pmatrix}N\\ M\end{pmatrix} = \begin{pmatrix}A & B\\ B & D\end{pmatrix}
+\begin{pmatrix}\varepsilon^0\\ \kappa\end{pmatrix} - \Delta T\begin{pmatrix}N^T\\ M^T
+\end{pmatrix},$$
+
+with `(N^T, M^T) = Σ Q̄_k ᾱ_k (z_{k+1} − z_k, (z_{k+1}² − z_k²)/2)`; the stress of a ply is
+`Q̄(ε⁰ + zκ − ᾱΔT)`. Held curvatures (`κ = 0`, `ε⁰ = A⁻¹(N + ΔT N^T)`) make the membrane of
+a closed shell such as the wall of a cylinder under pressure. The stiffness has the form of
+the homogenized plates (§125), so the panels of §132 take a laminate as they take a
+homogenized plate.
+
+**Transverse shear.** The shear stiffness `F` (`Q = F γ`) is that of the equilibrium of
+cylindrical bending (Whitney 1973). A unit shear force along `x_i` makes the moment vary,
+`∂M_i/∂x_i = 1`, and the generalized strains with it, `∂(ε⁰, κ)/∂x_i = C e_{3+i}`
+(`C = [[A, B], [B, D]]⁻¹`). The in-plane stresses then vary as `Q̄(∂ε⁰/∂x_i + z ∂κ/∂x_i)`,
+and the equilibrium of each slice gives the transverse shear stresses
+`τ(z) = −∫_{−h/2}^{z} ∂σ/∂x_i dz'`. They vanish on both faces because `∂N/∂x_i = 0`, and
+their resultant is the unit force. Their complementary energy
+`f_ij = ∫ τ^{(i)} · Q_s⁻¹ τ^{(j)} dz` is integrated exactly by Gauss's rule (`τ` is
+quadratic in each ply), and `F = f⁻¹`. A homogeneous plate gets `5/6 G h` exactly. Thin
+stiff faces on a soft core get the shear stiffness of sandwich theory, `G_c d²/c` (Allen
+1969). A cross-ply `[0/90]s` gets less than `5/6 G h` along the axis of its inner plies,
+where the shear stresses peak.
+
+**Failure criteria.** At the bottom, the middle and the top of each ply, its stresses
+`(σ1, σ2, τ12)` meet the criterion of its kind:
+- **Max stress and Tsai–Hill** (Azzi & Tsai 1965), the strengths taken by the signs of
+  `σ1` and `σ2`.
+- **Tsai–Wu** (1971): `F1σ1 + F2σ2 + F11σ1² + F22σ2² + F66τ12² + 2F12σ1σ2 = 1`, with
+  `F12 = −√(F11F22)/2` (Tsai & Hahn 1980).
+- **Hashin (1980)**, as tabulated by Dávila & Camanho (2003): fibre tension
+  `(σ1/Xt)² + (τ12/S)²`, fibre compression `−σ1/Xc`, matrix tension `(σ2/Yt)² + (τ12/S)²`,
+  matrix compression `(σ2/2St)² + ((Yc/2St)² − 1)σ2/Yc + (τ12/S)²`, with `St = Yc/2` by
+  default.
+- **Von Mises** for metals and polymers.
+- **The largest principal stress** for mats.
+- **Mohr–Coulomb** for ceramics, in tension alone without a compressive strength.
+- **Deshpande & Fleck (2000)** for the crushing of foams: `σ̂² = (σ_e² + α²σ_m²)/(1 +
+  (α/3)²)` with `α = 3/√2`.
+
+The strength ratio `R` puts the mechanical stress, added to the residual thermal stress, on
+the criterion:
+- `1/FI` for the criteria of degree one without residual stress;
+- the positive root of `aR² + bR + c = 0` for Tsai–Wu;
+- bisection otherwise.
+
+All the points of the plies of one kind are computed at once.
+
+**First and last ply failure.** The first failure is the smallest strength ratio of the
+plies. After it, the failed ply is discounted:
+- the matrix of a unidirectional ply: `E2`, `G12`, `G23` and `ν12` times `10⁻⁶`;
+- its fibres, or any isotropic ply: all its moduli.
+
+The laminate is loaded again, until the plies left no longer carry the loads (their
+compliance along the loads a thousand times that of the sound laminate). The ultimate load
+factor is the largest of the sequence. Plies of the same kind at the same angle fail
+together in a membrane with held curvatures, so they are merged first.
+
+The cross-ply `[0/90]s` of E-glass/MY750 pulled along x illustrates the sequence:
+- its 90° plies crack at 77.5 MPa (Tsai–Wu; 77.8 MPa by max stress, the strain of `Yt`
+  exactly);
+- it breaks at `Xt/2 = 640` MPa, when its 0° plies carry the load alone.
+
+From the same sequences, the catalog's fabrics get `Xt` = 576 MPa (glass) and 1040 MPa
+(carbon), crimp 0.9.
+
+**Checked** (`tests/test_laminates.py`):
+- `Q` and its turns, and the invariants as the means of `Q̄` over 720 angles;
+- `A`, `D` and `F = 5/6 G h` of a homogeneous plate exactly;
+- `A = h[[U1, U4, 0], [U4, U1, 0], [0, 0, U5]]` of `[0/45/−45/90]s` (10⁻¹²), `B11 = (Q22 −
+  Q11)h²/8` of `[0/90]`, the coupling `B16` of `[30/−30]`;
+- the shear stiffness of a sandwich against `G_c d²/c` (0.2 %), and of a cross-ply below
+  `G h`, apart along x and y;
+- free thermal strains, and residual stresses self-balanced;
+- every criterion at the uniaxial strengths, Hashin's matrix compression, von Mises in shear
+  at `Y/√3`, Mohr–Coulomb in compression without a strength, the plateau of foams;
+- the strength ratios of five criteria at twenty random stresses with residual stresses,
+  vectorized against one by one (10⁻⁸), each putting its stress on the criterion (10⁻⁶);
+- the first and last failures of the cross-ply above;
+- the fabric's modulus and strength against the cross-ply, the mat isotropic in its plane,
+  the 3D weave, Gibson & Ashby's laws, plies of the library and their mappings;
+- the panels: Whitney's closed form against `4π²D/b²`, and the Ritz panel against the
+  closed form for a thin cross-ply (1 %);
+- the model's slabs against its voxels, its theory and its round trip; the tests of every
+  model.
+
+## 230. The choice of plies and of their stacking by a genetic algorithm (`laminates.optimize`)
+
+A design of a laminate gives:
+- the plies that may be used, their angles (a pair `±θ` counting as two plies) and where
+  they may lie (the outer plies only, the core only, or anywhere);
+- the number of slots of the stack (half of it for a symmetric laminate);
+- the load cases, each with its safety factor and the first or last failure of the plies;
+- an objective: mass, thickness, cost, buckling load, strength, or a function of the
+  laminate;
+- the constraints: the strength of every load case, the buckling of a panel, minimum
+  stiffnesses;
+- the rules of design: symmetric and balanced stacks, at most so many plies of one angle in
+  a row, a share of each angle, the angles of the outer plies, the numbers of plies.
+
+**Encoding.** A stack is a string of genes, each an allele (a ply at one of its angles) or
+empty. The empty genes drop out and the plies close up towards the outer face, so the
+thickness varies with the number of empty genes (Le Riche & Haftka 1993).
+
+**Selection without penalties.** Parents are picked by tournaments of two under the rules of
+Deb (2000):
+- a stack that meets every constraint beats one that does not;
+- two that meet them compare by their objective;
+- two that do not compare by how much they miss (the sum of their relative violations).
+
+The algorithm needs no weights. It crosses the parents at one point, mutates each gene with
+probability `1/slots` (a quarter of the mutations empty a gene), swaps two genes (the order
+of the plies), keeps the best two, and stops after so many generations without progress.
+Every stack is evaluated once (a cache). `enumerate_designs` evaluates every stack of a
+small design, the empty genes at its end only, each laminate once.
+
+**Buckling.** For a simply supported panel `a × b` under `Nx`, `Ny`, the load factor
+leaves out `D16` and `D26` (Whitney 1987):
+
+$$\lambda = \min_{m,n}\ \frac{\pi^2\left(D_{11}\alpha^4 + 2(D_{12} + 2D_{66})\alpha^2\beta^2
++ D_{22}\beta^4\right)}{-(N_x\alpha^2 + N_y\beta^2)},\qquad \alpha = \frac ma,\
+\beta = \frac nb.$$
+
+`buckling="ritz"` uses the panels of §132 instead, with any edges, `D16`, `D26`, the
+coupling and the transverse shear.
+
+**Results.** Take a balanced symmetric stack of 24 T700S/epoxy plies, six slots of 0°, 90°
+or ±45°, under `Nx = −175`, `Ny = −21.9` kN/m, on a panel of 0.508 × 0.127 m. The algorithm
+finds the stack that best resists buckling, all ±45°, buckling at 3.14 times the load. The
+enumeration of every stack finds the same, in 1092 evaluations; the algorithm needs 398.
+The algorithm also finds the netting design of the wall of a tank (§231): all carbon, 6
+helical pairs and 21 hoop layers of four plies, 31.4 kg/m², from carbon and glass, helical
+and hoop.
+
+**Checked** (`tests/test_laminates.py`): the buckling stack against the enumeration in fewer
+evaluations, no more than four plies of one angle in a row; the lightest stack of four slots
+of glass and carbon at 0° and 90° holding a tension at its first failure, against the
+enumeration.
+
+## 231. Filament-wound pressure vessels: netting, geodesic isotensoid domes and the burst of the wall (`laminates.vessels`)
+
+A filament-wound vessel is a cylinder between two domes, wound on a liner with helical
+layers that cross the domes and hoop layers on the cylinder.
+
+**Netting.** The fibres alone carry the loads. A cylinder of radius `R` under the pressure
+`p` carries `N_x = pR/2` along its axis and `N_y = pR` around it. Helical layers at `±α`,
+`h_h` thick, and hoop layers `h_c` thick, their fibres at the stress `σ`, carry
+`N_x = σh_h cos²α` and `N_y = σ(h_h sin²α + h_c)`:
+
+$$h_h = \frac{pR}{2\sigma\cos^2\alpha},\qquad h_c = \frac{pR\,(2 - \tan^2\alpha)}{2\sigma},$$
+
+the hoop layers vanishing at `tan²α = 2`, 54.74°.
+
+**Geodesic isotensoid domes.** A fibre wound without slipping follows a geodesic of the
+dome. Clairaut's relation `r sin α = r0` sets its angle to the meridian, `r0` the radius of
+the polar opening where the fibres turn round. On the cylinder `sin α = r0/R`. The fibres
+crossing a parallel are conserved, `2πr h cos α = const`, so the helical layer is
+`h = h_h √(R² − r0²)/√(r² − r0²)` thick, thicker towards the opening.
+
+The netting shell carries `N_φ = σh cos²α` along its meridians and `N_θ = σh sin²α` around
+them, and an isotensoid dome keeps `σ` the same everywhere. At the opening the fibres turn
+round and the shell has no meridional resultant, so the pressure on the boss is carried by
+the boss. The equilibrium of the dome beyond a parallel, `2πr N_φ sin ψ = πp(r² − r0²)`
+(`ψ` the angle of the normal to the axis), then gives, with `ρ = r/R` and `ρ0 = r0/R`,
+
+$$\sin\psi = \frac{\rho\sqrt{\rho^2 - \rho_0^2}}{\sqrt{1 - \rho_0^2}},\qquad
+\frac{dz}{dr} = -\tan\psi$$
+
+(Vasiliev 2009). The meridian is flat at the opening and vertical at the cylinder. With
+`1/R1 = cos ψ dψ/dr` and `R2 = r/sin ψ`, Laplace's equation `N_φ/R1 + N_θ/R2 = p` holds
+exactly, and `R2/R1 = (2r² − r0²)/(r² − r0²)`: the dome is convex all along. Were the
+pressure on the boss carried by the shell, its equilibrium would give
+`R2/R1 = 2 − tan²α`: an inflexion where `tan α = √2`, and a meridian turning vertical again
+before the opening.
+
+The height, volume and area of the dome, and the volume of its helical layer, are
+integrals over `ρ`. Their singularities at the cylinder and at the opening are removed by
+`ρ = 1 − u²` and `ρ = ρ0 + v²`. Without an opening the height is
+`R ∫₀¹ ρ²/√(1 − ρ⁴) dρ = R B(3/4, 1/2)/4 = 0.599 R`.
+
+**The vessel.** `IsotensoidVessel` designs a vessel from the radius and length of its
+cylinder, its polar openings, its burst pressure and its plies. It gives:
+- the helical angle, geodesic on the cylinder;
+- the netting thicknesses and their numbers of plies (pairs `±α`, rounded up);
+- the dome, the volume, and the mass of the composite (the hoop layers stop at the
+  cylinder);
+- the wall of the cylinder as a laminate, whose first and last failures under `(pR/2, pR)`
+  (curvatures held, §229) give the pressure at which its matrix cracks and its burst.
+
+**A hydrogen tank** (`examples/isotensoid_tank.py`, [laminates.md](laminates.md) §4): 700
+bar, a burst ratio of 2.25 (157.5 MPa), `R = 0.2` m, a cylinder 0.9 m long, `r0 = 0.04` m,
+wound with T700S/epoxy.
+
+| | |
+|---|---|
+| helical angle | 11.54° |
+| netting thicknesses | helical 6.70 mm (46 plies of 0.15 mm), hoop 12.59 mm (84 plies) |
+| domes | 116 mm high, 10.8 L each |
+| volume | 134.7 L |
+| composite | 35.0 kg on the cylinder, 7.0 kg on the domes |
+| hydrogen at 70 MPa and 15 °C (40.172 kg/m³, NIST) | 5.41 kg, 11.4 % of the mass of hydrogen and composite |
+| matrix cracking (first ply failure) | 66.8 MPa, just below the working pressure |
+| burst (last ply failure) | 157.6 MPa, 1.001 of the design |
+| wound with E-glass/MY750 | 101 kg of composite, burst 1.001 of the design |
+
+The cracking at the working pressure is why tanks of this type need a tight liner. At the
+burst every matrix has failed and the wall is a net of three families of fibres. That net
+is statically determinate under `(N_x, N_y, N_xy)`, so the failure of the plies gives
+netting back.
+
+**Checked** (`tests/test_laminates.py`):
+- the netting thicknesses carrying `pR/2` and `pR`, and no hoop layer at 54.74°;
+- the height without an opening against `B(3/4, 1/2)/4` (10⁻⁹);
+- along a meridian of 4001 points with `r0/R = 1/4`:
+  - Clairaut's relation, `ψ` from 0 to 90°;
+  - Laplace's equation of the netting resultants (2·10⁻³);
+  - `R2/R1` against `(2r² − r0²)/(r² − r0²)` (2·10⁻³), the curvatures by finite
+    differences;
+  - the volume and the area of the dome against the integrals of its meridian (10⁻³);
+- the tank: its geodesic angle, an even number of helical plies covering netting, its burst
+  by the failure of its plies within 2 % above netting, its matrix cracking first, its
+  volume, the parts of its mass, and glass over twice as heavy and bursting at netting too;
+- the figures of the page.
+
+## 232. From images to models: the imaging, the global envelope test, spheres from their sections, and public benchmarks (`morphology.identification`, `validation.digital_rocks`, `validation.mechanical_mnist`, `validation.heather`)
+
+The identification of §106 fits candidate models to an image and ranks them. Four additions
+link it to the images of experiments.
+
+**The Poisson mosaic among the candidates.** The cells of isotropic Poisson planes of area
+`S_V^h` per unit volume, each of the phase with the probability `p` (§227): their interfaces
+are the facets between cells of the two phases, `S_V = 2pq S_V^h`. The fit is
+`S_V^h = S_V/(2pq)`, which scales as the inverse of a length. Its realizations are not
+periodic, isotropic planes not wrapping around a periodic box.
+
+**Models measured through the imaging.** A segmented scan is not the structure: the blur of
+the partial volumes and of the beam, the noise and the thresholds round the particles off
+and bias the fraction and the specific surface. A model fitted to them would be fitted to
+the bias. `identify(..., imaging=f)` passes each realization through the same chain `f`
+before measuring it, and calibrates the fraction of the model with its length:
+
+$$p_{\text{model}} \leftarrow p_{\text{model}} + p_{\text{image}} - p_{\text{simulated}},\qquad
+\ell \leftarrow \ell\,\frac{S_V(\text{simulated})}{S_V(\text{image})}.$$
+
+Take a scan of hard spheres of radius 1.2 at 0.2 (96³ voxels of 0.25), blurred by a Gaussian
+of 0.8 voxel, a noise of 12 grey levels, then smoothed and thresholded by Otsu's method:
+- 98.5 % of its voxels are right, but its fraction is 0.214;
+- fitted directly, the hard spheres come first with a radius of 1.29 and a fraction of
+  0.214;
+- through the imaging, they come first with a radius of 1.2018 and a fraction of 0.2010,
+  their score 0.008 against 0.060 for the Boolean spheres.
+
+**The global envelope test.** A ranking does not say whether the best model is right.
+`envelope_test` follows Myllymäki et al. (2017).
+
+Four functions of the image are compared with those of `s` realizations of the model
+(imaged as the image was): its covariance and its capacities of balls and segments, their
+values at 0 left out, and the density of its Euler characteristic, one number. For each
+function, the `s + 1` vectors `T_i` have the two-sided pointwise ranks
+
+$$R_{ik} = \min\left(1 + \#\{j: T_{jk} < T_{ik}\},\ 1 + \#\{j: T_{jk} > T_{ik}\}\right),$$
+
+and each vector is ordered by its extreme rank length: the ranks sorted increasingly,
+compared lexicographically, the smallest the most extreme. The share of the vectors at least
+as extreme as `T_i` is its p-value `p_i^f` for the function `f`.
+
+The functions are combined in a second step (Mrkvička et al. 2017; the default of the GET
+package for several functions). Each image `i` has its vector of p-values `(p_i^f)_f`, ranked
+one-sided, the smallest the most extreme, `R'_{if} = 1 + #{j: p_j^f < p_i^f}`, and ordered
+again by its extreme rank length. The p-value of the test is the share of the images at
+least as extreme as the image measured. The band returned is that of the images left once
+the `α(s + 1)` most extreme are set aside, the image among them when the model holds, so
+that an image of a model not rejected lies inside it everywhere. Where a rejected image
+leaves it (`outside`), it departs from the model.
+
+Concatenated into one vector, the Euler density would be one point among forty, and an
+extreme rank there is common among forty vectors. It would weaken the test: on the scan below,
+the Gaussian excursion's p-value rose from 0.025 to 0.05. Combined in two steps, it has the
+weight of a whole function. It measures the connectivity of the phase, which the two-point
+functions leave free (Arns et al. 2001): two models with one covariance can connect their
+pores otherwise, as the sphere pack below shows.
+
+Jeulin (2021, §6.8–6.9) tests a Boolean model otherwise: by properties that its capacities
+must have (`−log Q(λK)` a polynomial in `λ` of the degree of the space for convex grains,
+`log Q(l)` convex and the inequalities of infinite divisibility for any grains), checks
+that can only reject, without a p-value. They are in `morphology.boolean_checks` (§238). The
+test here compares an image with realizations of a fitted model, any model.
+
+With 39 realizations:
+- **A Boolean image** (spheres of radius 2.5 at 0.3, 96³ voxels, seed 12):
+  - the fitted Boolean model gets p = 0.375 and the generating model 0.15, nothing outside;
+  - the hard spheres and the Gaussian excursion are rejected (0.025), their Euler densities
+    outside the band (p = 0.05 each for that function alone).
+- **Another realization (seed 11):** its own model is rejected (p = 0.05). Its capacities of
+  balls and segments are the most extreme of the forty images, which happens to a fixed image
+  one time in twenty; the Boolean model fitted to it gets 0.40.
+- **The scan of hard spheres above, through its imaging:** hard spheres 0.725, the image
+  inside the band everywhere; Boolean spheres rejected (0.05), their Euler density outside
+  with a quarter of their covariance; the Gaussian excursion rejected (0.025). With the
+  three functions of the first version alone, the Boolean spheres passed (0.10).
+- **A scan of 48³ voxels** (some fifty spheres): nothing rejected (hard spheres 0.23,
+  Boolean spheres and Voronoi mosaics 0.10); the test needs enough of the structure.
+- **Without the imaging:** the right model is rejected (p = 0.025): its Euler density, a
+  quarter of its covariance and a third of its capacities of segments lie outside. The
+  segmentation's bias of the fraction, counted twice, separates it from its realizations.
+
+**Spheres from their sections.** A micrograph cuts spheres in circles. The sizes of the
+sections unfold into the number of spheres per unit volume in classes of radii (Saltykov's
+recursion with the matrix of Scheil, Schwartz and Saltykov, §39; one direction, all its
+classes), and the fraction of the spheres is that of the section (Delesse). From these,
+`spheres_from_sections` builds hard spheres (or Boolean spheres above the random close
+packing) of the unfolded law:
+- **Hard spheres of radius 3 at 0.25**, one section of 600² pixels of 0.2: their number per
+  unit volume within 3 % (0.00222, 0.00221 and 0.00214 at three heights, against 0.00221),
+  their fraction within 0.013, their mean radius 2.6 to 2.8 (the unfolding spreads one
+  radius over the classes below it).
+- **A micrograph of 1000² pixels of the scan's spheres**, imaged as the scan: 0.0284 spheres
+  per unit volume (0.0276), a mean radius of 1.11 (1.2).
+
+**The digital rock physics benchmark** (Andrä et al. 2013). Its public data are fetched at
+run time from the supplement of the paper and checked against their MD5 sums:
+- **The Fontainebleau sandstone:** 288 × 288 × 300 voxels of 7.5 µm, porosity 0.1467, the
+  paper's 0.147.
+- **The sphere pack:** 621 grains of radius 3.5 (10⁻⁴ m) packed by granular dynamics in a
+  periodic box of 55.19 × 55.40 × 55.54, overlapping at their contacts. Its exact union,
+  voxelized at 158³, has a porosity of 0.3433, the paper's 0.343. (Part I calls 350 µm
+  their diameter, but its 100 voxels of 7 µm a diameter, its box and its porosity make it
+  their radius.)
+
+`REFERENCES` holds Table 2 of Part II: for each property (moduli, permeability, formation
+factor) the value of each code, their mid-range and half-range. `LABORATORY` holds what
+Part I quotes beside the images. The Fontainebleau sandstone was measured in the
+laboratory: a porosity of 0.152, about 1100 mD and a formation factor of 32. The pack's
+moduli from its granular dynamics, with Hertz–Mindlin contacts at 10 MPa, are 1.15 and
+1.25 GPa; its image, whose grains overlap at their contacts, gave the codes 3.5 to 5.1 GPa.
+
+The pack, a known structure, measures the identification. Its grains fill 0.657 of the box,
+above a random close packing, so hard spheres cannot be fitted. Poisson fibres and Boolean
+spheres come first (scores 0.132 and 0.138), then the Gaussian excursion. The envelope test
+rejects all three (p = 0.05, 0.025 and 0.025). The covariances of the first two pass (0.43
+and 0.15 for that function alone), their Euler densities do not (0.05). The grains of the
+pack have an Euler density of −0.0165 per cubic unit (of 10⁻⁴ m), their pores −0.0178. The
+realizations of the fitted models give −0.011 to −0.013 for the grains, and for the pores
+−0.0136 (Boolean spheres), −0.0128 (Gaussian excursion) and −0.0093 (Poisson fibres), with
+a scatter of 3 to 7 %. With the three functions of the first version alone, the test had
+rejected neither of the first two (0.25 and 0.175).
+
+The formation factor of its image, by the periodic FFT solver at 10 voxels a radius (the
+grains of conductivity 10⁻⁶), is 4.58. The codes of the paper found 4.3 to 4.8 (mid-range
+4.55) on images five times finer. The realizations of the first two models give 8.78
+(Poisson fibres) and 5.96 (Boolean spheres): their pores conduct less, in the order of their
+Euler densities, the most negative the most connected. Two-point functions do not fix the
+connectivity of a pore space (Manwart et al. 2000 found the same for reconstructions of the
+Fontainebleau sandstone); the Euler density measures part of it (Arns et al. 2001).
+
+Other results of the example:
+- **A section of the pack**, at 50 pixels a radius: 0.00346 grains per unit volume
+  (0.00366) and a mean radius of 2.97 (3.5).
+- **The pores of the Fontainebleau sandstone**, on a cube of 160 voxels: modelled best as
+  the union of Poisson fibres (score 0.135, the Poisson mosaic next at 0.142), not rejected
+  (p = 0.075; their Euler density at the edge, 0.05 alone). The pores of the rock span the
+  cube, 99 % of them in the spanning cluster, and so do those of the model.
+
+**The formation factor and the moduli of the Fontainebleau sandstone** (`formation_factor`,
+`dry_moduli`, `mirrored`, `subsamples`, `arns`; `examples/digital_rocks.py`). The FFT
+solver of trilinear voxels, with periodic conditions, computes them on the whole image of
+288 × 288 × 300 voxels:
+- **The formation factor:** the pores conduct (unit conductivity) and the grains are void.
+  The conjugate gradients converge in 126 to 151 iterations per direction (to 10⁻⁶), the
+  grains insulating as they are. The conductivities of the three axes are averaged, as in
+  the paper.
+- **The moduli of the dry rock:** the pores are void and the grains are quartz (37 and
+  44 GPa). Six loadings (to 10⁻⁴: on a cube of 96 voxels the moduli are those of 10⁻⁶ to
+  four digits) give the stiffness, and its isotropic projection the moduli.
+
+The image does not match itself across the box. Part II says how its codes treated the
+faces normal to the voltage: FEM-C put a layer of conducting fluid at the far face,
+FEM-F mirrored the sample along the voltage, and the finite differences did nothing.
+The authors "speculate that the different choices of boundary conditions in part
+explain" the spread of the codes. `formation_factor` treats the faces in the three ways
+(`boundary`):
+
+| Faces normal to the voltage | F along x, y, z | F | The code of the paper treated so |
+|---|---|---|---|
+| joined across the box (`periodic`) | 32.9, 33.7, 30.9 | 32.5 | explicit jumps, 41.6 |
+| mirrored (`mirrored`) | 27.9, 30.1, 27.5 | 28.5 | FEM-F, 29.6 |
+| joined by a layer of brine (`layer`) | 29.0, 30.9, 28.5 | 29.4 | FEM-C, 29.4 |
+
+The discretization matters as much. Trilinear voxels let the current through the edges
+and the corners that two voxels of pore share; fluxes across the faces alone, as in an
+explicit-jump or a finite-volume scheme on the voxels, do not. The guaranteed bounds of the
+voxel medium (§225; its grains at 10⁻⁴ of the brine, since the bound by fluxes vanishes
+with insulators) measure the gap. On the eight octants, the formation factor of the fluxes
+of Raviart and Thomas is 1.20 ± 0.02 times that of the trilinear temperatures (1.17 to
+1.24). For the whole image joined across the box, that gives about 39 (38 to 40), where the
+explicit jumps found 41.6. The boundaries and the discretization thus account for most of
+the spread of the codes, 29.4 to 41.6, and the true formation factor of the voxel medium
+lies between the two bounds. (The fluxes of the whole image need more than 13 GB.)
+
+The measurements: 32 in the laboratory (Fredrich et al. 1993, as Part I quotes it, at a
+porosity of 0.152), and 37.7 on the specimen of the tomogram (`1/F = 0.0265`, Schwartz et
+al. 1994 as Coker, Torquato & Dunsmuir 1996 quote it). Arns, Knackstedt, Pinczewski &
+Lindquist (2001) extrapolate the conductivity of Fontainebleau sandstones imaged at 5.7 µm
+to the continuum: 33.9 at
+0.147 (`arns`), the images of 5.7 µm conducting 11 % less than the continuum at these
+porosities, those of 7.5 µm presumably more so.
+
+The moduli of the dry rock, 24.15 and 26.41 GPa, are those of the two finite element codes
+of the paper (24.1 and 24.3; 26.6 and 26.6), whose discretization is that of the FFT
+solver: trilinear voxels. Its Lippmann–Schwinger solver found 22.6 and 29.1, and the
+propagation of pulses 23.6 and 23.5. Arns et al. (2002) extrapolate to the continuum 23.9
+and 25.8 GPa at 0.147 (`arns`), the moduli of finite voxels lying above those of the
+continuum, by 2.4 % at 5.7 µm for the bulk modulus of the saturated rock at 0.15.
+
+**The octants** (144 × 144 × 150 voxels; `subsamples`) measure the heterogeneity of the
+rock:
+
+| Octant | Porosity | F, periodic | F, mirrored | K (GPa) | G (GPa) |
+|---|---|---|---|---|---|
+| 0 | 0.153 | 33.4 | 26.3 | 23.44 | 25.56 |
+| 1 | 0.139 | 42.7 | 32.4 | 25.07 | 27.59 |
+| 2 | 0.164 | 28.4 | 21.8 | 22.68 | 24.55 |
+| 3 | 0.151 | 34.8 | 26.8 | 23.83 | 26.10 |
+| 4 | 0.144 | 37.2 | 30.5 | 24.52 | 26.88 |
+| 5 | 0.141 | 39.2 | 30.3 | 24.82 | 27.27 |
+| 6 | 0.137 | 42.2 | 32.6 | 25.04 | 27.53 |
+| 7 | 0.144 | 35.5 | 27.9 | 24.57 | 26.93 |
+| mean ± sd | 0.147 ± 0.009 | 36.7 ± 4.7 | 28.6 ± 3.6 | 24.25 ± 0.85 | 26.55 ± 1.07 |
+
+Their porosities, 0.137 to 0.164, set their formation factors and moduli (correlations
+of −0.97 to −0.99). Mirrored, the octants give the formation factor of the whole image on
+average (28.6 against 28.5), and joined across the box 13 % more (36.7 against 32.5): a
+block that does not match itself across its faces blocks its paths there, the more so the
+smaller it is, and mirroring removes that. Their moduli average those of the whole image
+(24.25 and 26.55 GPa against 24.15 and 26.41).
+
+**The pore networks of Lindquist et al. (2000)** (`LINDQUIST`). Andrä et al. credit the image
+of the benchmark to Lindquist with ExxonMobil, and Lindquist, Venkatarangan, Dunsmuir & Wong
+(2000) measure the pores and throats of Fontainebleau sandstones, but on other images: the
+images of 5.7 µm of four blocks (laboratory porosities 7.5 to 22 %; their "15 %" block images
+at 18 %) that Arns et al. also used. Their networks follow the medial axis of the pores,
+trimmed to its backbone. The mean coordination numbers run from 3.37 to 3.75, the channels
+from 198 to 131 µm and the throats (the radii of their areas) from 18 to 25 µm, rising or
+falling with the porosity; near the benchmark's 0.147, about 3.55, 157 µm and 22 µm.
+morphoGen extracts no such network, and its local thickness gives inscribed radii, not the
+radii of equal areas: the values are kept as references, not compared.
+
+**Diggle's heather** (Diggle 1981; `validation.heather`, `examples/heather.py`). The mosaic of
+the heather in a plot of 10 × 20 m near Jädraås is a planar binary image. Its three
+digitizations come with the R package spatstat.data (GPL ≥ 2): fetched from CRAN at run
+time, they are read without R, by a reader of R's serialization (vectors, lists, pairlists,
+attributes and references, the subset that spatstat's windows need). They are Diggle's own,
+100 × 200 cells of 10 cm (`coarse`), one of 256 × 512 (`medium`) and one of 778 × 1570
+(`fine`). Diggle split his into two squares and fitted Boolean models of discs to their
+covariances: 2.21 and 2.11 discs per m² of mean radius 31 cm (a Weibull law of the radii
+shifted by about 2.5 cm). He noted fewer separate patches in the data than in his model.
+Ripley (1988) argued from openings and closings that Boolean discs do not fit. The candidates
+of the identification are models of space measured on their sections: a section of Boolean
+spheres of radius `R` and intensity `θ` is a Boolean model of discs, `2Rθ` per unit area, of
+mean radius `πR/4`.
+- **Diggle's digitization:** heather 0.5006, `L_A` 1.87 m⁻¹, `χ_A` 0.26 m⁻². The Voronoi
+  mosaic, the Gaussian excursion and the Boolean discs come first (scores 0.082, 0.084 and
+  0.100), and none is rejected (p = 0.10, 0.20 and 0.50). The Boolean discs number 2.03 per
+  m², of mean radius 31.8 cm (standard deviation 9.0 cm), as in Diggle's fits.
+- **The digitization of 256 × 512:** the Gaussian excursion comes first (0.059), the Boolean
+  discs fourth (0.13). The test rejects the discs (p = 0.025; their capacities of discs and
+  segments 0.025 and 0.05 alone) and none of the first three (0.10 to 0.125). Its pixels of
+  3.9 cm resolve the edges of the patches that Diggle's cells of 10 cm round off.
+
+**Mechanical MNIST** (Lejeune 2020). Blocks of 28 × 28 pixels whose moduli follow the grey
+levels of handwritten digits, `E = 1 + 99 b/255`, `ν = 0.3`, in plane strain, are pulled by
+their top, their bottom fixed. The published reaction forces come from quadratic triangles
+and a compressible neo-Hookean law. At a displacement of 0.01, a strain of 3.6·10⁻⁴, the
+response is linear. The sections of pixels of morphoGen (§224; the phases of the grey levels
+elastic, the top and the bottom driven) give the reaction forces of the first 100 test
+samples:
+
+| Elements a pixel | Mean error |
+|---|---|
+| 1 | 1.6 % |
+| 2 × 2 | 0.5 % |
+| 4 × 4 | 0.07 % (mean absolute 0.09 %, largest 0.40 %) |
+
+The energy `F d / 2` against the published one is within 0.27 %. The data (CC BY-SA 4.0,
+21 MB) are fetched at run time.
+
+**Checked** (`tests/test_model_identification.py`, `tests/test_validation.py`,
+`tests/test_tutorial.py`):
+- **The Poisson mosaic:** its fit giving back the fraction and the specific surface, rescaled
+  as a length, found first from an image of one of its realizations (its cells small against
+  the box: large cells make the fractions of its realizations scatter, which the ranking, a
+  comparison of means, penalizes).
+- **The envelope test:**
+  - the pointwise ranks and the order of extremeness on a small case;
+  - the Boolean image against its fitted and generating models (not rejected, inside the
+    band), and against hard spheres and a Gaussian excursion (rejected, their Euler
+    densities outside; slow);
+  - one function alone: the test of its extreme rank length;
+  - fewer than 9 realizations refused.
+- **Spheres from their sections:** the hard spheres from one section, their number per unit
+  volume (5 %), fraction (0.02) and radius (15 %).
+- **The heather read without R** (`tests/test_validation.py`): an R data file written in the
+  test as R writes one (XDR, references to symbols), its windows and logical masks read, the
+  axes of the image those of spatstat, the archive fetched and checked as below (a second
+  URL tried).
+- **The fetchers of both benchmarks,** on archives made in the test (no network):
+  - their MD5 sums checked, a wrong one refused and the file removed;
+  - the files kept when already there;
+  - the Fontainebleau image read in the order of its axes, the box and the centres of the
+    pack, the fraction of a pack of three spheres;
+  - the bitmaps and the reactions read from inside the archives, the moduli on the grid of
+    the section.
+- **The table of the paper:** its mid-ranges and half-ranges recomputed from the values of
+  its codes, to the precision of the table.
+- **The reaction of a uniform block:** with ν = 0, `E d W/L` exactly; with ν = 0.3, between
+  the free and the confined plane strains.
+- **The tutorial from images to models:** the hard spheres first through the imaging (radius
+  within 8 %, fraction 0.015), not rejected; the spheres of the micrograph unfolded; the
+  conductivity of the scan from its model (3 %).
+
 ## 233. Panels whose stiffness varies over them: the state before buckling, buckling and vibrations (`shells.fields`, `shells.panel`)
 
 The panels of §132 carry the homogenized plate of one cell everywhere and a uniform
@@ -26377,6 +27362,775 @@ with the analytic cylinder and the Bézier patch within 1 % of 0.3024; panel A (
 three dimensions within 3 % of the plate; the cases built and solved, the ring lifting
 its outer corner most and the blade its edge A.
 
+## 237. The World-Wide Failure Exercise: its laminae, laminates and cases, and the envelopes of failure (`laminates.wwfe`)
+
+The World-Wide Failure Exercise (WWFE-I) set nineteen theories of the failure of
+fibre-reinforced laminates against one another. Its organizers gave every participant the same
+data: four unidirectional laminae, six laminates and fourteen cases of loading (Soden,
+Hinton & Kaddour 1998). Then they set the predictions against the tests of tubes under
+combined loads (Hinton, Kaddour & Soden 2002). `laminates.wwfe` holds the data of the
+exercise and traces the envelopes of morphoGen's criteria (§229) for its cases.
+
+**The laminae** (Soden et al. 1998, Table 1) are in the catalog of plies (§229):
+
+| Ply of the catalog | Lamina | `V_f` | `E1`, `E2`, `G12` (GPa) | `ν12` | `Xt`, `Xc`, `Yt`, `Yc`, `S` (MPa) | `α1`, `α2` (10⁻⁶/°C) | Stress-free (°C) |
+|---|---|---|---|---|---|---|---|
+| `as4_3501_6` | AS4/3501-6 (prepreg) | 0.60 | 126, 11, 6.6 | 0.28 | 1950, 1480, 48, 200, 79 | −1, 26 | 177 |
+| `t300_914c` | T300/BSL914C | 0.60 | 138, 11, 5.5 | 0.28 | 1500, 900, 27, 200, 80 | −1, 26 | 120 |
+| `e_glass_ly556` | E-glass/LY556 | 0.62 | 53.48, 17.7, 5.83 | 0.278 | 1140, 570, 35, 114, 72 | 8.6, 26.4 | 120 |
+| `e_glass_my750` | E-glass/MY750 | 0.60 | 45.6, 16.2, 5.83 | 0.278 | 1280, 800, 40, 145, 73 | 8.6, 26.4 | 120 |
+
+The shear moduli, and `E1` of AS4/3501-6, are the initial moduli of curves that the paper
+gives for the nonlinear laminae. The linear theory of the library holds them constant. The
+paper gives no densities, so the catalog takes those of the fibres and the epoxies of the
+library at the fibre fractions of the table. The plies are as thick as those of the
+laminates of the exercise.
+
+**The laminates** (§3 of the paper; `LAMINATES`), each balanced and symmetric:
+
+| Name | Lamina | Stacking | Thickness |
+|---|---|---|---|
+| `ud_e_glass_ly556`, `ud_t300_914c`, `ud_e_glass_my750` | each | `0` | 1 mm |
+| `90_30` | E-glass/LY556 | `(90/±30)s`, the ±30° plies 82.8 % of it | 2 mm |
+| `quasi_isotropic` | AS4/3501-6 | `(90/±45/0)s`, eight plies of 0.1375 mm | 1.1 mm |
+| `55` | E-glass/MY750 | `(±55)s` | 1 mm |
+| `cross_ply` | E-glass/MY750 | `(0/90)s` | 1.04 mm |
+| `45` | E-glass/MY750 | `(±45)s` | 1 mm |
+
+**The cases** (Table 11 of the paper; `CASES`): envelopes in the planes `σy–σx`
+(cases 3, 4, 6 and 9), `σx–τxy` (2, 5) and `σy–τxy` (1), and loadings at a fixed ratio
+`σy : σx` (7 and 10 at 0 : 1, 8 and 11 at 2 : 1, 12 at 0 : 1, 13 at 1 : 1, 14 at 1 : −1),
+whose stress–strain curves the participants predicted. The stresses are those of the
+laminate: its resultants over its thickness.
+
+**The envelope.** Along a direction `θ` of a plane of stresses, `(σ_a, σ_b) = (sin θ,
+cos θ)`, the laminate is loaded by the resultants `N = h σ`, `h` its thickness. The load
+factor `λ` of its first ply failure, or of its last (the plies discounted as they fail,
+§229), puts the envelope at `λ (sin θ, cos θ)`. A direction that never fails gives an
+infinite radius. The residual stresses of the cure come in through `temperature`.
+`cooling` gives the change from the stress-free temperature of the lamina to 20 °C (a
+room temperature, which the paper does not state): −157 °C for AS4/3501-6, −100 °C for the
+others. A lamina alone is free to shrink, so it holds no residual stress; in the cross-ply,
+cooling stretches the 90° plies across their fibres, so they crack sooner.
+
+**Against the experiments.** The paper prints the measured strengths of the cases by which
+it ranked the theories (its Tables C1 to C3): 46 final failures, and 9 initial ones (the
+first cracks, or the weepage of the unlined tubes). They are `TESTS`. `scores` predicts each
+along its own stresses, the final failure by the last ply to fail and the initial one by the
+first, and divides the prediction by the measurement, as the exercise did. The shares of
+the cases predicted within 10 % and within 50 %:
+
+| Criterion | Final, ±10 % | Final, ±50 % | Initial, ±50 % | Initial, ±50 %, cured |
+|---|---|---|---|---|
+| maximum stress | 0.39 | 0.83 | 0.67 | 0.11 |
+| Tsai-Hill | 0.41 | 0.89 | 0.56 | 0.11 |
+| Tsai-Wu | 0.46 | 0.83 | 0.56 | 0.11 |
+| Hashin | 0.33 | 0.83 | 0.56 | 0.11 |
+
+(No initial failure is predicted within 10 % by any of them.)
+
+The theories of the exercise (the paper's Tables C1 to C3; grade A within 10 %, B within
+50 %) can be scored on the same 46 final failures. Those that predicted all of them place
+14 to 24 within 10 % and 29 to 42 within 50 %:
+- Puck: 23 and 42;
+- Tsai: 19 and 41, or 24 and 41 as revised in the second part of the exercise;
+- Zinoviev: 21 and 39.
+
+Tsai-Wu of the library, linear with its plies discounted, places 21 and 38, in the middle
+of the exercise. Its theories place 0 to 8 of the 9 initial failures within 50 % (Puck 3,
+Tsai 3, Zinoviev 6); the library places 5 or 6, and 1 with the residual stresses of the
+cure. The paper concludes that a designer can expect ±50 % at best for initial failure and
+for most final failures. It recommends Puck, Zinoviev or the revised Tsai for final
+failure, and Puck for initial failure.
+
+By Tsai-Wu, case by case:
+- **The laminae** (cases 1 to 3): their uniaxial strengths are the data, so every
+  criterion passes through them. Tsai-Wu predicts their combined loads within 4 %, except
+  the rise of the shear strength of T300/BSL914C under longitudinal tension (0.71 and
+  0.83), which the paper doubts too.
+- **The laminates under in-plane loads** (cases 4 to 8): they scatter on both sides of the
+  measurements, from 0.52 to 1.89. The biaxial compression of the quasi-isotropic tube
+  goes up to 4.03; the paper says the buckling of the tubes lowered their compressions.
+  The tension of the quasi-isotropic laminate, uniaxial and biaxial, comes within 11 %
+  (cases 6 to 8).
+- **The ±55° tubes** (cases 9 to 11): as soon as their matrix cracks, a linear theory
+  discounts both plies together. They then carry a load only along the netting ratio
+  σy : σx = 2 : 1, where the fibres alone can (case 11, 1.16; the needle of the envelope
+  in the figure). The tubes themselves reach 600 to 940 MPa of hoop stress at other ratios
+  (case 10, 0.31; case 9 at 3.3 : 1, 0.18), their matrix softening without letting go and
+  their fibres turning towards the load. That is what the nonlinear theories of the
+  exercise model, and a linear one cannot.
+- **The initial failures** come at about half the measured stresses (0.24 to 0.68), the
+  ±45° laminate excepted (1.47). With the residual stresses of the cure they come lower
+  still. The tests detected cracks by changes of slope and by weepage, later than the
+  first crack of a theory.
+
+**The tests themselves.** Soden, Hinton & Kaddour (2002) tabulate the tests behind the
+envelopes of cases 1 to 6 and 9: 294 of them, `EXPERIMENTS`, each with its table and row.
+Each gives the stresses of a tube at one of three events:
+- its final failure (265 tests);
+- the leakage of an unlined ±55° tube, by weeping or jetting of oil (22);
+- the changes of slope of the quasi-isotropic tubes (7), which only the paper's Fig. 10
+  marks, read from it within 10 MPa.
+
+They are as printed, except where the paper contradicts itself:
+- rows 1.10 to 1.14 of Table 2, printed negative, are tensions, as its text and its Fig. 2
+  have them;
+- the mislabelled columns of Table 2 and of the second set of Table 9 are read by their
+  words;
+- Table 3 is in the axes of its tubes, whose hoop stress is the `σx` of the lamina.
+
+Row 17 of Table 6a stays as printed (605 and 0 MPa), though both papers plot it at
+`σx` ≈ 60 MPa. The thick tubes of Table 6c give the stresses at their inner surface, and
+the biaxial compressions of cases 4 and 6 buckled, the paper says.
+
+Most ranking strengths are single tests of these tables, within 1 MPa; some are the means of
+a few (cases 4, 5 and 9). Others are not tests:
+- **The strengths given to the participants:** 35 and −114 MPa across the fibres and
+  72 MPa of shear in case 1 (its tests: 40, −132 to −142 and 61 MPa), −900 MPa along the
+  fibres in case 2 (−736 to −939 MPa). Nine of the 46 final failures of the ranking are
+  such strengths of the laminae, which every criterion meets exactly.
+- **Case 6:** its −349 MPa of hoop stress is the mean of the axial compressions of its
+  96 mm tubes; its two hoop compressions failed at −404 and −329 MPa.
+- **Case 8:** its final 808 MPa is the last reading of the gauges; its two tubes broke at
+  857 and 847 MPa (the paper's Table 9).
+
+`scores(criterion, tests=EXPERIMENTS)` predicts each test as it predicts the ranking cases,
+the leakages by the first ply failure. The shares within 10 % and 50 %:
+
+| Criterion | Final, ±10 % | Final, ±50 % | Initial or leakage, ±50 % | The same, cured |
+|---|---|---|---|---|
+| maximum stress | 0.28 | 0.85 | 0.59 | 0.21 |
+| Tsai-Hill | 0.23 | 0.85 | 0.59 | 0.10 |
+| Tsai-Wu | 0.28 | 0.85 | 0.66 | 0.10 |
+| Hashin | 0.23 | 0.78 | 0.59 | 0.10 |
+
+Within 50 %, the tests confirm the ranking: Tsai-Wu places 85 % of them there, against 83 %
+of the ranking cases. Within 10 %, it places 28 % of them, against 46 %. The nine strengths
+of the laminae make most of the difference: without them, Tsai-Wu places 12 of the 37 other
+ranking cases (32 %) within 10 %. The tests scatter as much as that band. Of the 183 final
+failures repeated at the same ratio of stresses (57 ratios, within 2°), 78 % lie within
+10 % of the mean of their repeats. A grade A, within 10 %, says as much about the tests as
+about the theory.
+
+Tsai-Wu, the median ratio by case:
+- the laminae: 0.90, 0.95 and 0.99 (cases 1 to 3);
+- `(90/±30)s`: 0.97 under in-plane loads (case 4), 0.63 under shear (case 5);
+- the quasi-isotropic tubes: 1.01 at final failure, 0.60 at the changes of slope (case 6);
+- the ±55° tubes: 0.62 at final failure, 0.50 at leakage (case 9).
+
+`examples/wwfe.py` prints these scores and draws the envelopes of cases 3, 4, 6 and 9 by
+Tsai-Wu over these tests ([the page on laminates](laminates.md#6-the-world-wide-failure-exercise)).
+
+**Checked** (`tests/test_laminates.py`):
+- **The data:** the four laminae of the catalog against Table 1.
+- **The laminates:** their thicknesses (1, 2, 1.1, 1, 1.04 and 1 mm); each balanced and
+  symmetric; the quasi-isotropic one isotropic in its plane (`A11 = A22`,
+  `A66 = (A11 − A12)/2`); the angles of `(90/±30)s`.
+- **The cases:** all fourteen.
+- **The envelopes:** a lamina's envelopes, by the maximum stress, meet the axes of each
+  plane at its strengths (1280, 40, −800 and −145 MPa in `σy–σx`; 1500, 80, −900 and
+  −80 in `σx–τxy`; 35, 72, −114 and −72 in `σy–τxy`).
+- **The cooling:** −157 and −100 °C; a lamina's envelope unchanged by it; the cross-ply,
+  cooled, cracking sooner.
+- **The scores:** the ranking cases of the paper, the laminae by the maximum stress at their
+  strengths exactly, and the ±55° tubes failing at the netting ratio after their matrix.
+- **The tests:** the 294 tests of Soden et al. (2002) by case and stage, each in the plane
+  of its case; the rows that the paper mislabels; the ranking strengths of cases 3 and 4
+  single tests within 1 MPa, those given to the participants 5 MPa or more from every test;
+  a leakage predicted by the first ply failure.
+
+## 238. Checks of the Boolean hypothesis on the capacities of an image (`morphology.boolean_checks`)
+
+The envelope test of §232 tests a fitted model against an image by its realizations.
+Jeulin (2021, §6.8) tests the hypothesis of a Boolean model otherwise: by properties that
+its Choquet capacity must have, whatever the grains. They can only reject. The book allows
+no probability of rejection ("We will not use here tests based on a probability of
+rejection", p. 178). `boolean_checks` runs them on an image in seconds, without
+simulations.
+
+A Boolean model of intensity `θ` and primary grain `A'` leaves a compact set `K` outside its
+grains with the probability
+
+$$Q(K) = P(K \subset A^c) = \exp\left(-\theta\,\mathbb{E}\,\mu(A' \oplus \check K)\right),$$
+
+`q = Q(\{x\})` (Jeulin 2021, Eq. 6.3). The checks fall in four classes, each a necessary
+condition within a class of models:
+- **Convex grains** (§6.8.1). For convex `A'` and `K`, `-log Q(λK)` is a polynomial in `λ`
+  of the degree of `K` (Steiner): 1 for segments, 2 for discs and squares, 3 for balls and
+  cubes. Its coefficients are mixed volumes of `A'` and `K`, non-negative, and its value at
+  0 is `-log q`. The checks:
+  - the term of the next degree vanishes;
+  - the coefficients are non-negative;
+  - the polynomial fitted with a free constant gives `-log q` at size 0.
+- **Isotropic convex grains.** The coefficients are `θ` times the mean Minkowski
+  functionals of the grain, the same for every convex `K` (Eq. 11.152 in the plane):
+
+  $$-\log Q(K) = \theta\bar V + \theta\bar S\,\frac{M(K)}{4\pi} + \theta\bar M\,\frac{S(K)}{4\pi} + \theta V(K),\qquad
+  -\log Q(K) = \theta\bar A + \theta\bar L\,\frac{L(K)}{2\pi} + \theta A(K).$$
+
+  A segment of length `l` has `M = πl`, so `θS̄ l/4` (Eq. 6.13); in the plane `L = 2l`, so
+  `θL̄ l/π`. The checks:
+  - segments, balls and cubes give one `θS̄` (`θL̄`);
+  - balls and cubes give one set of coefficients. This is the finite form of the asymptotic
+    test of §6.8.2 (Eq. 6.22), which needs sizes far beyond the grains. There `Q` cannot be
+    measured: Boolean spheres at 0.3 give `Q ≈ 10⁻¹⁰` at three radii.
+  - the Euler density equals Miles' formula (Eq. 6.16 in the plane, 6.18 in space):
+
+    $$\chi_V = q\left(\theta - \frac{\theta\bar M\,\theta\bar S}{4\pi} + \frac{\pi}{6}\left(\frac{\theta\bar S}{4}\right)^3\right).$$
+
+  - in space, the Euler density of the sections equals Miles' formula for them (Eq. 6.17):
+
+    $$N_A = q\left(\frac{\theta\bar M}{2\pi} - \frac{\pi}{4}\left(\frac{\theta\bar S}{4}\right)^2\right).$$
+
+    This needs no `θ`, the coefficient that the capacities give worst ("sensitive to
+    noise", p. 172).
+- **Any Boolean model** (infinite divisibility, §6.8.3, Matheron). The checks:
+  - `log Q(l)` convex (Eq. 6.25);
+  - on points, the inequalities of the second and third order:
+
+    $$q\,Q(h+h') \ge Q(h)\,Q(h'),\qquad q\,Q(h_1,h_2) \ge Q(h_1)\,Q(h_2),\qquad q^3\,Q(h_1,h_2) \le Q(h_1)\,Q(h_2)\,Q(h_2-h_1)$$
+
+    (6.26–6.28), `Q(h₁, h₂)` that of the triplet `{0, h₁, h₂}`;
+  - no negative correlation (p. 169): `Q(h) ≥ q²` and `Q(h₁, h₂) ≥ q³`.
+
+  These hold for every infinitely divisible random set, the Poisson varieties included
+  (Poisson fibres, §2).
+- **Any stationary set:** `Q(l)` convex (Eq. 6.25), a check of the estimates.
+
+The verdict is the widest class that a failed check rejects: not a stationary set, not a
+Boolean model, not a Boolean model of convex grains, not one of isotropic convex grains.
+
+**The probes.** The capacities are measured on the image:
+- segments of 1, 2, 3... voxels along each axis;
+- digital balls (discs in a section): the voxels within a radius, through the distance map;
+- cubes (squares) of `n` voxels a side;
+- pairs of points along the axes, and triplets `{0, a e_i, b e_j}` in each plane of the axes.
+
+The sizes run while `Q(K)/q` stays above 0.05, within a third of the box for segments and a
+quarter for balls and cubes. The lags run to twice the range of the correlations, the first
+lag where `|ρ(h)| < 0.05`, within half a block (below).
+
+A digital ball is not the ball of the Steiner formula. At a radius of 5 voxels its hull
+has 14 % less volume than the ball. The fits therefore use the Minkowski functionals of
+the convex hull of the digital set: volume, surface and integral of mean curvature, the
+last summed over the edges of the hull, `M = Σ l_e (π − α_e)/2` with `α_e` the dihedral
+angle. On Boolean spheres of 5 voxels a radius, the capacities of digital balls match the
+hull's Steiner formula within 4 %, against 5 to 33 % for the nominal radius.
+
+Segments are exact on the lattice. For a convex grain, each translate by one step along a
+segment adds the same measure: the overlap of the translates `k` and `j < k` lies in the
+translate `k − 1`, by convexity. `-log Q` of digital segments is then linear in their
+number of points.
+
+In an image that is not periodic, every term of a check is estimated on the same anchors,
+those of its largest configuration of points (a family of sizes on those of its largest
+member). Estimated each on its own anchors, the terms do not cancel as they should, and a
+Boolean volume failed the third order at 5.1 errors; on common anchors, its margin is 1.9.
+
+**Errors and tolerance.** No p-value is computed. But an image gives estimates, and the
+equalities hold only up to their noise. Each check reports its worst point, the margin by
+which the property holds there in standard errors, and its tolerance:
+- **The errors** are those of the block jackknife (Künsch 1989). The anchors of the
+  probes are split into 4 × 4 blocks in a section, 3 × 3 × 3 in a volume, one block left
+  out in turn. Every statistic, fits included, is computed again.
+- **Their calibration:** on 16 Boolean volumes, the spread of a third-order statistic over
+  the realizations is 0.8 to 1.1 times its mean jackknife error, whatever the blocks
+  (2³, 3³ or 4³).
+- **The tolerance of a check of `n` points** is the quantile of Student's law of `m − 1`
+  degrees of freedom (`m` the blocks) that its worst point would exceed by noise alone
+  with the probability `10⁻³/n` (Bonferroni; two-sided for an equality). A Boolean image
+  fails each check by noise at most once in a thousand: 3.7 errors for one point of a
+  volume, 4.1 in a section, 5.1 for the 75 triplets of a volume.
+- **Why not a plain number of errors:** beyond the range of the correlations most
+  inequalities are equalities, and their points scatter both ways. Over 30 Boolean volumes,
+  the 2250 third-order points follow Student's law (3.1 per mille below −3, against 2.9),
+  and the worst of the 75 points of an image fell below −3 in six of them (−4.0 once). At a
+  fixed 3 errors, one Boolean image in five would fail on its triplets alone.
+- **The allowance of the lattice** is added to the tolerance:
+  - 5 % of the scale of a check on digital balls and cubes (`rtol`), for the dents between
+    the translates of a grain over their points;
+  - 25 % of `qθ` for the Euler densities (`euler_rtol`), whose estimates on voxels are
+    biased (Jeulin 2021, p. 172; §21).
+
+  Segments, pairs and triplets have none.
+
+**Boolean models pass.** 40 Boolean images: spheres of 5 voxels a radius at 0.3 on 96³
+voxels, periodic; spheres of 5.3 voxels on 64³, not periodic; discs of 5 pixels at 0.4 on
+300², periodic or not. None fails a check. Their parameters come back within their errors:
+- `θS̄` within 0.4 to 6 % on 64³ voxels, its error 4 to 7 %;
+- `θM̄` within some 12 %;
+- `θ`, the cubic coefficient, from 0.4 to 1.9 times the truth over four volumes. It is the
+  coefficient that the book calls sensitive to noise, and Miles' formula in space inherits
+  it through its error.
+
+**Other models fail what their structures break** (64³ voxels):
+
+| Image | Verdict | Checks failed (margin, in errors) |
+|---|---|---|
+| Hard spheres, radius 5.3 voxels, at 0.25 | not a Boolean model | the third order (6.27), −9.2; balls not a cubic, −4.3; Miles' formula, −7.7 |
+| Gaussian excursion, at 0.35 | not a Boolean model of convex grains | balls not a cubic, −5.3; Miles' formula, −32.6 |
+| Voronoi mosaic, 150 cells, at 0.4 | not a Boolean model of isotropic convex grains | Miles' formula alone, −17.4 |
+
+A binary mosaic keeps the inequalities of infinite divisibility on these images. The
+Boolean model is the limit of unions of independent mosaics (Proposition 6.1). But the
+mosaic's Euler density is not that of Boolean grains.
+
+**Images** (`examples/boolean_checks.py`):
+
+| Image | Checks | Envelope test (§232) |
+|---|---|---|
+| The tutorial's scan of hard spheres (segmented) | not a Boolean model: third order −9.9, `Q(h₁, h₂) ≥ q³` −6.0, Miles' formula −24.5 | Boolean spheres rejected (p = 0.05) |
+| Boolean spheres through the same imaging | Miles' formula alone fails, −4.2 | — |
+| Diggle's heather, Diggle's 10 cm | not rejected | Boolean discs not rejected (p = 0.50) |
+| The heather, 256 × 512 and 778 × 1570 | not a Boolean model of convex grains: `-log Q(l)` along x extrapolates below `-log q`, −4.8 and −5.1; `log Q(l)` stays convex | Boolean discs rejected on 256 × 512 (p = 0.025) |
+| The sphere pack, grains | not a Boolean model: negative correlations, `Q(h) ≥ q²` −13.6 at 4.2 (1.2 radii), third order −16.6, `Q(h₁, h₂) ≥ q³` −18.5 | Boolean spheres rejected (p = 0.025) |
+| The sphere pack, pores | not a Boolean model: eleven of the sixteen checks fail | — |
+| The Fontainebleau sandstone, pores (central 160³) | not a Boolean model: `log Q(l)` concave at small lengths along the three axes (−4.4, −3.8 and −6.3 errors at a step of 8 voxels); also `-log Q` at 0, −5.0, one set of coefficients for balls and cubes, −4.7, and Miles' formula, −27.8 | Poisson fibres not rejected (p = 0.075) |
+| The Fontainebleau sandstone, grains | Miles' formula alone fails, −5.4 | — |
+
+What the table shows:
+- **Hard spheres and the sphere pack** fail where their grains repel: a negative
+  correlation is something no Boolean model has. The envelope test rejects their Boolean
+  models on their Euler densities; the checks say why.
+- **The heather:** both agree on the digitizations. The finer ones resolve chords of the
+  gaps that are not exponential at small lengths, `log Q(l)` convex but not linear. A
+  Boolean model of non-convex grains is not rejected; one of discs is.
+- **The pores of the Fontainebleau sandstone:** `Q(l)` is the lineal path of the quartz.
+  It is log-concave at small lengths: fewer short chords of quartz than any infinitely
+  divisible set has. Every Boolean model and every Poisson variety of the pores is
+  rejected, the Poisson fibres included, which the envelope test (two-point functions and
+  capacities, compared with realizations) let pass.
+- **Its grains** are not rejected as a Boolean model of grains that need not be isotropic
+  or convex: few probes fit in the pores (`q = 0.147`), no cube at all.
+- **Through an imaging**, the Euler density is that of the segmented image, not of the
+  structure. The blur and the threshold bridge and erode the grains, and Boolean spheres
+  fail Miles' formula alone (−4.2). With a segmented scan, read the verdict of the class
+  "isotropic convex grains" with care.
+
+Run times: 2 to 5 s on 96³ voxels, 20 to 35 s on 160³, 9 s on the 778 × 1570 heather.
+
+**Checked** (`tests/test_boolean_checks.py`):
+- **The hulls:** the digital ball of radius 1, a regular octahedron of edge √2 (`M = 12√2
+  (π − arccos(−1/3))/2`, `S = 4√3`, `V = 4/3`); a cube, a square, segments and a flat
+  square in space; the boxes in closed form.
+- **The Euler terms:** anchored at their first voxel, they sum to the library's Euler
+  characteristic, in a volume and in a section, periodic or not.
+- **The block jackknife:** the estimates without each block; the error of a mean of equal
+  blocks is that of the means of its blocks; the anchors of a probe that leaves a box that
+  is not periodic.
+- **Boolean models pass:** discs in a section, periodic or not; spheres in a periodic
+  volume, and in one that is not, which failed the third order when its terms had their
+  own anchors. They give back `θL̄`, `θ` and `θS̄` within three of their errors.
+- **The other models fail:** hard spheres the third order (not a Boolean model); the
+  Gaussian excursion the cubic of balls (not of convex grains); the Voronoi mosaic Miles'
+  formula alone (not of isotropic convex grains).
+- **The report:** its checks and classes; the tolerances, larger for more points, or fixed
+  (`z`); the table and the dictionary; refusals (a phase absent or everywhere, fewer than
+  two blocks); a small image leaves checks undecided.
+
+## 239. Dense packings of spheres by the force-biased algorithm (`models.hardcore`, `kernels.force_biased_spheres`)
+
+Random sequential addition jams near 0.38 for equal spheres. The Lubachevsky–Stillinger
+algorithm grows the spheres of a hard-sphere fluid to their radii (§38). The force-biased
+algorithm of Mościński and Bargieł (Mościński et al. 1989; Bargieł & Mościński 1991) is a
+collective rearrangement instead. Spheres placed at random in the box overlap, and the
+algorithm pushes them apart while it shrinks them, until no two overlap.
+
+Bezrukov, Bargieł & Stoyan (2002) give the algorithm for any law of the diameters and
+measure its packings. It reaches densities from loose to ultradense, and its packings are
+the germs of the Laguerre models of foams of Redenbach (2009, §240).
+
+**Inner and outer spheres.** The spheres have relative diameters `δ_i`. Lengths are in units
+of the smallest outer diameter at the start, so the smallest `δ_i` is 1. The centres are
+uniform in a periodic box. Each sphere carries two diameters:
+- the inner diameter `δ_i d_in`, the largest that leaves no overlap;
+- the outer diameter `δ_i d_out`, which starts at `d_out = 1`, where the outer spheres fill
+  the nominal fraction `V_V,nom` (Eq. 1 of the paper).
+
+$$d_{\text{in}} = \min_{i\neq j}\frac{|x_i-x_j|}{\sigma_{ij}},\quad
+\sigma_{ij}=\tfrac12(\delta_i+\delta_j),\qquad
+V_{V,\text{nom}} = \frac{\pi}{6V}\sum_i \delta_i^3,\quad
+V_{V,\text{act}} = V_{V,\text{nom}}\,d_{\text{in}}^3$$
+
+`V_V,act` is the fraction of the inner spheres.
+
+**A step.** Each step first pushes apart the spheres whose outer spheres overlap (Eqs. 2–4).
+With `D_i = δ_i d_out`, each overlapping pair has the potential and the force
+
+$$p_{ij} = D_iD_j\left(\frac{|x_i-x_j|^2}{\tfrac14(D_i+D_j)^2}-1\right),\qquad
+F_{ij} = \rho\,p_{ij}\,\frac{x_j-x_i}{|x_j-x_i|}.$$
+
+For equal spheres the potential reduces to `p_ij = |x_i − x_j|² − D²`, the original one.
+Each sphere moves by `Σ_j F_ij / (2δ_i)`, all spheres together. A small sphere moves by
+about `2ρ` times the overlap, and a large one by little.
+
+The step then shrinks the outer spheres (Eq. 5):
+
+$$d_{\text{out}} \leftarrow d_{\text{out}} - \Big(\frac12\Big)^{k}\frac{1}{2\tau},\qquad
+k = \big\lfloor -\log_{10}(V_{V,\text{nom}} - V_{V,\text{act}})\big\rfloor.$$
+
+The contraction slows by halves as the inner spheres come within a tenth of the nominal
+fraction, then a hundredth, and so on. The packing ends when `d_in ≥ d_out`. The inner
+spheres are then the packing: their diameters keep the proportions of the `δ_i`, they fill
+`V_V,act`, and the closest pair touches.
+
+**The implementation.** Each pair is found once, from its larger sphere, in linked cells of
+about the median outer diameter. The larger sphere searches the cells within its own outer
+diameter, the farthest a smaller sphere can overlap it, so wide laws of the diameters cost
+little. The run is a numba loop: 1000 equal spheres take about a millisecond a step.
+
+`force_biased_packing(radii, box, rng, nominal=..., scaling=ρ, contraction=τ, target=...)`
+returns:
+- the centres;
+- the packed radii: the given radii times the largest factor without overlap;
+- the fraction and the number of steps.
+
+`contact_numbers` counts the neighbours of each sphere whose gap is below a tolerance. The
+paper counts gaps below 1 % of the mean diameter as contacts.
+
+**The nominal fraction and the density.** The paper does not give `V_V,nom`. A nominal
+fraction of 1 reproduces its Fig. 3: the outer spheres start by filling the box, and they
+shrink linearly (`k = 0`) until they meet the inner spheres. The density then depends on the
+product `ρτ`. In the paper, curves 2 (`τ` = 6400, `ρ` = 0.3) and 3 (3200, 0.6) coincide;
+here, with 1000 equal spheres, they give 0.6328 and 0.6329. With 2000 spheres and lognormal
+diameters of geometric standard deviation `σ_g`:
+
+| σ_g | curve (τ, ρ) | morphoGen | Fig. 3 | steps |
+|---|---|---|---|---|
+| 1.0 | 1 (102 000, 0.6) | 0.649 | 0.649 | 27 400 |
+| 1.0 | 2 (6400, 0.3) | 0.632 | 0.636 | 1800 |
+| 1.0 | 3 (3200, 0.6) | 0.630 | 0.636 | 910 |
+| 1.0 | 4 (3200, 0.3) | 0.625 | 0.631 | 930 |
+| 1.4 | 1 | 0.677 | 0.674 | 24 900 |
+| 1.4 | 2 | 0.660 | 0.660 | 1650 |
+| 1.4 | 3 | 0.657 | 0.660 | 840 |
+| 1.4 | 4 | 0.651 | 0.651 | 850 |
+
+Beyond `σ_g = 1.4` the packings are denser than the figure: +0.007 at 1.6, +0.015 at 1.8, and
++0.03 at 2.0 (0.699 for both curves 3 and 4, against 0.674 and 0.662). The paper does not
+say how many spheres it packed, nor whether its laws were truncated. With 6000 spheres of
+`σ_g = 2`, the largest sphere holds 4 % of the volume of all the spheres. The experimental
+points of the figure lie above both, at 0.70 to 0.72.
+
+The paper's lognormal case of Figs. 7–9 (`s` = 1.667, `τ` = 4.1·10⁵, `ρ` = 0.6, a porosity
+of 0.30) gives 0.707 after 89 500 steps.
+
+For equal spheres, counting 1 % gaps as contacts:
+
+| τ | fraction | contacts per sphere | steps | paper |
+|---|---|---|---|---|
+| 3200 | 0.633 | 5.4 | 900 | |
+| 102 000 | 0.650 | 6.6 | 27 000 | 0.651 and 6.70 after 2·10⁴ iterations |
+| 2.5·10⁵ | 0.692 | 7.6 | 58 000 | 0.674 and 7.45 after 1.5·10⁵ iterations |
+
+The densest packings order, as the paper's do; ours densify in fewer steps.
+
+**Packing to a fraction.** A model asks for spheres of given radii filling a given fraction.
+`pushed_packing` runs the algorithm from a nominal fraction of 1 and stops as soon as the
+inner spheres reach the radii (its `target`). The spheres are then separated by gaps, none
+in contact. If the outer spheres meet the inner ones first, the packing has jammed below the
+target, and the run raises an error. Equal spheres jam near 0.63 at the default `τ = 3200`
+(`ρ = 0.6`), and near 0.65 for a contraction 32 times slower.
+
+`pushed_packing` serves three models:
+- `hardcore_spheres` takes `method: force_biased`;
+- `penetrable_spheres` takes it too, for their cores;
+- `laguerre` takes `packing_method: force_biased` for its packed germs, which may then fill
+  up to 0.74 (0.6 with random sequential addition).
+
+Stopping at the target is what gives the light packings of Redenbach's foams their regular
+cells (§240). If the algorithm instead starts from a nominal fraction equal to the target,
+it only removes the overlaps of random positions. Its packings at 30 % then stay close to
+random sequential addition: 15.2 faces per Laguerre cell, against Redenbach's 13.95.
+
+**Laws of the volumes.** `{type: gamma, mean, std}` is the gamma law of shape
+`k = (mean/std)²` and scale `θ = std²/mean`. Its moments of any real order are
+`E[X^a] = θ^a Γ(k + a)/Γ(k)`.
+
+`{type: radius_of_volume, volume: {...}}` is the radius `r = (3V/4π)^{1/3}` of a sphere of
+random volume `V`, with `E[r^k] = (3/4π)^{k/3} E[V^{k/3}]`. These are Redenbach's laws of
+the spheres: lognormal or gamma volumes, of coefficient of variation `c`.
+
+## 240. The cells of tessellations, exactly, and the Laguerre models of foams (`models.tessellation`, `validation.redenbach`)
+
+**The statistics of the cells.** `Tessellation.cell_statistics()` measures each cell from the
+exact cell complex (§19). It measures the whole cells of a periodic box, or, in another box,
+the cells that its faces do not cut. For each cell it gives:
+- the volume (by the divergence theorem over its faces) and the surface area;
+- the faces `F_C`, and the edges of each face `E_F`;
+- the vertices, the edges and the total length of the edges;
+- the mean width `b̄`.
+
+The corners of a face are the vertices where its loop turns. Every vertex of a convex
+polyhedron is a corner of each face that holds it, so each edge joins two corners shared by
+exactly two faces. The outward normals of these two faces make the angle `π − α_e`, `α_e`
+being the dihedral angle of the edge. The integral of the mean curvature then gives
+
+$$\bar b = \frac{1}{4\pi}\sum_{e} l_e\,(\pi-\alpha_e).$$
+
+The vertices follow from Euler's relation `V = 2 + E − F`.
+
+In a periodic box the tessellation is normal: each vertex lies in four cells, each edge in
+three, each face in two. The cells then give the intensities of the vertices `γ₀`, of the
+edge length `L_V` and of the face area `S_V`, and the relations Redenbach uses:
+
+$$\bar F_C = \frac{2(\gamma_0+\gamma_3)}{\gamma_3},\qquad
+\bar E_F = 6 - \frac{12}{\bar F_C},\qquad \bar b = \frac{L_V}{4N_V},\qquad
+\bar s = \frac{2S_V}{N_V}.$$
+
+The angles `π − α` of an edge sum to `π` over its three cells, which is the relation for the
+mean width; it holds to rounding.
+
+The exact checks:
+- the cube of one germ: mean width 3/2;
+- the truncated octahedra of the bcc lattice: 14 faces, 24 vertices, and a mean width of
+  three times their edge (24 edges of `π − α = arccos(1/√3)` and 12 of `arccos(1/3)`, which
+  sum to `12π`);
+- the rhombic dodecahedra of the fcc lattice: a mean width of twice their edge.
+
+2000 Poisson–Voronoi cells at unit intensity, against Kumar et al. (1992) and Meijering
+(1953):
+
+| | faces | edges per face | vertices | area | mean width | CV of volumes |
+|---|---|---|---|---|---|---|
+| morphoGen | 15.52 ± 3.40 | 5.227 ± 1.571 | 27.04 | 5.828 | 1.460 | 0.420 |
+| exact or Monte Carlo | 15.535 ± 3.335 | 5.228 ± 1.576 | 27.07 | 5.821 | 1.458 | 0.423 |
+
+**Redenbach's models of foams.** Redenbach (2009) models the cells of open foams by the
+Laguerre tessellations of sphere packings:
+- 10 000 spheres in the periodic unit cube, packed by the force-biased algorithm;
+- their volumes lognormal or gamma, of coefficient of variation `c` from 0.2 to 2;
+- filling `V_V` = 30 to 60 %;
+- the weights being the squared radii.
+
+He tabulates the numbers of faces and of edges per face (Tables 1–2). He gives cubic
+polynomials in `c` for the means and deviations of the volume, the surface area, the mean
+width (his "diameter") and the number of faces (Tables 6–7). He fits these polynomials to
+the cells of two foams reconstructed from tomographies.
+
+`validation.redenbach` holds the tables and the polynomials. `scale_free` gives the values
+for cells of unit mean volume. `fit_foam` reproduces the fit of his Sec. 5: the data are
+scaled to his mean volume, and the relative distance `d_e` over the eight moments (or the
+four means) is minimized over `c` in [0, 2] for each fraction. From the data of Tables 3–4
+it gives back all eight published fits:
+- aluminium foam at 60 %: `c` = 0.172 (lognormal) and 0.169 (gamma);
+- polymer foam at 60 %: 0.342 and 0.338;
+- on the means only, both foams at 30 %: 0.138, 0.191 (printed 0.192), 0.273 and 0.292.
+
+`cell_moments(statistics)` gives the eight moments of the cells of any tessellation, real or
+simulated, for `fit_foam`. Redenbach's foam images are not public: only their moments can
+be checked.
+
+The models of morphoGen are `laguerre` tessellations with:
+- `germs: packing`, `packing_method: force_biased`, `packing_fraction: V_V`;
+- the radii of the volumes, `radius: {type: radius_of_volume, volume: {type: lognormal,
+  mean: 1, std: c}}`.
+
+`compare(cell_statistics, law, V_V, c)` puts their cells beside the polynomials. Each case
+has 10 000 cells and one realization; Redenbach used five realizations. Table 1 and 2 values
+are in parentheses.
+
+| law | V_V | c | faces | edges per face | CV of volumes | s / v̄^⅔ | d / v̄^⅓ |
+|---|---|---|---|---|---|---|---|
+| lognormal | 30 % | 0.2 | 14.13 ± 1.37 (13.95 ± 1.36) | 5.15 ± 0.93 (5.14 ± 0.81) | 0.136 (0.140) | 5.371 (5.349) | 1.359 (1.354) |
+| lognormal | 30 % | 2.0 | 13.75 ± 5.41 (13.59 ± 5.75) | 5.13 ± 1.15 (5.12 ± 1.13) | 1.080 (1.067) | 5.170 (5.169) | 1.323 (1.323) |
+| lognormal | 60 % | 0.2 | 14.20 ± 1.43 (14.15 ± 1.43) | 5.16 ± 0.98 (5.15 ± 0.94) | 0.164 (0.160) | 5.372 (5.372) | 1.359 (1.360) |
+| lognormal | 60 % | 2.0 | 13.40 ± 5.90 (13.37 ± 6.00) | 5.10 ± 1.11 (5.10 ± 1.10) | 1.498 (1.417) | 4.898 (4.913) | 1.263 (1.266) |
+| gamma | 30 % | 0.2 | 14.15 ± 1.40 (13.95 ± 1.37) | 5.15 ± 0.95 (5.14 ± 0.81) | 0.136 (0.140) | 5.373 (5.350) | 1.359 (1.353) |
+| gamma | 30 % | 2.0 | 13.69 ± 6.46 (13.78 ± 6.54) | 5.12 ± 1.34 (5.13 ± 1.36) | 1.123 (1.107) | 5.094 (5.121) | 1.308 (1.314) |
+| gamma | 60 % | 0.2 | 14.17 ± 1.44 (14.16 ± 1.44) | 5.15 ± 0.96 (5.15 ± 0.95) | 0.164 (0.164) | 5.371 (5.371) | 1.359 (1.359) |
+| gamma | 60 % | 2.0 | 12.81 ± 7.30 (12.91 ± 7.43) | 5.06 ± 1.27 (5.08 ± 1.28) | 1.526 (1.514) | 4.631 (4.666) | 1.200 (1.212) |
+
+How the cells compare:
+- **Faces.** At 60 %, and at 30 % with `c` = 2, the cells are his within 0.03 to 0.16 face
+  and 0.015 edge per face. At 30 % with `c` = 0.2 they have 0.18 to 0.20 face more, and a
+  wider spread of the edges per face (0.93–0.95 against 0.81): his light packings are a
+  little more regular.
+- **Sizes.** The surfaces and the mean widths are within 1 % of the polynomials, and the
+  coefficient of variation of the volumes within 3 %. The exception is lognormal 60 %,
+  `c` = 2, at +6 %.
+
+The paper gives neither its contraction rate nor its nominal fraction, and changing them
+does not close the gap at 30 %. With 2000 cells, `τ` from 3200 to 10⁵ gives 14.09 to 14.15
+faces at 30 % and 14.16 to 14.20 at 60 %. A nominal fraction of 1.5 or 2 gives 14.09 and
+14.08.
+
+What does matter is stopping at the fraction. Started from a nominal fraction of 0.6, the
+cells at 30 % have 14.65 faces; started at the fraction itself, 15.2. This fits his remark
+that the force-biased algorithm gives regular patterns even at low density, where random
+sequential addition does not.
+
+## 241. Layered fibres: gas-diffusion layers of curved fibres, and the geometric tortuosity along the skeleton (`models.layered_fibers`, `kernels.layered_fibres`, `analysis.morphology`)
+
+The gas-diffusion layers of fuel cells are thin sheets of carbon fibres lying almost
+horizontally. Thiedmann, Fleischer, Hartnig, Lehnert & Schmidt (2008) model them as a stack
+of independent layers one fibre diameter thick, each a planar system of fibres (Poisson
+lines) dilated in space; Gaiselmann, Thiedmann, Manke, Lehnert & Schmidt (2012) replace the
+lines by curved fibres whose courses follow an autoregressive model fitted to the fibres
+seen on top of a non-woven layer. `layered_fibers` generates both kinds of layers;
+`skeleton_tortuosity` measures the law of the geometric tortuosity of the pores along their
+skeleton, by which both papers judge their models (Thiedmann, Hartnig, Manke, Schmidt &
+Lehnert 2009).
+
+**The stack.** The layer `k` fills `2kr ≤ z − z₀ < 2(k + 1)r` along `axis`. In it the germs
+`Pₙ` are a Poisson process of intensity `λ` per unit area of its middle plane; each starts a
+planar course `Xₙ` of length `l` in that plane, and the fibre is `Xₙ ⊕ b(o, r)`: the union of
+the spherocylinders of its segments (Gaiselmann et al. 2012, eq. 8). The layers are
+independent, so that the fibres of two layers at most touch.
+
+**The courses.** A straight course is a segment of length `l` in a direction uniform in the
+plane, or of an axial von Mises law of concentration `κ` (`alignment`) about the first axis
+of the layers. A curved course is a polygonal track described by the increments `(aᵢ, lᵢ)`:
+`lᵢ` the length of its segment `i`, `aᵢ` the change of direction from it to the next. It is
+a sequence of parts, straight, left-curved or right-curved, governed by three bivariate
+autoregressive processes of order 2,
+
+$$Y_i = \mu + A_1 Y_{i-1} + A_2 Y_{i-2} + \varepsilon_i,\qquad
+\varepsilon_i \sim \mathcal N(0, \Sigma):$$
+
+the transitions `Y⁽¹⁾`, whose value `(s, t)` makes the part `k` right-curved for `s < −0.5`,
+straight for `|s| ≤ 0.5`, left-curved for `s > 0.5`, of `max(q + 1, ⌊t⌉)` segments (the map
+`Φ`, eq. 4; `q = 2`); the curved parts `Y⁽²⁾` and the straight parts `Y⁽³⁾`, of which each
+part is a trajectory of its own, its angles brought into `[−π, π)` and its lengths into
+`[0, ∞)` (the map `Ψ`, eq. 5). A right-curved part is a curved part travelled backwards: its
+increments in reverse order (the paper's eq. 2) and its angles negated, travelling a track
+backwards turning it the other way. Every trajectory starts in the stationary law of its
+process: `(Y_t, Y_{t−1})` is normal, of mean `(η, η)` with `η = (I − A₁ − A₂)⁻¹μ`, and of the
+covariance `G` that solves `G = F G Fᵀ + Q`, `F = [[A₁, A₂], [I, 0]]` the companion matrix and
+`Q` the covariance `Σ` of the residuals in its first block: the limit of the paper's burn-in
+of 150 steps. The course stops when the sum of its lengths reaches `l`, its last segment
+cut there; the lengths of the fit are in µm (the paper stops its courses at
+`l = 50 000 µm`, sec. 3.3.1), multiplied by `course_scale`, `r / 4.75 µm` by default.
+
+The fit of Gaiselmann et al. (2012, sec. 3.2.2), `GAISELMANN_2012` (first component an
+angle in radians, second the number of segments of a part or the length of a segment in
+µm):
+
+| Process | `μ` | `A₁` | `A₂` | `Σ` |
+|---|---|---|---|---|
+| transitions `Y⁽¹⁾` | (−0.032, 2.14) | [[−0.105, 0.001], [−0.005, 0.042]] | [[−0.278, −0.0004], [0.121, 0.105]] | [[0.325, −0.039], [−0.039, 2.251]] |
+| curved parts `Y⁽²⁾` | (0.334, 36.55) | [[0.126, −0.001], [−2.346, 0.193]] | [[−0.067, −0.0003], [6.78, 0.081]] | [[0.018, −0.658], [−0.658, 494.5]] |
+| straight parts `Y⁽³⁾` | (0.005, 64.38) | [[−0.19, −0.00002], [10.346, 0.098]] | [[−0.137, −0.00004], [−1.568, 0.064]] | [[0.01, −0.03], [−0.03, 1185]] |
+
+Their stationary means `(I − A₁ − A₂)⁻¹μ` are (−0.022, 2.506), (0.283, 52.07) and
+(0.0003, 76.83), the means the paper prints, (−0.01, 2.51), (0.26, 51.94) and
+(0.0003, 76.84), to their rounding; the paper writes the relation the other way round,
+`μ = (I − A₁ − A₂)⁻¹η`, which its own numbers do not satisfy. The spectral radii of the
+companion matrices are 0.53, 0.35 and 0.37: the three processes are stationary.
+
+**Closed forms.** The section of a layer at the height `d` from its middle plane is a planar
+Boolean model of the courses dilated by the disc of radius `ρ = (r² − d²)^{1/2}`, of mean
+area `2ρl + πρ²` for straight fibres: its area fraction is `1 − exp(−λ(2ρl + πρ²))`, and the
+fibre fraction of the stack its mean across the layer (`d = r sin t`):
+
+$$p = \frac12\int_{-\pi/2}^{\pi/2}\Big(1 - e^{-\lambda(2 r l\cos t + \pi r^2\cos^2 t)}\Big)
+\cos t\,dt,\qquad
+S_V = \lambda l\int_{-\pi/2}^{\pi/2} e^{-\lambda(2 r l\cos t + \pi r^2\cos^2 t)}\,dt,$$
+
+the second the surface of long fibres per unit volume: a cylinder has `2r/ρ` of surface per
+unit length and unit height at the height `d`, on the boundary of the union where no other
+fibre covers it (`2πr` per unit length when sparse). The length per unit area of a layer is
+`λl`, per unit volume `λl/(2r)`. A curved course loses `ρ²(tan(α/2) − α/2)` of area per
+joint of turn `α` (negligible) and what it covers twice where it crosses itself: the forms
+are upper bounds for curved fibres. Gaiselmann et al. take the volume fraction `π/4` times
+the area fraction `ζ = 1 − exp(−2λrl)` of the middle plane (their eqs. 9–11, exact for
+sparse layers) and `ζ = 1/π`, so that `λ = −log(1 − 1/π)/(2rl) = 8.067 × 10⁻⁷ µm⁻²` (eq. 12)
+for `r = 4.75 µm` and `l = 50 mm`: a fibre fraction of 0.25, not the 0.235 they state
+(which needs `λ = 7.26 × 10⁻⁷`), and of 0.257 averaged across the layers.
+`intensity_from_fraction` solves `p` for `λ`; `volume_fraction` sets the model by it.
+
+**Sampling.** In a non-periodic box the germs are drawn in the box dilated by `l + r` in the
+plane of the layers (plus sampling, the paper's sec. 4.3), and a course is left as soon as
+what remains of it cannot reach the box (exact): some 8 000 courses of 50 mm per layer of a
+window of 0.6 mm, 0.4 s. In a periodic box the courses wrap around the faces of the plane,
+cut into pieces of at most half the period, and the thickness must be a whole number of
+diameters; a course much longer than the box overlaps its own images, a model of the torus
+rather than of the plane.
+
+**The law of the geometric tortuosity along the skeleton.** Thiedmann et al. (2009) turn the
+pores into a geometric graph: the skeleton of the pores by a thinning, its voxels with one
+neighbour the ends, with two the lines, with more the junctions (a cluster of them at its
+centre of gravity), the lines between them polygonal tracks. From points of a Poisson
+process on the top of the layer, the shortest paths along the graph to the bottom
+(Dijkstra) give one length per point, over the thickness: a law rather than a mean, which
+they weight by the radius of the largest ball rolled along each path (its capacity) or by
+the area of the Voronoi cell of its point on the top. `skeleton_tortuosity` follows them:
+the thinning of Lee, Kashyap & Chu (1994) (from scikit-image, the optional `surface`
+extra, imported when the measure is called) of the phase mirrored across the
+two faces normal to the axis, so that its skeleton crosses them where the phase opens on
+them (each such crossing closes a loop with its mirror image, which the thinning keeps),
+and across the side faces (wrapped if the image is periodic); the voxels of the skeleton
+joined to their 26 neighbours; the distances from those of the bottom slice; points drawn
+uniformly on the phase of the starting face, each joined to the nearest voxel of the
+skeleton that reaches the far face, its path simplified into a polygonal track by Douglas
+& Peucker (1973) within one voxel; the capacity the smallest distance from the voxels of
+the path to the other phase less half a voxel. Tubes of a known course give their lengths
+exactly (vertical tubes: the thickness plus the segment from the point to the axis, to
+machine precision; tubes at 45°: √2 within 2 %). The geodesic tortuosity of
+`geometric_tortuosity`, the shortest paths through all the voxels of the phase, is far
+smaller in such open media (1.04 here): the skeleton holds the paths to the middles of the
+pores.
+
+**Checks against the papers** (`examples/gas_diffusion_layer.py`).
+
+*Single fibres* (400 courses of 20 mm). The printed parameters make 21 % of the parts
+right-curved, 60 % straight and 19 % left-curved, both by their stationary law
+(`Y⁽¹⁾₁ ~ N(−0.022, 0.595²)`) and in simulation, where the paper's fig. 15 shows 29, 44 and
+27 % for its data and its simulations alike: the figure and the printed parameters disagree.
+75 % of the parts have the least number of segments, three (mean 3.37), the segments 67 µm
+long on average. The curvature measure of fig. 12 (the area between a track and its chord
+over the square of the chord) of the curved parts peaks between 0.05 and 0.10 (density
+10.9), as in fig. 14, that of the straight parts stays below 0.05; on tracks of 0.5 mm its
+first bin has the density 11.6 and its second 4.2, against 11.6 and 3.2 for the paper's
+data, 11.2 and 2.8 for its simulations (fig. 13; the lengths of its tracks are not given).
+
+*The stack* (20 layers of 600 × 600 µm, voxels of 1.5 µm, three realizations):
+the fibre fraction 0.262 (0.241 to 0.283 over five realizations; the closed form of
+straight fibres 0.257, the voxels adding some 0.003; the paper states 0.235). The
+spherical contact distribution of the pores, from the exact distances of 100 000 points
+of the middle of the window:
+
+| `t` (µm) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| `layered_fibers` | 0.134 | 0.267 | 0.395 | 0.517 | 0.630 | 0.722 | 0.795 | 0.854 | 0.935 |
+| paper, model (fig. 19) | 0.12 | 0.25 | 0.40 | 0.50 | 0.63 | 0.73 | 0.80 | 0.86 | 0.94 |
+| paper, data (fig. 19) | 0.12 | 0.25 | 0.41 | 0.53 | 0.66 | 0.76 | 0.83 | 0.88 | 0.945 |
+
+within 0.017 of the paper's model everywhere (its curves read within ±0.02). The
+geometric tortuosity along the skeleton, from 400 points of the middle of the top, is
+1.757 ± 0.112 (1.750 to 1.764 over the three realizations; 1.87 along the steps of the
+voxels), against 1.52 ± 0.076 for the paper's model and 1.60 ± 0.079 for its data
+(table 1): 16 % above the paper's model, where the same measure reads 22 to 32 % above
+the paper's on the model of Thiedmann et al. (below); the paper gives neither its window,
+nor its voxels, nor the thickness it crossed. The geodesic tortuosity of all the voxels of
+the pores is 1.040.
+
+*The multilayer model of Thiedmann et al. (2009)* (512 × 512 × 100 voxels of 1.5 µm, 20
+layers 7.5 µm thick of Poisson lines of 0.025 µm⁻¹ dilated by squares, binder in the cells
+of the lines chosen with probability `p`, whole or within `r_B` of their edges, as the
+example draws them: porosities 0.778 to 0.786 against the paper's 0.78; one realization of
+each, 500 points of the middle of the top):
+
+| Binder | Paper, mean ± sd | `skeleton_tortuosity` | Ratio of the means |
+|---|---|---|---|
+| whole cells, `p = 0.059` | 1.73 ± 0.25 | 2.11 ± 0.21 | 1.22 |
+| `r_B = 30 µm`, `p = 0.081` | 1.66 ± 0.16 | 2.06 ± 0.19 | 1.24 |
+| `r_B = 18 µm`, `p = 0.116` | 1.64 ± 0.15 | 2.06 ± 0.19 | 1.26 |
+| `r_B = 6 µm`, `p = 0.555` | 1.62 ± 0.14 | 2.08 ± 0.22 | 1.28 |
+
+Two more realizations of each (other random keys) gave 2.29 ± 0.36 and 2.14 ± 0.23 for
+the whole cells and 2.03 to 2.11 for the partial fillings. In every realization the binder
+filling whole cells is the most tortuous, as in the paper, and in two of three the most
+spread; the partial fillings, 0.02 apart in the paper, are not told apart. Every mean is
+22 to 32 % above the paper's: its skeleton (the thinning of Fouard, Malandain, Prohaska &
+Westerhoff 2006) is not that of scikit-image, which in pores shaped as plates between the
+layers leaves more winding curves. Neither a coarser simplification of the tracks (on a
+realization of the whole cells at 2.29: 2.18 within two voxels, 2.01 within five) nor the
+junctions gathered at their centres of gravity (2.41 along the steps of the voxels either
+way) closes the gap. The laws compare between media measured by the same thinning, not
+with the paper's numbers.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -26547,12 +28301,16 @@ See [specification.md](specification.md#14-references). In addition:
 * Fan, Z., Wu, Y., Zhao, X., Lu, Y. (2004). Simulation of polycrystalline structure
   with Voronoi diagram in Laguerre geometry based on random closed packing of spheres.
   *Comput. Mater. Sci.* 29, 301–308.
+* Galerne, B., Gousseau, Y. (2012). The transparent dead leaves model. *Adv. Appl.
+  Probab.* 44, 1–20.
 * Hashin, Z., Shtrikman, S. (1962). A variational approach to the theory of the elastic
   behaviour of polycrystals. *J. Mech. Phys. Solids* 10, 343–352.
 * Hildebrand, T., Rüegsegger, P. (1997). A new method for the model-independent
   assessment of thickness in three-dimensional images. *J. Microscopy* 185, 67–75.
 * Jeulin, D. (1997). Dead leaves models: from space tessellation to random functions.
   In *Advances in Theory and Applications of Random Sets*, World Scientific, 137–156.
+* Jeulin, D. (2021). *Morphological Models of Random Structures*. Springer,
+  Interdisciplinary Applied Mathematics 53.
 * Kendall, W. S., Thönnes, E. (1999). Perfect simulation in stochastic geometry.
   *Pattern Recognit.* 32, 1569–1586.
 * Batten, R. D., Stillinger, F. H., Torquato, S. (2008). Classical disordered ground
@@ -26589,6 +28347,8 @@ See [specification.md](specification.md#14-references). In addition:
   spheres well defined? *Phys. Rev. Lett.* 84, 2064–2067.
 * Yeong, C. L. Y., Torquato, S. (1998). Reconstructing random media. *Phys. Rev. E*
   57, 495–506.
+* Yeong, C. L. Y., Torquato, S. (1998). Reconstructing random media. II.
+  Three-dimensional media from two-dimensional cuts. *Phys. Rev. E* 58, 224–233.
 * Ohser, J., Mücklich, F. (2000). *Statistical Analysis of Microstructures in Materials
   Science*. Wiley.
 * Shewchuk, J. R. (1997). Adaptive precision floating-point arithmetic and fast robust
@@ -26987,6 +28747,8 @@ See [specification.md](specification.md#14-references). In addition:
   macroscopic elastic and thermal properties. *Int. J. Solids Struct.* 51, 3807–3822.
 * Ban, E., Barocas, V. H., Shephard, M. S., Picu, R. C. (2016). Softening in random
   networks of non-identical beams. *J. Mech. Phys. Solids* 87, 38–50.
+* Chiu, S. N., Stoyan, D., Kendall, W. S., Mecke, J. (2013). *Stochastic Geometry and its
+  Applications*, 3rd ed. Wiley, Chichester.
 * Miles, R. E. (1970). On the homogeneous planar Poisson point process. *Math. Biosci.* 6,
   85–127.
 * Peyrega, C., Jeulin, D., Delisée, C., Malvestio, J. (2009). 3D morphological modelling
@@ -28500,3 +30262,117 @@ See [specification.md](specification.md#14-references). In addition:
   Methods Eng.* 107, 1106–1135.
 * Vondřejc, J., Zeman, J., Marek, I. (2015). Guaranteed upper–lower bounds on homogenized
   properties by FFT-based Galerkin method. *Comput. Methods Appl. Mech. Eng.* 297, 258–291.
+* Miles, R. E. (1964). Random polygons determined by random lines in a plane. *Proc. Natl.
+  Acad. Sci. USA* 52, 901–907.
+* Miles, R. E. (1972). The random division of space. *Adv. Appl. Probab.* 4 (Suppl.),
+  243–266.
+* Schneider, R., Weil, W. (2008). *Stochastic and Integral Geometry*. Springer, Berlin.
+* Steele, G. L., Lea, D., Flood, C. H. (2014). Fast splittable pseudorandom number
+  generators. *Proc. OOPSLA 2014*, 453–472.
+* Avanzini, S., Mizzi, L. (2026). Kirigami auxetic metamaterial sheets based on
+  Archimedean tilings. *Adv. Sci.*, doi:10.1002/advs.77579.
+* Grünbaum, B., Shephard, G. C. (1987). *Tilings and Patterns*. W. H. Freeman, New York.
+* Azzi, V. D., Tsai, S. W. (1965). Anisotropic strength of composites. *Exp. Mech.* 5,
+  283–288.
+* Cox, B. N., Flanagan, G. (1997). Handbook of analytical methods for textile composites.
+  NASA CR-4750.
+* Dávila, C. G., Camanho, P. P. (2003). Failure criteria for FRP laminates in plane stress.
+  NASA/TM-2003-212663.
+* Deb, K. (2000). An efficient constraint handling method for genetic algorithms. *Comput.
+  Methods Appl. Mech. Eng.* 186, 311–338.
+* Deshpande, V. S., Fleck, N. A. (2000). Isotropic constitutive models for metallic foams.
+  *J. Mech. Phys. Solids* 48, 1253–1283.
+* Halpin, J. C., Kardos, J. L. (1978). Strength of discontinuous reinforced composites: I.
+  Fiber reinforced composites. *Polym. Eng. Sci.* 18, 496–504.
+* Ishikawa, T., Chou, T.-W. (1982). Stiffness and strength behaviour of woven fabric
+  composites. *J. Mater. Sci.* 17, 3211–3220.
+* Le Riche, R., Haftka, R. T. (1993). Optimization of laminate stacking sequence for
+  buckling load maximization by genetic algorithm. *AIAA J.* 31, 951–956.
+* Pinho, S. T., Dávila, C. G., Camanho, P. P., Iannucci, L., Robinson, P. (2005). Failure
+  models and criteria for FRP under in-plane or three-dimensional stress states including
+  shear non-linearity. NASA/TM-2005-213530.
+* Tsai, S. W., Hahn, H. T. (1980). *Introduction to Composite Materials*. Technomic.
+* Tsai, S. W., Pagano, N. J. (1968). Invariant properties of composite materials. In
+  *Composite Materials Workshop*, Technomic, 233–253.
+* Tsai, S. W., Wu, E. M. (1971). A general theory of strength for anisotropic materials.
+  *J. Compos. Mater.* 5, 58–80.
+* Vasiliev, V. V. (2009). *Composite Pressure Vessels: Analysis, Design, and
+  Manufacturing*. Bull Ridge Publishing, Blacksburg.
+* Whitney, J. M. (1973). Shear correction factors for orthotropic laminates under static
+  load. *J. Appl. Mech.* 40, 302–304.
+* Whitney, J. M. (1987). *Structural Analysis of Laminated Anisotropic Plates*. Technomic,
+  Lancaster.
+* Hashin, Z. (1980). Failure criteria for unidirectional fiber composites. *J. Appl.
+  Mech.* 47, 329–334.
+* Soden, P. D., Hinton, M. J., Kaddour, A. S. (1998). Lamina properties, lay-up
+  configurations and loading conditions for a range of fibre-reinforced composite
+  laminates. *Compos. Sci. Technol.* 58, 1011–1022.
+* Andrä, H., Combaret, N., Dvorkin, J., Glatt, E., Han, J., Kabel, M., Keehm, Y.,
+  Krzikalla, F., Lee, M., Madonna, C., Marsh, M., Mukerji, T., Saenger, E. H., Sain, R.,
+  Saxena, N., Ricker, S., Wiegmann, A., Zhan, X. (2013). Digital rock physics benchmarks —
+  part I: imaging and segmentation; part II: computing effective properties. *Comput.
+  Geosci.* 50, 25–32 and 33–43.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Mecke, K. R. (2001). Euler-Poincaré
+  characteristics of classes of disordered media. *Phys. Rev. E* 63, 031112.
+* Diggle, P. J. (1981). Binary mosaics and the spatial pattern of heather. *Biometrics* 37,
+  531–539.
+* Lejeune, E. (2020). Mechanical MNIST: a benchmark dataset for mechanical metamodels.
+  *Extreme Mech. Lett.* 36, 100659.
+* Manwart, C., Torquato, S., Hilfer, R. (2000). Stochastic reconstruction of sandstones.
+  *Phys. Rev. E* 62, 893–899.
+* Mrkvička, T., Myllymäki, M., Hahn, U. (2017). Multiple Monte Carlo testing, with
+  applications in spatial point processes. *Stat. Comput.* 27, 1239–1255.
+* Myllymäki, M., Mrkvička, T., Grabarnik, P., Seijo, H., Hahn, U. (2017). Global envelope
+  tests for spatial processes. *J. R. Stat. Soc. B* 79, 381–404.
+* Ripley, B. D. (1988). *Statistical Inference for Spatial Processes*. Cambridge University
+  Press.
+* Hinton, M. J., Kaddour, A. S., Soden, P. D. (2002). A comparison of the predictive
+  capabilities of current failure theories for composite laminates, judged against
+  experimental evidence. *Compos. Sci. Technol.* 62, 1725–1797.
+* Soden, P. D., Hinton, M. J., Kaddour, A. S. (2002). Biaxial test results for strength
+  and deformation of a range of E-glass and carbon fibre reinforced composite laminates:
+  failure exercise benchmark data. *Compos. Sci. Technol.* 62, 1489–1514.
+* Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary
+  observations. *Ann. Stat.* 17, 1217–1241.
+* Douglas, D. H., Peucker, T. K. (1973). Algorithms for the reduction of the number of
+  points required to represent a digitized line or its caricature. *Cartographica* 10,
+  112–122.
+* Fouard, C., Malandain, G., Prohaska, S., Westerhoff, M. (2006). Blockwise processing
+  applied to brain microvascular network study. *IEEE Trans. Med. Imaging* 25, 1319–1328.
+* Gaiselmann, G., Thiedmann, R., Manke, I., Lehnert, W., Schmidt, V. (2012). Stochastic 3D
+  modeling of fiber-based materials. *Comput. Mater. Sci.* 59, 75–86.
+* Lee, T.-C., Kashyap, R. L., Chu, C.-N. (1994). Building skeleton models via 3-D medial
+  surface/axis thinning algorithms. *CVGIP: Graph. Models Image Process.* 56, 462–478.
+* Thiedmann, R., Fleischer, F., Hartnig, C., Lehnert, W., Schmidt, V. (2008). Stochastic 3D
+  modeling of the GDL structure in PEMFCs based on thin section detection. *J.
+  Electrochem. Soc.* 155, B391.
+* Thiedmann, R., Hartnig, C., Manke, I., Schmidt, V., Lehnert, W. (2009). Local structural
+  characteristics of pore space in GDLs of PEM fuel cells based on geometric 3D graphs.
+  *J. Electrochem. Soc.* 156, B1339–B1347.
+* Bargieł, M., Mościński, J. (1991). C-language program for the irregular close packing of
+  hard spheres. *Comput. Phys. Commun.* 64, 183–192.
+* Bezrukov, A., Bargieł, M., Stoyan, D. (2002). Statistical analysis of simulated random
+  packings of spheres. *Part. Part. Syst. Charact.* 19, 111–118.
+* Kumar, S., Kurtz, S. K., Banavar, J. R., Sharma, M. G. (1992). Properties of a
+  three-dimensional Poisson-Voronoi tesselation: a Monte Carlo study. *J. Stat. Phys.* 67,
+  523–551.
+* Mościński, J., Bargieł, M., Rycerz, Z. A., Jacobs, P. W. M. (1989). The force-biased
+  algorithm for the irregular close packing of equal hard spheres. *Mol. Simul.* 3, 201–212.
+* Redenbach, C. (2009). Microstructure models for cellular materials. *Comput. Mater. Sci.*
+  44, 1397–1407.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Lindquist, W. B. (2001). Accurate
+  estimation of transport properties from microtomographic images. *Geophys. Res. Lett.*
+  28, 3361–3364.
+* Arns, C. H., Knackstedt, M. A., Pinczewski, W. V., Garboczi, E. J. (2002). Computation of
+  linear elastic properties from microtomographic images: methodology and agreement between
+  theory and experiment. *Geophysics* 67, 1396–1405.
+* Coker, D. A., Torquato, S., Dunsmuir, J. H. (1996). Morphology and physical properties of
+  Fontainebleau sandstone via a tomographic analysis. *J. Geophys. Res.* 101, 17497–17506.
+* Fredrich, J. T., Greaves, K. H., Martin, J. W. (1993). Pore geometry and transport
+  properties of Fontainebleau sandstone. *Int. J. Rock Mech. Min. Sci. Geomech. Abstr.* 30,
+  691–697.
+* Schwartz, L. M., Auzerais, F., Dunsmuir, J., Martys, N., Bentz, D. P., Torquato, S. (1994).
+  Transport and diffusion in three-dimensional composite media. *Physica A* 207, 28–36.
+* Lindquist, W. B., Venkatarangan, A., Dunsmuir, J., Wong, T.-f. (2000). Pore and throat
+  size distributions measured from synchrotron X-ray tomographic images of Fontainebleau
+  sandstones. *J. Geophys. Res.* 105, 21509–21527.

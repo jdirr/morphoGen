@@ -237,6 +237,8 @@ FAMILIES = [
              "(Altendorf & Jeulin 2011)."),
             ("contact_fibers", "The same bending fibres drawn into contact by contact forces "
              "(Keilmann, Redenbach & Willot 2026)."),
+            ("layered_fibers", "A gas-diffusion layer of carbon fibres (Gaiselmann et al. "
+             "2012): layers one fibre thick of curved fibres of 50 mm, plus sampled."),
             ("long_fibers", "A unidirectional composite: long fibres of slightly scattered "
              "radii at 0.6, their sections a random packing, misaligned by 3 degrees."),
             ("fibre_bed_plane", "The permeability of a bed of parallel fibres by the finite "
@@ -266,6 +268,9 @@ FAMILIES = [
             ("armour_sandwich", "A hybrid armour of six layers: square tiles of alumina "
              "bonded to an aluminium plate on an octet-truss core, backed by plies of woven "
              "aramid and a nonwoven felt (the sandwich model)."),
+            ("composite_laminate", "A sandwich panel of composite laminates: quasi-isotropic "
+             "faces of T700S/epoxy on an epoxy foam core, its theory the classical "
+             "lamination theory (2.5 kg/m^2)."),
         ],
     ),
     (
@@ -303,6 +308,9 @@ FAMILIES = [
              "orientations."),
             ("laguerre", "A Laguerre (power) tessellation as a two-phase mosaic (Kanit et al. "
              "2003)."),
+            ("poisson_mosaic", "A Poisson mosaic (Matheron 1975): the cells of isotropic "
+             "Poisson planes, each of a phase drawn independently; its covariance is "
+             "exactly exponential."),
             ("seeded_laguerre", "Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): "
              "the Laguerre cells of the spheres that fill each seed gathered "
              "into its grain, elongated along x as the seeds."),
@@ -400,6 +408,10 @@ FAMILIES = [
              "in every direction of the cubic cell (FFT)."),
             ("kirigami", "Rotating squares cut in a rubber sheet, written as one line of the "
              "notation of kirigami: P8x16S1/2O0[H12@0,0;V12@0,1/2]N9E4."),
+            ("archimedean_kirigami", "The kirigami of the kagome tiling (Avanzini & Mizzi "
+             "2026): slits along the edges turned about each vertex, a ligament between "
+             "the two slits of each edge; triangles and hexagons turn as it is pulled, a "
+             "Poisson's ratio of -0.36."),
         ],
     ),
     (

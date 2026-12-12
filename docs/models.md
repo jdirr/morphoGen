@@ -4,7 +4,7 @@ A model holds the parameters of a random set or of a deterministic architecture,
 closed-form characteristics of the set when they exist (`model.theory()`: volume
 fraction, specific surface, covariance, integral range...). `model.generate(domain,
 seed)` draws one realization of it in a box, periodic or not; the same seed gives the
-same realization. morphoGen has 92 models, listed below by family, and takes the shapes of
+same realization. morphoGen has 96 models, listed below by family, and takes the shapes of
 [Microgen](https://github.com/3MAH/microgen) (3MAH) through the model `microgen`
 ([below](#shapes-of-microgen)): `morphogen models`
 lists them, `morphogen models <type>` gives the parameters of one, and the
@@ -31,7 +31,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `boolean_spheres` | Boolean model of spheres, constant or random radii (porous and granular media) |
 | `penetrable_spheres` | Penetrable spheres with impenetrable cores: Torquato's cherry-pit model, between the Boolean model and hard spheres |
-| `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm (up to about 0.64) |
+| `hardcore_spheres` | Non-overlapping spheres by random sequential addition, or dense random packings grown by the Lubachevsky–Stillinger algorithm or pushed apart by the force-biased algorithm of Mościński and Bargieł (`method: force_biased`; up to about 0.64) |
 | `sphere_chains` | Chains of equal spheres along an axis, their axes placed at random in the plane across them: the particles that a field aligned before the matrix set (magnetorheological elastomers cured in a field); one chain in a periodic box is a lattice of chains, cubic in a cube |
 
 ### Fibres and layers
@@ -41,6 +41,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `boolean_cylinders` | Boolean model of finite fibres (cylinders or spherocylinders) of any law of the axes, with its exact covariance along any direction (Peyrega et al. 2009) and integral range; their sections meshed in the plane by their exact contours, flat caps, coatings and shells included |
 | `poisson_fibers` | Infinite fibres on Poisson lines (Dirrenberger et al. 2014), isotropic or of any law of directions, with their exact covariance along any direction |
 | `curved_fibers` | Curved fibres: worm-like chains whose tangents decorrelate along the contour (nonwovens, entangled networks), circular arcs of distributed radii of curvature or helices (crimp); a Boolean model or fibres without overlap; hollow (lumens); their sections meshed in the plane by their exact contours |
+| `layered_fibers` | Layers of fibres, the model of non-woven gas-diffusion layers (Thiedmann et al. 2008; Gaiselmann et al. 2012): independent layers one fibre diameter thick, each a Boolean model of horizontal fibres whose courses start at Poisson germs of the layer, straight or curved by three autoregressive processes (straight, left- and right-curved parts; the published fit to a carbon-fibre layer as default), in any of the three axes; plus sampling of long fibres, wrapped courses in periodic boxes; the fibre fraction, specific surface and length densities in closed form ([theory notes](theory.md) §241) |
 | `hardcore_fibers` | Non-overlapping fibres (spherocylinders) by random sequential addition, isotropic, aligned or planar, with a minimal gap; hollow (lumens); their sections meshed in the plane by their exact contours |
 | `random_walk_fibers` | Bending fibres without overlap at high volume fractions (Altendorf & Jeulin 2011): random walks whose steps follow a von Mises–Fisher law between the main direction of their fibre (isotropic, aligned, planar, Schladitz's beta law, or mixtures of laws, as the orthotropic glass fibres of the 2014 paper) and the previous step, packed by repulsions against springs on the segments and the joints after an initial placement of least overlap (Altendorf, Jeulin & Willot 2014), then drawn into contact by the contact forces of Keilmann, Redenbach & Willot (2026); their sections meshed in the plane by their exact contours |
 | `long_fibers` | Long fibres along an axis, the unidirectional composites: their sections a random packing (to 0.8) or a hexagonal or square array with a disorder, the fibres parallel or misaligned by an RMS angle (waving together over correlation lengths along and across them, or each on its own), monodisperse or polydisperse; their sections meshed by their exact contours, the ply's stiffness, conductivities and expansion estimated from them (`homogenization.misaligned`) |
@@ -49,6 +50,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `random_laminate` | Layers of random thicknesses with holes through the thin layers (nanolayered films, Bironeau et al. 2016) |
 | `woven_textile` | Woven composites: warp and weft tows of elliptic, lenticular or power-ellipse sections along crimped paths, 2D weaves (plain, twill, satin, basket) in plies and 3D weaves (orthogonal, layer-to-layer and through-thickness angle interlocks) of any binding depth, with or without stuffer warps; the variability of the tows along their paths (their centrelines, widths and thicknesses, as measured by tomography), periodic, correlated between neighbours; the tows a partition of their union, each segment with the orientation of its material for anisotropic tows, the tows from their fibres and matrix (composite cylinders), meshed from their exact geometry for the finite elements, each element turned with its tow; nominal fractions, crimps and thickness in closed form |
 | `sandwich` | Multi-material sandwiches, armours against impacts and projectiles: plates (metals, ceramics, adhesives), square or hexagonal tiles with their joints, layers of any model (honeycombs, lattices, TPMS, foams) and fibrous media (nonwoven felts, chopped strand mats, 2D and 3D weaves) stacked along an axis, the phases of their materials shared; the share of each phase in the stack, and the closed forms of impacts on its layers ([below](#multi-material-sandwiches)) |
+| `composite_laminate` | Multilayer composite laminates: plies of unidirectional composites, fabrics, mats, 3D weaves, metals, ceramics and foams (the catalog of `morphogen.laminates`, or plies given by their values) at their angles, repeated and mirrored, stacked along an axis as slabs of their phases; the classical lamination theory as their theory: thickness, mass per unit area, moduli, `A`, `B`, `D`, the share of each phase; their failure ply by ply, the choice of their plies by a genetic algorithm and filament-wound pressure vessels in [laminates.md](laminates.md) ([theory notes](theory.md) §229 to §231) |
 | `strand` | Stranded structures: layers of helical wires about a straight core, laid Z or S, cross-lay (each layer on the envelope of the one below, its wires crossing those below at points) or equal lay (Seale and filler wires in the valleys of the layer below, touching two of its wires), closed side by side or at given radii and lay angles; periodic along the axis of a periodic domain (the lay lengths of each lay made whole numbers of their periods in the cell); the phases by layer or merged; the exact distances to the tubes of the wires; the mechanics of the cell of a strand, its wires beams in contact and friction (Durville), in the runs (`strand_mechanics`) and the interface (tab Cables) |
 | `wire_rope` | Ropes of strands (wire ropes, cables of strands): `strands` strands of given layers laid in helices about a core strand (an independent wire rope core, the layers of another strand, or none), on the core or closed side by side, regular or Lang's lay; each wire along a nested helix, a helix about the axis of its strand in the Frenet frame of the helix of that axis; periodic along the axis (the lay of the rope and those of the layers of its strands); the phases of the layers of the core strand, then of the strands |
 | `coextrusion` | Wires of accumulative drawing and bundling (Cu-Nb conductors): `elements` hexagonal elements (85) stacked and drawn `stages` times, `elements^stages` filaments in a hierarchy of channels (Cu-0 between the filaments, Cu-k between the bundles of stage k, the jacket), at the volume fractions of the phases and the diameter of the wire; co-cylindrical filaments (tubes about cores); a prism along the axis, or twisted stage by stage (`twist`: the lay lengths, the filaments along nested helices). Its multiscale homogenization (textured polycrystals, composite cylinders scale by scale, the size effects of the channels on conduction and strength, the proof stress) in the runs (`coextrusion`) |
@@ -57,7 +59,8 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 
 | Model | Description |
 |---|---|
-| `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings, or stealthy hyperuniform germs: disordered but regular cells): polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
+| `voronoi`, `laguerre` | Poisson–Voronoi and Laguerre tessellations (Poisson germs, germs of sphere packings — `packing_method: rsa`, `lubachevsky_stillinger` or `force_biased`, Redenbach's models of foams — or stealthy hyperuniform germs: disordered but regular cells), the exact statistics of their cells: polycrystals with random orientations, multiphase mosaics, grain-boundary phases |
+| `poisson_mosaic` | Poisson mosaics (Matheron 1975): the cells of Poisson planes, Poisson polyhedra, each of a phase drawn independently, with walls of a phase along the planes; normals of any law (isotropic; in a plane: prisms of Poisson polygons), or planes normal to the axes (Poisson cuboids, columns, layers), periodic in a periodic box; the exact covariance (exponential, with or without walls), chords, specific surfaces, Euler characteristics, cells of 6 faces, 12 edges and 8 vertices, the number of cells of a box and its exact count, and the signed distances to the interfaces; the same functions in any dimension (`morphogen.models.poisson_mosaic`; [theory notes](theory.md) §227) |
 | `seeded_laguerre` | Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): seeds of laws of equivalent diameters and of ratios a/b and b/c, their axes at random or aligned with the box, broken down into the spheres of their medial surfaces and placed the largest first within an overlap tolerance; the grain of a seed is the union of the Laguerre cells of its spheres, elongated and turned as the seed, of two or more phases and of crystal orientations; the seeds of each phase of their own laws, amorphous phases merged into one region (a matrix, a glass; a void left out of the meshes); boxes and cubes, or rectangles and squares in the plane (`shape: box`); ellipses in the plane (`dimension: 2`: columnar grains); meshed grain by grain, and verified against their seeds on their exact cells (`exact_grains`, the figures and the tool *Grains and their seeds*; [theory notes](theory.md) §115–§118) |
 | `nested_grains` | Grains with subgrains: the germs of a finer tessellation in each grain, the subgrains turned by small angles from the crystal of their grain (low-angle boundaries), laths along an axis of the crystal; or grains filled with another model turned with their crystals (lamellar colonies, precipitates) |
 | `ebsd` | Measured polycrystals: windows of an orientation map (EBSD: `.ang` and `.ctf` files), its grains found from the disorientations of its points, each with its mean orientation |
@@ -89,7 +92,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 |---|---|
 | `gaussian_excursion` | Excursions of Gaussian random fields (bicontinuous porous media) |
 | `dead_leaves` | Dead leaves of spheres or spheroids: mosaics of non-convex grains, families of leaves of their own sizes, finite coverage over a background, with their exact covariances (Jeulin 1997) |
-| `transparent_dead_leaves` | Excursions of the random function of transparent leaves (Jeulin 1997), with its exact covariance |
+| `transparent_dead_leaves` | Excursions of the random function of transparent leaves (Galerne & Gousseau 2012), with its exact covariance |
 | `reconstruction` | Stochastic reconstruction (Yeong & Torquato 1998): a lattice annealed to the two-point probability and lineal-path function of a Debye medium, a model or an image; or (`method: gradient`, after Seibert et al. 2022) its cells relaxed and descended to the two-point probability at every lag, from the closed forms of a model or from an image, a volume from a planar section (§114) |
 | `image` | The microstructure of an image — a tomography, a stack of sections, a section — segmented into its phases (Otsu's thresholds, or its own phases) and described by implicit functions at any point (the iso-surfaces of its interpolated grey levels), in windows at its origin or drawn at random for each realization; a tomography of a particulate composite comes with morphoGen ([theory notes](theory.md) §107) |
 
@@ -123,6 +126,7 @@ What a realization is made of, and how it becomes images and meshes, is the subj
 | `rotating_units` | Rigid squares, rectangles, rhombi or triangles joined at their vertices by hinges, along their opening angle: their kinematic Poisson's ratios (-1 for squares and triangles), the moduli of their hinges, their frames of rigid units and necks ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `perforated_auxetic` | Sheets cut by orthogonal slits or perforated by alternating ellipses or peanuts, at a porosity and an elongation, and cubes cut by orthogonal slots; their exact porosity and their limit of thin ligaments, the rotating squares ([below](#auxetic-structures), [theory notes](theory.md) §193) |
 | `kirigami` | Sheets cut by a pattern written in one line, the line notation of kirigami (KiriSMILES, Hanakata 2026): slits, polyline cuts and cracks, holes and solids (polygons, ellipses, strips), free or on the lattice of a motif, as a prism of the material (the slits as slots of the kerf of the tool, `cut_width`); its exact share of material and its implicit function; the checks, meshes, plates, shells and cut files of the sheet in [kirigami.md](kirigami.md) ([below](#auxetic-structures), [theory notes](theory.md) §213 to §217) |
+| `archimedean_kirigami` | Kirigami of the eleven Archimedean tilings (Avanzini & Mizzi 2026): at each vertex, slits along its edges turned by the same angle, the two slits of each edge parallel with a ligament between them; the cell of the paper's Table 1 set by the edge, the width of the cuts, the ligament and the neck at the free end of each slit; the exact porosity, the lengths of the slits, the slenderness of the ligaments and the conditions of the paper; the cell as a prism of the material, the finite sheet with its cut files, and its moduli by finite elements ([kirigami.md](kirigami.md) §9, [theory notes](theory.md) §228) |
 
 ### Automata and growth
 
@@ -205,7 +209,9 @@ covariances); periodic boxes take principal axes along their axes, the Gaussian 
 ## Monodisperse or polydisperse
 
 Every size of the objects of a model is a number (one size) or a distribution (a size per
-fibre, strut, sphere, cell or layer: uniform, lognormal, truncated normal, discrete), the
+fibre, strut, sphere, cell or layer: uniform, lognormal, gamma, truncated normal, discrete,
+or the radius of a sphere of a law of volumes, `{type: radius_of_volume, volume: {...}}`,
+as in Redenbach's foams), the
 closed forms of the models taking the moments of the laws; where a volume fraction sets
 the size, a law keeps its shape and its scale is solved on each realization.
 
@@ -2256,6 +2262,17 @@ finite density (FFT, finite elements on conforming meshes).
   a slot that starts on a free edge run `overcut` beyond it, the solids added back; in a
   domain that is not periodic, its convex pieces of at most eight vertices give the
   implicit function and `theory()` the exact share of the material.
+* `archimedean_kirigami`: the cell of a `tiling` (`3.3.3.3.3.3`, `4.4.4.4`, `6.6.6`,
+  `3.3.3.3.6`, `3.3.3.4.4`, `3.3.4.3.4`, `3.4.6.4`, `3.6.3.6`, `3.12.12`, `4.6.12`,
+  `4.8.8`, in any order, with powers or by name) of `edge` `l`, its slits `cut_width` wide
+  turned by `asin((ligament + cut_width)/edge)` about their vertex, counterclockwise for
+  `handedness` 1, each as long as keeps the `neck` from the nearest cut that is not
+  parallel to it; the prism of the cell along `axis`, its slots as capsules: exact
+  implicit functions. `theory()` gives the periods, the angle, the exact porosity, the
+  lengths of the slits, the slenderness of the ligaments, the narrowest wall and whether the
+  design meets the conditions of the paper. The sheet itself
+  (`model.sheet`, `morphogen.kirigami.archimedean`) gives the finite sheets, their cut
+  files and the moduli of the cell ([kirigami.md](kirigami.md), §9).
 
 ```python
 import morphogen as mg

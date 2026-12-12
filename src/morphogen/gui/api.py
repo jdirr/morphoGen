@@ -187,12 +187,14 @@ MODEL_FAMILIES = {
     ),
     "Fibres and layers": (
         "boolean_cylinders", "poisson_fibers", "hardcore_fibers", "curved_fibers",
-        "random_walk_fibers", "long_fibers", "cross_linked_fibers", "delaunay_network",
-        "random_laminate", "woven_textile", "sandwich", "strand", "wire_rope", "coextrusion",
+        "random_walk_fibers", "layered_fibers", "long_fibers", "cross_linked_fibers",
+        "delaunay_network",
+        "random_laminate", "woven_textile", "sandwich", "composite_laminate", "strand",
+        "wire_rope", "coextrusion",
     ),
     "Tessellations and foams": (
-        "voronoi", "laguerre", "seeded_laguerre", "nested_grains", "ebsd", "open_foam",
-        "level_set_foam", "honeycomb",
+        "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "nested_grains", "ebsd",
+        "open_foam", "level_set_foam", "honeycomb",
     ),
     "Lattices and TPMS": (
         "strut_lattice", "plate_lattice", "random_lattice", "hierarchical_lattice",
@@ -204,7 +206,8 @@ MODEL_FAMILIES = {
         "defective_polycrystal", "dendrites",
     ),
     "Cracked, interlocked and granular media": ("cracks", "interlocking", "granular"),
-    "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic", "kirigami"),
+    "Auxetics": ("auxetic_lattice", "rotating_units", "perforated_auxetic", "kirigami",
+                 "archimedean_kirigami"),
     "Bio-inspired": (
         "nacre", "bouligand", "osteons", "tissue_growth", "bone_remodelling",
         "prismatic_layer", "wood_cells", "tesserae", "suture", "staggered_composite",

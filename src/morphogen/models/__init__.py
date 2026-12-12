@@ -5,7 +5,8 @@
 ``boolean_cylinders``        Boolean model of finite fibres (cylinders / spherocylinders)
 ``poisson_fibers``           Infinite fibres on isotropic Poisson lines (non-periodic)
 ``hardcore_spheres``         Non-overlapping spheres: random sequential addition, or dense
-                             packings grown by the Lubachevsky-Stillinger algorithm
+                             packings grown by the Lubachevsky-Stillinger algorithm or
+                             pushed apart by the force-biased algorithm
 ``penetrable_spheres``       Spheres with impenetrable cores (Torquato's cherry-pit model)
 ``sphere_chains``            Chains of spheres along an axis (particles aligned by a field:
                              magnetorheological elastomers cured in a field)
@@ -17,8 +18,13 @@
                              (entangled cross-linked fibres, Chatti et al.)
 ``long_fibers``              Long fibres along an axis (unidirectional composites): parallel
                              or misaligned, their sections packed at random or in arrays
+``layered_fibers``           Layers of fibres one diameter thick, straight or curved by the
+                             autoregressive courses of Gaiselmann et al. (gas-diffusion layers)
 ``voronoi``                  Poisson-Voronoi tessellation (multiphase mosaic, polycrystal)
-``laguerre``                 Laguerre (power) tessellation with random weights
+``laguerre``                 Laguerre (power) tessellation with random weights, of Poisson
+                             germs or of the centres of packed spheres (foams)
+``poisson_mosaic``           Poisson mosaic: the cells of Poisson planes (polyhedra, prisms of
+                             polygons, cuboids, columns, layers), each of a random phase
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
                              Laguerre cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
@@ -138,6 +144,9 @@
 ``sandwich``                 Multi-material sandwiches for armour: plates, square or hexagonal
                              ceramic tiles, architected cores and fibrous media (felts, mats,
                              2D and 3D weaves) stacked along an axis
+``composite_laminate``       Multilayer composite laminates: unidirectional, fabric, mat
+                             and 3D-woven plies, metal and ceramic plates, foams, at
+                             their angles; the classical lamination theory
 ``granular``                 Discrete assemblies: packings of spheres, ellipsoids, cuboids,
                              cylinders, Platonic solids, jacks and tetrapods, random, dense or
                              poured; contacts, coordination, fabric, order
@@ -152,6 +161,9 @@
 ``kirigami``                 Sheets cut by a pattern written in the line notation of
                              kirigami (KiriSMILES): slits, cuts, cracks, holes and solids,
                              free or on a lattice
+``archimedean_kirigami``     Kirigami of the eleven Archimedean tilings: slits along the
+                             edges from each vertex, turned so that the two of an edge are
+                             parallel; blocks joined by ligaments, chiral and auxetic
 ``chocolate``                Chocolate: sugar crystals, cocoa and milk solids in cocoa butter,
                              the volume fractions of a recipe (dark, milk, white), the bubbles
                              of aerated chocolates
@@ -177,6 +189,7 @@ along principal axes preserving volumes (:mod:`morphogen.models.affine`).
 
 from morphogen.models.affine import AffineStructure, Anisotropy
 from morphogen.models.aperiodic import AperiodicTiling
+from morphogen.models.archimedean_kirigami import ArchimedeanKirigami
 from morphogen.models.automata import (
     ActivatorInhibitorModel,
     CellularAutomatonModel,
@@ -204,6 +217,7 @@ from morphogen.models.coconut import CoconutEndocarp, CoconutStructure
 from morphogen.models.coextrusion import CoextrudedStructure, Coextrusion
 from morphogen.models.coffee import CoffeeBed, CoffeeBedStructure
 from morphogen.models.combination import Combination, Combined
+from morphogen.models.composite_laminate import CompositeLaminate
 from morphogen.models.cracks import CrackNetwork, Cracks
 from morphogen.models.crossed_lamellar import CrossedLamellar, CrossedLamellarStructure
 from morphogen.models.deadleaves import DeadLeaves, DeadLeavesModel
@@ -237,6 +251,7 @@ from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
+from morphogen.models.layered_fibers import LayeredFibers
 from morphogen.models.levelset_foam import (
     DistanceFieldFoam,
     LevelSetFoam,
@@ -260,6 +275,7 @@ from morphogen.models.osteons import Osteons, OsteonStructure
 from morphogen.models.part import Part, PartStructure
 from morphogen.models.particles import ParticleStructure
 from morphogen.models.plate_lattice import PlateLattice, PlateLatticeStructure
+from morphogen.models.poisson_mosaic import PoissonMosaic, PoissonMosaicStructure
 from morphogen.models.precipitates import Precipitates
 from morphogen.models.prismatic import PrismaticLayer, PrismaticStructure
 from morphogen.models.reconstruction import Reconstruction
@@ -302,6 +318,7 @@ __all__ = [
     "AggregationModel",
     "Anisotropy",
     "AperiodicTiling",
+    "ArchimedeanKirigami",
     "AuxeticLattice",
     "BoneRemodelling",
     "BooleanCylinders",
@@ -325,6 +342,7 @@ __all__ = [
     "CoffeeBedStructure",
     "Combination",
     "Combined",
+    "CompositeLaminate",
     "CoxSpheres",
     "CrackNetwork",
     "Cracks",
@@ -370,6 +388,7 @@ __all__ = [
     "Laguerre",
     "Laminate",
     "LatticeField",
+    "LayeredFibers",
     "LevelSetFoam",
     "LongFibers",
     "MeshParticles",
@@ -394,6 +413,8 @@ __all__ = [
     "PlateLattice",
     "PlateLatticeStructure",
     "PoissonFibers",
+    "PoissonMosaic",
+    "PoissonMosaicStructure",
     "Precipitates",
     "PrimitiveUnion",
     "PrismaticCells",

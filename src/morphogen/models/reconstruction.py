@@ -11,7 +11,9 @@ with the weight ``lineal_path``, approach their targets, those of
   1957): ``S_2(r) = p^2 + p (1 - p) e^{-r/a}``, specific surface ``4 p (1 - p) / a``;
 * a realization of another model (``reference``) on the same lattice, periodic;
 * a phase image (``image``: a file), its descriptors measured at its own voxels and
-  interpolated at the lags of the lattice (``p^2`` and 0 beyond its half size).
+  interpolated at the lags of the lattice (``p^2`` and 0 beyond its half size); a section
+  (an image one voxel thick) gives the mean of its two axes to the third, the medium taken
+  as isotropic: a volume from a section (Yeong & Torquato 1998, part II).
 
 ``method="gradient"`` reconstructs by gradient descent instead
 (:mod:`morphogen.morphology.reconstruction`; Seibert et al. 2022): the cells relaxed to
@@ -49,18 +51,24 @@ METHODS = ("annealing", "gradient")
 
 def _measured(image, rmax: int, lags: np.ndarray, n_axes: int):
     """``S_2`` and ``L`` of phase 1 of an image at the physical ``lags`` of each axis (rows),
-    interpolated from its own lags, and its volume fraction."""
+    interpolated from its own lags, and its volume fraction. A planar image (one voxel
+    thick) gives the mean of its two axes to the third, the medium taken as isotropic (the
+    reconstruction of a volume from a section, Yeong & Torquato 1998, part II)."""
     from morphogen.analysis.correlation import lineal_path
     from morphogen.analysis.covariance import covariance
 
     cov = covariance(image, 1)
     lp = lineal_path(image, 1)
     p = cov.volume_fraction
+    planar = image.data.shape[2] == 1
     s = np.full((3, rmax + 1), p * p)
     line = np.zeros((3, rmax + 1))
-    for a, name in enumerate("xyz"[:n_axes]):
-        s[a] = np.interp(lags[a], cov.lags[name], cov.values[name], right=p * p)
-        line[a] = np.interp(lags[a], lp.lags[name], lp.values[name], right=0.0)
+    for a in range(n_axes):
+        names = ("x", "y") if planar and a == 2 else ("xyz"[a],)
+        s[a] = np.mean([np.interp(lags[a], cov.lags[n], cov.values[n], right=p * p)
+                        for n in names], axis=0)  # fmt: skip
+        line[a] = np.mean([np.interp(lags[a], lp.lags[n], lp.values[n], right=0.0)
+                           for n in names], axis=0)  # fmt: skip
     return s, line, p
 
 
