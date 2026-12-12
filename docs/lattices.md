@@ -7,12 +7,14 @@ al. (2026): the struts of each cell belong to *families*, each with its own radi
 cell; the joints, too soft in plain beam models, are stiffened by penalized ends (Cadart et
 al. 2025); large structures are solved cell by cell, each cell condensed on its faces and
 its Schur complement given by a reduced model; the radii are optimized with exact
-gradients. The struts can be made rough, as printed, and every cell can be checked
-against its solid.
+gradients. The struts can be made rough, or drawn as powder bed fusion builds them, angle
+by angle, with the diameter they bear with, and every cell can be checked against its
+solid.
 
-The formulas are in the [theory notes](theory.md) (§209 to §212, §218), the classes and
-functions in the [API reference](api.md). The periodic frames of one cell, without joints,
-are those of the [properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams),
+The formulas are in the [theory notes](theory.md) (§209 to §212, §218, §226), the classes
+and functions in the [API reference](api.md). The periodic frames of one cell, without
+joints, are those of the
+[properties](properties.md#lattices-and-fibre-networks-as-frames-of-beams),
 and the voxel models of strut lattices those of the model `strut_lattice`
 ([models](models.md)).
 
@@ -197,7 +199,10 @@ print([(r["density"], r["E1"]) for r in rows])
 
 `rough_image` voxelizes a structure (its periodic cell, or its struts in their box) as
 phases or as a level set, for the FFT solver, meshes and STL; `rough_stiffness`
-homogenizes the periodic cell seed by seed.
+homogenizes the periodic cell seed by seed. This roughness lies about the core of the
+strut, with a zero mean, and the strut bears nearly as its core does: the surfaces that
+powder bed fusion leaves, which depend on the angle of each strut, are those of
+[section 10](#10-struts-as-built-by-powder-bed-fusion).
 
 ## 6. The beams against the solid
 
@@ -294,8 +299,9 @@ optimization leaves it: an arch of thick struts from the supports to the load.
 The tab **Lattices** (section Simulate) holds *Lattice structure* (a structure of hybrid
 cells under three-point bending, compression, a cantilever or conditions of one's own,
 solved whole or cell by cell, its radii optimized, the stiffness of its periodic cell),
-*Rough struts* (the stiffness of a rough cell, seed by seed, against the smooth one) and
-*Beams against solid* (the table above for any family). See [the interface](interface.md).
+*Rough struts* (the stiffness of a rough cell, seed by seed, against the smooth one),
+*Struts as built* (the diameters of section 10, angle by angle, and the sections of the
+struts) and *Beams against solid* (the table above for any family). See [the interface](interface.md).
 
 ## 9. Buckling, level by level
 
@@ -369,39 +375,259 @@ columns (a few minutes). The analysis is linear, on the perfect structure:
 imperfections, which lower the critical loads, plasticity and the path after buckling
 are not modelled.
 
-## 10. What is checked
+## 10. Struts as built by powder bed fusion
+
+A strut printed by powder bed fusion carries what the process leaves on it, and that
+depends on its angle from the build plate: the stair steps of the layers, the dross where
+the melt pool sinks into the loose powder under its downward surface, dense or fused into
+beads, the powder particles stuck to it (the more on its downward side) and a residual
+roughness. A scan reads such a strut thicker than it bears: the particles add to its
+volume and its width, little to its stiffness. Its *mechanical* diameter is that of the
+smooth cylinder of the same axial stiffness (Suard et al. 2015), here computed by the FFT
+solver on the voxels of the strut as built.
+
+```python
+from morphogen.lattices import (
+    AsBuilt,
+    Roughness,
+    as_built,
+    effective_diameters,
+    lattice_structure,
+    offset_for_density,
+    section_circles,
+    strut_image,
+)
+
+surface = AsBuilt(  # the defaults (in mm, as the structures) but the roughness
+    layer=0.03,  # the stair steps (0: none)
+    powder=(0.015, 0.03, 0.055),  # d10, d50, d90 of the powder
+    coverage=(0.15, 0.3, 0.6),  # stuck particles on upward, vertical, downward surfaces
+    dross=0.3,  # its depth under a horizontal strut,
+    dross_exponent=5.0,  # falling as this power of how much the surface faces down,
+    beads=0.75,  # its part in beads of fused powder (0: dense, a thickening of the core)
+    offset=-0.02,  # the change of the radius of the melted core
+    roughness=Roughness(0.004, 0.8, (12, 8)),  # the melted surface (None by default)
+    build="+z",
+)
+rows = effective_diameters(0.4, [0, 35.26, 45, 90], surface, voxel_size=0.01)  # two seeds
+for row in rows:
+    print(row["angle"], row["volume"], row["caliper"], row["mechanical"])
+
+cells = lattice_structure((4, 4, 4), 2.0, "octet", 0.2)
+printed = as_built(cells, surface, table=rows)  # each strut as it bears
+
+cell = lattice_structure((1, 1, 1), 1.08, "octet", 0.1275)
+offset = offset_for_density(cell, surface, 0.52, voxel_size=0.01)  # its measured density
+
+circles = section_circles(strut_image(0.2, 45, surface, length=0.86))  # as on scans
+print(circles["thickness"].std(), circles["deviation"].mean())  # along the strut
+wavy = surface.replace(roughness=Roughness(0.016, modes=(3, 0)))  # long waves along it
+```
+
+`effective_diameters` draws a strut at each angle, periodic along its axis, and gives the
+diameters a scan gives (the *volume* diameter `2√(V/πL)`, the *caliper* diameter or mean
+width, the *envelope* or largest width, the *inscribed* cylinder along the axis), the
+offset of its sections toward the downward side and their aspect, the *mechanical*
+diameter and the *bending* diameters, those of the smooth cylinders of the same bending
+stiffness in the vertical plane of the strut (that of its axis and the build direction)
+and in its horizontal plane. Each is the mean over the seeds, with its spread: the beads,
+few and large under a lying strut, make its volume diameter vary by 8 % from one seed to
+the next (struts of 0.4 mm, three diameters long, the default `length`; 16 seeds, voxels
+of 0.01 mm), its mechanical diameter by 1.7 %; by 4.5 % and 0.6 % on struts of 3 mm.
+`as_built` changes the diameter of each strut of a structure by the difference between
+the mechanical and nominal diameters at its angle and its diameter, so that its frames of
+beams (sections 1 to 4, 9) stretch as the printed struts do. `as_built_image` draws a
+whole structure as built, and `as_built_stiffness` homogenizes its periodic cell, seed by
+seed. `offset_for_density` finds the offset of the cores that gives a periodic cell its
+measured relative density, the mean over the seeds of its images. `section_circles` fits
+a circle to each section of a strut, as scans are read (Melancon et al. 2017): the
+thickness of the strut along it and the deviation of its centres from the axis. Each
+circle is fitted to the piece of the section that holds the axis: a bead or a particle
+that holds to the strut in other sections may lie apart from it in this one, and is left
+out (with it the circle would be drawn toward it, or flatten toward a line).
+
+The mechanical diameter is that of a strut in tension or compression: it fits the
+stretch-dominated cells (octet, the cubic cell along its struts). In bending the struts
+as built differ from one plane to the other, the dross deepening them in their vertical
+plane, and the dross and the particles gather at the joints. A bcc cell of 1 mm whose
+struts of 0.2 mm bend is, as built with a lighter surface than the defaults (a powder of
+20 to 45 µm whose particles cover 5, 15 and 40 % of upward, vertical and downward
+surfaces, a dense dross of 0.05 mm falling as the square, no offset, the layers and
+roughness above; voxels of 1/150 mm, two seeds), 10 % stiffer across the build direction
+than the cell of its mechanical diameters (0.211 mm) and 33 % stiffer along it; the cell
+of their vertical bending diameters (0.218 mm) still falls 14 % short along it, the rest
+being in the joints. Such a cell is computed as built, with `as_built_stiffness` ([theory
+notes](theory.md) §226).
+
+The defaults are those of Ti-6Al-4V printed in layers of 30 µm from a powder of 15 to 55
+µm (its `d10`, `d50` and `d90` about those of the struts of Suard et al. 2021 and
+Lozanovski et al. 2019). Their dross, 0.3 mm under a horizontal strut and falling as the
+fifth power of how much the surface faces down, is three quarters beads: powder fused
+into lumps under the downward surface, which add volume and roughness there and little
+stiffness, the rest a dense thickening of the core. It makes struts of 0.3 mm thicker
+along the build direction than the upright one by 160, 144, 89, 31, 5 and 2 µm at 0, 15,
+30, 45, 60 and 75° (struts of 3 mm, 64 seeds, voxels of 0.01 mm; the beads make them vary
+by 40 µm from one seed to the next at 0° and by 30 µm at 15°), where Bagheri et al.
+(2017) measured 173, 158, 82, 31, 12 and 0 µm on Ti-6Al-4V struts of 0.2 to 0.4 mm;
+Dallago et al. (2019) found 0.17 mm under horizontal struts. A dense dross of 0.18 mm
+gives about the same widths (struts 0.9 mm long, three seeds, the same voxels), but bears
+nearly as much as it weighs. Another process may leave twice as much: the struts of Jing
+et al. (2021) take a dense dross of 0.3 mm (as the fourth power, within 66 µm; struts of
+1 mm, two seeds, the same voxels), theirs keeping its depth to 15° and falling between
+30° and 45°, more sharply than the law. The particles cover 30 % of vertical surfaces,
+half that on upward ones and twice that on downward ones: an upright strut then has a
+profile roughness `Ra` of 12 µm (three seeds, voxels of 0.01 mm), about the 13 µm
+measured on upright Ti-6Al-4V struts by Murchio et al. (2024); no measurement counts the
+particles by the orientation of the surface. Upright struts come out from 18 % thinner
+(Liu et al. 2017) to 6 % thicker (Dallago et al. 2019) than drawn; the offset of −0.02 mm
+is about the mean of those that give the octet lattices of the group of the defaults
+their measured densities (−0.007 to −0.032 mm, three seeds, voxels of 0.01 mm). The
+offset, the dross and the particles belong to a process: set them from scans of its
+struts, and the offset from the density of its lattices.
+
+Struts as measured bear less than the model gives them. The IN718 struts of Suard et al.
+(2021), drawn at 1 mm, upright and at 35.3° in layers of 40 µm, measure 0.98 and 1.05 mm
+by volume and bear as 0.92 and 0.93 mm (the FFT solver on their scans). With their powder
+and layers, and particles and a roughness that give their `Ra` of 18 µm, the model puts
+the mechanical diameter of the upright strut 0.02 mm below its volume diameter, not 0.06
+mm (two seeds, voxels of 0.01 mm): the measured surface is notched deeper (`Rt` 195 µm,
+against 94 to 130 µm in the model; the section common to the whole strut 0.29 mm below
+the volume diameter, against 0.06 to 0.08 mm), and the notches bear nothing. At 35.3°
+their overmelt adds 0.07 mm to the volume diameter and 0.01 mm to the mechanical one, a
+seventh. A dense dross set to add the same 0.07 mm by volume (0.54 mm, as the fifth
+power) adds 0.066 mm to the mechanical diameter; three quarters in beads (0.8 mm), about
+0.028 mm, three eighths. On such struts the model's mechanical diameter is high, by about
+4 % upright and 5 % at 35° (10 % with a dense dross): where scans of the struts of a
+process give their mechanical diameter, take the offset and the dross that give it,
+rather than their volume.
+
+Struts and lattices of other processes check the model further ([theory notes](theory.md)
+§226). Struts of 0.3 to 2 mm built in layers of 20 µm (Sombatmai et al. 2021) come out,
+with the defaults (two seeds, voxels of 0.01 mm), 0.010 to 0.012 mm thicker at 45° than
+upright, where 0.014 to 0.022 mm were measured, and their mechanical diameters within 2 %
+of those computed on their scans. Struts of 0.6 mm built in layers of 60 µm (Murchio et
+al. 2021) need a dross falling as the first power of how much the surface faces down
+(`dross=0.15, dross_exponent=1, beads=0`), IN625 struts of 0.3 mm (Lozanovski et al.
+2020) a dense dross of 0.6 mm and an offset of −0.04 mm, and the rhombic dodecahedra that
+Campoli et al. (2013) weighed an offset of +0.025 to +0.055 mm (seed 0, voxels of 0.01
+mm): the surface belongs to the process. Measured downward surfaces are two to four times
+rougher than upward ones (Murchio et al. 2021): a dense dross leaves them as smooth as
+the upward ones, beads make them two to three times as rough (three quarters beads) or
+about as rough as measured (all beads; two seeds, voxels of 0.01 mm). The strut of
+Murchio et al. at 45° bore, by image correlation, nearly as a dense dross gives, the
+IN718 struts of Suard et al. less than beads: the defaults lie between the two. Seven
+octet lattices printed by the group of the defaults (Melancon et al. 2017) come out, with
+the defaults (seed 0, voxels of 0.01 mm), from 16 % lighter to 11 % denser than measured
+(three within 3 %) and 1.04 to 1.95 times stiffer (a dense dross of 0.18 mm and no
+offset: 13 to 38 % denser, 1.7 to 3.5 times stiffer). With the offset that gives each its
+measured density (−0.007 to −0.030 mm), they are 1.09 to 1.7 times as stiff as tested
+(2.4 times for the sparsest, measured at 3 ± 2 GPa), the three with the thickest struts 9
+to 20 % above; the beads change these moduli little (a dense dross of 0.18 mm at the same
+density: 1.07 to 1.5 times, 2.3 for the sparsest), and a light dense dross, its material
+in the cores, gives 1.2 to 2.7 times. Bcc and bccz lattices of IN625 (Leary et al. 2018),
+as built with their dense dross, are 30 to 50 % stiffer than their moduli of unloading.
+The struts of the model vary along them about four times less than the scans of the
+octets show (the circles fitted to their sections, `section_circles`; 16 seeds, voxels of
+5 µm); long waves in their thickness, `Roughness(0.016, modes=(3, 0))`, give them the
+measured spread and take 11 to 17 % off the modulus of a cell at the same density (two
+draws on three cells), part of the gap: at their measured densities the octets with these
+waves come out 1.01 to 1.6 times as stiff as tested (2.1 times for the sparsest), and
+from one seed to the next their moduli stay within 4 % of the mean of three. The sparsest
+comes down to the imperfect finite elements of the paper only with its diagonal struts
+about as thin as the circles fitted to their scans, lighter than measured. Set the offset
+from the density of the lattices of a process (`offset_for_density`, over several seeds),
+give their struts the spread of their scans as long waves, and expect the moduli of its
+cells high.
+
+## 11. What is checked
 
 `tests/test_lattice_structures.py`, `test_lattice_beams.py`,
 `test_lattice_decomposition.py`, `test_lattice_optimization.py`,
-`test_lattice_roughness.py`, `test_lattice_validation.py`, `test_lattice_buckling.py`
-and `test_gui_tools_lattices.py`: the merged nodes and shared struts of the cells; the
-beams against Euler-Bernoulli and Timoshenko's cantilevers and morphoGen's periodic
-frames; the sensitivities against finite differences (where the lengths of the joints
-tie, their shared derivative along a change of the tied radii together); the cell by
-cell solution against the whole frame to 1e-9, its gradients against those of the
-frame; the surrogates exact at their snapshots, annihilating the rigid motions of the
-cells, their derivatives against finite differences; the optimizations decreasing
-their objectives within their density, MMA and SLSQP agreeing; rough images whose
-smooth limit is the voxelization of the struts, the density they keep, their stiffness
-below that of the smooth cell; the cubic cell, whose modulus along an edge is `E π r²`
-without joints; Euler's columns (pinned, cantilever, clamped) and Engesser's load of a
-column soft in shear; the level that buckles first, global or local, and the places of
-the modes (an end, the inside, the rims of the end faces, the core) where thinner struts
-or the plates put them; the fractal frames tube by tube against the hierarchical
-lattices.
+`test_lattice_roughness.py`, `test_lattice_asbuilt.py`, `test_lattice_validation.py`,
+`test_lattice_buckling.py` and `test_gui_tools_lattices.py`: the merged nodes and shared
+struts of the cells; the beams against Euler-Bernoulli and Timoshenko's cantilevers and
+morphoGen's periodic frames; the sensitivities against finite differences (where the
+lengths of the joints tie, their shared derivative along a change of the tied radii
+together); the cell by cell solution against the whole frame to 1e-9, its gradients
+against those of the frame; the surrogates exact at their snapshots, annihilating the
+rigid motions of the cells, their derivatives against finite differences; the
+optimizations decreasing their objectives within their density, MMA and SLSQP agreeing;
+rough images whose smooth limit is the voxelization of the struts, the density they keep,
+their stiffness below that of the smooth cell; struts as built whose smooth limit has its
+diameter by every measure, their steps the roughness of the layers, their mechanical
+diameter between its bounds and below the diameters a scan reads, their bending diameters
+exact on prisms, their default dross the excess thickness measured by angle, its beads
+under the downward surfaces rough and bearing little; the offset that gives a cell its
+density; the circles fitted to the sections of a strut, as on scans; the cubic cell,
+whose modulus along an edge is `E π r²` without joints; Euler's columns (pinned,
+cantilever, clamped) and Engesser's load of a column soft in shear; the level that
+buckles first, global or local, and the places of the modes (an end, the inside, the rims
+of the end faces, the core) where thinner struts or the plates put them; the fractal
+frames tube by tube against the hierarchical lattices.
 
 ## References
 
+* Bagheri, Z. S., Melancon, D., Liu, L., Johnston, R. B., Pasini, D. (2017). Compensation
+  strategy to reduce geometry and mechanics mismatches in porous biomaterials built with
+  selective laser melting. *J. Mech. Behav. Biomed. Mater.* 70, 17–27.
 * Cadart, T., Hirschler, T., Bahi, S., Roth, S., Demoly, F., Lebaal, N. (2025). An optimal
   penalty method for the joint stiffening in beam models of additively manufactured
   lattice structures. *Int. J. Solids Struct.* 306, 113107.
 * Cadart, T., Hirschler, T., Roth, S., Demoly, F., Lebaal, N. (2026). pyLatticeDSO: a
   design, simulation, and optimization framework for truss lattice structures. *Comput.
   Phys. Commun.*, 110559.
+* Campoli, G., Borleffs, M. S., Amin Yavari, S., Wauthle, R., Weinans, H., Zadpoor, A. A.
+  (2013). Mechanical properties of open-cell metallic biomaterials manufactured using
+  additive manufacturing. *Mater. Des.* 49, 957–965.
+* Dallago, M., Raghavendra, S., Luchin, V., Zappini, G., Pasini, D., Benedetti, M.
+  (2019). Geometric assessment of lattice materials built via selective laser melting.
+  *Mater. Today Proc.* 7, 353–361.
 * Gosselet, P., Rey, C. (2006). Non-overlapping domain decomposition methods in structural
   mechanics. *Arch. Comput. Methods Eng.* 13, 515–572.
 * Iteney, H., Gonzalez Joa, J. A., Le Bourlot, C., Cornelius, T. W., Thomas, O., Amodeo,
   J. (2024). Pyrough: a tool to build 3D samples with rough surfaces for atomistic and
   finite-element simulations. *Comput. Phys. Commun.* 295, 108958.
+* Jing, C., Zhu, Y., Wang, J., Wang, F., Lu, J., Liu, C. (2021). Investigation on
+  morphology and mechanical properties of rod units in lattice structures fabricated by
+  selective laser melting. *Materials* 14, 3994.
+* Leary, M., et al. (2018). Inconel 625 lattice structures manufactured by selective
+  laser melting (SLM): mechanical properties, deformation and failure modes. *Mater.
+  Des.* 157, 179–199.
+* Liu, L., Kamm, P., García-Moreno, F., Banhart, J., Pasini, D. (2017). Elastic and
+  failure response of imperfect three-dimensional metallic lattices: the role of
+  geometric defects induced by selective laser melting. *J. Mech. Phys. Solids* 107,
+  160–184.
+* Lozanovski, B., Leary, M., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.
+  (2019). Computational modelling of strut defects in SLM manufactured lattice
+  structures. *Mater. Des.* 171, 107671.
+* Lozanovski, B., Downing, D., Tran, P., Shidid, D., Qian, M., Choong, P., Brandt, M.,
+  Leary, M. (2020). A Monte Carlo simulation-based approach to realistic modelling of
+  additively manufactured lattice structures. *Addit. Manuf.* 32, 101092.
+* Melancon, D., Bagheri, Z. S., Johnston, R. B., Liu, L., Tanzer, M., Pasini, D. (2017).
+  Mechanical characterization of structurally porous biomaterials built via additive
+  manufacturing: experiments, predictive models, and design maps for load-bearing bone
+  replacement implants. *Acta Biomater.* 63, 350–368.
+* Murchio, S., Dallago, M., Zanini, F., Carmignato, S., Zappini, G., Berto, F., Maniglio,
+  D., Benedetti, M. (2021). Additively manufactured Ti–6Al–4V thin struts via laser powder
+  bed fusion: effect of building orientation on geometrical accuracy and mechanical
+  properties. *J. Mech. Behav. Biomed. Mater.* 119, 104495.
+* Murchio, S., Du Plessis, A., Luchin, V., Maniglio, D., Benedetti, M. (2024). Influence
+  of mean stress and building orientation on the fatigue properties of sub-unital
+  thin-strut miniaturized Ti6Al4V specimens additively manufactured via laser-powder bed
+  fusion. *Int. J. Fatigue* 180, 108102.
+* Sombatmai, A., Uthaisangsuk, V., Wongwises, S., Promoppatum, P. (2021). Multiscale
+  investigation of the influence of geometrical imperfections, porosity, and size-dependent
+  features on mechanical behavior of additively manufactured Ti-6Al-4V lattice struts.
+  *Mater. Des.* 209, 109985.
+* Strano, G., Hao, L., Everson, R. M., Evans, K. E. (2013). Surface roughness analysis,
+  modelling and prediction in selective laser melting. *J. Mater. Process. Technol.* 213,
+  589–597.
+* Suard, M., Martin, G., Lhuissier, P., Dendievel, R., Vignat, F., Blandin, J.-J.,
+  Villeneuve, F. (2015). Mechanical equivalent diameter of single struts for the
+  stiffness prediction of lattice structures produced by electron beam melting. *Addit.
+  Manuf.* 8, 124–131.
+* Suard, M., Barrière, L., Lhuissier, P., Perusin, S., Filloux, B., Dendievel, R. (2021).
+  Influence of manufacturing orientations on the morphology of alloy 718 single struts
+  manufactured by selective laser melting. *Mater. Des. Process. Commun.* 3, e140.
 * Svanberg, K. (1987). The method of moving asymptotes — a new method for structural
   optimization. *Int. J. Numer. Methods Eng.* 24, 359–373.

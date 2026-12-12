@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.23 |
+| Version | 2.24 |
 | Date | 2026-12-09 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -366,6 +366,7 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-T7 | Rough struts: self-affine surfaces of a root mean square and a Hurst exponent, the volume or the radius kept, voxelized for the FFT solver and homogenized | S | Done |
 | FR-T8 | The beam models of a cell against its solid (voxels, FFT), and a tab of the interface for the structures, rough struts and the comparison | S | Done |
 | FR-T9 | The linear buckling of finite structures of struts (lattice columns between rigid plates, lattices whose struts are lattice beams, fractal frames): their critical loads and modes, and for each mode the level of the hierarchy that governs it (the structure as a whole, a level of its members, its struts), its coupling with another level, and where it lies (near the ends, at the rims of the end faces, at the lateral faces, in the core, inside, throughout) | M | Done |
+| FR-T10 | Struts as built by powder bed fusion, by their angle from the build plate: the stair steps of the layers, the dross under their downward surfaces, dense or in beads of fused powder, the powder particles stuck to them and a residual roughness; their diameters as a scan measures them (volume, caliper, envelope, inscribed, the circles fitted to their sections) and their mechanically equivalent diameter (FFT solver), given to the struts of a structure for its frames of beams, the images of whole structures as built and the offset of the cores that gives a cell its measured density | S | Done |
 
 ### 4.9 Kirigami sheets
 
@@ -530,6 +531,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.21 | 2026-12-09 | The thermal stresses of parts verified on NAFEMS LE11 and T1; the stresses at the nodes averaged within some solids (FR-H76) |
 | 2.22 | 2026-12-09 | Guaranteed bounds of the effective conductivity of voxel media, by temperatures and fluxes integrated exactly, and of the finer media or models behind them through their inner and outer media (FR-H79) |
 | 2.23 | 2026-12-09 | A page of verification and validation: the code, the solutions and the models checked, in the terms of the ASME standards, and what is left out |
+| 2.24 | 2026-12-09 | Struts as built by powder bed fusion, their dross dense or beaded, and the diameters they bear with, by their angle from the build plate; the circles fitted to their sections, as on scans; the offset for a measured density (FR-T10) |
 
 ## 14. References
 

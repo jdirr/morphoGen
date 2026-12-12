@@ -1,5 +1,6 @@
 """The tab Lattices of the interface: the tools *Lattice structure* (its load cases, its
-solvers, the optimization of its radii), *Rough struts* and *Beams against solid*."""
+solvers, the optimization of its radii), *Rough struts*, *Struts as built* and *Beams
+against solid*."""
 
 import pytest
 
@@ -23,7 +24,7 @@ def _run(session, name, params):
 def test_the_tab():
     catalog()
     assert TABS["lattices"]["section"] == "simulate"
-    for name in ("lattice_structure", "rough_struts", "beams_against_solid"):
+    for name in ("lattice_structure", "rough_struts", "struts_as_built", "beams_against_solid"):
         assert TOOLS[name].tab == "lattices"
 
 
@@ -98,3 +99,20 @@ def test_rough_struts_and_beams_against_solid(tmp_path):
     job = ToolJob({"tool": "beams_against_solid", "params": {"radii": [0.6]}}, session)
     job._run()
     assert job.status()["state"] == "error" and "radii" in job.status()["error"]
+
+
+def test_struts_as_built(tmp_path):
+    session = api.Session(tmp_path)
+    params = {"diameter": 0.3, "angles": [0.0, 90.0], "seeds": 1, "voxel": 0.015, "length": 2.0}
+    out = _run(session, "struts_as_built", params)
+    rows = out["tables"][0]
+    assert rows["count"] == 2 and len(out["figures"]) == 1
+    values = out["values"]
+    for angle in ("0", "90"):
+        assert values[f"mechanical / caliper at {angle}°"] < 1.0
+    assert values["mechanical diameter at 0°"] > values["mechanical diameter at 90°"]
+    # lying, the dross deepens the struts in their vertical plane
+    assert values["bending, vertical / horizontal at 0°"] > 1.02
+    job = ToolJob({"tool": "struts_as_built", "params": {"voxel": 0.1}}, session)
+    job._run()
+    assert job.status()["state"] == "error" and "voxel" in job.status()["error"]

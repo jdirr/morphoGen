@@ -19,6 +19,11 @@ stiffened joints, decomposed into their cells, reduced and optimized.
   family, per cell or graded) for the compliance or a displacement, the density bounded;
 * :mod:`~morphogen.lattices.roughness`: rough struts (self-affine surfaces), voxelized for
   the homogenization of their cells;
+* :mod:`~morphogen.lattices.asbuilt`: struts as built by powder bed fusion (stair steps,
+  dross, dense or beaded, stuck powder particles, by the angle of each strut from the
+  build plate), their diameters as a scan measures them and their mechanical diameter,
+  the structure whose struts bear as built and the offset that gives a cell its measured
+  density;
 * :mod:`~morphogen.lattices.validation`: the beam models of a cell against its solid,
   voxelized and homogenized;
 * :mod:`~morphogen.lattices.buckling`: the linear buckling of a finite structure (a lattice
@@ -48,6 +53,20 @@ from morphogen.lattices.analysis import (
     analyze,
     effective_stiffness,
     periodic_cell,
+)
+from morphogen.lattices.asbuilt import (
+    AsBuilt,
+    as_built,
+    as_built_image,
+    as_built_stiffness,
+    axial_diameter,
+    bending_diameters,
+    effective_diameters,
+    offset_for_density,
+    section_circles,
+    strut_angles,
+    strut_image,
+    strut_measures,
 )
 from morphogen.lattices.buckling import (
     BucklingResult,
@@ -91,6 +110,7 @@ from morphogen.lattices.structure import (
 from morphogen.lattices.validation import beam_versus_solid, solid_stiffness
 
 __all__ = [
+    "AsBuilt",
     "BeamModel",
     "BeamResult",
     "BucklingResult",
@@ -113,12 +133,18 @@ __all__ = [
     "StrutFrame",
     "UnitCell",
     "analyze",
+    "as_built",
+    "as_built_image",
+    "as_built_stiffness",
+    "axial_diameter",
     "beam_versus_solid",
+    "bending_diameters",
     "column_conditions",
     "coordinates",
     "cylindrical",
     "decompose",
     "displacement",
+    "effective_diameters",
     "effective_stiffness",
     "fixed",
     "force",
@@ -129,14 +155,19 @@ __all__ = [
     "linear_buckling",
     "moment",
     "nested_lattice",
+    "offset_for_density",
     "optimize_radii",
     "parameterization",
     "periodic_cell",
     "pinned",
     "rough_image",
     "rough_stiffness",
+    "section_circles",
     "solid_stiffness",
+    "strut_angles",
     "strut_frame",
+    "strut_image",
+    "strut_measures",
     "surface",
     "train_surrogate",
     "with_plates",
