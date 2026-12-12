@@ -23,7 +23,7 @@ by theme). A test keeps this table in step with that map.
 | Foundations | `domain`, `image`, `primitives`, `seeding`, `distributions`, `orientations`, `variants`, `theory`, `symmetry`, `settings`, `stopping`, `gpu` | boxes, grids and voxel images; random numbers, laws of sizes and directions; symmetries; threads, devices and stops |
 | Generation | `models`, `automata`, `design`, `optimization`, `iga`, `kernels` | the models of microstructures and their realizations, the processes that grow them, their design and optimization, and the compiled kernels behind them |
 | Geometry and files | `mesh`, `io`, `interop`, `viz` | meshes of the realizations, files of images, meshes and geometries, other programs and libraries, figures |
-| Measures | `analysis`, `morphology`, `texture` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures |
+| Measures | `analysis`, `morphology`, `texture`, `imaging` | measures of voxel images and of the exact geometry, segmentation, models fitted to images, crystallographic textures, synthetic images for digital volume correlation |
 | Materials and behaviours | `library`, `behaviours`, `learning` | the materials of the phases by name, their constitutive behaviours assembled from bricks and identified on tests, behaviours learned from data |
 | Computation | `homogenization`, `fracture`, `contact`, `beams`, `continua`, `micromorphic`, `coupling` | apparent properties and the solvers behind them, loading paths, waves, plates, fracture, contact, beams, generalized continua, couplings |
 | Studies | `config`, `pipeline`, `parallel`, `rve`, `results`, `benchmarks`, `validation`, `architecture` | configuration files, runs of realizations (processes, job arrays, MPI), statistics of volume elements, databases of results, the benchmarks open to other codes, simulations compared with experiments, the map of the program |
@@ -167,6 +167,7 @@ src/morphogen/
   analysis/           measures of voxel images: covariance, chords, percolation...
     measures.py       the named measures of configurations and of the command line
   morphology/         measures on the exact geometry; segmentation; models fitted to images
+  imaging/            synthetic images for DVC: optics, deformations, series, texture, subsets (imaging.md)
   homogenization/     apparent properties and their solvers
     core.py           boundary conditions, loadings, solutions; mixed loadings condensed
     apparent.py       the entry points: make_problem, homogenize

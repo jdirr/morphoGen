@@ -33,6 +33,7 @@ the steps of a study:
 | | [`morphogen.analysis`](api/morphogen.analysis.rst) | the morphological measures of images, percolation, stereology |
 | | [`morphogen.theory`](api/morphogen.theory.rst) | the closed forms of stochastic geometry used by the models |
 | | [`morphogen.texture`](api/morphogen.texture.rst) | crystallographic textures and orientation maps |
+| | [`morphogen.imaging`](api/morphogen.imaging.rst) | synthetic images for digital volume correlation: structures imaged through the optics and noise of an instrument, deformed by known fields, with their ground truth; the texture of grey images; the noise floor of subsets |
 | Compute | [`morphogen.library`](api/morphogen.library.rst) | the library of materials: metals, crystals, ceramics, glasses, polymers, elastomers, fibres and fluids by their names, their values, sources and units |
 | | [`morphogen.behaviours`](api/morphogen.behaviours.rst) | behaviours assembled from elementary bricks (elasticities, criteria, flows, hardenings, Kelvin units, dashpots) and rheological formulas, their Prony series, the tests of a material point, the identification of the parameters and of the bricks on data |
 | | [`morphogen.homogenization`](api/morphogen.homogenization.rst) | apparent properties, materials and behaviours, loading paths, the solvers |

@@ -69,6 +69,14 @@ the implicit geometry itself, exactly; the model of an image identified.
 ::::
 
 ::::{container} card
+**[Image for digital volume correlation](imaging.md)**
+
+Any structure imaged as a tomograph or a microscope would, deformed by known fields — its
+own elastic field among them — with the ground truth, written as the datasets of the DVC
+Challenge 2.0; the texture of the images and the noise floor of the subsets.
+::::
+
+::::{container} card
 **[Compute properties](properties.md)**
 
 Elastic, thermal, electrical, dielectric, magnetic and diffusive properties, their weak
@@ -273,6 +281,7 @@ Overview <guide>
 models
 geometry
 measures
+Images for DVC <imaging>
 Library of materials <library>
 properties
 Guide to the physics <physics>

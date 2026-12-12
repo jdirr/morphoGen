@@ -67,6 +67,7 @@ _LAZY = (
     "gpu",
     "iga",
     "image",
+    "imaging",
     "interop",
     "kirigami",
     "laminates",

@@ -6,6 +6,32 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* **Synthetic images for digital volume correlation** (`morphogen.imaging`,
+  [docs/imaging.md](docs/imaging.md), `examples/dvc_synthetic.py`), after the DVC Challenge
+  2.0 of Tong et al. (2026):
+  - **Images:** any structure is imaged as an instrument would: realizations of the models,
+    voxel images of phases, or fluorescent beads placed at a minimum distance. The grey
+    levels of the phases are averaged over each voxel, blurred by a Gaussian point spread
+    function (given, or matched to widefield and confocal microscopes), and recorded in 8 or
+    16 bits with shot noise and the Gaussian noise of the paper.
+  - **Deformations:** the deformed images are rendered from the exact geometry mapped back
+    through the displacement field, never resampled from the reference image. The fields
+    are translations, rotations, stretches, the paper's sinusoidal field, fields on grids,
+    and the elastic field of the microstructure itself under a macroscopic strain (the FFT
+    solver, through the new `FFTElasticProblem.fluctuation`).
+  - **Series:** a reference and its deformed images, each with its own noise, the ground
+    truth in voxels, and the cases of the paper (translations, rotations, stretches,
+    sinusoid). They are written as the paper's datasets: TIFF stacks, MATLAB or NumPy
+    files, the ground truth and the metadata.
+  - **Texture:** the radial autocorrelation of grey levels, its lengths at 1/e, 0.10 and
+    0.01, and the representative volume of the texture by the criterion of the paper's
+    Supplementary Material; the subset of its fit.
+  - **Checks:** displacements measured by subsets (inverse compositional Gauss-Newton,
+    affine shape functions), their bias and noise floor, and the noise floor in closed form,
+    which the measurements match within 12 %. The paper's synthetic beads are found again:
+    autocorrelation lengths 2.4 and 3.8 voxels (paper 2.4 and 3.9), and a noise floor of
+    0.0025 voxel at k = 5 % (paper 0.002).
+
 * [From tomographies and micrographs to stochastic models](docs/tutorial_images.md)
   (`morphogen.morphology.identification`, `morphogen.validation.digital_rocks`):
   - **Candidates:** the Poisson mosaic joins them.

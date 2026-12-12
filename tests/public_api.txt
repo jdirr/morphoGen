@@ -2511,6 +2511,7 @@ morphogen.homogenization.fenicsx.FenicsxElasticProblem(mesh, materials, bc='kubc
 morphogen.homogenization.fenicsx.FenicsxThermalProblem(mesh, materials, bc='kubc', *, solver='auto', tol=1e-08, maxiter=None, regularization=1e-12, physics=None, integration='full')
 morphogen.homogenization.fenicsx.available()
 morphogen.homogenization.fft.FFTElasticProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, device='cpu', physics=None)
+morphogen.homogenization.fft.FFTElasticProblem.fluctuation(self, strain, temperature=0.0)
 morphogen.homogenization.fft.FFTThermalProblem(image, materials, bc='periodic', *, tol=1e-08, maxiter=None, reference=None, grains=None, orientations=None, device='cpu', physics=None)
 morphogen.homogenization.fft.FourierPreconditioner(shape, ka, kb, coef_a, coef_b, nd)
 morphogen.homogenization.fft.FourierPreconditioner.from_element(cls, shape, k_ref, nd)
@@ -3409,6 +3410,84 @@ morphogen.image.VoxelImage.size
 morphogen.image.VoxelImage.volume
 morphogen.image.VoxelImage.voxel_volume
 morphogen.image.VoxelImage.with_data(self, data, *, name=None)
+morphogen.imaging.autocorrelation.ABSOLUTE
+morphogen.imaging.autocorrelation.RadialAutocorrelation(lags, mean, std, counts, radii, physical=False, info=<factory>)
+morphogen.imaging.autocorrelation.RadialAutocorrelation.length(self, threshold, *, interpolate=True, on='lags')
+morphogen.imaging.autocorrelation.RadialAutocorrelation.lengths(self, thresholds=None, *, interpolate=True, on='lags')
+morphogen.imaging.autocorrelation.SUBSET_FIT
+morphogen.imaging.autocorrelation.THRESHOLDS
+morphogen.imaging.autocorrelation.TOLERANCES
+morphogen.imaging.autocorrelation.TextureRVE(edges, centre, lengths, cv, sd, rve, window, curves=<factory>)
+morphogen.imaging.autocorrelation.autocorrelation(image, *, roi=None, max_lag=None, physical=False, normalization='paper')
+morphogen.imaging.autocorrelation.subset_size(feature_length)
+morphogen.imaging.autocorrelation.texture_rve(image, *, centre=None, start=20, step=10, stop=None, thresholds=None, tolerances=None, absolute=0.5, window=4, interpolate=False, seed=None)
+morphogen.imaging.deformations.Affine(matrix=<factory>, translation=(0.0, 0.0, 0.0), centre=(0.0, 0.0, 0.0))
+morphogen.imaging.deformations.Affine.displacement(self, points)
+morphogen.imaging.deformations.Affine.gradient(self, points)
+morphogen.imaging.deformations.Affine.inverse(self, points, *, tol=1e-10, maxiter=50)
+morphogen.imaging.deformations.Affine.to_dict(self)
+morphogen.imaging.deformations.Deformation()
+morphogen.imaging.deformations.Deformation.deform(self, points)
+morphogen.imaging.deformations.Deformation.displacement(self, points)
+morphogen.imaging.deformations.Deformation.gradient(self, points)
+morphogen.imaging.deformations.Deformation.inverse(self, points, *, tol=1e-10, maxiter=50)
+morphogen.imaging.deformations.Deformation.to_dict(self)
+morphogen.imaging.deformations.NodalField(values, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0), periodic=True, gradient_mean=<factory>)
+morphogen.imaging.deformations.NodalField.displacement(self, points)
+morphogen.imaging.deformations.NodalField.gradient(self, points)
+morphogen.imaging.deformations.NodalField.inverse(self, points, *, tol=1e-10, maxiter=50)
+morphogen.imaging.deformations.NodalField.to_dict(self)
+morphogen.imaging.deformations.Sinusoidal(amplitude=(1.0, 1.0), wavelength=(200.0, 10.0), length=1.0, component=0, along=0, start=0.0)
+morphogen.imaging.deformations.Sinusoidal.displacement(self, points)
+morphogen.imaging.deformations.Sinusoidal.gradient(self, points)
+morphogen.imaging.deformations.Sinusoidal.to_dict(self)
+morphogen.imaging.deformations.elastic_field(image, materials, strain, *, tol=1e-08)
+morphogen.imaging.deformations.from_dict(data)
+morphogen.imaging.deformations.rotation(angle, axis=(0.0, 0.0, 1.0), centre=(0.0, 0.0, 0.0))
+morphogen.imaging.deformations.stretch(stretches, centre=(0.0, 0.0, 0.0))
+morphogen.imaging.deformations.translation(vector)
+morphogen.imaging.dvc.CASES
+morphogen.imaging.dvc.Series(reference, deformed, deformations, imaging, grid, intensities=<factory>, metadata=<factory>)
+morphogen.imaging.dvc.Series.points(self, step=1)
+morphogen.imaging.dvc.Series.positions(self, points)
+morphogen.imaging.dvc.Series.truth(self, image, points=None)
+morphogen.imaging.dvc.Series.truth_gradient(self, image, points=None)
+morphogen.imaging.dvc.Series.write(self, folder, *, formats=('tiff',), truth_step=4)
+morphogen.imaging.dvc.challenge_deformations(case, grid, *, axis=0, amplitude=0.5)
+morphogen.imaging.dvc.synthetic_series(structure, deformations, *, imaging=None, shape=None, voxel_size=None, grid=None, seed=None, keep_intensities=False)
+morphogen.imaging.optics.Acquisition(bits=8, noise=0.0, photons=None)
+morphogen.imaging.optics.Acquisition.dtype
+morphogen.imaging.optics.Acquisition.full_scale
+morphogen.imaging.optics.Acquisition.noise_sd
+morphogen.imaging.optics.Acquisition.record(self, intensity, seed=None)
+morphogen.imaging.optics.Acquisition.to_dict(self)
+morphogen.imaging.optics.FWHM_AXIAL
+morphogen.imaging.optics.FWHM_LATERAL
+morphogen.imaging.optics.FWHM_TO_SIGMA
+morphogen.imaging.optics.PointSpread(sigma)
+morphogen.imaging.optics.PointSpread.confocal(cls, excitation, emission, na, refractive_index=1.0)
+morphogen.imaging.optics.PointSpread.from_fwhm(cls, fwhm)
+morphogen.imaging.optics.PointSpread.fwhm
+morphogen.imaging.optics.PointSpread.in_voxels(self, spacing)
+morphogen.imaging.optics.PointSpread.to_dict(self)
+morphogen.imaging.optics.PointSpread.widefield(cls, wavelength, na, refractive_index=1.0)
+morphogen.imaging.optics.add_noise(image, noise, *, bits=None, seed=None)
+morphogen.imaging.registration.DisplacementErrors(bias, noise_floor, rms, count)
+morphogen.imaging.registration.DisplacementErrors.to_dict(self)
+morphogen.imaging.registration.REACH
+morphogen.imaging.registration.Registration(points, displacement, gradient, iterations, converged, zncc, subset)
+morphogen.imaging.registration.displacement_errors(measured, truth=0.0)
+morphogen.imaging.registration.grid_points(shape, subset, step, *, margin=2)
+morphogen.imaging.registration.noise_floor(reference, noise_sd, points=None, *, subset=31, step=None, noisy_images=2)
+morphogen.imaging.registration.register(reference, deformed, points=None, *, subset=31, step=None, initial=None, search=0, tol=0.0001, maxiter=50)
+morphogen.imaging.render.Beads(centres, domain, brightness=0.8, background=0.0)
+morphogen.imaging.render.Beads.count
+morphogen.imaging.render.Imaging(levels=<factory>, psf=None, acquisition=<factory>, supersampling=3)
+morphogen.imaging.render.Imaging.to_dict(self)
+morphogen.imaging.render.acquire(structure, *, imaging=None, deformation=None, shape=None, voxel_size=None, grid=None, seed=None)
+morphogen.imaging.render.bead_centres(domain, *, count=None, density=None, min_distance=0.0, seed=None, max_trials=200)
+morphogen.imaging.render.image_grid(structure, *, shape=None, voxel_size=None, grid=None)
+morphogen.imaging.render.render(structure, *, imaging=None, deformation=None, shape=None, voxel_size=None, grid=None)
 morphogen.interop.alloys.Alloy(alloy, phases, grain_size, composition=<factory>, basis='wt%', temperature=None, unit='um', stress_unit='GPa', properties=<factory>, source='')
 morphogen.interop.alloys.Alloy.matrix
 morphogen.interop.alloys.Alloy.phase(self, role)

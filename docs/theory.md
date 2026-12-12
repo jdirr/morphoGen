@@ -15,7 +15,7 @@ them by these numbers (§75); by theme:
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
-| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image |
+| Measures | [§8](#8-specific-surface-by-cauchycrofton) Specific surface by Cauchy–Crofton, [§21](#21-morphological-measures-analysismorphology) Morphological measures, [§39](#39-random-sets-probed-by-structuring-elements-analysisrandom_sets-analysistopology) Random sets probed by structuring elements, [§55](#55-percolation-thresholds-analysispercolation) Percolation thresholds, [§70](#70-particles-of-a-phase-in-a-volume-analysisparticles) Particles of a phase in a volume, [§92](#92-crystallographic-textures-and-orientation-maps-texture-ioebsd-modelsebsd) Crystallographic textures and orientation maps, [§104](#104-measures-of-the-implicit-geometry-morphologymeasures) Measures of the implicit geometry, [§105](#105-unions-of-balls-and-of-discs-measured-exactly-morphologyballs) Unions of balls and of discs, measured exactly, [§106](#106-the-model-of-an-image-morphologyidentification) The model of an image, [§147](#147-printability-by-additive-manufacturing-analysisprintability) Printability by additive manufacturing, [§163](#163-small-angle-scattering-of-images-the-t-parameter-of-bone-analysisscattering) Small-angle scattering of images, [§203](#203-printability-by-a-process-toolpaths-and-3mf-packages-printing) Printability by a process, [§232](#232-from-images-to-models-the-imaging-the-global-envelope-test-spheres-from-their-sections-and-public-benchmarks-morphologyidentification-validationdigital_rocks-validationmechanical_mnist-validationheather) From images to models, [§238](#238-checks-of-the-boolean-hypothesis-on-the-capacities-of-an-image-morphologyboolean_checks) Checks of the Boolean hypothesis on the capacities of an image, [§242](#242-synthetic-images-of-structures-optics-partial-volumes-the-deformed-geometry-and-beads-imagingoptics-imagingrender-imagingdeformations) Synthetic images of structures, [§243](#243-series-for-digital-volume-correlation-and-their-ground-truth-imagingdvc) Series for digital volume correlation and their ground truth, [§244](#244-the-texture-of-images-and-the-noise-floor-of-the-correlation-of-subsets-imagingautocorrelation-imagingregistration) The texture of images and the noise floor of the correlation of subsets |
 | Representative volume element | [§9](#9-representative-volume-element) Representative volume element, [§13](#13-statistical-analysis-of-apparent-properties-dirrenberger-et-al-2014) Statistical analysis of apparent properties (Dirrenberger et al. 2014), [§154](#154-spherical-volume-elements-antipodal-conditions-the-anisotropy-of-the-shape-meshball-rvespherical-the-condition-antipodal) Spherical volume elements: antipodal conditions, the anisotropy of the shape |
 | Apparent properties and solvers | [§10](#10-apparent-properties-of-a-volume-element) Apparent properties of a volume element, [§11](#11-finite-elements-on-conforming-meshes) Finite elements on conforming meshes, [§12](#12-fft-solver-on-voxel-images) FFT solver on voxel images, [§20](#20-anisotropic-crystals-homogenizationmaterials) Anisotropic crystals, [§25](#25-the-periodic-element-macroscopic-strains-and-stresses-as-unknowns) The periodic element: macroscopic strains and stresses as unknowns, [§26](#26-thermo-elasticity) Thermo-elasticity, [§27](#27-post-processing-compliance-engineering-constants-anisotropy-normalized-values) Post-processing: compliance, engineering constants, anisotropy, normalized values, [§28](#28-results-database-and-ashby-charts-results) Results database and Ashby charts, [§35](#35-the-fft-solvers-on-the-gpu-morphogengpu-homogenizationgpu) The FFT solvers on the GPU, [§41](#41-the-fenicsx-solver-homogenizationfenicsx) The FEniCSx solver, [§63](#63-extended-finite-elements-of-level-sets-homogenizationxfem) Extended finite elements of level sets, [§77](#77-nearly-incompressible-phases-the-mean-dilatation-of-the-10-node-tetrahedra-homogenizationdilatation) Nearly incompressible phases: the mean dilatation of the 10-node tetrahedra, [§122](#122-periodic-plates-their-stiffness-of-kirchhoff-and-love-homogenizationplates) Periodic plates: their stiffness of Kirchhoff and Love, [§123](#123-periodic-plates-their-transverse-shear-by-the-bending-gradient-homogenizationplates) Periodic plates: their transverse shear by the bending gradient, [§129](#129-periodic-plates-their-elastic-limits-homogenizationplate_strength) Periodic plates: their elastic limits, [§133](#133-periodic-plates-their-collapse-homogenizationplate_collapse) Periodic plates: their collapse, [§134](#134-panels-of-periodic-plates-their-collapse-by-yield-lines-homogenizationpanels-homogenizationplate_collapse) Panels of periodic plates: their collapse by yield lines, [§135](#135-nonlinear-magnetostatics-saturating-magnetization-homogenizationmagnetics) Nonlinear magnetostatics: saturating magnetization, [§136](#136-magnetoelastic-coupling-at-finite-strains-magnetorheological-elastomers-homogenizationmagnetoelastic) Magnetoelastic coupling at finite strains: magnetorheological elastomers, [§137](#137-hierarchical-structures-and-their-homogenization-level-by-level-modelshierarchy-homogenizationhierarchy) Hierarchical structures and their homogenization level by level, [§138](#138-micromagnetics-of-microstructures-magnetic-domains-and-their-evolution-in-a-field-homogenizationmicromagnetics) Micromagnetics of microstructures: magnetic domains and their evolution in a field, [§151](#151-homogenization-of-strands-tension-torsion-and-bending-of-a-periodic-cell-homogenizationstrands) Homogenization of strands: tension, torsion and bending of a periodic cell, [§156](#156-wires-of-accumulative-drawing-and-bundling-filaments-in-a-hierarchy-of-channels-homogenized-scale-by-scale-modelscoextrusion-homogenizationcoextrusion-homogenizationpolycrystal) Wires of accumulative drawing and bundling: filaments in a hierarchy of channels, homogenized scale by scale, [§194](#194-properties-in-every-direction-elastic-moduli-waves-second--and-third-order-tensors-homogenizationdirectional) Properties in every direction, [§207](#207-the-periodic-element-of-a-cell-of-any-shape-its-couplings-and-its-meshes-homogenizationperiodic_element-meshperiodic) The periodic element of a cell of any shape, its couplings and its meshes |
 | Other physics and waves | [§40](#40-couplings-diffusion-thermal-oxidation-ageing-hygromorphs-coupling) Couplings: diffusion, thermal oxidation, ageing, hygromorphs, [§44](#44-bloch-waves-in-periodic-cells-homogenizationbloch) Bloch waves in periodic cells, [§59](#59-transport-phenomena-of-a-scalar-potential-homogenizationmaterials-apparent) Transport phenomena of a scalar potential, [§60](#60-strong-couplings-homogenizationcoupled) Strong couplings, [§62](#62-harmonic-regimes-homogenizationharmonic) Harmonic regimes, [§65](#65-weak-couplings-swelling-and-poroelasticity-homogenizationporoelastic) Weak couplings: swelling and poroelasticity, [§66](#66-scalar-bloch-waves-homogenizationbloch) Scalar Bloch waves, [§67](#67-flow-through-the-pores-darcys-permeability-homogenizationflow) Flow through the pores: Darcy's permeability, [§68](#68-acoustics-of-porous-media-homogenizationacoustics) Acoustics of porous media, [§69](#69-electromagnetic-bloch-waves-of-three-dimensional-crystals-homogenizationphotonic) Electromagnetic Bloch waves of three-dimensional crystals, [§72](#72-thermal-oxidation-in-a-microstructure-couplingoxidation_field) Thermal oxidation in a microstructure, [§108](#108-thermo-chemo-elastic-couplings-in-time-couplingthermochemoelastic) Thermo-chemo-elastic couplings in time, [§120](#120-creeping-flow-through-the-pores-of-the-plane-homogenizationplane_flow) Creeping flow through the pores of the plane, [§121](#121-creeping-flow-through-the-pores-of-a-conforming-mesh-homogenizationmesh_flow) Creeping flow through the pores of a conforming mesh, [§124](#124-panels-their-sound-transmission-homogenizationacoustics) Panels: their sound transmission, [§127](#127-periodic-plates-their-waves-homogenizationbloch-homogenizationplates) Periodic plates: their waves, [§131](#131-periodic-plates-their-prestressed-waves-homogenizationbloch-homogenizationplates) Periodic plates: their prestressed waves, [§155](#155-attenuation-of-waves-in-homogenized-viscoelastic-media-damped-bloch-waves-homogenizationattenuation-the-property-wave_attenuation) Attenuation of waves in homogenized viscoelastic media; damped Bloch waves |
@@ -28131,6 +28131,182 @@ junctions gathered at their centres of gravity (2.41 along the steps of the voxe
 way) closes the gap. The laws compare between media measured by the same thinning, not
 with the paper's numbers.
 
+## 242. Synthetic images of structures: optics, partial volumes, the deformed geometry and beads (`imaging.optics`, `imaging.render`, `imaging.deformations`)
+
+Digital volume correlation (DVC) measures displacements inside a solid by matching two
+volumes of it. Its codes are tested on volumes of known displacement; Tong et al. (2026)
+gather such volumes in the DVC Challenge 2.0, a few of them synthetic: beads moved
+rigidly, stretched or waved, wood models without deformation, a fibre network sheared by
+finite elements, each from a code of its own. `morphogen.imaging` makes them from any
+structure of morphoGen, rendered from its exact geometry.
+
+**Intensity.** Each phase `k` has a grey level `g_k`, a fraction of the full scale. The
+object is `o(x) = g_{k(x)}`; the image of a voxel `V` is the mean `(1/|V|) ∫_V (G * o)`,
+`G` the point spread function. The mean of `o` over each voxel is that of `s³` points at
+the centres of its sub-voxels (`supersampling`); a voxel whose centre lies deeper in a
+phase than `1.5 L h_d / σ_min(I + ∇u)` is in it whole and takes `g_k` at once, `h_d` the
+half diagonal of the voxel, `L` the Lipschitz constant of the implicit functions (§104: 1
+for distances) and `1/σ_min` a bound of how much the inverse map lengthens a segment (the
+factor 1.5 for its curvature over the voxel). These means are then convolved with the
+Gaussian on the voxels of a grid extended by `⌈4σ⌉` voxels beyond the image, cut back
+afterwards: the faces of the image see the structure beyond them. Convolving the means
+stands for the mean of the convolution: they commute for the continuous fields, and the
+voxels discretize the convolution with the error of a sum of the means (small for blurs
+wider than a voxel). The rendering of the reference is morphoGen's own partial volume
+(`voxelize` with the same `supersampling`), checked equal to `1e-6`; a translation by whole
+voxels shifts the image exactly (`1e-12`).
+
+**Point spread.** A Gaussian of standard deviations `(σ_x, σ_y, σ_z)`. Matched at half
+maximum to the patterns of diffraction: across the optical axis the Airy pattern `[2 J₁(v)
+/ v]²`, `v = 2π NA r / λ`, is at half maximum at `v = 1.61634`, so `FWHM = 0.51450 λ / NA`;
+along it the paraxial intensity of a widefield microscope `[sin(u/4) / (u/4)]²`, `u = 2π
+NA² z / (n λ)`, at `u/4 = 1.39156`, so `FWHM = 1.77179 n λ / NA²` (both roots computed
+again in the tests); `σ = FWHM / (2 √(2 ln 2))`. A confocal microscope of ideal pinhole
+multiplies the patterns of excitation and emission: the Gaussians multiply, `σ⁻² = σ_ex⁻²
++ σ_em⁻²` per axis.
+
+**The deformed geometry.** A deformation maps `X` to `x = X + u(X)` (Lagrangian, as DVC
+measures). A point `x` of the deformed image takes the phase of the structure at `X =
+φ⁻¹(x)`: exactly for affine maps (`X = c + F⁻¹(x − c − t)`), otherwise by Newton's
+iterations `X ← X − (I + ∇u(X))⁻¹(X + u(X) − x)` from `X = x − u(x)`, which converge while
+`|∇u| < 1` (to `10⁻¹⁰` of the box). The deformed geometry is that of the structure, not of
+the reference image resampled: neither image inherits an interpolation error. The fields:
+
+* affine, `x = c + F(X − c) + t`: translations, rotations by Rodrigues' formula `R = I + sin
+  θ K + (1 − cos θ) K²`, and stretches `F = diag(λ₁, λ₂, λ₃)` (Tong et al. 2026, Eq. 13);
+* sinusoidal (Eq. 12): `u_i = A(s) sin(2π s / λ(s))`, `s` the coordinate along an axis from
+  the edge, `A` and `λ` linear in `s` over a length and held beyond it, so that `∂u_i/∂s =
+  A' sin θ + A cos θ · 2π(λ − s λ')/λ²`;
+* nodal: values at the nodes of a grid, trilinear between them, plus a uniform gradient
+  `H`, `u(X) = H(X − X₀) + w(X)`; its gradient is the derivative of the trilinear form,
+  checked against finite differences (`10⁻⁷`), and its evaluation and inverse are compiled.
+
+**The elastic field of a microstructure** (`elastic_field`). The FFT solver of §10 solves
+the periodic elasticity of a voxel image under a macroscopic strain `E` for the fluctuation
+`w` of `u = E x + w` at the corners of the voxels (`FFTElasticProblem.fluctuation`): the
+nodal field `H = E`, `w`. Checked on a laminate of layers normal to z, of moduli 1 and 3
+(Poisson's ratio zero), under `E_zz = 0.01`: the stress is uniform, `σ = 0.01 / (½ + ⅙)`,
+and the displacement piecewise linear of slopes `σ` and `σ/3`, found to `10⁻¹⁶`.
+
+**Beads.** Fluorescent particles smaller than the resolution are point sources: each adds
+`b Π_i [Φ((β_i − c_i)/σ_i) − Φ((α_i − c_i)/σ_i)] / Π_i erf(h_i / (2√2 σ_i))` to the voxel
+`[α, β]`, `c` its centre, cut five deviations away; the denominator makes a bead at the
+centre of a voxel give it its brightness `b`. The image of one bead has the moments of a
+Gaussian integrated over the voxels: its centroid at `c` and its variances `σ_i² + h_i²/12`
+(checked to `10⁻⁵` and `10⁻⁴`, the cut). Deformed, the beads move with the medium, `c = X +
+u(X)`, and keep their image; in a periodic box the beads near its faces are copied across
+them, as far as the displacements and the blur reach, so that a rotation leaves no empty
+corner. Their centres come from random sequential addition at a minimum distance, the
+Poisson-disc sampling of the paper's beads, up to a quarter of the box filled by the
+excluded spheres (it jams near 0.38).
+
+**Recording.** The intensity `I ∈ [0, 1]` becomes `round(clip(I (2^b − 1) + n, 0, 2^b −
+1))`, `n` a white Gaussian noise of standard deviation `k (2^b − 1)` (Eq. 3; `k = 5 %` in
+the paper), after an optional shot noise `Poisson(I N) / N` of `N` counts per full scale
+(variance = mean, checked). `add_noise` adds the noise of Eq. 3 to an image already
+recorded, as the paper makes the second image of a static pair from a single reference.
+
+## 243. Series for digital volume correlation and their ground truth (`imaging.dvc`)
+
+A series is a reference and the images of the same structure deformed by a list of
+fields, all on one grid, each recorded with its own draw of the noise (independent streams
+of one seed): a deformation of zero gives a static pair, whose measured displacements are
+the noise floor of a code. The truth of the image `j` at the voxel `p` of the reference is
+`u_j(X_p) / h` in voxels, `X_p` the centre of the voxel, and its gradient `∂u_i/∂X_m h_m /
+h_i`; codes measure displacements at the centres of their subsets in the reference, the
+same points.
+
+**The cases of the paper** (Section 3.2.1; `challenge_deformations`): eleven translations
+of 0 to 1 voxel by 0.1 along an axis, six rotations of 0 to 25° by 5° about an axis through
+the centre, seven stretches of 1 to 1.3 by 0.05, and the sinusoidal field whose wavelength
+falls linearly from 200 to 10 voxels across the image. The paper gives no amplitude for the
+last: 0.5 voxel by default, a gradient `2πA/λ = 0.31` at the shortest wavelength, which
+keeps the map invertible.
+
+**Files** (`Series.write`): as the folders of the paper's NIST data, `tiff_files/` (stacks
+of z pages, ImageJ's order), optionally `mat_files/` (the arrays as MATLAB reads them,
+`vol`) or `npy_files/`, `ground_truth.npz` and `.mat` (the voxel indices sampled every
+`truth_step` voxels, their positions, the displacements in voxels and their gradients, per
+image), `metadata.json` (the structure, its model and seed, the imaging, the deformations,
+morphoGen's version; the nodal fields apart, `nodal_fields.npz`).
+
+## 244. The texture of images and the noise floor of the correlation of subsets (`imaging.autocorrelation`, `imaging.registration`)
+
+**Autocorrelation** (Tong et al. 2026, Supplementary Material S1). On a region of `N`
+voxels the grey levels less their mean, `Ĩ`, padded with zeros to at least `2s_i − 1` along
+each axis so that the correlation is linear, give `AC(r) = Σ Ĩ(x)Ĩ(x + r) / Σ Ĩ²` by the
+theorem of Wiener and Khinchin; the paper's estimator is not divided by the number of
+pairs `n(r) = Π(s_i − |r_i|)` (`normalization="pairs"` divides by it). The radial curve
+averages `AC` over the shells `k ≤ |r| < k + 1` (the half space `r_z ≥ 0` weighted 2 off
+its plane, by symmetry), with the standard deviation over each shell. The paper labels a
+shell by `k` (`r_bin = ⌊|r|⌋`, S1): its lags reach `k + 1`, their mean radius lies about half
+a voxel beyond `k`, and lengths read on `k` are shorter by about that much than those of
+the curve (`on="radii"`). Checked on white noise filtered by a Gaussian of 1.5 voxels: its
+autocorrelation is that of the kernel, the product of the autocorrelations of its three 1D
+Gaussians, averaged over the same shells, found to 0.02. The lengths at `1/e`, 0.10 and
+0.01 are those of the main text (Table 1), interpolated between the two lags around the
+threshold, or the first lag at or below it (S2.1).
+
+**The representative volume of the texture** (S2.2). Cubic regions of growing edges about
+one centre; the window of the regions `i − 3` to `i` is stable when the coefficient of
+variation of its lengths (sample deviation over mean) is at most `ε` — 0.05, 0.10 and 0.20
+at `1/e`, 0.10 and 0.01 — or its deviation at most 0.5 voxel; the representative region is
+the first of the first window from which all later windows are stable (the persistence of
+S2.2), which gives the smallest regions of the paper's Table S1. The paper's subsets follow
+the feature size, `subset ≈ 7.14 L_{1/e} + 23.7` (Fig. 24a, `R² = 0.66`), rounded here to
+the nearest odd number.
+
+**Subsets** (Eqs. 6–11; `register`). A cubic subset of `2M + 1` voxels about `c` is matched
+by the affine map `W(ξ; p) = ξ + u + Gξ` minimizing the zero-normalized sum of squared
+differences, by the inverse compositional Gauss-Newton method (Baker & Matthews 2004; Pan,
+Li & Tong 2013): `SD = ∇f ∂W/∂p` and `H = SDᵀSD` from the reference once; each iteration
+`Δp = −H⁻¹ SDᵀ[(f − f_m) − (Δf/Δg)(g(c + W) − g_m)]` and `W ← W(p) ∘ W(Δp)⁻¹` (4 × 4
+matrices), until `|Δu| + M|ΔG| < 10⁻⁴`; `g` by cubic B-splines, `∇f` by central differences
+of the fourth order; the start given, or the integer peak of the cross-correlation over a
+window (Eq. 6, by FFT). The derivatives reach two voxels beyond a subset, which must lie in
+the image: on its faces the stencil would hold the voxel itself, correlated with its noise,
+and bias the subset. Errors against the truth (Eqs. 1–2, S10): the bias `μ` (the mean error), the noise
+floor `σ` (the deviation about it, `1/N`), `u_rms = (|μ|² + |σ|²)^{1/2}`.
+
+**The noise floor in closed form.** Images `f = F + a`, `g = F + b` of the same clean image
+`F` with white noises of deviation `σ_n`. To first order the fixed point of the iterations
+is `δp = H⁻¹ SDᵀ(a − b)`: its covariance is `2σ_n² H⁻¹`, `σ_n² H⁻¹` with the noise in `g`
+only (the paper's synthetic noise added to a single reference), and the noise floor of a
+component over the subsets the root mean square of `√(n) σ_n [H⁻¹]_ii^{1/2}` (`noise_floor`).
+The noise of `f` also enters its gradients, `δp ⊃ H⁻¹ S_aᵀ a`, whose covariance
+`σ_n⁴ H⁻¹ Q H⁻¹` depends on the subset and the stencil alone (`Q = Σ_i Σ_o d_o² [Σ_ξ J_i J_iᵀ −
+Σ_{ξ, ξ+o e_i} J_i(ξ) J_i(ξ + o e_i)ᵀ]` by Isserlis' theorem, `d_o` the weights of the
+derivative, checked on 4 000 draws): below one percent of the floor on the beads of the
+tests. Checked on beads of 1.2 voxel imaged at 56 voxels a side, subsets of 15 voxels and
+`k = 5 %` in one image or both, six draws: the measured floor is the closed form within
+12 % (about thirty independent subsets). Subsets that overlap correlate their errors, and
+their deviation about their own mean falls short (about 10 % for subsets of 15 voxels every
+6); noise clipped at zero on a black background lowers it too (15 %, subsets of 15).
+
+**Round trips.** Rendered beads translated by (0.3, −0.2, 0.45) voxel are found with a bias
+below `2 × 10⁻³` and `u_rms < 5 × 10⁻³` voxel by subsets of 21, noise-free: the error of the
+partial volumes and of the cubic interpolation; stretched by (1.03, 1, 0.98) about their
+centre, their gradient within `10⁻³`. The translations of the paper (`examples/
+dvc_synthetic.py`, 112 voxels a side, subsets of 31) show the bias of the interpolation,
+odd about half a voxel: 0 at 0, 0.5 and 1 voxel, ± 0.0007 voxel at 0.2 and 0.8. The elastic
+field of a packing of stiff spheres (30 %, contrast 20) stretched by 2 %, rendered and
+measured by subsets of 15: `u_rms` 0.03 voxel for displacements up to 0.76 voxel, the error
+of an affine subset in a field that varies within it (the paper's model mismatch).
+
+**Against the paper.** Beads one per hundred voxels, at least 3 voxels apart, imaged
+through a Gaussian of 1.6 voxels in 8 bits (112 voxels a side): `L_{1/e}` = 2.43 and
+`L_{0.10}` = 3.83 voxels, the paper's synthetic beads 2.4 and 3.9 (Table 9; the Patel beads
+2.2 and 3.4); their ratio 1.58 is near the `√(ln 10) = 1.52` of a Gaussian autocorrelation,
+`exp(−r²/4σ²)`, that of Gaussian beads at random; the representative region of their texture 12 voxels at
+`1/e`, the paper's 12 to 18 (Table S1); their noise floor with subsets of 31 and `k = 5 %`
+added to the 8-bit reference, 0.0025 voxel measured and 0.0024 in closed form, the paper's
+0.002 (its bead density and brightness are not given). A model of the syntactic foam of
+the DVC Challenge 1.0 — hard spheres of lognormal radii (mean 27.5 µm, deviation 7 µm),
+37 % of the volume, at 10 µm voxels, blurred by 0.5 to 0.8 voxel — gives 1.7 to 1.9 and 2.7 to
+2.8 voxels against 2.2 and 4.2 for the paper's scans (DVC1 S4, Table 2): the model has no
+glass walls, no clustering of the balloons and no artefacts of reconstruction, which the
+scans carry at the longer lags.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -30376,3 +30552,13 @@ See [specification.md](specification.md#14-references). In addition:
 * Lindquist, W. B., Venkatarangan, A., Dunsmuir, J., Wong, T.-f. (2000). Pore and throat
   size distributions measured from synchrotron X-ray tomographic images of Fontainebleau
   sandstones. *J. Geophys. Res.* 105, 21509–21527.
+* Baker, S., Matthews, I. (2004). Lucas-Kanade 20 years on: a unifying framework. *Int. J.
+  Comput. Vis.* 56, 221–255.
+* Pan, B., Li, K., Tong, W. (2013). Fast, robust and accurate digital image correlation
+  calculation without redundant computations. *Exp. Mech.* 53, 1277–1289.
+* Reu, P. L., Toussaint, E., Jones, E., Bruck, H. A., Iadicola, M., Balcaen, R., Turner,
+  D. Z., Siebert, T., Lava, P., Simonsen, M. (2018). DIC challenge: developing images and
+  guidelines for evaluating accuracy and resolution of 2D analyses. *Exp. Mech.* 58,
+  1067–1099.
+* Sarkar, M., Notbohm, J. (2022). Quantification of errors in applying DIC to fiber
+  networks imaged by confocal microscopy. *Exp. Mech.* 62, 1175–1189.

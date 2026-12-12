@@ -321,6 +321,16 @@ class FFTElasticProblem(_FFTProblem):
             lam, mu = reference_moduli(used, self.table.isotropic)
         return self.element.stiffness(lam, mu)
 
+    def fluctuation(self, strain, temperature: float = 0.0) -> np.ndarray:
+        """The periodic fluctuation ``w`` of ``u = E x + w`` for the macroscopic ``strain``
+        (Voigt order, engineering shears) and a change of ``temperature``, at the corners of
+        the voxels: ``w[i, j, k]`` at ``origin + (i, j, k) * spacing`` (nx x ny x nz x 3)."""
+        x = np.asarray(strain, dtype=float).reshape(6)
+        if self.empty:
+            return np.zeros((*self.shape, 3))
+        w, _ = self._field(x, float(temperature))
+        return np.asarray(w, dtype=float).reshape(*self.shape, 3)
+
     def _thermal_loads(self) -> np.ndarray:
         """Element load vectors of a unit change of temperature, ``int B^T D alpha``."""
         el = self.element

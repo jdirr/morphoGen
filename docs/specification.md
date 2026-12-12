@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.36 |
+| Version | 2.37 |
 | Date | 2026-12-12 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -44,6 +44,7 @@ In scope:
 * a Python API, a command line, configuration files, a graphical interface, parallel runs, GPUs, and exchanges with other programs;
 * two application modules: laser-architectured sheets (§4.7) and explicit dynamics with OpenRadioss;
 * panels and shells of variable stiffness and thickness, linear and in finite rotations (§4.11).
+* synthetic grey images of the structures for digital volume correlation, with their ground truth, and a correlation of subsets to check them (§4.12); not a code of digital volume correlation.
 
 Out of scope:
 
@@ -417,6 +418,15 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-S5 | Layered shells in three dimensions by Ritz's method of variable kinematics (the orders of each component along each direction; one expansion through the stack or one per layer): the strains of Green and Lagrange, layers of any anisotropy turned by angles varying over the surface, a variable thickness and the offset of the reference surface, supports by penalty on faces, lines and points with prescribed displacements, dead loads; statics, buckling, vibrations and paths in finite rotations, assembled by sum factorization | S | Done |
 | FR-S6 | Curved reference surfaces (plane, cylinder, ring, rational B-spline and Bézier patches, any mapping) and the cases of Oliveri and Weaver (2027): tow-sheared panels, the slit ring, the hinged roof, the fan blade; checked against Pagano's exact solution, the elastica, Euler's column, Scordelis and Lo's roof and Marguerre's post-buckling | S | Done |
 
+### 4.12 Synthetic images for digital volume correlation
+
+| ID | Requirement | Prio. | Status |
+|---|---|---|---|
+| FR-X1 | Synthetic grey images of any structure — realizations of the models, voxel images of phases, fluorescent beads at a minimum distance (Poisson-disc sampling): the grey levels of the phases averaged over each voxel (adaptive sub-samples), a Gaussian point spread function given or matched to widefield and confocal microscopes (Airy pattern, paraxial axial intensity, ideal pinhole), beads as point sources integrated over the voxels, recorded in 8 or 16 bits with shot noise and the Gaussian noise of Tong et al. (2026, Eq. 3), or that noise added to a recorded image | S | Done |
+| FR-X2 | Deformed images rendered from the exact geometry mapped back through a displacement field (exact inverse of affine maps, Newton's iterations otherwise): translations, rotations, stretches, the sinusoidal field of the paper, fields on grids, and the periodic elastic field of the microstructure under a macroscopic strain by the FFT solver; series of a reference and deformed images, each with its own noise, their ground truth in voxels, the cases of the paper (translations, rotations, stretches, sinusoid), written as its datasets (TIFF stacks, MATLAB and NumPy files, ground truth, metadata) | S | Done |
+| FR-X3 | The texture of grey images after the paper's Supplementary Material: the radial autocorrelation by the theorem of Wiener and Khinchin on zero-padded regions, its spread over the directions, the lengths at 1/e, 0.10 and 0.01, the representative volume of the texture by the stability of windows of four regions, the subset of the paper's fit; checked on filtered white noise and on the paper's synthetic beads | S | Done |
+| FR-X4 | Displacements measured by subsets (the inverse compositional Gauss-Newton method, affine shape functions, a start by cross-correlation), their bias, noise floor and root-mean-square error (the paper's Eqs. 1-2 and S10), and the noise floor of the subsets in closed form for a white noise in one image or both, checked against the measurements; rendered translations, stretches and elastic fields measured back | S | Done |
+
 ## 5. Non-functional requirements
 
 * **NFR-1 Portability.** Windows, macOS (Apple Silicon) and Linux; Python 3.12 to 3.14; binary wheels only, no compiler.
@@ -469,6 +479,7 @@ themes of their modules, the stages of a study — which the help of the command
 * The beam models of lattice cells are checked against their solid cells, the errors of Cadart et al. (2026) found again with an independent solid model.
 * The references of the benchmarks are extrapolated from series of meshes and checked against the FFT and lattice Boltzmann solvers, Code_Aster, OpenFOAM and the literature (the drag of cubic arrays and random packings of spheres).
 * Cut sheets are checked against the single cut of Hanakata (2026): its stiffness, buckling threshold, post-buckling coefficient and path within 2 %; the shell against Euler's elastica to large rotations, against the paper's shell and against the paper's multi-cut actuators.
+* Synthetic images for digital volume correlation are checked against closed forms (the widths of the diffraction patterns, the partial volumes of the realizations, the moments of the images of beads, the elastic field of a laminate, the autocorrelation of filtered white noise, the noise floor of subsets) and against the synthetic beads of the DVC Challenge 2.0 (Tong et al. 2026): their autocorrelation lengths, the representative volume of their texture and their noise floor.
 * The GPU gives the results of the CPU; these tests are skipped where no GPU is usable.
 * The [page of verification and validation](verification.md) says which questions the checks answer (the code solves its equations right, the error of a computation, the model against experiments), where morphoGen answers each, and what is left out.
 * Every formula and its check are in [theory.md](theory.md); the tests are in `tests/`, and their strategy in [architecture.md](architecture.md).
@@ -582,6 +593,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.34 | 2026-12-12 | Layered fibres: the model of non-woven gas-diffusion layers of Gaiselmann et al. (2012) of straight or curved fibres in layers one diameter thick, its closed forms and its checks against the paper; the law of the geometric tortuosity along the skeleton of a phase (Thiedmann et al. 2009) (FR-G76, FR-M17, FR-H84) |
 | 2.35 | 2026-12-12 | The formation factor and the dry moduli of the Fontainebleau sandstone of the digital rock benchmark, whole and by octants, its faces treated as each code of the paper treated them; the spread of the codes explained by their boundaries and discretizations (FR-H80) |
 | 2.36 | 2026-12-12 | The tests of the World-Wide Failure Exercise as Soden, Hinton & Kaddour (2002) tabulate them: the 294 tests of its envelopes, scored like its ranking cases, and the ranking strengths checked against them (FR-C5) |
+| 2.37 | 2026-12-12 | Synthetic images for digital volume correlation after the DVC Challenge 2.0 of Tong et al. (2026): any structure imaged through the optics and the noise of an instrument, deformed by known fields from its exact geometry, its elastic field among them, written as the paper's datasets with their ground truth; the texture of grey images and the representative volume of the paper; subsets measured by inverse compositional Gauss-Newton and their noise floor in closed form (FR-X1 to FR-X4) |
 
 ## 14. References
 
@@ -596,4 +608,5 @@ Cited here and in the theory notes, which list the others ([theory.md](theory.md
 * Lantuéjoul, C. (1991). Ergodicity and integral range. *J. Microscopy* 161, 387–403.
 * Matheron, G. (1971). *The Theory of Regionalized Variables and its Applications*. École des Mines de Paris.
 * Quey, R., Dawson, P. R., Barbe, F. (2011). Large-scale 3D random polycrystals for the finite element method: generation, meshing and remeshing. *Comput. Methods Appl. Mech. Eng.* 200, 1729–1745.
+* Tong, Z., Zhang, Y., Andò, E., Chen, B., Croom, B. P., Dabiri, J. O., Franck, C., Fu, M. K., Jin, H., Kafka, O. L., Kunnoth, S., Nguyen, T. D., Notbohm, J., Patel, M., Sarkar, M., Shaikeea, A. J. D., Zhang, J., Landauer, A. K., Yang, J. (2026). Digital Volume Correlation Challenge 2.0: an open, multimodal benchmark dataset. *Exp. Mech.* doi:10.1007/s11340-026-01385-0; data: NIST Public Data Repository, doi:10.18434/mds2-4129.
 * Yang, S., Dirrenberger, J., Monteiro, E., Ranc, N. (2019). Representative volume element size determination for viscoplastic properties in polycrystalline materials. *Int. J. Solids Struct.* 158, 210–219.
