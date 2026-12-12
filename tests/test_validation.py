@@ -734,6 +734,14 @@ def test_digital_rocks_references():
             shown = 1.0 if name == "permeability" else 0.1  # the precision of the values
             assert mid == pytest.approx(ref["M"], abs=shown), (sample, name)
             assert half == pytest.approx(ref["spread"], abs=shown / ref["M"] + 1e-3), (sample, name)
+    from morphogen.validation.digital_rocks import LINDQUIST
+
+    assert all(len(v) == 4 for v in LINDQUIST.values())  # the four blocks
+    # as the paper states: the coordination rises from 3.37 to 3.75 with the porosity, the
+    # channels shorten from 198 to 131 µm; its "15 %" block images at 18 %
+    assert np.all(np.diff(LINDQUIST["coordination"]) > 0)
+    assert np.all(np.diff(LINDQUIST["channel_length"]) < 0)
+    assert LINDQUIST["image_porosity"][2] == pytest.approx(0.18)
 
 
 def test_rock_properties_of_known_images():

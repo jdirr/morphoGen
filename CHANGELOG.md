@@ -112,7 +112,8 @@ What changed from one version of morphoGen to the next, newest first.
     voxels, about 39 where the explicit jumps found 41.6: the boundaries and the
     discretization explain the spread of the codes. Its eight octants measure the
     heterogeneity of the rock (porosities 0.137 to 0.164, mirrored formation factors 21.8
-    to 32.6).
+    to 32.6). The pore networks of Lindquist et al. (2000), on other images of
+    Fontainebleau sandstones, are kept as references (`LINDQUIST`).
   - **Diggle's heather** (Diggle 1981; `morphogen.validation.heather`,
     `examples/heather.py`) is fetched from CRAN at run time (spatstat.data, GPL ≥ 2) and read
     without R. On Diggle's own digitization, the identification finds Boolean discs of 2.03

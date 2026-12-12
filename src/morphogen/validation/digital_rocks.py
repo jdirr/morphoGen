@@ -24,7 +24,8 @@ for each sample and property, the value of each code, their mid-range and half-r
 paper's measure of their spread); :data:`LABORATORY` what Part I quotes beside them;
 :data:`SPECIMEN` the measurements of the specimen of the tomogram (Coker, Torquato &
 Dunsmuir 1996); :data:`ARNS` the values of Arns et al. (2001, 2002) extrapolated to the
-continuum (:func:`arns`). The grains are quartz, ``K = 37`` and ``G = 44`` GPa, the pores
+continuum (:func:`arns`); :data:`LINDQUIST` the pore networks of four Fontainebleau
+sandstones (Lindquist et al. 2000). The grains are quartz, ``K = 37`` and ``G = 44`` GPa, the pores
 empty (or filled with a fluid of unit conductivity for the formation factor, the
 conductivity of the fluid over that of the saturated rock).
 
@@ -74,6 +75,26 @@ LABORATORY = {
 #: Dunsmuir (1996) quote them. The image of the benchmark, 288 x 288 x 300 voxels of the
 #: same size, segmented by ExxonMobil, is probably a square cut from that tomogram
 SPECIMEN = {"porosity": 0.1484, "conductivity": 0.0265, "permeability": 1.3}
+#: The pore networks of four Fontainebleau sandstones (Lindquist, Venkatarangan, Dunsmuir &
+#: Wong 2000): the images of 5.7 µm of four blocks that Arns et al. also used, not the
+#: tomogram of the benchmark. The networks follow the medial axis of the pores trimmed to
+#: its backbone, its vertices within the larger of their inscribed radii merged and those
+#: of two channels dissolved (the coordination numbers start at 3). Per block: the
+#: laboratory and image porosities, the mean coordination number, channel length (µm),
+#: throat area (µm²) and radius of the throats of equal area (µm), and the mean and
+#: standard deviation of the log10 of the pore volumes in mm³ (Tables 3 and 7, Figs. 6–8;
+#: the paper labels that logarithm ln, its values are those of log10). morphoGen extracts
+#: no such networks: these are references, not compared
+LINDQUIST = {
+    "porosity": (0.075, 0.13, 0.15, 0.22),
+    "image_porosity": (0.0835, 0.1307, 0.1800, 0.2132),
+    "coordination": (3.37, 3.49, 3.66, 3.75),
+    "channel_length": (198.0, 159.0, 154.0, 131.0),
+    "throat_area": (1592.0, 2001.0, 2672.0, 2237.0),
+    "throat_radius": (18.4, 21.3, 24.7, 22.6),
+    "log10_pore_volume": (-3.37, -3.48, -3.42, -3.56),
+    "log10_pore_volume_sd": (0.54, 0.48, 0.51, 0.50),
+}
 
 #: The results of the paper (Part II, Table 2: the codes, their mid-range ``M`` and
 #: half-range over the mid-range ``spread``); moduli in GPa, permeability in mD. The

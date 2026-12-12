@@ -9253,6 +9253,7 @@ morphogen.validation.digital_rocks.BOUNDARIES
 morphogen.validation.digital_rocks.FONTAINEBLEAU_SHAPE
 morphogen.validation.digital_rocks.FONTAINEBLEAU_VOXEL
 morphogen.validation.digital_rocks.LABORATORY
+morphogen.validation.digital_rocks.LINDQUIST
 morphogen.validation.digital_rocks.QUARTZ
 morphogen.validation.digital_rocks.RAW_FILES
 morphogen.validation.digital_rocks.RAW_URL

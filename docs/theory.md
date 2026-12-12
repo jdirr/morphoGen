@@ -26944,6 +26944,17 @@ block that does not match itself across its faces blocks its paths there, the mo
 smaller it is, and mirroring removes that. Their moduli average those of the whole image
 (24.25 and 26.55 GPa against 24.15 and 26.41).
 
+**The pore networks of Lindquist et al. (2000)** (`LINDQUIST`). Andrä et al. credit the image
+of the benchmark to Lindquist with ExxonMobil, and Lindquist, Venkatarangan, Dunsmuir & Wong
+(2000) measure the pores and throats of Fontainebleau sandstones, but on other images: the
+images of 5.7 µm of four blocks (laboratory porosities 7.5 to 22 %; their "15 %" block images
+at 18 %) that Arns et al. also used. Their networks follow the medial axis of the pores,
+trimmed to its backbone. The mean coordination numbers run from 3.37 to 3.75, the channels
+from 198 to 131 µm and the throats (the radii of their areas) from 18 to 25 µm, rising or
+falling with the porosity; near the benchmark's 0.147, about 3.55, 157 µm and 22 µm.
+morphoGen extracts no such network, and its local thickness gives inscribed radii, not the
+radii of equal areas: the values are kept as references, not compared.
+
 **Diggle's heather** (Diggle 1981; `validation.heather`, `examples/heather.py`). The mosaic of
 the heather in a plot of 10 × 20 m near Jädraås is a planar binary image. Its three
 digitizations come with the R package spatstat.data (GPL ≥ 2): fetched from CRAN at run
@@ -30302,3 +30313,6 @@ See [specification.md](specification.md#14-references). In addition:
   691–697.
 * Schwartz, L. M., Auzerais, F., Dunsmuir, J., Martys, N., Bentz, D. P., Torquato, S. (1994).
   Transport and diffusion in three-dimensional composite media. *Physica A* 207, 28–36.
+* Lindquist, W. B., Venkatarangan, A., Dunsmuir, J., Wong, T.-f. (2000). Pore and throat
+  size distributions measured from synchrotron X-ray tomographic images of Fontainebleau
+  sandstones. *J. Geophys. Res.* 105, 21509–21527.
