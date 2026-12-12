@@ -237,8 +237,9 @@ cases of strength by which the exercise ranked its theories:
   letting go, and their fibres turn towards the load; the theory discounts both plies at
   the first crack, so it keeps strength only along the netting ratio σy : σx = 2 : 1.
 
-Tsai-Wu predicts 46 % of the final failures within 10 % and 83 % within 50 % (theory
-notes, §237).
+Tsai-Wu predicts 21 of the 46 final failures within 10 % and 38 within 50 %. The
+theories of the exercise place 14 to 24 and 29 to 42; the best of them follow the matrix of
+the ±55° tubes as it softens (theory notes, §237).
 
 ![The envelopes of the first and the last ply failure by Tsai-Wu against the tests of the
 exercise: a lamina of E-glass/MY750, (90/±30)s, the quasi-isotropic laminate and the ±55°

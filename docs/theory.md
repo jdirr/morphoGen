@@ -27342,7 +27342,23 @@ the cases predicted within 10 % and within 50 %:
 | Tsai-Wu | 0.46 | 0.83 | 0.56 | 0.11 |
 | Hashin | 0.33 | 0.83 | 0.56 | 0.11 |
 
-(No initial failure is predicted within 10 % by any of them.) By Tsai-Wu, case by case:
+(No initial failure is predicted within 10 % by any of them.)
+
+The theories of the exercise (the paper's Tables C1 to C3; grade A within 10 %, B within
+50 %) can be scored on the same 46 final failures. Those that predicted all of them place
+14 to 24 within 10 % and 29 to 42 within 50 %:
+- Puck: 23 and 42;
+- Tsai: 19 and 41, or 24 and 41 as revised in the second part of the exercise;
+- Zinoviev: 21 and 39.
+
+Tsai-Wu of the library, linear with its plies discounted, places 21 and 38, in the middle
+of the exercise. Its theories place 0 to 8 of the 9 initial failures within 50 % (Puck 3,
+Tsai 3, Zinoviev 6); the library places 5 or 6, and 1 with the residual stresses of the
+cure. The paper concludes that a designer can expect ±50 % at best for initial failure and
+for most final failures. It recommends Puck, Zinoviev or the revised Tsai for final
+failure, and Puck for initial failure.
+
+By Tsai-Wu, case by case:
 - **The laminae** (cases 1 to 3): their uniaxial strengths are the data, so every
   criterion passes through them. Tsai-Wu predicts their combined loads within 4 %, except
   the rise of the shear strength of T300/BSL914C under longitudinal tension (0.71 and

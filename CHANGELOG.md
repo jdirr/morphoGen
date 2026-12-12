@@ -72,8 +72,9 @@ What changed from one version of morphoGen to the next, newest first.
     the directions of a plane of stresses, by any criterion, with or without the residual
     stresses of the cure.
   - **Against the tests:** the strengths of the 55 cases by which the exercise ranked its
-    theories, predicted and scored as it scored them. Tsai-Wu predicts 46 % of the final
-    failures within 10 % and 83 % within 50 %. The laminae come within a few per cent and
+    theories, predicted and scored as it scored them. Tsai-Wu predicts 21 of the 46 final
+    failures within 10 % and 38 within 50 %, where the theories of the exercise place 14 to
+    24 and 29 to 42. The laminae come within a few per cent and
     the ±55° tubes fail far above a linear theory (their matrix softens without letting
     go). The initial failures come at about half the measured stresses. The envelopes of
     four cases are drawn over the tests of the paper's figures ([theory notes](docs/theory.md)
