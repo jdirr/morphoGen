@@ -194,7 +194,8 @@ MODEL_FAMILIES = {
     ),
     "Tessellations and foams": (
         "voronoi", "laguerre", "seeded_laguerre", "poisson_mosaic", "stit_tessellation",
-        "cauwe_tessellation", "geodesic_voronoi", "nested_grains", "ebsd",
+        "cauwe_tessellation", "geodesic_voronoi", "superposed_tessellation", "nested_grains",
+        "ebsd",
         "open_foam", "level_set_foam", "honeycomb",
     ),
     "Lattices and TPMS": (

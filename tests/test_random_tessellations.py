@@ -17,6 +17,7 @@ from morphogen.models.cauwe import CauweTessellation
 from morphogen.models.geodesic import GeodesicVoronoi, flower_probability, zones
 from morphogen.models.poisson_mosaic import expected_cells
 from morphogen.models.stit import Cell, StitTessellation, mean_values, planar_mean_values
+from morphogen.models.superposition import SuperposedTessellation, voronoi_same_cell
 from morphogen.orientations import Planar
 
 
@@ -411,3 +412,59 @@ def test_geodesic_errors():
             n_cells=5, medium=mg.models.Voronoi(n_cells=3, phase_fractions=(0.5, 0.5)),
             speeds=(1.0,), cell_size=0.5,
         ).generate(mg.Domain.cube(3.0, periodic=True), seed=0)  # fmt: skip
+
+
+# -- superpositions ---------------------------------------------------------------------
+
+
+def test_theorem_7_1_for_poisson_voronoi_cells():
+    """Two points ``h`` apart lie in one Poisson–Voronoi cell with the probability of
+    Gilbert's flowers, ``θ ∫ exp(-θ |B(x_1, r_1) ∪ B(x_2, r_2)|) dy``; 1 at ``h = 0``."""
+    domain = mg.Domain((10.0, 10.0, 10.0), periodic=True)
+    model = mg.models.Voronoi(intensity=1.0)
+    rng = np.random.default_rng(0)
+    h = np.array([0.3, 0.7, 1.2])
+    same = np.zeros(len(h))
+    for seed in range(6):
+        cells = model.generate(domain, seed=seed)
+        x = rng.uniform(0.0, 10.0, (15000, 3))
+        u = rng.standard_normal((15000, 3))
+        u /= np.linalg.norm(u, axis=1)[:, None]
+        c0 = cells.cell_of(x)
+        for i, d in enumerate(h):
+            same[i] += np.mean(c0 == cells.cell_of(domain.wrap(x + d * u))) / 6
+    np.testing.assert_allclose(same, voronoi_same_cell(h, 1.0), atol=0.01)
+    assert voronoi_same_cell([0.0], 2.0)[0] == pytest.approx(1.0, abs=1e-6)
+    assert voronoi_same_cell([0.0], 2.0, 2)[0] == pytest.approx(1.0, abs=1e-6)
+
+
+def test_superposed_tessellations():
+    """Two STITs superposed: two points lie in one class with the probability ``exp(-(S1 +
+    S2) h / 2)`` (Remark 7.1: the cells of Poisson planes of the summed densities); a STIT
+    on Voronoi cells: the product of the probabilities of the components."""
+    rng = np.random.default_rng(2)
+    h = np.array([0.3, 0.8, 1.5])
+    domain = mg.Domain((6.0, 6.0, 6.0), periodic=False)
+    stits = SuperposedTessellation(components=(StitTessellation(surface_density=1.0),
+                                               StitTessellation(surface_density=0.6)))  # fmt: skip
+    mixed = SuperposedTessellation(components=(StitTessellation(surface_density=1.0),
+                                               mg.models.Voronoi(intensity=0.5)))  # fmt: skip
+    for model in (stits, mixed):
+        same = np.zeros(len(h))
+        for seed in range(80):  # the realizations of STITs vary much
+            micro = model.generate(domain, seed=seed)
+            x = rng.uniform(1.5, 4.5, (600, 3))
+            u = rng.standard_normal((600, 3))
+            u /= np.linalg.norm(u, axis=1)[:, None]
+            keys = micro.class_keys(x)
+            for i, d in enumerate(h):
+                same[i] += np.mean(keys == micro.class_keys(x + d * u)) / 80
+        np.testing.assert_allclose(same, model.same_class(h), atol=0.03)
+    np.testing.assert_allclose(stits.same_class(h), np.exp(-0.8 * h))
+    theory = stits.theory()
+    assert theory["intensity"] == pytest.approx(math.pi * 1.6**3 / 48.0)
+    assert theory["surface_density"] == pytest.approx(1.6)
+    assert "intensity" not in mixed.theory(domain)
+    spheres = mg.models.BooleanSpheres(radius=1.0, volume_fraction=0.2)
+    with pytest.raises(ValueError, match="tessellations"):
+        SuperposedTessellation(components=(spheres,))

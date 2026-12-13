@@ -1048,6 +1048,30 @@ morphogen run geodesic_voronoi.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-superposed-tessellation
+
+```{image} _static/gallery/superposed_tessellation.png
+:alt: superposed_tessellation
+:loading: lazy
+```
+
+**`superposed_tessellation`** — Two independent STIT tessellations superposed: their cells intersected, each class of a phase drawn independently; no STIT any more, its cells still Poisson polyhedra.
+
+```bash
+morphogen template superposed_tessellation -o superposed_tessellation.yaml
+morphogen run superposed_tessellation.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/superposed_tessellation.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-seeded-laguerre
 
 ```{image} _static/gallery/seeded_laguerre.png

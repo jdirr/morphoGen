@@ -5934,6 +5934,8 @@ morphogen.models: Strand
 morphogen.models: StrandStructure
 morphogen.models: StrutLattice
 morphogen.models: Superalloy
+morphogen.models: SuperposedStructure
+morphogen.models: SuperposedTessellation
 morphogen.models: Suture
 morphogen.models: SutureStructure
 morphogen.models: SwellingHoneycomb
@@ -7978,6 +7980,27 @@ morphogen.models.superalloy.Superalloy.generate(self, domain, seed=None)
 morphogen.models.superalloy.Superalloy.period(self)
 morphogen.models.superalloy.Superalloy.theory(self, domain=None)
 morphogen.models.superalloy.cube_ratio(exponent)
+morphogen.models.superposition.SuperposedStructure(domain, components, fractions=(0.5, 0.5), **kwargs)
+morphogen.models.superposition.SuperposedStructure.class_keys(self, points)
+morphogen.models.superposition.SuperposedStructure.contains(self, points)
+morphogen.models.superposition.SuperposedStructure.implicit_phases(self)
+morphogen.models.superposition.SuperposedStructure.labels(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.superposition.SuperposedStructure.level_set(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.superposition.SuperposedStructure.phase_level_set(self, phase, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.superposition.SuperposedStructure.phase_names
+morphogen.models.superposition.SuperposedStructure.phases_at(self, points)
+morphogen.models.superposition.SuperposedStructure.summary(self)
+morphogen.models.superposition.SuperposedStructure.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.superposition.SuperposedTessellation(components, phase_fractions=(0.5, 0.5))
+morphogen.models.superposition.SuperposedTessellation.covariance(self, h, *, phase=1, domain=None)
+morphogen.models.superposition.SuperposedTessellation.expected_count(self, domain)
+morphogen.models.superposition.SuperposedTessellation.generate(self, domain, seed=None)
+morphogen.models.superposition.SuperposedTessellation.has_level_set
+morphogen.models.superposition.SuperposedTessellation.same_class(self, h, *, domain=None)
+morphogen.models.superposition.SuperposedTessellation.theory(self, domain=None)
+morphogen.models.superposition.TESSELLATIONS
+morphogen.models.superposition.cell_identity(micro, points)
+morphogen.models.superposition.voronoi_same_cell(h, intensity, dimension=3)
 morphogen.models.sutures.BONE
 morphogen.models.sutures.Profile(wavelength, primitives=(), cosine=0.0)
 morphogen.models.sutures.Profile.amplitude

@@ -31,6 +31,8 @@
                              random distances (fragments of milled ores, Matheron)
 ``geodesic_voronoi``         Zones of influence of Poisson germs for an L^p metric or a
                              geodesic distance (speeds of a medium, a random relief)
+``superposed_tessellation``  Superposition of independent tessellations: the intersections of
+                             their cells, of random phases (STIT on STIT, Voronoi on planes)
 ``seeded_laguerre``          Grains grown from ellipsoidal seeds (Hart & Rimoli 2020): the
                              Laguerre cells of the spheres of each seed gathered into its grain
 ``gaussian_excursion``       Excursion set of a Gaussian random field
@@ -301,6 +303,7 @@ from morphogen.models.steel import Steel
 from morphogen.models.stit import StitStructure, StitTessellation
 from morphogen.models.strand import RopeStructure, Strand, StrandStructure, WireRope
 from morphogen.models.superalloy import Superalloy
+from morphogen.models.superposition import SuperposedStructure, SuperposedTessellation
 from morphogen.models.sutures import Suture, SutureStructure
 from morphogen.models.swelling import SwellingHoneycomb, SwellingStructure
 from morphogen.models.tessellation import Laguerre, Tessellation, Voronoi
@@ -465,6 +468,8 @@ __all__ = [
     "StrandStructure",
     "StrutLattice",
     "Superalloy",
+    "SuperposedStructure",
+    "SuperposedTessellation",
     "Suture",
     "SutureStructure",
     "SwellingHoneycomb",

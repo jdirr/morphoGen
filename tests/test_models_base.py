@@ -57,6 +57,15 @@ CONFIGS = {
         {"surface_density": 1.2, "spacing": {"type": "uniform", "low": 0.0, "high": 0.6}},
         False,
     ),
+    "superposed_tessellation": (
+        {
+            "components": [
+                {"type": "stit_tessellation", "surface_density": 0.6},
+                {"type": "voronoi", "n_cells": 10},
+            ]
+        },
+        False,
+    ),
     "geodesic_voronoi": (
         {
             "n_cells": 20,
