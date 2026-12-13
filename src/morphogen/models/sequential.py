@@ -573,8 +573,10 @@ class ConditionalDeadLeaves(Model):
 
     def bivariate(self, h, order: str = "pair") -> np.ndarray:
         """``P(x in a, x + h in b)`` for the phases ``a`` and ``b`` (0: uncovered), shape
-        ``(len(h), n + 1, n + 1)`` (the covariances (12.77) to (12.80), p. 470–471, at the
-        first order)."""
+        ``(len(h), n + 1, n + 1)``. At the first order: the last colour, the covariances
+        (12.79)–(12.80), p. 470–471; the first colour, (12.77)–(12.78) corrected, the
+        uncovered point of a pair taking a colour from the grains over both points too (the
+        book's factor ``1 - r_i(h)`` makes them 20 to 45 % low even without conditions)."""
         return self._solve(h, order)[2]
 
     def covariance(self, h, phase: int = 1, order: str = "pair") -> np.ndarray:
