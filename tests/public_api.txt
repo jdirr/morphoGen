@@ -31,6 +31,7 @@ morphogen.analysis: Components
 morphogen.analysis: DirectionalPercolation
 morphogen.analysis: Fabric
 morphogen.analysis: Fire
+morphogen.analysis: FloodingTree
 morphogen.analysis: Granulometry
 morphogen.analysis: HoleEffect
 morphogen.analysis: Minkowski
@@ -48,6 +49,7 @@ morphogen.analysis: Sections
 morphogen.analysis: SkeletonTortuosity
 morphogen.analysis: Unfolding
 morphogen.analysis: betti_numbers
+morphogen.analysis: boolean_maxima_density
 morphogen.analysis: boundary_density
 morphogen.analysis: box_counting
 morphogen.analysis: box_dimension
@@ -72,6 +74,7 @@ morphogen.analysis: directional_percolation
 morphogen.analysis: erosion
 morphogen.analysis: euler_characteristic
 morphogen.analysis: fabric_tensor
+morphogen.analysis: flooding_tree
 morphogen.analysis: geodesic_distance
 morphogen.analysis: geometric_tortuosity
 morphogen.analysis: granulometry
@@ -141,6 +144,12 @@ morphogen.analysis.covariance.AxisFunction(lags, values, volume_fraction)
 morphogen.analysis.covariance.AxisFunction.mean(self)
 morphogen.analysis.covariance.covariance(image, phase=1, *, max_lag=None, periodic=None)
 morphogen.analysis.covariance.covariance_map(image, phase=1)
+morphogen.analysis.flooding.FloodingTree(levels, parents, positions, n_leaves, shape)
+morphogen.analysis.flooding.FloodingTree.children(self)
+morphogen.analysis.flooding.FloodingTree.depths(self)
+morphogen.analysis.flooding.FloodingTree.leaves
+morphogen.analysis.flooding.boolean_maxima_density(model)
+morphogen.analysis.flooding.flooding_tree(field, *, periodic=True, maxima=False)
 morphogen.analysis.fractal.box_counting(image, phase=1, sizes=None)
 morphogen.analysis.fractal.box_dimension(image, phase=1, sizes=None)
 morphogen.analysis.measures.MEASURES
@@ -358,6 +367,12 @@ morphogen.automata.lattice.kernel_sum(field, offs, weights=None, *, periodic=Tru
 morphogen.automata.lattice.neighbour_counts(state, offs, *, periodic=True, boundary=0)
 morphogen.automata.lattice.offsets(neighbourhood='moore', radius=1, *, dims=3, include_center=False)
 morphogen.automata.lattice.sublattices(neighbourhood, shape, dims=3)
+morphogen.automata.lattice_gas.SCHLOGL_ANNIHILATION
+morphogen.automata.lattice_gas.SCHLOGL_CREATION
+morphogen.automata.lattice_gas.collision_classes()
+morphogen.automata.lattice_gas.counts(occ)
+morphogen.automata.lattice_gas.neighbourhood_sum(field)
+morphogen.automata.lattice_gas.simulate(mode, shape, rng, *, steps, density, species=3, rounds=3, creation=(0.0, 0.0, 0.0, 0.24, 0.08, 0.04, 0.0, 0.0), annihilation=(0.0, 0.15, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0), change=(0.0, 0.1, 0.05), rule='A', sticking=1.0, suspension=0.15, seeds=None)
 morphogen.automata.reaction.GRAY_SCOTT_PRESETS
 morphogen.automata.reaction.gray_scott(shape, rng, *, feed=0.037, kill=0.06, du=0.16, dv=0.08, steps=3000, seed_fraction=0.1, seed_size=2.0, periodic=True, initial=None, callback=None)
 morphogen.automata.reaction.gray_scott_tiling(tiling, rng, *, feed=0.037, kill=0.06, du=0.16, dv=0.08, steps=3000, seed_fraction=0.1, seed_size=2.0, initial=None, callback=None)
@@ -1481,6 +1496,13 @@ morphogen.distributions.Uniform.quadrature(self, n=128)
 morphogen.distributions.Uniform.sample(self, rng, n)
 morphogen.distributions.Uniform.to_config(self)
 morphogen.distributions.Uniform.upper(self)
+morphogen.distributions.Weibull(shape_value, scale_value)
+morphogen.distributions.Weibull.cdf(self, x)
+morphogen.distributions.Weibull.moment(self, k)
+morphogen.distributions.Weibull.quadrature(self, n=128)
+morphogen.distributions.Weibull.sample(self, rng, n)
+morphogen.distributions.Weibull.to_config(self)
+morphogen.distributions.Weibull.upper(self)
 morphogen.distributions.distribution_from_config(value, name='distribution')
 morphogen.distributions.ks_statistic(values, law)
 morphogen.doctor.Finding(item, found, where='', version='', detail='')
@@ -5865,6 +5887,7 @@ morphogen.models: FunctionTessellation
 morphogen.models: GaussianExcursion
 morphogen.models: GaussianField
 morphogen.models: GeodesicVoronoi
+morphogen.models: GermGrainSpheres
 morphogen.models: Graded
 morphogen.models: GradedStructure
 morphogen.models: Granular
@@ -5892,6 +5915,8 @@ morphogen.models: KirigamiSheet
 morphogen.models: Laguerre
 morphogen.models: Laminate
 morphogen.models: LatticeField
+morphogen.models: LatticeGas
+morphogen.models: LatticeGasStructure
 morphogen.models: LayeredFibers
 morphogen.models: LevelSetFoam
 morphogen.models: LongFibers
@@ -6770,6 +6795,15 @@ morphogen.models.geodesic.GeodesicVoronoi.theta(self, domain=None)
 morphogen.models.geodesic.METRICS
 morphogen.models.geodesic.flower_probability(cost, a, b, intensity, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False)
 morphogen.models.geodesic.zones(cost, sources, delays=None, *, spacing=(1.0, 1.0, 1.0), field=None, relief=0.0, periodic=False)
+morphogen.models.germ_grain.GERMS
+morphogen.models.germ_grain.GermGrainSpheres(radius=Constant(value=0.5), intensity=1.0, germs='strauss', interaction_radius=1.0, interaction=0.0, dpp_range=0.9, gradient=0.0, directing=None, outside_ratio=0.0)
+morphogen.models.germ_grain.GermGrainSpheres.expected_count(self, domain)
+morphogen.models.germ_grain.GermGrainSpheres.generate(self, domain, seed=None)
+morphogen.models.germ_grain.GermGrainSpheres.pair_correlation(self, r)
+morphogen.models.germ_grain.GermGrainSpheres.supports_periodic
+morphogen.models.germ_grain.GermGrainSpheres.theory(self, domain=None)
+morphogen.models.germ_grain.check_process(kind, interaction_radius, interaction, dpp_range, gradient, directing, outside_ratio)
+morphogen.models.germ_grain.process_germs(kind, rng, window, theta, *, interaction_radius=1.0, interaction=0.5, dpp_range=0.9, gradient=0.0, directing=None, outside_ratio=0.0, seed=None, span=None)
 morphogen.models.graded.BANDS
 morphogen.models.graded.GRADED_KINDS
 morphogen.models.graded.Graded(model, parameter, values, profile='linear', exponent=2.0, centre=0.5, width=0.1, bands=None, axis=2, radial=False, radius=None, seeds='shared')
@@ -7138,6 +7172,15 @@ morphogen.models.lattice_field.LatticeField.shape
 morphogen.models.lattice_field.LatticeField.summary(self)
 morphogen.models.lattice_field.LatticeField.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
 morphogen.models.lattice_field.lattice_shape(domain, cell_size, dimension=3)
+morphogen.models.lattice_gas.LatticeGas(mode='decomposition', steps=300, cell_size=1.0, density=None, species=3, rounds=3, rule='A', sticking=1.0, suspension=0.15, seeds=1)
+morphogen.models.lattice_gas.LatticeGas.classes
+morphogen.models.lattice_gas.LatticeGas.generate(self, domain, seed=None)
+morphogen.models.lattice_gas.LatticeGas.lattice_shape(self, domain)
+morphogen.models.lattice_gas.LatticeGas.node_phases(self, occ, spec, solid)
+morphogen.models.lattice_gas.LatticeGas.simulate(self, domain, rng)
+morphogen.models.lattice_gas.LatticeGas.theory(self, domain=None)
+morphogen.models.lattice_gas.LatticeGasStructure(domain, image, fields, corner, *, sigma=0.0, **kwargs)
+morphogen.models.lattice_gas.MODES
 morphogen.models.layered_fibers.COURSES
 morphogen.models.layered_fibers.COURSE_PARAMETERS
 morphogen.models.layered_fibers.CourseParameters(name, mu, a1, a2, sigma, q=2, radius=1.0, source='')
@@ -8470,8 +8513,9 @@ morphogen.models.tessellation.Tessellation.phase_level_set(self, phase, shape=No
 morphogen.models.tessellation.Tessellation.phase_level_sets_at(self, points, reach=inf)
 morphogen.models.tessellation.Tessellation.summary(self)
 morphogen.models.tessellation.Tessellation.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
-morphogen.models.tessellation.Voronoi(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, germs='poisson', stealthiness=0.3, *, texture=None, anisotropy=None)
+morphogen.models.tessellation.Voronoi(n_cells=None, intensity=None, phase_fractions=None, crystal_orientations=False, boundary_thickness=0.0, boundary_phase=None, germs='poisson', interaction_radius=None, interaction=0.0, dpp_range=0.9, directing=None, outside_ratio=0.0, stealthiness=0.3, *, texture=None, anisotropy=None)
 morphogen.models.tessellation.Voronoi.generate(self, domain, seed=None)
+morphogen.models.tessellation.Voronoi.supports_periodic
 morphogen.models.tessellation.Voronoi.theory(self, domain=None)
 morphogen.models.tesserae.CORE
 morphogen.models.tesserae.JOINTS

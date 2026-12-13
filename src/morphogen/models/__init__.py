@@ -13,6 +13,12 @@
                              functions: cores, coated cores and grains (current collectors)
 ``thick_slice``              Grains deposited in a thick slice and their image in
                              transmission, a dilution random function of their chords
+``lattice_gas``              Planar structures of lattice gases: the Schlögl reaction, the
+                             decomposition of species, the aggregation of a suspension
+                             (hexagonal lattice, Jeulin)
+``germ_grain``               Spheres on the germs of a Strauss or hard-core Gibbs process,
+                             a Gaussian determinantal process, Poisson points of an
+                             intensity varying along z, or a Cox process (Jeulin)
 ``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
                              planes), strips, and balls on Poisson points of Poisson lines
                              or planes, or on Poisson lines in Poisson planes (Jeulin)
@@ -293,6 +299,7 @@ from morphogen.models.fruit import FruitTissue, FruitTissueStructure
 from morphogen.models.function_tessellation import FunctionTessellation, InfluenceTessellation
 from morphogen.models.gaussian import GaussianExcursion, GaussianField
 from morphogen.models.geodesic import GeodesicVoronoi
+from morphogen.models.germ_grain import GermGrainSpheres
 from morphogen.models.graded import Graded, GradedStructure
 from morphogen.models.granular import Granular, GranularAssembly
 from morphogen.models.growth import AggregationModel, NucleationGrowthModel
@@ -308,6 +315,7 @@ from morphogen.models.kirigami import Kirigami, KirigamiSheet
 from morphogen.models.laminate import Laminate, RandomLaminate
 from morphogen.models.lattice import StrutLattice
 from morphogen.models.lattice_field import LatticeField
+from morphogen.models.lattice_gas import LatticeGas, LatticeGasStructure
 from morphogen.models.layered_fibers import LayeredFibers
 from morphogen.models.levelset_foam import (
     DistanceFieldFoam,
@@ -460,6 +468,7 @@ __all__ = [
     "GaussianExcursion",
     "GaussianField",
     "GeodesicVoronoi",
+    "GermGrainSpheres",
     "Graded",
     "GradedStructure",
     "Granular",
@@ -487,6 +496,8 @@ __all__ = [
     "Laguerre",
     "Laminate",
     "LatticeField",
+    "LatticeGas",
+    "LatticeGasStructure",
     "LayeredFibers",
     "LevelSetFoam",
     "LongFibers",

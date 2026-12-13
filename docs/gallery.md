@@ -245,6 +245,30 @@ morphogen run coated_spheres.yaml
 :::
 
 :::{container} gallery-card
+:name: gallery-germ-grain
+
+```{image} _static/gallery/germ_grain.png
+:alt: germ_grain
+:loading: lazy
+```
+
+**`germ_grain`** — Spheres on the germs of a hard-core Gibbs process, by birth and death of points (Jeulin 2021, §5.7).
+
+```bash
+morphogen template germ_grain -o germ_grain.yaml
+morphogen run germ_grain.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/germ_grain.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
 :name: gallery-multi-boolean
 
 ```{image} _static/gallery/multi_boolean.png
@@ -3234,6 +3258,30 @@ morphogen run activator_inhibitor.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/activator_inhibitor.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-lattice-gas
+
+```{image} _static/gallery/lattice_gas.png
+:alt: lattice_gas
+:loading: lazy
+```
+
+**`lattice_gas`** — Three species of a reactive lattice gas separating on a hexagonal lattice (Jeulin 2021, §16.5).
+
+```bash
+morphogen template lattice_gas -o lattice_gas.yaml
+morphogen run lattice_gas.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/lattice_gas.yaml
 :language: yaml
 ```
 
