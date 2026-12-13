@@ -63,7 +63,12 @@ from morphogen._utils import check_fraction, check_positive
 from morphogen.distributions import Distribution
 from morphogen.domain import Domain, Grid
 from morphogen.image import VoxelImage
-from morphogen.kernels.flowers import boundary_distance, flower_measures, least_at
+from morphogen.kernels.flowers import (
+    boundary_distance,
+    flower_measures,
+    least_at,
+    watershed,
+)
 from morphogen.kernels.primary import influence
 from morphogen.models.base import Microstructure, Model, param, register, register_kind
 from morphogen.orientations import Isotropic, OrientationDistribution
@@ -360,6 +365,57 @@ class InfluenceTessellation(Microstructure):
                 "function_tessellation: the functions of its phases (phase_level_set)"
             )
         return self.phase_level_set(1, shape, voxel_size=voxel_size, grid=grid)
+
+    def function_values(self, shape=None, *, voxel_size=None,
+                        grid: Grid | None = None) -> VoxelImage:  # fmt: skip
+        """The infimum Boolean random function ``Z(x) = ∧_k Z_k(x - x_k)`` (10.12) at the voxels
+        (with two scales, of the composite functions), whose zones of influence are the
+        classes."""
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        best, _ = self._evaluate(grid)
+        return VoxelImage.from_grid(best[-1].astype(np.float32), grid, name="function",
+                                    metadata=self.image_metadata())  # fmt: skip
+
+    def watershed_labels(self, shape=None, *, voxel_size=None, grid: Grid | None = None,
+                         erosions=(), length: float = 0.0) -> VoxelImage:  # fmt: skip
+        """The classes of the watershed of the function (Jeulin 2021, §10.4.2, Figs 10.9 to
+        10.13): ``Z`` or the infimum of its erosions by segments of ``length`` along the
+        directions ``erosions``, ``Z_∧(K)(x) = inf_{y ∈ K_x} Z(y)`` (10.14), flooded from the
+        voxels of the germs as markers. Without erosion the basins are the zones of influence
+        up to the voxels; eroded by segments, the classes stretch along them. Computed on the
+        whole grid (not point by point)."""
+        from scipy.ndimage import grey_erosion
+
+        grid = self.grid(shape, voxel_size=voxel_size, grid=grid)
+        values = self.function_values(grid=grid).data.astype(float)
+        if len(erosions) and length > 0.0:
+            eroded = np.full(values.shape, np.inf)
+            h = np.asarray(grid.spacing, dtype=float)
+            for e in erosions:
+                e = np.asarray(e, dtype=float) / np.linalg.norm(e)
+                steps = np.arange(-0.5 * length, 0.5 * length + 1e-12, float(h.min()))
+                offsets = np.unique(np.rint(steps[:, None] * e[None, :] / h).astype(int), axis=0)
+                span = np.abs(offsets).max(axis=0)
+                footprint = np.zeros(tuple(2 * span + 1), dtype=bool)
+                footprint[tuple((offsets + span).T)] = True
+                mode = "wrap" if self.domain.periodic else "nearest"
+                eroded = np.minimum(eroded, grey_erosion(values, footprint=footprint, mode=mode))
+            values = eroded
+        markers = np.full(grid.shape, -1, dtype=np.int64)
+        lower = np.asarray(grid.domain.lower, dtype=float)
+        h = np.asarray(grid.spacing, dtype=float)
+        n = np.asarray(grid.shape)
+        pos = self.centers
+        if self.domain.periodic:
+            lengths = np.asarray(self.domain.lengths, dtype=float)
+            pos = lower + np.mod(pos - lower, lengths)
+        idx = np.floor((pos - lower) / h).astype(int)
+        inside = np.all((idx >= 0) & (idx < n), axis=1)
+        for s in np.flatnonzero(inside):
+            markers[tuple(idx[s])] = s
+        out = watershed(np.ascontiguousarray(values), markers, bool(self.domain.periodic))
+        return VoxelImage.from_grid(out.astype(np.int32), grid, name="cell",
+                                    metadata=self.image_metadata())  # fmt: skip
 
     def summary(self) -> dict:
         return {"n_cells": self.n_cells}

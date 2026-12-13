@@ -152,3 +152,29 @@ def test_rough_boundaries_against_realizations():
         lab = micro.labels(shape=(50, 50, 50)).data
         same.append(np.mean(lab == np.roll(lab, -4, axis=2)))
     assert np.mean(same) == pytest.approx(expected, abs=0.01)
+
+
+def test_watersheds_of_the_function():
+    """The watershed of the infimum function from its germs gives back the zones of influence
+    (up to the voxels); eroded by segments along x, its classes stretch along x (§10.4.2)."""
+    model = model_from_config({**BASE, "intensity": 0.05})
+    micro = model.generate(mg.Domain.cube(24.0, periodic=True), seed=4)
+    shape = (48, 48, 48)
+    basins = micro.watershed_labels(shape=shape).data
+    assert basins.min() >= 0
+    assert np.mean(basins == micro.labels(shape=shape).data) > 0.8
+    stretched = micro.watershed_labels(shape=shape, erosions=[(1.0, 0.0, 0.0)], length=6.0).data
+
+    def spread(labels):  # the variances of the cells along x and y, unwrapped
+        sx, sy = [], []
+        for k in np.unique(labels):
+            ix, iy, _ = np.nonzero(labels == k)
+            if len(ix) < 30:
+                continue
+            for values, out in ((ix, sx), (iy, sy)):
+                angle = 2.0 * np.pi * values / shape[0]
+                out.append(1.0 - np.hypot(np.cos(angle).mean(), np.sin(angle).mean()))
+        return np.mean(sx) / np.mean(sy)
+
+    assert spread(basins) == pytest.approx(1.0, abs=0.25)
+    assert spread(stretched) > 2.0

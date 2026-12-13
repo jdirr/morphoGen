@@ -6694,6 +6694,7 @@ morphogen.models.function_tessellation.FunctionTessellation.unreached_fraction(s
 morphogen.models.function_tessellation.GROWTHS
 morphogen.models.function_tessellation.InfluenceTessellation(domain, centers, axes, aspects, frames, times, weights, cell_phases, *, growth, roughness, modes, reach, boundary_phase, n_phases, erosion=None, fine=None, **kwargs)
 morphogen.models.function_tessellation.InfluenceTessellation.boundary_distances(self, shape=None, *, voxel_size=None, grid=None)
+morphogen.models.function_tessellation.InfluenceTessellation.function_values(self, shape=None, *, voxel_size=None, grid=None)
 morphogen.models.function_tessellation.InfluenceTessellation.has_boundary
 morphogen.models.function_tessellation.InfluenceTessellation.has_labels
 morphogen.models.function_tessellation.InfluenceTessellation.implicit_phases(self)
@@ -6704,6 +6705,7 @@ morphogen.models.function_tessellation.InfluenceTessellation.phase_level_set(sel
 morphogen.models.function_tessellation.InfluenceTessellation.phase_names
 morphogen.models.function_tessellation.InfluenceTessellation.summary(self)
 morphogen.models.function_tessellation.InfluenceTessellation.voxelize(self, shape=None, *, voxel_size=None, grid=None, supersampling=1)
+morphogen.models.function_tessellation.InfluenceTessellation.watershed_labels(self, shape=None, *, voxel_size=None, grid=None, erosions=(), length=0.0)
 morphogen.models.function_tessellation.TWO_SCALES
 morphogen.models.function_tessellation.modulation_moments(modes)
 morphogen.models.gaussian.GaussianExcursion(correlation_length=1.0, volume_fraction=None, threshold=None, *, anisotropy=None)

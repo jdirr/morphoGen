@@ -9,7 +9,9 @@ zones of influence of :func:`morphogen.kernels.primary.influence`:
   hold the point;
 * :func:`boundary_distance`: the Euclidean distance from each voxel to the boundary of its
   class, for the Voronoi and Laguerre tessellations of the Euclidean metric (convex cells:
-  the least distance to the planes that bound them).
+  the least distance to the planes that bound them);
+* :func:`least_at`: the germ of the least primary function at points (zones of influence);
+* :func:`watershed`: the catchment basins of a function on voxels flooded from markers.
 
 The local metric of a germ is that of :func:`~morphogen.kernels.primary.influence`: a spheroid
 of unit volume about ``axes[s]`` of aspect ratio ``aspects[s]``, the distance divided by ``1 +
@@ -19,6 +21,7 @@ rough g``, ``g = Re((u_x + i u_y)^modes)`` of the unit direction ``u`` in the fr
 
 from __future__ import annotations
 
+import heapq
 import math
 
 import numpy as np
@@ -215,3 +218,42 @@ def least_at(growth, points, centers, axes, aspects, frames, rough, modes, times
                 arg = s
         out_value[p] = best
         out_index[p] = arg
+
+
+@njit(cache=True)
+def watershed(values, markers, periodic):
+    """The catchment basins of ``values`` flooded from the ``markers`` (labels >= 0, -1
+    elsewhere), by a priority queue (Meyer's flooding, 6 neighbours, through the faces of a
+    ``periodic`` box): each voxel takes the label of the neighbour from which the flood
+    reaches it first. Returns the labels."""
+    nx, ny, nz = values.shape
+    label = markers.copy()
+    queued = label >= 0
+    heap = [(0.0, 0, 0)]  # (value, order, flat index), typed by its first element
+    heap.pop()
+    order = 0
+    for i in range(nx):
+        for j in range(ny):
+            for k in range(nz):
+                if label[i, j, k] >= 0:
+                    heapq.heappush(heap, (values[i, j, k], order, (i * ny + j) * nz + k))
+                    order += 1
+    steps = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
+    while len(heap):
+        v, _, flat = heapq.heappop(heap)
+        i = flat // (ny * nz)
+        j = (flat // nz) % ny
+        k = flat % nz
+        for s in range(6):
+            a, b, c = i + steps[s, 0], j + steps[s, 1], k + steps[s, 2]
+            if periodic:
+                a, b, c = a % nx, b % ny, c % nz
+            elif a < 0 or b < 0 or c < 0 or a >= nx or b >= ny or c >= nz:
+                continue
+            if queued[a, b, c]:
+                continue
+            queued[a, b, c] = True
+            label[a, b, c] = label[i, j, k]
+            heapq.heappush(heap, (max(values[a, b, c], v), order, (a * ny + b) * nz + c))
+            order += 1
+    return label
