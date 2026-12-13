@@ -40,7 +40,7 @@ from morphogen.domain import Domain
 from morphogen.models.base import Model, param, register
 from morphogen.models.combination import Combined
 from morphogen.models.union import PrimitiveUnion
-from morphogen.primitives import Spheres
+from morphogen.primitives import Segments, Spheres
 from morphogen.seeding import SeedLike, make_rng
 
 
@@ -58,6 +58,10 @@ def lens_volume(a, b, d) -> np.ndarray:
     out[part] = (math.pi * s * s * (dd * dd + 2.0 * dd * (a[part] + b[part])
                  - 3.0 * (a[part] - b[part]) ** 2) / (12.0 * dd))  # fmt: skip
     return out
+
+
+#: The supports of the grains: Poisson points, or isotropic Poisson planes or lines
+VARIETIES = ("points", "planes", "lines")
 
 
 def _ball(r) -> np.ndarray:
@@ -97,8 +101,16 @@ class MultiBoolean(Model):
         kind="floats",
         unit="1/length^3",
     )
+    variety: str = param(
+        "points", kw_only=True, kind="str",
+        doc="points (balls on Poisson points), planes (concentric strata about isotropic "
+        "Poisson planes) or lines (coaxial fibres about isotropic Poisson lines; Jeulin 2021, "
+        "§6.14.5): the intensity is then the density of the flats, S_V or L_V",
+    )  # fmt: skip
 
     def _validate(self) -> None:
+        if self.variety not in VARIETIES:
+            raise ValueError(f"variety: one of {', '.join(VARIETIES)}, got {self.variety!r}")
         if not 1 <= len(self.radii) <= 254:
             raise ValueError("radii: one law per component, from 1 to 254 components")
         exactly_one("intensity", self.intensity, "volume_fraction", self.volume_fraction)
@@ -128,7 +140,22 @@ class MultiBoolean(Model):
 
     # -- the closed forms -------------------------------------------------------------
 
+    def _measure(self, r) -> np.ndarray:
+        """The measure of the section of a grain of radius ``r`` normal to its flat: the
+        ball's volume (points), the slab's thickness ``2r`` (planes), the disc's area
+        (lines)."""
+        r = np.asarray(r, dtype=float)
+        if self.variety == "planes":
+            return 2.0 * r
+        if self.variety == "lines":
+            return math.pi * r * r
+        return _ball(r)
+
     def _mean_volume(self, i: int) -> float:
+        if self.variety == "planes":
+            return 2.0 * self.radii[i].moment(1)
+        if self.variety == "lines":
+            return math.pi * self.radii[i].moment(2)
         return 4.0 / 3.0 * math.pi * self.radii[i].moment(3)
 
     def _max_volume(self, components) -> float:
@@ -142,8 +169,10 @@ class MultiBoolean(Model):
         below = np.ones_like(r)
         for j in components:
             below = below * np.clip(self.radii[j].cdf(r), 0.0, 1.0)
-        # E max^3 = ∫ 3 r² P(max > r) dr
-        return 4.0 / 3.0 * math.pi * float(0.5 * top * np.sum(w * 3.0 * r * r * (1.0 - below)))
+        # E g(max) = ∫ g'(r) P(max > r) dr for the measure g of a section
+        slope = {"points": 4.0 * math.pi * r * r, "planes": 2.0 * np.ones_like(r),
+                 "lines": 2.0 * math.pi * r}[self.variety]  # fmt: skip
+        return float(0.5 * top * np.sum(w * slope * (1.0 - below)))
 
     @property
     def theta(self) -> float:
@@ -179,12 +208,45 @@ class MultiBoolean(Model):
         """``E |B_(R_i) ∩ (B_(R_j) + h)|``: one ball for ``i = j``, independent radii
         otherwise."""
         h = np.asarray(h, dtype=float)
+        if self.variety != "points":
+            return self._section_lens(i, j, h)
         a, wa = self.radii[i].quadrature(48)
         if i == j:
             return np.sum(wa * lens_volume(a, a, h[..., None]), axis=-1)
         b, wb = self.radii[j].quadrature(48)
         lens = lens_volume(a[:, None], b[None, :], h[..., None, None])
         return np.einsum("...ab,a,b->...", lens, wa, wb)
+
+    def _section_lens(self, i: int, j: int, h) -> np.ndarray:
+        """``∫ θ(dω) μ(A'_i(ω) ∩ (A'_j(ω) - h)) / θ`` on isotropic flats (6.64): the
+        overlap of the segments ``[-R_i, R_i]`` and ``[-R_j, R_j] + |h| c`` of the normals of
+        the planes (``c`` uniform on [0, 1]), or of the discs of the sections of the lines
+        at the distance ``|h| sin φ`` (``cos φ`` uniform); the same flat for ``i = j``."""
+        from morphogen import theory
+
+        h = np.abs(np.asarray(h, dtype=float))
+        g, wg = np.polynomial.legendre.leggauss(48)
+        c, wc = 0.5 * (g + 1.0), 0.5 * wg
+        a, wa = self.radii[i].quadrature(32)
+        if i == j:
+            b, wb, same = a, wa, True
+        else:
+            b, wb = self.radii[j].quadrature(32)
+            same = False
+        aa, bb = (a[:, None], b[None, :]) if not same else (a, a)
+        weight = (wa[:, None] * wb[None, :]) if not same else wa
+        out = np.zeros(h.shape)
+        for cc, ww in zip(c, wc, strict=True):
+            if self.variety == "planes":
+                t = h[..., None, None] * cc if not same else h[..., None] * cc
+                over = np.maximum(np.minimum(aa, bb + t) - np.maximum(-aa, -bb + t), 0.0)
+            else:
+                d = h * math.sqrt(1.0 - cc * cc)
+                dd = d[..., None, None] if not same else d[..., None]
+                over = theory.lens_area(dd, aa, bb)
+            axes = (-2, -1) if not same else (-1,)
+            out = out + ww * np.sum(over * weight, axis=axes)
+        return out
 
     def complement_covariance(self, i: int, j: int, h) -> np.ndarray:
         """``Q_ij(h) = P(x ∉ A_i, x + h ∉ A_j)`` (6.61): ``q_i q_j exp(θ E μ(A'_i ∩ (A'_j
@@ -204,7 +266,8 @@ class MultiBoolean(Model):
         out = {"intensity": theta, "volume_fraction": 1.0 - self.missed(range(self.m))}
         for i in range(self.m):
             q = self.missed([i])
-            surface = 4.0 * math.pi * self.radii[i].moment(2)
+            surface = {"points": 4.0 * math.pi * self.radii[i].moment(2), "planes": 2.0,
+                       "lines": 2.0 * math.pi * self.radii[i].moment(1)}[self.variety]  # fmt: skip
             out[f"component_{i + 1}_fraction"] = 1.0 - q
             out[f"component_{i + 1}_specific_surface"] = (theta + singles[i]) * q * surface
         for k, p in enumerate(self.phase_fractions()):
@@ -218,6 +281,8 @@ class MultiBoolean(Model):
     # -- realizations ------------------------------------------------------------------
 
     def generate(self, domain: Domain, seed: SeedLike = None) -> Combined:
+        if self.variety != "points":
+            return self._generate_flats(domain, seed)
         rng, seed_info = make_rng(seed)
         extent = max(float(r.upper()) for r in self.radii)
         if domain.periodic:
@@ -240,6 +305,47 @@ class MultiBoolean(Model):
             parts.append(PrimitiveUnion(domain, spheres=balls))
         empty = PrimitiveUnion(domain)
         # later parts cover earlier ones: the first component last, over the others
+        order = list(range(self.m - 1, -1, -1))
+        return Combined(domain, "inclusions", [empty, *(parts[i] for i in order)],
+                        [i + 1 for i in order], model=self, seed=seed_info)  # fmt: skip
+
+    def _generate_flats(self, domain: Domain, seed: SeedLike) -> Combined:
+        """Concentric slabs or coaxial cylinders about isotropic Poisson planes or lines
+        hitting a ball about the box (infinite flats: non-periodic boxes only)."""
+        from morphogen.models.varieties import SlabUnion, _lines_in_ball
+        from morphogen.orientations import uniform_unit_vectors
+
+        if domain.periodic:
+            raise ValueError(f"{self.name}: variety {self.variety}: non-periodic boxes only")
+        rng, seed_info = make_rng(seed)
+        extent = max(float(r.upper()) for r in self.radii)
+        centre, rho = domain.center, 0.5 * domain.diagonal + extent
+
+        def flats(density):
+            if self.variety == "planes":
+                n = int(rng.poisson(2.0 * density * rho))
+                return uniform_unit_vectors(rng, n).reshape(n, 3), rng.uniform(-rho, rho, n)
+            return _lines_in_ball(rng, density, rho)
+
+        shared = flats(self.theta)
+        parts = []
+        for law, single in zip(self.radii, self.singles(), strict=True):
+            own = flats(single) if single > 0.0 else None
+            if self.variety == "planes":
+                normals = np.vstack([shared[0]] + ([own[0]] if own else []))
+                t = np.concatenate([shared[1]] + ([own[1]] if own else []))
+                radii = law.sample(rng, len(t))
+                parts.append(SlabUnion(domain, normals, t + normals @ centre, radii))
+            else:
+                pts = np.vstack([shared[0]] + ([own[0]] if own else []))
+                dirs = np.vstack([shared[1]] + ([own[1]] if own else []))
+                half = np.concatenate([shared[2]] + ([own[2]] if own else []))
+                radii = law.sample(rng, len(half))
+                segments = Segments(centre + pts - half[:, None] * dirs,
+                                    centre + pts + half[:, None] * dirs, radii,
+                                    round_caps=True)  # fmt: skip
+                parts.append(PrimitiveUnion(domain, segments=segments))
+        empty = PrimitiveUnion(domain)
         order = list(range(self.m - 1, -1, -1))
         return Combined(domain, "inclusions", [empty, *(parts[i] for i in order)],
                         [i + 1 for i in order], model=self, seed=seed_info)  # fmt: skip

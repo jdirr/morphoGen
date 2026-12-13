@@ -205,6 +205,11 @@ FAMILIES = [
             ("multi_boolean", "A Boolean model of two components: each germ carries a "
              "ball of both, the second seen out of the first, with single balls of the "
              "second (Jeulin 2021)."),
+            ("hierarchical_boolean", "Boolean models of spheres in the cells of a "
+             "Voronoi tessellation, at intensities drawn per cell: clusters at the scale of "
+             "the cells (Jeulin 2021)."),
+            ("boolean_aggregates", "Aggregates of spheres whose germs fall in balls, "
+             "implanted on Poisson points: non-convex grains (Jeulin 2021)."),
         ],
     ),
     (
@@ -235,6 +240,8 @@ FAMILIES = [
              "cylinders over each point, its levels 1, 2 and 3 the phases."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
+            ("gaussian_three_phases", "Three phases cut by two levels of one Gaussian "
+             "field: a core, a shell and a matrix (Jeulin 2021)."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "
              "lineal-path functions by simulated annealing (Yeong & Torquato 1998)."),
             ("image", "The microstructure of an image: a tomography segmented by Otsu's "

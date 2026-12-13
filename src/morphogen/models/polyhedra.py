@@ -323,6 +323,11 @@ class BooleanPolyhedra(Model):
     )  # fmt: skip
     volume_fraction: float | None = param(None, doc="Volume fraction of the union", kind="fraction")
     intensity: float | None = param(None, doc="Germs per unit volume", unit="1/length^3")
+    chord_law: Distribution | None = param(
+        None, kw_only=True, kind="distribution", unit="1/length",
+        doc="The law of the chord intensity λ of each Poisson polyhedron (random intensities, "
+        "Jeulin 2021, (14.25)); replaces mean_volume",
+    )  # fmt: skip
 
     def _validate(self) -> None:
         if self.grain not in GRAINS:
@@ -330,6 +335,8 @@ class BooleanPolyhedra(Model):
         if self.orientation not in ORIENTATIONS:
             raise ValueError(f"orientation: one of {', '.join(ORIENTATIONS)}")
         check_positive(self.mean_volume, "mean_volume")
+        if self.chord_law is not None and self.grain != "poisson":
+            raise ValueError("chord_law: the random intensities of Poisson polyhedra only")
         if len(self.edges) != 3:
             raise ValueError("edges: three laws, one per edge")
         exactly_one("volume_fraction", self.volume_fraction, "intensity", self.intensity)
@@ -342,11 +349,31 @@ class BooleanPolyhedra(Model):
 
     @property
     def chord_intensity(self) -> float:
-        """``λ`` of the planes whose cells are the Poisson polyhedra: ``E V = 6/(π λ³)``."""
+        """``λ`` of the planes whose cells are the Poisson polyhedra: ``E V = 6/(π λ³)``
+        (with a law of ``λ``, the ``λ`` of a polyhedron of the mean volume)."""
+        if self.chord_law is not None:
+            return (6.0 / (math.pi * self.grain_measures()["volume"])) ** (1.0 / 3.0)
         return (6.0 / (math.pi * self.mean_volume)) ** (1.0 / 3.0)
+
+    def _chord_moment(self, k: float) -> float:
+        """``E[λ^k]`` over the law of the chord intensities (Gauss quadrature)."""
+        x, w = self.chord_law.quadrature(512)
+        return float(np.sum(w * x**k) / np.sum(w))
+
+    def _chord_floor(self) -> float:
+        """The quantile 10⁻³ of the chord intensities: the windows of non-periodic boxes
+        are dilated by ``8/λ`` of it (a polyhedron reaching farther is rare)."""
+        x, w = self.chord_law.quadrature(512)
+        order = np.argsort(x)
+        c = np.cumsum(w[order]) / np.sum(w)
+        return float(x[order][min(np.searchsorted(c, 1e-3), len(x) - 1)])
 
     def grain_measures(self) -> dict[str, float]:
         """The mean volume, surface and integral of mean curvature of the grains."""
+        if self.grain == "poisson" and self.chord_law is not None:  # (14.25), p. 516
+            return {"volume": 6.0 / math.pi * self._chord_moment(-3),
+                    "surface": 24.0 / math.pi * self._chord_moment(-2),
+                    "curvature": 3.0 * math.pi * self._chord_moment(-1)}  # fmt: skip
         if self.grain == "poisson":
             lam = self.chord_intensity
             return {"volume": 6.0 / (math.pi * lam**3), "surface": 24.0 / (math.pi * lam**2),
@@ -367,6 +394,10 @@ class BooleanPolyhedra(Model):
     def _covariogram(self, h, direction=None) -> np.ndarray:
         """``E μ(A' ∩ (A' - h))``."""
         h = np.abs(np.asarray(h, dtype=float))
+        if self.grain == "poisson" and self.chord_law is not None:  # (14.25) with K = {0, h}
+            x, w = self.chord_law.quadrature(512)
+            w = w / np.sum(w)
+            return np.sum(w * 6.0 / (math.pi * x**3) * np.exp(-x * h[..., None]), axis=-1)
         if self.grain == "poisson":
             return self.grain_measures()["volume"] * np.exp(-self.chord_intensity * h)
         if self.orientation == "aligned":
@@ -408,8 +439,10 @@ class BooleanPolyhedra(Model):
         l = np.asarray(length, dtype=float)
         theta = self.theta
         q = math.exp(-theta * self.grain_measures()["volume"])
-        if self.grain == "poisson":
+        if self.grain == "poisson" and self.chord_law is None:
             return q ** (1.0 + self.chord_intensity * l)
+        if self.grain == "poisson":  # the mean projection E S / 4 (Cauchy)
+            return q * np.exp(-theta * self.grain_measures()["surface"] / 4.0 * l)
         m = [law.moment(1) for law in self.edges]
         if self.orientation == "isotropic":
             area = self.grain_measures()["surface"] / 4.0  # Cauchy: the mean projection
@@ -435,7 +468,7 @@ class BooleanPolyhedra(Model):
             s, m = g["surface"], g["curvature"]  # Miles: isotropic convex grains
             out["euler_density"] = q * (theta - theta**2 * m * s / (4.0 * math.pi)
                                         + math.pi / 384.0 * (theta * s) ** 3)  # fmt: skip
-        if self.grain == "poisson":
+        if self.grain == "poisson" and self.chord_law is None:
             out["chord_intensity"] = self.chord_intensity
         return out
 
@@ -453,6 +486,8 @@ class BooleanPolyhedra(Model):
         # rare)
         if domain.periodic:
             window = domain
+        elif self.grain == "poisson" and self.chord_law is not None:
+            window = domain.dilated(8.0 / self._chord_floor())
         elif self.grain == "poisson":
             window = domain.dilated(8.0 / self.chord_intensity)
         else:
@@ -478,8 +513,10 @@ class BooleanPolyhedra(Model):
             centres = germs
         else:
             normals, offsets, counts, centres, radii = [], [], [], [], []
-            for x in germs:
-                v = typical_poisson_polyhedron(rng, self.chord_intensity)
+            lams = (self.chord_law.sample(rng, n) if self.chord_law is not None
+                    else np.full(n, self.chord_intensity))  # fmt: skip
+            for x, lam in zip(germs, lams, strict=True):
+                v = typical_poisson_polyhedron(rng, float(lam))
                 v = v - v.mean(axis=0) + x
                 r = float(np.max(np.linalg.norm(v - x, axis=1)))
                 if not domain.periodic and float(domain.distance_to_box(x)[0]) > r:

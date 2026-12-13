@@ -1,0 +1,26 @@
+# Boolean model of random aggregates (Jeulin 2021, §14.2.5): each aggregate gathers the
+# spheres of a Boolean model whose germs fall in a ball, and the aggregates fall on Poisson
+# germs: non-convex, often disconnected grains. The theory gives E μ(A' ⊕ B_r) by Eq.
+# (14.33) (an integral of lenses), hence the fraction and the capacities of balls. With
+# construction: cut, a stationary random set (any model's phase) cut by the balls, whose
+# covariance is q² exp(θ C(h) K_B(h)) (Eq. 14.29).
+model:
+  type: boolean_aggregates
+  construction: germs
+  radius: 2.0                   # of the balls of the aggregates
+  grain_radius: 0.45
+  grain_intensity: 0.8          # spheres per unit volume in a ball
+  volume_fraction: 0.3
+domain:
+  size: 24.0
+  periodic: true
+  unit: um
+seed: 529
+voxels:
+  shape: 96
+outputs:
+  directory: out/boolean_aggregates
+  name: aggregates
+  geometry: [json]
+  image: [vti]
+analysis: [volume_fraction, specific_surface, chords]

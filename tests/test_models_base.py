@@ -29,6 +29,25 @@ CONFIGS = {
         False,
     ),
     "boolean_polyhedra": ({"grain": "poisson", "mean_volume": 0.3, "volume_fraction": 0.25}, True),
+    "hierarchical_boolean": (
+        {
+            "tessellation": {"type": "voronoi", "intensity": 0.05, "phase_fractions": [0.5, 0.5]},
+            "radius": 0.4,
+            "intensity": {"type": "uniform", "low": 0.2, "high": 1.0},
+            "occupancy": 0.7,
+        },
+        True,
+    ),
+    "boolean_aggregates": (
+        {
+            "construction": "germs",
+            "radius": 1.2,
+            "grain_radius": 0.3,
+            "grain_intensity": 2.0,
+            "volume_fraction": 0.25,
+        },
+        True,
+    ),
     "multi_boolean": (
         {
             "radii": [0.8, {"type": "uniform", "low": 0.3, "high": 0.6}],

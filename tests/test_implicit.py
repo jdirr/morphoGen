@@ -27,6 +27,12 @@ from test_models_base import CONFIGS, needs
 #: Configurations of more than two phases, or of other phases than 0 and 1, beside those
 #: of the registry (name, parameters, periodic)
 SEVERAL = [
+    ("gaussian_excursion", {"correlation_length": 1.0, "phase_fractions": [0.3, 0.25]}, True),
+    ("gaussian_excursion", {"correlation_length": 1.0, "thresholds": [0.5, 0.4], "fields": 2,
+                            "correlation_length_2": 0.7}, True),
+    ("boolean_aggregates", {"construction": "cut", "radius": 1.2, "volume_fraction": 0.25,
+                            "inner": {"type": "boolean_spheres", "radius": 0.3,
+                                      "volume_fraction": 0.5}}, True),
     ("voronoi", {"n_cells": 30, "phase_fractions": [0.4, 0.3, 0.3]}, True),
     ("voronoi", {"n_cells": 30, "phase_fractions": [0.5, 0.5], "boundary_thickness": 0.4}, True),
     ("laguerre", {"intensity": 0.05, "radius": 0.8, "phase_fractions": [0.5, 0.5]}, False),
