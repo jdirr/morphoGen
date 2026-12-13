@@ -11,7 +11,7 @@ them by these numbers (§75); by theme:
 
 | Theme | Sections |
 |---|---|
-| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes |
+| Models of random media | [§1](#1-boolean-models) Boolean models, [§2](#2-poisson-fibres-jeulin-1991-dirrenberger-et-al-2014) Poisson fibres (Jeulin 1991; Dirrenberger et al. 2014), [§3](#3-random-sequential-addition) Random sequential addition, [§4](#4-tessellations) Tessellations, [§5](#5-excursions-of-gaussian-random-fields) Excursions of Gaussian random fields, [§22](#22-combinations-of-models-and-grain-boundary-phases) Combinations of models and grain-boundary phases, [§23](#23-further-models) Further models, [§29](#29-nested-models) Nested models, [§38](#38-torquatos-approaches-dense-packings-cherry-pit-spheres-reconstruction-and-descriptors) Torquato's approaches: dense packings, cherry-pit spheres, reconstruction and descriptors, [§42](#42-foams-as-level-sets-of-distance-fields-level_set_foam) Foams as level sets of distance fields, [§56](#56-affine-anisotropy-of-the-models-modelsaffine) Affine anisotropy of the models, [§93](#93-scale-rich-networks-scale_rich_network) Scale-rich networks, [§95](#95-long-fibres-unidirectional-composites-parallel-or-misaligned-long_fibers) Long fibres: unidirectional composites, parallel or misaligned, [§97](#97-grains-with-subgrains-or-filled-with-another-structure-modelsnested_grains) Grains with subgrains, or filled with another structure, [§98](#98-monodisperse-and-polydisperse-objects) Monodisperse and polydisperse objects, [§107](#107-images-as-microstructures-segmentation-and-the-model-image-morphologysegmentation-modelsimage) Images as microstructures: segmentation and the model `image`, [§114](#114-reconstruction-from-descriptors-by-gradient-descent-morphologyreconstruction) Reconstruction from descriptors by gradient descent, [§115](#115-grains-grown-from-seeds-modelsseeded-kernelsseeds) Grains grown from seeds, [§116](#116-seeds-of-several-phases-and-the-verification-of-their-grains-modelsseeded-meshpolyhedra-kernelsseeds) Seeds of several phases and the verification of their grains, [§117](#117-seeds-of-the-plane-and-the-figures-of-the-verification-modelsseeded-vizfigures) Seeds of the plane and the figures of the verification, [§118](#118-seeds-of-boxes-and-of-rectangles-modelsseeded) Seeds of boxes and of rectangles, [§227](#227-poisson-mosaics-in-any-dimension-hyperplanes-their-cells-and-their-phases-modelspoisson_mosaic-kernelshyperplanes) Poisson mosaics in any dimension, [§239](#239-dense-packings-of-spheres-by-the-force-biased-algorithm-modelshardcore-kernelsforce_biased_spheres) Dense packings of spheres by the force-biased algorithm, [§240](#240-the-cells-of-tessellations-exactly-and-the-laguerre-models-of-foams-modelstessellation-validationredenbach) The cells of tessellations and the Laguerre models of foams, [§241](#241-layered-fibres-gas-diffusion-layers-of-curved-fibres-and-the-geometric-tortuosity-along-the-skeleton-modelslayered_fibers-kernelslayered_fibres-analysismorphology) Layered fibres and the geometric tortuosity along the skeleton, [§247](#247-packings-of-the-intact-grains-of-the-dead-leaves-modelsdead_leaves_packing) Packings of the intact grains of the dead leaves, [§248](#248-dead-leaves-of-rank-m-modelsdeadleaves-rank) Dead leaves of rank m, [§249](#249-sequential-cox-boolean-models-and-conditional-dead-leaves-modelssequential) Sequential Cox Boolean models and conditional dead leaves, [§250](#250-boolean-models-on-poisson-varieties-modelsvarieties) Boolean models on Poisson varieties, [§251](#251-boolean-models-of-several-components-modelsmulti_boolean) Boolean models of several components, [§252](#252-random-trees-modelsrandom_tree) Random trees, [§253](#253-boolean-models-of-polyhedra-the-poisson-boolean-model-and-random-parallelepipeds-modelspolyhedra) Boolean models of polyhedra, [§255](#255-matérns-hard-core-processes-modelshardcore) Matérn's hard-core processes, [§256](#256-stit-tessellations-cells-divided-until-time-1-poisson-polyhedra-not-face-to-face-modelsstit-kernelsstit) STIT tessellations, [§257](#257-cauwe-tessellations-poisson-planes-doubled-by-parallel-planes-modelscauwe) Cauwe tessellations, [§258](#258-zones-of-influence-of-other-distances-lp-metrics-geodesic-tessellations-johnsonmehl-germs-modelsgeodesic-kernelsgeodesic) Zones of influence of other distances, [§259](#259-superpositions-of-random-tessellations-modelssuperposition) Superpositions of random tessellations |
 | Architected and bio-inspired structures | [§6](#6-tpms) TPMS, [§7](#7-strut-lattices) Strut lattices, [§30](#30-bio-inspired-models) Bio-inspired models, [§71](#71-diamond-and-pyrochlore-lattices-of-struts-homogenizationframes-modelslattice) Diamond and pyrochlore lattices of struts, [§96](#96-woven-textile-composites-woven_textile) Woven textile composites, [§110](#110-woven-textiles-the-variability-of-the-tows-3d-architectures-the-tows-as-unidirectional-composites-woven_textile-homogenizationunidirectional) Woven textiles: the variability of the tows, 3D architectures, the tows as unidirectional composites, [§125](#125-plate-lattices-plate_lattice) Plate lattices, [§140](#140-tpms-ten-surfaces-their-two-networks-and-their-gradients-modelstpms) TPMS: ten surfaces, their two networks and their gradients, [§141](#141-spinodoids-levels-of-sums-of-waves-of-one-wavelength-modelsspinodoid) Spinodoids: levels of sums of waves of one wavelength, [§142](#142-hybrid-architectures-two-models-blended-across-a-transition-modelshybrid) Hybrid architectures: two models blended across a transition, [§143](#143-parts-ready-to-print-infills-in-shapes-with-shells-skins-and-supports-modelspart) Parts ready to print: infills in shapes, with shells, skins and supports, [§144](#144-strut-lattices-octahedral-and-rhombic-dodecahedral-cells-reinforcements-curved-struts-custom-cells-modelslattice) Strut lattices: octahedral and rhombic dodecahedral cells, reinforcements, curved struts, custom cells, [§148](#148-stranded-structures-strands-and-ropes-of-helical-wires-modelsstrand) Stranded structures: strands and ropes of helical wires, [§157](#157-coextrusion-in-three-dimensions-twisted-wires-accumulative-stacking-modelscoextrusion-modelsstacking) Coextrusion in three dimensions: twisted wires, accumulative stacking, [§158](#158-tissue-grown-in-the-pores-of-scaffolds-tissue_growth) Tissue grown in the pores of scaffolds, [§159](#159-prismatic-layers-of-mollusc-shells-prismatic_layer-automatagrain_growth) Prismatic layers of mollusc shells, [§160](#160-wood-cells-layered-walls-wound-at-the-microfibril-angle-wood_cells) Wood cells: layered walls wound at the microfibril angle, [§161](#161-tesserae-the-tessellated-cartilage-of-sharks-and-rays-modelstesserae) Tesserae: the tessellated cartilage of sharks and rays, [§162](#162-sutures-interdigitated-seams-between-bony-plates-modelssutures) Sutures: interdigitated seams between bony plates, [§164](#164-bone-remodelling-packets-of-bone-exchanged-at-the-surface-under-a-mechanical-stimulus-bone_remodelling) Bone remodelling: packets of bone exchanged at the surface under a mechanical stimulus, [§165](#165-staggered-composites-the-tension-shear-chain-of-nacre-and-of-the-mineralized-collagen-fibril-modelsstaggered) Staggered composites: the tension-shear chain of nacre and of the mineralized collagen fibril, [§166](#166-crossed-lamellar-structures-the-alternating-laths-of-mollusc-shells-modelscrossed_lamellar) Crossed-lamellar structures: the alternating laths of mollusc shells, [§167](#167-tubular-composites-the-tubules-of-hoof-horn-and-dentin-modelstubules) Tubular composites: the tubules of hoof, horn and dentin, [§168](#168-foam-core-tubes-porcupine-quills-the-rachis-of-feathers-and-the-toucan-beak-modelsfoam_core) Foam-core tubes: porcupine quills, the rachis of feathers and the toucan beak, [§169](#169-swelling-honeycombs-the-hygroscopic-keels-of-ice-plant-seed-capsules-modelsswelling) Swelling honeycombs: the hygroscopic keels of ice plant seed capsules, [§170](#170-graded-models-functional-gradients-of-biological-materials-modelsgraded) Graded models: functional gradients of biological materials, [§192](#192-auxetic-lattices-mechanisms-kinematic-poissons-ratios-and-closed-forms-modelsauxetics-modelsshapes) Auxetic lattices, [§193](#193-rotating-units-perforated-sheets-and-slotted-cubes-modelsauxetics) Rotating units, perforated sheets and slotted cubes, [§202](#202-aperiodic-tilings-as-strut-lattices-aperiodic_tiling) Aperiodic tilings as strut lattices, [§205](#205-multi-material-sandwiches-and-impacts-on-layered-armour-modelssandwich-dynamicsarmour) Multi-material sandwiches and impacts on layered armour |
 | Growth and design | [§14](#14-cellular-automata-automata) Cellular automata, [§15](#15-nucleation-and-growth-johnsonmehlavramikolmogorov) Nucleation and growth (Johnson–Mehl–Avrami–Kolmogorov), [§16](#16-aggregation) Aggregation, [§17](#17-combinatorial-design-design) Combinatorial design, [§18](#18-topology-optimization-of-periodic-cells-optimization) Topology optimization of periodic cells, [§78](#78-isogeometric-analysis-iga) Isogeometric analysis, [§79](#79-isogeometric-shape-optimization-igaoptimization) Isogeometric shape optimization, [§109](#109-inverse-design-of-active-structures-optimizationmorphing) Inverse design of active structures, [§113](#113-spinodal-decomposition-spinodal) Spinodal decomposition, [§153](#153-cells-designed-for-their-fracture-stochastic-fracture-topology-optimization-their-dependence-on-the-direction-and-their-motifs-optimizationfracture-fracturedirections-analysismotifs) Cells designed for their fracture: stochastic fracture topology optimization, their dependence on the direction and their motifs, [§254](#254-reactiondiffusion-systems-of-random-media-automatakinetics-modelsautomata) Reaction–diffusion systems of random media |
 | Geometry and meshes | [§19](#19-polycrystals-exact-cells-and-conforming-meshes-meshpolyhedra-meshpolycrystal) Polycrystals: exact cells and conforming meshes, [§24](#24-whole-periodic-grains-meshpolycrystal-cells-whole) Whole periodic grains, [§52](#52-views-and-measures-of-the-level-sets-vizsections) Views and measures of the level sets, [§75](#75-the-implicit-geometry-of-every-model-modelsimplicit-meshconforming) The implicit geometry of every model, [§76](#76-quadratic-tetrahedra-isoparametric-elements-and-curved-interfaces-meshcurved-homogenizationfe) Quadratic tetrahedra: isoparametric elements and curved interfaces, [§80](#80-sharp-edges-of-the-phases-meshes-that-follow-them-modelspieces-meshconforming-meshcurved) Sharp edges of the phases: meshes that follow them, [§94](#94-exact-meshes-without-a-background-grid-meshexact-meshoctree) Exact meshes without a background grid, [§119](#119-meshes-of-the-plane-and-their-finite-elements-meshtriangles-homogenizationplane) Meshes of the plane and their finite elements |
@@ -29037,6 +29037,250 @@ periodic k-d tree (`query_pairs`).
 
   The test uses 12 boxes, with tolerances of 5 % on the fraction and 0.06 on `g`.
 
+## 256. STIT tessellations: cells divided until time 1, Poisson polyhedra not face to face (`models.stit`, `kernels.stit`)
+
+The STIT tessellations of Nagel & Weiss (2005), the tessellations stable under iteration, are
+made in a window by dividing its cells (Jeulin 2021, §7.9, construction ii, p. 254).
+
+**Construction.**
+- Each cell `C`, born at a time `β`, lives an exponential time of rate `Λ([C])`, the measure
+  of the planes that hit it.
+- It is then cut in two by a plane drawn from that measure, which starts the lives of its two
+  halves.
+- The cells alive at time 1 are the tessellation.
+
+With the measure of planes `γ dr φ(du)` (`φ` the law of the unit normals, `r` the offset),
+Theorem 7.6, (7.41)–(7.42), p. 253, gives
+
+$$\Lambda([C]) = \gamma\,E_\varphi\,w_u(C) = \gamma\,\bar b(C)\ \text{(isotropic)},\qquad
+\bar b(C) = \frac{1}{4\pi}\sum_e l_e(\pi-\alpha_e),$$
+
+`w_u` being the width of `C` along `u` and `b̄` its mean width (§240). The plane that divides
+`C` has:
+- a normal of law `φ(du) w_u(C)/E_φ w_u(C)`, drawn by rejection against twice the radius of
+  `C`, or exactly when the law is discrete (the axes);
+- an offset uniform over the projection of `C` on that normal.
+
+The STIT of the window is the STIT of space seen through it (Nagel & Weiss 2005; Mecke, Nagel
+& Weiss 2008), so a realization needs no margin. `γ` is its surface density `S_V`. A STIT
+cannot wrap around a periodic box.
+
+**What it shares with Poisson planes** of the same `γ` and `φ` (Theorem 7.7, p. 254; §8.6, p.
+267):
+- every cell is a Poisson polyhedron, and the typical cell is that of Poisson planes (Nagel &
+  Weiss 2003, 2005): 6 faces, 12 edges and 8 vertices on average, the mean volume `6/(γ³ζ₃)`,
+  area `12/(γ²ζ₃)` and mean width `3ζ₂/(2γζ₃)` (`48/πγ³`, `96/πγ²`, `3/γ` isotropic: (7.31),
+  p. 247, with `γ = 2πλ₃`), where `ζ₂ = E|u₁×u₂|` and `ζ₃ = E|det(u₁,u₂,u₃)|` (`π/4`, `π/8`);
+- a line meets the faces at the points of a Poisson process of intensity `λ(v) = γE_φ|u·v|`;
+- a convex set lies in one cell with the probability `Q(K) = exp(−γE_φ w_u(K))`: the first
+  division of `K` comes at the rate `Λ([K])`;
+- hence the mosaic has the covariance `p² + pq exp(−λ(h)|h|)`, the central second- and
+  third-order functions (8.24)–(8.25) (p. 266) and the laws of the sup and inf over segments
+  (8.28)–(8.29) (p. 267);
+- a box meets as many cells on average as Poisson planes give (`expected_cells`).
+
+Moments of order four and more differ (p. 267–268). The Euler characteristics of the phases are
+not given, since the cells are not face to face.
+
+**What differs: the arrangement** (Nagel & Weiss 2008, Eqs 5–10, any `φ`). A face of a cell is
+divided among several cells beyond it.
+
+$$N_0 = S_V^3\zeta_3,\quad N_1 = 2S_V^3\zeta_3,\quad N_2 = \tfrac{7}{6}S_V^3\zeta_3,\quad
+N_3 = \tfrac{1}{6}S_V^3\zeta_3,\quad L_V = S_V^2\zeta_2 .$$
+
+Here `N0` counts the nodes (six times as many as Poisson planes), `N1` the edges, `N2` the
+faces of the tessellation (each the contact of two cells), `N3` the cells (as many as Poisson
+planes), and `L_V` the edge length (twice). Further:
+- on the boundary of the typical cell lie 24 nodes, 36 edges and 14 faces (8, 12 and 6 for
+  Poisson planes);
+- a face has `36/7` edges and the mean area `6/(7S_V²ζ₃)`;
+- an edge has the mean length `ζ₂/(2S_Vζ₃)`;
+- 4 edges, 6 faces and 4 cells meet at a node.
+
+The nodes are the vertices of the cells and the crossings of the traces that the cells on the
+two sides of a face leave on it (their Appendix, case (c)): 4 and 2 per cell.
+
+In the plane (Nagel & Weiss 2008; their corrigendum of 2015 for the edge), with `L_A` the
+edge length and `ζ = E|sin∠(u₁,u₂)|` (`2/π` isotropic):
+- `N0 = L_A²ζ` nodes, all T-shaped;
+- `N2 = L_A²ζ/2` cells;
+- a cell has 6 nodes and edges on its boundary for 4 corners;
+- the typical edge is `2/3` as long as that of Poisson lines.
+
+Normals in a plane give prisms over a planar STIT.
+
+**Realizations.** The divisions make a binary tree:
+- each internal node is a plane, and each leaf is a cell with a random 64-bit key that draws
+  its phase;
+- a point descends the tree to its cell;
+- the cells are convex polyhedra kept exactly (their vertices and the planes active at each).
+  This gives their statistics, the faces shared by neighbours (`contacts`), the nodes
+  (`nodes`, `incidences`), and exact plane sections.
+
+The implicit function of a phase at a point looks across the planes of the point's ancestors
+within a band: the point mirrored just beyond the foot of each plane falls in a cell whose
+phase says what lies across. Its signs are exact everywhere. Walls of a phase along the faces
+(cracks; `boundary_thickness` `t`) leave a point free with the probability `exp(−γt)`.
+
+**Checked** (`tests/test_random_tessellations.py`, `examples/random_tessellations.py`):
+- the cutting of polyhedra: volumes add up, the mean width equals the mean of the widths, and
+  `E = V + F − 2`;
+- the mean values against Mecke's relations;
+- the typical cells: 6 faces, 12 edges, 8 vertices;
+- two points in one cell: `exp(−S h/2)` within 0.03 over 40 boxes;
+- the cells of a box over 60 realizations;
+- the walls;
+- 6 neighbours per cell in the plane;
+- boxes for the axes;
+- the arrangement over 555 cells (slow): 5.88 nodes (6), 6.90 faces (7), 13.80 neighbours
+  (14), 23.53 boundary nodes (24) per cell, 4.000 cells per node (4), `S_V` 1.945 (2), face
+  area 0.523 (0.546), and mean width 1.438 (1.5).
+
+## 257. Cauwe tessellations: Poisson planes doubled by parallel planes (`models.cauwe`)
+
+Cauwe (1973) modelled the fragments of milled ores by Poisson planes, each replaced by a
+doublet of parallel planes a random distance `H` apart. Matheron (1971) worked out the model's
+theory (Jeulin 2021, Definition 7.7, p. 250).
+
+**Construction.**
+- The doublets are a Poisson process of planes of surface density `γ_e = γ/(1 + p)`, where
+  `γ` is the surface density of all the planes.
+- Each doublet has a twin at the distance `H` (law `spacing`) with the probability `p`
+  (`doublets`): the mixture with single Poisson planes of §7.8.4, p. 253.
+- In the book's convention `λ₁ = γ_e/2` for isotropic normals.
+- Periodic boxes: for planes normal to the axes, whose twins wrap around.
+
+**What it shares with Poisson planes of density γ.** Each plane alone is a stationary plane of
+law `φ`, and the planes of a doublet are parallel. Hence:
+- a line meets `γE_φ|u·v|` planes per unit length;
+- `S_V = γ`;
+- the edges, vertices and cells have the intensities of Poisson planes;
+- every cell has 6 faces, 12 edges and 8 vertices on average;
+- a box meets as many cells.
+
+**What differs: the capacity** (Theorem 7.5, (7.40), p. 252). A convex `K` of projection `d(u)`
+on the normal `u` lies in one cell with the probability
+
+$$\log Q(K) = -\gamma_e\,E_\varphi\big[d(u) + p\,E\min(H, d(u))\big],$$
+
+that is, `∫₀^{d}(2 − F_n)` for `p = 1`. A segment of length `l` along `v` has `d(u) = l|u·v|`,
+and:
+- **spacing along lines:** a doublet crossing a line leaves on it two points `H/|u·v|` apart,
+  of law (7.36) (p. 250), `F₁(h) = ∫₀¹ 2c F₃(hc) dc` in space, inverted by (7.39) (p. 251);
+- **crossings of a segment:** it crosses `C₁` single planes and `C₂` whole doublets,
+  independent Poisson numbers of means `Λ₁ = γ_e E_φ[(1 − p)s + 2p E min(H, s)]` and
+  `Λ₂ = γ_e p E_φ[s − E min(H, s)]` (`s = l|u·v|`);
+- **lineal path function:** the segment lies in phase `k` with the probability
+  `p_k exp(−Λ₁q_k − Λ₂(1 − p_k²))`;
+- **chords:** the cells cut a line into chords of survival
+  `Q(l) E_φ[|u·v|(1 + p(1 − F(l|u·v|)))] / E_φ[|u·v|(1 + p)]`, which is `(1 − F₁(l)/2)Q(l)`
+  for `p = 1` (p. 252);
+- **mosaic:** the covariance is `p_k² + p_k q_k Q(h)`, and the integral range is `∫Q(h)dh`;
+- **walls** of thickness `t` leave `exp(−γ_e(t + p E min(H, t)))` free.
+
+The slabs between the planes of a doublet make more short chords than Poisson planes give.
+
+**Realizations.** The doublets are drawn as the Poisson planes of `Hyperplanes` (density `γ_e`,
+in a ball enlarged by the largest spacing), each doubled with the probability `p`. The cells are
+those of the arrangement: counted, labelled and given phases by the keys of their planes, as in
+`poisson_mosaic` (§227).
+
+**Checked** over 80 realizations, by the exact crossings of their planes (Poisson planes of the
+same `γ` in parentheses):
+- two points `h` = 0.3, 1, 2 apart in one cell: 0.813, 0.557, 0.375 against 0.810, 0.552,
+  0.364 (0.799, 0.472, 0.223);
+- the lineal path functions within 0.005;
+- the chords longer than 0.1, 0.4, 1, 2: 0.884, 0.611, 0.312, 0.174 against 0.890, 0.633,
+  0.335, 0.192 (0.928, 0.741, 0.472, 0.223);
+- 0.738 planes per unit length (0.75);
+- (7.36) and its inversion (7.39);
+- the reduction to Poisson planes without doublets, or with spacings that vanish or grow
+  without bound;
+- the walls.
+
+## 258. Zones of influence of other distances: L^p metrics, geodesic tessellations, Johnson–Mehl germs (`models.geodesic`, `kernels.geodesic`)
+
+**The L^p metrics** ((7.4), p. 237), `d_p(x, y) = (Σ|x_i − y_i|^p)^{1/p}`:
+- `p = 2` gives the Voronoi tessellation;
+- `p = 1` and `∞` give cells of piecewise planar faces;
+- other `p` give curved faces.
+
+The cell of each voxel is exact at its centre (a k-d tree in the Minkowski distance). Theorem
+7.1 ((7.5)–(7.6), p. 238) gives the probability that `K` lies in the cell of one germ, for
+any metric, from the flowers `F(K, y) = ∪_{x∈K} B(x, d(x, y))`:
+
+$$P(K) = \theta\int \exp\big(-\theta\,|F(K, y)|\big)\,dy .$$
+
+**Johnson–Mehl germs** ((7.7), p. 239). A germ starts growing at a delay uniform in
+`[0, delay]` (its birth time times the speed). The cell of `x` is that of the least
+`d(x, x_k) + τ_k`, and a germ reached before its birth is not born. For the L^p metrics a
+k-nearest search, doubled until no farther germ can win, keeps the labels exact.
+
+**Geodesic tessellations** (Definition 7.5, (7.10), p. 241) are the zones of influence for the
+length of the shortest paths in a medium, here on a lattice. An edge of length `l` between
+neighbours `a` and `b` weighs `l(c_a + c_b)/2 + w|f_a − f_b|`, and a multi-source Dijkstra
+search gives the zones. Two media:
+- `metric: speed` sets `c = 1/v`, the speeds of the phases of another model (grains grown at
+  the speeds of the phases they cross);
+- `metric: field` sets `w` to the relief of a Gaussian random function `f`. For a large
+  relief this is the topographic distance `|f(x) − f(y)|` between neighbours of the book, its
+  zones the catchment basins of `f` flooded from the germs (the stochastic watershed). For
+  none, the Voronoi cells of the lattice.
+
+Johnson–Mehl delays are initial costs. Theorem 7.2 ((7.11)–(7.12), p. 242) holds on the lattice
+as in space. Given the medium, two voxels `a` and `b` lie in the zone of one germ with the
+probability
+
+$$P = \sum_y q\,(1-q)^{N(y)},\qquad q = 1 - e^{-\theta v},$$
+
+where `N(y)` counts the voxels other than `y` nearer to `a` than `y` is, or nearer to `b`: the
+geodesic flower. A Fenwick tree counts these dominances in `O(n log n)` (`flower_probability`).
+
+The lattice has 26 neighbours (8 in the plane). Its path lengths exceed the Euclidean ones by 0
+to 12.8 % (8.2 % in the plane) depending on the direction, so in a medium of one speed the zones
+are the Voronoi cells up to that error at their boundaries. Outside a periodic box, the germs are
+drawn in a window dilated by `min(3, 1.5 v_max/v_min)` mean spacings plus the largest delay.
+
+**Checked:**
+- Theorem 7.2 on the lattice, for random speeds and a relief of 3: 0.5076 and 0.5072 against
+  0.5027 and 0.4990 (2500 trials, standard error 0.010);
+- Theorem 7.1 for the maximum norm in the plane (flowers of squares): 0.3367 against 0.3424;
+- one speed: 92.3 % of the voxels in the exact Voronoi cell, and every germ with its cell;
+- Johnson–Mehl labels against a brute-force arg-min.
+
+## 259. Superpositions of random tessellations (`models.superposition`)
+
+The classes of independent tessellations superposed are the intersections of their cells
+(Jeulin 2021, Exercise 7.10.1, p. 255–256). The components can be Voronoi, Laguerre, Poisson
+planes, STIT, Cauwe or geodesic tessellations. A set lies in one class when it lies in one cell
+of each component:
+
+$$P(K) = \prod_k P_k(K).$$
+
+The mosaic built on the classes has the covariance `p² + pq Q(h)` ((8.40), p. 271), with
+`Q(h) = Π_k Q_k(h)`:
+- **Poisson planes and STITs:** `Q_k = exp(−λ_k(h)|h|)`. Superposed, they are, class by
+  class, the Poisson polyhedra of `Σ_k γ_k`, the union of Poisson planes being Poisson. Their
+  classes have the intensity and means of Poisson planes of the summed densities (Remark 7.1:
+  the intersection of STITs is no STIT, the hierarchy of its nesting lost). Their mosaic has
+  the second- and third-order functions of the Poisson mosaic (§8.6, p. 267).
+- **Cauwe tessellations:** Theorem 7.5. They are not stable under superposition.
+- **Voronoi cells of Poisson germs:** Theorem 7.1 for two points (Gilbert 1962), the flower
+  the union of two balls, `θ∫exp(−θ|B(x₁, r₁) ∪ B(x₂, r₂)|)dy`, integrated by quadrature.
+
+**Realizations.** Each component is a realization of its own model, with seeds derived from
+that of the superposition. A point's class is a 64-bit key mixing the keys of its cells, which
+also draws its phase, so the same class has the same phase at any point and on any grid. The
+labels come from the keys, so sections and slices agree. The implicit functions come from the
+voxels (signed distances).
+
+**Checked:**
+- two STITs (1.0 and 0.6): 0.794, 0.536, 0.309 against `exp(−0.8h)` = 0.787, 0.527, 0.301 at
+  `h` = 0.3, 0.8, 1.5;
+- a STIT on Voronoi cells (0.5): 0.580, 0.183, 0.013 against 0.586, 0.188, 0.014;
+- Theorem 7.1 against Poisson–Voronoi cells: 0.6065, 0.2349, 0.0282 against 0.6069, 0.2331,
+  0.0289 at `h` = 0.3, 0.7, 1.2.
+
 ## References
 
 See [specification.md](specification.md#14-references). In addition:
@@ -29676,6 +29920,23 @@ See [specification.md](specification.md#14-references). In addition:
   Nachr.* 122, 205–214.
 * Turing, A. M. (1952). The chemical basis of morphogenesis. *Phil. Trans. R. Soc. Lond.
   B* 237, 37–72.
+* Cauwe, P. (1973). *Morphologie mathématique et fragmentation*. PhD thesis, University of
+  Louvain.
+* Gilbert, E. N. (1962). Random subdivisions of space into crystals. *Ann. Math. Stat.* 33,
+  958–972.
+* Jeulin, D. (2014). Random tessellations generated by Boolean random functions. *Pattern
+  Recognit. Lett.* 47, 139–146.
+* León, R., Nagel, W., Ohser, J., Arscott, S. (2020). Modeling crack patterns by modified
+  STIT tessellations. *Image Anal. Stereol.* 39, 33–46.
+* Matheron, G. (1971). Les polyèdres poissoniens isotropes. 3e Symposium européen sur la
+  fragmentation, Cannes; Note N-220, Centre de Morphologie Mathématique, École des Mines de
+  Paris.
+* Mecke, J., Nagel, W., Weiss, V. (2008). The iteration of random tessellations and a
+  construction of a homogeneous process of cell divisions. *Adv. Appl. Probab.* 40, 49–59.
+* Nagel, W., Weiss, V. (2005). Crack STIT tessellations: characterization of stationary
+  random tessellations stable with respect to iteration. *Adv. Appl. Probab.* 37, 859–883.
+* Nagel, W., Weiss, V. (2008). Mean values for homogeneous STIT tessellations in 3D. *Image
+  Anal. Stereol.* 27, 29–37; corrigendum, *Image Anal. Stereol.* 34, 145 (2015).
 * Miles, R. E. (1970). On the homogeneous planar Poisson point process. *Math. Biosci.* 6,
   85–127.
 * Peyrega, C., Jeulin, D., Delisée, C., Malvestio, J. (2009). 3D morphological modelling

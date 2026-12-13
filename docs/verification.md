@@ -68,7 +68,9 @@ reconstruction (Yeong & Torquato 1998), the layered fibres of Gaiselmann et al. 
 the law of the geometric tortuosity of Thiedmann et al. (2009), the force-biased packings of
 Bezrukov et al. (2002) and the Laguerre models of foams of Redenbach (2009) (the exact
 statistics of the cells checked on the cube, the truncated octahedra of the bcc lattice, the
-rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), Fontainebleau
+rhombic dodecahedra of the fcc lattice and the moments of Poisson-Voronoi cells), the random tessellations of Jeulin (2021), ch. 7–8 (the
+capacity of Cauwe tessellations, Theorems 7.1 and 7.2 of the zones of influence, the STITs
+against the mean values of Nagel & Weiss 2008), Fontainebleau
 sandstones
 and the World-Wide Failure
 Exercise, whose 55 ranking cases and 294 tabulated tests score the failure criteria of the

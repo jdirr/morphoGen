@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Document | Software requirements specification |
-| Version | 2.41 |
+| Version | 2.42 |
 | Date | 2026-12-13 |
 | Author | @jdirr |
 | Status | Kept up to date through pull requests that change this file and its change log (§13) |
@@ -145,6 +145,10 @@ Priority: **M** must, **S** should, **C** could. Status: **Done**, **Partial** o
 | FR-G83 | Boolean models of polyhedra: Poisson polyhedra, whose typical cell is sampled exactly (the Poisson Boolean model), and random parallelepipeds, aligned or turned; the fraction, covariance, lineal path and specific surface in closed form | S | Done |
 | FR-G84 | Reaction–diffusion systems of random media: Schlögl's bistable kinetics, the Brusselator and Maginu's Turing structures, the complex Ginzburg–Landau equation and two modified models, integrated by a semi-implicit spectral scheme; their Turing conditions and wavelengths | S | Done |
 | FR-G85 | Matérn's hard-core processes I and II for non-overlapping spheres: their intensities, largest fractions and pair correlation functions in closed form | S | Done |
+| FR-G86 | STIT tessellations: a box divided at random times by random planes of any law of normals or normal to the axes, until time 1 (the STIT of space seen through it); each cell of a phase, with walls; the cells kept as exact polyhedra; the closed forms shared with Poisson planes (typical cell, covariance, chords, cells of a box) and those of the arrangement of Nagel & Weiss (2008), its faces and nodes measured | S | Done |
+| FR-G87 | Cauwe tessellations: Poisson planes doubled with a probability by parallel planes at random distances of any law; their capacity (Jeulin 2021, Theorem 7.5), covariance, lineal path functions, law of the chords and of the spacing along lines, walls | S | Done |
+| FR-G88 | Zones of influence of Poisson germs for the L^p metrics (exact) and for geodesic distances on a lattice (a medium of speeds, a Gaussian relief), with Johnson–Mehl germs born at random delays; Theorem 7.2 on the lattice | S | Done |
+| FR-G89 | Superpositions of independent tessellations: the intersections of their cells, each class of a phase; the probability of a set in one class as the product of the components', the covariance in closed form | S | Done |
 | FR-R1 | Vector description: explicit primitives, germs and weights, Fourier modes and analytic surfaces, saved as JSON | M | Done |
 | FR-R2 | Implicit description: level-set fields on any grid, and point membership queries | M | Done |
 | FR-R3 | Voxel images of phases or labels at any resolution, with optional partial-volume voxels | M | Done |
@@ -610,6 +614,7 @@ The terms of the project are defined in the [glossary](glossary.md).
 | 2.39 | 2026-12-13 | The programs and Python packages found, their versions and how to install the others, checked in one place: `morphogen doctor` (FR-I17) |
 | 2.40 | 2026-12-13 | The dead leaves and sequential models of Jeulin (2021): packings of the intact grains of the dead leaves, dead leaves of rank m, sequential Cox Boolean models and conditional dead leaves, with the book's theory corrected where it disagrees with the simulations (FR-G77 to FR-G79) |
 | 2.41 | 2026-12-13 | Models of Jeulin (2021), chapters 5, 6, 14 and 16: Boolean models on Poisson varieties and of several components, random trees, Poisson polyhedra and random parallelepipeds as grains, the reaction–diffusion systems of chapter 16, Matérn's hard-core processes (FR-G80 to FR-G85) |
+| 2.42 | 2026-12-13 | The random tessellations of Jeulin (2021), ch. 7–8: STIT and Cauwe tessellations, zones of influence of L^p and geodesic distances with Johnson–Mehl germs, superpositions of tessellations, with their closed forms checked on realizations (FR-G86 to FR-G89) |
 
 ## 14. References
 

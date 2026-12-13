@@ -371,6 +371,32 @@ tessellation
   A partition of space into cells — those of Voronoi, nearest to their germs, or of
   Laguerre, with weights: the grains of a polycrystal, the cells of a foam.
 
+STIT tessellation
+  A tessellation made by dividing cells at random times by random planes, each cell living an
+  exponential time of rate proportional to its mean width: stable under iteration (Nagel &
+  Weiss 2005); its cells are Poisson polyhedra that do not meet face to face, like a network
+  of cracks (`stit_tessellation`; [theory notes](theory.md), §256).
+
+Cauwe tessellation
+  Poisson planes each doubled by a parallel plane at a random distance, the model of the
+  fragments of milled ores of Cauwe and Matheron: the cells of Poisson planes, with thin slabs
+  between the doublets (`cauwe_tessellation`; [theory notes](theory.md), §257).
+
+geodesic tessellation
+  The zones of influence of germs for the length of the shortest paths in a medium, of speeds
+  of growth or of a relief, instead of the Euclidean distance (`geodesic_voronoi`; [theory
+  notes](theory.md), §258).
+
+Voronoi flower
+  The union of the balls centred on the points of a set `K` that reach a germ `y`: `K` lies in
+  the cell of `y` when its flower holds no other germ (Theorems 7.1 and 7.2 of Jeulin 2021;
+  [theory notes](theory.md), §258).
+
+superposition of tessellations
+  The tessellation whose classes are the intersections of the cells of independent
+  tessellations; a set lies in one class with the product of the probabilities of the
+  components (`superposed_tessellation`; [theory notes](theory.md), §259).
+
 intact grains
   The grains of a dead leaves model that no grain fallen before them overlaps, seen from
   below: a random packing of non-overlapping grains (`dead_leaves_packing`; [theory

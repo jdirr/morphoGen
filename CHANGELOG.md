@@ -6,6 +6,24 @@ What changed from one version of morphoGen to the next, newest first.
 
 ### Added
 
+* Random tessellations after Jeulin (2021), ch. 7–8 (`examples/random_tessellations.py`; [theory notes](docs/theory.md) §256 to §259):
+  - **STIT tessellations** (`stit_tessellation`): a box divided by random planes at random
+    times, the tessellations stable under iteration of Nagel & Weiss, a model of networks of
+    cracks. Their cells are Poisson polyhedra, not face to face. The mosaic and its covariance,
+    chords and cells of a box are those of Poisson planes; the arrangement of the cells (14
+    neighbours and 24 nodes on the boundary of a cell) follows Nagel & Weiss (2008), measured
+    on the exact polyhedra.
+  - **Cauwe tessellations** (`cauwe_tessellation`): Poisson planes doubled by parallel planes at
+    random distances, the fragments of milled ores. As many cells as Poisson planes but more
+    short chords; Theorem 7.5 and the law of the chords in closed form.
+  - **Zones of influence of other distances** (`geodesic_voronoi`): Voronoi cells of the L^p
+    metrics, exact for any p ≥ 1, and geodesic tessellations of a medium of speeds or of a
+    Gaussian relief, from Voronoi cells to the catchment basins of the stochastic watershed,
+    with Johnson–Mehl germs born at random delays; Theorems 7.1 and 7.2 checked.
+  - **Superpositions of tessellations** (`superposed_tessellation`): the intersections of the
+    cells of independent tessellations of any of these kinds, each class of a phase; STITs and
+    Poisson planes superposed give Poisson polyhedra, and Voronoi cells follow Gilbert's flowers.
+
 * **Boolean models on Poisson varieties** (`boolean_varieties`, Jeulin 2021, §6.13 and §5.6; [theory notes](docs/theory.md) §250 to §255):
   Poisson planes or lines dilated by random balls (strata, fibres; strips of the plane),
   or balls on Poisson points implanted on Poisson lines or planes, or on Poisson lines
