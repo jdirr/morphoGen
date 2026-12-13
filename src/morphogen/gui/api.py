@@ -183,6 +183,7 @@ MODEL_FAMILIES = {
         "boolean_spheres", "boolean_polyhedra", "penetrable_spheres", "hardcore_spheres",
         "sphere_chains",
         "cox_spheres", "multi_boolean", "three_phase_boolean", "thick_slice", "germ_grain",
+        "hierarchical_boolean", "boolean_aggregates",
         "dead_leaves", "transparent_dead_leaves", "dead_leaves_packing", "sequential_cox_boolean",
         "conditional_dead_leaves", "gaussian_excursion", "reconstruction",
         "image", "boolean_function", "dead_leaves_function", "alternate_function",

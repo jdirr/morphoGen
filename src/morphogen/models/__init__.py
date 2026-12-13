@@ -19,6 +19,10 @@
 ``germ_grain``               Spheres on the germs of a Strauss or hard-core Gibbs process,
                              a Gaussian determinantal process, Poisson points of an
                              intensity varying along z, or a Cox process (Jeulin)
+``hierarchical_boolean``     Boolean models of spheres implanted in the cells of a random
+                             tessellation at intensities drawn per cell (Jeulin)
+``boolean_aggregates``       Boolean model of random aggregates: balls cut out of a random
+                             set, or spheres whose germs fall in balls (Jeulin)
 ``boolean_varieties``        Boolean models on Poisson varieties: strata (dilated Poisson
                              planes), strips, and balls on Poisson points of Poisson lines
                              or planes, or on Poisson lines in Poisson planes (Jeulin)
@@ -248,6 +252,7 @@ along principal axes preserving volumes (:mod:`morphogen.models.affine`).
 """
 
 from morphogen.models.affine import AffineStructure, Anisotropy
+from morphogen.models.aggregates import AggregateUnion, BooleanAggregates
 from morphogen.models.aperiodic import AperiodicTiling
 from morphogen.models.archimedean_kirigami import ArchimedeanKirigami
 from morphogen.models.automata import (
@@ -304,7 +309,7 @@ from morphogen.models.foam import DelaunayNetwork, OpenFoam
 from morphogen.models.foam_core import FoamCoreStructure, FoamCoreTube
 from morphogen.models.fruit import FruitTissue, FruitTissueStructure
 from morphogen.models.function_tessellation import FunctionTessellation, InfluenceTessellation
-from morphogen.models.gaussian import GaussianExcursion, GaussianField
+from morphogen.models.gaussian import GaussianExcursion, GaussianField, GaussianPhases
 from morphogen.models.geodesic import GeodesicVoronoi
 from morphogen.models.germ_grain import GermGrainSpheres
 from morphogen.models.graded import Graded, GradedStructure
@@ -313,6 +318,7 @@ from morphogen.models.growth import AggregationModel, NucleationGrowthModel
 from morphogen.models.hardcore import HardcoreSpheres, PenetrableSpheres, SphereChains
 from morphogen.models.harmonic import Harmonic, HarmonicStructure
 from morphogen.models.hierarchical import HierarchicalLattice
+from morphogen.models.hierarchical_boolean import CellBooleanStructure, HierarchicalBoolean
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaic, HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure, Hierarchy
 from morphogen.models.honeycomb import Honeycomb, PrismaticCells
@@ -412,6 +418,7 @@ __all__ = [
     "AccumulativeStacking",
     "ActivatorInhibitorModel",
     "AffineStructure",
+    "AggregateUnion",
     "AggregationModel",
     "AlternateFunction",
     "Anisotropy",
@@ -419,6 +426,7 @@ __all__ = [
     "ArchimedeanKirigami",
     "AuxeticLattice",
     "BoneRemodelling",
+    "BooleanAggregates",
     "BooleanCylinders",
     "BooleanFunction",
     "BooleanPolyhedra",
@@ -429,6 +437,7 @@ __all__ = [
     "BranchingNetwork",
     "CauweStructure",
     "CauweTessellation",
+    "CellBooleanStructure",
     "CellularAutomatonModel",
     "Chocolate",
     "ChocolateBar",
@@ -476,6 +485,7 @@ __all__ = [
     "FunctionTessellation",
     "GaussianExcursion",
     "GaussianField",
+    "GaussianPhases",
     "GeodesicVoronoi",
     "GermGrainSpheres",
     "Graded",
@@ -486,6 +496,7 @@ __all__ = [
     "HardcoreSpheres",
     "Harmonic",
     "HarmonicStructure",
+    "HierarchicalBoolean",
     "HierarchicalFunction",
     "HierarchicalFunctionStructure",
     "HierarchicalLattice",

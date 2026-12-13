@@ -151,6 +151,38 @@ def bivariate_normal_upper(level, rho):
     return q * q + 0.5 * a[..., 0] * np.sum(w * f, axis=-1) / (2.0 * math.pi)
 
 
+def bivariate_normal_cdf(x, y, rho):
+    """``P(X < x, Y < y)`` for standard normals ``X``, ``Y`` of correlation ``rho`` (arrays
+    broadcast; ``x``, ``y`` may be infinite): Plackett's identity, the derivative in ``rho``
+    of the distribution being the density, ``Phi(x) Phi(y) + int_0^rho phi_2(x, y; t) dt``,
+    integrated by Gauss-Legendre in ``t = sin u``."""
+    x, y, rho = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(y, dtype=float),
+                                    np.asarray(rho, dtype=float))  # fmt: skip
+    base = stats.norm.cdf(x) * stats.norm.cdf(y)
+    finite = np.isfinite(x) & np.isfinite(y)
+    xf, yf = np.where(finite, x, 0.0), np.where(finite, y, 0.0)
+    nodes, w = np.polynomial.legendre.leggauss(64)
+    a = np.arcsin(np.clip(rho, -1.0, 1.0))[..., None]
+    u = 0.5 * a * (nodes + 1.0)
+    s, c2 = np.sin(u), np.cos(u) ** 2
+    xx, yy = xf[..., None], yf[..., None]
+    with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+        q = (xx * xx + yy * yy - 2.0 * s * xx * yy) / (2.0 * c2)
+        f = np.where(c2 > 0.0, np.exp(-q), 0.0)
+    extra = 0.5 * a[..., 0] * np.sum(w * f, axis=-1) / (2.0 * math.pi)
+    return base + np.where(finite, extra, 0.0)
+
+
+def bivariate_normal_box(lower1, upper1, lower2, upper2, rho):
+    """``P(lower1 <= X < upper1, lower2 <= Y < upper2)`` for standard normals ``X``, ``Y``
+    of correlation ``rho``: the bands of two levels of a Gaussian field at two points
+    (Jeulin 2021, §9.11.3, p. 297, of which the central covariance of a band is the
+    derivative in ``rho``)."""
+    return (bivariate_normal_cdf(upper1, upper2, rho) - bivariate_normal_cdf(lower1, upper2, rho)
+            - bivariate_normal_cdf(upper1, lower2, rho)
+            + bivariate_normal_cdf(lower1, lower2, rho))  # fmt: skip
+
+
 def radial_integral(f, upper: float) -> float:
     """``int_{|h| < upper} f(|h|) dh`` in R^3 for an isotropic function ``f``."""
     value, _ = integrate.quad(lambda h: 4.0 * math.pi * h * h * f(h), 0.0, upper, limit=200)

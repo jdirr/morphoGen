@@ -213,6 +213,11 @@ FAMILIES = [
             ("thick_slice", "Flat boxes deposited at random in a thick slice, whose image in "
              "transmission is a dilution random function of their chords (Jeulin 2021, "
              "§15.6)."),
+            ("hierarchical_boolean", "Boolean models of spheres in the cells of a "
+             "Voronoi tessellation, at intensities drawn per cell: clusters at the scale of "
+             "the cells (Jeulin 2021)."),
+            ("boolean_aggregates", "Aggregates of spheres whose germs fall in balls, "
+             "implanted on Poisson points: non-convex grains (Jeulin 2021)."),
         ],
     ),
     (
@@ -255,6 +260,8 @@ FAMILIES = [
              "2021, §14.2.7): their supremum over a floor, its upper level the phase 1."),
             ("gaussian_excursion", "Excursion set of a Gaussian random field: a bicontinuous "
              "porous medium."),
+            ("gaussian_three_phases", "Three phases cut by two levels of one Gaussian "
+             "field: a core, a shell and a matrix (Jeulin 2021)."),
             ("reconstruction", "A Boolean model of spheres rebuilt from its two-point and "
              "lineal-path functions by simulated annealing (Yeong & Torquato 1998)."),
             ("image", "The microstructure of an image: a tomography segmented by Otsu's "

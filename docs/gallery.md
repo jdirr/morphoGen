@@ -340,6 +340,54 @@ morphogen run thick_slice.yaml
 </details>
 :::
 
+:::{container} gallery-card
+:name: gallery-hierarchical-boolean
+
+```{image} _static/gallery/hierarchical_boolean.png
+:alt: hierarchical_boolean
+:loading: lazy
+```
+
+**`hierarchical_boolean`** — Boolean models of spheres in the cells of a Voronoi tessellation, at intensities drawn per cell: clusters at the scale of the cells (Jeulin 2021).
+
+```bash
+morphogen template hierarchical_boolean -o hierarchical_boolean.yaml
+morphogen run hierarchical_boolean.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/hierarchical_boolean.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-boolean-aggregates
+
+```{image} _static/gallery/boolean_aggregates.png
+:alt: boolean_aggregates
+:loading: lazy
+```
+
+**`boolean_aggregates`** — Aggregates of spheres whose germs fall in balls, implanted on Poisson points: non-convex grains (Jeulin 2021).
+
+```bash
+morphogen template boolean_aggregates -o boolean_aggregates.yaml
+morphogen run boolean_aggregates.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/boolean_aggregates.yaml
+:language: yaml
+```
+
+</details>
+:::
+
 ::::
 
 ## Dead leaves, Gaussian fields and reconstructions
@@ -728,6 +776,30 @@ morphogen run gaussian_excursion.yaml
 <details><summary>Configuration</summary>
 
 ```{literalinclude} ../src/morphogen/templates/gaussian_excursion.yaml
+:language: yaml
+```
+
+</details>
+:::
+
+:::{container} gallery-card
+:name: gallery-gaussian-three-phases
+
+```{image} _static/gallery/gaussian_three_phases.png
+:alt: gaussian_three_phases
+:loading: lazy
+```
+
+**`gaussian_three_phases`** — Three phases cut by two levels of one Gaussian field: a core, a shell and a matrix (Jeulin 2021).
+
+```bash
+morphogen template gaussian_three_phases -o gaussian_three_phases.yaml
+morphogen run gaussian_three_phases.yaml
+```
+
+<details><summary>Configuration</summary>
+
+```{literalinclude} ../src/morphogen/templates/gaussian_three_phases.yaml
 :language: yaml
 ```
 

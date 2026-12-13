@@ -77,6 +77,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from morphogen.domain import Domain, Grid
+from morphogen.models.aggregates import AggregateUnion
 from morphogen.models.bouligand import BouligandStructure
 from morphogen.models.chocolate import ChocolateBarStructure, ChocolateStructure
 from morphogen.models.coconut import CoconutStructure
@@ -88,9 +89,10 @@ from morphogen.models.defects import DefectivePolycrystal
 from morphogen.models.foam_core import FoamCoreStructure
 from morphogen.models.fruit import FruitTissueStructure
 from morphogen.models.function_tessellation import InfluenceTessellation
-from morphogen.models.gaussian import GaussianField
+from morphogen.models.gaussian import GaussianField, GaussianPhases
 from morphogen.models.graded import GradedStructure
 from morphogen.models.harmonic import HarmonicStructure
+from morphogen.models.hierarchical_boolean import CellBooleanStructure
 from morphogen.models.hierarchical_mosaic import HierarchicalMosaicStructure
 from morphogen.models.hierarchy import HierarchicalStructure
 from morphogen.models.honeycomb import PrismaticCells
@@ -121,6 +123,7 @@ from morphogen.models.random_functions import RandomFunction
 from morphogen.models.sandwich import SandwichStructure
 from morphogen.models.scale_rich import ScaleRichStructure
 from morphogen.models.scale_rich_3d import ScaleRichBeams, ScaleRichPlates
+from morphogen.models.sequential import ComponentSets
 from morphogen.models.shapes import ShapeStructure
 from morphogen.models.spinodoid import SpinodoidStructure
 from morphogen.models.stacking import StackedStructure
@@ -232,6 +235,10 @@ _POINTWISE = (
     MultivariateRandomFunction,
     HybridTokensStructure,
     MarkovJumpFunction,
+    GaussianPhases,  # the modes of its fields at any point
+    CellBooleanStructure,  # the cells of its tessellation and its spheres at any point
+    AggregateUnion,
+    ComponentSets,  # the spheres of its components at any point
 )
 #: Structures whose kernels wrap over the grid (sampled on a cell as thick as the box).
 _LEAVES = (DeadLeaves, TransparentDeadLeaves)
